@@ -33,6 +33,7 @@ function esNueva(text:string,d:Pick<Decision,'idioma'>):boolean{
  return NUEVA.test(t)&&n<=8||n<=3&&!/^(?:en|de|con|para|por|la|el|los|las|sin|a|al|the|in|on|for|with) /.test(t.replace(/^(?:(?:mejor|ahora|y|no|and|now|instead) )+/,''))&&!lugarEnFrase(text);
 }
 /** Whether the rules are not enough: a loose match, or words that only make sense with what came before. */
+const HORARIO_DE=/\b(?:a que hora (?:abren?|cierran?)|hasta que hora|(?:que )?horarios? (?:de|del|tiene)|esta abiert[oa]|what time (?:does|do|is)|(?:opening )?hours (?:of|for)|is .{2,30} open)\b/;
 export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boolean{
  if(!d)return false;
  const palabras=fold(sinCondiciones(text)).split(' ').length;
@@ -45,6 +46,8 @@ export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boole
  if(m?.tool==='buscar_empleos'&&d.tool==='buscar_empleos'&&palabras>=3)return true;
  if(d.tool!=='buscar_opciones')return false;
  if(cambiaDeTema(d,m)&&!esNueva(text,d))return true;
+ // «A qué hora abre el banco»: the places, with their hours.
+ if(!m&&d.confianza==='alta'&&HORARIO_DE.test(fold(text))&&objetivoDe(text,d.idioma)?.pagina)return false;
  const lugar=lugarEnFrase(text);
  if(m&&lugar&&fold(text)===lugar.frase&&objetivoDe(text,d.idioma))return true;
  const certeza=certezaDe(lugar?` ${fold(text)} `.replace(` ${lugar.frase} `,' '):text,d.idioma);

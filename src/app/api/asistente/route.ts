@@ -26,11 +26,13 @@ import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {conCondiciones} from '@/lib/asistente/condiciones';
-import {flujosDelChat,laHerramienta,sigueElDocumento,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
+import {flujosDelChat,laHerramienta,sigueElDocumento,sigueLaResena,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
 import {cotizacionSinDueno,respondeQueEsSuya,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
+import {conSalida,opciones} from '@/lib/asistente/salida';
+import {dosPedidos} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {avisoDeSeguridad,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import type {AssistantUser,ToolContext,ToolResult} from '@/lib/asistente/types';
@@ -155,15 +157,25 @@ const enIdioma=(r:ToolResult,idioma:'es'|'en'):ToolResult=>r.kind==='question'&&
 const SOBRE_LO_SUYO=/\b(?:cancel|cerr|cierr|elimin|borr|clos|delet)\w*\b.{0,30}\b(?:solicitud|cuenta|cita|reserva\w*|request|account|appointment|booking|suscrip\w*|subscription)\b/i;
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
 const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:publi(?:quel[oa]|carl[oa]|quemosl[oa]|que(?: eso)?)|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:post|publish) (?:it|that)|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
-type Dicho={texto:string;locale:'es'|'en';antes:string[];avisos:string;/** A form of before was open and is over. */cerro?:boolean};
+type Dicho={/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** A form of before was open and is over. */cerro?:boolean};
 /** The chat of the browser forgets the old form, unless this answer opens a search of its own. */
 async function conFinDeFlujo(r:Response):Promise<Response>{
  if(!r.ok)return r;
  const cuerpo=await r.json() as {replies?:AsistenteReply[]};
  return Response.json({...cuerpo,...(cuerpo.replies?.some(x=>x.kind==='question'&&x.flujo)?{}:{finDeFlujo:true})},{headers});
 }
+/** No answer of the public assistant ends without something to tap (salida.ts), also when something failed here. */
+async function conOpciones(r:Response,dicho:Dicho):Promise<Response>{
+ if(!dicho.publico||!r.ok&&r.status!==500&&r.status!==503)return r;
+ const copia=await getTranslations({locale:dicho.locale,namespace:'asistenteApi'}),items=opciones(dicho.locale,copia,PRO_ENABLED);
+ const cuerpo=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
+ if(!r.ok)return Response.json({replies:[{kind:'answer',text:copia('falloOpciones'),items}],group:'general'},{headers});
+ // «Ok» as the first message is not a goodbye.
+ const solas=(dicho.antes.length?['emergencia','cierre','gracias'] as const:['emergencia','cierre'] as const).map(t=>{const x=respuestaFija(t,dicho.locale);return x.kind==='answer'?x.text:'';});
+ return Response.json({...cuerpo,...(cuerpo.replies?{replies:conSalida(cuerpo.replies,items,solas)}:{})},{headers});
+}
 export async function POST(req:Request){
- const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},respondida=await atender(req,dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,riesgo=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null;
+ const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await conOpciones(atendida,dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,riesgo=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
  const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',aviso=riesgo?avisoDeSeguridad(riesgo,dicho.locale):temaFijo(dicho.texto)==='emergencia'?fija:'';
  if(!aviso||dicho.avisos.includes(aviso))return r;
@@ -205,8 +217,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const delDia=(r:Response|null)=>r?.status===429?Response.json({error:copia('limiteDelDia')},{status:429,headers:{...headers,'Retry-After':r.headers.get('Retry-After')??'3600'}}):r;
   const aCotizaciones=():AsistenteReply=>vaALaHerramienta('hacer_cotizacion')?laHerramienta('hacer_cotizacion',ctx):{kind:'answer',text:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')};
   /** Not understood: it says so and offers where to go, never a guess. */
-  const noEntendido=():AsistenteReply=>{const p=prefijoDeIdioma(locale);return {kind:'answer',text:copia('noEntendiOpciones'),items:[
-   {title:copia('opcionBuscar'),href:`${p}/servicios`},{title:copia('opcionSolicitud'),href:`${p}/publicar-solicitud`},{title:copia('opcionSoporte'),href:`${p}/soporte`}]};};
+  const noEntendido=(clave='noEntendiOpciones'):AsistenteReply=>({kind:'answer',text:copia(clave),items:opciones(locale,copia,PRO_ENABLED)});
   /** A flow starts here; one the assistant no longer runs is its manual tool, empty (a-la-herramienta.ts). */
   const abrir:typeof iniciar=async(f,texto,c,o)=>vaALaHerramienta(f.id)?laHerramienta(f.id,c,{...f.contexto?.({path:contextoDeApertura(raw.context).path,slug:contextoDeApertura(raw.context).slug}),...o?.datos},contextoDeApertura(raw.context).path):iniciar(f,texto,c,o);
 
@@ -233,7 +244,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
 
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   // Safety is looked at on every message, also when the limit stops the rest.
-  Object.assign(dicho,{texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
+  Object.assign(dicho,{publico:contexto==='publico',texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
   let enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
   // A form left open in the chat from before: it is over, and this message is a normal one. What was saved stays where it is.
   if(enFlujo&&vaALaHerramienta(enFlujo.flujo.id)){dicho.cerro=true;enFlujo=null;}
@@ -297,7 +308,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   return Response.json({...cuerpo,replies:[...(cuerpo.replies??[]).slice(0,2).filter(r=>r.kind!=='confirm').map(sinSolicitud),enIdioma(vuelve,delFlujo??locale)]},{headers});
 
   async function responder():Promise<Response>{
-  if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
+  if(text.length<2)return Response.json({replies:[noEntendido('vacio')]},{headers});
   const apertura=contextoDeApertura(raw.context);
   // «San Rafael» is in twelve cantons: the one of the last search, or it is asked.
   const varios=contexto==='publico'&&!enFlujo?lugarPorPreguntar(text,locale,memoria?.input.lugar,escrito):null,cual=varios&&!('texto' in varios)?varios:null;
@@ -305,6 +316,19 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
   let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior,anteriores:completos,empleo:memoria?.tool==='buscar_empleos'&&memoria.input.puesto==='empleo'?memoria.input.lugar??'':null,slug:apertura.slug,path:apertura.path}):null;
+  const conResena=contexto==='publico'&&!enFlujo&&!temaFijo(text)&&vaALaHerramienta('redactar_resena')?sigueLaResena(text,history.findLast(h=>h.role==='assistant')?.content??'',ctx,apertura.path):null;
+  if(conResena){
+   console.log('[asistente] propose',JSON.stringify({path:'sigue_resena',surface:apertura.surface}));
+   return Response.json({replies:[conResena],group:'general'},{headers});
+  }
+  // «Un electricista en Alajuela y hacer una cotización»: each one is answered (dos-pedidos.ts).
+  const dos=contexto==='publico'&&!enFlujo&&!forzado&&!temaFijo(text)?dosPedidos(text,locale):null;
+  if(dos){
+   const cuerpos=await Promise.all(dos.map(async t=>{const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:t,flujo:undefined,lista:undefined,history:[]})}),{...dicho});return r.ok?await r.json().catch(()=>({})) as {replies?:AsistenteReply[]}:{};}));
+   const replies=cuerpos.flatMap(c=>(c.replies??[]).slice(0,1));
+   console.log('[asistente] propose',JSON.stringify({path:'dos_pedidos',n:replies.length,surface:apertura.surface}));
+   if(replies.length===2)return Response.json({replies,group:'buscar'},{headers});
+  }
   // About the site itself (sobre-el-sitio.ts): before a search or a form takes one of its words. One that already had its answer keeps it.
   const sitio=decision&&!forzado&&!temaFijo(text)&&!cortesia(text)&&!pideDocumento(text)&&!(decision.via==='flujo'&&esDocumento(decision.flujo))?delSitio(text,anterior??''):null,suyos=sitio?.temas.filter(x=>x!=='no_contesta'||!memoria?.items.length)??[];
   if(sitio&&suyos.length&&(suyos.length>1||!sobreContratacr(text)&&!temaDeCuenta(text)&&!pideCerrarSolicitud(text)||sitio.resto&&suyos[0]==='costo')){
@@ -369,6 +393,9 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     const busca=accion?.a==='buscar'&&!!accion.servicio,perdida=!memoria&&(!accion||accion.a==='no_claro'||accion.a==='dato'||accion.a==='buscar');
     if(busca&&certezaDe(text,locale)!=='segura'||perdida&&suelto){
      const c=await (antes??elegir()),lugar=accion?.a==='buscar'?accion.lugar:lugarEnFrase(text)?.lugar.etiqueta??'';
+     // A fridge or a washer is not «technical support», which is for computers: what the message names wins.
+     const nombra=c?.[0]==='Soporte técnico'&&certezaDe(text,locale)==='segura'?objetivoDe(text,locale)?.etiqueta.es:null;
+     if(nombra&&c)c[0]=nombra;
      if(c?.length)accion={...(accion?.a==='buscar'?accion:{}),a:'buscar',servicio:c[0]!,lugar,...(c[1]?{otra:c[1]}:{})};
      else if(c&&accion?.a==='buscar'&&accion.servicio&&certezaDe(accion.servicio,'es')!=='segura')accion={a:'sin_categoria'};
     }
@@ -455,7 +482,9 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   if(decision?.via==='pregunta'){
    // Not understood in the middle of a flow: only its question comes back, without «what do you need?».
    if(otra)return Response.json({replies:[],group:'buscar'},{headers});
-   const texto=decision.que?copia('enQueZona',{que:decision.que}):decision.lugar?copia('queBuscaEn',{lugar:decision.lugar.etiqueta}):copia('queBusca');
+   // Nothing in it was understood: the general options, with their buttons.
+   if(!decision.que&&!decision.lugar)return Response.json({replies:[noEntendido(history.some(h=>h.role==='assistant'&&h.content===copia('noEntendiOpciones'))?'queBuscaOtra':undefined)],group:'buscar'},{headers});
+   const texto=decision.que?copia('enQueZona',{que:decision.que}):copia('queBuscaEn',{lugar:decision.lugar!.etiqueta});
    // Asked already and still not clear: another question, with something to tap.
    const repetida=history.some(h=>h.role==='assistant'&&h.content===texto);
    return Response.json({replies:[repetida?{kind:'question',text:copia('queBuscaOtra'),chips:chipsParaPregunta(copia('queBusca'),locale)}:pregunta(texto)],group:'buscar'},{headers});

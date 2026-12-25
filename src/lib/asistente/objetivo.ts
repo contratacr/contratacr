@@ -24,6 +24,8 @@ const fold=(t:string)=>normalizeText(t).replace(/[^a-z0-9\s]/g,' ').replace(/\s+
 const raiz=(w:string)=>w.length<4?w:w.replace(/(?<=.{4})it([oa]s?)$/,'$1').replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{3}[^e])[oa]$/,'');
 /** «Uñas» keeps its ñ (it is not the article «unas»); without the ñ it counts when nothing follows it but a place. */
 const conUnas=(t:string)=>t.replace(/u(?:ñ|n\u0303)as?/gi,'unhas').replace(/(^|\b(?:de|hacer|hacerme|ponerme|para|busco|ocupo)\s+|^\s*)unas(?=\s*$|\s+(?:en|acrilicas|acrílicas|por|cerca)\b)/gi,'$1unhas');
+/** «Book me a flight» is not about books. */
+const sinReserva=(t:string)=>t.replace(/\bbook(?=\s+(?:me|us|an?|my|the|it|him|her|them)\b)/gi,'reserve');
 /** Articles and «my» change nothing: «bañar un perrito», «bañar al perro» and «bañar a mi perro» are the same need. «A/C» keeps its a. */
 const ARTICULO=/^(?:a|al|el|la|los|las|un|una|unos|unas|mi|mis|su|sus|the|an|my|our)$/;
 const sinArticulos=(w:string[])=>{const r=w.filter((x,i)=>!ARTICULO.test(x)||x==='a'&&w[i+1]==='c');return r.length?r:w;};
@@ -280,6 +282,9 @@ const LAVAR='(?:lav\\w+|limpi\\w+|desinfect\\w*|vaci\\w+|clean\\w*|wash\\w*|empt
 const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas?|brochas?|cables? electricos?|laminas? de zinc|zinc|perling|blocks?|pipes?|nails|screws|lumber|plywood|pintura|paint|barniz|(?:wood )?stain)';
 const MEDICINA='(?:pastillas?|medicinas?|medicamentos?|remedios?|jarabes?|antibioticos?|pills?|prescriptions?|meds|medications?|medicines?|antibiotics?)',CONSEGUIR='(?:consig\\w*|consegu\\w*|compr\\w*|venden?|encuentro|surt\\w+|despach\\w+|fill(?:ed)?|buy|get|find|sells?)';
 const HECHOS:[RegExp,string][]=[
+ // «Que me lave el carro» is a car wash, not the mechanic; whoever cuts the grass is the gardener, also with branches to take away.
+ [/\b(?:lav(?:ar|e|en|arme|arlo|o)|wash(?:es|ed|ing)?|clean) (?:me )?(?:el|mi|un|the|my|a) (?:carro|auto|car|truck|camioneta)\b/,'@lavacar'],
+ [/\b(?:cort(?:ar|e|en|arme)|chape(?:ar|e|en)|mow\w*|cut\w*) (?:me )?(?:el |the |my )?(?:[sz]acate|cesped|lawn|grass)\b/,'jardineria'],
  // «El doctor me mandó unas pastillas, dónde las consigo»: who sells them, not another doctor.
  [new RegExp(`\\b${MEDICINA}\\b.{0,30}\\b(?:donde|where)\\b.{0,20}\\b${CONSEGUIR}\\b|\\b(?:donde|where)\\b.{0,20}\\b${CONSEGUIR}\\b.{0,20}\\b${MEDICINA}\\b|\\b${CONSEGUIR}\\b.{0,14}\\b${MEDICINA}\\b`),'@farmacias'],
  [new RegExp(`\\b${TAPADO}\\b.{0,25}\\b${DESAGUE}\\b|\\b${DESAGUE}\\b.{0,25}\\b${TAPADO}\\b`),'plomeria'],
@@ -332,7 +337,7 @@ const SUELTAS=new Set('ocup necesit neces busc quier alguien quien hay donde alg
 
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
 export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
- const text=sinCondiciones(dice);
+ const text=sinReserva(sinCondiciones(dice));
  if(fold(text).length<2)return null;
  // The name of a category is that category, whatever words it has («Tours and museums» is not a museum).
  const exacta=terminos().nombres.get(fold(text));if(exacta)return exacta.fila?deFila(exacta.fila):deServicio(exacta.servicio!);

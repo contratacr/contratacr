@@ -52,6 +52,7 @@ export function leerOpciones(texto:string,opciones:readonly Opcion[],solas:reado
  return con.length?con.join(','):[...ids][0]??null;
 }
 const NUMEROS:Record<string,number>={un:1,uno:1,una:1,one:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10};
+Object.setPrototypeOf(NUMEROS,null);
 
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
 const DIAS:Record<string,string>={monday:'lunes',tuesday:'martes',wednesday:'miercoles',thursday:'jueves',friday:'viernes',saturday:'sabado',sunday:'domingo',today:'hoy','day after tomorrow':'pasado manana',tomorrow:'manana'};

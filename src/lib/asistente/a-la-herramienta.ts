@@ -1,6 +1,7 @@
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
-import {sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
+import {leCobraron,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {cortesia,respuestaFija} from '@/lib/asistente/limites';
 import type {ToolContext,ToolResult} from '@/lib/asistente/types';
 
 /**
@@ -17,8 +18,8 @@ const PANEL='/dashboard/profesional';
 
 const DESTINOS:Record<string,Destino>={
  hacer_cotizacion:{es:'Las cotizaciones para sus clientes se hacen en la herramienta Cotizaciones: ahí escribe el cliente, los trabajos y los precios, y la envía.',en:'Quotes for your clients are made in the Quotes tool: you enter the client, the work and the prices there, and send it.',cta:{es:'Ir a Cotizaciones',en:'Open Quotes'},ruta:fija('/cotizar')},
- hacer_cv:{es:'El currículum se hace en la herramienta Currículum: lo llena paso a paso o sube uno que ya tenga, y lo descarga en PDF.',en:'Resumes are made in the Resume tool: you fill it in step by step or upload one you have, and download it as a PDF.',cta:{es:'Hacer mi currículum',en:'Make my resume'},ruta:fija(`${PANEL}?tab=cv&ia=1`),cuenta:true},
- hacer_carta:{es:'La carta se hace en la herramienta Carta de presentación: la llena paso a paso y la descarga en PDF.',en:'Letters are made in the Cover letter tool: you fill it in step by step and download it as a PDF.',cta:{es:'Hacer mi carta',en:'Write my letter'},ruta:fija(`${PANEL}?tab=carta&ia=1`),cuenta:true},
+ hacer_cv:{es:'El currículum se hace en la herramienta Currículum: lo llena paso a paso o sube uno que ya tenga, y lo descarga en PDF.',en:'Resumes are made in the Resume tool: you fill it in step by step or upload one you have, and download it as a PDF.',cta:{es:'Hacer mi currículum',en:'Make my resume'},ruta:fija(`${PANEL}?tab=cv&nuevo=1`),cuenta:true},
+ hacer_carta:{es:'La carta se hace en la herramienta Carta de presentación: la llena paso a paso y la descarga en PDF.',en:'Letters are made in the Cover letter tool: you fill it in step by step and download it as a PDF.',cta:{es:'Hacer mi carta',en:'Write my letter'},ruta:fija(`${PANEL}?tab=carta&nuevo=1`),cuenta:true},
  crear_solicitud:{es:'Publique una solicitud: usted cuenta qué necesita y en qué zona, y le llegan propuestas para comparar. Es gratis.',en:'Post a request: you say what you need and where, and you get proposals to compare. It is free.',cta:{es:'Publicar solicitud',en:'Post a request'},ruta:fija('/publicar-solicitud')},
  pedir_cotizacion:{es:'Abra el perfil de quien le interesa y toque "Cotizar". Si prefiere que varios le coticen, publique una solicitud.',en:'Open the profile of the one you like and tap "Get a quote". If you want several quotes, post a request.',cta:{es:'Publicar solicitud',en:'Post a request'},ruta:fija('/publicar-solicitud')},
  publicar_empleo:{es:'Los empleos se publican en este formulario. Es gratis y usted lo revisa antes de enviarlo.',en:'Jobs are posted with this form. It is free and you review it before sending it.',cta:{es:'Publicar empleo',en:'Post a job'},ruta:fija('/empleos/publicar')},
@@ -59,6 +60,8 @@ const OTRA_NECESIDAD=/\?|\b(?:busco|buscando|ocupo|necesito|quien|donde|cuanto|c
 const DE_SU_HISTORIA=/\b(?:soy|me llamo|trabaje|trabajo en|he sido|he trabajado|estudie|maneje|cuide|hablo|experiencia|licencia|noveno ano|bachiller\w*|tengo \d+ anos|my name|i am|im|i worked|i took care|i studied|i speak|experience|license|i have \d+ years)\b/;
 /** Their own need or money, not a line of what they charge: «tengo 50 mil para pintar la casa». */
 const ES_SUYO=/\b(?:tengo|tenemos|presupuesto|se me|i have|i ve got|budget)\b/;
+/** «Es para pintar una casa, 3 cuartos y la sala», «remodelación de baño en Santo Domingo» (the work, not who does it), right after the button to Quotes. */
+const DEL_TRABAJO=/^(?:(?:y |and )?(?:es|son|seria|it ?s|its|it is|they are) (?:para|por|for|to|un|una|unos|unas|a|an|\d+)\b|(?:un |una |la |el |a |the )?(?:remodelacion|instalacion|reparacion|construccion|pintura|limpieza|cambio|arreglo|mantenimiento|installation|installing|remodel\w*|repair\w*|painting|rewiring|replac\w*)\b)/;
 const CON_DOCUMENTO=['hacer_cotizacion','hacer_cv','hacer_carta','publicar_empleo','cambiar_horario'] as const;
 /** «Ahora los sábados de 8 a 12» after the button to the hours. */
 const DE_HORARIO=/\b(?:abrimos|abro|atiendo|atendemos|cerrado|cerramos|lunes|sabados?|domingos?|open|closed|mondays?|saturdays?|sundays?)\b/;
@@ -73,8 +76,18 @@ export function sigueElDocumento(texto:string,anterior:string,ctx:Pick<ToolConte
  const id=CON_DOCUMENTO.find(x=>anterior.startsWith(laHerramienta(x,ctx).text))??(anterior.startsWith(sigueAviso(ctx.locale))?CON_DOCUMENTO.find(x=>anterior.endsWith(laHerramienta(x,ctx).ctaLabel!+'.')):undefined);
  if(!id)return null;
  const t=fold(texto);if(OTRA_NECESIDAD.test(t))return null;
- const sigue=id==='hacer_cotizacion'?!ES_SUYO.test(t)&&(sigueCotizando(texto)||numerosDichos(texto).some(n=>n.monto&&n.valores[0]!>=1000)):id==='publicar_empleo'?DEL_PUESTO.test(t):id==='cambiar_horario'?DE_HORARIO.test(t):DE_SU_HISTORIA.test(t);
+ const sigue=id==='hacer_cotizacion'?!ES_SUYO.test(t)&&!leCobraron(texto)&&(sigueCotizando(texto)||DEL_TRABAJO.test(t)||numerosDichos(texto).some(n=>n.monto&&n.valores[0]!>=1000)):id==='publicar_empleo'?DEL_PUESTO.test(t):id==='cambiar_horario'?DE_HORARIO.test(t):DE_SU_HISTORIA.test(t);
  if(!sigue)return null;
  const h=laHerramienta(id,ctx);
  return {...h,text:`${sigueAviso(ctx.locale)} ${h.ctaLabel}.`};
+}
+/** They look for something or ask: not their experience with somebody. */
+const PIDE_O_PREGUNTA=/\?|\b(?:busco|ocupo|necesito|quiero (?!recomend|decir|dejar|poner|agradec)|donde|cuanto|como (?:hago|borro|cambio|edito)|looking for|i need|find me|how (?:do|can)|where)\b/;
+const sigueResena=(l:'es'|'en')=>l==='en'?'You write that on the review itself; I do not post it from here.':'Eso se escribe en la reseña misma; desde aquí no la publico.';
+/** «Llegó tarde pero quedó muy bien, 4 estrellas», after how to leave a review: the way there again, never a search. */
+export function sigueLaResena(texto:string,anterior:string,ctx:Pick<ToolContext,'locale'|'user'>,path=''):(ToolResult&{kind:'answer'})|null{
+ const l=ctx.locale,fija=respuestaFija('ccr_dejar_resena',l),h=laHerramienta('redactar_resena',ctx,{},path);
+ if(!(fija.kind==='answer'&&anterior.startsWith(fija.text)||anterior.startsWith(h.text)||anterior.startsWith(sigueResena(l))))return null;
+ const t=fold(texto);if(t.trim().split(/\s+/).length<3||PIDE_O_PREGUNTA.test(t)||cortesia(texto)&&!/\b(?:estrellas?|stars?|llego|quedo|hizo|trabajo|came|did|work|clean\w*|recom\w*|hire)\b/.test(t))return null;
+ return {...h,text:`${sigueResena(l)} ${h.text}`};
 }

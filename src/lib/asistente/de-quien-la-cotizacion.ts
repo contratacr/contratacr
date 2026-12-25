@@ -20,9 +20,13 @@ export function cotizacionSinDueno(text: string): 'sola' | 'dictada' | null {
   return montos > 1 || montos === 1 && DE_CLIENTE.test(t) ? 'dictada' : null;
 }
 
+/** «Me cobraron 45 mil por revisar la lavadora»: what somebody asked of them, never a quote of theirs. */
+export const leCobraron = (text: string): boolean => /\b(?:me|nos)(?: \w+){0,2} (?:cobr|clav)\w+\b|\b(?:charged|charging|charge|quoted|billed) (?:me|us)\b/.test(fold(text));
+
 /** The answer to that question: theirs («es para un cliente mío», a dictation with names or prices) or what they want quoted. */
 export function respondeQueEsSuya(text: string): boolean {
   const t = fold(text);
+  if (leCobraron(text)) return false;
   if (/\b(?:me coticen|que me|quote me|(?:para|for) (?:mi|mis|me|my)\b|busco|i need (?:a|an|someone))/.test(t)) return false;
   return /\b(?:client[ea]s?|clients?|customers?)\b/.test(t) || numerosDichos(text).some((n) => n.monto) || /\b(?:para|for) (?:don|dona|el senor|la senora|mr|mrs|ms|la familia|the)\b/.test(t) || /(?:^|\s)(?:para|for) \p{Lu}\p{Ll}+/u.test(text);
 }

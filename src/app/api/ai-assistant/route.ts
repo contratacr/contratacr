@@ -117,6 +117,7 @@ const CANONICAL_WORDS: Record<string, string> = {
   limpia: "limpieza del hogar", limpiar: "limpieza del hogar", limpie: "limpieza del hogar", limpien: "limpieza del hogar", masajistas: "masajista", gotera: "goteras",
   nesesito: "necesito", nececito: "necesito", necesitó: "necesito", qiero: "quiero", kiero: "quiero", okupo: "ocupo",
 };
+Object.setPrototypeOf(CANONICAL_WORDS, null); // «constructor» must not find what every object inherits.
 // Words of the app itself and everyday words are never "repaired" into a
 // catalogue keyword ("solicitud" must not become "solicitar").
 const CANONICAL_SKIP = new Set(("gracias buenas buenos mucho muchas necesito quiero ocupo busco quien alguien puedo puede pueden tengo hacer donde cuando porque "

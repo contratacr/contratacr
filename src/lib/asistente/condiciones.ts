@@ -22,11 +22,14 @@ const quitar=(t:string,r:RegExp)=>{const x=t.replace(r,' ').replace(/\s+([,.;?!]
 export function sinCondiciones(text:string):string{
  const t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return t.search(FACTURA)>=0?quitar(t,FACTURA):t;
 }
-const avisoDe=(text:string,locale:'es'|'en'):string=>{const t=(es:string,en:string)=>({es,en})[locale];return [
+const avisoDe=(text:string,locale:'es'|'en',lugares:boolean):string=>{const t=(es:string,en:string)=>({es,en})[locale];return [
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',
+ lugares&&LLEVAN.test(text)?t('Pregúnteles antes si llevan a domicilio: no puedo filtrar la lista por eso.','Ask them first if they deliver: I cannot filter the list by that.'):'',
  /\b(?:d[eé]n?|dan?|entreguen?|emitan?|gives?|provides?|issues?) (?:me )?(?:las? |una? |an? )?(?:facturas?|invoices?|receipts?)/iu.test(text)&&text.search(FACTURA)>=0?t('Pregúnteles antes si dan factura: no puedo filtrar la lista por eso.','Ask them first if they give an invoice: I cannot filter the list by that.'):''].filter(Boolean).join(' ');};
+/** Only of places: who works at one's home does it by trade. */
+const LLEVAN=/\b(?:a domicilio|a (?:la|mi) casa|express|delivery|delivered|deliver|me l[oa]s? (?:trae|traen|traiga|traigan|lleva|llevan)|to my (?:house|home|place|door|hotel|room))\b/iu;
 /** The results, saying what the list does not know. */
 export function conCondiciones<R extends AsistenteReply>(r:R,text:string,locale:'es'|'en'):R{
  if(r.kind!=='answer'||!('items' in r)||!r.items?.length)return r;
- const aviso=avisoDe(text,locale);return aviso&&!r.text.includes(aviso)?{...r,text:`${aviso} ${r.text}`}:r;
+ const aviso=avisoDe(text,locale,!(r.href??'').includes('/profesionales'));return aviso&&!r.text.includes(aviso)?{...r,text:`${aviso} ${r.text}`}:r;
 }

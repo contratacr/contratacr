@@ -1,9 +1,11 @@
 // A whole conversation against the real route, without a model: what the browser sends back each time (as conversar.mjs does).
 import {rutaLocal} from './_ruta-local.mjs';
 const {memoriaDelChat}=await import('../../src/lib/asistente/memoria-del-chat.ts');
+/** The general options of an answer with no button of its own (salida.ts): not results. */
+const OPCIONES=/^(?:\/en)?\/(?:servicios|publicar-solicitud|herramientas|soporte)$/;
 /** What the person sees, and the facts kept in the open form: not the raw messages it keeps to read them again. */
 const visto=q=>{const {dichos:_,charla:__,sin_leer:___,...datos}=q.flujo?.estado?.datos??q.card?.flujo?.datos??{};
- return [q.text,q.card?`${q.card.title} ${q.card.fields.map(f=>`${f.label}: ${f.value}`).join(' | ')}`:'',...(q.items??[]).map((x,i)=>`${i+1}. ${x.title} · ${x.subtitle??''}`),q.chips?.length?`[${q.chips.map(x=>x.label??x).join('] [')}]`:'',q.href?`-> ${q.ctaLabel}: ${q.href}`:'',Object.keys(datos).length?JSON.stringify(datos):'',q.flujo?.estado?.fila?JSON.stringify(q.flujo.estado.fila):''].filter(Boolean).join('\n');};
+ return [q.text,q.card?`${q.card.title} ${q.card.fields.map(f=>`${f.label}: ${f.value}`).join(' | ')}`:'',...(q.items??[]).map((x,i)=>x.subtitle===undefined&&OPCIONES.test(x.href)?`(${x.title})`:`${i+1}. ${x.title} · ${x.subtitle??''}`),q.chips?.length?`[${q.chips.map(x=>x.label??x).join('] [')}]`:'',q.href?`-> ${q.ctaLabel}: ${q.href}`:'',Object.keys(datos).length?JSON.stringify(datos):'',q.flujo?.estado?.fila?JSON.stringify(q.flujo.estado.fila):''].filter(Boolean).join('\n');};
 export async function rutaSinModelo(){const r=await rutaLocal({guiada:true});if(r.llamadas.length)throw Error('modelo');return r;}
 export async function charlaLocal(ruta,textos,locale='es',alFinal){
  const msgs=[],salida=[];let flujo=null,tarjeta=null;

@@ -4699,3 +4699,11 @@ Apagado. Se enciende con la variable `NO_RESPONSE_RULES=1` después de aplicar l
 - [ ] Si ese cliente confirma que lo contrató o deja una reseña, su reporte deja de contar.
 - [ ] Admin, Analítica, "Profesionales que no responden": dice "Baja en resultados" o "Contacto en pausa" y cuántos clientes.
 - [ ] Con la variable encendida, "Cómo ordenamos" lo explica en una frase.
+
+## El asistente siempre deja una salida (2026-12-25)
+
+- "asdf ayuda", un punto, un emoji o un insulto: mensaje corto y botones para buscar, publicar una solicitud, usar las herramientas (donde esa página existe) o ir a soporte. En inglés igual.
+- "Necesito un electricista en Alajuela y también hacerle una cotización a un cliente" contesta las dos cosas.
+- Después de "¿cómo dejo una reseña?", contar la experiencia vuelve a dar el botón para buscar a quien le atendió.
+- "Hacer mi currículum" y "Hacer mi carta" abren la herramienta con `nuevo=1`: la pantalla manual de empezar, sin asistente. Un enlace viejo con `ia=1` abre lo mismo.
+- "Ocupo un constructor en Heredia" muestra construcción (antes daba error).

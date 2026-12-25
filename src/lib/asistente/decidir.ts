@@ -1,5 +1,5 @@
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
-import {VARIOS,cortesia,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
+import {VARIOS,cortesia,seQueja,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {fichaAbierta} from '@/lib/asistente/pagina';
@@ -114,6 +114,7 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
  const tema=temaFijo(text)??cortesia(text);if(tema)return {idioma,via:'fija',tema};
  if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
+ if(seQueja(text)&&!BUSCA.test(t))return {idioma,via:'fija',tema:'queja'};
  const suya=temaDeCuenta(text);if(suya)return {idioma,via:'fija',tema:suya};
  // What the assistant does in the chat, one question at a time (flujos/).
  // On a profile, «pedir cotización» is for that professional.
@@ -155,8 +156,10 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
  }
  if(PRODUCTO.some(r=>r.test(t)||r.test(sinSaludo(t)))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};
 
+ // «Quiero pedir una pizza a la casa»: who sells it, not a request to post.
+ const comida=/\b(?:quiero|quisiera|necesito|ocupo|puedo|want to|need to|can i|like to) (?:pedir|encargar|ordenar|order)\b/.test(t)&&!CLIENTE_PIDE.test(t)&&!!objetivoDe(text,idioma)?.pagina;
  const bien=conBuenaLetra(t);
- if(classifyIntent(bien===t?text:bien,{user:null})==='crear'&&!(CON_RESENAS.test(t)&&objetivoDe(text,idioma))){
+ if(!comida&&classifyIntent(bien===t?text:bien,{user:null})==='crear'&&!(CON_RESENAS.test(t)&&objetivoDe(text,idioma))){
   // «Quiero pedir una mudanza»: a known service is a request, not something for the model.
   const pide=/\bquiero pedir\b/.test(t)?planBusqueda(text,idioma,{soloServicio:true}):null;
   if(pide?.categoria)return {idioma,via:'flujo',flujo:'crear_solicitud',datos:{servicio:pide.categoria.id,...(pide.lugar?{zona:zonaDe(pide.lugar)}:{})}};

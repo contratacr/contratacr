@@ -591,7 +591,8 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   // un documento vacío en la cuenta, que además contaba para el límite.
   // Si no hay ninguno, o se llegó desde una vacante, se abre uno nuevo directo.
   // Lo que pidió abrir la lista de Herramientas (se lee una sola vez).
-  const pidioIa = useSearchParams().get("ia") === "1";
+  // Un enlace que pide empezar uno nuevo (el del asistente): la misma pantalla que «Nuevo», no la lista. «ia=1» es el nombre de antes.
+  const llega = useSearchParams(), pideNuevo = llega.get("nuevo") === "1" || llega.get("ia") === "1";
   const [pedidoInicial] = useState<string | null>(() => (typeof window === "undefined" ? null : pedidoDeAbrir()));
   const pedido = useRef<string | null>(pedidoInicial);
   const [estado, setEstado] = useState<{ docs: Documento[]; abierto: string | null; oferta?: OfertaDeEmpleo & { id: string }; auto?: Auto; empezando?: boolean; como?: ComoAbrir & { id: string } }>(() => {
@@ -613,7 +614,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     }
     // 14-dic-2026: sin documentos ya no se abre el editor solo; sale «¿Cómo quiere empezar?».
     if (pedidoInicial && docs.some((d) => d.id === pedidoInicial && d.tipo === tipo)) return { docs, abierto: pedidoInicial };
-    return { docs, abierto: null, empezando: pidioIa || volvioALaEleccion(tipo) };
+    return { docs, abierto: null, empezando: pideNuevo || volvioALaEleccion(tipo) };
   });
   const [borrar, setBorrar] = useState<string | null>(null);
   const [renombrar, setRenombrar] = useState<{ id: string; nombre: string } | null>(null);

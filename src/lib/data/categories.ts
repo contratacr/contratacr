@@ -1393,6 +1393,8 @@ const TOKEN_ROOTS: Record<string, string> = {
   moving: "mov", move: "mov", mover: "mud", mudanza: "mud",
   cleaning: "clean", clean: "clean", cleaned: "clean", plumbing: "plumb", plumber: "plumb",
 };
+// Words people write: «constructor» must not find what every object inherits.
+for (const words of [TOKEN_ROOTS, ENGLISH_SERVICE_PHRASES, ENGLISH_CONNECTORS, ENGLISH_SERVICE_TERMS]) Object.setPrototypeOf(words, null);
 
 function queryTokens(text: string): string[] {
   return normalizeText(text)

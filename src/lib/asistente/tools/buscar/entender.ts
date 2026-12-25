@@ -57,6 +57,8 @@ const SITIOS:Record<string,string>={sabana:'La Sabana','la sabana':'La Sabana','
 /** Apodos que nombran el CANTÓN central (no la provincia). */
 const CENTRO=/^(.+) centro$|^centro de (.+)$/;
 
+/** Words people write are looked up here: «constructor» must not find what every object inherits. */
+for(const d of [APODOS,SITIOS])Object.setPrototypeOf(d,null);
 function aLugar(s:LocationSuggestion):Lugar{
  if(s.type==='province')return {provinciaId:s.id,provincia:s.label,cantonId:null,canton:null,etiqueta:s.label};
  return {provinciaId:s.provinceId,provincia:nombreProvincia(s.provinceId),cantonId:s.id,canton:nombreCanton(s.id),etiqueta:s.label};
@@ -70,6 +72,7 @@ function exacto(frase:string,soloAdministrativo:boolean):LocationSuggestion|null
 }
 /** Said without its canton, these are nearly always the same one; the answer names the canton («San Pedro, Montes de Oca»). */
 const HABITUAL:Record<string,string>={'san pedro':'Montes de Oca',guadalupe:'Goicoechea',zapote:'San José',sabanilla:'Montes de Oca',uruca:'San José'};
+Object.setPrototypeOf(HABITUAL,null);
 /** Every canton with a place of that name. A canton wins over the few districts called like it, unless the name is everywhere (San Rafael, San Isidro). */
 const seLlama=(s:LocationSuggestion,f:string)=>[s.label,...(s.searchAliases??[])].some(n=>fold(n)===f||fold(n).startsWith(`${f} de `));
 function llamados(nombre:string):Lugar[]{
@@ -241,6 +244,7 @@ export function filtrosDeEmpleo(text:string){
 const MODALIDAD:Record<string,string>={remoto:'remote',remote:'remote',teletrabajo:'remote',hibrido:'hybrid',hybrid:'hybrid',presencial:'onsite',onsite:'onsite'};
 const TIPO:Record<string,string>={'tiempo completo':'full_time',full_time:'full_time','medio tiempo':'part_time',part_time:'part_time','por contrato':'contract',contrato:'contract',contract:'contract',temporal:'temporary',temporary:'temporary',pasantia:'internship',internship:'internship'};
 const EXPERIENCIA:Record<string,string>={'sin experiencia':'any',any:'any','1':'one_plus','1+':'one_plus',one_plus:'one_plus','2':'two_plus','2+':'two_plus',two_plus:'two_plus','3':'three_plus','3+':'three_plus',three_plus:'three_plus','5':'five_plus','5+':'five_plus',five_plus:'five_plus'};
+for(const d of [MODALIDAD,TIPO,EXPERIENCIA])Object.setPrototypeOf(d,null);
 /** Lo que mandó el modelo («remoto», «medio tiempo», «2 años») → llave del tablero; '' si no aplica. */
 export const llaveDe={
  modalidad:(v:string)=>MODALIDAD[fold(v)]??filtrosDeEmpleo(v).workplace,

@@ -15,9 +15,9 @@ const CASOS=[
  ['es','Hacer una cotización','/cotizar'],
  ['es','hágame una proforma para doña Ana Mora, pintar la sala 40 mil','/cotizar'],
  ['en','Make a quote for John Smith, two doors at 25000 each','/en/cotizar'],
- ['es','Hacer mi currículum, soy Marta y cuidé a una señora tres años','/dashboard/profesional?tab=cv&ia=1'],
- ['en','write my resume','/en/dashboard/profesional?tab=cv&ia=1'],
- ['es','escríbame una carta de presentación para recepcionista','/dashboard/profesional?tab=carta&ia=1'],
+ ['es','Hacer mi currículum, soy Marta y cuidé a una señora tres años','/dashboard/profesional?tab=cv&nuevo=1'],
+ ['en','write my resume','/en/dashboard/profesional?tab=cv&nuevo=1'],
+ ['es','escríbame una carta de presentación para recepcionista','/dashboard/profesional?tab=carta&nuevo=1'],
  ['es','quiero publicar un empleo de cajera','/empleos/publicar'],
  ['es','publicar una promoción 2x1 en cortes','/promociones/publicar'],
  ['es','publicar una solicitud para pintar mi casa','/publicar-solicitud'],
@@ -43,7 +43,7 @@ test('a form left open in the chat is over: the message is a normal one and noth
 test('a summary of before cannot be confirmed; it sends to the tool',async()=>{
  ruta.llamadas.length=0;globalThis.__asistente.user={id:'00000000-0000-4000-8000-000000000001'};
  try{const r=await (await ruta.pedir({action:'confirm',card:{tool:'hacer_cv',input:{datos:{}}},locale:'es',platform:'web'})).json();
-  assert.equal(r.ok,false);assert.equal(r.href,'/dashboard/profesional?tab=cv&ia=1');
+  assert.equal(r.ok,false);assert.equal(r.href,'/dashboard/profesional?tab=cv&nuevo=1');
  }finally{globalThis.__asistente.user=null;}
 });
 test('not understood: it says so and offers three places, never a guess',()=>{
@@ -61,7 +61,7 @@ const tras=async(mensajes,locale='es')=>{const history=[];let j;
 test('still dictating after the button: the button again, never a search',async()=>{
  for(const [mensajes,href,locale] of [
   [['ocupo una proforma para la señora Xinia Mora','pintura de sala 120 mil y resane 30 mil','le hago un descuento del 10 por ciento por ser clienta frecuente'],'/cotizar'],
-  [['quiero hacer mi hoja de vida','soy Alexander Rojas, he sido peon de construccion del 2019 al 2022 y tengo noveno año'],'/dashboard/profesional?tab=cv&ia=1'],
+  [['quiero hacer mi hoja de vida','soy Alexander Rojas, he sido peon de construccion del 2019 al 2022 y tengo noveno año'],'/dashboard/profesional?tab=cv&nuevo=1'],
  ]){const r=await tras(mensajes,locale);assert.equal(r.href,href,mensajes.at(-1));assert.ok(!r.items?.length&&!r.professionals?.length);assert.doesNotMatch(r.text,/Xinia|120|10|Alexander|2019/);}
  // A new need after the button is a new need.
  assert.ok((await tras(['quiero hacer mi hoja de vida','ocupo un plomero en Heredia'])).href.startsWith('/profesionales/'));

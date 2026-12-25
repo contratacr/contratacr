@@ -370,7 +370,22 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Pruebas: `solo_guia.test.mjs`. Falla "no code goes around the layer" por `foto-de-tarjeta.ts`, que llegó con test.
 - neuronas: unas 574 (incluye las corridas de la versión anterior para comparar).
 
+## Ronda 29: siempre una salida con botón (2026-12-25)
+
+- Lo que no se entiende, un mensaje vacío, un insulto, lo que no se puede hacer y una falla del servidor ofrecen de tres a cuatro botones (`salida.ts`): buscar, publicar una solicitud, herramientas (solo donde existe `/herramientas`) y soporte. Solo quedan sin botón una emergencia y la despedida.
+- Falla encontrada: cualquier mensaje con "constructor" daba error 500 (los diccionarios de palabras heredaban de `Object`).
+- Dos pedidos en un mensaje se atienden los dos cuando ambos son seguros por reglas (`dos-pedidos.ts`).
+- La experiencia contada después de la guía de reseñas lleva otra vez a la reseña; "me cobraron 45 mil" ya no repite el botón de cotizar; comida a domicilio busca el lugar y avisa que hay que preguntar si llevan; el horario de un banco se busca.
+- Currículum y carta: el enlace pasa de `ia=1` a `nuevo=1`. `ia=1` solo abría la pantalla manual de empezar; el enlace viejo sigue sirviendo.
+- Conversaciones, escritas por otro agente sin ver el código y antes de tocarlo: `ronda29-2026-12-25.json` (30, para corregir) y `ronda29b-2026-12-25.json` (40, apartadas; de ellas se habían visto unas diez primeras frases y se corrigió una, la 34, por el error 500).
+- Nota a ciegas de la 29b (lector aparte, A y B al azar), de 1 a 5: inicio 3,10, después 3,75; mejor 17, igual 23, peor 0. Sin la 34: 3,15 y 3,79. Datos inventados: 0 y 0. Conversaciones con un turno sin botón donde hacía falta: 5 y 0. Categoría, herramienta o tema equivocado: 8 y 8.
+- Después de la nota, y sin nota nueva, se corrigieron casi todos esos 8 y otros señalados: quién es usted, qué es esta app, borrar los datos, si alguien está verificado, calificar a alguien, mensajes de la pareja, zacate, lavar el carro, bitcoin, la tarea, salonero y currículum. `ronda29b` dejó de ser reserva.
+- Pruebas: `scripts/asistente/ronda_29.test.mjs`. Sin correr en navegador: `asistente-unico.spec.ts` y `dashboard-surfaces.spec.ts`, ajustadas.
+- neuronas: unas 1 100 (día UTC 2026-12-25; con las rondas anteriores del día, unas 23 500 de 60 000).
+
 ## Abierto
+
+- De la ronda 29: algo que nadie hace ("una máquina del tiempo") muestra construcción; "necesito un electricista y una factura" atiende solo el electricista; "que revisen el celular de mi esposa, no carga" contesta que no da datos privados; "limpiar el carro por dentro" pregunta si es mecánica; el pulgar arriba solo muestra las opciones.
 
 - De la ronda 27: el cliente puede salir como la ocasión ("Quinceaños" en vez de la familia Quesada); en el currículum, "Casa de la señora" queda como lugar de trabajo. El descuento en porcentaje sigue rebajando el precio de cada renglón (se ve un precio por unidad que nadie dijo, con la nota); un dictado de un solo trabajo con precio, sin decir "cotización" ni cliente ("este es de tapicería…"), todavía busca profesionales; la pregunta de quién es la cotización solo sale al inicio del chat.
 - Cotización: lo que no se aplicó ahora sigue pendiente aunque después entre otro cambio, y no se puede crear hasta decirlo con su monto o "dejarlo como está" (`documentos/pendiente.ts`). En 243 charlas guardaban 117 y ahora 101; las 16 quedan preguntando. Sobra la pregunta en algunas sin precio ("contrato de un año", "pago 50 al inicio"). Mientras esa pregunta está abierta, el nombre del cliente puede tener que repetirse.
@@ -391,6 +406,5 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).
-- Solo guía: dos pedidos en un mensaje ("electricista y una factura") atienden solo el primero. Lo dicho después de la guía de reseñas cae en "¿qué necesita?".
 - Solo guía: el asistente de Mi negocio (Pro) todavía crea registros con tarjeta de confirmar.
 - Solo guía: las pruebas e2e cambiadas no se han corrido en navegador.
