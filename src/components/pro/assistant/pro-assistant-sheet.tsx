@@ -16,8 +16,8 @@ import {AgarreDeHoja,useArrastrarParaCerrar} from '@/lib/ui/hoja-arrastrable';
 
 /**
  * The assistant's panel (loaded only when opened): a bottom sheet on the phone, a side panel on larger screens. It knows
- * the section the person is in: what the screen is for, the screens it can open for them, and phrases it can turn into
- * changes. Esc, the X and the backdrop close it; focus stays inside and goes back to what opened it.
+ * the section the person is in: what the screen is for, the screens it can open for them, and a chat
+ * that answers with the button to each screen. Esc, the X and the backdrop close it; focus stays inside and goes back to what opened it.
  */
 export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>void}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
@@ -49,7 +49,7 @@ export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>
     </nav>
     <section aria-label={t('Pídale al asistente','Ask the assistant')} className="min-w-0 border-t border-[#eef2f6] pt-4">
      {/* El asistente de Mi negocio: mismo motor (/api/asistente) que el público, con contexto «negocio» y su propia conversación. */}
-     <ComingSoonGate feature="pro-assistant" title={{es:'Asistente de Mi negocio',en:'My business assistant'}} text={{es:'Muy pronto podrá escribir o dictar sus avances y el asistente le propondrá los cambios en su panel. Mientras tanto, anote en cada proyecto como siempre.',en:'Soon you will be able to write or dictate your updates and the assistant will propose the changes in your panel. Meanwhile, add notes to each project as usual.'}}>
+     <ComingSoonGate feature="pro-assistant" title={{es:'Asistente de Mi negocio',en:'My business assistant'}} text={{es:'Muy pronto podrá escribirle qué quiere hacer y el asistente le abrirá la pantalla correcta. Mientras tanto, use los botones de arriba.',en:'Soon you will be able to write what you want to do and the assistant will open the right screen. Meanwhile, use the buttons above.'}}>
       <ChatCompacto onNavigate={onClose}/>
      </ComingSoonGate>
     </section>

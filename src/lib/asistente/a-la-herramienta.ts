@@ -2,6 +2,7 @@ import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {leCobraron,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {cortesia,respuestaFija} from '@/lib/asistente/limites';
+import {PANTALLAS_PRO,type TemaPro} from '@/lib/asistente/mi-negocio-pro';
 import type {ToolContext,ToolResult} from '@/lib/asistente/types';
 
 /**
@@ -38,6 +39,9 @@ const DESTINOS:Record<string,Destino>={
 /** The tools that only draft what the person would send or save: the same rule. */
 DESTINOS.redactar_cv=DESTINOS.hacer_cv!;
 DESTINOS.redactar_carta=DESTINOS.hacer_carta!;
+/** And the ones of the assistant inside Mi negocio: the empty form of each, never a card with what was understood. */
+const DE_MI_NEGOCIO:Record<string,TemaPro>={crear_cita:'cita',crear_cliente:'cliente',crear_cotizacion:'cotizacion',crear_factura:'factura',crear_proyecto:'proyecto',actualizar_trabajo:'proyecto',anotar_en_proyecto:'proyecto',crear_tarea:'tarea',redactar_whatsapp:'clientes'};
+for(const [id,tema] of Object.entries(DE_MI_NEGOCIO)){const {es,en,cta,ruta}=PANTALLAS_PRO[tema];DESTINOS[id]={es,en,cta:{es:cta[0]!,en:cta[1]!},ruta:fija(ruta),cuenta:true};}
 
 export const flujosDelChat=()=>process.env.ASISTENTE_FLUJOS?.trim()==='on';
 /** Whether this flow or tool is answered with its manual tool instead. */

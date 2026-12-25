@@ -27,7 +27,7 @@ export {herramientaDeFlujo};
 export const getFlujo=(id:string)=>FLUJOS.find(f=>f.id===id)??null;
 export const flujoDePantalla=(pantalla:string|null)=>pantalla?FLUJOS.find(f=>f.pantalla===pantalla)??null:null;
 /** «Publicar un trabajo de pintura»: work to be done, unless a position is named («de pintor», «puesto», «medio tiempo»). */
-const TRABAJO_DE=/\b(?:publi\w*|poner|subir|crear|post|create|publish) (?:un |una |a )?(?:trabajo|trabajito|job) (?:de|for|of) (?:un |una |a )?((?:\w+ ?){1,4})/,DE_PLANILLA=/\b(?:empleo|vacante|puesto|plaza|salario|sueldo|jornada|tiempo completo|medio tiempo|full time|part time|por mes|al mes|planilla)\b/,DE_OFICIO=/^(?:\w+(?:ero|era|or|ora|ista|ante|ente|ico|ica|er|ist|ian)s?)\b/;
+const TRABAJO_DE=/\b(?:publi\w*|poner|subir|crear|post|create|publish) (?:un |una |a )?(?:trabajo|trabajito|job) (?:de|for|of) (?:un |una |a )?((?:\w+ ?){1,4})/,DE_PLANILLA=/\b(?:empleo|vacante|puesto|plaza|salario|sueldo|jornada|tiempo completo|medio tiempo|full time|part time|por mes|al mes|planilla)\b/,DE_OFICIO=/^(?:\w+(?:ero|era|or|ora|ista|ante|ente|ico|ica|er|ist|ian)s?|(?:\w+ ){1,2}(?:assistant|helper)s?)\b/;
 export function esTrabajoPorHacer(texto:string):boolean{
  const t=fold(texto),que=TRABAJO_DE.exec(t)?.[1]?.trim();if(!que||DE_PLANILLA.test(t)||DE_OFICIO.test(que))return false;
  const o=objetivoDe(que.replace(/ (?:en|in|para|for) .*$/,''),'es');return !!o?.servicio&&acceptsRequests(o.servicio)&&certezaDe(que.replace(/ (?:en|in|para|for) .*$/,''))==='segura';

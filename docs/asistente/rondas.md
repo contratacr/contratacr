@@ -525,9 +525,26 @@ Sin el modelo, 0 neuronas. `scripts/asistente/destinos.test.mjs` recorre lo que 
 - La provincia o el cantón que se toca ya no pasa por el modelo.
 - "¿Hay algo gratis?" y "cotización con IVA y mi logo" se contestan con reglas. "Lo que sea" ya buscaba todos los empleos.
 
-## Abierto
+## Ronda 37: el dueño de un negocio (2026-12-25)
 
-- De la ronda 36: no hay categoría de radiografías; sin modelo dice que no encontró. El asistente de Mi negocio no entra en el inventario. Con el modelo no se midió.
+Sin el modelo, 0 neuronas. Quien administra un negocio recibía búsquedas de restaurantes, "no le entendí" o el registro cuando preguntaba por el suyo. Las reglas están en `src/lib/asistente/mi-negocio.ts` (negocios del directorio) y `mi-negocio-pro.ts` (el asistente dentro de Mi negocio).
+
+- Horario, contacto, menú, reseñas, reservas, eventos, botón "Pedir", fotos, promociones, estadísticas y mensajes abren su pantalla, vacía y del negocio correcto. Con varios negocios y sin decir cuál, sale un botón por cada uno. Si dice el nombre o la clase ("el hotel"), solo ese.
+- Un reclamo en revisión y un negocio sin verificar llevan a Mi negocio, donde dice qué falta. Nombre y ubicación van a la página pública ("Reportar un problema"). Quitar a un administrador, borrar o traspasar el negocio y "otra persona lo reclamó" van a soporte: no hay pantalla para eso.
+- Los negocios se leen de la base en cada mensaje, con la cuenta de la sesión. A quien ya no administra uno no se le nombra.
+- El asistente de Mi negocio ya no prepara tarjetas: cada pedido abre su formulario vacío. `ASISTENTE_FLUJOS=on` devuelve lo de antes. Lo que no entiende termina en las herramientas del negocio, no en una búsqueda ni en un error.
+- Reservas y Eventos no leían `?lugar=` y abrían siempre el primer negocio. Ya lo leen, también desde Mi negocio.
+- "Post a job for a plumbing assistant" abría una solicitud. Ahora abre el empleo.
+- Preguntas nuevas: `preguntas/ronda37-negocio.json` (81; 4 dependen del modelo). De las 77 de reglas fallaban 75 y ahora ninguna. Una reserva de 20 escrita después (`ronda37-reserva.json`) dio 14 bien a la primera; las otras 6 se corrigieron por causa, así que ya no sirve como medida.
+- Destinos: 19 temas con 16 cuentas, en los dos idiomas (684 preguntas), más cada pantalla, herramienta y frase del asistente de Mi negocio. `destinos.test.mjs` falla si la pantalla no existe, no lee `lugar`, pierde el idioma o es de otro negocio.
+- Permisos: `scripts/asistente/ronda_37.test.mjs` (otra cuenta, encargado, administrador retirado, dos negocios, cuenta bloqueada, sin sesión, administrador sin segundo paso, y confirmar después de perder el acceso).
+- Pruebas e2e leídas contra el código: en `pro-dir-assistant-flows.spec.ts` las que llenan formularios en el chat solo corren con `ASISTENTE_FLUJOS=on`, y hay dos nuevas de "solo guía". `ai-assistant.spec.ts` está al día. No se corrieron en navegador.
+
+## Abierto
+- De la ronda 37, para medir con el modelo: "la gente no llega entre semana, qué hago", "the thing from yesterday, fix it" y "lo de siempre para don Carlos". Un mensaje que sigue al botón ("¿y las fotos?") se lee solo, sin recordar el negocio.
+- El asistente anterior de `/dashboard/pro/asistente` todavía prepara cambios con tarjeta de confirmar.
+
+- De la ronda 36: no hay categoría de radiografías; sin modelo dice que no encontró. Con el modelo no se midió.
 
 - De la ronda 33, visto en las reservas: "una cámara de una soda" agrega cámaras de seguridad; si al borrar la cuenta se pierden las reseñas explica quién las escribe; "en la misma provincia, Alajuela" con gente de Heredia al pedir videollamada; una radiografía da laboratorio; el metro cuadrado de construcción se contesta con arquitectura; sacar murciélagos sin matarlos da el precio de fumigar insectos; tabla de surf ofrece entrenamiento deportivo.
 - De la ronda 32: "ya le mostré lo que hay en Atenas" cuando en Atenas no había nadie; "quien me haga unas cortinas" abre con costura y deja cortinas como botón.
@@ -553,5 +570,4 @@ Sin el modelo, 0 neuronas. `scripts/asistente/destinos.test.mjs` recorre lo que 
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).
-- Solo guía: el asistente de Mi negocio (Pro) todavía crea registros con tarjeta de confirmar.
 - Solo guía: las pruebas e2e cambiadas no se han corrido en navegador.

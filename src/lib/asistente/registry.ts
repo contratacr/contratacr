@@ -84,8 +84,9 @@ export function parseCalls(result:unknown,offered:readonly AssistantTool[]):Vali
 const dicho=(ctx:ToolContext,es:string,en:string)=>({es,en})[ctx.locale];
 /** Ejecuta la parte «proponer». Por contrato propose() nunca guarda: las de escritura devuelven una tarjeta «Confirmar». */
 export async function proposeCall(call:ValidCall,ctx:ToolContext):Promise<ToolResult>{
- if(vaALaHerramienta(call.tool.name))return laHerramienta(call.tool.name,ctx);
  const tool=getTool(call.tool.name);
+ // The screens of Mi negocio are named only to who can open them.
+ if(vaALaHerramienta(call.tool.name)&&(tool?.group!=='negocio'||allows(tool.auth,ctx.user)))return laHerramienta(call.tool.name,ctx);
  if(!tool||tool.status!=='live'||!allows(tool.auth,ctx.user))return {kind:'answer',text:dicho(ctx,'Esa función del asistente no está disponible para su cuenta.','That assistant feature is not available for your account.')};
  const parsed=tool.input.safeParse(call.input);if(!parsed.success)return {kind:'question',text:dicho(ctx,'Me faltan datos. ¿Puede decirlo de otra forma?','I am missing some details. Can you say it another way?')};
  return tool.propose(parsed.data as Record<string,unknown>,ctx);

@@ -23,6 +23,11 @@ export function paginaDe(ruta){
 }
 const conjunto=(texto,nombre)=>new Set([...new RegExp(`const ${nombre}[^=]*= new Set<Tab>\\(\\[([^\\]]*)\\]`).exec(texto)[1].matchAll(/"([a-z_]+)"/g)].map(m=>m[1]));
 const PANEL=lee('src/app/[locale]/dashboard/profesional/mi-panel.tsx'),SECCIONES=conjunto(PANEL,'ALL_TABS'),SOLO_OFRECE=conjunto(PANEL,'OFFER_ONLY');
+/** Sections of Mi negocio that open an empty form with nueva=1 (business-panel.tsx, sales-workspace.tsx). */
+const CON_NUEVA=new Set([.../\["Agenda","Clientes","Inventario"\]\.includes\(section\)&&params\.get\("nueva"\)==="1"/.test(lee('src/components/pro/business-panel.tsx'))?['pro_agenda','pro_clients','pro_inventory']:[],.../params\.get\('nueva'\)==='1'/.test(lee('src/components/pro/sales-workspace.tsx'))?['quotes']:[]]);
+const VISTAS_DE_AJUSTES=new Set([...lee('src/lib/pro/company-views.ts').matchAll(/'([a-z-]+)'/g)].map(m=>m[1]));
+/** A screen of the business: its page exists and reads `lugar`, or it would open another one of theirs. */
+const LEE_LUGAR=new Map(['estadisticas','resenas','ofertas','fotos','mensajes','perfil','menu','reservas','lugar'].map(x=>[`/dashboard/negocio/${x}`,/searchParams/.test(lee(`src/app/[locale]/dashboard/negocio/${x}/page.tsx`))&&/\blugar\b.*=await searchParams/.test(lee(`src/app/[locale]/dashboard/negocio/${x}/page.tsx`))]));
 const FOCOS=new Set(['hours','location','verification']);
 /** Where the login goes back: its own function, taken from the page. */
 export const vuelveA=(0,eval)(`(${stripTypeScriptTypes(/function meaningfulRedirect[\s\S]*?\n\}\n/.exec(lee('src/app/[locale]/login/page.tsx'))[0])})`);
@@ -35,8 +40,8 @@ const TABLEROS={'/empleos':{...TABLERO,workplace:v=>v in WORKPLACE_TYPES,employm
 const FIJAS=new Set(['/','/servicios','/herramientas','/ayuda','/como-funciona','/privacidad','/registro','/registro/cliente','/login','/olvide-contrasena','/notificaciones','/mensajes','/guias-de-precios','/pautas-de-resenas']);
 export const sinIdioma=h=>h.replace(/^\/en(?=\/|\?|$)/,'')||'/';
 
-/** What is wrong with an address, in words; [] = right. `quien`: visitante, cliente, profesional. */
-export function problemas(href,{locale,quien='visitante'}={}){
+/** What is wrong with an address, in words; [] = right. `quien`: visitante, cliente, profesional, admin. `suyos`: the businesses the account manages. */
+export function problemas(href,{locale,quien='visitante',suyos=null}={}){
  const mal=[];
  if(!/^\/(?!\/)/.test(href))return [`no es una dirección del sitio: ${href}`];
  if(locale&&!['/en','/es'].includes(href)&&/^\/en(?=\/|\?|$)/.test(href)!==(locale==='en'))mal.push('pierde el idioma');
@@ -71,8 +76,19 @@ export function problemas(href,{locale,quien='visitante'}={}){
   if(modo&&!['use','offer'].includes(modo))mal.push(`modo que no existe: ${modo}`);
   if(q.has('focus')&&!(tab==='profile'&&FOCOS.has(q.get('focus'))))mal.push(`foco que no existe: ${q.get('focus')}`);
   if(q.has('nuevo')&&!(['cv','carta'].includes(tab)&&q.get('nuevo')==='1'))mal.push('nuevo=1 sin documento');
-  if(otras('tab','mode','focus','nuevo').length)mal.push(`la herramienta no abre vacía: ${otras('tab','mode','focus','nuevo')}`);
+  if(q.has('nueva')&&!(CON_NUEVA.has(tab)&&q.get('nueva')==='1'))mal.push('nueva=1 en una sección sin formulario');
+  if(q.has('empresa')&&!(tab==='pro_company'&&VISTAS_DE_AJUSTES.has(q.get('empresa'))))mal.push(`ajuste que no existe: ${q.get('empresa')}`);
+  if((/^pro_/.test(tab??'')||q.has('nueva'))&&quien!=='admin')mal.push(`${tab} es de Mi negocio y esta cuenta no lo abre`);
+  if(otras('tab','mode','focus','nuevo','nueva','empresa').length)mal.push(`la herramienta no abre vacía: ${otras('tab','mode','focus','nuevo','nueva','empresa')}`);
   if(quien==='cliente'&&(SOLO_OFRECE.has(tab)||q.get('focus')))mal.push(`${tab} es solo de quien ofrece servicios: a un cliente lo pasa a Mis solicitudes`);
+  if(vuelveA(href)!==href)mal.push('no vuelve ahí después de entrar');
+  return mal;
+ }
+ if(ruta==='/dashboard/negocio'||LEE_LUGAR.has(ruta)){
+  if(claves.length&&!LEE_LUGAR.get(ruta))mal.push(`${ruta} no lee cuál negocio`);
+  if(otras('lugar').length)mal.push(`la herramienta no abre vacía: ${otras('lugar')}`);
+  if(q.has('lugar')&&suyos&&!suyos.includes(q.get('lugar')))mal.push(`negocio que esta cuenta no administra: ${q.get('lugar')}`);
+  if(!q.has('lugar')&&suyos?.length>1&&ruta!=='/dashboard/negocio')mal.push('no dice cuál de sus negocios');
   if(vuelveA(href)!==href)mal.push('no vuelve ahí después de entrar');
   return mal;
  }
@@ -87,7 +103,7 @@ export function problemas(href,{locale,quien='visitante'}={}){
 export function forma(href){
  const [ruta,q='']=sinIdioma(href).split('?'),p=new URLSearchParams(q);
  const r=esRutaDeBusqueda(ruta,esServicioDelCatalogo)?ruta==='/buscar'?ruta:'/profesionales':ruta.replace(/^\/(profesionales|negocios|empleos|solicitudes|promociones|guias-de-precios)\/(?!publicar$|mis-)[^/]+/,'/$1/*');
- const fijas=[...p].filter(([k])=>['tab','mode','focus','nuevo','cotizar','negocio'].includes(k)).map(([k,v])=>`${k}=${v}`);
+ const fijas=[...p].filter(([k])=>['tab','mode','focus','nuevo','nueva','empresa','cotizar','negocio'].includes(k)).map(([k,v])=>`${k}=${v}`);
  return r+(fijas.length?`?${fijas.join('&')}`:'');
 }
 /** Every address of an answer, with the words of its button. */
