@@ -61,6 +61,10 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/data/server-category-catalog') return { catalogoAntesDeBuscar: async () => {} };
       if (name === '@/lib/work-hours') return { parseWorkHours: () => null };
       if (name === '@/lib/professionals/d1') return { profileCopy: async () => null, searchCopy: async () => null };
+      if (name === '@/lib/professionals/enlaces-copia') return { copiedAddress: async () => null };
+      // Nobody is lowered or paused here (the rule has its own tests): the budget is the one of the profile.
+      if (name === '@/lib/contact/no-response') return { applyStanding: list => list, withoutContact: profile => profile };
+      if (name === '@/lib/contact/no-response-server') return { responseStanding: async () => new Map() };
       if (name === 'next/cache') return { unstable_cache: memo };
       // cleanCache (edge-cache/clean-cache.ts) is unstable_cache that refuses values computed during a Supabase failure of
       // the request; outside a request there is no store, so it is exactly the memo.
