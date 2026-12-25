@@ -25,6 +25,26 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
 - No se usan: Numbeo (pide licencia para uso comercial) ni los sitios que excluyen a los lectores de IA en su `robots.txt` o rechazan la lectura (semanariouniversidad.com, ineventos.com, mabbi.app, xtremecleancostarica.com, propiedades.cr, requisitoshoy.com, c3carecarcenter.com, costaricaiphone.com, chaneados.com, costaamericanauto.com, angelesasistencia.com, cyberteccr.com, 99kph.com, compraya506.com, ahorraya.app, evisos.co.cr, proveedoresdecostarica.com).
 
+### Revisión del 25 de diciembre de 2026
+
+No se agregaron precios: se hizo a las 3:00 y las páginas solo se leen de 8:00 a 17:00.
+
+- Pocas fuentes: 44 de los 71 trabajos tienen de 2 a 4 fuentes y se muestran sin precio típico. Diez están a una fuente (la lista está arriba).
+- Rango muy abierto: solo la contabilidad mensual (₡45.000 a ₡240.000). Mezcla planes "desde" para negocios pequeños con dos guías que hablan de empresas más grandes. La página ya avisa que varía mucho; conviene separarla en dos trabajos cuando haya cinco fuentes de cada uno.
+- Dependen de guías o anuncios y no de negocios: limpieza por hora (7 de 8), cambio de aceite (5 de 5), hotel para perros (5 de 7). Son las primeras que conviene reforzar.
+- Fuentes más viejas: abril, mayo y agosto de 2024 (una de psicología, dos de plomería, una de limpieza facial). Salen solas a los tres años, desde abril de 2027.
+- Examen de la vista: sigue pendiente comparar el precio de ₡5.000 con el mínimo regulado.
+
+Candidatos vistos solo en el buscador. No son precios anotados: hay que abrir cada página, y comprobar la fecha y el `robots.txt`.
+
+| Trabajo | Página | Qué decía el buscador |
+|---|---|---|
+| Consulta veterinaria (tiene 4) | [El Financiero](https://www.elfinancierocr.com/estilo-de-vida/el-auge-del-pet-health-en-costa-rica-familias/6UYBUOP5VZFJHIW2EJS5BDUUUU/story/) | Fisiovet, ₡30.000 |
+| Curso de manejo (tiene 4) | [El Financiero](https://www.elfinancierocr.com/negocios/cuanto-cuesta-aprender-a-manejar-en-costa-rica/XCW45757BFCTPNADZIMDY5TV64/story) | Una escuela, ₡170.000 por ocho lecciones; sin fecha a la vista, puede ser vieja |
+| Clases de música (tiene 4) | [TEC, Casa de la Ciudad](https://tec.ac.cr/sites/default/files/media/doc/artes_musicales-oferta_de_cursos_casa_de_la_ciudad.pdf) | Guitarra, 21.500 al mes; curso grupal, quizá no comparable |
+
+Sin candidatos en el buscador: tanque séptico, grooming, tapicería y lavado de carro, podología, revisión de electrodomésticos, mantenimiento de computadora y de aire acondicionado, electricista, gypsum, pisos, pintura por m² y contabilidad.
+
 ### Diseño: montos propios de cotizaciones (sin construir)
 
 Objetivo: que las cifras salgan de cotizaciones reales de ContrataCR, como en Yelp, sin que nadie pueda reconocer una cotización.

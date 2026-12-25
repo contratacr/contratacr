@@ -24,6 +24,10 @@ export function priceGuideFromSlug(slug: string): PriceGuide | null {
 export function priceGuidePath(service: string): string {
   return `/guias-de-precios/${categorySlug(service)}`;
 }
+/** The last time one of its own sources was read: reading another service does not make this guide newer. */
+export function guideUpdated(guide: PriceGuide): string {
+  return guide.jobs.flatMap((j) => j.sources.map((s) => s.readOn)).sort().at(-1) ?? PRICE_GUIDES_UPDATED;
+}
 export function hasRange(guide: PriceGuide): boolean {
   return guide.jobs.some((j) => j.level === "range");
 }

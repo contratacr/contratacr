@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { unitLabel } from "@/lib/price-guides/format";
+import { VARIES, dateLabel, unitLabel, variesALot } from "@/lib/price-guides/format";
 import { money, type PriceJob, type PriceSource } from "@/lib/price-guides/guides";
 
 const TAX: Record<PriceSource["tax"], readonly [string, string]> = {
@@ -11,10 +11,6 @@ const TYPE: Partial<Record<PriceSource["type"], readonly [string, string]>> = {
 };
 const i = (en: boolean) => (en ? 1 : 0);
 
-export function dateLabel(date: string, en: boolean) {
-  const full = date.length > 7;
-  return new Date(`${full ? date : `${date}-01`}T12:00:00Z`).toLocaleDateString(en ? "en-US" : "es-CR", { ...(full ? { day: "numeric" } : {}), month: "long", year: "numeric", timeZone: "UTC" });
-}
 function amount(s: PriceSource, currency: PriceJob["currency"], en: boolean) {
   const value = s.high ? `${money(s.low, currency, en)} ${en ? "to" : "a"} ${money(s.high, currency, en)}` : money(s.low, currency, en);
   return s.from ? `${en ? "from" : "desde"} ${value}` : value;
@@ -70,6 +66,7 @@ export function PriceJobCard({ job, en, featured = false, children }: { job: Pri
           <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? "Typical price" : "Precio típico"}</p>
           <p className="tabular-nums"><span className={`font-extrabold leading-tight ${featured ? "text-[32px] sm:text-[40px]" : "text-[26px]"}`}>{money(job.typical, job.currency, en)}</span> <span className="text-[15px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</span></p>
           <RangeBar job={job} en={en} />
+          {variesALot(job) && <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{VARIES[i(en)]}</p>}
           <details className="mt-2">
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-[14px] font-semibold text-[#007aa0] hover:underline">{en ? `See the ${job.count} sources` : `Ver las ${job.count} fuentes`}</summary>
             <Sources job={job} en={en} />

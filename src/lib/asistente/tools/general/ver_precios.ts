@@ -3,7 +3,7 @@ import {getCategoryLabel} from '@/lib/data/categories';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {priceGuideHref} from '@/lib/price-guides/guide-link';
 import {canonicalServiceId} from '@/lib/data/service-id-aliases';
-import {money} from '@/lib/price-guides/format';
+import {VARIES,dateLabel,money,unitLabel,variesALot,type PriceUnit} from '@/lib/price-guides/format';
 import resumen from '@/lib/price-guides/summary.json';
 import {respuestaFija} from '@/lib/asistente/limites';
 import {normalizeText} from '@/lib/data/categories';
@@ -12,9 +12,8 @@ import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 
 /** «¿Cuánto cuesta un plomero?» → the figures of the published price guide (/guias-de-precios), each with its source there.
  *  Nothing is calculated or estimated: without a range, which jobs have published prices and how many. */
-const POR:Record<string,[string,string]>={visita:['por visita','per visit'],hora:['por hora','per hour'],m2:['por m²','per m²'],mes:['al mes','per month'],sesion:['por sesión','per session'],equipo:['por equipo','per unit'],unidad:['por unidad','each'],tramite:['por trámite','per procedure'],noche:['por noche','per night'],curso:['por curso','per course']};
-type Precio={es:string;en:string;unit:string;currency:'CRC'|'USD';low:number;high:number;count:number};
-type Guia={ranges:Precio[];/** Jobs with 2 to 4 sources: the guide lists each price, no range is said here. */others:{es:string;en:string;count:number}[]};
+type Precio={es:string;en:string;unit:PriceUnit;currency:'CRC'|'USD';low:number;typical:number;high:number;count:number};
+type Guia={/** When its own sources were last read: the date the guide shows. */updated:string;ranges:Precio[];/** Jobs with 2 to 4 sources: the guide lists each price, no range is said here. */others:{es:string;en:string;count:number}[]};
 const VACIAS=new Set('cuanto cuesta cuestan cobra cobran precio precios sale vale para como persona hacer much does cost price charge should would with from this that casa house costa rica'.split(' '));
 /** Numbers count: an iPhone 13 is not an iPhone 11. */
 const raices=(t:string)=>new Set(normalizeText(t).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>/^\d+$/.test(w)||w.length>=4&&!VACIAS.has(w)).map(w=>w.slice(0,5)));
@@ -67,17 +66,18 @@ export default defineTool({
   const otros=guia?.others??[],todos=[...(guia?.ranges??[]),...otros],dicho=COMO_DICEN.reduce((x,[r,es])=>r.test(normalizeText(i.trabajo))?`${x} ${es}`:x,i.trabajo),falta=i.trabajo&&dicho===i.trabajo?sinPrecio(i.trabajo,todos,servicio,ctx.locale):'';
   if(falta&&todos.length)return {kind:'answer',text:`${l(`No tengo un precio publicado de "${falta}". En esa guía están los precios de:`,`I do not have a published price for "${falta}". That guide has the prices of:`)}\n${todos.slice(0,4).map(o=>`• ${en?o.en:o.es}`).join('\n')}\n${l('Si publica una solicitud con lo que necesita, le llegan propuestas con precio para comparar.','If you post a request with what you need, you get proposals with prices to compare.')}`,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
   const pedidos=dicho?trabajosNombrados(dicho,todos,`${getCategoryLabel(servicio,'es')} ${getCategoryLabel(servicio,'en')}`):[];
-  const sueltos=pedidos.filter((j):j is Guia['others'][number]=>!('low' in j)),conRango=pedidos.length?pedidos.filter((j):j is Precio=>'low' in j):guia?.ranges??[];
+  const sueltos=pedidos.filter((j):j is Guia['others'][number]=>!('low' in j)),conRango=pedidos.length?pedidos.filter((j):j is Precio=>'low' in j):(guia?.ranges??[]).slice(0,3);
+  const fecha=guia?l(`Actualizado el ${dateLabel(guia.updated,en)}.`,`Updated on ${dateLabel(guia.updated,en)}.`):'';
   if(!conRango.length&&sueltos.length===1){
    const s=sueltos[0]!,que=en?s.en:s.es;
-   return {kind:'answer',text:l(`Encontré ${s.count} precios publicados de "${que}". Son pocos para darle un monto típico; en la guía puede ver cada uno con su fuente.`,`I found ${s.count} published prices for "${que}". They are too few to tell you a typical amount; the guide shows each one with its source.`),href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
+   return {kind:'answer',text:l(`Encontré ${s.count} precios publicados de "${que}". Son pocos para darle un monto típico; en la guía puede ver cada uno con su fuente. ${fecha}`,`I found ${s.count} published prices for "${que}". They are too few to tell you a typical amount; the guide shows each one with its source. ${fecha}`),href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
   }
-  const filas=conRango.map(j=>`${en?j.en:j.es}: ${j.low===j.high?money(j.low,j.currency,en):l(`de ${money(j.low,j.currency,en)} a ${money(j.high,j.currency,en)}`,`${money(j.low,j.currency,en)} to ${money(j.high,j.currency,en)}`)}${POR[j.unit]?` ${POR[j.unit]![en?1:0]}`:''} (${j.count} ${l('fuentes','sources')})`);
+  const filas=conRango.map(j=>`${en?j.en:j.es}: ${j.low===j.high?money(j.low,j.currency,en):l(`de ${money(j.low,j.currency,en)} a ${money(j.high,j.currency,en)}`,`${money(j.low,j.currency,en)} to ${money(j.high,j.currency,en)}`)} ${unitLabel(j.unit,en)}${j.low===j.high?'':l(`; el típico es ${money(j.typical,j.currency,en)}`,`; the typical price is ${money(j.typical,j.currency,en)}`)} (${j.count} ${l('fuentes','sources')})`);
   // Without a range, or with several jobs that fit: which ones have prices, never one of them as if it were what was asked.
   const lista=(sueltos.length?sueltos:otros).map(o=>`• ${en?o.en:o.es}: ${o.count} ${l('precios publicados','published prices')}`);
   const cierre=l('El precio final lo pone cada quien según el trabajo.','Each one sets the final price depending on the job.');
-  const texto=filas.length?`${l('Estos son precios publicados en Costa Rica, no una cotización:','These are prices published in Costa Rica, not a quote:')}\n${filas.map(f=>`• ${f}`).join('\n')}\n${l('La mitad de los precios publicados está entre esos montos. No todos dicen si incluyen el IVA.','Half of the published prices are between those amounts. Not all of them say whether VAT is included.')} ${cierre}`
-   :`${l('Todavía no hay precios suficientes para darle un monto típico. En la guía puede ver los publicados, cada uno con su fuente:','There are not enough published prices to tell you a typical amount yet. The guide shows the published ones, each with its source:')}\n${lista.join('\n')}\n${cierre}`;
+  const texto=filas.length?`${l('Estos son precios publicados en Costa Rica, no una cotización:','These are prices published in Costa Rica, not a quote:')}\n${filas.map(f=>`• ${f}`).join('\n')}\n${l('La mitad de los precios publicados está entre esos montos. No todos dicen si incluyen el IVA.','Half of the published prices are between those amounts. Not all of them say whether VAT is included.')} ${conRango.some(variesALot)?`${VARIES[en?1:0]} `:''}${cierre} ${fecha}`
+   :`${l('Todavía no hay precios suficientes para darle un monto típico. En la guía puede ver los publicados, cada uno con su fuente:','There are not enough published prices to tell you a typical amount yet. The guide shows the published ones, each with its source:')}\n${lista.join('\n')}\n${cierre} ${fecha}`;
   return {kind:'answer',text:texto,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),
    followUps};
  },
