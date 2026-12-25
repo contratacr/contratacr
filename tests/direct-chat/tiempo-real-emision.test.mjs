@@ -21,7 +21,7 @@ const fakes = {
   "^@/lib/supabase/server$": "export const createClient = async () => globalThis.__db;",
   "^@/lib/supabase/admin$": "export const createAdminClient = () => globalThis.__db;",
   "^@/lib/supabase/get-user$": "export const safeGetUser = async () => globalThis.__persona;",
-  "^@/lib/session/gateway$": "export const livePerson = async () => globalThis.__persona; export const readingPerson = livePerson; export const liveSession = async () => null;",
+  "^@/lib/session/gateway$": "export const livePerson = async () => globalThis.__persona; export const readingPerson = livePerson; export const liveSession = async () => null; export const liveSessionOf = liveSession;",
   "^@/lib/auth/admin$": "export const getApiAdmin = async () => (globalThis.__admin ? globalThis.__persona : null);",
   "^@/lib/rate-limit$": "export const enforceRateLimit = async () => null;",
   "^@/lib/moderation/files$": "export const quarantinedPaths = async () => new Set();",

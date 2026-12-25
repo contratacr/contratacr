@@ -28,6 +28,12 @@ export async function cualesGuardados(userId: string, ids: readonly string[]): P
   return rows && new Set(rows[0]!.map((r) => String(r.k)));
 }
 
+/** Whether this person has saved this professional. */
+export async function profesionalGuardado(userId: string, id: string): Promise<boolean | null> {
+  const rows = await queryArea("favoritos", "profesional", [{ sql: "select 1 k from saved_professional_rows where client_id=?1 and professional_id=?2", args: [userId, id.toLowerCase()] }]);
+  return rows && rows[0]!.length > 0;
+}
+
 async function lista(what: string, table: string, owner: string, columns: string[], userId: string): Promise<Row[] | null> {
   const rows = (await queryArea("favoritos", what, [
     { sql: `select ${columns},whole from ${table} where ${owner}=?1 order by created_at desc limit ${MAX + 1}`, args: [userId] },

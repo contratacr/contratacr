@@ -1,6 +1,6 @@
-import { writeArea } from "@/lib/data-d1";
-import { cuentaCerrada, lectorConCopia } from "@/lib/notifications/copia";
+import { cuentaCerrada, cuentaNoPuedeEscribir, lectorConCopia } from "@/lib/notifications/copia";
 import { cualesGuardados, favoritosEnCopia, itemsGuardados, profesionalesGuardados } from "@/lib/saved/copia";
+import { guardadosMandanEnD1, guardarItem, guardarProfesionales, quitarItem, quitarProfesional } from "@/lib/saved/escritura";
 import { isObject, isUuid, ownDbFail, ownFail, ownJson, ownReader, ownWriter } from "@/lib/session/own-rows";
 
 export const dynamic = "force-dynamic";
@@ -14,13 +14,17 @@ export const dynamic = "force-dynamic";
  * DELETE {item:{tipo,id}} | {profesional:id}
  *
  * With the copy in D1 on (docs/infra/favoritos-d1.md), the account is checked live before anything; what the copy does not
- * answer is asked to the database, as always.
+ * answer is asked to the database, as always. The writes: src/lib/saved/escritura.ts.
  */
 const TIPOS = ["offer", "job", "project"];
 const MAX = 50;
 const invalida = (req: Request) => ownFail(400, "Solicitud inválida.", req);
 type Item = { tipo: string; id: string; snapshot?: unknown };
 const esItem = (v: unknown): v is Item => isObject(v) && TIPOS.includes(String(v.tipo)) && isUuid(v.id);
+
+/** While the copy is read, a closed account writes nothing; when D1 saves first, neither does whoever lacks the second factor. */
+const noPuede = async ({ db, userId, person }: Exclude<Awaited<ReturnType<typeof ownWriter>>, Response>, req: Request) =>
+  guardadosMandanEnD1() ? cuentaNoPuedeEscribir(db, person, req) : favoritosEnCopia() ? cuentaCerrada(userId, req) : null;
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
@@ -64,23 +68,16 @@ export async function POST(req: Request) {
   const mio = await ownWriter(req, "favoritos", { maxBytes: 524_288 });
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
-  const cerrada = favoritosEnCopia() && await cuentaCerrada(userId, req);
-  if (cerrada) return cerrada;
+  const negada = await noPuede(mio, req);
+  if (negada) return negada;
   const { item, profesionales } = body;
   if (esItem(item) && isObject(item.snapshot)) {
-    const { error } = await writeArea("favoritos", () => db.from("saved_items").upsert(
-      { user_id: userId, item_type: item.tipo, item_id: item.id, snapshot: item.snapshot },
-      { onConflict: "user_id,item_type,item_id" },
-    ));
+    const { error } = await guardarItem(db, userId, { tipo: item.tipo, id: item.id, snapshot: item.snapshot });
     return error ? ownDbFail(error, req) : ownJson({ ok: true });
   }
   if (!Array.isArray(profesionales) || !profesionales.length || profesionales.length > MAX
     || !profesionales.every((p) => isObject(p) && isUuid(p.id) && isObject(p.snapshot))) return invalida(req);
-  // Se agrega o se deja como está: la base nunca permitió a la persona cambiar una fila ya guardada.
-  const { error } = await writeArea("favoritos", () => db.from("saved_professionals").upsert(
-    profesionales.map((p) => ({ client_id: userId, professional_id: p.id, snapshot: p.snapshot })),
-    { onConflict: "client_id,professional_id", ignoreDuplicates: true },
-  ));
+  const { error } = await guardarProfesionales(db, userId, profesionales);
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }
 
@@ -88,12 +85,10 @@ export async function DELETE(req: Request) {
   const mio = await ownWriter(req, "favoritos");
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
-  const cerrada = favoritosEnCopia() && await cuentaCerrada(userId, req);
-  if (cerrada) return cerrada;
-  const consulta = esItem(body.item) ? db.from("saved_items").delete().eq("user_id", userId).eq("item_type", body.item.tipo).eq("item_id", body.item.id)
-    : isUuid(body.profesional) ? db.from("saved_professionals").delete().eq("client_id", userId).eq("professional_id", body.profesional)
-      : null;
-  if (!consulta) return invalida(req);
-  const { error } = await writeArea("favoritos", () => consulta);
+  const negada = await noPuede(mio, req);
+  if (negada) return negada;
+  const { item, profesional } = body;
+  if (!esItem(item) && !isUuid(profesional)) return invalida(req);
+  const { error } = await (esItem(item) ? quitarItem(db, userId, item) : quitarProfesional(db, userId, profesional as string));
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }

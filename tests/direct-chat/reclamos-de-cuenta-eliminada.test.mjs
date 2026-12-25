@@ -90,7 +90,7 @@ async function site({ sql = SQL817, fill = true } = {}) {
 
 // ── The process of the site, with its database and its files replaced ──
 const STUBS = {
-  "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "@/lib/data-d1": "export const refreshAreas=async()=>{globalThis.__copied++;};", "@/lib/r2-storage": "export const deleteR2Object=async()=>{};",
+  "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "server-only": "", "@/lib/data-d1": "export const refreshAreas=async()=>{globalThis.__copied++;};export const areaWrite=()=>false,writeLed=(a,o,c,w)=>w();", "@/lib/r2-storage": "export const deleteR2Object=async()=>{};",
   "@/lib/cache/professional-revision": "export const invalidateProfessionalCache=async()=>{};", "@/lib/push/notify": "export const sendNotificationPush=async()=>{};", cloudinary: "export const v2={};",
 };
 const out = await build({ stdin: { contents: "export * from './src/lib/account-deletion/process'", resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", plugins: [{ name: "stubs", setup(b) {

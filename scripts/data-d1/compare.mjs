@@ -6,6 +6,8 @@
 //   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--production]
 //       the copy of a hosted environment. Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN.
 //       What differs is read again after 70 seconds: a change of the last minute is not an error.
+// Both ways: `missing` is only in Supabase, `extra` only in D1. Where D1 saves first (escrituras-d1.md), what is still in its queue is
+// `waiting`, not a difference: it is what Supabase will receive.
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -14,12 +16,12 @@ import { build } from "esbuild";
 
 const PRODUCTION = "kskueodxaksxvjrysouw", PAGE = 200, root = fileURLToPath(new URL("../../", import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.length ? v.join("=") : true]; }));
-const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/read';export * from './src/lib/data-d1/tables';export {supabaseRpc,sourceHost} from './src/lib/directory/d1/sync';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022" });
+const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/read';export * from './src/lib/data-d1/tables';export {drainFirst} from './src/lib/data-d1/first';export {supabaseRpc,sourceHost} from './src/lib/directory/d1/sync';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022" });
 const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
 const SQL = ["supabase/migrations/808_area_copies.sql", "supabase/migrations/809_review_copies.sql", "supabase/migrations/810_saved_copies.sql", "supabase/migrations/812_place_copies.sql", "supabase/migrations/813_business_copies.sql",
   // It moves to supabase/migrations when it is applied.
   ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/814_queue_contact_copies.sql`).find((f) => existsSync(root + f)),
-  ...["816_claim_copies", "818_listing_copies", "820_board_copies", "822_activity_send_cost_copies", "823_notice_copies", "824_chat_copies", "826_request_copies", "828_job_copies", "829_price_copies", "831_favorite_copies", "832_contact_followup_copies", "833_professional_review_vote_copies", "834_account_copies", "835_public_link_copies"].map((n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(root + f)))];
+  ...["816_claim_copies", "818_listing_copies", "820_board_copies", "822_activity_send_cost_copies", "823_notice_copies", "824_chat_copies", "826_request_copies", "828_job_copies", "829_price_copies", "831_favorite_copies", "832_contact_followup_copies", "833_professional_review_vote_copies", "834_account_copies", "835_public_link_copies", "836_favorites_from_d1"].map((n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(root + f)))];
 /** Views of 813 and 814 over tables of the directory, and the columns that those tables have besides the ones that are copied. */
 const VIEW = "dir_place_details", VIEWS = { dir_open_reports: "", dir_open_review_flags: "", dir_open_photo_flags: "", dir_open_qa_flags: "", dir_review_decisions: "", dir_question_details: "", dir_answer_details: "", dir_event_details: "", dir_photo_details: "", dir_brand_details: "", dir_place_brand_sources: "", dir_place_requests: "", dir_reservation_book: "", dir_reservation_revisions: "", dir_place_inbox: "", dir_claim_states: "", dir_brand_claims_waiting: "", dir_claimed_brands: "", dir_listing_pages: "", dir_listing_photo_files: "", board_jobs: "", board_offers: "", board_requests: "", price_published: "", price_report_queue: "", saved_item_rows: "", saved_professional_rows: "", contact_followup_rows: "", pro_review_states: "", pro_review_votes: "", own_offer_rows: "", quote_rows: "", support_case_rows: "", support_message_rows: "", profile_address_rows: "", moved_profile_rows: "" };
 const MORE = { projects: "allow_phone_contact boolean default false", job_posts: "contact_whatsapp text", dir_reports: "place_id uuid,kind text,message text,contact_email text,reporter_id uuid", dir_review_flags: "reason text,message text,created_at timestamptz default now()", dir_reviews: "moderated_at timestamptz", dir_questions: "author_id uuid,moderation_reason text", dir_answers: "author_id uuid,moderation_reason text",
@@ -28,13 +30,20 @@ const MORE = { projects: "allow_phone_contact boolean default false", job_posts:
 const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v ?? null));
 const quoted = (s) => `'${s.replaceAll("'", "''")}'`;
 
+/** What D1 saved first and has not sent: its keys, as pending_writes writes them. */
+async function queueOf(query, area) {
+  if (!code.LED[area] || !(await query("select name from sqlite_master where name='pending_writes'")).length) return null;
+  const rows = await query(`select k,at,tries from pending_writes where area='${area}'`), leads = (await query(`select v from copy_state where area='${area}' and k='leads'`))[0]?.v === "1";
+  return { leads, keys: new Set(rows.map((r) => r.k)), oldest: Math.min(...rows.map((r) => r.at)), tries: Math.max(0, ...rows.map((r) => r.tries)) };
+}
 /** `query`: a select on D1, its rows. */
-async function compareTable(rpc, query, table) {
-  const report = { table, source: 0, copy: 0, same: 0, missing: 0, different: 0, extra: 0 }, wrong = [], seen = new Set();
+async function compareTable(rpc, query, area, table) {
+  const report = { table, source: 0, copy: 0, same: 0, missing: 0, different: 0, extra: 0, waiting: 0 }, wrong = [], seen = new Set(), queue = (await queueOf(query, area))?.keys ?? new Set(), unique = code.LED[area]?.tables[table];
   const read = async (keys) => {
-    const rows = new Map((await rpc("area_sync_rows", { p_table: table, p_keys: keys })).rows.map((x) => [x.k, canonical(x.r)]));
-    const copy = new Map((await query(`select * from ${table} where _k in(${keys.map(quoted)})`)).map((r) => [r._k, canonical(code.decodeRow(table, r))]));
-    return keys.map((k) => [k, rows.get(k), copy.get(k)]);
+    const from = (await rpc("area_sync_rows", { p_table: table, p_keys: keys })).rows, to = (await query(`select * from ${table} where _k in(${keys.map(quoted)})`)).map((r) => ({ k: r._k, r: code.decodeRow(table, r) }));
+    const rows = new Map(from.map((x) => [x.k, canonical(x.r)])), copy = new Map(to.map((x) => [x.k, canonical(x.r)]));
+    const queued = new Map(unique ? [...from, ...to].map((x) => [x.k, JSON.stringify([table, ...unique.map((c) => x.r[c])])]) : []);
+    return keys.map((k) => [k, rows.get(k), copy.get(k), queued.get(k)]);
   };
   for (let after = null; ;) {
     const page = await rpc("area_sync_list", { p_table: table, p_after: after, p_limit: PAGE }), keys = page.rows.map((r) => r[0]);
@@ -59,7 +68,8 @@ async function compareTable(rpc, query, table) {
     const kept = wrong.filter((k) => seen.has(k) || !ended.has(k)); report.copy -= wrong.length - kept.length; wrong.splice(0, wrong.length, ...kept);
   }
   if (wrong.length && !args.bench) { console.log(`${table}: ${wrong.length} rows are read again in 70 seconds`); await new Promise((r) => setTimeout(r, 70_000)); }
-  for (let i = 0; i < wrong.length; i += PAGE) for (const [, a, b] of await read(wrong.slice(i, i + PAGE))) { if (a === b) report.same++; else report[a === undefined ? "extra" : b === undefined ? "missing" : "different"]++; }
+  if (wrong.length && unique) for (const k of (await queueOf(query, area))?.keys ?? []) queue.add(k);
+  for (let i = 0; i < wrong.length; i += PAGE) for (const [, a, b, q] of await read(wrong.slice(i, i + PAGE))) { if (a === b) report.same++; else if (queue.has(q)) report.waiting++; else report[a === undefined ? "extra" : b === undefined ? "missing" : "different"]++; }
   return report;
 }
 
@@ -82,7 +92,7 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { date: "date", id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
-  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards", "0013_activity_sends_costs", "0014_notices", "0015_chat", "0016_requests", "0017_jobs", "0018_prices", "0019_favorites", "0020_followups", "0021_professional_review_votes", "0022_account", "0023_public_links"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards", "0013_activity_sends_costs", "0014_notices", "0015_chat", "0016_requests", "0017_jobs", "0018_prices", "0019_favorites", "0020_followups", "0021_professional_review_votes", "0022_account", "0023_public_links", "0024_favorites_first"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
   const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
   const time = (c) => /_at$|_en$|^at$/.test(c) && !/^(name|label|description|photo_alt)_en$/.test(c);
@@ -169,6 +179,7 @@ async function bench() {
   await benchJobs(pg, db, async () => { await fill("empleos", 36.99); });
   await benchPrices(pg, db, async () => { for (const a of ["resenas", "ficha", "negocio", "precios"]) await fill(a, 36.995); });
   await benchFavorites(pg, db, async () => { await fill("favoritos", 36.997); });
+  await benchFavoriteWrites(pg, db, rpc, async () => { await fill("favoritos", 36.9975); });
   await benchFollowups(pg, db, async () => { await fill("seguimientos", 36.998); });
   await benchVotes(pg, db, async () => { await fill("resenas", 36.999); await fill("votos", 36.999); });
   await benchAccount(pg, db, async () => { for (const a of ["actividad", "solicitudes", "empleos", "estadisticas", "cotizaciones", "soporte"]) await fill(a, 36.9995); });
@@ -192,6 +203,42 @@ async function benchFavorites(pg, db, sync) {
   await sync();
   const app = await benchApp(db, ["favoritos"], "export * from './src/lib/saved/copia';"), who = "00000000-0000-4000-8000-000000000001", here = async (work) => { const r = await work; if (!r?.length) throw new Error("the favourites were not answered by D1"); return { data: r }; };
   for (const [name, work] of [["for the buttons of a page", () => app.clavesGuardadas(who)], ["the list of items", () => app.itemsGuardados(who)], ["the list of professionals", () => app.profesionalesGuardados(who)]]) await timed(`favourites · ${name}`, () => here(work()));
+}
+/** What each action costs: saved in Supabase and copied, and saved first in D1. One write is left in the queue for the comparison. */
+async function benchFavoriteWrites(pg, db, rpc, sync) {
+  const app = await benchApp(db, ["favoritos"], "export * from './src/lib/saved/escritura';"), who = id(1), job = id(88001), pro = id(88002), cost = { queries: 0, read: 0, written: 0, calls: 0 };
+  let down = false;
+  const count = (list) => { for (const r of list) { cost.queries++; cost.read += r.meta.rows_read ?? 0; cost.written += r.meta.rows_written ?? 0; } return list; };
+  const wrap = (s) => ({ inner: s, bind: (...v) => wrap(s.bind(...v)), run: async () => count([await s.run()])[0], all: async () => count([await s.all()])[0] });
+  const counted = globalThis.__benchD1 = { prepare: (q) => wrap(db.prepare(q)), batch: async (l) => count(await db.batch(l.map((s) => s.inner))) };
+  const send = (n, a) => rpc(n, n === "favorites_apply" ? { ...a, p_writes: JSON.stringify(a.p_writes) } : a);
+  const sql = async (text, values) => { cost.calls++; await pg.query(text, values); return { error: null }; };
+  // Only what the routes ask of supabase-js.
+  const supabase = globalThis.__benchNames = {
+    rpc: async (n, a) => { cost.calls++; return down ? { data: null, error: { message: "down" } } : { data: await send(n, a), error: null }; },
+    from: (table) => ({
+      select: () => ({ in: async (_c, ids) => { cost.calls++; return { data: ids.map((x) => ({ id: x })), error: null }; } }),
+      upsert: (v) => { const [r] = [v].flat(); return table === "saved_items" ? sql("insert into saved_items(user_id,item_type,item_id,snapshot) values($1,$2,$3,$4) on conflict(user_id,item_type,item_id) do update set snapshot=excluded.snapshot", [r.user_id, r.item_type, r.item_id, JSON.stringify(r.snapshot)])
+        : sql("insert into saved_professionals(client_id,professional_id,snapshot) values($1,$2,$3) on conflict(client_id,professional_id) do nothing", [r.client_id, r.professional_id, JSON.stringify(r.snapshot)]); },
+      delete: () => { const where = [], values = [], q = { eq: (c, v) => { values.push(v); where.push(`${c}=$${values.length}`); return q; }, then: (ok, no) => sql(`delete from ${table} where ${where.join(" and ")}`, values).then(ok, no) }; return q; },
+    }),
+  };
+  const save = (title) => app.guardarItem(supabase, who, { tipo: "job", id: job, snapshot: { title, text: "relleno ".repeat(100) } });
+  const steps = [["save", () => save("uno")], ["save again", () => save("dos")], ["remove", () => app.quitarItem(supabase, who, { tipo: "job", id: job })],
+    ["save a professional", () => app.guardarProfesionales(supabase, who, [{ id: pro, snapshot: { id: pro } }])], ["remove a professional", () => app.quitarProfesional(supabase, who, pro)]];
+  const measured = async (name, work) => {
+    Object.assign(cost, { queries: 0, read: 0, written: 0, calls: 0 }); const begun = performance.now(), r = await work(); if (r?.error) throw new Error(`${name}: ${r.error.message}`);
+    console.log(`favourites · ${name}: D1 ${cost.queries} statements, ${cost.read} rows read, ${cost.written} written; Supabase ${cost.calls} calls; ${(performance.now() - begun).toFixed(0)} ms`);
+  };
+  const minute = () => code.drainFirst(counted, (n, a) => { cost.calls++; return send(n, a); }, "bench", process.env);
+  for (const mode of ["copied", "D1 first"]) {
+    process.env.FAVORITES_D1_WRITE = mode === "copied" ? "0" : "1"; await sync();
+    await db.prepare("update copy_state set v=?1 where area='favoritos' and k='fresh_at'").bind(String(Date.now())).run(); await minute();
+    for (const [name, work] of steps) await measured(`${mode} · ${name}`, work);
+    await measured(`${mode} · the queue, a minute with nothing`, minute);
+  }
+  down = true; await measured("D1 first · save, Supabase down", () => save("en la cola"));
+  delete globalThis.__benchNames;
 }
 /** Whom people contacted, with the real columns: with an account, without one, and every state. */
 async function followupTables(pg) {
@@ -475,9 +522,13 @@ async function readKeys() { return new Map([...SQL.map((f) => readFileSync(root 
 const side = await (args.bench ? bench() : hosted());
 let bad = 0;
 try {
-  for (const area of side.areas) for (const table of code.AREAS[area].tables) {
-    const r = await compareTable(side.rpc, side.query, table); bad += r.missing + r.different + r.extra;
-    console.log(`${area} · ${table}: ${r.source} in Supabase, ${r.copy} in D1; same ${r.same}, missing ${r.missing}, different ${r.different}, extra ${r.extra}`);
+  for (const area of side.areas) {
+    const q = await queueOf(side.query, area);
+    if (q) console.log(`${area}: ${q.leads ? "D1" : "Supabase"} saves first; ${q.keys.size} in the queue${q.keys.size ? `, the oldest of ${Math.round((Date.now() - q.oldest) / 60_000)} minutes, ${q.tries} tries at most` : ""}`);
+    for (const table of code.AREAS[area].tables) {
+      const r = await compareTable(side.rpc, side.query, area, table); bad += r.missing + r.different + r.extra;
+      console.log(`${area} · ${table}: ${r.source} in Supabase, ${r.copy} in D1; same ${r.same}, missing ${r.missing}, different ${r.different}, extra ${r.extra}${r.waiting ? `, waiting ${r.waiting}` : ""}`);
+    }
   }
 } finally { await side.close(); }
 console.log(bad ? `${bad} differences` : "0 differences");

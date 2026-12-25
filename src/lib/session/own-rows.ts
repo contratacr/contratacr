@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { idiomaDeLaPeticion } from "@/lib/api-errors";
 import { readBoundedBody } from "@/lib/pro/bounded-body";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -42,7 +42,7 @@ export async function ownReader({ sensitive = true, req }: { sensitive?: boolean
 }
 
 /** The person who writes, confirmed live, with the JSON object they sent. */
-export async function ownWriter(req: Request, bucket: string, { limit = 120, maxBytes = 16_384 } = {}): Promise<(Own & { body: Record<string, unknown> }) | Response> {
+export async function ownWriter(req: Request, bucket: string, { limit = 120, maxBytes = 16_384 } = {}): Promise<(Own & { body: Record<string, unknown>; person: User }) | Response> {
   if (!isSameOriginRequest(req)) return ownFail(403, "Origen no autorizado.", req);
   const db = await createClient();
   const person = await livePerson(db);
@@ -55,7 +55,7 @@ export async function ownWriter(req: Request, bucket: string, { limit = 120, max
   } catch (error) {
     return ownFail(error instanceof RangeError ? 413 : 400, "Solicitud inválida.", req);
   }
-  return isObject(body) ? { db, userId: person.id, body } : ownFail(400, "Solicitud inválida.", req);
+  return isObject(body) ? { db, userId: person.id, body, person } : ownFail(400, "Solicitud inválida.", req);
 }
 
 /** The answer to a database error, without its text. */
