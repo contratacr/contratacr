@@ -33,7 +33,7 @@ Fecha: 2026-12-24. Tercer grupo del paso 2 de `salida-de-supabase.md`: fotos, ma
 - El nombre de quien subió una foto (`profiles`: cuentas).
 - Las tarjetas de otros negocios y los cercanos: son del listado, que ya tiene su copia.
 - Teléfono, horario, características y origen de los datos: tienen su propia copia, `negocio-d1.md`.
-- **Los precios** (`price_items`, `price_observations`): son del comparador, con su propia recolección. Quedan como grupo aparte en el inventario.
+- **Los precios** (`price_items`, `price_observations`): tienen su propia área, `precios-d1.md`.
 
 **Tablas copiadas** (área `ficha`): `dir_place_media`, `dir_brands`, `dir_place_brands`, `dir_reservation_settings`, `dir_events`, `dir_place_offers`, `dir_place_about`, `dir_place_order_links`, `pro_menu_settings`, `pro_menu_sections` y `pro_menu_items`, solo con las columnas que se usan. **No salen de Supabase:** motivos y autores de moderación, la huella de cada foto, quién creó o editó, ni de dónde salió un plato.
 

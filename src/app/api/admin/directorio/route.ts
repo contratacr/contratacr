@@ -12,6 +12,7 @@ import {readArea,writeArea} from '@/lib/data-d1';
 import {staffSearchFromCopy} from '@/lib/directory/d1/business';
 import {readClaimQueues} from '@/lib/directory/d1/claims';
 import {placeRequestsFromCopy,readQueues} from '@/lib/directory/d1/queues';
+import {readPriceQueue} from '@/lib/directory/d1/prices';
 import {DIR_ENABLED,DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
 import {buildPlaceCreateInput} from '@/lib/directory/admin-place-create';
 import {placeRequestDecisionSchema,placeRequestQueue} from '@/lib/directory/place-request';
@@ -42,7 +43,7 @@ export async function GET(req:Request){
  const queue=z.enum([...STAFF_QUEUES,...FEATURE_STAFF_QUEUES]).safeParse(sp.get('queue'));
  if(!queue.success)return dirFail(400,'invalid');
  // `queues`: the same `db` while their copy is off (docs/infra/colas-d1.md). `claims`: the copy only answers
- // an empty queue (reclamos-d1.md); claims and prices are otherwise asked to the database.
+ // an empty queue (reclamos-d1.md); claims are otherwise asked to the database.
  const db=createAdminClient(),queues=readQueues(admin,db),claims=readClaimQueues(admin,db);
  switch(queue.data){
   case 'claims':{
@@ -60,7 +61,7 @@ export async function GET(req:Request){
   }
   case 'prices':{
    const status=z.enum(['pending','published']).catch('pending').parse(sp.get('status')??'pending');
-   const r=await db.rpc('dir_admin_price_queue',{p_status:status,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
+   const r=await readPriceQueue(admin,db).rpc('dir_admin_price_queue',{p_status:status,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
   }
   case 'reports':{const r=await queues.rpc('dir_admin_report_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});}
   case 'pharmacies':{
@@ -126,7 +127,7 @@ export async function POST(req:Request){
  const body=staffDecisionSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise los datos.',reason:body.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const {kind,...input}=body.data;
- const result=await writeArea(['resenas','negocio','preguntas','reclamos','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+ const result=await writeArea(['resenas','negocio','preguntas','reclamos','precios','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
  if(result.error)return dirDbError(result.error);
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);

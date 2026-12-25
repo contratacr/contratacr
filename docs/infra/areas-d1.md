@@ -15,11 +15,11 @@ Las reseñas del directorio usan esta misma base y sincronización, con sus vari
 
 **Siguen leyéndose de Supabase, a propósito:** lo que decide una escritura (¿ya existe?, ¿está pendiente?), la revisión de "solicitud ya convertida en empleo", los nombres que otras consultas traen unidos (`categories(name)`, `provincias(name)`) y las funciones SQL.
 
-Los avisos de cada persona tienen la suya, con `NOTICES_D1_*`: `avisos-d1.md`. Los mensajes directos, con `CHAT_D1_*`: `chat-d1.md`. Las solicitudes y propuestas de cada persona, con `REQUESTS_D1_*`: `solicitudes-d1.md`. Sus empleos y postulaciones, con `JOBS_D1_*`: `empleos-d1.md`.
+Los avisos de cada persona tienen la suya, con `NOTICES_D1_*`: `avisos-d1.md`. Los mensajes directos, con `CHAT_D1_*`: `chat-d1.md`. Las solicitudes y propuestas de cada persona, con `REQUESTS_D1_*`: `solicitudes-d1.md`. Sus empleos y postulaciones, con `JOBS_D1_*`: `empleos-d1.md`. Los precios de la ficha y su cola, con `PRICES_D1_*`: `precios-d1.md`.
 
 La actividad, los envíos de correo y los costos tienen sus propias áreas, con `ACTIVITY_D1_*`, `SENDS_D1_*` y `COSTS_D1_*`: `actividad-d1.md`. Ahí se explica por qué la cola de envío no se escribe dos veces.
 
-**Faltan:** `admin_staff_permissions` es permiso y va con las cuentas (paso 9); `price_*` van con el directorio.
+**Faltan:** `admin_staff_permissions` es permiso y va con las cuentas (paso 9); las demás `price_*` son del comparador (`precios-d1.md`, sección 3).
 
 ## 2. Piezas
 

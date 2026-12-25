@@ -98,15 +98,15 @@ Cabe en el plan actual. Cada escritura de una persona agrega unas cinco idas a D
 
 74 tablas `dir_*` en las migraciones y 262 funciones; el sitio llama 126: 62 solo leen y 64 escriben. Contado en el código y las migraciones, no en la base.
 
-**Ya se leen de una copia:** búsqueda, filtros, cercanos, zonas, mapa del sitio, tarjetas y ficha sin sesión (`directorio-d1.md`), las reseñas (este documento), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas, visitas y contadores de reportes (`preguntas-d1.md`), las colas del panel (`colas-d1.md`), las reservas y mensajes al negocio (`contactos-d1.md`) los reclamos y encargados (`reclamos-d1.md`) y los anuncios públicos de vehículos e inmuebles (`anuncios-d1.md`), todo con su escritura doble y apagado.
+**Ya se leen de una copia:** búsqueda, filtros, cercanos, zonas, mapa del sitio, tarjetas y ficha sin sesión (`directorio-d1.md`), las reseñas (este documento), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas, visitas y contadores de reportes (`preguntas-d1.md`), las colas del panel (`colas-d1.md`), las reservas y mensajes al negocio (`contactos-d1.md`) los reclamos y encargados (`reclamos-d1.md`), los anuncios públicos de vehículos e inmuebles (`anuncios-d1.md`) y los precios de la ficha con su cola (`precios-d1.md`), todo con su escritura doble y apagado.
 
-**Falta, en este orden** (del 1 al 7 y el 9 están hechos; el 8 espera una decisión):
+**Falta, en este orden** (del 1 al 7, el 9 y el 11 están hechos y apagados):
 
 | # | Grupo | Tablas | Lee | Escribe | Tamaño y qué lo detiene |
 |---|---|---|---|---|---|
-| 8 | Contadores | `dir_place_activity_*`, `dir_listing_activity_*` | dueño, analítica | cada visita | M. No conviene copiarlos: escribir directo en Analytics Engine o un Durable Object: `contadores-propuesta.md` |
+| 8 | Contadores | `dir_place_activity_*`, `dir_listing_activity_*` | dueño, analítica | cada visita | Hecho aparte y apagado, en Durable Objects: `contadores-do.md` |
 | 10 | Recolector e importaciones | `dir_import_*`, `dir_place_history` y las referencias de `dir_field_provenance` | scripts | scripts | Siguen en Supabase hasta la noche del cambio |
-| 11 | Precios de la ficha | `price_items`, `price_observations` | todos (`public_price_current`) | recolección, administración | S. Incluye la cola de precios del panel. Son del comparador, no del directorio: se mueven con él |
+| 12 | Comparador de precios | `price_catalog`, `price_stores`, `price_offers_current`, `price_item_groups` | todos (`/precios`) | recolección | M. No se ha empezado. Sus funciones comparan, agrupan y buscan: hay que reescribirlas |
 
 Del grupo 7 se quedan en Supabase hasta mover las cuentas (paso 9) los documentos, notas, correos y códigos de los reclamos, `dir_place_phone_checks`, `dir_claim_uploads`, `dir_place_permits` y `dir_place_claim_events`.
 

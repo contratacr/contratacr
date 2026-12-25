@@ -1,5 +1,6 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
+import {readArea,writeArea} from '@/lib/data-d1';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
@@ -29,7 +30,7 @@ export async function GET(_req:Request,{params}:{params:Promise<{slug:string}>})
  const off=dirEnabledOnly();if(off)return off;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const p=await placeOf(slug);if(p.error)return p.error;
- const items=await createAdminClient().from('price_items').select('slug,name,presentation,kind').eq('active',true).eq('rx_required',false).in('kind',[...p.kinds]).order('name').order('slug').limit(200);
+ const items=await readArea('precios',createAdminClient()).from('price_items').select('slug,name,presentation,kind').eq('active',true).eq('rx_required',false).in('kind',[...p.kinds]).order('name').order('slug').limit(200);
  if(items.error)return dirFail(503,'unavailable');
  return dirOk({currency:p.place.currency,items:items.data});
 }
@@ -56,8 +57,8 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(!(p.kinds as readonly string[]).includes(item.data.kind))return dirFail(400,'item_unavailable');
  // Start of that day in Costa Rica: deterministic, so a retry with the same actionId is the same input (idempotent).
  const observedAt=new Date(day+'T00:00:00-06:00').toISOString();
- const result=await db.rpc('price_observation_record',{p_actor:user.id,p_input:{actionId:body.data.actionId,itemSlug:body.data.itemSlug,placeSlug:slug,price:body.data.price,
-  currency:p.place.currency,sourceKind:'user_report',observedAt}});
+ const result=await writeArea('precios',()=>db.rpc('price_observation_record',{p_actor:user.id,p_input:{actionId:body.data.actionId,itemSlug:body.data.itemSlug,placeSlug:slug,price:body.data.price,
+  currency:p.place.currency,sourceKind:'user_report',observedAt}}));
  if(result.error)return dirDbError(result.error);
  const r=result.data as {moderationStatus:string;confidence:string};
  return dirOk({status:r.moderationStatus,confidence:r.confidence});

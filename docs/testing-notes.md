@@ -4,6 +4,17 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Precios de la ficha desde la copia (2026-12-25, apagado; `PRICES_D1_*`, `docs/infra/precios-d1.md`)
+
+Una cuenta que reporta y una de administración. Con todo apagado nada debe cambiar. Las guías de precios no cambian: leen archivos.
+
+- [ ] Precios de un supermercado, una farmacia y una gasolinera, y los nacionales de `/gasolineras` y `/precios`, iguales antes y después de encender: valor, precio por unidad, fuente, fecha y "vencido".
+- [ ] Reportar un precio: no aparece en la ficha; sí aparece de una vez en la cola del panel.
+- [ ] Publicarlo y luego rechazarlo desde el panel: la ficha cambia al recargar, en las dos decisiones.
+- [ ] La lista de productos para reportar no trae medicamentos con receta.
+- [ ] Sin administración o sin segundo factor, la cola no abre.
+- [ ] Poner `PRICES_D1_READ=0`: todo sigue igual.
+
 ## Empleos y postulaciones desde la copia (2026-12-25, apagado; `JOBS_D1_*`, `docs/infra/empleos-d1.md`)
 
 Un profesional y un cliente que publican, y dos personas que se postulan. Con todo apagado nada debe cambiar.

@@ -64,6 +64,7 @@ import {areaRead,readArea} from '@/lib/data-d1';
 import {readReviews,reviewStarsFromCopy} from '@/lib/directory/d1/reviews';
 import {placeParts,type PlaceParts} from '@/lib/directory/d1/place';
 import {readBusiness} from '@/lib/directory/d1/business';
+import {readPrices} from '@/lib/directory/d1/prices';
 import {listingsOfPlaceFromCopy} from '@/lib/directory/d1/listings';
 import { hasAuthCookie } from '@/lib/session/cookie';
 
@@ -183,7 +184,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const claimP:PromiseLike<{data:{id?:string;claim_status:string}|null}>=copy&&!live!.photoMeta&&!live!.reviews?have({claim_status:copy.unclaimed?'unclaimed':copy.claimed?'claimed':'other'})
   :copy&&!live!.photoMeta&&areaRead('resenas')?start(readArea('resenas',db).from('dir_places').select('id').eq('slug',slug).maybeSingle()).then(r=>({data:r.data&&{id:r.data.id as string,claim_status:copy.unclaimed?'unclaimed':copy.claimed?'claimed':'other'}}))
   :block('claim',()=>db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle());
- const pricesP=copy&&!live!.prices?have(null):start(db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}));
+ const pricesP=copy&&!live!.prices?have(null):start(readPrices(db).rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}));
  // A database without migration 604 (or a failing call) falls back to the plain public list, so reviews never vanish.
  const reviewsP=copy&&!live!.reviews?have({summary:copy.place.rating,sort:'recientes',canVote:false,items:[],nextCursor:null}):viewer.then(async u=>{const sorted=await rdb.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
   return sorted.error?db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}):sorted;});

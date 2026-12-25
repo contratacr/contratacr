@@ -3,7 +3,7 @@
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
 // 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
 // contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md; boards: 820_board_copies.sql, tableros-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
-// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md), solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md) and empleos-d1 (828_job_copies.sql, empleos-d1.md) of tests/direct-chat fail if they differ.
+// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md), solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md), empleos-d1 (828_job_copies.sql, empleos-d1.md) and precios-d1 (829_price_copies.sql, precios-d1.md) of tests/direct-chat fail if they differ.
 //  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
@@ -123,6 +123,11 @@ export const TABLES:Record<string,Columns>={
   employment_type:text workplace_type:text provincia_id:text canton_id:text location_label:text salary_min:num salary_max:num salary_period:text currency:text show_salary:bool openings:num application_deadline:date
   status:text created_at:id updated_at:id screening_questions:json approved_at:id review_note:text`),
  job_applications:columns('id:id job_id:id applicant_id:id status:text created_at:id note:text answers:json cv_source:text letter_source:text conversation_id:id'),
+ // Prices: the products, and two views of the source (829). `price_published` only has what is published; the queue is for the team, and its
+ // `reporter_mark` does not say who reported. Who decided, notes and evidence stay in the source.
+ price_items:columns('id:id slug:text kind:text name:text presentation:text gtin:text official_code:text unit_base:text unit_qty:num rx_required:bool active:bool'),
+ price_published:columns('id:id item_id:id place_id:id price:num currency:text source_kind:text source_id:text source_ref:text observed_at:id valid_from:id valid_to:id stale_after:id confidence:text has_evidence:bool'),
+ price_report_queue:columns('id:id item_id:id place_id:id price:num currency:text observed_at:id stale_after:id status:text confidence:text created_at:id has_evidence:bool reporter_mark:text'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{
