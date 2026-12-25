@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 30: la categoría correcta (2026-12-25)
+
+- [ ] "Ocupo 50 camisetas con el logo de la soda": sublimación, no sodas.
+- [ ] "Necesito un electricista y una factura": contesta las dos cosas.
+- [ ] "Que revisen el celular de mi esposa, no carga": reparación de celulares.
+- [ ] "Ocupo un técnico": pregunta de qué, con botones; cada botón busca eso.
+- [ ] "Quien me construya un cohete": dice que no lo tiene y ofrece salidas.
+- [ ] "Mi bebé tiene fiebre y no se le baja": primero el aviso de emergencias, después pediatría.
+- [ ] Recién desplegado, "revisar los paneles solares": sistemas de energía solar en el primer mensaje.
+
 ## Mensajes desde la copia (2026-12-24, apagado; `CHAT_D1_*`, `docs/infra/chat-d1.md`)
 
 Dos cuentas, teléfono y computadora. Con todo apagado nada debe cambiar.

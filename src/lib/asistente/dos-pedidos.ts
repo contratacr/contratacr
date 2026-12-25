@@ -1,3 +1,4 @@
+import {pideFactura} from '@/lib/asistente/limites';
 import {cotizaASuCliente} from '@/lib/asistente/interpretar';
 import {certezaDe} from '@/lib/asistente/objetivo';
 import {planBusqueda,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
@@ -24,6 +25,7 @@ type Parte={clase:string;texto:string;lugar?:boolean};
 function parteDe(t:string,locale:'es'|'en',antes:Parte|null):Parte|null{
  const f=fold(t).trim(),corta=f.split(/\s+/).length<=6;if(f.length<2)return null;
  if(cotizaASuCliente(t))return {clase:'hacer_cotizacion',texto:t};
+ if(pideFactura(t))return {clase:'hacer_factura',texto:t};
  const id=flujoDe(t)?.id;if(id&&HERRAMIENTAS.has(id))return {clase:id,texto:t};
  const doc=antes&&corta&&/^(?:hac\w+ |make |write )?(?:un|una|la|el|mi|a|an|the|my) /.test(f)?documentoNombrado(t):null;
  if(doc)return {clase:doc,texto:COMPLETA[locale][doc]};

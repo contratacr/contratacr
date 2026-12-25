@@ -383,9 +383,32 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Pruebas: `scripts/asistente/ronda_29.test.mjs`. Sin correr en navegador: `asistente-unico.spec.ts` y `dashboard-surfaces.spec.ts`, ajustadas.
 - neuronas: unas 1 100 (día UTC 2026-12-25; con las rondas anteriores del día, unas 23 500 de 60 000).
 
+## Ronda 30: la categoría equivocada (2026-12-25)
+
+- Causa general: una palabra conocida en cualquier parte del mensaje bastaba para decidir ("camisetas con el logo de la soda" daba sodas), y lo que contestaba el modelo no podía contradecirla. Ahora las reglas deciden solas solo si explican el mensaje entero (`loDiceTodo`); si sobra algo, el modelo escoge de la lista completa con el mensaje leído (`categoria.ts`) y `resolverCategoria` decide entre las tres opiniones.
+- Si puede ser una de dos, pregunta con las dos como botones. Si nadie del directorio lo hace, lo dice y da salida; ya no muestra lo más parecido.
+- El modelo dice primero la causa y el trabajo, y después la categoría: en 30 frases, de 18 a 24 correctas con el mismo gasto. Otro modelo (Qwen 27B) dio 26 con cinco veces el gasto: no se usó.
+- Error encontrado: el asistente no cargaba el catálogo publicado antes de decidir. Un servidor recién encendido usaba solo los servicios de fábrica (sin paneles solares, tanques sépticos ni sublimación) y guardaba esa lista. Ahora lo carga primero.
+- Error encontrado: el índice de palabras se armaba otra vez en cada consulta (30 ms; ahora 2,5 ms).
+- Un segundo pedido puede ser un documento ("un electricista y una factura"). Un celular por reparar ya no se toma por dato privado. "Un técnico" pregunta de qué. Una palabra de despedida o de deportes dentro de un relato largo no decide. Fiebre en un bebé: aviso de emergencias y después pediatría. Después del 9-1-1, lo que sigue contando recibe el mismo aviso.
+- Preguntas del sitio leídas por el modelo: quién contesta, qué es, borrar la cuenta, confianza, reportar, reseña, código, menos correos.
+- Conversaciones: `ronda30a` (28, frases nuevas de lo que dejó la 29) y `ronda30` (40), para corregir; `ronda30b` (40), `ronda30c` (24) y `ronda30d` (24), apartadas. Las 30, 30b, 30c y 30d las escribieron otros agentes.
+- Nota a ciegas (lector aparte, versiones al azar), de 1 a 5, y categoría, herramienta o tema equivocado:
+
+| Reserva | Inicio | Después | Equivocadas |
+|---|---|---|---|
+| 30b (40) | 3,58 | 3,85 | 5 y 2 |
+| 30c (24) | 3,08 | 3,50 | 8 y 5 |
+| 30d (24), código final | 3,29 | 4,21 | 5 y 1 |
+
+- Después de la 30b y de la 30c se corrigió lo que fallaron; después de la 30d no se tocó el código. En la 30d: mejor 12, igual 11, peor 1. Datos inventados: 0. Enlaces rotos: 0 (rutas comprobadas en el código). Las dos versiones se midieron con el catálogo publicado de test.
+- Pruebas: `scripts/asistente/ronda_30.test.mjs`. `CATALOGO=<archivo>` en las corridas locales usa el catálogo de un sitio.
+- neuronas: unas 16 900, de ellas 3 900 en comparar modelos (día UTC 2026-12-25: unas 40 400 de 60 000). Por mensaje, en la 30d: 20 antes y 32 ahora.
+
 ## Abierto
 
-- De la ronda 29: algo que nadie hace ("una máquina del tiempo") muestra construcción; "necesito un electricista y una factura" atiende solo el electricista; "que revisen el celular de mi esposa, no carga" contesta que no da datos privados; "limpiar el carro por dentro" pregunta si es mecánica; el pulgar arriba solo muestra las opciones.
+- De la ronda 30: al corregir el lugar en el segundo turno se pierde el tipo de comida ("carnes" por San Carlos, "perdón, por Grecia" da restaurantes en general); lo guardado que no aparece (estaba en otro celular) no se entiende; alguien que usa fotos ajenas recibe la respuesta de acceso perdido, con botón a soporte; con dos necesidades distintas a veces pregunta por una en vez de atender las dos y pierde el lugar; en inglés, el puesto buscado sale en español; el segundo turno que solo da un detalle ("es de madera") pide la provincia sin mencionarlo.
+- De la ronda 29: el pulgar arriba solo muestra las opciones.
 
 - De la ronda 27: el cliente puede salir como la ocasión ("Quinceaños" en vez de la familia Quesada); en el currículum, "Casa de la señora" queda como lugar de trabajo. El descuento en porcentaje sigue rebajando el precio de cada renglón (se ve un precio por unidad que nadie dijo, con la nota); un dictado de un solo trabajo con precio, sin decir "cotización" ni cliente ("este es de tapicería…"), todavía busca profesionales; la pregunta de quién es la cotización solo sale al inicio del chat.
 - Cotización: lo que no se aplicó ahora sigue pendiente aunque después entre otro cambio, y no se puede crear hasta decirlo con su monto o "dejarlo como está" (`documentos/pendiente.ts`). En 243 charlas guardaban 117 y ahora 101; las 16 quedan preguntando. Sobra la pregunta en algunas sin precio ("contrato de un año", "pago 50 al inicio"). Mientras esa pregunta está abierta, el nombre del cliente puede tener que repetirse.

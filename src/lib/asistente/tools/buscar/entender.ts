@@ -1,5 +1,5 @@
 import {getCategoryLabel,normalizeText} from '@/lib/data/categories';
-import {objetivoDe,type Objetivo} from '@/lib/asistente/objetivo';
+import {loQueQueda,objetivoDe,type Objetivo} from '@/lib/asistente/objetivo';
 import {allLocationSuggestions,searchLocations,type LocationSuggestion} from '@/lib/data/location-search';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {ToolResult} from '@/lib/asistente/types';
@@ -29,6 +29,12 @@ const RELLENO=new Set(('ocupo ocupamos necesito necesitamos busco buscamos busca
 export function nucleo(text:string,extra:readonly string[]=[]){
  const drop=new Set([...RELLENO,...extra.map(fold)]);
  return fold(text).split(' ').filter(w=>w&&!drop.has(w)&&w.length>1).join(' ').trim();
+}
+
+/** The rules explain the whole message: one known name, its zone and words that go around any need. */
+export function loDiceTodo(text:string):boolean{
+ const lugar=lugarEnFrase(text),t=lugar?` ${fold(text)} `.replace(` ${lugar.frase} `,' '):text;
+ return !nucleo(loQueQueda(t).join(' '));
 }
 
 export type Categoria={id:string;label:string};
@@ -269,7 +275,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const cuando=has(p,['ahora','ahorita','ya mismo','en este momento','right now','now'])?'ahora':has(p,['hoy','today'])?'hoy':has(p,['mañana','manana','tomorrow'])?'mañana':'';
  if(!o.soloServicio&&(has(p,EMPLEO)||TRABAJO_PARA.test(fold(text)))){
   const f=filtrosDeEmpleo(text);
-  const puesto=nucleo(sinLugar.replace(DE_QUIEN_ES,' ').replace(PARA_QUIEN,' ').replace(LO_QUE_SEA,' '),['yo','trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
+  const puesto=nucleo(sinLugar.replace(/\b(?:tengo|cuento con|i have|ive got)\b.*$/,' ').replace(DE_QUIEN_ES,' ').replace(PARA_QUIEN,' ').replace(LO_QUE_SEA,' '),['yo','trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
    'job','jobs','work','working','from','desde','remote','part','full','time','hiring','vacancies','openings','as','experience','no','without'])||'';
   return {tool:'buscar_empleos',input:{puesto:puesto||'empleo',lugar:lugarTxt,modalidad:f.workplace,tipo:f.employment,experiencia:f.experience},confianza:'alta',objetivo,categoria,lugar};
  }

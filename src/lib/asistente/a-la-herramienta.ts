@@ -61,7 +61,7 @@ const DE_SU_HISTORIA=/\b(?:soy|me llamo|trabaje|trabajo en|he sido|he trabajado|
 /** Their own need or money, not a line of what they charge: «tengo 50 mil para pintar la casa». */
 const ES_SUYO=/\b(?:tengo|tenemos|presupuesto|se me|i have|i ve got|budget)\b/;
 /** «Es para pintar una casa, 3 cuartos y la sala», «remodelación de baño en Santo Domingo» (the work, not who does it), right after the button to Quotes. */
-const DEL_TRABAJO=/^(?:(?:y |and )?(?:es|son|seria|it ?s|its|it is|they are) (?:para|por|for|to|un|una|unos|unas|a|an|\d+)\b|(?:un |una |la |el |a |the )?(?:remodelacion|instalacion|reparacion|construccion|pintura|limpieza|cambio|arreglo|mantenimiento|installation|installing|remodel\w*|repair\w*|painting|rewiring|replac\w*)\b)/;
+const DEL_TRABAJO=/^(?:(?:y )?es [a-z]{2,}(?:ar|er|ir)\b|(?:y |and )?(?:es|son|seria|it ?s|its|it is|they are) (?:para|por|for|to|un|una|unos|unas|a|an|\d+)\b|(?:un |una |la |el |a |the )?(?:remodelacion|instalacion|reparacion|construccion|pintura|limpieza|cambio|arreglo|mantenimiento|installation|installing|remodel\w*|repair\w*|painting|rewiring|replac\w*)\b)/;
 const CON_DOCUMENTO=['hacer_cotizacion','hacer_cv','hacer_carta','publicar_empleo','cambiar_horario'] as const;
 /** «Ahora los sábados de 8 a 12» after the button to the hours. */
 const DE_HORARIO=/\b(?:abrimos|abro|atiendo|atendemos|cerrado|cerramos|lunes|sabados?|domingos?|open|closed|mondays?|saturdays?|sundays?)\b/;
@@ -76,7 +76,7 @@ export function sigueElDocumento(texto:string,anterior:string,ctx:Pick<ToolConte
  const id=CON_DOCUMENTO.find(x=>anterior.startsWith(laHerramienta(x,ctx).text))??(anterior.startsWith(sigueAviso(ctx.locale))?CON_DOCUMENTO.find(x=>anterior.endsWith(laHerramienta(x,ctx).ctaLabel!+'.')):undefined);
  if(!id)return null;
  const t=fold(texto);if(OTRA_NECESIDAD.test(t))return null;
- const sigue=id==='hacer_cotizacion'?!ES_SUYO.test(t)&&!leCobraron(texto)&&(sigueCotizando(texto)||DEL_TRABAJO.test(t)||numerosDichos(texto).some(n=>n.monto&&n.valores[0]!>=1000)):id==='publicar_empleo'?DEL_PUESTO.test(t):id==='cambiar_horario'?DE_HORARIO.test(t):DE_SU_HISTORIA.test(t);
+ const sigue=id==='hacer_cotizacion'?!ES_SUYO.test(t)&&!leCobraron(texto)&&(sigueCotizando(texto)||DEL_TRABAJO.test(t)||numerosDichos(texto).some(n=>n.monto&&n.valores[0]!>=1000)):id==='publicar_empleo'?DEL_PUESTO.test(t):id==='hacer_carta'?DE_SU_HISTORIA.test(t)||/^(?:(?:y |and )?(?:es|seria|it ?s|its) )?(?:para|en|de|for|at|as|with) \w/.test(t)&&t.split(' ').length<=8:id==='cambiar_horario'?DE_HORARIO.test(t):DE_SU_HISTORIA.test(t);
  if(!sigue)return null;
  const h=laHerramienta(id,ctx);
  return {...h,text:`${sigueAviso(ctx.locale)} ${h.ctaLabel}.`};
