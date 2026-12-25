@@ -47,7 +47,7 @@ export async function cerrarCasosSinRespuesta(dias = DIAS_DE_SILENCIO): Promise<
   for (const caso of casos) {
     try {
       const ahora = new Date().toISOString();
-      const { error: errorCierre } = await db
+      const { data: cerrado, error: errorCierre } = await db
         .from("support_tickets")
         .update({
           status: "resolved",
@@ -61,8 +61,11 @@ export async function cerrarCasosSinRespuesta(dias = DIAS_DE_SILENCIO): Promise<
         .eq("id", caso.id)
         // Que nadie haya contestado entre la consulta y esta escritura.
         .eq("last_reply_role", "admin")
-        .in("status", ["open", "in_progress"]);
+        .in("status", ["open", "in_progress"])
+        .select("id");
       if (errorCierre) throw new Error(errorCierre.message);
+      // Alguien contestó o ya lo cerró: no se cerró aquí, y no se dice nada.
+      if (!cerrado?.length) continue;
 
       await writeArea("soporte", () => db.from("support_ticket_messages").insert({
         ticket_id: caso.id,

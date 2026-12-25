@@ -34,7 +34,7 @@ const plugin = { name: "stubs", setup(b) {
 } };
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export {refreshAreas} from './src/lib/data-d1';export * from './src/lib/account/copia';
  export * as activity from './src/app/api/dashboard/activity/route';export * as quotes from './src/app/api/quotes/route';export * as support from './src/app/api/support/route';
- export * as contact from './src/app/api/contact/route';export * as team from './src/app/api/admin/support/route';
+ export * as contact from './src/app/api/contact/route';export * as team from './src/app/api/admin/support/route';export * as silence from './src/lib/support/cierre-por-silencio';
  export * as guest from './src/app/api/support/guest/[id]/route';export {guestAccessToken} from './src/lib/support/guest-access';`;
 const bundled = await build({ stdin: { contents: SOURCE, resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", plugins: [plugin], external: ["next", "next/*", "react", "sharp"], banner: { js: `import{createRequire as __cr}from"node:module";const require=__cr(${JSON.stringify(import.meta.url)});` } });
 const folder = mkdtempSync(join(tmpdir(), "cuenta-d1-")); let copies = 0;
@@ -416,16 +416,21 @@ test("the team answers once: one message, one notice, one e-mail; its key and th
   assert.equal((await team({ sendKey: K(9), body: "Otra" })).status, 409); assert.equal((await team({ body: "Igual" })).status, 200);
 });
 
-test("closing by hand with two taps at once asks for one e-mail; closed again after an answer, for another; the automatic close shares the key", async () => {
+test("closing by hand with two taps at once leaves one message, one notice and one e-mail; closed again after an answer, for another; the automatic close shares the key", async () => {
   await with844(); const close = () => call(ADMIN, "team", "PATCH", "admin/support", { id: uid(301), status: "resolved", reason: "no_reply" });
   await team({ body: "Respuesta" }); globalThis.__mail = [];
   // Both read the case before either writes: what two taps do.
   const plain = globalThis.__db; let waiting = [];
   globalThis.__db = { ...plain, from: (t) => { const q = plain.from(t); if (t !== "support_tickets") return q; const update = q.update.bind(q); q.update = (row) => { const u = update(row), then = u.then.bind(u); u.then = (...a) => new Promise((go) => { waiting.push(go); if (waiting.length >= 2) for (const g of waiting) g(); }).then(() => then(...a)); return u; }; return q; } };
   assert.deepEqual((await Promise.all([close(), close()])).map((r) => r.status), [200, 200]); globalThis.__db = plain;
-  const mail = () => globalThis.__mail.filter((k) => k !== "push"); assert.equal(waiting.length, 2); assert.equal(mail().length, 2); assert.equal(new Set(mail()).size, 1);
-  assert.equal((await close()).status, 200); assert.equal(mail().length, 2);
+  const mail = () => globalThis.__mail.filter((k) => k !== "push"), said = async () => (await many(`select count(*)::int n from support_ticket_messages where ticket_id='${uid(301)}' and sender_role='admin' and body like 'Cerramos el caso%'`))[0].n;
+  assert.equal(waiting.length, 2); assert.equal(mail().length, 1); assert.equal(await said(), 1); assert.equal((await many("select count(*)::int n from notifications where title='Caso de soporte cerrado'"))[0].n, 1);
+  assert.equal((await close()).status, 200); assert.equal(mail().length, 1); assert.equal(await said(), 1);
   await answer(ANA, { body: "Sigue igual" }); assert.equal((await close()).status, 200); assert.equal(new Set(mail().filter((k) => k.startsWith("support-close:"))).size, 2);
+  // The automatic close found it still open and somebody closed it meanwhile: it writes nothing.
+  await team({ body: "¿Sigue igual?" }); await pg.exec(`update support_tickets set last_reply_at=now()-interval '9 days' where id='${uid(301)}'`); const before = [await said(), mail().length]; let first = true;
+  globalThis.__db = { ...plain, from: (t) => { const q = plain.from(t); if (t !== "support_tickets" || !first) return q; first = false; return Object.assign(q, { lt: () => q, limit: () => q, then: (ok) => ok({ data: [{ id: uid(301), subject: "Hola", email: "a@correo.test", user_id: ANA, last_reply_at: "2026-12-01T00:00:00Z" }], error: null }) }); } };
+  await pg.exec(`update support_tickets set status='resolved' where id='${uid(301)}'`); assert.deepEqual(await app.silence.cerrarCasosSinRespuesta(), { revisados: 1, cerrados: 0, fallidos: 0 }); globalThis.__db = plain; assert.deepEqual([await said(), mail().length], before);
   assert.match(read("src/lib/support/cierre-por-silencio.ts"), /eventKey: `support-close:\$\{caso\.id\}:\$\{caso\.last_reply_at\}`/);
 });
 

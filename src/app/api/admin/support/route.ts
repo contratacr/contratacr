@@ -95,7 +95,7 @@ export async function PATCH(req: Request) {
     ? buildSupportCloseMessage(String(reason), limitTrimmedText(note, SUPPORT_MESSAGE_MAX_LENGTH))
     : null;
 
-  const { error } = await db
+  const change = db
     .from("support_tickets")
     .update({
       status,
@@ -106,7 +106,10 @@ export async function PATCH(req: Request) {
       ...(cuerpoCierre ? { last_reply_at: now, last_reply_role: "admin", user_confirmed: false } : {}),
     })
     .eq("id", id);
+  // Two taps at once: the database lets one close it, and only that one writes in the thread.
+  const { data: changed, error } = await (cuerpoCierre ? change.neq("status", "resolved") : change).select("id");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (cuerpoCierre && !changed?.length) return NextResponse.json({ ok: true });
 
   if (!cuerpoCierre) await refreshAreas("soporte");
 
