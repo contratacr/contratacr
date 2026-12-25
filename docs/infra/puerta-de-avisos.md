@@ -70,3 +70,16 @@ La misma prueba compara los 32 casos con lo que guardaba, encolaba y mandaba por
 Es solo código: se publica con el despliegue y se regresa con el despliegue anterior. Las filas son iguales; las dos versiones pueden convivir. Un hecho avisado por la versión anterior y repetido por la nueva puede salir una vez más, como hoy.
 
 **Sin comprobar:** el Postgres alojado, dos conexiones de verdad con la misma llave, el tamaño del Worker compilado y teléfonos.
+
+## 6. Volver a avisar por la misma publicación
+
+Cerrar una solicitud o un empleo y volver a publicarlo se puede siempre. Lo que tiene tope es avisar otra vez a los demás (`src/lib/notifications/volver-a-avisar.ts`, con los límites de uso de siempre):
+
+- **La primera vez del día de cada publicación avisa siempre.** Así, quien cierra veinte empleos en un día avisa por los veinte.
+- **Después, 3 más al día por persona,** sumando todas sus publicaciones.
+- Pasado el tope, la publicación cambia igual y el aviso no sale. Nadie ve un error.
+- **Elegir una propuesta es la excepción:** quien fue elegido tiene que enterarse. Pasado el tope no se elige, y la persona ve "Ya eligió varias veces en esta solicitud hoy. Intente de nuevo mañana."
+- Promociones: ya avisaban una vez; el tope cubre a quien borró ese aviso.
+- Si el contador no contesta, el aviso sale.
+
+Quien se postuló o envió su propuesta después del último cierre avisado puede no recibir ese aviso.

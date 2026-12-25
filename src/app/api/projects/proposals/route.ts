@@ -8,6 +8,7 @@ import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { avisar, type AvisoConLlave } from "@/lib/notifications/avisar";
+import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { getWhatsAppLink } from "@/lib/utils";
@@ -175,6 +176,11 @@ export async function PATCH(req: NextRequest) {
   if (!project || project.clientId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You do not have permission for this." }) }, { status: 403 });
   if (project.status !== "open" || proposal.status !== "pending") {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
+  }
+
+  // Whoever is chosen has to hear it, so beyond the limit nothing is chosen, instead of choosing somebody in silence.
+  if (!(await puedeVolverAAvisar(user.id, `solicitud-elegida:${project.id}`))) {
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Ya eligió varias veces en esta solicitud hoy. Intente de nuevo mañana.", en: "You have already chosen several times on this request today. Try again tomorrow." }) }, { status: 429 });
   }
 
   // Cerrar primero, y solo si sigue abierta: dos toques (o dos pestañas) no eligen a dos profesionales.

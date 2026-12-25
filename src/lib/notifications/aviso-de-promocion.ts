@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPersonDisplayName } from "@/lib/display-name";
 import { avisar } from "@/lib/notifications/avisar";
+import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { matchesProjectCoverage } from "@/lib/projects/project-recipients";
 
 /**
@@ -58,7 +59,7 @@ export async function avisarPromocionNueva({
     .select("id,profile_id,business_name,provincia_id,canton_id,coverage_country,coverage_provincias,coverage_areas,workplaces,profiles(full_name)")
     .eq("id", professionalId)
     .maybeSingle();
-  if (!pro?.profile_id) return 0;
+  if (!pro?.profile_id || !(await puedeVolverAAvisar(pro.profile_id, `promocion:${offerId}`))) return 0;
   const publicador = pro as unknown as Fila;
 
   const desde = new Date(Date.now() - DIAS_DE_INTERES * 86_400_000).toISOString();

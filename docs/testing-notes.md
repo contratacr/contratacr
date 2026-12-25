@@ -4926,3 +4926,10 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Quitarle el acceso a un administrador y preguntar otra vez en el mismo chat: ya no aparece el negocio.
 - [ ] Sin sesión: el botón pide entrar y vuelve a esa pantalla.
 - [ ] Asistente de Mi negocio: "agendar una cita", "quién me debe", "agregar un cliente" abren su pantalla sin nada escrito. Ya no sale una tarjeta de confirmar.
+
+## Cerrar y volver a publicar no avisa sin fin (2026-12-25, `docs/infra/puerta-de-avisos.md`, sección 6)
+
+- [ ] Cerrar una solicitud con propuestas y un empleo con postulaciones: a cada quien le llega su aviso.
+- [ ] Cerrar y volver a publicar la misma solicitud seis veces: siempre se puede, y los demás reciben como mucho cuatro avisos ese día.
+- [ ] Otra solicitud de la misma persona, cerrada por primera vez: sí avisa.
+- [ ] Elegir, cerrar, volver a publicar y elegir, cinco veces: la última explica que lo intente mañana y la solicitud sigue abierta.

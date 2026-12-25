@@ -23,6 +23,7 @@ import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { avisar } from "@/lib/notifications/avisar";
+import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { avisarPorCorreo, avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
@@ -710,7 +711,7 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
 /** The client closed the request: whoever sent a proposal, or was asked directly, stops waiting. `revision`: when it had last
  * changed before closing, so closing it again another day is told again. Never throws. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function avisarCierreDeSolicitud(admin: any, id: string, title: string, revision: string) {
+async function avisarCierreDeSolicitud(admin: any, id: string, title: string, revision: string, clientId: string) {
   try {
     const [{ data: propuestas }, { data: solicitud }] = await Promise.all([
       admin.from("proposals").select("professional_id").eq("project_id", id).in("status", ["pending", "accepted"]),
@@ -725,7 +726,7 @@ async function avisarCierreDeSolicitud(admin: any, id: string, title: string, re
       message: `El cliente canceló la solicitud "${title}". Ya no está activa.`,
       data: { link: `/solicitudes/${id}`, project_id: id, project_title: title },
     }));
-    await avisar(admin, filas);
+    if (filas.length && await puedeVolverAAvisar(clientId, `solicitud-cerrada:${id}`)) await avisar(admin, filas);
   } catch (e) {
     console.error("[avisarCierreDeSolicitud]", e);
   }
@@ -895,7 +896,7 @@ export async function PATCH(req: NextRequest) {
     beforeData: { status: ownRow.status, title: ownRow.title },
     afterData: { status, title: ownRow.title },
   });
-  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, id, String(ownRow.title ?? ""), String(ownRow.updated_at ?? ""));
+  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, id, String(ownRow.title ?? ""), String(ownRow.updated_at ?? ""), uid);
   return NextResponse.json({ success: true });
 }
 

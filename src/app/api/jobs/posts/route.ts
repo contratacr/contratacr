@@ -242,7 +242,7 @@ export async function PATCH(req: NextRequest) {
     const { error } = await writeArea(["tableros", "empleos"], () => supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string));
     if (error) throw error;
     revalidateJobViews(id);
-    if (nuevo === "closed" && fila.status === "published") await avisarCierreDeEmpleo(id, repairVisibleText(String(fila.title ?? "")) || "El empleo", String(fila.updated_at ?? ""));
+    if (nuevo === "closed" && fila.status === "published") await avisarCierreDeEmpleo(id, repairVisibleText(String(fila.title ?? "")) || "El empleo", String(fila.updated_at ?? ""), user.id);
     const metaConversion = nuevo === "published" ? await recordGrowthConversion(req,"employer_job_published",id,user.id) : null;
     return NextResponse.json({ ok: true, status: nuevo, deadlineCleared, metaConversion });
   } catch (error) {

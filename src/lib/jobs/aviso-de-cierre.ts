@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisar, type AvisoConLlave } from "@/lib/notifications/avisar";
+import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 
 async function guardar(filas: AvisoConLlave[]) {
   const { error } = await avisar(createAdminClient(), filas);
@@ -8,17 +9,18 @@ async function guardar(filas: AvisoConLlave[]) {
 
 /** The job was closed: whoever is still waiting for an answer hears it once. `revision`: when the job had last changed before
  * closing, so closing it again another day is told again. Never throws. */
-export async function avisarCierreDeEmpleo(jobId: string, titulo: string, revision: string) {
+export async function avisarCierreDeEmpleo(jobId: string, titulo: string, revision: string, duenoId: string) {
   try {
     const { data } = await createAdminClient().from("job_applications").select("id, applicant_id, status").eq("job_id", jobId);
-    await guardar(((data ?? []) as Array<{ id: string; applicant_id: string | null; status: string }>)
+    const filas = ((data ?? []) as Array<{ id: string; applicant_id: string | null; status: string }>)
       .filter((a) => a.applicant_id && !["withdrawn", "rejected", "hired"].includes(a.status))
       .map((a) => ({
         llave: `empleo-cerrado:${jobId}:${revision}`,
         user_id: a.applicant_id!, type: "job_application_status", title: "El empleo ya se cerró",
         message: `"${titulo}" ya no recibe postulaciones. La suya sigue guardada.`,
         data: { link: `/empleos/${jobId}/postular`, job_id: jobId, job_title: titulo, application_id: a.id },
-      })));
+      }));
+    if (filas.length && await puedeVolverAAvisar(duenoId, `empleo-cerrado:${jobId}`)) await guardar(filas);
   } catch (error) { console.error("[aviso-de-cierre]", error); }
 }
 
