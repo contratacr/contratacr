@@ -9,7 +9,12 @@ process.env.ASISTENTE_FLUJOS??='on';
 
 const src=new URL('../../src/',import.meta.url).href;
 registerHooks({resolve(spec,ctx,next){
- if(spec.startsWith('@/'))return next(src+spec.slice(2)+(/\.[a-z]+$/i.test(spec)?'':'.ts'),ctx);
+ if(spec.startsWith('@/')){
+  const base=src+spec.slice(2);
+  // As the bundler does: a file, or the index of a folder (@/lib/data-d1).
+  if(/\.[a-z]+$/i.test(spec))return next(base,ctx);
+  return next(existsSync(fileURLToPath(base+'.ts'))||!existsSync(fileURLToPath(base+'/index.ts'))?base+'.ts':base+'/index.ts',ctx);
+ }
  // Imports relativos sin extensión dentro de src (./model en lib/cv/documento.ts).
  if(spec.startsWith('.')&&ctx.parentURL?.endsWith('.ts')&&!/\.[a-z]+$/i.test(spec)){
   const url=new URL(spec+'.ts',ctx.parentURL);if(existsSync(fileURLToPath(url)))return next(url.href,ctx);

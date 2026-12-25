@@ -10,7 +10,7 @@ Fecha: 2026-12-25. Es el décimo de `lo-que-queda-en-supabase.md`. **Apagado por
 | `cotizaciones` | `QUOTES_D1_SYNC`, `QUOTES_D1_READ` | `quote_rows`: las que no están borradas | hechas y recibidas (`/api/quotes` GET), también las de una solicitud y la del asistente |
 | `soporte` | `SUPPORT_D1_SYNC`, `SUPPORT_D1_READ` | `support_case_rows`, `support_message_rows` | Mi panel → Soporte: la lista y cada conversación (`/api/support` GET) |
 
-Código: `src/lib/account/copia.ts`. SQL: `docs/infra/por-aplicar/834_account_copies.sql` (después de la 814, la 822, la 826 y la 828); reversa en `docs/infra/rollback`. D1: `cloudflare/d1/datos/migrations/0022_account.sql`, con cuatro índices nuevos sobre las visitas.
+Código: `src/lib/account/copia.ts`. SQL: `supabase/migrations/834_account_copies.sql` (después de la 814, la 822, la 826 y la 828); reversa en `docs/infra/rollback`. D1: `cloudflare/d1/datos/migrations/0022_account.sql`, con cuatro índices nuevos sobre las visitas.
 
 **Escribe:** en Supabase primero, como antes. Las rutas que tocan cotizaciones o casos copian antes de contestar, y las del equipo antes de avisarle a la persona. Lo que cambia por SQL, y las visitas, llegan en la corrida del minuto.
 

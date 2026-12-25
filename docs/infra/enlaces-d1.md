@@ -8,7 +8,7 @@ Fecha: 2026-12-25. Lo pequeño y público que faltaba de la ficha profesional y 
 |---|---|
 | Área | `enlaces`: cada dirección que un profesional tiene o tuvo (`profile_address_rows`) y qué fichas son ahora un negocio (`moved_profile_rows`). **Necesita `REVIEWS_D1_SYNC=1`**: ahí está la dirección del negocio |
 | Variables | `LINKS_D1_SYNC` copia, `LINKS_D1_READ` lee (solo `1` enciende) |
-| SQL | `docs/infra/por-aplicar/835_public_link_copies.sql` (después de la 809 y la 814); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/835_public_link_copies.sql` (después de la 809 y la 814); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0023_public_links.sql` |
 | Lee de la copia | la ficha que no abre con su dirección actual, el paso de una ficha a su negocio, y el buscador y las secciones para no repetir a quien ya es un negocio. Código: `src/lib/professionals/enlaces-copia.ts` |
 | Escribe | en Supabase, como antes. Al guardar el nombre de un negocio, registrarse o decidir el equipo, se copia antes de contestar; lo demás, en el minuto siguiente |
