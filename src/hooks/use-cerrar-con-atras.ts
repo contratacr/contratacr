@@ -28,7 +28,14 @@ export function usePasosConAtras({ camino, activo = true, pagina = false, sigueD
   }, [activo, pagina, sigueDireccion]);
   const clave = camino.join();
   useEffect(() => { capa.current?.poner(clave.split(",").map(Number)); }, [clave]);
-  return useCallback((luego: () => void) => { capa.current?.cerrar(); trasHistorial(luego); }, []);
+  return useCallback((luego: () => void) => {
+    capa.current?.cerrar();
+    // When the history has to move first, its answer arrives inside `popstate`, and Next's router then goes back to the
+    // address of that entry: a push made there was lost, and the form stayed on screen already sent (2026-12-25).
+    let enElToque = true;
+    trasHistorial(() => { if (enElToque) luego(); else window.setTimeout(luego, 0); });
+    enElToque = false;
+  }, []);
 }
 
 /** Steps 0…`paso`. With `revision`, `paso` was opened with «Editar» from that last step: back returns to it. */
