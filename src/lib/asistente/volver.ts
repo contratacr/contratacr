@@ -18,9 +18,9 @@ const QUE_DIJE=/\b(?:que (?:le |les )?(?:dije|pedi|busque|pregunte|mencione)|i (
 const PIDE_OTRA=/\b(?:ocupo|necesito|busco|need|looking for|want|quiero|is there an?|hay (?:un|una|algun|alguna)|donde|where|quien|who)\b/;
 /** «No, lo primero, lo de fumigar». */
 const SOLO_PRIMERO=new RegExp(`^${ANTES}lo primero(?: lo de(?:l)? (.{3,30}))?$`);
-type Necesidad={etiqueta:string;lugar:string;palabras:string[]};
+export type Necesidad={etiqueta:string;lugar:string;palabras:string[]};
 /** Each need with the place it ended up with: «mejor en Alajuela» moves the one before it, and a need with no place has the last one said. */
-function etapas(antes:readonly string[],l:'es'|'en'):Necesidad[]{
+export function etapas(antes:readonly string[],l:'es'|'en'):Necesidad[]{
  const lista:Necesidad[]=[];let vigente='';
  for(const x of antes){
   const z=lugarEnFrase(x)?.lugar.etiqueta??'';if(z)vigente=z;
@@ -35,7 +35,7 @@ function etapas(antes:readonly string[],l:'es'|'en'):Necesidad[]{
 const raiz=(w:string)=>w.slice(0,Math.max(4,Math.min(5,w.length-1)));
 const VACIA=/^(?:para|como|donde|quien|algo|with|from|that|this|what|about|para|buscar|busque|need|want|cosa|tema|thing|otro|otra|first|primero|primera)$/;
 /** A need of before that the text names, by its category or by the words it was told with. */
-function nombrada(que:string,lista:readonly Necesidad[],l:'es'|'en'):Necesidad|null{
+export function nombrada(que:string,lista:readonly Necesidad[],l:'es'|'en'):Necesidad|null{
  const o=certezaDe(que,l)?objetivoDe(que,l):null,misma=o?lista.findLast(n=>n.etiqueta===o.etiqueta.es):null;if(misma)return misma;
  const w=fold(que).split(' ').filter(x=>x.length>=4&&!VACIA.test(x)).map(raiz);
  return w.length?lista.findLast(n=>w.some(x=>n.palabras.some(y=>y.length>=4&&y.startsWith(x))))??null:null;
@@ -43,7 +43,7 @@ function nombrada(que:string,lista:readonly Necesidad[],l:'es'|'en'):Necesidad|n
 export function vuelveA(text:string,antes:readonly string[],m:Memoria|null,l:'es'|'en'):Accion|null{
  const t=fold(text);if(!m||t.split(' ').length>14||/^(?:volver a|vuelva a) (?:\w+(?:ar|er|ir)|public\w*)\b/.test(t))return null;
  const lista=etapas(antes,l),actual=objetivoDe(m.input.que??'','es')?.etiqueta.es??objetivoDe(m.input.que??'','en')?.etiqueta.es??'';
- const a=(n:Necesidad|null|undefined):Accion|null=>n?{a:'buscar',servicio:n.etiqueta,lugar:n.lugar||lugarEnFrase(text)?.lugar.etiqueta||'',elegida:true}:null;
+ const a=(n:Necesidad|null|undefined):Accion|null=>n?{a:'buscar',servicio:n.etiqueta,lugar:lugarEnFrase(text)?.lugar.etiqueta||n.lugar||'',elegida:true}:null;
  const otraMas=/^(?:.{2,40}? )?(?:tambien|ademas|aparte|de paso|also|as well|and i)\b(?: (?:ocupo|necesito|busco|quiero|need|want|looking for|i need|i want))? (.{4,50})$/.exec(t)?.[1];
  // «Se me olvidaba, también ocupo un payaso»: a second need, not a detail of the first.
  if(otraMas&&(!/\?\s*$/.test(text)||PIDE_OTRA.test(t))){const c=certezaDe(otraMas,l),o=c?objetivoDe(otraMas,l):null,clara=c==='segura'||!!c&&/^(?:is there an?|hay (?:un|una|algun|alguna)) \w+/.test(otraMas);
@@ -75,7 +75,7 @@ export function vuelveA(text:string,antes:readonly string[],m:Memoria|null,l:'es
 }
 
 /** «Actually forget it, I need a vet», «olvídelo, mejor un veterinario»: leaves one thing and asks for another. null = only leaves. */
-const DEJA=/^\s*(?:(?:no|ya|ok|okay|bueno|mejor|sabe que|actually|you know what|sorry|perd[oó]n|nah|ay)[\s,]+)*(?:olv[ií]d(?:elo|ese|emoslo)|d[eé]j(?:elo|emoslo)(?: as[ií]| ah[ií]| no m[aá]s)?|ya no|cancel(?:e|ar|elo)?|forget (?:it|that|about (?:it|that))|never ?mind(?: that)?|scrap that|drop it)(?: (?:eso|that|the \w+|(?:lo del?|el|la) \w+))?[\s,.;:!-]+(?:(?:y|and|mejor|ahora|now|instead|better|entonces|then|lo que|what)\s+)*(.{4,})$/iu;
+const DEJA=/^\s*(?:(?:no|ya|ok|okay|bueno|mejor|sabe que|actually|you know what|sorry|perd[oó]n|nah|ay)[\s,]+)*(?:olv[ií]d(?:elo|ese|emoslo)|d[eé]j(?:elo|emoslo)(?: as[ií]| ah[ií]| no m[aá]s)?|ya no(?!\s+(?:l[ao]s? |me )?(?:ocup|necesit|quier|busc))|cancel(?:e|ar|elo)?|forget (?:it|that|about (?:it|that))|never ?mind(?: that)?|scrap that|drop it)(?: (?:eso|that|the \w+|(?:lo del?|el|la) \w+))?[\s,.;:!-]+(?:(?:y|and|mejor|ahora|now|instead|better|entonces|then|lo que|what)\s+)*(.{4,})$/iu;
 export function dejaYPide(text:string,l:'es'|'en'):string|null{
  const todo=DEJA.exec(text)?.[1]?.trim();if(!todo)return null;
  const frases=[todo,...todo.split(/[.;,]\s+/)].map(x=>x.replace(/^(?:(?:y|and|pero|but|mejor|ahora|now|entonces|then)\s+)+/i,'').trim()).filter(x=>x.length>3);

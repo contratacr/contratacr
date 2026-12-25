@@ -1422,6 +1422,18 @@ function withoutSearchNoise(query: string): string {
   return stripped === normalizeIntentText(query) ? query.trim() : stripped;
 }
 
+// The terms of the catalogue as they are compared, each one normalized once. Bounded: it only saves time.
+const COMPARABLE_TERMS = new Map<string, string>();
+function comparableTerm(value: string): string {
+  let known = COMPARABLE_TERMS.get(value);
+  if (known === undefined) {
+    known = normalizeText(value).replace(/[^a-z0-9ñ\s]/g, " ").replace(/\s+/g, " ").trim();
+    if (COMPARABLE_TERMS.size >= 20000) COMPARABLE_TERMS.clear();
+    COMPARABLE_TERMS.set(value, known);
+  }
+  return known;
+}
+
 /**
  * Resolve explicit service language without fuzzy scoring. Natural examples
  * remain authoritative even when wrapped in a greeting, quantity or question.
@@ -1432,10 +1444,26 @@ export function resolveStrongCategoryIntent(
 ): (CategoryItem & { groupId: string; groupLabel: string }) | null {
   const raw = withoutSearchNoise(query);
   if (raw.length < 2) return null;
+  // The same phrase is asked several times in one answer. The three catalogs are new objects every time they change.
+  if (strongIntents?.custom !== CUSTOM_CATEGORIES || strongIntents.catalog !== CATEGORY_CATALOG_OVERRIDES || strongIntents.features !== CATEGORY_FEATURE_OVERRIDES || strongIntents.byQuery.size >= 1000) {
+    strongIntents = { custom: CUSTOM_CATEGORIES, catalog: CATEGORY_CATALOG_OVERRIDES, features: CATEGORY_FEATURE_OVERRIDES, byQuery: new Map() };
+  }
+  const key = `${locale ?? ""}|${raw}`;
+  let found = strongIntents.byQuery.get(key);
+  if (found === undefined) {
+    found = findStrongCategoryIntent(raw, locale);
+    if (key.length <= 400) strongIntents.byQuery.set(key, found);
+  }
+  return found && { ...found };
+}
+
+type CatalogCategory = CategoryItem & { groupId: string; groupLabel: string };
+let strongIntents: { custom: object; catalog: object; features: object; byQuery: Map<string, CatalogCategory | null> } | null = null;
+
+function findStrongCategoryIntent(raw: string, locale?: string): CatalogCategory | null {
   const pool = getAllCategories();
-  const comparable = (value: string) =>
-    normalizeText(value).replace(/[^a-z0-9ñ\s]/g, " ").replace(/\s+/g, " ").trim();
-  const q = comparable(raw);
+  const comparable = comparableTerm;
+  const q = normalizeText(raw).replace(/[^a-z0-9ñ\s]/g, " ").replace(/\s+/g, " ").trim();
 
   for (const item of pool) {
     const labels = [item.label, getCategoryLabel(item.id, locale)];

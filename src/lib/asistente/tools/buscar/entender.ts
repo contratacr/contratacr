@@ -88,7 +88,16 @@ function aLugar(s:LocationSuggestion):Lugar{
  if(s.type==='province')return {provinciaId:s.id,provincia:s.label,cantonId:null,canton:null,etiqueta:s.label};
  return {provinciaId:s.provinceId,provincia:nombreProvincia(s.provinceId),cantonId:s.id,canton:nombreCanton(s.id),etiqueta:s.label};
 }
-function exacto(frase:string,soloAdministrativo:boolean):LocationSuggestion|null{
+/** The same few words are looked up many times in one message (and in its history). Bounded: it only saves time. */
+const YA_VISTAS=new Map<string,LocationSuggestion|null>();
+function unaVez(k:string,busca:()=>LocationSuggestion|null):LocationSuggestion|null{
+ const ya=YA_VISTAS.get(k);if(ya!==undefined)return ya;
+ const s=busca();
+ if(k.length<=80){if(YA_VISTAS.size>=4000)YA_VISTAS.clear();YA_VISTAS.set(k,s);}
+ return s;
+}
+const exacto=(frase:string,soloAdministrativo:boolean)=>unaVez(`${soloAdministrativo?1:0}${frase}`,()=>buscarExacto(frase,soloAdministrativo));
+function buscarExacto(frase:string,soloAdministrativo:boolean):LocationSuggestion|null{
  const f=fold(frase);if(f.length<3||!soloAdministrativo&&COMUNES.has(f))return null;
  const todos=searchLocations(frase),hits=todos.filter(s=>[s.label,...(s.searchAliases??[])].some(n=>fold(n)===f));
  const pool=soloAdministrativo?hits.filter(s=>s.kind==='province'||s.kind==='canton'):hits;
@@ -137,7 +146,8 @@ function distancia(a:string,b:string){
  return d[a.length]![b.length]!;
 }
 /** Errores de dedo en provincias y cantones («Herdia», «Alajeula», «Perez Seledon»): solo frases de 5+ letras. */
-function parecido(frase:string):LocationSuggestion|null{
+const parecido=(frase:string)=>unaVez(`~${frase}`,()=>buscarParecido(frase));
+function buscarParecido(frase:string):LocationSuggestion|null{
  const f=fold(frase);if(f.replace(/ /g,'').length<5)return null;
  let best:{s:LocationSuggestion;d:number}|null=null;
  for(const s of [...PROVINCIAS,...CANTONES]){
@@ -158,10 +168,12 @@ function porApodo(frase:string):LocationSuggestion|null{
  return suya&&suya.type!=='province'&&!exacto(frase,false)?suya:null;
 }
 
+const CANTONES_ASI=CANTONES.map(c=>[c,fold(c.label)] as const);
 /** «Escazú, San José», «Barva de Heredia»: the canton said right before its province is the place, not the whole province. */
 function conCanton(text:string,provincia:Lugar,frase:string):{lugar:Lugar;frase:string}|null{
  const t=` ${fold(text)} `;
- for(const c of CANTONES)for(const n of [`${fold(c.label)} ${frase}`,`${fold(c.label)} de ${frase}`]){
+ if(!t.includes(` ${frase} `))return null;
+ for(const [c,asi] of CANTONES_ASI)for(const n of [`${asi} ${frase}`,`${asi} de ${frase}`]){
   if(!t.includes(` ${n} `))continue;
   const lugar=aLugar(c);if(lugar.provinciaId===provincia.provinciaId)return {lugar,frase:n};
  }

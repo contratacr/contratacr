@@ -7,6 +7,7 @@ import {lugarDe,lugarEnFrase,nucleo} from '@/lib/asistente/tools/buscar/entender
 import {TEMAS,temaDeFicha,type TemaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
 import {rawToolCalls} from '@/lib/asistente/registry';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
+import {DE_LO_SUYO,preguntaDeTemas,temaValido,type Tema} from '@/lib/asistente/temas';
 import type {Memoria} from '@/lib/asistente/memoria';
 import type {Turno} from '@/lib/asistente/respuesta';
 
@@ -34,9 +35,11 @@ export type Accion=
  |{a:'duda';que:string}
  /** n: position in the last list, from 1; 0 = they did not say which one. */
  |{a:'detalle';n:number;tema:TemaDeFicha|'general'|'otro'}
- |{a:'buscar';/** What is on screen, named again: the same list. */repite?:boolean;servicio:string;lugar:string;tambien?:string;/** Another category that also serves. */otra?:string;/** Chosen from the whole list of the directory, with the message read (categoria.ts): it is not second-guessed by a word. */elegida?:true;/** Read whole (ahora.ts): no second need is added from loose words. */sola?:true;/** A document asked for in the same message. */documento?:Documento}
+ |{a:'buscar';/** What is on screen, named again: the same list. */repite?:boolean;servicio:string;lugar:string;tambien?:string;/** Another category that also serves. */otra?:string;/** Chosen from the whole list of the directory, with the message read (categoria.ts): it is not second-guessed by a word. */elegida?:true;/** Read whole (ahora.ts): no second need is added from loose words. */sola?:true;/** Anywhere: the area of before no longer counts. */pais?:true;/** A document asked for in the same message. */documento?:Documento}
  /** One of these, and only the person knows which: one question with a button for each. */
  |{a:'entre';cuales:string[];lugar:string;/** A guess the model is not sure of: it is said, and posting a request is also offered. */incierto?:true}
+ /** One of the closed list of temas.ts, chosen by the model; its answer is there. Only with ASISTENTE_TEMAS=on. */
+ |{a:'tema';id:string}
  /** Something of this site (sobre-el-sitio.ts). */
  |{a:'sitio';tema:Exclude<TemaDelSitio,'negocio'>}
  /** A question about ContrataCR, a procedure, or a goodbye: a fixed answer (limites.ts). 'guiada' = the guided answers have it, or nobody does. */
@@ -133,7 +136,7 @@ export function cualDeLaLista(text:string,m:Memoria):number{
 const porNombre=(t:string,m:Memoria)=>m.items.findIndex(x=>{const f=fold(x.title),dos=f.split(' ').filter(w=>w.length>2).slice(0,2).join(' ');return ` ${t} `.includes(` ${f} `)||dos.length>=8&&dos.includes(' ')&&` ${t} `.includes(` ${dos} `);})+1;
 const AMABLE='(?: (?:por favor|porfa|please|gracias|thanks))?',PREVIO='(?:(?:ok|bueno|y|pero|no|ya|and|but|well|hmm|es que|gracias|thanks) )*';
 const entera=(...x:string[])=>new RegExp(`^${PREVIO}(?:${x.join('|')})${AMABLE}$`);
-const COSA='(?: (?:opciones|lugares|personas|perfiles|resultados|options|places|people|ones|results))?',MAS=entera(
+const COSA='(?: (?:opcion|option|opciones|lugares|personas|perfiles|resultados|options|places|people|ones|results))?',MAS=entera(
  `(?:(?:nah|ay|mmm|sorry|perdon) )*(?:ese|esa|esos|esas|este|esta|that|that one|this one|those|them|him|her|not (?:that|this|those|him|her|these)(?: ones?| guy| place)?)(?: (?:ya )?(?:no|not|isnt|doesnt|wont))?(?: (?:me |nos )?(?:gusta|sirve|convence|late|work|do|sirven|gustan))?(?: (?:mejor|deme|digame|quiero|busqueme|muestreme|hay|tiene|please|give me|show me|try|find me|have you got|do you have|anything|anyone|any|something|someone|algun[oa]?|un|una|a|an))*(?: (?:otr[oa]s?|another|other|others|else|different|distint[oa]s?|diferentes?))(?: (?:one|ones|lugar|place|persona|person|opcion|opciones|option|options))?`,
  `(?:i )?(?:dont|do not|didnt) (?:like|want|trust) (?:him|her|it|that|this|that one|this one|that place|that guy)(?: (?:any|got|do you have|show me|give me|have|is there|find me))*(?: (?:another|other|others|else|someone else|something else|anyone else|anything else|different)(?: one| ones)?)?`,
  `(?:no )?(?:me gust[ao]|quiero|me sirve|me convence) (?:ese|esa|este|esta)(?: (?:mejor|deme|hay|tiene|quiero|algun|un))*(?: (?:otr[oa]s?|mas))?`,
@@ -142,7 +145,7 @@ const COSA='(?: (?:opciones|lugares|personas|perfiles|resultados|options|places|
  `(?:(?:no )?(?:hay|habra|tiene[ns]?|muestre(?:me)?|deme|digame|quiero|quisiera|ver|puede|mostrarme|busque(?:me)?|show me|give me|are there|do you have|is there|any|i want|see|got) )*(?:(?:algun[oa]?s?|any|some|a|un|una) )?(?:otr[oa]s?|mas|more|others?|another(?: one)?|different)${COSA}(?: (?:mas|more|distint[oa]s?|diferentes?|que no sean esos))?`,
  `(?:es que )?ningun[oa](?: de (?:esos|esas|ellos|ellas|los|las)(?: \\w+)?)? (?:me )?(?:sirve|gusta|convence|conviene|contesta|responde|funciona)(?: hay (?:mas|otr[oa]s?))?`,
  `(?:esos|esas|estos|estas)?(?: ?no)? ?(?:me )?(?:sirven|gustan|convencen|gustaron|sirvieron)(?: (?:hay|tiene) (?:mas|otr[oa]s?))?`,
- `(?:i )?(?:dont|do not|didnt) like (?:any of )?(?:them|those|these)`,`none of (?:them|those|these)(?: \\w+){0,4}`,`(?:ive |i )?(?:already )?(?:saw|seen|called|tried) (?:them|those|these)(?: all)?(?: (?:any|are there|more|others?|got))*`,`(?:entonces |ya )?no (?:hay|habra|tiene[ns]?)(?: (?:nada|nadie|ningun[oa]))?(?: mas)?`,`(?:is )?(?:there )?(?:nothing|nobody|no one)(?: else)?`,`(?:what|anything|anyone) else`,`alguien mas`);
+ `(?:i )?(?:dont|do not|didnt) like (?:any of )?(?:them|those|these)`,`none of (?:them|those|these)(?: \\w+){0,4}`,`(?:ive |i )?(?:already )?(?:saw|seen|called|tried) (?:them|those|these)(?: all)?(?: (?:any|are there|more|others?|got))*`,`(?:entonces |ya )?no (?:hay|habra|tiene[ns]?)(?: (?:nada|nadie|ningun[oa]))?(?: mas)?`,`(?:is )?(?:there )?(?:nothing|nobody|no one)(?: else)?`,`(?:what|anything|anyone) else`,`alguien mas`,`que (?:mas|otr[oa]s?(?: opciones)?) (?:hay|tiene[ns]?|ofrecen?)(?: (?:ahi|por ahi|aqui|alli))?`,`what else (?:is there|do you have|have you got)(?: there)?`,`ningun[oa]`,`neither(?: one)?`,`none`);
 const EL_OTRO=/^(?:(?:no|mejor|digo|perdon|y|and|sorry|actually|ese|esa|that one|not that|not that one) )*(?:el otro|la otra|the other(?: one)?)(?: (?:por favor|porfa|please))?$/;
 const BARATO=entera(`(?:(?:algo|alguien|uno|una|hay|tiene|que|sea|sean|quiero|busco|ocupo|deme|alguno|something|anything|someone|any|one|is there|got|do you have|un poco) )*(?:mas |muy |tan |less |more )*(?:barat[oa]s?|economic[oa]s?|cheap(?:er|est)?|affordable|expensive|car[oa]s?|comod[oa]s?|accesibles?)(?: (?:ones?|options?|opciones|que esos|que eso|por|than that|es|cual|the|which|is|one))*`,`(?:cual|quien|which)(?: \\w+){0,3} (?:mas )?(?:barat[oa]|economic[oa]|cheapest)`);
 const MEJOR=/\b(?:mejor(?:es)? calificad\w*|mejor calificacion|mejor(?:es)? resenas?|better (?:reviews?|rated|ratings?)|mas recomendad[oa]s?|mejor puntuad\w*|best rated|top rated|highest rated|best reviews?)\b|^(?:y )?(?:cual|quien|a cual|which|who)(?: \w+){0,4} (?:recomienda\w*|mejor|recommend|best|escog\w*|elij\w*|pick|choose)(?: \w+){0,2}$/;
@@ -206,6 +209,10 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  // «¿Vale la pena arreglarla?», «do I have to show up?»: only who does it can say; it is not a legal errand nor their page.
  if(m.tool==='buscar_opciones'&&m.items.length&&palabras<=16&&/\b(?:vale la pena|(?:is it |its )?worth (?:it|fixing|repairing)|mejor (?:compro|comprar)|better (?:to|off) (?:buy|buying)|do i (?:have|need) to (?:show up|be there|go|come)|tengo que (?:ir|estar|llevarl[oa])|hay que (?:ir|estar|llevarl[oa]))\b/.test(t))return {a:'pregunta_a_todos'};
  const lugar=lugarEnFrase(text);
+ // «No, yo ocupo contratar uno», after the jobs: theirs is the one that is offered.
+ if(m.tool==='buscar_empleos'&&palabras<=14&&/\b(?:contratar|hire)\b/.test(t)&&!/\b(?:me|us|nos) (?:contrat|hire)|(?:contrat|hire)\w* me\b/.test(t))return {a:'flujo',id:'publicar_empleo'};
+ // «Los dos primeros», «the first two»: more than one, so which one is asked.
+ if(m.tool==='buscar_opciones'&&m.items.length>1&&/^(?:(?:y|and|de|me gustan|quiero|i like) )*(?:(?:los|las) (?:dos|tres|2|3) (?:primer[oa]s?|ultim[oa]s?)|(?:los|las) (?:primer|ultim)[oa]s (?:dos|tres|2|3)|(?:the )?(?:first|last) (?:two|three|couple))$/.test(t))return {a:'detalle',n:0,tema:'general'};
  // «Remote or around Lindora», after jobs: the same job there.
  if(m.tool==='buscar_empleos'&&lugar&&palabras<=8&&!certezaDe(` ${t} `.replace(` ${lugar.frase} `,' ').trim())&&!objetivoDe(` ${t} `.replace(` ${lugar.frase} `,' ').replace(/\b(?:remot\w*|virtual|presencial|or|o|around|cerca|de|por|near|in|en)\b/g,' ').trim()||'x'))return {a:'empleo',puesto:m.input.puesto??'empleo',lugar:lugar.lugar.etiqueta};
  // «Muy fresa eso, algo más tranquilo»: those are not it, so never their phone.
@@ -297,17 +304,17 @@ Hay un formulario abierto en el chat. Además:
 Use buscar solo si claramente pide otra cosa distinta al formulario.`;
 const cadena=(description:string,opciones?:readonly string[])=>({type:'string',description,...(opciones?{enum:opciones}:{})});
 
-export type Pedido={text:string;turnos:readonly Turno[];memoria:Memoria|null;flujo:FlujoAbierto|null};
+export type Pedido={text:string;turnos:readonly Turno[];memoria:Memoria|null;flujo:FlujoAbierto|null;/** The topics it may choose, in the same question (temas.ts). None = the question of always. */temas?:readonly Tema[]};
 export function mensajesPara(p:Pedido){
  const m=p.memoria,contexto=[
   ...(p.turnos.length?[`Conversación anterior:\n${p.turnos.slice(-6).map(t=>`${t.role==='user'?'Persona':'Asistente'}: ${t.content.replace(/\s+/g,' ').slice(0,200)}`).join('\n')}`]:[]),
   ...(m?[`Última búsqueda: ${m.input.que??m.input.puesto??m.input.servicio??m.input.tema??''}${m.input.lugar?` en ${m.input.lugar}`:''}.${m.items.length?` Lista mostrada:\n${m.items.map((x,i)=>`${i+1}. ${x.title}`).join('\n')}`:' Sin resultados.'}`]:[]),
   ...(p.flujo?[`Formulario abierto: ${p.flujo.titulo}.\nDatos anotados: ${p.flujo.llenos.map(d=>`${d.nombre} = ${d.valor.replace(/\s+/g,' ').slice(0,80)}`).join('; ')||'ninguno'}.\n${p.flujo.otros.length?`Campos vacíos: ${p.flujo.otros.join('; ')}.\n`:''}${p.flujo.campo?`Pregunta pendiente (${p.flujo.campo}): ${p.flujo.pregunta.slice(0,200)}${p.flujo.opciones.length?`\nOpciones: ${p.flujo.opciones.join(' | ')}`:''}`:'El resumen está listo para confirmar.'}`]:[]),
  ];
- return [{role:'system',content:SISTEMA+(p.flujo?SISTEMA_FLUJO:'')},{role:'user',content:`${contexto.length?`${contexto.join('\n\n')}\n\n`:''}Último mensaje de la persona: ${p.text.slice(0,600)}`}];
+ return [{role:'system',content:SISTEMA+(p.flujo?SISTEMA_FLUJO:'')+(p.temas?.length?preguntaDeTemas(p.temas):'')},{role:'user',content:`${contexto.length?`${contexto.join('\n\n')}\n\n`:''}Último mensaje de la persona: ${p.text.slice(0,600)}`}];
 }
-const herramienta=(conFlujo:boolean)=>({type:'function',function:{name:'interpretar',description:'Qué quiere la persona con su último mensaje.',parameters:{type:'object',properties:{
- accion:cadena('Una de la lista.',conFlujo?[...ACCIONES,...DE_FLUJO]:ACCIONES),
+const herramienta=(conFlujo:boolean,conTemas=false)=>({type:'function',function:{name:'interpretar',description:'Qué quiere la persona con su último mensaje.',parameters:{type:'object',properties:{
+ accion:cadena('Una de la lista.',conFlujo?[...ACCIONES,...DE_FLUJO]:conTemas?[...ACCIONES,DE_LO_SUYO]:ACCIONES),
  servicio:cadena('Solo con buscar: oficio o tipo de lugar que resuelve la necesidad. Vacío si es el mismo de antes.'),
  zona:cadena('Solo con buscar: lugar de Costa Rica que la persona escribió. Vacío si no lo dijo.'),
  tambien:cadena('Una segunda necesidad distinta del mismo mensaje. Vacío si no hay.'),
@@ -315,6 +322,7 @@ const herramienta=(conFlujo:boolean)=>({type:'function',function:{name:'interpre
  numero:cadena('Posición en la lista, si habla de uno. Vacío si no se sabe.'),
  tema:cadena('Qué quiere saber de ese.',['general',...TEMAS,'otro']),
  sobre:cadena('Solo con pregunta_contratacr.',[...Object.keys(SOBRE),...Object.keys(DEL_SITIO)]),
+ ...(conTemas?{fijo:cadena(`Solo con ${DE_LO_SUYO}: el id exacto del tema, o "ninguno".`)}:{}),
  ...(conFlujo?{campo:cadena('Nombre del dato que cambia.'),valor:cadena('El dato, con las palabras de la persona.')}:{}),
 },required:['accion','servicio','zona']}}});
 
@@ -336,6 +344,8 @@ export function validar(args:unknown,p:Pedido):Accion|null{
  const m=p.memoria,escrito=fold([p.text,...p.turnos.filter(t=>t.role==='user').map(t=>t.content)].join(' ')),conLista=!!m&&m.tool==='buscar_opciones'&&m.items.length>0;
  const n=Math.trunc(Number(s('numero')))||0,uno=conLista?n>=1&&n<=m.items.length?n:cualDeLaLista(p.text,m):0;
  const suyas=(v:string)=>fold(v).split(' ').filter(w=>w.length>2).every(w=>escrito.includes(w.slice(0,5)));
+ // Only a topic that was asked, chosen as such. A service wins over a topic said along with it; anything else goes on as before.
+ if(p.temas?.length&&[DE_LO_SUYO,'pregunta_contratacr','otra_cosa','no_claro'].includes(s('accion'))){const id=temaValido(o.fijo,p.temas);if(id)return {a:'tema',id};}
  switch(s('accion')){
   case 'buscar':{
    const lugar=lugarDe(s('zona')),dicho=/(?:\bnot\b|[,.;] ?(?:y )?no\b)/i.test(p.text)?lugarEnFrase(p.text)?.lugar.etiqueta:null,donde=dicho||(lugar&&fold(s('zona')).split(' ').some(w=>w.length>2&&escrito.includes(w.slice(0,5)))?lugar.etiqueta:''),servicio=s('servicio');
@@ -382,7 +392,7 @@ export type Interpretacion={accion:Accion|null;ms:number;in:number;out:number};
 export async function interpretar(p:Pedido,run:AiRunner,env:Record<string,string|undefined>={}):Promise<Interpretacion>{
  const {model,extra}=chooseModel('crear',env),t0=Date.now();let reloj:ReturnType<typeof setTimeout>|undefined;
  try{
-  const r=await Promise.race([run(model,{...extra,messages:mensajesPara(p),tools:[herramienta(!!p.flujo)],temperature:0,max_tokens:MAX_TOKENS}),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ESPERA_MS);})]);
+  const r=await Promise.race([run(model,{...extra,messages:mensajesPara(p),tools:[herramienta(!!p.flujo,!!p.temas?.length)],temperature:0,max_tokens:MAX_TOKENS}),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ESPERA_MS);})]);
   const crudo=r?rawToolCalls(r)[0]?.args:null,args=typeof crudo==='string'?JSON.parse(crudo) as unknown:crudo,u=((r??{}) as {usage?:{prompt_tokens?:number;completion_tokens?:number}}).usage;
   return {accion:validar(args,p),ms:Date.now()-t0,in:u?.prompt_tokens??0,out:u?.completion_tokens??0};
  }catch{return {accion:null,ms:Date.now()-t0,in:0,out:0};}finally{clearTimeout(reloj);}

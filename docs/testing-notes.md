@@ -55,6 +55,12 @@ Nada que probar en pantalla todavía: ninguna ruta lo usa. La lista de formas de
 
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
+## Asistente: temas de lo suyo (2026-12-25, ronda 44; `ASISTENTE_TEMAS` apagada, `docs/asistente/rondas.md`)
+
+- Sin la variable: "publiqué una solicitud de pintura" lleva a Mis solicitudes; "quiero cancelar la mesa que reservé", a Mis reservas; "ya no quiero recibir correos" explica cómo dejar de recibirlos; "soy cajera" pregunta si busca empleo y "en Limón" después busca ese empleo; "el mecánico me dejó el carro peor" pregunta, no da una lista; "ya no ocupo plomero" se deja así.
+- Siguen igual: "publique una solicitud de pintura" abre el formulario; "cajeros en Limón", "oficina de correos en Heredia" y "ocupo un mecánico, el otro me dejó el carro peor" buscan.
+- Con `ASISTENTE_TEMAS=on` y `ASISTENTE_DECIDE` apagada: `node scripts/asistente/medir-temas.mjs --correr` (gasta el modelo; sin `--correr` solo calcula). Con las dos encendidas, los temas no se preguntan.
+
 ## Asistente: quien busca con palabras de dueño (2026-12-25, ronda 38, `docs/asistente/rondas.md`)
 
 - [ ] "Fotos de restaurantes en Heredia" y "hotel prices in Heredia" muestran restaurantes y hoteles; "fotógrafo para mi restaurante", fotografía.
@@ -5041,3 +5047,29 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 
 - [ ] Desde la tarjeta de una solicitud en Mensajes, enviar la propuesta: vuelve al chat y la propuesta sale como tarjeta.
 - [ ] "Solicitar cotización" desde un perfil, "Publicar empleo" y "Publicar promoción": al terminar abren lo enviado o publicado, y "atrás" no reabre el formulario.
+
+## Asistente: lo que la persona ya tiene aquí (2026-12-25, ronda 43, `docs/asistente/rondas.md`)
+
+- [ ] "Pedí ayuda y nadie contesta", "fue ayer", "la quiero cerrar": abre Mis solicitudes, dice qué hacer y cómo cerrarla.
+- [ ] "La clave no me sirve": sin sesión abre recuperar contraseña; con sesión, Cuenta y seguridad. "Ya puse el correo y no llega nada" habla del correo no deseado y ofrece soporte.
+- [ ] Después de Cotizaciones, currículum o carta: "¿y cómo la mando?", "¿y cómo lo descargo?", "¿dónde queda?". Contesta de ese documento.
+- [ ] "Un pintor se llevó el adelanto": reclamo, reportar y soporte, sin ofrecer pintores. "Se llevó el depósito, ocupo otro pintor en Heredia" sí muestra pintores.
+- [ ] Con una lista a la vista, "sí" pregunta de cuál; "how do I pay him?" dice que se paga directamente.
+- [ ] "Catering en Cartago" y "también ocupo sillas": alquiler de mobiliario. "Sillas para tapizar": tapicería.
+
+## Asistente: qué se conserva del turno anterior (2026-12-25, ronda 42, `docs/asistente/rondas.md`)
+
+- [ ] "Ocupo un electricista en Limón", "y un plomero", "volviendo al electricista, en Siquirres": plomeros en Limón y luego electricistas en Siquirres.
+- [ ] "Restaurantes en Jacó" y "que sea de comida china": comida china en Jacó. "Plumber in Jaco" y "what about the whole province": Puntarenas.
+- [ ] "Ocupo un pintor en Heredia" y "quiero contratarlo fijo para mi empresa": abre el formulario de empleo vacío. "La mía no sale, tengo una ferretería ahí": ofrece registrar el negocio.
+- [ ] Después de una búsqueda, "más IVA", "mi cel es…" o "uno que tenga piscina" no muestran contadores, celulares ni limpieza de piscinas.
+- [ ] "Quiero poner una queja de un negocio" explica cómo reportarlo; "no, eso es todo" se despide.
+- [ ] "Yoga classes in Dominical", "not that", "a surf instructor": dice que no encontró en Dominical y ofrece publicar una solicitud.
+
+## Asistente: conversaciones de varios turnos (2026-12-25, ronda 41, `docs/asistente/rondas.md`)
+
+- [ ] "Ocupo un plomero en Heredia" y después "no, digo un pintor", "perdón, no era Heredia, era Alajuela" o "eso no era": cambia el servicio, cambia el lugar, o pide que lo diga con otras palabras.
+- [ ] "Soy pintor" abre el registro con los botones "Ver solicitudes de pintura" y "Buscar pintura", y los dos funcionan. "Soy pintor y ocupo un electricista" muestra electricistas.
+- [ ] "Tengo una soda en Cartago" ofrece registrar el negocio; "quiero un currículum" y luego "no, una carta" abre la carta vacía.
+- [ ] "No me carga la página" ofrece soporte; "ocupo que me hagan una página web", no.
+- [ ] El buscador de lugares y el de servicios sugieren lo mismo que antes (ahora leen el catálogo una sola vez).
