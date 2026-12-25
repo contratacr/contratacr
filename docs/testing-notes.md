@@ -4957,3 +4957,10 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 
 - [ ] Panel, Soporte: cerrar un caso con dos toques rápidos. A la persona le llega un solo correo y un solo aviso.
 - [ ] La persona contesta y el caso se cierra otra vez: le llega otro correo.
+- [ ] En el hilo queda un solo mensaje de cierre.
+
+## Cola de correos (2026-12-25, sin variables; `docs/infra/correo-do.md`, sección 4)
+
+- [ ] Pedir dos veces seguidas el enlace para la contraseña: llegan los dos en menos de un minuto, y sirve el último.
+- [ ] Panel, Campañas: "Enviarme una prueba" dos veces con el mismo texto. Llegan las dos.
+- [ ] Una reserva confirmada y un código de reclamo: llega un correo de cada uno.

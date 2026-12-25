@@ -176,7 +176,8 @@ export async function POST(request: Request) {
   });
   const replyTo = { email: "soporte@contratacr.com", name: "ContrataCR" };
   if (payload.mode !== "all") {
-    const result = await sendBrevoEmail({ to: admin.email, subject: `[PRUEBA] ${subject}`, html: htmlPara(admin.email, "Isaac"), replyTo, nivel: "masivo" });
+    // Each tap is another e-mail, and it is not a promotion: with those rules (one every 14 days) a second test would wait for two weeks.
+    const result = await sendBrevoEmail({ to: admin.email, eventKey: `campaign-test:${crypto.randomUUID()}`, subject: `[PRUEBA] ${subject}`, html: htmlPara(admin.email, "Isaac"), replyTo, nivel: "normal", purpose: "support", conBaja: true });
     return NextResponse.json({ mode: "test", to: admin.email, ...result });
   }
   if (payload.confirm !== "ENVIAR") return NextResponse.json({ error: "Confirmación requerida." }, { status: 400 });

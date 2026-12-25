@@ -1,6 +1,6 @@
 # La cola de correos en un Durable Object: por ahora no
 
-Fecha: 2026-12-25. Punto 7 de `escrituras-d1.md`, sección 11. **Decisión: la cola y el cupo del día se quedan en Supabase** hasta la noche en que se muden también las cuentas. No hay código, variable (`CORREO_COLA_DO` no existe) ni migración nueva. Lo único que cambió es la llave del correo al cerrar un caso de soporte a mano (sección 5).
+Fecha: 2026-12-25. Punto 7 de `escrituras-d1.md`, sección 11. **Decisión: la cola y el cupo del día se quedan en Supabase** hasta la noche en que se muden también las cuentas. No hay variable (`CORREO_COLA_DO` no existe) ni migración nueva. Lo que cambió en el código está en las secciones 4 y 5.
 
 ## 1. Por qué no
 
@@ -50,17 +50,19 @@ Lo único que se ahorraría son esas 1 000 consultas pequeñas por índice, y pa
 
 ## 4. Lo que se encontró en la cola actual
 
-Nada de esto manda un correo dos veces. No se cambió: queda para decidir.
+Nada de esto manda un correo dos veces. Los puntos 3, 4 y 5 ya están corregidos, solo con código; el 1 y el 2 quedan para decidir.
 
 1. **El cupo puede pasarse de a uno.** La reserva cuenta los enviados y los que están en curso en dos lecturas seguidas; si uno termina entre las dos, no aparece en ninguna. Reproducido a propósito: 301. Con las dos cuentas en una sola consulta, la misma prueba da 300. Hoy no hace daño: cerca del tope el proveedor lo rechaza y el correo vuelve a la cola. Sería una migración corta (la 845), solo de esa función.
 2. **Lo que sale por fuera no se cuenta.** Los avisos de fallas de GitHub (`avisar-por-correo.mjs`) llaman al proveedor directo. Si dos ambientes usaran la misma cuenta del proveedor, cada uno contaría solo lo suyo.
-3. **Los avisos del directorio van con prioridad de cuenta** (`provider.ts` los manda todos como `critico`): pueden gastar la reserva de 40 que existe para contraseñas y soporte. Conviene que solo el código de reclamo vaya así.
-4. **Dos correos a la misma persona a la vez:** el segundo espera 2 minutos y la siguiente ronda, aunque sea de seguridad. Puede tardar más de 10 minutos, y vence a los 30.
-5. **"Enviarme una prueba" de una campaña, dos veces con el mismo texto:** dice que salió, y la segunda no sale. No lleva llave propia.
+3. **Los avisos del directorio iban con prioridad de cuenta** y podían gastar la reserva de 40 que existe para contraseñas y soporte. **Corregido:** solo el código de reclamo va así; reservas, lista de espera y negocios agregados son avisos.
+4. **Dos correos a la misma persona a la vez:** el segundo esperaba 2 minutos y la siguiente ronda, aunque fuera de seguridad. **Corregido para cuenta y soporte:** la misma llamada vuelve a pedir su turno a los 0,5, 1, 2 y 3 segundos. Solo cambia la hora en que se puede pedir, y solo de un correo nunca intentado que la base apartó por esta causa; quien lo entrega a uno solo sigue siendo `claim_email_delivery`. Si el primero tarda más de 6,5 segundos, queda como antes. Los avisos y las promociones siguen esperando.
+5. **"Enviarme una prueba" de una campaña, dos veces con el mismo texto,** decía que salió, y la segunda no salía. **Corregido:** cada toque es otro correo, y no cuenta como promoción (con esa regla la segunda esperaría 14 días). Si no hay cupo, dice que está en espera.
+
+Pruebas: `tests/direct-chat/correo-cola.test.mjs`, con la 245 real y el proveedor inventado.
 
 ## 5. La llave del caso cerrado a mano
 
-Salía de la hora: dos toques a la vez pedían dos correos distintos. Ahora es `support-close:<caso>:<última respuesta>`, la misma idea que ya usaba su aviso. Los dos toques leen la misma última respuesta y la cola deja uno. Si la persona contesta y el caso se cierra otra vez, es otro correo. El cierre automático usa la misma llave. El mensaje del hilo todavía puede quedar dos veces.
+Salía de la hora: dos toques a la vez pedían dos correos distintos. Ahora es `support-close:<caso>:<última respuesta>`, la misma idea que ya usaba su aviso. Los dos toques leen la misma última respuesta y la cola deja uno. Si la persona contesta y el caso se cierra otra vez, es otro correo. El cierre automático usa la misma llave. El mensaje del hilo también queda una vez: la base deja que solo uno pase el caso a cerrado, y solo ese escribe, avisa y manda el correo. El cierre automático no dice nada si alguien contestó o cerró el caso mientras tanto.
 
 ## 6. Cuándo sí, y con qué reglas
 

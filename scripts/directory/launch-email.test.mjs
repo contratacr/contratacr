@@ -111,7 +111,7 @@ test('brevo (2026-11-19): reuses the app Brevo key; live only in production; san
  assert.deepEqual([r1.ok,r1.status],[true,'sent']);
  assert.equal(calls[0].to,'isaac.rojas@gmail.com');assert.equal(calls[0].eventKey,'dir:test:b1');assert.equal(calls[0].purpose,'security');assert.equal(calls[0].sandbox,false);
  const r2=await P.dispatchEmail(mail('b2'),{...quiet,provider:live});
- assert.deepEqual([r2.ok,r2.status],[true,'recorded']);assert.equal(calls.length,2,'queued is not retried here: the outbox retries');
+ assert.deepEqual([r2.ok,r2.status],[true,'recorded']);assert.deepEqual([calls[0].nivel,calls[1].nivel,calls[1].purpose],['critico','normal','activity']);assert.equal(calls.length,2,'queued is not retried here: the outbox retries');
  const sb=P.emailProviderFor({...blive,EMAIL_MODE:'sandbox',NODE_ENV:'test'},{brevoSend});
  await P.dispatchEmail(mail('b3'),{...quiet,provider:sb});assert.equal(calls[2].sandbox,true);
  const failing=P.emailProviderFor(blive,{brevoSend:async()=>({ok:false,status:'skipped',detail:'x'})});
