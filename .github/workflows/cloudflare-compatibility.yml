@@ -126,6 +126,7 @@ jobs:
       COSTS_D1_READ: ${{ vars.COSTS_D1_READ }}
       NOTICES_D1_SYNC: ${{ vars.NOTICES_D1_SYNC }}
       NOTICES_D1_READ: ${{ vars.NOTICES_D1_READ }}
+      NOTICES_D1_WRITE: ${{ vars.NOTICES_D1_WRITE }}
       CHAT_D1_SYNC: ${{ vars.CHAT_D1_SYNC }}
       CHAT_D1_READ: ${{ vars.CHAT_D1_READ }}
       REQUESTS_D1_SYNC: ${{ vars.REQUESTS_D1_SYNC }}

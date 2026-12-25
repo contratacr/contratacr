@@ -37,7 +37,7 @@ const ready=(a:string,s:string,since:number)=>`(select count(*) from copy_state 
 const allReady=(area:Area,s:string,since:number)=>[area,...AREAS[area].needs??[]].map(a=>ready(`'${a}'`,s,since)).join(' and ');
 
 /** D1 is the one that knows. */
-const leading=(area:Area,now:number)=>(a:string,s:string)=>`(select count(*) from copy_state c where c.area=${a} and((c.k='leads' and c.v='1') or (c.k='schema' and c.v='${COPY_SCHEMA}') or (c.k='source' and c.v=${s})))=3${spec(area).shared?` and ${allReady(area,s,now-RECENT_MS)}`:''}`;
+export const leading=(area:Area,now:number)=>(a:string,s:string)=>`(select count(*) from copy_state c where c.area=${a} and((c.k='leads' and c.v='1') or (c.k='schema' and c.v='${COPY_SCHEMA}') or (c.k='source' and c.v=${s})))=3${spec(area).shared?` and ${allReady(area,s,now-RECENT_MS)}`:''}`;
 /** Does an action and notes it. False: D1 is not the one that knows, or it is not clearly allowed, and nothing was written. */
 export async function actInD1(db:D1Database,area:Area,source:string,owner:string,change:Act,now=Date.now()):Promise<ActAnswer|false>{
  const n=crypto.randomUUID(),who=[owner.toLowerCase(),change.act.toLowerCase(),n,JSON.stringify(change.args)],mine="area='"+area+"' and owner=?1 and id=?2";
@@ -87,15 +87,15 @@ export type Delivery={sent:number;refused:number;/** Something was not sent, or 
 
 /** Sends what is noted: of one person, or whatever is due. `force`: also what is waiting to be tried again. */
 export async function deliver(db:D1Database,source:()=>SourceRpc,area:Area,o:{owner?:string;force?:boolean;clock?:()=>number}={}):Promise<Delivery>{
- const out:Delivery={sent:0,refused:0,failed:false},clock=o.clock??Date.now,begun=clock(),{apply,tables}=spec(area),owner=o.owner?.toLowerCase()??null;
+ const out:Delivery={sent:0,refused:0,failed:false},clock=o.clock??Date.now,begun=clock(),{apply,tables,take=TAKE,born}=spec(area),owner=o.owner?.toLowerCase()??null;
  let rpc:SourceRpc|undefined;
  while(clock()-begun<RUN_MS){
   const now=clock(),mark=crypto.randomUUID();
   // Taken and read in one transaction. A key that changes from here on gets another `n`, and is sent again.
   const [,...found]=await db.batch<Record<string,unknown>>([
-   db.prepare('update pending_writes set lease=?2,taken=?3 where area=?1 and k in(select k from pending_writes where area=?1 and lease<=?4 and(?5=1 or next_at<=?4) and(?6 is null or owner=?6) order by at limit ?7)').bind(area,now+LEASE_MS,mark,now,o.force?1:0,owner,TAKE),
+   db.prepare('update pending_writes set lease=?2,taken=?3 where area=?1 and k in(select k from pending_writes where area=?1 and lease<=?4 and(?5=1 or next_at<=?4) and(?6 is null or owner=?6) order by at limit ?7)').bind(area,now+LEASE_MS,mark,now,o.force?1:0,owner,take),
    ...Object.entries(tables).map(([t,unique])=>db.prepare(`select p.k _pk,p.n _pn,p.tries _pt,t.* from pending_writes p left join ${t} t on ${unique.map((c,i)=>`t.${c}=json_extract(p.k,'$[${i+1}]')`).join(' and ')} where p.area=?1 and p.taken=?2 and json_extract(p.k,'$[0]')='${t}'`).bind(area,mark))]);
-  const taken:Taken[]=Object.keys(tables).flatMap((table,i)=>found[i]!.results.map(r=>({k:r._pk as string,n:r._pn as string,tries:Number(r._pt),table,row:r._k==null?null:decodeRow(table,r)})));
+  const taken:Taken[]=Object.keys(tables).flatMap((table,i)=>found[i]!.results.map(r=>({k:r._pk as string,n:r._pn as string,tries:Number(r._pt),table,row:r._k==null?null:{...decodeRow(table,r),...(born&&r._at===0?{born_here:true}:{})}})));
   if(!taken.length)return out;
   // What failed before goes alone: one that Supabase cannot read does not hold back the rest.
   const groups:Taken[][]=[];let size=0;
@@ -103,7 +103,7 @@ export async function deliver(db:D1Database,source:()=>SourceRpc,area:Area,o:{ow
    const length=JSON.stringify(t.row).length,last=groups.at(-1);
    if(last&&!t.tries&&size+length<GROUP){last.push(t);size+=length;}else{groups.push([t]);size=length;}
   }
-  let bad=0,again=taken.length===TAKE;
+  let bad=0,again=taken.length===take;
   for(const [i,group] of groups.entries()){
    // No time left before the others may take them, or Supabase does not answer: what was not sent is free again.
    if(bad>1||clock()>now+UNTIL_MS-5_000){out.failed=true;await db.prepare('update pending_writes set lease=0 where area=?1 and taken=?2 and k in(select value from json_each(?3))').bind(area,mark,JSON.stringify(groups.slice(i).flat().map(t=>t.k))).run();break;}
@@ -180,7 +180,7 @@ export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:R
    await deliver(db,()=>rpc,area,{clock});now=await look();
    if(now.n&&now.oldest!==null&&clock()-now.oldest>LATE_MS)console.error('[areas-d1] writes waiting for more than an hour',area,now.n);
   }
-  const {sync,read,write,needs=[]}=AREAS[area],wanted=now.schema===COPY_SCHEMA&&[sync,read,write!,...needs.map(a=>AREAS[a].sync)].every(k=>env[k]==='1');// `schema`: the immediate switch
+  const {sync,read,write,also=[],needs=[]}=AREAS[area],wanted=now.schema===COPY_SCHEMA&&[sync,read,write!,...also,...needs.map(a=>AREAS[a].sync)].every(k=>env[k]==='1');// `schema`: the immediate switch
   if(now.leads!==null&&spec(area).within)await db.prepare('delete from first_actions where at<?1').bind(clock()-DAY_MS).run();
   if(wanted&&now.leads==='0'){
    // Supabase must be able to receive them (836 to 839), and the copy must have everything: complete, recent and with no write halfway.

@@ -89,6 +89,7 @@ export const base = await (async () => {
   await pg.exec(migration("808_area_copies"));
   await pg.exec(m824);
   await pg.exec(read("supabase/migrations/823_notice_copies.sql"));
+  await pg.exec(part(read("supabase/migrations/814_queue_contact_copies.sql"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/)); await pg.exec(read("supabase/migrations/845_notices_from_d1.sql"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -155,7 +156,7 @@ export const session = () => {
 };
 export function d1() {
   const sql = new DatabaseSync(":memory:");
-  for (const f of ["0001_areas", "0014_notices", "0015_chat"]) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
+  for (const f of ["0001_areas", "0014_notices", "0015_chat", "0019_favorites", "0024_favorites_first", "0030_notices_first"]) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),

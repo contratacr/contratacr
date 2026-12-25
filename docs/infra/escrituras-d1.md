@@ -173,7 +173,8 @@ Diseño, 2026-12-25. Escrito, sin aplicar: el candado por área y la llave del e
 |---|---|---|
 | Eventos de uso | D1, en su propia base, en grupos | solo se agregan, cada uno con su identificador; ninguna persona los espera |
 | Mensajes | Durable Object, uno por conversación | dos personas escriben y el orden importa |
-| Avisos y push | Durable Object, uno por persona | un solo dueño del contador, de "leído" y de lo que se envía a su teléfono |
+| Avisos | D1, por persona: escrito y apagado (`avisos-primero-d1.md`) | una lista, un contador y una marca caben en una transacción; no hizo falta un objeto |
+| Push | Durable Object, uno por persona (`push-do.md`) | un solo dueño de lo que se envía a su teléfono |
 | Correos | **Supabase, por ahora** (`correo-do.md`); un solo Durable Object cuando salgan las cuentas | un cupo y una cola: tiene que haber un único lugar que reserve, y hoy ya lo hay |
 | Listas, votos, contactos, favoritos | D1, como hoy | una persona escribe lo suyo |
 
@@ -286,6 +287,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 | 2 | Candado por área: hecho, por aplicar (843) | S | sí: las copias dejan de esperarse |
 | 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
 | 4 | Puerta única de avisos en el servidor: hecha, por publicar (`puerta-de-avisos.md`). Los de SQL, inventariados | L | sí: un aviso repetido entra una vez |
+| 4b | Avisos primero en D1, por persona: escrito y apagado (`avisos-primero-d1.md`) | M | — |
 | 5 | Colas en objetos. Push: escrito y apagado (`push-do.md`). Correo: se queda en Supabase hasta que salgan las cuentas (`correo-do.md`) | M | — |
 | 6 | Mensajes, y soporte con ellos. Mensajes en sombra: escrito y apagado (`mensajes-do.md`) | L | sí: encuentra envíos que no pasan por la puerta única |
 

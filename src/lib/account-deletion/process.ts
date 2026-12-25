@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAreas } from "@/lib/data-d1";
 import { olvidarGuardados } from "@/lib/saved/escritura";
 import { forgetWaitingEvents } from "@/lib/analytics/event-store";
-import { olvidarContactos, olvidarListas, olvidarVotos } from "@/lib/account-deletion/olvidar";
+import { olvidarAvisos, olvidarContactos, olvidarListas, olvidarVotos } from "@/lib/account-deletion/olvidar";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
@@ -112,7 +112,7 @@ export async function processAccountDeletion(requestId: string) {
 
     // Nothing that D1 saved first and has not sent yet may come back after the deletion (docs/infra/escrituras-d1.md).
     const olvidarOtraVez = request.user_id ? await olvidarGuardados(db, request.user_id) : async () => {};
-    const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id)] : [];
+    const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id), await olvidarAvisos(request.user_id)] : [];
     if (request.user_id) await forgetWaitingEvents(request.user_id);
     if (request.user_id) await olvidarMensajes(request.user_id);
 

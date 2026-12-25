@@ -14,7 +14,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 |---|---|---|---|---|
 | 1 | Lo que cada persona tiene guardado | `saved_items`, `saved_professionals` | **toda** página con sesión (2 consultas), Favoritos, Mi panel, asistente | Lista y apagada: `favoritos-d1.md` |
 | 2 | Foto y nombre propios en la barra | `profiles`, `professionals`, `get_my_profile` | toda página con sesión (2 consultas) y el navegador, cada 5 min | No. Va con cuentas: las mismas filas llevan rol, cierre de cuenta, cédula y teléfono |
-| 3 | Número de avisos y de mensajes sin leer | `notifications`, `direct_conversations` | toda página con sesión (2 consultas) | A propósito no: es del momento (`avisos-d1.md`, `chat-d1.md`) |
+| 3 | Número de avisos y de mensajes sin leer | `notifications`, `direct_conversations` | toda página con sesión (2 consultas) | Avisos: con `NOTICES_D1_WRITE`, apagado (`avisos-primero-d1.md`). Mensajes: a propósito no, es del momento (`chat-d1.md`) |
 | 4 | Contactos por confirmar | `whatsapp_contact_followups` | el navegador con sesión, a lo sumo cada minuto; Mis contactos | Lista y apagada: `seguimientos-d1.md` |
 | 5 | Si el comparador tiene precios | `public_price_overview`, `price_offers_comparable` | toda página, guardado 10 min | Parte: con `PRICES_D1_READ` se ahorra la primera consulta si ningún producto está en dos lugares. La segunda necesita `price_offers_current` y `price_catalog`, que no se copian |
 | 6 | Cuántos profesionales hay por oficio y provincia | `professionals` | portada, páginas de oficio, mapa del sitio; guardado 1 h | Sí, con `PROFESSIONALS_D1_READ` |
@@ -123,7 +123,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 ## Escrituras
 
-**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. Las excepciones: los favoritos, encendidos en test con `FAVORITES_D1_WRITE` (`escrituras-d1.md`); y, listos y apagados, el contacto nuevo (`FOLLOWUPS_D1_WRITE`) los votos y reacciones de reseñas de profesionales (`REVIEW_VOTES_D1_WRITE`) y las listas de negocios sin compartir (`SAVED_D1_WRITE`). Lo que más se escribe:
+**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. Las excepciones: los favoritos, encendidos en test con `FAVORITES_D1_WRITE` (`escrituras-d1.md`); y, listos y apagados, el contacto nuevo (`FOLLOWUPS_D1_WRITE`), los votos y reacciones de reseñas de profesionales (`REVIEW_VOTES_D1_WRITE`), las listas de negocios sin compartir (`SAVED_D1_WRITE`) y los avisos, por persona (`NOTICES_D1_WRITE`). Lo que más se escribe:
 
 | Qué | Tabla o función | Alcanza una copia |
 |---|---|---|
@@ -153,7 +153,7 @@ Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, 
 
 Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias, L = semanas con revisión.
 
-**En una línea:** la parte de leer está casi escrita y sin estrenar; la de escribir tiene hechas cuatro áreas pequeñas (favoritos, contacto nuevo, votos, listas), y es la grande. Con todo lo de esta lista encendido, Supabase seguiría recibiendo cada escritura.
+**En una línea:** la parte de leer está casi escrita y sin estrenar; la de escribir tiene hechas cinco áreas (favoritos, contacto nuevo, votos, listas, avisos), y es la grande. Con todo lo de esta lista encendido, Supabase seguiría recibiendo cada escritura.
 
 | # | Qué falta | Tamaño | Estado |
 |---|---|---|---|

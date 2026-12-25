@@ -30,6 +30,7 @@ import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { hasAuthCookie } from "@/lib/session/cookie";
 import { notificationContext } from "@/lib/notification-link";
+import { leerPrimero } from "@/lib/notifications/primero";
 import { WhatsAppReviewFollowUp } from "@/components/reviews/whatsapp-review-followup";
 import { PushTokenManager } from "@/components/push/push-token-manager";
 import { AppResumeRecovery } from "@/components/util/app-resume-recovery";
@@ -190,17 +191,19 @@ export default async function LocaleLayout({
       // La copia (docs/infra/favoritos-d1.md) no revisa permisos: una cuenta cerrada no lleva guardados. Apagada, atrasada o lenta, contesta la base.
       const leerGuardados = async () => !favoritosEnCopia() ? guardadosDeLaBase() : cerrada ? []
         : await withPromiseTimeout(clavesGuardadas(initialUser.id), 500, "layout-saved-copy-timeout").catch(() => null) ?? guardadosDeLaBase();
+      const sinLeer = (db: Pick<typeof supabase, "from">) => db.from("notifications").select("type").eq("user_id", initialUser.id).eq("read", false);
+      // Para quien tiene sus avisos primero en D1 (docs/infra/avisos-primero-d1.md); si no contesta pronto, la base.
+      const leerSinLeer = async () => {
+        const r = await withPromiseTimeout(leerPrimero(initialUser.id, sinLeer), 500, "layout-notices-d1-timeout").catch(() => null);
+        return r && r !== "espera" ? { data: r.data as { type: string }[] } : sinLeer(supabase);
+      };
       const [{ data }, { data: unreadNotifications }, { data: professionalRow }, guardados, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
         supabase
           .from("profiles")
           .select("avatar_url")
           .eq("id", initialUser.id)
           .maybeSingle(),
-        supabase
-          .from("notifications")
-          .select("type")
-          .eq("user_id", initialUser.id)
-          .eq("read", false),
+        leerSinLeer(),
         supabase
           .from("professionals")
           .select("business_name")

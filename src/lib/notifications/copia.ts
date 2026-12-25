@@ -1,6 +1,6 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { readArea } from "@/lib/data-d1";
-import { liveSession, liveSessionOf } from "@/lib/session/gateway";
+import { livePerson, liveSession, liveSessionOf } from "@/lib/session/gateway";
 import { ownDbFail, ownFail, ownJson } from "@/lib/session/own-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -12,15 +12,29 @@ import { createClient } from "@/lib/supabase/server";
  * reads the notices of the panel (migration 257). `fresco`: the database answers, with the session of the person and its RLS.
  * When the account cannot be checked, nothing is answered: the screens keep what they show.
  */
-export async function lectorConCopia(req: Request, fresco: boolean) {
-  const client = await createClient();
-  const session = await liveSession(client).catch(() => undefined);
+export async function lectorConCopia(req: Request, fresco: boolean, quien?: { client: SupabaseClient; user: User }) {
+  const client = quien?.client ?? await createClient();
+  const session = await (quien ? liveSessionOf(client, quien.user) : liveSession(client)).catch(() => undefined);
   if (session === undefined) return ownFail(503, undefined, req);
   if (!session || session.disabled) return ownFail(401, "Inicie sesión.", req);
   const admin = session.role === "admin";
   if ((admin || session.enrolled) && session.level !== "aal2") return ownJson({ error: "Complete la verificación en dos pasos.", code: "MFA_REQUIRED" }, 403);
   // The service key: whatever the copy does not answer goes to the database with the same filters of the route.
   return { db: fresco ? client : readArea("avisos", createAdminClient()), userId: session.user.id, admin };
+}
+
+/** With D1 first (docs/infra/avisos-primero-d1.md): the person, confirmed live, and the second factor of whoever has one. That the account is
+ * active and not of the team, D1 says in the same query: without it, `lectorConCopia` decides. */
+export async function lectorPrimero(req: Request) {
+  const client = await createClient(), user = await livePerson(client);
+  if (!user) return ownFail(401, "Inicie sesión.", req);
+  return await faltaSegundoFactor(client, user) ? ownDbFail({ message: "MFA_REQUIRED" }, req) : { client, user };
+}
+/** Has a second factor and this session did not pass it. */
+export async function faltaSegundoFactor(client: SupabaseClient, user: User): Promise<boolean> {
+  if (!user.factors?.some((factor) => factor.factor_type === "totp" && factor.status === "verified")) return false;
+  const { data, error } = await client.auth.getClaims();
+  return !!error || data?.claims.sub !== user.id || data.claims.aal !== "aal2";
 }
 
 /** The same rule for a page: whether this account may read its private copies. Throws if it cannot be checked. */

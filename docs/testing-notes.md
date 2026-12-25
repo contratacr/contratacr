@@ -4,6 +4,17 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Avisos primero en Cloudflare (2026-12-25, apagado; `NOTICES_D1_WRITE`, `docs/infra/avisos-primero-d1.md`)
+
+- [ ] Apagado: campana, número, abrir un aviso, marcar todos y borrar. Todo igual que antes.
+- [ ] Encendido para una cuenta: el número baja al leer y no vuelve a subir al cambiar de página, recargar o abrir otra pestaña.
+- [ ] Encendido: le escriben cinco mensajes seguidos en un chat. Un solo aviso en la campana, con el último texto, y el número correcto. Al abrir el chat queda leído.
+- [ ] Encendido: marcar como leído un aviso de chat justo cuando llega otro mensaje. El nuevo queda sin leer.
+- [ ] Encendido: una postulación, una respuesta de soporte y una reseña. Un aviso y un push de cada una.
+- [ ] Encendido para una cuenta y no para otra: publicar algo que avise a las dos. Cada una lo recibe una vez.
+- [ ] Una cuenta del equipo: la campana y los avisos del panel, igual que antes.
+- [ ] Regresar a esa cuenta (`first=0`) y a todas (`scope` en `off`): no falta ni se repite ningún aviso, y lo leído sigue leído.
+- [ ] Cerrar y eliminar una cuenta encendida: no queda nada suyo en la base `datos`.
 ## Avisos por una sola puerta (2026-12-25, sin variables; `docs/infra/puerta-de-avisos.md`)
 
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.

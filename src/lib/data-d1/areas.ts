@@ -3,8 +3,9 @@ export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
+ * `also`: other variables that `write` needs in 1.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
-export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareDays:number;own?:true;write?:string;needs?:Area[]}>={
+export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareDays:number;own?:true;write?:string;also?:string[];needs?:Area[]}>={
  catalogo:{sync:'CATALOG_D1_SYNC',read:'CATALOG_D1_READ',compareDays:1,tables:['provincias','cantones','categories','category_groups','category_suggestions','service_suggestion_requests','insurers']},
  eventos:{sync:'EVENTS_D1_SYNC',read:'EVENTS_D1_READ',compareDays:1,tables:['client_errors']},
  correo:{sync:'EMAIL_D1_SYNC',read:'EMAIL_D1_READ',compareDays:1,tables:['email_bajas']},
@@ -36,7 +37,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  costos:{sync:'COSTS_D1_SYNC',read:'COSTS_D1_READ',compareDays:7,tables:['admin_cost_services','admin_cost_entries']},
  // The notices of each person (docs/infra/avisos-d1.md). Written only in the database, where the push is born; the queue of the
  // push and the tokens of the phones are not copied.
- avisos:{sync:'NOTICES_D1_SYNC',read:'NOTICES_D1_READ',compareDays:1,own:true,tables:['notifications']},
+ avisos:{sync:'NOTICES_D1_SYNC',read:'NOTICES_D1_READ',write:'NOTICES_D1_WRITE',also:['TIEMPO_REAL_AVISOS'],compareDays:1,own:true,tables:['notifications','account_states']},
  // Direct messages and blocks (docs/infra/chat-d1.md). Written only in the database, where the atomic send and the notice of
  // each message live; attachments and voice notes are files and are not copied.
  chat:{sync:'CHAT_D1_SYNC',read:'CHAT_D1_READ',compareDays:1,own:true,tables:['direct_conversations','direct_messages','user_blocks']},
