@@ -44,6 +44,8 @@ export type ProfessionalOffer = {
   contact_whatsapp?: string | null;
   professional_has_whatsapp?: boolean;
   professional_allow_phone_call?: boolean | null;
+  /** The contact of its professional rests for now (lib/contact/no-response.ts). */
+  professional_contact_paused?: boolean;
 };
 
 export function isOfferExpired(offer: Pick<ProfessionalOffer, "valid_until">, today: string) {

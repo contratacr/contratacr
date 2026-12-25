@@ -12,6 +12,8 @@ import { getWhatsAppLink } from "@/lib/utils";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { contactCookieValue, hashContactToken, setContactCookie } from "@/lib/contact-followup";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
+import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
+import { contactPaused } from "@/lib/contact/no-response-server";
 
 // A los 3 días (eran 5): ver contact/follow-up/route.ts.
 const FOLLOW_UP_DELAY_MS = 3 * 24 * 60 * 60 * 1000;
@@ -169,6 +171,12 @@ export async function POST(req: NextRequest) {
     phone = empleador.whatsapp ?? null;
     recipientName = empleador.display_name ?? null;
     esNegocio = true;
+  }
+
+  // The contact rests (no-response.ts): a page left open gets the same neutral text. A proposal already received and an
+  // application to a job are not a new client asking for a service: they go on.
+  if (targetProfessionalId && !proposalId && !selfContact && !isProfessionalContactingClient && !body.jobId && intent !== "job" && await contactPaused(targetProfessionalId)) {
+    return NextResponse.json({ error: CONTACT_PAUSED_TEXT[locale], paused: true }, { status: 409 });
   }
 
   // Una vacante o una promoción pueden tener su propio WhatsApp: ese manda

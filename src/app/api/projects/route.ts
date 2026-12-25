@@ -25,6 +25,8 @@ import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { hasDurablePushOutbox, sendNotificationPush, sendNotificationPushRows } from "@/lib/push/notify";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { avisarPorCorreo, avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
+import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
+import { contactPaused } from "@/lib/contact/no-response-server";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { cleanGuidedAnswers, describeGuidedAnswers, missingGuidedAnswers, titleFromAnswers } from "@/lib/projects/guided-questions";
@@ -480,6 +482,7 @@ async function crearSolicitudDirecta(
   const proRow = pro as { id: string; profile_id: string; is_banned?: boolean | null; business_name?: string | null } | null;
   if (!proRow || proRow.is_banned) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
   if (proRow.profile_id === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede pedirse una cotización a usted mismo.", en: "You cannot request a quote from yourself." }) }, { status: 409 });
+  if (await contactPaused(proRow.id)) return NextResponse.json({ error: mensajeDeError(req, CONTACT_PAUSED_TEXT), paused: true }, { status: 409 });
 
   const { data: perfil } = await admin.from("profiles").select("full_name, email, phone, client_identity_status").eq("id", user.id).maybeSingle();
   const p = perfil as { full_name?: string | null; email?: string | null; phone?: string | null; client_identity_status?: string | null } | null;

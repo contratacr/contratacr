@@ -42,7 +42,7 @@ export type AvisoPorCorreo = {
   /** «Te llega porque ofreces Electricidad en ContrataCR.» */
   porQue: string;
   /** Etiqueta para Brevo (aperturas y clics por tipo de aviso). */
-  campana: "aviso-proyecto" | "aviso-empleo" | "aviso-cotizacion" | "aviso-propuesta" | "aviso-elegido" | "aviso-postulacion";
+  campana: "aviso-proyecto" | "aviso-empleo" | "aviso-cotizacion" | "aviso-propuesta" | "aviso-elegido" | "aviso-postulacion" | "aviso-contacto";
 };
 
 function primerNombre(nombre: string | null | undefined) {

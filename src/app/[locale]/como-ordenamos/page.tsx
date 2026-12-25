@@ -4,13 +4,14 @@ import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {DIRECTORY_LISTINGS_ENABLED} from '@/lib/directory/feature-flags';
+import {noResponseRulesOn} from '@/lib/contact/no-response';
 
 // F0 (ranking neutrality, LOCAL Pro branch): public explanation of how ContrataCR orders search results. Order never
 // depends on payment: there is no paid placement, no "featured" boost and no Pro plan advantage. Keep this text in
 // sync with src/lib/search/query-core.ts (professionals) and src/lib/directory/ranking.ts + dir_search (directory);
 // scripts/pro/verify-directory-ranking-neutrality.mjs and verify-directory-neutrality-dynamic.mjs check the code.
 // Paragraphs marked `listings` only apply to the vehicle/real-estate classified listings (OFF by owner decision).
-type Block={id:string;title:[string,string];body:([string,string]|{listings:true;text:[string,string]})[]};
+type Block={id:string;title:[string,string];body:([string,string]|{listings:true;text:[string,string]}|{replies:true;text:[string,string]})[]};
 const BLOCKS:Block[]=[
  {id:'pagos',title:['El orden no se compra','Order cannot be bought'],body:[
   ['Ningún pago, suscripción ni anuncio cambia el lugar en que aparece un profesional, un negocio o un anuncio en los resultados.','No payment, subscription or advertising changes where a professional, a business or a listing appears in the results.'],
@@ -21,6 +22,7 @@ const BLOCKS:Block[]=[
   ['Con "Mejor calificados" se ordena por las reseñas reales de clientes: se toma en cuenta tanto la calificación como cuántas reseñas tiene, para que una sola reseña de 5 estrellas no supere a muchas reseñas buenas.','With "Best rated", results follow real customer reviews: both the rating and the number of reviews count, so a single 5-star review does not outrank many good ones.'],
   ['Con evidencia igual, primero aparece quien verificó su identidad. Luego, quien trabaja en la zona que usted eligió.','With equal evidence, verified identity comes first. Then, those who work in the area you chose.'],
   ['También puede ordenar por cercanía, por precio o por experiencia. Cada orden usa solo ese criterio y los empates conservan un orden fijo.','You can also sort by distance, price or experience. Each order uses only that criterion, and ties keep a fixed order.'],
+  {replies:true,text:['En cualquier orden, quien no responde a varios clientes distintos aparece más abajo por un tiempo.','In any order, those who do not reply to several different clients appear lower for a while.']},
  ]},
  {id:'directorio',title:['Restaurantes, cafés, farmacias, supermercados, gasolineras y otros negocios','Restaurants, cafés, pharmacies, supermarkets, fuel stations and other businesses'],body:[
   ['"Más relevantes" usa, en este orden: qué tanto coincide el nombre con su búsqueda, si está en la zona elegida (o qué tan cerca está, por tramos, cuando busca cerca de un punto); luego van primero los negocios verificados, los que administra su dueño y los que agregó a mano el equipo de ContrataCR; después, los que tienen más datos útiles para usted (fotos, teléfono o WhatsApp, horario y sitio web); después, las reseñas (calificación de clientes, con un ajuste para pocas reseñas, y cuántas reseñas tienen) y qué tan completa está la ficha. Las fichas sin datos quedan al final y el orden nunca es alfabético: un nombre que empieza con números o símbolos no sube por eso. Verificarse, administrar la ficha y que el equipo la agregue son gratuitos.','"Most relevant" uses, in this order: how well the name matches your search, whether it is in the chosen area (or how close it is, in distance bands, when you search near a point); then verified businesses, the ones managed by their owner and the ones added by hand by the ContrataCR team come first; next, the ones with more useful details for you (photos, phone or WhatsApp, opening hours and website); next, reviews (customer rating, adjusted when there are few reviews, and number of reviews) and how complete the listing is. Listings without details go last and the order is never alphabetical: a name that starts with numbers or symbols does not move up because of it. Getting verified, managing a listing and being added by the team are free.'],
@@ -68,7 +70,7 @@ export default async function HowWeRankPage({params}:{params:Promise<{locale:str
   </header>
   {BLOCKS.map(b=><section key={b.id} aria-labelledby={`rank-${b.id}`} data-rank-section={b.id} className="space-y-2">
    <h2 id={`rank-${b.id}`} className="text-xl font-bold">{b.title[i]}</h2>
-   {b.body.flatMap(p=>Array.isArray(p)?[p]:DIRECTORY_LISTINGS_ENABLED?[p.text]:[]).map((p,n)=><p key={n} className="text-base leading-7 text-slate-800">{p[i]}</p>)}
+   {b.body.flatMap(p=>Array.isArray(p)?[p]:('replies' in p?noResponseRulesOn():DIRECTORY_LISTINGS_ENABLED)?[p.text]:[]).map((p,n)=><p key={n} className="text-base leading-7 text-slate-800">{p[i]}</p>)}
   </section>)}
  </main></DirectoryShell>;
 }

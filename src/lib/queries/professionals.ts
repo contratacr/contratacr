@@ -27,6 +27,8 @@ import { readsAsOwnName } from "@/lib/search/service-from-text";
 import { profileCopy, searchCopy } from "@/lib/professionals/d1";
 import { publicPersonName } from "@/lib/professionals/public-name";
 import { parseWorkHours } from "@/lib/work-hours";
+import { applyStanding, withoutContact } from "@/lib/contact/no-response";
+import { responseStanding } from "@/lib/contact/no-response-server";
 import type { CopySearch } from "@/lib/professionals/d1/read";
 import type { ProfessionalOffer } from "@/lib/offers";
 import type { JobPost } from "@/lib/jobs";
@@ -358,7 +360,9 @@ export async function searchProfessionals(
   options: { fresh?: boolean; throwOnError?: boolean } = {},
 ): Promise<ProfessionalCardData[]> {
   try {
-    return await searchProfessionalsOrThrow(filters, options);
+    // Who did not reply to several clients goes last or rests (lib/contact/no-response.ts): on top of every cache and copy.
+    const [list, standing] = await Promise.all([searchProfessionalsOrThrow(filters, options), responseStanding()]);
+    return applyStanding(list, standing);
   } catch (error) {
     if (options.throwOnError) throw error;
     markDegradedRender("search-professionals");
@@ -841,7 +845,10 @@ const PERFIL_CACHE_SECONDS = 300;
 
 // Una sola vez por petición: los metadatos (layout) y la página la piden los
 // dos, y cada llamada eran viajes a la base (cache de React = por petición).
-export const getProfessionalBySlug = cache(getProfessionalBySlugEnVivo);
+export const getProfessionalBySlug = cache(async (slug: string): Promise<ProfessionalDetail | null> => {
+  const [pro, standing] = await Promise.all([getProfessionalBySlugEnVivo(slug), responseStanding()]);
+  return pro && standing.get(pro.id) === "paused" ? withoutContact(pro) : pro;
+});
 
 async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDetail | null> {
   // The copy is at most a minute old and only has profiles that are public: nothing else to check.

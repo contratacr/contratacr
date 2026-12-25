@@ -16,6 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { redactContact } from "@/lib/contact/redact";
+import { loweredLast } from "@/lib/contact/no-response";
 import { nombreVisible } from "@/lib/display-name";
 
 // La ficha se arma en el SERVIDOR y el navegador la recibe pintada.
@@ -67,7 +68,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   // «Profesionales similares» (rediseño 26-nov-2026) solo con el directorio encendido; en producción no se consulta.
   const similares = ficha && sitemapSections().length > 0 ? await profesionalesSimilares(ficha, locale) : undefined;
   // Printed number, like Yelp (owner 2026-12-10): only with the directory on and only if the professional accepts calls.
-  const telefono = ficha && sitemapSections().length > 0 ? copia ? copia.telefono : await telefonoVisible(ficha.id) : null;
+  const telefono = ficha && !ficha.contactPaused && sitemapSections().length > 0 ? copia ? copia.telefono : await telefonoVisible(ficha.id) : null;
   return (
     <>
       {ficha && <DatosEstructurados datos={fichaComoNegocioLocal(ficha, locale)} />}
@@ -103,7 +104,7 @@ async function profesionalesSimilares(pro: NonNullable<Awaited<ReturnType<typeof
     if (provincia) sumar(await searchProfessionals({ categoryId: oficio, provinceId: provincia, sortBy: "rating" }));
     if (lista.length < 10) sumar(await searchProfessionals({ categoryId: oficio, sortBy: "rating" }));
     if (lista.length < 10 && (pro.professions?.length ?? 0) > 1) sumar(await searchProfessionals({ categoryIds: pro.professions, sortBy: "rating" }));
-    return lista.slice(0, 10).map((p) => ({
+    return loweredLast(lista).slice(0, 10).map((p) => ({
       slug: p.slug,
       name: nombreVisible(p.fullName, p.businessName),
       avatarUrl: p.avatarUrl ?? null,

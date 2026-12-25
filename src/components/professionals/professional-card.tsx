@@ -46,6 +46,8 @@ export type ProfessionalCardData = {
   hasWhatsapp?: boolean;
   hasCallPhone?: boolean;
   hasContactEmail?: boolean;
+  /** The contact rests for now (lib/contact/no-response.ts): neither numbers nor buttons. */
+  contactPaused?: boolean;
   provinceName: string;
   cantonName: string;
   ratingAvg: number;

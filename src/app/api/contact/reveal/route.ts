@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mensajeDeError } from "@/lib/api-errors";
+import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
+import { contactPaused } from "@/lib/contact/no-response-server";
 
 // El teléfono y el correo de un profesional, para quien lo pide desde una ficha.
 //
@@ -29,6 +31,10 @@ export async function GET(req: Request) {
   // A banned profile is out of search AND out of reach: no contact reveal.
   if (error || !data || (data as { is_banned?: boolean | null }).is_banned) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
+  }
+
+  if (await contactPaused(professionalId)) {
+    return NextResponse.json({ error: mensajeDeError(req, CONTACT_PAUSED_TEXT), paused: true }, { status: 409, headers: { "Cache-Control": "no-store" } });
   }
 
   const row = data as { whatsapp?: string | null; call_phone?: string | null; contact_email?: string | null; allow_phone_call?: boolean | null };

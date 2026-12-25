@@ -20,6 +20,7 @@ console.error = console.warn = () => {};
 // ── The application, with its database, its session and its Worker replaced ──
 const USER = "globalThis.__user";
 const STUBS = {
+  "@/lib/contact/no-response-server": "export const responseStanding=async()=>new Map();export const contactPaused=async()=>false;export const afterFollowupAnswer=async()=>{};export const reporterCounts=async()=>new Map();",
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1,DIRECTORIO_D1:globalThis.__dir}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>({auth:{getClaims:async()=>({data:{claims:globalThis.__claims},error:null})}});", "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};`,

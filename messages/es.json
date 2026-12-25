@@ -635,7 +635,8 @@
     "call": "Llamar",
     "sendEmail": "Enviar correo",
     "later": "Ahora no",
-    "noContact": "Este profesional no tiene ese medio de contacto disponible."
+    "noContact": "Este profesional no tiene ese medio de contacto disponible.",
+    "notAvailable": "No disponible por ahora"
   },
   "clientRegModal": {
     "otpError": "Código incorrecto o expirado. Solicite uno nuevo.",
@@ -4530,5 +4531,14 @@
     "loadError": "No pudimos cargar sus postulaciones",
     "loadErrorSub": "Revise su conexión y vuelva a intentarlo.",
     "retry": "Reintentar"
+  },
+  "contactoEnPausa": {
+    "titulo": "Su botón de contacto está en pausa",
+    "cuerpo": "Queremos confirmar que sigue recibiendo clientes. Revise que su WhatsApp y su horario estén al día. Con \"Sigo activo\" su contacto vuelve a mostrarse al momento.",
+    "sigoActivo": "Sigo activo",
+    "revisar": "Revisar mis datos",
+    "fallo": "No se pudo activar. Vuelva a intentarlo.",
+    "listoTitulo": "Su contacto ya está activo",
+    "listoCuerpo": "Los clientes ya pueden volver a contactarle."
   }
 }

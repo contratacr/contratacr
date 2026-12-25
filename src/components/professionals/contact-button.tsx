@@ -68,13 +68,13 @@ export function ContactButton({
     setLoading(true);
     try {
       const res = await fetch(`/api/contact/reveal?professionalId=${encodeURIComponent(professionalId)}&method=${method}`);
-      const data = (await res.json().catch(() => ({}))) as { tel?: string | null; email?: string | null; metaConversion?: import("@/lib/analytics/growth-contract").MetaConversion | null };
+      const data = (await res.json().catch(() => ({}))) as { tel?: string | null; email?: string | null; metaConversion?: import("@/lib/analytics/growth-contract").MetaConversion | null; paused?: boolean };
       const href = method === "phone"
         ? data.tel ?? null
         : data.email
           ? `mailto:${data.email}?subject=${encodeURIComponent("Consulta desde ContrataCR")}&body=${encodeURIComponent(`Hola ${nombreDeSaludo(professionalName)}, vi su perfil en ContrataCR y me gustaría coordinar un servicio.`)}`
           : null;
-      if (!res.ok || !href) { await showMessage({ title: professionalName, description: t("noContact") }); return; }
+      if (!res.ok || !href) { await showMessage({ title: professionalName, description: t(data.paused ? "notAvailable" : "noContact") }); return; }
       trackMetaConversion(data.metaConversion);
       trackInteraction({
         type: method === "phone" ? "phone_click" : "email_click",

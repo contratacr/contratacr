@@ -31,6 +31,7 @@ import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, desbordeDeFicha
 import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { ContactButton } from "@/components/professionals/contact-button";
+import { ContactPaused } from "@/components/professionals/contact-paused";
 import { servicioEnPantalla } from "@/lib/search/servicio-buscado";
 import { SolicitarCotizacion } from "@/components/professionals/solicitar-cotizacion";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
@@ -97,6 +98,8 @@ export interface MapProfessional {
   serviceIds?: string[];
   /** Phone pin card: a WhatsApp number exists (the flag only, never the number), a real photo, «distance • zone». */
   hasWhatsapp?: boolean;
+  /** The contact rests for now: the card says so instead of its buttons. */
+  contactPaused?: boolean;
   photoUrl?: string | null;
   /** A business: directory section and logo, for its pin card avatar. */
   businessAvatar?: { verticalId: string; logo?: string | null } | null;
@@ -603,6 +606,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   // The same buttons as the result card and the profile (owner 2026-12-10): «Cotizar» + «Llamar» where the service takes
   // requests, WhatsApp + «Llamar» elsewhere; one alone spans the card.
   const proCardButtons = (pro: MapProfessional, proId: string, name: string, href: string) => {
+    if (pro.contactPaused) return <ContactPaused className="min-h-10" />;
     const services = (pro.serviceIds?.length ? pro.serviceIds : pro.categoryId ? [pro.categoryId] : [])
       .filter((id, i, all) => all.indexOf(id) === i && acceptsRequests(id))
       .map((id) => ({ id, label: getCategoryLabel(id, locale) || id }));

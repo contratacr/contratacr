@@ -8,7 +8,7 @@ const nativeRequire = createRequire(`${process.cwd()}/tests/e2e/admin-list-limit
 function load(path: string, mocks: Record<string, any> = {}) {
   const box = { exports: {} as Record<string, any> };
   runInNewContext(ts.transpileModule(readFileSync(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText,
-    { module: box, exports: box.exports, require: (id: string) => mocks[id] ?? (id.startsWith("@/") ? {} : nativeRequire(id)), Request, Response, URL, Date, console });
+    { module: box, exports: box.exports, require: (id: string) => mocks[id] ?? (id.startsWith("@/") ? {} : nativeRequire(id)), Request, Response, URL, Date, console, process: { env: {} } });
   return box.exports;
 }
 const paging = load("src/lib/admin/read-all-rows.ts");
@@ -88,6 +88,8 @@ function setup(size = 1203, options: { authorized?: boolean; failTable?: string;
     "@/lib/support/firmar-adjuntos":{firmarAdjuntos:async(_db:any,rows:any)=>rows},
     "@/lib/profiles/current-names":{getCurrentProfileNames:async()=>new Map()},
     "@/lib/display-name":load("src/lib/display-name.ts"),
+    "@/lib/contact/no-response":load("src/lib/contact/no-response.ts"),
+    "@/lib/contact/no-response-server":{},
   };
   return {tables,db,mocks,route:(file:string)=>load(`src/app/api/admin/${file}/route.ts`,mocks)};
 }
@@ -338,6 +340,15 @@ function analytics(options: Parameters<typeof setup>[1] = {}, size = 3) {
   return s;
 }
 const reportsOf=(s: ReturnType<typeof setup>, deps?: any)=>load("src/lib/admin/reports.ts",s.mocks).getAdminReports("es","week",deps);
+test("analytics: who is lowered or paused is listed with its state, and nothing is asked while the rules are off",async()=>{
+  const s=analytics({});const mocks=s.mocks as any;
+  s.tables.whatsapp_contact_followups=s.tables.profiles.map((row,i)=>({id:row.id,status:i?"no_response":"hired",professional_id:row.id,created_at:row.created_at}));
+  mocks["@/lib/contact/no-response-server"]={reporterCounts:async()=>{throw new Error("asked while off");}};
+  expect((await reportsOf(s)).insights.silentPros.map((p:any)=>p.standing)).toEqual([undefined,undefined]);
+  mocks["@/lib/contact/no-response"]={...mocks["@/lib/contact/no-response"],noResponseRulesOn:()=>true};
+  mocks["@/lib/contact/no-response-server"]={reporterCounts:async()=>new Map([["id-000000",3],["id-000002",2]])};
+  expect((await reportsOf(s)).insights.silentPros.map((p:any)=>[p.id,p.standing?.level,p.standing?.clients])).toEqual([["id-000000","paused",3],["id-000002","lowered",2],["id-000001",undefined,undefined]]);
+});
 for (const [table, blocks] of [["profiles",["accounts","projects","activity"]],["professionals",["accounts","projects","activity"]],["projects",["projects"]],["support_tickets",["support"]],["interaction_events",["activity"]],["whatsapp_contact_followups",["followups"]],["runtime",["runtime"]]] as const)
   test(`analytics: when ${table} cannot be read only its blocks are unavailable`,async()=>{
     const report=await reportsOf(analytics({failTable:table}));

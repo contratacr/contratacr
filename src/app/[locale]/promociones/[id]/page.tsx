@@ -37,6 +37,7 @@ import { marketplaceLocale, offerTypeLabel } from "@/lib/marketplace-copy";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { contactFlagsFor, profesionalesBloqueados } from "@/lib/contact-flags";
+import { responseStanding } from "@/lib/contact/no-response-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
@@ -211,6 +212,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   // búsqueda y no hay a quién escribirle.
   if (!copia && (await profesionalesBloqueados([idProfesional])).has(idProfesional)) notFound();
   const banderas = copia ? { hasWhatsapp: copia.contact.whatsapp, allowPhoneCall: copia.contact.calls } : (await contactFlagsFor([idProfesional]))[String((ofertaVisible as { professional_id?: string }).professional_id ?? "")] ?? { hasWhatsapp: false, allowPhoneCall: false, hasEmail: false };
+  const enPausa = (await responseStanding()).get(idProfesional) === "paused";
   const offer = {
     ...ofertaVisible,
     title: repairVisibleText(ofertaVisible.title),
@@ -223,8 +225,9 @@ export default async function OfferDetailPage({ params, searchParams }: { params
     professional_avatar_url: professional?.profiles?.avatar_url ?? null,
     professional_verified: professional?.verification_status === "verified",
     // Solo banderas: el número y el correo se piden al tocar el botón.
-    professional_has_whatsapp: !!banderas.hasWhatsapp,
-    professional_allow_phone_call: !!banderas.allowPhoneCall,
+    professional_has_whatsapp: !enPausa && !!banderas.hasWhatsapp,
+    professional_allow_phone_call: !enPausa && !!banderas.allowPhoneCall,
+    ...(enPausa ? { professional_contact_paused: true } : {}),
   } as ProfessionalOffer;
   const isOwner = !!user && professional?.profile_id === user.id;
   // The promotion's own WhatsApp only travels to its owner, who edits it from here (publication-contact-server.ts).

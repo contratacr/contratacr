@@ -1,6 +1,7 @@
 import { MOBILE_APP_CAMPAIGN } from "./mobile-app-campaign";
 import type { CampaignHistory } from "./campaign-policy";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { noResponseRulesOn } from "@/lib/contact/no-response";
 import { readArea } from "@/lib/data-d1";
 import { lifecycleCandidate, type LifecycleAccount, type LifecycleProfessional } from "./lifecycle-policy";
 
@@ -37,6 +38,11 @@ export async function queuedActivityEligible(eventKey: string): Promise<boolean 
   if (kind === "aviso-proyecto" || kind === "aviso-empleo") {
     const { data, error } = await db.from(kind === "aviso-proyecto" ? "projects" : "job_posts").select("status").eq("id",id).maybeSingle();
     return error ? null : data?.status === (kind === "aviso-proyecto" ? "open" : "published");
+  }
+  if (kind === "aviso-contacto") {
+    // Sent later from the queue: not if the client hired, or the professional said «Sigo activo» meanwhile.
+    try { return noResponseRulesOn() && (await (await import("@/lib/contact/no-response-server")).reporterCounts(db, [id], 1)).has(id); }
+    catch { return null; }
   }
   if (kind === "chat") {
     const [conversation,message] = await Promise.all([

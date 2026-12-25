@@ -32,6 +32,7 @@ import { HeaderAccountLink } from "@/components/landing/landing-navbar";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Link } from "@/i18n/navigation";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
+import { ContactPaused } from "@/components/professionals/contact-paused";
 import { useLocale } from "next-intl";
 import { useNativeApp } from "@/hooks/use-native-app";
 import {
@@ -723,7 +724,8 @@ export function OfferContactActions({
   const nativeApp = useNativeApp();
   const copy = OFFERS_COPY[locale];
   const hasWhatsapp = !!offer.professional_has_whatsapp;
-  const showPrimaryContact = nativeApp || hasWhatsapp;
+  const enPausa = offer.professional_contact_paused === true;
+  const showPrimaryContact = enPausa || nativeApp || hasWhatsapp;
   if (isOwner) return null;
 
   // En la franja pegada al fondo los botones miden 48 px, lo mismo que
@@ -741,7 +743,7 @@ export function OfferContactActions({
   //
   // El correo se retiró: en dos meses hubo 86 toques a WhatsApp, 4 a «Llamar» y
   // CERO al correo, con 92 profesionales que tienen uno puesto.
-  const escribir = showPrimaryContact && (
+  const escribir = enPausa ? <ContactPaused className={alto} /> : showPrimaryContact && (
     <DirectChatLauncher
       professionalId={offer.professional_id}
       professionalName={offer.professional_name || copy.professional}
@@ -767,7 +769,7 @@ export function OfferContactActions({
             pasaban por tres píxeles y el segundo caía debajo del primero. Con
             `flex-1 basis-0` no depende de cuánto mida el rótulo ni de lo ancha
             que sea la fila: siempre uno a la izquierda y otro a la derecha. */}
-        {showPrimaryContact && (
+        {enPausa ? <ContactPaused className="min-h-12 min-w-fit flex-1 basis-0" /> : showPrimaryContact && (
           <DirectChatLauncher
             professionalId={offer.professional_id}
             professionalName={offer.professional_name || copy.professional}

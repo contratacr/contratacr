@@ -7,6 +7,7 @@ import { cargarProyectosPublicosConAutor } from "@/lib/queries/proyectos-publico
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { contactFlagsFor } from "@/lib/contact-flags";
+import { responseStanding } from "@/lib/contact/no-response-server";
 import { liveOrKept } from "@/lib/edge-cache/live-or-kept";
 import { crTodayISO } from "@/lib/time-cr";
 import { paginateFeed, type FeedFilters, type FeedItem, type FeedSection } from "./feed";
@@ -90,11 +91,11 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
   if(section!=="proyectos"){
     const visible=[...page.items,...(page.selected?[page.selected]:[])];
     const ids=visible.map(i=>section==="promociones"?(i as ProfessionalOffer).professional_id:(i as JobPost).employer_id).filter(Boolean);
-    const [flags,values]=await Promise.all([contacts?{}:contactFlagsFor(ids),viewerId?contactAvailability(viewerId,[...new Set(ids)].map(id=>({id,profileId:owners.get(id)}))).catch(()=>({})):Promise.resolve({})]);
+    const [flags,values,standing]=await Promise.all([contacts?{}:contactFlagsFor(ids),viewerId?contactAvailability(viewerId,[...new Set(ids)].map(id=>({id,profileId:owners.get(id)}))).catch(()=>({})):Promise.resolve({}),responseStanding()]);
     page.contactAvailability={viewerId:viewerId??"",values,resolvedAt:Date.now()};
     const flagsOf=(id:string,ownerId:string)=>{const c=contacts?.get(id);return c?{hasWhatsapp:c.whatsapp,allowPhoneCall:c.calls}:(flags as Awaited<ReturnType<typeof contactFlagsFor>>)[ownerId];};
     for(const item of visible){
-      if(section==="promociones"){const p=item as ProfessionalOffer;const f=flagsOf(p.id,p.professional_id);p.professional_has_whatsapp ||= f?.hasWhatsapp??false;p.professional_allow_phone_call=f?.allowPhoneCall??false;}
+      if(section==="promociones"){const p=item as ProfessionalOffer;const f=flagsOf(p.id,p.professional_id);p.professional_has_whatsapp ||= f?.hasWhatsapp??false;p.professional_allow_phone_call=f?.allowPhoneCall??false;if(standing.get(p.professional_id)==="paused"){p.professional_has_whatsapp=false;p.professional_allow_phone_call=false;p.professional_contact_paused=true;}}
       else {const j=item as JobPost;if(j.employer_id){const f=flagsOf(j.id,j.employer_id);j.employer_has_whatsapp ||= f?.hasWhatsapp??false;j.employer_allow_phone_call=f?.allowPhoneCall??false;}}
     }
   }

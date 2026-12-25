@@ -288,7 +288,10 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
             {data.insights.silentPros.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 {p.slug ? <Link href={`/profesionales/${p.slug}`} className="min-w-0 break-words font-semibold text-[#162543] hover:underline">{p.name}</Link> : <span className="min-w-0 break-words font-semibold text-[#162543]">{p.name}</span>}
-                <span className="shrink-0 text-right text-[#64748b]">{fmt(p.noReply)} sin respuesta de {fmt(p.contacts)}</span>
+                <span className="shrink-0 text-right text-[#64748b]">
+                  {(p.noReply > 0 || !p.standing) && <span className="block">{fmt(p.noReply)} sin respuesta de {fmt(p.contacts)}</span>}
+                  {p.standing && <span data-standing={p.standing.level} className={`block font-semibold ${p.standing.level === "paused" ? "text-[#b91c1c]" : "text-[#a15c07]"}`}>{p.standing.level === "paused" ? "Contacto en pausa" : "Baja en resultados"} · {fmt(p.standing.clients)} clientes en 60 días</span>}
+                </span>
               </li>
             ))}
           </ul>

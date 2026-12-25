@@ -19,6 +19,7 @@ import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { ContactButton } from "@/components/professionals/contact-button";
+import { ContactPaused } from "@/components/professionals/contact-paused";
 import { SolicitarCotizacion } from "@/components/professionals/solicitar-cotizacion";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { useSiteFeatures } from "@/components/site-features";
@@ -546,7 +547,8 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   ) : null;
   // Search result card (owner 2026-12-10, same rule as the profile): where the service takes requests, «Solicitar
   // cotización» (it ends in WhatsApp or the app) and Llamar; elsewhere WhatsApp and Llamar as before.
-  const botonesDeTarjeta = servicioDeCotizacion ? (
+  const enPausa = professional.contactPaused === true;
+  const botonesDeTarjeta = enPausa ? <ContactPaused className="lg:min-h-9 lg:w-auto" /> : servicioDeCotizacion ? (
     <div className={`grid gap-2 lg:flex lg:justify-end ${showCall ? "grid-cols-2" : "grid-cols-1"}`} data-pro-card-quote>
       <SolicitarCotizacion
         professionalId={professional.id}
@@ -578,7 +580,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
       className={messageButtonBarClass}
     />
   );
-  const profileContactButtons = (
+  const profileContactButtons = enPausa ? <ContactPaused className="min-h-12 text-[15px]" /> : (
     <>
       {/* «Ver disponibilidad» dejó de ser la acción principal: en toda la
           historia hubo CERO reservas y solo 2 profesionales de 289 publicaron
@@ -614,7 +616,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   const barChip = "!min-h-11 min-w-0 flex-1 !rounded-full !border-0 !bg-[#eaf7fd] !px-3 !text-[13.5px] !font-bold !text-[#0083b0] hover:!bg-[#d9f0fb]";
   // 2026-11-26 redesign: WhatsApp is the solid brand pill (the action that converts); Llamar and Reseñar stay soft.
   const barChipPrimary = `${barChip} !bg-[#009FD9] !text-white hover:!bg-[#0089bb] [&_svg]:!text-white`;
-  const profileChips = (
+  const profileChips = enPausa ? <ContactPaused /> : (
     <div className="flex w-full gap-2" data-pro-profile-actions>
       <DirectChatLauncher categoryId={activeCategory} searchArea={analyticsArea} professionalId={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} contextTitle={categoryName} isOwn={isOwn} onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)} analyticsSource="profile" className={barChipPrimary} buttonLabel="WhatsApp" />
       {/* Two actions, left and right (owner 2026-12-10): Llamar when there is a phone, else Reseñar. */}
@@ -628,7 +630,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
       <>
         <div className="flex flex-col gap-3">
           {locationControl}
-          {PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} pinned pinnedClass={compactBar} fallback={profileChips}/> : <AccionesAlPie className={compactBar}>{profileChips}</AccionesAlPie>}
+          {PRO_UI_ENABLED && !enPausa ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} pinned pinnedClass={compactBar} fallback={profileChips}/> : <AccionesAlPie className={compactBar}>{profileChips}</AccionesAlPie>}
         </div>
         {selfModal}
       </>
@@ -650,7 +652,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
           {/* Con agenda, la franja del teléfono es WhatsApp + «Agendar»; mientras se consulta y sin agenda, WhatsApp +
               Llamar, en la misma franja: no salta. En la tarjeta de computadora «Agendar» va debajo. */}
           {(() => {
-            const strip = PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} pinned={pinBar} fallback={profileContactButtons} companion={chatLauncher} bookClass={messageButtonBarClass}/> : <AccionesAlPie className="flex flex-col gap-2">{profileContactButtons}</AccionesAlPie>;
+            const strip = PRO_UI_ENABLED && !enPausa ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} pinned={pinBar} fallback={profileContactButtons} companion={chatLauncher} bookClass={messageButtonBarClass}/> : <AccionesAlPie className="flex flex-col gap-2">{profileContactButtons}</AccionesAlPie>;
             // Always on screen (owner 2026-12-10): the strip no longer hides while the contact card is visible.
             return strip;
           })()}
@@ -679,7 +681,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
           <div className="relative z-10 flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2">
             {desktopFooterStart && <div className="hidden min-w-0 lg:flex">{desktopFooterStart}</div>}
             <div className="min-w-0 lg:ml-auto">
-              {PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} fallback={botonesDeTarjeta}/> : botonesDeTarjeta}
+              {PRO_UI_ENABLED && !enPausa ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} fallback={botonesDeTarjeta}/> : botonesDeTarjeta}
             </div>
           </div>
         </div>

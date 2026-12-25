@@ -39,6 +39,7 @@ import { NativeFirstRunOnboarding } from "@/components/mobile/native-first-run-o
 import { AppIntlProvider } from "@/components/app-intl-provider";
 import { ProApiErrorLocalizer } from "@/components/pro/api-error-localizer";
 import { SiteFeaturesProvider } from "@/components/site-features";
+import { noResponseRulesOn } from "@/lib/contact/no-response";
 import { areasParaElNavegador } from "@/lib/realtime/areas-server";
 import { pricesComparable } from "@/lib/directory/price-availability-server";
 import { TapFeedback } from "@/components/layout/tap-feedback";
@@ -233,7 +234,7 @@ export default async function LocaleLayout({
   return (
     <AppIntlProvider messages={messages} locale={locale}>
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
-      <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices }}>
+      <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}) }}>
       {enTiempoReal.length > 0 && <meta name="ccr-tiempo-real" content={enTiempoReal.join(" ")} />}
       <GlobalActionLoading />
       <TapFeedback />

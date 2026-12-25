@@ -19,6 +19,7 @@ const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_R
 // ── The application, with its database, its session, its screens and its Worker replaced ──
 const USER = "globalThis.__user";
 const STUBS = {
+  "@/lib/contact/no-response-server": "export const responseStanding=async()=>new Map();export const contactPaused=async()=>false;export const afterFollowupAnswer=async()=>{};export const reporterCounts=async()=>new Map();",
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "@/lib/supabase/server": "export const createClient=async()=>globalThis.__session;export const hasSupabaseServerConfig=()=>true;",
   "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};`, "@/lib/session/gateway": `export const readingPerson=async()=>${USER};`, "@/lib/moderation/admin": `export const privateHeaders={};export const moderationAccess=async()=>globalThis.__admin?{admin:globalThis.__admin,db:globalThis.__db}:null;`,

@@ -49,6 +49,7 @@ import { VentanaGuias } from "@/components/dashboard/ventana-guias";
 import { HerramientasCatalogo } from "@/components/dashboard/herramientas-catalogo";
 import { PanelMisListas, PanelMisReservas, useTieneReservas } from "@/components/dashboard/panel-directorio";
 import { useSiteFeatures } from "@/components/site-features";
+import { ContactPausedNotice } from "@/components/dashboard/contact-paused-notice";
 import { isToolsGroupId, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 import { Navbar } from "@/components/layout/navbar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -357,7 +358,8 @@ export default function DashboardPage() {
   useEffect(()=>{setProNavigationAccount(user?.id??null);return()=>setProNavigationAccount(null);},[user?.id]);
   const {enabled:proEnabled,ready:proAccessReady,error:proAccessError,retry:retryProAccess}=useLocalProAccess(user?.id);
   const simpleCopy=useTranslations("ProSimple");
-  const directoryOn = useSiteFeatures().directorySections.length > 0;
+  const siteFeatures = useSiteFeatures();
+  const directoryOn = siteFeatures.directorySections.length > 0;
   const tieneReservas = useTieneReservas(user?.id, directoryOn);
   const tituloCabecera = cn(CABECERA_TITULO, "px-2 text-center");
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
@@ -2271,6 +2273,9 @@ export default function DashboardPage() {
                   </div>
                 );
               })()}
+              {siteFeatures.noResponseRules && user && pro && !pro.is_banned && (
+                <ContactPausedNotice userId={user.id} onReview={() => router.push(`${prefijoDeIdioma(locale)}/dashboard/profesional?tab=profile&mode=offer`)} />
+              )}
               {/* The room of one screen goes HERE, outside the two cards: moving from a long section to a short one the page
                   does not lose height, so the menu stays where it was, and neither card is stretched to fill it. */}
               <div className="lg:min-h-[calc(100vh-6.5rem)]">

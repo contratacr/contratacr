@@ -4686,3 +4686,16 @@ Todo apagado: nada debe verse distinto. Con `NOTICES_D1_READ=1` en test (`docs/i
 
 - "Me piden trabajo" y "Yo pedí ayuda" filtran igual: Activas e Inactivas, los mismos nombres que Promociones (Empleos dice Activos e Inactivos).
 - En "Me piden trabajo", lo que falta por responder sale primero y cada tarjeta dice su estado.
+
+## Profesionales que no responden: correo, orden y pausa (2026-12-25)
+
+Apagado. Se enciende con la variable `NO_RESPONSE_RULES=1` después de aplicar la migración 825 (`docs/infra/por-aplicar`); sin una de las dos, todo sigue como antes. Las reglas están en `src/lib/contact/no-response.ts`. Cuentan clientes distintos que eligieron "No me respondió" en los últimos 60 días.
+
+- [ ] Un cliente: al profesional le llega un solo correo amable, sin decir quién ni que hubo un reporte. No llega otro en 60 días. Su ficha y su lugar no cambian.
+- [ ] Dos clientes: sale al final en Buscar (con cualquier orden), en las secciones y en la portada. No desaparece.
+- [ ] Tres clientes: en la ficha, las tarjetas, el mapa y las promociones dice "No disponible por ahora" ("Not available for now") en lugar de los botones, y no se ve el número. Una página que ya estaba abierta muestra el mismo texto al tocar WhatsApp o Llamar.
+- [ ] Siguen igual: una propuesta ya recibida, los chats abiertos y postularse a un empleo.
+- [ ] Mi panel muestra "Su botón de contacto está en pausa". "Sigo activo" lo devuelve al momento y los reportes anteriores dejan de contar. Otra cuenta no puede hacerlo.
+- [ ] Si ese cliente confirma que lo contrató o deja una reseña, su reporte deja de contar.
+- [ ] Admin, Analítica, "Profesionales que no responden": dice "Baja en resultados" o "Contacto en pausa" y cuántos clientes.
+- [ ] Con la variable encendida, "Cómo ordenamos" lo explica en una frase.

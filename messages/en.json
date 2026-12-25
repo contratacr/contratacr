@@ -635,7 +635,8 @@
     "call": "Call",
     "sendEmail": "Send email",
     "later": "Not now",
-    "noContact": "This professional does not offer that contact method."
+    "noContact": "This professional does not offer that contact method.",
+    "notAvailable": "Not available for now"
   },
   "clientRegModal": {
     "otpError": "Incorrect or expired code. Request a new one.",
@@ -4530,5 +4531,14 @@
     "loadError": "We could not load your applications",
     "loadErrorSub": "Check your connection and try again.",
     "retry": "Try again"
+  },
+  "contactoEnPausa": {
+    "titulo": "Your contact button is paused",
+    "cuerpo": "We want to confirm you are still taking clients. Check that your WhatsApp and your hours are up to date. With \"I'm still active\" your contact is shown again right away.",
+    "sigoActivo": "I'm still active",
+    "revisar": "Check my details",
+    "fallo": "It could not be activated. Please try again.",
+    "listoTitulo": "Your contact is active",
+    "listoCuerpo": "Clients can contact you again."
   }
 }

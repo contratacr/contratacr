@@ -1,5 +1,6 @@
 import {getProfessionalDisplayName} from '@/lib/display-name';
 import {z} from 'zod';
+import {isLowered} from '@/lib/contact/no-response';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 import {objetivoDe,type Objetivo,type Vista} from '@/lib/asistente/objetivo';
 import {dondeTxt,lugarDe,niveles,nucleo,prefijo,publicarHref,qs,respuesta,type Item,type Lugar} from '@/lib/asistente/tools/buscar/entender';
@@ -24,10 +25,10 @@ const aTiempo=async<T>(trabajo:Promise<T>,si:T):Promise<T>=>{
  let reloj:ReturnType<typeof setTimeout>|undefined;
  try{return await Promise.race([trabajo.catch(()=>si),new Promise<T>(ok=>{reloj=setTimeout(()=>ok(si),ESPERA_MS);})]);}finally{clearTimeout(reloj);}
 };
-export type Opcion=Item&{ratingAvg:number|null;reviewCount:number;verificationStatus:string|null;/** Position in its own source list. */puesto:number;/** Known open or closed; undefined when its hours are not known. */abierto?:boolean};
+export type Opcion=Item&{ratingAvg:number|null;reviewCount:number;verificationStatus:string|null;/** Position in its own source list. */puesto:number;/** Known open or closed; undefined when its hours are not known. */abierto?:boolean;/** Goes last (lib/contact/no-response.ts). */alFinal?:boolean};
 /** Best rated first, with the site's own rating rule (few reviews weigh less); ties keep the order of each source, alternating. */
 export function ordenarOpciones(opciones:readonly Opcion[],compara:(a:Opcion,b:Opcion)=>number):Opcion[]{
- return [...opciones].sort((a,b)=>compara(a,b)||a.puesto-b.puesto);
+ return [...opciones].sort((a,b)=>Number(!!a.alFinal)-Number(!!b.alFinal)||compara(a,b)||a.puesto-b.puesto);
 }
 export const lineaDe=(partes:(string|null|undefined|false)[])=>partes.filter(Boolean).join(' · ');
 
@@ -91,7 +92,7 @@ export default defineTool({
    const unicos=abierto?[]:nuevos(withoutDuplicatePros(perfiles,lugares),x=>`/profesionales/${x.slug}`),porVer=nuevos(lugares,x=>`/negocios/${x.slug}`);
    const nota=(prom:number|null|undefined,n:number)=>prom!=null&&n>0?`${prom.toFixed(1)} ★ (${n})`:'';
    encontrados=ordenarOpciones([
-    ...unicos.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:getProfessionalDisplayName(x.fullName,x.businessName).primaryFull,href:`${p}/profesionales/${x.slug}`,ratingAvg:x.ratingAvg??null,reviewCount:x.reviewCount??0,verificationStatus:x.verificationStatus??null,puesto:i,
+    ...unicos.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:getProfessionalDisplayName(x.fullName,x.businessName).primaryFull,href:`${p}/profesionales/${x.slug}`,ratingAvg:x.ratingAvg??null,reviewCount:x.reviewCount??0,verificationStatus:x.verificationStatus??null,puesto:i,alFinal:isLowered(x),
      subtitle:lineaDe([objetivo?nombre:null,nivel&&!video?nivel.etiqueta:[x.cantonName,x.provinceName].filter(Boolean).join(', ')||(video?t('En línea','Online'):'Costa Rica'),nota(x.ratingAvg,x.reviewCount??0)])})),
     ...porVer.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:x.name,href:`${p}/negocios/${x.slug}`,ratingAvg:x.rating.average==null?null:Number(x.rating.average),reviewCount:x.rating.count,verificationStatus:x.signals.verificationStatus??null,puesto:i+0.5,abierto:x.openNow??undefined,
      subtitle:lineaDe([nombre,[x.address.adminArea2,x.address.adminArea1].filter(Boolean).join(', '),nota(x.rating.average==null?null:Number(x.rating.average),x.rating.count),x.openNow===true?t('Abierto ahora','Open now'):x.openNow===false?t('Cerrado ahora','Closed now'):''])})),

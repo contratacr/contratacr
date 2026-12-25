@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
+import { afterFollowupAnswer } from "@/lib/contact/no-response-server";
+import { despuesDeResponder } from "@/lib/after-response";
 import { contactCookieValue, hashContactToken, setContactCookie, tieneCookieDeContacto } from "@/lib/contact-followup";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -140,12 +142,15 @@ export async function PATCH(request: NextRequest) {
   // «No me respondió» es el único dato de si el profesional contesta: la
   // conversación es por WhatsApp y el app no la ve (8-oct-2026).
   if (action === "not_hired" || action === "no_response") {
+    // Saying it again is the same report: its date does not move, so it cannot be renewed after «Sigo activo».
+    if (action === "no_response" && followUp.status === "no_response") return NextResponse.json({ ok: true });
     const { error } = await db.from("whatsapp_contact_followups").update({
       status: action === "no_response" ? "no_response" : "dismissed",
-      responded_at: new Date().toISOString(),
+      responded_at: action === "no_response" && followUp.responded_at ? followUp.responded_at : new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }).eq("id", id);
     if (error) return respuestaDeFallo(request, "contact/follow-up", error);
+    despuesDeResponder(afterFollowupAnswer(followUp.professional_id, action === "no_response" ? action : "other"), "contact/no-response");
     return NextResponse.json({ ok: true });
   }
 
@@ -160,6 +165,7 @@ export async function PATCH(request: NextRequest) {
       updated_at: new Date().toISOString(),
     }).eq("id", id);
     if (error) return respuestaDeFallo(request, "contact/follow-up", error);
+    despuesDeResponder(afterFollowupAnswer(followUp.professional_id, "other"), "contact/no-response");
     const metaConversion = await recordGrowthConversion(request,"service_hire_confirmed",`followup:${id}`,userId);
     const response = NextResponse.json({
       ok: true,
@@ -182,6 +188,7 @@ export async function PATCH(request: NextRequest) {
     updated_at: new Date().toISOString(),
   }).eq("id", id);
   if (error) return respuestaDeFallo(request, "contact/follow-up", error);
+  despuesDeResponder(afterFollowupAnswer(followUp.professional_id, "other"), "contact/no-response");
   const metaConversion = await recordGrowthConversion(request,"service_hire_confirmed",`followup:${id}`,userId);
   return NextResponse.json({
     ok: true,

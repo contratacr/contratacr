@@ -6,6 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProvinceById } from "@/lib/data/cr-geography";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { readArea } from "@/lib/data-d1";
+import { LOWERED_AT, noResponseRulesOn, PAUSED_AT } from "@/lib/contact/no-response";
+import { reporterCounts } from "@/lib/contact/no-response-server";
 
 // ── Comprehensive admin analytics ("Analítica"). Real aggregation across users,
 // professionals, marketplace activity, interactions and support.
@@ -52,7 +54,7 @@ type AdminInsights = {
   /** What CLIENTS answered to «¿Llegó a contratarlo?». `noReply`: they said the professional did not reply. `pending`: the client has not answered yet. */
   followups: { asked: number; hired: number; notHired: number; noReply: number; pending: number };
   /** Professionals that at least one client said did not reply, worst first. */
-  silentPros: { id: string; name: string; slug: string; noReply: number; contacts: number }[];
+  silentPros: { id: string; name: string; slug: string; noReply: number; contacts: number; /** Now, whatever the period (lib/contact/no-response.ts). */ standing?: { level: "lowered" | "paused"; clients: number } }[];
   /** When contact_gate_shown started being recorded — before it, attempts are undercounted. */
   gateSince: string | null;
   demand: DemandRow[];
@@ -300,12 +302,16 @@ async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core>
     const silent = new Map<string, { noReply: number; contacts: number }>();
     for (const r of inRange) if (r.professional_id && r.status === "no_response") silent.set(r.professional_id, { noReply: (silent.get(r.professional_id)?.noReply ?? 0) + 1, contacts: 0 });
     for (const r of inRange) { const s = r.professional_id ? silent.get(r.professional_id) : undefined; if (s) s.contacts += 1; }
-    const worst = [...silent].sort((x, y) => y[1].noReply - x[1].noReply || y[1].contacts - x[1].contacts).slice(0, 50);
+    // Whoever is lowered or paused right now is always in the list, also when the reports are older than the period.
+    const standing = noResponseRulesOn() ? await reporterCounts(db, null, LOWERED_AT).catch((error) => { console.error("[reports] standing", error); return new Map<string, number>(); }) : new Map<string, number>();
+    for (const id of standing.keys()) if (!silent.has(id)) silent.set(id, { noReply: 0, contacts: inRange.filter((r) => r.professional_id === id).length });
+    const worst = [...silent].sort((x, y) => (standing.get(y[0]) ?? 0) - (standing.get(x[0]) ?? 0) || y[1].noReply - x[1].noReply || y[1].contacts - x[1].contacts).slice(0, 50);
     if (worst.length) {
       const { data, error } = await db.from("professionals").select("id, slug, business_name, profiles(full_name)").in("id", worst.map(([id]) => id));
       if (error) console.error("[reports] silent professionals", error);
       const byId = new Map(((data ?? []) as unknown as { id: string; slug: string | null; business_name: string | null; profiles: { full_name: string | null } | null }[]).map((p) => [p.id, p]));
-      out.insights.silentPros = worst.map(([id, s]) => ({ id, name: byId.get(id)?.business_name || byId.get(id)?.profiles?.full_name || "Sin nombre", slug: byId.get(id)?.slug ?? "", ...s }));
+      out.insights.silentPros = worst.map(([id, s]) => ({ id, name: byId.get(id)?.business_name || byId.get(id)?.profiles?.full_name || "Sin nombre", slug: byId.get(id)?.slug ?? "", ...s,
+        ...(standing.has(id) ? { standing: { level: standing.get(id)! >= PAUSED_AT ? "paused" as const : "lowered" as const, clients: standing.get(id)! } } : {}) }));
     }
     ready("followups");
   }
