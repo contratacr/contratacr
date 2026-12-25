@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
@@ -39,5 +39,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // Direct messages and blocks (docs/infra/chat-d1.md). Written only in the database, where the atomic send and the notice of
  // each message live; attachments and voice notes are files and are not copied.
  chat:{sync:'CHAT_D1_SYNC',read:'CHAT_D1_READ',compareDays:1,own:true,tables:['direct_conversations','direct_messages','user_blocks']},
+ // What clients asked for, in any state, and the proposals to it (docs/infra/solicitudes-d1.md). What is on the board is `tableros`.
+ solicitudes:{sync:'REQUESTS_D1_SYNC',read:'REQUESTS_D1_READ',compareDays:1,own:true,tables:['projects','proposals']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

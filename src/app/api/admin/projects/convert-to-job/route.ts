@@ -161,7 +161,7 @@ export async function POST(request: Request) {
   // Lo menos destructivo que ya existe en el esquema: cancelada + archivada
   // por el cliente. Sale del tablero y del panel del dueño; no se borra nada.
   if (archiveNeeded) {
-    const { error: archiveError } = await writeArea("tableros", () => db.from("projects").update({ status: "cancelled", archived_by_client: true, updated_at: new Date().toISOString() }).eq("id", projectId));
+    const { error: archiveError } = await writeArea(["tableros", "solicitudes"], () => db.from("projects").update({ status: "cancelled", archived_by_client: true, updated_at: new Date().toISOString() }).eq("id", projectId));
     if (archiveError) {
       console.error("[admin/convert-to-job] archive", archiveError.code, archiveError.message);
       if (created) await auditUserAction(db, request, { actorUserId: access.admin.id, actorRole: "admin", action: AUDIT_ACTION, entityTable: "projects", entityId: projectId, entityOwnerUserId: project.client_id, beforeData: { status: project.status, title: project.title }, afterData: { job_id: job.id, project_archived: false } });

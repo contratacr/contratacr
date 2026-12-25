@@ -4,6 +4,19 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Solicitudes desde la copia (2026-12-25, apagado; `REQUESTS_D1_*`, `docs/infra/solicitudes-d1.md`)
+
+Un cliente y dos profesionales. Con todo apagado nada debe cambiar.
+
+- [ ] Mis solicitudes, solicitudes recibidas, contactos y actividad de Mi panel iguales antes y después de encender.
+- [ ] Solicitud guiada enviada a un profesional: aparece de una vez en las dos cuentas; otra cuenta y una ventana sin sesión no la abren con el enlace.
+- [ ] Enviar y cambiar una propuesta: el cliente ve el precio nuevo al recargar; cada profesional ve solo la suya.
+- [ ] Elegir una propuesta: la elegida y las demás cambian juntas en todas las cuentas.
+- [ ] Editar, cancelar, volver a abrir, archivar y eliminar: se ve al instante y no reaparece lo anterior.
+- [ ] Ocultar una solicitud desde el panel: el cambio se ve en el sitio de una vez.
+- [ ] Cerrar o eliminar una cuenta: no lee nada; sus solicitudes salen de las listas de los demás.
+- [ ] Poner `REQUESTS_D1_READ=0`: todo sigue igual.
+
 ## Mensajes desde la copia (2026-12-24, apagado; `CHAT_D1_*`, `docs/infra/chat-d1.md`)
 
 Dos cuentas, teléfono y computadora. Con todo apagado nada debe cambiar.

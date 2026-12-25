@@ -3,7 +3,7 @@
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
 // 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
 // contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md; boards: 820_board_copies.sql, tableros-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
-// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md) and chat-d1 (824_chat_copies.sql, chat-d1.md) of tests/direct-chat fail if they differ.
+// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md) and solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md) of tests/direct-chat fail if they differ.
 //  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
@@ -112,6 +112,11 @@ export const TABLES:Record<string,Columns>={
  direct_messages:columns(`id:id conversation_id:id sender_id:id body:text attachment_urls:json read_at:id created_at:id edited_at:id deleted_at:id hidden_for:json delivered_at:id reply_to_id:id card:json
   message_type:text voice_key:text voice_duration_ms:num`),
  user_blocks:columns('blocker_id:id blocked_id:id reason:text created_at:id'),
+ // Private: what clients asked for and the proposals to it. Who may read each one is decided by its reader (lib/projects/copia.ts). The phone and
+ // e-mail of the client, the person the request is for and the budget stay in the source.
+ projects:columns(`id:id client_id:id category_id:text title:text description:text provincia_id:text canton_id:text photo_urls:json status:text created_at:id updated_at:id work_done_at:id
+  completed_at:id accepted_professional_id:id archived_by_client:bool allow_direct_contact:bool contact_mode:text guided_answers:json target_professional_id:id client_name_snapshot:text`),
+ proposals:columns('id:id project_id:id professional_id:id price:num price_max:num needs_visit:bool start_when:text message:text status:text created_at:id withdrawn_at:id'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

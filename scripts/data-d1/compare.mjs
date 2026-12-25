@@ -2,7 +2,7 @@
 // reads, and prints quantities, never a row: these tables carry e-mail addresses and the audit.
 //
 //   node scripts/data-d1/compare.mjs --bench
-//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 824, and made-up rows, the real sync, and a local D1 (workerd)
+//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 826, and made-up rows, the real sync, and a local D1 (workerd)
 //   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--production]
 //       the copy of a hosted environment. Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN.
 //       What differs is read again after 70 seconds: a change of the last minute is not an error.
@@ -19,10 +19,10 @@ const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputF
 const SQL = ["supabase/migrations/808_area_copies.sql", "supabase/migrations/809_review_copies.sql", "supabase/migrations/810_saved_copies.sql", "supabase/migrations/812_place_copies.sql", "supabase/migrations/813_business_copies.sql",
   // It moves to supabase/migrations when it is applied.
   ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/814_queue_contact_copies.sql`).find((f) => existsSync(root + f)),
-  ...["816_claim_copies", "818_listing_copies", "820_board_copies", "822_activity_send_cost_copies", "823_notice_copies", "824_chat_copies"].map((n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(root + f)))];
+  ...["816_claim_copies", "818_listing_copies", "820_board_copies", "822_activity_send_cost_copies", "823_notice_copies", "824_chat_copies", "826_request_copies"].map((n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(root + f)))];
 /** Views of 813 and 814 over tables of the directory, and the columns that those tables have besides the ones that are copied. */
 const VIEW = "dir_place_details", VIEWS = { dir_open_reports: "", dir_open_review_flags: "", dir_open_photo_flags: "", dir_open_qa_flags: "", dir_review_decisions: "", dir_question_details: "", dir_answer_details: "", dir_event_details: "", dir_photo_details: "", dir_brand_details: "", dir_place_brand_sources: "", dir_place_requests: "", dir_reservation_book: "", dir_reservation_revisions: "", dir_place_inbox: "", dir_claim_states: "", dir_brand_claims_waiting: "", dir_claimed_brands: "", dir_listing_pages: "", dir_listing_photo_files: "", board_jobs: "", board_offers: "", board_requests: "" };
-const MORE = { dir_reports: "place_id uuid,kind text,message text,contact_email text,reporter_id uuid", dir_review_flags: "reason text,message text,created_at timestamptz default now()", dir_reviews: "moderated_at timestamptz", dir_questions: "author_id uuid,moderation_reason text", dir_answers: "author_id uuid,moderation_reason text",
+const MORE = { projects: "allow_phone_contact boolean default false", dir_reports: "place_id uuid,kind text,message text,contact_email text,reporter_id uuid", dir_review_flags: "reason text,message text,created_at timestamptz default now()", dir_reviews: "moderated_at timestamptz", dir_questions: "author_id uuid,moderation_reason text", dir_answers: "author_id uuid,moderation_reason text",
   dir_events: "moderation_reason text,reviewed boolean default false,revision integer default 1,updated_at timestamptz default now()", dir_place_media: "review_id uuid,width integer,height integer,revision integer default 1", dir_brands: "wikidata text,revision integer default 1,name_normalized text", dir_place_brands: "source text default 'osm'", dir_places: "created_at timestamptz default now()", dir_reservation_settings: "revision integer default 1",
   dir_listings: "seller_kind text default 'private',seller_profile_id uuid,place_id uuid,description text,price_crc_norm bigint,fx_rate_date date,country_code text default 'CR',admin_area_1 text,admin_area_2 text,admin_area_3 text,locality text,lat numeric(9,6),lng numeric(9,6),published_at timestamptz,updated_at timestamptz default now()" };
 const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v ?? null));
@@ -82,7 +82,7 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { date: "date", id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
-  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards", "0013_activity_sends_costs", "0014_notices", "0015_chat"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards", "0013_activity_sends_costs", "0014_notices", "0015_chat", "0016_requests"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
   const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
   const time = (c) => /_at$|_en$|^at$/.test(c) && !/^(name|label|description|photo_alt)_en$/.test(c);
@@ -158,6 +158,7 @@ async function bench() {
   await benchClaims(pg, db, async () => { for (const a of ["resenas", "ficha", "reclamos"]) await fill(a, 36.9); });
   await benchListings(pg, db, async () => { await fill("anuncios", 36.95); });
   await benchBoards(db, async () => { await fill("tableros", 36.97); });
+  await benchRequests(pg, db, async () => { await fill("solicitudes", 36.98); });
   // An idle minute of the cron: one question for every area together.
   for (const area of code.AREA_NAMES) await fill(area, 37);
   calls = bytes = 0; const quiet = await code.quietAreas(db, rpc, code.AREA_NAMES, "bench", Date.now, false); console.log(`idle minute of ${quiet.length} of ${code.AREA_NAMES.length} areas: ${calls} call, ${bytes} bytes`);
@@ -188,7 +189,7 @@ async function boardTables(pg) {
    create table employer_profiles(id uuid primary key,profile_id uuid,display_name text,location_label text);create table moderation_holds(target_type text,target_id uuid,active boolean default true);
    create table job_posts(id uuid primary key,employer_id uuid,employer_profile_id uuid,service_category_id text,duration_label text,experience_level text default 'any',title text,description text,responsibilities text[] default '{}',requirements text[] default '{}',benefits text[] default '{}',employment_type text default 'full_time',workplace_type text default 'onsite',provincia_id text,canton_id text,location_label text,salary_min integer,salary_max integer,salary_period text default 'monthly',currency text default 'CRC',show_salary boolean default false,openings smallint default 1,application_deadline date,status text default 'published',created_at timestamptz,updated_at timestamptz default now(),screening_questions jsonb default '[]',contact_whatsapp text);
    create table professional_offers(id uuid primary key,professional_id uuid,service_category_id text,title text,description text,offer_type text default 'service_offer',service_label text,image_urls text[] default '{}',price_now integer,price_before integer,currency text default 'CRC',price_unit text default 'total',location_label text,valid_until date,quantity_available integer,status text default 'published',created_at timestamptz,updated_at timestamptz default now(),contact_whatsapp text);
-   create table projects(id uuid primary key,client_id uuid,title text,description text,category_id text,provincia_id text,canton_id text,created_at timestamptz,status text default 'open',client_name_snapshot text,allow_direct_contact boolean default true,allow_phone_contact boolean default false,contact_mode text default 'whatsapp_direct',guided_answers jsonb default '{}',target_professional_id uuid);
+   alter table projects alter column status set default 'open',alter column allow_direct_contact set default true,alter column contact_mode set default 'whatsapp_direct',alter column guided_answers set default '{}';
    insert into profiles(id,full_name) values('${id(9910)}','Publica Ñ');insert into professionals(id,profile_id,slug,whatsapp) values('${id(9911)}','${id(9910)}','publica','8888-0000');
    insert into job_posts(id,employer_id,title,description,location_label,salary_min,show_salary,application_deadline,created_at) select ('00000000-0000-4000-8000-'||lpad((91000+i)::text,12,'0'))::uuid,'${id(9911)}','Empleo '||i,repeat('Descripción "ñ" ',60),'San José',100+i,i%2=0,case when i%10=0 then current_date+20 end,now()-i*interval '1.5 hours' from generate_series(1,300) i;
    insert into professional_offers(id,professional_id,title,description,price_now,created_at) select ('00000000-0000-4000-8000-'||lpad((92000+i)::text,12,'0'))::uuid,'${id(9911)}','Promoción '||i,repeat('Descripción "ñ" ',60),100+i,now()-i*interval '1.5 hours' from generate_series(1,300) i;
@@ -199,6 +200,13 @@ async function benchBoards(db, sync) {
   await sync();
   const app = await benchApp(db, ["tableros"], "export * from './src/lib/marketplace/d1/boards';"), here = async (work) => { const r = await work; if (r === null) throw new Error("the boards were not answered by D1"); return { data: [r].flat() }; };
   for (const [name, work] of [["every job", () => app.boardFromCopy("empleos")], ["every promotion", () => app.boardFromCopy("promociones")], ["200 requests", () => app.requestsFromCopy(200, 0, undefined)], ["one job", () => app.publicationFromCopy("empleos", id(91007))], ["one request", () => app.requestsFromCopy(1, 0, id(93007))]]) await timed(`boards · ${name}`, () => here(work()));
+}
+/** The requests of a person and the proposals to one of them, among 750 and 450. */
+async function benchRequests(pg, db, sync) {
+  await pg.exec(`update projects set target_professional_id='${id(9911)}' where title like 'Solicitud 20%';update proposals set project_id='${id(93007)}',withdrawn_at=null where id in(select id from proposals order by id limit 20)`);
+  await sync();
+  const ask = async (table, calls) => { const r = await code.answerFromCopy(globalThis.__benchD1, "solicitudes", table, calls, { source: "bench", maxAgeMs: 1e9 }); if (!r || r.error) throw new Error("the requests were not answered by D1"); return r; }, newest = ["order", ["created_at", { ascending: false }]];
+  for (const [name, work] of [["the 300 of a client", () => ask("projects", [["select", ["*"]], ["eq", ["client_id", id(9910)]], newest])], ["those sent to a professional", () => ask("projects", [["select", ["id, title"]], ["eq", ["target_professional_id", id(9911)]], newest, ["limit", [50]]])], ["one", () => ask("projects", [["select", ["*"]], ["eq", ["id", id(93007)]], ["maybeSingle", []]])], ["the proposals to one", () => ask("proposals", [["select", ["*"]], ["eq", ["project_id", id(93007)]], ["is", ["withdrawn_at", null]], newest])]]) await timed(`requests · ${name}`, work);
 }
 /** The pages of the listings, among 300. */
 async function benchListings(pg, db, sync) {
@@ -331,7 +339,7 @@ async function benchApp(db, areas, contents) {
     plugins: [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(stub, a.path) ? { path: a.path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stub[a.path] })); } }] });
   return import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].text).toString("base64")}`);
 }
-/** The primary keys, as migrations 808 to 820 list them. */
+/** The primary keys, as migrations 808 to 826 list them. */
 async function readKeys() { return new Map([...SQL.map((f) => readFileSync(root + f, "utf8")).join("").matchAll(/\('(\w+)','\w+','\{([\w,]+)\}'/g)].map((m) => [m[1], m[2].split(",")])); }
 
 const side = await (args.bench ? bench() : hosted());

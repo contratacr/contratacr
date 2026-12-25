@@ -3,6 +3,7 @@ import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { ProjectsBoard } from "@/components/projects/projects-board";
 import { cargarProyectoDelDueno, cargarProyectoParaProfesional, cargarProyectoPublico } from "@/lib/queries/proyectos-publicos";
 import { guidedRows, loadOwnProposal, loadProjectExtras, loadProposalsForOwner } from "@/lib/projects/proposals-server";
+import { personaQueMira } from "@/lib/projects/copia";
 import type { SolicitudVista } from "@/lib/projects/solicitud-view";
 import { getLocale, getTranslations } from "next-intl/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }: { params: Tramo }): Promise<M
   if (!hasSupabaseServerConfig()) return {};
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  const resuelto = await resolverProyecto(id, user?.id).catch(() => null);
+  const resuelto = await personaQueMira(supabase, user?.id).then((quien) => resolverProyecto(id, quien)).catch(() => null);
   if (!resuelto) return {}; // could not read it: no noindex for a passing failure
   const { detalle, proyectos } = resuelto;
   // Un proyecto que ya no está en el tablero no se indexa: manda gente a una
@@ -80,18 +81,20 @@ export default async function ProyectoDetallePage({ params, searchParams }: { pa
   if (!hasSupabaseServerConfig()) notFound();
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
+  let quien: string | undefined;
+  try { quien = await personaQueMira(supabase, user?.id); } catch (error) { console.error("Could not check the account", error); return <LoadFailedScreen />; }
   // El tablero solo trae los abiertos. Si el proyecto ya se finalizó o se
   // canceló, su DUEÑO tiene que poder abrirlo igual —es suyo, y desde el panel
   // hay un enlace directo—: antes eso daba «página no encontrada».
-  const [resuelto, mios] = await Promise.all([resolverProyecto(id, user?.id).catch((error) => { console.error("Could not load the request", error); return null; }), idsDeMisProyectos(supabase, user?.id)]);
+  const [resuelto, mios] = await Promise.all([resolverProyecto(id, quien).catch((error) => { console.error("Could not load the request", error); return null; }), idsDeMisProyectos(supabase, quien)]);
   if (!resuelto) return <LoadFailedScreen />;
   const { proyectos, detalle } = resuelto;
   if (!detalle) notFound();
-  const solicitud = await vistaDeSolicitud(detalle.id, detalle.title, user?.id ?? null, mios.includes(detalle.id), (await searchParams)?.propuesta === "1");
+  const solicitud = await vistaDeSolicitud(detalle.id, detalle.title, quien ?? null, mios.includes(detalle.id), (await searchParams)?.propuesta === "1");
   if (!mios.includes(detalle.id)) {
-    void recordServerInteraction({ type: "project_view", source: "project", viewerUserId: user?.id ?? null, metadata: { projectId: detalle.id } });
+    void recordServerInteraction({ type: "project_view", source: "project", viewerUserId: quien ?? null, metadata: { projectId: detalle.id } });
   }
-  return <ProjectsBoard proyectos={proyectos} currentUserId={user?.id ?? null} detalle={detalle} misProyectos={mios} volverA={from} solicitud={solicitud} />;
+  return <ProjectsBoard proyectos={proyectos} currentUserId={quien ?? null} detalle={detalle} misProyectos={mios} volverA={from} solicitud={solicitud} />;
 }
 
 /**
@@ -100,7 +103,7 @@ export default async function ProyectoDetallePage({ params, searchParams }: { pa
  * dueño, de la más nueva a la más vieja) o la propia (solo el profesional). Nunca la propuesta de otro profesional.
  */
 async function vistaDeSolicitud(projectId: string, title: string, userId: string | null, esMio: boolean, abrir: boolean): Promise<SolicitudVista | null> {
-  const extras = await loadProjectExtras(projectId);
+  const extras = await loadProjectExtras(projectId, true);
   if (!extras || extras.contactMode !== "proposals") return null;
   const locale = await getLocale();
   let viewer: SolicitudVista["viewer"] = userId ? "user" : "guest";

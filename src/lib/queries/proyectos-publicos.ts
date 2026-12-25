@@ -9,6 +9,7 @@ import { primerNombre, type ProyectoPublico } from "@/lib/proyectos";
 import { describeGuidedAnswers } from "@/lib/projects/guided-questions";
 import { getLocale } from "next-intl/server";
 import { requestsFromCopy } from "@/lib/marketplace/d1/boards";
+import { lectorDeSolicitudes, solicitudesEnCopia, unaSolicitud } from "@/lib/projects/copia";
 
 /**
  * Desde cuándo hay tablero público de proyectos. Lo publicado antes salió con
@@ -169,12 +170,12 @@ export async function cargarProyectoDelDueno(tramo: string, userId: string | nul
   const locale = await getLocale();
   const db = createAdminClient();
   const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_name_snapshot, client_id, status";
-  const consulta = (extra: string) => {
-    const base = db.from("projects").select(`${columnas}${extra}`).eq("client_id", userId);
+  const consulta = (extra: string) => unaSolicitud<unknown>((copia) => {
+    const base = copia.from("projects").select(`${columnas}${extra}`).eq("client_id", userId);
     if (clave.id) return base.eq("id", clave.id).maybeSingle();
     const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
     return base.gte("id", desde).lte("id", hasta).limit(1).maybeSingle();
-  };
+  });
   let { data, error } = await consulta(", allow_direct_contact, contact_mode");
   if (error?.code === "42703") ({ data, error } = await consulta(", allow_direct_contact"));
   if (error?.code === "42703") ({ data, error } = await consulta(""));
@@ -206,7 +207,7 @@ export async function idsDeMisProyectos(
   if (!userId) return [];
   // En cualquier estado: una cerrada también es suya, y su ficha no puede
   // ofrecerle escribirse a sí mismo (18-nov-2026).
-  const { data, error } = await supabase.from("projects").select("id").eq("client_id", userId);
+  const { data, error } = await (solicitudesEnCopia() ? lectorDeSolicitudes() : supabase).from("projects").select("id").eq("client_id", userId);
   if (error) return [];
   return ((data ?? []) as Array<{ id: string }>).map((fila) => String(fila.id));
 }
@@ -226,17 +227,19 @@ export async function cargarProyectoParaProfesional(tramo: string, userId: strin
   const proId = (pro as { id?: string } | null)?.id;
   if (!proId) return null;
   const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_name_snapshot, client_id, status, allow_direct_contact, contact_mode, target_professional_id";
-  const base = db.from("projects").select(columnas);
-  const { data, error } = clave.id
-    ? await base.eq("id", clave.id).maybeSingle()
-    : await base.gte("id", rangoDePrefijo(clave.prefijo!).desde).lte("id", rangoDePrefijo(clave.prefijo!).hasta).limit(1).maybeSingle();
+  const { data, error } = await unaSolicitud<unknown>((copia) => {
+    const base = copia.from("projects").select(columnas);
+    return clave.id
+      ? base.eq("id", clave.id).maybeSingle()
+      : base.gte("id", rangoDePrefijo(clave.prefijo!).desde).lte("id", rangoDePrefijo(clave.prefijo!).hasta).limit(1).maybeSingle();
+  });
   if (error) throw new Error(`pro-project-unavailable: ${error.code}`);
   if (!data) return null;
   const fila = data as unknown as Record<string, unknown>;
   if (String(fila.client_id ?? "") === userId) return null;
   let relacionado = fila.target_professional_id === proId;
   if (!relacionado) {
-    const { data: propuesta } = await db.from("proposals").select("id").eq("project_id", String(fila.id)).eq("professional_id", proId).maybeSingle();
+    const { data: propuesta } = await unaSolicitud((copia) => copia.from("proposals").select("id").eq("project_id", String(fila.id)).eq("professional_id", proId).maybeSingle());
     relacionado = Boolean(propuesta);
   }
   // Already closed but it was on the board: the link in their e-mail says it is closed instead of "not found".
