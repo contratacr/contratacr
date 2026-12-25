@@ -98337,11 +98337,11 @@
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 616,
+          "line": 619,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 617,
+          "line": 620,
           "title": "!canRunSeededRegression()"
         }
       ]

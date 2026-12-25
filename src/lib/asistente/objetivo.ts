@@ -1,5 +1,5 @@
 import {sinCondiciones} from '@/lib/asistente/condiciones';
-import {getAllCategories,getCategoryLabel,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
+import {getAllCategories,getCategoryLabel,getCustomCategories,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
 import {VERTICAL_VOCABULARY,type DirectoryVertical} from '@/lib/directory/vertical-vocabulary';
 import {CATEGORY_TREE} from '@/lib/directory/category-tree';
 import {TREE_SECTIONS,headingRows,placeRowHref,placeRowLabel,treeServicePlace,type Bilingual} from '@/lib/directory/group-tree';
@@ -166,8 +166,9 @@ const MUY_SUELTAS=new Set(['tienda','shop','center','centro','comer','electronic
 
 let indice:{de:object;entradas:Map<string,Entrada>;/** The whole name of a category, as the lists show it. */nombres:Map<string,Destino>;cosas:Set<string>;max:number}|null=null;
 function terminos(){
+ // One array per catalogue: getAllCategories() makes new objects on every call, and the index was built again each time.
+ const de=getCustomCategories();if(indice?.de===de&&indice.entradas.size)return indice;
  const catalogo=getAllCategories();
- if(indice&&indice.de===catalogo[0]&&indice.entradas.size)return indice;
  const entradas=new Map<string,Entrada>(),nombres=new Map<string,Destino>(),nombra=(n:string,d:Destino)=>{const k=fold(n);if(k&&!nombres.has(k))nombres.set(k,d);};
  const pon=(texto:string,prioridad:number,destino:Destino|null)=>{
   if(!destino)return;
@@ -197,7 +198,7 @@ function terminos(){
   if(!SECCIONES.has(section))continue;
   const f=filaDe(section);if(f)for(const w of palabras)pon(w,1.5,{fila:{...f.vista,...f.label}});
  }
- indice={de:catalogo[0]!,entradas,nombres,cosas,max:6};
+ indice={de,entradas,nombres,cosas,max:6};
  return indice;
 }
 
@@ -329,6 +330,13 @@ export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|n
  if(e.prioridad>=2.5)return 'segura';
  const suyas=new Set(e.clave.split(' ')),resto=clave(t).split(' ').filter(x=>!suyas.has(x)&&!SUELTAS.has(x));
  return resto.length||/^(?:no|ya|si|is|are|do|does|can|puedo|sera|cual|que|para)\b/.test(t)?'dudosa':'segura';
+}
+/** What the message says besides the name the rules matched, without the words that go around any need. A strong word inside a longer story
+ *  («50 camisetas con el logo de la soda») is only a mention: with anything left here, the rules do not decide alone. */
+export function loQueQueda(dice:string):string[]{
+ const text=sinCondiciones(dice),base=fold(conUnas(text)),e=frase(foco(base)||base);
+ const suyas=new Set(e?.clave.split(' ')??[]);
+ return clave(text).split(' ').filter(x=>x.length>1&&!suyas.has(x)&&!SUELTAS.has(x));
 }
 /** «¿Cuánto cuesta un pintor?» in the middle of a letter: the price of that service, not of the document. */
 export const precioDeUnServicio=(text:string)=>{const t=fold(text);return /\b(?:un|una|el|la|an?|the) \w/.test(t)&&!/\b(?:carta|curriculum|cv|hoja|pdf|documento|letter|resume|document|cotizacion|quote|servicio|service)\b/.test(t)&&certezaDe(text)!==null;};

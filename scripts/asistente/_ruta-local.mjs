@@ -19,6 +19,7 @@ const D={
  'next-intl/server':`const M={es:${mensajes('es')},en:${mensajes('en')}},A={es:${mensajes('es','aiAssistantApi')},en:${mensajes('en','aiAssistantApi')}};export const getTranslations=async({locale,namespace})=>(k,v={})=>{const t=(namespace==='aiAssistantApi'?A:M)[locale][k];if(!t)throw Error('sin texto '+k);return t.replace(/\\{(\\w+)\\}/g,(_,n)=>v[n]??'');};`,
  '@/i18n/routing':`export const routing={locales:['es','en'],defaultLocale:'es'};`,
  '@opennextjs/cloudflare':`export const getCloudflareContext=()=>({env:{AI:globalThis.__asistente.ia}});`,
+ '@/lib/data/server-category-catalog':`export const catalogoAntesDeBuscar=async()=>{},ensureServerCategoryCatalog=async()=>{};`,
  '@/lib/rate-limit':`export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async k=>globalThis.__asistente.tope?.(k)?Response.json({error:'espere'},{status:429,headers:{'Retry-After':'60'}}):null;`,
  '@/lib/supabase/server':`export const createClient=async()=>({auth:{getUser:async()=>({data:{user:globalThis.__asistente.user??null}})},from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?undefined:k==='maybeSingle'||k==='single'?async()=>({data:null,error:null}):()=>q});return q;}});`,
  '@/lib/supabase/admin':`export const createAdminClient=()=>({from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?undefined:k==='maybeSingle'||k==='single'?async()=>({data:globalThis.__asistente.user?{role:'user',is_provider:true,is_disabled:false}:null,error:null}):()=>q});return q;}});`,
@@ -45,5 +46,7 @@ export async function rutaLocal({ia,vacios,guiada}={}){
  // `guiada`: the real guided answers about ContrataCR in place of the mark the tests look for.
  const dobles=guiada?{...Object.fromEntries(Object.entries(D).filter(([k])=>k!=='@/app/api/ai-assistant/route')),'next/server':`export class NextResponse extends Response{};`,'@/lib/edge-cache/clean-cache':`export const cleanCache=f=>f;`,'@/lib/analytics/server-events':`export const recordServerInteraction=async()=>{};`,'@/lib/work-hours-server':`export const workHoursIndex=async()=>({});`}:D;
  const {POST}=await cargar(raiz,dobles)('app/api/asistente/route.ts');
+ // CATALOGO=<file>: the answer of /api/categories/approved of a site; without it, only the built-in services.
+ if(process.env.CATALOGO){const {setCustomCategories,setCategoryFeatureOverrides}=await import(new URL('src/lib/data/categories.ts',raiz).href),c=JSON.parse(readFileSync(process.env.CATALOGO,'utf8'));setCategoryFeatureOverrides(c.categoryFlags);setCustomCategories(c.categories,c.groups);}
  return {cerrar,llamadas:globalThis.__asistente.llamadas,pedir:cuerpo=>POST(new Request('http://localhost/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost'},body:JSON.stringify(cuerpo)}))};
 }

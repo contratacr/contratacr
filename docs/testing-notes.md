@@ -41,6 +41,15 @@ Un cliente y dos profesionales. Con todo apagado nada debe cambiar.
 - [ ] Ocultar una solicitud desde el panel: el cambio se ve en el sitio de una vez.
 - [ ] Cerrar o eliminar una cuenta: no lee nada; sus solicitudes salen de las listas de los demás.
 - [ ] Poner `REQUESTS_D1_READ=0`: todo sigue igual.
+## Asistente, ronda 30: la categoría correcta (2026-12-25)
+
+- [ ] "Ocupo 50 camisetas con el logo de la soda": sublimación, no sodas.
+- [ ] "Necesito un electricista y una factura": contesta las dos cosas.
+- [ ] "Que revisen el celular de mi esposa, no carga": reparación de celulares.
+- [ ] "Ocupo un técnico": pregunta de qué, con botones; cada botón busca eso.
+- [ ] "Quien me construya un cohete": dice que no lo tiene y ofrece salidas.
+- [ ] "Mi bebé tiene fiebre y no se le baja": primero el aviso de emergencias, después pediatría.
+- [ ] Recién desplegado, "revisar los paneles solares": sistemas de energía solar en el primer mensaje.
 
 ## Mensajes desde la copia (2026-12-24, apagado; `CHAT_D1_*`, `docs/infra/chat-d1.md`)
 

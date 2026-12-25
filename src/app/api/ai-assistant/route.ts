@@ -892,8 +892,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(olvide|olvido|no recuerdo|no me acuerdo|perdi|recuperar|restablecer|forgot|reset|recover).{0,25}(contrasena|clave|password)/.test(n) || /(contrasena|clave|password).{0,25}(olvide|olvidada|no la recuerdo|forgot|reset)/.test(n),
     action: "reset_password",
     answer: {
-      es: "Toque \"¿Olvidó su contraseña?\" en la pantalla de inicio de sesión: le enviamos un correo con un enlace para crear una nueva.",
-      en: "Tap \"Forgot your password?\" on the sign-in screen: we email you a link to create a new one.",
+      es: "Toque \"¿Olvidó su contraseña?\" en la pantalla de inicio de sesión: le enviamos un correo con un enlace para crear una nueva. Si no le llega, revise el correo no deseado o escriba a soporte.",
+      en: "Tap \"Forgot your password?\" on the sign-in screen: we email you a link to create a new one. If it does not arrive, check your spam folder or write to support.",
     },
     cta: { es: "Restablecer contraseña", en: "Reset password" },
     href: (locale) => `${prefijoDeIdioma(locale)}/olvide-contrasena`,
