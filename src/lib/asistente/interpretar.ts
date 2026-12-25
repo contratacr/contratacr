@@ -143,7 +143,7 @@ const EL_OTRO=/^(?:(?:no|mejor|digo|perdon|y|and|sorry|actually|ese|esa|that one
 const BARATO=entera(`(?:(?:algo|alguien|uno|una|hay|tiene|que|sea|sean|quiero|busco|ocupo|deme|alguno|something|anything|someone|any|one|is there|got|do you have|un poco) )*(?:mas |muy |tan |less |more )*(?:barat[oa]s?|economic[oa]s?|cheap(?:er|est)?|affordable|expensive|car[oa]s?|comod[oa]s?|accesibles?)(?: (?:ones?|options?|opciones|que esos|que eso|por|than that|es|cual|the|which|is|one))*`,`(?:cual|quien|which)(?: \\w+){0,3} (?:mas )?(?:barat[oa]|economic[oa]|cheapest)`);
 const MEJOR=/\b(?:mejor(?:es)? calificad\w*|mejor calificacion|mejor(?:es)? resenas?|better (?:reviews?|rated|ratings?)|mas recomendad[oa]s?|mejor puntuad\w*|best rated|top rated|highest rated|best reviews?)\b|^(?:y )?(?:cual|quien|a cual|which|who)(?: \w+){0,4} (?:recomienda\w*|mejor|recommend|best|escog\w*|elij\w*|pick|choose)(?: \w+){0,2}$/;
 const ABIERTO=entera(`(?:(?:hay|esta|estan|it|they|he|she|que|algun[oa]?|cual|cuales|quien|este|esten|is|are|any|which|ones?|that) )*(?:abiert[oa]s?|open)(?: (?:ahora|ahorita|hoy|now|right|today|mismo|a esta hora|of them))*`);
-const CONTACTO=/\b(?:telefono|whatsapp|numero|contact\w*|llam\w*|escrib\w*|phone|number|call|text (?:him|her|them)|reach|agendar|agende|reserv\w*|cita|book|appointment|schedule)\b/;
+const CONTACTO=/\b(?:telefono|whatsapp|(?<!con )(?<!con el )numero(?! (?:atras|en la|en el|\d))|contact\w*|llam\w*|escrib\w*|phone|(?<!with )(?<!with a )number(?! (?:on|\d))|call|text (?:him|her|them)|reach|agendar|agende|reserv\w*|cita|book|appointment|schedule)\b/;
 /** «¿Y sin cita?»: a question about all of them, not their phone. */
 const SIN_CITA=/\b(?:sin (?:sacar )?cita|without (?:an )?appointment|walk ?ins?|no appointment)\b/;
 const REFIERE=/\b(?:ese|esa|este|esta|el|ella|lo|la|le|su|esos|that|this|him|her|them|it|its|their|they|he|she)\b/;
@@ -196,6 +196,8 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  const lugar=lugarEnFrase(text);
  // Only closer, or only somewhere else: the need stays.
  if(palabras<=8&&CERCANO.test(t))return {a:'cerca'};
+ // «Near Multiplaza», «lake Arenal area»: a place that is not a canton nor a district: which one is asked.
+ if(palabras<=7&&!lugarEnFrase(text)&&(/^(?:(?:y|and|its|it is|es|queda|estoy|estamos|im|were|we are|right|ahi|alla|aqui) )*(?:near|close to|next to|cerca de|cerca del|a la par de|a la par del) [a-z0-9 ]{3,40}$/.test(t)||/^(?:(?:in|en|por|the|la) )*(?:[a-z]+ ){1,3}(?:area|region)$/.test(t)&&!/\b(?:what|which|que|cual|this|that|esta|same|misma|other|otra)\b/.test(t)))return {a:'cerca'};
  // «Otra zona», without saying which.
  if(/^(?:(?:y|en|por|mejor|and|in|maybe|quiero|busco) )*(?:otra zona|otro (?:lugar|canton|lado)|otra parte|another (?:area|town|location)|(?:a )?different (?:area|town|location)|somewhere else)(?: (?:por favor|please))?$/.test(t))return {a:'cerca'};
  // «Is it open?» about one that was shown before the list on screen.

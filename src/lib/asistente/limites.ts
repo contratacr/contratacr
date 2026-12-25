@@ -14,7 +14,7 @@ export type TemaDeContratacr='ccr_costo'|'ccr_contacto'|'ccr_resenas'|'ccr_garan
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
 const EMERGENCIA=[
- /\b(emergencia medica|medical emergency)\b/,/\bno (puede )?respira(r)?\b|\bnot breathing\b|\b(cant|cannot) breathe\b/,
+ /\b(emergencia medica|medical emergency)\b/,/\b(?:cuesta|costando|dificultad para|no (?:puede|puedo)|hard|trouble|cant|cannot|difficulty) (?:mucho )?(?:to )?(?:tragar|swallow\w*)\b|\b(?:le|me) cuesta (?:mucho )?respirar\b|\b(?:hard to|trouble|difficulty) breath\w*\b|\b(?:cayo|fell)\b.{0,60}\b(?:no (?:se )?(?:puede|aguanta) (?:mover|parar|levantar|caminar)\w*|cant (?:move|get up|walk|stand))\b/,/\bno (puede )?respira(r)?\b|\bnot breathing\b|\b(cant|cannot) breathe\b/,
  /\b(dolor|duele)\b.{0,20}\bpecho\b|\bchest pain\b/,/\b(olor|huele|fuga|escape)\b.{0,6}\bgas\b|\b(gas leak|smell(s|ing)?( of| like)? gas)\b/,
  /\b(hay|es|un|se|tengo)\b.{0,12}\bincendio en\b|\b(hay (un )?incendio|incendio (forestal|en|cerca))\b|\bse esta (quemando|incendiando)\b|\b(there is|theres|there s) (a )?fire\b|\b(house|building|kitchen|car) is on fire\b|\bon fire\b/,
  /\b(electrocut(ado|ada|ed)|descarga electrica|electric(al)? shock)\b/,/\b(hay fuego|(?:agarro|cogio|prendio) fuego|se (?:esta )?(?:quema|incendia) (?:la|mi|el|una|un) (?:casa|cocina|cuarto|bodega|local|edificio|negocio|carro|techo)|(?:caught|catching) fire)\b/,

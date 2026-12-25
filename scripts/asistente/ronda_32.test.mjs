@@ -72,3 +72,23 @@ test('the model does not answer: options with a button, never a refusal nor a gu
 });
 
 test('the language of a sentence is not the one of the name of a place',()=>{assert.equal(idiomaDelMensaje("actually it's Playas del Coco",'en',['need my AC serviced']),'en');assert.equal(idiomaDelMensaje('mejor en Playas del Coco','en',['ocupo un plomero']),'es');});
+
+test('a detail that brings the place searches there, and a place that is not a canton is asked',async()=>{
+ const dato={accion:'agrega_detalle'};
+ const [,a]=await charla([['ocupo un fontanero'],['me gotea el tubo, vivo en San Pablo de Heredia',dato]]);assert.match(todo(a),/plomeria\/heredia/);assert.doesNotMatch(texto(a),/provincia o cantón/);
+ const [,b]=await charla([['un plomero en Heredia'],['otro que no sea ese, ojalá de Alajuela',{accion:'mas_resultados'}]]);assert.match(texto(b),/en Alajuela/);
+ const [,c]=await charla([['an optician in Heredia'],['near multiplaza',null]],'en');assert.match(texto(c),/Close to where/);
+});
+
+test('another need in a later message is not a detail of the first',async()=>{
+ const dato={accion:'agrega_detalle'};
+ const [,a]=await charla([['a dog sitter in Uvita'],['also who can service the ac before we go',dato,{categorias:['Aire acondicionado'],segura:true}]],'en');assert.match(texto(a),/Air conditioning in Uvita/);
+ const [,b]=await charla([['un plomero en Heredia'],['también es en el segundo piso',dato]]);assert.match(texto(b),/Anotado/);
+ const [,c]=await charla([['un plomero en Heredia'],['¿también trabajan domingos?',null]]);assert.doesNotMatch(texto(c),/Puede ser una de estas/);
+ const [,d]=await charla([['uniformes en Cartago'],['son 12, con número en la espalda',dato]]);assert.doesNotMatch(texto(d),/teléfono/);
+});
+
+test('after 9-1-1: what they go on telling is still 9-1-1, and a hospital or another need is answered',async()=>{
+ const [a,b,c]=await charla([['mi abuela se cayó y no se puede levantar',null],['le duele demasiado',null],['hay alguna farmacia en Grecia',null]]);
+ assert.match(texto(a),/9-1-1/);assert.match(texto(b),/9-1-1/);assert.match(texto(c),/Farmacias en Grecia/);
+});

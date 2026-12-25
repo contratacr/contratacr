@@ -244,7 +244,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const repite=!accion.elegida&&!!leido&&!!objetivo&&fold(leido.etiqueta.es).split(' ').some(w=>w.length>5&&fold(objetivo.etiqueta.es).includes(w));
    const o=(repite&&dicho&&dicho.etiqueta.es!==objetivo?.etiqueta.es?dicho:null)??leido??dicho,input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
    if(m&&m.tool==='buscar_opciones'&&fold(m.input.que??'')===fold(input.que)&&fold(m.input.lugar??'')===fold(lugar))return accion.lugar&&lugarEnFrase(text)&&m.items.length?mismo():continuar({a:'dato'},m,text,e);
-   const plan=planBusqueda(text,ctx.locale),o2=segundaNecesidad(text,ctx.locale),dos=[accion.tambien?conSuNombre(accion.tambien,ctx.locale):null,o2?objetivoDe(o2.que,ctx.locale):null,laOtraMitad(text,o,ctx.locale)].find(x=>x&&x.etiqueta.es!==o?.etiqueta.es)??null;
+   const plan=planBusqueda(text,ctx.locale),o2=segundaNecesidad(text,ctx.locale),dos=[accion.tambien?(x=>en&&x&&!x.servicio&&x.etiqueta.en===x.etiqueta.es?null:x)(conSuNombre(accion.tambien,ctx.locale)):null,o2?objetivoDe(o2.que,ctx.locale):null,laOtraMitad(text,o,ctx.locale)].find(x=>x&&x.etiqueta.es!==o?.etiqueta.es)??null;
    const r=await buscar('buscar_opciones',{...input,...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
    // The same people again under another name of the service: nothing new was asked.
    const suyos=r.kind==='answer'?r.items??[]:[];

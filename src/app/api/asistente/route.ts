@@ -38,7 +38,7 @@ import {dosPedidos} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import {saludUrgente,sinSolicitud as sinPublicar} from '@/lib/asistente/urgencia';
-import {vuelveA} from '@/lib/asistente/volver';
+import {enOtroTurno,pareceOtra,vuelveA} from '@/lib/asistente/volver';
 import {seccionesDelAsistente} from '@/lib/directory/assistant-places';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
 import type {AssistantUser,ToolContext,ToolResult} from '@/lib/asistente/types';
@@ -294,6 +294,13 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    if(!r)fallo=true;
    return r;
   };
+  /** The same for this message alone, without the need of before. */
+  const elegirSola=async()=>{
+   const run=await modeloDeFlujo(req)(),r=run?await elegirCategoria({text,turnos:[]},run,modelEnv):null;
+   console.log('[asistente] categoria',JSON.stringify({sola:true,n:r?.categorias.length??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));
+   return r;
+  };
+  let otraSola:ReturnType<typeof elegirSola>|null=null;
   // A quote left open in the chat from before: it ends, and the next message is a normal one.
   if(enFlujo?.flujo.id==='hacer_cotizacion'&&!cotizacionesEnChat())return Response.json({replies:[aCotizaciones()],group:'crear',finDeFlujo:true},{headers});
   if(enFlujo){
@@ -334,7 +341,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   // After «call 9-1-1», what they go on telling is still the emergency (and after the invoice, still the invoice), unless they clearly ask for something else.
   if(contexto==='publico'&&!enFlujo){
    const ultima=history.findLast(h=>h.role==='assistant')?.content??'',fija=(vaALaHerramienta('hacer_cotizacion')?['emergencia','hacer_factura'] as const:['emergencia'] as const).map(t=>respuestaFija(t,locale)).find(f=>f.kind==='answer'&&ultima.startsWith(f.text));
-   if(fija&&!cortesia(text)&&!temaFijo(text)&&!flujoDe(text)&&!pideDocumento(text)&&!(certezaDe(text,locale)&&/\b(?:busco|ocupo|necesito|quiero|donde|quien|looking for|need|find|where|who)\b/i.test(fold(text))))return Response.json({replies:[fija],group:'general'},{headers});
+   if(fija&&!cortesia(text)&&!temaFijo(text)&&!flujoDe(text)&&!pideDocumento(text)&&!(/9-1-1/.test(ultima)&&/\b(?:hospital\w*|clinic\w*|farmacias?|pharmac\w*)\b|^(?:(?:y|and|ok) )*(?:despues|luego|later|tambien|also)\b.*\b(?:quien|donde|ocupo|busco|who|where|need)\b/.test(fold(text)))&&!(certezaDe(text,locale)&&/\b(?:busco|ocupo|necesito|quiero|donde|quien|looking for|need|find|where|who)\b/i.test(fold(text))))return Response.json({replies:[fija],group:'general'},{headers});
   }
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':riesgo==='bebe'?memoria||certezaDe(text,locale)==='segura'?null:'pediatría':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
@@ -416,6 +423,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     const leerla=necesitaLeerse(text,decision,memoria),entera=loDiceTodo(text)&&certezaDe(text,locale)==='segura',varias=text.trim().split(/\s+/).length>=3;
     // The first message goes to both readers at once: most of the time the category is what is missing.
     const eleccion=!yaLeida&&varias&&!entera&&(!memoria||confirmar)?elegir():null;
+    // «Also who can service the AC»: what that message asks for by itself, read at the same time.
+    if(leerla&&!yaLeida&&memoria?.tool==='buscar_opciones'&&pareceOtra(text))otraSola=elegirSola();
     accion=yaLeida??(leerla?await leer({flujo:null}):null);
     const deBusqueda=accion?.a==='buscar'&&!!accion.servicio;
     if(eleccion||deBusqueda&&!entera){
@@ -449,6 +458,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    }
    // «Trabajo de guarda, tengo portación al día»: the position as it was read, with the rest of what the rules found.
    if(accion?.a==='empleo'&&accion.puesto&&decision.via==='herramienta'&&decision.tool==='buscar_empleos'&&!memoria){decision={...decision,input:{...decision.input,puesto:accion.puesto}};accion=null;}
+   if(accion&&memoria?.tool==='buscar_opciones')accion=await enOtroTurno(accion,text,memoria,locale,()=>otraSola??elegirSola());
    if(accion?.a==='flujo'){
     // A letter is not a résumé: the one that was named wins over the reading of the model.
     const nombrado=esDocumento(accion.id)?documentoNombrado(text):null;if(nombrado)accion={...accion,id:nombrado};

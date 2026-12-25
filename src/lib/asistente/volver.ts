@@ -1,5 +1,6 @@
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
+import type {Eleccion} from '@/lib/asistente/categoria';
 import type {Accion} from '@/lib/asistente/interpretar';
 import type {Memoria} from '@/lib/asistente/memoria';
 
@@ -14,6 +15,7 @@ const CON_VERBO=new RegExp(`^${ANTES}${VUELVE}\\b ?(?:a |al |a la |con |en |to |
 /** «Lo primero», «lo de antes», «the first thing I asked». */
 const PRIMERO=/^(?:(?:a |al |to )?(?:lo|la|el|las|los|the|my|mi) )?(?:primer[oa]?s?|first|original|de(?:l)? (?:principio|inicio)|initial)\b/,PREVIO=/^(?:(?:a |al |to )?(?:lo|la|el|las|los|the) )?(?:de antes|anterior(?:es)?|previous|earlier|last|que (?:le )?(?:dije|pedi|busque) antes|one before|before)\b/;
 const QUE_DIJE=/\b(?:que (?:le |les )?(?:dije|pedi|busque|pregunte|mencione)|i (?:said|asked|mentioned|told you|wanted))\b/;
+const PIDE_OTRA=/\b(?:ocupo|necesito|busco|need|looking for|want|quiero|is there an?|hay (?:un|una|algun|alguna)|donde|where|quien|who)\b/;
 type Necesidad={etiqueta:string;lugar:string;palabras:string[]};
 /** Each need with the place it ended up with: «mejor en Alajuela» moves the one before it, and a need with no place has the last one said. */
 function etapas(antes:readonly string[],l:'es'|'en'):Necesidad[]{
@@ -42,8 +44,8 @@ export function vuelveA(text:string,antes:readonly string[],m:Memoria|null,l:'es
  const a=(n:Necesidad|null|undefined):Accion|null=>n?{a:'buscar',servicio:n.etiqueta,lugar:n.lugar||lugarEnFrase(text)?.lugar.etiqueta||'',elegida:true}:null;
  const otraMas=/^(?:.{2,40}? )?(?:tambien|ademas|aparte|de paso|also|as well|and i)\b(?: (?:ocupo|necesito|busco|quiero|need|want|looking for|i need|i want))? (.{4,50})$/.exec(t)?.[1];
  // «Se me olvidaba, también ocupo un payaso»: a second need, not a detail of the first.
- if(otraMas&&!/\?\s*$/.test(text)){const c=certezaDe(otraMas,l),o=c?objetivoDe(otraMas,l):null;
-  if(o&&actual&&o.etiqueta.es!==actual&&(c==='segura'?/\b(?:ocupo|necesito|busco|need|looking for|want|quiero)\b/.test(t):true))return c==='segura'?{a:'buscar',servicio:o.etiqueta.es,lugar:lugarEnFrase(text)?.lugar.etiqueta??m.input.lugar??'',elegida:true}:{a:'entre',cuales:[o.etiqueta.es,actual],lugar:m.input.lugar??''};}
+ if(otraMas&&(!/\?\s*$/.test(text)||PIDE_OTRA.test(t))){const c=certezaDe(otraMas,l),o=c?objetivoDe(otraMas,l):null,clara=c==='segura'||!!c&&/^(?:is there an?|hay (?:un|una|algun|alguna)) \w+/.test(otraMas);
+  if(o&&actual&&o.etiqueta.es!==actual&&PIDE_OTRA.test(t))return clara?{a:'buscar',servicio:o.etiqueta.es,lugar:lugarEnFrase(text)?.lugar.etiqueta??m.input.lugar??'',elegida:true}:{a:'entre',cuales:[o.etiqueta.es,actual],lugar:m.input.lugar??''};}
  // «Both», «los dos»: the one on screen is there already; the other, with a button back.
  if(/^(?:(?:no|si|yes|well|mejor) )*(?:both|los dos|las dos|amb[oa]s)(?: (?:actually|por favor|please|cosas|of them|things))*$/.test(t)&&!m.items.some(x=>x.title.length<3)){const p=lista.findLast(n=>n.etiqueta!==actual);if(p&&actual)return {a:'buscar',servicio:p.etiqueta,lugar:p.lugar,elegida:true,tambien:actual};}
  const v=CON_VERBO.exec(t),resto=v?v[1]!.trim():QUE_DIJE.test(t)?t.replace(new RegExp(`^${ANTES}`),''):null;
@@ -80,4 +82,25 @@ function pideAlgo(resto:string,l:'es'|'en'):boolean{
  if(/^(?:ya|no|porque|es que|because|i already|we already|my \w+ (?:already|fixed|found|did)|mi \w+ (?:ya|lo|la|consiguio))\b/.test(t))return false;
  const pide=/^(?:(?:lo que )?(?:busco|ocupo|necesito|quiero|busqueme|deme|digame|hay|donde|quien|i need|i want|we need|looking for|find me|get me|do you have|is there|where|who|show me)|(?:un|una|an?|some) )\b/.test(`${t} `);
  return pide&&!!certezaDe(resto,l);
+}
+
+/** Words that open another need after a list. */
+const OTRA_MAS=/\b(?:tambien|ademas|aparte|de paso|ya (?:q|que) (?:estamos|esta\w*)|por cierto|also|as well|while (?:were|we are|youre|you are) at it|by the way|btw|forget|olvid\w+|otra cosa|another thing|one more thing)\b|^(?:(?:y|and|pero|but|ok|then|entonces|despues) )*(?:quien|donde|who|where) /;
+/** «¿También trabajan domingos?», «do they also speak English?»: about the ones on the list. */
+const DE_ELLOS=/\b(?:atienden|hacen|hablan|trabajan|tienen|cobran|aceptan|llegan|vienen|son|estan|do they|are they|can they|does (?:he|she|it)|is (?:he|she|it))\b/;
+const VIVE=/\b(?:viv(?:o|imos|e|en)|estoy|estamos|toy|es en|queda en|soy de|ojala (?:de|en|por)|live|lives|im in|were in|we are in|its in|located)\b/;
+export const pareceOtra=(text:string):boolean=>{const t=fold(text);return OTRA_MAS.test(t)&&!DE_ELLOS.test(t)&&t.split(' ').length>=4;};
+/** What was read as one more detail, but brings the place or is another need. `elegir`: the category of this message alone. */
+export async function enOtroTurno(accion:Accion,text:string,m:Memoria,l:'es'|'en',elegir:()=>Promise<Eleccion|null>):Promise<Accion>{
+ const t=fold(text),actual=objetivoDe(m.input.que??'','es')??objetivoDe(m.input.que??'','en'),z=lugarEnFrase(text)?.lugar.etiqueta??'';if(!actual)return accion;
+ const repetida=accion.a==='buscar'&&(objetivoDe(accion.servicio,'es')??objetivoDe(accion.servicio,l))?.etiqueta.es===actual.etiqueta.es;
+ if((accion.a==='dato'||accion.a==='no_claro'||repetida)&&pareceOtra(text)){
+  const e=await elegir(),leidas=(e?.categorias??[]).filter(x=>{const o=objetivoDe(x,'es');return !!o&&o.etiqueta.es!==actual.etiqueta.es;}),lugar=z||m.input.lugar||'';
+  if(leidas[0])return e!.segura?{a:'buscar',servicio:leidas[0],lugar,elegida:true}:{a:'entre',cuales:[leidas[0],actual.etiqueta.es],lugar};
+  if(e&&/\b(?:forget|olvid\w+)\b/.test(t))return {a:'sin_categoria'};
+  const o=e?null:certezaDe(text,l)?objetivoDe(text,l):null;if(o&&o.etiqueta.es!==actual.etiqueta.es)return {a:'entre',cuales:[o.etiqueta.es,actual.etiqueta.es],lugar};
+ }
+ // «Bota un humero negro, vivo en San Pablo de Heredia», «otro, ojalá de Alajuela»: the same need, there.
+ if((accion.a==='dato'||accion.a==='mas')&&z&&fold(z)!==fold(m.input.lugar??'')&&(!m.input.lugar||VIVE.test(t)||accion.a==='mas'))return {a:'buscar',servicio:'',lugar:z};
+ return accion;
 }
