@@ -233,7 +233,19 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 5. **Lo que llega tarde caduca.** Un push de hace horas no se manda (201).
 6. **Un aviso por conversación** (806): la fila es una por persona y conversación; se actualiza. El push no: cada mensaje lleva el suyo.
 
-**Orden de la mudanza.** Las colas no pueden ir después que los mensajes ni antes que todo lo que las llena. Unas 18 partes del servidor y 20 migraciones insertan avisos, muchas desde disparadores. La salida es **una puerta única** en el servidor (`avisar(persona, llave, datos)`), que al principio escribe en Supabase como hoy. Cuando todo pase por ella, se cambia lo que hay detrás una sola vez. Lo que todavía avise desde SQL llega al objeto por la copia de cada minuto, con la misma llave: uno que llegue por los dos caminos no se repite.
+**Orden de la mudanza.** Las colas no pueden ir después que los mensajes ni antes que todo lo que las llena. **La puerta única está hecha** (`puerta-de-avisos.md`): los avisos del servidor pasan por `avisar()`, con llave, y todavía escriben en Supabase. Quedan 11 funciones de SQL que avisan solas; llegan al objeto por la copia de cada minuto.
+
+**Lo que falta para el paso 5** (sin empezar):
+
+1. **Un solo dueño del push por persona.** Hoy la cola la llena el disparador de la 167 con cada fila. Para quien ya esté en el objeto, ese disparador no debe encolar: si los dos lo hacen, sale doble. Hace falta una migración que mire `leads`.
+2. **Llave del push de los mensajes.** La fila es una por conversación y se actualiza: su `id` no sirve de llave del push. Tiene que ser la del mensaje. En los demás avisos, también los de SQL, sirve el `id` de la fila.
+3. **Lo que nace en SQL espera la copia,** hasta un minuto. Para mensajes es mucho: la ruta debe avisar al objeto al responder (`empujarGuardado()` ya es ese punto), y la copia solo recoge lo que se perdió.
+4. **Mudar con la persona** sus teléfonos registrados y lo pendiente, y conservar lo que hoy hace la cola: idioma de cada teléfono, no enviar un chat ya leído, descartar lo de más de 6 horas, 5 intentos, dar de baja el teléfono que ya no existe y revisar que un administrador lo siga siendo.
+5. **Estado `dudoso`.** Hoy, si el proveedor no contesta, se reintenta y puede sonar dos veces.
+6. **Revisar la cuenta al enviar.** La cola de hoy solo lo hace con administradores.
+7. **Correos:** ya entran con llave a `email_deliveries`. Una todavía sale de la hora, la del caso cerrado a mano: cambiarla antes. El cupo del día se muda con la cola, la misma noche (`actividad-d1.md`).
+8. **Cuenta eliminada:** borrar el objeto de la persona, con su lista en D1.
+9. **Regresar por persona:** vaciar lo pendiente del objeto y devolverle la cola a Supabase, con prueba de que nada sale dos veces.
 
 ### Mensajes: el orden entre dos personas
 
@@ -269,7 +281,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 | 1 | Llave del envío en mensajes (840) y en soporte (844): hecha, por aplicar (`envio-una-vez.md`) | S | sí: evita duplicados hoy |
 | 2 | Candado por área: hecho, por aplicar (843) | S | sí: las copias dejan de esperarse |
 | 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
-| 4 | Puerta única de avisos en el servidor | L | sí: tiempo real para los avisos que hoy solo escribe SQL |
+| 4 | Puerta única de avisos en el servidor: hecha, por publicar (`puerta-de-avisos.md`). Los de SQL, inventariados | L | sí: un aviso repetido entra una vez |
 | 5 | Colas de push y correo en objetos | M | — |
 | 6 | Mensajes, y soporte con ellos | L | — |
 

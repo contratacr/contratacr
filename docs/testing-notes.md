@@ -4,6 +4,11 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Avisos por una sola puerta (2026-12-25, sin variables; `docs/infra/puerta-de-avisos.md`)
+
+- [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
+- [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
+
 ## Soporte: un envío repetido queda una vez (2026-12-25, con la 844; `docs/infra/envio-una-vez.md`)
 
 - [ ] Abrir un caso y contestarlo (persona, sin cuenta por el enlace del correo, y equipo) con dos toques rápidos y también cortando la señal y reintentando: un solo caso, un solo mensaje, un solo aviso y un solo correo; con una foto, también.
