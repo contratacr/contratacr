@@ -32,13 +32,13 @@ Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por de
 
 La copia va hasta un minuto atrás (si la corrida falla, se acepta con hasta 10 minutos). El navegador la permite con `copia=1` (`src/lib/direct-chat/copia-cliente.ts`) solo si en los últimos dos minutos no abrió ni volvió a mirar la página, no llegó ninguna señal y la persona no hizo nada. Toda recarga silenciosa (señal, repaso, reanudar) pregunta a Supabase. Una página abierta con la versión anterior nunca pide la copia.
 
-El historial, además, sale de la copia solo si el mensaje más nuevo que tiene es el que nombra la conversación en vivo, no hay nada sin leer ni sin marcar y son 1000 mensajes o menos.
+El historial, además, sale de la copia solo si el mensaje más nuevo que tiene es el que nombra la conversación en vivo, no hay ninguna marca de recibido o leído pendiente de ninguno de los dos lados y son 1000 mensajes o menos.
 
 **Límite conocido:** si una señal se pierde, la bandeja puede ir un minuto atrás (10 si la corrida falla); y una tarjeta o una cita que se agrega justo después del mensaje puede tardar lo mismo.
 
 ## 4. Permisos
 
-La copia no tiene RLS: cada consulta lleva a la persona. Con `CHAT_D1_READ` encendida, antes de contestar cualquier lectura se comprueba en vivo la cuenta.
+La copia no tiene RLS: cada consulta lleva a la persona. Con `CHAT_D1_READ` encendida, `GET /api/direct-chat` comprueba la cuenta en vivo antes de contestar la bandeja, el historial, el conteo y los bloqueados.
 
 | Regla | Prueba (`tests/direct-chat/chat-d1.test.mjs`) |
 |---|---|
@@ -48,7 +48,7 @@ La copia no tiene RLS: cada consulta lleva a la persona. Con `CHAT_D1_READ` ence
 | Lo eliminado "para mí" y la conversación eliminada no vuelven | "editing, deleting and hiding…", "archiving, deleting…" |
 | Un archivo retirado por moderación no tiene dirección | "a file removed by moderation…" |
 
-**Sigue como antes:** escribir no revisa si la cuenta está cerrada (con la copia encendida o apagada); una sesión todavía abierta de una cuenta cerrada puede enviar y marcar. Las lecturas, con todo apagado, tampoco lo revisan.
+Los envíos y demás escrituras, y las rutas de adjuntos, voz y `GET /api/block`, se validan igual que antes.
 
 ## 5. Cuenta eliminada
 

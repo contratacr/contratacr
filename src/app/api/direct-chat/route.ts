@@ -275,7 +275,7 @@ export async function GET(req: Request) {
     // The history from the copy: only when opening it would mark nothing, so this answer writes nothing (chat-d1.md).
     if (porCopia) {
       const { marcoVisto, veoVistos } = await confirmaciones(db, user.id, otraParte);
-      const copiados = await hiloDeLaCopia(conversation, user.id, marcoVisto);
+      const copiados = await hiloDeLaCopia(conversation, user.id, marcoVisto, veoVistos);
       if (copiados) {
         const [enriched] = await enrichConversations(db, [conversation]);
         const visibles = (copiados as unknown as DirectMessageRow[]).map((m) => (!veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m));

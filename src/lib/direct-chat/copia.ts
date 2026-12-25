@@ -51,14 +51,15 @@ const LONG = 1000;
 /**
  * The messages of a conversation that the route already read live and allowed. Only when the answer would be the same as that of
  * the database and nothing would have to be marked: nothing unread, the newest message is the one the conversation names, and
- * everything received is already marked. `marksRead`: whether this person sends read receipts.
+ * no mark is pending on either side (a copy that is behind must not take back a tick the person already saw). `marksRead`:
+ * whether this person sends read receipts; `seesRead`: whether they see those of the other one.
  */
-export async function hiloDeLaCopia(conversation: Row, userId: string, marksRead: boolean): Promise<Row[] | null> {
+export async function hiloDeLaCopia(conversation: Row, userId: string, marksRead: boolean, seesRead: boolean): Promise<Row[] | null> {
   const unread = conversation.client_id === userId ? conversation.client_unread_count : conversation.professional_unread_count;
   if (Number(unread ?? 0) !== 0 || !conversation.last_message_at) return null;
   const messages = await rows("direct_messages", "thread", `select * from direct_messages where conversation_id=?1 order by created_at limit ${LONG + 1}`, [conversation.id]);
   if (!messages || messages.length > LONG || messages.at(-1)?.created_at !== conversation.last_message_at) return null;
-  if (messages.some((m) => m.sender_id !== userId && (!m.delivered_at || (marksRead && !m.read_at)))) return null;
+  if (messages.some((m) => !m.delivered_at || (!m.read_at && (m.sender_id === userId ? seesRead : marksRead)))) return null;
   return messages
     .filter((m) => !((m.hidden_for as string[] | null) ?? []).includes(userId))
     .map((m) => Object.fromEntries(COLUMNS.map((column) => [column, m[column]])));

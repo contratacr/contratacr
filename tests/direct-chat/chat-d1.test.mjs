@@ -290,6 +290,25 @@ test("a conversation row that reached the copy before its message does not hide 
   assert.ok(askedMessages());
 });
 
+test("a copy that is behind never takes back a tick; with read receipts off the copy still answers", async () => {
+  await on();
+  await thread(BETO, C1, false); await minute();
+  // Delivered and read in the database, not copied yet: Ana's messages have no mark in the copy.
+  await thread(ANA, C1, false); await minute();
+  await send(ANA, { conversationId: C1, message: "visto" });
+  await minute();
+  await thread(BETO, C1, false);
+  globalThis.__d1.sql.prepare("update copy_state set v=? where area='chat' and k='fresh_at'").run(String(Date.now()));
+  assert.ok(!copy("direct_messages").find((m) => m.body === "visto").read_at);
+  asked.length = 0;
+  assert.ok((await thread(ANA)).messages.at(-1).read_at);
+  assert.ok(askedMessages(), "a mark of one's own is pending in the copy");
+  await pg.exec(`reset role;update profiles set confirmaciones_de_lectura=false where id='${ANA}';set role service_role`);
+  await minute(); asked.length = 0;
+  assert.equal((await thread(ANA)).messages.at(-1).read_at, null);
+  assert.ok(!askedMessages(), "receipts off: nothing of read marks is waited for");
+});
+
 test("editing, deleting and hiding are in the copy when the answer leaves", async () => {
   await readAll(); await on();
   const mine = (await many(`select id from direct_messages where conversation_id='${C1}' and sender_id='${ANA}' order by created_at`)).map((r) => r.id);
