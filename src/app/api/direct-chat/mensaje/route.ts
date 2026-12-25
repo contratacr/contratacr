@@ -4,6 +4,7 @@ import { TEXTO_MENSAJE_ELIMINADO as TEXTO_ELIMINADO } from "@/lib/direct-chat/de
 import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
+import { writeArea } from "@/lib/data-d1";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
@@ -121,11 +122,15 @@ export async function PATCH(req: Request) {
   if (moderacion.message === mensaje.body.trim()) return NextResponse.json({ ok: true, unchanged: true });
 
   const editadoEn = new Date().toISOString();
-  const { error } = await db.from("direct_messages")
-    .update({ body: moderacion.message, edited_at: editadoEn })
-    .eq("id", mensaje.id);
+  // In the database first, then in the copy, before answering: the previous text does not stay readable there.
+  const error = await writeArea("chat", async () => {
+    const { error: fallo } = await db.from("direct_messages")
+      .update({ body: moderacion.message, edited_at: editadoEn })
+      .eq("id", mensaje.id);
+    if (!fallo) await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
+    return fallo;
+  });
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
-  await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
   avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
 }
@@ -139,7 +144,7 @@ export async function DELETE(req: Request) {
   if (body.scope === "me") {
     const ocultos = new Set(mensaje.hidden_for ?? []);
     ocultos.add(userId);
-    const { error } = await db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id);
+    const { error } = await writeArea("chat", () => db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id));
     if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
     avisarBandeja(userId, conversacion.id);
     return NextResponse.json({ ok: true, scope: "me" });
@@ -166,19 +171,22 @@ export async function DELETE(req: Request) {
   const esVoz = mensaje.message_type === "voz";
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);
 
-  const { error } = await db.from("direct_messages")
-    .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
-    .eq("id", mensaje.id);
+  const error = await writeArea("chat", async () => {
+    const { error: fallo } = await db.from("direct_messages")
+      .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
+      .eq("id", mensaje.id);
+    if (fallo) return fallo;
+    // Si la otra persona todavía no lo leía, deja de contar como pendiente.
+    if (!mensaje.read_at) {
+      const campo = mensaje.sender_id === conversacion.client_id ? "professional_unread_count" : "client_unread_count";
+      const { data: actual } = await db.from("direct_conversations").select(campo).eq("id", conversacion.id).maybeSingle();
+      const pendientes = Number((actual as Record<string, unknown> | null)?.[campo] ?? 0);
+      if (pendientes > 0) await db.from("direct_conversations").update({ [campo]: pendientes - 1 }).eq("id", conversacion.id);
+    }
+    await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
+    return null;
+  });
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
-
-  // Si la otra persona todavía no lo leía, deja de contar como pendiente.
-  if (!mensaje.read_at) {
-    const campo = mensaje.sender_id === conversacion.client_id ? "professional_unread_count" : "client_unread_count";
-    const { data: actual } = await db.from("direct_conversations").select(campo).eq("id", conversacion.id).maybeSingle();
-    const pendientes = Number((actual as Record<string, unknown> | null)?.[campo] ?? 0);
-    if (pendientes > 0) await db.from("direct_conversations").update({ [campo]: pendientes - 1 }).eq("id", conversacion.id);
-  }
-  await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
   avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, scope: "everyone" });
 }

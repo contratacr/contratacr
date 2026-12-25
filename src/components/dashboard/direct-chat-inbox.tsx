@@ -16,6 +16,7 @@ import { groupMessageDays, messageDayLabel, messageTime } from "@/lib/direct-cha
 import { reconcileThreadMessages, confirmThreadMessage } from "@/lib/direct-chat/thread-messages";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { marcarHasta, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal";
+import { marcarCambioDeChat, rutaDeChat } from "@/lib/direct-chat/copia-cliente";
 
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
@@ -234,6 +235,8 @@ function findExistingDraftConversation(rows: Conversation[], payload: PendingDra
 // A session refresh can race these calls right after the app resumes; one
 // retry after refreshing turns a spurious "No autorizado" into a normal load.
 async function fetchWithSessionRetry(input: string, init?: RequestInit) {
+  // Something of this person changes: the next reads ask the database (lib/direct-chat/copia-cliente.ts).
+  if (init?.method && init.method !== "GET") marcarCambioDeChat();
   const res = await fetch(input, init);
   if (res.status !== 401) return res;
   try { await createClient().auth.refreshSession(); } catch { /* the retry answers */ }
@@ -728,8 +731,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setLoading(true);
     }
     setError("");
+    // A quiet reload follows a signal, a resume or the safety poll: it asks the database, and so do the next ones.
+    if (quiet) marcarCambioDeChat();
     try {
-      const res = await fetchWithSessionRetry(`/api/direct-chat${showArchived ? "?status=archived" : ""}`, { cache: "no-store" });
+      const res = await fetchWithSessionRetry(rutaDeChat(`/api/direct-chat${showArchived ? "?status=archived" : ""}`), { cache: "no-store" });
       const json = await res.json();
       if (!isCurrent()) return;
       if (!res.ok) throw new Error(json.error || "Error");
@@ -829,8 +834,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setMessages(warm ?? []);
     }
     if (!warm && !quiet && !vacia) setThreadLoading(true);
+    if (quiet) marcarCambioDeChat();
     try {
-      const res = await fetchWithSessionRetry(`/api/direct-chat?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+      const res = await fetchWithSessionRetry(rutaDeChat(`/api/direct-chat?id=${encodeURIComponent(id)}`), { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Error");
       if (!isCurrent()) return;

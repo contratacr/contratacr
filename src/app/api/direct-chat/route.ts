@@ -17,6 +17,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
+import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
+import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { quarantinedPaths } from "@/lib/moderation/files";
 
@@ -74,6 +76,19 @@ const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 
 const NO_SE_ENVIO = { es: "No se pudo enviar el mensaje. Inténtelo de nuevo.", en: "The message could not be sent. Please try again." };
+
+// CONFIRMACIONES DE LECTURA, recíprocas (migración 226). Quien las apagó no marca «visto» lo que lee, y quien habla con
+// alguien que las apagó —o las apagó él— no ve el «visto» de sus mensajes. Sin la columna, todos encendidos.
+async function confirmaciones(db: ReturnType<typeof createAdminClient>, userId: string, otraParte: string) {
+  const { data } = await db.from("profiles").select("id, confirmaciones_de_lectura").in("id", [userId, otraParte]);
+  const confirma = (quien: string) => (data as { id: string; confirmaciones_de_lectura?: boolean }[] | null)
+    ?.find((fila) => fila.id === quien)?.confirmaciones_de_lectura !== false;
+  const marcoVisto = confirma(userId);
+  return { marcoVisto, veoVistos: marcoVisto && confirma(otraParte) };
+}
+
+// The copy in D1 learns of a send right after the answer; it never delays nor fails it (docs/infra/chat-d1.md).
+const copiarChat = () => despuesDeResponder(refreshAreas("chat"), "direct-chat:copia");
 
 async function currentUser() {
   const supabase = await createClient();
@@ -241,6 +256,10 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "contact-availability-unavailable" }, { status: 503 });
     }
   }
+  // With the copy on (CHAT_D1_READ), a closed account or a missing second factor reads nothing, from either place.
+  const rechazo = await cuentaQueNoLee(req);
+  if (rechazo) return rechazo;
+  const porCopia = copiaPedida(searchParams);
   const id = searchParams.get("id");
   if (id) {
     const { data } = await db.from("direct_conversations")
@@ -252,6 +271,17 @@ export async function GET(req: Request) {
       : conversation.professional_deleted_at);
     if (deletedForParticipant) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
     if (!conversation || !participant(conversation, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
+    const otraParte = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
+    // The history from the copy: only when opening it would mark nothing, so this answer writes nothing (chat-d1.md).
+    if (porCopia) {
+      const { marcoVisto, veoVistos } = await confirmaciones(db, user.id, otraParte);
+      const copiados = await hiloDeLaCopia(conversation, user.id, marcoVisto);
+      if (copiados) {
+        const [enriched] = await enrichConversations(db, [conversation]);
+        const visibles = (copiados as unknown as DirectMessageRow[]).map((m) => (!veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m));
+        return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, visibles), vistos: veoVistos });
+      }
+    }
     // reply_to_id (migración 228): sin la columna se piden los mensajes sin
     // cita, en vez de dejar el chat entero sin cargar.
     const COLUMNAS = "id, conversation_id, sender_id, body, attachment_urls, read_at, delivered_at, created_at, edited_at, deleted_at";
@@ -269,16 +299,7 @@ export async function GET(req: Request) {
     if (error && /card/.test(error.message)) ({ data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id`));
     if (error && /reply_to_id/.test(error.message)) ({ data: messages, error } = await pedirMensajes(COLUMNAS));
     if (error) return respuestaDeFallo(req, "direct-chat", error);
-    // CONFIRMACIONES DE LECTURA, recíprocas (migración 226). Quien las apagó no
-    // marca «visto» lo que lee, y quien habla con alguien que las apagó —o las
-    // apagó él— no ve el «visto» de sus mensajes. Sin la columna, todos
-    // encendidos, que es como estaban.
-    const otraParte = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
-    const { data: preferencias } = await db.from("profiles").select("id, confirmaciones_de_lectura").in("id", [user.id, otraParte]);
-    const confirma = (quien: string) => (preferencias as { id: string; confirmaciones_de_lectura?: boolean }[] | null)
-      ?.find((fila) => fila.id === quien)?.confirmaciones_de_lectura !== false;
-    const marcoVisto = confirma(user.id);
-    const veoVistos = marcoVisto && confirma(otraParte);
+    const { marcoVisto, veoVistos } = await confirmaciones(db, user.id, otraParte);
     const readAt = new Date().toISOString();
     const [{ error: readError }, , { error: unreadError }] = await Promise.all([
       marcoVisto
@@ -357,11 +378,13 @@ export async function GET(req: Request) {
       .order("created_at", { ascending: false })
       .limit(50);
   };
-  let { data, error } = await buildConversationsQuery(true);
-  if (missingParticipantDeleteColumns(error)) {
-    ({ data, error } = await buildConversationsQuery(false));
+  let data: unknown[] | null = porCopia ? await bandejaDeLaCopia(db, user.id, archived) : null;
+  if (!data) {
+    let consulta = await buildConversationsQuery(true);
+    if (missingParticipantDeleteColumns(consulta.error)) consulta = await buildConversationsQuery(false);
+    if (consulta.error) return respuestaDeFallo(req, "direct-chat", consulta.error);
+    data = consulta.data;
   }
-  if (error) return respuestaDeFallo(req, "direct-chat", error);
   // RECIBIDO (✓✓): la app de esta persona acaba de cargar sus conversaciones,
   // así que lo que le escribieron ya le llegó, tanto en web como en la app.
   // Solo donde tiene algo sin leer. Va después de responder:
@@ -547,6 +570,7 @@ export async function POST(req: Request) {
   // Opening the composer is not permission to deliver a suggested greeting.
   if (openConversation) {
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversation.id);
+    copiarChat();
     return NextResponse.json({ ok: true, conversationId: conversation.id, created: conversationCreated });
   }
   // Nota de voz: ya subida por /api/direct-chat/voz (aux) con una llave de ESTA conversación. El texto del mensaje es
@@ -603,6 +627,7 @@ export async function POST(req: Request) {
     }
   }
   avisarMensaje(conversation, user.id);
+  copiarChat();
   // El mensaje interno es un CANAL DE CONTACTO más, como WhatsApp o la
   // llamada, y no se medía: el chat solo existe en la app, así que sin esto
   // no había forma de saber si la app sirve para algo. Solo el primero de la
@@ -712,9 +737,9 @@ export async function PATCH(req: Request) {
     if (conversation.status !== "blocked" || conversation.blocked_by !== user.id) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien bloqueó puede desbloquear.", en: "Only whoever blocked can unblock." }) }, { status: 403 });
     }
-    const { error } = await db.from("direct_conversations")
+    const { error } = await writeArea("chat", () => db.from("direct_conversations")
       .update({ status: "open", blocked_by: null, updated_at: new Date().toISOString() })
-      .eq("id", conversationId);
+      .eq("id", conversationId));
     if (error) return respuestaDeFallo(req, "direct-chat", error);
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
     return NextResponse.json({ ok: true, unblocked: true });
@@ -756,20 +781,24 @@ export async function PATCH(req: Request) {
     // esa persona. Si la columna todavía no existe en la base, el bloqueo no se
     // pierde: se reintenta sin ella y esa conversación simplemente no ofrecerá
     // desbloqueo.
-    let { error: blockError } = await db.from("direct_conversations")
-      .update({ status: "blocked", blocked_by: user.id, updated_at: now })
-      .eq("id", conversationId);
-    if (blockError && /blocked_by/.test(blockError.message)) {
-      ({ error: blockError } = await db.from("direct_conversations")
-        .update({ status: "blocked", updated_at: now })
-        .eq("id", conversationId));
-    }
+    // Hidden from the copy before it is written: the blocked person must not keep reading a list from it.
+    const blockError = await writeArea("chat", async () => {
+      let { error } = await db.from("direct_conversations")
+        .update({ status: "blocked", blocked_by: user.id, updated_at: now })
+        .eq("id", conversationId);
+      if (error && /blocked_by/.test(error.message)) {
+        ({ error } = await db.from("direct_conversations")
+          .update({ status: "blocked", updated_at: now })
+          .eq("id", conversationId));
+      }
+      return error;
+    });
     if (blockError) return respuestaDeFallo(req, "direct-chat", blockError);
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
     // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
     // la otra persona deja de verse también en búsqueda y tableros.
     const otro = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
-    if (otro) await createAdminClient().from("user_blocks").upsert({ blocker_id: user.id, blocked_id: otro, reason: reportReason }, { onConflict: "blocker_id,blocked_id" });
+    if (otro) await writeArea("chat", () => createAdminClient().from("user_blocks").upsert({ blocker_id: user.id, blocked_id: otro, reason: reportReason }, { onConflict: "blocker_id,blocked_id" }));
     // Aquí salía un correo a soporte para que un humano viera el reporte dentro
     // de la ventana de 24 horas que promete la pantalla. Se quitó porque el
     // panel ya lo muestra en «Reportes abiertos», dentro de «Necesitan
@@ -800,7 +829,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: true, read: leido });
   }
   const archiveField = conversation.client_id === user.id ? "client_archived_at" : "professional_archived_at";
-  const { error } = await db.from("direct_conversations").update({ [archiveField]: archived ? now : null, updated_at: now }).eq("id", conversationId);
+  const { error } = await writeArea("chat", () => db.from("direct_conversations").update({ [archiveField]: archived ? now : null, updated_at: now }).eq("id", conversationId));
   if (error) return respuestaDeFallo(req, "direct-chat", error);
   avisarBandeja(user.id, conversationId);
   return NextResponse.json({ ok: true });
@@ -826,7 +855,7 @@ export async function DELETE(req: Request) {
   // hilo—, así que no destruye nada de nadie más.
 
   const now = new Date().toISOString();
-  const { error } = await db.from("direct_conversations").update({ [deleteField]: now, updated_at: now }).eq("id", conversationId);
+  const { error } = await writeArea("chat", () => db.from("direct_conversations").update({ [deleteField]: now, updated_at: now }).eq("id", conversationId));
   if (error) return respuestaDeFallo(req, "direct-chat", error);
   avisarBandeja(user.id, conversationId);
   return NextResponse.json({ ok: true });

@@ -4,6 +4,7 @@ import { useCallback, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { LIVE_FRESH_MS, POLL_FRESH_MS, sharedChannel } from "@/lib/supabase/shared-channel";
 import { useSiteFeatures } from "@/components/site-features";
+import { marcarCambioDeChat } from "@/lib/direct-chat/copia-cliente";
 import { getDashboardCache, SESSION_KEY_PREFIX } from "@/lib/dashboard-prefetch-cache";
 import { revalidarPronto, useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 
@@ -78,7 +79,7 @@ export function useDirectMessageUnread(enabled = true) {
 
   useEffect(() => {
     if (!userId || !clave) return;
-    const pedir = () => revalidarPronto(clave, revalidar);
+    const pedir = () => { marcarCambioDeChat(); revalidarPronto(clave, revalidar); };
     window.addEventListener("notificationsChanged", pedir);
     window.addEventListener("directMessagesChanged", pedir);
     // Un cambio hecho AQUÍ (marcar leído / no leído) mueve el número al instante;
