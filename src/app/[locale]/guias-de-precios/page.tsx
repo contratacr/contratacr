@@ -5,7 +5,7 @@ import { DirectoryShell } from "@/components/directory/directory-shell";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { GuideSearch, type GuideSearchItem } from "@/components/price-guides/guide-search";
-import { dateLabel } from "@/components/price-guides/price-table";
+import { dateLabel } from "@/lib/price-guides/format";
 import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
 import { getAllCategoryGroups, getCategoryLabel, getCategoryGroupId, getCategoryGroupLabel } from "@/lib/data/categories";
 import { unitLabel } from "@/lib/price-guides/format";

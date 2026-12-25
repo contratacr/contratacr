@@ -77,11 +77,11 @@ export function lightList({ guides }) {
   return Object.fromEntries(guides.map((g) => [g.service, g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, typical, count }) => ({ es, en, unit, currency, typical, count }))]));
 }
 
-/** The few figures the assistant says (src/lib/price-guides/summary.json): at most three ranges with how many sources each has. An official
- *  minimum is not what the market charges, so it is not here: the guide shows it apart, with its source. */
+/** What the assistant says (src/lib/price-guides/summary.json): every range with its typical price and how many sources it has, and when the
+ *  guide was last read. An official minimum is not what the market charges, so it is not here: the guide shows it apart, with its source. */
 export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
-  const ranges = g.jobs.filter((j) => j.level === 'range').slice(0, 3).map(({ es, en, unit, currency, low, high, count }) => ({ es, en, unit, currency, low, high, count }));
+  const ranges = g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, low, typical, high, count }) => ({ es, en, unit, currency, low, typical, high, count }));
   // 2 to 4 sources: only the name and how many; the figures, one by one, are in the guide.
   const others = g.jobs.filter((j) => j.level === 'reference').map(({ es, en, count }) => ({ es, en, count }));
-  return [g.service, { ranges, others }];
+  return [g.service, { updated: g.jobs.flatMap((j) => j.sources.map((s) => s.readOn)).sort().at(-1), ranges, others }];
 }));

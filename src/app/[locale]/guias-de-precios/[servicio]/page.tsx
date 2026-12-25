@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { DirectoryShell } from "@/components/directory/directory-shell";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
-import { PriceJobCard, dateLabel } from "@/components/price-guides/price-table";
+import { PriceJobCard } from "@/components/price-guides/price-table";
 import { GuideProfessionals, guideProfessionals } from "@/components/price-guides/guide-professionals";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
@@ -13,7 +13,8 @@ import { getCategoryGroupId, getCategoryLabel } from "@/lib/data/categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { guideBreadcrumbs } from "@/lib/price-guides/breadcrumbs";
 import { guideFactors, guideQuestion } from "@/lib/price-guides/copy";
-import { PRICE_GUIDES, PRICE_GUIDES_UPDATED, money, priceGuideFromSlug, priceGuidePath } from "@/lib/price-guides/guides";
+import { dateLabel } from "@/lib/price-guides/format";
+import { PRICE_GUIDES, guideUpdated, money, priceGuideFromSlug, priceGuidePath } from "@/lib/price-guides/guides";
 import { guideQuestions } from "@/lib/price-guides/questions";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
@@ -95,7 +96,7 @@ export default async function PriceGuidePage({ params }: Params) {
             <CategoryIcon id={guide.service} size="lg" className="mt-0.5" />
             <div className="min-w-0 flex-1">
               <h1 className="break-words text-[26px] font-extrabold leading-tight sm:text-4xl">{question}</h1>
-              <p className="mt-2 text-[14px] text-[#52627a]">{c.updated} {dateLabel(PRICE_GUIDES_UPDATED, en)}</p>
+              <p className="mt-2 text-[14px] text-[#52627a]">{c.updated} {dateLabel(guideUpdated(guide), en)}</p>
             </div>
           </div>
           <div className="mt-5"><PriceJobCard job={first} en={en} featured>{actions}</PriceJobCard></div>

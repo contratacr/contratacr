@@ -22,7 +22,7 @@ test('another model is not answered with the price of one that the guide has',as
 });
 test('a legal minimum is never said as what the market charges',async()=>{
  const {default:resumen}=await import('../../src/lib/price-guides/summary.json',{with:{type:'json'}});
- for(const [s,g] of Object.entries(resumen))assert.deepEqual(Object.keys(g).sort(),['others','ranges'],s);
+ for(const [s,g] of Object.entries(resumen))assert.deepEqual(Object.keys(g).sort(),['others','ranges','updated'],s);
  for(const t of ['cuánto cobra un abogado','cuánto cobra una empleada doméstica','cuánto cobra un notario'])assert.doesNotMatch(await uno(t),/90[.]750|268[.]731|181[.]500|mínimo/i,t);
 });
 test('the words added for these prices keep their neighbours',async()=>{

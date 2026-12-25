@@ -1,7 +1,7 @@
 import {sinCondiciones} from '@/lib/asistente/condiciones';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
-import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
+import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {loDiceTodo,lugarEnFrase,nucleo,planBusqueda} from '@/lib/asistente/tools/buscar/entender';
 import {respuestaFija,temaDeCharla} from '@/lib/asistente/limites';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
@@ -117,6 +117,13 @@ export function conSegunda(r:AsistenteReply,otra:{que:string;servicio:string|nul
 }
 const CUAL_OFICIO=/\b(?:ocupo|necesito|llamo|contrato|es|sera|do i need|should i (?:call|get|hire)|is (?:it|that))\b.{0,40}\b(?:o|or)\b|\b(?:quien hace (?:eso|esto)|who does (?:that|this)|que (?:tipo|clase) de|what kind of|a quien (?:llamo|contrato|busco)|who (?:do|should) i (?:call|get|hire))\b/;
 const PREGUNTA=/\?\s*$|^\W*(?:(?:y|and|but|pero|so)\s+)?(?:do|does|can|could|should|will|what|how|who|which|cu[aá]nt[oa]s?|c[oó]mo|cu[aá]l|qui[eé]n|puedo|debo)\s/i;
+/** The place read is only the general one of what they already looked for («restaurantes» after «carnes y parrilla»), and the message does not say it. */
+function soloAmplia(servicio:string,text:string,de:ReturnType<typeof objetivoDe>,locale:'es'|'en'):boolean{
+ const nuevo=objetivoDe(servicio,'es')??objetivoDe(servicio,locale);
+ if(Object.keys(nuevo?.vistas[0]?.filtro??{}).length||!esUnaClaseDe(de,nuevo))return false;
+ const l=lugarEnFrase(text),resto=l?` ${fold(text)} `.replace(` ${l.frase} `,' ').trim():text;
+ return certezaDe(resto,locale)!=='segura'&&objetivoDe(resto,locale)?.vistas[0]?.section!==de!.vistas[0]!.section;
+}
 const nombres=(m:Memoria):Chip[]=>m.items.slice(0,5).map(x=>({label:x.title,text:x.title}));
 
 export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entorno):Promise<AsistenteReply[]|null>{
@@ -205,6 +212,8 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'empleo':return [await buscar('buscar_empleos',{puesto:accion.puesto||'empleo',lugar:accion.lugar||(m?.tool==='buscar_empleos'?m.input.lugar??'':''),modalidad:'',tipo:'',experiencia:''})];
   case 'buscar':{
    const lugar=accion.lugar||m?.input.lugar||'';
+   // «Ay no, perdón, por Grecia, es que ya no vive allá», after steaks in San Carlos: the kind of place stays, unless they name another.
+   if(m?.tool==='buscar_opciones'&&accion.lugar&&accion.servicio&&!accion.tambien&&soloAmplia(accion.servicio,text,objetivo,ctx.locale))return continuar({a:'buscar',servicio:'',lugar:accion.lugar,...(accion.documento?{documento:accion.documento}:{})},m,text,e);
    // «Mejor de bodeguero» after looking for a job: another job, unless they need someone.
    if(m?.tool==='buscar_empleos'&&accion.servicio&&!/\b(?:ocupo|necesito|contratar|need|hire)\b/.test(fold(text)))return [await buscar(m.tool,{...m.input,puesto:accion.servicio,lugar})];
    // Another area with the very same ones: say so, without the list again.
@@ -239,7 +248,9 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(m.items.length&&objetivo&&(/^no\b/.test(fold(text))||fold(text).split(' ').length<=2)&&fold(text).split(' ').length<=6&&certezaDe(text,ctx.locale)==='segura'&&objetivoDe(text,ctx.locale)?.etiqueta.es===objetivo.etiqueta.es)return [{kind:'answer',text:copia('yaEsEso',{que:nombre}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
    // «¿Ocupo electricista o fontanero?»: the list on screen is the answer.
    if(pide&&m.items.length&&CUAL_OFICIO.test(fold(text)))return [{kind:'answer',text:copia('esteOficio',{que:nombre}),followUps:[PUBLICAR]}];
-   if(!m.input.lugar&&m.tool==='buscar_opciones'&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.includes(copia('anotadoZona')))return [{kind:'question',text:copia('anotadoZona')}];
+   if(!m.input.lugar&&m.tool==='buscar_opciones'&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.some(x=>x.endsWith(copia('anotadoZona'))))
+    // «Es de madera»: said back, so it is clear that it was read.
+    return [{kind:'question',text:`${PREGUNTA.test(text)||suyo(text).length>60?copia('entendido'):copia('anotadoCorto',{que:suyo(text)})} ${copia('anotadoZona')}`}];
    // «¿Será la batería?»: nobody can tell from here.
    if(pide&&/\?\s*$/.test(text)&&/^(?:y )?(?:sera|seran|puede ser|es normal|que sera|could it be|is it|will it)\b/.test(fold(text)))return [{kind:'answer',text:copia('loConfirma'),followUps:[PUBLICAR]}];
    if(pide&&/\b(?:cuanto (?:dura\w*|tarda\w*|tiempo)|cuando (?:pueden?|vienen?|llegan?)|que tan rapido|how (?:soon|long|fast)|when can)\b/.test(fold(text)))return [{kind:'answer',text:copia('dependeDeEllos'),followUps:[PUBLICAR]}];

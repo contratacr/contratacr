@@ -141,6 +141,8 @@ const CONTACTO=/\b(?:telefono|whatsapp|numero|contact\w*|llam\w*|escrib\w*|phone
 const REFIERE=/\b(?:ese|esa|este|esta|el|ella|lo|la|le|su|esos|that|this|him|her|them|it|its|their|they|he|she)\b/;
 const CERCANO=/^(?:(?:algo|alguien|uno|una|alguno|hay|tiene|que|quede|este|sea|y|pero|un poco|something|anything|someone|one|any|is there) )*(?:mas )?(?:cerca|cercan[oa]s?|closer|nearer|nearby|near me|close by)(?: (?:de|a|to|por) (?:mi|aqui|me|here|casa|mi casa|my house))?$/;
 const SOLO_LUGAR=/^(?:(?:perdon|disculpe|digo|no|es|era|sorry|actually|wait|oops|its|it s|i meant?|quise decir|algo|alguien|uno|una|hay|que|sea|quede|este|y|pero|mejor|mas|cerca|cercano|cercana|por|en|de|a|al|la|zona|un poco|something|anything|someone|closer|nearer|near|close|to|in|around|and|but|maybe|better|what|how|about) ?)*$/;
+/** Starts by taking back what was said. */
+const CORRIGE=/^(?:(?:ay|ah|uy|oh|no|ups|oops|y|bueno) )*(?:perdon|disculpe|digo|quise decir|me equivoque|mejor dicho|sorry|i meant?|my bad|actually|wait|ay no|ah no|oh no)\b/;
 const NO_CONTESTA=/^(?:(?:y|pero|and|but|que) )*(?:si |que pasa si |what if |if )?(?:no (?:me )?(?:contesta\w*|responde\w*|atiende\w*)|(?:he|she|they|nobody) (?:dont|doesnt|didnt|do not|does not)? ?(?:answers?|reply|replies|respond)|(?:nadie|ningun[oa]?) (?:me )?(?:contesta|contesto|responde|respondio))/,COMO_PIDO=/\b(?:como|how)\b.*\b(?:pido|pedir\w*|solicito|ask|request|get)\b.*\b(?:precio|cotizacion|presupuesto|price|quote|estimate)\b/;
 const PRESUPUESTO=/\b(?:presupuesto|budget)\b/;
 /** Asked about one of the list, in few words. */
@@ -189,6 +191,8 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  // «Flores» alone after a gift shop may be the thing, not the canton.
  const ambigua=!!lugar&&fold(text)===lugar.frase&&!!objetivoDe(text,'es');
  if(lugar&&!ambigua&&palabras<=8&&SOLO_LUGAR.test(` ${t} `.replace(new RegExp(` ${lugar.frase} (?:(?:de|en|in) (?:san jose|alajuela|cartago|heredia|guanacaste|puntarenas|limon) )?`),' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
+ // «Ay no perdón, por Grecia, es que ya no vive allá»: a correction with a place that names no other need. No model has to read it.
+ if(lugar&&!ambigua&&palabras<=16&&CORRIGE.test(t)&&new RegExp(`\\b(?:por|en|a|de|es|in|near|around|to|its) ${lugar.frase}\\b(?! no\\b)`).test(t)&&!temaDeFicha(text)&&!/\?\s*$/.test(text)&&!ORDEN.some(([r])=>r.test(t))&&!certezaDe(` ${t} `.replace(` ${lugar.frase} `,' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
  if(palabras<=12&&PRESUPUESTO.test(t)&&!/\b(?:public\w*|solicitud|cotiz\w*|post|request|quote|ocupo|busco|necesito|need)\b/.test(t))return {a:'dato'};
  // «Solo mujeres», «que sea mujer», «alguien que venga ya»: how they want it, about the same need.
  if((m.tool==='buscar_opciones'||m.tool==='buscar_empleos'&&!/\b(?:remot\w*|virtual|presencial|hibrid\w*|medio tiempo|tiempo completo|part time|full time)\b/.test(t))&&!lugar&&palabras<=8&&COMO_LO_QUIERE.test(t)&&!ABIERTO.test(t)&&!BARATO.test(t)&&!MEJOR.test(t)&&!certezaDe(text))return {a:'dato'};
