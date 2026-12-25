@@ -37,3 +37,9 @@ export const olvidarVotos = (userId: string) => olvidarEnD1("votos", async () =>
   { table: "pro_review_votes", column: "voter_id", values: [userId] },
   { table: "review_reactions", column: "user_id", values: [userId] },
 ]);
+
+/** Its lists of businesses, also those that D1 had not sent, with what was in them. What it did in them is erased by the cron within a day (first.ts). */
+export const olvidarListas = (userId: string) => olvidarEnD1("guardados", async () => [
+  { table: "dir_saved_list_items", column: "list_id", values: [userId], of: ["dir_saved_lists", "owner_id"] },
+  { table: "dir_saved_lists", column: "owner_id", values: [userId] },
+]);

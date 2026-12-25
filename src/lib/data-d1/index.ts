@@ -47,7 +47,7 @@ export async function writeArea<T>(area:Area|readonly Area[],write:()=>PromiseLi
  * database, as always, that is made instead while D1 is not the one that knows. Off: only `write`, as in writeArea. After D1 was
  * first and no longer is, what this person still had pending reaches the database before `write`; if it cannot, or D1 does not say, nothing is written.
  * `copies`: the areas that `write` changes. */
-export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,write:()=>PromiseLike<T>,copies:readonly Area[]=[area]):Promise<T|{error:{code?:string;message:string}|null;/** The row that `one` left. */id?:string}>{
+export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,write:()=>PromiseLike<T>,copies:readonly Area[]=[area]):Promise<T|{error:{code?:string;message:string}|null;/** The row that `one` left. */id?:string;/** The answer of an action. */value?:unknown}>{
  if(!on(area))return writeArea(copies,write);
  const copy=await import('./copy').catch(()=>null),pending={error:{message:'write pending'}};
  if(!copy)return areaWrite(area)?pending:write();

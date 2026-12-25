@@ -102,7 +102,7 @@ En los 20 segundos siguientes a un envío fallido, y ya apagada, tocar otra vez 
 
 **Regla que salió de los dos casos siguientes:** D1 atiende solo lo que está claramente permitido. Un rechazo, un tope, una fila que no se conoce o una copia vieja van a la función de Supabase de siempre, que decide y contesta su mismo error. Y vuelve a decidir cuando recibe lo que D1 guardó.
 
-**No sirve tal cual** para sumas (contadores), cupos, estados que solo avanzan ni lo que escriben dos personas a la vez: ahí "gana el último" pierde datos. Necesitan una condición dentro de la transacción de D1 (la revisión que se leyó) y anotar la operación, no solo la llave.
+**No sirve tal cual** para sumas (contadores), cupos, estados que solo avanzan ni lo que escriben dos personas a la vez: ahí "gana el último" pierde datos. Necesitan una condición dentro de la transacción de D1 (la revisión que se leyó) y anotar la operación, no solo la llave. Para lo que escribe una sola persona con revisión, topes o acciones que no se repiten ya existe esa forma: `Act` en `first.ts` y `first_actions` (0027), con las listas como ejemplo.
 
 ## 8. Lo que falta, por área
 
@@ -111,7 +111,7 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 | Orden | Área | Tamaño | Por qué |
 |---|---|---|---|
 | 1 | Contactos por confirmar; votos y reacciones | Hechas, apagadas | `seguimientos-d1.md`, sección 6, y `votos-d1.md`, sección 5. Contestar un contacto sigue en Supabase, por sus efectos |
-| 2 | Listas y anuncios guardados | M | llevan número de revisión y acciones que no se repiten |
+| 2 | Listas de negocios | Hecha, apagada | `guardados-d1.md`, sección 7. Las compartidas y los anuncios guardados siguen en Supabase |
 | 3 | Eventos de uso | M | solo se agregan, pero son muchos: conviene enviarlos en grupo, sin nota por fila. Antes hay que medir el volumen |
 | 4 | Soporte y cotizaciones | M | dos partes escriben, con archivos y numeración. Cotizaciones comparte tablas con Pro |
 | 5 | Avisos y sus colas de correo y teléfono | L | los crean funciones y triggers de casi todas las áreas; van junto con ellas |

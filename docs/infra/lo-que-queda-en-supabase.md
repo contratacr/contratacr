@@ -123,7 +123,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 ## Escrituras
 
-**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. Las excepciones: los favoritos, encendidos en test con `FAVORITES_D1_WRITE` (`escrituras-d1.md`); y, listos y apagados, el contacto nuevo (`FOLLOWUPS_D1_WRITE`) y los votos y reacciones de reseñas de profesionales (`REVIEW_VOTES_D1_WRITE`). Lo que más se escribe:
+**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. Las excepciones: los favoritos, encendidos en test con `FAVORITES_D1_WRITE` (`escrituras-d1.md`); y, listos y apagados, el contacto nuevo (`FOLLOWUPS_D1_WRITE`) los votos y reacciones de reseñas de profesionales (`REVIEW_VOTES_D1_WRITE`) y las listas de negocios sin compartir (`SAVED_D1_WRITE`). Lo que más se escribe:
 
 | Qué | Tabla o función | Alcanza una copia |
 |---|---|---|
@@ -153,7 +153,7 @@ Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, 
 
 Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias, L = semanas con revisión.
 
-**En una línea:** la parte de leer está casi escrita y sin estrenar; la de escribir tiene hechas tres áreas pequeñas (favoritos, contacto nuevo, votos), y es la grande. Con todo lo de esta lista encendido, Supabase seguiría recibiendo cada escritura.
+**En una línea:** la parte de leer está casi escrita y sin estrenar; la de escribir tiene hechas cuatro áreas pequeñas (favoritos, contacto nuevo, votos, listas), y es la grande. Con todo lo de esta lista encendido, Supabase seguiría recibiendo cada escritura.
 
 | # | Qué falta | Tamaño | Estado |
 |---|---|---|---|

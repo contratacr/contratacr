@@ -7,13 +7,13 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {savedListMutationSchema} from '@/lib/directory/place-features';
 import {listSuggestions} from '@/lib/directory/list-suggestions';
-import {writeArea} from '@/lib/data-d1';
 import {readSaved} from '@/lib/directory/d1/saved';
+import {cambiarLista,noPuedeCambiarListas} from '@/lib/directory/saved-lists-write';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // LOCAL PRO ONLY (place features round, development only): saved lists of the signed-in person.
 //  GET  [?slug=<place>][&sugerencias=es|en] → dir_saved_lists_mine (lists + places; hasPlace for that place).
-//  POST savedListMutationSchema → dir_saved_list_mutate (CAS revision → 409 reload; idempotent actionId).
+//  POST savedListMutationSchema → dir_saved_list_mutate, or first in D1 (saved-lists-write.ts) (CAS revision → 409 reload; idempotent actionId).
 // Lists are private; the share link (/lista/<token>) exposes only the list name and its public places.
 export async function GET(req:Request){
  const off=dirEnabledOnly();if(off)return off;
@@ -29,9 +29,10 @@ export async function POST(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
  const limited=await enforceRateLimit(req,'dir-lists',30,60_000);if(limited)return limited;
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
+ const client=await createClient(),user=await safeGetUser(client);if(!user)return dirFail(401,'login','Inicie sesión.');
  let raw:unknown;try{raw=await proBoundedJson(req,2048);}catch{return dirFail(400,'invalid');}
  const body=savedListMutationSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const r=await writeArea('guardados',()=>createAdminClient().rpc('dir_saved_list_mutate',{p_actor:user.id,p_input:JSON.parse(JSON.stringify(body.data))}));
+ const refused=await noPuedeCambiarListas(client,user,req);if(refused)return refused;
+ const r=await cambiarLista(createAdminClient(),user.id,body.data);
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

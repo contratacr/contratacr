@@ -150,8 +150,9 @@ export const TABLES:Record<string,Columns>={
 };
 /** The areas that D1 may save first (first.ts): the function that repeats it in Supabase, and what makes a row of each table unique
  * for the person who owns it (the first column). D1 has the same unique index (migration 0024).
- * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent. */
-export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true};
+ * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent.
+ * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
+export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;within?:Record<string,readonly [column:string,of:string]>};
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
@@ -159,6 +160,8 @@ export const LED:Partial<Record<Area,Led>>={
  // One row for each person who votes or reacts: the counts are never stored. The reactions are read from `resenas`, which also has those of places.
  votos:{apply:'area_apply',shared:true,tables:{pro_review_votes:['voter_id','review_id'],review_reactions:['user_id','review_kind','review_id','reaction']},
   keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction']}},
+ // The lists of businesses that are not shared. Sharing, and saving a vehicle or a property, are written in Supabase (docs/infra/guardados-d1.md, section 7).
+ guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']}},
 };
 export const areaOf=(table:string)=>(Object.keys(AREAS) as Area[]).find(a=>AREAS[a].tables.includes(table))!;
 /** The area whose switch and queue decide the writes of a table; not always the one that copies it. */

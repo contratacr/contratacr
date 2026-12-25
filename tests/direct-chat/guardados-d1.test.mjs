@@ -24,7 +24,7 @@ const STUBS = {
   "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};`, "@/lib/session/gateway": `export const readingPerson=async()=>${USER};`, "@/lib/auth/admin": "export const getApiAdmin=async()=>globalThis.__admin;",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   "@/lib/pro/route-common": `export const proRouteHeaders={};export const proSameOrigin=(r)=>!r.headers.get('origin');export const proBoundedJson=(r)=>r.json();export const proActor=async()=>${USER}?{user:${USER},db:globalThis.__db}:{error:new Response(null,{status:401})};`,
-  "@/lib/directory/list-suggestions": "export const listSuggestions=async()=>[];",
+  "@/lib/directory/list-suggestions": "export const listSuggestions=async()=>[];", "@/lib/notifications/copia": "export const cuentaNoPuedeEscribir=async()=>null;",
   "@/lib/directory/d1": "export const hideFromDirectoryCopy=async()=>{};",
   "@/lib/directory/place-request-notice": "export const notifyPlaceRequestDecision=async()=>{};",
   "@/components/directory/directory-shell": "export const DirectoryShell=()=>null;", "@/components/mobile/section-header-title": "export const SectionHeaderTitle=()=>null;",

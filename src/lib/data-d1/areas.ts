@@ -12,7 +12,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  auditoria:{sync:'AUDIT_D1_SYNC',read:'AUDIT_D1_READ',compareDays:7,tables:['user_action_audit']},
  resenas:{sync:'REVIEWS_D1_SYNC',read:'REVIEWS_D1_READ',compareDays:1,own:true,tables:['dir_verticals','dir_places','dir_place_managers','dir_reviews','dir_review_helpful_votes','dir_review_reply_history','review_reactions']},
  // The places of the lists, and whether they are public, are those of `resenas` (docs/infra/guardados-d1.md).
- guardados:{sync:'SAVED_D1_SYNC',read:'SAVED_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_saved_lists','dir_saved_list_items','dir_listing_saves','dir_listings']},
+ guardados:{sync:'SAVED_D1_SYNC',read:'SAVED_D1_READ',write:'SAVED_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_saved_lists','dir_saved_list_items','dir_listing_saves','dir_listings']},
  // The rest of the page of a place (docs/infra/ficha-d1.md): photos, brand, menu, events, offers, reservations, description, order button.
  ficha:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_media','dir_brands','dir_place_brands','dir_reservation_settings','dir_events','dir_place_offers','dir_place_about','dir_place_order_links','pro_menu_settings','pro_menu_sections','pro_menu_items']},
  // The data of a business (docs/infra/negocio-d1.md): contact, address, hours, details. Its name, section and state are in `resenas`, its photos in `ficha`.

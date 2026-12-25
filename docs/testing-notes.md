@@ -4853,3 +4853,12 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Reseñas de negocios: todo igual que antes.
 - [ ] Apagar la variable con votos recién hechos: siguen ahí.
 - [ ] Si un voto no se pudo guardar, el botón vuelve a como estaba y no aparece marcado al recargar.
+
+## Listas de negocios guardadas primero en D1 (2026-12-25, apagado; `SAVED_D1_WRITE`, `docs/infra/guardados-d1.md`, sección 7)
+
+- [ ] Crear, renombrar y borrar una lista; agregar y quitar negocios desde la ficha, desde Guardados y con el asistente: queda igual al recargar y en otro teléfono.
+- [ ] "He estado" y "Quiero ir" desde la ficha, también la primera vez, cuando la lista no existe.
+- [ ] Compartir una lista, abrir el enlace sin sesión, dejar de compartir: el enlace deja de abrir de inmediato. Lo mismo al borrar una lista compartida.
+- [ ] La misma lista abierta en dos pestañas: la segunda pide recargar y no se pierde nada.
+- [ ] Cada cuenta ve solo sus listas. Cuenta cerrada o sin el segundo paso: no guarda.
+- [ ] Apagar la variable con cambios recién hechos: siguen ahí.

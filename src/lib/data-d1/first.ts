@@ -13,12 +13,19 @@ import {AREAS,LED,TABLES,areaOf,decodeRow,type Area} from './tables';
 
 export type LedChange={table:string;put:Record<string,unknown>[];/** What was already saved changes too. */replace?:boolean}|{table:string;del:string[]}
  /** One row, or, when this person already has one like it, the columns `set` in that one. `like`: a condition on that row `t`; `?3` is the new row. */
- |{table:string;one:Record<string,unknown>;like:string;set:readonly string[]};
-/** Rows whose `column` has one of `values`. */
-export type Forgotten={table:string;column:string;values:string[]}[];
+ |{table:string;one:Record<string,unknown>;like:string;set:readonly string[]}
+ |Act;
+/** An action of a person that is done once and only `when` it is allowed, over several rows (migration 0027). In every piece of SQL: `?1` the person,
+ * `?4` the `args` (`arg`), `?2` and `?3` taken. `keys`: the notes, first the row that the others need in Supabase; `steps` say where
+ * their condition goes; `answer`: what is kept and given again if the same action is asked again. */
+export type Act={act:string;input:string;args:Record<string,unknown>;when:string;keys:readonly string[];steps:readonly ((done:string)=>string)[];answer:string};
+export const arg=(name:string)=>`json_extract(?4,'$.${name}')`;
+export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
+/** Rows whose `column` has one of `values`; with `of`, the identifier of a row of that table whose column has one of them. First the rows that depend on others. */
+export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
-const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
-export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state)/i.test(e.message);
+const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
+export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
 /** area_apply (837) serves several areas: it is told the tables. */
 const named=(area:Area)=>spec(area).apply==='area_apply'?{p_tables:Object.keys(spec(area).tables)}:{};
@@ -29,10 +36,26 @@ const ready=(a:string,s:string,since:number)=>`(select count(*) from copy_state 
 /** The same for the areas whose tables its reads join. */
 const allReady=(area:Area,s:string,since:number)=>[area,...AREAS[area].needs??[]].map(a=>ready(`'${a}'`,s,since)).join(' and ');
 
+/** D1 is the one that knows. */
+const leading=(area:Area,now:number)=>(a:string,s:string)=>`(select count(*) from copy_state c where c.area=${a} and((c.k='leads' and c.v='1') or (c.k='schema' and c.v='${COPY_SCHEMA}') or (c.k='source' and c.v=${s})))=3${spec(area).shared?` and ${allReady(area,s,now-RECENT_MS)}`:''}`;
+/** Does an action and notes it. False: D1 is not the one that knows, or it is not clearly allowed, and nothing was written. */
+export async function actInD1(db:D1Database,area:Area,source:string,owner:string,change:Act,now=Date.now()):Promise<ActAnswer|false>{
+ const n=crypto.randomUUID(),who=[owner.toLowerCase(),change.act.toLowerCase(),n,JSON.stringify(change.args)],mine="area='"+area+"' and owner=?1 and id=?2";
+ // In one transaction: the action is written only when it is allowed, and the rest only when it was written now.
+ const done=`exists(select 1 from first_actions where ${mine} and n=?3) and ?4 is not null`;
+ const [,...rest]=await db.batch<{n:string;input:string;result:string}>([
+  db.prepare(`insert into first_actions(area,owner,id,n,input,at) select '${area}',?1,?2,?3,?6,?7 where ?4 is not null and ${leading(area,now)(`'${area}'`,'?5')} and ${change.when} on conflict(area,owner,id) do nothing`).bind(...who,source,change.input,now),
+  // A note that waits keeps its place: what others need is sent before them.
+  ...change.keys.map((k,i)=>db.prepare(`insert into pending_writes(area,k,owner,n,at) select '${area}',${k},?1,?3,?5 where ${done} on conflict(area,k) do update set owner=excluded.owner,n=excluded.n,next_at=0,tries=0`).bind(...who,now+i)),
+  ...change.steps.map(s=>db.prepare(s(done)).bind(...who)),
+  db.prepare(`update first_actions set result=(${change.answer}) where ${mine} and n=?3 and ?4 is not null`).bind(...who),
+  db.prepare(`select n,input,result from first_actions where ${mine}`).bind(who[0],who[1])]);
+ const left=rest.at(-1)!.results[0];if(!left)return false;
+ return left.n===n||left.input===change.input?{value:JSON.parse(left.result)}:{error:{code:'22023',message:'Action id reused'}};
+}
 /** Saves (or removes) and notes it. False: D1 is not the one that knows, and nothing was written. For `one`, the id of the row that was left. */
-export async function saveInD1(db:D1Database,area:Area,source:string,owner:string,change:LedChange,now=Date.now()):Promise<boolean|string>{
- const {table}=change,{shared,tables,keys:natural}=spec(area),unique=tables[table]!,columns=Object.keys(TABLES[table]!);
- const leads=(a:string,s:string)=>`(select count(*) from copy_state c where c.area=${a} and((c.k='leads' and c.v='1') or (c.k='schema' and c.v='${COPY_SCHEMA}') or (c.k='source' and c.v=${s})))=3${shared?` and ${allReady(area,s,now-RECENT_MS)}`:''}`;
+export async function saveInD1(db:D1Database,area:Area,source:string,owner:string,change:Exclude<LedChange,Act>,now=Date.now()):Promise<boolean|string>{
+ const {table}=change,{tables,keys:natural}=spec(area),unique=tables[table]!,columns=Object.keys(TABLES[table]!),leads=leading(area,now);
  if('one' in change){
   const row=JSON.stringify({...change.one,id:crypto.randomUUID()}),found=`(select t.id from ${table} t where ${change.like} limit 1)`,of=(c:string)=>`json_extract(?3,'$.${c}')`;
   // In one transaction, so two taps at once leave one row.
@@ -103,10 +126,16 @@ export async function deliver(db:D1Database,source:()=>SourceRpc,area:Area,o:{ow
 }
 /** Supabase has them: the notes go, unless the key changed meanwhile, and the rows stay as Supabase answered them, with its time. */
 function received(db:D1Database,area:Area,group:readonly Taken[],refused:readonly string[],a:Answer,mark:string):D1Statement[]{
- const {tables}=spec(area),keys=JSON.stringify(group.map(t=>t.k));
+ const {tables,within={}}=spec(area),keys=JSON.stringify(group.map(t=>t.k));
+ // What depended on a row that Supabase does not take would wait for it forever.
+ const orphans=Object.entries(within).flatMap(([child,[column,parent]])=>{
+  const gone=refused.map(k=>JSON.parse(k) as string[]).filter(k=>k[0]===parent).map(k=>k[1]);if(!gone.length)return [];
+  return [db.prepare(`delete from pending_writes where area=?1 and json_extract(k,'$[0]')='${child}' and json_extract(k,'$[${tables[child]!.indexOf(column)+1}]') in(select value from json_each(?2))`).bind(area,JSON.stringify(gone)),
+   db.prepare(`delete from ${child} where ${column} in(select value from json_each(?1))`).bind(JSON.stringify(gone))];
+ });
  return [db.prepare('delete from pending_writes where area=?1 and k in(select value from json_each(?2)) and n in(select value from json_each(?3))').bind(area,keys,JSON.stringify(group.map(t=>t.n))),
   // The account or what was saved no longer exists: it does not stay here either.
-  ...(refused.length?Object.entries(tables).map(([t,unique])=>db.prepare(`delete from ${t} where _k in(select x._k from json_each(?1) j cross join ${t} x on ${unique.map((c,i)=>`x.${c}=json_extract(j.value,'$[${i+1}]')`).join(' and ')} where json_extract(j.value,'$[0]')='${t}') and ${notPending(t,unique,c=>`${t}.${c}`)}`).bind(JSON.stringify(refused))):[]),
+  ...(refused.length?Object.entries(tables).map(([t,unique])=>db.prepare(`delete from ${t} where _k in(select x._k from json_each(?1) j cross join ${t} x on ${unique.map((c,i)=>`x.${c}=json_extract(j.value,'$[${i+1}]')`).join(' and ')} where json_extract(j.value,'$[0]')='${t}') and ${notPending(t,unique,c=>`${t}.${c}`)}`).bind(JSON.stringify(refused))):[]),...orphans,
   ...a.tables.flatMap(t=>[...removeStatements(db,t.t,t.gone,t.at,true),...storeStatements(db,t.t,t.rows,t.at,0,true)]),
   // Changed while it was being sent: free, to be sent now.
   db.prepare('update pending_writes set lease=0 where area=?1 and taken=?2 and k in(select value from json_each(?3))').bind(area,mark,keys)];
@@ -128,16 +157,17 @@ export async function settle(db:D1Database,source:()=>SourceRpc,area:Area,owner:
 export async function forget(db:D1Database,area:Area,ids:()=>Promise<Forgotten>,wait=LEASE_MS+2_000):Promise<boolean>{
  const {results:[state]}=await db.prepare("select (select v from copy_state where area=?1 and k='leads') leads,exists(select 1 from pending_writes where area=?1) pending").bind(area).all<{leads:string|null;pending:number}>();
  if(state?.leads!=='1'&&!state?.pending)return false;
- const {tables}=spec(area),all=(await ids()).filter(x=>x.values.length).map(x=>({...x,at:tables[x.table]!.indexOf(x.column)+1,list:JSON.stringify(x.values.map(v=>v.toLowerCase()))}));
+ const {tables}=spec(area),all=(await ids()).filter(x=>x.values.length).map(x=>({...x,at:tables[x.table]!.indexOf(x.column)+1,list:JSON.stringify(x.values.map(v=>v.toLowerCase())),
+  among:(p:string)=>x.of?`(select o.id from ${x.of[0]} o where o.${x.of[1]} in(select value from json_each(${p})))`:`(select value from json_each(${p}))`}));
  // A column that is not in the key of the note: the rows of D1 say which notes.
- const which=(x:{table:string;at:number;column:string})=>`area=?1 and ${x.at?`json_extract(k,'$[0]')='${x.table}' and json_extract(k,'$[${x.at}]') in(select value from json_each(?2))`:`k in(select json_array('${x.table}',${tables[x.table]!.map(c=>`t.${c}`).join(',')}) from ${x.table} t where t.${x.column} in(select value from json_each(?2)))`}`;
+ const which=(x:(typeof all)[number])=>`area=?1 and ${x.at?`json_extract(k,'$[0]')='${x.table}' and json_extract(k,'$[${x.at}]') in${x.among('?2')}`:`k in(select json_array('${x.table}',${tables[x.table]!.map(c=>`t.${c}`).join(',')}) from ${x.table} t where t.${x.column} in${x.among('?2')})`}`;
  for(const end=Date.now()+wait;all.length;){
   const now=Date.now(),busy=await db.batch<{n:number}>(all.map(x=>db.prepare(`select count(*) n from pending_writes where ${which(x)} and lease>?3`).bind(area,x.list,now)));
   if(!busy.some(r=>r.results[0]?.n))break;
   if(now>end)throw new Error('area copy: pending writes timeout');
   await pause(500);
  }
- if(all.length)await db.batch(all.flatMap(x=>[db.prepare(`delete from pending_writes where ${which(x)}`).bind(area,x.list),db.prepare(`delete from ${x.table} where ${x.column} in(select value from json_each(?1))`).bind(x.list)]));
+ if(all.length)await db.batch(all.flatMap(x=>[db.prepare(`delete from pending_writes where ${which(x)}`).bind(area,x.list),db.prepare(`delete from ${x.table} where ${x.column} in${x.among('?1')}`).bind(x.list)]));
  return true;
 }
 
@@ -151,8 +181,9 @@ export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:R
    if(now.n&&now.oldest!==null&&clock()-now.oldest>LATE_MS)console.error('[areas-d1] writes waiting for more than an hour',area,now.n);
   }
   const {sync,read,write,needs=[]}=AREAS[area],wanted=now.schema===COPY_SCHEMA&&[sync,read,write!,...needs.map(a=>AREAS[a].sync)].every(k=>env[k]==='1');// `schema`: the immediate switch
+  if(now.leads!==null&&spec(area).within)await db.prepare('delete from first_actions where at<?1').bind(clock()-DAY_MS).run();
   if(wanted&&now.leads==='0'){
-   // Supabase must be able to receive them (836 to 838), and the copy must have everything: complete, recent and with no write halfway.
+   // Supabase must be able to receive them (836 to 839), and the copy must have everything: complete, recent and with no write halfway.
    await rpc(spec(area).apply,{...named(area),p_writes:[],p_until:new Date(clock()+UNTIL_MS).toISOString()});
    const r=await db.prepare(`update copy_state set v='1' where area=?1 and k='leads' and v='0' and ${allReady(area,'?2',clock()-FRESH_MS)}`).bind(area,source).run();
    if(r.meta?.changes)console.log('[areas-d1] D1 saves first',area);

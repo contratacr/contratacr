@@ -78,3 +78,60 @@ Cabe en el plan actual. Cada cambio agrega unas ocho idas a D1 y dos preguntas c
 - `node scripts/data-d1/compare.mjs --bench`: carga, cambios, comparación y estas lecturas en una D1 local de verdad (workerd). Resultado del 2026-12-24: 0 diferencias; con `--spoil`, 1.
 
 **Sin comprobar:** la D1 real y sus tiempos; la 810 en el Postgres alojado; las pantallas en un navegador; el tamaño final de los Workers; la subida de una foto repetida por su ruta (la prueba retira el anuncio cambiando su estado); que dos negocios guardados en el mismo instante salgan en el mismo orden (hoy Supabase tampoco lo fija).
+
+## 7. Guardar primero en D1: las listas de negocios
+
+`SAVED_D1_WRITE=1` (apagada por defecto; exige `SAVED_D1_SYNC`, `SAVED_D1_READ` y `REVIEWS_D1_SYNC`). El mecanismo es el de `escrituras-d1.md`; el código, `src/lib/directory/saved-lists-write.ts` y `src/lib/directory/d1/saved-lists-first.ts`; el SQL, la 839; la migración de D1, la `0027`.
+
+### Qué entra y qué no
+
+| Tabla | Con la variable |
+|---|---|
+| `dir_saved_lists`, `dir_saved_list_items` de una lista **sin compartir**: crear, renombrar, borrar, agregar, quitar | **D1 primero** |
+| Todo lo de una lista **compartida**, y compartir o dejar de compartir | Supabase, después de enviar lo pendiente de esa persona. Un enlace que la copia no conoce se pregunta a la base: ahí ya tiene que estar muerto cuando la persona recibe la respuesta |
+| `dir_listing_saves` (guardar un vehículo o inmueble) | Supabase. La regla "no el propio" necesita saber quién vende, que nunca se copia: preguntarlo cuesta la misma llamada que se ahorraría. Esa sección está apagada en producción |
+| `dir_listings` | Supabase: la escribe quien vende y la modera el equipo |
+
+"Compartir" es solo el enlace de lectura. No hay listas que editen dos personas: cada una la escribe su dueño.
+
+### Quién las escribe y las lee
+
+| Quién | Qué hace | Con la variable |
+|---|---|---|
+| `/api/listas` POST: Guardados, el marcador de cada negocio, "He estado" y "Quiero ir", y el asistente. La app móvil abre el mismo sitio | los siete cambios | según la tabla de arriba |
+| `/api/listas` GET y `/lista/<enlace>` | lee | la copia; si no se le puede creer, Supabase, donde puede faltar lo que está en la cola |
+| Eliminar la cuenta (811) | cierra sus listas y sus enlaces | además `olvidarListas`, en D1 y en la cola, antes y después |
+| Ocultar un negocio, apagar una sección | deja de verse en las listas | Supabase, y la copia lo trae |
+| Panel, tareas programadas, correos, avisos, navegador directo | nada: las tablas solo las abre la llave de servicio | — |
+| Pruebas e2e y copia de producción a test | directo en Supabase | apagar la variable antes de recargar test |
+
+### Qué regla pone la base y dónde queda
+
+| Regla (`dir_saved_list_mutate`, 286) | Con D1 primero |
+|---|---|
+| Con sesión, y solo el dueño | la ruta, y la condición de cada cambio. Además, cuenta cerrada, eliminada o sin segundo factor: 401 o 403 en vivo, que antes esta ruta no revisaba |
+| Número de revisión: quien trae uno viejo recibe "recargue" | es parte de la condición, en la misma transacción que escribe |
+| La misma acción pedida dos veces se hace una sola vez | `first_actions` en D1, un día; en Supabase, como antes |
+| Nombre de 1 a 80 letras, sin enlaces; espacios repetidos son uno | la ruta. Un nombre con tabuladores o caracteres de control va a Supabase |
+| Solo negocios publicados; no repetidos | se mira en D1 |
+| 50 listas activas, 30 nuevas por día, 500 negocios por lista, 300 cambios por hora | las tres primeras se cuentan en D1. La de 300 la cuenta cada base con lo suyo. Sigue el tope de 30 pedidos por minuto |
+| Una lista borrada no vuelve; nunca cambia de dueño | la condición, y otra vez en la 839 |
+| Registro de cambios | una línea por cada cambio que llega. Varios rápidos sobre lo mismo pueden llegar como uno |
+
+Lo que no está claramente permitido lo contesta la función de Supabase, con su error de siempre. **Al recibir un cambio manda la revisión más alta**: uno que llega tarde no cambia nada. La lista se envía siempre antes que sus negocios; si un negocio llega primero, se vuelve a intentar.
+
+### Encender y regresar
+
+1. Las lecturas del área encendidas y `compare.mjs --areas=resenas,guardados` en `0 differences`.
+2. Desplegar este código, apagado. Después la `0027` en D1 (necesita la `0024`) y la 839 en Supabase (necesita la 837).
+3. `SAVED_D1_WRITE=1` y desplegar. En uno o dos minutos `leads` de `guardados` es `1`.
+
+Regresar: `SAVED_D1_WRITE=0` (en `0`, sin borrarla hasta que la cola esté vacía) y desplegar, con las demás en `1`. De inmediato, `schema='apagada'` como en la sección 4; lo pendiente se envía igual. La reversa de la 839, con la cola de `guardados` vacía, antes que la de la 837 y la de la 810.
+
+Después de eliminar una cuenta, y hasta la comparación de la noche, `compare.mjs` puede marcar como `missing` los negocios de sus listas ya cerradas: salieron de D1 a propósito.
+
+### Medido y sin comprobar
+
+En una D1 local (workerd), con 1 200 listas y 12 000 negocios guardados: crear lee 52 filas y escribe 8; agregar, 48 y 10; quitar, 53 y 9; renombrar, 43 y 6. Un cambio con la revisión vieja lee 39 y no escribe. Aparte va el envío.
+
+**Sin comprobar:** la 839 en el Postgres alojado, la D1 real, tiempos, el tamaño final de los Workers, navegadores y teléfonos.
