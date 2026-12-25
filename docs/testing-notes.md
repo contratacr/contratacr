@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Conteos y nombres desde las copias (2026-12-25, apagado; con `PROFESSIONALS_D1_READ`, `BUSINESS_D1_READ` y `PRICES_D1_READ`)
+
+Con todo apagado nada debe cambiar.
+
+- [ ] Portada, páginas de oficio y sus provincias: los mismos servicios antes y después de encender.
+- [ ] Buscar por nombre una cadena, un negocio con apóstrofo y uno con tilde: el mismo bloque, cantidad y enlace a la cadena.
+- [ ] "Comparar precios" en el menú y "Precio de un producto" en farmacias y supermercados aparecen o no, igual que antes.
+
 ## Precios de la ficha desde la copia (2026-12-25, apagado; `PRICES_D1_*`, `docs/infra/precios-d1.md`)
 
 Una cuenta que reporta y una de administración. Con todo apagado nada debe cambiar. Las guías de precios no cambian: leen archivos.

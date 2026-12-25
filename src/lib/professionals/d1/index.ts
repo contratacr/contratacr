@@ -4,7 +4,7 @@ import type {D1Database} from '@/lib/directory/d1/read';
 import {sourceHost} from '@/lib/directory/d1/sync';
 import {withPromiseTimeout} from '@/lib/promise-timeout';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {CopySearch,NotInCopy,hoursRows,profileRow,type CopyOptions} from './read';
+import {CopySearch,NotInCopy,hoursRows,profileRow,supplyRows,type CopyOptions} from './read';
 import {takeChanges} from './sync';
 
 // The copy of the public professional profiles in Cloudflare D1 for the pages (docs/infra/profesionales-d1.md). Off unless
@@ -28,6 +28,7 @@ async function read<T>(name:string,work:(db:D1Database,o:CopyOptions)=>Promise<T
 export const searchCopy=(build:(q:CopySearch)=>CopySearch)=>read('search',(db,o)=>build(new CopySearch()).run(db,o));
 export const profileCopy=(slug:string)=>read('profile',(db,o)=>profileRow(db,slug,o));
 export const hoursCopy=()=>read('hours',hoursRows);
+export const supplyCopy=()=>read('supply',supplyRows);
 
 /** After a decision or an edit saved by the server: copied now, without waiting for the next minute. If that fails, the pages go
  * back to the database until the next complete run. Never throws. */

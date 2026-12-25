@@ -91,6 +91,16 @@ export async function lookupFromCopy(o:{words:string[];province?:string;canton?:
  return rows.sort((a,b)=>textOrder(a.name,b.name)).slice(0,o.limit) as LookupRow[];
 }
 
+export type NamedPlace={vertical_id:string;name_normalized:string;brands:{id:string;slug:string;name:string;status:string}[]};
+/** See business.ts. `words`: the ways to write each word. */
+export async function namedFromCopy(words:string[][],limit:number):Promise<{total:number;rows:NamedPlace[]}|null>{
+ if(!words.length||words.some(w=>!w.length))return null;
+ const got=await queryArea('negocio','names',[{sql:`select f.*,(select json_group_array(json_object('id',b.id,'slug',b.slug,'name',b.name,'status',b.status)) from dir_place_brands x join dir_brands b on b.id=x.brand_id where x.place_id=f.id) brands`
+  +` from(select p.id,p.vertical_id,d.name_normalized,count(*) over() n from dir_place_details d cross join dir_places p on p._k=d._k where p.status='published'`
+  +` and not exists(select 1 from json_each(?1) w where not exists(select 1 from json_each(w.value) s where instr(d.name_normalized,s.value)>0)) order by p.id limit ?2) f`,args:[JSON.stringify(words),limit]}]);
+ return got&&{total:Number(got[0]![0]?.n??0),rows:got[0]!.map(r=>({vertical_id:r.vertical_id,name_normalized:r.name_normalized,brands:parse(r.brands)}) as NamedPlace)};
+}
+
 export type FoundPlace={id:string;slug:string;name:string;vertical_id:string;status:string;claim_status:string|null;verification_level:string;locality:string|null;admin_area_1:string|null;admin_area_2:string|null;rating_avg:number|null;rating_count:number;updated_at:string};
 /** See business.ts. */
 export async function staffSearchFromCopy(q:string,limit:number):Promise<FoundPlace[]|null>{

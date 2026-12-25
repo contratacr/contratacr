@@ -12,6 +12,9 @@ export async function pricesFromCopy(name:string,args:Args):Promise<{data:unknow
  const data=await import('./prices-copy').then(m=>m.currentPrices(args)).catch(()=>undefined);
  return data===undefined?null:{data,error:null};
 }
+/** For the entry points to the prices (price-availability-server.ts), or null: ask the database. Answers that are kept for everybody. */
+export const pricedInTwoPlaces=async():Promise<boolean|null>=>areaRead('precios')?import('./prices-copy').then(m=>m.pricedInTwoPlaces()).then(r=>r??null).catch(()=>null):null;
+export const pricedPlacesFromCopy=async(vertical:string,enough:number):Promise<number|null>=>areaRead('precios')?import('./prices-copy').then(m=>m.pricedPlaces(vertical,enough)).then(r=>r??null).catch(()=>null):null;
 /** `db` for that same function: the same `db` while the copy is off. */
 export function readPrices<T extends Client>(db:T):Pick<T,'rpc'>{
  if(!areaRead('precios'))return db;

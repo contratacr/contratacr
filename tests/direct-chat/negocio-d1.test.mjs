@@ -35,7 +35,7 @@ const STUBS = {
   "next-intl/server": "export const getTranslations=async()=>(k)=>k;",
 };
 const plugin = { name: "stubs", setup(b) {
-  b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(STUBS, a.path) ? { path: a.path, namespace: "stub" } : /^@\/components\//.test(a.path) && !a.path.endsWith("/admin-phone-report") ? { path: a.path, namespace: "component" } : undefined));
+  b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(STUBS, a.path) ? { path: a.path, namespace: "stub" } : /^@\/components\//.test(a.path) && !/\/(admin-phone-report|businesses-block)$/.test(a.path) ? { path: a.path, namespace: "component" } : undefined));
   b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: STUBS[a.path] }));
   // The pages are called, not drawn: every component is an empty one that keeps its name.
   b.onLoad({ filter: /.*/, namespace: "component" }, (a) => {
@@ -55,6 +55,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as profile from './src/app/api/negocio/perfil/route';export * as lookup from './src/app/api/negocio/buscar/route';export * as create from './src/app/api/negocio/crear/route';
  export * as verify from './src/app/api/negocio/crear/verificar/route';export * as request from './src/app/api/negocio/solicitud/route';export * as answers from './src/app/api/lugar/[slug]/atributos/route';
  export * as staff from './src/app/api/admin/directorio/route';export * as claim from './src/app/api/lugar/[slug]/reclamo/route';export {AdminPhoneReport} from '@/components/directory/admin-phone-report';
+ export {loadNameBusinessMix} from './src/components/search/businesses-block';
  export {renewDirectoryPlace} from './src/lib/directory/d1/index';export {default as placePage} from './src/app/[locale]/negocios/[slug]/page';export {default as claimPage} from './src/app/[locale]/negocios/[slug]/reclamar/page';`;
 let app = await bundle(SOURCE);
 const TABLES = app.AREAS.negocio.tables, AREAS = ["resenas", "ficha", "negocio"];
@@ -421,4 +422,27 @@ test("the browser roles cannot call nor read any of this, and undoing 813 leaves
   await admin(`update dir_places set phone='2222-0000',name='Otro nombre' where id='${PLACE}'`); const t = Date.now();
   for (const a of ["resenas", "ficha"]) for (let i = 0; i < 4; i++) assert.equal((await app.syncArea(globalThis.__d1, rpc, a, HOST, () => t + i * 60_000)).reason, undefined); assert.equal(state("complete", "ficha"), "1"); assert.equal(rowsOf("dir_places").find((p) => p.id === PLACE).name, "Otro nombre");
   await pg.exec("reset role"); for (const f of ["812_place_copies", "810_saved_copies", "809_review_copies", "808_area_copies"]) await pg.exec(readFileSync(`docs/infra/rollback/${f}.sql`, "utf8"));
+});
+
+test("the businesses with a name are the same from the copy as from the database: which, how many, their order and the page of the chain", async () => {
+  const CHAIN = uid(801), OTHER = uid(802);
+  await admin(`insert into dir_places(id,slug,name,vertical_id,status,claim_status) select ('00000000-0000-4000-8000-'||lpad((70000+n)::text,12,'0'))::uuid,'delta-'||n,'Delta Sucursal '||n,'fuel',case when n>30 then 'hidden' else 'published' end,'unclaimed' from generate_series(1,34) n;
+   insert into dir_places(id,slug,name,vertical_id,status,claim_status) values('${uid(803)}','mc-uno','McDonald''s Escazú','restaurant','published','unclaimed'),('${uid(804)}','taller-delta','Taller Delta','auto_services','published','unclaimed');
+   insert into dir_brands(id,slug,name,status) values('${CHAIN}','delta','Delta','active'),('${OTHER}','super-delta','Súper Uno','active');
+   insert into dir_place_brands(place_id,brand_id,source,action_id) select id,'${CHAIN}','staff',gen_random_uuid() from dir_places where slug like 'delta-%';
+   insert into dir_place_brands(place_id,brand_id,source,action_id) values('${uid(106)}','${OTHER}','staff',gen_random_uuid()),('${uid(101)}','${OTHER}','staff',gen_random_uuid())`);
+  // What the section readers answer is another copy (directorio-d1.md): here, always the same published places.
+  const cards = (await pg.query("select slug,name,vertical_id v from dir_places where status='published' order by slug")).rows;
+  const real = client(); globalThis.__db = { ...real, rpc: async (name, a) => (name === "dir_search" ? (asked.push(name), { data: { items: cards.filter((c) => c.name.toLowerCase().includes(a.p_q.toLowerCase().split(" ")[0])).slice(0, 50).map((c) => ({ kind: "place", slug: c.slug, name: c.name })), nextCursor: null }, error: null }) : real.rpc(name, a)) };
+  const names = () => asked.filter((t) => ["dir_places", "dir_place_brands", "dir_brands"].includes(t));
+  const search = async (text, sections = ["restaurantes", "gasolineras", "talleres", "farmacias", "ferreterias"]) => { asked.length = 0; const mix = await app.loadNameBusinessMix(text, sections, "es", {}); return { mix: plain(mix && { ...mix, extras: undefined }), asked: names() }; };
+  const TEXTS = ["Delta", "delta sucursal", "mcdonalds", "McDonald's", "SODA uno", "uno", "sucursal 34", "nadie se llama asi", "a", "100%", "soda oculta", "ferretería"];
+  const before = {}; for (const t of TEXTS) before[t] = await search(t);
+  assert.equal(before.Delta.mix.brand.slug, "delta"); assert.equal(before.Delta.mix.total, 31); assert.equal(before.Delta.mix.href, "/marca/delta"); assert.equal(before.mcdonalds.mix.items[0].slug, "mc-uno");
+  assert.equal(before.uno.mix.brand.slug, "super-delta"); assert.equal(before["SODA uno"].mix.brand, undefined); assert.equal(before["sucursal 34"].mix, null); assert.ok(before.Delta.asked.includes("dir_place_brands"));
+  await on();
+  for (const t of TEXTS) { const now = await search(t); assert.deepEqual(now.mix, before[t].mix, t); assert.deepEqual(now.asked.slice(0, 1).filter((x) => x !== "dir_places"), [], t); }
+  asked.length = 0; assert.deepEqual((await app.namedFromCopy([["delta"]], 3)).rows.map((x) => x.brands.map((b) => b.id)), [[], [CHAIN], [CHAIN]], "in the order of their identifiers"); assert.deepEqual(asked, []);
+  // The copy fails: the database, with the same answer.
+  setState("hold", Date.now()); const back = await search("Delta"); assert.deepEqual(back.mix, before.Delta.mix); assert.ok(back.asked.includes("dir_place_brands"));
 });
