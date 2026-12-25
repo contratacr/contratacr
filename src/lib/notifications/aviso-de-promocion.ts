@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatPersonDisplayName } from "@/lib/display-name";
-import { hasDurablePushOutbox, sendNotificationPush } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 import { matchesProjectCoverage } from "@/lib/projects/project-recipients";
 
 /**
@@ -128,7 +128,8 @@ export async function avisarPromocionNueva({
   const titulo = title.trim().slice(0, 120);
   // El texto sigue la forma "<nombre> publicó una nueva promoción: <título>."
   // que lib/localized-notification.ts sabe rearmar en inglés.
-  const filas = ids.map((userId) => ({
+  const { nuevos, error } = await avisar(db, ids.map((userId) => ({
+    llave: `promocion:${offerId}`,
     user_id: userId,
     type: TIPO,
     title: "Nueva promoción cerca de usted",
@@ -142,14 +143,10 @@ export async function avisarPromocionNueva({
       category_id: categoryId,
       actor_name: nombre,
     },
-  }));
-  const { error } = await db.from("notifications").insert(filas);
+  })));
   if (error) {
     console.error("[aviso-de-promocion] insert failed", error.code, error.message);
     return 0;
   }
-  if (!(await hasDurablePushOutbox())) {
-    await Promise.all(filas.map((fila) => sendNotificationPush({ userId: fila.user_id, title: fila.title, message: fila.message, data: fila.data })));
-  }
-  return filas.length;
+  return nuevos.length;
 }

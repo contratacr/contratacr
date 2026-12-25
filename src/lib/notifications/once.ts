@@ -1,4 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { avisar } from "@/lib/notifications/avisar";
 
 type Admin = ReturnType<typeof createAdminClient>;
 export const ONCE_NOTIFICATION_TYPES = ["resena_google", "invita_proyecto", "completa_perfil", "pide_resenas", "agrega_precio"] as const;
@@ -29,9 +30,9 @@ export async function insertOnceNotifications(admin: Admin, rows: Array<{
   let sent = 0;
   for (let i = 0; i < rows.length; i += 200) {
     // The database trigger atomically skips existing receipts, including races.
-    const { data, error } = await admin.from("notifications").insert(rows.slice(i, i + 200)).select("user_id");
+    const { nuevos, error } = await avisar(admin, rows.slice(i, i + 200).map((row) => ({ llave: `una-vez:${row.type}`, ...row })));
     if (error) throw error;
-    sent += (data ?? []).length;
+    sent += nuevos.length;
   }
   return sent;
 }

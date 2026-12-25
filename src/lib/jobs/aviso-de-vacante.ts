@@ -1,7 +1,7 @@
 import { sinOcultos } from "@/lib/queries/sin-ocultos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCategoryLabel } from "@/lib/data/categories";
-import { hasDurablePushOutbox, sendNotificationPush } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 import { after } from "next/server";
 import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
 import { rutaEmpleo } from "@/lib/marketplace-url";
@@ -74,14 +74,14 @@ export async function avisarVacanteAProfesionales({
   if (destinatarios.length === 0) return 0;
 
   const oficio = getCategoryLabel(serviceCategoryId);
-  const filas = destinatarios.map((profileId) => ({
+  await avisar(db, destinatarios.map((profileId) => ({
+    llave: `vacante:${jobId}`,
     user_id: profileId,
     type: "new_job",
     title: "Nueva vacante",
     message: `Publicaron "${title}" en ${oficio}. Abra el empleo y escríbale por WhatsApp a quien lo publicó.`,
     data: { link: `/empleos?job=${jobId}`, job_id: jobId, job_title: title, category_id: serviceCategoryId },
-  }));
-  await db.from("notifications").insert(filas);
+  })));
   // Y por correo, cuando la respuesta ya salió (ver lib/notifications/aviso-por-correo.ts).
   after(() => avisarPorCorreo({
     destinatarios, eventId: jobId,
@@ -92,16 +92,5 @@ export async function avisarVacanteAProfesionales({
     porQue: `Le llega porque ofrece ${oficio} en ContrataCR.`,
     campana: "aviso-empleo",
   }));
-
-  // Con la migración 167 el INSERT ya quedó en el outbox durable y el push sale
-  // de ahí: llamar N veces a un envío que devuelve sin hacer nada no aporta.
-  if (!(await hasDurablePushOutbox())) {
-    await Promise.all(filas.map((fila) => sendNotificationPush({
-      userId: fila.user_id,
-      title: fila.title,
-      message: fila.message,
-      data: fila.data,
-    })));
-  }
   return destinatarios.length;
 }
