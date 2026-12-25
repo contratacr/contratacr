@@ -1,11 +1,10 @@
 import {z} from 'zod';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
-import {categoriaDe,lugarDe,publicarHref} from '@/lib/asistente/tools/buscar/entender';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 
 /**
  * Takes the person to the screen where something is done. Saves nothing and sends nothing: each screen asks for its own
- * confirmation, and the person's words are not put in the address (only the category and the zone, which are public ids).
+ * confirmation, and opens empty: nothing the person said goes in the address.
  */
 export const PANTALLAS=['solicitud','empleo','promocion','cotizacion','cv','carta','registro','reclamar','favoritos','mis_solicitudes','mensajes','cuenta','perfil','servicios','soporte','categorias','precios'] as const;
 export type Pantalla=typeof PANTALLAS[number];
@@ -75,13 +74,7 @@ export default defineTool({
  backedBy:'rutas existentes de /empleos/publicar, /promociones/publicar, /publicar-solicitud, /registro y Mi panel',
  async propose(i,ctx){
   const c=COPIA[i.pantalla],l=ctx.locale,p=prefijoDeIdioma(l);
-  let href=`${p}${c.ruta}`;
-  if(i.pantalla==='solicitud'&&i.servicio){
-   const categoria=categoriaDe(i.servicio,l),lugar=i.lugar?lugarDe(i.lugar):null;
-   const {acceptsRequests}=await import('@/lib/data/accepts-requests');
-   if(categoria&&acceptsRequests(categoria.id))href=publicarHref(l,categoria,lugar);
-  }
   const cuenta=CON_CUENTA.has(i.pantalla)&&!ctx.user?(l==='en'?' You need an account; it is free.':' Necesita una cuenta; es gratis.'):'';
-  return {kind:'answer',text:c[l]+cuenta,href,ctaLabel:c.cta[l]};
+  return {kind:'answer',text:c[l]+cuenta,href:`${p}${c.ruta}`,ctaLabel:c.cta[l]};
  },
 });

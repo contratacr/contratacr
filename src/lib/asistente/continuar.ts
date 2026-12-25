@@ -5,6 +5,7 @@ import {acceptsRequests} from '@/lib/data/accepts-requests';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {loDiceTodo,lugarEnFrase,nucleo,planBusqueda} from '@/lib/asistente/tools/buscar/entender';
 import {pidePrecio,respuestaFija,temaDeCharla} from '@/lib/asistente/limites';
+import {lugarSolo} from '@/lib/asistente/completar';
 import {DETALLE} from '@/lib/asistente/hilo';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
@@ -41,6 +42,8 @@ const HORARIO_DE=/\b(?:a que hora (?:abren?|cierran?)|hasta que hora|(?:que )?ho
 export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boolean{
  if(!d)return false;
  const palabras=fold(sinCondiciones(text)).split(' ').length;
+ // A place and nothing else («San Rafael, Heredia», «San José» after «¿en qué provincia?»): the rules know what to do with it.
+ if(!m&&lugarSolo(text,d.idioma))return false;
  if(d.via==='fija')return d.tema==='sin_ficha'&&!!m;
  if(d.via==='pregunta')return !!m&&!d.que||palabras>=3&&!d.que;
  if(d.via==='modelo')return palabras>=3;

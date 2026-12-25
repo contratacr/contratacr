@@ -91,6 +91,14 @@ Un cliente y dos profesionales. Con todo apagado nada debe cambiar.
 - [ ] Ocultar una solicitud desde el panel: el cambio se ve en el sitio de una vez.
 - [ ] Cerrar o eliminar una cuenta: no lee nada; sus solicitudes salen de las listas de los demás.
 - [ ] Poner `REQUESTS_D1_READ=0`: todo sigue igual.
+## Asistente, ronda 36: cada botón lleva a donde dice (2026-12-25)
+
+- [ ] "¿La página está en inglés?" y tocar "Abrir en inglés": la página cambia de idioma. En inglés, "Open in Spanish" la devuelve a español.
+- [ ] Con una cuenta de cliente, "cambiar mis precios": explica que necesita un perfil profesional y el botón abre el registro. Con una profesional abre "Categorías y servicios".
+- [ ] "Un técnico" y tocar "Es otra cosa": pide decirlo con otras palabras, no busca ni repite la pregunta.
+- [ ] "Farmacia en Heredia", tocar "Abiertos ahora" y luego un nombre de la lista: muestra los abiertos y después ese negocio.
+- [ ] "Publicar solicitud" desde cualquier respuesta: el formulario abre vacío.
+
 ## Asistente, ronda 30: la categoría correcta (2026-12-25)
 
 - [ ] "Ocupo 50 camisetas con el logo de la soda": sublimación, no sodas.

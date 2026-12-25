@@ -33,7 +33,7 @@ export function ordenarOpciones(opciones:readonly Opcion[],compara:(a:Opcion,b:O
 export const lineaDe=(partes:(string|null|undefined|false)[])=>partes.filter(Boolean).join(' · ');
 
 /** decidir.ts reads what was said before and opens the request with it. */
-const PUBLICAR=(en:boolean,servicio:string)=>{const t=en?'Post a request with this':'Publicar una solicitud con esto';return {label:t,text:t,clave:`publicar:${servicio}`};};
+const PUBLICAR=(en:boolean,servicio:string)=>{const t=en?'Post a request':'Publicar una solicitud';return {label:t,text:t,clave:`publicar:${servicio}`};};
 export default defineTool({
  name:'buscar_opciones',
  group:'buscar',
@@ -117,7 +117,7 @@ export default defineTool({
   const noHay=t(`Todavía no encontré ${que} ${dondeTxt(lugar)}${lugar?.cantonId?` ni en el resto de ${lugar.provincia}`:''}.`,`I have not found ${que} ${dondeTxt(lugar,true)}${lugar?.cantonId?` or elsewhere in ${lugar.provincia}`:''} yet.`);
   const r=respuesta({encontrados:encontrados.map(({title,subtitle,href})=>({title,subtitle,href})),que:`${que}${abierto?t(' con horario abierto',' open now'):''}`,pedido:lugar,usado,href:paginaDe(usado),ctaLabel:t('Ver todas las opciones','See all options'),locale:ctx.locale,
    vacio:puedePedir||!objetivo
-    ?{text:`${noHay} ${t('Publique una solicitud gratis y le responden quienes puedan ayudarle.','Post a free request and those who can help will answer you.')}`,href:publicarHref(ctx.locale,objetivo?.servicio?{id:objetivo.servicio,label:nombre}:null,lugar),ctaLabel:t('Publicar solicitud','Post a request')}
+    ?{text:`${noHay} ${t('Publique una solicitud gratis y le responden quienes puedan ayudarle.','Post a free request and those who can help will answer you.')}`,href:publicarHref(ctx.locale),ctaLabel:t('Publicar solicitud','Post a request')}
     :{text:`${noHay} ${lugar?t('Pruebe con otra zona o vea la categoría completa.','Try another area or see the whole category.'):t('Vea la categoría completa.','See the whole category.')}`,href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}});
   if(r.kind==='answer'&&encontrados.length&&vistosAntes.size&&repetidos)r.text=usado===lugar?t(`Estas son otras opciones de ${que} ${dondeTxt(lugar)}:`,`Here are other options for ${que} ${dondeTxt(lugar,true)}:`)
    :t(`${dondeTxt(lugar).replace(/^e/,'E')} ya le mostré lo que hay. Estas otras están en la misma provincia, ${dondeTxt(usado)}:`,`I already showed you what there is ${dondeTxt(lugar,true)}. These others are in the same province, ${usado?.etiqueta??''}:`);
@@ -133,7 +133,7 @@ export default defineTool({
    const en_=lugar?` ${dondeTxt(lugar,en)}`:'';
    r.followUps=[
     ...(lugar?[]:[{label:t('Elegir mi zona','Choose my area'),text:t(`${nombre} cerca de mí`,`${nombre} near me`),clave:`zona:${tema}`}]),
-    ...(!pideAbierto&&encontrados.some(x=>x.abierto!==undefined)?[{label:t('Abiertos ahora','Open now'),text:t(`${nombre} abiertos ahora${en_}`,`${nombre} open now${en_}`),clave:claveAbiertos}]:[]),
+    ...(!pideAbierto&&encontrados.some(x=>x.abierto!==undefined)?[{label:t('Abiertos ahora','Open now'),text:t(`${nombre} con horario abierto${en_}`,`${nombre} open now${en_}`),clave:claveAbiertos}]:[]),
     ...(puedePedir?[PUBLICAR(en,objetivo.servicio!)]:[]),
    ].slice(0,3);
   }

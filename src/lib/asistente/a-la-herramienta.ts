@@ -53,6 +53,16 @@ export function laHerramienta(id:string,ctx:Pick<ToolContext,'locale'|'user'>,da
  return {kind:'answer',text:texto+nota,href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:perfil?(l==='en'?'Get a quote':'Pedir cotización'):d.cta[l]};
 }
 
+/** What the panel only has for those who offer services (OFFER_ONLY of mi-panel.tsx): it sends a client to «Mis solicitudes» instead. */
+export const SOLO_DE_QUIEN_OFRECE=['received_requests','services','photos','quotes','verificacion','jobs','offers','completion'] as const;
+const DE_QUIEN_OFRECE=new RegExp(`/dashboard/profesional\\?(?:.*&)?(?:tab=(?:${SOLO_DE_QUIEN_OFRECE.join('|')})|focus=\\w+)(?:&|$)`);
+/** A client who asks for one of those: the profile they need first, never a button that ends somewhere else. */
+export function paraUnCliente<T extends object>(r:T,l:'es'|'en'):T{
+ if(!('href' in r)||typeof r.href!=='string'||!DE_QUIEN_OFRECE.test(r.href))return r;
+ const texto='text' in r&&typeof r.text==='string'?r.text:'';
+ return {...r,text:`${texto} ${l==='en'?'That needs a professional profile, which is free.':'Para eso necesita un perfil profesional, que es gratis.'}`.trim(),href:`${prefijoDeIdioma(l)}/registro/profesional`,ctaLabel:l==='en'?'Create my professional profile':'Crear mi perfil profesional'};
+}
+
 const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase();
 /** A question, or looking for somebody or something: a new need, not more of the document. */
 const OTRA_NECESIDAD=/\?|\b(?:busco|buscando|ocupo|necesito|quien|donde|cuanto|como(?! \d)|hay|publi\w*|looking|find|need|who|where|how|any)\b/;

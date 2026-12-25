@@ -41,6 +41,6 @@ export default defineTool({
   const filtros=r.items.length?r.filtros:{...extra,categoria:categoria?.id,q:categoria?undefined:q||undefined,location:lugar?(lugar.canton??lugar.provincia):undefined};
   const href=`${prefijo(ctx.locale)}/promociones${qs(filtros as Record<string,string|undefined>)}`;
   return respuesta({encontrados:items,repetidos:!!input.excluir&&r.items.length>0,que,pedido:lugar,usado:r.usado,href,locale:ctx.locale,ctaLabel:t('Ver todas las promociones','See all promotions'),
-   vacio:{text:`${t('Por ahora no hay','For now there are no')} ${que} ${t('vigentes ','')}${dondeTxt(lugar,en)}${lugar?t(' ni en el resto del país',' or in the rest of the country'):''}. ${t('Publique una solicitud y le envían propuestas con su precio.','Post a request and you will get proposals with prices.')}`,href:publicarHref(ctx.locale,categoria,lugar),ctaLabel:t('Publicar solicitud','Post a request')}});
+   vacio:{text:`${t('Por ahora no hay','For now there are no')} ${que} ${t('vigentes ','')}${dondeTxt(lugar,en)}${lugar?t(' ni en el resto del país',' or in the rest of the country'):''}. ${t('Publique una solicitud y le envían propuestas con su precio.','Post a request and you will get proposals with prices.')}`,href:publicarHref(ctx.locale),ctaLabel:t('Publicar solicitud','Post a request')}});
  },
 });

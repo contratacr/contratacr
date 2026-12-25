@@ -79,8 +79,8 @@ const POSTULAR=/\b(postular\w*|aplicar|apply|application)\b/;
 /** «Le cobro 45 mil», «me interesa»: on the page of a request, an answer for that client. */
 const PROPONER=/\b((enviar|envio|mandar|mando|hacer|hago|send|make|submit) .{0,12}(propuesta|proposal|oferta|offer)|cotizar\w*|cotizo|responder\w*|respondo|me interesa|puedo hacerlo|yo lo hago|le cobro|cobraria|i can do (it|this)|im interested|i am interested|i would charge|reply to (it|this|the client))\b/;
 
-/** «Publicar una solicitud con esto»: the button under a list of results. */
-const CON_ESTO=/\b(con esto|con eso|with this|with that)\b/;
+/** «Publicar una solicitud», «… con esto»: the button under a list of results. */
+const CON_ESTO=/\b(con esto|con eso|with this|with that)\b|^(?:publicar una solicitud|post a request)$/;
 /** «No, perdón, un pintor», «y un electricista»: another need in the same place. */
 const CONTINUA=/^(?:(?:no|pero|but|perdon|mejor|mas bien|y|tambien|ahora|and|also|actually|sorry|instead|or|o)\b ?)+/;
 /** «How about Tamarindo», «y Moravia»: only the place changes, and it may be a town. */
