@@ -57,6 +57,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 836 | repetir en Supabase los favoritos que D1 guardó primero (`escrituras-d1.md`). En `docs/infra/por-aplicar`; va después de la 831 y no enciende nada |
 | 837 | repetir en Supabase los contactos que D1 guardó primero, y la función que comparten las áreas siguientes (`seguimientos-d1.md`, sección 6). En `docs/infra/por-aplicar`; va después de la 832 y no enciende nada |
 | 838 | lo mismo para votos y reacciones (`votos-d1.md`, sección 5). En `docs/infra/por-aplicar`; va después de la 833 y la 837 |
+| 843 | un candado por área para las copias y los envíos (`escrituras-d1.md`, sección 11). En `docs/infra/por-aplicar`; va después de la 842 y no enciende nada |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 

@@ -147,11 +147,25 @@ La copia y los envíos usan un solo candado (`pg_advisory_xact_lock(8080001)`): 
 - **Aguanta para las siguientes áreas pequeñas.** El total no crece al sumar áreas: se reparte. La persona no espera el candado cuando D1 guarda primero, porque el envío va después de contestar; sí lo espera la escritura con copia de hoy.
 - **Límites:** quien no obtiene el candado en 3 s falla y el cron lo repite. Con el candado tomado, `area_apply` espera a lo sumo 0,5 s por una fila ocupada, para no detener a las demás.
 - **Una cola de avisos larga** (una importación grande) hacía recorrer toda la tabla en cada envío: `area_apply` ya busca por área. Con 100 000 avisos, de 14 a 17 ms a 6 o 7 ms.
-- **Cuándo cambiarlo:** antes de mudar eventos de uso, avisos o mensajes, o si se acercan 50 escrituras por segundo sostenidas. El camino está en la sección 11.
+- **Cuándo cambiarlo:** ya está escrito, sin aplicar: el candado por área, abajo y en la sección 11 (843).
+
+### Con un candado por área (843)
+
+Medido el 2026-12-25 en la base local de Supabase (Postgres 15, con las migraciones hasta la 842), dos veces cada versión, alternadas. No se compara con la tabla de arriba: es otro Postgres. 0 fallos en todas.
+
+| Prueba | Antes: por segundo, p95 | Con la 843 |
+|---|---|---|
+| Un área sola | 664 a 683, 1,7 ms | 671 a 738, 1,5 a 1,7 ms |
+| Tres áreas, 3 conexiones | 698 a 738, 5 a 6 ms | 1 418 a 1 422, 3,7 ms |
+| Tres áreas, 30 conexiones | 619 a 666, 58 a 67 ms | 2 152 a 2 297, 34 a 35 ms |
+| Tres áreas, 60 conexiones | 587 a 642, 125 a 140 ms | 1 740 a 2 130, 73 a 139 ms |
+| Las 29 a la vez, 30 conexiones | 596 a 653, 57 a 60 ms | 4 773 a 6 047, 10 a 15 ms |
+| Tres áreas a 50 por segundo, mientras otra copia una importación de 20 000 filas | p95 303 a 307 ms, máximo 415 | p95 13 a 14 ms, máximo 18 |
+| Lo mismo, con otra área ocupada 2 s | p95 1,6 s | p95 14 a 15 ms |
 
 ## 11. Diseño para las áreas grandes: eventos, avisos y mensajes
 
-Solo diseño, 2026-12-25: nada de esto está escrito. Límites de Cloudflare leídos ese día en su documentación (D1, Durable Objects, alarmas y Queues).
+Diseño, 2026-12-25. Escrito, sin aplicar: el candado por área y la llave del envío. Límites de Cloudflare leídos ese día en su documentación (D1, Durable Objects, alarmas y Queues).
 
 ### En una línea
 
@@ -167,13 +181,30 @@ D1 queda como índice para leer (bandeja, búsqueda, panel) de lo que guardan lo
 
 ### Candado por área, en Supabase
 
-Hoy un solo candado ordena la copia y los envíos de todas las áreas. Su trabajo es que la hora de cada respuesta (`at`) siga el orden real, y eso solo hace falta **dentro de cada tabla**.
+**Escrito, sin aplicar:** `supabase/migrations/843_area_lock.sql`. El candado único ordenaba la copia y los envíos de todas las áreas. Su trabajo es que la hora de cada respuesta (`at`) siga el orden real, y eso solo hace falta **dentro de cada tabla**.
 
-1. Una SQL nueva reemplaza a la vez las cuatro que lo toman: `area_sync_rows`, `area_sync_changes`, `area_sync_list` y `area_apply`; también `favorites_apply`. Cambiar solo algunas rompe el orden.
-2. Cada llamada toma el candado viejo **compartido** y después el de su área, exclusivo: `pg_advisory_xact_lock_shared(8080001)` y `pg_advisory_xact_lock(8080001, número)`. Con el viejo compartido, una llamada que venía de la versión anterior todavía excluye a las nuevas: se puede cambiar y regresar sin parar nada.
-3. El número es una columna de `area_sync_state`, no una huella del nombre: dos áreas nunca coinciden.
-4. **El área es la de la tabla, no la de quien pide.** Los votos escriben `review_reactions`, que copia `resenas`: `area_apply` toma los de todas sus tablas, en orden de número y antes de leer. Sin orden fijo, dos envíos se traban entre sí.
-5. Prueba que hace falta: la de la sección 10 con las 29 áreas; dos envíos con tablas cruzadas; una importación grande en un área sin que las otras esperen; y regresar con llamadas en curso.
+1. Cambia a la vez las cinco que lo toman: `area_sync_rows`, `area_sync_changes`, `area_sync_list`, `area_apply` y `favorites_apply`. Cambiar solo algunas rompe el orden. Respuestas, permisos y ajustes no cambian.
+2. Cada llamada toma el candado viejo **compartido** y después el de su área, exclusivo (`area_sync_lock`). Una llamada que venía de la versión anterior todavía excluye a las nuevas.
+3. El número es `area_sync_state.lock_no`, único. Un área nueva recibe el suyo sola.
+4. **El área es la de la tabla, no la de quien pide.** Los votos escriben `review_reactions`, que copia `resenas`: `area_apply` toma los de todas sus tablas, en orden de número y antes de leer.
+5. `area_sync_read` lee sin candado, para quien ya lo tiene. Así ninguna función lo pide dos veces, y al regresar no quedan dos llamadas esperándose.
+
+**Aplicar.** No necesita despliegue. Va después de la 842. Agrega una columna a `area_sync_state`, que leen los disparadores de cada tabla copiada: si está ocupada, suelta a los 0,3 s y vuelve a intentar hasta 40 veces, para no detener a nadie. Si termina en "lock timeout" no aplicó nada: repetirla.
+
+**Regresar.** `docs/infra/rollback/843_area_lock.sql`, en cualquier momento y sin despliegue. Va **antes** que la reversa de la 837, la 836, la 809 o la 808. Deja la columna y las dos funciones de apoyo, que ya nadie usa: las llamadas en curso las necesitan.
+
+**Migraciones nuevas.** No tomar `8080001` a mano: llamar a `area_sync_lock` con las áreas de las tablas (lo revisa `candado-por-area.test.mjs`).
+
+| Probado, con conexiones de verdad | Resultado |
+|---|---|
+| Orden dentro de cada tabla: escribir, leer, copiar y enviar las mismas filas, 24 conexiones | 0 respuestas fuera de orden. La misma prueba sin candado encuentra 2 176 |
+| Votos y reseñas sobre la misma tabla | 0. Con el candado de quien pide, en vez del de la tabla, 833 |
+| Envíos con dos a cuatro tablas en distinto orden, 16 conexiones | 0 trabados. Sin orden fijo se traban |
+| Aplicar y regresar varias veces seguidas con llamadas en curso | 0 errores y 0 fuera de orden |
+| Primera vez, a 50 por segundo y con 6 conexiones sin pausa | 0,1 s y de 0,2 a 0,5 s |
+| Primera vez, con 24 conexiones sin pausa | se rindió a los 20 s, sin aplicar nada y sin que fallara ninguna llamada |
+
+**Sin comprobar:** el Postgres alojado; si la misma fila la tocan dos áreas a la vez, ahora pueden esperarse (hasta 0,5 s, y el cron repite).
 
 Eventos no debe usar este candado: ver abajo.
 
@@ -235,8 +266,8 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 
 | Paso | Qué | Tamaño | Sirve aunque no se mude nada |
 |---|---|---|---|
-| 1 | Llave del envío en mensajes (hecha, 840 por aplicar: `envio-una-vez.md`) y en soporte (falta) | S | sí: evita duplicados hoy |
-| 2 | Candado por área | S | sí: las copias dejan de esperarse |
+| 1 | Llave del envío en mensajes (840) y en soporte (844): hecha, por aplicar (`envio-una-vez.md`) | S | sí: evita duplicados hoy |
+| 2 | Candado por área: hecho, por aplicar (843) | S | sí: las copias dejan de esperarse |
 | 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
 | 4 | Puerta única de avisos en el servidor | L | sí: tiempo real para los avisos que hoy solo escribe SQL |
 | 5 | Colas de push y correo en objetos | M | — |

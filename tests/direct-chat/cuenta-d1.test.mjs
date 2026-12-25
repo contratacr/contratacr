@@ -22,9 +22,9 @@ const STUBS = {
   "@/lib/supabase/get-user": "export const safeGetUser=async(c)=>(await c.auth.getUser()).data.user;", "@/lib/moderation/admin": "export const getSupportAdmin=async()=>({id:globalThis.__admin,fullName:'Equipo'});",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;", "@/lib/after-response": "export const despuesDeResponder=(w)=>{globalThis.__later.push(w);};",
   "@/lib/support/firmar-adjuntos": "export const firmarAdjuntos=async(_db,m)=>m;", "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>null;",
-  "@/lib/support-notify": "export const notifyUserOfReply=async()=>{globalThis.__told.push(globalThis.__state());},notifyUserTicketCreated=async()=>{},supportTicketCreatedAutoMessage=()=>'Recibimos su caso';",
-  "@/lib/email/send": "export const sendBrevoEmail=async()=>({ok:true}),brandedEmailDocument=()=>'';", "@/lib/push/notify": "export const sendNotificationPush=async()=>{};",
-  "@/lib/analytics/growth-server": "export const recordGrowthConversion=async()=>null;", "@/lib/analytics/server-interactions": "export const recordServerInteraction=async()=>{};", "@/lib/audit/user-action": "export const auditUserAction=async()=>{};",
+  "@/lib/support-notify": "export const notifyUserOfReply=async(o)=>{globalThis.__mail.push(o.eventKey);globalThis.__told.push(globalThis.__state());},notifyUserTicketCreated=async(o)=>{globalThis.__mail.push(`created:${o.ticketRef}`);},supportTicketCreatedAutoMessage=()=>'Recibimos su caso';",
+  "@/lib/email/send": "export const sendBrevoEmail=async(o)=>{globalThis.__mail.push(o.eventKey);return {ok:true};},brandedEmailDocument=()=>'';", "@/lib/push/notify": "export const sendNotificationPush=async()=>{globalThis.__mail.push('push');};",
+  "@/lib/analytics/growth-server": "export const recordGrowthConversion=async()=>null;", "@/lib/analytics/server-interactions": "export const recordServerInteraction=async()=>{};", "@/lib/audit/user-action": "export const auditUserAction=async(_d,_r,a)=>{globalThis.__audit.push(a.action);};",
   "@/lib/notifications/invitar-ahora": "export const invitarAResenaAhora=async()=>{};", "@/lib/pro/api-access": "export const proApiAccess=async()=>({error:new Response(null,{status:404})});",
   "next/headers": "export const cookies=async()=>globalThis.__jar;",
 };
@@ -34,7 +34,8 @@ const plugin = { name: "stubs", setup(b) {
 } };
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export {refreshAreas} from './src/lib/data-d1';export * from './src/lib/account/copia';
  export * as activity from './src/app/api/dashboard/activity/route';export * as quotes from './src/app/api/quotes/route';export * as support from './src/app/api/support/route';
- export * as contact from './src/app/api/contact/route';export * as team from './src/app/api/admin/support/route';`;
+ export * as contact from './src/app/api/contact/route';export * as team from './src/app/api/admin/support/route';
+ export * as guest from './src/app/api/support/guest/[id]/route';export {guestAccessToken} from './src/lib/support/guest-access';`;
 const bundled = await build({ stdin: { contents: SOURCE, resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", plugins: [plugin], external: ["next", "next/*", "react", "sharp"], banner: { js: `import{createRequire as __cr}from"node:module";const require=__cr(${JSON.stringify(import.meta.url)});` } });
 const folder = mkdtempSync(join(tmpdir(), "cuenta-d1-")); let copies = 0;
 const load = () => { const file = join(folder, `app${copies++}.mjs`); writeFileSync(file, bundled.outputFiles[0].text.replace(/from "(next\/[\w/-]+|react)"/g, (_, m) => `from "${import.meta.resolve(m === "react" ? m : `${m}.js`)}"`)); return import(file); };
@@ -99,8 +100,8 @@ function client(own) {
   return { from, rpc: async (name, a = {}) => {
     asked.push(name); const keys = Object.keys(a);
     try {
-      return { data: await pg.transaction(async (tx) => { await tx.query("select set_config('test.person',$1,true)", [own ? globalThis.__who?.id ?? "" : ""]); return (await tx.query(`select public.${name}(${keys.map((k, i) => `${k}=>$${i + 1}`)}) j`, keys.map((k) => a[k]))).rows[0].j; }), error: null };
-    } catch (e) { return { data: null, error: { message: e.message } }; }
+      return { data: await pg.transaction(async (tx) => { await tx.query("select set_config('test.person',$1,true)", [own ? globalThis.__who?.id ?? "" : ""]); return (await tx.query(`select public.${name}(${keys.map((k, i) => `${k}=>$${i + 1}`)}) j`, keys.map((k) => (name.startsWith("support_") && Array.isArray(a[k]) ? JSON.stringify(a[k]) : a[k])))).rows[0].j; }), error: null };
+    } catch (e) { return { data: null, error: { message: e.message, code: e.code, hint: e.hint } }; }
   } };
 }
 const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.error) throw new Error(r.error.message); return r.data; };
@@ -147,7 +148,7 @@ const start = async (dir = base.after, files) => {
   SWITCHES.forEach((k) => delete process.env[k]);
   await pg?.close(); pg = new PGlite({ loadDataDir: dir }); await pg.exec("set timezone='UTC'"); await pg.exec(SEED); await pg.exec("set role service_role");
   const jar = new Map(); asked = [];
-  Object.assign(globalThis, { __d1: d1(files), __db: client(), __who: null, __admin: ADMIN, __session: session, __later: [], __told: [], __jar: { set: (k, v) => jar.set(k, v), has: (k) => jar.has(k), get: (k) => (jar.has(k) ? { value: jar.get(k) } : undefined), getAll: () => [] },
+  Object.assign(globalThis, { __d1: d1(files), __db: client(), __who: null, __admin: ADMIN, __session: session, __later: [], __told: [], __mail: [], __audit: [], __jar: { set: (k, v) => jar.set(k, v), has: (k) => jar.has(k), get: (k) => (jar.has(k) ? { value: jar.get(k) } : undefined), getAll: () => [] },
     __state: () => copy("support_message_rows").length + copy("support_case_rows").filter((r) => r.includes('"resolved"')).length * 100 });
   app = await load();
 };
@@ -337,6 +338,117 @@ test("the switches travel in the deploy, every write of a route also copies, and
   for (const n of ["STATS", "QUOTES", "SUPPORT"]) { assert.ok(names.includes(`"${n}"`)); for (const k of ["SYNC", "READ"]) assert.ok(workflow.includes(`${n}_D1_${k}: \${{ vars.${n}_D1_${k} }}`)); }
   const writes = (f, area) => (read(f).match(new RegExp(`(writeArea|refreshAreas)\\((["']catalogo["'], )?["']${area}["']`, "g")) ?? []).length;
   for (const [f, n] of [["app/api/quotes/route.ts", 8], ["app/api/pro/quote-create/route.ts", 1], ["app/api/pro/quote-choices/route.ts", 1], ["app/api/pro/manual-lead-quotes/route.ts", 1], ["lib/asistente/tools/negocio/crear_cotizacion.ts", 1]]) assert.equal(writes(`src/${f}`, "cotizaciones"), n, f);
-  for (const [f, n] of [["app/api/support/route.ts", 3], ["app/api/contact/route.ts", 1], ["app/api/admin/support/route.ts", 4], ["app/api/admin/providers/[id]/decision/route.ts", 1], ["app/api/admin/categories/clarification/route.ts", 1], ["app/api/pro/company-support/route.ts", 1], ["app/api/verification/documents/route.ts", 1], ["lib/verification/manual-review.ts", 1], ["lib/support/cierre-por-silencio.ts", 1], ["lib/support/claim-guest-tickets.ts", 1]]) assert.equal(writes(`src/${f}`, "soporte"), n, f);
+  for (const [f, n] of [["app/api/support/route.ts", 4], ["app/api/contact/route.ts", 2], ["app/api/admin/support/route.ts", 5], ["app/api/admin/providers/[id]/decision/route.ts", 1], ["app/api/admin/categories/clarification/route.ts", 1], ["app/api/pro/company-support/route.ts", 1], ["app/api/verification/documents/route.ts", 1], ["lib/verification/manual-review.ts", 1], ["lib/support/cierre-por-silencio.ts", 1], ["lib/support/claim-guest-tickets.ts", 1]]) assert.equal(writes(`src/${f}`, "soporte"), n, f);
   for (const f of ["lib/files/access.ts", "lib/projects/project-access-server.ts", "lib/pro/quote-links-server.ts", "app/[locale]/cotizacion/[code]/page.tsx", "app/api/support/guest/[id]/route.ts", "app/api/support/adjuntos/route.ts", "app/api/verification/documents/route.ts"]) assert.ok(!read(`src/${f}`).includes("account/copia"), f);
+});
+
+// ── A case opened or answered twice is saved once (844, docs/infra/envio-una-vez.md, section 7) ──
+const file844 = ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/844_support_sent_once.sql`).find((f) => existsSync(f)), K = (n) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
+/** The part of Pro that opens a case is checked in its own function; here a small one stands for it. */
+const PRO_CASE = `create function pro_private_work_tools_enabled(p uuid) returns boolean language sql as $$select p='${OWNER}'$$;create function pro_support_create(p_actor uuid,p_input jsonb) returns jsonb language plpgsql set search_path=public as $$declare t support_tickets;begin
+ insert into support_tickets(user_id,email,subject,message,topic) values(p_actor,'x',p_input->>'subject',p_input->>'message','pro') returning * into t;return jsonb_build_object('id',t.id,'caseNumber',t.case_number,'dueAt',null);end$$;alter table support_tickets add column if not exists first_response_due_at timestamptz;`;
+const with844 = async () => { await pg.exec(`reset role;${PRO_CASE}${read(file844)};set role service_role`); Object.assign(globalThis, { __mail: [], __audit: [] }); };
+const n = async (sql) => Number((await many(sql))[0].n), total = (t) => n(`select count(*) n from ${t}`);
+const effects = async () => ({ cases: await total("support_tickets"), messages: await total("support_ticket_messages"), notices: await total("notifications"), audit: globalThis.__audit.length, mail: new Set(globalThis.__mail).size });
+const open = (who, more = {}) => call(who, "contact", "POST", "contact", { name: "Luis", email: "x@correo.test", subject: "Nuevo", message: "Ayuda", topic: "subject5", ...more });
+const answer = (who, more = {}) => call(who, "support", "POST", "support", { ticketId: uid(301), body: "Gracias", ...more }), team = (more = {}) => call(ADMIN, "team", "POST", "admin/support", { id: uid(301), body: "Respuesta", ...more });
+const asGuest = async (id, body) => { globalThis.__who = null; const r = await app.guest.POST(new NextRequest(`https://site.test/api/support/guest/${id}`, { method: "POST", headers: { host: "site.test", origin: "https://site.test", "content-type": "application/json", cookie: `support_guest_${id}=${app.guestAccessToken(id, "visita@correo.test")}` }, body: JSON.stringify(body) }), { params: Promise.resolve({ id }) }); await Promise.all(globalThis.__later.splice(0)); return { ...(await r.json()), status: r.status }; };
+
+test("a case opened twice is one case, with one set of messages and one e-mail; without a key, or with another text, it is another", async () => {
+  await with844(); const before = await effects();
+  assert.deepEqual(await open(LUIS, { sendKey: K(1) }), { ok: true, status: 200 }); const once = await effects();
+  assert.deepEqual(once, { ...before, cases: before.cases + 1, messages: before.messages + 2, audit: 1, mail: 1 });
+  assert.deepEqual(await open(LUIS, { sendKey: K(1).toUpperCase() }), { ok: true, status: 200 }); assert.deepEqual(await effects(), once);
+  const [c] = await many("select t.*,(select array_agg(sender_role||':'||body order by created_at) from support_ticket_messages m where m.ticket_id=t.id) thread from support_tickets t order by case_number desc limit 1");
+  assert.deepEqual([c.user_id, c.subject, c.message, c.topic, c.status, c.last_reply_role, c.email, c.name, c.thread], [LUIS, "Nuevo", "Ayuda", "subject5", "open", "user", `${LUIS}@correo.test`, "Luis", ["user:Ayuda", "admin:Recibimos su caso"]]);
+  assert.equal((await open(LUIS, { sendKey: K(1), message: "Otra cosa" })).status, 409); assert.deepEqual(await effects(), once);
+  for (const sendKey of [undefined, null, "x", 7]) assert.equal((await open(LUIS, { sendKey })).ok, true);
+  assert.equal((await open(LUIS, { sendKey: K(2) })).ok, true); assert.equal((await effects()).cases, once.cases + 5);
+});
+
+test("the form with files: one case and one e-mail to the team; another file with the same name is not taken for the first", async () => {
+  await with844(); const before = await total("support_tickets"), pdf = (text) => new File([`%PDF-1.4\n${text}\n%%EOF`], "recibo.pdf", { type: "application/pdf" });
+  const send = async (file) => { globalThis.__who = { id: LUIS }; const form = new FormData(); for (const [k, v] of Object.entries({ name: "Luis", email: "x@correo.test", subject: "Pago", message: "Adjunto", topic: "subject5", sendKey: K(40) })) form.set(k, v); form.append("attachments", file);
+    const r = await app.contact.POST(new NextRequest("https://site.test/api/contact", { method: "POST", headers: { host: "site.test", origin: "https://site.test" }, body: form })); return { ...(await r.json()), status: r.status }; };
+  for (let i = 0; i < 2; i++) assert.deepEqual(await send(pdf("uno")), { ok: true, status: 200 });
+  assert.equal(await total("support_tickets"), before + 1); assert.equal(globalThis.__mail.filter((k) => k.startsWith("support-inbox:")).length, 2); assert.equal(new Set(globalThis.__mail).size, 2);
+  assert.equal((await send(pdf("dos"))).status, 409); assert.equal(await total("support_tickets"), before + 1);
+});
+
+test("the key of a case is of no use to anyone else: another account and a guest open their own, and nobody learns of the first", async () => {
+  await with844(); const before = await total("support_tickets");
+  await open(ANA, { sendKey: K(3), message: "Privado de Ana" });
+  assert.deepEqual(await open(LUIS, { sendKey: K(3), message: "Privado de Ana" }), { ok: true, status: 200 });
+  for (const more of [{}, { email: "otra@correo.test" }, { message: "Otro texto" }]) for (let i = 0; i < 2; i++) assert.deepEqual(await open(null, { sendKey: K(3), message: "Privado de Ana", ...more }), { ok: true, status: 200 });
+  assert.equal(await total("support_tickets"), before + 5);
+  assert.deepEqual((await many(`select user_id from support_tickets where message='Privado de Ana' order by case_number`)).map((r) => r.user_id), [ANA, LUIS, null, null]);
+});
+
+test("when the answer of the database is lost, the case is asked for again with its key and is not opened twice", async () => {
+  await with844(); const before = await total("support_tickets"), plain = globalThis.__db; let calls = 0;
+  globalThis.__db = { ...plain, rpc: async (name, a) => { const r = await plain.rpc(name, a); return name === "support_open_once" && ++calls === 1 ? { data: null, error: { message: "fetch failed", code: "" } } : r; } };
+  assert.equal((await open(LUIS, { sendKey: K(4) })).ok, true); assert.deepEqual([calls, await total("support_tickets")], [2, before + 1]); assert.equal(globalThis.__mail.length, 1);
+  globalThis.__db = { ...plain, rpc: async (name, a) => { await plain.rpc(name, a); return { data: null, error: { message: "fetch failed", code: "" } }; } };
+  const saved = await total("support_ticket_messages"); assert.ok((await answer(ANA, { sendKey: K(5) })).status >= 500);
+  globalThis.__db = plain; assert.equal((await answer(ANA, { sendKey: K(5) })).status, 200); assert.equal(await total("support_ticket_messages"), saved + 1);
+});
+
+test("an answer sent twice is one message; a late retry does not open the case again", async () => {
+  await with844(); const before = await effects(), file = (path) => [{ path: `${uid(301)}/${ANA}/${path}.pdf`, name: "a.pdf", type: "application/pdf", size: 9 }];
+  const first = await answer(ANA, { sendKey: K(6), attachments: file("1") }), again = await answer(ANA, { sendKey: K(6), attachments: file("2") });
+  assert.equal(first.status, 200); assert.equal(again.message.id, first.message.id); assert.equal(again.message.attachments[0].path, file("1")[0].path);
+  assert.deepEqual(await effects(), { ...before, messages: before.messages + 1, audit: 1 });
+  assert.equal((await answer(ANA, { sendKey: K(6), body: "Otro" })).status, 409); assert.equal((await answer(ANA, { sendKey: K(7) })).status, 200); assert.equal((await answer(ANA)).status, 200);
+  await call(ADMIN, "team", "PATCH", "admin/support", { id: uid(301), status: "in_progress" }); await call(ADMIN, "team", "PATCH", "admin/support", { id: uid(301), status: "resolved", reason: "no_reply" });
+  const closed = await effects(); assert.equal((await answer(ANA, { sendKey: K(7) })).ok, true); assert.deepEqual(await effects(), closed); assert.equal((await many(`select status from support_tickets where id='${uid(301)}'`))[0].status, "resolved");
+  for (let i = 0; i < 2; i++) assert.equal((await answer(ANA, { sendKey: K(8), body: undefined, action: "reopen" })).ok, true);
+  assert.equal(await total("support_ticket_messages"), closed.messages + 1); assert.equal((await many(`select status from support_tickets where id='${uid(301)}'`))[0].status, "in_progress");
+});
+
+test("the team answers once: one message, one notice, one e-mail; its key and that of the person do not mix", async () => {
+  await with844(); const before = await effects();
+  await answer(ANA, { sendKey: K(9), body: "Igual" }); const mine = await effects(); assert.equal(mine.messages, before.messages + 1);
+  for (let i = 0; i < 2; i++) assert.equal((await team({ sendKey: K(9), body: "Igual" })).status, 200);
+  assert.deepEqual(await effects(), { ...mine, messages: mine.messages + 1, notices: mine.notices + 1, mail: 2 });
+  assert.deepEqual((await many(`select sender_role from support_ticket_messages where body='Igual' order by created_at`)).map((r) => r.sender_role), ["user", "admin"]);
+  const [notice] = await many("select user_id,type,title,data from notifications"); assert.deepEqual([notice.user_id, notice.type, notice.title, notice.data.ticketId], [ANA, "support_reply", "Respuesta de soporte", uid(301)]);
+  const [t] = await many(`select status,last_reply_role,handled_by,handled_by_name from support_tickets where id='${uid(301)}'`); assert.deepEqual(Object.values(t), ["in_progress", "admin", ADMIN, "Equipo"]);
+  assert.equal((await team({ sendKey: K(9), body: "Otra" })).status, 409); assert.equal((await team({ body: "Igual" })).status, 200);
+});
+
+test("the permission comes before the key: a case of someone else answers as if it did not exist, also with the key of its owner", async () => {
+  await with844(); process.env.SUPPORT_GUEST_SECRET = "x";
+  await answer(ANA, { sendKey: K(10) }); const saved = await total("support_ticket_messages");
+  assert.equal((await answer(LUIS, { sendKey: K(10) })).status, 404); assert.equal((await answer(null, { sendKey: K(10) })).status, 401); assert.equal((await asGuest(uid(301), { action: "reply", body: "Gracias", sendKey: K(10) })).status, 403);
+  const direct = (side, sender, email, ticket) => client().rpc("support_reply_once", { p_side: side, p_sender: sender, p_email: email, p_ticket: ticket, p_send_key: K(10), p_content: "x", p_name: null, p_body: "x" });
+  for (const [side, sender, email, ticket] of [["account", LUIS, null, 301], ["guest", null, `${ANA}@correo.test`, 301], ["guest", null, "otra@correo.test", 305], ["account", ANA, null, 305], ["account", ANA, null, 999]]) assert.equal((await direct(side, sender, email, uid(ticket))).error.code, "P0002");
+  for (const [side, sender] of [["account", null], ["guest", ANA], ["team", null], ["otro", ANA], [null, ANA]]) assert.equal((await direct(side, sender, "", uid(301))).error.code, "22023");
+  assert.equal(await total("support_ticket_messages"), saved);
+  for (let i = 0; i < 2; i++) assert.equal((await asGuest(uid(305), { action: "reply", body: "Hola", sendKey: K(11) })).status, 200);
+  assert.equal(await total("support_ticket_messages"), saved + 1);
+  // The case passed to an account: the private link no longer writes, nor gives back what it wrote.
+  await pg.exec(`update support_tickets set user_id='${NEW}' where id='${uid(305)}'`); assert.equal((await asGuest(uid(305), { action: "reply", body: "Hola", sendKey: K(11) })).status, 403);
+  await pg.exec("reset role;set role authenticated"); for (const sql of ["select * from support_sends", "select support_sends_clean()", `select support_reply_once('team','${ADMIN}',null,'${uid(301)}','${K(10)}','x','x','x')`, `select support_open_once('${ANA}',null,'${K(10)}','x','{}','x')`]) await assert.rejects(pg.query(sql), /permission denied/); await pg.exec("reset role;set role service_role");
+});
+
+test("a case of the Pro space is one with the same key, for its account only", async () => {
+  await with844(); const go = (who, key, content = "x") => client().rpc("support_open_pro_once", { p_actor: who, p_send_key: K(key), p_content: content, p_input: { subject: "Hola", message: "No abre", priority: "normal" } });
+  const before = await total("support_tickets"), a = await go(OWNER, 12), b = await go(OWNER, 12);
+  assert.equal(a.data.id, b.data.id); assert.equal(await total("support_tickets"), before + 1); assert.equal((await go(OWNER, 12, "y")).error.hint, "send_key_reused"); assert.equal((await go(ANA, 12)).error.code, "42501");
+});
+
+test("before the migration, and after undoing it, everything is saved as always; the keys leave with the case, the account and the days", async () => {
+  Object.assign(globalThis, { __mail: [], __audit: [] }); process.env.SUPPORT_GUEST_SECRET = "x"; const all = async () => { const b = await effects();
+    assert.equal((await open(LUIS, { sendKey: K(20) })).ok, true); assert.equal((await answer(ANA, { sendKey: K(21) })).status, 200); assert.equal((await team({ sendKey: K(22) })).status, 200); assert.equal((await asGuest(uid(305), { action: "reply", body: "Hola", sendKey: K(23) })).status, 200);
+    const a = await effects(); assert.deepEqual([a.cases - b.cases, a.messages - b.messages, a.notices - b.notices], [1, 5, 1]); };
+  await all(); await with844(); await all(); assert.equal(await total("support_sends"), 4);
+  await pg.exec("update support_sends set created_at=now()-interval '3 days' where side='team'"); await answer(ANA, { sendKey: K(24) }); assert.equal(await n("select count(*) n from support_sends where side='team'"), 0);
+  await call(ADMIN, "team", "DELETE", `admin/support?id=${uid(305)}`); assert.equal(await n("select count(*) n from support_sends where side='guest'"), 0);
+  await pg.exec(`reset role;delete from auth.users where id='${ANA}';set role service_role`); assert.equal(await n(`select count(*) n from support_sends where sender='${ANA}'`), 0); assert.equal(await total("support_sends"), 1);
+  await start(); Object.assign(globalThis, { __mail: [], __audit: [] }); await with844(); await pg.exec(`reset role;${read("docs/infra/rollback/844_support_sent_once.sql")};set role service_role`); await all();
+});
+
+test("with the copy on, a case opened or answered with its key is in the copy when the answer leaves", async () => {
+  await with844(); await on();
+  assert.equal((await open(ANA, { sendKey: K(30) })).ok, true); await same("opened"); assert.equal((await answer(ANA, { sendKey: K(31) })).status, 200); await same("answered"); assert.equal((await team({ sendKey: K(32) })).status, 200); await same("team");
 });

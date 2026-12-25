@@ -16,6 +16,8 @@ import { writeArea } from "@/lib/data-d1";
 import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
 import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
+import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
+import { replyOnce } from "@/lib/support/envio";
 
 // Guest→account linking: when a user with a VERIFIED email views/uses support,
 // attach any prior GUEST tickets (user_id null) with the same email to their
@@ -119,7 +121,7 @@ export async function POST(req: Request) {
   const user = await safeGetUser(supa);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
-  const { ticketId, body, action, attachments } = await req.json();
+  const { ticketId, body, action, attachments, sendKey: sentKey } = await req.json();
   if (!ticketId) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
 
   const db = createAdminClient();
@@ -160,13 +162,30 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  // With the key of the send (docs/infra/envio-una-vez.md) a second tap or a retry is the same message: null, as before.
+  const key = sendKey(sentKey);
+  const once = async (input: { body: string; attachments?: ReturnType<typeof adjuntosValidos>; reopen?: boolean }) => {
+    const saved = key ? await writeArea("soporte", () => replyOnce(db, { side: "account", sender: user.id, key, ticketId, name: senderName, ...input })) : null;
+    if (!saved) return null;
+    if (saved.data) return { data: saved.data, failed: null };
+    if (keyOfAnotherMessage(saved.error)) return { data: null, failed: NextResponse.json({ error: mensajeDeError(req, { es: "No se envió el mensaje. Inténtelo de nuevo.", en: "The message was not sent. Try again." }), code: "send-key-reused" }, { status: 409 }) };
+    if (saved.error?.code === "P0002") return { data: null, failed: NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado", en: "Ticket not found" }) }, { status: 404 }) };
+    return { data: null, failed: respuestaDeFallo(req, "support", saved.error) };
+  };
+
   // REOPEN — the problem persists; the SAME thread goes back to "En proceso"
   // (never a new ticket) and the inbox is notified.
   if (action === "reopen") {
-    await db.from("support_tickets").update({ status: "in_progress", user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId);
-    await writeArea("soporte", () => db.from("support_ticket_messages").insert({
-      ticket_id: ticketId, sender_role: "user", sender_id: user.id, sender_name: senderName, body: safeBody || "El usuario solicitó reabrir el ticket: el problema continúa.",
-    }));
+    const reason = safeBody || "El usuario solicitó reabrir el ticket: el problema continúa.";
+    const saved = await once({ body: reason, reopen: true });
+    if (saved?.failed) return saved.failed;
+    if (saved?.data?.replayed) return NextResponse.json({ ok: true });
+    if (!saved) {
+      await db.from("support_tickets").update({ status: "in_progress", user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId);
+      await writeArea("soporte", () => db.from("support_ticket_messages").insert({
+        ticket_id: ticketId, sender_role: "user", sender_id: user.id, sender_name: senderName, body: reason,
+      }));
+    }
     despuesDeResponder(auditUserAction(db, req, {
       actorUserId: user.id,
       actorRole: "user",
@@ -183,7 +202,13 @@ export async function POST(req: Request) {
   // Otherwise: a normal reply message (texto, adjuntos o ambos).
   const adjuntos = adjuntosValidos(attachments, ticketId);
   if (!safeBody && !adjuntos.length) return NextResponse.json({ error: mensajeDeError(req, { es: "Escriba un mensaje.", en: "Write a message." }) }, { status: 400 });
-  const { data: filaGuardada, error: msgErr } = await db.from("support_ticket_messages").insert({
+  const saved = await once({ body: safeBody, attachments: adjuntos });
+  if (saved?.failed) return saved.failed;
+  if (saved?.data?.replayed) {
+    const [message] = await firmarAdjuntos(db, [saved.data.message]);
+    return NextResponse.json({ ok: true, message, status: saved.data.status });
+  }
+  const { data: filaGuardada, error: msgErr } = saved ? { data: saved.data.message, error: null } : await db.from("support_ticket_messages").insert({
     ticket_id: ticketId, sender_role: "user", sender_id: user.id, sender_name: senderName, body: safeBody,
     ...(adjuntos.length ? { attachments: adjuntos } : {}),
   }).select("*").single();
@@ -191,8 +216,8 @@ export async function POST(req: Request) {
   if (msgErr) return respuestaDeFallo(req, "support", msgErr);
 
   // A user reply re-opens a resolved ticket into "En proceso" (same thread).
-  const nextStatus = ticket.status === "resolved" ? "in_progress" : ticket.status;
-  await writeArea("soporte", () => db.from("support_tickets").update({ status: nextStatus, user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId));
+  const nextStatus = saved ? saved.data.status : ticket.status === "resolved" ? "in_progress" : ticket.status;
+  if (!saved) await writeArea("soporte", () => db.from("support_tickets").update({ status: nextStatus, user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId));
 
   // El correo a la bandeja de soporte (una llamada HTTP a Brevo, ~0,5-1,7 s) y
   // la auditoría no pintan nada en pantalla: salen del camino de la respuesta

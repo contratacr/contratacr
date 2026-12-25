@@ -22,6 +22,7 @@ import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
 import { Button } from "@/components/ui/button";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { supportTicketRef } from "@/lib/support-ticket";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { AdjuntosDelMensaje, CompositorDeSoporte } from "@/components/support/compositor-de-soporte";
 import { conservarEnlaces, type AdjuntoDeSoporte } from "@/lib/support/adjuntos";
 import { useAppDialog } from "@/hooks/use-app-dialog";
@@ -326,7 +327,7 @@ export function SupportTickets({
     });
   }, [initialNewSupport]);
 
-  async function sendReply(texto: string, adjuntos: AdjuntoDeSoporte[]): Promise<boolean> {
+  async function sendReply(texto: string, adjuntos: AdjuntoDeSoporte[], llave: string): Promise<boolean | "otra-llave"> {
     if ((!texto && !adjuntos.length) || !openId) return false;
     // El mensaje aparece de una vez, como en Mensajes: la burbuja se pinta
     // antes de la ida y vuelta y luego se reemplaza por la fila guardada. Si
@@ -345,7 +346,7 @@ export function SupportTickets({
     const res = await fetch("/api/support", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticketId: openId, body: texto, attachments: adjuntos.map((a) => ({ path: a.path, name: a.name, type: a.type, size: a.size })) }),
+      body: JSON.stringify({ ticketId: openId, body: texto, sendKey: llave, attachments: adjuntos.map((a) => ({ path: a.path, name: a.name, type: a.type, size: a.size })) }),
     }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     setSending(false);
@@ -365,20 +366,26 @@ export function SupportTickets({
     }
     setMessages((previos) => previos.filter((m) => m.id !== idProvisional));
     void showMessage({ title: errorTitle, description: t("sendError"), tone: "danger" });
-    return false;
+    return res?.status === 409 ? "otra-llave" : false;
   }
 
 
+  const [actionKeys] = useState(() => sendKeys("soporte", null));
+  const actionBusy = useRef(false);
   async function ticketAction(action: "confirm" | "reopen") {
-    if (!openId) return;
+    if (!openId || actionBusy.current) return;
+    actionBusy.current = true;
     setSending(true);
+    // Reopening leaves a message: two taps or a retry are the same one. Once it is done, reopening again later is another.
     const res = await fetch("/api/support", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticketId: openId, action }),
-    });
+      body: JSON.stringify({ ticketId: openId, action, sendKey: actionKeys.take(openId, [action]) }),
+    }).catch(() => null);
+    actionBusy.current = false;
     setSending(false);
-    if (res.ok) void openTicket(openId, { silencioso: true });
+    if (res?.ok || res?.status === 409) actionKeys.forget(openId);
+    if (res?.ok) void openTicket(openId, { silencioso: true });
     else void showMessage({ title: errorTitle, description: t("actionError"), tone: "danger" });
   }
 

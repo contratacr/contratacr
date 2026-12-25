@@ -93,13 +93,13 @@ Leen Supabase para decidir: el panel y sus contadores, el cierre por silencio, q
 1. **Se cerraría un caso ya contestado.** El cierre por silencio mira en Supabase quién habló de último. Una respuesta que espera en la cola no está ahí: el caso se cerraría, y la persona recibiría un correo y un aviso que no corresponden. Un correo no se recoge.
 2. **El equipo no la vería** ni recibiría su aviso, mientras Supabase no conteste: justo cuando la gente escribe a soporte.
 3. **Dos partes cambian la misma fila.** La persona reabre y el equipo cierra, y "gana el último en llegar" borra una de las dos cosas. No hay número de revisión que lo detecte.
-4. **Los mensajes no llevan una llave del envío.** Repetir uno lo duplica en el hilo, y el disparador avisa otra vez.
+4. **Los mensajes no llevaban una llave del envío.** Ya la tienen (844, por aplicar: `envio-una-vez.md`, sección 7).
 5. **El número de caso** lo da una secuencia de Supabase, y va en el correo que sale enseguida.
 6. **Es poco volumen:** aun con todo bien, ahorraría muy poco.
 
 ### Qué haría falta antes
 
-- Una llave por envío, creada en el navegador y única en la base, para que repetir no duplique. Sirve también hoy, sin D1.
+- Una llave por envío, creada en el navegador y única en la base, para que repetir no duplique: **hecha**, 844 por aplicar.
 - Número de revisión en el caso, y estados que solo avanzan con la revisión que se leyó.
 - Que el panel, el cierre por silencio y el permiso de los archivos lean del mismo lugar donde se guarda.
 - Colas de correo, avisos y push en Cloudflare (`escrituras-d1.md`, sección 11), con el efecto anotado en la misma transacción que el mensaje.
