@@ -405,9 +405,25 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Pruebas: `scripts/asistente/ronda_30.test.mjs`. `CATALOGO=<archivo>` en las corridas locales usa el catálogo de un sitio.
 - neuronas: unas 16 900, de ellas 3 900 en comparar modelos (día UTC 2026-12-25: unas 40 400 de 60 000). Por mensaje, en la 30d: 20 antes y 32 ahora.
 
+## Ronda 31: lo que se dice de los precios es lo que muestra la guía (2026-12-25)
+
+- Precios nuevos: ninguno. La ronda fue de madrugada (3:00) y las fuentes solo se leen de 8:00 a 17:00. Se hicieron 14 búsquedas, sin abrir páginas; lo que hay que leer está en `docs/directory/guias-de-precios.md`, "Revisión del 25 de diciembre".
+- La respuesta del asistente ahora trae lo mismo que la guía: rango, precio típico, unidad (antes faltaba "por trabajo"), cantidad de fuentes y fecha. Si el alto es tres veces el bajo o más (hoy, solo la contabilidad mensual), el asistente y la guía avisan que los precios varían mucho.
+- La fecha de cada guía es la de sus propias fuentes. Antes, leer una fuente de un servicio les cambiaba la fecha a todas.
+- El resumen que lee el asistente guardaba tres rangos por servicio; un cuarto se habría dicho como "sin precio". Ahora van todos, y se muestran tres si no se pregunta por uno.
+- Corregir solo el lugar conserva el tipo de comida, aunque el modelo conteste "restaurante" o no conteste a tiempo.
+- "Alguien usa mis fotos", "tiene mi logo", "se hace pasar por mí": reportar ese perfil, con botón a soporte.
+- "Es de madera": lo repite ("Anotado: ...") y pregunta el lugar una sola vez.
+- En inglés, el puesto sale en inglés y se busca con el nombre en español (`PUESTOS` en `buscar_empleos.ts`).
+- Vistas con el modelo y corregidas: "cuánto me puede cobrar un contador" daba una lista en vez de los precios; "hiring cooks, thats what i do" buscaba "cooks thats".
+- Conversaciones: `ronda31-2026-12-25.json` (8), hechas para corregir; no son reserva ni tienen nota.
+- Pruebas: `scripts/asistente/ronda_31.test.mjs`; compara todas las guías y todos los trabajos con `data.json`, en los dos idiomas.
+- neuronas: 289 contadas en dos corridas; las llamadas que pasaron de 3,5 s no informan su gasto, así que serían unas 400 (día UTC 2026-12-25: unas 40 800 de 60 000).
+
 ## Abierto
 
-- De la ronda 30: al corregir el lugar en el segundo turno se pierde el tipo de comida ("carnes" por San Carlos, "perdón, por Grecia" da restaurantes en general); lo guardado que no aparece (estaba en otro celular) no se entiende; alguien que usa fotos ajenas recibe la respuesta de acceso perdido, con botón a soporte; con dos necesidades distintas a veces pregunta por una en vez de atender las dos y pierde el lugar; en inglés, el puesto buscado sale en español; el segundo turno que solo da un detalle ("es de madera") pide la provincia sin mencionarlo.
+- De la ronda 31: cuando el modelo tarda más de 3,5 s (cinco lecturas en local), "my cousin needs work, he has waited tables for years" contesta que eso no se puede buscar, y "un buen corte de carne" pregunta por carnicerías. El puesto en inglés solo cubre los de la lista `PUESTOS`. Sin modelo, un detalle después de "¿Busca ...?" se toma como un sí.
+- De la ronda 30: lo guardado que no aparece (estaba en otro celular) no se entiende; con dos necesidades distintas a veces pregunta por una en vez de atender las dos y pierde el lugar.
 - De la ronda 29: el pulgar arriba solo muestra las opciones.
 
 - De la ronda 27: el cliente puede salir como la ocasión ("Quinceaños" en vez de la familia Quesada); en el currículum, "Casa de la señora" queda como lugar de trabajo. El descuento en porcentaje sigue rebajando el precio de cada renglón (se ve un precio por unidad que nadie dijo, con la nota); un dictado de un solo trabajo con precio, sin decir "cotización" ni cliente ("este es de tapicería…"), todavía busca profesionales; la pregunta de quién es la cotización solo sale al inicio del chat.

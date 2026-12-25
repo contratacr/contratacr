@@ -52,7 +52,7 @@ export type Regla={que:string;segura:boolean;/** It is one kind of place of that
  * list. The list wins, because it was chosen reading the whole message; a rule only stands against it when the reader says the same, and then
  * the person is asked with both. `mismo`: the name of the category behind a name. `accion` undefined = the reader was not asked. Pure.
  */
-export function resolverCategoria(p:{regla:Regla;accion:Accion|null|undefined;eleccion:Pick<Eleccion,'categorias'|'segura'>|null;lugar:string;pregunta:boolean;mismo:(nombre:string)=>string|null}):Accion|null{
+export function resolverCategoria(p:{regla:Regla;accion:Accion|null|undefined;eleccion:Pick<Eleccion,'categorias'|'segura'>|null;lugar:string;pregunta:boolean;mismo:(nombre:string)=>string|null;/** The first is one kind of place of the second. */dentro?:(uno:string,otro:string)=>boolean}):Accion|null{
  const {regla,eleccion,lugar}=p,accion=p.accion??null;
  if(!eleccion)return accion;
  const [a,b]=eleccion.categorias,leida=accion?.a==='buscar'&&accion.servicio?p.mismo(accion.servicio):null,firme=regla?.segura&&leida===regla.que?regla.que:null;
@@ -65,6 +65,8 @@ export function resolverCategoria(p:{regla:Regla;accion:Accion|null|undefined;el
  }
  // «Restaurantes» for a ceviche: the kind the message names is the better answer.
  if(regla?.segura&&regla.dentroDe?.(a))return {...(accion?.a==='buscar'?accion:{}),a:'buscar',servicio:regla.que,lugar,elegida:true};
+ // The same when it is the reader who named the kind («carnes y parrilla»).
+ if(leida&&p.dentro?.(leida,a))return {...accion,a:'buscar',servicio:leida,lugar,elegida:true};
  const na=p.mismo(a)??a,nb=b?p.mismo(b)??b:null,distintas=!!nb&&nb!==na;
  if(accion?.a==='otra_cosa')return {a:'entre',cuales:distintas?[a,b!]:[a],lugar};
  // With a second thing asked for, a question would leave it out: the first is searched and the other category stays as a button.

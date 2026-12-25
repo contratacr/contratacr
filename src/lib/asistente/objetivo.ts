@@ -366,5 +366,7 @@ export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
  const hit=fold(text).includes(' ')?resolveStrongCategoryIntent(text,locale):null;
  return hit?deServicio(hit.id):null;
 }
+/** «Mariscos» is one kind of «Restaurantes»: the same section, with something more said. */
+export function esUnaClaseDe(uno:Objetivo|null,otro:Objetivo|null):boolean{const a=uno?.vistas[0],b=otro?.vistas[0];return !!a&&!!b&&a.section===b.section&&Object.keys(a.filtro??{}).length>0;}
 /** How an objective is written down for the tool call and the question set: «plomeria» or «@restaurantes». */
 export const refDe=(o:Objetivo)=>o.pagina?`@${o.pagina.section}${o.pagina.query?`?${o.pagina.query}`:''}`:o.servicio!;

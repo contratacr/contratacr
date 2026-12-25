@@ -17,7 +17,7 @@ import {decidir} from '@/lib/asistente/decidir';
 import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/limites';
 import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
-import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
+import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {conLugar,loDiceTodo,lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {completar,completarTodos,lugarPorPreguntar} from '@/lib/asistente/completar';
@@ -405,8 +405,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     const deBusqueda=accion?.a==='buscar'&&!!accion.servicio;
     if(eleccion||deBusqueda&&!entera){
      const o=objetivoDe(text,locale);
-     const r=resolverCategoria({regla:o?{que:o.etiqueta[locale],segura:certezaDe(text,locale)==='segura',dentroDe:x=>{const g=objetivoDe(x,'es'),v=g?.vistas[0],suya=o.vistas[0];return !!v&&!!suya&&v.section===suya.section&&Object.keys(suya.filtro??{}).length>0;}}:null,accion:leerla?accion:undefined,eleccion:await (eleccion??elegir()),lugar:accion?.a==='buscar'&&accion.lugar||lugarEnFrase(text)?.lugar.etiqueta||'',
-      pregunta:/\?\s*$|^\W*(?:que|qué|cu[aá]\w+|c[oó]mo|how|what|when|which|do i|can i|puedo|debo|tengo que)\b/i.test(text),mismo:x=>(objetivoDe(x,'es')??objetivoDe(x,locale))?.etiqueta[locale]??null});
+     const r=resolverCategoria({regla:o?{que:o.etiqueta[locale],segura:certezaDe(text,locale)==='segura',dentroDe:x=>esUnaClaseDe(o,objetivoDe(x,'es'))}:null,accion:leerla?accion:undefined,eleccion:await (eleccion??elegir()),lugar:accion?.a==='buscar'&&accion.lugar||lugarEnFrase(text)?.lugar.etiqueta||'',
+      pregunta:/\?\s*$|^\W*(?:que|qué|cu[aá]\w+|c[oó]mo|how|what|when|which|do i|can i|puedo|debo|tengo que)\b/i.test(text),mismo:x=>(objetivoDe(x,'es')??objetivoDe(x,locale))?.etiqueta[locale]??null,dentro:(uno,otro)=>{const g=objetivoDe(otro,'es');return !Object.keys(g?.vistas[0]?.filtro??{}).length&&esUnaClaseDe(objetivoDe(uno,locale),g);}});
      accion=r;
      // Read by both and it is nothing that is searched: said so, with the options, never a search with a loose word of it.
      if(r&&!memoria&&(r.a==='otra_cosa'||r.a==='no_claro')&&(decision.via==='herramienta'||decision.via==='pregunta'))return Response.json({replies:[noEntendido()],group:'buscar'},{headers});
