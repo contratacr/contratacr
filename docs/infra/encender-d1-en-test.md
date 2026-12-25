@@ -128,7 +128,7 @@ npx wrangler d1 execute contratacr-directorio-test --remote -c cloudflare/d1/dir
 
 ## 6. Después de encender
 
-Con todo encendido y sin cambios, Supabase recibe **3 preguntas cortas por minuto**: una por las veintinueve áreas de `contratacr-datos-test`, una por el directorio y una por los profesionales. Mirar durante un día el consumo de la base y los avisos `[areas-d1]`, `[directorio-d1]` y de profesionales en los registros del Worker. Esa pregunta única admite 30 áreas como máximo (`area_sync_pending`, 813): con más, ninguna se actualiza.
+Con todo encendido y sin cambios, Supabase recibe **3 preguntas cortas por minuto**: una por las veintinueve áreas de `contratacr-datos-test`, una por el directorio y una por los profesionales. Con `CRON_ONE_QUESTION` es **una sola** para las tres y la cola de avisos (`tareas-con-una-pregunta.md`). Mirar durante un día el consumo de la base y los avisos `[areas-d1]`, `[directorio-d1]` y de profesionales en los registros del Worker. Esa pregunta única admite 30 áreas como máximo (`area_sync_pending`, 813): con más, ninguna se actualiza.
 
 ## 7. Regresar
 

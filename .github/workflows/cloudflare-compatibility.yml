@@ -156,6 +156,8 @@ jobs:
       LINKS_D1_READ: ${{ vars.LINKS_D1_READ }}
       SESSIONS_D1_SYNC: ${{ vars.SESSIONS_D1_SYNC }}
       SESSIONS_D1_READ: ${{ vars.SESSIONS_D1_READ }}
+      # The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md), off unless 1.
+      CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
       # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): one switch per area, off unless 1. Without any of them its
       # Worker is not deployed and scripts/cloudflare/realtime-binding.mjs changes nothing.
       TIEMPO_REAL_AVISOS: ${{ vars.TIEMPO_REAL_AVISOS }}

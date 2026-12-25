@@ -16,6 +16,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Encendido: dos pestañas abiertas más de una hora. Las dos siguen adentro.
 - [ ] Encendido: cambiar el nombre o la foto. La barra lo muestra en ese aparato.
 
+## Tareas programadas con una sola pregunta (2026-12-25, apagado; `CRON_ONE_QUESTION`, `docs/infra/tareas-con-una-pregunta.md`)
+
+- [ ] Encendido: escribirle un mensaje a otra cuenta con la aplicación cerrada. Suena una vez, en el mismo tiempo que antes.
+- [ ] Encendido: un correo que no sale al momento (una reserva, un código de reclamo) llega una vez.
+- [ ] Encendido: cambiar un negocio o un perfil. Se ve en la lista en uno o dos minutos, como antes.
+- [ ] Encendido: el recordatorio de una cita llega a su hora.
+- [ ] Apagar desde D1: todo sigue igual.
+
 ## Cuentas en Cloudflare (2026-12-25, sin conectar; `docs/infra/cuentas-d1.md`)
 
 Nada que probar en pantalla todavía: ninguna ruta lo usa. La lista de formas de entrar, antes, después y al regresar, está en la sección 8 de ese documento.
