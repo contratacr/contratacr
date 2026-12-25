@@ -54,8 +54,8 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
      <li><a className={row} data-business-link="messages" href={`${base}/mensajes?lugar=${p.slug}`}>{icon(MessageSquareText)}<span className="min-w-0">{t('Mensajes y cotizaciones','Messages and quotes')}</span></a></li>
      <li><a className={row} href={`${base}/perfil?lugar=${p.slug}`}>{icon(Clock)}<span className="min-w-0">{t('Contacto, horario y descripción','Contact, hours and description')}</span></a></li>
      {dining&&<li><a className={row} href={`${base}/menu?lugar=${p.slug}`}>{icon(UtensilsCrossed)}<span className="min-w-0">{t('Menú','Menu')}</span></a></li>}
-     {dining&&<li><a className={row} href={`${base}/reservas`}>{icon(CalendarCheck)}<span className="min-w-0">{t('Reservas de mesa','Table reservations')}</span></a></li>}
-     {p.vertical!=='banking'&&<li><a className={row} href={`${base}/lugar`}>{icon(CalendarDays)}<span className="min-w-0">{t('Eventos y "Pedir"','Events and "Order"')}</span></a></li>}
+     {dining&&<li><a className={row} href={`${base}/reservas?lugar=${p.slug}`}>{icon(CalendarCheck)}<span className="min-w-0">{t('Reservas de mesa','Table reservations')}</span></a></li>}
+     {p.vertical!=='banking'&&<li><a className={row} href={`${base}/lugar?lugar=${p.slug}`}>{icon(CalendarDays)}<span className="min-w-0">{t('Eventos y "Pedir"','Events and "Order"')}</span></a></li>}
      {p.status!=='draft'&&<li><a data-business-public className={row} href={`${prefix}/negocios/${p.slug}`}>{icon(ExternalLink)}<span className="min-w-0">{t('Ver ficha pública','Open public page')}</span></a></li>}
     </ul>
    </li>;})}</ul>}

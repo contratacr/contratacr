@@ -23,7 +23,7 @@ const ACTION_LABEL:Record<string,[string,string]>={confirm:['Confirmar','Confirm
 const NEXT:Record<string,string[]>={pending:['confirm','decline'],confirmed:['seated','no_show','cancel'],waiting:['notify_ready','seated','left'],notified:['seated','left','notify_ready']};
 const addDays=(d:string,n:number)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
 // endpoint (2026-11-18): «Mi negocio» without Pro uses /api/negocio/reservas (no edition link in the empty state).
-export function TableReservations({locale,expectedActor,endpoint='/api/pro/table-reservations'}:{locale:string;expectedActor:string;endpoint?:string}){
+export function TableReservations({locale,expectedActor,endpoint='/api/pro/table-reservations',initialPlace}:{locale:string;expectedActor:string;endpoint?:string;/** Slug of the business to open; one that is not theirs is ignored. */initialPlace?:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,pick=(p:[string,string])=>p[en?1:0];
  const [places,setPlaces]=useState<Place[]|null>(null),[placeId,setPlaceId]=useState(''),[day,setDay]=useState(''),[data,setData]=useState<OwnerReservationDay|null>(null);
  const tester=useProInternalTester();
@@ -33,8 +33,8 @@ export function TableReservations({locale,expectedActor,endpoint='/api/pro/table
  useEffect(()=>{let alive=true;
   fetch(endpoint,{cache:'no-store',headers:headers()}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!alive)return;
    if(!ok){setOff(String(j.reason??j.code??'unavailable'));setPlaces([]);return;}
-   const list=(j.places??[]) as Place[];setPlaces(list);if(list[0])setPlaceId(p=>p||list[0]!.id);}).catch(()=>{if(alive){setOff('unavailable');setPlaces([]);}});
-  return ()=>{alive=false;};},[headers,endpoint]);
+   const list=(j.places??[]) as Place[];setPlaces(list);const primero=list.find(p=>p.slug===initialPlace)??list[0];if(primero)setPlaceId(p=>p||primero.id);}).catch(()=>{if(alive){setOff('unavailable');setPlaces([]);}});
+  return ()=>{alive=false;};},[headers,endpoint,initialPlace]);
  useEffect(()=>{if(!placeId)return;let alive=true;
   fetch(`${endpoint}?placeId=${placeId}${day?`&day=${day}`:''}`,{cache:'no-store',headers:headers()}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!alive)return;
    if(ok){setData(j as OwnerReservationDay);if(!day)setDay((j as OwnerReservationDay).day);}else setMsg({ok:false,text:featureReasonText(j.reason,en)});}).catch(()=>{if(alive)setMsg({ok:false,text:featureReasonText('unavailable',en)});});
