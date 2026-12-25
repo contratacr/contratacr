@@ -144,7 +144,7 @@ test("with the second factor pending nothing is read or written", async ({ conte
 });
 
 test("the screens work through the server and keep what they show when it fails", async ({ page, context, baseURL }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   let cuenta: DisposableAccount | undefined;
   try {
     cuenta = await createDisposableAccount({ prefix: "mis-datos-pantallas" });
@@ -164,6 +164,8 @@ test("the screens work through the server and keep what they show when it fails"
     await expect.poll(async () => (await filas(cuenta!)).notifications?.[0]?.read).toBe(true);
 
     // Favourites: removing fails, the card comes back; then it is removed for good.
+    // The seed goes straight into the database: with the copy on it arrives within the next minute (what the site saves, at once).
+    await expect.poll(async () => (await page.request.get("/api/saved?tipo=items")).text(), { timeout: 100_000, intervals: [2_000] }).toContain("Promoción de prueba");
     falla = true;
     await page.route("**/api/saved", (route) => falla && route.request().method() === "DELETE" ? route.fulfill({ status: 503, contentType: "application/json", body: "{}" }) : route.fallback());
     await gotoOK(page, "/es/dashboard/profesional?tab=saved");
