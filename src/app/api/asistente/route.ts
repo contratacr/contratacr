@@ -98,6 +98,8 @@ async function permisoDeIaPro(owner:string,locale:'es'|'en'):Promise<AsistenteRe
 }
 
 /** Los tableros (empleos, solicitudes, promociones) pueden leer la tabla entera hasta tres veces por pregunta. */
+/** «la garita de alajuela. does it cost a lot»: a name in lower case does not make the message Spanish. */
+const sinSuLugar=(text:string)=>{const f=text===text.toLowerCase()?lugarEnFrase(text)?.frase:null;return f?text.replace(new RegExp(`${f}(?: de (?:san jose|alajuela|cartago|heredia|guanacaste|puntarenas|limon))?`,'i'),' '):text;};
 const TABLEROS=new Set(['buscar_empleos','buscar_solicitudes','buscar_promociones']);
 const TABLERO_POR_MINUTO=30;
 /** «Publicar una solicitud con esto»: about the last list. */
@@ -214,7 +216,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
  // The answer goes in the language of the message; a card is confirmed in the language of the page.
  const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').map(item=>item.content),previo=anteriores.at(-1)??null;
  const delFlujo=(['es','en'] as const).find(l=>l===(raw.flujo as {estado?:{idioma?:unknown}}|undefined)?.estado?.idioma||l===(raw.flujo as {idioma?:unknown}|undefined)?.idioma);
- const locale:'es'|'en'=raw.action==='confirm'?pagina:idiomaDelMensaje(String(raw.text??'').slice(0,1200),delFlujo??pagina,delFlujo?null:anteriores);
+ const locale:'es'|'en'=raw.action==='confirm'?pagina:idiomaDelMensaje(sinSuLugar(String(raw.text??'').slice(0,1200)),delFlujo??pagina,delFlujo?null:anteriores);
  const copia=await getTranslations({locale,namespace:'asistenteApi'});
  try{
   // Dos asistentes con el mismo motor: el público («publico») y el de Mi negocio («negocio», el botón de Mi negocio). Solo

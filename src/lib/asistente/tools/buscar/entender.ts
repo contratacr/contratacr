@@ -71,7 +71,7 @@ const POBLADOS:Record<string,{etiqueta:string;canton:string}>=Object.fromEntries
  'Santa Cruz':['Huacas','Playa Conchal','Conchal','Las Catalinas','Playa Grande','Avellanas','Playa Avellanas','Junquillal','Ostional','Playa Langosta'],'Nandayure':['Punta Islita'],
  'Nicoya':['Playa Guiones','Guiones'],'Hojancha':['Playa Carrillo','Puerto Carrillo'],'Carrillo':['Ocotal','Playa Ocotal'],'Puntarenas':['Mal País','Malpaís','Playa Tambor','Cabuya'],
  'Talamanca':['Bribri','Cocles','Playa Cocles','Punta Uva','Playa Chiquita'],'Pococí':['Tortuguero'],'Limón':['Moín','Cieneguita'],'Matina':['Bataan','Bataán'],'Guatuso':['Río Celeste'],
- 'Santa Ana':['Lindora'],'Escazú':['Guachipelín','Trejos Montealegre','Bello Horizonte'],'Montes de Oca':['Los Yoses'],'San José':['Paseo Colón','Barrio Amón','San Francisco de Dos Ríos','La Carpio','Barrio La California','Plaza Víquez'],
+ 'Santa Ana':['Lindora'],'Escazú':['Guachipelín','Trejos Montealegre','Bello Horizonte'],'Montes de Oca':['Los Yoses'],'San José':['Paseo Colón','Barrio Amón','San Francisco de Dos Ríos','La Carpio','Barrio La California','La California','Plaza Víquez'],
  'Heredia':['Mercedes Norte','Mercedes Sur','Barreal','Lagunilla','La Aurora'],'Santa Bárbara':['Birrí'],'Paraíso':['Ujarrás'],
 }).flatMap(([canton,nombres])=>nombres.map(n=>[fold(n),{etiqueta:n,canton}])));
 /** Districts whose name is a common word: «en el parqueo del hospital», «el zacate en el jardín» name no place. With «barrio» or its canton they do. */

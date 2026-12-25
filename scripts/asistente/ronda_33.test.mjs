@@ -103,6 +103,31 @@ test('without the model, a question nobody answered is asked again, never search
  for(const r of [a,b])assert.ok(!r.some(x=>x.items?.some(i=>i.href?.includes('/profesionales/'))),todo(r));
  const [,c]=await charla([['se me está saliendo el agua del fregadero, cuánto me puede costar',null],['ok, y quién lo hace en Cartago',null]]);assert.match(texto(c),/Plomería en Cartago/);
 });
+test('pegar cerámica is a job; being hit is still the emergency',async()=>{
+ const [[a]]=await charla([['hola quien me pega ceramica',null]]);assert.doesNotMatch(a.text,/9-1-1/);
+ for(const t of ['mi esposo me pega','quien me pega es mi papá','me pega con el cinturón']){const [[b]]=await charla([[t,null]]);assert.match(b.text,/9-1-1/,t);}
+});
+test('not wanting to delete the account never explains how to delete it; wanting to, yes',async()=>{
+ const [,r]=await charla([['como quito mi telefono del perfil',null],['no quiero borrar la cuenta, solo eso',null]]);assert.doesNotMatch(texto(r),/Se borran su perfil/);
+ const [[s]]=await charla([['quiero borrar mi cuenta',null]]);assert.match(s.text,/Se borran su perfil/);
+ const [[e]]=await charla([['i left a review with the wrong stars, can i change it',null]],'en');assert.match(e.text,/edit yours/);
+});
+test('what goes in the moving truck is not searched',async()=>{
+ const x={accion:'buscar',servicio:'mudanzas',zona:'Heredia',tambien:'cama'},c={categorias:['Mudanzas'],segura:true};
+ const [r]=await charla([['mudanza a Heredia, una cama, refri y 15 cajas',x,c]]);assert.doesNotMatch(todo(r),/camas/i);
+});
+test('after a list: how they want it, what only the pro can say, and what was not to their taste',async()=>{
+ const [,a]=await charla([['house cleaning in Jacó',null],['no not a company, just one person we can trust',null]],'en');assert.doesNotMatch(texto(a),/already showed|same province/);
+ const [,b]=await charla([['arreglar la lavadora en Heredia',null],['vale la pena arreglarla o mejor compro otra',null]]);assert.doesNotMatch(todo(b),/abogado|institución/);assert.match(texto(b),/no lo dicen/);
+ const [,c]=await charla([['un bar en Escalante',null],['muy fresa eso, algo mas tranquilo por la california',null]]);assert.doesNotMatch(texto(c),/quiere el teléfono/);
+});
+test('jobs, and then only a place: still jobs',async()=>{
+ const [,r]=await charla([['trabajo de recepcionista',null],['remoto o por lindora',null]]);assert.match(todo(r),/empleos/);assert.doesNotMatch(todo(r),/restaurantes/);
+ const [,s]=await charla([['any work for a cook',null],['remote or around lindora',null]],'en');assert.match(todo(s),/job|work cook/);assert.doesNotMatch(todo(s),/restaurantes/);
+});
+test('a place in lower case does not turn the answer into Spanish',async()=>{
+ const [,r]=await charla([['pest control please',null],['la garita de alajuela. does it cost a lot',null]],'en');assert.doesNotMatch(texto(r),/\b(?:Estos son|Busca|precios)\b/);
+});
 test('no medical notice for a pair of glasses',async()=>{const [r]=await charla([['óptica en Heredia',null]]);assert.doesNotMatch(texto(r),/consejo médico/);});
 test('an urgency never gets the request button, also when the category is a guess',async()=>{
  const [r]=await charla([['my son is burning up with a fever and shaking',{accion:'buscar',servicio:'x'},{categorias:['Soldadura'],segura:false}]],'en');

@@ -25,7 +25,7 @@ const EMERGENCIA=[
  /\b(?:mucha|bastante|chorros de) sangre\b|\ba lot of blood\b|\blots of blood\b|\bblood everywhere\b|\b(?:abrio|rajo|partio|abri|raje|parti) (?:la |el )?(?:cabeza|craneo)\b|\b(?:cracked|split|cut) (?:his|her|my|their) (?:head|forehead) open\b/,/\b(?:mordio|pico|bit|bitten by|bite from) (?:\w+ ){0,2}(?:culebra|serpiente|terciopelo|coral|snake)\b|\bsnake ?bite\b|\bmordedura de (?:culebra|serpiente)\b/,
  /\baccidente (grave|de transito con heridos)\b|\bserious accident\b/,/\b(suicid\w*|quiero morir(me)?|me quiero morir|quitarme la vida|matarme|kill myself|end my life|want to die)\b/,
  /\b(se tomo|trago|tomo|ingirio|swallowed|drank)\b.{0,14}\b(cloro|veneno|detergente|pastillas|desinfectante|bleach|poison|detergent|pills)\b|\b(envenenad[oa]|poisoned|sobredosis|overdose)\b/,
- /\bme (esta )?(?!pega\w* (?:la |una )?corriente)(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
+ /\bme (esta )?(?!pega\w* (?:(?:la|una|el|un|los|las|unos|unas) )?(?:corriente|ceramica|azulejos?|pisos?|porcelanato|losetas?|blocks?|ladrillos?|suelas?|zapatos?|tacon(?:es)?|papel|vidrios?|espejos?|laminas?|tapiz|cielo raso|botones|unas|pestanas|extensiones|stickers?|calcomanias?|rotulos?|sol|frio|hambre|sueno|gripe)\b)(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
 ];
 const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
 /** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */

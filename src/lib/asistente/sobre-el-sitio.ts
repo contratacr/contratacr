@@ -35,7 +35,7 @@ const TEMAS:[RegExp,TemaDelSitio][]=[
  [r(`\\b(?:ver|abrir|pasar|tener|sincroniz\\w+|see|open|move|transfer|sync|get)\\b.{0,30}\\b(?:lo que guarde|(?:los|las|mis) (?:guardad[oa]s|favorit[oa]s)|(?:my|the) (?:saved|favou?rites?)|(?:what|the \\w+|places|people|pros) i saved)\\b.{0,30}\\b(?:otr[oa]|nuev[oa]|other|new|another) ${APARATO}\\b`),'otro_aparato'],
  [r(`^(?!.*\\b(?:busc[oa]|ocup[oa]|necesit[oa]|quiero|contratar|need|looking for|want|hire|recomiend\\w*)\\b(?: \\w+){0,2} (?:alguien|persona|someone|somebody|person)\\b).*(?:\\b${OTRA_PERSONA}\\b(?: \\w+){0,5} ${TOMA}\\b(?: \\w+){0,2} ${LO_MIO}|\\bme (?:robaron|copiaron|estan (?:usando|robando|copiando)) (?:${LO_MIO}|las fotos (?:de mi|del) (?:perfil|negocio|trabajo))|\\b${LO_MIO} (?:\\w+ ){0,3}(?:en (?:otro|el) perfil(?: de otr[oa])?|in (?:another|someone elses) profile|on (?:another|someone elses) profile)|\\b(?:se hacen?|haciendose|se esta haciendo) pasar por (?:mi|nosotros)\\b|\\b(?:pretend\\w* to be|impersonat\\w*|posing as) (?:me|us|my)\\b)`),'usa_lo_mio'],
  // Reviews.
- [r('\\b(?:resena|review|calificacion)\\b.{0,30}\\b(?:que (?:puse|deje|escribi|hice)|i (?:left|wrote|gave|posted))\\b|\\b(?:mi|my) (?:resena|review)\\b.{0,20}\\b(?:cambi\\w*|edit\\w*|corregi\\w*|correct|change|update)\\b|\\b(?:cambi\\w*|edit\\w*|corregi\\w*|actualiz\\w*|change|update)\\b.{0,20}\\b(?:mi|my|una|a|la) (?:resena|review)\\b(?! de (?:libros?|peliculas?))'),'resena_editar'],
+ [r('\\b(?:resena|review|calificacion)\\b.{0,30}\\b(?:que (?:puse|deje|escribi|hice)|i (?:left|wrote|gave|posted))\\b|\\b(?:mi|my) (?:resena|review)\\b.{0,20}\\b(?:cambi\\w*|edit\\w*|corregi\\w*|correct|change|update)\\b|\\b(?:resena|review)\\b.{0,60}\\b(?:can i (?:change|edit|fix)|(?:la )?puedo (?:cambiar|editar|corregir))|\\b(?:cambi\\w*|edit\\w*|corregi\\w*|actualiz\\w*|change|update)\\b.{0,20}\\b(?:mi|my|una|a|la) (?:resena|review)\\b(?! de (?:libros?|peliculas?))'),'resena_editar'],
  [r('\\b(?:left|gave|wrote|posted|dejaron|dejo|pusieron|puso)\\b.{0,30}\\b(?:resena|review)\\b.*\\b(?:take (?:it|that|this) (?:off|down)|remove|delete|not true|isnt (?:even )?true|quit\\w*|borr\\w*|elimin\\w*|mentira|fals[oa])\\b'),'resena_falsa'],
  [r('\\b(?:resena|review|rate|calific\\w*)\\b.*\\b(?:anonim[oa]|anonymous|(?:sale|aparece|ven|show\\w*|see|display\\w*) (?:mi|my) (?:nombre|name))\\b'),'resena_nombre'],
  [r('^(?!.*\\b(?:bono|beca|credito|prestamo|loan|grant|busco|necesito un|mejor calific\\w*|best rated|top rated|recomiend\\w*)\\b).*(?:\\b(?:quiero|quisiera|como|donde|puedo|how (?:do|can) i|where (?:do|can) i|i want to|i wanna|id like to|can i)\\b(?: \\w+){0,3} (?:calific(?:ar|o|arlo|arla|arle)|rate|review|leave (?:a )?(?:review|feedback)|dej(?:ar|o)(?:le)? (?:una |mi )?resena|pon(?:er|go)(?:le)? (?:una |mi )?resena)\\b)'),'resena_dejar'],
@@ -104,7 +104,8 @@ const enUna=(t:string):TemaDelSitio|null=>t.split(' ').length>40?null:TEMAS.find
 export type Lectura={temas:(TemaDelSitio)[];/** What the message says apart from that, as it was written. */resto:string};
 /** `antes`: what the person wrote just before. At most two topics, in the order they were asked. */
 export function delSitio(text:string,antes=''):Lectura{
- const partes=partir(text),temas:TemaDelSitio[]=[],resto:string[]=[],entero=enUna(fold(text));
+ // «No quiero borrar la cuenta, solo eso»: what they do not want is not the topic.
+ const niega=NO_BORRA.test(fold(text)),partes=partir(text).filter(p=>!NO_BORRA.test(fold(p))),temas:TemaDelSitio[]=[],resto:string[]=[],entero=niega?null:enUna(fold(text));
  const suma=(x:TemaDelSitio)=>{if(!temas.includes(x))temas.push(x);};
  for(const p of partes){const t=fold(p),x=enUna(t)??(NEGOCIO.test(t)?'negocio':null);if(x)suma(x);else resto.push(p);}
  if(entero&&!temas.length){suma(entero);resto.length=0;}
@@ -113,6 +114,7 @@ export function delSitio(text:string,antes=''):Lectura{
  if(!temas.length&&antes){const previos=delSitio(antes).temas,t=fold(text),x=t.split(' ').length<=12?DESPUES.find(([c,,de])=>c.test(t)&&previos.some(y=>!de||de.includes(y)))?.[1]:null;if(x){suma(x);resto.length=0;}else if(previos.length&&NEGOCIO.test(t))suma('negocio');}
  return {temas:temas.slice(0,2),resto:resto.join(', ')};
 }
+const NO_BORRA=/\b(?:no (?:quiero|quisiera|necesito|es para)|(?:dont|do not|not) (?:want|wanna|trying|looking)(?: to)?)\b.{0,8}\b(?:borr\w*|elimin\w*|cerrar|delete|close|remove)\b.{0,12}\b(?:cuenta|perfil|account|profile)\b/;
 const USA_SITIO=/\b(?:contratacr|esta pagina|this (?:site|app|page))\b/;
 
 const PROPIAS='/dashboard/profesional?tab=sent_projects',CUENTA='/dashboard/profesional?tab=cuenta';
