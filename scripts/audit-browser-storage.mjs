@@ -22,7 +22,7 @@ const reviewed = new Map([
   ["src/hooks/use-auth.ts", { count: 12, reason: "authenticated user/avatar render cache, plus a session-scoped flag so an unasked sign-out is reported once" }],
   ["src/hooks/use-mode.ts", { count: 5, reason: "tab-scoped panel-mode preference and its storage-event subscription, cleared on sign-out so the next login lands on the account's own panel" }],
   ["src/components/auth/otp-verification.tsx", { count: 2, reason: "short-lived OTP auto-resend cooldown; auth state stays in Supabase" }],
-  ["src/components/dashboard/direct-chat-inbox.tsx", { count: 6, reason: "unsent composer drafts kept per conversation as a device convenience; sent messages live in Supabase" }],
+  ["src/components/dashboard/direct-chat-inbox.tsx", { count: 7, reason: "unsent composer drafts kept per conversation as a device convenience, and the random key of a send on its way (one day, no text: llave-de-envio.ts); sent messages live in Supabase" }],
   ["src/lib/auth/new-account.ts", { count: 3, reason: "sessionStorage: one-shot presentation flag (1, no identity or account data) set when the professional registration opens the panel, so the panel says once that the account is ready; removed five seconds after it is shown" }],
   ["src/components/search/search-results-layout.tsx", { count: 2, reason: "sessionStorage: list or map view per results address (last 30), restored only when coming back; no identity or account data" }],
   ["src/lib/auth/registro-borrador.ts", { count: 5, reason: "sessionStorage: per-account unsent professional registration (step, business name, services, WhatsApp, work zones, rate) so a reload keeps it; never the ID number or password; removed when the registration ends and on sign-out (signOutToHome)" }],
