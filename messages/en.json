@@ -4386,6 +4386,7 @@
     "textoQueCoticen": "I want to request a quote for my job",
     "enQueZona": "{que}: in which province or canton?",
     "cualLugar": "Which {lugar}? There are several places with that name. Choose one or type the canton.",
+    "queEnLugar": "{que} in {lugar}",
     "queBuscaEn": "What are you looking for in {lugar}? For example: a service, a restaurant or a store.",
     "resumenPendiente": "Your summary is still above: confirm it whenever you want or tell me what to change.",
     "queBusca": "What do you need, and in which area? For example: \"a plumber in Heredia\" or \"a hardware store in Cartago\".",

@@ -14,7 +14,7 @@ let nombres:{de:object;lista:string[]}|null=null;
 /** Read again when the approved services arrive: a new isolate starts with the built-in list only. */
 export const nombresDelDirectorio=():string[]=>(nombres?.de===getCustomCategories()?nombres:nombres={de:getCustomCategories(),lista:[...new Set([...getAllCategories().map(c=>c.label),...CATEGORY_TREE.flatMap(h=>headingRows(h)).filter(r=>r.section&&placeRowHref(r,TREE_SECTIONS)).map(r=>placeRowLabel(r).es)])]}).lista;
 /** What a name of the list does not say by itself, for the model only. */
-const ACLARACIONES:Record<string,string>={
+export const ACLARACIONES:Record<string,string>={
  'Sublimación':'camisetas, gorras y tazas con logo','Fumigación':'comején, cucarachas, ratas, avispas','Jardinería':'cortar zacate, limpiar patios y lotes','Poda de árboles':'solo árboles y ramas',
  'Detailing de autos':'limpieza a fondo por dentro, asientos y alfombras','Tapicería automotriz':'forrar asientos y techo','Electricidad automotriz':'batería descargada, luces, alternador',
  'Entrenamiento deportivo':'clases de natación, surf, fútbol, tenis','Gestoría de trámites':'permisos, patentes, marchamo','Drenajes y alcantarillados':'cunetas y aguas de lluvia','Zapatería':'arreglo de zapatos y bolsos',

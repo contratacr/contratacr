@@ -1,3 +1,4 @@
+import {accionDe,decideAhora,leerAhora,type Paso} from '@/lib/asistente/ahora';
 import {elegirCategoria,resolverCategoria} from '@/lib/asistente/categoria';
 import {catalogoAntesDeBuscar} from '@/lib/data/server-category-catalog';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
@@ -18,7 +19,8 @@ import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/
 import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
-import {conLugar,loDiceTodo,lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
+import {todoEnLaGuia} from '@/lib/asistente/tools/general/ver_precios';
+import {conLugar,loDiceTodo,lugarDe,lugarDudoso,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {completar,completarTodos,lugarPorPreguntar} from '@/lib/asistente/completar';
 import {dejaYPide} from '@/lib/asistente/volver';
@@ -191,6 +193,8 @@ async function enUrgencia(r:Response,dicho:Dicho):Promise<Response>{
  return Response.json({...cuerpo,replies:sinPublicar(cuerpo.replies,{locale:dicho.locale,lugar,avisos:`${dicho.avisos}\n${riesgo?avisoDeSeguridad(riesgo,dicho.locale):''}`,solas,secciones:seccionesDelAsistente()})},{headers});
 }
 const DESDE_DONDE=/^(?:(?:y|es que|no|pero|well|but|it was|lo|la|los|las|i) )*(?:hice|guarde|puse|empece|era|estaba|fue|made|did|saved|started) ?(?:it|them|that)? ?(?:desde|en|from|on|with|con) (?:el|la|mi|un|una|my|the|an?) (?:\w+ ?){1,5}$/;
+/** Labels of the buttons that already mean one thing. */
+const BOTONES=['masOpciones','comoContacto','cuantoCuesta','publicarConEsto','opcionSolicitud','siEso','otraCosa','verSodas','hacerCv','textoEsParaCliente','textoQueCoticen'] as const;
 const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|want|a|an|un|una|algun|looking for|el|the) )*(?:tecnicos?|reparador|technicians?|repair(?:man| guy| person)|tech)(?: (?:por favor|please|en|in|urgente?) ?.*)?$/;
 export async function POST(req:Request){
  const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conOpciones(atendida,dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,riesgo=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null;
@@ -339,6 +343,18 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const vuelve:AsistenteReply=otra.kind==='confirm'&&enFlujo?.estado.campo===null?{kind:'answer',text:copia('resumenPendiente')}:otra as AsistenteReply;
   return Response.json({...cuerpo,replies:[...(cuerpo.replies??[]).slice(0,2).filter(r=>r.kind!=='confirm').map(sinSolicitud),enIdioma(vuelve,delFlujo??locale)]},{headers});
 
+  /** The answer to what was read. null = the way of before answers it. */
+  async function delPaso(paso:Paso):Promise<Response|null>{
+   const da=(replies:AsistenteReply[])=>Response.json({replies,group:'buscar'},{headers}),nombre=(x:string)=>objetivoDe(x,'es')?.etiqueta[locale]??x;
+   if('emergencia' in paso)return da([respuestaFija('emergencia',locale)]);
+   if('opciones' in paso)return da([noEntendido()]);
+   if('flujo' in paso)return vaALaHerramienta(paso.flujo)?da([laHerramienta(paso.flujo,ctx)]):null;
+   if('cual' in paso)return da([{kind:'question',text:copia('cualLugar',{lugar:paso.cual[0]!.split(',')[0]!}),chips:paso.cual.map(x=>({label:x,text:copia('queEnLugar',{que:nombre(paso.que),lugar:x})})),busqueda:busquedaDe('buscar_opciones',{que:nombre(paso.que)})}]);
+   if('zona' in paso){const texto=copia('enQueZona',{que:nombre(paso.zona)});return da([{kind:'question',text:texto,chips:chipsParaPregunta(texto,locale),busqueda:busquedaDe('buscar_opciones',{que:nombre(paso.zona)})}]);}
+   const {accion}=paso;
+   const replies=await continuar(accion,memoria,text,{ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>await limiteDeTableros(req,[name])?{kind:'answer',text:copia('error')}:proposeCall({tool:getTool(name)!,input},ctx)});
+   return replies?da(replies.map(r=>conCondiciones(r,text,locale)).map(r=>r.kind==='question'?{...r,chips:r.chips??chipsParaPregunta(r.text,locale)}:r)):null;
+  }
   async function responder():Promise<Response>{
   if(text.length<2)return Response.json({replies:[noEntendido('vacio')]},{headers});
   const apertura=contextoDeApertura(raw.context);
@@ -357,6 +373,14 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   if(conResena){
    console.log('[asistente] propose',JSON.stringify({path:'sigue_resena',surface:apertura.surface}));
    return Response.json({replies:[conResena],group:'general'},{headers});
+  }
+  // One reading of the whole conversation decides (ahora.ts). A button, or a message that its rules explain whole, needs no model.
+  if(decideAhora()&&decision&&!enFlujo&&!forzado&&!apertura.slug&&!fichaAbierta(apertura.path)&&!temaFijo(text)&&!cortesia(text)&&!BOTONES.some(k=>copia(k)===escrito)&&!(loDiceTodo(escrito)&&certezaDe(escrito,locale)==='segura')){
+   // Only a place, and only one is called so: the same need there.
+   const solo=memoria?.tool==='buscar_opciones'?accionPorReglas(escrito,memoria):null,alli=solo?.a==='buscar'&&!solo.servicio&&!lugarDudoso(escrito)?solo:null;
+   const run=await modeloDeFlujo(req)(),l=run&&!alli?await leerAhora({text:escrito,turnos:history,memoria},run,modelEnv):null,paso:Paso|null=alli?{accion:alli}:l?accionDe(l,{text:escrito,memoria,dichos:[...anteriores,escrito],locale}):null;
+   console.log('[asistente] ahora',JSON.stringify(l?{pide:l.pide,calza:l.calza,n:l.categorias.length}:null));
+   const r=paso?await delPaso(paso):null;if(r)return r;
   }
   // «Un electricista en Alajuela y hacer una cotización»: each one is answered (dos-pedidos.ts).
   const dos=contexto==='publico'&&!enFlujo&&!forzado&&!temaFijo(text)?dosPedidos(text,locale):null;
@@ -460,7 +484,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     if(!accion&&fallo&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_empleos'&&(decision.input.puesto??'').split(' ').length>3)decision={...decision,input:{...decision.input,puesto:'empleo'}};
    }
    // The price of a service named by one loose word: the category is confirmed before its figures are said.
-   if(!accion&&!memoria&&decision.via==='herramienta'&&decision.tool==='ver_precios'&&certezaDe(text,locale)!=='segura'&&text.trim().split(/\s+/).length>=5){
+   if(!accion&&!memoria&&decision.via==='herramienta'&&decision.tool==='ver_precios'&&certezaDe(text,locale)!=='segura'&&!todoEnLaGuia(text,decision.input.servicio??'')&&text.trim().split(/\s+/).length>=5){
     const e=await elegir(),suya=objetivoDe(decision.input.servicio??'','es')??objetivoDe(text,locale),leidas=(e?.categorias??[]).map(x=>objetivoDe(x,'es')).filter(x=>x?.servicio);
     if(leidas[0]&&leidas[0].servicio!==decision.input.servicio)accion=e!.segura?{a:'buscar',servicio:e!.categorias[0]!,lugar:decision.input.lugar??'',elegida:true}:{a:'entre',cuales:e!.categorias,lugar:decision.input.lugar??''};
     else if(suya&&!leidas.length&&(e||text.trim().split(/\s+/).length>14))accion={a:'duda',que:suya.etiqueta[locale]};

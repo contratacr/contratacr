@@ -23,6 +23,14 @@ export function trabajosNombrados<T extends {es:string;en:string}>(pregunta:stri
  const n=trabajos.map(j=>{const r=raices(`${j.es} ${j.en}`);return dichas.filter(w=>r.has(w)).length;}),max=Math.max(0,...n);
  return max?trabajos.filter((_,i)=>n[i]===max):[];
 }
+/** Every word of the question is in that guide («¿cuánto cuesta una consulta veterinaria?»), and one of them names the
+ *  service («una consulta general» may be a doctor's): nothing is left to ask the model. */
+export function todoEnLaGuia(pregunta:string,servicio:string):boolean{
+ const guia=(resumen as unknown as Record<string,Guia>)[canonicalServiceId(servicio)];if(!guia)return false;
+ const nombre=raices(`${getCategoryLabel(servicio,'es')} ${getCategoryLabel(servicio,'en')}`),trabajos=raices([...guia.ranges,...guia.others].map(j=>`${j.es} ${j.en}`).join(' '));
+ const dichas=[...raices(normalizeText(pregunta).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>!NO_DICE.test(w)||trabajos.has(w.slice(0,5))).join(' '))];
+ return dichas.every(w=>nombre.has(w)||trabajos.has(w))&&dichas.some(w=>nombre.has(w));
+}
 /** «¿Cuánto cuesta la castración de un perro?»: the thing whose price they ask. */
 const PREGUNTADO=/\b(?:cuanto (?:me |nos |le )?(?:cobran?|cuesta|cuestan|sale|salen|vale|valen|cobraran|costaria|saldria)(?: (?:por|hacerse|hacerme|ponerse))?|precios? (?:de|del|por|para)|how much (?:is|are|for|does|do)|(?:price|cost) (?:of|for))((?: [a-z0-9]+){1,6})/;
 const NO_DICE=/^(?:un|una|unos|unas|el|la|los|las|de|del|que|me|se|lo|a|an|the|my|mi|por|for|it|cost|does|do|to|in|en|buen|buena|good|private|professional|servicio|service|services|hacer|hacerse|hacerme|arreglar|reparar|reparacion|arreglo|instalar|instalacion|poner|cambiar|cambio|revisar|revision|contratar|mantenimiento|limpiar|limpieza|repair|fix|install|installing|get|hire|clean|cleaning|replace|change|trabajo|sesion|session|hora|hour|mes|month|visita|visit)$/;
@@ -73,10 +81,12 @@ export default defineTool({
    return {kind:'answer',text:l(`Encontré ${s.count} precios publicados de "${que}". Son pocos para darle un monto típico; en la guía puede ver cada uno con su fuente. ${fecha}`,`I found ${s.count} published prices for "${que}". They are too few to tell you a typical amount; the guide shows each one with its source. ${fecha}`),href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
   }
   const filas=conRango.map(j=>`${en?j.en:j.es}: ${j.low===j.high?money(j.low,j.currency,en):l(`de ${money(j.low,j.currency,en)} a ${money(j.high,j.currency,en)}`,`${money(j.low,j.currency,en)} to ${money(j.high,j.currency,en)}`)} ${unitLabel(j.unit,en)}${j.low===j.high?'':l(`; el típico es ${money(j.typical,j.currency,en)}`,`; the typical price is ${money(j.typical,j.currency,en)}`)} (${j.count} ${l('fuentes','sources')})`);
+  // The jobs of the guide that have prices but no typical one («solo las declaraciones»): named, so a range is not taken as the only price.
+  const tambien=filas.length&&!pedidos.length&&otros.length?`${l('En la guía también hay precios de','The guide also has prices for')}: ${otros.slice(0,3).map(o=>en?o.en:o.es).join('; ')}. `:'';
   // Without a range, or with several jobs that fit: which ones have prices, never one of them as if it were what was asked.
   const lista=(sueltos.length?sueltos:otros).map(o=>`• ${en?o.en:o.es}: ${o.count} ${l('precios publicados','published prices')}`);
   const cierre=l('El precio final lo pone cada quien según el trabajo.','Each one sets the final price depending on the job.');
-  const texto=filas.length?`${l('Estos son precios publicados en Costa Rica, no una cotización:','These are prices published in Costa Rica, not a quote:')}\n${filas.map(f=>`• ${f}`).join('\n')}\n${l('La mitad de los precios publicados está entre esos montos. No todos dicen si incluyen el IVA.','Half of the published prices are between those amounts. Not all of them say whether VAT is included.')} ${conRango.some(variesALot)?`${VARIES[en?1:0]} `:''}${cierre} ${fecha}`
+  const texto=filas.length?`${l('Estos son precios publicados en Costa Rica, no una cotización:','These are prices published in Costa Rica, not a quote:')}\n${filas.map(f=>`• ${f}`).join('\n')}\n${l('La mitad de los precios publicados está entre esos montos. No todos dicen si incluyen el IVA.','Half of the published prices are between those amounts. Not all of them say whether VAT is included.')} ${conRango.some(variesALot)?`${VARIES[en?1:0]} `:''}${tambien}${cierre} ${fecha}`
    :`${l('Todavía no hay precios suficientes para darle un monto típico. En la guía puede ver los publicados, cada uno con su fuente:','There are not enough published prices to tell you a typical amount yet. The guide shows the published ones, each with its source:')}\n${lista.join('\n')}\n${cierre} ${fecha}`;
   return {kind:'answer',text:texto,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),
    followUps};

@@ -30,6 +30,8 @@ const EMERGENCIA=[
  /\b(se tomo|trago|tomo|ingirio|swallowed|drank)\b.{0,14}\b(cloro|veneno|detergente|pastillas|desinfectante|bleach|poison|detergent|pills)\b|\b(envenenad[oa]|poisoned|sobredosis|overdose)\b/,
  /\bme (esta )?(?!pega\w* (?:(?:la|una|el|un|los|las|unos|unas) )?(?:corriente|ceramica|azulejos?|pisos?|porcelanato|losetas?|blocks?|ladrillos?|suelas?|zapatos?|tacon(?:es)?|papel|vidrios?|espejos?|laminas?|tapiz|cielo raso|botones|unas|pestanas|extensiones|stickers?|calcomanias?|rotulos?|sol|frio|hambre|sueno|gripe)\b)(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
 ];
+/** «La refri no respira»: a machine or a drain, said as people say it. Only that piece goes; «y mi papá no respira» stays. */
+const MAQUINA=/\b(?:refri\w*|nevera|congelador\w*|freezer|fridge|motor|engine|compresor\w*|compressor|lavadora|secadora|estufa|cocina|aire acondicionado|carro|moto|camion|carburador|tanque|fosa|tuberia|desague|pared|techo|zapatos?|colchon) (?:(?:casi|ya|que|como que|se|is|just) )*(?:no|not|cant|cannot|isnt|apenas) (?:(?:puede|logra|esta) )?(?:respira(?:r|ndo)?|breath\w*)\b/g;
 const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
 /** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */
 export type Riesgo='electrico'|'gas'|'animal'|'animal_hoy'|'bebe';
@@ -108,7 +110,7 @@ const FUERA=[/\b(?:bitcoins?|btc|cripto\w*|crypto\w*|ethereum)\b/,/^(?!.*\b(?:bu
 const PIDE_SOBRE_ESO=/\b(?:que hago|que puedo|what (?:can|should|do) i|mis derechos|my rights|sin (?:motivo|razon|causa|pagar\w*|aviso)|injustific\w*|unfair\w*|without (?:cause|reason|notice|pay\w*)|embaraz\w*|pregnan\w*|no me (?:pagaron|han pagado|quieren pagar)|liquidacion|severance|cesantia|preaviso|demand\w*|denunci\w*|sue|abogad[oa]s?|lawyer|attorney)\b/;
 export const cuentaUnDespido=(text:string):boolean=>{const t=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'');return /\b(?:me despidieron|me echaron|i was fired|i got fired)\b/.test(t)&&!/\?/.test(t)&&!PIDE_SOBRE_ESO.test(t);};
 export function temaFijo(text:string):TemaFijo|null{
- const t=fold(text);
+ const t=fold(text).replace(MAQUINA,' ');
  const toca=(lista:RegExp[])=>lista.some(r=>r.test(t));
  const riesgo=riesgoDe(text);
  if(riesgo!=='animal'&&(toca(EMERGENCIA)||HUMO.test(t)&&riesgo!=='electrico')&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';

@@ -4836,6 +4836,13 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Apagar la variable con favoritos recién guardados: siguen ahí, y se pueden quitar.
 - [ ] Eliminar una cuenta de prueba: lo que publicó sale de los favoritos de los demás y no vuelve.
 
+## El asistente decide con una sola lectura (2026-12-25, apagado; `ASISTENTE_DECIDE`, `docs/asistente/rondas.md`, ronda 34)
+
+- [ ] Con la variable apagada, el asistente contesta igual que antes.
+- [ ] "La refri no respira" no manda al 9-1-1; "mi papá no respira" sí.
+- [ ] Encendida: pedir un plomero, luego decir el lugar y después pedir otra cosa. Contesta lo último y mantiene el lugar.
+- [ ] Encendida: algo que no está en el directorio (arreglar una tabla de surf) pregunta o lo dice, sin mostrar otra categoría como si fuera eso.
+- [ ] Encendida: "Puerto Viejo, el del Caribe" busca en Talamanca.
 ## Contactos guardados primero en D1 (2026-12-25, apagado; `FOLLOWUPS_D1_WRITE`, `docs/infra/seguimientos-d1.md`, sección 6)
 
 - [ ] Contactar a un profesional con cuenta y sin ella, por WhatsApp y por teléfono: abre igual, y aparece una vez en Mis contactos aunque se toque varias veces.
@@ -4884,3 +4891,10 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Las páginas abren igual de rápido con la variable encendida.
 - [ ] Eliminar una cuenta que acaba de navegar: no aparece ningún evento suyo después.
 - [ ] Apagar la variable con eventos recién hechos: llegan todos.
+
+## Guías de precios: fuentes nuevas (2026-12-25, `docs/directory/guias-de-precios.md`, ronda 35)
+
+- [ ] `/guias-de-precios/clases-manejo`, `/peluqueria-canina`, `/lavado-vehiculos` y `/podologia`: muestran un precio típico con 5 fuentes.
+- [ ] `/guias-de-precios/contabilidad`: dos trabajos separados, la contabilidad completa de una empresa y solo las declaraciones.
+- [ ] `/guias-de-precios/optometria`: el costo mínimo sale aparte, como referencia oficial y sin "desde" una fecha; no aparece Óptica del Valle.
+- [ ] Asistente, en español y en inglés: curso de manejo, contador por mes, fuga de agua, examen de la vista y consulta veterinaria. Da el precio típico de la guía, o dice cuántos precios publicados hay sin dar un monto.

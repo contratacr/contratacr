@@ -133,7 +133,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     factors: [
       ["La cantidad de facturas y movimientos al mes.", "The number of invoices and transactions per month."],
       ["Si hay planilla.", "Whether there is a payroll."],
-      ["Las declaraciones y los reportes que incluye.", "The tax returns and reports included."],
+      ["Si incluye estados financieros o solo las declaraciones.", "Whether it includes financial statements or only the tax returns."],
     ],
   },
   notaria: {
@@ -316,7 +316,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     ],
   },
   podologia: {
-    question: ["¿Cuánto cuesta tratar una uña encarnada en Costa Rica?", "How much does ingrown toenail treatment cost in Costa Rica?"],
+    question: ["¿Cuánto cuesta una consulta de podología en Costa Rica?", "How much does a podiatry visit cost in Costa Rica?"],
     factors: [
       ["Si afecta un lado de la uña o los dos.", "Whether it affects one side of the nail or both."],
       ["Si hace falta un procedimiento con anestesia.", "Whether a procedure with anesthesia is needed."],
@@ -352,7 +352,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     factors: [
       ["Si es un examen general o uno especializado.", "Whether it is a general or a specialized exam."],
       ["Si es para lentes de contacto.", "Whether it is for contact lenses."],
-      ["Si la óptica lo descuenta al comprar los anteojos.", "Whether the store deducts it when you buy glasses."],
+      ["Si la óptica lo ofrece gratis: varias cadenas lo hacen. Pregunte si debe comprar los anteojos.", "Whether the store offers it for free: several chains do. Ask if you have to buy the glasses."],
     ],
   },
   avaluos: {

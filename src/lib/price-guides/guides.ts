@@ -8,7 +8,7 @@ import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
 export type PriceSource = { name: string; url: string; type: "negocio" | "anuncio" | "guia" | "prensa"; low: number; high?: number; from?: boolean; tax: "incluido" | "mas_iva" | "no_indica" | "exento"; zone: string; published: string | null; readOn: string };
 type JobBase = { id: string; es: string; en: string; unit: PriceUnit; currency: "CRC" | "USD"; count: number; sources: PriceSource[] };
 export type PriceJob = JobBase & ({ level: "range"; low: number; typical: number; high: number } | { level: "reference" });
-export type OfficialPrice = { es: string; en: string; low: number; unitEs: string; unitEn: string; sourceEs: string; sourceEn: string; url: string; validFrom: string };
+export type OfficialPrice = { es: string; en: string; low: number; unitEs: string; unitEn: string; sourceEs: string; sourceEn: string; url: string; /** Only when the source says since when. */ validFrom?: string };
 export type PriceGuide = { service: string; jobs: PriceJob[]; official: OfficialPrice[] };
 
 const DATA = raw as unknown as { updated: string; guides: PriceGuide[] };

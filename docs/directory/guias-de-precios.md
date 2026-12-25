@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-24, ronda 23): 45 servicios y 71 trabajos, 27 de ellos con precio típico. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-25, ronda 35): 45 servicios y 73 trabajos, 31 de ellos con precio típico. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -19,18 +19,49 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), terapia de lenguaje (un solo precio claro; el otro perfil publica montos que no coinciden entre sí), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería, cuido de niños y de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): tanque séptico pequeño, revisión de electrodomésticos, grooming de un perro pequeño, tapicería y lavado completo de un carro, consulta veterinaria, consulta de podología, mantenimiento de computadora, curso de manejo y clases de música.
+- A una fuente del precio típico (tienen 4): tanque séptico pequeño, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, mantenimiento de computadora y clases de música.
 - Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
-- No se usan: Numbeo (pide licencia para uso comercial) ni los sitios que excluyen a los lectores de IA en su `robots.txt` o rechazan la lectura (semanariouniversidad.com, ineventos.com, mabbi.app, xtremecleancostarica.com, propiedades.cr, requisitoshoy.com, c3carecarcenter.com, costaricaiphone.com, chaneados.com, costaamericanauto.com, angelesasistencia.com, cyberteccr.com, 99kph.com, compraya506.com, ahorraya.app, evisos.co.cr, proveedoresdecostarica.com).
+- No se usan: Numbeo (pide licencia para uso comercial) ni los sitios que excluyen a los lectores de IA en su `robots.txt` o rechazan la lectura (semanariouniversidad.com, ineventos.com, mabbi.app, xtremecleancostarica.com, propiedades.cr, requisitoshoy.com, c3carecarcenter.com, costaricaiphone.com, chaneados.com, costaamericanauto.com, angelesasistencia.com, cyberteccr.com, 99kph.com, compraya506.com, ahorraya.app, evisos.co.cr).
+
+### Ronda 35: fuentes leídas el 25 de diciembre de 2026, de 10:33 a 11:17
+
+Precio típico nuevo (5 fuentes):
+
+| Trabajo | Bajo / típico / alto | Qué cambió |
+|---|---|---|
+| Curso de manejo, de 14 a 20 horas | ₡185.000 / ₡200.000 / ₡200.000 | Se amplió de 18-20 a 14-20 horas, lo que las escuelas venden para empezar de cero |
+| Grooming de un perro pequeño | ₡14.000 / ₡15.000 / ₡15.500 | Una fuente nueva; el dato de Croquetos era solo de baño y ahora es de baño y corte |
+| Lavado de un carro por dentro y por fuera | ₡8.500 / ₡12.000 / ₡14.000 | Una fuente nueva |
+| Consulta de podología | ₡35.000 / ₡35.000 / ₡40.000 | Una fuente nueva |
+
+Contabilidad, partida en dos: contabilidad mensual completa de una empresa (5 fuentes, ₡98.000 / ₡99.500 / ₡240.000) y solo las declaraciones de IVA y renta, sin estados financieros (3 fuentes). Las dos fuentes de ₡240.000 y ₡275.000 siguen siendo guías que no detallan qué incluye el mes.
+
+Sin precio típico, con más respaldo: reparación de una fuga (3), cambio de grifería (3), visita de diagnóstico de un electricista (3). Nuevo: detección de una fuga oculta (2).
+
+Correcciones:
+
+- Examen de la vista: Óptica del Valle dice que sus ₡10.400 son el mínimo regulado por el Colegio, así que salió de los precios. Quedan dos ópticas, las dos en ₡5.000. Aparte, como referencia oficial, ₡5.200 (Teletica, enero de 2026). Los dos mínimos no coinciden y no se leyó la norma: una persona debe confirmarla. Zarah Carter, Jiménez y Visión lo ofrecen gratis; no es un precio y va como factor.
+- Consulta veterinaria: entró una clínica de Uvita y salió la guía de la misma plataforma, que habla de esa zona. Sigue en 4. Como referencia oficial, la tarifa mínima recomendada: ₡21.000 más IVA, desde enero de 2025.
+- Lavadítico y Autolavado Cronos Plaza son la misma empresa: cuentan una vez.
+- 98 de los 296 precios guardados llevan esta fecha: son los nuevos y los que se abrieron de nuevo y todavía dicen el mismo monto. Los demás no se volvieron a leer y conservan su fecha del 23 o 24 de diciembre.
+
+Vistos y no usados: Escuela Fácil y Rápido (la página habla de la pandemia), Academia Méndez (página de 2017), El Financiero sobre escuelas de manejo (enero de 2023) y La Nación sobre veterinarias (2018), por viejos; Superprof (tarifas de profesores, no de academias); Pasapet (da rangos distintos en sus propias páginas); Todo Resuelto (repite fuentes que ya están); los sitios ".click" de reparación con nombres de marcas; Electrotecnia C&C (su revisión es de generadores, no de la instalación de una casa).
+
+No se leyeron:
+
+- Excluyen a los lectores de IA en `robots.txt`: consultoresjimenez.com, servicioscontablescr.com, neoproc.com, tropicanaanimalhospital.com, mundomusicalcr.com.
+- Responden 403: automoto.cr, serviciowebcr.com.
+- Cortan la conexión con un lector identificado: serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com, colegioveterinarios.or.cr. Los tres primeros ya eran fuentes de la revisión de electrodomésticos y quedan con la fecha del 24.
+- No abrieron: faroconsultores.net, manejacr.com, jessmusiccr.com, lavacar3b.com, bubblescarwashcr.com, opticasvitra.com, reparaciondecomputadorascr.com.
 
 ### Revisión del 25 de diciembre de 2026
 
-No se agregaron precios: se hizo a las 3:00 y las páginas solo se leen de 8:00 a 17:00.
+Se hizo a las 3:00, antes de la ronda 35 y sin leer páginas; las cuentas de esta sección son las de ese momento.
 
 - Pocas fuentes: 44 de los 71 trabajos tienen de 2 a 4 fuentes y se muestran sin precio típico. Diez están a una fuente (la lista está arriba).
-- Rango muy abierto: solo la contabilidad mensual (₡45.000 a ₡240.000). Mezcla planes "desde" para negocios pequeños con dos guías que hablan de empresas más grandes. La página ya avisa que varía mucho; conviene separarla en dos trabajos cuando haya cinco fuentes de cada uno.
+- Rango muy abierto: solo la contabilidad mensual (₡45.000 a ₡240.000). Mezcla planes "desde" para negocios pequeños con dos guías que hablan de empresas más grandes. La página ya avisa que varía mucho; se separó en dos trabajos en la ronda 35.
 - Dependen de guías o anuncios y no de negocios: limpieza por hora (7 de 8), cambio de aceite (5 de 5), hotel para perros (5 de 7). Son las primeras que conviene reforzar.
 - Fuentes más viejas: abril, mayo y agosto de 2024 (una de psicología, dos de plomería, una de limpieza facial). Salen solas a los tres años, desde abril de 2027.
 - Examen de la vista: sigue pendiente comparar el precio de ₡5.000 con el mínimo regulado.

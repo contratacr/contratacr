@@ -468,9 +468,52 @@ Notas a ciegas (un lector aparte por reserva, versiones al azar), reservas escri
 - Pruebas: `scripts/asistente/ronda_33.test.mjs`. Conversaciones para corregir: `ronda33`.
 - neuronas: unas 7 100 contadas (tope de la ronda: 8 000).
 
+## Ronda 34: una sola lectura decide (2026-12-25), apagada y sin nota todavía
+
+Interruptor `ASISTENTE_DECIDE=on`; sin él todo sigue como en la 33. No se ha medido con la reserva nueva: no encender.
+
+Diagnóstico de las 43 conversaciones equivocadas (de 112) en las reservas 32b, 32c, 33b y 33c, clasificadas a mano por lo primero que falló:
+
+| Etapa | Conversaciones |
+|---|---|
+| Qué quiere ahora (tema, negación, cambio) | 22 |
+| Qué categoría | 8 |
+| Qué lugar | 8 |
+| Qué se contesta | 5 |
+
+- 36 de las 43 (84 %) lo afirmaron con seguridad. En la 33b y la 33c el error fue del modelo en 19 de 146 mensajes (13 %) y de las reglas en 5 de 41 (12 %).
+- Causa: dos lectores que ven trozos distintos de la conversación, y reglas que los remiendan.
+
+Cómo decide ahora (`src/lib/asistente/ahora.ts`): una llamada lee toda la conversación, escribe qué quiere la persona ahora y elige nombres exactos del directorio, o ninguno. El código revisa los nombres, pone el lugar del catálogo solo si la persona lo escribió y decide la respuesta. Si no contesta en 4,5 s sigue el camino de antes. Un botón, un lugar solo o un mensaje que las reglas explican completo no usan el modelo.
+
+Dos formas comparadas con la misma lectura, en conversaciones ya vistas de la 33b y la 33c:
+
+- (a) Mostrar resultados también cuando la categoría solo se parece. Habría mostrado reparación de electrodomésticos para una tabla de surf.
+- (b) Mostrarlos solo cuando es directa; si no, preguntar con opciones reales, publicar y "Es otra cosa". Es la que quedó. En 65 lecturas el modelo dijo "parecida" solo 2 veces, así que las dos formas casi no se distinguen: (b) evitó un resultado equivocado y no hizo ninguna pregunta de más por categoría. Lo que cambia es leer la conversación entera. El riesgo que queda es que diga "directa" sin serlo.
+- Costo de la lectura: 30 a 32 neuronas (17 con el prefijo en caché), 2,2 s en la mitad de los casos y 3,6 s en el 90 %. 6 de 92 pasaron de 4,5 s y caen al camino de antes, que suma sus llamadas. En la última tanda, 25 neuronas por mensaje.
+
+Otros cambios, también con el interruptor apagado: "la refri no respira" ya no da el 9-1-1; una persona que no respira, sí.
+
+- Con lo visto en esas conversaciones se corrigió el código, así que no sirven como nota. Abierto: con murciélagos el modelo dice que fumigación es directa y da el precio de insectos; "¿con quién hablo primero?" contesta que los perfiles no lo dicen; un detalle suelto de una reseña puede leerse como búsqueda si el modelo no contesta.
+- No se quitaron reglas: con el interruptor apagado se usan todas. Se quitan cuando se decida encenderlo.
+- Reserva `ronda34b-2026-12-25` (40), escrita aparte y guardada antes del código. Falta correrla con y sin el interruptor y el lector ciego: unas 5 000 a 6 000 neuronas.
+- Pruebas: `scripts/asistente/ronda_34.test.mjs`. `VER=todo` en `conversar.mjs` muestra lo que decidió cada mensaje.
+- neuronas: 2 786 contadas (permitidas antes de la renovación: 3 000).
+
+## Ronda 35: fuentes nuevas para las guías de precios (2026-12-25)
+
+Detalle, fuentes descartadas y sitios que no se leyeron: `docs/directory/guias-de-precios.md`. 0 neuronas.
+
+- Precio típico nuevo, con 5 fuentes: curso de manejo, grooming de un perro pequeño, lavado completo de un carro y consulta de podología. Son 31 de 73 trabajos.
+- Contabilidad partida en dos: mensual completa de una empresa (5) y solo las declaraciones (3). Si preguntan por un contador en general, el asistente da la primera y nombra la otra.
+- Fuga de agua pasó de 2 a 3 y hay un trabajo nuevo, la detección de una fuga oculta (2).
+- Examen de la vista: salió la óptica cuyo precio es el mínimo regulado. Ese mínimo va aparte, como referencia oficial.
+- El asistente ya no usa el modelo cuando todas las palabras de la pregunta están en la guía y una nombra el servicio ("cuánto cuesta una consulta veterinaria"). Antes lo llamaba para confirmar la categoría. "Una consulta general", sin más, se sigue confirmando.
+- Pruebas: `scripts/asistente/ronda_35.test.mjs`, donde cualquier llamada al modelo hace fallar la prueba.
+
 ## Abierto
 
-- De la ronda 33, visto en las reservas: "una cámara de una soda" agrega cámaras de seguridad; "¿hay algo gratis?" contesta lo de más barato; si al borrar la cuenta se pierden las reseñas explica quién las escribe; empleos de "lo que sea" busca "sea"; IVA y logo en la cotización ofrece diseño gráfico; "en la misma provincia, Alajuela" con gente de Heredia al pedir videollamada; una radiografía da laboratorio; el metro cuadrado de construcción se contesta con arquitectura; sacar murciélagos sin matarlos da el precio de fumigar insectos; tabla de surf ofrece entrenamiento deportivo; "la refri no respira" da el 9-1-1 (también antes).
+- De la ronda 33, visto en las reservas: "una cámara de una soda" agrega cámaras de seguridad; "¿hay algo gratis?" contesta lo de más barato; si al borrar la cuenta se pierden las reseñas explica quién las escribe; empleos de "lo que sea" busca "sea"; IVA y logo en la cotización ofrece diseño gráfico; "en la misma provincia, Alajuela" con gente de Heredia al pedir videollamada; una radiografía da laboratorio; el metro cuadrado de construcción se contesta con arquitectura; sacar murciélagos sin matarlos da el precio de fumigar insectos; tabla de surf ofrece entrenamiento deportivo.
 - De la ronda 32: "ya le mostré lo que hay en Atenas" cuando en Atenas no había nadie; "quien me haga unas cortinas" abre con costura y deja cortinas como botón.
 - De la ronda 31: el puesto en inglés solo cubre los de la lista `PUESTOS`. Sin modelo, un detalle después de "¿Busca ...?" se toma como un sí.
 - De la ronda 29: el pulgar arriba solo muestra las opciones.
@@ -485,7 +528,7 @@ Notas a ciegas (un lector aparte por reserva, versiones al azar), reservas escri
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Guías de precios: diez trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Toca otra vez en la ronda 26. Revisar el examen de la vista: un precio publicado de ₡5.000 puede ser menor que el mínimo regulado.
+- Guías de precios: seis trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
 - Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
 - Currículum sin modelo: "con mi hermano, 3 años" se rechaza, y "PWC del 2016 al 2020 auditora junior" junta el lugar con el puesto.
 - Cotización sin modelo: con un cambio sin aplicar a la vista, "waive the rush fee" y "valid one month" tampoco se aplican; lo dice y no se puede confirmar. "Déjelos en mil quinientos" con varios trabajos pide el nombre del trabajo.

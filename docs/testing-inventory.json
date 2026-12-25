@@ -8,7 +8,7 @@
     "handlers": 497,
     "components": 908,
     "hooks": 40,
-    "specs": 769
+    "specs": 770
   },
   "dashboardTabs": [
     "pro_tools",
@@ -99992,6 +99992,15 @@
         {
           "line": 41,
           "title": "\"server aggregation reads no message bodies or ad payloads and fails closed per source\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/mensaje-una-vez.spec.ts",
+      "cases": [
+        {
+          "line": 15,
+          "title": "\"the same send repeated leaves one message and one notice, and its key is of no use to others\""
         }
       ]
     },

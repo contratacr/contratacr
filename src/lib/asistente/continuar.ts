@@ -1,3 +1,4 @@
+import {decideAhora} from '@/lib/asistente/ahora';
 import {sinCondiciones,sinNegado} from '@/lib/asistente/condiciones';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
@@ -128,6 +129,7 @@ export function conSegunda(r:AsistenteReply,otra:{que:string;servicio:string|nul
  const en=e.ctx.locale==='en',que=otra.que.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase());
  return {...r,text:`${r.text}\n${e.copia('tambienBusco',{que})}`,followUps:[{label:e.copia('buscarOtra',{que}),text:`${otra.que}${lugar?` ${en?'in':'en'} ${lugar}`:''}`,...(otra.servicio?{clave:`quien:${otra.servicio}`}:{})},...(r.followUps??[])].slice(0,3)};
 }
+const VIRTUAL=/\b(?:virtual\w*|en linea|online|a distancia|videollamadas?|por video|video ?calls?)\b/;
 const CUAL_OFICIO=/\b(?:ocupo|necesito|llamo|contrato|es|sera|do i need|should i (?:call|get|hire)|is (?:it|that))\b.{0,40}\b(?:o|or)\b|\b(?:quien hace (?:eso|esto)|who does (?:that|this)|que (?:tipo|clase) de|what kind of|a quien (?:llamo|contrato|busco)|who (?:do|should) i (?:call|get|hire))\b/;
 const PREGUNTA=/\?\s*$|^\W*(?:(?:y|and|but|pero|so)\s+)?(?:do|does|can|could|should|will|what|how|who|which|cu[aá]nt[oa]s?|c[oó]mo|cu[aá]l|qui[eé]n|puedo|debo)\s/i;
 /** The place read is only the general one of what they already looked for («restaurantes» after «carnes y parrilla»), and the message does not say it. */
@@ -155,7 +157,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'negocio_propio':return [await e.usar('ayuda_registro',{tema:accion.tema??'registrar_negocio',negocio:''}) as AsistenteReply];
   case 'duda':return [{kind:'question',text:copia('busca',{que:`${accion.que.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase())}${lugarEnFrase(text)?` ${en?'in':'en'} ${lugarEnFrase(text)!.lugar.etiqueta}`:''}`}),chips:[{label:copia('siEso'),text:conPrecio(accion.que,lugarEnFrase(text)?.lugar.etiqueta??'')},{label:copia('otraCosa'),text:copia('otraCosa')}],busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)?.lugar.etiqueta??''})}];
   // «Ya revisé y nada» after that same answer: someone of the team, not the same text again.
-  case 'sitio':{const r=respuestaDelSitio(accion.tema,ctx.locale,text);return [r.kind==='answer'&&e.dichos.at(-1)===r.text?{kind:'answer',text:copia('yaLoHizo'),href:`${en?'/en':''}/soporte`,ctaLabel:copia('irASoporte')}:r];}
+  case 'sitio':{const r=respuestaDelSitio(accion.tema,ctx.locale,text);return [r.kind==='answer'&&e.dichos.at(-1)===r.text?/* Another question about it is not «I tried». */ decideAhora()&&!/\b(?:ya|already|igual|sigue|still|nada|nothing)\b/i.test(text)?respuestaFija('ccr_sin_dato',ctx.locale):{kind:'answer',text:copia('yaLoHizo'),href:`${en?'/en':''}/soporte`,ctaLabel:copia('irASoporte')}:r];}
   // «It could be either»: one question, a button for each.
   case 'entre':{
    const vistas=accion.cuales.map(x=>objetivoDe(x,'es')?.etiqueta[ctx.locale]??x).filter((x,i,l)=>l.indexOf(x)===i),chips:Chip[]=vistas.map(x=>({label:x,text:conPrecio(x,accion.lugar)}));
@@ -232,7 +234,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(accion.repite&&m)return [await buscar(m.tool,m.input)];
    const lugar=accion.lugar||m?.input.lugar||'';
    // «Ay no, perdón, por Grecia, es que ya no vive allá», after steaks in San Carlos: the kind of place stays, unless they name another.
-   if(m?.tool==='buscar_opciones'&&accion.lugar&&accion.servicio&&!accion.tambien&&soloAmplia(accion.servicio,text,objetivo,ctx.locale))return continuar({a:'buscar',servicio:'',lugar:accion.lugar,...(accion.documento?{documento:accion.documento}:{})},m,text,e);
+   if(m?.tool==='buscar_opciones'&&accion.lugar&&accion.servicio&&!accion.tambien&&!accion.sola&&soloAmplia(accion.servicio,text,objetivo,ctx.locale))return continuar({a:'buscar',servicio:'',lugar:accion.lugar,...(accion.documento?{documento:accion.documento}:{})},m,text,e);
    // «Mejor de bodeguero» after looking for a job: another job, unless they need someone.
    if(m?.tool==='buscar_empleos'&&accion.servicio&&!/\b(?:ocupo|necesito|contratar|need|hire)\b/.test(fold(text)))return [await buscar(m.tool,{...m.input,puesto:accion.servicio,lugar})];
    // Another area with the very same ones: say so, without the list again.
@@ -248,8 +250,9 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const repite=!accion.elegida&&!!leido&&!!objetivo&&fold(leido.etiqueta.es).split(' ').some(w=>w.length>5&&fold(objetivo.etiqueta.es).includes(w));
    const o=(repite&&dicho&&dicho.etiqueta.es!==objetivo?.etiqueta.es?dicho:null)??leido??dicho,input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
    if(m&&m.tool==='buscar_opciones'&&fold(m.input.que??'')===fold(input.que)&&fold(m.input.lugar??'')===fold(lugar))return accion.lugar&&lugarEnFrase(text)&&m.items.length?mismo():continuar({a:'dato'},m,text,e);
-   const plan=planBusqueda(text,ctx.locale),o2=segundaNecesidad(text,ctx.locale),dos=[accion.tambien?(x=>en&&x&&!x.servicio&&x.etiqueta.en===x.etiqueta.es?null:x)(conSuNombre(accion.tambien,ctx.locale)):null,o2?objetivoDe(o2.que,ctx.locale):null,laOtraMitad(text,o,ctx.locale)].find(x=>x&&x.etiqueta.es!==o?.etiqueta.es)??null;
-   const r=await buscar('buscar_opciones',{...input,...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
+   const plan=planBusqueda(text,ctx.locale),o2=accion.sola?null:segundaNecesidad(text,ctx.locale),dos=[accion.tambien?(x=>en&&x&&!x.servicio&&x.etiqueta.en===x.etiqueta.es?null:x)(conSuNombre(accion.tambien,ctx.locale)):null,o2?objetivoDe(o2.que,ctx.locale):null,accion.sola?null:laOtraMitad(text,o,ctx.locale)].find(x=>x&&x.etiqueta.es!==o?.etiqueta.es)??null;
+   /* «Mejor virtual, vivimos en Upala»: the place stops counting. */ const video=!!accion.sola&&VIRTUAL.test(fold(text));
+   const r=await buscar('buscar_opciones',{...input,...(video?{modalidad:'video',lugar:''}:{}),...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
    // The same people again under another name of the service: nothing new was asked.
    const suyos=r.kind==='answer'?r.items??[]:[];
    if(m?.items.length&&suyos.length&&fold(m.input.lugar??'')===fold(lugar)&&suyos.every(x=>m.items.some(y=>y.href===x.href)))return continuar({a:'dato'},m,text,e);
