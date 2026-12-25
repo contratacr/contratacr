@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente: quien busca con palabras de dueño (2026-12-25, ronda 38, `docs/asistente/rondas.md`)
+
+- [ ] "Fotos de restaurantes en Heredia" y "hotel prices in Heredia" muestran restaurantes y hoteles; "fotógrafo para mi restaurante", fotografía.
+- [ ] Con una cuenta que administra una soda: "cerraron mi taller favorito" y "ver las reseñas del hotel" no abren pantallas de la soda; "el horario del restaurante está mal" da su botón y "No, estoy buscando algo", que busca; "cambiar el horario" abre su pantalla sin preguntar.
+- [ ] Reclamar un negocio con código y salirse: en Mi negocio, "Seguir con el reclamo" abre el paso del código, se pide otro y se termina. Con otra cuenta, esa dirección vuelve a la ficha. Con un código vencido, lo dice.
+- [ ] Con dos negocios, el aviso de una reserva nueva (campana, lista y teléfono) abre las Reservas del negocio que la recibió.
+
 ## Soporte: un envío repetido queda una vez (2026-12-25, con la 844; `docs/infra/envio-una-vez.md`)
 
 - [ ] Abrir un caso y contestarlo (persona, sin cuenta por el enlace del correo, y equipo) con dos toques rápidos y también cortando la señal y reintentando: un solo caso, un solo mensaje, un solo aviso y un solo correo; con una foto, también.

@@ -540,7 +540,26 @@ Sin el modelo, 0 neuronas. Quien administra un negocio recibía búsquedas de re
 - Permisos: `scripts/asistente/ronda_37.test.mjs` (otra cuenta, encargado, administrador retirado, dos negocios, cuenta bloqueada, sin sesión, administrador sin segundo paso, y confirmar después de perder el acceso).
 - Pruebas e2e leídas contra el código: en `pro-dir-assistant-flows.spec.ts` las que llenan formularios en el chat solo corren con `ASISTENTE_FLUJOS=on`, y hay dos nuevas de "solo guía". `ai-assistant.spec.ts` está al día. No se corrieron en navegador.
 
+## Ronda 38: quien busca con palabras de dueño (2026-12-25)
+
+Sin el modelo, 0 neuronas. 200 mensajes de clientes, visitantes y profesionales escritos antes de leer las reglas de la 37, más 76 dirigidos a sus puntos débiles, simulados con nueve cuentas y comparados con la versión anterior a la 37 (8e08de9e).
+
+| Mensajes | Empeoraban con la 37 | Con la pantalla de un negocio como única salida, ahora |
+|---|---|---|
+| 200 a ciegas | 6 | 0 (2 dan las dos salidas) |
+| 76 dirigidos | 63 (casi todos solo para quien administra un negocio) | 0 (7 dan las dos salidas) |
+| Reserva de 40, medida una vez al final | 1 | 0 |
+
+- Causas corregidas en `mi-negocio.ts`: lo que hace otro ("cerraron mi taller", "la farmacia cambia el horario"), buscar a alguien ("necesito quien maneje...", "ocupo flete"), lo que es de un cliente ("la reseña que le puse", "no me contesta"), otra clase de negocio que la cuenta no administra ("las reseñas del hotel" de quien tiene una soda) y otro objeto (camisetas, dieta, condominio).
+- Si puede ser de los dos, la respuesta pregunta "¿Es sobre un negocio que usted administra?", da su botón y otro, "No, estoy buscando algo", que busca lo que escribió. A quien dice "mi", nombra su negocio o da la orden ("cambiar el horario") no se le pregunta.
+- "Fotos de restaurantes en Heredia" daba fotografía profesional. Ya pasaba antes de la 37: la palabra "fotos" quedaba sin explicar y el modelo elegía la categoría. Fotos, menú, horario, precios o reseñas DE un tipo de negocio es ese tipo de negocio, sin el modelo y en los dos idiomas (`condiciones.ts`). Tomar o diseñar algo, y "mi restaurante", siguen como estaban.
+- El reclamo a medias tiene en Mi negocio el botón "Seguir con el reclamo", que abre el paso del código. Solo lo ve quien lo abrió; uno en revisión o de otra cuenta vuelve a la ficha, y la base revisa la cuenta otra vez al enviar y al comprobar el código. Mi negocio lo muestra también a quien ya administra otro negocio. Un código vencido lo dice.
+- El aviso de una reserva abre las Reservas de ese negocio, también los avisos guardados antes. No hizo falta SQL.
+- Pruebas: `scripts/asistente/ronda_38.test.mjs`. `ronda38-reserva.json` ya se midió, y no se corrigió nada con ella.
+- Para medir a ciegas otro día, sin correr: `preguntas/ronda38-modelo.json` (206 mensajes que usan el modelo; `g` dice qué quiere la persona).
+
 ## Abierto
+- De la ronda 38, visto en la reserva sin el modelo (también antes de la 37): "videos y fotos para mi hotel, quien hace" muestra hoteles; "el instagram de mi pastelería" muestra pastelerías; "local para poner una barbería" ofrece registrar un negocio; "pictures of beach hotels" muestra playas; "apartar una mesa" pregunta por alquiler de mobiliario. "Quiero que mi hermano pueda administrar la soda" busca sodas.
 - De la ronda 37, para medir con el modelo: "la gente no llega entre semana, qué hago", "the thing from yesterday, fix it" y "lo de siempre para don Carlos". Un mensaje que sigue al botón ("¿y las fotos?") se lee solo, sin recordar el negocio.
 - El asistente anterior de `/dashboard/pro/asistente` todavía prepara cambios con tarjeta de confirmar.
 
