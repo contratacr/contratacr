@@ -2,6 +2,9 @@
 import './_json.mjs';
 import {existsSync} from 'node:fs';
 import {registerHooks} from 'node:module';
+// The tests written for the flows and drafts keep exercising that code, which is still there (a-la-herramienta.ts). What the
+// assistant does by default, only guiding, is asked for with ASISTENTE_FLUJOS='' (solo_guia.test.mjs).
+process.env.ASISTENTE_FLUJOS??='on';
 /** `dobles`: { '@/lib/…': 'source of the module' } replaces a server module in a test. */
 export function cargar(raiz,dobles={}){
  const src=new URL('src/',raiz).href;

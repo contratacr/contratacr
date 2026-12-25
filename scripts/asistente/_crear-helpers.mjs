@@ -3,6 +3,9 @@ import './_json.mjs';
 import {registerHooks} from 'node:module';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+// The tests written for the flows and drafts keep exercising that code, which is still there (a-la-herramienta.ts). What the
+// assistant does by default, only guiding, is asked for with ASISTENTE_FLUJOS='' (solo_guia.test.mjs).
+process.env.ASISTENTE_FLUJOS??='on';
 
 const src=new URL('../../src/',import.meta.url).href;
 registerHooks({resolve(spec,ctx,next){

@@ -1,0 +1,73 @@
+import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
+import {sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
+import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import type {ToolContext,ToolResult} from '@/lib/asistente/types';
+
+/**
+ * THE ASSISTANT ONLY GUIDES (Isaac, 25-Dec-2026). It builds no document and fills no form: it says where that is done and gives the
+ * button to the manual tool, empty. Nothing the person wrote goes with it, so nothing can be misread or made up.
+ * The guided flows and the drafting tools stay in the code; ASISTENTE_FLUJOS=on brings them back.
+ */
+type Destino={es:string;en:string;cta:{es:string;en:string};ruta:(d:Record<string,unknown>,path:string)=>string;cuenta?:boolean};
+const fija=(r:string)=>()=>r;
+/** A value of the open page that may go into an address: a slug or an id, never free text. */
+const deLaPagina=(v:unknown)=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{1,120}$/.test(v)?v:'';
+const enPagina=(path:string,re:RegExp)=>re.exec(path.replace(/^\/en(?=\/)/,''))?.[0]??'';
+const PANEL='/dashboard/profesional';
+
+const DESTINOS:Record<string,Destino>={
+ hacer_cotizacion:{es:'Las cotizaciones para sus clientes se hacen en la herramienta Cotizaciones: ahí escribe el cliente, los trabajos y los precios, y la envía.',en:'Quotes for your clients are made in the Quotes tool: you enter the client, the work and the prices there, and send it.',cta:{es:'Ir a Cotizaciones',en:'Open Quotes'},ruta:fija('/cotizar')},
+ hacer_cv:{es:'El currículum se hace en la herramienta Currículum: lo llena paso a paso o sube uno que ya tenga, y lo descarga en PDF.',en:'Resumes are made in the Resume tool: you fill it in step by step or upload one you have, and download it as a PDF.',cta:{es:'Hacer mi currículum',en:'Make my resume'},ruta:fija(`${PANEL}?tab=cv&ia=1`),cuenta:true},
+ hacer_carta:{es:'La carta se hace en la herramienta Carta de presentación: la llena paso a paso y la descarga en PDF.',en:'Letters are made in the Cover letter tool: you fill it in step by step and download it as a PDF.',cta:{es:'Hacer mi carta',en:'Write my letter'},ruta:fija(`${PANEL}?tab=carta&ia=1`),cuenta:true},
+ crear_solicitud:{es:'Publique una solicitud: usted cuenta qué necesita y en qué zona, y le llegan propuestas para comparar. Es gratis.',en:'Post a request: you say what you need and where, and you get proposals to compare. It is free.',cta:{es:'Publicar solicitud',en:'Post a request'},ruta:fija('/publicar-solicitud')},
+ pedir_cotizacion:{es:'Abra el perfil de quien le interesa y toque "Cotizar". Si prefiere que varios le coticen, publique una solicitud.',en:'Open the profile of the one you like and tap "Get a quote". If you want several quotes, post a request.',cta:{es:'Publicar solicitud',en:'Post a request'},ruta:fija('/publicar-solicitud')},
+ publicar_empleo:{es:'Los empleos se publican en este formulario. Es gratis y usted lo revisa antes de enviarlo.',en:'Jobs are posted with this form. It is free and you review it before sending it.',cta:{es:'Publicar empleo',en:'Post a job'},ruta:fija('/empleos/publicar')},
+ publicar_promocion:{es:'Las promociones se publican en este formulario, con el precio, la foto y hasta cuándo duran.',en:'Promotions are posted with this form, with the price, the photo and the end date.',cta:{es:'Publicar promoción',en:'Post a promotion'},ruta:fija('/promociones/publicar')},
+ postularme:{es:'La postulación se envía desde el empleo que le interesa, con el botón "Postularme".',en:'You apply from the job you like, with the "Apply" button.',cta:{es:'Ver empleos',en:'See jobs'},ruta:(d,path)=>deLaPagina(d.empleo)?`/empleos/${deLaPagina(d.empleo)}/postular`:enPagina(path,/^\/empleos\/[a-z0-9-]*[0-9a-f]{8}[a-z0-9-]*/)||'/empleos'},
+ enviar_propuesta:{es:'La propuesta se envía desde la solicitud del cliente.',en:'You send your proposal from the client\'s request.',cta:{es:'Ver solicitudes',en:'See requests'},ruta:(_d,path)=>enPagina(path,/^\/solicitudes\/[a-z0-9-]*[0-9a-f]{8}[a-z0-9-]*/)||'/solicitudes'},
+ cambiar_precio:{es:'Sus precios se cambian en "Categorías y servicios".',en:'You change your prices in "Categories and services".',cta:{es:'Ir a categorías y servicios',en:'Open categories and services'},ruta:fija(`${PANEL}?tab=services`),cuenta:true},
+ agregar_servicio:{es:'Los servicios que ofrece se agregan en "Categorías y servicios".',en:'You add the services you offer in "Categories and services".',cta:{es:'Ir a categorías y servicios',en:'Open categories and services'},ruta:fija(`${PANEL}?tab=services`),cuenta:true},
+ cambiar_horario:{es:'Su horario se cambia en Mi perfil.',en:'You change your hours in My profile.',cta:{es:'Editar mi horario',en:'Edit my hours'},ruta:fija(`${PANEL}?tab=profile&mode=offer&focus=hours`),cuenta:true},
+ cambiar_zonas:{es:'Las zonas donde trabaja se cambian en Mi perfil.',en:'You change the areas you work in from My profile.',cta:{es:'Editar mis zonas',en:'Edit my areas'},ruta:fija(`${PANEL}?tab=profile&mode=offer&focus=location`),cuenta:true},
+ favorito:{es:'Para guardar un perfil o un anuncio, ábralo y toque el corazón. Aquí están los que ya guardó.',en:'To save a profile or a post, open it and tap the heart. Here are the ones you saved.',cta:{es:'Ver mis favoritos',en:'See my favorites'},ruta:fija(`${PANEL}?tab=saved`),cuenta:true},
+ caso_soporte:{es:'Cuéntele al equipo de soporte qué pasó y le responden en su caso.',en:'Tell the support team what happened and they answer in your case.',cta:{es:'Ir a soporte',en:'Go to support'},ruta:fija('/soporte')},
+ redactar_resena:{es:'La reseña se escribe en el perfil de quien le atendió. Búsquelo, abra el perfil y toque "Reseñas".',en:'You write the review on the profile of whoever helped you. Find them, open the profile and tap "Reviews".',cta:{es:'Buscar a quien le atendió',en:'Find who helped you'},ruta:(_d,path)=>enPagina(path,/^\/profesionales\/[a-z0-9-]+/)||'/buscar'},
+ configurar_perfil:{es:'Su descripción y sus datos se editan en Mi perfil.',en:'You edit your description and details in My profile.',cta:{es:'Ir a mi perfil',en:'Open my profile'},ruta:fija(`${PANEL}?tab=profile`),cuenta:true},
+};
+/** The tools that only draft what the person would send or save: the same rule. */
+DESTINOS.redactar_cv=DESTINOS.hacer_cv!;
+DESTINOS.redactar_carta=DESTINOS.hacer_carta!;
+
+export const flujosDelChat=()=>process.env.ASISTENTE_FLUJOS?.trim()==='on';
+/** Whether this flow or tool is answered with its manual tool instead. */
+export const vaALaHerramienta=(id:string)=>!flujosDelChat()&&Object.hasOwn(DESTINOS,id);
+
+export function laHerramienta(id:string,ctx:Pick<ToolContext,'locale'|'user'>,datos:Record<string,unknown>={},path=''):ToolResult&{kind:'answer'}{
+ const d=DESTINOS[id]!,l=ctx.locale,slug=deLaPagina(datos.profesional);
+ const perfil=id==='pedir_cotizacion'&&slug;
+ const texto=perfil?{es:'La cotización se pide con el formulario de este perfil.',en:'You ask for the quote with the form on this profile.'}[l]:d[l];
+ const ruta=perfil?`/profesionales/${slug}?cotizar=1`:d.ruta(datos,path);
+ const nota=d.cuenta&&!ctx.user?(l==='en'?' You need an account; it is free.':' Necesita una cuenta; es gratis.')
+  :id==='hacer_cotizacion'&&ctx.user&&!ctx.user.isProfessional&&!ctx.user.isAdminPro?(l==='en'?' It asks for a professional profile, which is free.':' Le pide un perfil profesional, que es gratis.'):'';
+ return {kind:'answer',text:texto+nota,href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:perfil?(l==='en'?'Get a quote':'Pedir cotización'):d.cta[l]};
+}
+
+const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase();
+/** A question, or looking for somebody or something: a new need, not more of the document. */
+const OTRA_NECESIDAD=/\?|\b(?:busco|buscando|ocupo|necesito|quien|donde|cuanto|como|hay|publi\w*|looking|find|need|who|where|how|any)\b/;
+const DE_SU_HISTORIA=/\b(?:soy|me llamo|trabaje|he sido|he trabajado|estudie|tengo|se |hablo|maneje|cuide|vivo|my name|i am|im|i worked|i have|i took|i studied|i speak|i live|i can)\b/;
+const CON_DOCUMENTO=['hacer_cotizacion','hacer_cv','hacer_carta'] as const;
+const sigueAviso=(l:'es'|'en')=>l==='en'?'That goes in the tool: I do not build documents here.':'Eso se escribe en la herramienta: aquí no armo documentos.';
+/**
+ * «Le hago 10 % de descuento», «soy Alexander, fui peón dos años», right after the button: they are still telling the document.
+ * It is not a search. The same button again; nothing of it is kept or filled.
+ */
+export function sigueElDocumento(texto:string,anterior:string,ctx:Pick<ToolContext,'locale'|'user'>):(ToolResult&{kind:'answer'})|null{
+ const id=CON_DOCUMENTO.find(x=>anterior.startsWith(laHerramienta(x,ctx).text))??(anterior.startsWith(sigueAviso(ctx.locale))?CON_DOCUMENTO.find(x=>anterior.endsWith(laHerramienta(x,ctx).ctaLabel!+'.')):undefined);
+ if(!id)return null;
+ const t=fold(texto);if(OTRA_NECESIDAD.test(t))return null;
+ const sigue=id==='hacer_cotizacion'?sigueCotizando(texto)||numerosDichos(texto).some(n=>n.monto&&n.valores[0]!>=1000):DE_SU_HISTORIA.test(t);
+ if(!sigue)return null;
+ const h=laHerramienta(id,ctx);
+ return {...h,text:`${sigueAviso(ctx.locale)} ${h.ctaLabel}.`};
+}

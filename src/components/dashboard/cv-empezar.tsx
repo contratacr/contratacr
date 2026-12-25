@@ -1,5 +1,6 @@
 "use client";
 
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 import { soloNavegador } from "@/lib/solo-navegador";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ClipboardPaste, FileUp, Loader2, PenLine, Sparkles } from "lucide-react";
@@ -89,9 +90,11 @@ export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef
     <div className="mx-auto grid w-full min-w-0 max-w-xl gap-4 lg:mx-0" data-testid="cv-empezar" data-tipo={tipo}>
       <h2 className="text-lg font-black text-[#162543]">{tipo === "cv" ? (en ? "How would you like to make your resume?" : "¿Cómo quiere hacer su CV?") : (en ? "How would you like to make your letter?" : "¿Cómo quiere hacer su carta?")}</h2>
       <div className="grid gap-3">
-        <OpcionDeInicio etiqueta={en ? "Easiest" : "Más fácil"} testid="empezar-asistente" icono={Sparkles} href={alAsistente} onClick={() => recordarEleccion(tipo)}
-          titulo={en ? "With the assistant" : tipo === "cv" ? "Hacerlo con el asistente" : "Hacerla con el asistente"}
-          texto={en ? "It asks the questions, you type or speak, and you get the PDF." : "Le pregunta, usted escribe o habla, y recibe el PDF."} />
+        {HACERLO_CON_EL_ASISTENTE && (
+          <OpcionDeInicio etiqueta={en ? "Easiest" : "Más fácil"} testid="empezar-asistente" icono={Sparkles} href={alAsistente} onClick={() => recordarEleccion(tipo)}
+            titulo={en ? "With the assistant" : tipo === "cv" ? "Hacerlo con el asistente" : "Hacerla con el asistente"}
+            texto={en ? "It asks the questions, you type or speak, and you get the PDF." : "Le pregunta, usted escribe o habla, y recibe el PDF."} />
+        )}
         {tipo === "cv"
           ? <OpcionDeInicio testid="cv-empezar-preguntas" icono={PenLine} onClick={() => setPreguntas(true)}
               titulo={en ? "On my own" : "Llenarlo por mi cuenta"}

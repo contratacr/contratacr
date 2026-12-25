@@ -89,43 +89,13 @@ test.describe("cliente.manual con sesión", () => {
     await loginAs(page, cuenta!.email, cuenta!.password, { adminMfa: false });
   });
 
-  test("tarjeta «Confirmar» real (crear_solicitud): todos los datos y los tres botones; «Cancelar» no guarda nada", async ({ page }) => {
-    // Se cuenta que no salga ningún action:'confirm' (y si saliera, se corta antes de llegar al servidor).
-    let confirmaciones = 0;
-    await page.route("**/api/asistente", async (route) => {
-      const body = route.request().postDataJSON() as { action?: string };
-      if (body?.action === "confirm") { confirmaciones += 1; return route.abort(); }
-      return route.continue();
-    });
+  test("publicar una solicitud: el asistente da el botón del formulario y no arma ninguna tarjeta", async ({ page }) => {
     await abrirAsistente(page);
-    let respuesta = await enviar(page, "Quiero publicar una solicitud: ocupo un fontanero en Heredia para arreglar una fuga debajo del fregadero de la cocina");
+    const respuesta = await enviar(page, "Quiero publicar una solicitud: ocupo un fontanero en Heredia para arreglar una fuga debajo del fregadero de la cocina");
     expect(respuesta.status()).toBe(200);
-    type Reply = { kind: string; chips?: { label: string; text: string }[]; card?: { title: string; fields: { label: string; value: string }[]; confirmLabel?: string } };
-    let replies = ((await respuesta.json()) as { replies?: Reply[] }).replies ?? [];
-    // Pregunta lo que falte, de una en una: se omite lo opcional, se toca la primera opción o se escribe un WhatsApp.
-    for (let i = 0; i < 8 && !replies.some((r) => r.kind === "confirm"); i++) {
-      const chips = replies.find((r) => r.kind === "question")?.chips ?? [];
-      respuesta = await enviar(page, (chips.find((c) => c.label === "Omitir") ?? chips[0])?.text ?? "8888-7777");
-      expect(respuesta.status()).toBe(200);
-      replies = ((await respuesta.json()) as { replies?: Reply[] }).replies ?? [];
-    }
-    const card = replies.find((r) => r.kind === "confirm")?.card;
-    expect(card, `sin tarjeta «Confirmar»: ${JSON.stringify(replies.map((r) => r.kind))}`).toBeTruthy();
-    const tarjeta = page.locator("[data-asistente-confirm]").last();
-    await expect(tarjeta).toBeVisible();
-    await expect(tarjeta).toContainText(card!.title);
-    for (const field of card!.fields) {
-      await expect(tarjeta).toContainText(field.label);
-      if (field.value) await expect(tarjeta).toContainText(field.value);
-    }
-    for (const nombre of [card!.confirmLabel || "Confirmar", "Cambiar algo", "Cancelar"]) {
-      const boton = tarjeta.getByRole("button", { name: nombre, exact: true });
-      await expect(boton).toBeVisible();
-      expect((await boton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-    }
-    await tarjeta.getByRole("button", { name: "Cancelar", exact: true }).click();
-    await expect(tarjeta).toHaveAttribute("data-estado", "cancelled");
-    await expect(page.locator("[data-assistant-thread]")).toContainText("Listo, no se guardó nada.");
-    expect(confirmaciones).toBe(0);
+    const replies = ((await respuesta.json()) as { replies?: { kind: string; href?: string }[] }).replies ?? [];
+    expect(replies.map((r) => r.kind)).not.toContain("confirm");
+    expect(replies.at(-1)?.href).toBe("/publicar-solicitud");
+    await expect(page.locator("[data-asistente-confirm]")).toHaveCount(0);
   });
 });

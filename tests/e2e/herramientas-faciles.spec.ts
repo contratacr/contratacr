@@ -79,19 +79,12 @@ test.describe("@seeded herramientas más fáciles", () => {
     expect(subidas, "sin terminar no sube documentos").toEqual([]);
   });
 
-  test("con el asistente: el chat empieza a preguntar de una vez", async ({ page }) => {
+  test("al empezar solo se ofrece hacerlo a mano: no hay opción del asistente", async ({ page }) => {
     await loginAs(page, PRO.email, PRO.password);
-    for (const [tab, pedido] of [["cv", "Hacer mi currículum"], ["carta", "Hacer mi carta de presentación"]] as const) {
+    for (const [tab, manual] of [["cv", "cv-empezar-preguntas"], ["carta", "carta-empezar-plantilla"]] as const) {
       await alEmpezar(page, tab);
-      await expect(page.locator('[data-testid^="cv-empezar"], [data-testid^="carta-empezar"], [data-testid="empezar-asistente"]').filter({ hasText: /asistente|por mi cuenta/ }).locator("visible=true").first()).toBeVisible();
-      await page.getByTestId("empezar-asistente").click();
-      // Computer: the window of the corner, without leaving the section (owner 2026-12-24). Phone: the full screen.
-      const enPc = (page.viewportSize()?.width ?? 0) >= 1024;
-      await expect(page).toHaveURL(enPc ? new RegExp(`tab=${tab}`) : /\/asistente/);
-      const chat = page.locator(enPc ? "[data-ai-concierge-dialog]" : "[data-assistant-screen]");
-      await expect(chat.getByText(pedido, { exact: true })).toBeVisible();
-      await expect(chat.getByText(/[¿?]/).last()).toBeVisible({ timeout: 25_000 });
-      await expect(chat.getByText("Solicitar cotización")).toHaveCount(0);
+      await expect(page.getByTestId(manual)).toBeVisible();
+      await expect(page.getByTestId("empezar-asistente")).toHaveCount(0);
     }
   });
 

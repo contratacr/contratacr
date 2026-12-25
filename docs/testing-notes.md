@@ -4632,3 +4632,11 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 ## Foto del negocio al compartir su enlace (2026-12-25)
 
 - Al compartir un negocio con fotos, la tarjeta lleva su primera foto y el crédito; sin fotos, el símbolo de la marca.
+
+## El asistente solo guía (2026-12-25)
+
+- En el chat: pedir cotización, currículum, carta, solicitud, empleo, promoción, cambios de perfil o soporte responde una o dos frases y un botón que abre la herramienta manual, vacía. No hay tarjeta "Confirmar" ni preguntas paso a paso. Si sigue dictando después del botón, sale el mismo botón, no una búsqueda.
+- En las herramientas ya no aparece "Hacerlo con el asistente" (cotización, currículum, carta). Lo ya guardado se abre igual.
+- Un cobro contado sin decir "cotización" pregunta si es para un cliente suyo o si quiere que le coticen, con dos botones.
+- "Me cobraron 60 000 por destaquear un fregadero" responde con la guía de precios.
+- El código de antes sigue: `ASISTENTE_FLUJOS=on` lo vuelve a usar en el chat; `HACERLO_CON_EL_ASISTENTE` en `src/lib/asistente/en-herramientas.ts` devuelve las opciones de las herramientas.
