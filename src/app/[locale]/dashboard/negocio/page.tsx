@@ -25,7 +25,7 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
  const {places,sections,prefix,en,db,user}=await businessPage(locale,'');
  // Owner test 2026-12-21: claims this account opened and that are still waiting (code or staff review) are listed as
  // such: they grant nothing until approved. Read-only, fails soft (no list on error).
- const open=places.length?[]:await openClaims(db,user.id);
+ const open=(await openClaims(db,user.id)).filter(c=>!places.some(p=>p.slug===c.slug));
  const t=(es:string,english:string)=>en?english:es,base=prefix+'/dashboard/negocio';
  return <main id="contenido" data-business-hub className="mx-auto max-w-4xl space-y-5 px-4 py-6 text-[#162543] sm:py-10">
   <BusinessNav locale={locale} current="hub" sections={sections}/>
@@ -33,10 +33,11 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
    <h1 className="text-2xl font-bold sm:text-3xl">{t('Mi negocio','My business')}</h1>
    <p className="text-slate-700">{t('Herramientas gratuitas para los negocios que usted administra en el directorio. El orden y la visibilidad de su ficha nunca dependen de pagos.','Free tools for the businesses you manage in the directory. The order and visibility of your page never depend on payment.')}</p>
   </div>
-  {!places.length&&open.length>0&&<ul className="space-y-2" data-business-open-claims={open.length}>{open.map(c=><li key={c.slug} data-business-open-claim={c.slug} className="rounded-2xl border border-[#cfe3ee] bg-[#F7FAFC] p-4">
+  {open.length>0&&<ul className="space-y-2" data-business-open-claims={open.length}>{open.map(c=><li key={c.slug} data-business-open-claim={c.slug} className="rounded-2xl border border-[#cfe3ee] bg-[#F7FAFC] p-4">
    <p className="font-bold">{c.waitingCode?t('Reclamo pendiente de completar','Claim not finished'):t('Reclamo en revisión','Claim under review')}</p>
    <p className="break-words text-sm text-[#52627a]">{c.waitingCode?t(`Su reclamo de "${c.name}" está pendiente del código: aún no administra este negocio.`,`Your claim for "${c.name}" is waiting for the code: you do not manage this business yet.`)
     :t(`Su reclamo de "${c.name}" está en revisión: aún no administra este negocio. El equipo de ContrataCR le avisará cuando lo revise.`,`Your claim for "${c.name}" is under review: you do not manage this business yet. The ContrataCR team will let you know once it is reviewed.`)}</p>
+   {c.waitingCode&&<a data-business-finish-claim href={`${prefix}/negocios/${c.slug}/reclamar`} className={`mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-5 text-[13px] font-bold text-white hover:bg-[#0089bb] ${ring}`}>{t('Seguir con el reclamo','Continue the claim')}</a>}
   </li>)}</ul>}
   {!places.length?<div data-business-no-place><ClaimPlaceNextStep locale={locale} intro={{es:'Todavía no administra ningún negocio. Reclame su ficha gratis y vuelva aquí para editar su contacto, horario, menú, reservas y eventos.',en:'You do not manage any business yet. Claim your page for free and come back here to edit your contact details, hours, menu, reservations and events.'}}/></div>
   :<ul className="space-y-4">{places.map(p=>{const s=placeSectionById(p.vertical),dining=p.vertical==='restaurant'||p.vertical==='cafe_bar';

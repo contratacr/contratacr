@@ -50,7 +50,7 @@ export async function notifyReservationReceived(db:Db,input:{slug:string;reserva
    llave:`dir-reservation-received:${input.reservationId}`,user_id:m.user_id as string,type:'dir_reservation_received',
    title:input.waitlist?'Nueva persona en la lista de espera':'Nueva reserva de mesa',
    message:input.waitlist?`"${name}": ${input.partySize??''} personas en la lista de espera.`:`"${name}": reserva para ${input.partySize??''} personas${when?` el ${when}`:''}.`,
-   data:{link:'/dashboard/negocio/reservas',place_name:name,place_slug:input.slug,reservation_id:input.reservationId,waitlist:input.waitlist,day:input.day??null,time:input.time??null,party_size:input.partySize??null}}));
+   data:{link:`/dashboard/negocio/reservas?lugar=${encodeURIComponent(input.slug)}`,place_name:name,place_slug:input.slug,reservation_id:input.reservationId,waitlist:input.waitlist,day:input.day??null,time:input.time??null,party_size:input.partySize??null}}));
   await avisar(db,rows);
  }catch(e){console.error('[owner-notices] reservation received',e instanceof Error?e.message:'error');}
 }

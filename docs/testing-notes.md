@@ -8,6 +8,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
+## Asistente: quien busca con palabras de dueño (2026-12-25, ronda 38, `docs/asistente/rondas.md`)
+
+- [ ] "Fotos de restaurantes en Heredia" y "hotel prices in Heredia" muestran restaurantes y hoteles; "fotógrafo para mi restaurante", fotografía.
+- [ ] Con una cuenta que administra una soda: "cerraron mi taller favorito" y "ver las reseñas del hotel" no abren pantallas de la soda; "el horario del restaurante está mal" da su botón y "No, estoy buscando algo", que busca; "cambiar el horario" abre su pantalla sin preguntar.
+- [ ] Reclamar un negocio con código y salirse: en Mi negocio, "Seguir con el reclamo" abre el paso del código, se pide otro y se termina. Con otra cuenta, esa dirección vuelve a la ficha. Con un código vencido, lo dice.
+- [ ] Con dos negocios, el aviso de una reserva nueva (campana, lista y teléfono) abre las Reservas del negocio que la recibió.
 
 ## Soporte: un envío repetido queda una vez (2026-12-25, con la 844; `docs/infra/envio-una-vez.md`)
 

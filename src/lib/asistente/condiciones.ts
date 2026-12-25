@@ -28,9 +28,18 @@ export function sinNegado(text:string):string{
  const quedan=partes.filter(p=>!NEGADO.test(p.replace(/[,;.]+\s*$/,'')));
  return quedan.length&&quedan.length<partes.length&&/\p{L}{3}/u.test(quedan.join(' '))?quedan.join(' ').replace(/^(?:(?:pero|but|y|and)\s+)+(?:s[ií]\s+)?/iu,'').trim():text;
 }
+/**
+ * «Fotos de restaurantes en Heredia», «hotel prices»: what they want to see of a kind of place is that place, not a photographer or a
+ * printer. Not when it is to be made («tomar fotos de», «diseñar el menú») nor when the place is theirs («fotos de mi restaurante»).
+ */
+const LUGAR='(?:restaurantes?|restaurants?|sodas?|caf[eé]s?|cafeter[ií]as?|coffee shops?|bar(?:es|s)?|pizzer[ií]as?|marisquer[ií]as?|cevicher[ií]as?|helader[ií]as?|panader[ií]as?|baker(?:y|ies)|hotel(?:es|s)?|hostal(?:es)?|hostels?|caba[nñ]as?|cabinas?|cabins?|ferreter[ií]as?|hardware stores?|farmacias?|pharmac(?:y|ies)|supermercados?|supermarkets?|pulper[ií]as?|veterinarias?|talleres|taller|barber[ií]as?|barber ?shops?|sal(?:[oó]n|ones) de belleza|beauty salons?|spas?|gimnasios?|gyms?|lavacars?|car wash(?:es)?|tiendas?|museos?|museums?)(?![\\p{L}])';
+const SE_VE='(?:fotos?|fotograf[ií]as|im[aá]genes|photos?|pictures?|images|men[uú]s?|horarios?|hours|precios?|prices?|rese[nñ]as?|reviews?)',VER_DE=new RegExp(`(?<![\\p{L}])(?:(?:ver|see|show me|mu[eé]streme|ense[nñ]eme|quiero|i want|want) )*(?:(?:las?|los|el|unas?|the|some) )?${SE_VE}(?: (?:y|e|and) (?:(?:las?|los|el|the) )?${SE_VE})? (?:del|de|of|from)(?: (?:las?|los|el|un[oa]?s?|the|an?|some))? (?=(?:(?!(?:mis?|nuestr[oa]s?|my|our|tu|su)(?![\\p{L}]))[\\p{L}]+ )?${LUGAR})`,'iu');
+const VER_EN=new RegExp(`(?<![\\p{L}])(${LUGAR}) (?:photos?|pictures?|images|menus?|hours|prices|reviews)(?![\\p{L}])`,'iu');
+const SE_HACE=/(?<![\p{L}])(?:tom(?:ar|e|en|o)|sac(?:ar|ue|uen)|ha(?:cer|ga|gan|ce|cen|go)|dise[nñ]\p{L}*|imprim\p{L}*|edit\p{L}*|fot[oó]graf[oa]s?|cambi\p{L}*|sub(?:ir|a|o)|pon(?:er|go|ga)|take|taking|shoot|make|design\p{L}*|print\p{L}*|photograph\p{L}*|upload|change|mis?|nuestr[oa]s?|my|our)(?![\p{L}])/iu;
+const sinLoQueSeVe=(t:string)=>SE_HACE.test(t)?t:t.replace(VER_DE,'').replace(VER_EN,'$1').trim();
 /** The need without the condition nor what is denied; the same text when there is none. */
 export function sinCondiciones(dice:string):string{
- const text=sinNegado(dice),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return t.search(FACTURA)>=0?quitar(t,FACTURA):t;
+ const text=sinNegado(dice),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t);
 }
 const avisoDe=(text:string,locale:'es'|'en',lugares:boolean):string=>{const t=(es:string,en:string)=>({es,en})[locale];return [
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',

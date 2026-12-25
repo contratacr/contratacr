@@ -338,7 +338,7 @@
     "message": "\"Soda Ana\": reserva para 4 personas el 2026-12-30 19:00.",
     "data": {
      "day": "2026-12-30",
-     "link": "/dashboard/negocio/reservas",
+     "link": "/dashboard/negocio/reservas?lugar=soda-ana",
      "time": "19:00",
      "waitlist": false,
      "party_size": 4,
@@ -356,7 +356,7 @@
     "message": "\"Soda Ana\": reserva para 4 personas el 2026-12-30 19:00.",
     "data": {
      "day": "2026-12-30",
-     "link": "/dashboard/negocio/reservas",
+     "link": "/dashboard/negocio/reservas?lugar=soda-ana",
      "time": "19:00",
      "waitlist": false,
      "party_size": 4,
@@ -392,7 +392,7 @@
     "message": "\"Soda Ana\": 2 personas en la lista de espera.",
     "data": {
      "day": null,
-     "link": "/dashboard/negocio/reservas",
+     "link": "/dashboard/negocio/reservas?lugar=soda-ana",
      "time": null,
      "waitlist": true,
      "party_size": 2,
