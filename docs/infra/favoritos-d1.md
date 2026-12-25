@@ -8,7 +8,7 @@ Fecha: 2026-12-25. Es el primero de `lo-que-queda-en-supabase.md`. **Apagado por
 |---|---|
 | Área | `favoritos`: promociones, empleos y solicitudes (`saved_item_rows`) y profesionales (`saved_professional_rows`), en la base privada `contratacr-datos(-test)`. Las listas de negocios son otra área, `guardados` |
 | Variables | `FAVORITES_D1_SYNC` copia, `FAVORITES_D1_READ` lee (hacen falta las dos; solo `1` enciende) |
-| SQL | `docs/infra/por-aplicar/831_favorite_copies.sql` (después de la 814); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/831_favorite_copies.sql` (después de la 814); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0019_favorites.sql` |
 | Lee de la copia | el armazón de **cada página con sesión** (2 consultas menos a Supabase) y `/api/saved` GET: botones, Favoritos y Mi panel (`src/lib/saved/copia.ts`) |
 | Escribe | en Supabase primero, como antes; `/api/saved` y el asistente copian antes de contestar |
