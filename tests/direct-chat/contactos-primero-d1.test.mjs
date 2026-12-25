@@ -20,7 +20,7 @@ const bundle = bundler({
 });
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as first from './src/lib/data-d1/first';export {refreshAreas} from './src/lib/data-d1';
  export * as route from './src/app/api/contact/follow-up/route';export * as record from './src/app/api/contact/follow-up/record/route';export * as link from './src/app/api/contact/whatsapp-link/route';
- export * from './src/lib/contact/seguimientos-copia';export * from './src/lib/contact/seguimientos-escritura';`;
+ export * from './src/lib/contact/seguimientos-copia';export * from './src/lib/contact/seguimientos-escritura';export {olvidarContactos} from './src/lib/account-deletion/olvidar';`;
 
 const base = await (async () => {
   const pg = new PGlite();

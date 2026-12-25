@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { areaWrite } from "@/lib/data-d1";
 import { AREAS, type Area } from "@/lib/data-d1/areas";
 import type { Forgotten } from "@/lib/data-d1/first";
@@ -20,3 +21,13 @@ export async function olvidarEnD1(area: Area, buscar: () => Promise<Forgotten>):
   });
   return await olvidar() ? async () => { await olvidar().catch((error) => console.error("[account-deletion] rows in D1", area, error instanceof Error ? error.message : error)); } : nada;
 }
+
+/** An account that is deleted: whom it contacted, and what others contacted of its profile (see olvidarEnD1). */
+export const olvidarContactos = (db: SupabaseClient, userId: string) => olvidarEnD1("seguimientos", async () => {
+  const { data, error } = await db.from("professionals").select("id").eq("profile_id", userId);
+  if (error) throw new Error(error.message);
+  return [
+    { table: "contact_followup_rows", column: "client_id", values: [userId] },
+    { table: "contact_followup_rows", column: "professional_id", values: (data as { id: string }[]).map((row) => row.id) },
+  ];
+});

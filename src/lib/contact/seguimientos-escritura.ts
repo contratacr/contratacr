@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { despuesDeResponder } from "@/lib/after-response";
-import { olvidarEnD1 } from "@/lib/account-deletion/olvidar";
 import { momentoDeLaCopia } from "@/lib/contact/seguimientos-copia";
 import { areaWrite, refreshAreas, settleArea, writeLed } from "@/lib/data-d1";
 
@@ -64,13 +63,3 @@ export async function registrarContacto(db: SupabaseClient, c: Contacto, { insis
   if (!r.error) despuesDeResponder(refreshAreas("seguimientos"), "contact/follow-up copy");
   return r;
 }
-
-/** An account that is deleted: whom it contacted, and what others contacted of its profile (see olvidarEnD1). */
-export const olvidarContactos = (db: SupabaseClient, userId: string) => olvidarEnD1("seguimientos", async () => {
-  const { data, error } = await db.from("professionals").select("id").eq("profile_id", userId);
-  if (error) throw new Error(error.message);
-  return [
-    { table: "contact_followup_rows", column: "client_id", values: [userId] },
-    { table: "contact_followup_rows", column: "professional_id", values: (data as { id: string }[]).map((row) => row.id) },
-  ];
-});

@@ -3,7 +3,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAreas } from "@/lib/data-d1";
 import { olvidarGuardados } from "@/lib/saved/escritura";
-import { olvidarContactos } from "@/lib/contact/seguimientos-escritura";
+import { olvidarContactos } from "@/lib/account-deletion/olvidar";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
