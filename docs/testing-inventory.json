@@ -8,7 +8,7 @@
     "handlers": 497,
     "components": 908,
     "hooks": 40,
-    "specs": 768
+    "specs": 769
   },
   "dashboardTabs": [
     "pro_tools",
@@ -109679,6 +109679,19 @@
         {
           "line": 5,
           "title": "\"identity save keeps the new ID visible while parent refresh is delayed: \" + outcome"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/votos-y-listas-en-las-dos-bases.spec.ts",
+      "cases": [
+        {
+          "line": 18,
+          "title": "\"a vote counts once, goes away, and the last touch wins in both databases\""
+        },
+        {
+          "line": 48,
+          "title": "\"a list is of who made it, keeps its order of changes, and arrives whole\""
         }
       ]
     },
