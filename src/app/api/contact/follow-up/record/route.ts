@@ -6,6 +6,8 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { contactCookieValue, hashContactToken, setContactCookie } from "@/lib/contact-followup";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { formatPersonDisplayName } from "@/lib/display-name";
+import { despuesDeResponder } from "@/lib/after-response";
+import { refreshAreas } from "@/lib/data-d1";
 
 // A los 3 días (eran 5): quien contrata decide en 1–3 días, y cuanto antes
 // vuelve a entrar más probable es que vea la pregunta (8-oct-2026).
@@ -89,6 +91,8 @@ export async function POST(request: NextRequest) {
     contactId = inserted?.id ?? null;
   }
 
+  // La pregunta sale en tres días: la copia no hace esperar a quien va a escribir.
+  despuesDeResponder(refreshAreas("seguimientos"), "contact/follow-up copy");
   const response = NextResponse.json({ ok: true, contactId });
   setContactCookie(response, token);
   return response;

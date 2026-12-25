@@ -4,6 +4,18 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Contactos por confirmar desde la copia (2026-12-25, apagado; `FOLLOWUPS_D1_*`, `docs/infra/seguimientos-d1.md`)
+
+Una cuenta y un navegador sin cuenta que ya contactaron a alguien hace más de tres días. Con todo apagado nada debe cambiar.
+
+- [ ] La pregunta "¿Llegó a contratarlo?" y Mis contactos, iguales antes y después de encender.
+- [ ] Contestar cada opción: la pregunta no vuelve a salir al recargar.
+- [ ] Contactar sin cuenta y luego entrar: el contacto aparece en Mis contactos; al salir, ese navegador ya no lo pregunta.
+- [ ] Otra cuenta y otro navegador no ven nada de eso.
+- [ ] Abrir WhatsApp desde una ficha tarda lo mismo que antes.
+- [ ] Cerrar o eliminar una cuenta: no pregunta nada.
+- [ ] Poner `FOLLOWUPS_D1_READ=0`: todo sigue igual.
+
 ## Conteos y nombres desde las copias (2026-12-25, apagado; con `PROFESSIONALS_D1_READ`, `BUSINESS_D1_READ` y `PRICES_D1_READ`)
 
 Con todo apagado nada debe cambiar.

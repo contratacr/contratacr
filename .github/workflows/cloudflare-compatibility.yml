@@ -136,6 +136,8 @@ jobs:
       PRICES_D1_READ: ${{ vars.PRICES_D1_READ }}
       FAVORITES_D1_SYNC: ${{ vars.FAVORITES_D1_SYNC }}
       FAVORITES_D1_READ: ${{ vars.FAVORITES_D1_READ }}
+      FOLLOWUPS_D1_SYNC: ${{ vars.FOLLOWUPS_D1_SYNC }}
+      FOLLOWUPS_D1_READ: ${{ vars.FOLLOWUPS_D1_READ }}
       # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): one switch per area, off unless 1. Without any of them its
       # Worker is not deployed and scripts/cloudflare/realtime-binding.mjs changes nothing.
       TIEMPO_REAL_AVISOS: ${{ vars.TIEMPO_REAL_AVISOS }}

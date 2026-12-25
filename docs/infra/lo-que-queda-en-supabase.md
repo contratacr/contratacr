@@ -15,10 +15,10 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | 1 | Lo que cada persona tiene guardado | `saved_items`, `saved_professionals` | **toda** página con sesión (2 consultas), Favoritos, Mi panel, asistente | Lista y apagada: `favoritos-d1.md` |
 | 2 | Foto y nombre propios en la barra | `profiles`, `professionals`, `get_my_profile` | toda página con sesión (2 consultas) y el navegador, cada 5 min | No. Va con cuentas: las mismas filas llevan rol, cierre de cuenta, cédula y teléfono |
 | 3 | Número de avisos y de mensajes sin leer | `notifications`, `direct_conversations` | toda página con sesión (2 consultas) | A propósito no: es del momento (`avisos-d1.md`, `chat-d1.md`) |
-| 4 | Contactos por confirmar | `whatsapp_contact_followups` | el navegador con sesión, a lo sumo cada minuto; Mis contactos | No |
-| 5 | Si el comparador tiene precios | `public_price_overview`, `price_offers_comparable` | toda página, guardado 10 min | No |
-| 6 | Cuántos profesionales hay por oficio y provincia | `professionals` | portada, páginas de oficio, mapa del sitio; guardado 1 h | No; la copia de profesionales ya tiene los datos |
-| 7 | Negocios por su nombre, y si la sección tiene precios | `dir_places`, `dir_place_brands`, `dir_brands`, `price_places_count` | buscador | No; las tablas ya están copiadas |
+| 4 | Contactos por confirmar | `whatsapp_contact_followups` | el navegador con sesión, a lo sumo cada minuto; Mis contactos | Lista y apagada: `seguimientos-d1.md` |
+| 5 | Si el comparador tiene precios | `public_price_overview`, `price_offers_comparable` | toda página, guardado 10 min | Parte: con `PRICES_D1_READ` se ahorra la primera consulta si ningún producto está en dos lugares. La segunda necesita `price_offers_current` y `price_catalog`, que no se copian |
+| 6 | Cuántos profesionales hay por oficio y provincia | `professionals` | portada, páginas de oficio, mapa del sitio; guardado 1 h | Sí, con `PROFESSIONALS_D1_READ` |
+| 7 | Negocios por su nombre, y si la sección tiene precios | `dir_places`, `dir_place_brands`, `dir_brands`, `price_places_count` | buscador | Sí, `negocio` y `precios` |
 | 8 | Votos y reacciones de las reseñas; teléfonos para quien tiene sesión | `review_helpful_state`, `review_reaction_counts`, `professionals` | ficha profesional | No |
 | 9 | Ficha y perfil propios | `get_my_professional`, `get_my_profile` | Mi panel, al abrir y al volver a la pestaña | No. Va con cuentas |
 | 10 | Actividad de la cuenta, cotizaciones y soporte | `get_account_activity`, `quotes`, `support_tickets`, `support_ticket_messages` | Mi panel | No |
@@ -37,8 +37,8 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | Lista de avisos de la campana | `notifications` | Sí, `avisos` |
 | Mensajes directos sin leer | `direct_conversations` | A propósito no |
 | Mensajes sin leer con negocios | `dir_place_threads_list` | Sí, `contactos` |
-| Contactos por confirmar | `whatsapp_contact_followups` | No |
-| Comparador encendido o no | `public_price_overview`, `price_offers_comparable` | No |
+| Contactos por confirmar | `whatsapp_contact_followups` | Lista y apagada, `seguimientos` |
+| Comparador encendido o no | `public_price_overview`, `price_offers_comparable` | Parte, `precios` |
 
 ### Portada
 
@@ -46,7 +46,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 |---|---|---|
 | Mejor calificados: profesionales | `professionals`, `reviews` | Sí, `profesionales-d1.md` |
 | Mejor calificados: negocios | `dir_search` y extras de tarjeta | Sí, `directorio-d1.md` |
-| Conteo por oficio y provincia | `professionals` | No |
+| Conteo por oficio y provincia | `professionals` | Sí, `profesionales-d1.md` |
 
 ### Buscador
 
@@ -54,8 +54,8 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 |---|---|---|
 | Lista de profesionales, horario | `professionals`, `reviews` | Sí |
 | Lista de negocios, tarjetas, cercanos | `dir_search`, `dir_places`, fotos, horarios | Sí |
-| Negocios por su nombre entre los profesionales | `dir_places`, `dir_place_brands`, `dir_brands` | No |
-| Si la sección tiene precios | `price_places_count` | No |
+| Negocios por su nombre entre los profesionales | `dir_places`, `dir_place_brands`, `dir_brands` | Sí, `negocio` |
+| Si la sección tiene precios | `price_places_count` | Sí, `precios` |
 | Enlaces entre ficha y negocio | `dir_place_legacy_links` | No |
 | Empleos, promociones, solicitudes | tableros | Sí, `tableros` |
 | Personas bloqueadas | `user_blocks` | A propósito no |
@@ -132,7 +132,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros |
 | Vistas y contactos de negocios | `dir_place_activity_record`, `dir_place_contact_record`, `dir_listing_activity_record` | Contadores aparte, `contadores-do.md` |
 | Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos` |
-| Contactos por confirmar | `whatsapp_contact_followups` | No |
+| Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos` |
 | Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
 | Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí |
 | Reseñas de profesionales y votos | `reviews`, `review_helpful_vote`, `review_react` | Sí, los votos no |

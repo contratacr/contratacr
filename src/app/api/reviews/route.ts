@@ -17,6 +17,7 @@ import { validateReviewText } from "@/lib/moderation/reviews";
 import { sendNotificationPush } from "@/lib/push/notify";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
+import { writeArea } from "@/lib/data-d1";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 
 /** The public profile and the cards keep the average, the bars and the list for minutes: a new or edited review drops them. */
@@ -106,10 +107,10 @@ async function reseñaSinCuenta(
 
   await refrescarFicha((pro as { slug?: string | null }).slug);
 
-  await admin
+  await writeArea("seguimientos", () => admin
     .from("whatsapp_contact_followups")
     .update({ status: "reviewed", updated_at: new Date().toISOString() })
-    .eq("id", contactId);
+    .eq("id", contactId));
 
   if ((pro as { profile_id?: string; slug?: string }).profile_id && creada?.id) {
     const estrellas = Number(rating).toLocaleString("es-CR", { maximumFractionDigits: 1 });
@@ -272,11 +273,11 @@ export async function POST(req: NextRequest) {
   await refrescarFicha(targetPro.slug);
 
   if (reviewContactId) {
-    await createAdminClient()
+    await writeArea("seguimientos", () => createAdminClient()
       .from("whatsapp_contact_followups")
       .update({ status: "reviewed", updated_at: new Date().toISOString() })
       .eq("id", reviewContactId)
-      .eq("client_id", user.id);
+      .eq("client_id", user.id));
   }
 
   await auditUserAction(createAdminClient(), req, {
