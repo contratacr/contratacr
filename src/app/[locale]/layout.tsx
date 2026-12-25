@@ -2,6 +2,7 @@ import { CookiePreferences } from "@/components/privacy/cookie-preferences";
 import { SmartAppBanner } from "@/components/mobile/smart-app-banner";
 import { smartAppBannerContent, prefersNativeIosAppBanner } from "@/lib/mobile/smart-app-banner";
 import { getSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
+import { barAccount } from "@/lib/session/bar-copy";
 import { clavesGuardadas, favoritosEnCopia } from "@/lib/saved/copia";
 import { SessionMfaGate } from "@/components/auth/session-mfa-gate";
 import { PWA_STARTUP_IMAGES } from "@/lib/pwa-startup";
@@ -198,18 +199,18 @@ export default async function LocaleLayout({
         const r = await withPromiseTimeout(leerPrimero(initialUser.id, sinLeer), 500, "layout-notices-d1-timeout").catch(() => null);
         return r && r !== "espera" ? { data: r.data as { type: string }[] } : sinLeer(supabase);
       };
-      const [{ data }, { data: unreadNotifications }, { data: professionalRow }, guardados, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
-        supabase
-          .from("profiles")
-          .select("avatar_url")
-          .eq("id", initialUser.id)
-          .maybeSingle(),
+      // La foto y el negocio, de su copia (docs/infra/barra-d1.md); si no los tiene o no contesta pronto, la base.
+      const leerBarra = async () => {
+        const copia = cerrada ? null : await withPromiseTimeout(barAccount(initialUser.id), 500, "layout-bar-copy-timeout").catch(() => null);
+        if (copia) return [{ data: { avatar_url: copia.avatar_url } }, { data: copia.professional }] as const;
+        return Promise.all([
+          supabase.from("profiles").select("avatar_url").eq("id", initialUser.id).maybeSingle(),
+          supabase.from("professionals").select("business_name").eq("profile_id", initialUser.id).maybeSingle(),
+        ]);
+      };
+      const [[{ data }, { data: professionalRow }], { data: unreadNotifications }, guardados, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
+        leerBarra(),
         leerSinLeer(),
-        supabase
-          .from("professionals")
-          .select("business_name")
-          .eq("profile_id", initialUser.id)
-          .maybeSingle(),
         // Lo que esta cuenta tiene guardado, para que los botones de guardar
         // nazcan en su estado de verdad (ver `savedKeys` en use-auth).
         leerGuardados(),

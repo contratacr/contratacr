@@ -24,6 +24,13 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Encendido: el recordatorio de una cita llega a su hora.
 - [ ] Apagar desde D1: todo sigue igual.
 
+## Foto y negocio de la barra desde D1 (2026-12-25, apagado; `BAR_D1_*`, `docs/infra/barra-d1.md`)
+
+- [ ] Encendido: la barra sale con la misma foto y el mismo nombre que antes, en una cuenta con ficha y en una sin ficha, sin parpadeo.
+- [ ] Encendido: cambiar la foto y el nombre del negocio. La barra lo muestra al momento, y también al recargar.
+- [ ] Encendido: registrarse como profesional. La barra ofrece Mi panel, no "Ofrecer mis servicios".
+- [ ] Encendido: cerrar la sesión y entrar con otra cuenta en el mismo navegador. No queda nada de la anterior.
+
 ## Cuentas en Cloudflare (2026-12-25, sin conectar; `docs/infra/cuentas-d1.md`)
 
 Nada que probar en pantalla todavía: ninguna ruta lo usa. La lista de formas de entrar, antes, después y al regresar, está en la sección 8 de ese documento.

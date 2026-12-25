@@ -110,6 +110,7 @@ export const TABLES:Record<string,Columns>={
  account_states:columns('id:id role:text is_disabled:bool'),
  session_accounts:columns('id:id role:text is_disabled:bool blocked:bool enrolled:bool onboarded:bool'),
  session_rows:columns('id:id user_id:id'),
+ bar_accounts:columns('id:id avatar_url:text professional_id:id business_name:text verification_status:text whole:bool'),
  // Private: direct messages. Who may read them is decided by the route (lib/direct-chat/copia.ts). voice_key and the paths in
  // attachment_urls only name a file; no file is copied.
  direct_conversations:columns(`id:id client_id:id professional_id:id professional_profile_id:id booking_id:id project_id:id proposal_id:id subject:text status:text last_message:text last_message_at:id

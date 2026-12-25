@@ -160,6 +160,6 @@ test("only what is copied is noted; the browser cannot read the views; undoing 8
 test("the switches travel in the deploy, and whoever saves a name copies the new address", () => {
   const workflow = read(".github/workflows/cloudflare-compatibility.yml"); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"LINKS"/);
   for (const k of ["SYNC", "READ"]) assert.ok(workflow.includes(`LINKS_D1_${k}: \${{ vars.LINKS_D1_${k} }}`));
-  for (const [f, n] of [["app/api/me/professional", 1], ["app/api/register/professional", 2]]) assert.equal(read(`src/${f}/route.ts`).split('refreshAreas("enlaces")').length - 1, n, f);
-  assert.ok(app.AREA_NAMES.length <= 30, "area_sync_pending (813) refuses more than thirty areas");
+  for (const [f, n] of [["app/api/me/professional", 1], ["app/api/register/professional", 2]]) assert.equal(read(`src/${f}/route.ts`).split('refreshAreas("enlaces", "barra")').length - 1, n, f);
+  assert.ok(app.AREA_NAMES.length <= 60, "area_sync_pending (813, 848) refuses more than sixty areas");
 });

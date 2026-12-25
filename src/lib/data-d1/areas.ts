@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -65,5 +65,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  soporte:{sync:'SUPPORT_D1_SYNC',read:'SUPPORT_D1_READ',compareDays:1,own:true,tables:['support_case_rows','support_message_rows']},
  // Public: the addresses of each professional, also the earlier ones, and which profiles are now a business (docs/infra/enlaces-d1.md).
  enlaces:{sync:'LINKS_D1_SYNC',read:'LINKS_D1_READ',compareDays:7,needs:['resenas'],tables:['profile_address_rows','moved_profile_rows']},
+ // What the bar of every page shows of its own account: photo and professional profile (docs/infra/barra-d1.md). Only src/lib/session/bar-copy.ts reads it.
+ barra:{sync:'BAR_D1_SYNC',read:'BAR_D1_READ',compareDays:1,own:true,tables:['bar_accounts']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

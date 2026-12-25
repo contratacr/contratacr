@@ -7,7 +7,7 @@ Fecha: 2026-12-25. Paso de la salida de Supabase que no mueve ningún dato: quit
 | | Llamadas a Supabase | Depende de |
 |---|---|---|
 | Las tareas programadas | 8 785 al día, todos los días, con todo encendido | nada: el reloj |
-| La barra de una página con sesión, sin contar la sesión ni los avisos | 4 cada vez que se carga completa: la foto (dos veces), el nombre del negocio y los mensajes sin leer | las visitas |
+| La barra de una página con sesión, sin contar la sesión ni los avisos | 4 cada vez que se carga completa (`barra-d1.md`) | las visitas |
 
 Harían falta unas 2 200 cargas completas al día con sesión para igualar a las tareas. Las cargas reales no se han medido.
 

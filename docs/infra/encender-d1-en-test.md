@@ -59,6 +59,8 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 838 | lo mismo para votos y reacciones (`votos-d1.md`, sección 5). En `docs/infra/por-aplicar`; va después de la 833 y la 837 |
 | 843 | un candado por área para las copias y los envíos (`escrituras-d1.md`, sección 11). En `docs/infra/por-aplicar`; va después de la 842 y no enciende nada |
 | 846 | sesiones abiertas y cuentas activas (`sesion-en-d1.md`), con la 0031 de D1. En `supabase/migrations`; va después de la 814 y la 843. Si el proyecto no deja vigilar las tablas de cuentas se detiene sin cambiar nada |
+| 847 | una sola pregunta por minuto para las tareas programadas (`tareas-con-una-pregunta.md`), con la 0032 de D1. Va después de la 813; no enciende nada |
+| 848 | foto y negocio de la barra (`barra-d1.md`), con la 0033 de D1. Va después de la 813 y sube a 60 el máximo de áreas |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
@@ -104,12 +106,13 @@ Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_REA
 | 30 | `SUPPORT_D1_SYNC` | `SUPPORT_D1_READ` | `soporte` |
 | 31 | `LINKS_D1_SYNC` | `LINKS_D1_READ` | `enlaces` (necesita `resenas`) |
 | 32 | `SESSIONS_D1_SYNC` | `SESSIONS_D1_READ` y `scope`='all' | `sesiones` (`sesion-en-d1.md`, sección 5): de última y sola |
+| 33 | `BAR_D1_SYNC` | `BAR_D1_READ` y `scope`='all' | `barra` (`barra-d1.md`, sección 5): solo con la 848 |
 
 - Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30 y la 32 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
 - Antes de la 14, limpiar la auditoría de más de 90 días: la primera copia la descarga entera.
 - Para cargar menos la base, no encender dos copias el mismo rato.
 
-**Comparar** las filas 3 a 32. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
+**Comparar** las filas 3 a 33. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
 
 ```
 npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "select area,k,v from copy_state where k='complete' or k like 'compared_%'"
@@ -128,7 +131,7 @@ npx wrangler d1 execute contratacr-directorio-test --remote -c cloudflare/d1/dir
 
 ## 6. Después de encender
 
-Con todo encendido y sin cambios, Supabase recibe **3 preguntas cortas por minuto**: una por las veintinueve áreas de `contratacr-datos-test`, una por el directorio y una por los profesionales. Con `CRON_ONE_QUESTION` es **una sola** para las tres y la cola de avisos (`tareas-con-una-pregunta.md`). Mirar durante un día el consumo de la base y los avisos `[areas-d1]`, `[directorio-d1]` y de profesionales en los registros del Worker. Esa pregunta única admite 30 áreas como máximo (`area_sync_pending`, 813): con más, ninguna se actualiza.
+Con todo encendido y sin cambios, Supabase recibe **3 preguntas cortas por minuto**: una por todas las áreas de `contratacr-datos-test`, una por el directorio y una por los profesionales. Con `CRON_ONE_QUESTION` es **una sola** para las tres y la cola de avisos (`tareas-con-una-pregunta.md`). Mirar durante un día el consumo de la base y los avisos `[areas-d1]`, `[directorio-d1]` y de profesionales en los registros del Worker. Esa pregunta única admite 30 áreas como máximo (`area_sync_pending`, 813): con más, ninguna se actualiza.
 
 ## 7. Regresar
 

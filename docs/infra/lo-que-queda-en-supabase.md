@@ -32,7 +32,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | Oficios, provincias, cantones | catálogo | Sí, `catalogo` |
 | Persona, rol, cuenta cerrada, doble factor | `profiles` y cuentas | A propósito no |
 | Guardados | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
-| Foto y nombre propios | `profiles`, `professionals` | No |
+| Foto y negocio propios | `profiles`, `professionals` | Lista y apagada, `barra` (`barra-d1.md`) |
 | Avisos sin leer en el armazón | `notifications` | A propósito no |
 | Lista de avisos de la campana | `notifications` | Sí, `avisos` |
 | Mensajes directos sin leer | `direct_conversations` | A propósito no |
@@ -143,7 +143,7 @@ Mudar las escrituras es la noche del cambio (`salida-de-supabase.md`, sección 4
 
 ## Por qué los guardados primero
 
-Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, no deciden ningún permiso y no llevan datos de contacto. Las otras cuatro son la foto y el nombre, que van con las cuentas, y dos números que tienen que ser del momento.
+Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, no deciden ningún permiso y no llevan datos de contacto. Las otras cuatro son la foto y el negocio, que después se agregaron en `barra-d1.md`, y dos números que tienen que ser del momento.
 
 ## Cómo se volvió a contar
 
@@ -157,7 +157,7 @@ Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase
 
 | # | Qué falta | Tamaño | Estado |
 |---|---|---|---|
-| 1 | Aplicar, encender y comparar en test las 29 áreas, el directorio y los profesionales; después, en producción | M | Código listo. Nada probado con una base alojada |
+| 1 | Aplicar, encender y comparar en test las 31 áreas, el directorio y los profesionales; después, en producción | M | Código listo. Nada probado con una base alojada |
 | 2 | Lecturas que aún no tienen copia: seguidores, mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, mis vehículos y propiedades, vehículos de la versión anterior, comparador de precios, reportes | M | Sin empezar. Dos son grandes: comparador y anuncios propios |
 | 3 | **Escrituras:** que D1 mande. Cada regla que hoy pone la base (permisos por fila, disparadores, bloqueos, topes, mensajes que se envían una sola vez) pasa al servidor, con sus pruebas | L | Sin empezar. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas; unas 240 escrituras son directas |
 | 4 | Colas de correos y avisos al teléfono, y las limpiezas programadas | M | Sin empezar |
@@ -168,5 +168,5 @@ Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase
 
 - **Lo que cambia pronto:** solo el punto 1. Quita lecturas y tráfico de salida; no quita Supabase.
 - **Lo que no se sabe:** cuánto baja el uso real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el punto 1.
-- **Lo que no conviene:** seguir sumando copias pequeñas. La pregunta única de cada minuto admite 30 áreas y ya hay 29 (`area_sync_pending`, 813); y lo que queda del punto 2 pesa poco, salvo el comparador.
+- **Lo que no conviene:** seguir sumando copias pequeñas. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 31 (`area_sync_pending`); y lo que queda del punto 2 pesa poco, salvo el comparador.
 - **Lo siguiente:** el punto 1. Después, ver las escrituras de favoritos funcionando en test (`escrituras-d1.md`), encender las de contactos y votos, y con lo medido ahí decidir la siguiente área.
