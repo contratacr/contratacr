@@ -56,7 +56,7 @@ test('brands: OSM brand import + name match, brand page, split/merge, claim with
   expect(split.error).toBeNull();const express=(split.data as {slug:string}).slug;
   await gotoOK(page,`/marca/${b.slug}`);await expect(page.locator('[data-brand-branch]')).toHaveCount(3);
   const staleMerge=await db.rpc('dir_admin_brand_merge',{p_actor:staff,p_input:{actionId:uid(),brandId:newBrandId,intoBrandId:b.id,reason:'x y z',expectedRevision:99}});
-  expect(staleMerge.error?.code).toBe('40001');
+  expect(staleMerge.error?.code).toMatch(/^(40001|PT409)$/);
   const merge=await db.rpc('dir_admin_brand_merge',{p_actor:staff,p_input:{actionId:uid(),brandId:newBrandId,intoBrandId:b.id,reason:'Es la misma cadena (E2E)',expectedRevision:1}});
   expect(merge.error).toBeNull();
   await gotoOK(page,`/marca/${express}`);await expect(page).toHaveURL(new RegExp(`/marca/${b.slug}$`));await expect(page.locator('[data-brand-branch]')).toHaveCount(4);

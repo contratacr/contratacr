@@ -4898,3 +4898,6 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] `/guias-de-precios/contabilidad`: dos trabajos separados, la contabilidad completa de una empresa y solo las declaraciones.
 - [ ] `/guias-de-precios/optometria`: el costo mínimo sale aparte, como referencia oficial y sin "desde" una fecha; no aparece Óptica del Valle.
 - [ ] Asistente, en español y en inglés: curso de manejo, contador por mes, fuga de agua, examen de la vista y consulta veterinaria. Da el precio típico de la guía, o dice cuántos precios publicados hay sin dar un monto.
+## Un conflicto se contesta al instante (2026-12-25, migración 842, `docs/infra/codigo-de-conflicto.md`)
+
+- [ ] La misma lista, el mismo menú o la misma descripción del negocio en dos pestañas: guardar en una y después en la otra. La segunda pide recargar de inmediato, sin espera, y no se pierde lo de la primera.

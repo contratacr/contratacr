@@ -62,7 +62,7 @@ test('Q&A API: ask, business answer first, community answer, report → staff qu
   const hide=await db.rpc('dir_admin_qa_moderate',{p_actor:staff,p_input:{actionId:uid(),targetKind:'answer',targetId:neighbourAnswer,decision:'hide',reason:'Lenguaje ofensivo (E2E)',expectedStatus:'published'}});
   expect(hide.error).toBeNull();
   const stale=await db.rpc('dir_admin_qa_moderate',{p_actor:staff,p_input:{actionId:uid(),targetKind:'answer',targetId:neighbourAnswer,decision:'hide',reason:'Otra vez',expectedStatus:'published'}});
-  expect(stale.error?.code).toBe('40001');
+  expect(stale.error?.code).toMatch(/^(40001|PT409)$/);
   expect((await db.from('dir_moderation_log').select('kind,decision').eq('target_id',neighbourAnswer)).data).toEqual([{kind:'answer',decision:'hide'}]);
   expect((await read()).items.find(q=>q.id===questionId)!.answers.map(x=>x.isOwner)).toEqual([true]);
 

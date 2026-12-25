@@ -109,7 +109,7 @@ export {bidMutationSchema} from './src/lib/pro/bids';export {workBudgetMutationS
  let writes=0;
  // Other agents write to the same account concurrently: a revision conflict (40001) re-reads and retries.
  const rpc=async(fn,args,build)=>{for(let i=0;;i++){const input=build?await build():null;const {data,error}=await db.rpc(fn,build?{...args,p_input:input}:args);
-  if(!error){writes++;return data;}if(error.code==='40001'&&build&&i<4)continue;throw new Error(`${fn}: ${error.message}${error.details?` (${error.details})`:''}`);}};
+  if(!error){writes++;return data;}if(['40001','PT409'].includes(error.code)&&build&&i<4)continue;throw new Error(`${fn}: ${error.message}${error.details?` (${error.details})`:''}`);}};
  const ids=Object.keys(PRICING);
 
  // 1. Company vendors (Empresa › Proveedores; also the expense, PO and bid supplier list).

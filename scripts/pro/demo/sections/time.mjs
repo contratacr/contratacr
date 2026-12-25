@@ -43,7 +43,7 @@ export async function seed(ctx){
  const team=ctx.team??await loadTeam(ctx);
  const today=new Date(Date.now()-6*3600000).toISOString().slice(0,10);// past entries may not be in the future
  const one=(table,filters)=>{let q=db.from(table).select('*');for(const [k,v] of Object.entries(filters))q=q.eq(k,v);return must(table,q.maybeSingle());};
- const retry=async(label,fn,args)=>{for(let attempt=0;;attempt++){const {data,error}=await db.rpc(fn,args);if(!error)return data;if(error.code!=='40001'||attempt>2)throw new Error(`${label}: ${error.message}`);}};
+ const retry=async(label,fn,args)=>{for(let attempt=0;;attempt++){const {data,error}=await db.rpc(fn,args);if(!error)return data;if(!['40001','PT409'].includes(error.code)||attempt>2)throw new Error(`${label}: ${error.message}`);}};
  const mutate=input=>retry('pro_time_mutate_person','pro_time_mutate_person',{p_actor:owner,p_input:app.timeMutationSchema.parse(input)});
  let writes=0;const activityId=k=>uuid(`${S}:activity:${k}`);
  for(const a of ACTIVITIES){

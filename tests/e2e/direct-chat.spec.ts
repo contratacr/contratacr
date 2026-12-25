@@ -540,7 +540,7 @@ test('chat reconciles messages missed while subscribing and ignores obsolete cha
   let effect = '';
   const visit = (node: import('typescript').Node) => {
     if (ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect'
-      && node.arguments[0]?.getText(ast).includes('`direct-chat-${user.id}`')) effect = node.arguments[0].getText(ast);
+      && node.arguments[0]?.getText(ast).includes('`direct-chat-${user.id}')) effect = node.arguments[0].getText(ast);
     ts.forEachChild(node, visit);
   };
   visit(ast);
