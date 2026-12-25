@@ -96,6 +96,8 @@ Ensayo local (`compare.mjs --bench`, 1 160 contactos): 0 diferencias. La pregunt
 2. Desplegar este código, apagado. Después la `0025` en D1 (necesita la `0024`) y la 837 en Supabase (necesita la 832).
 3. `FOLLOWUPS_D1_WRITE=1` y desplegar. En uno o dos minutos `leads` del área es `1`.
 
-Regresar: `FOLLOWUPS_D1_WRITE=0` y desplegar, con `_SYNC` y `_READ` en `1` hasta que la cola del área esté vacía. De inmediato, `schema='apagada'` como en la sección 4; lo pendiente se envía igual. La reversa de la 837, solo con la cola vacía, después de la reversa de la 838 y antes que la de la 832.
+Con D1 caída no se guarda un contacto nuevo ni la respuesta a uno (503): un contacto anterior en la cola cambiaría después la fecha de la pregunta. El enlace de WhatsApp y las reseñas no esperan a D1.
+
+Regresar: `FOLLOWUPS_D1_WRITE=0` (en `0`, sin borrarla hasta que la cola esté vacía) y desplegar, con `_SYNC` y `_READ` en `1` hasta que la cola del área esté vacía. De inmediato, `schema='apagada'` como en la sección 4; lo pendiente se envía igual. La reversa de la 837, solo con la cola vacía, después de la reversa de la 838 y antes que la de la 832.
 
 **Costo por contacto, contado en las pruebas:** hoy, con la copia encendida, 4 llamadas a Supabase (3 antes de contestar); con D1 primero, 3 (2 antes de contestar). No se midieron tiempos ni filas de D1.

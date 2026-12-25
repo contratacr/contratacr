@@ -140,6 +140,12 @@ test("without D1 nothing is said to be saved and nothing is written elsewhere", 
   await on(); globalThis.__d1.down = true; assert.equal((await contact(null, COOKIE_B)).status, 500); assert.deepEqual(inTheQueue(s), []); globalThis.__d1.down = false; await same();
 });
 
+test("with D1 down an answer is not written: an older contact in the queue would change it later. A review does not wait", async () => {
+  await on(); const r = await contact(null, COOKIE_B); s.down = true; await contact(null, COOKIE_B); s.down = false; assert.equal(pending().length, 1);
+  globalThis.__d1.down = true; const before = await rows(); assert.equal(await answer(null, COOKIE_B, r.contactId, "not_now"), 503); assert.deepEqual(await rows(), before); assert.equal(await app.contactosParaResena(null, hash(COOKIE_B)), true); globalThis.__d1.down = false;
+  age(); assert.equal(await answer(null, COOKIE_B, r.contactId, "not_now"), 200); const after = await many(`select follow_up_at from ${T} where id='${r.contactId}'`); age(); await drain(); await minute(); await same(); assert.deepEqual(await many(`select follow_up_at from ${T} where id='${r.contactId}'`), after);
+});
+
 test("an answer waits for its contact: it is written in Supabase with its effects, once, and a late contact does not open it again", async () => {
   await on(); s.down = true; const r = await contact(null, COOKIE_B); s.down = false;
   assert.equal(await answer(null, COOKIE_B, r.contactId, "no_response"), 503, "its contact is still on its way"); assert.deepEqual(globalThis.__effects, []);
@@ -214,5 +220,5 @@ test("only the service calls 837, undoing it leaves contacts working, and the sw
   await s.pg.exec(read("docs/infra/rollback/837_contacts_from_d1.sql")); await s.pg.exec("set role service_role"); assert.equal((await contact(null, COOKIE_B)).status, 200);
   assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /FOLLOWUPS_D1_WRITE: \$\{\{ vars\.FOLLOWUPS_D1_WRITE \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"FOLLOWUPS_D1_WRITE"/);
   // Before Supabase decides on a contact, the one that D1 saved is there.
-  const reviews = read("src/app/api/reviews/route.ts"); assert.equal(reviews.match(/if \(!\(await contactosAlDia\([^\n]*\n(?:[^\n]*\n)?[^\n]*(?:seguimiento|contact) \} = await/g)?.length, 2);
+  const reviews = read("src/app/api/reviews/route.ts"); assert.equal(reviews.match(/if \(!\(await contactosParaResena\([^\n]*\n(?:[^\n]*\n)?[^\n]*(?:seguimiento|contact) \} = await/g)?.length, 2);
 });

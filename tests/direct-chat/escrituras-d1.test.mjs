@@ -271,7 +271,10 @@ test("without D1 nothing is said to be saved, and nothing is written elsewhere",
   await on(); globalThis.__d1.down = true; asked.length = 0;
   assert.equal(await send(ANA, "POST", saves(NEW)), 503); assert.equal(await send(ANA, "DELETE", { profesional: PRO }), 503);
   assert.ok(!asked.some((a) => /upsert|delete|apply/.test(a))); assert.equal((await items(ANA)).length, 2, "the backup answers the lists");
-  globalThis.__d1.down = false; await same();
+  // Going back (`0`) there may still be something in the queue; where the variable was never set, there is not.
+  process.env[WRITE] = "0"; assert.equal(await send(ANA, "DELETE", item(JOB)), 503); assert.ok(!asked.some((a) => /upsert|delete|apply/.test(a)));
+  globalThis.__d1.down = false; process.env[WRITE] = "1"; await same();
+  await start(); SWITCHES.slice(0, 2).forEach((k) => { process.env[k] = "1"; }); globalThis.__d1.down = true; assert.equal(await send(ANA, "DELETE", item(JOB)), 200); globalThis.__d1.down = false;
 });
 
 test("D1 starts only with a complete copy and the function in place, and the database saves first until then", async () => {
@@ -398,6 +401,6 @@ test("only the service calls 836, the switch travels in the deploy, and undoing 
   await pg.exec("reset role");
   for (const role of ["anon", "authenticated"]) assert.equal((await many(`select has_function_privilege('${role}','favorites_apply(jsonb,timestamptz)','execute') p`))[0].p, false);
   await pg.exec(read("docs/infra/rollback/836_favorites_from_d1.sql")); await pg.exec("set role service_role"); assert.equal(await send(ANA, "POST", saves(NEW)), 200);
-  assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /FAVORITES_D1_WRITE: \$\{\{ vars\.FAVORITES_D1_WRITE \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /concat\("FAVORITES_D1_WRITE"/);
+  assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /FAVORITES_D1_WRITE: \$\{\{ vars\.FAVORITES_D1_WRITE \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /concat\(\["FAVORITES_D1_WRITE"/);
   for (const [area, { tables, shared }] of Object.entries(app.LED)) { assert.ok(app.AREAS[area].write); if (!shared) assert.deepEqual(Object.keys(tables).sort(), [...app.AREAS[area].tables].sort()); }
 });

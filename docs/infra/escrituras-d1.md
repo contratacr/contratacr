@@ -45,7 +45,7 @@ El permiso de la base para que una persona escriba lo suyo directamente sigue ah
 
 **Límite que hay que saber:** la sesión y la cuenta se comprueban en Supabase. Si Supabase no contesta nada, nadie puede guardar (401 o 503), igual que hoy. La cola cubre lo que falla después de esa revisión. Esto cambia solo cuando se muden las cuentas (paso 9).
 
-**Con D1 caída**, las listas las contesta Supabase: puede faltar lo que todavía estaba en la cola.
+**Con D1 caída**, las listas las contesta Supabase: puede faltar lo que todavía estaba en la cola. **Nadie guarda en ningún lado** (503) en un área que guarda primero en D1, tampoco un voto ni la respuesta a un contacto: no se sabe si esa persona tiene en la cola un cambio anterior, y ese llegaría después y le ganaría al último. Lo mismo mientras se regresa, con la variable en `0`. Con la variable sin crear no hay cola, y guarda Supabase como siempre. Una reseña no espera: un contacto ya reseñado no se vuelve a abrir.
 
 ## 4. Encender, en test
 
@@ -65,7 +65,7 @@ La comparación mira los dos sentidos: `missing` está solo en Supabase, `extra`
 
 | | Cómo | Qué pasa con la cola |
 |---|---|---|
-| Normal | `FAVORITES_D1_WRITE=0` y desplegar. **Dejar `_SYNC` y `_READ` en `1`** hasta que `pending_writes` esté vacía | Se sigue enviando. Mientras quede algo, D1 contesta las lecturas. Quien vuelva a tocar un botón envía primero lo suyo |
+| Normal | `FAVORITES_D1_WRITE=0` y desplegar; **en `0`, no borrarla**: así, si D1 cae, nadie guarda por encima de la cola. **Dejar `_SYNC` y `_READ` en `1`** hasta que `pending_writes` esté vacía; después ya se puede borrar | Se sigue enviando. Mientras quede algo, D1 contesta las lecturas. Quien vuelva a tocar un botón envía primero lo suyo |
 | De inmediato | en D1: `update copy_state set v='apagada' where area='favoritos' and k='schema'` | Se sigue enviando en el minuto siguiente. Hasta entonces lo pendiente no se ve, pero no se pierde |
 | Quitar la 836 | con la variable apagada y la cola en 0, su reversa, antes que la de la 831 | Con algo en la cola, no: ya no tendría cómo llegar |
 

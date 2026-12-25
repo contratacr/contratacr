@@ -45,7 +45,7 @@ export async function writeArea<T>(area:Area|readonly Area[],write:()=>PromiseLi
 
 /** For an area that D1 may save first (docs/infra/escrituras-d1.md). `change`: what to leave saved in D1 (null: this write is only for the database); `write`: the write to the
  * database, as always, that is made instead while D1 is not the one that knows. Off: only `write`, as in writeArea. After D1 was
- * first and no longer is, what this person still had pending reaches the database before `write`; if it cannot, nothing is written.
+ * first and no longer is, what this person still had pending reaches the database before `write`; if it cannot, or D1 does not say, nothing is written.
  * `copies`: the areas that `write` changes. */
 export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,write:()=>PromiseLike<T>,copies:readonly Area[]=[area]):Promise<T|{error:{code?:string;message:string}|null;/** The row that `one` left. */id?:string}>{
  if(!on(area))return writeArea(copies,write);
@@ -55,11 +55,12 @@ export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,w
  return await copy.settleFirst(area,owner)?copy.writeBoth(copies.filter(on),write):pending;
 }
 
-/** Before reading or writing in the database what these owners may have saved first in D1: it is there already. False: it could not be sent. */
-export async function settleArea(area:Area,...owners:(string|null|undefined)[]):Promise<boolean>{
+/** Before reading or writing in the database what these owners may have saved first in D1: it is there already. False: it could not be sent,
+ * or D1 does not answer and it is not known (settleFirst, copy.ts). `unknown` true: go on in that case, for a write that nothing old can undo. */
+export async function settleArea(area:Area,owners:readonly (string|null|undefined)[],unknown?:true):Promise<boolean>{
  if(!on(area))return true;
  const copy=await import('./copy').catch(()=>null);if(!copy)return !areaWrite(area);
- return (await Promise.all(owners.filter(o=>!!o).map(o=>copy.settleFirst(area,o!)))).every(Boolean);
+ return (await Promise.all(owners.filter(o=>!!o).map(o=>copy.settleFirst(area,o!,unknown)))).every(Boolean);
 }
 
 /** After an edit saved by the server: copied now, without waiting for the next minute. If that fails, the pages go back to the

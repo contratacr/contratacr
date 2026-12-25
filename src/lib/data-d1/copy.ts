@@ -108,10 +108,12 @@ export async function saveFirst(area:Area,owner:string,change:LedChange):Promise
  try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');getCloudflareContext().ctx.waitUntil(sending);}catch{await sending;}
  return typeof saved==='string'?{id:saved}:{};
 }
-/** Before a write to the database: what this person saved first in D1 is there already. True too when D1 does not answer: as always. */
-export async function settleFirst(area:Area,owner:string):Promise<boolean>{
+/** Before a write to the database: what this person saved first in D1 is there already. When D1 does not answer, something of theirs may be
+ * waiting there, and it would land on top of this write later. Then `unknown`; without it, true only while the variable of the area was
+ * never set: `1` and `0` (going back, until the queue is empty) both mean that there may be a queue. */
+export async function settleFirst(area:Area,owner:string,unknown=!process.env[AREAS[area].write??'']):Promise<boolean>{
  const db=await database();if(!db)return true;
- return settle(db,sourceRpc,area,owner).catch(e=>{if(!withoutPendingTable(e))console.warn('[areas-d1] pending writes not read',area,e instanceof Error?e.message.slice(0,160):'failed');return true;});
+ return settle(db,sourceRpc,area,owner).catch(e=>{if(withoutPendingTable(e))return true;console.warn('[areas-d1] pending writes not read',area,e instanceof Error?e.message.slice(0,160):'failed');return unknown;});
 }
 /** Takes out of D1, also of what is still to be sent, the rows that have these values (an account that is deleted). `ids` is only asked
  * when D1 knows or something is pending. False: nothing to do. Throws if it could not be done. */

@@ -132,9 +132,19 @@ test("Supabase failing while it is sent: kept, shown, and sent once; without D1 
   await minute(); assert.deepEqual((await votes(ANA)).voted, [R(2)], "the copy does not take it away"); age(); await drain(); await same(); assert.equal(await active(2, ANA), true);
   // Everything down: the account cannot be checked, and nothing is saved.
   const before = VIEWS.map(copy); s.down = true; for (const f of [vote, react]) assert.ok((await f(LUIS, 3)).status >= 500); s.down = false; assert.deepEqual(VIEWS.map(copy), before);
-  // D1 down: it is not known what is waiting there, and the database answers as always.
-  globalThis.__d1.down = true; const r = await vote(LUIS, 3); globalThis.__d1.down = false; assert.ok([200, 500].includes(r.status)); assert.equal(r.status === 200, (await active(3, LUIS)) === true);
-  set("hold", 0); set("hold", 0, "resenas"); await minute(); await same();
+  // D1 down: it is not known what is waiting there. Nothing is written elsewhere, and nothing is said to be saved.
+  globalThis.__d1.down = true; s.asked.length = 0; for (const f of [vote, react]) assert.equal((await f(LUIS, 3)).status, 503); assert.ok(!s.asked.some((a) => /^review_(helpful_vote|react)$/.test(a))); globalThis.__d1.down = false; await minute(); await same();
+});
+
+test("with D1 down and an older change in the queue, the older one never lands on top of a newer one", async () => {
+  const lost = async (f, ...a) => { s.slow = { before: async () => { throw new Error("down"); } }; await f(...a); };
+  for (const back of ["1", "0"]) { // first, and going back with the queue still there
+    await start(); await on(); await lost(vote, ANA, 2, true); await lost(react, ANA, 2, true); assert.equal(pending().length, 2); process.env[WRITE] = back;
+    globalThis.__d1.down = true; for (const f of [vote, react]) assert.equal((await f(ANA, 2, false)).status, 503); globalThis.__d1.down = false;
+    age(); for (const f of [vote, react]) assert.equal((await f(ANA, 2, false)).status, 200); age(); await drain(); await minute(); await same(); assert.ok(!(await active(2, ANA))); assert.ok(!copy("review_reactions").some((r) => r.includes(ANA) && r.includes(R(2))));
+  }
+  // Where D1 was never first there is no queue: the database, as always.
+  await start(); await on({ write: false }); globalThis.__d1.down = true; assert.equal((await vote(ANA, 2)).status, 200); globalThis.__d1.down = false; assert.equal(await active(2, ANA), true);
 });
 
 test("a review hidden, held or deleted while the vote is on its way: it is not counted, does not come back, and can be taken back", async () => {

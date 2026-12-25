@@ -15,8 +15,10 @@ const FOLLOW_UP_DELAY_MS = 3 * 24 * 60 * 60 * 1000;
 const MISMO_CONTACTO_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const contactosMandanEnD1 = () => areaWrite("seguimientos");
-/** What this account and this browser contacted is already in Supabase. False: it could not be sent, and nothing should be decided there. */
-export const contactosAlDia = (userId: string | null, hash: string | null) => settleArea("seguimientos", userId, hash);
+/** What this account and this browser contacted is already in Supabase. False: it could not be sent, or it is not known, and nothing should be decided there. */
+export const contactosAlDia = (userId: string | null, hash: string | null) => settleArea("seguimientos", [userId, hash]);
+/** The same before a review, which does not wait for D1: a contact that was reviewed is never opened again by one that arrives late (837). */
+export const contactosParaResena = (userId: string | null, hash: string | null) => settleArea("seguimientos", [userId, hash], true);
 
 export type Contacto = { professionalId: string; professionalName: string; serviceName: string | null; method: string; /** From the session. */ userId: string | null; /** Of the cookie of this browser. */ hash: string };
 type Resultado = { id: string | null; error: { code?: string; message: string } | null };

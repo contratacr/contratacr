@@ -371,5 +371,7 @@ test("the deploy adds the switches off unless each one is 1", () => {
   assert.doesNotMatch(run({ CATALOG_D1_READ: "1" }), /D1_/);
   const plain = run(id); for (const k of [...OFF, "REVIEWS_D1_SYNC", "REVIEWS_D1_READ"]) assert.match(plain, new RegExp(`"${k}": "0"`)); assert.match(plain, /contratacr-datos-test/);
   const one = run({ ...id, EFFECTIVE_TARGET_ENVIRONMENT: "production", EMAIL_D1_SYNC: "1" }); assert.match(one, /"EMAIL_D1_SYNC": "1"/); assert.match(one, /"EMAIL_D1_READ": "0"/); assert.match(one, /"contratacr-datos"/);
+  // Never set is not 0: with 0 the queue may still have something (docs/infra/escrituras-d1.md).
+  assert.match(plain, /"FAVORITES_D1_WRITE": ""/); for (const v of ["0", "1"]) assert.match(run({ ...id, FAVORITES_D1_WRITE: v }), new RegExp(`"FAVORITES_D1_WRITE": "${v}"`));
   assert.throws(() => run({ DATA_D1_DATABASE_ID: "00000000-0000-4000-8000-000000000001" }));
 });

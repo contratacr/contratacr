@@ -4852,3 +4852,4 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Ocultar una reseña recién votada: el voto deja de contarse.
 - [ ] Reseñas de negocios: todo igual que antes.
 - [ ] Apagar la variable con votos recién hechos: siguen ahí.
+- [ ] Si un voto no se pudo guardar, el botón vuelve a como estaba y no aparece marcado al recargar.

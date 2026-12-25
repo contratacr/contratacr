@@ -67,7 +67,7 @@ Ensayo local (1 170 reseñas y 2 430 votos): 0 diferencias. Los votos de un perf
 
 **Quitar siempre llega**, aunque la reseña se haya ocultado mientras tanto. Si Supabase rechaza un voto al recibirlo (reseña ocultada o borrada en ese momento), sale también de D1.
 
-**Límite:** la sesión, la cuenta y el tope se preguntan en Supabase. Si no contesta nada, nadie vota, igual que hoy. La cola cubre lo que falla después.
+**Límite:** la sesión, la cuenta y el tope se preguntan en Supabase. Si no contesta nada, nadie vota, igual que hoy. La cola cubre lo que falla después. Con D1 caída tampoco (503): podría haber en la cola un toque anterior, que llegaría después del último.
 
 ### Encender y regresar
 
@@ -75,4 +75,4 @@ Ensayo local (1 170 reseñas y 2 430 votos): 0 diferencias. Los votos de un perf
 2. Desplegar este código, apagado. Después la `0026` en D1 (necesita la `0021` y la `0024`), y la 837 y la 838 en Supabase, en ese orden.
 3. `REVIEW_VOTES_D1_WRITE=1` y desplegar. En uno o dos minutos `leads` de `votos` es `1`. El de `resenas` se queda en `0` siempre: solo protege lo que está en la cola.
 
-Regresar: `REVIEW_VOTES_D1_WRITE=0` y desplegar, con las demás en `1` hasta que la cola de `votos` esté vacía. De inmediato, `schema='apagada'` del área `votos` en D1; lo pendiente se envía igual. La reversa de la 838, con la cola vacía, antes que la de la 837 y la de la 833.
+Regresar: `REVIEW_VOTES_D1_WRITE=0` (en `0`, sin borrarla hasta que la cola esté vacía) y desplegar, con las demás en `1` hasta que la cola de `votos` esté vacía. De inmediato, `schema='apagada'` del área `votos` en D1; lo pendiente se envía igual. La reversa de la 838, con la cola vacía, antes que la de la 837 y la de la 833.
