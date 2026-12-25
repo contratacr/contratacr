@@ -48,9 +48,11 @@ const DICHOS:Record<string,string[]>={
  notaria:['escritura','traspaso','notary','constituir una sociedad','crear una sociedad','abrir una sociedad','inscribir una sociedad','set up a company','setting up a company','open a company','register a company','incorporate a company'],
  topografia:['topografo','surveyor','land surveyor','plano catastrado','medir un terreno','medir un lote'],
  enfermeria:['enfermera','enfermero','nurse','home nurse'],
- depilacion:['depilacion de axila','depilacion con cera','waxing','bikini wax','laser hair removal'],
+ pestanas:['laminado de cejas','brow lamination'],
+ depilacion:['depilacion de ceja','perfilado de ceja','sacar ceja','sacarse ceja','sacarme ceja','eyebrow wax','eyebrow waxing','eyebrow threading','depilacion de axila','depilacion con cera','waxing','bikini wax','laser hair removal'],
  medicina_domicilio:['doctor','medico','medico a domicilio','physician'],
- odontologia:['dentista','muela','calza','dentist','diente','tooth','teeth','toothache','dental crown','tooth crown','crown fell','corona dental','corona de diente','root canal','endodoncia','tratamiento de nervio','dental filling','resina dental'],
+ odontologia:['dentista','muela','calza','dentist','diente','tooth','teeth','toothache','dental crown','tooth crown','crown fell','corona dental','corona de diente','root canal','endodoncia','tratamiento de nervio','dental filling','resina dental','blanqueamiento dental','teeth whitening','implante dental','dental implant','cordal','cordales','wisdom tooth','wisdom teeth'],
+ medico_especialista:['oftalmologo','oftalmologa','ophthalmologist','dermatologist','gynecologist','cardiologist'],
  psicologia:['psicologo','ansiedad','psychologist','therapist'],
  carpinteria:['carpintero','armar muebles','arme muebles','furniture assembly','mueblero','mueble de cocina','crown molding','carpenter'],
  pintura:['quien pinta','la pintada','una pintada','pintada de','me pinten','me pinte','pinten la casa','pinte la casa','pintarme','paint','pintor','pintar','house painter','painter','paint my house'],
@@ -87,7 +89,7 @@ const DICHOS:Record<string,string[]>={
  clases_manejo:['curso de manejo','escuela de manejo','driving course','aprender a manejar','ensene a manejar','ensenar a manejar','clases de manejo','teach me to drive','teach my mom to drive','learn to drive','learning to drive','driving lessons','driving instructor','driving school'],
  redes_internet:['internet','wifi','router','telefono fijo','linea fija','linea telefonica','landline','phone jack','phone line'],
  desarrollo_web:['web designer','web design','pagina web','sitio web','pagina de internet','website'],
- masajes:['masaje','masajista','massage'],
+ masajes:['masaje','masajista','massage','drenaje linfatico','lymphatic drainage'],
  calentadores:['calentador','tanque de agua caliente','water heater'],
  bombas_agua:['bomba de agua','bomba','hidroneumatico','water pump'],
  cercas_electricas:['cerca electrica'],
@@ -248,7 +250,7 @@ function mismaFamilia(text:string):Entrada|null{
  return mejor;
 }
 /** Well-written words that are one letter away from another trade: «printing» is not «painting». */
-const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints|mostrador|mostradores|registradora|registradoras|platos)$/;
+const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints|mostrador|mostradores|tortillas?|registradora|registradoras|platos)$/;
 /** One misspelled word («electrisista», «ferreteía»): same first letter, one letter off, or two from nine letters on. */
 function conError(text:string):Entrada|null{
  let mejor:{e:Entrada;d:number}|null=null;
@@ -292,7 +294,19 @@ const TAPADO='(?:tap(?:o|a|ada|ado|aron|onead[oa])|atasc\\w*|atorad\\w*|rebals\\
 const LAVAR='(?:lav\\w+|limpi\\w+|desinfect\\w*|vaci\\w+|clean\\w*|wash\\w*|empty\\w*)',TANQUE='(?:tanques?(?! de agua caliente| de gas| de gasolina)|(?:water|storage) tanks?)';
 const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas?|brochas?|cables? electricos?|laminas? de zinc|zinc|perling|blocks?|pipes?|nails|screws|lumber|plywood|pintura|paint|barniz|(?:wood )?stain)';
 const MEDICINA='(?:pastillas?|medicinas?|medicamentos?|remedios?|jarabes?|antibioticos?|pills?|prescriptions?|meds|medications?|medicines?|antibiotics?)',CONSEGUIR='(?:consig\\w*|consegu\\w*|compr\\w*|venden?|encuentro|surt\\w+|despach\\w+|fill(?:ed)?|buy|get|find|sells?)';
+const ANIMAL='(?:perr(?:o|a|it[oa])s?|gat(?:o|a|it[oa])s?|mascotas?|cachorr[oa]s?|dogs?|cats?|pets?|pupp(?:y|ies)|kittens?)',LUCES='(?:lights?|luz|luces|bombillos?|lamparas?|focos?)',PARPADEA='(?:flicker\\w*|parpade\\w*|titil\\w*|blink\\w*|(?:keep|keeps) (?:going|turning|cutting) (?:off|out|on)|(?:go|goes) (?:off|out|on and off) (?:all|every|by)|se (?:me |nos )?(?:apagan|van|prenden y))';
 const HECHOS:[RegExp,string][]=[
+ // Medicine for an animal is not sold for people.
+ [new RegExp(`\\b${MEDICINA}\\b(?!.{0,30}\\b(?:alergi|allerg|mord|bit|rasgu))(?: \\w+){0,4} (?:para|pa|de|del|al?|for|my|the) (?:(?:el|la|los|las|mi|mis|un|una|a|my|the|our) )?${ANIMAL}\\b`),'@veterinarias'],
+ // A contract is written or read by a lawyer, whatever it is about.
+ [/\bcontratos? de (?:alquiler|arrendamiento|arriendo|compraventa|compra venta|trabajo|confidencialidad|prestacion|servicios profesionales)\b|\b(?:lease|rental|tenancy|employment) (?:agreements?|contracts?)\b/,'legal'],
+ // Lights that come and go are the wiring; the ones of a car are not.
+ [new RegExp(`^(?!.*\\b(?:carro|auto|moto|car|truck|dashboard|tablero|router|modem|pantalla|screen)\\b)(?:.*\\b${LUCES}\\b.{0,24}\\b${PARPADEA}\\b|.*\\b${PARPADEA}.{0,14}\\b${LUCES}\\b)`),'electricidad'],
+ [/\b(?:quien|alguien|busco|ocupo|necesito|quiero|que|who|someone|need|persona)\b.{0,24}\b(?:hace|hacen|haga|hagan|hacer|disen\w*|makes?|build\w*|design\w*) (?:me |le |les )?(?:(?:la|el|una?|mi|the|a|my|our) )?(?:paginas?|sitios?(?: web)?|web|websites?|web ?pages?)\b(?! (?:de facebook|de instagram|amarillas))(?!.*\bcontrata ?cr\b)/,'desarrollo_web'],
+ // Food bought raw is the market, not a restaurant.
+ [/^(?!.*\b(?:com(?:er|o)|almorzar|cenar|eat|dinner|lunch|restaurant\w*|soda|vivos?|pets?|aquarium|pecera|acuario)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:pescados?|mariscos|fish|seafood)\b(?! (?:tanks?|frit\w*|tacos?|and chips|food|para (?:pecera|acuario)))/,'@mercados-y-carnicerias?kind=seafood'],
+ [/^(?!.*\b(?:com(?:er|o)|almorzar|cenar|eat|dinner|lunch|restaurant\w*|soda)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:carne|meat|beef|steaks?)\b(?! (?:tacos?|asada))/,'@mercados-y-carnicerias?kind=butcher'],
+ [/^(?!.*\b(?:com(?:er|o)|eat|restaurant\w*)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:verduras?|frutas?|vegetables|veggies|fruits?|produce)\b/,'@mercados-y-carnicerias?kind=greengrocer'],
  // Who runs the social networks is not who installs a network.
  [/\b(?:manej\w*|llev[ae]\w*|administr\w*|public\w*|run|manage|handle)\b.{0,16}\b(?:redes|instagram|facebook|tiktok|social media)\b(?! (?:electric|de (?:internet|datos|agua)))/,'marketing_digital'],
  [/\b(?:repar\w*|arregl\w*|fix\w*|repairs?|mantenimiento)\b.{0,16}\b(?:maquinas? de (?:cafe|espresso|hielo)|(?:coffee|espresso|ice) machines?)\b/,'reparacion_electrodomesticos'],

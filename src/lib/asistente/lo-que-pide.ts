@@ -31,6 +31,13 @@ const EN_UNO=r(`(?:en|in|at|para|for|de) ${UN}${NEG}`),CONTRATA=new RegExp(`${NE
 const PARA_ATENDER=r(`(?:${BUSCO}|contrat\\w*|se (?:busca|ocupa|necesita|solicita)|hire|hiring) (?:a |to hire )?(?:un[oa]?s?|an?|some|\\d+)? ?(?:muchach[oa]s?|chic[oa]s?|senor[a]?|joven(?:es)?|personas?|gente|alguien|someone|somebody|person|people|girl|guy)(?: [a-z]+){0,2} (?:que|q|k|para|to|who)(?: (?:me|nos|can|will))? (?:atiend\\w*|atender|trabaj\\w*|work|attend|run|serve)(?: [a-z]+){0,2} ${UN}${NEG}`);
 const CONTRATO=r(`(?:${BUSCO}|contrat\\w*|se (?:busca|ocupa|necesita|solicita)|hire|hiring) (?:a |to hire )?(?:un[oa]?s?|an?|some|\\d+)? ?(?:buen[oa] |good )?(?:${PUESTO})(?: [a-z]+){0,3} (?:para|pa|en|for|in|at) ${UN}${NEG}`),GERENTE=new RegExp(`^(?:${PUESTO})(?: [a-z]+)? (?:para|for) (?:${SUYO}) ${NEG}`);
 
+/** «¿Se ocupa cocinero en alguna soda?», «necesitan cajeros en algún súper?»: any of them, so it is who asks for work. */
+const EN_ALGUNO=new RegExp(`\\b(?:en|in|at|para|for) (?:algun[oa]?s?|any|cual(?:quier|es)?|que) ${NEG}`);
+/** «Quiero entrar a una farmacia como dependiente». */
+const ENTRAR=r(`(?:entrar|entro|ingresar|get in(?:to)?|start|join)(?: (?!de\\b|como\\b|as\\b)[a-z]+){0,4} (?:como|de|as) (?:un |una |a |an )?${OFICIO}`);
+/** «Vacante de panadero», «hay puestos de misceláneo», «barista openings»: the board; to publish or fill one is the form. */
+const VACANTES=r(`(?:vacantes?|puestos?|plazas?|openings?|vacanc(?:y|ies)|positions?) (?:de|para|for|as) (?:un |una |a |an )?${OFICIO}|${OFICIO} (?:openings?|vacanc(?:y|ies)|positions?)`),LA_TIENE=/\b(?:tengo|tenemos|i have|we have)(?: (?:un|una|a|an|otra|dos|two))? (?:vacantes?|puestos?|plazas?|openings?|vacanc(?:y|ies)|positions?)\b/,LA_OFRECE=r(`public\\w*|publi[qc]\\w*|anunci\\w*|pon(?:er|go|gan)|post(?:ing)?|crear|create|subir|llenar|fill|ofre\\w*|offer\\w*|teng[oa]|tenemos|tiene|abr\\w*|i have|we have|carta|curriculum|cv|resume|letter|${SUYO}`);
+
 /** Premises: with what they are for, or with the rent. A trade that works on them is not this. */
 const LOCAL='(?:local(?:es|cito)?(?: comercial(?:es)?)?|espacio|terreno|lote|edificio|bodega|cocina industrial|(?:commercial|retail|shop|store|office) space|space|storefronts?|land|lot|building|place to rent|(?:casa|house)(?: [a-z]+)?|place)';
 const PONER='(?:poner|pongo|abrir|abro|montar|monte|hacer|instalar|iniciar|empezar|open(?:ing)?|start(?:ing)?|set up|put|build|run)',OBRA=/\b(?:pint\w*|remodel\w*|limpi\w*|fumig\w*|dise[n]\w*|constru\w*|repar\w*|arregl\w*|decor\w*|clean\w*|paint\w*|design\w*|renovat\w*|abogad\w*|contrato|lawyer|contract|segur\w*|insur\w*|rotul\w*|plano\w*)\b/;
@@ -48,6 +55,10 @@ const EN_EL_SITIO=/\b(?:contrata ?cr|aqui|aca|en (?:la|esta|el|este) (?:app|pagi
 
 const RESERVAR='(?:reserv(?:ar|o|e|eme|arme|as)|resrvar|reserbar|apart(?:ar|o|e|eme|arme)|separ(?:ar|e|eme)|book|reserve|agendar)';
 const MIA=/\b(?:cancel\w*|anul\w*|(?:cambi|mov|muev|modific|pospon|reprogram|chang|modif|reschedul)\w*(?: [a-z]+){0,3}?) (?:(?:de|para|of|for) )?(?:mi|la|una|my|the|our|esa|nuestra)(?: [a-z]+)? ?(?:reserva(?:cion)?|reservation|booking)\b|\b(?:cancel\w*|anul\w*) (?:mi|la|una|my|the|our|nuestra) (?:mesa|table)\b|\b(?:cambi|mov|muev|chang|mov)\w* (?:(?:la|el|the|my|mi) )?(?:hora|dia|fecha|time|date|day)(?: [a-z]+)? (?:de|para|of|for) (?:mi|la|my|the|our|nuestra) (?:mesa|table)\b/;
+/** A reservation of theirs, not a nature reserve: nothing after it, or when, where and what it is. */
+const LA_RESERVA='(?:mi|la|una|my|the|our|nuestra) (?:reserva(?:cion)?|reservation|booking)(?= ?(?:$|[?,.]| (?:del? (?:la |las |el |mi |esta |hoy|hotel|restaurante|soda|mesa|cena)|(?:de )?(?:hoy|manana|esta)|en (?:el|la|un|una) (?:hotel|restaurante|soda|bar)|para|a (?:las?|tiempo)|que|y|pero|porque|tonight|today|tomorrow|at|for|on time|because|and|but)))';
+/** «No puedo llegar a la reserva», «running late for our booking», «somos dos más para la reserva». */
+const NO_LLEGO=r(`(?:(?:no|ya no) (?:voy a |vamos a |va a |van a )?(?:pued\\w*|podemos|poder|podre\\w*|pud\\w*|alcanz\\w*|lleg\\w*|ir\\w*|asist\\w*)|lleg\\w* (?:un poco |algo |mas |como )?tarde|tarde|atrasad[oa]s?|retrasad[oa]s?|(?:cant|cannot|can not|wont|will not|not able to|unable to|wont be able to) [a-z]+|late|(?:somos|seremos|vamos|iremos|agreg\\w*|sum\\w*|add\\w*|we are|were|well be)(?: [a-z0-9]+){0,2} (?:mas|menos|more|less|fewer)(?: [a-z]+)?)(?: (?!reserv|book)[a-z]+){0,3} ${LA_RESERVA}`);
 const COMO=new RegExp(`^(?:(?:hola|buenas|mae|hello|hi|disculpe) )*(?:y )?(?:como|se puede|puedo|pueden|es posible|permiten?|can (?:i|you|we)|how|do you|is it possible)\\b(?: [a-z]+){0,5} (?:${RESERVAR}|reserva(?:cion|r|s|ciones)?|reservations?|booking)\\b`),POR_AQUI=/\b(?:en linea|online|por aqui|aqui|en la (?:app|pagina)|en esta (?:app|pagina)|this (?:app|site|page|website)|the (?:app|site|website)|here|contrata ?cr)\b/;
 const MESA=new RegExp(`\\b${RESERVAR}\\b(?: [a-z]+){0,2} (?:mesa|table|mesita)(?![a-z])|\\b(?:reservas?|reservacion|reservation|booking) (?:de|for|para) (?:una |a )?(?:mesa|table)\\b`),MESA_PARA=/\b(?:mesa|table) (?:para|pa|for|de) (?:\d+|dos|tres|cuatro|cinco|seis|ocho|diez|two|three|four|five|six|eight|ten)\b/;
 const SALIDA=/\b(?:hoy|manana|noche|tonight|today|tomorrow|vista|view|cen\w*|almuerz\w*|almorz\w*|dinner|lunch|brunch|terraza|afuera|outside|lunes|martes|miercoles|jueves|viernes|sabado|domingo|a las \d+|at \d+|cumple\w*|aniversario|birthday|anniversary)\b/,MUEBLE=/\b(?:compr\w*|vend\w*|alquil\w*|rent\w*|madera|comedor|sillas|chairs|manteles?|fabric\w*|repar\w*|arregl\w*|haga|hagan|hacer|buy|sell\w*|wood\w*|dining|toldos?|billar|pool|ping|masajes?|massage|dibujo)\b/;
@@ -58,15 +69,16 @@ export function loQuePide(text:string,locale:L='es'):Pide|null{
  if(text.length>220||PLATA.test(text))return null;
  const t=plano(text),neg=hayNegocio(text)||new RegExp(NEG).test(t),soy=SOY.test(t);
  // A reservation already made, or how they are made.
- if(MIA.test(t))return {tipo:'mi_reserva'};
+ if(MIA.test(t)||NO_LLEGO.test(t))return {tipo:'mi_reserva'};
  if(COMO.test(t)&&(neg||POR_AQUI.test(t)||/\b(?:mesa|table)\b/.test(t))&&!ALGUIEN.test(t)&&(POR_AQUI.test(t)||/^(?:\w+ ){0,2}(?:como|how|se puede|es posible|is it)\b/.test(t)))return {tipo:'como_reservar',hotel:ES_HOTEL.test(t)};
  if(MESA.test(t)&&!MUEBLE.test(t))return {tipo:'mesa'};
  if(MESA_PARA.test(t)&&!MUEBLE.test(t))return {tipo:locale==='en'||SALIDA.test(t)||neg?'mesa':'mesa_o_mueble'};
  if(CUARTO.test(t)&&!/\b(?:reunion\w*|ensayo|meeting|conference)\b/.test(t))return {tipo:'cuarto'};
  // Work: theirs, or somebody for theirs.
- if(!soy&&(PARA_ATENDER.test(t)||CONTRATO.test(t)||GERENTE.test(t)))return {tipo:'vacante'};
+ const alguno=EN_ALGUNO.test(t)&&!r(`${SUYO} (?:${NEG})`).test(t);
+ if(!soy&&!alguno&&(PARA_ATENDER.test(t)||CONTRATO.test(t)||GERENTE.test(t)||VACANTES.test(t)&&LA_TIENE.test(t)))return {tipo:'vacante'};
  const abre=ABRIR.exec(t);
- const quiereEmpleo=!abre&&!YA_FUE.test(t)&&(!ALGUIEN.test(t)&&(TRABAJAR.test(t)||EMPIEZA.test(t))||BRETE.test(t)||JOB.test(t)&&!ALGUIEN.test(t)&&!POR_HACER.test(t)&&(neg||r(OFICIO).test(t))
+ const quiereEmpleo=!abre&&!YA_FUE.test(t)&&(!ALGUIEN.test(t)&&(TRABAJAR.test(t)||EMPIEZA.test(t))||BRETE.test(t)||alguno&&CONTRATO.test(t)||ENTRAR.test(t)&&!ALGUIEN.test(t)&&r(BUSCO+'|gustaria|like|love|puedo|como').test(t)||VACANTES.test(t)&&!LA_OFRECE.test(t)||JOB.test(t)&&!ALGUIEN.test(t)&&!POR_HACER.test(t)&&(neg||r(OFICIO).test(t))
   ||neg&&(DEJAR_CV.test(t)||PRACTICA.test(t)||CONTRATA.test(t)&&PREGUNTA.test(t)||(soy||SE_OFRECE.test(t))&&(r(BUSCO+'|buscando').test(t)||r('ocupen?|contrat\\w*').test(t))));
  if(quiereEmpleo){const oficio=r(OFICIO).exec(t)?.[0],donde=EN_UNO.test(t)||neg?new RegExp(NEG).exec(t)?.[0]:null;return {tipo:'empleo',puesto:oficio&&!/^(?:gente|personal|staff)$/.test(oficio)?oficio:donde??'empleo',deja:DEJAR_CV.test(t)};}
  if(EN_EL_SITIO.test(t))return null;
