@@ -365,7 +365,7 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   await page.waitForURL(new RegExp(`/mensajes\\?conversation=${direct.conversationId}`));
   // Y queda en «Solicitudes de clientes», aparte de lo que él pidió.
   await page.goto("/dashboard/profesional?tab=received_requests");
-  await expect(page.locator(`[data-received-request="enviada"][href*="${direct.id}"]`)).toBeVisible();
+  await expect(page.locator(`[data-received-request="enviada"][href*="-${direct.id.slice(0, 8)}"]`)).toBeVisible();
   // La propuesta aparece en la MISMA conversación para el cliente.
   await signIn(page, baseURL!, client);
   await page.goto(`/mensajes?conversation=${direct.conversationId}`);

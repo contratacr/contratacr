@@ -4981,3 +4981,8 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 
 - [ ] Con un aviso de alguien sin foto, abrir cualquier página con sesión y dejarla un minuto: en la red sale un solo pedido a "/api/me/actor-photos".
 - [ ] Con un aviso de alguien con foto, la foto sale en la campana y en Notificaciones.
+
+### Enviar una propuesta o publicar por pasos (2026-12-25)
+
+- [ ] Desde la tarjeta de una solicitud en Mensajes, enviar la propuesta: vuelve al chat y la propuesta sale como tarjeta.
+- [ ] "Solicitar cotización" desde un perfil, "Publicar empleo" y "Publicar promoción": al terminar abren lo enviado o publicado, y "atrás" no reabre el formulario.
