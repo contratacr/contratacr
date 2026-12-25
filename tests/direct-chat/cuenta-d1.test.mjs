@@ -69,7 +69,7 @@ let pg, asked;
 const many = async (sql, args) => (await pg.query(sql, args)).rows;
 function client(own) {
   const from = (table) => {
-    const where = [], args = [], order = []; let cols = "*", single = false, kind = "select", values = null, counted = false, max = "";
+    const where = [], args = [], order = []; let cols = "*", single = false, kind = "select", values = null, counted = false, max = "", once = "";
     const add = (c, op, v) => { args.push(v); where.push(`t.${c}${op}$${args.length}`); return q; };
     const bind = (v) => { args.push(v !== null && typeof v === "object" ? JSON.stringify(v) : v); return `$${args.length}`; };
     const q = {
@@ -77,14 +77,14 @@ function client(own) {
       is(c, v) { assert.equal(v, null); where.push(`t.${c} is null`); return q; }, in(c, v) { args.push(v); where.push(`t.${c}::text = any($${args.length}::text[])`); return q; },
       or(text) { where.push(`(${text.split(",").map((x) => { const [c, op, v] = x.split("."); assert.equal(op, "eq"); args.push(v); return `t.${c}=$${args.length}`; }).join(" or ")})`); return q; },
       order(c, { ascending = true, nullsFirst } = {}) { order.push(`t.${c} ${ascending ? "asc" : "desc"}${nullsFirst === false ? " nulls last" : ""}`); return q; }, limit(n) { max = ` limit ${n}`; return q; },
-      maybeSingle() { single = true; return q; }, single() { single = true; return q; }, insert(v) { kind = "insert"; values = v; return q; }, update(v) { kind = "update"; values = v; return q; }, delete() { kind = "delete"; return q; },
+      maybeSingle() { single = true; return q; }, single() { single = true; return q; }, insert(v) { kind = "insert"; values = v; return q; }, upsert(v, o) { assert.ok(o.ignoreDuplicates); once = ` on conflict(${o.onConflict}) do nothing`; return q.insert(v); }, update(v) { kind = "update"; values = v; return q; }, delete() { kind = "delete"; return q; },
       async run() {
         asked.push(kind === "select" ? table : `${kind}:${table}`);
         try {
           const embed = /profiles\(([^)]*)\)/.exec(cols), object = (list, a) => `jsonb_build_object(${list.split(",").map((c) => c.trim()).filter(Boolean).map((c) => `'${c}',${a}.${c}`).join(",")})`;
           const pick = cols === "*" ? "to_jsonb(t)" : object(cols.replace(/,?\s*profiles\([^)]*\)/, ""), "t") + (embed ? `||jsonb_build_object('profiles',(select ${object(embed[1], "p")} from profiles p where p.id=t.profile_id))` : "");
           let sql;
-          if (kind === "insert") sql = [values].flat().map((v) => { const names = Object.keys(v); return `insert into public.${table} as t(${names}) values(${names.map((n) => bind(v[n]))}) returning ${pick} j`; });
+          if (kind === "insert") sql = [values].flat().map((v) => { const names = Object.keys(v); return `insert into public.${table} as t(${names}) values(${names.map((n) => bind(v[n]))})${once} returning ${pick} j`; });
           else if (kind === "update") { const set = Object.entries(values).map(([n, v]) => `${n}=${bind(v)}`); sql = [`update public.${table} t set ${set}${where.length ? ` where ${where.join(" and ")}` : ""} returning ${pick} j`]; }
           else sql = [`${kind === "delete" ? "delete" : `select ${pick} j`} from public.${table} t${where.length ? ` where ${where.join(" and ")}` : ""}${kind === "delete" ? ` returning ${pick} j` : `${order.length ? ` order by ${order}` : ""}${max}`}`];
           // Several rows are one statement, as in the API: the same moment for all of them.

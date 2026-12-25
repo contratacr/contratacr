@@ -123,7 +123,7 @@ export async function processAccountDeletion(requestId: string) {
     for (const olvidar of otraVez) await olvidar();
     if (request.user_id) await forgetWaitingEvents(request.user_id);
     await refreshAreas(); // the D1 copies forget the account now, not in the next minute
-    if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties);
+    if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties, requestId);
     return { status: "completed" as const };
   } catch (error) {
     await markFailed(requestId, error);

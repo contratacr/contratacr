@@ -6,7 +6,7 @@ import { getSupportAdmin as getApiAdmin } from "@/lib/moderation/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyUserOfReply } from "@/lib/support-notify";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
-import { sendNotificationPush } from "@/lib/push/notify";
+import { avisar, empujarGuardado } from "@/lib/notifications/avisar";
 import { buildSupportCloseMessage, supportCloseReason } from "@/lib/support/close-reasons";
 import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
@@ -127,15 +127,15 @@ export async function PATCH(req: Request) {
       await notifyUserOfReply({ toEmail: ticket.email, toName: ticket.name, subject: ticket.subject, body: cuerpoCierre, eventKey: `support-close:${id}:${now}`, hasAccount: !!ticket.user_id, panel, ticketId: id, topic: ticket.topic });
     }
     if (ticket.user_id) {
-      const notification = {
+      await avisar(db, {
+        // Closed once per state of the case: the last answer it had. The automatic close uses the same key.
+        llave: `soporte-cierre:${id}:${ticket.last_reply_at ?? ticket.created_at}`,
         user_id: ticket.user_id,
         type: "support_reply",
         title: "Caso de soporte cerrado",
         message: `Soporte cerró su caso "${ticket.subject}". Puede responder si el problema continúa.`,
         data: { link: `/dashboard/${panel}?tab=soporte&ticket=${id}`, ticketId: id, ticket_subject: ticket.subject },
-      };
-      await db.from("notifications").insert(notification);
-      await sendNotificationPush({ userId: notification.user_id, ...notification });
+      });
     }
   }
 
@@ -212,9 +212,9 @@ export async function POST(req: Request) {
     await notifyUserOfReply({ toEmail: ticket.email, toName: ticket.name, subject: ticket.subject, body: safeBody || "Le enviamos un archivo adjunto.", eventKey: `support-reply:${messageId}`, hasAccount: !!ticket.user_id, panel, ticketId: id, topic: ticket.topic });
   }
   if (ticket.user_id) {
-    const notification = { user_id: ticket.user_id, type: "support_reply", ...notice };
-    if (!saved) await db.from("notifications").insert(notification);
-    if (!saved?.data?.replayed) await sendNotificationPush({ userId: notification.user_id, ...notification });
+    // Sent with a key, the notice was saved with the message (844) and only its push is missing.
+    if (!saved) await avisar(db, { llave: `soporte-respuesta:${messageId}`, user_id: ticket.user_id, type: "support_reply", ...notice });
+    else if (!saved.data?.replayed) await empujarGuardado({ user_id: ticket.user_id, ...notice });
   }
 
   return NextResponse.json({ ok: true });

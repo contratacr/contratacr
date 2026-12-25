@@ -14,7 +14,7 @@ import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { validateReviewText } from "@/lib/moderation/reviews";
-import { sendNotificationPush } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
 import { despuesDeResponder } from "@/lib/after-response";
@@ -119,7 +119,8 @@ async function reseñaSinCuenta(
 
   if ((pro as { profile_id?: string; slug?: string }).profile_id && creada?.id) {
     const estrellas = Number(rating).toLocaleString("es-CR", { maximumFractionDigits: 1 });
-    const notificacion = {
+    await avisar(admin, {
+      llave: `resena:${creada.id}`,
       user_id: (pro as { profile_id: string }).profile_id,
       type: "review_received",
       title: "Nueva reseña recibida",
@@ -132,9 +133,7 @@ async function reseñaSinCuenta(
         actor_name: nombreDeSaludo(nombre),
         rating: Number(rating),
       },
-    };
-    const { error: errorAviso } = await admin.from("notifications").insert(notificacion);
-    if (!errorAviso) await sendNotificationPush({ userId: notificacion.user_id, ...notificacion });
+    });
   }
 
   await recordServerInteraction(admin, req, {
@@ -306,7 +305,8 @@ export async function POST(req: NextRequest) {
     const stars = Number(rating).toLocaleString("es-CR", { maximumFractionDigits: 1 });
     const clientName = nombreDeSaludo(profile?.full_name) || "Un cliente";
     const admin = createAdminClient();
-    const notification = {
+    const { error: notificationError } = await avisar(admin, {
+      llave: `resena:${insertedReview.id}`,
       user_id: targetPro.profile_id,
       type: "review_received",
       title: "Nueva reseña recibida",
@@ -320,13 +320,8 @@ export async function POST(req: NextRequest) {
         actor_name: clientName,
         rating: Number(rating),
       },
-    };
-    const { error: notificationError } = await admin.from("notifications").insert(notification);
-    if (notificationError) {
-      console.error("[reviews] failed to notify professional:", notificationError.message);
-    } else {
-      await sendNotificationPush({ userId: notification.user_id, ...notification });
-    }
+    });
+    if (notificationError) console.error("[reviews] failed to notify professional:", notificationError.message);
   }
 
   await recordServerInteraction(createAdminClient(), req, {
