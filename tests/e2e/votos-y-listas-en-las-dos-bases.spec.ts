@@ -63,8 +63,8 @@ test("a list is of who made it, keeps its order of changes, and arrives whole", 
     for (const data of [{ action: "rename", revision: 1, name: "Ajena" }, { action: "add", revision: 1, slug }, { action: "delete", revision: 1 }, { action: "share_on", revision: 1 }])
       expect((await cambiar(deBeto, data)).status(), `another account: ${data.action}`).toBeGreaterThanOrEqual(400);
     expect((await cambiar(deAna, { action: "add", revision: 1, slug })).status()).toBe(200);
-    // An old revision must be refused at once (409): pending migration 842; until then the database answers it late.
-    if (process.env.E2E_REVISION_VIEJA === "1") expect((await cambiar(deAna, { action: "rename", revision: 1, name: "Vieja" })).status(), "an old revision").toBe(409);
+    // An old revision is refused at once (842), not after minutes of retries.
+    expect((await cambiar(deAna, { action: "rename", revision: 1, name: "Vieja" })).status(), "an old revision").toBe(409);
     expect((await cambiar(deAna, { action: "rename", revision: 2, name: "Lista con otro nombre" })).status()).toBe(200);
     expect(await (await deAna.request.get("/api/listas")).text(), "seen at once").toContain("Lista con otro nombre");
     expect(await (await deBeto.request.get("/api/listas")).text()).not.toContain("Lista con otro nombre");
