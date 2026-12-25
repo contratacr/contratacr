@@ -31,13 +31,16 @@ export function numerosDichos(texto: string): NumeroDicho[] {
         if (mil && (n >= 1000 || !/^\d{3}$/.test(p))) break;
         grupo = n; hay = true; digitos++;
       } else if (p in SUELTOS) { const n = SUELTOS[p]; if (digitos && !mil || grupo && (grupo % (n < 10 ? 10 : n < 100 ? 100 : 1000) || n >= 100)) break; grupo += n; hay = true; }
-      else if (p === "hundred" && hay) grupo = (grupo || 1) * 100;
-      else if (MILES.test(p) && (hay || p === "mil") && escala >= 1 && !(mil && escala === 1000)) { total += (grupo || 1) * 1000; grupo = 0; hay = true; mil = true; escala = 1000; }
+      // «A hundred and twenty», «a thousand».
+      else if (p === "hundred" && (hay || piezas[j - 1]?.s === "a")) { grupo = (grupo || 1) * 100; hay = true; }
+      else if (MILES.test(p) && (hay || p === "mil" || p === "thousand" && piezas[j - 1]?.s === "a") && escala >= 1 && !(mil && escala === 1000)) { total += (grupo || 1) * 1000; grupo = 0; hay = true; mil = true; escala = 1000; }
       else if (MILLON.test(p) && hay) { total = (total + (grupo || 1)) * 1_000_000; grupo = 0; mil = true; escala = 1_000_000; }
       else if (/^(?:y|and)$/.test(p) && hay && j + 1 < piezas.length) {
         const s = piezas[j + 1].s;
         if (/^(?:medio|media|half)$/.test(s)) { medio = true; j += 2; break; }
         if (!digitos && s in SUELTOS && SUELTOS[s] < 10 && grupo >= 20 && grupo % 10 === 0) continue;
+        // «One hundred and fifty»: in English «and» goes after the hundreds.
+        if (piezas[j - 1]?.s === "hundred" && s in SUELTOS && SUELTOS[s] < 100) continue;
         break;
       } else break;
     }

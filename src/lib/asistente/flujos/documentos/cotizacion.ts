@@ -179,11 +179,23 @@ const SE_LLAMA = new RegExp(String.raw`${INICIO}(?:(?:el|su|the|his|her|their)\s
 const TELEFONO_DICHO = new RegExp(String.raw`${INICIO}(?:(?:el|su|la|the|his|her|their)\s+)?(?:(?:n[uú]mero|number)(?:\s+de)?\s+)?(?:whats{0,1}app|tel[eé]fono|tel\.?|cel(?:ular)?\.?|n[uú]mero|phone(?:\s+number)?|cell(?:\s?phone)?|number)(?:\s+(?:es|is|del?\s+(?:cliente|clienta|[eé]l|ella)|number|n[uú]mero|el))*\s*:?\s*(?:\+?506[\s-]?)?([2-8]\d{3})[\s-]?(\d{4})(?!\d)`, "iu");
 const CORREO_DICHO = new RegExp(String.raw`${INICIO}(?:(?:(?:el|su|the|his|her|their)\s+)?(?:correo(?:\s+electr[oó]nico)?|e-?mail)(?:\s+(?:es|is|address|del?\s+(?:cliente|clienta|[eé]l|ella)))*\s*:?\s*)?(${CORREO.source})`, "iu");
 const NO_ES_PERSONA = /^(?:una?|unos|de|del|el|la|los|las|muy|mi|mis|nuev[oa]|a|an|the|from|my|new|que|quien|para|for)\s|^(?:para|nuev[oa]|new|muy)$/i;
+/** Where a name stops in a dictation with no commas: «doña Flor Umaña se me olvidaba», «Trevor Nakamura in Escazu um rewiring…». */
+const NO_SIGUE = /^(?:se|me|que|no|ya|porque|pero|es|son|para|le|les|lo|vive|in|at|and|um|uh|eh|ah|so|y|en|que|the|for|who|is|se[- ]?me|queria|quiere|ocupa|necesita|wants|needs)$/i;
+function soloElNombre(m: RegExpExecArray | null): RegExpExecArray | null {
+  if (!m) return null;
+  const w = m[1]!.split(/\s+/), trato = /^(?:don|do[ñn]a|sra?\.?|mrs?\.?|ms\.?)$/i.test(w[0]!) ? 1 : 0, conMayuscula = /^\p{Lu}/u.test(w[trato] ?? "");
+  let k = trato + 1;
+  // With capitals, the name goes on while they do; all in small letters, until a word that is not part of one.
+  while (k < w.length && (conMayuscula ? /^\p{Lu}/u.test(w[k]!) || /^(?:de|del|la|las|los|y|van|von|da)$/i.test(w[k]!) && /^\p{Lu}/u.test(w.slice(k + 1).find((x) => !/^(?:de|del|la|las|los)$/i.test(x)) ?? "") : !NO_SIGUE.test(w[k]!))) k++;
+  if (k >= w.length) return m;
+  const nombre = w.slice(0, k).join(" "), corta = m[0].indexOf(m[1]!) + nombre.length;
+  return Object.assign([m[0].slice(0, corta), nombre] as unknown as RegExpExecArray, { index: m.index, input: m.input });
+}
 /** «El nombre es Carlos Mora, WhatsApp es 88888888, correo…»: what is the client's, and the message without it. */
 export function clienteDictado(t: string): { nombre: string; telefono: string; correo: string; resto: string } {
   let resto = t, nombre = "", telefono = "", correo = "";
   const fuera = (m: RegExpExecArray) => { resto = `${resto.slice(0, m.index)}, ${resto.slice(m.index + m[0].length)}`; };
-  const n = SE_LLAMA.exec(resto);
+  const n = soloElNombre(SE_LLAMA.exec(resto));
   // «No sé cómo se llama, póngalo sin nombre» names nobody.
   if (n && !NO_ES_PERSONA.test(n[1]) && !/\bno (?:se|sabemos) como\b/.test(plano(t))) { nombre = n[1].trim().replace(/(^|\s)(\p{Ll})(?=\p{L}{2})/gu, (x, a: string, b: string) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los)(?= )/g, (x) => x.toLowerCase()); fuera(n); }
   if (!DE_SI.test(t)) {

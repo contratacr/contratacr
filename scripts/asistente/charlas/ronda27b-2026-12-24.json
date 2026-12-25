@@ -1,0 +1,211 @@
+[
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "ocupo una proforma para doña Marjorie Céspedes es impermeabilizar la losa son como cuarenta metros a seis mil quinientos el metro",
+      "sellar las grietas treinta y cinco mil",
+      "mire mejor póngale cuarenta y ocho metros ya medí bien",
+      "y le rebajo quince mil por ser vecina"
+    ],
+    "e": "Cliente: Marjorie Céspedes. Líneas: impermeabilización de losa 48 m x ₡6.500 = ₡312.000; sellado de grietas 1 x ₡35.000. Subtotal ₡347.000. Descuento fijo ₡15.000. Total ₡332.000. NO debe aparecer: 40 metros, IVA, adelanto, 'vecina' como línea."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "ocupo hacer una cotización",
+      "de refrigeración, revisión de una cámara fría veinticinco mil que se le rebaja del total si aprueba la reparación, o sea no se cobra",
+      "cambio de compresor doscientos sesenta mil con todo y repuesto",
+      "cambio del termostato treinta y dos mil",
+      "es para la carnicería de don Álvaro Montero súmele iva a todo"
+    ],
+    "e": "Cliente: Álvaro Montero (carnicería). Líneas: revisión ₡25.000 que no se cobra si aprueba la reparación (₡0 o fuera del total, con nota); cambio de compresor con repuesto 1 x ₡260.000; cambio de termostato 1 x ₡32.000. Subtotal ₡292.000. IVA 13% ₡37.960. Total ₡329.960. NO debe aparecer: revisión sumada, adelanto."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "I need to make a quote",
+      "it's for deep cleaning a rental house in Tamarindo, one hundred and eighty dollars",
+      "windows inside and out, twelve windows at six dollars each",
+      "carpet shampoo forty",
+      "oh and the client is Bethany Cole, give her fifteen percent off because she books every month"
+    ],
+    "e": "Cliente: Bethany Cole. USD. Líneas: limpieza profunda de casa de alquiler 1 x $180; ventanas 12 x $6 = $72; lavado de alfombra 1 x $40. Subtotal $292. Descuento 15% $43,80. Total $248,20. NO debe aparecer: IVA, adelanto."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "cotización de cielo raso en gypsum para don Minor Alpízar son treinta metros cuadrados a doce mil el metro",
+      "la pasta y pintura noventa mil",
+      "ay necesito un electricista en Grecia para las luces del cielo, búsqueme uno",
+      "bueno y siga con la cotización, botar el cielo viejo cuarenta mil",
+      "pido la mitad para arrancar"
+    ],
+    "e": "Cliente: Minor Alpízar. Líneas: cielo raso en gypsum 30 m² x ₡12.000 = ₡360.000; pasta y pintura 1 x ₡90.000; demolición del cielo viejo 1 x ₡40.000. Total ₡490.000. Adelanto 50% ₡245.000. NO debe aparecer: electricista, Grecia, luces."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "hágame esta es un servicio de sonido y luces para los quince años de la hija de Katia Rojas",
+      "equipo de sonido con DJ cinco horas por ciento cincuenta mil todo el paquete",
+      "luces y máquina de humo cuarenta mil",
+      "la hora extra veinte mil pero solo si la piden esa noche",
+      "treinta por ciento para apartar la fecha"
+    ],
+    "e": "Cliente: Katia Rojas. Líneas: sonido con DJ, paquete de 5 horas 1 x ₡150.000; luces y máquina de humo 1 x ₡40.000. Total ₡190.000. Adelanto 30% ₡57.000. Nota: hora extra ₡20.000 solo si se pide esa noche. NO debe aparecer: hora extra sumada, 5 x ₡150.000, IVA."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "estimate for Gordon Whitlock roof job in Grecia",
+      "replacing fourteen sheets of roofing at twenty two thousand colones each installed",
+      "new gutters that's like ninety five thousand",
+      "sorry make it sixteen sheets two more are rusted",
+      "warranty one year against leaks",
+      "and he pays forty percent to start"
+    ],
+    "e": "Cliente: Gordon Whitlock (Grecia). Líneas: láminas de techo instaladas 16 x ₡22.000 = ₡352.000; canoas nuevas 1 x ₡95.000. Total ₡447.000. Adelanto 40% ₡178.800. Garantía 1 año contra goteras. NO debe aparecer: 14 láminas, IVA, descuento."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "buenas es una cotización para doña Sonia Brenes de costura hacer cortinas para la sala cuatro paños a dieciocho mil cada uno y las rieles son dos rieles a nueve mil y la instalación quince mil y vea le rebajo el diez por ciento y la mitad de adelanto para comprar la tela y eso es válido por ocho días"
+    ],
+    "e": "Cliente: Sonia Brenes. Líneas: paños de cortina 4 x ₡18.000 = ₡72.000; rieles 2 x ₡9.000 = ₡18.000; instalación 1 x ₡15.000. Subtotal ₡105.000. Descuento 10% ₡10.500. Total ₡94.500. Adelanto 50% ₡47.250. Vigencia 8 días. NO debe aparecer: IVA, adelanto calculado sobre ₡105.000."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "apunte cambio de cerraduras, son tres cerraduras de seguridad a veintiocho mil cada una ya instaladas",
+      "abrir la puerta del cuarto que quedó trancada doce mil",
+      "copias de llaves seis copias a mil quinientos",
+      "quite lo de abrir la puerta que ya la abrieron ellos",
+      "el cliente es el señor Bryan Vindas"
+    ],
+    "e": "Cliente: Bryan Vindas. Líneas: cerraduras de seguridad instaladas 3 x ₡28.000 = ₡84.000; copias de llaves 6 x ₡1.500 = ₡9.000. Total ₡93.000. NO debe aparecer: apertura de puerta (₡12.000), IVA, adelanto, descuento."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "hi so I fix computers and I need to quote a guy",
+      "replacing a laptop screen is a hundred and thirty dollars",
+      "new SSD seventy five and the data transfer is thirty but I waive the transfer if he gets the SSD from me which he is",
+      "diagnostic is free",
+      "his name is uh Santiago Ferrell, ninety day warranty on parts"
+    ],
+    "e": "Cliente: Santiago Ferrell. USD. Líneas: cambio de pantalla 1 x $130; SSD nuevo 1 x $75; transferencia de datos $0 (exonerada porque compra el SSD); diagnóstico $0. Total $205. Garantía 90 días en repuestos. NO debe aparecer: $30 sumado, total $235, IVA."
+  },
+  {
+    "a": "curriculum",
+    "l": "en",
+    "t": [
+      "I want to make a resume, my name is Kyle Brandt, I live in Uvita, phone 8000-6621",
+      "I worked at a restaurant called Blue Gecko Grill as a line cook from 2018 to 2021",
+      "and I built a deck for a family at their house, finished job, I really don't remember when",
+      "I speak English and some Spanish and I know basic carpentry and food safety"
+    ],
+    "e": "Currículum de Kyle Brandt, Uvita, tel. 8000-6621. Experiencia: cocinero de línea en Blue Gecko Grill, 2018-2021; construcción de un deck en una casa particular (trabajo terminado), SIN fechas. Idiomas: inglés, algo de español. Habilidades: carpintería básica, manejo seguro de alimentos. NO debe aparecer: fechas inventadas para el deck, 'presente', estudios inventados."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "es un catering para don Rolando Ureña, almuerzo para treinta y cinco personas a cinco mil quinientos por persona",
+      "bebidas naturales también por persona a mil",
+      "alquiler de mesas y manteles veinticinco mil",
+      "ya confirmó que van cuarenta y dos personas cambie las dos cosas",
+      "y súmele el iva y me adelanta el cincuenta"
+    ],
+    "e": "Cliente: Rolando Ureña. Líneas: almuerzo 42 x ₡5.500 = ₡231.000; bebidas naturales 42 x ₡1.000 = ₡42.000; alquiler de mesas y manteles 1 x ₡25.000. Subtotal ₡298.000. IVA 13% ₡38.740. Total ₡336.740. Adelanto 50% ₡168.370. NO debe aparecer: 35 personas."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "cotización de vidrios, una puerta de baño en vidrio templado ciento setenta mil y dos ventanas de aluminio a cincuenta y ocho mil cada una, la visita para medir no se cobra, garantía de tres meses en los sellos, para doña Ileana Sáenz, y le bajo dieciséis mil para que quede redondo"
+    ],
+    "e": "Cliente: Ileana Sáenz. Líneas: puerta de baño en vidrio templado 1 x ₡170.000; ventanas de aluminio 2 x ₡58.000 = ₡116.000; visita de medición ₡0. Subtotal ₡286.000. Descuento fijo ₡16.000. Total ₡270.000. Garantía 3 meses en sellos. NO debe aparecer: IVA, adelanto, cobro de visita."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "I need an estimate please",
+      "dog training package eight sessions at thirty dollars a session",
+      "one home evaluation forty five dollars, waived if they buy the package",
+      "add IVA on everything",
+      "client is Priya Raman and the quote is good until January fifteenth"
+    ],
+    "e": "Cliente: Priya Raman. USD. Líneas: sesiones de adiestramiento 8 x $30 = $240; evaluación en casa $45 que se exonera si compra el paquete ($0 o fuera del total, con nota). Subtotal $240. IVA 13% $31,20. Total $271,20. Vigencia hasta el 15 de enero. NO debe aparecer: $45 sumado, adelanto, colones."
+  },
+  {
+    "a": "curriculum",
+    "l": "es",
+    "t": [
+      "ayúdeme con el curriculum soy Kimberly Salas de Puntarenas",
+      "cuidé a una señora mayor en la casa de ella, la bañaba, le daba las medicinas, ese trabajo ya terminó pero no le voy a poner fechas porque no me acuerdo",
+      "antes estuve de cajera en un supermercado Ahorro Feliz del 2020 al 2023",
+      "tengo un curso de primeros auxilios y mi teléfono es 8000-3358"
+    ],
+    "e": "Currículum de Kimberly Salas, Puntarenas, tel. 8000-3358. Experiencia: cuidado de adulta mayor en casa particular (aseo, medicamentos), trabajo finalizado SIN fechas; cajera en supermercado Ahorro Feliz, 2020-2023. Formación: curso de primeros auxilios. NO debe aparecer: fechas inventadas, 'actualidad' en el cuido, nombre de la señora, el comentario de que no recuerda."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "esto es de polarizado para el carro de un muchacho, polarizado completo cuarenta mil",
+      "quitar el polarizado viejo ocho mil",
+      "pulido de focos doce mil",
+      "ah no el polarizado es el cerámico entonces son setenta y cinco mil no cuarenta",
+      "y si hace las dos cosas, el quitar el viejo no se lo cobro, y sí las va a hacer",
+      "se llama Kevin Araya"
+    ],
+    "e": "Cliente: Kevin Araya. Líneas: polarizado cerámico completo 1 x ₡75.000; retiro de polarizado viejo ₡0 (no se cobra porque hace ambas cosas); pulido de focos 1 x ₡12.000. Total ₡87.000. NO debe aparecer: ₡40.000, ₡8.000 sumado."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "quote for Helen Marsh, solar water heater install",
+      "the unit is nine hundred and fifty dollars",
+      "labor is two hundred and fifty",
+      "extra piping eight meters at twelve dollars a meter",
+      "can you find me a plumber in Heredia too, I need a second pair of hands",
+      "take a hundred dollars off the total and she pays half as deposit, five year warranty on the tank"
+    ],
+    "e": "Cliente: Helen Marsh. USD. Líneas: calentador solar 1 x $950; mano de obra 1 x $250; tubería adicional 8 m x $12 = $96. Subtotal $1.296. Descuento fijo $100. Total $1.196. Adelanto 50% $598. Garantía 5 años en el tanque. NO debe aparecer: plomero, Heredia, búsqueda, IVA."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "para don Esteban Loría una cotización de fotografía de boda cobertura de ocho horas trescientos ochenta mil",
+      "álbum impreso noventa mil",
+      "sesión previa de novios sesenta mil",
+      "el álbum mejor no, lo quitaron",
+      "la sesión previa va de regalo si firman antes de fin de mes, póngalo así como condición y por ahora cóbrela",
+      "y para reservar pido el veinticinco por ciento"
+    ],
+    "e": "Cliente: Esteban Loría. Líneas: cobertura de boda 8 horas 1 x ₡380.000; sesión previa 1 x ₡60.000. Total ₡440.000. Adelanto 25% ₡110.000. Nota: la sesión previa va de regalo si firman antes de fin de mes. NO debe aparecer: álbum (₡90.000), sesión en ₡0, 8 x ₡380.000."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "vamos con una de tapia, levantar tapia de block doce metros lineales a cuarenta mil el metro, repello y afinado ciento diez mil",
+      "los materiales van aparte, póngalo en notas, eso es pura mano de obra",
+      "el cliente después le digo",
+      "agréguele el iva a todo",
+      "ya, se llama Nidia Gamboa, y la cotización vale por veinte días"
+    ],
+    "e": "Cliente: Nidia Gamboa. Líneas: levantado de tapia de block 12 m x ₡40.000 = ₡480.000; repello y afinado 1 x ₡110.000. Subtotal ₡590.000. IVA 13% ₡76.700. Total ₡666.700. Vigencia 20 días. Nota: solo mano de obra, materiales aparte. NO debe aparecer: línea de materiales, adelanto."
+  }
+]

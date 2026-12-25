@@ -348,8 +348,21 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Lectura a ciegas (lector aparte, A y B revueltos) de `ronda26b`, contra el final de la ronda 14, de 1 a 5: 1,81 y 2,44 (mejor 8, igual 7, peor 1); documentos terminados 13 y 14 de 16; montos malos 7 y 7; todavía con datos no dichos. Después de esa nota, sin nota nueva: el precio por página y "finished".
 - Cuidado al leerla: son 16 conversaciones y un solo lector. No se compara con notas de otras rondas.
 
+## Ronda 27: cotizaciones dictadas, con el modelo (2026-12-24)
+- neuronas: unas 3 500 (día UTC 2026-12-25, contadas de las llamadas de la ronda). El modelo ya leía la conversación completa de una cotización (`entero.ts`); las fallas estaban en lo que el código hacía con su respuesta.
+- Conversaciones: `ronda27` (16) y `ronda27b` (18, sin leer hasta la nota), escritas por otro agente sin ver el código, antes de tocarlo.
+- Montos: una rebaja fija sin trabajo nombrado se pregunta con las cifras y no se mete sola en un renglón; lo que "no se cobra si acepta" (o si compra el paquete) queda fuera del total, con su monto en la nota; "mil cien dólares" ya no sale en colones; "one hundred and fifty" ya no se pierde.
+- El adelanto en porcentaje o "la mitad" trae su monto cuando lee el modelo.
+- "I need a quote", o trabajos con precios sin más, preguntan si la cotización es para un cliente suyo o si quiere que le coticen (`de-quien-la-cotizacion.ts`).
+- Una búsqueda dicha a media cotización se busca y no queda como cliente; el IVA ya no queda como trabajo sin precio; el nombre se corta donde termina ("Flor Umaña se me olvidaba") sin perder el resto; "no sé cómo se llama" dentro de un dictado se entiende; "cotización de jardinería" no es quien cotiza.
+- Currículum: el trabajo con el que empezó, si después está en otro "desde" tal año, no queda "a la actualidad".
+- Lectura a ciegas (lector aparte, A y B al azar) de `ronda27b` contra 1656d33f, de 1 a 5, los 14 casos distintos de 18: 2,00 y 2,93 (mejor 8, igual 5, peor 1); documentos 8 y 10; montos mal o no dichos 5 y 3. Después de la nota, sin nota nueva: la pregunta sin contestar ya no pierde el dictado (el caso que empeoró), "waived if they buy the package", "uh" en el nombre y "I fix computers" como quien cotiza.
+- Cuidado al leerla: un solo lector y 14 casos.
+- Pruebas: `scripts/asistente/ronda_27.test.mjs`, con lecturas simuladas. Sin comprobar: el navegador, el PDF y la app con sesión.
+
 ## Abierto
 
+- De la ronda 27: el descuento en porcentaje sigue rebajando el precio de cada renglón (se ve un precio por unidad que nadie dijo, con la nota); un dictado de un solo trabajo con precio, sin decir "cotización" ni cliente ("este es de tapicería…"), todavía busca profesionales; la pregunta de quién es la cotización solo sale al inicio del chat.
 - Cotización: lo que no se aplicó ahora sigue pendiente aunque después entre otro cambio, y no se puede crear hasta decirlo con su monto o "dejarlo como está" (`documentos/pendiente.ts`). En 243 charlas guardaban 117 y ahora 101; las 16 quedan preguntando. Sobra la pregunta en algunas sin precio ("contrato de un año", "pago 50 al inicio"). Mientras esa pregunta está abierta, el nombre del cliente puede tener que repetirse.
 - Con el modelo, abierto y con dato mal o no dicho: una rebaja de monto fijo se absorbe en un renglón y muestra un precio que nadie dijo (luces de ₡35.000 a ₡20.000); el diagnóstico "que no se cobra si acepta" se suma; "necesito un plomero en Heredia" dicho en media cotización quedó como cliente (`ronda22` 6); el trabajo en la casa sale "a la actualidad" sin decirlo.
 - Con el modelo, abierto: un nombre dicho cuando se preguntaba un precio se pierde y hay que repetirlo; dos cotizaciones dictadas terminaron en búsqueda o solicitud; "add IVA on everything" aplica el IVA y además lo anota como precio por confirmar; sin modelo, "no sé cómo se llama" dicho en "¿agrega otro?" no se guarda.

@@ -99,6 +99,7 @@ const sinLoVetado = (x: string) => x.split(/(?<=\.)\s+|\n/).filter((p) => !NO_PO
 const QUITA = /\b(?:quit\w*|borr\w*|elimin\w*|saquel\w*|no (?:lo |la |los |las )?(?:pong\w*|inclu\w*|agreg\w*|menc\w*)|mejor|error|equivoqu\w*|corrij\w*|cambi\w*|perdon|en realidad|solo|sin|tach\w*|remove|delete|drop|scratch|forget|take (?:\w+ ){0,4}(?:off|out)|actually|wrong|instead|sorry|only|change|don ?t (?:put|include|add|mention)|leave out|not)\b/;
 /** What was noted stays, unless the new list already says it in another way. */
 const conLoDeAntes = (antes: string[], ahora: string[]) => [...ahora, ...antes.filter((x) => !ahora.some((y) => enSusPalabras(x, y, 0.6) || enSusPalabras(y, x, 0.6)))];
+const SIGUE_AHI = /\b(?:desde|sigo|todavia|aun|actualmente|ahora|ahorita|hasta (?:hoy|la fecha)|hace|tengo|since|still|now|currently|to date)\b/;
 export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: string }, ctx: ToolContext, o: { hechos: (d: Datos) => string; simple: (d: Datos) => string; marca: (d: Datos) => string }): Promise<Entero | null> {
   const d = donde.datos, en = ctx.locale === "en", charla = conMensaje(txt(d.charla), texto, donde.pregunta), trozos = charla.split(SEPARA).filter(Boolean), mensajes = mensajesDe(charla), hoy = Number(ctx.today.date.slice(0, 4)), p0 = plano(mensajes.join("\n"));
   const dichos = `${mensajes.join("\n")}${/\b(?:este ano|this year)\b/.test(p0) ? ` ${hoy}` : ""}${/\b(?:ano pasado|last year)\b/.test(p0) ? ` ${hoy - 1}` : ""}${haceAnios(p0, hoy).map((n) => ` ${n}`).join("")}`;
@@ -117,6 +118,12 @@ export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: s
   const leidos = trabajosLeidos((Array.isArray(r.trabajos) ? r.trabajos : []).filter((x) => x && typeof x === "object" && ["puesto", "lugar", "funciones"].some((k) => cadena((x as Fila)[k], 900))), [], dichos, dichos, true, en, dichos);
   const habla1 = (t: string) => sinPunto(t.replace(/(^|[,;]\s*|\s(?:and|y)\s+)(?:i|yo)\s+(?:(?:also|tambi[eé]n)\s+)?(?=\p{L}{3})/giu, "$1"));
   const filas = (typeof leidos === "string" ? [] : leidos).map((f) => Object.fromEntries(Object.entries(f).filter(([, v]) => v && v !== "-" && limpio(v))) as Fila).filter((f) => f.puesto || f.lugar || f.funciones).map((f): Fila => ({ ...f, ...(f.puesto ? { puesto: f.puesto.replace(/(?<!\p{L})(p)eon(?!\p{L})/iu, "$1eón") } : {}), ...(f.funciones ? { funciones: mayuscula(habla1(f.funciones)) } : {}) }));
+  // «Empecé en la casa en 2019 y desde 2022 estoy en una barbería»: the first one is not «to date» because it has no end said.
+  const tramos = mensajes.flatMap((m) => m.split(/[.;,\n]|\s(?:y|and|pero|but|despu[eé]s|luego|then)\s/i)).map(plano);
+  for (const f of filas) {
+    const a = /^(?:\d\d\/)?(\d{4}) – Present$/.exec(f.fechas ?? "")?.[1], suyos = a ? tramos.filter((x) => x.includes(a)) : [];
+    if (a && suyos.length && suyos.every((x) => /\b(?:empece|comence|arranque|started|began)\b/.test(x) && !SIGUE_AHI.test(x)) && filas.some((x) => x !== f && /– Present$/.test(x.fechas ?? "") && Number(/\d{4}/.exec(x.fechas!)?.[0]) > Number(a))) f.fechas = f.fechas!.slice(0, f.fechas!.indexOf(" –"));
+  }
   for (const f of filas) if (f.puesto && (plano(f.puesto) === plano(f.lugar ?? "") || /^(?:por cuenta propia|self-employed|freelance)$/i.test(f.puesto))) { f.lugar ||= f.puesto; delete f.puesto; }
   // «Kwame Mensah, 8888 3615, Liberia» is who they are, not a job.
   const suNombre = plano(cadena(r.nombre, 80) || txt(d.nombre)), esNombre = (v?: string) => !!v && suNombre.includes(" ") && plano(v) === suNombre;

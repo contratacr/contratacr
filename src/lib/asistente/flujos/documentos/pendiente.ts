@@ -62,7 +62,7 @@ export function conPendiente(antes: Datos, despues: Datos, texto: string, lineas
     delete datos.pendiente; cambia = true;
   }
   // A price said that ended up in the note («pintar la cocina mejor en 95»): the total would ignore it, so it is pending, not a note.
-  const viejas = notasDe(antes), nuevas = notasDe(datos).filter((x) => !viejas.includes(x)), precios = nuevas.filter((x) => { const p = plano(x); return (DE_PRECIO.test(p) || MONTO.test(x.toLowerCase())) && !DE_NOTA.test(p) && !/^(?:nota|note)\b/.test(t) && !cifras(x).every((v) => v.some((n) => cambiado(antes, datos, lineas).has(n))); });
+  const viejas = notasDe(antes), nuevas = notasDe(datos).filter((x) => !viejas.includes(x)), precios = nuevas.filter((x) => { const p = plano(x); return (DE_PRECIO.test(p) || MONTO.test(x.toLowerCase())) && !DE_NOTA.test(p) && !/no esta sumado en el total|not included in the total/.test(p) && !/^(?:nota|note)\b/.test(t) && !cifras(x).every((v) => v.some((n) => cambiado(antes, datos, lineas).has(n))); });
   if (precios.length) {
     datos.extras = JSON.stringify({ ...JSON.parse(txt(datos.extras)), notas: notasDe(datos).filter((x) => !precios.includes(x)).join("\n") });
     datos.sin_aplicar = una([...(antes.pendiente === "igual" ? [] : txt(antes.sin_aplicar).split(SEPARA)), ...precios.map((x) => sinPunto(x))].filter(Boolean).join(SEPARA), 600);

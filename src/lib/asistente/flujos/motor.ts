@@ -399,6 +399,8 @@ async function porEntero(f:Flujo,e:EstadoDeFlujo,datos:Datos,c:Campo|null,texto:
   }
  }
  if(cierra)return faltaEsto();
+ // «Ah, necesito un plomero en Heredia», in the middle of the document: it is searched and the question stays; it is never read as the client.
+ if(!inicio&&buscaAparte(texto,t,ctx))return 'otra';
  const r=await f.entero!(texto,{datos,pregunta:pide},ctx).catch(()=>null);
  if(!r)return null;
  if(r.sinLeer){const suya=c?deFuera[c.clave]:undefined;Object.assign(deFuera,r.datos);if(parte&&c){if(suya)deFuera[c.clave]=suya;else delete deFuera[c.clave];}return elegido?seguir(f,{...e,datos,campo:null},ctx):null;}
@@ -430,6 +432,7 @@ async function porEntero(f:Flujo,e:EstadoDeFlujo,datos:Datos,c:Campo|null,texto:
  }
  return seguir(f,{...e,...(nuevo?{veces:Object.fromEntries(Object.entries(e.veces??{}).filter(([k])=>k.includes('.')))}:{}),datos:r.datos,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,pausa:undefined,omitidos},ctx,r.aviso?di(ctx,r.aviso):c?await anotado(campos,datos,Object.fromEntries(Object.entries(leidos).filter(([k])=>!['carta','resumen','base','por_aclarar','aclaracion'].includes(k))),ctx):'');
 }
+const buscaAparte=(texto:string,t:string,ctx:ToolContext)=>!/\d/.test(t)&&t.split(' ').length<=18&&/^(?:(?:ah+|oh|oiga|oye|ay|uy|espere|perdon|y|wait|oh wait|hey|also|and|by the way)\W+)*(?:ocupo|necesito|busco|busqueme|buscame|i need|im looking for|looking for|find me|can you (?:search|find|look)(?: for| me)?|search (?:for|me))\s+(?:a |an |un |una )/.test(t)&&!/\b(?:trabajo|empleo|puesto|brete|job|work|position|cotizacion|proforma|presupuesto|quote|estimate|carta|letter|curriculum|resume)\b/.test(t)&&((pide:string)=>certezaDe(pide,ctx.locale)==='segura'||!!lugarEnFrase(pide)&&!!objetivoDe(pide,ctx.locale))(texto.replace(/^.*?\b(?:ocupo|necesito|busco|b[uú]squeme|need|looking for|find me|search for|find|look for)\s+/i,''));
 /** After a reading that took too long, the rest of the message goes without the model: nobody waits twice. */
 const LENTO_MS=6000;
 const SIN_LEER=(ctx:ToolContext)=>di(ctx,{es:'Lo tengo anotado; lo leo con su próximo mensaje.',en:'I have it noted; I will read it with your next message.'});
