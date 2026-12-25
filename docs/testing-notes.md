@@ -4,6 +4,20 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Empleos y postulaciones desde la copia (2026-12-25, apagado; `JOBS_D1_*`, `docs/infra/empleos-d1.md`)
+
+Un profesional y un cliente que publican, y dos personas que se postulan. Con todo apagado nada debe cambiar.
+
+- [ ] Mis empleos (profesional en su panel y cliente en su página) y postulaciones enviadas, iguales antes y después de encender.
+- [ ] Postularse con respuestas y nota: aparece de una vez en las dos cuentas; el CV y la carta abren; otra cuenta no abre el enlace del documento.
+- [ ] Cambiar el estado de una postulación: la persona lo ve al recargar. Retirarla: sale de su lista y el empleador la ve retirada, sin documentos ni contacto.
+- [ ] Cada empleador ve solo sus empleos y postulantes; cada persona, solo lo que envió.
+- [ ] Publicar, editar, pausar, cerrar, volver a publicar y eliminar: se ve al instante y no reaparece lo anterior.
+- [ ] Ocultar un empleo o rechazar uno de cliente desde el panel: su dueño lo ve de una vez.
+- [ ] Cerrar o eliminar una cuenta: no lee nada; sus empleos y postulaciones salen de las listas de los demás.
+- [ ] Poner `JOBS_D1_READ=0`: todo sigue igual.
+- [ ] Pedir la aclaración de un servicio desde el panel (con `TIEMPO_REAL_AVISOS=1`): el aviso le aparece a la persona sin recargar.
+
 ## Solicitudes desde la copia (2026-12-25, apagado; `REQUESTS_D1_*`, `docs/infra/solicitudes-d1.md`)
 
 Un cliente y dos profesionales. Con todo apagado nada debe cambiar.

@@ -20,7 +20,7 @@ Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`: solo la lectura 
 
 **Cuándo se ve un cambio.** Lo que cambia el dueño o el equipo en el sitio, en la misma acción. Lo que cambia por otro lado (nombre o foto de la cuenta, su WhatsApp, un cambio directo en la base), en el minuto siguiente. El último día se revisa con el reloj de Costa Rica en cada lectura.
 
-Las solicitudes y propuestas de cada persona (no públicas) tienen su propia área: `solicitudes-d1.md`.
+Las solicitudes y propuestas de cada persona (no públicas) tienen su propia área: `solicitudes-d1.md`. Sus empleos en cualquier estado y las postulaciones, también: `empleos-d1.md`.
 
 Los filtros y el orden no cambiaron: los hace el mismo código de siempre sobre las filas, vengan de donde vengan. Una publicación que la copia no tiene se pregunta a Supabase, que decide. También una dirección corta que comparten dos publicaciones.
 

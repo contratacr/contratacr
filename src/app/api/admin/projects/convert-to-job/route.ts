@@ -141,14 +141,14 @@ export async function POST(request: Request) {
     // Un cliente cuyo empleo el administrador publica directamente queda aprobado por él.
     const aprobacion = !employerId && plan.job.status === "published" ? { approved_at: new Date().toISOString(), approved_by: access.admin.id } : {};
     const insertar = (fila: Record<string, unknown>) => db.from("job_posts").insert(fila).select("id, title").single();
-    let { data, error } = await writeArea("tableros", () => insertar({ ...plan.job, ...(employerId ? {} : { employer_profile_id: employerProfileId }), ...aprobacion }));
+    let { data, error } = await writeArea(["tableros", "empleos"], () => insertar({ ...plan.job, ...(employerId ? {} : { employer_profile_id: employerProfileId }), ...aprobacion }));
     if (error && error.code !== "42501") {
       // La columna contact_whatsapp llega con la migración 209: igual que el
       // formulario, se reintenta sin ella antes de rendirse.
       console.error("[admin/convert-to-job] primer intento falló; se reintenta sin contact_whatsapp", error.code, error.message);
       const { contact_whatsapp: _sinColumna, ...resto } = plan.job;
       void _sinColumna;
-      ({ data, error } = await writeArea("tableros", () => insertar({ ...resto, ...(employerId ? {} : { employer_profile_id: employerProfileId }), ...aprobacion })));
+      ({ data, error } = await writeArea(["tableros", "empleos"], () => insertar({ ...resto, ...(employerId ? {} : { employer_profile_id: employerProfileId }), ...aprobacion })));
     }
     if (error?.code === "42501") return NextResponse.json({ error: "La cuenta del dueño está restringida por moderación; no se puede crear el empleo." }, { status: 409 });
     if (error || !data?.id) {

@@ -166,8 +166,8 @@ insert into dir_place_managers(id,place_id,user_id,role,granted_by,status,revoke
 insert into dir_place_managers(id,place_id,user_id,role,granted_by) values('${uid(302)}','${uid(109)}','${EVA}','manager','${ADMIN}');
 update dir_places set rating_avg=4.35,rating_count=3 where slug='soda-uno';${FULL.map(full).join(";")};`;
 const jar = () => { const m = new Map(); return { set: (k, v) => m.set(k, v), has: (k) => m.has(k), get: (k) => (m.has(k) ? { name: k, value: m.get(k) } : undefined), getAll: () => [...m].map(([name, value]) => ({ name, value })) }; };
-// The areas of 822, 823, 824 and 826 keep their own tables (actividad-d1, avisos-d1, chat-d1 and solicitudes-d1).
-const APART = ["actividad", "envios", "costos", "avisos", "chat", "solicitudes"], HERE_AREAS = app.AREA_NAMES.filter((a) => !APART.includes(a));
+// The areas of 822, 823, 824, 826 and 828 keep their own tables (actividad-d1, avisos-d1, chat-d1, solicitudes-d1 and empleos-d1).
+const APART = ["actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos"], HERE_AREAS = app.AREA_NAMES.filter((a) => !APART.includes(a));
 const KEYS = AREAS.map((a) => app.AREAS[a].sync).concat("BUSINESS_D1_READ"), EVERY = app.AREA_NAMES.filter((a) => !APART.includes(a)).flatMap((a) => [app.AREAS[a].sync, app.AREAS[a].read]);
 beforeEach(async () => {
   EVERY.forEach((k) => delete process.env[k]);

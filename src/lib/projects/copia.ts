@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { areaRead, readArea } from "@/lib/data-d1";
-import { lectorConCopia } from "@/lib/notifications/copia";
-import { liveSession } from "@/lib/session/gateway";
+import { cuentaPuedeLeerCopias, lectorConCopia } from "@/lib/notifications/copia";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Reading requests and proposals from their copy in D1 (docs/infra/solicitudes-d1.md). Off unless REQUESTS_D1_SYNC and
@@ -35,7 +34,5 @@ export async function cuentaQueNoLeeSolicitudes(req: Request): Promise<Response 
 /** For a page: who is looking. With the copy on, whoever could not read by a route looks as a visitor. Throws if it cannot be checked. */
 export async function personaQueMira(supabase: SupabaseClient, userId: string | undefined): Promise<string | undefined> {
   if (!userId || !solicitudesEnCopia()) return userId;
-  const session = await liveSession(supabase);
-  if (!session || session.disabled || session.user.id !== userId) return undefined;
-  return (session.role === "admin" || session.enrolled) && session.level !== "aal2" ? undefined : userId;
+  return (await cuentaPuedeLeerCopias(supabase, userId)) ? userId : undefined;
 }

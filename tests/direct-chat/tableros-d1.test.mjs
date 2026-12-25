@@ -284,6 +284,6 @@ test("only these files read the copy, and every write of the site passes through
   assert.deepEqual(files.filter(([f, t]) => (/(readArea|queryArea)\(\s*["']tableros["']/.test(t) || TABLES.some((x) => t.includes(x))) && !f.startsWith("lib/data-d1/")).map(([f]) => f), ["lib/marketplace/d1/boards-copy.ts"]);
   // Not noted at once, on purpose: a new profile of who hires, the note of a rejected job, and the state of the identity of a client (next minute).
   const later = /upsert\(newProfileRow|insert\(\{ profile_id: user\.id|review_note:|client_identity_status:/, loose = [];
-  for (const [f, t] of files) for (const m of t.matchAll(/(.{0,60})\.from\((?:"(?:job_posts|professional_offers|projects|employer_profiles)"|table)\)\s*\.(?:insert|update|delete|upsert)\(.{0,60}/gs)) if (!/writeArea\((?:\["tableros", "solicitudes"\]|"tableros")|\(fila: Record|\? supabase|: supabase/.test(m[0]) && !later.test(m[0]) && /job_posts|professional_offers|projects|employer_profiles|publication/.test(m[0] + f)) loose.push(`${f}: ${m[0].slice(0, 120)}`);
+  for (const [f, t] of files) for (const m of t.matchAll(/(.{0,60})\.from\((?:"(?:job_posts|professional_offers|projects|employer_profiles)"|table)\)\s*\.(?:insert|update|delete|upsert)\(.{0,60}/gs)) if (!/writeArea\((?:\["tableros"(?:, "(?:solicitudes|empleos)")+\]|"tableros")|\(fila: Record|\? supabase|: supabase/.test(m[0]) && !later.test(m[0]) && /job_posts|professional_offers|projects|employer_profiles|publication/.test(m[0] + f)) loose.push(`${f}: ${m[0].slice(0, 120)}`);
   assert.deepEqual(loose, []);
 });

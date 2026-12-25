@@ -1,4 +1,6 @@
 import { fileBucket } from "@/lib/files";
+import { writeArea } from "@/lib/data-d1";
+import { cuentaQueNoLeeEmpleos, postulacionesDeLaCopia } from "@/lib/jobs/copia";
 import { crTodayISO } from "@/lib/time-cr";
 import { NextResponse } from "next/server";
 import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
@@ -92,11 +94,14 @@ export async function GET(req: Request) {
   if (limitado) return limitado;
   const { user } = await usuario();
   if (!user) return json({ error: "Inicie sesión." }, 401);
+  const negada = await cuentaQueNoLeeEmpleos(req);
+  if (negada) return negada;
   // Con la llave de servicio y SOLO las de esta cuenta: un empleo ya cerrado no se puede leer desde el navegador, y su
   // postulación tiene que seguir diciendo a qué puesto fue.
-  const embedCliente = await embedEmpleadorCliente();
-  const { data, error } = await createAdminClient().from("job_applications")
-    .select(`id, status, created_at, job_posts!inner(id, title, status, application_deadline, professionals!job_posts_employer_id_fkey(business_name, profiles(full_name))${embedCliente})` as "*")
+  // From their copy in D1 when it is on and can answer (docs/infra/empleos-d1.md).
+  const copiadas = await postulacionesDeLaCopia(user.id).catch(() => null);
+  const { data, error } = copiadas ? { data: copiadas, error: null } : await createAdminClient().from("job_applications")
+    .select(`id, status, created_at, job_posts!inner(id, title, status, application_deadline, professionals!job_posts_employer_id_fkey(business_name, profiles(full_name))${await embedEmpleadorCliente()})` as "*")
     .eq("applicant_id", user.id).neq("status", "withdrawn")
     .order("created_at", { ascending: false }).limit(50);
   if (error) return json({ error: "No se pudieron cargar sus postulaciones." }, 503);
@@ -221,7 +226,7 @@ export async function POST(req: Request) {
     etiquetaCarta = archivo.nombre || (en ? "Cover letter" : "Carta de presentación");
   }
 
-  const { error: insertError } = await db.from("job_applications").insert(fila);
+  const { error: insertError } = await writeArea("empleos", () => db.from("job_applications").insert(fila));
   if (insertError) {
     await limpiar();
     if (insertError.code === "23505") return json({ error: en ? "You already applied to this job." : "Usted ya se postuló a este empleo." }, 409);
@@ -247,7 +252,7 @@ export async function POST(req: Request) {
       letter: etiquetaCarta ? { label: etiquetaCarta } : null,
     },
   }).catch((error) => { console.error("[jobs/applications] card failed", error); return null; });
-  if (conversationId) await db.from("job_applications").update({ conversation_id: conversationId }).eq("id", applicationId);
+  if (conversationId) await writeArea("empleos", () => db.from("job_applications").update({ conversation_id: conversationId }).eq("id", applicationId));
   await db.from("job_application_drafts").delete().eq("user_id", user.id).eq("job_id", jobId);
   despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
   avisar(duenoProfileId, { tema: "avisos", que: "nuevo" });
@@ -328,11 +333,11 @@ export async function PATCH(req: Request) {
 
   if (esPostulante && status === "withdrawn") {
     const archivos = [app.cv_file_path, app.letter_file_path].filter((p): p is string => typeof p === "string" && !!p);
-    const { error } = await db.from("job_applications").update({
+    const { error } = await writeArea("empleos", () => db.from("job_applications").update({
       status: "withdrawn", withdrawn_at: new Date().toISOString(),
       cv_source: null, cv_snapshot: null, cv_file_path: null, cv_file_mime: null,
       letter_source: "none", letter_snapshot: null, letter_file_path: null, letter_file_mime: null,
-    }).eq("id", id).eq("applicant_id", user.id);
+    }).eq("id", id).eq("applicant_id", user.id));
     if (error) return json({ error: en ? "We could not withdraw it. Try again." : "No se pudo retirar. Inténtelo nuevamente." }, 500);
     if (archivos.length) await fileBucket(db, CV_BUCKET).remove(archivos);
     despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
@@ -343,7 +348,7 @@ export async function PATCH(req: Request) {
     return json({ error: en ? "Invalid status." : "Estado no válido." }, 400);
   }
   if (status === app.status) return json({ ok: true, status });
-  const { error } = await db.from("job_applications").update({ status }).eq("id", id);
+  const { error } = await writeArea("empleos", () => db.from("job_applications").update({ status }).eq("id", id));
   if (error) return json({ error: en ? "We could not change the status." : "No se pudo cambiar el estado." }, 500);
   avisar(app.applicant_id as string | null, { tema: "avisos", que: "nuevo" });
   despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");

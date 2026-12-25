@@ -77,14 +77,6 @@ Las solicitudes y propuestas se borran en Supabase en cascada, los triggers lo a
 
 La 826 en el Postgres alojado, la D1 real, el tamaño y tiempo de la primera copia, navegadores y teléfonos.
 
-## 11. Siguiente tramo: empleos (no empezado)
+## 11. Empleos
 
-Lo público ya está en `tableros`. Falta lo privado:
-
-| | Dónde se lee |
-|---|---|
-| Postulaciones enviadas y recibidas (`job_applications`) | `api/jobs/applications/route.ts`, `applications/[id]/documento`, `empleos/mis-empleos`, `empleos/[id]/postular`, `lib/jobs/aviso-de-cierre.ts`, `lib/jobs/candidato-server.ts` |
-| Mis empleos publicados (`job_posts`) | `lib/marketplace/own-publications-server.ts`, `lib/jobs/empleador-server.ts`, `empleos/[id]/editar` |
-| Borradores (`job_application_drafts`) | se escriben seguido y los lee solo su dueño: conviene dejarlos en Supabase |
-
-Escriben `api/jobs/posts`, `api/jobs/applications`, el panel y "convertir en empleo". El currículum y los datos de contacto de quien se postula no deben entrar en la copia más allá de lo que muestra la lista; el documento se sigue leyendo en vivo.
+Los empleos y postulaciones de cada persona tienen su propia área: `empleos-d1.md`.

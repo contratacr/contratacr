@@ -7,6 +7,8 @@ import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { getLocale } from "next-intl/server";
 import { JobsManager } from "@/components/jobs/jobs-manager";
 import { type JobPost } from "@/lib/jobs";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
+import { puedeVerSusEmpleos } from "@/lib/jobs/copia";
 import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
 import { ownJobsWithApplications } from "@/lib/marketplace/own-publications-server";
@@ -25,6 +27,8 @@ export default async function MyJobsPage({ searchParams }: { searchParams: Promi
     const consulta = new URLSearchParams({ ...(typeof job === "string" ? { job } : {}), ...(typeof postulante === "string" ? { postulante } : {}) }).toString();
     redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/empleos/mis-empleos${consulta ? `?${consulta}` : ""}`)}`);
   }
+  // With the copy on (docs/infra/empleos-d1.md) the account is checked live: closed or without its second factor, nothing is read.
+  if (!(await puedeVerSusEmpleos(supabase, user.id).catch(() => false))) return <LoadFailedScreen />;
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   // Una cuenta de cliente también ve y administra sus empleos (migración 775);
   // si todavía no publicó ninguno, la lista sale vacía con el botón de publicar.

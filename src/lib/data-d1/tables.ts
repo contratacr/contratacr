@@ -3,7 +3,7 @@
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
 // 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
 // contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md; boards: 820_board_copies.sql, tableros-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
-// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md) and solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md) of tests/direct-chat fail if they differ.
+// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md), solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md) and empleos-d1 (828_job_copies.sql, empleos-d1.md) of tests/direct-chat fail if they differ.
 //  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
@@ -117,6 +117,12 @@ export const TABLES:Record<string,Columns>={
  projects:columns(`id:id client_id:id category_id:text title:text description:text provincia_id:text canton_id:text photo_urls:json status:text created_at:id updated_at:id work_done_at:id
   completed_at:id accepted_professional_id:id archived_by_client:bool allow_direct_contact:bool contact_mode:text guided_answers:json target_professional_id:id client_name_snapshot:text`),
  proposals:columns('id:id project_id:id professional_id:id price:num price_max:num needs_visit:bool start_when:text message:text status:text created_at:id withdrawn_at:id'),
+ // Private: the jobs of each employer in any state and who applied. Who may read them is decided by their reader (lib/jobs/copia.ts). The number of a
+ // job, and the résumé, letters, files, e-mail and phone of an application, stay in the source; `cv_source` and `letter_source` only say that there is one.
+ job_posts:columns(`id:id employer_id:id employer_profile_id:id service_category_id:text duration_label:text experience_level:text title:text description:text responsibilities:json requirements:json benefits:json
+  employment_type:text workplace_type:text provincia_id:text canton_id:text location_label:text salary_min:num salary_max:num salary_period:text currency:text show_salary:bool openings:num application_deadline:date
+  status:text created_at:id updated_at:id screening_questions:json approved_at:id review_note:text`),
+ job_applications:columns('id:id job_id:id applicant_id:id status:text created_at:id note:text answers:json cv_source:text letter_source:text conversation_id:id'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

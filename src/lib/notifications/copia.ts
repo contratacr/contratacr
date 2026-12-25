@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { readArea } from "@/lib/data-d1";
 import { liveSession } from "@/lib/session/gateway";
 import { ownFail, ownJson } from "@/lib/session/own-rows";
@@ -20,6 +21,13 @@ export async function lectorConCopia(req: Request, fresco: boolean) {
   if ((admin || session.enrolled) && session.level !== "aal2") return ownJson({ error: "Complete la verificación en dos pasos.", code: "MFA_REQUIRED" }, 403);
   // The service key: whatever the copy does not answer goes to the database with the same filters of the route.
   return { db: fresco ? client : readArea("avisos", createAdminClient()), userId: session.user.id, admin };
+}
+
+/** The same rule for a page: whether this account may read its private copies. Throws if it cannot be checked. */
+export async function cuentaPuedeLeerCopias(client: SupabaseClient, userId: string): Promise<boolean> {
+  const session = await liveSession(client);
+  if (!session || session.disabled || session.user.id !== userId) return false;
+  return !((session.role === "admin" || session.enrolled) && session.level !== "aal2");
 }
 
 /** Before a write of that person, while the copy is read: the answer that refuses a closed account, or null to go on. */
