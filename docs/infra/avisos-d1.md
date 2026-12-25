@@ -8,7 +8,7 @@ Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por de
 |---|---|
 | Área | `avisos`: la tabla `notifications`, en la base privada `contratacr-datos(-test)` |
 | Variables | `NOTICES_D1_SYNC` copia, `NOTICES_D1_READ` lee (hacen falta las dos; solo `1` enciende) |
-| SQL | `docs/infra/por-aplicar/823_notice_copies.sql` (después de la 808); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/823_notice_copies.sql` (después de la 808); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0014_notices.sql` |
 | Lee de la copia | `/api/notifications` GET (`src/lib/notifications/copia.ts`) |
 | Escribe | igual que antes, en Supabase. Marcar y borrar copian antes de responder; lo demás, en la corrida del minuto |

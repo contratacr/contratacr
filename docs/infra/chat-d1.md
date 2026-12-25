@@ -8,7 +8,7 @@ Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por de
 |---|---|
 | Área | `chat`: `direct_conversations`, `direct_messages`, `user_blocks`, en la base privada `contratacr-datos(-test)` |
 | Variables | `CHAT_D1_SYNC` copia, `CHAT_D1_READ` lee (hacen falta las dos; solo `1` enciende) |
-| SQL | `docs/infra/por-aplicar/824_chat_copies.sql` (después de la 808); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/824_chat_copies.sql` (después de la 808); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0015_chat.sql` |
 | Lee de la copia | en `/api/direct-chat` GET: la bandeja (abiertas y archivadas) y el historial que no tiene nada pendiente (`src/lib/direct-chat/copia.ts`) |
 | Escribe | igual que antes, en Supabase. Editar, eliminar, archivar, bloquear y desbloquear copian antes de responder (editar y eliminar para todos copian también el aviso de ese mensaje, si el área `avisos` está encendida); un envío, justo después; lo demás, en la corrida del minuto |

@@ -39,7 +39,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
 
 const read = (f) => readFileSync(f, "utf8");
 const part = (sql, pattern) => { const m = pattern.exec(sql); assert.ok(m, String(pattern)); return m[0]; };
-const m823 = read("docs/infra/por-aplicar/823_notice_copies.sql"), undo823 = read("docs/infra/rollback/823_notice_copies.sql");
+const m823 = read("supabase/migrations/823_notice_copies.sql"), undo823 = read("docs/infra/rollback/823_notice_copies.sql");
 const base = await (async () => {
   const pg = new PGlite(), m167 = read("supabase/migrations/167_notification_push_outbox.sql"), m806 = read("supabase/migrations/806_one_notice_per_conversation.sql");
   await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;");

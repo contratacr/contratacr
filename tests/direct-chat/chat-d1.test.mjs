@@ -51,7 +51,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
 const read = (f) => readFileSync(f, "utf8");
 const part = (sql, pattern) => { const m = pattern.exec(sql); assert.ok(m, String(pattern)); return m[0]; };
 const migration = (name) => read(`supabase/migrations/${name}.sql`);
-const m824 = read("docs/infra/por-aplicar/824_chat_copies.sql"), undo824 = read("docs/infra/rollback/824_chat_copies.sql");
+const m824 = read("supabase/migrations/824_chat_copies.sql"), undo824 = read("docs/infra/rollback/824_chat_copies.sql");
 const base = await (async () => {
   const pg = new PGlite();
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
@@ -88,7 +88,7 @@ const base = await (async () => {
   for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
   await pg.exec(migration("808_area_copies"));
   await pg.exec(m824);
-  await pg.exec(read("docs/infra/por-aplicar/823_notice_copies.sql"));
+  await pg.exec(read("supabase/migrations/823_notice_copies.sql"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
