@@ -4884,3 +4884,7 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Las páginas abren igual de rápido con la variable encendida.
 - [ ] Eliminar una cuenta que acaba de navegar: no aparece ningún evento suyo después.
 - [ ] Apagar la variable con eventos recién hechos: llegan todos.
+
+## Un conflicto se contesta al instante (2026-12-25, migración 842, `docs/infra/codigo-de-conflicto.md`)
+
+- [ ] La misma lista, el mismo menú o la misma descripción del negocio en dos pestañas: guardar en una y después en la otra. La segunda pide recargar de inmediato, sin espera, y no se pierde lo de la primera.
