@@ -3,7 +3,8 @@ import {getCategoryLabel} from '@/lib/data/categories';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {loDiceTodo,lugarEnFrase,nucleo,planBusqueda} from '@/lib/asistente/tools/buscar/entender';
-import {respuestaFija,temaDeCharla} from '@/lib/asistente/limites';
+import {pidePrecio,respuestaFija,temaDeCharla} from '@/lib/asistente/limites';
+import {DETALLE} from '@/lib/asistente/hilo';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
 import {respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
@@ -73,6 +74,8 @@ export function deReserva(text:string,d:Decision|null,m:Memoria|null):Accion|nul
  if(m.tool==='buscar_empleos'&&m.input.puesto==='empleo'&&d?.via==='herramienta'&&d.tool==='buscar_empleos'&&d.input.puesto!=='empleo'&&!/^(?:tengo|no|con|sin|se|i have|with|without)\b/.test(fold(text))&&objetivoDe(d.input.puesto??'',d.idioma))return null;
  // «En Escazú, que lo cuiden en mi casa»: the same need in the place they just said.
  if(m.tool==='buscar_opciones'&&d?.via==='herramienta'&&d.tool==='buscar_opciones'&&d.input.lugar&&fold(d.input.lugar)!==fold(m.input.lugar??'')&&fold(d.input.que??'')===fold(m.input.que??''))return null;
+ // Another trade in words that may only be passing by: which of the two is asked, instead of noting it down as a detail.
+ if(cambiaDeTema(d,m)&&!esNueva(text,d!)&&!NUEVA.test(fold(text))&&!DETALLE.test(fold(text))&&!DATO_SUELTO.test(fold(text))&&d?.via==='herramienta'&&objetivoDe(d.input.que??'',d.idioma)&&!!objetivoDe(m.input.que??'',d.idioma)&&!/\d ?(?:mil|colones|dolares|dollars)\b/.test(fold(text)))return {a:'entre',cuales:[objetivoDe(d.input.que!,d.idioma)!.etiqueta.es,objetivoDe(m.input.que!,d.idioma)!.etiqueta.es],lugar:d.input.lugar||m.input.lugar||''};
  if(mismaBusqueda(d,m)||cambiaDeTema(d,m)&&!esNueva(text,d!)&&!NUEVA.test(fold(text)))return {a:'dato'};
  // «In March», «para 6 personas»: a date or an amount is about the same need.
  if((d?.via==='pregunta'||d?.via==='fija')&&DATO_SUELTO.test(fold(text)))return {a:'dato'};
@@ -108,11 +111,19 @@ export function segundaNecesidad(text:string,locale:'es'|'en'):{que:string;servi
  const primera=objetivoDe(text,locale)?.servicio;
  return vistas.length>1?vistas.find(v=>v.servicio!==primera)??null:null;
 }
+/** «A cleaner and someone to fix the washing machine»: the other half, when the search already took one and only this one is certain. */
+function laOtraMitad(text:string,o:ReturnType<typeof objetivoDe>,locale:'es'|'en'):ReturnType<typeof objetivoDe>{
+ const m=/^(.{6,}?)[,;.]?\s+(?:y|e|and|plus|adem[aá]s|aparte|tambi[eé]n|also)\s+(?:(?:tambi[eé]n|adem[aá]s|also|de paso|then)\s+)?((?:un|una|al?|alguien|quien|busco|ocupo|necesito|an|some|someone|somebody|i need|we need|looking for|donde|where)\b.{4,})$/iu.exec(text.replace(/\s+/g,' '));
+ if(!m||!o)return null;
+ for(const p of [m[2]!,m[1]!]){const l=lugarEnFrase(p),sin=l?` ${fold(p)} `.replace(` ${l.frase} `,' ').trim():p,x=certezaDe(sin,locale)==='segura'?objetivoDe(sin,locale):null;
+  if(x&&x.etiqueta.es!==o.etiqueta.es&&!esUnaClaseDe(x,o)&&!esUnaClaseDe(o,x))return x;}
+ return null;
+}
 /** The second need by its category when its name is certain; if not, in the person's words, to be read whole when it is tapped. */
 const conSuNombre=(que:string,locale:'es'|'en')=>{const l=certezaDe(que,locale)==='segura'?locale:certezaDe(que,'es')==='segura'?'es':null;return l?objetivoDe(que,l):{servicio:null,etiqueta:{es:que,en:que}};};
 export function conSegunda(r:AsistenteReply,otra:{que:string;servicio:string|null}|null,lugar:string,e:Entorno):AsistenteReply{
  if(!otra||r.kind!=='answer')return r;
- const en=e.ctx.locale==='en',que=otra.que.charAt(0).toLowerCase()+otra.que.slice(1);
+ const en=e.ctx.locale==='en',que=otra.que.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase());
  return {...r,text:`${r.text}\n${e.copia('tambienBusco',{que})}`,followUps:[{label:e.copia('buscarOtra',{que}),text:`${otra.que}${lugar?` ${en?'in':'en'} ${lugar}`:''}`,...(otra.servicio?{clave:`quien:${otra.servicio}`}:{})},...(r.followUps??[])].slice(0,3)};
 }
 const CUAL_OFICIO=/\b(?:ocupo|necesito|llamo|contrato|es|sera|do i need|should i (?:call|get|hire)|is (?:it|that))\b.{0,40}\b(?:o|or)\b|\b(?:quien hace (?:eso|esto)|who does (?:that|this)|que (?:tipo|clase) de|what kind of|a quien (?:llamo|contrato|busco)|who (?:do|should) i (?:call|get|hire))\b/;
@@ -134,15 +145,18 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
  const CV={label:copia('hacerCv'),text:copia('hacerCv'),clave:'flujo:hacer_cv'};
  const suyo=(t:string)=>{const x=t.trim().replace(/\s+/g,' ').replace(/["“”]/g,'').replace(/[.,;:!?\s]+$/,'');return x.length>90?`${x.slice(0,90).replace(/\s+\S*$/,'')}…`:x;};
  const buscar=async(tool:Busqueda['tool'],input:Record<string,string>)=>conBusqueda(await e.usar(tool,input),busquedaDe(tool,input)) as AsistenteReply;
+ /** «¿Cuánto cuesta…?» goes with the button too: the answer is still the price. */
+ const conPrecio=(x:string,lugar:string)=>{const donde=lugar?` ${en?'in':'en'} ${lugar}`:'';return pidePrecio(text)?en?`How much does ${x.toLowerCase()} cost${donde}?`:`¿Cuánto cuesta ${x.toLowerCase()}${donde}?`:`${x}${donde}`;};
  switch(accion.a){
   case 'fija':return accion.tema==='guiada'?null:[{...respuestaFija(accion.tema,ctx.locale),...(accion.tema==='ccr_contacto'&&pide&&m?.items.length?{followUps:[PUBLICAR]}:{})} as AsistenteReply];
+  case 'visto':{const f=fichaDeEnlace(accion.href),r=f?await e.usar('ver_ficha',{...f,tema:accion.tema??'general'}):null;return r?.kind==='answer'?[{...r,href:r.href??accion.href,ctaLabel:r.ctaLabel??copia('verPagina'),foco:accion.href}]:null;}
   case 'negocio_propio':return [await e.usar('ayuda_registro',{tema:accion.tema??'registrar_negocio',negocio:''}) as AsistenteReply];
-  case 'duda':return [{kind:'question',text:copia('busca',{que:accion.que.charAt(0).toLowerCase()+accion.que.slice(1)}),chips:[{label:copia('siEso'),text:accion.que},{label:copia('otraCosa'),text:copia('otraCosa')}],...(lugarEnFrase(text)?{busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)!.lugar.etiqueta})}:{})}];
+  case 'duda':return [{kind:'question',text:copia('busca',{que:`${accion.que.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase())}${lugarEnFrase(text)?` ${en?'in':'en'} ${lugarEnFrase(text)!.lugar.etiqueta}`:''}`}),chips:[{label:copia('siEso'),text:conPrecio(accion.que,lugarEnFrase(text)?.lugar.etiqueta??'')},{label:copia('otraCosa'),text:copia('otraCosa')}],...(lugarEnFrase(text)?{busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)!.lugar.etiqueta})}:{})}];
   // «Ya revisé y nada» after that same answer: someone of the team, not the same text again.
-  case 'sitio':{const r=respuestaDelSitio(accion.tema,ctx.locale);return [r.kind==='answer'&&e.dichos.at(-1)===r.text?{kind:'answer',text:copia('yaLoHizo'),href:`${en?'/en':''}/soporte`,ctaLabel:copia('irASoporte')}:r];}
+  case 'sitio':{const r=respuestaDelSitio(accion.tema,ctx.locale,text);return [r.kind==='answer'&&e.dichos.at(-1)===r.text?{kind:'answer',text:copia('yaLoHizo'),href:`${en?'/en':''}/soporte`,ctaLabel:copia('irASoporte')}:r];}
   // «It could be either»: one question, a button for each.
   case 'entre':{
-   const vistas=accion.cuales.map(x=>objetivoDe(x,'es')?.etiqueta[ctx.locale]??x).filter((x,i,l)=>l.indexOf(x)===i),chips:Chip[]=vistas.map(x=>({label:x,text:`${x}${accion.lugar?` ${en?'in':'en'} ${accion.lugar}`:''}`}));
+   const vistas=accion.cuales.map(x=>objetivoDe(x,'es')?.etiqueta[ctx.locale]??x).filter((x,i,l)=>l.indexOf(x)===i),chips:Chip[]=vistas.map(x=>({label:x,text:conPrecio(x,accion.lugar)}));
    if(vistas.length===1)return continuar({a:'duda',que:vistas[0]!},m,text,e);
    return [{kind:'question',text:copia('cualDeEstas'),chips:[...chips,{label:copia('otraCosa'),text:copia('otraCosa')}]}];
   }
@@ -172,12 +186,12 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    return [{kind:'answer',text:copia(m.items.length>1?'mejorCalificado':'mejorUnico',{nombre:x.title,nota}),href:x.href,ctaLabel:copia('verPagina'),foco:x.href,hecho:f?[`ficha:${f.tipo}/${f.slug}:resenas`]:[],followUps:[{label:copia('comoContacto'),text:copia('comoContacto')}]}];
   }
   case 'barato':{
-   const cocina=objetivo?.pagina?.section==='restaurantes'&&!objetivo.pagina.query,lugar=m?.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:'';
-   return [{kind:'answer',text:copia(pide?'baratoServicio':cocina?'baratoComida':'baratoLugar',{que:nombre}),followUps:pide?[PUBLICAR,{label:copia('cuantoCuesta'),text:copia('cuantoCuesta'),clave:`precio:${objetivo!.servicio}`}]:cocina?[{label:copia('verSodas'),text:`${en?'Sodas':'Sodas'}${lugar}`}]:[]}];
+   const cocina=objetivo?.pagina?.section==='restaurantes'&&!/soda=/.test(objetivo.pagina.query),dormir=objetivo?.pagina?.section==='hospedaje'&&!/hostel/.test(objetivo.pagina.query),mas={label:copia('masOpciones'),text:copia('masOpciones')},lugar=m?.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:'';
+   return [{kind:'answer',text:copia(pide?'baratoServicio':cocina?'baratoComida':'baratoLugar',{que:nombre}),followUps:pide?[PUBLICAR,{label:copia('cuantoCuesta'),text:copia('cuantoCuesta'),clave:`precio:${objetivo!.servicio}`}]:cocina?[{label:copia('verSodas'),text:`Sodas${lugar}`},mas]:dormir?[{label:en?'See hostels':'Ver hostales',text:`${en?'Hostels':'Hostales'}${lugar}`},mas]:m?.items.length?[mas]:[]}];
   }
   case 'precio':{
    const otro=accion.servicio?objetivoDe(accion.servicio,ctx.locale)??objetivoDe(accion.servicio,'es'):null;
-   if(otro?.servicio&&otro.servicio!==objetivo?.servicio&&acceptsRequests(otro.servicio)){const r=await e.usar('ver_precios',{servicio:otro.servicio,lugar:m?.input.lugar??'',trabajo:''});return [r as AsistenteReply];}
+   if(otro?.servicio&&otro.servicio!==objetivo?.servicio&&acceptsRequests(otro.servicio)){const r=await e.usar('ver_precios',{servicio:otro.servicio,lugar:accion.lugar||m?.input.lugar||'',trabajo:accion.trabajo??''});return [r as AsistenteReply];}
    // A kind inside a wider service («tatuajes» in beauty salons): the prices of the others are not its price.
    if(objetivo?.servicio&&objetivo.pagina?.query&&fold(getCategoryLabel(objetivo.servicio,'es'))!==fold(objetivo.etiqueta.es))return [{kind:'answer',text:copia('precioLugar'),followUps:[]}];
    if(!objetivo?.servicio||!pide)return [{kind:'answer',text:copia('precioLugar'),followUps:[]}];
@@ -209,8 +223,9 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const nota=copia('noLoDicen');
    return [e.dichos.includes(nota)||!pide?{kind:'question',text:copia('preguntaleACual'),chips:nombres(m)}:{kind:'answer',text:nota,followUps:[PUBLICAR,{label:copia('comoContacto'),text:copia('comoContacto')}]}];
   }
-  case 'empleo':return [await buscar('buscar_empleos',{puesto:accion.puesto||'empleo',lugar:accion.lugar||(m?.tool==='buscar_empleos'?m.input.lugar??'':''),modalidad:'',tipo:'',experiencia:''})];
+  case 'empleo':return [await buscar('buscar_empleos',{puesto:/^(?:emplead[oa]s?|trabajador(?:a|es)?|trabajos?|employees?|workers?|jobs?|work)?$/i.test(accion.puesto)?'empleo':accion.puesto,lugar:accion.lugar||(m?.tool==='buscar_empleos'?m.input.lugar??'':''),modalidad:'',tipo:'',experiencia:''})];
   case 'buscar':{
+   if(accion.repite&&m)return [await buscar(m.tool,m.input)];
    const lugar=accion.lugar||m?.input.lugar||'';
    // «Ay no, perdón, por Grecia, es que ya no vive allá», after steaks in San Carlos: the kind of place stays, unless they name another.
    if(m?.tool==='buscar_opciones'&&accion.lugar&&accion.servicio&&!accion.tambien&&soloAmplia(accion.servicio,text,objetivo,ctx.locale))return continuar({a:'buscar',servicio:'',lugar:accion.lugar,...(accion.documento?{documento:accion.documento}:{})},m,text,e);
@@ -229,7 +244,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const repite=!accion.elegida&&!!leido&&!!objetivo&&fold(leido.etiqueta.es).split(' ').some(w=>w.length>5&&fold(objetivo.etiqueta.es).includes(w));
    const o=(repite&&dicho&&dicho.etiqueta.es!==objetivo?.etiqueta.es?dicho:null)??leido??dicho,input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
    if(m&&m.tool==='buscar_opciones'&&fold(m.input.que??'')===fold(input.que)&&fold(m.input.lugar??'')===fold(lugar))return accion.lugar&&lugarEnFrase(text)&&m.items.length?mismo():continuar({a:'dato'},m,text,e);
-   const plan=planBusqueda(text,ctx.locale),dos=accion.tambien?conSuNombre(accion.tambien,ctx.locale):(o2=>o2?objetivoDe(o2.que,ctx.locale):null)(segundaNecesidad(text,ctx.locale));
+   const plan=planBusqueda(text,ctx.locale),o2=segundaNecesidad(text,ctx.locale),dos=[accion.tambien?conSuNombre(accion.tambien,ctx.locale):null,o2?objetivoDe(o2.que,ctx.locale):null,laOtraMitad(text,o,ctx.locale)].find(x=>x&&x.etiqueta.es!==o?.etiqueta.es)??null;
    const r=await buscar('buscar_opciones',{...input,...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
    // The same people again under another name of the service: nothing new was asked.
    const suyos=r.kind==='answer'?r.items??[]:[];

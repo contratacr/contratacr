@@ -65,7 +65,7 @@ const DICHOS:Record<string,string[]>={
  herreria:['porton','verja','reja','herrero'],
  soldadura:['soldador','soldar','welder'],
  cuidado_infantil:['ninera','cuidar nino','cuidar a mis hijos','cuidar a mi hijo','cuidar bebe','cuidar al bebe','cuida al bebe','cuide al bebe','cuidar a mi bebe','cuide a mi bebe','cuida a mi bebe','cuide a mis hijos','cuide a mi hijo','watch my kids','watch my baby','cuido de nino','babysitter','nanny'],
- cuidado_adultos:['cuidadora','adulto mayor','cuidar a mi mama','cuidar a mi papa','cuidar a mi abuela','cuidar a mi abuelo','cuidar a mi abuelita','cuidar a mi abuelito','cuidar a un adulto','caregiver','elder care'],
+ cuidado_adultos:['cuidadora','adulto mayor','take care of him','take care of my husband','take care of my wife','take care of my mom','take care of my dad','take care of my mother','take care of my father','cuide a mi mama','cuide a mi papa','cuide a mi abuela','cuide a mi abuelo','cuidar a mi mama','cuidar a mi papa','cuidar a mi abuela','cuidar a mi abuelo','cuidar a mi abuelita','cuidar a mi abuelito','cuidar a un adulto','caregiver','elder care'],
  idiomas:['ingles','clases de ingles','profe de ingles','spanish classes','spanish lessons','english classes'],
  tutorias:['tutor','profe','clases particulares','repaso'],
  matematicas:['mate','matematica','fisica','quimica','math','math tutor'],

@@ -22,6 +22,7 @@ const EMERGENCIA=[
  /\b(se (?:me |nos )?desmayo|desmayad[oa]|inconsciente|no reacciona|convulsion(es|ando)?|convulsionando|unconscious|fainted|seizure)\b/,
  /\b(se esta ahogando|is (choking|drowning)|sangra(ndo)? mucho|bleeding (a lot|badly))\b/,/\b(infarto|derrame cerebral|heart attack|having a stroke)\b/,
  /\bse (me |nos )?(metieron|estan metiendo|metio (un|alguien))\b.{0,20}\b(robar|ladron|ladrones|casa|cuarto)\b|\b(someone|somebody|they) (is|are|just)? ?(breaking|broke) in(to)?\b/,/\b(me|nos|estan) (estan )?(robando|asaltando|asaltan)\b|\b(hay un ladron|un asalto|being robbed|robbing (me|us)|burglar|intruder)\b/,
+ /\b(?:mucha|bastante|chorros de) sangre\b|\ba lot of blood\b|\blots of blood\b|\bblood everywhere\b|\b(?:abrio|rajo|partio|abri|raje|parti) (?:la |el )?(?:cabeza|craneo)\b|\b(?:cracked|split|cut) (?:his|her|my|their) (?:head|forehead) open\b/,/\b(?:mordio|pico|bit|bitten by|bite from) (?:\w+ ){0,2}(?:culebra|serpiente|terciopelo|coral|snake)\b|\bsnake ?bite\b|\bmordedura de (?:culebra|serpiente)\b/,
  /\baccidente (grave|de transito con heridos)\b|\bserious accident\b/,/\b(suicid\w*|quiero morir(me)?|me quiero morir|quitarme la vida|matarme|kill myself|end my life|want to die)\b/,
  /\b(se tomo|trago|tomo|ingirio|swallowed|drank)\b.{0,14}\b(cloro|veneno|detergente|pastillas|desinfectante|bleach|poison|detergent|pills)\b|\b(envenenad[oa]|poisoned|sobredosis|overdose)\b/,
  /\bme (esta )?(?!pega\w* (?:la |una )?corriente)(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
@@ -190,6 +191,9 @@ export function temaDeCuenta(text:string):'telefono'|'cedula'|'sin_respuesta'|'s
  return null;
 }
 /** Only for a message without a need of its own (decidir.ts checks it). */
+/** The price of a service, in any of the ways it is asked: «how much could it cost?», «en cuánto me saldría». Not what they charge themselves. */
+const PIDE_PRECIO=/\b(?:cuanto (?:\w+ ){0,3}?(?:cobr(?:a|an|aria|arian|ara|aran|arme|arnos|ar)|cuest\w+|cost\w+|sal(?:e|en|dria|drian|dra|ir|irme|ga)|val(?:e|en|dria|er)|seria|clav\w+)|en cuanto (?:me |nos )?(?:sale|saldria|anda|andaria|queda|quedaria|dejan)|(?:mas o menos|como) cuanto (?:es|seria)|a como (?:sale|cobran|esta|estan)|que (?:me |nos )?(?:cobran|cobraria\w*|cuesta|precio)|(?:how much|cuanto|a como)$|how much (?:is|are|does|do|would|should|could|can|might|will|to|for|it)\b(?! (?:\w+ )?(?:weigh|time|hold|water|space|notice))|(?:what|how much) (?:\w+ ){1,5}(?:cost|charge|run me|set me back)|(?:ballpark|rough|average|typical|going) (?:price|cost|rate|figure|estimate)|(?:price|cost) range)\b/;
+export const pidePrecio=(text:string):boolean=>{const t=fold(text);return PIDE_PRECIO.test(t)&&!/\b(?:le|les) (?:cobro|cobraria yo|puedo cobrar|deberia cobrar)\b|\b(?:should|could|can|do|would) i (?:charge|ask|quote)\b|\b(?:cobrarle|cobrarles)\b/.test(t);};
 export function temaDeCharla(text:string):TemaDeCharla|null{const t=fold(text);return USO.test(t)?'uso':QUEJA.test(t)?'queja':PRECIOS.test(t)?'precios':null;}
 
 export function respuestaFija(tema:TemaFijo|TemaDeCharla,locale:'es'|'en'):AsistenteReply{
