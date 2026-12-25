@@ -139,3 +139,20 @@ test("one row per conversation in the list, also with old rows", () => {
   const fila = (n, conversation_id) => ({ id: id(n), type: "direct_message", data: { conversation_id } });
   assert.deepEqual(app.uniqueNotifications([fila(1, "a"), fila(2, "a"), fila(3, "b"), { id: id(4), type: "new_job" }, { id: id(4), type: "new_job" }]).map((f) => f.id), [id(1), id(3), id(4)]);
 });
+
+test("what is built can be sent: the real sender takes the real payload, with the names of the provider", async (t) => {
+  const { outputFiles: [salida] } = await build({
+    stdin: { resolveDir: ROOT, loader: "ts", contents: `export { getFirebaseMessaging } from "@/lib/push/firebase-admin"; export { buildFcmMulticastPayload } from "@/lib/push/payload";` },
+    bundle: true, write: false, format: "cjs", platform: "node", logLevel: "error", plugins: [{ name: "app", setup(b) { b.onResolve({ filter: /^@\// }, ({ path }) => ({ path: file(join(ROOT, "src", path.slice(2))) })); } }],
+  });
+  const caja = { exports: {} }; new Function("module", "exports", "require", salida.text)(caja, caja.exports, createRequire(import.meta.url));
+  const { privateKey } = (await import("node:crypto")).generateKeyPairSync("rsa", { modulusLength: 2048 });
+  Object.assign(process.env, { FIREBASE_PROJECT_ID: "prueba", FIREBASE_CLIENT_EMAIL: "prueba@correo.test", FIREBASE_PRIVATE_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) });
+  const pedidos = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => { if (!String(url).includes("fcm.googleapis")) return Response.json({ access_token: "prueba", expires_in: 3600 }); pedidos.push(JSON.parse(init.body).message); return Response.json({ name: "envio" }); });
+  const enviar = (extra) => caja.exports.getFirebaseMessaging().sendEachForMulticast(caja.exports.buildFcmMulticastPayload({ tokens: ["telefono"], title: "Taller Ejemplo", body: "Hola", type: "direct_message", notificationId: id(9), data: chat, ...extra }));
+  assert.deepEqual(await enviar({ imageUrl: "https://fotos.test/a.webp" }), { responses: [{ success: true, messageId: "envio" }], successCount: 1, failureCount: 0 });
+  assert.equal((await enviar({ data: null })).successCount, 1);
+  assert.deepEqual(pedidos[0].apns, { payload: { aps: { sound: "default", "thread-id": id(1), "mutable-content": 1 } }, fcm_options: { image: "https://fotos.test/a.webp" } });
+  assert.deepEqual(pedidos[1].apns, { payload: { aps: { sound: "default" } } });
+});
