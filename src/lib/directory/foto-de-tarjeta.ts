@@ -12,6 +12,13 @@ import {tarjetaDePantalla} from '@/lib/seo/tarjeta-de-seccion';
 
 // Images for shared links of the directory (src/lib/seo/tarjeta.tsx draws them).
 
+// The Worker that draws the card cannot request its own site over the network: the photo routes are called directly.
+async function fotoSinRed(url:string):Promise<Response>{
+ const {pathname}=new URL(url),params=Promise.resolve({id:pathname.split('/').pop()??''});
+ const {GET}=pathname.startsWith('/api/anuncios/foto/')?await import('@/app/api/anuncios/foto/[id]/route'):await import('@/app/api/fotos-lugar/[id]/route');
+ return GET(new Request(url),{params});
+}
+
 type Credit={author:string|null;license:string|null;sourceUrl:string|null;provider:string|null};
 /**
  * The first photo of the business that can be drawn, with the credit its licence asks for written on the image. A photo whose
@@ -22,9 +29,9 @@ type Credit={author:string|null;license:string|null;sourceUrl:string|null;provid
 export async function fotoDeNegocio(media:PublicPlace['media'],locale:string):Promise<{foto:string|null;credito?:string|null}>{
  const url=media.find(m=>m.kind==='photo')?.url,src=url?placePhotoSrc(url,800):'';
  if(!src.startsWith('/api/fotos-lugar/'))return{foto:null};
- const foto=await fotoPropia(src,placePhotoSrc(url!,1600));if(!foto)return{foto:null};
+ const foto=await fotoPropia(src,placePhotoSrc(url!,1600),fotoSinRed);if(!foto)return{foto:null};
  try{
-  const meta=await fetch(fotoParaTarjeta(src.replace(/\?.*$/,'?meta=1'))!,{signal:AbortSignal.timeout(3000)});
+  const meta=await fotoSinRed(fotoParaTarjeta(src.replace(/\?.*$/,'?meta=1'))!);
   if(!meta.ok)return{foto:null};
   const a=((await meta.json()) as {attribution:Credit|null}).attribution;
   const partes=a?[a.author,a.license,a.provider??(a.sourceUrl?'Wikimedia Commons':null)].filter(Boolean):[];
@@ -39,5 +46,5 @@ export async function tarjetaDeAnuncio(locale:string,seccion:'vehiculos'|'inmueb
  const anuncio=row?mapPublicListing(row,mapPublicPhotos(row.photos,listingPhotoUrl)):null;
  if(!anuncio||anuncio.vertical!==seccion)return tarjetaDePantalla(locale,seccion);
  return dibujarTarjeta({titulo:anuncio.title,precio:formatMoney(anuncio.priceMinor,anuncio.currency,locale),
-  detalle:[anuncio.adminArea2,anuncio.adminArea1].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', '),foto:await fotoPropia(anuncio.photos[0]?.url800??anuncio.photos[0]?.url,anuncio.photos[0]?.url)});
+  detalle:[anuncio.adminArea2,anuncio.adminArea1].filter((v,i,a)=>v&&a.indexOf(v)===i).join(', '),foto:await fotoPropia(anuncio.photos[0]?.url800??anuncio.photos[0]?.url,anuncio.photos[0]?.url,fotoSinRed)});
 }

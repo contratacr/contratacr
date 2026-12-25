@@ -12,6 +12,8 @@ import { build } from "esbuild";
 process.env.NEXT_PUBLIC_APP_URL = "https://site.test";
 const STUBS = {
   "server-only": "",
+  "@/app/api/anuncios/foto/[id]/route": "export const GET=(req)=>globalThis.__ruta(req.url);",
+  "@/app/api/fotos-lugar/[id]/route": "export const GET=(req)=>globalThis.__ruta(req.url);",
   "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:globalThis.__env,ctx:{waitUntil(){}}});",
   "next-intl/server": "export const getTranslations=async()=>(k,v)=>'Foto: '+v.autor;",
   "@/lib/supabase/admin": "export const createAdminClient=()=>({rpc:async()=>({data:{}})});",
@@ -41,11 +43,13 @@ const binding = (salida = async () => jpeg(1200, 800)) => ({ input: () => ({ tra
   const bytes = await salida();
   return { image: () => new Blob([bytes]).stream(), contentType: () => o.format };
 } }) });
-globalThis.fetch = async (url) => {
+// The photo route, called directly. The network cannot reach our own site from the Worker that draws the card.
+globalThis.__ruta = async (url) => {
   pedidas.push(String(url).replace("https://site.test", ""));
   if (String(url).includes("meta=1")) return meta();
   return fotos(String(url));
 };
+globalThis.fetch = async (url) => { throw new Error(`no network to ${url}`); };
 const conFoto = (bytes, type) => () => new Response(bytes, { headers: { "Content-Type": type } });
 beforeEach(() => {
   pedidas = []; llamadas = [];

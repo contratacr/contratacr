@@ -4623,3 +4623,7 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - [ ] "14 pages at 18 dollars a page" cobra por página. En inglés, "1200" sin moneda pregunta.
 - [ ] "El cliente no sé cómo se llama, póngalo sin nombre": queda "Cliente por confirmar".
 - [ ] Currículum: "eso no lo ponga" no sale en ninguna parte; "seis años en una panadería" no dice "hace 6 años"; "finished" lo cierra.
+
+## Foto del negocio al compartir su enlace (2026-12-25)
+
+- Al compartir un negocio con fotos, la tarjeta lleva su primera foto y el crédito; sin fotos, el símbolo de la marca.
