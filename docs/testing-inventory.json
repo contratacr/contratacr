@@ -8,7 +8,7 @@
     "handlers": 497,
     "components": 908,
     "hooks": 40,
-    "specs": 772
+    "specs": 773
   },
   "dashboardTabs": [
     "pro_tools",
@@ -107958,6 +107958,23 @@
         {
           "line": 23,
           "title": "!marco"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/publicar-por-pasos.spec.ts",
+      "cases": [
+        {
+          "line": 9,
+          "title": "!canRunSeededRegression()"
+        },
+        {
+          "line": 19,
+          "title": "\"publicar un empleo paso a paso lleva a su ficha, y atrás no reabre el formulario\""
+        },
+        {
+          "line": 46,
+          "title": "\"editar una promoción desde su resumen lleva a su ficha\""
         }
       ]
     },
