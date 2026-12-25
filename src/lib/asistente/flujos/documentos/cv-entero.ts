@@ -93,6 +93,9 @@ export const esDatoPersonal = (x: string): boolean => /^(?:y |and )?(?:me llamo|
 /** The years that «hace 3 años» or «3 years ago» name. */
 const haceAnios = (t: string, hoy: number) => [...plano(t).matchAll(/\b(?:desde )?hace (?:como |unos |mas de )?(\w+) anos?\b|\b(\w+) years? ago\b/g)].flatMap((m) => [...cifrasDe(m[1] ?? m[2])].filter((n) => n > 0 && n < 60).map((n) => hoy - n));
 /** «No lo ponga», «perdón, es…»: only then something noted may go away between one reading and the next. */
+/** «Ese carné se me venció, no lo ponga»: what they asked to leave out is never printed, not even as what they did. */
+const NO_PONER = /\bno (?:lo |la |los |las )?(?:pong\w*|inclu\w*|agreg\w*|menc\w*)|\b(?:leave (?:it|that|them) out|(?:dont|don t|do not) (?:put|include|add|mention))\b/;
+const sinLoVetado = (x: string) => x.split(/(?<=\.)\s+|\n/).filter((p) => !NO_PONER.test(plano(p).replace(/['’]/g, ""))).join(" ").trim();
 const QUITA = /\b(?:quit\w*|borr\w*|elimin\w*|saquel\w*|no (?:lo |la |los |las )?(?:pong\w*|inclu\w*|agreg\w*|menc\w*)|mejor|error|equivoqu\w*|corrij\w*|cambi\w*|perdon|en realidad|solo|sin|tach\w*|remove|delete|drop|scratch|forget|take (?:\w+ ){0,4}(?:off|out)|actually|wrong|instead|sorry|only|change|don ?t (?:put|include|add|mention)|leave out|not)\b/;
 /** What was noted stays, unless the new list already says it in another way. */
 const conLoDeAntes = (antes: string[], ahora: string[]) => [...ahora, ...antes.filter((x) => !ahora.some((y) => enSusPalabras(x, y, 0.6) || enSusPalabras(y, x, 0.6)))];
@@ -149,6 +152,7 @@ export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: s
   const negadas = [...plano(texto).matchAll(/\b(?:no|not) (?:es |era |a |an |the |la |el )?([a-z0-9]{2,})/g)].map((m) => m[1]);
   const anotados = (k: string) => (!Array.isArray(d[k]) ? [] : (d[k] as (string | Fila)[]).map((x) => (typeof x === "string" ? x : x.estudio ?? "")).filter((x) => x && x !== "-" && !puedeIrse(x) && !negadas.some((w) => plano(x).split(/[^a-z0-9]+/).includes(w))));
   const poner = (k: string, v: unknown[]) => { if (v.length) nuevo[k] = v as Datos[string]; else if (Array.isArray(r[k])) delete nuevo[k]; };
+  for (const f of filas) if (f.funciones) { f.funciones = sinLoVetado(f.funciones); if (!f.funciones) delete f.funciones; }
   poner("trabajos", filas);
   const fuente = dichos.replace(/['’]/g, " "), anios = (x: string) => [...cifrasDe(x)].every((n) => cifrasDe(fuente).has(n) || n === 1);
   const leidas = [...new Map((Array.isArray(r.estudios) ? r.estudios : []).slice(0, 12).flatMap((x): [string, Fila][] => { const f = filaLeida(x, hoy, en); return f ? [[JSON.stringify(f), f]] : []; })).values()].flatMap((f): Fila[] => {

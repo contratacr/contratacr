@@ -1,5 +1,5 @@
 import { condicionesDe } from "./condiciones";
-import { esRegalo, quienDijoSer, regaladas, sinRegalo, telefonosDe, unidadesRegaladas } from "./de-quien";
+import { esRegalo, quienDijoSer, regaladas, sinRegalo, telefonosDe, unidadesRegaladas, NO_SE_EL_NOMBRE } from "./de-quien";
 import type { Campo, Datos, Entero } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
 import { cvParaIa, textoFuente } from "@/lib/cv/ia";
@@ -209,7 +209,9 @@ function cantidadDicha(n: number, dichos: string, cifras: Set<number>, previas: 
 export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly number[] = [], trozos: string[] = mensajes): LineaLeida[] {
   const fuente = mensajes.join("\n"), cifras = cifrasDe(fuente);
   const l = (Array.isArray(v) ? v : []).slice(0, QUOTE_MAX_ITEMS).flatMap((x): LineaLeida[] => {
-    const o = (x ?? {}) as Leido, trabajo = sinPunto(cadena(o.trabajo, QUOTE_MAX_DESCRIPTION));
+    const o = (x ?? {}) as Leido, escrito = sinPunto(cadena(o.trabajo, QUOTE_MAX_DESCRIPTION));
+    // «Pintar la casa (85 metros cuadrados)»: the model repeats the quantity in the name; the work is not lost for that.
+    const trabajo = enSusPalabras(escrito, fuente, 0.5) ? escrito : escrito.replace(/\s*\([^)]*\)/g, "");
     if (!/\p{L}{3}/u.test(trabajo) || !enSusPalabras(trabajo, fuente, 0.5)) return [];
     const n = Number(o.cantidad), p = o.precio === null || o.precio === "" ? NaN : Number(o.precio);
     const vale = n > 0 && n <= 9999 && cantidadDicha(n, fuente, cifras, previas), cantidad = vale ? n : 1, rara = !vale && n > 1 ? { rara: n } : {}, precio = p > 0 && cifras.has(p) ? p : null;
@@ -324,6 +326,8 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
     // «4 semanas»: it is the quantity of a line.
     && !lineas.some((l) => l.cantidad > 1 && new RegExp(`^${l.cantidad} \\p{L}+(?: \\p{L}+)?\\.?$`, "u").test(n)));
   // «Soy Luis Mora, de Pisos Barva»: the reading may keep only the business.
+  // They do not know the name: it is not asked again and the quote can be finished.
+  if (!d.cliente && NO_SE_EL_NOMBRE.test(plano(mensajes.at(-1) ?? "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim())) nuevo.cliente = di(ctx, "Cliente por confirmar", "Client to be confirmed");
   const persona = quienDijoSer(mensajes, [...suyos, txt(nuevo.cliente).split("|")[0]]); if (persona) suyos.unshift(persona);
   // The phone in «de parte de Taller Zúñiga, tel…» is the one of who charges.
   const suNombre = plano(txt(nuevo.cliente).split("|")[0]).split(" ").filter((w) => w.length > 3);

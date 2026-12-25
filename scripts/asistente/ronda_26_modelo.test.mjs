@@ -39,3 +39,21 @@ test('«agrego otro» is nobody, and 1200 in English with no currency is asked',
  const d=await cotiza('en',[['rewire the guest house 1200',{accion:'seguir',cliente:'another',lineas:[linea('Rewire the guest house',1,1200)]}]]);
  assert.equal(d.cliente,undefined);assert.match(d.por_aclarar??d.sin_aclarar??'',/dollars or colones/);
 });
+
+test('a count repeated in the name of the work does not lose the work',async()=>{
+ const d=await cotiza('es',[['son ochenta y cinco metros cuadrados de pintura de casa a tres mil quinientos el metro',{accion:'seguir',lineas:[linea('Pintura de casa (85 metros cuadrados)',85,3500)]}]]);
+ assert.deepEqual(filas(d),[[85,3500]]);
+});
+
+test('«no sé cómo se llama» answers the client question and the quote goes on',async()=>{
+ const d=await cotiza('es',[['podar un árbol 15000',{accion:'seguir',lineas:[linea('Podar un árbol',1,15000)]}],['el cliente no sé cómo se llama póngalo así sin nombre']]);
+ assert.match(d.cliente,/Cliente por confirmar/);
+});
+
+test('what they said to leave out is not printed as something they did',async()=>{
+ const trabajo={puesto:'Guarda de seguridad',lugar:'Una bodega',funciones:'También tengo carné de portación no mentira ese se me venció no lo ponga'};
+ leido={accion:'seguir'};
+ const r=await rutaLocal({ia:async()=>({response:JSON.stringify({accion:'seguir',puesto:'Guarda de seguridad',trabajos:[trabajo]})})});
+ let flujo=null;for(const text of ['ocupo hacer un currículum','soy guarda de seguridad, trabajé en una bodega y también tengo carné de portación no mentira ese se me venció no lo ponga']){const j=await(await r.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]})).json();for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;}
+ assert.doesNotMatch(JSON.stringify(flujo.datos.trabajos),/portaci/);assert.match(JSON.stringify(flujo.datos.trabajos),/bodega/);
+});

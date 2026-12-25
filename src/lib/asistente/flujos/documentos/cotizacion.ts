@@ -4,7 +4,7 @@ import { campoDocumento, di, dicho, mayuscula, nombreTras, sinGritar, plano, sin
 import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, enDias, montoYCuantos, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC, conUnidadesGratis } from "./lineas";
 import { condicionesDe, notaDeAdelanto, type Condiciones } from "./condiciones";
 import { conPendiente } from "./pendiente";
-import { esRegalo, telefonosDe, unidadesRegaladas } from "./de-quien";
+import { esRegalo, telefonosDe, unidadesRegaladas, NO_SE_EL_NOMBRE } from "./de-quien";
 import { leerCotizacion } from "./estado-cotizacion";
 import { aclaracionDe, campoPorAclarar, campoCharla, campoSobran, campoSinLeer, cotizacionEntera } from "./entero";
 import { QUITA, campoDichos, recordar } from "./lector";
@@ -184,7 +184,8 @@ export function clienteDictado(t: string): { nombre: string; telefono: string; c
   let resto = t, nombre = "", telefono = "", correo = "";
   const fuera = (m: RegExpExecArray) => { resto = `${resto.slice(0, m.index)}, ${resto.slice(m.index + m[0].length)}`; };
   const n = SE_LLAMA.exec(resto);
-  if (n && !NO_ES_PERSONA.test(n[1])) { nombre = n[1].trim().replace(/(^|\s)(\p{Ll})(?=\p{L}{2})/gu, (x, a: string, b: string) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los)(?= )/g, (x) => x.toLowerCase()); fuera(n); }
+  // «No sé cómo se llama, póngalo sin nombre» names nobody.
+  if (n && !NO_ES_PERSONA.test(n[1]) && !/\bno (?:se|sabemos) como\b/.test(plano(t))) { nombre = n[1].trim().replace(/(^|\s)(\p{Ll})(?=\p{L}{2})/gu, (x, a: string, b: string) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los)(?= )/g, (x) => x.toLowerCase()); fuera(n); }
   if (!DE_SI.test(t)) {
     const p = TELEFONO_DICHO.exec(resto); if (p) { telefono = p[1] + p[2]; fuera(p); }
     // An address on its own is the answer to «who is it for»; with the client's name or phone it is theirs.
@@ -659,11 +660,10 @@ const SIN_DECIR_CUAL = /^(?:(?:entonces|bueno|pongale|ponga|diga|ok|pues|mejor|d
 /** What the rules read by themselves when the model did not answer: amounts in dollars or without a currency, a discount, a wrong detail. */
 /** A person, or a place that hires: «Condominio Los Robles», «Hotel Vista Azul». */
 const paraEse = (t: string): string => personaSola(t) || (/^\p{Lu}\p{L}+ (?:y|and|&) \p{Lu}\p{L}+(?: \p{Lu}\p{L}+)?$/u.test(sinPunto(t).trim()) ? sinPunto(t).trim() : "") || (/^(?:condominio|hotel|restaurante|soda|residencial|edificio|asociaci[oó]n|escuela|colegio|iglesia|finca|villas?|cabinas|apartamentos)(?:\s+(?:(?:de|del|la|los|las)\s+)*\p{Lu}[\p{L}'-]*){1,4}$/iu.test(sinPunto(t).trim()) ? sinPunto(t).trim() : "");
-/** «El cliente no sé cómo se llama, póngalo sin nombre»: said where the works are asked, it is neither a work nor a change. */
-const NO_SE_EL_NOMBRE = /^(?:(?:el|la) client[ea] )?(?:no (?:se|sabemos) (?:como(?: se llama)?|(?:el|su) nombre)(?: (?:el|la) (?:client[ea]|senora?))?|i don ?t know (?:the|their|his|her) name)(?: (?:pongalo|dejelo|ponga|deje)(?: asi)?)?(?: sin nombre)?$|^(?:(?:pongalo|dejelo) )?(?:asi )?sin nombre(?: del cliente)?$/;
 export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolContext, donde: { clave: string | null; otra: boolean; inicio: boolean }): Promise<Reglas | null> {
   const { clave, otra, inicio } = donde, cond = condicionesDe(texto, ctx.today.date);
-  if (clave?.startsWith("lineas") && NO_SE_EL_NOMBRE.test(plano(texto).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim())) return { datos: d, sigue: "igual" };
+  if ((clave?.startsWith("lineas") || clave === "cliente") && NO_SE_EL_NOMBRE.test(plano(texto).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim()))
+    return clave === "cliente" ? { avanza: true, datos: { ...d, cliente: armarCliente(di(ctx, "Cliente por confirmar", "Client to be confirmed"), "", "") } } : { datos: d, sigue: "igual" };
   if (cond) {
     const con = conCondiciones(cond, d), sinModelo = { ...ctx, ia: undefined };
     if (!cond.resto) return { datos: con, sigue: lineasDe(d).length && clave?.startsWith("lineas") ? { otra: "lineas" } : "igual" };
