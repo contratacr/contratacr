@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test, { after } from "node:test";
-import { ANA, antes, base, BETO, cargar, CASOS, correr } from "./_avisos.mjs";
+import { ANA, antes, base, BETO, cargar, CASOS, correr, uid } from "./_avisos.mjs";
 
 console.error = console.warn = () => {};
 const app = await cargar(), pg = await base(), ANTES = antes();
@@ -39,7 +39,45 @@ test("something that happens again is told again", async () => {
   assert.equal(await contar("resena", { "+reviews": [{ id: BETO }] }), 2);
   const dos = async (f) => { await correr(app, pg, "invitacion de una vez"); await pg.exec("delete from notifications"); await f("a"); await f("a"); await f("b"); return Number((await pg.query("select count(*) n from notifications")).rows[0].n); };
   assert.equal(await dos((r) => app.empleo.avisarRevisionDeEmpleo({ jobId: BETO, titulo: "x", duenoId: ANA, aprobado: false, motivo: "x", revision: r })), 2);
-  assert.equal(await dos((r) => { globalThis.__tables = CASOS["empleo cerrado"][1]; return app.empleo.avisarCierreDeEmpleo(BETO, "x", r); }), 4);
+  assert.equal(await dos((r) => { globalThis.__tables = CASOS["empleo cerrado"][1]; return app.empleo.avisarCierreDeEmpleo(BETO, "x", r, ANA); }), 4);
+});
+
+/** The limiter as it answers: a count per key, 429 once it is full. `caido`: its store does not answer. */
+const contador = ({ caido = false } = {}) => { const usos = new Map(); return (k, n) => { if (caido) return new Response(null, { status: 503 }); const u = usos.get(k) ?? 0; if (u >= n) return new Response(null, { status: 429 }); usos.set(k, u + 1); return null; }; };
+const filas = async () => Number((await pg.query("select count(*) n from notifications")).rows[0].n);
+test("closing and publishing the same thing over and over stops telling the others, and never stops closing", async (t) => {
+  t.after(() => { delete globalThis.__cupo; });
+  const cerrar = async (nombre, vueltas, desde = 0) => {
+    const [, tables, hecho] = CASOS[nombre]; let dichos = [];
+    for (let i = desde; i < desde + vueltas; i++) { globalThis.__tables = { ...tables, desde: `2026-11-20T10:00:${String(i).padStart(2, "0")}+00:00` }; const antesDe = await filas(); await hecho(app); dichos.push(await filas() - antesDe); }
+    return dichos;
+  };
+  await correr(app, pg, "solicitud cerrada"); await pg.exec("delete from notifications"); globalThis.__cupo = contador();
+  // The PATCH answers 200 every time (correr throws otherwise): the request closes, only the notice is saved for another day.
+  assert.deepEqual(await cerrar("solicitud cerrada", 7), [2, 2, 2, 2, 0, 0, 0]);
+  await pg.exec("delete from notifications"); globalThis.__cupo = contador({ caido: true });
+  assert.deepEqual(await cerrar("solicitud cerrada", 6, 10), [2, 2, 2, 2, 2, 2], "a counter that does not answer keeps nobody waiting");
+});
+test("the first notice of each publication always goes, whatever the person repeated in others", async (t) => {
+  t.after(() => { delete globalThis.__cupo; });
+  await correr(app, pg, "empleo cerrado"); await pg.exec("delete from notifications"); globalThis.__cupo = contador(); globalThis.__tables = CASOS["empleo cerrado"][1];
+  const cerrar = async (n, r, quien = ANA) => { const a = await filas(); await app.empleo.avisarCierreDeEmpleo(uid(n), "x", r, quien); return await filas() - a; };
+  const uno = []; for (const r of "abcdef") uno.push(await cerrar(700, r));
+  assert.deepEqual(uno, [2, 2, 2, 2, 0, 0]);
+  assert.equal(await cerrar(701, "a"), 2, "another job of the same person"); assert.equal(await cerrar(701, "b"), 0);
+  assert.equal(await cerrar(702, "a", BETO), 2); assert.equal(await cerrar(702, "b", BETO), 2, "another person has their own count");
+});
+test("beyond the limit nobody is chosen in silence: the request stays open and the person is told why", async (t) => {
+  t.after(() => { delete globalThis.__cupo; });
+  await correr(app, pg, "propuesta elegida"); await pg.exec("delete from notifications");
+  globalThis.__cupo = () => new Response(null, { status: 429 }); globalThis.__tables = CASOS["propuesta elegida"][1];
+  await assert.rejects(CASOS["propuesta elegida"][2](app), /429 .*Intente de nuevo ma/); assert.equal(await filas(), 0);
+});
+test("a promotion published again and again does not go back to whoever deleted its notice", async (t) => {
+  t.after(() => { delete globalThis.__cupo; });
+  await correr(app, pg, "promocion"); globalThis.__cupo = contador(); const dichos = [];
+  for (let i = 0; i < 6; i++) { await pg.exec("delete from notifications"); globalThis.__tables = CASOS.promocion[1]; await CASOS.promocion[2](app); dichos.push(await filas()); }
+  assert.deepEqual(dichos.map((n) => n > 0), [true, true, true, true, false, false]);
 });
 
 test("the notice of one person never takes the place of another's, and a key does not reach the notice of somebody else", async () => {
@@ -71,6 +109,7 @@ const PUERTA = "src/lib/notifications/avisar.ts";
 /** Who may touch the sender of the phone besides the door, and why. */
 const TELEFONO = {
   "src/lib/push/notify.ts": "what the door calls", "src/lib/push/send.ts": "the sender without the queue", "src/lib/push/worker.ts": "empties the queue", "src/lib/push/firebase-admin.ts": "the provider",
+  "src/lib/push/cola.ts": "takes the queue to the objects and sends what they ask (docs/infra/push-do.md)",
 };
 /** Who may name the queue: only to read it. */
 const COLA = { ...TELEFONO, "src/app/api/admin/salud/route.ts": "counts for the panel" };

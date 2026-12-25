@@ -235,7 +235,9 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 
 **Orden de la mudanza.** Las colas no pueden ir después que los mensajes ni antes que todo lo que las llena. **La puerta única está hecha** (`puerta-de-avisos.md`): los avisos del servidor pasan por `avisar()`, con llave, y todavía escriben en Supabase. Quedan 11 funciones de SQL que avisan solas; llegan al objeto por la copia de cada minuto.
 
-**Lo que falta para el paso 5** (sin empezar):
+**El push ya está escrito y apagado, sin migración** (`push-do.md`): en vez de un dueño por persona, cambia de dueño cada fila. Resuelve los puntos 1 a 6, 8 y 9 para el push; los teléfonos se quedan en Supabase. Faltan los correos (7).
+
+**Lo que faltaba para el paso 5:**
 
 1. **Un solo dueño del push por persona.** Hoy la cola la llena el disparador de la 167 con cada fila. Para quien ya esté en el objeto, ese disparador no debe encolar: si los dos lo hacen, sale doble. Hace falta una migración que mire `leads`.
 2. **Llave del push de los mensajes.** La fila es una por conversación y se actualiza: su `id` no sirve de llave del push. Tiene que ser la del mensaje. En los demás avisos, también los de SQL, sirve el `id` de la fila.
@@ -282,7 +284,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 | 2 | Candado por área: hecho, por aplicar (843) | S | sí: las copias dejan de esperarse |
 | 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
 | 4 | Puerta única de avisos en el servidor: hecha, por publicar (`puerta-de-avisos.md`). Los de SQL, inventariados | L | sí: un aviso repetido entra una vez |
-| 5 | Colas de push y correo en objetos | M | — |
+| 5 | Colas en objetos. Push: escrito y apagado (`push-do.md`). Correo: falta | M | — |
 | 6 | Mensajes, y soporte con ellos | L | — |
 
 Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: cada una tiene un solo dueño a la vez, anotado en D1 como `leads`. Regresar es dejar de aceptar en el objeto, vaciar sus pendientes y devolver el dueño a Supabase.

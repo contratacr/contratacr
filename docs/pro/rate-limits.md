@@ -303,6 +303,8 @@ Window is fixed from the first hit.
 | `/api/pro/work-timers` | `work-timers-<user>` | IP | 60 | 1 min | open |
 | `/api/pro/work-updates` | `work-updates-<user>` | IP | 60 | 1 min | open |
 | `/api/offers` | `offers-<user>` | IP | 40 | 1 h | closed |
+| Notices of a publication that closes, chooses or is published again (`volver-a-avisar.ts`) | key `aviso-publicacion:<what>:<id>` | publication | 1 | 1 day | open: the notice goes out |
+| The same, from the second time in the day | key `aviso-repetido:<user>` | `<user>` | 3 | 1 day | open. Over the limit only the notice is skipped; choosing a proposal answers 429 |
 | `/api/quotes` | `quotes-<user>` | IP | 40 | 1 h | closed |
 | `/api/reclamos/[id]/buzon-prueba` | `dir-claim-mailbox` | IP | 30 | 1 min | closed |
 | `/api/reclamos/[id]/codigo` | `dir-claim-code` | IP | 10 | 1 min | closed |

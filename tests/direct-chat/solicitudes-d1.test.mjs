@@ -28,7 +28,7 @@ const STUBS = {
   "next/headers": "export const cookies=async()=>globalThis.__jar;export const headers=async()=>new Headers();", "@/i18n/navigation": "export const Link='a';", "lucide-react": "export const ArrowLeft='i';",
 };
 // Screens, messages to people, statistics and audit: whatever they are asked for is a function that answers nothing.
-const ANY = /^@\/(components\/|hooks\/|lib\/(notifications\/(?!copia|avisar)|analytics|audit|push|email|support-notify|cache|localized-notification|verification\/(?!profile-name)))/;
+const ANY = /^@\/(components\/|hooks\/|lib\/(notifications\/(?!copia|avisar|volver-a-avisar)|analytics|audit|push|email|support-notify|cache|localized-notification|verification\/(?!profile-name)))/;
 const NOTHING = "const f=(k)=>Object.assign(async()=>null,{key:k});module.exports=Object.create(new Proxy({},{get:(_,k)=>typeof k==='string'&&k!=='__esModule'&&k!=='then'?f(k):undefined}));";
 const plugin = { name: "stubs", setup(b) {
   b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(STUBS, a.path) ? { path: a.path, namespace: "stub" } : ANY.test(a.path) ? { path: a.path, namespace: "any" } : undefined));

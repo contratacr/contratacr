@@ -9,6 +9,7 @@ import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
+import { olvidarPush } from "@/lib/push/cola-enlace";
 import { collectCounterparties, notifyCounterparties } from "@/lib/account-deletion/counterparties";
 
 type StorageObject = { bucket_id: string; object_name: string };
@@ -122,6 +123,7 @@ export async function processAccountDeletion(requestId: string) {
     await olvidarOtraVez();
     for (const olvidar of otraVez) await olvidar();
     if (request.user_id) await forgetWaitingEvents(request.user_id);
+    if (request.user_id) await olvidarPush(request.user_id);
     await refreshAreas(); // the D1 copies forget the account now, not in the next minute
     if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties, requestId);
     return { status: "completed" as const };
