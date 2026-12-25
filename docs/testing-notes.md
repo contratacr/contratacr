@@ -4952,3 +4952,9 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 ## Asistente: nombra un negocio y quiere otra cosa (2026-12-25, ronda 39, `docs/asistente/rondas.md`)
 
 - [ ] En español y en inglés: "rótulo para mi soda", "el instagram de mi pastelería", "hotel con piscina", "local para poner una barbería", "sillas para la barbería", "quiero trabajar en un hotel", "busco muchacha que atienda la pulpería", "apartar una mesa", "cancelar mi reserva". Cada una da lo que pide, no una lista del negocio que nombra. Lo que ContrataCR no tiene se dice, y el formulario de empleo abre vacío.
+
+## Guías de precios: salud, uñas, cejas y corte de mujer (2026-12-25, `docs/directory/guias-de-precios.md`, ronda 40)
+
+- [ ] `/guias-de-precios/medico-especialista`, `/psiquiatria`, `/pediatria`, `/medicina-domicilio`, `/ortodoncia`, `/terapia-lenguaje` y `/unhas` abren en español y en inglés, con el nombre del servicio y sin textos cortados en un teléfono.
+- [ ] `/guias-de-precios/odontologia` (consulta, blanqueamiento, cordales, corona), `/depilacion`, `/pestanas`, `/peluqueria` y `/musica`: los trabajos nuevos muestran su precio típico, y cada fuente abre la página donde está ese precio.
+- [ ] Asistente, en los dos idiomas: "cuánto cobra un dermatólogo", "cuánto cuesta sacarse una cordal", "cuánto cuesta un pedicure". Da el de ese trabajo. "Cuánto cuesta un tratamiento de nervio" dice cuántos precios hay, sin un monto.

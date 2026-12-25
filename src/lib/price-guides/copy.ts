@@ -332,7 +332,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     ],
   },
   depilacion: {
-    question: ["¿Cuánto cuesta la depilación con cera en Costa Rica?", "How much does waxing cost in Costa Rica?"],
+    question: ["¿Cuánto cuesta la depilación en Costa Rica?", "How much does hair removal cost in Costa Rica?"],
     factors: [
       ["La zona del cuerpo.", "The area of the body."],
       ["El método: el láser se cobra distinto que la cera.", "The method: laser is priced differently from wax."],
@@ -340,7 +340,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     ],
   },
   pestanas: {
-    question: ["¿Cuánto cuestan el lifting y las extensiones de pestañas en Costa Rica?", "How much do lash lifts and extensions cost in Costa Rica?"],
+    question: ["¿Cuánto cuestan las pestañas y el laminado de cejas en Costa Rica?", "How much do lashes and brow lamination cost in Costa Rica?"],
     factors: [
       ["La técnica y el volumen.", "The technique and the volume."],
       ["Si es una aplicación nueva o un retoque.", "Whether it is a new set or a refill."],
@@ -369,6 +369,62 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
       ["La materia y el nivel: escuela, colegio o universidad.", "The subject and the level: elementary, high school or university."],
       ["Si es individual o en grupo.", "Whether it is private or in a group."],
       ["Si es virtual, en un centro o a domicilio.", "Whether it is online, at a center or at your home."],
+    ],
+  },
+  medico_especialista: {
+    question: ["¿Cuánto cuesta una consulta con un médico especialista en Costa Rica?", "How much does a specialist doctor visit cost in Costa Rica?"],
+    factors: [
+      ["La especialidad y la experiencia del médico.", "The specialty and the doctor's experience."],
+      ["Si incluye exámenes, como un ultrasonido o la revisión del fondo de ojo.", "Whether it includes exams, such as an ultrasound or a retina check."],
+      ["Si es una primera consulta o un control.", "Whether it is a first visit or a follow-up."],
+    ],
+  },
+  psiquiatria: {
+    question: ["¿Cuánto cuesta una consulta con un psiquiatra en Costa Rica?", "How much does a psychiatrist visit cost in Costa Rica?"],
+    factors: [
+      ["Si es la primera consulta o un control.", "Whether it is the first visit or a follow-up."],
+      ["Lo que dura la cita.", "The length of the appointment."],
+      ["Si es virtual o en el consultorio.", "Whether it is online or at the office."],
+    ],
+  },
+  pediatria: {
+    question: ["¿Cuánto cuesta una consulta con un pediatra en Costa Rica?", "How much does a pediatrician visit cost in Costa Rica?"],
+    factors: [
+      ["Si es un control de rutina o una consulta por enfermedad.", "Whether it is a routine checkup or a sick visit."],
+      ["Las vacunas, que se cobran aparte.", "Vaccines, which are charged separately."],
+      ["Si atiende en el consultorio, en un hospital o a domicilio.", "Whether the visit is at the office, at a hospital or at your home."],
+    ],
+  },
+  medicina_domicilio: {
+    question: ["¿Cuánto cuesta una consulta con un médico general en Costa Rica?", "How much does a general doctor visit cost in Costa Rica?"],
+    factors: [
+      ["Si es en el consultorio o a domicilio: la visita a la casa suele costar más.", "Whether it is at the office or at your home: home visits usually cost more."],
+      ["El horario: noches, fines de semana y feriados.", "The time: nights, weekends and holidays."],
+      ["Los procedimientos y los medicamentos, que se cobran aparte.", "Procedures and medicines, which are charged separately."],
+    ],
+  },
+  ortodoncia: {
+    question: ["¿Cuánto cuesta la ortodoncia en Costa Rica?", "How much does orthodontic treatment cost in Costa Rica?"],
+    factors: [
+      ["El tipo de frenillos o alineadores.", "The type of braces or aligners."],
+      ["Lo que dura el tratamiento y si los controles mensuales están incluidos.", "The length of the treatment and whether the monthly visits are included."],
+      ["Los estudios iniciales y los retenedores.", "The initial studies and the retainers."],
+    ],
+  },
+  terapia_lenguaje: {
+    question: ["¿Cuánto cuesta la terapia del lenguaje en Costa Rica?", "How much does speech therapy cost in Costa Rica?"],
+    factors: [
+      ["Si es una valoración o una sesión de terapia.", "Whether it is an assessment or a therapy session."],
+      ["Lo que dura cada sesión y cuántas hacen falta.", "The length of each session and how many are needed."],
+      ["Si es en el consultorio, a domicilio o virtual.", "Whether it is at the office, at your home or online."],
+    ],
+  },
+  unhas: {
+    question: ["¿Cuánto cuestan el manicure y el pedicure en Costa Rica?", "How much do a manicure and a pedicure cost in Costa Rica?"],
+    factors: [
+      ["El tipo de esmaltado: regular, en gel o ninguno.", "The type of polish: regular, gel or none."],
+      ["Si es una versión spa, con exfoliación y masaje.", "Whether it is a spa version, with a scrub and massage."],
+      ["Los diseños y el retiro del esmaltado anterior.", "Designs and the removal of the old polish."],
     ],
   },
 };
