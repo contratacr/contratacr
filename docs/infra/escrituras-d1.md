@@ -113,14 +113,15 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 | 1 | Contactos por confirmar; votos y reacciones | Hechas, apagadas | `seguimientos-d1.md`, sección 6, y `votos-d1.md`, sección 5. Contestar un contacto sigue en Supabase, por sus efectos |
 | 2 | Listas de negocios | Hecha, apagada | `guardados-d1.md`, sección 7. Las compartidas y los anuncios guardados siguen en Supabase |
 | 3 | Eventos de uso | M | solo se agregan, pero son muchos: conviene enviarlos en grupo, sin nota por fila. Antes hay que medir el volumen |
-| 4 | Soporte y cotizaciones | M | dos partes escriben, con archivos y numeración. Cotizaciones comparte tablas con Pro |
+| 4 | Cotizaciones | M | dos partes escriben, con numeración, y comparte tablas con Pro |
+| — | Soporte | con el 8 | revisado: no es seguro con este patrón. `cuenta-d1.md`, sección 8 |
 | 5 | Avisos y sus colas de correo y teléfono | L | los crean funciones y triggers de casi todas las áreas; van junto con ellas |
 | 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger |
 | 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL |
 | 8 | Mensajes directos | L | envío que ocurre una sola vez, bloqueos, archivos, tiempo real |
 | 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee |
 
-**En claro:** favoritos prueba el mecanismo, no adelanta el total. Las áreas 1 a 4 son la parte parecida; de la 5 a la 9 está casi todo el trabajo y casi todo el riesgo. No hay base para una fecha antes de ver esta funcionando en test unas semanas y de terminar una del grupo 6.
+**En claro:** favoritos prueba el mecanismo, no adelanta el total. Las áreas 1 a 4 son la parte parecida (soporte salió de ahí); de la 5 a la 9 está casi todo el trabajo y casi todo el riesgo. No hay base para una fecha antes de ver esta funcionando en test unas semanas y de terminar una del grupo 6.
 
 ## 9. Sin comprobar
 

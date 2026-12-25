@@ -136,7 +136,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
 | Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí |
 | Reseñas de profesionales y votos | `reviews`, `review_helpful_vote`, `review_react` | Sí; los votos, `votos`, y primero en D1 con `REVIEW_VOTES_D1_WRITE` |
-| Soporte y cotizaciones | sus tablas | Sí, `soporte` y `cotizaciones` |
+| Soporte y cotizaciones | sus tablas | Sí, `soporte` y `cotizaciones`. Soporte no pasa a D1 primero hasta mudar los mensajes: `cuenta-d1.md`, sección 8 |
 | Reportes y currículums | sus tablas | No |
 
 Mudar las escrituras es la noche del cambio (`salida-de-supabase.md`, sección 4), no un paso de esta lista.

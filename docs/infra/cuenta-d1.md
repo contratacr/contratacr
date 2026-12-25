@@ -67,3 +67,41 @@ Ensayo local (`compare.mjs --bench`: 300 promociones, 972 cotizaciones, 496 caso
 **Cuánto ahorra, contado en el código:** Estadísticas cambia la función más pesada por una lectura corta. Soporte pasa de unas siete consultas por conversación a tres, más la comprobación de la cuenta. Cotizaciones cambia una consulta por la comprobación de la cuenta: alivia lo que se lee, no la cantidad de preguntas.
 
 **Sin comprobar:** la 834 en el Postgres alojado, la D1 real, tiempos y ahorro reales, el tamaño del Worker, navegadores y teléfonos.
+
+## 8. Soporte guardado primero en D1: revisado el 2026-12-25, no se hizo
+
+**No es seguro con el patrón de `escrituras-d1.md`.** Ese patrón repite filas, y sirve cuando una sola persona escribe lo suyo. Un caso lo escriben la persona, el equipo y una tarea programada, y cada escritura produce correos y avisos en Supabase. Solo se hizo el inventario; no hay variable nueva.
+
+### Quién escribe
+
+| Quién | Qué cambia | Qué más produce |
+|---|---|---|
+| Abrir un caso, `/api/contact` (con cuenta o sin ella; también el asistente) | caso y sus dos primeros mensajes | número de caso (secuencia de la base), correo a la persona, auditoría, aviso al panel (disparador de la 257). Con archivos, el correo al buzón es lo único que los lleva |
+| Contestar, confirmar o reabrir, `/api/support` POST | mensaje, y estado y última respuesta del caso | auditoría, aviso al panel; los archivos ya están subidos, y un mensaje es lo que da permiso para abrirlos |
+| Contestar desde el correo, sin cuenta, `/api/support/guest/[id]` | lo mismo, si el caso sigue sin cuenta | auditoría, aviso al panel |
+| Equipo: contestar, cambiar de estado, cerrar, borrar, `/api/admin/support` | mensaje, estado, quién atiende | correo, aviso y push a la persona |
+| Cierre por silencio, `lib/support/cierre-por-silencio.ts` | cierra lo que lleva 7 días sin respuesta de la persona | mensaje, correo, aviso y push |
+| Verificación de identidad y apelaciones | casos y mensajes con documentos | deciden el estado de la verificación |
+| Aclaración de un servicio sugerido (265) | caso y pregunta, una sola vez por pedido | aviso |
+| Al entrar: los casos escritos sin cuenta con ese correo pasan a ella; el correo del caso se pone al día | dueño y correo | — |
+| Eliminar la cuenta (166) | borra el contenido y deja el caso sin dueño | — |
+
+Leen Supabase para decidir: el panel y sus contadores, el cierre por silencio, quién abre un archivo (`lib/files/access.ts`), los reportes y la verificación.
+
+### Por qué no
+
+1. **Se cerraría un caso ya contestado.** El cierre por silencio mira en Supabase quién habló de último. Una respuesta que espera en la cola no está ahí: el caso se cerraría, y la persona recibiría un correo y un aviso que no corresponden. Un correo no se recoge.
+2. **El equipo no la vería** ni recibiría su aviso, mientras Supabase no conteste: justo cuando la gente escribe a soporte.
+3. **Dos partes cambian la misma fila.** La persona reabre y el equipo cierra, y "gana el último en llegar" borra una de las dos cosas. No hay número de revisión que lo detecte.
+4. **Los mensajes no llevan una llave del envío.** Repetir uno lo duplica en el hilo, y el disparador avisa otra vez.
+5. **El número de caso** lo da una secuencia de Supabase, y va en el correo que sale enseguida.
+6. **Es poco volumen:** aun con todo bien, ahorraría muy poco.
+
+### Qué haría falta antes
+
+- Una llave por envío, creada en el navegador y única en la base, para que repetir no duplique. Sirve también hoy, sin D1.
+- Número de revisión en el caso, y estados que solo avanzan con la revisión que se leyó.
+- Que el panel, el cierre por silencio y el permiso de los archivos lean del mismo lugar donde se guarda.
+- Colas de correo, avisos y push en Cloudflare (`escrituras-d1.md`, sección 11), con el efecto anotado en la misma transacción que el mensaje.
+
+Con eso, soporte es una conversación entre dos partes: conviene mudarlo **con los mensajes**, no antes.
