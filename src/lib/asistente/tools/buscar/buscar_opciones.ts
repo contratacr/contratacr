@@ -106,7 +106,7 @@ export default defineTool({
    ?`${p}/${objetivo.pagina.section}${qs({...objetivo.vistas[0]!.filtro,province:l?.provincia,canton:l?.canton,openNow:abierto?'1':undefined})}`
    :`${p}${rutaDeBusqueda({categoria:objetivo?.servicio??undefined,provincia:l?.provinciaId,canton:l?.cantonId??undefined,q:q||undefined,modalidad:video?'video':undefined,atiende:/hoy|today/i.test(input.cuando)?'hoy':/ahora|now/i.test(input.cuando)?'ahora':undefined})}`;
   // Inside a sentence the name of the category goes in lower case («ferreterías en Heredia»); initials stay («TV»).
-  const que=objetivo?nombre.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase()):`"${q}"`,limite=LIMITE[objetivo?.pagina?.section??'']?.[ctx.locale];
+  const que=objetivo?nombre.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase()):`"${q}"`,limite=/kind=optician/.test(objetivo?.pagina?.query??'')?undefined:LIMITE[objetivo?.pagina?.section??'']?.[ctx.locale];
   const puedePedir=!!objetivo?.servicio&&acceptsRequests(objetivo.servicio);
   if(!encontrados.length&&objetivo&&sinLista)
    // The list could not be read: say so and open the page, never «there are none».

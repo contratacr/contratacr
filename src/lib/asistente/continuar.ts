@@ -1,4 +1,4 @@
-import {sinCondiciones} from '@/lib/asistente/condiciones';
+import {sinCondiciones,sinNegado} from '@/lib/asistente/condiciones';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
@@ -101,19 +101,21 @@ export function detallesDelChat(anteriores:readonly string[],m:Memoria):string{
 }
 
 /** A second need of the same message («goteras y además pintar la casa»), when both are clear. */
-export function segundaNecesidad(text:string,locale:'es'|'en'):{que:string;servicio:string}|null{
+export function segundaNecesidad(dice:string,locale:'es'|'en'):{que:string;servicio:string}|null{
+ const text=sinNegado(dice);
  const partes=text.split(/\s*(?:[,.;]|\b(?:y|e|and|adem[aá]s|tambi[eé]n|aparte|also|plus)\b)\s*/i).filter(p=>p.trim().length>3),vistas:{que:string;servicio:string}[]=[];
  for(const p of partes){
   const lugar=lugarEnFrase(p),sin=lugar?` ${fold(p)} `.replace(` ${lugar.frase} `,' ').trim():p;
-  if(!sin||certezaDe(sin,locale)!=='segura')continue;
+  // «Y la copia tampoco aparece» tells more of the same story.
+  if(!sin||/\b(?:tampoco|aparece\w*|neither|either)\b/.test(fold(p))||certezaDe(sin,locale)!=='segura')continue;
   const o=objetivoDe(sin,locale);if(o?.servicio&&acceptsRequests(o.servicio)&&!vistas.some(v=>v.servicio===o.servicio))vistas.push({que:o.etiqueta[locale],servicio:o.servicio});
  }
  const primera=objetivoDe(text,locale)?.servicio;
  return vistas.length>1?vistas.find(v=>v.servicio!==primera)??null:null;
 }
 /** «A cleaner and someone to fix the washing machine»: the other half, when the search already took one and only this one is certain. */
-function laOtraMitad(text:string,o:ReturnType<typeof objetivoDe>,locale:'es'|'en'):ReturnType<typeof objetivoDe>{
- const m=/^(.{6,}?)[,;.]?\s+(?:y|e|and|plus|adem[aá]s|aparte|tambi[eé]n|also)\s+(?:(?:tambi[eé]n|adem[aá]s|also|de paso|then)\s+)?((?:un|una|al?|alguien|quien|busco|ocupo|necesito|an|some|someone|somebody|i need|we need|looking for|donde|where)\b.{4,})$/iu.exec(text.replace(/\s+/g,' '));
+function laOtraMitad(dice:string,o:ReturnType<typeof objetivoDe>,locale:'es'|'en'):ReturnType<typeof objetivoDe>{
+ const text=sinNegado(dice),m=/^(.{6,}?)[,;.]?\s+(?:y|e|and|plus|adem[aá]s|aparte|tambi[eé]n|also)\s+(?:(?:tambi[eé]n|adem[aá]s|also|de paso|then)\s+)?((?:un|una|al?|alguien|quien|busco|ocupo|necesito|an|some|someone|somebody|i need|we need|looking for|donde|where)\b.{4,})$/iu.exec(text.replace(/\s+/g,' '));
  if(!m||!o)return null;
  for(const p of [m[2]!,m[1]!]){const l=lugarEnFrase(p),sin=l?` ${fold(p)} `.replace(` ${l.frase} `,' ').trim():p,x=certezaDe(sin,locale)==='segura'?objetivoDe(sin,locale):null;
   if(x&&x.etiqueta.es!==o.etiqueta.es&&!esUnaClaseDe(x,o)&&!esUnaClaseDe(o,x))return x;}
@@ -151,12 +153,14 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'fija':return accion.tema==='guiada'?null:[{...respuestaFija(accion.tema,ctx.locale),...(accion.tema==='ccr_contacto'&&pide&&m?.items.length?{followUps:[PUBLICAR]}:{})} as AsistenteReply];
   case 'visto':{const f=fichaDeEnlace(accion.href),r=f?await e.usar('ver_ficha',{...f,tema:accion.tema??'general'}):null;return r?.kind==='answer'?[{...r,href:r.href??accion.href,ctaLabel:r.ctaLabel??copia('verPagina'),foco:accion.href}]:null;}
   case 'negocio_propio':return [await e.usar('ayuda_registro',{tema:accion.tema??'registrar_negocio',negocio:''}) as AsistenteReply];
-  case 'duda':return [{kind:'question',text:copia('busca',{que:`${accion.que.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase())}${lugarEnFrase(text)?` ${en?'in':'en'} ${lugarEnFrase(text)!.lugar.etiqueta}`:''}`}),chips:[{label:copia('siEso'),text:conPrecio(accion.que,lugarEnFrase(text)?.lugar.etiqueta??'')},{label:copia('otraCosa'),text:copia('otraCosa')}],...(lugarEnFrase(text)?{busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)!.lugar.etiqueta})}:{})}];
+  case 'duda':return [{kind:'question',text:copia('busca',{que:`${accion.que.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase())}${lugarEnFrase(text)?` ${en?'in':'en'} ${lugarEnFrase(text)!.lugar.etiqueta}`:''}`}),chips:[{label:copia('siEso'),text:conPrecio(accion.que,lugarEnFrase(text)?.lugar.etiqueta??'')},{label:copia('otraCosa'),text:copia('otraCosa')}],busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)?.lugar.etiqueta??''})}];
   // «Ya revisé y nada» after that same answer: someone of the team, not the same text again.
   case 'sitio':{const r=respuestaDelSitio(accion.tema,ctx.locale,text);return [r.kind==='answer'&&e.dichos.at(-1)===r.text?{kind:'answer',text:copia('yaLoHizo'),href:`${en?'/en':''}/soporte`,ctaLabel:copia('irASoporte')}:r];}
   // «It could be either»: one question, a button for each.
   case 'entre':{
    const vistas=accion.cuales.map(x=>objetivoDe(x,'es')?.etiqueta[ctx.locale]??x).filter((x,i,l)=>l.indexOf(x)===i),chips:Chip[]=vistas.map(x=>({label:x,text:conPrecio(x,accion.lugar)}));
+   // A question that says it is a guess: «Soldadura» for a kayak is offered, not affirmed.
+   if(accion.incierto)return [{kind:'question',text:copia(vistas.length===1?'noEsClaroUna':'noEsClaro'),chips:[...chips,{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')},{label:copia('otraCosa'),text:copia('otraCosa')}]}];
    if(vistas.length===1)return continuar({a:'duda',que:vistas[0]!},m,text,e);
    return [{kind:'question',text:copia('cualDeEstas'),chips:[...chips,{label:copia('otraCosa'),text:copia('otraCosa')}]}];
   }

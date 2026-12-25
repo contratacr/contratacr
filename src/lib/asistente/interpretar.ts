@@ -2,7 +2,8 @@ import {juntarMonto,numerosEnteros} from '@/lib/quote-ai';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {pideFactura,temaDeCharla,temaDeContratacr,type TemaDeContratacr} from '@/lib/asistente/limites';
 import type {TemaDelSitio} from '@/lib/asistente/sobre-el-sitio';
-import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
+import {sinNegado} from '@/lib/asistente/condiciones';
+import {lugarDe,lugarEnFrase,nucleo} from '@/lib/asistente/tools/buscar/entender';
 import {TEMAS,temaDeFicha,type TemaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
 import {rawToolCalls} from '@/lib/asistente/registry';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
@@ -35,7 +36,7 @@ export type Accion=
  |{a:'detalle';n:number;tema:TemaDeFicha|'general'|'otro'}
  |{a:'buscar';/** What is on screen, named again: the same list. */repite?:boolean;servicio:string;lugar:string;tambien?:string;/** Another category that also serves. */otra?:string;/** Chosen from the whole list of the directory, with the message read (categoria.ts): it is not second-guessed by a word. */elegida?:true;/** A document asked for in the same message. */documento?:Documento}
  /** One of these, and only the person knows which: one question with a button for each. */
- |{a:'entre';cuales:string[];lugar:string}
+ |{a:'entre';cuales:string[];lugar:string;/** A guess the model is not sure of: it is said, and posting a request is also offered. */incierto?:true}
  /** Something of this site (sobre-el-sitio.ts). */
  |{a:'sitio';tema:Exclude<TemaDelSitio,'negocio'>}
  /** A question about ContrataCR, a procedure, or a goodbye: a fixed answer (limites.ts). 'guiada' = the guided answers have it, or nobody does. */
@@ -193,11 +194,23 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  const t=fold(text),palabras=t.split(' ').length;
  if(esNegocioPropio(text))return {a:'negocio_propio'};
  if(!m||!t)return null;
+ // «Sillas no, ya tengo»: about the list, never a search of chairs.
+ if(/^(?:(?:y|and|pero) )?(?:[a-z]+ ){1,4}no ya (?:tengo|tenemos|compre|compramos|consegui)\b(?: \w+){0,2}$/.test(t))return {a:'dato'};
+ // «Not a company, just one person», «no una empresa»: how they want it, not that these are rejected.
+ if(m.tool==='buscar_opciones'&&palabras<=14&&/\b(?:not? (?:es |sea |a |una )?(?:company|agency|empresa|compania|agencia)|(?:just|only|solo|una sola) (?:one |a single |una )?person(?:a)?)\b/.test(t)&&!certezaDe(text))return {a:'dato'};
+ // «¿Vale la pena arreglarla?», «do I have to show up?»: only who does it can say; it is not a legal errand nor their page.
+ if(m.tool==='buscar_opciones'&&m.items.length&&palabras<=16&&/\b(?:vale la pena|(?:is it |its )?worth (?:it|fixing|repairing)|mejor (?:compro|comprar)|better (?:to|off) (?:buy|buying)|do i (?:have|need) to (?:show up|be there|go|come)|tengo que (?:ir|estar|llevarl[oa])|hay que (?:ir|estar|llevarl[oa]))\b/.test(t))return {a:'pregunta_a_todos'};
  const lugar=lugarEnFrase(text);
+ // «Remote or around Lindora», after jobs: the same job there.
+ if(m.tool==='buscar_empleos'&&lugar&&palabras<=8&&!certezaDe(` ${t} `.replace(` ${lugar.frase} `,' ').trim())&&!objetivoDe(` ${t} `.replace(` ${lugar.frase} `,' ').replace(/\b(?:remot\w*|virtual|presencial|or|o|around|cerca|de|por|near|in|en)\b/g,' ').trim()||'x'))return {a:'empleo',puesto:m.input.puesto??'empleo',lugar:lugar.lugar.etiqueta};
+ // «Muy fresa eso, algo más tranquilo»: those are not it, so never their phone.
+ if(m.tool==='buscar_opciones'&&m.items.length&&palabras<=14&&/\b(?:muy|too|demasiado) \w+(?: (?:eso|esos|esas|ese|esa|that|those|this))\b|\b(?:no me gust\w*|dont like (?:it|them|those|that))\b/.test(t)&&!/\b(?:car[oa]s?|expensive|pricey)\b/.test(t)&&!certezaDe(text))return lugar?{a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta}:{a:'mas'};
  // Only closer, or only somewhere else: the need stays.
  if(palabras<=8&&CERCANO.test(t))return {a:'cerca'};
  // «Near Multiplaza», «lake Arenal area»: a place that is not a canton nor a district: which one is asked.
  if(palabras<=7&&!lugarEnFrase(text)&&(/^(?:(?:y|and|its|it is|es|queda|estoy|estamos|im|were|we are|right|ahi|alla|aqui) )*(?:near|close to|next to|cerca de|cerca del|a la par de|a la par del) [a-z0-9 ]{3,40}$/.test(t)||/^(?:(?:in|en|por|the|la) )*(?:[a-z]+ ){1,3}(?:area|region)$/.test(t)&&!/\b(?:what|which|que|cual|this|that|esta|same|misma|other|otra)\b/.test(t)))return {a:'cerca'};
+ // «Near the airport», «a la par del hospital»: where, not that they look for an airport.
+ if(m.tool==='buscar_opciones'&&palabras<=9&&/^(?:(?:y|and|its|it is|es|queda|estoy|estamos|im|were|we are|right|alguno|algo|one|something) )*(?:near|close to|next to|by|cerca de|cerca del|a la par de|a la par del|frente al?|detras del?) (?:(?:el|la|the) )?(?:\w+ ){0,3}(?:aeropuerto|airport|hospital|mall|estadio|stadium|parque|park|iglesia|church|escuela|school|universidad|university|terminal|bus station)\b/.test(t))return lugar?{a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta}:{a:'cerca'};
  // «Otra zona», without saying which.
  if(/^(?:(?:y|en|por|mejor|and|in|maybe|quiero|busco) )*(?:otra zona|otro (?:lugar|canton|lado)|otra parte|another (?:area|town|location)|(?:a )?different (?:area|town|location)|somewhere else)(?: (?:por favor|please))?$/.test(t))return {a:'cerca'};
  // «Is it open?» about one that was shown before the list on screen.
@@ -302,6 +315,15 @@ const herramienta=(conFlujo:boolean)=>({type:'function',function:{name:'interpre
 
 /** The document has to be in the person's words. */
 const nombraDocumento=(text:string)=>/\b(?:factur\w*|recibos?|cotiz\w*|cotic\w*|proforma|curric\w*|cv|hoja de vida|carta|emplead\w*|emple\w*|vacante|invoices?|receipts?|quotes?|estimates?|resume|letter|job|vacancy|hire|hiring)\b/.test(fold(text))||pideFactura(text);
+/** A second need is in the person's words, not denied («sillas no, ya tengo»), and is not the only thing the message asks for («también ocupo alquilar una cancha»). */
+function esOtraMas(tambien:string,text:string,que:string):boolean{
+ // «Una cama, refri y 15 cajas» is what the moving truck takes.
+ if(/\b(?:mudanzas?|fletes?|carga|moving|movers?|freight)\b/.test(fold(que))&&!/\b(?:tambien|ademas|aparte|also|quien|who|busco|comprar|buy)\b/.test(fold(text)))return false;
+ const t=fold(sinNegado(text)),suyas=fold(tambien).split(' ').filter(w=>w.length>3).map(w=>w.slice(0,4));
+ if(!suyas.some(w=>t.includes(w)))return false;
+ const z=lugarEnFrase(text),resto=(z?` ${t} `.replace(` ${z.frase} `,' '):t).split(' ').filter(w=>w.length>2&&!suyas.some(x=>w.startsWith(x))).join(' ');
+ return !!nucleo(resto,['tambien','ademas','aparte','also','too','ahora','despues','then','later','necesitaria','pero','but','renta','rentar','alquilar','rent','hire']);
+}
 /** The model's answer, only as far as it agrees with the list, the flow and what the person wrote. */
 export function validar(args:unknown,p:Pedido):Accion|null{
  if(!args||typeof args!=='object')return null;
@@ -311,9 +333,9 @@ export function validar(args:unknown,p:Pedido):Accion|null{
  const suyas=(v:string)=>fold(v).split(' ').filter(w=>w.length>2).every(w=>escrito.includes(w.slice(0,5)));
  switch(s('accion')){
   case 'buscar':{
-   const lugar=lugarDe(s('zona')),suyo=lugar&&fold(s('zona')).split(' ').some(w=>w.length>2&&escrito.includes(w.slice(0,5)))?lugar.etiqueta:'',servicio=s('servicio');
-   if(!servicio&&(!suyo||!m))return {a:'no_claro'};
-   return {a:'buscar',servicio,lugar:suyo,...(s('tambien')&&fold(s('tambien')).split(' ').some(w=>w.length>3&&fold(p.text).includes(w.slice(0,4)))?{tambien:s('tambien')}:{}),...(DOCUMENTOS.includes(s('documento'))&&nombraDocumento(p.text)?{documento:s('documento') as Documento}:{})};
+   const lugar=lugarDe(s('zona')),dicho=/(?:\bnot\b|[,.;] ?(?:y )?no\b)/i.test(p.text)?lugarEnFrase(p.text)?.lugar.etiqueta:null,donde=dicho||(lugar&&fold(s('zona')).split(' ').some(w=>w.length>2&&escrito.includes(w.slice(0,5)))?lugar.etiqueta:''),servicio=s('servicio');
+   if(!servicio&&(!donde||!m))return {a:'no_claro'};
+   return {a:'buscar',servicio,lugar:donde,...(esOtraMas(s('tambien'),p.text,`${servicio} ${m?.input.que??''}`)?{tambien:s('tambien')}:{}),...(DOCUMENTOS.includes(s('documento'))&&nombraDocumento(p.text)?{documento:s('documento') as Documento}:{})};
   }
   case 'mas_resultados':return m?/^(?:ya|now)$/.test(fold(p.text))?{a:'dato'}:{a:'mas'}:{a:'no_claro'};
   case 'mas_barato':return conLista?{a:'barato'}:{a:'otra_cosa'};

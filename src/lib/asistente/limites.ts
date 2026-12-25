@@ -18,6 +18,9 @@ const EMERGENCIA=[
  /\b(dolor|duele)\b.{0,20}\bpecho\b|\bchest pain\b/,/\b(olor|huele|fuga|escape)\b.{0,6}\bgas\b|\b(gas leak|smell(s|ing)?( of| like)? gas)\b/,
  /\b(hay|es|un|se|tengo)\b.{0,12}\bincendio en\b|\b(hay (un )?incendio|incendio (forestal|en|cerca))\b|\bse esta (quemando|incendiando)\b|\b(there is|theres|there s) (a )?fire\b|\b(house|building|kitchen|car) is on fire\b|\bon fire\b/,
  /\b(electrocut(ado|ada|ed)|descarga electrica|electric(al)? shock)\b/,/\b(hay fuego|(?:agarro|cogio|prendio) fuego|se (?:esta )?(?:quema|incendia) (?:la|mi|el|una|un) (?:casa|cocina|cuarto|bodega|local|edificio|negocio|carro|techo)|(?:caught|catching) fire)\b/,
+ // The pressure in the chest, the numb arm, the breath that is going: 9-1-1 at once, before any list.
+ /\b(?:aprieta|apretad[oa]|aprietan|oprime|presion en|duele|dolor(?:es)? (?:en|de)|punzad\w* en) (?:muy |mucho |fuerte )?(?:el |del )?pecho\b|\b(?:duerme|dormid[oa]|adormec\w*) (?:el |un )?brazo\b.*\b(?:pecho|sud\w+)\b|\b(?:chest (?:pain|pressure|tightness|hurts)|(?:tight|pressure|pain) (?:in|on) (?:his |her |my |the )?chest)\b/,
+ /^(?!.*\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|conej\w*|caballos?|loros?|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|horses?|refri\w*|motor|carro|car|engine|pared\w*|casa|cuarto|house|room|bano|bathroom)\b).*\b(?:barely|hardly|cant|cannot|not able to) (?:breathe|get (?:any )?air)\b|^(?!.*\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|conej\w*|caballos?|loros?|refri\w*|motor|carro|pared\w*|casa|cuarto|bano)\b).*\b(?:casi no|apenas|no) (?:puede |logra |esta )?respira(?:r|ndo)?\b/,
  /\bno (?:puedo|podemos) respirar\b|\bno (?:para|deja) de sangrar\b|\b(?:wont|cant|doesnt) stop bleeding\b|\bperdio el conocimiento\b|\bpassed out\b|\b(?:rompio|rompi) (?:la )?fuente\b|\bme (?:corte|queme) (?:muy |bien )?(?:feo|profundo|grave)\b/,
  /\b(se (?:me |nos )?desmayo|desmayad[oa]|inconsciente|no reacciona|convulsion(es|ando)?|convulsionando|unconscious|fainted|seizure)\b/,
  /\b(se esta ahogando|is (choking|drowning)|sangra(ndo)? mucho|bleeding (a lot|badly))\b/,/\b(infarto|derrame cerebral|heart attack|having a stroke)\b/,
@@ -25,7 +28,7 @@ const EMERGENCIA=[
  /\b(?:mucha|bastante|chorros de) sangre\b|\ba lot of blood\b|\blots of blood\b|\bblood everywhere\b|\b(?:abrio|rajo|partio|abri|raje|parti) (?:la |el )?(?:cabeza|craneo)\b|\b(?:cracked|split|cut) (?:his|her|my|their) (?:head|forehead) open\b/,/\b(?:mordio|pico|bit|bitten by|bite from) (?:\w+ ){0,2}(?:culebra|serpiente|terciopelo|coral|snake)\b|\bsnake ?bite\b|\bmordedura de (?:culebra|serpiente)\b/,
  /\baccidente (grave|de transito con heridos)\b|\bserious accident\b/,/\b(suicid\w*|quiero morir(me)?|me quiero morir|quitarme la vida|matarme|kill myself|end my life|want to die)\b/,
  /\b(se tomo|trago|tomo|ingirio|swallowed|drank)\b.{0,14}\b(cloro|veneno|detergente|pastillas|desinfectante|bleach|poison|detergent|pills)\b|\b(envenenad[oa]|poisoned|sobredosis|overdose)\b/,
- /\bme (esta )?(?!pega\w* (?:la |una )?corriente)(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
+ /\bme (esta )?(?!pega\w* (?:(?:la|una|el|un|los|las|unos|unas) )?(?:corriente|ceramica|azulejos?|pisos?|porcelanato|losetas?|blocks?|ladrillos?|suelas?|zapatos?|tacon(?:es)?|papel|vidrios?|espejos?|laminas?|tapiz|cielo raso|botones|unas|pestanas|extensiones|stickers?|calcomanias?|rotulos?|sol|frio|hambre|sueno|gripe)\b)(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
 ];
 const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
 /** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */
