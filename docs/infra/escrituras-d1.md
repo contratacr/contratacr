@@ -1,6 +1,6 @@
 # D1 guarda primero: el caso de favoritos y el patrón
 
-Fecha: 2026-12-25. **Apagado por defecto** y sin nada aplicado. Primer caso del punto 3 de `lo-que-queda-en-supabase.md`: con `FAVORITES_D1_WRITE=1`, lo que una persona guarda o quita se confirma en D1 y después se repite en Supabase, que queda de respaldo. La lectura es la de `favoritos-d1.md`.
+Fecha: 2026-12-25. **Apagado por defecto.** La 0024 y la 836 están aplicadas en test, donde favoritos ya guarda primero en D1. Primer caso del punto 3 de `lo-que-queda-en-supabase.md`: con `FAVORITES_D1_WRITE=1`, lo que una persona guarda o quita se confirma en D1 y después se repite en Supabase, que queda de respaldo. La lectura es la de `favoritos-d1.md`.
 
 ## 1. Quién escribe y lee estas dos tablas
 
@@ -93,12 +93,14 @@ En los 20 segundos siguientes a un envío fallido, y ya apagada, tocar otra vez 
 ## 7. Patrón para otra área
 
 1. Inventario como el de la sección 1. Si una función SQL o un trigger hace algo más que guardar (avisar, contar, cobrar un cupo, moderar), eso se muda antes: la cola repite filas, no efectos.
-2. `write` en `areas.ts` y su línea en `LED` (`tables.ts`): función de Supabase, tablas y lo que hace única cada fila, con el dueño primero.
+2. `write` en `areas.ts` y su línea en `LED` (`tables.ts`): función de Supabase, tablas y lo que hace única cada fila, con el dueño primero. `keys` si la llave en Supabase no es `id`; `shared` si Supabase también escribe ahí: entonces D1 decide solo con la copia completa y de menos de 10 minutos.
 3. Migración de D1: índice único y `leads` en `0`. `pending_writes` ya existe.
-4. Función como `favorites_apply`: mismo candado que la copia, hora límite, repetible sin efecto, rechazo por fila, devuelve las filas.
-5. Las escrituras por `writeLed`, con cada regla de la base comprobada antes. Agregar el área a `olvidarGuardados` o a uno propio.
+4. Una función `apply_<tabla>` que deja **una fila** como está en D1 y devuelve su llave. Lo común (candado, hora límite, rechazo por fila, aviso propio, filas que resultaron) lo hace `area_apply` (837) para todas las áreas; favoritos sigue con la suya (836).
+5. Las escrituras por `writeLed`, con cada regla de la base comprobada antes. Agregar el área a `src/lib/account-deletion/olvidar.ts`.
 6. Las lecturas que deciden una escritura también pasan a D1.
-7. Las pruebas de `tests/direct-chat/escrituras-d1.test.mjs`.
+7. Las pruebas de `tests/direct-chat/contactos-primero-d1.test.mjs` y `votos-primero-d1.test.mjs`, con lo compartido en `_d1-primero.mjs`.
+
+**Regla que salió de los dos casos siguientes:** D1 atiende solo lo que está claramente permitido. Un rechazo, un tope, una fila que no se conoce o una copia vieja van a la función de Supabase de siempre, que decide y contesta su mismo error. Y vuelve a decidir cuando recibe lo que D1 guardó.
 
 **No sirve tal cual** para sumas (contadores), cupos, estados que solo avanzan ni lo que escriben dos personas a la vez: ahí "gana el último" pierde datos. Necesitan una condición dentro de la transacción de D1 (la revisión que se leyó) y anotar la operación, no solo la llave.
 
@@ -108,7 +110,7 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 
 | Orden | Área | Tamaño | Por qué |
 |---|---|---|---|
-| 1 | Contactos por confirmar; votos y reacciones | S cada una | una fila por persona, casi este mismo patrón. Los contactos sin cuenta y la regla de "no contesta" suman trabajo |
+| 1 | Contactos por confirmar; votos y reacciones | Hechas, apagadas | `seguimientos-d1.md`, sección 6, y `votos-d1.md`, sección 5. Contestar un contacto sigue en Supabase, por sus efectos |
 | 2 | Listas y anuncios guardados | M | llevan número de revisión y acciones que no se repiten |
 | 3 | Eventos de uso | M | solo se agregan, pero son muchos: conviene enviarlos en grupo, sin nota por fila. Antes hay que medir el volumen |
 | 4 | Soporte y cotizaciones | M | dos partes escriben, con archivos y numeración. Cotizaciones comparte tablas con Pro |
@@ -122,6 +124,26 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 
 ## 9. Sin comprobar
 
-- La 836 y la 0024 en las bases alojadas; tiempos reales de D1 y de la cola; el tamaño final de los Workers; navegadores y teléfonos.
+- Tiempos reales de D1 y de la cola; el tamaño final de los Workers; navegadores y teléfonos.
 - Las pruebas e2e que miran Supabase justo después de guardar: con la variable encendida la fila llega un momento después, y habría que esperarla.
-- El candado de la copia es uno para todas las áreas: la 836 lo usa un instante en cada envío. Con muchas escrituras a la vez, medirlo antes de repetir el patrón.
+- El candado (sección 10) en el Postgres alojado.
+
+## 10. El candado compartido, medido
+
+La copia y los envíos usan un solo candado (`pg_advisory_xact_lock(8080001)`): sus llamadas pasan de una en una, sean del área que sean. Medido el 2026-12-25 con Postgres 17 local y pgbench: cada llamada lleva una escritura, con 0 fallos en todas las corridas. El disco confirma cada escritura (`fsync_writethrough`), que es lo que más tarda con el candado tomado.
+
+| Prueba | Llamadas por segundo | Espera p50 / p95 |
+|---|---|---|
+| Un área sola: favoritos, contactos, votos | 467, 241, 397 | 3,0 / 4,1 · 4,0 / 4,9 · 1,3 / 5,5 ms |
+| Tres áreas a la vez, 3 conexiones | 286 | 11 / 16 ms |
+| Tres áreas, 30 conexiones | 320 | 90 / 125 ms |
+| Tres áreas, 60 conexiones | 283 | 211 / 259 ms |
+| Tres áreas y la copia de las 29, 30 conexiones | 348 | 85 / 110 ms |
+| Lo mismo a un ritmo de 50 por segundo (*) | 47 | 10 / 18 ms |
+
+(*) Con la Mac ocupada por otro trabajo. En ese estado, el máximo de tres áreas bajó a entre 53 y 129 por segundo, y la espera p95 con 60 conexiones llegó a 1,2 s.
+
+- **Aguanta para las siguientes áreas pequeñas.** El total no crece al sumar áreas: se reparte. La persona no espera el candado cuando D1 guarda primero, porque el envío va después de contestar; sí lo espera la escritura con copia de hoy.
+- **Límites:** quien no obtiene el candado en 3 s falla y el cron lo repite. Con el candado tomado, `area_apply` espera a lo sumo 0,5 s por una fila ocupada, para no detener a las demás.
+- **Una cola de avisos larga** (una importación grande) hacía recorrer toda la tabla en cada envío: `area_apply` ya busca por área. Con 100 000 avisos, de 14 a 17 ms a 6 o 7 ms.
+- **Cuándo cambiarlo:** antes de mudar eventos de uso, avisos o mensajes, o si se acercan 50 escrituras por segundo sostenidas. El camino es un candado por área, cambiando a la vez la copia y los envíos en una SQL nueva, y enviar en grupo.

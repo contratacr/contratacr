@@ -1,0 +1,39 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { areaWrite } from "@/lib/data-d1";
+import { AREAS, type Area } from "@/lib/data-d1/areas";
+import type { Forgotten } from "@/lib/data-d1/first";
+
+/**
+ * An account that is deleted (process.ts): the rows that `buscar` names leave D1 and what D1 still had to send, so that nothing comes back
+ * later (docs/infra/escrituras-d1.md). Returns the same step for after the deletion, for what was saved meanwhile. Nothing while the copy
+ * is off or D1 has never been first. Throws only if D1 is the one that knows and does not answer.
+ */
+export async function olvidarEnD1(area: Area, buscar: () => Promise<Forgotten>): Promise<() => Promise<void>> {
+  const nada = async () => {};
+  if (process.env[AREAS[area].sync] !== "1") return nada;
+  let known: Forgotten | undefined;
+  const ids = async () => (known ??= await buscar());
+  const { forgetFirst } = await import("@/lib/data-d1/copy");
+  const olvidar = () => forgetFirst(area, ids).catch((error) => {
+    if (areaWrite(area)) throw error;
+    console.warn("[account-deletion] rows in D1", area, error instanceof Error ? error.message : error);
+    return false;
+  });
+  return await olvidar() ? async () => { await olvidar().catch((error) => console.error("[account-deletion] rows in D1", area, error instanceof Error ? error.message : error)); } : nada;
+}
+
+/** An account that is deleted: whom it contacted, and what others contacted of its profile (see olvidarEnD1). */
+export const olvidarContactos = (db: SupabaseClient, userId: string) => olvidarEnD1("seguimientos", async () => {
+  const { data, error } = await db.from("professionals").select("id").eq("profile_id", userId);
+  if (error) throw new Error(error.message);
+  return [
+    { table: "contact_followup_rows", column: "client_id", values: [userId] },
+    { table: "contact_followup_rows", column: "professional_id", values: (data as { id: string }[]).map((row) => row.id) },
+  ];
+});
+
+/** Its votes and reactions on the reviews of professionals. Those on the reviews of its profile leave with them. */
+export const olvidarVotos = (userId: string) => olvidarEnD1("votos", async () => [
+  { table: "pro_review_votes", column: "voter_id", values: [userId] },
+  { table: "review_reactions", column: "user_id", values: [userId] },
+]);

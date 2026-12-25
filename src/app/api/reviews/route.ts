@@ -18,6 +18,7 @@ import { sendNotificationPush } from "@/lib/push/notify";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
 import { despuesDeResponder } from "@/lib/after-response";
+import { contactosAlDia } from "@/lib/contact/seguimientos-escritura";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 
@@ -53,6 +54,8 @@ async function reseñaSinCuenta(
   const token = req.cookies.get(WHATSAPP_CONTACT_COOKIE)?.value ?? "";
   if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // A contact that D1 saved first gets to Supabase before the review that names it.
+  if (!(await contactosAlDia(null, hashContactToken(token)))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
   const admin = createAdminClient();
   const { data: seguimiento } = await admin
     .from("whatsapp_contact_followups")
@@ -201,6 +204,7 @@ export async function POST(req: NextRequest) {
   // ningún formulario manda `projectId`. Queda el contacto de
   // WhatsApp, que es el que usa el seguimiento del servicio.
   if (contactId) {
+    if (!(await contactosAlDia(user.id, null))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
     const { data: contact } = await createAdminClient()
       .from("whatsapp_contact_followups")
       .select("id, service_name")

@@ -59,7 +59,7 @@ const STUBS = {
   "@/lib/direct-chat/outside-app-notify": "export const usersWithFreshPush=async()=>new Set(),notifyRecipientOutsideApp=async()=>{};",
   "@/lib/files": "export const fileBucket=()=>({});", "@/lib/files/access": "export const CHAT_BUCKET='x',attachmentUrl=()=>'';",
   "@/lib/moderation/files": "export const quarantinedPaths=async()=>new Set();",
-  "@/lib/data-d1": "export const refreshAreas=async()=>{},writeArea=async(_a,w)=>w(),areaRead=()=>false,queryArea=async()=>null,readArea=(_a,db)=>db;",
+  "@/lib/data-d1": "export const refreshAreas=async()=>{},writeArea=async(_a,w)=>w(),areaRead=()=>false,queryArea=async()=>null,readArea=(_a,db)=>db,areaWrite=()=>false,settleArea=async()=>true,writeLed=async(_a,_o,_c,w)=>w();",
   "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>({allowed:true});",
   "@/lib/push/notify": "export const sendNotificationPush=async()=>{};", "@/lib/push/worker": "export const drainPushOutbox=async()=>{};",
   "@/lib/realtime/areas-server": "export const areaEncendida=()=>false;",

@@ -19,7 +19,7 @@ const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1},ctx:globalThis.__ctx});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>globalThis.__session();",
-  "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;",
+  "@/lib/rate-limit": "export const enforceRateLimit=async()=>null,enforceRateLimitKey=async()=>null;",
 };
 const plugin = { name: "stubs", setup(b) {
   b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(STUBS, a.path) ? { path: a.path, namespace: "stub" } : undefined));
@@ -28,7 +28,7 @@ const plugin = { name: "stubs", setup(b) {
 const bundle = async (contents) => {
   const out = await build({ stdin: { contents, resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", plugins: [plugin], external: ["next", "next/*", "react"], banner: { js: `import{createRequire}from"node:module";const require=createRequire(${JSON.stringify(import.meta.url)});` } });
   const file = join(mkdtempSync(join(tmpdir(), "escrituras-d1-")), "app.mjs");
-  writeFileSync(file, out.outputFiles[0].text.replace(/from "(next\/[\w/]+|react)"/g, (_, m) => `from "${import.meta.resolve(m === "react" ? m : `${m}.js`)}"`));
+  writeFileSync(file, out.outputFiles[0].text.replace(/(from |import\()"(next\/[\w/-]+|react)"/g, (_, how, m) => `${how}"${import.meta.resolve(m === "react" ? m : `${m}.js`)}"`));
   return import(file);
 };
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as first from './src/lib/data-d1/first';export {refreshAreas} from './src/lib/data-d1';
@@ -366,6 +366,21 @@ test("what was saved stays when the job is gone, and leaves with the professiona
   assert.equal(await send(ANA, "DELETE", { profesional: PRO3 }), 200); await same();
 });
 
+test("the assistant saves and removes through the same door, with the same refusals, and knows what is saved", async () => {
+  await on(); const { cuenta } = await bundle("export {cuenta} from './src/lib/asistente/flujos/cuenta/servidor';");
+  const ctx = (id) => ({ locale: "es", user: id && { id }, req: new Request("https://site.test/api/asistente", { method: "POST", headers: { origin: "https://site.test", "content-type": "application/json" }, body: "{}" }) });
+  const ask = (who, thing, id, keep, snapshot = { title: "Del asistente" }) => { globalThis.__who = who && (typeof who === "string" ? { id: who } : who); return cuenta.guardarFavorito(thing, { id, nombre: "x", guardado: !keep, snapshot }, keep, ctx(globalThis.__who?.id)); };
+  assert.equal(await ask(ANA, "empleo", NEW, true), true); assert.ok(asked.includes("favorites_apply") && !asked.some((a) => /upsert|delete/.test(a)), "D1 first"); await same(); assert.deepEqual(await inSupabase(ANA, NEW), ["Del asistente"]);
+  assert.equal(await ask(ANA, "perfil", PRO2, true, { id: PRO2 }), true); assert.equal(await ask(ANA, "promocion", OFFER, false), true); assert.equal(await ask(ANA, "perfil", PRO, false), true); await same();
+  assert.deepEqual((await app.copia.clavesGuardadas(ANA)).sort(), [`job:${JOB}`, `job:${NEW}`, `pro:${PRO2}`].sort());
+  // Twice, saved and removed quickly, and with Supabase not answering.
+  assert.deepEqual(await Promise.all([ask(ANA, "empleo", NEW, true), ask(ANA, "empleo", NEW, true)]), [true, true]); down = true; assert.equal(await ask(ANA, "empleo", NEW, false), true); assert.equal(await ask(ANA, "solicitud", PROJECT, true), true); down = false;
+  assert.deepEqual(await titles(ANA), ["Del asistente", "Empleo «ñ» 🙂"]); age(1e7); await drain(); await same(); assert.deepEqual(await inSupabase(ANA, NEW), []);
+  const before = VIEWS.map(copy); await pg.exec(`update profiles set is_disabled=true where id='${LUIS}'`);
+  for (const who of [LUIS, ADMIN, { id: ANA, totp: true }]) assert.equal(await ask(who, "empleo", uid(74), true), false); assert.equal(await ask(ANA, "perfil", uid(89), true, {}), false, "a profile that does not exist");
+  globalThis.__d1.down = true; assert.equal(await ask(ANA, "empleo", uid(74), true), false); globalThis.__d1.down = false; assert.deepEqual(VIEWS.map(copy), before); await same();
+});
+
 test("the answer does not wait for the database when the Worker can finish after it", async () => {
   await on(); const left = []; globalThis.__ctx = { waitUntil: (p) => left.push(p) }; let free; slow = { before: () => new Promise((r) => { free = r; }) };
   assert.equal(await send(ANA, "POST", saves(NEW)), 200); assert.deepEqual(await inSupabase(ANA, NEW), []); assert.deepEqual((await titles(ANA))[0], "Nuevo");
@@ -383,6 +398,6 @@ test("only the service calls 836, the switch travels in the deploy, and undoing 
   await pg.exec("reset role");
   for (const role of ["anon", "authenticated"]) assert.equal((await many(`select has_function_privilege('${role}','favorites_apply(jsonb,timestamptz)','execute') p`))[0].p, false);
   await pg.exec(read("docs/infra/rollback/836_favorites_from_d1.sql")); await pg.exec("set role service_role"); assert.equal(await send(ANA, "POST", saves(NEW)), 200);
-  assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /FAVORITES_D1_WRITE: \$\{\{ vars\.FAVORITES_D1_WRITE \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /concat\("FAVORITES_D1_WRITE"\)/);
-  for (const [area, { tables }] of Object.entries(app.LED)) { assert.ok(app.AREAS[area].write); assert.deepEqual(Object.keys(tables).sort(), [...app.AREAS[area].tables].sort()); }
+  assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /FAVORITES_D1_WRITE: \$\{\{ vars\.FAVORITES_D1_WRITE \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /concat\("FAVORITES_D1_WRITE"/);
+  for (const [area, { tables, shared }] of Object.entries(app.LED)) { assert.ok(app.AREAS[area].write); if (!shared) assert.deepEqual(Object.keys(tables).sort(), [...app.AREAS[area].tables].sort()); }
 });

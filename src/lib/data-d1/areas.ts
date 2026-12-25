@@ -50,9 +50,9 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // What each person saved: professionals, promotions, jobs and requests (docs/infra/favoritos-d1.md). The lists of businesses are `guardados`.
  favoritos:{sync:'FAVORITES_D1_SYNC',read:'FAVORITES_D1_READ',write:'FAVORITES_D1_WRITE',compareDays:1,own:true,tables:['saved_item_rows','saved_professional_rows']},
  // Whom each person contacted and what is still asked about it (docs/infra/seguimientos-d1.md). Who does not reply is decided in the database.
- seguimientos:{sync:'FOLLOWUPS_D1_SYNC',read:'FOLLOWUPS_D1_READ',compareDays:1,own:true,tables:['contact_followup_rows']},
+ seguimientos:{sync:'FOLLOWUPS_D1_SYNC',read:'FOLLOWUPS_D1_READ',write:'FOLLOWUPS_D1_WRITE',compareDays:1,own:true,tables:['contact_followup_rows']},
  // Votes on the reviews of professionals (docs/infra/votos-d1.md). Their reactions are in `resenas`; their text, in the copy of professionals.
- votos:{sync:'REVIEW_VOTES_D1_SYNC',read:'REVIEW_VOTES_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['pro_review_states','pro_review_votes']},
+ votos:{sync:'REVIEW_VOTES_D1_SYNC',read:'REVIEW_VOTES_D1_READ',write:'REVIEW_VOTES_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['pro_review_states','pro_review_votes']},
  // The figures, the quotes and the support cases of each account (docs/infra/cuenta-d1.md). What the figures count is in the areas it needs.
  estadisticas:{sync:'STATS_D1_SYNC',read:'STATS_D1_READ',compareDays:1,own:true,needs:['actividad','solicitudes','empleos'],tables:['own_offer_rows']},
  // Never the identity number of a client or the code of the public link.
