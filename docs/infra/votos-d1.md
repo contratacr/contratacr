@@ -8,7 +8,7 @@ Fecha: 2026-12-25. Parte del octavo de `lo-que-queda-en-supabase.md`. **Apagado 
 |---|---|
 | Área | `votos`: de quién es y si se ve cada reseña (`pro_review_states`) y quién la encuentra útil (`pro_review_votes`), en la base privada `contratacr-datos(-test)`. Las reacciones ya se copian en `resenas`: **necesita `REVIEWS_D1_SYNC=1`** |
 | Variables | `REVIEW_VOTES_D1_SYNC` copia, `REVIEW_VOTES_D1_READ` lee (solo `1` enciende) |
-| SQL | `docs/infra/por-aplicar/833_professional_review_vote_copies.sql` (después de la 809 y la 814); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/833_professional_review_vote_copies.sql` (después de la 809 y la 814); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0021_professional_review_votes.sql` |
 | Lee de la copia | `/api/reviews/votos` GET y `/api/review-reactions?kind=pro` GET, en `src/lib/directory/d1/review-votes-copy.ts` |
 | Escribe | en Supabase primero, como antes, con las mismas reglas y topes; copia antes de contestar. Una reseña nueva o editada se copia enseguida; lo que decide el equipo, en el minuto siguiente |

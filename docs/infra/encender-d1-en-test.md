@@ -50,8 +50,8 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 829 | precios de la ficha y cola de precios (`precios-d1.md`). En `supabase/migrations`; va después de la 814 |
 | 830 | reportes de precios de una cuenta eliminada (`precios-d1.md`, sección 6). En `supabase/migrations`; no enciende nada y va después de la 819 y la 829 |
 | 831 | lo que cada persona guarda (`favoritos-d1.md`). En `supabase/migrations`; va después de la 814 |
-| 832 | contactos por confirmar (`seguimientos-d1.md`). En `docs/infra/por-aplicar`; va después de la 814 |
-| 833 | votos de las reseñas de profesionales (`votos-d1.md`). En `docs/infra/por-aplicar`; va después de la 814 |
+| 832 | contactos por confirmar (`seguimientos-d1.md`). En `supabase/migrations`; va después de la 814 |
+| 833 | votos de las reseñas de profesionales (`votos-d1.md`). En `supabase/migrations`; va después de la 814 |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 

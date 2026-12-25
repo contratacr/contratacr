@@ -8,7 +8,7 @@ Fecha: 2026-12-25. Es el cuarto de `lo-que-queda-en-supabase.md`. **Apagado por 
 |---|---|
 | Área | `seguimientos`: a quién contactó cada persona y si se le pregunta cómo le fue (`contact_followup_rows`), en la base privada `contratacr-datos(-test)` |
 | Variables | `FOLLOWUPS_D1_SYNC` copia, `FOLLOWUPS_D1_READ` lee (hacen falta las dos; solo `1` enciende) |
-| SQL | `docs/infra/por-aplicar/832_contact_followup_copies.sql` (después de la 814); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/832_contact_followup_copies.sql` (después de la 814); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0020_followups.sql` |
 | Lee de la copia | la pregunta "¿Llegó a contratarlo?" (`/api/contact/follow-up` GET, a lo sumo cada minuto por navegador) y los contactos de Mis contactos (`/api/client/connections`), en `src/lib/contact/seguimientos-copia.ts` |
 | Escribe | en Supabase primero, como antes. Contestar la pregunta y dejar una reseña copian antes de contestar; un contacto nuevo se copia después, para no atrasar WhatsApp: su pregunta sale en tres días |
