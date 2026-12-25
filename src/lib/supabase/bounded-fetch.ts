@@ -1,4 +1,5 @@
 import { requestStore } from "../edge-cache/gone-marks";
+import { withKnownConflictCode } from "./conflict-code";
 
 // Bounded fetch for the server Supabase clients (outage 2026-11-29: the test database stopped answering, every
 // PostgREST call hung for 30-120 s, server renders piled up and the Worker died with Cloudflare 1102).
@@ -160,7 +161,7 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS, breaker: Su
       if (response.status >= 500) noteFailure(`${response.status}:${target(url)}`);
       if (response.status === 503 || response.status === 504 || response.status >= 520) unavailable(breaker, Date.now(), probe);
       else answered(breaker, probe);
-      return response;
+      return await withKnownConflictCode(response);
     } catch (error) {
       noteRead(url, now, timedOut ? "timeout" : "error");
       noteFailure(`${timedOut ? "timeout" : "error"}:${target(url)}`);

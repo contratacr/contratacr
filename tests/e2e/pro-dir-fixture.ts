@@ -77,7 +77,7 @@ export async function syntheticFuelSet(db:Db,staff:string,ref:string,prices:{ite
  return async function restore(){
   for(const observationId of ids){
    const r=await db.rpc('price_observation_moderate',{p_actor:staff,p_input:{actionId:uid(),observationId,decision:'reject',note:'E2E synthetic fuel set'}});
-   if(r.error&&r.error.code!=='40001')throw new Error(`price_observation_moderate: ${r.error.code} ${r.error.message}`);
+   if(r.error&&!['40001','PT409'].includes(r.error.code))throw new Error(`price_observation_moderate: ${r.error.code} ${r.error.message}`);
   }
   const groups=new Map<string,typeof previous>();
   for(const c of previous){const k=`${c!.sourceRef}|${c!.validFrom}|${c!.validTo??''}`;groups.set(k,[...(groups.get(k)??[]),c]);}

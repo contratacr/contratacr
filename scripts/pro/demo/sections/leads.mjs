@@ -65,7 +65,7 @@ export {quoteLineDecideSchema} from './src/lib/pro/quote-line-decisions';export 
  const team=ctx.team&&Object.keys(ctx.team).length?ctx.team:await loadTeam(ctx);
  const userOf=k=>k==='owner'?owner:team[k]?.userId;
  // Writers that share the workspace revision with other sections retry on 40001 (each try re-reads its state).
- const rpc=async(name,args)=>{for(let i=0;;i++){const {data,error}=await db.rpc(name,args);if(!error)return data;if(error.code!=='40001'||i>=4)throw new Error(`${name}: ${error.message}${error.details?` (${error.details})`:''}`);await new Promise(r=>setTimeout(r,300*(i+1)));}};
+ const rpc=async(name,args)=>{for(let i=0;;i++){const {data,error}=await db.rpc(name,args);if(!error)return data;if(!['40001','PT409'].includes(error.code)||i>=4)throw new Error(`${name}: ${error.message}${error.details?` (${error.details})`:''}`);await new Promise(r=>setTimeout(r,300*(i+1)));}};
  const exists=async(table,filters)=>{let q=db.from(table).select('*',{count:'exact',head:true});for(const [k,v] of Object.entries(filters))q=q.eq(k,v);const {count,error}=await q;if(error)throw new Error(`${table}: ${error.message}`);return count>0;};
  let made=0,kept=0;
  const c={leads:0,leadOrigins:0,leadAssignees:0,leadCloseDates:0,leadNotes:0,leadTags:0,leadFollowups:0,leadSnoozed:0,leadOutcomes:0,leadChannels:0,leadStageRules:0,leadImports:0,leadConverted:0,leadQuotes:0,

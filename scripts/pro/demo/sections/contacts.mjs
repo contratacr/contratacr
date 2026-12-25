@@ -54,7 +54,7 @@ export async function seed(ctx){
  const {db,apply,anchor,owner,log}=ctx;
  const app=appModules(`export {contactFieldsInputSchema} from './src/lib/pro/contact-fields';export {contactsInputSchema} from './src/lib/pro/round10';
 export {companyVendorMutationSchema} from './src/lib/pro/company-vendors';export {discountPresetMutationSchema} from './src/lib/pro/discount-presets';`);
- const rpc=async(name,args)=>{for(let i=0;;i++){const {data,error}=await db.rpc(name,args);if(!error)return data;if(error.code!=='40001'||i>=4)throw new Error(`${name}: ${error.message}${error.details?` (${error.details})`:''}`);await new Promise(r=>setTimeout(r,300*(i+1)));}};
+ const rpc=async(name,args)=>{for(let i=0;;i++){const {data,error}=await db.rpc(name,args);if(!error)return data;if(!['40001','PT409'].includes(error.code)||i>=4)throw new Error(`${name}: ${error.message}${error.details?` (${error.details})`:''}`);await new Promise(r=>setTimeout(r,300*(i+1)));}};
  const has=async(table,aid)=>!!(await must(table,db.from(table).select('action_id').eq('owner_id',owner).eq('action_id',aid).limit(1))).length;
  let made=0,kept=0;
  const c={contactFields:0,contactFieldValues:0,contactChannels:0,contactTags:0,contactImports:0,contactVendors:0,contactDiscounts:0};
