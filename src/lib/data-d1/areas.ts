@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
@@ -46,5 +46,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  empleos:{sync:'JOBS_D1_SYNC',read:'JOBS_D1_READ',compareDays:1,own:true,tables:['job_posts','job_applications']},
  // Prices of a place, the national ones and the price reports for the team (docs/infra/precios-d1.md). The places are in `resenas`, the sources in `negocio`.
  precios:{sync:'PRICES_D1_SYNC',read:'PRICES_D1_READ',compareDays:1,own:true,needs:['resenas','negocio'],tables:['price_items','price_published','price_report_queue']},
+ // What each person saved: professionals, promotions, jobs and requests (docs/infra/favoritos-d1.md). The lists of businesses are `guardados`.
+ favoritos:{sync:'FAVORITES_D1_SYNC',read:'FAVORITES_D1_READ',compareDays:1,own:true,tables:['saved_item_rows','saved_professional_rows']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

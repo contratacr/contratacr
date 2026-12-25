@@ -3,7 +3,7 @@
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
 // 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
 // contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md; boards: 820_board_copies.sql, tableros-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
-// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md), solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md), empleos-d1 (828_job_copies.sql, empleos-d1.md) and precios-d1 (829_price_copies.sql, precios-d1.md) of tests/direct-chat fail if they differ.
+// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md), solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md), empleos-d1 (828_job_copies.sql, empleos-d1.md), precios-d1 (829_price_copies.sql, precios-d1.md), and favoritos-d1 (831_favorite_copies.sql, favoritos-d1.md) of tests/direct-chat fail if they differ.
 //  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
@@ -128,6 +128,9 @@ export const TABLES:Record<string,Columns>={
  price_items:columns('id:id slug:text kind:text name:text presentation:text gtin:text official_code:text unit_base:text unit_qty:num rx_required:bool active:bool'),
  price_published:columns('id:id item_id:id place_id:id price:num currency:text source_kind:text source_id:text source_ref:text observed_at:id valid_from:id valid_to:id stale_after:id confidence:text has_evidence:bool'),
  price_report_queue:columns('id:id item_id:id place_id:id price:num currency:text observed_at:id stale_after:id status:text confidence:text created_at:id has_evidence:bool reporter_mark:text'),
+ // Private: views of the source (831). `snapshot` is the card as it was saved; `whole` false: it was too long and is not here.
+ saved_item_rows:columns('id:id user_id:id item_type:text item_id:id created_at:id snapshot:json whole:bool'),
+ saved_professional_rows:columns('id:id client_id:id professional_id:id created_at:id snapshot:json whole:bool'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{
