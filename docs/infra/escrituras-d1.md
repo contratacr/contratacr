@@ -147,4 +147,104 @@ La copia y los envíos usan un solo candado (`pg_advisory_xact_lock(8080001)`): 
 - **Aguanta para las siguientes áreas pequeñas.** El total no crece al sumar áreas: se reparte. La persona no espera el candado cuando D1 guarda primero, porque el envío va después de contestar; sí lo espera la escritura con copia de hoy.
 - **Límites:** quien no obtiene el candado en 3 s falla y el cron lo repite. Con el candado tomado, `area_apply` espera a lo sumo 0,5 s por una fila ocupada, para no detener a las demás.
 - **Una cola de avisos larga** (una importación grande) hacía recorrer toda la tabla en cada envío: `area_apply` ya busca por área. Con 100 000 avisos, de 14 a 17 ms a 6 o 7 ms.
-- **Cuándo cambiarlo:** antes de mudar eventos de uso, avisos o mensajes, o si se acercan 50 escrituras por segundo sostenidas. El camino es un candado por área, cambiando a la vez la copia y los envíos en una SQL nueva, y enviar en grupo.
+- **Cuándo cambiarlo:** antes de mudar eventos de uso, avisos o mensajes, o si se acercan 50 escrituras por segundo sostenidas. El camino está en la sección 11.
+
+## 11. Diseño para las áreas grandes: eventos, avisos y mensajes
+
+Solo diseño, 2026-12-25: nada de esto está escrito. Límites de Cloudflare leídos ese día en su documentación (D1, Durable Objects, alarmas y Queues).
+
+### En una línea
+
+| Área | Dónde se guarda primero | Por qué |
+|---|---|---|
+| Eventos de uso | D1, en su propia base, en grupos | solo se agregan, cada uno con su identificador; ninguna persona los espera |
+| Mensajes | Durable Object, uno por conversación | dos personas escriben y el orden importa |
+| Avisos y push | Durable Object, uno por persona | un solo dueño del contador, de "leído" y de lo que se envía a su teléfono |
+| Correos | Durable Object, uno solo, con el cupo del día | un cupo y una cola: tiene que haber un único lugar que reserve |
+| Listas, votos, contactos, favoritos | D1, como hoy | una persona escribe lo suyo |
+
+D1 queda como índice para leer (bandeja, búsqueda, panel) de lo que guardan los objetos.
+
+### Candado por área, en Supabase
+
+Hoy un solo candado ordena la copia y los envíos de todas las áreas. Su trabajo es que la hora de cada respuesta (`at`) siga el orden real, y eso solo hace falta **dentro de cada tabla**.
+
+1. Una SQL nueva reemplaza a la vez las cuatro que lo toman: `area_sync_rows`, `area_sync_changes`, `area_sync_list` y `area_apply`; también `favorites_apply`. Cambiar solo algunas rompe el orden.
+2. Cada llamada toma el candado viejo **compartido** y después el de su área, exclusivo: `pg_advisory_xact_lock_shared(8080001)` y `pg_advisory_xact_lock(8080001, número)`. Con el viejo compartido, una llamada que venía de la versión anterior todavía excluye a las nuevas: se puede cambiar y regresar sin parar nada.
+3. El número es una columna de `area_sync_state`, no una huella del nombre: dos áreas nunca coinciden.
+4. **El área es la de la tabla, no la de quien pide.** Los votos escriben `review_reactions`, que copia `resenas`: `area_apply` toma los de todas sus tablas, en orden de número y antes de leer. Sin orden fijo, dos envíos se traban entre sí.
+5. Prueba que hace falta: la de la sección 10 con las 29 áreas; dos envíos con tablas cruzadas; una importación grande en un área sin que las otras esperen; y regresar con llamadas en curso.
+
+Eventos no debe usar este candado: ver abajo.
+
+### Eventos de uso
+
+- **Qué cambia:** `interaction_events` y `app_journey_events` se guardan en D1 y **no llevan una nota por fila**. La fila es la cola: tiene un número que crece, y una sola marca (`enviado_hasta`) dice hasta dónde llegó Supabase.
+- **Envío:** el cron manda grupos de 200 a 500 con `insert ... on conflict (id) do nothing`, fuera de `area_apply` y sin candado. La marca avanza cuando Supabase contesta. Repetir un grupo no duplica.
+- **La copia de Supabase a D1 se apaga** para esas tablas, después de traer el historial: si no, cada evento volvería.
+- **Reglas que pasan antes al servidor:** no contar lo propio (246, disparador), y el identificador del evento creado una sola vez por visita (hoy `interaction_events` lo pone la base: repetir el pedido cuenta doble).
+- **Contar:** las cifras salen de las filas o de un resumen por día que se calcula, nunca de sumar uno al recibir.
+- **Quién lee para decidir:** el correo de seguimiento, el aviso de promoción y `get_account_activity` leen eventos en Supabase. Con el envío en grupo ven lo de hace un minuto o dos: alcanza para los dos primeros; Estadísticas ya se lee de D1.
+- **No entra** `growth_conversion_events`: tiene estados y reserva de envío a Meta. Va con las colas.
+- **Base aparte** (`contratacr-eventos`): una D1 atiende una consulta a la vez y admite 10 GB. Los eventos no deben frenar los favoritos. Conviene decidir también cuánto tiempo se guardan.
+- **Antes de empezar, medir** cuántos eventos entran por segundo en la hora más cargada y cuánto pesa la tabla.
+
+### Colas de envío: qué puede ser único y qué no
+
+Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamente una vez" con un tercero. Cloudflare entrega "al menos una vez" tanto en Queues como en las alarmas. Lo que se puede cumplir es: **no se pierde, y ante la duda no se repite solo**.
+
+1. **El efecto nace con el hecho.** La nota "avisar a tal persona" se guarda en la misma transacción que el mensaje o el cambio, con una llave que sale del hecho (`mensaje:<id>:push:<persona>`), nunca de la hora. Una llave repetida no entra.
+2. **Un solo dueño reserva.** Cola y cupo viven en el mismo objeto; nadie más puede tomarlos. Con dos lugares capaces de reservar sale doble: por eso la cola de correo no se escribe en los dos lados (`actividad-d1.md`).
+3. **Estados que solo avanzan:** `pendiente`, `enviando`, `enviado`, `fallido` o `dudoso`. Se anota `enviando` antes de llamar al proveedor. Si no se sabe qué contestó, queda en `dudoso`, y se concilia con su confirmación (Brevo ya avisa de cada correo). No se reenvía solo.
+4. **Volver a mirar antes de enviar:** cuenta activa, avisos permitidos, mensaje no eliminado, conversación no leída todavía. Hoy lo hace la base al sacar de la cola.
+5. **Lo que llega tarde caduca.** Un push de hace horas no se manda (201).
+6. **Un aviso por conversación** (806): la fila es una por persona y conversación; se actualiza. El push no: cada mensaje lleva el suyo.
+
+**Orden de la mudanza.** Las colas no pueden ir después que los mensajes ni antes que todo lo que las llena. Unas 18 partes del servidor y 20 migraciones insertan avisos, muchas desde disparadores. La salida es **una puerta única** en el servidor (`avisar(persona, llave, datos)`), que al principio escribe en Supabase como hoy. Cuando todo pase por ella, se cambia lo que hay detrás una sola vez. Lo que todavía avise desde SQL llega al objeto por la copia de cada minuto, con la misma llave: uno que llegue por los dos caminos no se repite.
+
+### Mensajes: el orden entre dos personas
+
+- **Un objeto por conversación.** Atiende un pedido a la vez, así que pone un **número seguido** (`n`) a cada mensaje. Ese número es el orden; la hora solo se muestra. Dos mensajes en el mismo instante quedan igual para los dos.
+- **Llave del envío**, creada en el teléfono o navegador antes de mandar y guardada con el mensaje: si se corta la red y reintenta, recibe el mismo mensaje. **Hoy no existe**: `send_direct_message_atomic` guarda dos si se le llama dos veces. Se puede agregar ya, en Supabase, y sirve sin mudar nada.
+- **Leído y recibido son "hasta el número n"**, por persona, y solo suben. Así un "leído" viejo que llega tarde no borra uno nuevo, y no hay que tocar cada mensaje. Los no leídos se cuentan: mensajes de la otra persona después de mi número. No hay contador que se descuadre.
+- **Editar, eliminar para todos, ocultar para mí:** cambios con su propio número, sobre el mismo mensaje. Eliminado gana siempre a editado.
+- **Permiso en cada envío:** los dos participantes salen de la conversación, nunca del pedido. Bloqueo, cuenta cerrada y conversación eliminada se guardan en el objeto, y quien los cambia espera su respuesta. Si el objeto no puede confirmarlos, no envía.
+- **Qué guarda:** los mensajes y los dos números, en su SQLite (hasta 10 GB por objeto). Los archivos siguen en R2, con el permiso preguntado al objeto.
+- **Hacia afuera:** en la misma transacción anota tres cosas pendientes: la fila para D1 (bandeja y panel), la copia de respaldo a Supabase y el aviso a la otra persona. Una alarma las manda en orden de `n` y borra la nota al recibir respuesta. Hay una sola alarma por objeto y se rinde a los 6 reintentos: tiene que volver a programarse sola antes de terminar.
+- **Respaldo en Supabase:** ahí el disparador de la 806 crearía otra vez el aviso y el push. La función que recibe la copia tiene que guardar **sin efectos**, marcándolo en su transacción, y con prueba de que ninguno sale.
+- **Tiempo real:** ya existe un objeto por persona que lleva señales (`tiempo-real-do.md`). El de la conversación lo llama; no se abre otra conexión.
+
+### Qué hace mejor cada uno
+
+| | D1 | Durable Objects |
+|---|---|---|
+| Orden entre dos personas | no: hay que inventar una revisión y reintentar | sí: un solo lugar atiende en orden |
+| Carga | una consulta a la vez **para toda la base** | una a la vez **por conversación o persona**; unas 1 000 por segundo cada uno |
+| Hacer algo después, sin cron | no | alarma propia, al menos una vez |
+| Guardar y avisar en vivo | en dos pasos | en el mismo lugar |
+| Preguntar sobre muchos a la vez (bandeja, búsqueda, panel, reportes) | sí | no: solo conoce lo suyo |
+| Comparar con Supabase, respaldar, revisar a mano | directo, con las herramientas de hoy | hay que escribirlo |
+| Borrar una cuenta | una consulta | hay que saber todos sus objetos: la lista vive en D1 |
+| Si falla | caen todas las áreas de esa base | cae esa conversación |
+
+**Regla:** si dos partes escriben lo mismo, o hay algo que se envía una sola vez, Durable Object. Si una persona escribe lo suyo, o hay que buscar entre muchos, D1.
+
+### Orden propuesto
+
+| Paso | Qué | Tamaño | Sirve aunque no se mude nada |
+|---|---|---|---|
+| 1 | Llave del envío en mensajes y en soporte | S | sí: evita duplicados hoy |
+| 2 | Candado por área | S | sí: las copias dejan de esperarse |
+| 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
+| 4 | Puerta única de avisos en el servidor | L | sí: tiempo real para los avisos que hoy solo escribe SQL |
+| 5 | Colas de push y correo en objetos | M | — |
+| 6 | Mensajes, y soporte con ellos | L | — |
+
+Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: cada una tiene un solo dueño a la vez, anotado en D1 como `leads`. Regresar es dejar de aceptar en el objeto, vaciar sus pendientes y devolver el dueño a Supabase.
+
+### Qué hay que decidir y qué no se sabe
+
+- Cuánto historial de eventos se guarda, y si los mensajes viejos se quedan en el objeto o pasan a D1.
+- El volumen real de eventos, avisos y mensajes, y su hora más cargada: no se consultó.
+- El costo de los objetos despiertos (`tiempo-real-do.md`, sección 6) y el tiempo de abrir una conversación fría.
+- Si el proveedor de correo y el de push rechazan una llave repetida: no se comprobó, y el diseño no depende de eso.
