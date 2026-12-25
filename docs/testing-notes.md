@@ -4,6 +4,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Regresión antes de publicar (2026-12-24)
+
+- Mi panel › Guías: "cómo pongo mi teléfono" encuentra "Cambiar su correo o contraseña" (antes no salía nada).
+
 ## Asistente, ronda 27: cotizaciones dictadas (2026-12-24)
 
 - [ ] "necesito una cotización" (chat nuevo): pregunta si es para un cliente suyo o si quiere que le coticen, con dos botones; cada uno abre lo suyo.

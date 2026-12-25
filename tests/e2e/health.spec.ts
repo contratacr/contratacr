@@ -15,7 +15,9 @@ test.describe("deployment health contract", () => {
     // `integraciones` dice qué llaves tiene ESTE despliegue (correo, push,
     // traducción…) y solo con sí/no: sirve para ver desde fuera si el ambiente
     // está completo sin exponer ningún valor.
-    expect(Object.keys(body).sort()).toEqual(["commitSha", "integraciones", "status", "supabase"]);
+    expect(Object.keys(body).sort()).toEqual(["commitSha", "integraciones", "mantenimiento", "status", "supabase"]);
+    // `mantenimiento` (src/lib/maintenance.ts) solo dice si está activo.
+    expect(typeof body.mantenimiento).toBe("boolean");
     for (const v of Object.values(body.integraciones as Record<string, unknown>)) expect(typeof v).toBe("boolean");
     const supabase = body.supabase as Record<string, unknown>;
     for (const k of ["url", "anonKey", "serviceKey"]) expect(typeof supabase[k]).toBe("boolean");
