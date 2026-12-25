@@ -15,6 +15,7 @@ import {PlaceSectionAvatar} from '@/components/directory/place-section-avatar';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {readArea} from '@/lib/data-d1';
 import {readBusiness} from '@/lib/directory/d1/business';
+import {claimToFinish} from '@/lib/directory/open-claims';
 import {DIR_CLAIM_SMS_ENABLED,healthKindPublic,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import type {ClaimOptions} from '@/lib/directory/claim-schemas';
 import type {PublicPlace} from '@/lib/directory/types';
@@ -46,7 +47,9 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
  const en=locale==='en',prefix=en?'/en':'',db=createAdminClient(),t=(es:string,english:string)=>en?english:es;
  const back=`${prefix}/negocios/${slug}`;
  const [claim,user]=await Promise.all([readArea('resenas',db).from('dir_places').select('claim_status').eq('slug',slug).maybeSingle(),createClient().then(safeGetUser)]);
- if(place.status!=='published'||claim.data?.claim_status!=='unclaimed')redirect(back);
+ // The person who left the code half way comes back to that step (the button in «Mi negocio»); nobody else sees that there is a claim.
+ const pending=user&&place.status==='published'&&claim.data?.claim_status==='claim_pending'?await claimToFinish(db,user.id,slug):null;
+ if(place.status!=='published'||claim.data?.claim_status!=='unclaimed'&&!pending)redirect(back);
  if(!user)redirect(`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/negocios/${slug}/reclamar`)}`);
  const options=await db.rpc('dir_claim_options',{p_slug:slug});
  const o=!options.error&&options.data?options.data as ClaimOptions:null;
@@ -62,6 +65,6 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
    <div className="min-w-0 flex-1"><ProfileIdentityName name={t(`Reclamar "${place.name}"`,`Claim "${place.name}"`)}/>
     {area&&<p className="mt-1.5 flex items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/>{area}</p>}</div>
   </header>
-  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED}/>
+  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED} pending={pending}/>
  </main></DirectoryShell>;
 }

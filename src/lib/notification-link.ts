@@ -22,6 +22,7 @@ export type NotificationLinkInput = {
     professional_id?: string | null;
     activity_type?: string | null;
     content_id?: string | null;
+    place_slug?: unknown;
   } | null;
 };
 
@@ -119,6 +120,12 @@ function withLocale(link: string, locale: string): string {
   return link;
 }
 
+/** Reservation notices saved before the link named the business: with several, the screen opened the first one. */
+function withItsBusiness(link: string, data: NotificationLinkInput["data"]): string {
+  const slug = data?.place_slug;
+  return typeof slug === "string" && slug && !link.includes("?") ? `${link}?lugar=${encodeURIComponent(slug)}` : link;
+}
+
 function withReviewTarget(link: string): string {
   const [base, hash = ""] = link.split("#");
   const [path, query = ""] = base.split("?");
@@ -155,7 +162,7 @@ export function notificationHref(n: NotificationLinkInput, _role?: string, local
   if (exact) return withLocale(exact, locale);
   // "//host" and "/\host" leave the site: only paths of the app.
   if (n.data?.link && /^\/(?![/\\])/.test(n.data.link)) {
-    const link = n.type === "review_received" ? withReviewTarget(n.data.link) : n.data.link;
+    const link = n.type === "review_received" ? withReviewTarget(n.data.link) : n.type === "dir_reservation_received" ? withItsBusiness(n.data.link, n.data) : n.data.link;
     return withLocale(withTargetParams(remapClientLink(link), n.data), locale);
   }
 
