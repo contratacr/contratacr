@@ -60,7 +60,7 @@ async function replyTargets(a:Args){
  return place.manager!==1?null:got![1]!.map(r=>({reviewId:r.id,replyRevision:r.owner_reply_revision??(r.owner_reply===null?0:1),reply:r.owner_reply,replyStatus:r.owner_reply_status,own:r.author_id===null?null:r.author_id===actor}));
 }
 
-/** Counts, and which are of `p_actor`; never who reacted. The reviews of professionals are asked to the database. */
+/** Counts, and which are of `p_actor`; never who reacted. Those of professionals: review-votes-copy.ts. */
 async function reactions(a:Args){
  if(a.p_kind!=='place'||!Array.isArray(a.p_ids)||!a.p_ids.length||a.p_ids.length>200)throw new Ask();
  const got=await queryArea('resenas','reactions',[{sql:"select r.id,x.reaction,count(x.reaction) n,max(x.user_id=?2) mine from dir_reviews r left join review_reactions x on x.review_kind='place' and x.review_id=r.id"

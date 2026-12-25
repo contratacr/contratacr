@@ -9,7 +9,7 @@ if (!id) { console.log("data D1 copy: not configured"); process.exit(0); }
 if (!file || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) || id.startsWith("00000000-")) { console.error("data D1 copy: invalid file or id"); process.exit(1); }
 const name = target === "production" ? "contratacr-datos" : "contratacr-datos-test";
 // Each one is on only when its variable is 1.
-const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`]).map((key) => [key, process.env[key] === "1" ? "1" : "0"]);
+const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`]).map((key) => [key, process.env[key] === "1" ? "1" : "0"]);
 const text = readFileSync(file, "utf8");
 if (text.includes('"DATOS_D1"')) { console.error(`data D1 copy: already bound in ${file}`); process.exit(1); }
 const next = text.replace(/"d1_databases":\s*\[/, (m) => `${m}\n    ${JSON.stringify({ binding: "DATOS_D1", database_name: name, database_id: id })},`)

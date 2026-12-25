@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Votos y reacciones en la ficha profesional desde la copia (2026-12-25, apagado; `REVIEW_VOTES_D1_*`, `docs/infra/votos-d1.md`)
+
+- [ ] Una ficha con reseñas: "Útil" y las reacciones, iguales antes y después de encender, con sesión, sin sesión y como el profesional.
+- [ ] Votar, quitar el voto y reaccionar: al recargar sigue igual. No se puede en una reseña propia ni en el perfil propio.
+- [ ] Dejar una reseña: aparece como propia, sin botón de votar.
+- [ ] Ocultar una reseña desde el panel: sus votos salen en un minuto.
+- [ ] Poner `REVIEW_VOTES_D1_READ=0`: todo sigue igual.
+
 ## Contactos por confirmar desde la copia (2026-12-25, apagado; `FOLLOWUPS_D1_*`, `docs/infra/seguimientos-d1.md`)
 
 Una cuenta y un navegador sin cuenta que ya contactaron a alguien hace más de tres días. Con todo apagado nada debe cambiar.

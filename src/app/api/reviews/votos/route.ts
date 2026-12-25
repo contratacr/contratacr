@@ -6,6 +6,8 @@ import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
+import {writeArea} from '@/lib/data-d1';
+import {readReviews} from '@/lib/directory/d1/reviews';
 import {reviewVoteDbError,reviewVoteSchema} from '@/lib/directory/review-votes';
 
 // Yelp parity Y12/Y13 (migration 604): «Útil» votes on the reviews of a professional profile. Only while the
@@ -20,7 +22,7 @@ export async function GET(req:Request){
  const id=z.string().uuid().safeParse(new URL(req.url).searchParams.get('professionalId'));
  if(!id.success)return dirFail(400,'invalid');
  const user=await readingPerson(await createClient());
- const result=await createAdminClient().rpc('review_helpful_state',{p_professional_id:id.data,p_actor:user?.id??null});
+ const result=await readReviews(createAdminClient()).rpc('review_helpful_state',{p_professional_id:id.data,p_actor:user?.id??null});
  if(result.error)return dirDbError(result.error);
  if(!result.data)return dirFail(404,'not_found');
  return dirOk(result.data);
@@ -34,7 +36,7 @@ export async function POST(req:Request){
  const user=await safeGetUser(await createClient());
  if(!user)return dirFail(401,'vote_login','Inicie sesión para votar.');
  const perUser=await enforceRateLimitKey(`review-vote:${user.id}`,120,3_600_000);if(perUser)return perUser;
- const result=await createAdminClient().rpc('review_helpful_vote',{p_actor:user.id,p_review_id:body.data.reviewId,p_helpful:body.data.helpful});
+ const result=await writeArea('votos',()=>createAdminClient().rpc('review_helpful_vote',{p_actor:user.id,p_review_id:body.data.reviewId,p_helpful:body.data.helpful}));
  if(result.error)return reviewVoteDbError(result.error);
  return dirOk(result.data);
 }

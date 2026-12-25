@@ -17,12 +17,14 @@ import { validateReviewText } from "@/lib/moderation/reviews";
 import { sendNotificationPush } from "@/lib/push/notify";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
-import { writeArea } from "@/lib/data-d1";
+import { despuesDeResponder } from "@/lib/after-response";
+import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 
 /** The public profile and the cards keep the average, the bars and the list for minutes: a new or edited review drops them. */
 async function refrescarFicha(slug: string | null | undefined) {
   await invalidateProfessionalCache().catch(() => undefined);
+  despuesDeResponder(refreshAreas("votos"), "reviews: copy of the votes");
   if (!slug) return;
   for (const locale of ["es", "en"]) for (const path of rutasDeCache(locale, `/profesionales/${slug}`)) revalidatePath(path);
 }

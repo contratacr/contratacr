@@ -59,7 +59,7 @@ export async function GET(req: Request) {
       .eq("viewer_user_id", user.id)
       .in("event_type", CONTACT_EVENT_TYPES),
     // An actual requested contact remains available even when optional analytics is off.
-    contactosDe(user.id).then((copiados) => copiados ? { data: copiados, error: null }
+    contactosDe(user.id).then<{ data: unknown }>((copiados) => copiados ? { data: copiados }
       : admin.from("whatsapp_contact_followups").select("professional_id, contacted_at").eq("client_id", user.id)),
   ]);
 

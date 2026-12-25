@@ -1,4 +1,3 @@
-import "server-only";
 import { areaRead, queryArea } from "@/lib/data-d1";
 import { liveSession } from "@/lib/session/gateway";
 import { ownFail, ownJson } from "@/lib/session/own-rows";
@@ -8,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 // Every answer may be null: the caller then asks the database, as before. The copy has no permissions of its own: every query carries the
 // account, taken from the session and checked live, or the hash of the cookie of this browser. Only for showing: what decides a write
 // (answering, a review, no-response-server.ts) asks the database.
+// Server only.
 
 /** Without a limit the API of the database cuts by its own setting: a longer list is left to it. */
 const MAX = 1000;

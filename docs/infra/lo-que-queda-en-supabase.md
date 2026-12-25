@@ -19,7 +19,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | 5 | Si el comparador tiene precios | `public_price_overview`, `price_offers_comparable` | toda página, guardado 10 min | Parte: con `PRICES_D1_READ` se ahorra la primera consulta si ningún producto está en dos lugares. La segunda necesita `price_offers_current` y `price_catalog`, que no se copian |
 | 6 | Cuántos profesionales hay por oficio y provincia | `professionals` | portada, páginas de oficio, mapa del sitio; guardado 1 h | Sí, con `PROFESSIONALS_D1_READ` |
 | 7 | Negocios por su nombre, y si la sección tiene precios | `dir_places`, `dir_place_brands`, `dir_brands`, `price_places_count` | buscador | Sí, `negocio` y `precios` |
-| 8 | Votos y reacciones de las reseñas; teléfonos para quien tiene sesión | `review_helpful_state`, `review_reaction_counts`, `professionals` | ficha profesional | No |
+| 8 | Votos y reacciones de las reseñas; teléfonos para quien tiene sesión | `review_helpful_state`, `review_reaction_counts`, `professionals` | ficha profesional | Votos y reacciones: listas y apagadas, `votos-d1.md`. Teléfonos: a propósito no |
 | 9 | Ficha y perfil propios | `get_my_professional`, `get_my_profile` | Mi panel, al abrir y al volver a la pestaña | No. Va con cuentas |
 | 10 | Actividad de la cuenta, cotizaciones y soporte | `get_account_activity`, `quotes`, `support_tickets`, `support_ticket_messages` | Mi panel | No |
 
@@ -68,7 +68,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | Direcciones antiguas | `professional_slug_aliases` | No |
 | Seguidores | `professional_follows` | No |
 | Teléfonos para quien tiene sesión | `professionals` | A propósito no: datos de contacto |
-| "Me sirvió" y reacciones | `review_helpful_state`, `review_reaction_counts` | No |
+| "Me sirvió" y reacciones | `review_helpful_state`, `review_reaction_counts` | Lista y apagada, `votos` |
 | Si recibe mensajes al momento | `user_push_tokens` | No |
 | Currículum público | `cv_documents`, `professional_cv_files` | No; es un documento |
 
@@ -135,7 +135,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos` |
 | Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
 | Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí |
-| Reseñas de profesionales y votos | `reviews`, `review_helpful_vote`, `review_react` | Sí, los votos no |
+| Reseñas de profesionales y votos | `reviews`, `review_helpful_vote`, `review_react` | Sí; los votos, `votos` |
 | Soporte, reportes, cotizaciones, currículums | sus tablas | No |
 
 Mudar las escrituras es la noche del cambio (`salida-de-supabase.md`, sección 4), no un paso de esta lista.

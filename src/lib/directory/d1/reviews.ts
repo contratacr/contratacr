@@ -9,9 +9,11 @@ type Args=Record<string,unknown>;
 /** `db` for the reads of reviews: the same `db` while the copy is off. The person of `p_actor` must come from the session, never
  * from the browser. A read that decides a write keeps using `db`. */
 export function readReviews<T extends {rpc(name:string,args?:Args):unknown}>(db:T):Pick<T,'rpc'>{
- if(!areaRead('resenas'))return db;
+ if(!areaRead('resenas')&&!areaRead('votos'))return db;
  const rpc=async(name:string,args:Args={})=>{
-  const data=await (await import('./reviews-copy')).reviewsFromCopy(name,args);
+  // The votes and reactions on the reviews of professionals have their own area (review-votes-copy.ts).
+  const pro=name==='review_helpful_state'||(name==='review_reaction_counts'&&args.p_kind==='pro');
+  const data=!areaRead(pro?'votos':'resenas')?undefined:pro?await (await import('./review-votes-copy')).votesFromCopy(name,args):await (await import('./reviews-copy')).reviewsFromCopy(name,args);
   return data===undefined?await (db.rpc(name,args) as PromiseLike<unknown>):{data,error:null};
  };
  return {rpc} as unknown as Pick<T,'rpc'>;
