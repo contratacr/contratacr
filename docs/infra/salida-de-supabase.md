@@ -53,7 +53,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 5 | Catálogo, eventos, correo y auditoría a D1. Código listo y apagado para el catálogo completo, `client_errors`, `email_bajas` y `user_action_audit`: `areas-d1.md`. Los eventos de uso y medición, el estado de los envíos y los costos, también listos y apagados: `actividad-d1.md`. La cola y el cupo de correo se mudan la noche del cambio (ahí se explica) | M | Supabase sigue mandando y completo; variable de lectura por área |
 | 6 | Tiempo real a Durable Objects. Código listo y apagado para mensajes y avisos: `tiempo-real-do.md`. Falta que avisen al instante los avisos que solo escribe SQL (van con el paso 7) | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
 | 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos y promociones (lo público ya tiene copia, apagada: `tableros-d1.md`), reseñas, avisos y chat a D1. Avisos: copia lista y apagada, `avisos-d1.md`. Chat: copia para leer lista y apagada, `chat-d1.md`; escribir sigue en Supabase. Solicitudes y propuestas de cada persona: copia para leer lista y apagada, `solicitudes-d1.md`. Empleos y postulaciones de cada persona: copia para leer lista y apagada, `empleos-d1.md` | L | escritura doble con comparación cada minuto; variable por área |
-| 8 | Pro (camino A o B) | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
+| 8 | Pro (camino A o B). Inventario, costos y recomendación, B con un plan gratis mientras no esté abierto: `pro-a-cloudflare.md` | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
 | 8b | Puerta única de sesión y verificación local del token. **Hecho en código**; la verificación local está apagada (sección 7) | S | variable apagada; la puerta, revirtiendo el commit |
 | 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar | L | seguir aceptando la sesión de Supabase durante el ensayo |
 | 10 | **La noche del cambio:** mantenimiento, última copia, comparar conteos y sumas por tabla, encender, probar, abrir | S | ver abajo |
@@ -69,7 +69,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 
 ## 6. Límites de Cloudflare que hay que confirmar antes
 
-D1: 10 GB por base en el plan pagado y una sola escritura a la vez por base; conviene una base por área. El precio y los límites de Durable Objects están en `docs/pro/rate-limits.md`; los de Queues, Analytics Engine y Hyperdrive no se verificaron para este documento.
+D1: 10 GB por base en el plan pagado (5 GB incluidos en total; lo demás se cobra) y una sola escritura a la vez por base; conviene una base por área. El precio y los límites de Durable Objects están en `docs/pro/rate-limits.md`; los de Hyperdrive, en `pro-a-cloudflare.md`; los de Queues y Analytics Engine no se verificaron.
 
 ## 7. Puerta de sesión (2026-12-23)
 
