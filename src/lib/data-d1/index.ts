@@ -14,6 +14,8 @@ export {on as areaSync};
 export const areaRead=(area:Area)=>on(area)&&process.env[AREAS[area].read]==='1'&&(AREAS[area].needs??[]).every(on);
 /** Whether D1 should save first in this area. It does once the cron has seen that the copy is complete (first.ts). */
 export const areaWrite=(area:Area)=>areaRead(area)&&!!AREAS[area].write&&[AREAS[area].write!,...AREAS[area].also??[]].every(k=>process.env[k]==='1');
+/** Whether D1 saves first in this area, or did before going back (its variable stays in 0): there may be something of it in D1. */
+export const areaWasFirst=(area:Area)=>on(area)&&!!AREAS[area].write&&process.env[AREAS[area].write!]!==undefined;
 /** The rows of several queries of an area, all of one moment, or null: ask the database. The caller has authorised them.
  * `shared`: for an answer that is kept for everybody; the mark of whoever asks (writeArea) is not looked at. */
 export const queryArea=async(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[],shared=false)=>areaRead(area)?import('./copy').then(m=>m.rowsOfArea(area,what,queries,shared)).catch(()=>null):null;
@@ -53,7 +55,10 @@ export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,w
  const copy=await import('./copy').catch(()=>null),pending={error:{message:'write pending'}};
  if(!copy)return areaWrite(area)?pending:write();
  if(change&&areaWrite(area)){const saved=await copy.saveFirst(area,owner,change);if(saved!=='database')return saved==='failed'?pending:{error:null,...saved};}
- return await copy.settleFirst(area,owner)?copy.writeBoth(copies.filter(on),write):pending;
+ if(!await copy.settleFirst(area,owner))return pending;
+ // Asked again after going back: what D1 already did and told is not done twice.
+ const before=change&&'act' in change?await copy.answeredFirst(area,owner,change):false;
+ return before==='failed'?pending:before?{error:null,...before}:copy.writeBoth(copies.filter(on),write);
 }
 
 /** Before reading or writing in the database what these owners may have saved first in D1: it is there already. False: it could not be sent,

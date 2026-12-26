@@ -164,7 +164,9 @@ export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:[
  * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent.
  * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
-export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review is in the key of the note. */owed?:Record<string,number>};
+export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review is in the key of the note. */owed?:Record<string,number>;
+ /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart;empty?:string}>};
+export type RefusedPart='menu'|'offers'|'events'|'about';
 /** Who changed it, and what they did. */
 const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
 export const LED:Partial<Record<Area,Led>>={
@@ -190,9 +192,18 @@ export const LED:Partial<Record<Area,Led>>={
  // What whoever manages a business writes in Mi negocio: its menu (lib/directory/d1/menu-first.ts), and each other part with its own switch in D1 (place-first.ts). Its queue is by business.
  // Supabase asks again whether that person may.
  ficha:{apply:'area_apply',shared:true,take:50,tables:{pro_menu_settings:['place_id'],pro_menu_sections:['id'],pro_menu_items:['id'],dir_place_offers:['id'],dir_events:['id'],dir_place_about:['place_id']},later:['dir_place_offers','dir_events','dir_place_about'],within:{pro_menu_items:['section_id','pro_menu_sections']},
+  told:{pro_menu_settings:{part:'menu'},pro_menu_sections:{part:'menu'},pro_menu_items:{part:'menu'},dir_place_offers:{part:'offers'},dir_events:{part:'events'},dir_place_about:{part:'about',empty:'about'}},
   carry:{pro_menu_settings:MENU_CHANGE,pro_menu_sections:MENU_CHANGE,pro_menu_items:MENU_CHANGE,dir_place_offers:MENU_CHANGE,dir_place_about:MENU_CHANGE,
    dir_events:"select json_object('id',x.id,'actor',x.input->>'$.actor','change',x.input->'$.change') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"}},
 };
+/** What Supabase decides on its own: it does not say whether a change arrived. */
+const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason']);
+const plain=(v:unknown):unknown=>Array.isArray(v)?v.map(plain):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1).map(([k,x])=>[k,plain(x)])):v??null;
+/** Whether both rows, as the API of the source answers them, say the same. */
+export const sameContent=(table:string,a:Record<string,unknown>,b:Record<string,unknown>)=>Object.keys(TABLES[table]!).filter(c=>c in b&&!ITS_OWN.has(c)).every(c=>{
+ const [x,y]=[a[c],b[c]].map(v=>JSON.stringify(plain(v)));
+ return x===y||(TABLES[table]![c]==='id'&&typeof a[c]==='string'&&typeof b[c]==='string'&&Date.parse(a[c])===Date.parse(b[c]));
+});
 export const areaOf=(table:string)=>(Object.keys(AREAS) as Area[]).find(a=>AREAS[a].tables.includes(table))!;
 /** The area whose switch and queue decide the writes of a table; not always the one that copies it. */
 export const ledBy=(table:string)=>(Object.keys(LED) as Area[]).find(a=>Object.hasOwn(LED[a]!.tables,table));

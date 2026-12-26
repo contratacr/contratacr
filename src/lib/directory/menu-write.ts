@@ -1,6 +1,6 @@
 import 'server-only';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {areaWrite,settleArea,writeLed} from '@/lib/data-d1';
+import {areaWasFirst,areaWrite,settleArea,writeLed} from '@/lib/data-d1';
 import type {EditorMenu,MenuMutation} from './menu-schemas';
 
 // The menu of a business (docs/infra/menu-primero-d1.md). With PLACE_D1_WRITE off (the default) the functions of the database save and read it, as always.
@@ -13,7 +13,7 @@ export const writeMenu=(place:string,write:()=>PromiseLike<Result>):Promise<Resu
 
 /** `actor` comes from the session. */
 export async function changeMenu(db:SupabaseClient,actor:string,body:MenuMutation):Promise<Result>{
- const change=areaWrite('ficha')?(await import('./d1/menu-first')).menuAct(actor,JSON.parse(JSON.stringify(body)) as MenuMutation):null;
+ const change=areaWasFirst('ficha')?(await import('./d1/menu-first')).menuAct(actor,JSON.parse(JSON.stringify(body)) as MenuMutation):null;
  const r:Result&{value?:unknown}=await writeLed<Result>('ficha',body.placeId,change,()=>db.rpc('pro_menu_mutate',{p_actor:actor,p_member:null,p_input:body}));
  return r.error||r.data!==undefined?r:{data:r.value,error:null};
 }

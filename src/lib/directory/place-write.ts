@@ -1,7 +1,6 @@
 import 'server-only';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {areaWrite,settleArea,writeLed} from '@/lib/data-d1';
-import {AREAS} from '@/lib/data-d1/areas';
+import {areaWasFirst,areaWrite,settleArea,writeLed} from '@/lib/data-d1';
 import type {Act} from '@/lib/data-d1/first';
 import type {AboutWrite,EventWrite,OfferWrite} from './d1/place-first';
 
@@ -11,7 +10,7 @@ import type {AboutWrite,EventWrite,OfferWrite} from './d1/place-first';
 type Result<T=unknown>={data?:T|null;error:{code?:string;hint?:string;message:string}|null};
 const first=()=>import('./d1/place-first');
 async function change(placeId:string,act:(m:Awaited<ReturnType<typeof first>>)=>Act|null,write:()=>PromiseLike<Result>):Promise<Result>{
- const r:Result&{value?:unknown}=await writeLed<Result>('ficha',placeId,areaWrite('ficha')?act(await first()):null,write);
+ const r:Result&{value?:unknown}=await writeLed<Result>('ficha',placeId,areaWasFirst('ficha')?act(await first()):null,write);
  return r.error||r.data!==undefined?r:{data:r.value,error:null};
 }
 async function own(placeId:string,copied:((m:Awaited<ReturnType<typeof first>>)=>Promise<unknown>)|null,read:()=>PromiseLike<Result>):Promise<Result>{
@@ -25,7 +24,7 @@ export const readOffers=(db:SupabaseClient,actor:string,placeId:string)=>own(pla
 /** `member`: from Pro, where the permissions are by role: only the database. A change says the event, not the business: the queue is of the business. */
 export async function writeEvent(db:SupabaseClient,actor:string,input:EventWrite,member:string|null=null):Promise<Result>{
  // Where D1 was never first nothing waits. One that is not there has nothing waiting either.
- const place=input.action==='create'?input.placeId:process.env[AREAS.ficha.write!]?await first().then(m=>m.placeOfEvent(input.eventId)).catch(()=>undefined)??input.eventId:input.eventId;
+ const place=input.action==='create'?input.placeId:areaWasFirst('ficha')?await first().then(m=>m.placeOfEvent(input.eventId)).catch(()=>undefined)??input.eventId:input.eventId;
  return change(place,m=>member?null:m.eventAct(actor,input),()=>db.rpc('dir_event_mutate',{p_actor:actor,p_member:member,p_input:input}));
 }
 const eventsInDatabase=(db:SupabaseClient,actor:string,member:string|null,placeId:string)=>db.rpc('dir_events_owner_list',{p_actor:actor,p_member:member,p_place:placeId});

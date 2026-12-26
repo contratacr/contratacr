@@ -3,6 +3,7 @@ import type {Metadata} from 'next';
 import {businessPage} from '@/lib/directory/business-page';
 import {placeSectionById} from '@/lib/directory/place-verticals';
 import {BusinessNav} from '@/components/directory/business-nav';
+import {UnsavedChanges} from '@/components/directory/unsaved-changes';
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
 import {PendingVerificationBanner} from '@/components/directory/owner-phone-verify';
 import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
@@ -29,6 +30,7 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
  const t=(es:string,english:string)=>en?english:es,base=prefix+'/dashboard/negocio';
  return <main id="contenido" data-business-hub className="mx-auto max-w-4xl space-y-5 px-4 py-6 text-[#162543] sm:py-10">
   <BusinessNav locale={locale} current="hub" sections={sections}/>
+  <UnsavedChanges actor={user.id} parts={['menu','offers','events','about']} locale={locale}/>
   <div className="space-y-2">
    <h1 className="text-2xl font-bold sm:text-3xl">{t('Mi negocio','My business')}</h1>
    <p className="text-slate-700">{t('Herramientas gratuitas para los negocios que usted administra en el directorio. El orden y la visibilidad de su ficha nunca dependen de pagos.','Free tools for the businesses you manage in the directory. The order and visibility of your page never depend on payment.')}</p>

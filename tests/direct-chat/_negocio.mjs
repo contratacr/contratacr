@@ -8,7 +8,7 @@ import { HOST, bundler, client, d1, migration, part, person, queue, sessionOf, s
 export const [ANA, LUIS, EVA, MARTA, ADMIN] = [1, 2, 3, 4, 7].map(uid), P = (n) => uid(100 + n);
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `https://${HOST}`, NEXT_PUBLIC_APP_URL: "https://site.test", DIR_ENABLED: "true", PRO_ENABLED: "true" });
 console.error = console.warn = console.log = () => {};
-const WRITE = "PLACE_D1_WRITE", FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0024_favorites_first", "0027_saved_lists_first", "0047_menus_first"];
+const WRITE = "PLACE_D1_WRITE", FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0024_favorites_first", "0027_saved_lists_first", "0047_menus_first", "0051_refused_changes"];
 const bundle = bundler({
   "@/lib/pro/route-common": "export const proSameOrigin=()=>!globalThis.__foreign;export const proBoundedJson=(r)=>r.json();export const proBoundedForm=(r)=>r.formData();export class ProBodyError extends Error{};export const proRouteHeaders={};export const sniffImage=()=>null;export const proActor=async()=>globalThis.__who?{user:globalThis.__who,db:globalThis.__db}:{error:new Response('{}',{status:401})};",
   "@/lib/pro/workspace-user": "export const proWorkspaceMember=async()=>globalThis.__member??null;", "@/lib/pro/api-access-module": "export const proHasModule=async()=>true;", "@/lib/pro/enabled": "export const PRO_ENABLED=true;",

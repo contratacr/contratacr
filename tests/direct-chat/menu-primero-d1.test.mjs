@@ -51,7 +51,7 @@ ${place(1, "soda-uno")}${place(2, "soda-dos", "cafe_bar", "disputed")}${place(3,
 ${manages(1, ANA, 1)}${manages(2, ANA, 2)}${manages(3, ANA, 3)}${manages(4, ANA, 4)}${manages(5, LUIS, 5)}${manages(1, MARTA, 6, ",'revoked',now(),'left'")}
 insert into pro_menu_settings(place_id) values('${P(1)}'),('${P(5)}');${section(1, 1, 0)}${section(2, 1, 1)}${section(3, 1, 2, "archived")}${section(9, 5, 0)}
 ${item(1, 1, 1, 0)}${item(2, 1, 1, 1)}${item(3, 1, 1, 2, "draft")}${item(4, 1, 1, 3, "archived")}${item(5, 1, 2, 0, "draft")}${item(90, 5, 9, 0)}`;
-const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0024_favorites_first", "0027_saved_lists_first", "0047_menus_first"];
+const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0024_favorites_first", "0027_saved_lists_first", "0047_menus_first", "0051_refused_changes"];
 const start = async (dir = base.after, files = FILES) => {
   SWITCHES.forEach((k) => delete process.env[k]); Object.assign(s, { down: false, slow: null, asked: [] }); acts = 0;
   await s.pg?.close(); s.pg = new PGlite({ loadDataDir: dir }); await s.pg.exec("set timezone='UTC'"); await s.pg.exec(`set session_replication_role=replica;${SEED};set session_replication_role=origin`); await s.pg.exec("set role service_role");
@@ -205,7 +205,7 @@ test("back at once: switched off with changes on their way, nothing is lost, and
 });
 
 test("before 909 or 0047 the copy goes on as it was, and 909 fills the new columns", async () => {
-  const plain = FILES.slice(0, -1), saves = async () => { assert.equal((await change(ANA, "item_archive", { itemId: I(1), revision: 1 })).status, 200); const m = await menu(ANA); assert.equal(m.status, 200); assert.equal(m.body.sections[0].items.length, 2); assert.equal((await app.placeFromCopy("dir_place_menu_public", { p_slug: "soda-uno" })).data.sections.length, 1); };
+  const plain = FILES.filter((f) => !f.startsWith("0047")), saves = async () => { assert.equal((await change(ANA, "item_archive", { itemId: I(1), revision: 1 })).status, 200); const m = await menu(ANA); assert.equal(m.status, 200); assert.equal(m.body.sections[0].items.length, 2); assert.equal((await app.placeFromCopy("dir_place_menu_public", { p_slug: "soda-uno" })).data.sections.length, 1); };
   for (const files of [plain, FILES]) { await start(base.before, files); await on({ write: false }); process.env[WRITE] = "1"; await drain(); assert.notEqual(state("leads"), "1"); await saves(); }
   // 909 arrives with 0047 already there: what was copied without revisions is not used, and is copied again.
   await admin(migration("909")); await drain(); await saves2(); for (let i = 0; i < 4; i++) { const t = Date.now() + i * 60_000; for (const a of AREAS) await app.syncArea(globalThis.__d1, rpc, a, HOST, () => t); } fresh(); await drain(); assert.equal(state("leads"), "1"); await same();
