@@ -967,15 +967,43 @@ Datos del sitio, leídos en el código y no en el navegador: botones "Reenviar c
 - Neuronas de la ronda: unas 20.650 (antes 3.154, después 1.969, el resto en pruebas). Total del día: unas 36.050 de 60.000.
 - Sin red, contra 1.854 conversaciones guardadas: se leyeron los cambios de respuesta.
 
+## Ronda 58 (2026-12-26): la causa de los desvíos, sumas dictadas y un solo dato por tema
+
+1. Peligros (`herida.ts`).
+   - Inconsciente en la cama: la fuente leída dice que la superficie firme es mejor, pero que no se pase a la persona de la cama al suelo. El texto dice empezar ahí mismo, presionar más hondo y no perder tiempo en moverla.
+   - Sangre con alguien que no respira: primero el pecho; otra persona aprieta la herida.
+   - Ropa en una quemadura: sí se quita lo que sale fácil; lo pegado no se arranca.
+   - Fuentes leídas hoy: Resuscitation Council UK 2025 (soporte vital básico de adultos), NHS "Burns and scalds", MedlinePlus 000013 y 000028.
+2. Medidas (`documento-y-montos.ts`). Rodapié, moldura, cerca, malla, baranda y canoa dan el borde en metros. Con las canoas dice que sume solo los lados donde cae el agua. "Cuánta cerámica" sigue dando el área.
+3. Sumas (`cuentas-claras.ts`). "3 puertas a 45 mil cada una" más la instalación por puerta, "uno en 180 mil y el otro en 210", "el primero... y el segundo...", horas por precio, dividir entre varias personas, la mitad o un porcentaje de un monto, y tractos después de una suma. Con 28.000 dictados al azar, ninguna suma mala y una sin contestar. En las guías, el mismo monto en los dos lados se dice una vez.
+4. Una palabra suelta (`elegir-respuesta.ts`). La causa: la revisión de la respuesta solo corría si ya se hablaba del sitio. Ahora una pregunta que no nombra un oficio ni un lugar con certeza se revisa antes de mostrar una lista. La lista cerrada pasa de 142 a 160 respuestas, y los casos claros se eligen por regla, sin modelo. Lo que es de la carta no se contesta del currículum, ni al revés.
+5. Mensajes para copiar (`dato-del-trabajo.ts`, `texto-para-copiar.ts`). Lo dicho al asistente o preguntado del sitio no entra en el mensaje. "Dígale por favor a...", un mensaje al casero, al jefe o a un vecino, y un reclamo salen como mensaje para esa persona. En esta ronda apareció y se corrigió que el reclamo podía perder un "no"; hay prueba.
+6. Datos del sitio, leídos en el código. Estaban mal o se contradecían:
+   - Teléfono, nombre y foto: decía Cuenta y seguridad; están en Mi perfil.
+   - Entrar con Facebook: ya no existe.
+   - Avisos: no están en Cuenta y seguridad.
+   - Desbloquear a alguien: es en Privacidad.
+   - "Agregue el lugar exacto" en una solicitud: solo lleva provincia y cantón.
+   - Revisión de un reporte "en 24 horas": otros textos decían que no hay plazo. Se quitó.
+   - Cotizaciones y postulaciones: decía que se mandan por el chat o por WhatsApp; se corrigió según las pantallas.
+   La prueba `ronda_58` lee todas las frases del asistente y de las respuestas guiadas y falla si dos dicen lo contrario en esos temas. Con los textos de antes, falla.
+7. Una expresión regular vieja de `objetivo.ts` podía tardar minutos con "eso no eso no..." repetido. Se corrigió; la prueba de tiempo de la ronda 41 la detectó.
+- Prueba vieja cambiada a propósito: `ronda18-2026-12-24.json`, dos conversaciones (el teléfono se cambia en Mi perfil).
+- Reserva `ronda58b-2026-12-26` (40 conversaciones, 214 mensajes), hash `8e81629d…` guardado antes del código, escrita por el mismo agente. No se leyó ninguna respuesta nueva hasta tener lista la versión final. Al leerla salió un peligro que ya venía de antes: "cuántas veces le aprieto", de alguien que no respira, contestaba cómo apretar una herida con una tela. Se corrigió solo eso, con su prueba, y se volvió a medir; el caso 21 ya no es una medida limpia. La primera corrida se hizo con la Mac muy cargada (38 mensajes de más de 4,5 segundos) y se descartó: el ciego sale de repetir las dos versiones. "No le entendí" y parecidos: 10 antes y 10 después. Cambian 19 de 40. El ciego es `ciego-58b.txt`; falta la nota del lector.
+- Selector con 40 frases propias: 31 de 40 (33 en la ronda 57). Dos de las nueve son respuestas nuevas que sirven mejor que la esperada.
+- Neuronas de la ronda: unas 8.630 en total (antes 4.527, después 2.124, el resto en pruebas). Total del día: unas 44.700 de 60.000.
+
 ## Abierto
-- De la ronda 57, visto en la reserva y sin corregir:
-  - Montos claros que no suma o no reconoce: "cobré 3 puertas a 45 mil cada una" con "la instalación 20 mil por puerta", "uno en 180 mil y el otro en 210", "two rooms at 40 dollars each and a hallway for 25", y repartir una cuenta entre seis.
-  - Mensajes para otra persona: "dígale a la muchacha que limpia que mañana no venga" sale como pedido a otros; el reclamo al carpintero y la carta a un casero en inglés terminan en currículum o carta de empleo.
-  - Un empleo al que ya aplicó ("vi un empleo de misceláneo y ya apliqué") se lee como búsqueda, y pierde lo que sigue: si lo vieron, cambiar el currículum, plata por el uniforme.
-  - Una palabra suelta: "tienen oficina" da joyerías, "is there an iphone app" da reparación de celulares, "si me contesta feo" ofrece abogados.
-  - Respuesta de otro tema: "they havent answered" después de escribirle a alguien habla de postulaciones; "para que no me lleguen tantos avisos" habla del correo no deseado; "cuántas letras lleva la clave", "cómo me encuentra la gente" y "ellos ven mi dirección" contestan otra cosa.
-  - En un peligro: "should i take the pants off" con una quemadura repite el agua y no contesta; "cuáles le digo que tomó" también repite. "Tiene puesta una faja" habla de amarrar una herida.
-  - Un pedido de mensaje mientras está abierta la pregunta "¿Busca ...?" se pierde. En el mensaje para copiar, "alérgico al maní" sale sin tildes si se escribió sin ellas.
+- De la ronda 58, visto en la reserva y sin corregir:
+   - Cuentas: dividir un pago entre dos con un material aparte (10); "take off 35" y "a third up front" después de una suma buena (11); "four of us rented a van for 312 dollars" sale como alquiler (12); "uno a 15 mil y los otros dos a 20" (13); "uno de 20 porciones a 18 mil y uno de 40 en 32 mil" (16); metros por precio del metro (19). No da una suma mala: dice que no puede, o contesta otra cosa.
+   - Mensajes para una persona: "write a note to my cleaner", "avisarle al señor del jardín que cambie el día" y "escribirle al inquilino" salen como pedido de servicio o como carta de empleo (27, 28, 29). "Que diga que ya le avisé dos veces" repite el mismo mensaje (26).
+   - Currículum: "me despidieron, qué pongo" busca un abogado (6); "ayudo en la pulpería los sábados" busca empleos (7); "lo mínimo que lleva" contesta de la carta, y "donde lo hago" busca centros educativos (3).
+   - Cuenta: "perdí el teléfono con el que entraba" busca reparación de celulares; "alguien puede leer mis chats" y "can I hide my last name" no contestan lo preguntado (32, 33).
+   - Estafas: "también me piden foto de la cédula" contesta de recuperar la cuenta (25).
+   - Atragantado que ya botó lo que tenía: repite los golpes (24).
+   - `messages/es.json` dice que se desbloquea en Cuenta y seguridad, y es en Privacidad. Es texto de otra pantalla; no se tocó.
+   - Fuera de la reserva, sin modelo: "si me vieron" después de postularse muestra empleos; "si me contesta feo" y "cómo me encuentra la gente" dicen "No le entendí"; "write a letter to my landlord about the leak" sale con una frase mal armada ("to tell you that the leak").
+- De la ronda 57, visto en la reserva y sin corregir: "cuáles le digo que tomó" repite el consejo. "Tiene puesta una faja" habla de amarrar una herida. Un pedido de mensaje mientras está abierta la pregunta "¿Busca ...?" se pierde si es para la lista. En el mensaje, "alérgico al maní" sale sin tildes si se escribió sin ellas.
 - De la ronda 56: En "en español", los detalles siguen en el idioma en que se escribieron. "Cómo pongo los precios" de un negocio, los tamales por encargo y "¿quién los puede ver?" no tienen buena respuesta. "A dónde voy" sin decir qué pasó puede buscar "voy". Los datos de pantallas se leyeron en el código.
 - De la ronda 55: "quite" o un precio cambiado no se suman: lo dice y manda a la herramienta. El IVA siempre es 13 %. En "en español", los detalles quedan en el idioma en que se escribieron. El mensaje para copiar puede llevar frases de relleno ("ay no sé" en medio de otra frase). Las respuestas de la reserva no se leyeron, así que lo que falle ahí lo dirá el lector. Los flujos guiados (`ASISTENTE_FLUJOS=on`) no se midieron.
 - De la ronda 54: un lugar dicho como "Cariari de Pococí" repite el primer consejo. Lo demás de esa lista se atendió en la 55. "La persona" sigue en femenino. Lo corregido al leer la reserva se probó sin otra lectura independiente.
