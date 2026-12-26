@@ -23,7 +23,7 @@ import {enVezDe,loQueQuiereDecir,noEraEso,preguntaConfianza,preguntaDeTodos,seOf
 import {asiente,certezaSinLugar,queSeConserva} from '@/lib/asistente/que-se-conserva';
 import {dudaDeLoSuyo,loSuyo,mobiliarioDelEvento,pideAOtro,siSinPregunta,sinLoPublicado,yaNoBusca} from '@/lib/asistente/lo-suyo';
 import {conTemas,lo,respuestaDelTema,temasCercanos,temasQueCaben} from '@/lib/asistente/temas';
-import {delTemaAbierto,temaAbierto} from '@/lib/asistente/tema-abierto';
+import {delTemaAbierto,quienVeMiCorreo,temaAbierto} from '@/lib/asistente/tema-abierto';
 import {conEvidencia,loNombrado,nombraEso} from '@/lib/asistente/evidencia';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
@@ -371,6 +371,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const abierta=m?.tool==='buscar_opciones'?m.input.que??'':'',visita=hecho==='precio_visita'?certezaDe(crudo,locale)?'otra':abierta&&trabajoDeVisita(abierta,locale):null;
    if(visita&&visita!=='otra')return Response.json({replies:[await proposeCall({tool:getTool('ver_precios')!,input:{servicio:abierta,lugar:m!.input.lugar??'',trabajo:visita}},ctx)],group:'buscar'},{headers});
    if(hecho&&visita!=='otra')return Response.json({replies:[lo(hecho,locale,quien)],group:'general'},{headers});
+   const delCorreo=temaFijo(crudo)?null:quienVeMiCorreo(crudo,{dichos,lista:!!m?.items.length&&!temaAbierto(dichos)});
+   if(delCorreo)return Response.json({replies:[lo(delCorreo,locale,quien)],group:'general'},{headers});
    const mejor=temaFijo(String(raw.text??''))&&!/\bc[oó]digo|\bcode\b/i.test(String(raw.text??''))?null:mejorTema(String(raw.text??''),{dichos,antes:anteriores,memoria:m,quien,ctx,path:contextoDeApertura(raw.context).path});
    const abierto=mejor||temaFijo(String(raw.text??''))?null:delTemaAbierto(String(raw.text??''),{dichos,lista:!!m?.items.length&&!temaAbierto(dichos),l:locale});
    const propio=mejor||abierto?null:loSuyo(String(raw.text??''),{dichos,memoria:m,quien,l:locale});

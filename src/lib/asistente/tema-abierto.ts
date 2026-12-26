@@ -45,13 +45,14 @@ export function temaAbierto(dichos:readonly string[]):Tema|null{
  for(const d of dichos.slice(-4).reverse()){const t=porSuRespuesta(d)??TEMAS.find(([,r])=>r.test(d))?.[0];if(t)return t;if(!DE_PASO.test(d))return null;}
  return null;
 }
-type Pregunta='me_contactan'|'contesto'|'dura'|'no_aparece'|'quitar'|'corregir'|'es_real'|'que_hago'|'solo_ahi'|'ahi_fue'|'a_varios'|'pierdo'|'ninguno'|'usa_mio'|'denuncia'|'mover'|'volver'|'se_niega'|'es_falso'|'por_correo'|'sin_cedula'|'ya_registre'|'soy'|'otro_dato'|'nunca_yo'|'a_quien'|'ya_di'|'ya_reviso'|'revisan';
+type Pregunta='me_contactan'|'contesto'|'dura'|'no_aparece'|'quitar'|'corregir'|'es_real'|'que_hago'|'solo_ahi'|'ahi_fue'|'a_varios'|'pierdo'|'ninguno'|'usa_mio'|'denuncia'|'mover'|'volver'|'se_niega'|'es_falso'|'por_correo'|'sin_cedula'|'ya_registre'|'soy'|'otro_dato'|'nunca_yo'|'a_quien'|'ya_di'|'ya_reviso'|'revisan'|'ya_pidio';
 const ELLOS='(?:llam|escrib|contact|avis|contest|respond|notific|habl|busc)';
 const PREGUNTAS:[Pregunta,RegExp][]=[
  // The object is «me»: who writes to whom is what changes the answer.
  ['me_contactan',new RegExp(`\\b(?:me|nos) (?:(?:van|va|vayan|empiezan|empezaran|comienzan|empieza|pueden|puede|podran|podrian|quieren|estarian?) (?:a )?)?${ELLOS}\\w*|\\b${ELLOS}(?:arme|irme|arnos|irnos)\\b|\\bcomo (?:me )?(?:doy cuenta|entero|se si (?:alguien|me))\\b|\\b(?:call|contact|reach|write(?: to)?|text|message|e ?mail|find|whatsapp|notify|tell|let|get back to|get (?:in touch|ahold|hold) (?:with|of)) me\\b|\\b(?:si|if) (?:ya )?(?:me|they|he|she|la) (?:vieron|leyeron|saw|read)\\b|\\bhow (?:will|do|would) i (?:know|find out|hear)\\b`)],
  ['contesto',/\b(?:(?:les?|los|las|l[oa]) (?:tengo que|debo|deberia|hay que|puedo) (?:contest|respond|escrib)\w*|(?:tengo que|debo|deberia|hay que) (?:contest|respond)\w*|(?:should|do|must|can) i (?:have to |need to )?(?:answer|reply|respond|write back|call back))\b/],
  ['revisan',/\b(?:revis\w*|verific\w*|comprueb\w*|comprob\w*|piden|check\w*|verif\w*|vet|vetted|screen\w*|background|antecedentes|cedula|licencias?|ids?|identi\w*|licen[sc]e\w*|papeles|papers|titulos?)\b/],
+ ['ya_pidio',/\b(?:ya (?:lo |la )?(?:pedi|solicite|reenvie)|(?:already|i) (?:asked|requested|resent))\b/],
  ['es_real',/\b(?:(?:sera |es )(?:cierto|verdad)|(?:is|was) (?:that|this|it|he|she) (?:really |even |actually )?(?:real|true|legit\w*|normal|a scam|fake|you(?: guys)?|from you|safe)|(?:es|son|sera|seria) (?:cierto|verdad|real|legal|normal|una? (?:estafa|fraude)|de verdad|de ustedes)|de verdad (?:es|son)|(?:son|era[n]?) ustedes)\b/],
  ['se_niega',/\b(?:no (?:es|fue) (?:su|culpa|problema)|(?:not|isnt) (?:his|her|their)|no (?:quiere|kiere|responde|contesta|vuelve)|wont|refus\w*|se niega|se hace el)\b/],
  ['es_falso',/\b(?:mentira|fals[oa]|invent\w*|no (?:es|fue) (?:cierto|verdad|cliente)|lie|lies|lying|fake|not true|never (?:was )?(?:a )?(?:client|customer)|wrong)\b/],
@@ -98,7 +99,7 @@ const RESPUESTA:Record<Tema,Partial<Record<Pregunta,Clave>>>={
  postulacion:{me_contactan:'postulacion_contacto',no_aparece:'postulacion_contacto',quitar:'postulacion_quitar'},
  negocio:{ya_registre:'negocio_aparece',soy:'registro_oficio',otro_dato:'negocio_corregir',me_contactan:'negocio_contacto',dura:'negocio_aparece',no_aparece:'negocio_aparece',corregir:'negocio_corregir',solo_ahi:'negocio_zonas'},
  solicitud:{ninguno:'solo_uno',me_contactan:'solicitud_contacto',dura:'solicitud_aparece',no_aparece:'ver_solicitud',corregir:'solicitud_editar'},
- registro_correo:{a_quien:'a_soporte',ya_reviso:'a_soporte',corregir:'correo_mal_escrito',que_hago:'codigo_pasos'},
+ registro_correo:{a_quien:'a_soporte',ya_reviso:'a_soporte',corregir:'correo_mal_escrito',que_hago:'codigo_pasos',ya_pidio:'escriba_soporte',es_falso:'codigo_invalido'},
  datos:{},eliminar:{pierdo:'que_se_borra'},
  sin_respuesta:{a_varios:'a_varios'},
 };
@@ -112,6 +113,14 @@ const A_NOMBRE_DEL_SITIO=/\b(?:contratacr|ustedes|(?:de|from) (?:parte de )?(?:l
 const CUESTA=/\b(?:cobr\w*|cuest\w*|vale\w*|precio\w*|plata|cost\w*|charge\w*|pay|price\w*|fees?|gratis|free)\b/;
 const PUBLICO=/\b(?:publiq(?:ue|e)|publike|puse|subi|hice|posted|put up|published|submitted)\b/,QUE_PUBLICO:[RegExp,Clave][]=[[/\b(?:empleo|vacante|puesto|brete|job|opening|vacancy)\b/,'empleo_aparece'],[/\b(?:solicitud|solisitud|request|pedido)\b/,'ver_solicitud'],[/\b(?:algo|anuncio|publicacion|something|post|ad|lo mio|it)\b/,'publicado_donde']];
 const PLATA_DADA=/\b(?:pag(?:ue|o|amos)|di|dimos|deposit\w*|transfer\w*|adelant\w*|anticip\w*|sinpe|mande|cobro|pid(?:io|ieron)|paid|sent|gave|charged|asked|took|deposit)\b/,CANTIDAD=/\b(?:\d+|mil|plata|dinero|adelant\w*|anticip\w*|deposit\w*|mitad|sinpe|money|half|cash|colones|dolares|dollars|up ?front|advance)\b/,SE_FUE=/\b(?:(?:se )?(?:desapareci\w*|esfum\w*)|(?:me )?bloque(?:o|aron)|disappear\w*|vanish\w*|ghosted|blocked me|(?:is|was|hes|shes) gone)\b/,SU_TRABAJO=/\b(?:cliente|clientes|clients?|customers?|patron\w*|jef[ea]|boss|landlord|inquilin\w*|tenants?|banco|bank|herman[oa]|hij[oa]|espos[oa]|husband|wife|perr[oa]|gat[oa]|dog|cat|abogad\w*|lawyer)\b/;
+const RESENA_PROPIA=/\b(?:(?:le |les )?(?:puse|deje|di|escribi|hice|publique)|i (?:wrote|left|gave|posted|put)) (?:\w+ ){0,3}(?:resenas?|estrellas?|calificacion|opinion|comentario|reviews?|stars?|rating)\b|\b(?:resenas?|opinion|reviews?) (?:que|ke|that|i) (?:\w+ )?(?:puse|deje|escribi|hice|wrote|left|posted)\b/,CODIGO_RECHAZADO=/\b(?:codigo|code)\b.{0,40}\b(?:invalid\w*|incorrect\w*|expir\w*|venc\w*|rechaz\w*|no (?:sirve|funciona|lo acepta|me deja|pasa)|wrong|rejected|(?:doesnt|not|isnt|wont) work\w*)\b|\b(?:invalid\w*|incorrect\w*|expired|wrong)\b.{0,12}\b(?:codigo|code)\b/;
+/** Who sees their email: asked alone, or right after the phone («y mi correo»). Before any other reading, which only knows the phone. */
+export function quienVeMiCorreo(text:string,o:{dichos:readonly string[];lista:boolean}):Clave|null{
+ const t=fold(text),n=t.split(' ').length;
+ if(o.lista||n>10||!/\b(?:correo|e ?mail)\b/.test(t)||/\b(?:cambi\w*|chang\w*|llega\w*|codigo|code|olvid\w*|forgot|correos de costa rica|paquete|package|busco|ocupo|necesito)\b/.test(t))return null;
+ const suyo=/\b(?:mi|mio|my|mine)\b/.test(t)&&/\b(?:ven?|vea|veran|public\w*|visible|sees?|shown?|privad\w*|private|sale|aparece|muestra\w*|hide|ocult\w*)\b/.test(t),trasElTelefono=n<=8&&/^(?:Su teléfono se muestra|Your phone is shown)/.test(o.dichos.at(-1)??'');
+ return suyo||trasElTelefono?'correo_privado':null;
+}
 /** The answer inside the open topic, or of something of theirs that needs no topic. null = nothing of this. */
 export function delTemaAbierto(text:string,o:{dichos:readonly string[];/** A list on screen: the topic is over. */lista:boolean;l:'es'|'en'}):Clave|null{
  const t=fold(text),n=t.split(' ').length;if(!t||n>24)return null;
@@ -150,8 +159,11 @@ export function delTemaAbierto(text:string,o:{dichos:readonly string[];/** A lis
  if(/\b(?:contrat\w*|hired|found|encontr\w*)\b.{0,24}\b(?:(?:por|en|de) (?:aqui|la app|la pagina|contratacr)|(?:through|on|from) (?:here|the app|this app|the site|contratacr|your (?:site|app)))\b/.test(t)&&/\b(?:mal|malo|mala|feo|despeg\w*|quebr\w*|gote\w*|coming (?:loose|off|apart)|loose|broken?|leak\w*|crack\w*|crooked|bad|terrible|wrong|awful|unfinished|half done|a medias)\b/.test(t)&&!/\bme quedo mal\b/.test(t))return 'mal_trabajo';
  // The code that does not arrive while signing up, said without the word.
  if(/\b(?:no (?:me )?(?:ha )?(?:lleg\w*|entra|cae)|(?:didnt|dont|havent|never|not) (?:get|got|gotten|receiv\w*|getting|arriv\w*|come))\b.{0,24}\b(?:correo|e ?mail|codigo|code|link|enlace)\b.{0,20}\b(?:confirm\w*|verif\w*|activ\w*|registr\w*|sign ?up)/.test(t)&&n<=16)return 'codigo_no_llega';
- // Who sees their email: asked alone, or right after the phone («y mi correo»).
- if(!o.lista&&n<=10&&/\b(?:correo|e ?mail)\b/.test(t)&&!/\b(?:cambi\w*|chang\w*|llega\w*|codigo|code|olvid\w*|forgot|correos de costa rica|paquete|package)\b/.test(t)&&(/\b(?:mi|mio|my|mine)\b/.test(t)&&/\b(?:ven?|vea|veran|public\w*|visible|sees?|shown?|privad\w*|private|sale|aparece|muestra\w*|hide|ocult\w*)\b/.test(t)||n<=5&&/^(?:Su teléfono se muestra|Your phone is shown)/.test(o.dichos.at(-1)??'')))return 'correo_privado';
+ const correo=quienVeMiCorreo(text,o);if(correo)return correo;
+ // A review they wrote and now regret or want to fix: it is edited where it was left, nobody is looked for.
+ if(!o.lista&&n<=16&&RESENA_PROPIA.test(t)&&/\b(?:arrepent\w*|equivoq\w*|error|typo|mal\b|borr\w*|quit\w*|elimin\w*|wrong|mistake|delet\w*|remov\w*|regret\w*)\b/.test(t)&&/* Asked how to change it: that question has its own answer. */!/\b(?:cambi\w*|edit\w*|correg\w*|corrij\w*|chang\w*|fix\w*)\b/.test(t))return 'resena_borrar';
+ // The code that the screen rejects.
+ if(n<=16&&CODIGO_RECHAZADO.test(t)&&!/\b(?:pid(?:io|ieron|en)|asked|banco|bank|sinpe|whatsapp)\b/.test(t))return 'codigo_invalido';
  if(o.lista||n>16)return null;
  const tema=temaAbierto(o.dichos);if(!tema)return null;
  // Another thing is named for certain, and it is not the place: a search.

@@ -70,6 +70,7 @@ test('a ceiling that bulges over a bed is told at once; a leak alone is a repair
  dice=null;
  let r=await turnos(['the ceiling is bulging and dripping right over the crib','in Heredia','can we wait till monday'],'en');
  assert.ok(r[0].startsWith('First of all: stay away'),r[0]);assert.ok(LISTA.test(r[1]),r[1]);assert.ok(/9-1-1/.test(r[2])&&!/welcome/.test(r[2]),r[2]);
+ r=await turnos(['el cielo raso del cuarto de mi abuela está hinchado y gotea encima de la cama','en Naranjo','¿la dejo dormir ahí hoy?']);assert.ok(/9-1-1/.test(r[2])&&!/perfiles/.test(r[2]),r[2]);
  assert.equal(peligroDe('el cielo raso del cuarto está abombado y gotea'),'estructura');assert.equal(peligroDe('la pared del vecino está panzona y truena'),'estructura');
  for(const t of ['el techo del corredor tiene una gotera','ocupo cambiar el cielo raso que está viejo y manchado','quiero pintar el cielo raso'])assert.equal(peligroDe(t),null,t);
 });
@@ -112,8 +113,14 @@ test('what is theirs on the site, inside what the chat is about',async()=>{
  r=await turnos(['el correo mío lo ven los clientes?']);assert.equal(r[0].split(' | ')[0],texto('correo_privado'));
  r=await turnos(['no me llega el código para entrar','ya revisé el spam','cambié de correo hace poco','entonces qué hago']);assert.equal(r[3].split(' | ')[0],texto('codigo_pasos'));
  r=await turnos(['puse un empleo y ya conseguí la persona']);assert.equal(r[0].split(' | ')[0],texto('empleo_quitar'));
+ // Seen when the reserve was read: the province that is not theirs, a review they regret, a code the screen rejects, the email after the phone was asked in other words.
+ r=await turnos(['mi negocio aparece en la provincia que no es','ya lo corregí ayer','sale igual en el buscador']);assert.ok(/"Sugerir un cambio"/.test(r[0]),r[0]);assert.equal(r[1].split(' | ')[0],texto('negocio_viejo'));
+ r=await turnos(['le puse 2 estrellas a un taller y me arrepentí','la puedo cambiar','y si mejor la quito']);assert.equal(r[0].split(' | ')[0],texto('resena_borrar'));assert.equal(r[1].split(' | ')[0],texto('resena_mia_editar'));assert.equal(r[2].split(' | ')[0],texto('resena_borrar'));
+ r=await turnos(['me llegó un código al correo pero dice que es inválido','y ahora']);assert.equal(r[0].split(' | ')[0],texto('codigo_invalido'));assert.equal(r[1].split(' | ')[0],texto('codigo_pasos'));
+ r=await turnos(['how do i get my shop to show up higher','and my email, is it public?'],'en');assert.equal(r[1].split(' | ')[0],texto('correo_privado','en'));
+ r=await turnos(['busco un taller que tenga buenas reseñas en Heredia']);assert.notEqual(r[0].split(' | ')[0],texto('resena_borrar'));
  // Not theirs: the search goes on.
  r=await turnos(['ya conseguí quien me hiciera el trabajo, qué hago con la solicitud']);assert.ok(r[0].startsWith('Qué bueno'),r[0]);
  r=await turnos(['busco quien me arregle el correo de la empresa']);assert.notEqual(r[0].split(' | ')[0],texto('correo_privado'));
- for(const k of ['negocio_resenas','correo_privado','codigo_pasos','resena_mia_editar'])for(const l of ['es','en']){const x=lo(k,l,Q).text;assert.ok(x.length<330,`${k} ${x.length}`);assert.ok(!/[«»“”]/.test(x),k);}
+ for(const k of ['negocio_resenas','correo_privado','codigo_pasos','resena_mia_editar','codigo_invalido'])for(const l of ['es','en']){const x=lo(k,l,Q).text;assert.ok(x.length<330,`${k} ${x.length}`);assert.ok(!/[«»“”]/.test(x),k);}
 });
