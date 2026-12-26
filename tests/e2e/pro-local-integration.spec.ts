@@ -5,7 +5,7 @@ import {
 } from "./disposable-account";
 import { regressionAdminClient } from "./seed";
 import { completeAdminMfa } from "./admin-mfa-helper";
-import { expectNoHorizontalOverflow, gotoOK, PRO_SPACE_HOME_URL, retryInterruptedNavigation} from "./helpers";
+import { expectNoHorizontalOverflow, gotoOK, PRO_SPACE_HOME_URL, retryInterruptedNavigation,selectMenuChoose} from "./helpers";
 import { createServerClient } from "@supabase/ssr";
 import { emptyBusiness } from "../../src/lib/pro/business";
 import { crTodayISO } from "../../src/lib/time-cr";
@@ -360,7 +360,7 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     // The code now lives in the collapsed «Datos del catálogo (opcionales)».
     await page
       .getByRole("dialog", { name: "Nuevo producto o servicio", exact: true })
-      .locator("summary", { hasText: "Datos del catálogo (opcionales)" })
+      .locator("[data-plegable] > button", { hasText: "Datos del catálogo (opcionales)" })
       .click();
     for (const [label, value] of [
       ["Código", "A-1"],
@@ -385,7 +385,7 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     await page
       .getByRole("button", { name: "Registrar movimiento", exact: true })
       .click();
-    await page.getByLabel("Tipo de movimiento").selectOption("out");
+    await selectMenuChoose(page, "movement-kind", "out");
     await page.getByLabel("Cantidad", { exact: true }).fill("3");
     await page.getByLabel("Motivo del movimiento").fill("Servicio de prueba");
     await page.getByRole("button", { name: "Guardar" }).click();
