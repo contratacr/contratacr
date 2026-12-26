@@ -64,7 +64,7 @@ test('the message to copy says it in their own words',async()=>{
  await van([['es',['quiero aprender a surfear en jaco','somos dos'],/"Hola\. Quiero aprender a surfear en Jacó\. Detalles: somos dos/],['es',['ocupo pintor en escazu','yo compro la pintura'],/Necesito esto: pintura en Escazú/]]);
  const si=()=>true,d=(x,q,z,l='es')=>conSusPalabras([x],q,z,l,si);
  assert.equal(d('clases de guitarra para mi hijo','Clases de música','Heredia'),'Busco clases de guitarra para mi hijo, en Heredia. ');
- assert.equal(d('hola, ocupo que me chapeen el lote en atenas porfa','Jardinería','Atenas'),'Ocupo que me chapeen el lote en atenas. ');
+ assert.equal(d('hola, ocupo que me chapeen el lote en atenas porfa','Jardinería','Atenas'),'Ocupo que me chapeen el lote en Atenas. ');
  assert.equal(d('who can fix a leaking roof?','Roofing','Tibás','en'),'I am looking for someone who can fix a leaking roof, in Tibás. ');
  assert.equal(d('busco electricista','Electricidad','Heredia'),null);for(const x of ['anyone cheaper than that','who should i see for this','para arreglar el techo que tiene goteras','quite lo de los desechos por favor','necesito hacer una cotizacion para una clienta'])assert.equal(d(x,'Pintura','Heredia'),null,x);
  assert.equal(conSusPalabras(['quien puede venir hoy mismo por favor'],'Pintura','Heredia','es',()=>null),null);
