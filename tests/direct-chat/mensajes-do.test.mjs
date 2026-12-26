@@ -244,7 +244,7 @@ test("the card of a job application, which does not go through the usual door, i
   const { data, error } = await db.rpc("send_direct_message_atomic", { p_conversation_id: C1, p_sender_id: ANA, p_body: "Postulación" });
   seguir({ message: data[0], error }); await Promise.all(globalThis.__later);
   assert.equal((await ver()).filas[1].id, data[0].id); assert.deepEqual(diferencias(), []);
-  const ruta = read("src/app/api/jobs/applications/route.ts"); assert.ok(ruta.indexOf("seguirEnvio(db") < ruta.indexOf('rpc("send_direct_message_atomic"') && ruta.includes("seguir?.("));
+  const ruta = read("src/lib/jobs/contar-postulacion.ts"); assert.ok(ruta.indexOf("seguirEnvio(db") < ruta.indexOf('rpc("send_direct_message_atomic"') && ruta.includes("seguir?.("));
   assert.equal((read("src/lib/account-deletion/process.ts").match(/await olvidarMensajes\(/g) ?? []).length, 2);
 });
 

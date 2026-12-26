@@ -44,7 +44,7 @@ Fecha: 2026-12-25. Paso 4 del orden de `escrituras-d1.md`, sección 11. Sin vari
 
 ## 3. Los que nacen en SQL
 
-No se tocaron. La última versión de cada función:
+No se tocaron. Desde la 857, los de postulaciones y los del equipo los puede dar el sitio (`avisos-del-sitio.md`, apagado). La última versión de cada función:
 
 | Función (migración) | Hecho y persona | Repetir |
 |---|---|---|

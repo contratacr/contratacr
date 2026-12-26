@@ -59,12 +59,10 @@ Revisado otra vez: la decisión no cambia, porque las condiciones de la sección
 
 **Ganancia:** de 5 a 3 llamadas por acción, una a tres veces en la vida de una publicación. Es un paso de la mudanza, no un alivio de carga. Las reseñas de profesionales siguen el mismo orden que publicar y editar: llevan sanciones, moderación y el promedio de la ficha.
 
-## 6. Postularse a un empleo: por qué no entró con las propuestas (2026-12-26)
+## 6. Postularse a un empleo
 
-Son 11 consultas, la acción más cara, pero no sirve el mismo camino:
+**Hecho y apagado** (2026-12-26): `empleos-d1.md`, sección 11. Las tres trabas y cómo quedaron:
 
-1. **Lleva documentos privados.** La fila guarda una copia del currículum y de la carta. La copia de empleos los deja fuera a propósito (`empleos-d1.md`); guardarla primero en D1 los pondría en la base y en la cola.
-2. **Los avisos nacen en la base**, por disparador (660 y 775). Hay que mudarlos a la puerta de avisos antes; si no, salen dos veces o ninguna.
-3. **Abre un chat** con la postulación adentro, que se escribe en Supabase.
-
-**Orden cuando toque:** los avisos de la 660 y la 775 a `avisar()`; el currículum y la carta de cada postulación como archivo privado en R2, con la fila llevando solo su dirección; y después la postulación en D1 con la cola de la sección 12 de `solicitudes-d1.md`, donde el dueño de la cola es el empleo. Tamaño: M.
+1. **Documentos privados.** D1 no los guarda: solo los nombra, aparte de la copia, y Supabase los toma al recibir la postulación.
+2. **Avisos que nacen en la base.** Los puede dar el sitio, una sola vez (`avisos-del-sitio.md`). Postularse funciona con cualquiera de los dos.
+3. **El chat.** La tarjeta sale cuando Supabase ya tiene la postulación. Lo que se corta lo termina la tarea del minuto.

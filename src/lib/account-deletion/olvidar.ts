@@ -58,3 +58,26 @@ export const olvidarPropuestas = (db: SupabaseClient, userId: string) => olvidar
     { table: "projects", column: "client_id", values: [userId] },
   ];
 });
+
+/** The applications it sent, and those to its jobs. What names their documents leaves D1 with the next minute, with any file that was still there (postular-primero.ts). */
+export async function olvidarPostulaciones(db: SupabaseClient, userId: string): Promise<() => Promise<void>> {
+  const otraVez = await olvidarEnD1("empleos", async () => {
+    const [pros, employers] = await Promise.all([db.from("professionals").select("id").eq("profile_id", userId), db.from("employer_profiles").select("id").eq("profile_id", userId)]);
+    const error = pros.error ?? employers.error;
+    if (error) throw new Error(error.message);
+    const ids = (rows: unknown) => (rows as { id: string }[]).map((row) => row.id);
+    return [
+      { table: "job_applications", column: "job_id", values: ids(pros.data), of: ["job_posts", "employer_id"] },
+      { table: "job_applications", column: "job_id", values: ids(employers.data), of: ["job_posts", "employer_profile_id"] },
+      { table: "job_applications", column: "applicant_id", values: [userId] },
+    ];
+  });
+  if (process.env.JOBS_D1_SYNC !== "1") return otraVez;
+  return async () => {
+    await otraVez();
+    // One that had been tried several times would wait up to half an hour more.
+    const d1 = await (await import("@/lib/data-d1/copy")).database();
+    await d1?.prepare("update application_tells set next=0 where applicant_id=?1 or json_extract(data,'$.owner')=?1").bind(userId.toLowerCase()).run()
+      .catch((error) => console.warn("[account-deletion] what was left to tell", error instanceof Error ? error.message : error));
+  };
+}

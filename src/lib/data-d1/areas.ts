@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -48,7 +48,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  solicitudes:{sync:'REQUESTS_D1_SYNC',read:'REQUESTS_D1_READ',write:'REQUESTS_D1_WRITE',compareDays:1,own:true,tables:['projects','proposals']},
  // The jobs that each person published, in any state, and the applications to them (docs/infra/empleos-d1.md). What is on the board is
  // `tableros`. Résumés, letters, numbers and the e-mail or phone of an applicant, never.
- empleos:{sync:'JOBS_D1_SYNC',read:'JOBS_D1_READ',compareDays:1,own:true,tables:['job_posts','job_applications']},
+ empleos:{sync:'JOBS_D1_SYNC',read:'JOBS_D1_READ',write:'JOBS_D1_WRITE',compareDays:1,own:true,tables:['job_posts','job_applications']},
  // Prices of a place, the national ones and the price reports for the team (docs/infra/precios-d1.md). The places are in `resenas`, the sources in `negocio`.
  precios:{sync:'PRICES_D1_SYNC',read:'PRICES_D1_READ',compareDays:1,own:true,needs:['resenas','negocio'],tables:['price_items','price_published','price_report_queue']},
  // What each person saved: professionals, promotions, jobs and requests (docs/infra/favoritos-d1.md). The lists of businesses are `guardados`.
@@ -72,5 +72,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // Who is on the other side of a conversation, for the list of Mensajes (docs/infra/lista-mensajes-d1.md). Its conversations are in `chat`, what they are about in
  // `solicitudes`. Only src/lib/direct-chat/lista-copia.ts reads it.
  personas:{sync:'PEOPLE_D1_SYNC',read:'PEOPLE_D1_READ',compareDays:1,own:true,needs:['chat','solicitudes'],tables:['chat_people']},
+ // Who and what is under a sanction now, never why (docs/infra/sanciones-d1.md). Only src/lib/moderation/sanciones-copia.ts looks at it, inside what D1 saves first.
+ sanciones:{sync:'SANCTIONS_D1_SYNC',read:'SANCTIONS_D1_READ',compareDays:1,own:true,tables:['sanctioned_accounts','held_content']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

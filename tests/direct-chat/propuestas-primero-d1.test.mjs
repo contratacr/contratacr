@@ -1,101 +1,20 @@
 // Run: node --test tests/direct-chat/propuestas-primero-d1.test.mjs
 // D1 saves a proposal first and Supabase right after (docs/infra/solicitudes-d1.md, section 12): the real routes over the tables as their migrations make
-// them, 808, 809, 826, 837 and 855 on an in-memory Postgres, and the real D1 tables on SQLite. Never a hosted database.
+// them, 808, 809, 826, 837, 855 and 859 on an in-memory Postgres, and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
-import { AsyncLocalStorage } from "node:async_hooks";
-import { readFileSync, readdirSync } from "node:fs";
-import { createRequire } from "node:module";
-import test, { after, beforeEach } from "node:test";
-import { PGlite } from "@electric-sql/pglite";
-import { HOST, bundler, client, d1, migration, queue, read, sessionOf, sorted, uid } from "./_d1-primero.mjs";
+import { readFileSync } from "node:fs";
+import test, { beforeEach } from "node:test";
+import { read, migration, uid } from "./_d1-primero.mjs";
+import { ANA, app, key, BETO, CARLA, CLOSED, DIRECT, FILES, FOR_CARLA, LUIS, OF_BETO, OPEN, P_BETO, P_CARLA, P_SUSP, SUSP, SWITCHES, T, WRITE, age, base, call, choose, drain, firstKey, inD1, mails, many, minute, on, pending, rows, rpc, s, same, send, set, sql, start, state, status, sync, tells, told, wait } from "./_propuestas.mjs";
 
-const { NextRequest } = createRequire(import.meta.url)("next/server");
-const [ANA, LUIS, BETO, CARLA, SUSP] = [1, 2, 3, 4, 5].map(uid), [P_BETO, P_CARLA, P_SUSP] = [13, 14, 15].map(uid), [OPEN, , CLOSED, DIRECT, OF_BETO] = [101, 102, 103, 104, 105].map(uid), FOR_CARLA = "00000000-0000-4000-8000-0000000abcde";
-Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `https://${HOST}`, NEXT_PUBLIC_APP_URL: "https://site.test", PUSH_WORKER_SECRET: "s" });
-// Several people at once: each request knows its own.
-const whoAsks = new AsyncLocalStorage(); Object.defineProperty(globalThis, "__who", { get: () => whoAsks.getStore() ?? null, set() {} });
-let logged = []; console.error = console.warn = (...a) => logged.push(a.join(" ")); console.log = () => {};
-const SWITCHES = ["REQUESTS_D1_SYNC", "REQUESTS_D1_READ", "REQUESTS_D1_WRITE"], WRITE = SWITCHES[2], T = "proposals";
-const bundle = bundler({
-  "next/server": "export class NextResponse extends Response{static json(b,i){return Response.json(b,i)}};export class NextRequest extends Request{};export const after=(f)=>{globalThis.__after.push(f)};",
-  "@/lib/audit/user-action": "export const auditUserAction=async(db,req,x)=>{globalThis.__audit.push([x.action,x.actorUserId,x.entityId,x.entityOwnerUserId]);};",
-  "@/lib/notifications/avisar": "export const avisar=async(db,rows)=>{if(globalThis.__s.down||globalThis.__noNotices)return {nuevos:[],error:{message:'down'}};globalThis.__notices.push(...[rows].flat().map((r)=>[r.type,r.user_id,r.llave]));return {nuevos:[],error:null};};export const empujarGuardado=async()=>{};",
-  "@/lib/push/cola": "", "@/lib/direct-chat/buzon": "", "@/lib/push/worker-auth": "export const isAuthorizedPushWorkerRequest=(r)=>r.headers.get('authorization')==='Bearer s';",
-  "@/lib/notifications/aviso-por-correo": "export const avisarPorCorreo=async()=>{};export const avisarPorCorreoSinApp=async(x)=>{globalThis.__mails.push([x.campana,x.destinatarios[0],x.eventId]);};",
-  "@/lib/notifications/volver-a-avisar": "export const puedeVolverAAvisar=async(...x)=>{globalThis.__limits.push(x);return !globalThis.__full;};",
-  // As the tables of the chat: a conversation names a proposal that Supabase has (124), and one key leaves one card (840).
-  "@/lib/projects/project-conversation": `export const ensureProjectConversation=async(db,x)=>{if(globalThis.__chat==='blocked')return {id:'c',blocked:true};if(globalThis.__chat==='down')return null;
-   const {data}=await db.from('proposals').select('id').eq('id',x.proposalId).maybeSingle();if(!data)throw new Error('the proposal is not in Supabase');return {id:'c-'+x.clientId+x.professionalId,blocked:false};};
-   export const postCardMessage=async(db,x)=>{if(x.key&&globalThis.__cards.some((c)=>c.key===x.key))return 'm';globalThis.__cards.push({key:x.key,from:x.senderId,to:x.conversationId,...x.card});return 'm';};`,
-  "@/lib/push/firebase-admin": "export class FirebasePushReadinessError extends Error{};export const verifyFirebasePushCredentials=async()=>{};",
-  "@/lib/push/worker": "export const drainPushOutbox=async()=>({}),normalizePushDrainLimit=()=>1;export class PushWorkerError extends Error{};",
-});
-const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as first from './src/lib/data-d1/first';
- export * as proposals from './src/app/api/projects/proposals/route';export * as requests from './src/app/api/projects/route';export * as drainRoute from './src/app/api/internal/push/drain/route';
- export * from './src/lib/projects/propuestas-minuto';export {olvidarPropuestas} from './src/lib/account-deletion/olvidar';export {loadProposalsForOwner,loadOwnProposal} from './src/lib/projects/proposals-server';`;
-
-const base = await (async () => {
-  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb", date: "date" }, { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
-  await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;create function uuid_generate_v4() returns uuid language sql as 'select gen_random_uuid()';
-   create table profiles(id uuid primary key,full_name text,email text,avatar_url text,role text default 'client',is_disabled boolean default false);
-   create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text,rating_avg numeric,review_count integer,portfolio_urls text[],whatsapp text,is_banned boolean default false);`);
-  const take = (n, ...res) => res.map((re) => { const m = migration(n).match(re); assert.ok(m, `${n} ${re}`); return m.join("\n"); }).join("\n");
-  const shape = async (area) => { for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`); };
-  for (const a of ["catalogo", "eventos", "correo", "auditoria"]) await shape(a);
-  await pg.exec([take("011", /CREATE TABLE IF NOT EXISTS public\.projects \([\s\S]*?\n\);/, /CREATE TABLE IF NOT EXISTS public\.proposals \([\s\S]*?\n\);/), take("024", /ALTER TABLE public\.projects[\s\S]*?;/g), take("070", /alter table public\.projects\s+add column[\s\S]*?;/), take("079", /ALTER TABLE public\.(?:projects|proposals)[\s\S]*?;/g), take("083", /ALTER TABLE public\.projects[\s\S]*?;/),
-    take("100", /alter table public\.(?:projects|proposals)[\s\S]*?;/g), take("190", /alter table public\.proposals[\s\S]*?;/), take("207", /alter table public\.projects[\s\S]*?;/), take("221", /alter table public\.projects[\s\S]*?;/), take("650", /alter table public\.(?:projects|proposals)\n[\s\S]*?;/g, /do \$\$ begin\s+if not exists[^;]*proposals_start_when_check[\s\S]*?end \$\$;/)].join("\n"));
-  await pg.exec(migration("808")); await shape("resenas"); await pg.exec(migration("809")); await pg.exec(migration("832").match(/create[\s\S]*?;/) ? "create table if not exists whatsapp_contact_followups(id uuid primary key,professional_id uuid,client_id uuid,anonymous_token_hash text,professional_name text,service_name text,contact_method text,status text,contacted_at timestamptz,follow_up_at timestamptz,responded_at timestamptz,created_at timestamptz,updated_at timestamptz);" : "");
-  await pg.exec(migration("826")); await pg.exec(migration("837")); await pg.exec("grant all on all tables in schema public to service_role;");
-  const before = await pg.dumpDataDir("none"); await pg.exec(migration("855")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
-})();
-
-const s = globalThis.__s = { pg: null, asked: [], down: false, slow: null }, { state, set, pending, age } = queue("solicitudes");
-let app;
-const many = async (sql, args) => (await s.pg.query(sql, args)).rows, rpc = async (name, a) => { const r = await client(s, "admin", T).rpc(name, a); if (r.error) throw new Error(`${name} ${r.error.message}`); return r.data; };
-const sql = async (text) => { await s.pg.exec(`reset role;${text};set role service_role`); };
-const request = (id, client_id, x = {}) => { const r = { id, client_id, title: `Solicitud ${id.slice(-3)}`, description: "Texto", category_id: "plomeria", contact_mode: "proposals", status: "open", ...x }; return `insert into projects(${Object.keys(r)}) values(${Object.values(r).map((v) => `'${v}'`)})`; };
-const SEED = [...[[ANA, "Ana"], [LUIS, "Luis"], [BETO, "Beto"], [CARLA, "Carla"], [SUSP, "Sara"]].map(([id, n]) => `insert into profiles(id,full_name,email) values('${id}','${n}','${n}@privado.test')`),
-  `insert into professionals(id,profile_id,business_name,is_banned) values('${P_BETO}','${BETO}','Taller Beto',false),('${P_CARLA}','${CARLA}',null,false),('${P_SUSP}','${SUSP}','Sara',true)`,
-  request(OPEN, ANA), request(FOR_CARLA, ANA, { target_professional_id: P_CARLA }), request(CLOSED, ANA, { status: "cancelled" }), request(DIRECT, LUIS, { contact_mode: "whatsapp_direct" }), request(OF_BETO, BETO)].join(";");
-const FILES = readdirSync("cloudflare/d1/datos/migrations").filter((f) => f.endsWith(".sql")).map((f) => f.slice(0, -4)).sort();
-const start = async (dir = base.after, files = FILES) => {
-  SWITCHES.forEach((k) => delete process.env[k]); Object.assign(s, { down: false, slow: null, asked: [] }); logged = [];
-  await s.pg?.close(); s.pg = new PGlite({ loadDataDir: dir }); await s.pg.exec("set timezone='UTC'"); await s.pg.exec(`${SEED};set role service_role`);
-  Object.assign(globalThis, { __d1: d1(files), __db: client(s, "admin", T), __who: null, __session: sessionOf(client(s, "session", T)), __ctx: undefined, __after: [], __audit: [], __notices: [], __mails: [], __cards: [], __chat: "", __limits: [], __full: false, __noNotices: false });
-  app = await bundle(SOURCE);
-};
 beforeEach(() => start());
-after(() => s.pg?.close());
-const drain = (at = Date.now()) => app.first.drainFirst(globalThis.__d1, rpc, HOST, process.env, () => at);
-const sync = (at = Date.now()) => app.syncArea(globalThis.__d1, rpc, "solicitudes", HOST, () => at);
-async function on({ write = true } = {}) {
-  SWITCHES.forEach((k) => { if (write || k !== WRITE) process.env[k] = "1"; });
-  for (let i = 0; i < 5; i++) { const t = Date.now() + i * 60_000, r = await sync(t); assert.equal(r.reason, undefined); if (r.complete) break; }
-  set("fresh_at", Date.now()); await drain(); assert.equal(state("leads"), write ? "1" : "0"); s.asked.length = 0;
-}
-const call = (who, route, method, body, query = "") => whoAsks.run(who && { id: who }, async () => { const r = await app[route][method](new NextRequest(`https://site.test/api/x${query}`, { method, headers: { origin: "https://site.test", "content-type": "application/json" }, ...(body && { body: JSON.stringify(body) }) })); return { status: r.status, ...(await r.json()) }; });
-let keys = 900; const key = () => uid(++keys);
-const SAYS = { mode: "price", price: 5000, startWhen: "today", message: 'Puedo "hoy" ñ 🙂' };
-const send = (who, projectId = OPEN, x = {}) => call(who, "proposals", "POST", { projectId, ...SAYS, sendKey: key(), ...x });
-const choose = (who, proposalId) => call(who, "proposals", "PATCH", { action: "choose", proposalId });
-const rows = (where = "true") => many(`select id,project_id,professional_id,price,price_max,needs_visit,start_when,message,status,professional_user_id_snapshot u,professional_name_snapshot n from proposals t where ${where} order by project_id,professional_id`);
-const inD1 = () => globalThis.__d1.sql.prepare("select * from proposals order by project_id,professional_id").all().map((r) => app.decodeRow(T, r)), tells = () => globalThis.__d1.sql.prepare("select * from proposal_tells").all();
-const COLS = () => Object.keys(app.TABLES.proposals);
-const same = async (m) => { assert.deepEqual(sorted(inD1()), sorted((await many(`select ${`jsonb_build_object(${COLS().map((c) => `'${c}',t.${c}`)})`} j from proposals t`)).map((r) => r.j)), m); assert.deepEqual(pending(), [], m); assert.deepEqual(tells(), [], m); };
-const told = () => [globalThis.__cards.length, globalThis.__notices.length];
-const mails = async () => { for (const f of globalThis.__after.splice(0)) await f(); return globalThis.__mails; };
-const status = async (id = OPEN) => (await many(`select status,accepted_professional_id pro,chosen_at=updated_at as at from projects where id='${id}'`))[0];
-/** The job of the minute, through its own route. */
-const minute = async (at = Date.now()) => app.runProposalTells(async (req) => app.drainRoute.POST(req), { DATOS_D1: globalThis.__d1, PUSH_WORKER_SECRET: "s" }, {}, at);
-/** Time passes for what waits to be sent and to be told. */
-const wait = () => { age(); globalThis.__d1.sql.exec("update proposal_tells set next=0"); };
 
 test("the same answers, rows, cards, notices and audit off, copying and with D1 first", async () => {
   const all = {};
   for (const mode of ["off", "copy", "first"]) {
     await start(); if (mode !== "off") await on({ write: mode === "first" });
     const ids = new Map(), name = (v) => JSON.parse(JSON.stringify(v ?? null, (_, x) => (typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x) ? (x.startsWith("00000000") ? x.toLowerCase() : ids.get(x) ?? ids.set(x, `id${ids.size}`).get(x)) : x))), out = [];
-    keys = 900;
+    firstKey();
     for (const [who, project, x] of [[BETO], [BETO, OPEN, { price: 6000 }], [CARLA, OPEN, { mode: "visit" }], [CARLA, FOR_CARLA.toUpperCase(), { mode: "range", price: "4.000", priceMax: "9 000" }], [BETO, FOR_CARLA], [BETO, CLOSED], [BETO, DIRECT], [BETO, OF_BETO], [BETO, uid(99)], [BETO, "x"], [SUSP], [ANA], [null],
       [BETO, OPEN, { price: 0 }], [BETO, OPEN, { mode: "range", priceMax: 1 }], [BETO, OPEN, { startWhen: "ayer" }], [BETO, OPEN, { message: " " }], [BETO, CLOSED, { price: 0 }], [CARLA, OPEN, { sendKey: undefined }]]) out.push(name(await send(who, project, x)));
     out.push(name(await rows()), name(globalThis.__cards.map((c) => ({ ...c, key: c.key?.startsWith("00000000") ? c.key : null/* a page without its own */ }))), name(globalThis.__notices), name(globalThis.__audit), name(await mails()));
@@ -105,11 +24,32 @@ test("the same answers, rows, cards, notices and audit off, copying and with D1 
   assert.deepEqual(all.copy, all.off); assert.deepEqual(all.first, all.off);
 });
 
-test("sending asks Supabase twice instead of six times", async () => {
+test("sending asks Supabase three times instead of seven", async () => {
   const count = async (write) => { await start(); await on({ write }); const n = async (x) => { s.asked.length = 0; assert.equal((await send(BETO, OPEN, x)).status, 200); return s.asked.filter((a) => a.startsWith("admin:") || !a.includes(":")); }; return [await n({}), await n({ price: 6000 })]; };
   // The last question of each is the one of the invented chat above.
-  assert.deepEqual(await count(false), [["admin:professionals", "admin:projects", "admin:proposals", "admin:insert:proposals", "area_sync_changes", "admin:projects", "admin:proposals"], ["admin:professionals", "admin:projects", "admin:proposals", "admin:update:proposals", "area_sync_changes", "admin:projects", "admin:proposals"]]);
-  assert.deepEqual(await count(true), Array(2).fill(["admin:professionals", "area_apply", "admin:proposals"]));
+  assert.deepEqual(await count(false), [["admin:moderation_restrictions", "admin:professionals", "admin:projects", "admin:proposals", "admin:insert:proposals", "area_sync_changes", "admin:projects", "admin:proposals"], ["admin:moderation_restrictions", "admin:professionals", "admin:projects", "admin:proposals", "admin:update:proposals", "area_sync_changes", "admin:projects", "admin:proposals"]]);
+  assert.deepEqual(await count(true), Array(2).fill(["admin:moderation_restrictions", "admin:professionals", "area_apply", "admin:proposals"]));
+});
+
+const restrict = (id, until = "now()+interval '1 day'") => sql(`insert into moderation_restrictions values('${id}','x',${until},now(),'${uid(9)}') on conflict(user_id) do update set expires_at=excluded.expires_at`);
+test("a restricted account neither sends nor corrects, off and with D1 first, and can again when it ends; the rest goes on", async () => {
+  for (const write of [null, false, true]) {
+    await start(); if (write !== null) await on({ write }); const { proposalId } = await send(BETO); await restrict(BETO); await restrict(CARLA); const was = await rows();
+    for (const [who, x] of [[BETO, { price: 1 }], [CARLA, {}]]) { const r = await send(who, OPEN, x); assert.equal(r.status, 403); assert.match(r.error, /^Su cuenta tiene una restricción temporal/); }
+    assert.deepEqual(await rows(), was); assert.equal(globalThis.__cards.length, 1); if (write) assert.deepEqual(tells(), []);
+    // Being chosen is of the client, and the one that ended no longer counts.
+    await restrict(CARLA, "now()-interval '1 second'"); assert.equal((await send(CARLA)).status, 200); assert.equal((await choose(ANA, proposalId)).status, 200); assert.deepEqual((await rows()).map((r) => r.status), ["accepted", "declined"]);
+  }
+  // It cannot be known: nothing is saved.
+  await start(); const { from } = globalThis.__db; globalThis.__db.from = (t) => (t === "moderation_restrictions" ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { message: "down" } }) }) }) } : from(t)); assert.equal((await send(BETO)).status, 503); assert.equal((await rows()).length, 0);
+});
+
+test("restricted between the look and the saving: the database says it too, with the same words", async () => {
+  // The look of the site is made before the restriction.
+  const blind = () => { const { from } = globalThis.__db; globalThis.__db.from = (t) => (t === "moderation_restrictions" ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) } : from(t)); };
+  for (const write of [null, true]) for (const before of [true, false]) {
+    await start(); if (write) await on(); if (before) await send(BETO); const was = await rows(); await restrict(BETO); blind(); const r = await send(BETO, OPEN, { price: 1 }); assert.equal(r.status, 403, `${write} ${before}`); assert.match(r.error, /restricción temporal/); assert.deepEqual(await rows(), was); if (write) { assert.deepEqual(tells(), []); assert.deepEqual(inD1().map((p) => p.price), was.map((p) => p.price)); }
+  }
 });
 
 test("off, D1 is not touched", async () => {
@@ -235,6 +175,11 @@ test("Supabase decides by itself what it takes: 855, only for the service, once 
   assert.equal(await apply(OPEN, P_CARLA, row({ professional_id: P_CARLA })), false, "the identifier of another one"); assert.equal(await apply(OPEN, P_BETO, null), true); assert.equal((await rows()).length, 1);
   const who = await many("select grantee from information_schema.role_routine_grants where routine_name in('apply_proposals','apply_projects')"); assert.ok(!who.some((r) => ["PUBLIC", "anon", "authenticated"].includes(r.grantee)));
   const there = async () => (await many("select count(*)::int n from pg_proc where proname in('apply_proposals','apply_projects')"))[0].n; for (let i = 0; i < 2; i++) { await sql(read("docs/infra/rollback/855_requests_from_d1.sql")); assert.equal(await there(), 0); } await sql(migration("855")); assert.equal(await there(), 2);
+});
+
+test("undoing 859 leaves 855 as it was", async () => {
+  const body = async () => (await many("select prosrc from pg_proc where proname='apply_proposals'"))[0].prosrc, mine = await body();
+  await s.pg.exec("reset role"); await s.pg.exec(read("docs/infra/rollback/859_same_rule_for_answers.sql")); const left = await body(); assert.notEqual(left, mine); assert.equal(migration("855").includes(left), true); assert.equal((await many("select count(*)::int n from pg_trigger where tgname like 'moderation_%'"))[0].n, 0); assert.equal((await many("select count(*)::int n from pg_proc where proname='enforce_answer_write'"))[0].n, 0);
 });
 
 test("without 855, or without 0041, Supabase goes on saving", async () => {

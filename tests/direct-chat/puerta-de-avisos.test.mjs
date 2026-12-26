@@ -116,7 +116,7 @@ const COLA = { ...TELEFONO, "src/app/api/admin/salud/route.ts": "counts for the 
 /** Behind the door: how it saves the notice of whoever has theirs first in D1, where the table has the same name (docs/infra/avisos-primero-d1.md). */
 const EN_D1 = "src/lib/notifications/primero-d1.ts";
 /** Migrations that give notices from SQL (section 3 of the document). A new one belongs in the server, through the door. */
-const DESDE_SQL = ["010", "002", "129", "132", "149", "152", "159", "161", "202", "245", "257", "265", "266", "267", "294", "309", "581", "660", "772", "775", "798", "806", "844", "845"];
+const DESDE_SQL = ["010", "002", "129", "132", "149", "152", "159", "161", "202", "245", "257", "265", "266", "267", "294", "309", "581", "660", "772", "775", "798", "806", "844", "845", "857"];
 const sinComentarios = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
 function rodeos(ruta, texto) {
   const codigo = sinComentarios(texto), fallas = [];

@@ -1,3 +1,4 @@
+import { asentarPostulacionesDelEmpleo } from "@/lib/jobs/asentar";
 import { writeArea } from "@/lib/data-d1";
 import { avisarCierreDeEmpleo } from "@/lib/jobs/aviso-de-cierre";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
@@ -162,6 +163,8 @@ export async function POST(req: NextRequest) {
       // Hasta 3 preguntas cortas para quien se postula (migración 660).
       screening_questions: normalizarPreguntas(body.screening_questions),
     };
+    // Las postulaciones que D1 guardó primero llegan antes de que el empleo cambie.
+    if (editingId && !await asentarPostulacionesDelEmpleo(editingId)) throw new Error("applications still pending");
     const guardar = (fila: Record<string, unknown>) => (editingId
       ? supabase.from("job_posts").update(fila).eq("id", editingId).eq(esCliente ? "employer_profile_id" : "employer_id", esCliente ? (employerProfileId as string) : employerId).select("id, status").maybeSingle()
       : supabase.from("job_posts").insert(fila).select("id, status").single());
@@ -239,6 +242,7 @@ export async function PATCH(req: NextRequest) {
     // Published again after its last day: with the old date nobody would see it (offers already do this).
     const fila = job as unknown as { status?: string; title?: string | null; updated_at?: string | null; application_deadline?: string | null };
     const deadlineCleared = (nuevo === "published" || nuevo === "pending_review") && !!fila.application_deadline && String(fila.application_deadline) < crTodayISO();
+    if (!await asentarPostulacionesDelEmpleo(id)) throw new Error("applications still pending");
     const { error } = await writeArea(["tableros", "empleos"], () => supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string));
     if (error) throw error;
     revalidateJobViews(id);
@@ -270,6 +274,7 @@ export async function DELETE(req: NextRequest) {
     const dueno = duenoDeEmpleo(fila as never);
     if (dueno.profileId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para eliminar este empleo.", en: "You do not have permission to delete this job." }) }, { status: 403 });
     if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero detén la publicación; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
+    if (!await asentarPostulacionesDelEmpleo(id)) throw new Error("applications still pending");
     const { error } = await writeArea(["tableros", "empleos"], () => admin.from("job_posts").delete().eq("id", id));
     if (error) throw error;
     await auditUserAction(admin, req, {
