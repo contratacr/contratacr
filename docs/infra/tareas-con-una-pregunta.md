@@ -90,7 +90,7 @@ De 58 condiciones del SQL, el código y las rutas, quitadas una por una, una pru
 
 ## 7. Pruebas
 
-`node --test tests/direct-chat/tareas-con-una-pregunta.test.mjs`, 22 pruebas: apagado, encendido, regreso, fallas, dos corridas a la vez, permisos y reversa.
+`node --test tests/direct-chat/tareas-con-una-pregunta.test.mjs`, 26 pruebas: apagado, encendido, regreso, fallas, dos corridas a la vez, permisos y reversa.
 
 ## 8. La limpieza de conversiones (849)
 
@@ -98,6 +98,36 @@ De 58 condiciones del SQL, el código y las rutas, quitadas una por una, una pru
 
 No tiene interruptor: cambia al aplicarse. Solo agrega `and payload is not null`; lo que devuelven, los permisos y lo que se borra son los mismos. No depende de la 847. Regreso, en cualquier momento: `docs/infra/rollback/849_conversions_cleaned_once.sql`.
 
-## 9. Sin comprobar
+## 9. Lo que se puede dejar de preguntar (903)
+
+Un segundo escalón, apagado, con el mismo interruptor de D1 y sin variables nuevas: la fila `more` de `cron_state`. El mismo día sin visitas, medido igual:
+
+| | Con la pregunta única | Con `more` |
+|---|---|---|
+| La pregunta del minuto | 1 413 | 1 413 |
+| Recordatorios de citas y resumen de Pro | 132 | 12 |
+| Vaciar la cola de avisos | 139 | 27 |
+| Avisos, segunda vía (GitHub) | 144 | 24 |
+| Correos | 288 | 168 |
+| Conversiones | 168 | 48 |
+| Prueba de la base y copias | 124 | 124 |
+| **Total al día** | **2 408** | **1 816 (−25 %)** |
+
+- **Citas y resumen de Pro.** En el minuto que les toca, la misma pregunta dice si hay algún recordatorio por dar o alguien con resumen a esa hora. Solo un "no" claro los salta, y entonces tampoco hace falta vaciar la cola de avisos por ellos.
+- **Rondas de GitHub, cada 10 minutos.** El minuto deja escrito en D1 qué colas no tenían nada. Una ronda que llega menos de 90 segundos después no pregunta.
+- **Lo que llega después de ese "no" no espera otra ronda.** La ronda saltada queda anotada y la hace el minuto que vea trabajo, una sola vez: hasta un minuto después (dos, si ese minuto era el de la hora completa). Si la pregunta falla, lo hace la ronda siguiente. Los avisos al teléfono los envía el minuto, como siempre.
+- **La segunda vía sigue sirviendo.** Si el minuto se detiene, a los 90 segundos GitHub vuelve a hacer todo. Y cada hora corre completa, diga lo que diga el minuto. Lo peor que puede pasar: un error en la condición de los avisos se corrige en una hora, no en 10 minutos.
+
+**Encender,** después de los pasos de la sección 5 y con este código desplegado: SQL `903_cron_question_calendar.sql` (necesita la 849 y la 857), y en la base `datos`:
+
+```sql
+insert into cron_state(k,v) values('more','all') on conflict(k) do update set v='all';
+```
+
+**Regresar, al instante:** `delete from cron_state where k='more'`. La reversa de la 903 va después de eso y antes que la de la 857.
+
+**Lo que no se puede quitar todavía:** la pregunta de cada minuto. Un aviso o un cambio puede nacer en Supabase sin pasar por el sitio (un disparador, GitHub, el SQL del proyecto), y nada fuera de la base sabe que nació. Preguntar cada 5 minutos ahorraría 1 130 al día, pero atrasaría avisos hasta 5 minutos y las copias dejarían de contar como recientes. Se va cuando esas escrituras vivan en D1.
+
+## 10. Sin comprobar
 
 La base y la D1 alojadas, el tiempo real de la pregunta, cuánto se atrasa GitHub, y el tamaño del Worker compilado.

@@ -9,7 +9,7 @@ Fuera de esas partes hay 1 026 llamadas a tablas o funciones por su nombre (`.fr
 ## En corto
 
 - **Construido y apagado:** casi todas las lecturas de quien visita o usa el sitio, y seis escrituras sueltas que D1 guarda primero.
-- **Con todo eso encendido,** una visita sin sesión pide casi 0. Con sesión, lo único que se repite solo es lo de cuentas. Las tareas programadas piden 2 408 al día aunque no entre nadie.
+- **Con todo eso encendido,** una visita sin sesión pide casi 0. Con sesión, lo único que se repite solo es lo de cuentas. Las tareas programadas piden 1 816 al día aunque no entre nadie.
 - **Supabase no se puede apagar todavía.** Con todo encendido sigue recibiendo **cada** escritura, también las que D1 guarda primero, y sigue siendo donde viven las cuentas y Pro.
 - **Falta, en orden:** encender y medir, cuentas, escrituras por grupos, colas, Pro, y la noche del cambio (al final de esta página).
 
@@ -19,7 +19,7 @@ Con **todo** lo construido encendido: copias, sesiones, barra, alcance, lista de
 
 | # | Qué sigue pidiendo | Cuándo | Consultas | De qué depende |
 |---|---|---|---|---|
-| 1 | Tareas programadas | siempre, sin visitas | 2 408 al día | Es el piso mientras Supabase guarde algo (`tareas-con-una-pregunta.md`) |
+| 1 | Tareas programadas | siempre, sin visitas | 1 816 al día (2 408 sin `more`) | Es el piso mientras Supabase guarde algo (`tareas-con-una-pregunta.md`) |
 | 2 | Conversación abierta | cada 2 minutos y con cada mensaje | 15 por hora sin nada nuevo; 30 más si hay fotos. Hoy, con la lista, de 390 a 480 | permiso, bloqueos y leídos: van con la mudanza de Mensajes (`mensajes-do.md`) |
 | 3 | Rol y negocio para la barra | cada 5 minutos de navegar; al cargar una página, ya no | 0 (4 sin encender nada) | Resuelto: `cuenta-sin-repetir.md`. El equipo sigue preguntando |
 | 4 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 0 (3 sin las sesiones en D1) | Resuelto: `cuenta-sin-repetir.md` |

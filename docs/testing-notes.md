@@ -279,6 +279,12 @@ Pagos, Gastos, Productos, Trabajos y Tareas (26 dic, puntos 4 y 5, primera parte
 - [ ] Apagar desde D1: todo sigue igual.
 - [ ] Conversiones (849, sin interruptor): publicar una promoción con la medición aceptada. Se registra una vez, como antes.
 
+Con `more` en `all` (2026-12-26, sección 9; SQL 903):
+
+- [ ] Un mensaje suena en el teléfono en el mismo minuto, y un correo encolado sale dentro de la ronda de 10 minutos, como antes.
+- [ ] Con Pro: una cita confirmada para mañana da su recordatorio a la hora de siempre.
+- [ ] Quitar la fila `more` de `cron_state`: todo sigue igual.
+
 ## Mensajes o WhatsApp en el botón, desde D1 (2026-12-25, apagado; `REACH_D1_*`, `docs/infra/alcance-d1.md`)
 
 - [ ] Encendido: en resultados, ficha, empleos y promociones, el botón es el mismo que antes, con un profesional que usa la aplicación y con uno que no.

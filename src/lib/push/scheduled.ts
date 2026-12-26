@@ -9,6 +9,9 @@ type PushScheduleEnv = {
 
 type WorkerFetch<Env, Context> = (request: Request, env: Env, ctx: Context) => Promise<Response>;
 
+/** The drain of the minute, which knows what it asks for; any other caller is the second way. */
+export const MINUTE_HEADER = "x-ccr-minuto";
+
 /** Whether this Worker is the one that drains. */
 export const drainsHere = (env: PushScheduleEnv) => env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") === "https://contratacr.com" && isPushDeliveryEnabled(env.PUSH_DELIVERY_ENABLED ?? "false");
 
@@ -28,7 +31,7 @@ export async function runScheduledPushDrain<Env extends PushScheduleEnv, Context
   // The existing endpoint retains auth, leases, per-token dedup and the TTL.
   const response = await handleRequest(new Request("https://contratacr.com/api/internal/push/drain", {
     method: "POST",
-    headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json", [MINUTE_HEADER]: "1" },
     body: JSON.stringify({ limit: 100 }),
   }), env, ctx);
   if (!response.ok) throw new Error("push_schedule_drain_failed");
