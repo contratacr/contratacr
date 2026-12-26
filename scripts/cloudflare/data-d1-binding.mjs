@@ -22,11 +22,15 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   // Mensajes open with both realtime channels down reads again on a clock (docs/infra/mensajes-repaso-de-respaldo.md).
   .concat([["CHAT_FALLBACK_POLL", process.env.CHAT_FALLBACK_POLL === "1" ? "1" : "0"]])
   // D1 saves first (docs/infra/escrituras-d1.md), and the notices that the site gives instead of a trigger (docs/infra/avisos-del-sitio.md). Never set is not the same as 0: with 0 there may still be something in the queue, or noted.
-  .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE", "NOTICES_D1_WRITE", "REQUESTS_D1_WRITE", "JOBS_D1_WRITE", "NOTICES_FROM_SITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]));
+  .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE", "NOTICES_D1_WRITE", "REQUESTS_D1_WRITE", "JOBS_D1_WRITE", "NOTICES_FROM_SITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]))
+  // Cloudflare accepts 128 text values in a Worker, secrets included, and with every area written as "0" test reached 131 (2026-12-26): only
+  // what says something is written. A D1 first that was set to 0 is still written, since it may have something in the queue.
+  .filter(([key, value]) => value === "1" || (value && /_WRITE$|^NOTICES_FROM_SITE$/.test(key)));
 const text = readFileSync(file, "utf8");
 if (text.includes('"DATOS_D1"')) { console.error(`data D1 copy: already bound in ${file}`); process.exit(1); }
+if (!/"vars":\s*\{/.test(text)) { console.error(`data D1 copy: blocks not found in ${file}`); process.exit(1); }
 const next = text.replace(/"d1_databases":\s*\[/, (m) => `${m}\n    ${JSON.stringify({ binding: "DATOS_D1", database_name: name, database_id: id })},`)
   .replace(/"vars":\s*\{/, (m) => `${m}${switches.map(([key, value]) => `\n    "${key}": "${value}",`).join("")}`);
-if (!next.includes('"DATOS_D1"') || !next.includes('"CATALOG_D1_READ"')) { console.error(`data D1 copy: blocks not found in ${file}`); process.exit(1); }
+if (!next.includes('"DATOS_D1"')) { console.error(`data D1 copy: blocks not found in ${file}`); process.exit(1); }
 writeFileSync(file, next);
 console.log(`data D1 copy: ${name} bound in ${file} (${switches.filter(([, value]) => value === "1").map(([key]) => key).join(", ") || "every area off"})`);
