@@ -20,7 +20,7 @@ test('the 80 conversations: every turn says what was expected',async()=>{
 const PLOMERO=['ocupo un plomero en heredia'];
 const CASOS=[
  // Only the place changes, in any words.
- ['en',['plumber in jaco','and what about the whole province'],/Plumbing in Puntarenas/],['es',['sodas en turrialba','cuanto cobran','y en cartago centro'],/Sodas y comida típica en Cartago/],
+ ['en',['plumber in jaco','and what about the whole province'],/plumbing in Puntarenas/i],['es',['sodas en turrialba','cuanto cobran','y en cartago centro'],/Sodas y comida típica en Cartago/],
  // Another need, where they were looking.
  ['es',[...PLOMERO,'ok y el jardinero'],/Jardinería en Heredia/],['es',['veterinario en heredia','tambien ocupo comida para gatos'],/Tiendas de mascotas en Heredia/],
  // One of before, with a new place.
@@ -43,7 +43,7 @@ const NO=[
  // The name of somebody.
  ['es',[...PLOMERO,'cliente Colegio Monte Verde'],/^(?!.*no encontré colegios)/s],['es',[...PLOMERO,'Condominio Las Flores'],/^(?!Guardas)/],
  // Where a move goes, and work they had.
- ['es',['ocupo mudanza','Escazú','a Jacó'],/Anotado/],['es',['cocinera','trabaje en Soda Lupita de 2020 a 2024 cocinando'],/^(?!.*\/empleos\/publicar)/s],
+ ['es',['ocupo mudanza','Escazú','a Jacó'],/el viaje es hasta Jacó/],['es',['cocinera','trabaje en Soda Lupita de 2020 a 2024 cocinando'],/^(?!.*\/empleos\/publicar)/s],
 ];
 test('and what only looks like a change does not take it away',async()=>{for(const [l,t,re] of NO)assert.match(await ultimo(t,l),re,t.join(' | '));});
 

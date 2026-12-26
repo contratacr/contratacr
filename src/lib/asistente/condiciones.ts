@@ -1,5 +1,8 @@
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
+import {pideDia} from '@/lib/asistente/dias';
 import {sinElNegocio} from '@/lib/asistente/para-un-negocio';
+import {pideConsejo} from '@/lib/asistente/toca';
+import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
 /**
  * What a search cannot filter by and the person did say (24-Dec-2026): somebody who moves in a wheelchair, an invoice for the work. It is
@@ -46,14 +49,42 @@ const sinCita=(t:string)=>CITA.test(t)?t.replace(CITA,'$1').replace(CUANDO,''):t
 export function sinCondiciones(dice:string):string{
  const text=sinNegado(dice),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinCita(sinElNegocio(sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t)));
 }
-const avisoDe=(text:string,locale:'es'|'en',lugares:boolean):string=>{const t=(es:string,en:string)=>({es,en})[locale];return [
+/** What people ask for and no list can be filtered by: said, with the rest of the need kept. [words, not when the category is about it, es, en] */
+const NO_SE_FILTRA:[RegExp,RegExp|null,string,string][]=[
+ [/\b(?:sin gluten|libre de gluten|gluten[ -]?free|cel[ií]ac[oa]s?|celiacs?|coeliacs?|sin lactosa|lactose[ -]free|dairy[ -]free|kosher|halal|keto)\b/iu,null,'si tienen opciones de esa dieta','if they have options for that diet'],
+ [/\b(?:hablen?|(?:que|who|that) (?:hablan?|speaks?)|speaks|(?:lawyer|doctor|dentist|someone|person|guide) speaking) (?:un poco de |algo de |some |good |a bit of )?(?:ingl[eé]s|franc[eé]s|alem[aá]n|english|french|german|spanish)\b|\benglish[ -]speaking\b/iu,/idioma|ingl|franc|alem|traducc|language|class|translat/iu,'qué idioma hablan','which language they speak'],
+ [/\b(?:que )?(?:acepten?|admitan?|admiten|dejen? (?:entrar|llevar)|permitan?|allows?|accepts?|takes?) (?:(?:a |con |el |mi |los |las |my |our )*)(?:perr[oa]s?|perrit[oa]s?|gat[oa]s?|mascotas?|dogs?|pets?|cats?)\b|\b(?:pet|dog)[ -]friendly\b/iu,/mascota|veterinari|canin|\bpet|\bdog/iu,'si aceptan mascotas','if they allow pets'],
+ [/\b(?:que )?(?:acepten?|reciban?|cobren? con|takes?|accepts?) (?:el |con |la )?(?:tarjetas?|sinpe|d[oó]lares|(?:credit )?cards?|dollars)\b/iu,null,'cómo se puede pagar','how you can pay'],
+];
+const avisoDe=(text:string,locale:'es'|'en',lugares:boolean,que='',/** What the list already says it cannot filter by. */dicho=''):string=>{const t=(es:string,en:string)=>({es,en})[locale],ya=/No puedo filtrar por eso;|I cannot filter by that;/.test(dicho),otras=ya?[]:[...NO_SE_FILTRA.filter(([r,no])=>r.test(text)&&!no?.test(que)).map(([,,es,en])=>t(es,en)),];return [
+ !ya&&pideDia(text)?t('No puedo filtrar la lista por día: el horario está en la página de cada uno, si lo publicó.','I cannot filter the list by day: the hours are on the page of each one, if they published them.'):'',
+ otras.length?t(`No puedo filtrar la lista por eso; pregúnteles antes ${otras.join(' y ')}.`,`I cannot filter the list by that; ask them first ${otras.join(' and ')}.`):'',
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',
+ lugares?'':delViaje(text,que,dicho,locale),
+ !lugares&&PERMISO.test(text)?t('Lo del permiso confírmelo en la municipalidad antes de empezar; quien haga el trabajo también se lo puede decir.','Check the permit with the municipality before you start; whoever does the work can tell you too.'):!lugares&&HACE_FALTA.test(text)?t('Si le hace falta o no depende de su caso: pregúnteselo antes de contratar.','Whether you need one depends on your case: ask before you hire.'):'',
+ !lugares&&pideConsejo(text,que)==='cambiar'?t('Quien lo revise le puede decir si conviene arreglarlo o cambiarlo.','Whoever checks it can tell you whether to fix it or replace it.'):'',
  lugares&&LLEVAN.test(text)?t('Pregúnteles antes si llevan a domicilio: no puedo filtrar la lista por eso.','Ask them first if they deliver: I cannot filter the list by that.'):'',
  /\b(?:d[eé]n?|dan?|entreguen?|emitan?|gives?|provides?|issues?) (?:me )?(?:las? |una? |an? )?(?:facturas?|invoices?|receipts?)/iu.test(text)&&text.search(FACTURA)>=0?t('Pregúnteles antes si dan factura: no puedo filtrar la lista por eso.','Ask them first if they give an invoice: I cannot filter the list by that.'):''].filter(Boolean).join(' ');};
+/** «¿También ocupo un abogado?»: whether, before who. */
+const HACE_FALTA=/^\W*(?:(?:y|and|pero|but|so|ok)\s+)*(?:(?:do|will|would|should) (?:i|we) (?:also |really |even )?(?:need|hire|have to (?:hire|get|have)) (?:an? |the )?\p{L}+|(?:tambi[eé]n )?(?:me hace falta|hace falta|es necesario|tengo que (?:contratar|pagar|llevar)|necesito tambi[eé]n) (?:un[oa]? |contratar )?\p{L}+).*\?\s*$/iu;
+const PERMISO=/(?<!\p{L})(?:(?:necesito|ocupo|requiero|hace falta|se ocupa|se necesita|hay que (?:sacar|pedir)|need|requires?|get) (?:(?:un|una|alg[uú]n|an?|any|the|sacar|pedir|to get) )*(?:permisos?|permits?))(?!\p{L})/iu;
+/** «De Heredia a Limón», for what travels: the list is of one of the two. */
+const VIAJA=/flete|carga|mudanza|transport|moving|freight|chofer|driver|taxi|shuttle/iu;
+export function delViaje(text:string,que:string,lista:string,locale:'es'|'en'):string{
+ if(!VIAJA.test(que))return '';
+ const m=/(?<!\p{L})(?:desde|de|del|from)\s+(?:(?:el|la|the)\s+)?([\p{L} ]{3,40}?)\s+(?:a|al|hasta|hacia|para|to)\s+(.{3,60})$/iu.exec(text);if(!m)return '';
+ const nombre=(x:string)=>(lugarEnFrase(x)??lugarEnFrase(`en ${x}`))?.lugar.etiqueta??/^\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)?/u.exec(x)?.[0]??'',[sale,llega]=[nombre(m[1]!),nombre(m[2]!)];if(!llega)return '';
+ const y=/\d/.test(text)?{es:', y lo demás que me contó',en:', and the rest of what you told me'}[locale]:'',en=(x:string)=>!!x&&lista.split(':')[0]!.includes(` ${x.split(',')[0]}`);
+ // Which of the two the list is of.
+ if(en(llega))return sale&&!en(sale)?{es:`Esta lista es de donde termina el viaje; al escribirles, dígales que sale de ${sale}${y}.`,en:`This list is for where the trip ends; when you write to them, say that it starts in ${sale}${y}.`}[locale]:'';
+ // No area yet: the list is of the whole country.
+ if(!sale||!en(sale))return {es:`Al escribirles, dígales que el viaje es hasta ${llega}${y}.`,en:`When you write to them, say that the trip is to ${llega}${y}.`}[locale];
+ return {es:`Al escribirles, dígales que el viaje es hasta ${llega}${y}: esta lista es por el lugar de salida.`,en:`When you write to them, say that the trip is to ${llega}${y}: this list is by the starting point.`}[locale];
+}
 /** Only of places: who works at one's home does it by trade. */
 const LLEVAN=/\b(?:a domicilio|a (?:la|mi) casa|express|delivery|delivered|deliver|me l[oa]s? (?:trae|traen|traiga|traigan|lleva|llevan)|to my (?:house|home|place|door|hotel|room))\b/iu;
 /** The results, saying what the list does not know. */
 export function conCondiciones<R extends AsistenteReply>(r:R,text:string,locale:'es'|'en'):R{
  if(r.kind!=='answer'||!('items' in r)||!r.items?.length)return r;
- const aviso=avisoDe(text,locale,!(r.href??'').includes('/profesionales'));return aviso&&!r.text.includes(aviso)?{...r,text:`${aviso} ${r.text}`}:r;
+ const aviso=avisoDe(text,locale,!(r.href??'').includes('/profesionales'),`${r.busqueda?.input.que??''} ${r.href??''}`,r.text);return aviso&&!r.text.includes(aviso)?{...r,text:`${aviso} ${r.text}`}:r;
 }

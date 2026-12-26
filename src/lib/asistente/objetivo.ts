@@ -352,6 +352,10 @@ const HECHOS:[RegExp,string][]=[
  [/\b(?:lavadora|secadora|refri\w*|nevera|lavaplatos|lavavajillas|microondas|horno|cocina electrica|congelador|washer|washing machine|dryer|fridge|refrigerator|dishwasher|freezer|oven)\b.{0,14}\b(?:bota|tira|gotea|no (?:enciende|prende|enfria|calienta|centrifuga|lava|seca|sirve|funciona)|hace (?:ruido|bulla)|se (?:dano|jodio|descompuso|malogro)|leak\w*|broke\w*|not working|stopped)\b/,'reparacion_electrodomesticos'],
  // A ramp to be built, not one the place has («farmacia con rampa»).
  [/(?<!\b(?:con|with|teng\w*|tien\w*|hay|has|have|having) (?:\w+ ){0,3})\b(?:rampas?|ramps?)\b/,'construccion'],
+ // A day care or a place to leave it, said of an animal: not a kindergarten (round 51).
+ [/\b(?:guarderia|hotel|hospedaje|pension|daycare|day care|boarding|kennel)s? (?:canin[oa]|para|pa|de|for) (?:\w+ ){0,2}(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|dogs?|cats?|pets?|pupp(?:y|ies))\b|\b(?:dog|cat|pet|puppy)s? (?:boarding|daycare|day care|hotels?|kennels?)\b|\b(?:donde|quien|where|someone|somebody)\b.{0,14}\b(?:dejar|cuid\w*|leave|watch|look after)\b.{0,14}\b(?:mi|mis|my|our|al|a la) (?:\w+ )?(?:perr\w*|gat[oa]s?|mascotas?|dogs?|cats?|pets?)\b/,'cuido_mascotas'],
+ // A wedding and who takes the photos: the photographer of events.
+ [/\b(?:fotograf\w*|photograph\w*|fotos)\b.{0,30}\b(?:boda|bodas|matrimonio|casamiento|quince ?anos?|wedding|weddings|elopement)\b|\b(?:boda|matrimonio|casamiento|nos casamos|me caso|wedding|getting married)\b.{0,40}\b(?:fotograf\w*|photograph\w*)\b/,'fotografia_eventos'],
  [/\b(?:dog|cat|pet|puppy)s? (?:sitters?|sitting|walkers?|walking)\b|\b(?:watch|look after|take care of) (?:our|my|the) (?:\w+ )?(?:dogs?|cats?|pets?|pupp(?:y|ies))\b/,'cuido_mascotas'],
  [/\b(?:sillas? de ruedas|muletas?|andaderas?|wheelchairs?|crutches)\b/,'venta_equipo_medico_dental'],
  // A fence that is not electric.
@@ -424,6 +428,18 @@ export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
  // Whole sentences the search box already understands («la ducha no calienta»).
  const hit=fold(text).includes(' ')?resolveStrongCategoryIntent(text,locale):null;
  return hit?deServicio(hit.id):null;
+}
+let suyas:{de:object;por:Map<string,Set<string>>}|null=null;
+export const raizDe=raiz;
+const NINGUNA=new Set<string>(),sinTildes=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');
+/** The roots of the words a category is known by (its names, keywords and sayings). `cat`: its Spanish name. */
+export function palabrasDe(cat:string):Set<string>{
+ const {de,entradas}=terminos();
+ if(suyas?.de!==de){
+  suyas={de,por:new Map()};
+  for(const e of entradas.values()){const o=e.destino.fila?deFila(e.destino.fila):deServicio(e.destino.servicio!),k=sinTildes(o.etiqueta.es),v=suyas.por.get(k)??new Set<string>();for(const w of e.clave.split(' '))if(w.length>2)v.add(w);suyas.por.set(k,v);}
+ }
+ return suyas.por.get(sinTildes(cat))??NINGUNA;
 }
 /** «Mariscos» is one kind of «Restaurantes»: the same section, with something more said. */
 export function esUnaClaseDe(uno:Objetivo|null,otro:Objetivo|null):boolean{const a=uno?.vistas[0],b=otro?.vistas[0];return !!a&&!!b&&a.section===b.section&&Object.keys(a.filtro??{}).length>0;}

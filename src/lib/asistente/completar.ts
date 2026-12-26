@@ -1,7 +1,7 @@
 import {pideFactura,temaDeCuenta} from '@/lib/asistente/limites';
 import {noEraEso} from '@/lib/asistente/correccion';
 import {objetivoDe} from '@/lib/asistente/objetivo';
-import {conLugar,esNombreDeLugar,lugarDe,lugarDudoso,lugarEnFrase,planBusqueda,type LugarDudoso} from '@/lib/asistente/tools/buscar/entender';
+import {conLugar,esNombreDeLugar,lugarDe,lugarDudoso,lugarEnFrase,planBusqueda,yaAclarado,type LugarDudoso} from '@/lib/asistente/tools/buscar/entender';
 
 /**
  * A message that only means something after the one before, written in full: «Poás» after «un plomero en San Pedro», «y también el correo»
@@ -23,7 +23,8 @@ export function lugarSolo(text:string,idioma:'es'|'en'):{etiqueta:string;/** As 
 }
 /** Of the places with one name, the ones that match what was answered. */
 function elegidos(d:LugarDudoso,text:string,/** Which one was just asked. */preguntado:boolean):LugarDudoso['sitios']{
- const t=` ${fold(text)} `,dicho=(n:string|null)=>!!n&&t.includes(` ${fold(n)} `),limpio=(n:string)=>ALREDEDOR.test(t.replace(` ${fold(d.nombre)} `,' ').replace(` ${fold(n)} `,' ').replace(/\s+/g,' ').trim());
+ // «The Heredia one, not Pérez Zeledón»: the one they rule out is not the answer.
+ const nombres=[...new Set(d.sitios.flatMap(l=>[l.canton,l.provincia]).filter((n):n is string=>!!n).map(fold))],todo=` ${fold(text)} `,sinNo=nombres.reduce((x,n)=>x.replace(new RegExp(` (?:y |and )?(?:no|not) (?:(?:el|la|the|that|in|en|de|of|one) )*${n}(?= )`),' '),todo),t=nombres.some(n=>sinNo.includes(` ${n} `))?sinNo:todo,dicho=(n:string|null)=>!!n&&t.includes(` ${fold(n)} `),limpio=(n:string)=>ALREDEDOR.test(t.replace(` ${fold(d.nombre)} `,' ').replace(` ${fold(n)} `,' ').replace(/\s+/g,' ').trim());
  const canton=d.sitios.filter(l=>l.canton!==l.provincia&&dicho(l.canton)&&fold(l.canton!)!==fold(d.nombre)&&limpio(l.canton!));if(canton.length)return canton;
  const provincia=d.sitios.filter(l=>dicho(l.provincia)&&limpio(l.provincia)&&(!d.habitual||preguntado));
  return provincia.length>1&&provincia.some(l=>l.canton===l.provincia)?provincia.filter(l=>l.canton===l.provincia):provincia;
@@ -44,6 +45,9 @@ export function completar(text:string,antes:readonly string[],idioma:'es'|'en'):
   // None of them: another place for the same need.
   const otro=dudoso.habitual?null:lugarSolo(text,idioma);if(otro&&!lugarDudoso(text)&&!lugarSolo(previo,idioma))return conLugar(previo,dudoso.frase,otro.etiqueta);
  }
+ // «El de Heredia», after «en Santo Domingo»: which one it is, not the whole province.
+ const cerca=previo&&!dudoso?lugarEnFrase(previo):null,prov=cerca?.lugar.cantonId&&cerca.lugar.canton!==cerca.lugar.provincia?fold(cerca.lugar.provincia):'';
+ if(prov&&new RegExp(`^(?:(?:no|si|es|era|yes|its|it is|perdon|sorry) )*(?:(?:el|la) (?:de|que (?:esta|queda) en)|(?:the|that) one in|(?:the )?(?=${prov} one)) ?${prov}(?: one)?$`).test(t))return `${idioma==='en'?'in':'en'} ${cerca!.frase}`;
  const dato=OTRO_DATO.exec(t)?.[1];
  if(dato&&(temaDeCuenta(previo)==='telefono'||DE_CUENTA.test(fold(previo)))){const x=CUAL.find(([r])=>r.test(dato))!;return idioma==='en'?`change my ${x[2]}`:`cambiar mi ${x[1]}`;}
  // «Bueno, una cotización entonces», after being told that invoices are not made here.
@@ -64,9 +68,9 @@ export function completar(text:string,antes:readonly string[],idioma:'es'|'en'):
 /** The whole conversation, the last messages read with the ones before. */
 export const completarTodos=(mensajes:readonly string[],idioma:'es'|'en'):string[]=>mensajes.reduce<string[]>((l,m,i)=>[...l,i<mensajes.length-6?m:completar(m,l,idioma)],[]);
 /** The place has to be asked: its name is in several cantons and nothing says which. `cerca`: where the last search was. */
-export function lugarPorPreguntar(text:string,idioma:'es'|'en',cerca?:string,/** As it was written. */escrito=text):{texto:string}|LugarDudoso|null{
+export function lugarPorPreguntar(text:string,idioma:'es'|'en',cerca?:string,/** As it was written. */escrito=text,/** What was said on both sides: which of them it is was already settled. */dicho:readonly string[]=[]):{texto:string}|LugarDudoso|null{
  const d=lugarDudoso(text);if(!d)return null;
  const zona=cerca?lugarDe(cerca):null,suyo=zona?.cantonId?d.sitios.find(l=>l.cantonId===zona.cantonId):null;
- if(suyo)return {texto:conLugar(text,d.frase,suyo.etiqueta)};
+ const ya=suyo??yaAclarado(d,dicho);if(ya)return {texto:conLugar(text,d.frase,ya.etiqueta)};
  return d.habitual&&(!lugarSolo(escrito,idioma)||/\b(?:en|por|de|in|near|around|at)\b/i.test(escrito))?null:d;
 }

@@ -4,6 +4,7 @@ import {hayNegocio} from '@/lib/asistente/para-un-negocio';
 import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
 import type {Accion} from '@/lib/asistente/interpretar';
+import {noQuiereVirtual} from '@/lib/asistente/a-distancia';
 import type {Memoria} from '@/lib/asistente/memoria';
 
 /**
@@ -70,12 +71,12 @@ export function loQueQuiereDecir(text:string,l:'es'|'en',m:Memoria|null):string{
 }
 
 const LEJOS='(?:virtual(?:mente)?|en linea|online|a distancia|(?:por )?(?:video ?llamadas?|video|zoom)|(?:by |over )?(?:video ?calls?|video|zoom)|remot[oae]|remotely)';
-const VIRTUAL=new RegExp(`^(?:(?:no|y|o|and|or|mejor|puede ser|podria ser|que sea|tambien|prefiero|quiero|ocupo|is fine|works|si|yes|ok|sea|donde sea|no importa (?:donde|la zona|el lugar)|en cualquier (?:lado|lugar|parte)|anywhere|it doesnt matter where|doesnt matter where|i prefer|prefer|maybe|rather|also|can (?:it|they) be|could (?:it|they) be|solo|only|alguien|someone|que atienda|por favor|please|de forma|modalidad|esta bien|me sirve) )*${LEJOS}(?: (?:is fine|works|esta bien|me sirve|mejor|tambien|por favor|please|too|instead|is ok|o presencial|gracias|thanks))*$`);
+const VIRTUAL=new RegExp(`^(?:(?:no|y|o|and|or|mejor|puede ser|podria ser|que sea|tambien|prefiero|quiero|ocupo|is fine|works|si|yes|ok|sea|donde sea|no importa (?:donde|la zona|el lugar)|en cualquier (?:lado|lugar|parte)|anywhere|it doesnt matter where|doesnt matter where|i prefer|prefer|maybe|rather|also|can (?:it|they) be|could (?:it|they) be|solo|only|alguien|someone|que atienda|por favor|please|de forma|modalidad|esta bien|me sirve) )*${LEJOS}(?: (?:is fine|works|esta bien|me sirve|mejor|entonces|then|tambien|por favor|please|too|instead|is ok|o presencial|gracias|thanks))*$`);
 const DONDE_SEA=/^(?:(?:no|y|and|ok|mejor|bueno|busque|muestreme|deme|show me|search|pero|but) )*(?:(?:en )?(?:todo (?:el )?pais|toda costa rica|todo costa rica)|(?:en )?(?:cualquier (?:lado|lugar|parte|zona|provincia|canton)|donde sea)|(?:me da igual|no importa|da igual) (?:donde|la zona|el lugar|la provincia)(?: sea| este)?|anywhere(?: (?:in (?:the country|costa rica)|is fine|works))?|(?:in )?(?:the )?whole country|(?:in )?all of costa rica|(?:it )?doesnt matter where|any (?:area|place|province|town)(?: is fine)?)(?: (?:por favor|please|esta bien))?$/;
 /** «No importa dónde, virtual», «en todo el país»: the same need, and the area no longer counts. */
 export function sinZona(text:string,m:Memoria|null):Accion|null{
  if(m?.tool!=='buscar_opciones'||!m.input.que||text.length>CORTO)return null;
- const t=fold(text),lejos=VIRTUAL.test(t);if(!lejos&&!DONDE_SEA.test(t))return null;
+ const t=fold(text),lejos=VIRTUAL.test(t)&&!noQuiereVirtual(text);if(!lejos&&!DONDE_SEA.test(t))return null;
  const o=objetivoDe(m.input.que,'es')??objetivoDe(m.input.que,'en');
  // A restaurant does not work by video call.
  if(lejos&&!o?.servicio)return null;

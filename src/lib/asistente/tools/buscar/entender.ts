@@ -1,5 +1,7 @@
 import {getCategoryLabel,normalizeText} from '@/lib/data/categories';
 import {loQueQueda,objetivoDe,type Objetivo} from '@/lib/asistente/objetivo';
+import {noQuiereVirtual} from '@/lib/asistente/a-distancia';
+import {pideDia} from '@/lib/asistente/dias';
 import {pideDetalle} from '@/lib/asistente/para-un-negocio';
 import {allLocationSuggestions,searchLocations,type LocationSuggestion} from '@/lib/data/location-search';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -123,6 +125,14 @@ const conSuCanton=(l:Lugar):Lugar=>({...l,etiqueta:`${l.etiqueta}, ${l.canton===
 /** The exact name of a place, not a word that looks like one («gracias» is not Grecia). */
 export const esNombreDeLugar=(t:string)=>!!APODOS[fold(t)]||!!POBLADOS[fold(t)]||!!exacto(t,false);
 export type LugarDudoso={/** As it is called: «San Rafael». */nombre:string;/** As it is in the folded text, with its province if it was said. */frase:string;sitios:Lugar[];/** The one it nearly always is. */habitual:Lugar|null};
+/** «Puerto Viejo, Talamanca» was already said in the chat, by either side: that one from there on. Two of them, or none: null. */
+export function yaAclarado(d:LugarDudoso,dicho:readonly string[]):Lugar|null{
+ for(const x of [...dicho].reverse()){
+  const t=fold(x);if(!t.includes(fold(d.nombre)))continue;
+  const l=d.sitios.filter(s=>t.includes(fold(s.etiqueta))||t.includes(`${fold(d.nombre)} de ${fold(s.canton??'')}`)||t.includes(`${fold(d.nombre)} ${fold(s.canton??'')}`));if(l.length===1)return l[0]!;
+ }
+ return null;
+}
 /** «San Rafael» is in twelve cantons: which ones it can be. null = no place, or only one with that name. */
 export function lugarDudoso(text:string):LugarDudoso|null{
  const hit=lugarEnFrase(text)??(fold(text).split(' ').length<=4?lugarEnFrase(`en ${text}`):null);if(!hit)return null;
@@ -347,7 +357,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const precio=/\b(precio|precios|cuanto cuesta|cuanto vale|mas barato|mas barata|price of|how much is|cheapest)\b/.test(p);
  const seccion=objetivo?.pagina?.section;
  const producto=precio&&seccion&&['farmacias','supermercados','pulperias'].includes(seccion)?nucleo(sinLugar,['precio','precios','cuanto','cuesta','vale','barato','barata','price','how','much','cheapest',...fold(`${objetivo!.etiqueta.es} ${objetivo!.etiqueta.en}`).split(' '),'farmacia','supermercado','pharmacy','supermarket','super']):'';
- return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(p,ABIERTO)?'sí':'',modalidad:/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto,...(objetivo?.pagina&&pideDetalle(text)?{detalle:'sí'}:{})},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
+ return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(p,ABIERTO)&&!pideDia(text)?'sí':'',modalidad:!noQuiereVirtual(text)&&/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto,...(objetivo?.pagina&&pideDetalle(text)?{detalle:'sí'}:{})},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
 }
 
 /** Una respuesta corta («Heredia») junto con lo último que pidió la persona. aporta=false: el texto no dice nada que se entienda

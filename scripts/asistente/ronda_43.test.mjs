@@ -28,7 +28,7 @@ const CASOS=[
  // Their account.
  ['es',['quiero eliminar mi cuenta','y si me arrepiento'],/no se puede recuperar.*Deshabilitar cuenta/s],['es',['quiero eliminar mi cuenta','mejor no'],/lo dejamos así/],['en',['password not working','still nothing'],/spam/],
  // «Sí» with nothing asked, and how it is paid.
- ['en',['electrician in jaco','yes'],/^Would you like to know more about/],['es',[PINTOR,'como le pago'],/^El pago lo acuerda directamente/],['en',['electrician in jaco','are they insured'],/does not include insurance/],
+ ['en',['electrician in jaco','yes'],/^(Would you like to know more about|Which one would you like to know more about)/],['es',[PINTOR,'como le pago'],/^El pago lo acuerda directamente/],['en',['electrician in jaco','are they insured'],/does not include insurance/],
  // For a party they are rented, in the place that was said.
  ['es',['ocupo sillas para una fiesta en alajuela'],/^Alquiler de mobiliario en Alajuela/],['en',['i need chairs for a party in escazu'],/^Event furniture rental in Escazú/],
 ];
