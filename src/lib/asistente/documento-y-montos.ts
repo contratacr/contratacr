@@ -108,11 +108,15 @@ export function conCantidad(c:Cuenta,texto:string):Cuenta|null{
  return {...c,renglones:c.renglones.map(r=>r===cual[0]?{...r,cantidad:ns[0]!.valores[0]!}:r)};
 }
 /** «Un cuarto de 4 por 5», and «cuántos metros son». */
+const RODEA=/\b(?:mallas? (?:de )?ciclon|malla perimetral|enmall\w*|cercar\w*|cercad[oa]|(?:una|la|de|poner|hacer) cerca (?!de\b)|(?:una|la|poner|hacer) cerca$|cerca (?:electrica|viva|de (?:malla|madera|alambre|puas?|postes))|tapi(?:a|ar\w*|al)|verjas?|rodapies?|cornisas?|fenc(?:e|es|ed|ing)|baseboards?|crown molding|chain ?link)\b/,TERRENO=/\b(?:lotes?|terrenos?|patio|jardin|propiedad|finca|solar|cancha|corral|cuartos?|habitacion|sala|lot|yard|backyard|garden|property|land|room|field)\b/;
 export function areaDe(texto:string,previos:readonly string[],l:L):string|null{
- const t=fold(texto);if(!/\b(?:cuant[oa]s? metros(?: cuadrados)?|cuantos m2|how many (?:square )?(?:meters|metres|feet)|square (?:meters|footage)|area)\b/.test(t)||t.split(' ').length>14)return null;
+ const t=fold(texto);if(!/\b(?:cuant[oa]s? (?:malla|cerca|rodapie|tapia)|how much (?:fenc\w*|baseboard)|cuant[oa]s? metros(?: cuadrados)?|cuantos m2|how many (?:square )?(?:meters|metres|feet)|square (?:meters|footage)|area)\b/.test(t)||t.split(' ').length>20)return null;
  for(const x of [texto,...[...previos].reverse()]){
   const m=/(?<![\d.,])(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:m|metros?|mts?|meters?|feet|ft)?\s*(?:x|por|by|de (?:largo|ancho) por)\s*(\d{1,3}(?:[.,]\d{1,2})?)(?!\s*(?:ciento|%|mil|colones))(?![\d])/i.exec(x);if(!m)continue;
   const a=Number(m[1]!.replace(',','.')),b=Number(m[2]!.replace(',','.')),r=Math.round(a*b*100)/100,pies=/\b(?:feet|ft|pies)\b/i.test(x+texto),n=(v:number)=>l==='es'?String(v).replace('.',','):String(v);
+  // Round 57: what goes around it (a fence, a baseboard) is the outline and not the surface. «Una tapia de 2 por 10» is the wall itself.
+  const rodea=[texto,...previos].some(y=>RODEA.test(fold(y)))&&!/\b(?:cuadrados?|m2|square|area)\b/.test(t);
+  if(rodea&&(TERRENO.test(fold(x))||Math.min(a,b)>3.5)){const p=Math.round((a+b)*200)/100,u=l==='es'?pies?'pies':'metros':pies?'feet':'meters';return l==='es'?`Para rodear un espacio de ${n(a)} por ${n(b)}: ${n(a)} + ${n(b)} + ${n(a)} + ${n(b)} = ${n(p)} ${u} de largo. Reste los portones o puertas y los lados que no va a cerrar.`:`To go around a space of ${n(a)} by ${n(b)}: ${n(a)} + ${n(b)} + ${n(a)} + ${n(b)} = ${n(p)} ${u} in length. Take away the gates or doors and any side you will not close.`;}
   return l==='es'?`${n(a)} × ${n(b)} = ${n(r)} ${pies?'pies':'metros'} cuadrados. Si el espacio no es parejo, mida cada parte y súmelas.`:`${n(a)} × ${n(b)} = ${n(r)} square ${pies?'feet':'meters'}. If the space is not even, measure each part and add them up.`;
  }
  return null;

@@ -5396,3 +5396,22 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Someone on WhatsApp asked for my code to give me the job", "is it legit?": no contestar ni pagar.
 - [ ] Una solicitud publicada y "¿le puedo poner fotos?": que no se le agregan, y qué hacer.
 - [ ] "Need a dog sitter for 2 labs", "how much per night": no da el precio de un perro pequeño.
+
+## Enviar y elegir una propuesta, guardado primero en D1 (26-dic-2026)
+
+- `tests/e2e/propuesta-enviar-y-elegir.spec.ts`: el mismo envío tres veces deja una propuesta; corregirla no crea otra; otra cuenta no puede enviar ni elegir; elegir a dos a la vez deja a uno solo; cada quien recibe un solo aviso.
+- Con la copia encendida, correrla con `E2E_COPY_WAIT_MS=75000`: así D1 ya conoce la solicitud y es quien decide. Sin eso, decide la base y también debe pasar.
+- Una conversación escrita directo en la base, sin pasar por el sitio, tarda hasta un minuto en verse en la lista de Mensajes. Las pruebas la abren con un primer mensaje.
+
+## Asistente: respuestas verificadas, quemaduras y cercas (2026-12-26, ronda 57, `docs/asistente/rondas.md`)
+
+- [ ] "Mi sobrina se quemó el brazo con café hirviendo": agua corriente fresca 20 minutos, sin hielo.
+- [ ] "Mi papá está tirado y no responde", "respira raro", "¿le hago masaje en el pecho?": lo trata como un paro; nunca empieza con "No".
+- [ ] "Mi abuelo se desmayó y no despierta", "está en la cama": sigue con el 9-1-1, no muestra tiendas de camas.
+- [ ] "Mi hijo metió un tenedor en el enchufe y quedó tirado": primero no tocarlo y cortar la corriente.
+- [ ] "Cercar un terreno de 15 por 40 metros, ¿cuántos metros de malla?": 110 metros, no 600.
+- [ ] "Busco un chef en Escazú", "escríbame un mensaje y mencione que soy alérgico al maní": el mensaje dice la alergia.
+- [ ] "Mi negocio ya sale aquí y yo no lo puse", "¿y si no tengo el correo de ahí?": habla del documento del negocio, no de técnicos.
+- [ ] "Hacer una cotización", "son 4 llantas a 55 mil cada una", "Raúl Pérez": sigue en la cotización, no busca en Pérez Zeledón.
+- [ ] "Hacer mi currículum", otra pregunta, "sigamos con el currículum": vuelve a la herramienta.
+- [ ] Una solicitud publicada: "Editar" no muestra fotos, y el asistente dice que no se le agregan.

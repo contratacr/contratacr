@@ -8,7 +8,7 @@
     "handlers": 498,
     "components": 917,
     "hooks": 40,
-    "specs": 778
+    "specs": 779
   },
   "dashboardTabs": [
     "pro_tools",
@@ -100465,19 +100465,19 @@
           "title": "\"another account cannot read, change or delete, and forbidden columns do nothing\""
         },
         {
-          "line": 88,
+          "line": 90,
           "title": "\"own account and professional profile: another account is neither read nor changed\""
         },
         {
-          "line": 124,
+          "line": 126,
           "title": "\"with the second factor pending nothing is read or written\""
         },
         {
-          "line": 146,
+          "line": 148,
           "title": "\"the screens work through the server and keep what they show when it fails\""
         },
         {
-          "line": 196,
+          "line": 198,
           "title": "\"saving Mi perfil writes the professional profile with a single request\""
         }
       ]
@@ -108118,6 +108118,15 @@
         {
           "line": 96,
           "title": "\"las direcciones viejas de proyectos llevan a solicitudes con un 308\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/propuesta-enviar-y-elegir.spec.ts",
+      "cases": [
+        {
+          "line": 16,
+          "title": "\"a proposal sent twice is one, only its client chooses, and only once\""
         }
       ]
     },

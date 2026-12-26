@@ -4,6 +4,7 @@
  * about, so that a short «¿cuánto dura?» is of the review and not of a visit. Every fact was read in the code of its screen
  * (docs/asistente/rondas.md, round 56); what the site does not say is not said. Rules only, pure.
  */
+import {asuntoVerificado,comienzo} from '@/lib/asistente/respuestas-verificadas';
 type L='es'|'en';type Par=Record<L,string>;
 export type Asunto='cv'|'carta'|'empleo'|'vacante'|'solicitud'|'mensajes'|'borrada'|'apagada'|'negocio'|'ficha'|'entrar'|'sitio';
 export type Duda={/** The question, folded. */si:RegExp;no?:RegExp;/** What has to be open; without it, the question says it all. */en?:readonly Asunto[];texto:Par;ruta?:string;ir?:Par;/** Words at most. */max?:number;/** The other readers take it for something else: it is read before them. */primero?:true};
@@ -94,14 +95,16 @@ const EN:[Asunto,RegExp,RegExp|null][]=[
  ['mensajes',/\b(?:mis mensajes|my messages|bandeja|inbox|chat)\b/,/en Mensajes|in Messages|"Bloquear usuario"|"Block user"/],
  ['entrar',/\b(?:registrar(?:me|se)|sign up|crear (?:una )?cuenta|create an account)\b/,/no necesita cuenta|do not need an account|dos formas de empezar|two ways to start/],
 ];
+const DEL_DOCUMENTO=new Set(DUDAS_DEL_DOCUMENTO.flatMap(d=>[comienzo(d.texto.es),comienzo(d.texto.en)]));
 /** What is being talked about: this message first, then the last answer, then what they told before. */
 export function asuntoDe(texto:string,antes:readonly string[],dichos:readonly string[]):Asunto|null{
  const t=fold(texto);/* The review of a profile has its own answer (cuenta-y-perfil.ts). */if(/\bperfil|profile\b/.test(fold(antes.at(-1)??''))&&/\b(?:aprob\w*|approv\w*)/.test(fold(antes.at(-1)??''))&&!/negocio|business/.test(fold(antes.at(-1)??'')))return null;const de=(x:string)=>EN.find(([,r])=>r.test(x))?.[0]??null,propio=de(t);if(propio)return propio;
- for(let i=1;i<=3;i++){
-  const suyo=antes.at(-i),dicho=dichos.at(-i)??'';if(dicho&&(/:$/.test(dicho.trim().split('\n')[0]!)||/₡\d/.test(dicho)&&/publicad|published/i.test(dicho)))return null;
-  const x=(suyo?de(fold(suyo)):null)??EN.find(([,,r])=>r?.test(dicho))?.[0]??null;if(x)return x;
+ let doc=false;
+ for(let i=1,cuenta=0;cuenta<3&&i<=8;i++){
+  const suyo=antes.at(-i),dicho=dichos.at(-i)??'';/* Round 57: after a checked answer of the resume or the letter, it is still about that one, however many came between. */const v=asuntoVerificado(dicho)??(DEL_DOCUMENTO.has(comienzo(dicho))?'doc':null);if(v&&v!=='doc')return v as Asunto;doc||=!!v;if(!v)cuenta++;if(dicho&&(/:$/.test(dicho.trim().split('\n')[0]!)&&!/(?:pegarlo usted|paste it yourself)/.test(dicho)||/₡\d/.test(dicho)&&/publicad|published/i.test(dicho)))return null;
+  const x=(suyo?de(fold(suyo)):null)??EN.find(([,,r])=>r?.test(dicho))?.[0]??null;if(x&&(!doc||x==='cv'||x==='carta'))return x;
  }
- return null;
+ return doc?'cv':null;
 }
 export type RespuestaDeDuda={texto:string;ruta:string|null;ir:string|null;de:'documento'|'sitio'};
 /** `primero`: only those that go before the other readers; without it, the rest, for what nobody understood. */
