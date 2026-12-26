@@ -3,7 +3,7 @@
 // account uses without exposing any other data.
 
 /**
- * Returns the social provider (Google or Apple) IF the email's account is
+ * Returns the social provider (Google, Apple or Facebook) IF the email's account is
  * SOCIAL-ONLY (created via that provider, no app password) — so the UI can say
  * "use Google" instead of a vague error or creating a duplicate. Returns null if
  * the account has a password, doesn't exist, or on any error (best-effort).
