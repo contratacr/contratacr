@@ -21,7 +21,9 @@ const deSalud=(text:string,l:'es'|'en'):boolean|null=>{const o=objetivoDe(text,l
  return /^(?:salud|farmacias)$/.test(o.pagina?.section??'')||c?.groupId==='salud';};
 /** «Se me quebró del brazo», «broke at the neck»: a part of a guitar or a chair, not of somebody. */
 const PARTE_DE_UNA_COSA=new RegExp(`\\b(?:quebr|rompi|br[eo]k|snap)\\w* (?:de|del|de la|por el|por la|at the|off the) ${CUERPO}\\b`);
-const sintoma=(text:string)=>{const t=fold(text).replace(PARTE_DE_UNA_COSA,'');return (SINTOMA.test(t)||HERIDA.test(t))&&!RELATO.test(t)&&(!ANIMAL.test(t)||LO_HIZO_UN_ANIMAL.test(t));};
+/** A word of a symptom said of a thing, a colour, a drink or a way of speaking («rojo sangre», «me muero de calor», «to die for»): nobody is sick. */
+const DE_UNA_COSA=/\b(?:(?:color|colores|tono|tonos|rojo|roja|vino|pintura|pintar\w*|tela|vestido|labial|unas|pelo|cabello) (?:\w+ ){0,3}sangre|sangre (?:de (?:toro|drago|grado|cristo|pichon)|azul|fria|nueva|joven)|(?:naranja|naranjas|jugo|mora) (?:de )?sangre|blood (?:red|orange|moon)|(?:fiebre|fever) (?:del|de la|de los|de|for|of) (?:oro|sabado|futbol|mundial|compras|gold|saturday)|cabin fever|la hinchada|(?:swollen|hinchad[oa]) (?:door|wood|puerta|madera|piso|mueble|bateria|battery)|(?:puertas?|ventanas?|madera|pisos?|muebles?|gavetas?|bateria|celular|telefono|pared(?:es)?|llantas?|laminado|zocalo|rodapie|marcos?|doors?|windows?|wood|floors?|drawers?|cabinets?|battery|phone|walls?|tires?|laminate|frames?|baseboards?) (?:\w+ ){0,4}(?:hinch\w*|swollen|swelling|swells?))\b/g;
+const sintoma=(text:string)=>{const t=fold(text).replace(PARTE_DE_UNA_COSA,'').replace(DE_UNA_COSA,' ');return (SINTOMA.test(t)||HERIDA.test(t))&&!RELATO.test(t)&&(!ANIMAL.test(t)||LO_HIZO_UN_ANIMAL.test(t));};
 /** This message, or the ones just before while they go on about the same («estoy en Los Chiles»). */
 export function saludUrgente(text:string,antes:readonly string[],l:'es'|'en'):boolean{
  const cerca=antes.slice(-3).map(fold);

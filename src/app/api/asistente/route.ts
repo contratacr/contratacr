@@ -53,7 +53,7 @@ import {dosPedidos} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {parteDelPedido,pideGrua,pideTraslado} from '@/lib/asistente/del-pedido';
 import {leerEstado,yaLoHizo} from '@/lib/asistente/ya-lo-hizo';
-import {conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,sinOficio as soloAviso,solasDePeligro,type Peligro} from '@/lib/asistente/peligro';
+import {afinar,avisoGrave,conZona,enPeligro,noEsPeligro,oficioDe,PELIGROS,peligroDicho,sinOficio as soloAviso,solasDePeligro,yaHerido,type Peligro} from '@/lib/asistente/peligro';
 import {avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import {saludUrgente,sinSolicitud as sinPublicar} from '@/lib/asistente/urgencia';
 import {enOtroTurno,pareceOtra,vuelveA} from '@/lib/asistente/volver';
@@ -219,7 +219,7 @@ async function enUrgencia(r:Response,dicho:Dicho):Promise<Response>{
  if(!dicho.publico||!r.ok||!saludUrgente(dicho.texto,dicho.antes,dicho.locale))return r;
  const cuerpo=await r.json() as {replies?:AsistenteReply[]};if(!cuerpo.replies)return Response.json(cuerpo,{headers});
  const riesgo=riesgoDe(dicho.texto,dicho.antes),lugar=cuerpo.replies.map(x=>'busqueda' in x?x.busqueda?.input.lugar:'').find(Boolean)||lugarEnFrase(dicho.texto)?.lugar.etiqueta||dicho.lugar||'';
- const solas=(['emergencia','cierre','gracias'] as const).map(t=>{const x=respuestaFija(t,dicho.locale);return x.kind==='answer'?x.text:'';});
+ const solas=(['emergencia','cierre','gracias'] as const).map(t=>{const x=respuestaFija(t,dicho.locale);return x.kind==='answer'?x.text:'';}).concat(solasDePeligro(dicho.locale));
  return Response.json({...cuerpo,replies:sinPublicar(cuerpo.replies,{locale:dicho.locale,lugar,avisos:`${dicho.avisos}\n${riesgo?avisoDeSeguridad(riesgo,dicho.locale):''}`,solas,secciones:seccionesDelAsistente()})},{headers});
 }
 /** Topics where «I already did that» goes to the team. */
@@ -239,8 +239,10 @@ const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|wa
 export async function POST(req:Request){
  const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conOpciones(atendida,dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
- const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',aviso=riesgo?avisoDeSeguridad(riesgo,dicho.locale):temaFijo(dicho.texto)==='emergencia'?fija:'';
+ const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',grave=!!riesgo&&(PELIGROS as readonly string[]).includes(riesgo)&&yaHerido(dicho.texto),aviso=riesgo?grave?avisoGrave(riesgo as Peligro,dicho.locale):avisoDeSeguridad(riesgo,dicho.locale):temaFijo(dicho.texto)==='emergencia'?fija:'';
  if(!aviso||dicho.avisos.includes(aviso))return r;
+ // Somebody is already hurt: 9-1-1 first, with no «if», and no list under it.
+ if(grave&&(r.ok||r.status===429||r.status===503))return Response.json({replies:[{kind:'answer',text:aviso}],group:'general'},{headers});
  if(!r.ok)return r.status===429||r.status===503?Response.json({replies:[{kind:'answer',text:aviso}],group:'general'},{headers}):r;
  if(!riesgo)return r;
  const cuerpo=await r.json() as {replies?:AsistenteReply[]};
@@ -274,7 +276,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const [cuenta]=await Promise.all([usuarioDeSesion(),contexto==='publico'?catalogoAntesDeBuscar():null]);
   const user:AssistantUser|null=cuenta&&contexto!=='negocio'?{...cuenta,isProfessional:cuenta.isProfessional||cuenta.isAdminPro,isAdminPro:false}:cuenta;
   const modelEnv={ASISTENTE_MODELO_BUSCAR:process.env.ASISTENTE_MODELO_BUSCAR,ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION};
-  const ctx:ToolContext={locale,idiomaApp:pagina,user,today:hoyCR(),req,frenoDeBusqueda:async tool=>!!await limiteDeTableros(req,[tool]),ia:iaDeFlujo(modeloDeFlujo(req),modelEnv),
+  const ctx:ToolContext={locale,idiomaApp:pagina,user,today:hoyCR(),req,contado:anteriores.slice(-4).join('. ').slice(0,600),frenoDeBusqueda:async tool=>!!await limiteDeTableros(req,[tool]),ia:iaDeFlujo(modeloDeFlujo(req),modelEnv),
    // Each confirmed summary has its key: a double tap or a repeated request finds it used.
    unaVez:user?async clave=>{const r=await enforceRateLimitKey(`asistente-una-vez:${user.id}:${clave}`,1,86400000);return !r?'nueva':r.status===429?'repetida':'sin_respuesta';}:undefined};
 
@@ -397,7 +399,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const zonaDicha=memoria?.input.lugar??(contexto==='publico'&&esOtraCosa(anteriores.at(-1))?memoriaDe(raw.lista)?.input.lugar:undefined);
   /** Never over a rule that says it is not one, nor again once its warning was given. */
   let posible:Peligro|null=null,leidaPorCategoria=false;
-  const leePeligro=(k:Peligro|null|undefined)=>{if(k&&contexto==='publico'&&!enFlujo&&!dicho.peligro&&!riesgoDe(escrito,anteriores)&&!noEsPeligro(escrito)&&!temaFijo(escrito)&&!peligroDicho(dichos)&&!anteriores.slice(-4).some(x=>riesgoDe(x)))dicho.peligro=k;};
+  const leePeligro=(k:Peligro|null|undefined)=>{if(k&&contexto==='publico'&&!enFlujo&&!dicho.peligro&&!riesgoDe(escrito,anteriores)&&!noEsPeligro(escrito)&&!temaFijo(escrito)&&!peligroDicho(dichos)&&!anteriores.slice(-4).some(x=>riesgoDe(x)))dicho.peligro=afinar(k,escrito);};
   const leer=async(pedido:Omit<Pedido,'text'|'turnos'|'memoria'>&{text?:string})=>{
    const run=await modeloDeFlujo(req)(),r=run?await interpretar({turnos:history,memoria,text,...pedido},run,modelEnv):null;
    console.log('[asistente] interpret',JSON.stringify({accion:r?.accion?.a??null,peligro:r?.peligro??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));

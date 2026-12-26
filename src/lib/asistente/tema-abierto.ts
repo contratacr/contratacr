@@ -3,7 +3,7 @@ import {loNombrado} from '@/lib/asistente/evidencia';
 import {certezaDe} from '@/lib/asistente/objetivo';
 import {delSitio} from '@/lib/asistente/sobre-el-sitio';
 import {lo} from '@/lib/asistente/temas';
-import {temaDeCuenta} from '@/lib/asistente/limites';
+import {SI_REVISAN,temaDeCuenta} from '@/lib/asistente/limites';
 import type {Clave} from '@/lib/asistente/temas';
 
 /**
@@ -14,12 +14,14 @@ import type {Clave} from '@/lib/asistente/temas';
  * get that») does not end the topic; a list does. Rules only, pure.
  */
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bq\b/g,'que');
-export type Tema='verificacion'|'robo'|'cotizacion'|'bloqueada'|'pasar_pro'|'avisos'|'mal_hecho'|'resena'|'en_uso'|'estafa'|'empleo'|'postulacion'|'negocio'|'solicitud'|'registro_correo'|'reclamo'|'datos'|'sin_respuesta'|'eliminar';
+export type Tema='verificacion'|'robo'|'cotizacion'|'bloqueada'|'pasar_pro'|'avisos'|'mal_hecho'|'resena'|'en_uso'|'estafa'|'empleo'|'postulacion'|'negocio'|'solicitud'|'registro_correo'|'reclamo'|'datos'|'sin_respuesta'|'eliminar'|/** A review they wrote themselves. */'resena_mia'|/** Whether who is listed here can be trusted. */'confianza';
 const TEMAS:[Tema,RegExp][]=[
  ['eliminar',/"Eliminar cuenta"|"Delete account"|la cuenta no se puede recuperar|the account cannot be recovered/],
  ['verificacion',/Verificación de identidad|Identity verification/],
  ['mal_hecho',/^(?:Escríbale qué quedó mal|Write to them saying what)/],
- ['resena',/^(?:Las reseñas las escriben|Reviews are written|La reseña que usted escribió|You can edit a review you wrote|Si es falsa u ofensiva|If it is fake or offensive)/],
+ ['resena_mia',/^(?:La reseña que usted escribió|You can edit a review you wrote|Sí\. Vuelva a (?:ese perfil|la página donde)|Yes\. Go back to (?:that profile|the page where))/],
+ ['confianza',/^(?:Mire las reseñas de su perfil y si tiene el sello|Look at the reviews on their profile and whether)/],
+ ['resena',/^(?:Las reseñas las escriben|Reviews are written|Si es falsa u ofensiva|If it is fake or offensive)/],
  ['en_uso',/^(?:Ya hay una cuenta con ese correo|There is already an account with that email|Si alguna vez entró con el botón|If you ever signed in with)/],
  ['estafa',/^(?:Desconfíe: no pague|Be careful: do not pay|No conteste|Do not reply|Puede ser una estafa|This may be a scam|Cambie ya su contraseña|Change your password now|Hizo bien\. No conteste|You did the right thing|No le crea ni le conteste|Do not believe them)/],
  ['reclamo',/^(?:Sí\. En ese perfil|Yes\. (?:On|In|Open) that)|\bOIJ\b|^Abra el perfil de esa persona|^Open that person/],
@@ -43,12 +45,13 @@ export function temaAbierto(dichos:readonly string[]):Tema|null{
  for(const d of dichos.slice(-4).reverse()){const t=porSuRespuesta(d)??TEMAS.find(([,r])=>r.test(d))?.[0];if(t)return t;if(!DE_PASO.test(d))return null;}
  return null;
 }
-type Pregunta='me_contactan'|'contesto'|'dura'|'no_aparece'|'quitar'|'corregir'|'es_real'|'que_hago'|'solo_ahi'|'ahi_fue'|'a_varios'|'pierdo'|'ninguno'|'usa_mio'|'denuncia'|'mover'|'volver'|'se_niega'|'es_falso'|'por_correo'|'sin_cedula'|'ya_registre'|'soy'|'otro_dato'|'nunca_yo'|'a_quien'|'ya_di'|'ya_reviso';
+type Pregunta='me_contactan'|'contesto'|'dura'|'no_aparece'|'quitar'|'corregir'|'es_real'|'que_hago'|'solo_ahi'|'ahi_fue'|'a_varios'|'pierdo'|'ninguno'|'usa_mio'|'denuncia'|'mover'|'volver'|'se_niega'|'es_falso'|'por_correo'|'sin_cedula'|'ya_registre'|'soy'|'otro_dato'|'nunca_yo'|'a_quien'|'ya_di'|'ya_reviso'|'revisan';
 const ELLOS='(?:llam|escrib|contact|avis|contest|respond|notific|habl|busc)';
 const PREGUNTAS:[Pregunta,RegExp][]=[
  // The object is «me»: who writes to whom is what changes the answer.
  ['me_contactan',new RegExp(`\\b(?:me|nos) (?:(?:van|va|vayan|empiezan|empezaran|comienzan|empieza|pueden|puede|podran|podrian|quieren|estarian?) (?:a )?)?${ELLOS}\\w*|\\b${ELLOS}(?:arme|irme|arnos|irnos)\\b|\\bcomo (?:me )?(?:doy cuenta|entero|se si (?:alguien|me))\\b|\\b(?:call|contact|reach|write(?: to)?|text|message|e ?mail|find|whatsapp|notify|tell|let|get back to|get (?:in touch|ahold|hold) (?:with|of)) me\\b|\\b(?:si|if) (?:ya )?(?:me|they|he|she|la) (?:vieron|leyeron|saw|read)\\b|\\bhow (?:will|do|would) i (?:know|find out|hear)\\b`)],
  ['contesto',/\b(?:(?:les?|los|las|l[oa]) (?:tengo que|debo|deberia|hay que|puedo) (?:contest|respond|escrib)\w*|(?:tengo que|debo|deberia|hay que) (?:contest|respond)\w*|(?:should|do|must|can) i (?:have to |need to )?(?:answer|reply|respond|write back|call back))\b/],
+ ['revisan',/\b(?:revis\w*|verific\w*|comprueb\w*|comprob\w*|piden|check\w*|verif\w*|vet|vetted|screen\w*|background|antecedentes|cedula|licencias?|ids?|identi\w*|licen[sc]e\w*|papeles|papers|titulos?)\b/],
  ['es_real',/\b(?:(?:sera |es )(?:cierto|verdad)|(?:is|was) (?:that|this|it|he|she) (?:really |even |actually )?(?:real|true|legit\w*|normal|a scam|fake|you(?: guys)?|from you|safe)|(?:es|son|sera|seria) (?:cierto|verdad|real|legal|normal|una? (?:estafa|fraude)|de verdad|de ustedes)|de verdad (?:es|son)|(?:son|era[n]?) ustedes)\b/],
  ['se_niega',/\b(?:no (?:es|fue) (?:su|culpa|problema)|(?:not|isnt) (?:his|her|their)|no (?:quiere|kiere|responde|contesta|vuelve)|wont|refus\w*|se niega|se hace el)\b/],
  ['es_falso',/\b(?:mentira|fals[oa]|invent\w*|no (?:es|fue) (?:cierto|verdad|cliente)|lie|lies|lying|fake|not true|never (?:was )?(?:a )?(?:client|customer)|wrong)\b/],
@@ -86,6 +89,8 @@ const RESPUESTA:Record<Tema,Partial<Record<Pregunta,Clave>>>={
  pasar_pro:{pierdo:'pasar_profesional',volver:'pasar_profesional'},
  avisos:{me_contactan:'aviso_respuesta',por_correo:'aviso_correo',quitar:'menos_avisos'},
  mal_hecho:{se_niega:'reclamo_quien',que_hago:'reclamo_quien',a_quien:'reclamo_quien'},
+ // Before `resena`: the text of «resena_borrar» is of the one they wrote.
+ resena_mia:{corregir:'resena_mia_editar',no_aparece:'resena_mia_editar',quitar:'resena_borrar',mover:'resena_borrar'},confianza:{revisan:'revisamos'},
  resena:{mover:'resena_borrar',es_falso:'resena_en_mi_perfil',quitar:'resena_en_mi_perfil'},
  en_uso:{nunca_yo:'cuenta_no_mia',a_quien:'cuenta_no_mia',que_hago:'cuenta_no_mia'},
  estafa:{a_quien:'reclamo_quien',es_real:'estafa_no_contestar',contesto:'estafa_no_contestar',que_hago:'estafa_pasos',ya_di:'codigo_dado',me_contactan:'estafa_no_contestar',ahi_fue:'reclamo_quien',quitar:'reclamo_quien'},
@@ -93,7 +98,7 @@ const RESPUESTA:Record<Tema,Partial<Record<Pregunta,Clave>>>={
  postulacion:{me_contactan:'postulacion_contacto',no_aparece:'postulacion_contacto',quitar:'postulacion_quitar'},
  negocio:{ya_registre:'negocio_aparece',soy:'registro_oficio',otro_dato:'negocio_corregir',me_contactan:'negocio_contacto',dura:'negocio_aparece',no_aparece:'negocio_aparece',corregir:'negocio_corregir',solo_ahi:'negocio_zonas'},
  solicitud:{ninguno:'solo_uno',me_contactan:'solicitud_contacto',dura:'solicitud_aparece',no_aparece:'ver_solicitud',corregir:'solicitud_editar'},
- registro_correo:{a_quien:'a_soporte',ya_reviso:'a_soporte',corregir:'correo_mal_escrito'},
+ registro_correo:{a_quien:'a_soporte',ya_reviso:'a_soporte',corregir:'correo_mal_escrito',que_hago:'codigo_pasos'},
  datos:{},eliminar:{pierdo:'que_se_borra'},
  sin_respuesta:{a_varios:'a_varios'},
 };
@@ -117,6 +122,7 @@ export function delTemaAbierto(text:string,o:{dichos:readonly string[];/** A lis
  if(/\b(?:correo|e ?mail|cuenta)\b.{0,24}\b(?:(?:ya )?(?:esta|existe|estaba) ?(?:en uso|registrad\w*|ocupad\w*|usad\w*)?|(?:already|is) (?:in use|taken|registered|used|exists?|has an account)|in use|already (?:exists|registered|taken))$/.test(t)&&/\b(?:uso|registrad\w*|ocupad\w*|usad\w*|existe|use|taken|registered|used|exists?|account)\b/.test(t))return 'correo_en_uso';
  // Posted, and it cannot be found: where each thing is.
  if(!o.lista&&n<=14&&PUBLICO.test(t)&&PREGUNTAS.find(([k])=>k==='no_aparece')![1].test(t)&&!/\b(?:facebook|marketplace|instagram|resena|review)\b/.test(t)){const c=QUE_PUBLICO.find(([r])=>r.test(t))?.[1];if(c)return c;}
+ if(n<=12&&SI_REVISAN.test(t))return 'revisamos';
  if(/\b(?:check ?mark|blue check|tick|badge|sello|palomita|insignia)\b/.test(t)&&/\b(?:mean\w*|signific\w*|que es|quiere decir|what|is|for)\b/.test(t)&&n<=12)return 'revisamos';
  if(/\b(?:quien|who|donde|where)\b/.test(t)&&/\b(?:(?:sale|sali\w*|queda|quedo|pasa|paso) (?:algo )?(?:mal|malo)|(?:goes?|went|going|is) (?:wrong|badly))\b/.test(t)&&n<=14&&!o.lista)return 'mal_trabajo';
  if(/\b(?:notificacion\w*|notifications?|alertas)\b/.test(t)&&/\b(?:dej\w*|quit\w*|par[ao]r?|apag\w*|desactiv\w*|no quiero|stop|turn off|disable|mute|less|menos)\b/.test(t)&&n<=12)return 'menos_avisos';
@@ -144,6 +150,8 @@ export function delTemaAbierto(text:string,o:{dichos:readonly string[];/** A lis
  if(/\b(?:contrat\w*|hired|found|encontr\w*)\b.{0,24}\b(?:(?:por|en|de) (?:aqui|la app|la pagina|contratacr)|(?:through|on|from) (?:here|the app|this app|the site|contratacr|your (?:site|app)))\b/.test(t)&&/\b(?:mal|malo|mala|feo|despeg\w*|quebr\w*|gote\w*|coming (?:loose|off|apart)|loose|broken?|leak\w*|crack\w*|crooked|bad|terrible|wrong|awful|unfinished|half done|a medias)\b/.test(t)&&!/\bme quedo mal\b/.test(t))return 'mal_trabajo';
  // The code that does not arrive while signing up, said without the word.
  if(/\b(?:no (?:me )?(?:ha )?(?:lleg\w*|entra|cae)|(?:didnt|dont|havent|never|not) (?:get|got|gotten|receiv\w*|getting|arriv\w*|come))\b.{0,24}\b(?:correo|e ?mail|codigo|code|link|enlace)\b.{0,20}\b(?:confirm\w*|verif\w*|activ\w*|registr\w*|sign ?up)/.test(t)&&n<=16)return 'codigo_no_llega';
+ // Who sees their email: asked alone, or right after the phone («y mi correo»).
+ if(!o.lista&&n<=10&&/\b(?:correo|e ?mail)\b/.test(t)&&!/\b(?:cambi\w*|chang\w*|llega\w*|codigo|code|olvid\w*|forgot|correos de costa rica|paquete|package)\b/.test(t)&&(/\b(?:mi|mio|my|mine)\b/.test(t)&&/\b(?:ven?|vea|veran|public\w*|visible|sees?|shown?|privad\w*|private|sale|aparece|muestra\w*|hide|ocult\w*)\b/.test(t)||n<=5&&/^(?:Su teléfono se muestra|Your phone is shown)/.test(o.dichos.at(-1)??'')))return 'correo_privado';
  if(o.lista||n>16)return null;
  const tema=temaAbierto(o.dichos);if(!tema)return null;
  // Another thing is named for certain, and it is not the place: a search.

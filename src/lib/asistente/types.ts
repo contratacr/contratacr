@@ -32,6 +32,8 @@ export type ToolContext={
  user:AssistantUser|null;
  /** Fecha de Costa Rica (crToday de src/lib/pro/assistant/core.ts). */
  today:{date:string;weekday:string};
+ /** What the person said in the turns before this one: a price is of the job they told, not of another (round 50). */
+ contado?:string;
  /** Petición original (rate limits, cookies) cuando la herramienta corre en una ruta. */
  req?:Request;
  /** One model call with the flow's own instructions, under the daily limit; null = no model, limit reached or an answer that

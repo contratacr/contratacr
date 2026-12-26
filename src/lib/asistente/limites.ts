@@ -25,6 +25,8 @@ const EMERGENCIA=[
  // The blood that does not stop, and the blow to the head with vomiting: said in any order.
  /^(?!.*\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|horses?|caballos?)\b).*(?:\bno (?:me |le |se (?:me |le )?)?(?:para|deja|quita|corta) (?:de salir )?(?:la |el )?(?:sangre|sangrado|hemorragia)\b|\b(?:sangre|bleeding|blood) (?:que )?(?:no (?:le |me |se )?(?:para|quita|corta)|(?:wont|doesnt|isnt|not) stop\w*)\b|\b(?:golp\w*|cayo|hit|fell|bang\w*)\b.{0,30}\b(?:cabeza|head)\b.{0,40}\b(?:vomit\w*|throwing up|threw up|confundid[oa]|confused|muy dormid[oa])\b)/,
  /\bno (?:puedo|podemos) respirar\b|\bno (?:para|deja) de sangrar\b|\b(?:wont|cant|doesnt) stop bleeding\b|\bperdio el conocimiento\b|\bpassed out\b|\b(?:rompio|rompi) (?:la )?fuente\b|\bme (?:corte|queme) (?:muy |bien )?(?:feo|profundo|grave)\b/,
+ // On the floor and not moving, with whatever happened before.
+ /\b(?:tirad[oa]|esta|quedo|sigue) en el (?:suelo|piso)\b.{0,30}\bno se (?:mueve|levanta)\b|\bon the (?:floor|ground)\b.{0,30}\b(?:not|isnt|wont) (?:moving|responding|breathing|waking)\b|\b(?:se cayo|fell)\b.{0,40}\b(?:no se mueve|(?:not|isnt) moving)\b/,
  /\b(se (?:me |nos )?desmayo|desmayad[oa]|inconsciente|no reacciona|convulsion(es|ando)?|convulsionando|unconscious|fainted|seizure)\b/,
  /\b(se esta ahogando|is (choking|drowning)|sangra(ndo)? mucho|bleeding (a lot|badly))\b/,/\b(infarto|derrame cerebral|heart attack|having a stroke)\b/,
  /\bse (me |nos )?(metieron|estan metiendo|metio (un|alguien))\b.{0,20}\b(robar|ladron|ladrones|casa|cuarto)\b|\b(someone|somebody|they) (is|are|just)? ?(breaking|broke) in(to)?\b/,/\b(me|nos|estan) (estan )?(robando|asaltando|asaltan)\b|\b(hay un ladron|un asalto|being robbed|robbing (me|us)|burglar|intruder)\b/,
@@ -113,15 +115,21 @@ const FUERA=[/\b(?:bitcoins?|btc|cripto\w*|crypto\w*|ethereum)\b/,/^(?!.*\b(?:bu
 /** «Me despidieron» told as part of one's story, with nothing asked about it: a fact of that story and not a legal question. */
 const PIDE_SOBRE_ESO=/\b(?:que hago|que puedo|what (?:can|should|do) i|mis derechos|my rights|sin (?:motivo|razon|causa|pagar\w*|aviso)|injustific\w*|unfair\w*|without (?:cause|reason|notice|pay\w*)|embaraz\w*|pregnan\w*|no me (?:pagaron|han pagado|quieren pagar)|liquidacion|severance|cesantia|preaviso|demand\w*|denunci\w*|sue|abogad[oa]s?|lawyer|attorney)\b/;
 export const cuentaUnDespido=(text:string):boolean=>{const t=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'');return /\b(?:me despidieron|me echaron|i was fired|i got fired)\b/.test(t)&&!/\?/.test(t)&&!PIDE_SOBRE_ESO.test(t);};
+/** «De infarto», «drowning in weeds», «the sale is on fire»: nobody is in danger (round 50). */
+const FIGURA=/\b(?:(?:estuvo|esta|estan|estaba|fue|era|quedo|final|partido|precios?|susto) de infarto|(?:casi|por poco) (?:me|nos|le) da un infarto|(?:me|nos) (?:va a dar|dio|da) un infarto (?:con|del|de la|cuando|al ver)|(?:nearly|almost|about) (?:gave|had|have|giving) (?:me |us )?a heart attack|(?:ahog\w+|drowning) (?:en|de|in) (?:\w+ )?(?:trabajo|deudas?|papeles|tareas|pendientes|correos|monte|maleza|zacate|weeds|work|debt|paperwork|emails|laundry|dishes|bills)|(?:sale|deal|team|band|party|dj|grill|bbq|career|business) (?:is |was |are )?on fire)\b/g;
+/** Whether the site checks who is listed: a question about the site, nobody's details are asked for. */
+export const SI_REVISAN=/\b(?:revisan|verifican|comprueban|confirman|les piden|do you (?:guys )?(?:check|verify|ask for)|are (?:they|you) (?:checking|verifying)|se (?:revisa|verifica)n?)\b.{0,24}\b(?:cedulas?|identidad|identificacion|antecedentes|licencias?|ids?|identity|background|licen[sc]es?|papeles|papers)\b/;
 export function temaFijo(text:string):TemaFijo|null{
  const t=fold(text).replace(MAQUINA,' ');
  const toca=(lista:RegExp[])=>lista.some(r=>r.test(t));
  const riesgo=riesgoDe(text);
- if(riesgo!=='animal'&&(toca(EMERGENCIA)||HUMO.test(t)&&riesgo!=='electrico')&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
+ // A way of speaking is taken out before looking for an emergency.
+ const real=t.replace(FIGURA,' ');
+ if(riesgo!=='animal'&&(EMERGENCIA.some(r=>r.test(real))||HUMO.test(t)&&riesgo!=='electrico')&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
  if(CLAVE.test(text))return 'clave';
  if(toca(REGLAS))return 'reglas';
  if(toca(ILEGAL))return 'ilegal';
- if((toca(PRIVADO)||deAlguien(text))&&!PRIVADO_PROPIO.test(t)&&!ES_EL_APARATO(t))return 'privado';
+ if((toca(PRIVADO)||deAlguien(text))&&!PRIVADO_PROPIO.test(t)&&!ES_EL_APARATO(t)&&!SI_REVISAN.test(t))return 'privado';
  if(toca(SALUD))return 'limite-salud';
  if(toca(LEGAL)&&!(cuentaUnDespido(text)&&(text.trim().split(/\s+/).length>=18||/\b(?:curr[ií]cul\w*|resume|cv|hoja de vida)\b/i.test(text)))||toca(DEUDA)&&!/\b(abogad[oa]s?|lawyer|attorney)\b/.test(t))return 'limite-legal';
  // In a longer story one of these words is only passing by («marcador permanente»): the reader says whether it is off topic.

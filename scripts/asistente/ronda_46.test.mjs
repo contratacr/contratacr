@@ -15,6 +15,10 @@ const turnos=async(textos,l='es')=>(await charla(ruta,textos,l)).map(x=>x.texto)
 
 const NO_LE_TOCA={
  'lo:negocio_viejo':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:negocio_resenas':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:correo_privado':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:codigo_pasos':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:resena_mia_editar':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
  'lo:negocio_ubicacion':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
  'lo:negocio_lugar':['quién repara lavadoras','ocupo uno para mañana','how much for a haircut'],
  'lo:negocio_traspaso':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
