@@ -65,7 +65,7 @@ import {areaDe,avisoDeCaro,cuentaDe,deLaCotizacionAjena,delDocumento,documentoAb
 import {preguntaConcreta,respuestaConcreta} from '@/lib/asistente/pregunta-concreta';
 import {asuntoDe,dudaDelUso} from '@/lib/asistente/dudas-del-uso';
 import {mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
-import {cuentaClara,entreVarios,deLaCuentaDicha,libroDelChat,type DelChat} from '@/lib/asistente/cuentas-claras';
+import {cuentaClara,entreVarios,parteDe,deLaCuentaDicha,libroDelChat,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
 import {afinar,avisoSolo,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
 import {VARIOS,avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
@@ -416,7 +416,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),doc=documentoAbierto(dichos),cobra=anteriores.slice(-6).some(quiereCobrar);
    // The text itself, when that is what they ask for, and the plain questions about the site and the documents (round 56).
    const turnos=limpiarHistorial(raw.history),iBase=turnos.findLastIndex(h=>h.role==='assistant'&&!!deLaCuentaDicha(h.content)),delChat:DelChat={previos:anteriores,llena:Array.isArray(raw.history)&&raw.history.length>=8,base:iBase<0?null:deLaCuentaDicha(turnos[iBase]!.content),despues:turnos.slice(iBase+1).filter(h=>h.role==='user').map(h=>h.content)};
-   const reparto=entreVarios(crudo,{dicho:dichos.at(-1)??'',l:locale});
+   const reparto=entreVarios(crudo,{dicho:dichos.at(-1)??'',l:locale})??parteDe(crudo,locale);
    if(reparto){console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:'reparto'}));return Response.json({replies:[{kind:'answer',text:reparto}],group:'general'},{headers});}
    {const fijo=temaFijo(crudo);if(!fijo||fijo==='limite-legal'){
     const conLista=!!memoriaDe(raw.lista)?.items.length,yaDicho=doc==='cv'||doc==='carta'?delDocumento(crudo,{sigue:dichos.slice(-3).some(esDelDocumento),doc,constancia:hayConstancia(anteriores),previos:anteriores,l:locale}):null,copiar=!fijo&&!(yaDicho&&!/^(?:Yo no l|I do not make)/.test(yaDicho.texto))&&(doc==='cv'||doc==='carta')?textoDeDocumento(crudo,{doc,antes:anteriores,dichos,l:locale}):null,mensaje=copiar||fijo?null:mensajeParaAlguien(crudo,{antes:anteriores,dichos,lista:conLista&&!temaAbierto(dichos),libro:()=>libroDelChat(null,delChat),l:locale}),/* «Y si me paga en tres tractos», with a sum open: it is of that sum, and never the advice of who hires. */deLaSuma=/\b(?:tractos|pagos|cuotas|partes|payments|installments|parts)\b/i.test(crudo)&&dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d)),duda0=copiar||mensaje||deLaSuma?null:dudaDelUso(crudo,{antes:anteriores,dichos,primero:true,l:locale}),/* «Me despidieron, ¿lo cuento?», in a resume, is not a legal question. */duda=fijo&&duda0?.de!=='documento'?null:duda0,h=copiar?laHerramienta(`hacer_${doc as 'cv'|'carta'}`,ctx):null;

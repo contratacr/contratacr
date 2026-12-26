@@ -25,6 +25,13 @@ test('the measure of an edge is metres, not an area',()=>van([
 test('amounts one by one and split among people',()=>van([
  ['es',['pinte dos apartamentos, uno en 180 mil y el otro en 210'],/390[.,]?000/],
  ['es',['ayudeme con una cotizacion','3 puertas a 45 mil cada una'],/135[.,]?000/],
+ ['es',['son 5 horas a 6 mil la hora','cuanto cobro'],/5 × ₡6.000 = ₡30.000/],
+ ['es',['arregle dos refris, el primero 35 mil y el segundo 42 mil','sume las dos'],/= ₡77.000/],
+ ['es',['entre 4 pagamos un alquiler de 320 mil','y si se va uno'],/₡320.000 ÷ 3/],
+ ['es',['la mitad de 85 mil'],/₡42.500/],
+ ['es',['cuanto es 13 por ciento de 200 mil'],/₡26.000/],
+ ['es',['la mitad de 85 mil y le sumo 20'],/./,/₡42/],
+ ['es',['necesito un mensaje para cobrarle a un cliente, me debe 50 mil'],/pendientes ₡50.000/],
  ['es',['somos 6 y la cena salio en 84 mil, cuanto le toca a cada uno'],/14[.,]?000/],
 ]));
 test('to one person: a message for them, never a list of who does it',()=>van([
@@ -44,6 +51,7 @@ test('the message to copy has only what is of the job',()=>van([
  ['es',['ocupo un pintor en heredia','son tres cuartos','y si despues quiero cambiar la zona','o sea que ustedes no mandan a nadie','deme el mensaje'],/son tres cuartos/,/ustedes no|cambiar la zona/],
  ['es',['ocupo alguien que me cuide a mi papa en curridabat','tiene alzheimer','que le pregunto antes de contratar','escriba el mensaje y diga que el no camina solo'],/Detalles: tiene alzheimer; el no camina solo/,/que le pregunto/],
  ['es',['busco fotografo para un bautizo en cartago','y que mi tia es alergica al flash','deme el mensaje'],/Detalles: mi tia es/],
+ ['es',['busco fotografo para un bautizo en cartago','es el 17 de enero a las 10','somos como 30','pongale que quiero las fotos digitales nada mas','y que mi tia es alergica al flash','deme el mensaje'],/17 de enero.*como 30.*digitales.*mi tia/s],
  ['es',['ocupo pintor en heredia','que no use cloro','deme el mensaje'],/que no use cloro/],
 ]));
 test('a loose word is not a trade when they ask about the site',()=>van([
@@ -60,7 +68,11 @@ test('a loose word is not a trade when they ask about the site',()=>van([
  ['en',['thanks, one more thing, is there an iphone app'],/App Store/,/repair/i],
  ['en',['can i find someone who speaks english'],/language filter/],
  ['es',['que no me lleguen tantos avisos'],/ajustes del teléfono/],
+ ['es',['el curriculum me salio en dos hojas y la segunda casi vacia'],/basta una página/],
+ ['es',['soy electricista y quiero aparecer','cobran comision','cuanto dura en salir publicado'],/poco después de terminar el registro/],
+ ['es',['se puede compartir un perfil por whatsapp'],/Copiar enlace/],
  ['es',['como hago una cuenta','la clave cuantas letras lleva'],/8 caracteres/],
+ ['es',['solo quiero que alguien me arregle el televisor en tibas','como lo llamo'],/botón de contacto/],
  ['es',['ocupo pintor en heredia','a cuantos le escribo'],/dos o tres/],
 ]));
 test('money asked for a job is warned about',()=>van([
@@ -72,6 +84,11 @@ test('about a resume, never what is of the letter',()=>{
  for(const l of ['es','en'])assert.doesNotMatch(E.textoVerificado('doc_carta_larga',l,{sesion:false,profesional:false,asunto:'cv'}).texto,/cuatro párrafos|four (?:short )?paragraphs/);
  for(const l of ['es','en'])assert.match(E.textoVerificado('doc_paginas',l,{sesion:false,profesional:false,asunto:'carta'}).texto,/Una sola página|One page only/);
 });
+test('a text for a document: what they were is not what they are, and it is not English lessons',()=>van([
+ ['en',['write my cover letter','i was a nanny for 4 years'],/I worked as a nanny/,/I am a nanny/],
+ ['es',['necesito una carta para un trabajo en un banco','trabaje de cajera 3 años en una tienda','escribame la carta'],/Trabajé como cajera y tengo 3 años/],
+ ['es',['hacer mi curriculum','soy salonero, 6 años en un restaurante en jaco','escribame el resumen','y ahora en ingles'],/no se las traduzco/,/Clases/],
+]));
 test('every checked answer exists, once, and is short',()=>{
  assert.equal(new Set(V.VERIFICADAS.map(v=>v.id)).size,V.VERIFICADAS.length);
  for(const v of V.VERIFICADAS)for(const l of ['es','en']){const r=E.textoVerificado(v.id,l,{sesion:false,profesional:false,asunto:null});assert.ok(r?.texto&&r.texto.length<=390,v.id+' '+l);}
