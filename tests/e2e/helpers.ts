@@ -752,3 +752,34 @@ export const PRO_PAYMENT_FILTERS = {
 export function proPaymentFilter(scope: Page | Locator, value: keyof typeof PRO_PAYMENT_FILTERS, en = false) {
   return scope.getByRole("group", { name: en ? "Show payments" : "Mostrar pagos", exact: true }).getByRole("button", { name: PRO_PAYMENT_FILTERS[value][en ? 1 : 0], exact: true });
 }
+
+/** The shared SelectMenu: a button with `data-campo` and, once open, a list on <body> whose options carry `data-opcion`. */
+export function selectMenuTrigger(scope: Page | Locator, campo: string) {
+  return scope.locator(`button[data-campo="${campo}"]`);
+}
+// A Page is told from a Locator by its keyboard (both answer to other names such as `locator`).
+const paginaDe = (scope: Page | Locator): Page => ("keyboard" in scope ? (scope as Page) : (scope as Locator).page());
+const opcionDe = (scope: Page | Locator, value: string) => paginaDe(scope).locator(`[data-selectmenu-list] [data-opcion="${value.replace(/["\\]/g, "\\$&")}"]`);
+const listaAbierta = (scope: Page | Locator) => paginaDe(scope).locator("[data-selectmenu-list]");
+/** Opens the list unless it is already open (a second press on the button would close it). */
+async function selectMenuOpen(scope: Page | Locator, campo: string) {
+  const trigger = selectMenuTrigger(scope, campo);
+  await expect(trigger).toBeEnabled();
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
+  await expect(listaAbierta(scope)).toBeVisible();
+}
+/** Chooses an option by its VALUE, as `selectOption` did with the native control. */
+export async function selectMenuChoose(scope: Page | Locator, campo: string, value: string) {
+  await selectMenuOpen(scope, campo);
+  await opcionDe(scope, value).click();
+  await expect(listaAbierta(scope)).toHaveCount(0);
+}
+/** The text of one option (opens the list, reads it and closes it with Escape). Null when the option is not there. */
+export async function selectMenuOptionText(scope: Page | Locator, campo: string, value: string) {
+  await selectMenuOpen(scope, campo);
+  const option = opcionDe(scope, value);
+  const text = (await option.count()) ? await option.textContent() : null;
+  await paginaDe(scope).keyboard.press("Escape");
+  await expect(listaAbierta(scope)).toHaveCount(0);
+  return text;
+}

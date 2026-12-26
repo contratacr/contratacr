@@ -14,6 +14,7 @@ import {ContactFormBuilder} from './contact-form-builder';
 import {businessCsv,downloadFile} from './exports';
 import {parseCatalogCsv} from '@/lib/pro/catalog-import';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {SelectMenu} from '@/components/ui/select-menu';
 
 export const leadInboxApi='/api/pro/lead-inboxes';
 export type LeadInboxValue='active'|'snoozed'|'archived'|'imports'|`stage:${string}`;
@@ -33,21 +34,10 @@ export function LeadInboxNav({counts,catalog,value,blocked,onSelect}:{counts:Lea
   {label:en?'Inactive leads':'Inactivas',items:[{value:'snoozed',label:en?'Snoozed':'Pospuestas',count:counts?.snoozed},{value:'archived',label:en?'Archived':'Archivadas',count:counts?.archived}]},
   {label:en?'Imported leads':'Importadas',items:[{value:'imports',label:en?'Import history':'Historial de importación',count:counts?.imports}]},
  ];
- return <>
-  <label className="block text-sm font-semibold lg:hidden"><span className="max-sm:sr-only">{en?'Lead inbox':'Bandeja de solicitudes'}</span>
-   <select data-lead-inbox-select aria-label={en?'Lead inbox':'Bandeja de solicitudes'} value={value} disabled={blocked} onChange={event=>onSelect(event.target.value as LeadInboxValue)} className={field}>
-    {groups.map(group=><optgroup key={group.label} label={group.label}>{group.items.map(item=><option key={item.value} value={item.value}>{item.label} ({count(item.count)})</option>)}</optgroup>)}
-   </select>
-  </label>
-  <nav data-lead-inboxes aria-label={en?'Lead inboxes':'Bandejas de solicitudes'} className="hidden min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-3 lg:block">
-   {groups.map(group=><div key={group.label} className="space-y-1">
-    <p className="px-2 text-xs font-bold uppercase tracking-wide text-[#52627a]">{group.label}</p>
-    {group.items.map(item=><button type="button" key={item.value} data-lead-inbox={item.value} disabled={blocked} aria-current={value===item.value?'page':undefined} onClick={()=>onSelect(item.value)} className={'flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl px-3 text-left text-sm '+(value===item.value?'bg-[#eaf7fb] font-semibold text-[#008bb5]':'text-[#162543] hover:bg-[#f7f9fc]')}>
-     <span className="min-w-0 break-words">{item.label}</span><span data-lead-inbox-count className="shrink-0 rounded-lg bg-[#f7f9fc] px-2 py-0.5 text-xs font-semibold text-[#52627a]">{count(item.count)}</span>
-    </button>)}
-   </div>)}
-  </nav>
- </>;
+ // One control at every width: the inbox is a filter of the list, in the shared select (it was a native select on phones
+ // and a side column of thirteen buttons on a computer). Each option carries its count.
+ return <div data-lead-inboxes data-lead-inbox-current={value}><SelectMenu campo="lead-inbox" label={en?'Lead inbox':'Bandeja de solicitudes'} value={value} disabled={blocked} onChange={next=>onSelect(next as LeadInboxValue)}
+  options={groups.flatMap(group=>group.items.map(item=>({value:item.value,label:`${item.label} (${count(item.count)})`})))}/></div>;
 }
 
 /** Snooze form with date (Costa Rica calendar), optional note and the private history. */

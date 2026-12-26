@@ -3,7 +3,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,selectMenuOptionText} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -51,9 +51,8 @@ for(const language of ['es','en'] as const)test(`Fix 14: board counters, Gantt l
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_leads&tablero=1`,en);const board=page.locator('[data-lead-board]');
   const card=board.locator(`[data-lead-board-card="${leads[0]}"]`);await expect(card).toBeVisible({timeout:90000});
   const stages=await board.locator('[data-lead-board-column]').evaluateAll(els=>els.map(e=>(e as HTMLElement).dataset.leadBoardColumn!));
-  const target=stages[3];const desktop=(page.viewportSize()?.width??0)>=1024;
-  const listCount=async(stage:string)=>desktop?(await page.locator(`[data-lead-inbox="stage:${stage}"] [data-lead-inbox-count]`).textContent())?.trim():
-   (await page.locator('[data-lead-inbox-select]').locator(`option[value="stage:${stage}"]`).textContent())?.match(/\((\d+)\)/)?.[1];
+  const target=stages[3];
+  const listCount=async(stage:string)=>(await selectMenuOptionText(page,'lead-inbox','stage:'+stage))?.match(/\((\d+)\)/)?.[1];
   await expect.poll(()=>listCount(stages[0]),{timeout:60000}).toBe('2');await expect.poll(()=>listCount(target)).toBe('0');
   await board.locator(`[data-lead-board-move="${leads[0]}"]`).selectOption(target);
   await expect(board.locator(`[data-lead-board-column="${target}"] [data-lead-board-card="${leads[0]}"]`)).toBeVisible({timeout:60000});
