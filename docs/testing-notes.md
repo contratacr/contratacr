@@ -5360,3 +5360,10 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Someone on WhatsApp asked for my code to give me the job", "is it legit?": no contestar ni pagar.
 - [ ] Una solicitud publicada y "¿le puedo poner fotos?": que no se le agregan, y qué hacer.
 - [ ] "Need a dog sitter for 2 labs", "how much per night": no da el precio de un perro pequeño.
+
+## Enviar y elegir una propuesta, guardado primero en D1 (26-dic-2026)
+
+- `tests/e2e/propuesta-enviar-y-elegir.spec.ts`: el mismo envío tres veces deja una propuesta; corregirla no crea otra; otra cuenta no puede enviar ni elegir; elegir a dos a la vez deja a uno solo; cada quien recibe un solo aviso.
+- Con la copia encendida, correrla con `E2E_COPY_WAIT_MS=75000`: así D1 ya conoce la solicitud y es quien decide. Sin eso, decide la base y también debe pasar.
+- Una conversación escrita directo en la base, sin pasar por el sitio, tarda hasta un minuto en verse en la lista de Mensajes. Las pruebas la abren con un primer mensaje.
+

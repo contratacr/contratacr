@@ -8,7 +8,7 @@
     "handlers": 498,
     "components": 917,
     "hooks": 40,
-    "specs": 778
+    "specs": 779
   },
   "dashboardTabs": [
     "pro_tools",
@@ -108118,6 +108118,15 @@
         {
           "line": 96,
           "title": "\"las direcciones viejas de proyectos llevan a solicitudes con un 308\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/propuesta-enviar-y-elegir.spec.ts",
+      "cases": [
+        {
+          "line": 16,
+          "title": "\"a proposal sent twice is one, only its client chooses, and only once\""
         }
       ]
     },
