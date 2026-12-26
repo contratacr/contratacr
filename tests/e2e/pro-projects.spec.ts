@@ -60,7 +60,7 @@ for(const language of ['es','en'] as const)test(`Projects hub: derived status, c
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_projects`);
   const hub=page.locator('[data-projects-workspace]');await expect(hub).toBeVisible({timeout:60000});
   await expect(proSpaceTitle(page)).toHaveText(en?'Projects':'Proyectos');
-  const mobile=(page.viewportSize()?.width??1366)<1024,entry=(id:string)=>hub.locator(mobile?`[data-project-card="${id}"]`:`[data-project-row="${id}"]`);
+  const entry=(id:string)=>hub.locator(`[data-project-card="${id}"]`);
   await expect(entry('p-progress')).toBeVisible();await expect(entry('p-done')).toHaveCount(0);await expect(entry('p-cancel')).toHaveCount(0);
   await expect(hub.locator('[data-projects-total]')).toHaveText(en?'23 projects in total':'23 proyectos en total');
   // A filter change keeps the previous rows but announces that it is updating.
@@ -73,18 +73,18 @@ for(const language of ['es','en'] as const)test(`Projects hub: derived status, c
   const pageRequests:string[]=[];page.on('request',request=>{const url=new URL(request.url());if(url.pathname===hubApi&&url.searchParams.get('statuses')==='open,in_progress,completed,cancelled')pageRequests.push(url.searchParams.get('after')??'first');});
   await page.route(url=>url.pathname===hubApi&&url.searchParams.has('after'),route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"fixture"}'}),{times:1});
   await hub.getByRole('button',{name:en?'Show more projects':'Ver más proyectos'}).click();
-  await expect(hub.locator('[data-projects-error]')).toContainText(en?'Could not load more projects.':'No se pudieron cargar más proyectos.');await expect(hub.locator(mobile?'[data-project-card]':'[data-project-row]')).toHaveCount(20);
+  await expect(hub.locator('[data-projects-error]')).toContainText(en?'Could not load more projects.':'No se pudieron cargar más proyectos.');await expect(hub.locator('[data-project-card]')).toHaveCount(20);
   await expect(hub.getByRole('button',{name:en?'Show more projects':'Ver más proyectos'})).toHaveCount(0);
-  await hub.locator('[data-projects-retry]').click();await expect(hub.locator(mobile?'[data-project-card]':'[data-project-row]')).toHaveCount(23);await expect(hub.locator('[data-projects-error]')).toHaveCount(0);
+  await hub.locator('[data-projects-retry]').click();await expect(hub.locator('[data-project-card]')).toHaveCount(23);await expect(hub.locator('[data-projects-error]')).toHaveCount(0);
   const afterRequests=pageRequests.filter(value=>value!=='first');expect(afterRequests).toHaveLength(2);expect(afterRequests[1]).toBe(afterRequests[0]);expect(pageRequests.filter(value=>value==='first')).toHaveLength(0);
-  // Mobile cards: the accessible name keeps the visible content (customer and status), not only the title.
-  if(mobile)await expect(entry('p-progress').getByRole('button',{name:/^(Abrir proyecto|Open project):/})).toHaveAccessibleName(new RegExp(`^${en?'Open project':'Abrir proyecto'}: Remodelación de cocina\\s*${en?'In progress':'En curso'}\\s*Bruno Mora`));
-  await hub.locator('[data-projects-search]').fill('cocina');await expect(hub.locator(mobile?'[data-project-card]':'[data-project-row]')).toHaveCount(1);
+  // The row's accessible name keeps the visible content (customer and status), not only the title.
+  await expect(entry('p-progress').getByRole('button',{name:/^Remodelación de cocina/}).first()).toHaveAccessibleName(new RegExp(`^Remodelación de cocina\\s*Bruno Mora\\s*${en?'In progress':'En curso'}`));
+  await hub.locator('[data-projects-search]').fill('cocina');await expect(hub.locator('[data-project-card]')).toHaveCount(1);
   await expect(hub.locator('[data-projects-total]')).toHaveText(en?'23 projects in total · the search only filters the list':'23 proyectos en total · la búsqueda solo filtra la lista');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`projects-${language}.png`),fullPage:true});
   await hub.locator('[data-projects-search]').fill('zzz-sin-resultados');await expect(hub.locator('[data-projects-empty]')).toHaveText(en?'There are no projects with this filter.':'No hay proyectos con este filtro.');
   await hub.locator('[data-projects-search]').fill('cocina');
-  await (mobile?entry('p-progress').getByRole('button',{name:/^(Abrir proyecto|Open project):/}):entry('p-progress').getByRole('button',{name:'Remodelación de cocina',exact:true})).click();
+  await entry('p-progress').getByRole('button',{name:en?'Open project':'Abrir proyecto',exact:true}).click();
   await expect(page).toHaveURL(/tab=pro_agenda|\/dashboard\/pro\/trabajo\//);expect((new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe('p-progress');
   const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   // Planning was added after Overview (project-planning-local.md): four groups.

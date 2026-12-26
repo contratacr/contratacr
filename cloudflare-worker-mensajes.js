@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { CAMBIO_MS, GUARDA_MS, HILO_MAX, HILO_VALE_MS, HILO_VIDA_MS, RECIENTE_MS, hiloPara } from "./src/lib/direct-chat/objeto-reglas";
+import { BUZON_MAX, BUZON_TANDA, CAMBIO_MS, GUARDA_MS, HILO_MAX, HILO_VALE_MS, HILO_VIDA_MS, RECIENTE_MS, hiloPara } from "./src/lib/direct-chat/objeto-reglas";
 
 // Conversations Worker (docs/infra/mensajes-do.md): one Durable Object per conversation of direct messages, in SHADOW. The database is still the one
 // that saves, orders and answers; the object numbers the same sends as they arrive, keeps the key of each one, and says where the two differ.
@@ -10,6 +10,8 @@ import { CAMBIO_MS, GUARDA_MS, HILO_MAX, HILO_VALE_MS, HILO_VIDA_MS, RECIENTE_MS
 // message edits or deletes it, and only whoever blocked takes the block away.
 // To be read again (section 11, apart from the shadow and with its own tables) it keeps the last read of Supabase, for an hour at most. Only `leer` gives
 // back what somebody wrote, to one of the two, without who hid what.
+// A text message may be saved here first (section 12): it waits in `buzon`, in order, until Supabase has it, and then its text leaves. Until then only whoever
+// wrote it can see it.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** The clock of the database is another one: what was saved while the object was being opened is not counted as missing. */
 const MARGEN_MS = 5_000;
@@ -176,7 +178,7 @@ export class Conversacion extends DurableObject {
 
   /** An account of the two was deleted, or there is nothing left to keep. */
   async borrar() {
-    this.lista = this.leible = false;
+    this.lista = this.leible = this.conBuzon = false;
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }
@@ -194,7 +196,8 @@ export class Conversacion extends DurableObject {
     return this.uno("select * from hilo");
   }
   tieneHilo() { return (this.leible ??= !!this.uno("select 1 x from sqlite_master where name = 'hilo'")); }
-  cambiando() { return !!this.uno("select 1 x from hilo_cambios where hasta > ? limit 1", this.ahora()); }
+  /** Also while a message waits here: Supabase does not have it, so what is read there is not the conversation. */
+  cambiando() { return !!this.uno("select 1 x from hilo_cambios where hasta > ? limit 1", this.ahora()) || (this.tieneBuzon() && !!this.uno("select 1 x from buzon where estado = 'espera' limit 1")); }
   soltar() {
     this.sql("delete from hilo_texto");
     this.sql("update hilo set sello = ?, datos = null, leido = 0", crypto.randomUUID());
@@ -232,6 +235,76 @@ export class Conversacion extends DurableObject {
     this.hilo(conversacion); this.soltar();
     this.sql("delete from hilo_cambios where llave = ?", llave);
   }
+  tieneBuzon() { return (this.conBuzon ??= !!this.uno("select 1 x from sqlite_master where name = 'buzon'")); }
+  esta(conversacion) { if (!UUID.test(conversacion) || !this.env.MENSAJES.idFromName(conversacion).equals(this.ctx.id)) throw new Error("Another conversation"); }
+  /**
+   * Saves the message, gives it its place and its hour, and only then answers. The same key again is the same message; one that Supabase refused may be tried
+   * again, and goes to the end. `partes` comes from the row of the conversation, and never changes after the first time.
+   */
+  async escribir({ conversacion, partes, persona, llave, pedido, texto, responde, ultimo, limite }) {
+    this.esta(conversacion);
+    if (![persona, llave, ...partes].every((x) => UUID.test(x)) || partes.length !== 2 || partes[0] === partes[1] || (responde !== null && !UUID.test(responde)) || typeof texto !== "string" || !texto || texto.length > 4_000) throw new Error("Invalid message");
+    if (this.ahora() > limite) return { no: "tarde" };
+    if (!partes.includes(persona)) return { no: "persona" };
+    if (!this.tieneBuzon()) {
+      this.sql("create table buzon_de(uno integer primary key check(uno = 1), cliente text not null, profesional text not null, hora integer not null)");
+      this.sql("create table buzon(n integer primary key autoincrement, id text not null unique, persona text not null, llave text not null, pedido text not null, texto text not null, responde text, creado integer not null, estado text not null default 'espera', rechazo text, cambio integer not null, unique(persona, llave))");
+      this.sql("insert into buzon_de(uno, cliente, profesional, hora) values(1, ?, ?, 0)", ...partes);
+      this.conBuzon = true;
+    }
+    const de = this.uno("select * from buzon_de");
+    if (de.cliente !== partes[0] || de.profesional !== partes[1]) throw new Error("Another two people");
+    const antes = this.uno("select * from buzon where persona = ? and llave = ?", persona, llave);
+    if (antes && antes.pedido !== pedido) return { no: "llave" };
+    const cola = () => this.pendientes({ conversacion });
+    if (antes && (antes.estado === "espera" || antes.estado === "guardado")) return { id: antes.id, creado: new Date(antes.creado).toISOString(), cola: cola() };
+    if (this.cuantos("espera") >= BUZON_MAX) return { no: "lleno" };
+    if (antes) this.sql("delete from buzon where n = ?", antes.n);
+    const id = crypto.randomUUID(), creado = Math.max(this.ahora(), de.hora + 1, ultimo + 1);
+    this.sql("insert into buzon(id, persona, llave, pedido, texto, responde, creado, cambio) values(?, ?, ?, ?, ?, ?, ?, ?)", id, persona, llave, pedido, texto, responde, creado, this.ahora());
+    this.sql("update buzon_de set hora = ?", creado);
+    if (this.tieneHilo()) this.soltar();
+    await this.antesDe(this.ahora() + GUARDA_MS);
+    return { id, creado: new Date(creado).toISOString(), cola: cola() };
+  }
+  enEspera(donde, ...valores) {
+    return this.sql(`select id, persona, llave, pedido, texto, responde, creado, rechazo from buzon where ${donde}`, ...valores).toArray().map((m) => ({ ...m, creado: new Date(m.creado).toISOString() }));
+  }
+  cuantos(estado) { return this.uno("select count(*) n from buzon where estado = ?", estado).n; }
+  /** For whoever takes them to Supabase: always from the first one. */
+  pendientes({ conversacion }) {
+    this.esta(conversacion);
+    if (!this.tieneBuzon()) return null;
+    const { cliente, profesional } = this.uno("select * from buzon_de");
+    return { partes: [cliente, profesional], mensajes: this.enEspera("estado = 'espera' order by n limit ?", BUZON_TANDA), rechazados: this.cuantos("rechazado") };
+  }
+  /** What Supabase did with them. That it has one always wins: a refusal of an earlier answer that arrives late says nothing. */
+  entregado({ conversacion, resultados }) {
+    this.esta(conversacion);
+    if (!this.tieneBuzon()) return { quedan: 0, rechazados: 0 };
+    for (const { id, rechazo, dicho } of resultados) {
+      if (dicho) this.sql("update buzon set estado = 'dicho', texto = '', rechazo = ?, cambio = ? where id = ? and estado in ('espera', 'rechazado')", rechazo, this.ahora(), id);
+      else if (rechazo) this.sql("update buzon set estado = 'rechazado', rechazo = ?, cambio = ? where id = ? and estado = 'espera'", rechazo, this.ahora(), id);
+      else this.sql("update buzon set estado = 'guardado', texto = '', rechazo = null, cambio = ? where id = ? and estado <> 'guardado'", this.ahora(), id);
+    }
+    if (this.tieneHilo()) this.soltar();
+    return { quedan: this.cuantos("espera"), rechazados: this.cuantos("rechazado") };
+  }
+  /** Only the ones that this person wrote: the other one sees a message when Supabase has it. */
+  mios({ conversacion, persona }) {
+    this.esta(conversacion);
+    return this.tieneBuzon() ? this.enEspera("persona = ? and estado in ('espera', 'rechazado') order by n", persona) : [];
+  }
+  /** One that waits never leaves by itself. */
+  revisarBuzon() {
+    if (!this.tieneBuzon()) return null;
+    this.sql("delete from buzon where estado <> 'espera' and cambio <= ?", this.ahora() - GUARDA_MS);
+    const { primero } = this.uno("select min(cambio) primero from buzon");
+    if (primero !== null) return Math.max(primero + GUARDA_MS, this.ahora() + 3_600_000);
+    this.sql("drop table buzon"); this.sql("drop table buzon_de"); this.conBuzon = false;
+    return null;
+  }
+
   async antesDe(hora) { const hay = await this.ctx.storage.getAlarm(); if (hay === null || hay > hora) await this.ctx.storage.setAlarm(hora); }
   /** When it has to be looked at again, or null: nothing of it is left. */
   revisarHilo() {
@@ -245,18 +318,18 @@ export class Conversacion extends DurableObject {
 
   async despertar() { await this.antesDe(this.ahora() + GUARDA_MS); }
   async alarm() {
-    const hilo = this.revisarHilo(), limite = this.ahora() - GUARDA_MS;
+    const buzon = this.revisarBuzon(), hilo = this.revisarHilo(), resto = Math.min(hilo ?? Infinity, buzon ?? Infinity), limite = this.ahora() - GUARDA_MS;
     let primero = null;
     if (this.abierta()) {
       this.sql("delete from mensajes where cambio <= ?", limite);
       primero = this.uno("select min(cambio) cambio from mensajes").cambio;
       if (primero !== null) this.sql("update datos set desde = max(desde, ?)", limite);
       // Nothing of the shadow is left; what is kept to be read may be.
-      else if (hilo !== null) { this.sql("drop table mensajes"); this.sql("drop table datos"); this.lista = false; }
+      else if (resto !== Infinity) { this.sql("drop table mensajes"); this.sql("drop table datos"); this.lista = false; }
     }
-    if (primero === null && hilo === null) return this.borrar();
+    if (primero === null && resto === Infinity) return this.borrar();
     // For the shadow, at most once a day, however many messages there are.
-    await this.ctx.storage.setAlarm(Math.min(primero === null ? Infinity : Math.max(primero + GUARDA_MS, this.ahora() + 86_400_000), hilo ?? Infinity));
+    await this.ctx.storage.setAlarm(Math.min(primero === null ? Infinity : Math.max(primero + GUARDA_MS, this.ahora() + 86_400_000), resto));
   }
 }
 

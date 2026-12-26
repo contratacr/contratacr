@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,waitForInteractivePage} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,waitForInteractivePage,proCatalogFilter,selectMenuChoose,proRecordEdit,proAppointmentFilter} from './helpers';
 
 for(const language of ['es','en'] as const)test(`new sections share project card hierarchy and keep detail and edit actions [${language}]`,async({page,baseURL},testInfo)=>{
  test.skip((page.viewportSize()?.width ?? 1366)>=1024,'Mobile header contract; desktop brand covered separately.');
@@ -52,7 +52,7 @@ for(const language of ['es','en'] as const)test(`new sections share project card
    }
    await gotoOK(page,`/${language}/dashboard/profesional?tab=${tab}`);
    await waitForInteractivePage(page);
-   if(tab==='pro_agenda') await page.getByRole('combobox').selectOption('confirmed');
+   if(tab==='pro_agenda') await proAppointmentFilter(page,'confirmed',language==='en').click();
    await expect(records).toHaveCount(1);await expect(records).toContainText(label);
    await expect(records.getByRole('button',{name:view,exact:true})).toBeEnabled();
    if(tab==='pro_clients'||tab==='pro_inventory') {
@@ -66,36 +66,36 @@ for(const language of ['es','en'] as const)test(`new sections share project card
     await expect(clear).toHaveCount(0);
     const search=page.getByLabel(language==='en'?'Search records':'Buscar registros',{exact:true});
     if(tab==='pro_clients')await page.getByRole('button',{name:language==='en'?'Archived':'Archivados',exact:true}).click();
-    else await page.getByLabel(language==='en'?'Show products and services':'Mostrar productos y servicios',{exact:true}).selectOption('archived');
+    else await proCatalogFilter(page,'archived',language==='en').click();
     await expect(clear).toHaveCount(0);
     await search.fill('prueba');await expect(clear).toBeVisible();await clear.click();await expect(search).toHaveValue('');await expect(clear).toHaveCount(0);
     if(tab==='pro_clients'){await expect(page.getByRole('button',{name:language==='en'?'Archived':'Archivados',exact:true})).toHaveAttribute('aria-pressed','true');await page.getByRole('button',{name:language==='en'?'Active':'Activos',exact:true}).click();}
-    else {await expect(page.getByLabel(language==='en'?'Show products and services':'Mostrar productos y servicios',{exact:true})).toHaveValue('archived');await page.getByLabel(language==='en'?'Show products and services':'Mostrar productos y servicios',{exact:true}).selectOption('all');}
+    else {await expect(proCatalogFilter(page,'archived',language==='en')).toHaveAttribute('aria-pressed','true');await proCatalogFilter(page,'all',language==='en').click();}
     await expect(records).toHaveCount(1);
 
     if(tab==='pro_clients') {
      await expect(create).toBeVisible();
-     // 2026-12-11 «Pro en teléfono: listas»: on phones the list header is one row (search, filters, «+»); the create
-     // button is a compact square «+» (named «Nuevo cliente») at the right of the search, inside the card column.
+     // 2026-12-26 (visual contract of Mi negocio): ONE list bar at every width. The create button is the main action:
+     // 44 px high, above the search, inside the card column; on a phone it takes the whole width (no square «+» beside the search).
      const createBox=await create.boundingBox(),cardBox=await records.boundingBox(),searchBox=await search.boundingBox();
      expect(createBox).not.toBeNull();expect(cardBox).not.toBeNull();expect(searchBox).not.toBeNull();
-     expect(Math.abs(createBox!.width-createBox!.height)).toBeLessThan(2);expect(createBox!.width).toBeGreaterThanOrEqual(43);expect(createBox!.width).toBeLessThan(cardBox!.width/4);
-     expect(Math.abs(createBox!.y+createBox!.height/2-searchBox!.y-searchBox!.height/2)).toBeLessThan(8);
-     expect(searchBox!.x+searchBox!.width).toBeLessThanOrEqual(createBox!.x+1);
-     expect(createBox!.x+createBox!.width).toBeLessThanOrEqual(cardBox!.x+cardBox!.width+1);
-     await records.getByRole('button',{name:language==='en'?'Edit':'Editar',exact:true}).click();
+     expect(createBox!.height).toBeGreaterThanOrEqual(43);expect(createBox!.y+createBox!.height).toBeLessThanOrEqual(searchBox!.y+1);
+     expect(createBox!.x).toBeGreaterThanOrEqual(cardBox!.x-1);expect(createBox!.x+createBox!.width).toBeLessThanOrEqual(cardBox!.x+cardBox!.width+1);
+     if((page.viewportSize()?.width??1366)<640)expect(createBox!.width).toBeGreaterThanOrEqual(cardBox!.width-2);
+     // «Editar» is the first action of the row's one «…» (there is no pencil any more).
+     await proRecordEdit(records,language==='en'?'Edit':'Editar');
      await expect(page.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Cliente del resumen');
      await page.getByLabel(language==='en'?'Name':'Nombre',{exact:true}).fill('Cambio temporal conservado');await detail.getByRole('button',{name:language==='en'?'Close':'Cerrar',exact:true}).first().click();await expect(discard).toBeVisible();await discard.getByRole('button',{name:language==='en'?'Keep editing':'Seguir editando',exact:true}).click();await page.reload();await expect(page.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Cambio temporal conservado');await detail.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await confirmDiscard();await expect(detail).toHaveCount(0);
     }
    }
    if(tab==='pro_inventory'){
-    await records.getByRole('button',{name:language==='en'?'Edit':'Editar',exact:true}).click();
+    await proRecordEdit(records,language==='en'?'Edit':'Editar');
     const form=page.getByRole('dialog');await expect(form.getByLabel(language==='en'?'Code':'Código',{exact:true})).toBeHidden();await form.getByText(language==='en'?'Catalog details (optional)':'Datos del catálogo (opcionales)',{exact:true}).click();await expect(form.getByLabel(language==='en'?'Code':'Código',{exact:true})).toHaveValue('QA-01');const names=language==='en'?['Name','Unit price ₡','Code']:['Nombre','Precio unitario ₡','Código'];const boxes=await Promise.all(names.map(name=>form.getByLabel(name,{exact:true}).boundingBox()));expect(boxes.every(Boolean)).toBe(true);expect(boxes[0]!.y).toBeLessThan(boxes[1]!.y);expect(boxes[1]!.y).toBeLessThan(boxes[2]!.y);
     await expect(form.getByLabel(language==='en'?'CABYS code':'Código CABYS',{exact:true})).toBeHidden();await form.getByLabel(language==='en'?'Unit price ₡':'Precio unitario ₡',{exact:true}).fill('999');await expect(form.getByRole('button',{name:language==='en'?'Save':'Guardar',exact:true})).toHaveAttribute('form','pro-business-form');await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('product-form-'+language+'.png'),fullPage:true});await form.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await confirmDiscard();await expect(form).toHaveCount(0);
    }
    await records.getByRole('button',{name:view,exact:true}).click();await expect(detail).toBeVisible();
    if(tab==='pro_inventory'){
-    await detail.getByRole('button',{name:language==='en'?'Record stock movement':'Registrar movimiento',exact:true}).click();const movement=page.getByRole('dialog',{name:language==='en'?'Record stock movement':'Registrar movimiento',exact:true});await movement.getByLabel(language==='en'?'Quantity':'Cantidad',{exact:true}).fill('2');await movement.getByLabel(language==='en'?'Movement reason':'Motivo del movimiento',{exact:true}).fill('No guardar este movimiento');await expect(movement.getByRole('button',{name:language==='en'?'Save':'Guardar',exact:true})).toHaveAttribute('form','pro-stock-form');await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('stock-form-'+language+'.png'),fullPage:true});await movement.getByLabel(language==='en'?'Movement type':'Tipo de movimiento',{exact:true}).selectOption('out');await movement.getByLabel(language==='en'?'Quantity':'Cantidad',{exact:true}).fill('999');await movement.getByRole('button',{name:language==='en'?'Save':'Guardar',exact:true}).click();await expect(movement.getByRole('alert')).toContainText(language==='en'?'Stock cannot be negative.':'No se permiten existencias negativas.');await movement.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await confirmDiscard();await expect(movement).toHaveCount(0);await detail.getByRole('button',{name:language==='en'?'Record stock movement':'Registrar movimiento',exact:true}).click();await expect(movement).toBeVisible();await expect(movement.getByRole('alert')).toHaveCount(0);await movement.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await expect(movement).toHaveCount(0);
+    await detail.getByRole('button',{name:language==='en'?'Record stock movement':'Registrar movimiento',exact:true}).click();const movement=page.getByRole('dialog',{name:language==='en'?'Record stock movement':'Registrar movimiento',exact:true});await movement.getByLabel(language==='en'?'Quantity':'Cantidad',{exact:true}).fill('2');await movement.getByLabel(language==='en'?'Movement reason':'Motivo del movimiento',{exact:true}).fill('No guardar este movimiento');await expect(movement.getByRole('button',{name:language==='en'?'Save':'Guardar',exact:true})).toHaveAttribute('form','pro-stock-form');await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('stock-form-'+language+'.png'),fullPage:true});await selectMenuChoose(movement,'movement-kind','out');await movement.getByLabel(language==='en'?'Quantity':'Cantidad',{exact:true}).fill('999');await movement.getByRole('button',{name:language==='en'?'Save':'Guardar',exact:true}).click();await expect(movement.getByRole('alert')).toContainText(language==='en'?'Stock cannot be negative.':'No se permiten existencias negativas.');await movement.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await confirmDiscard();await expect(movement).toHaveCount(0);await detail.getByRole('button',{name:language==='en'?'Record stock movement':'Registrar movimiento',exact:true}).click();await expect(movement).toBeVisible();await expect(movement.getByRole('alert')).toHaveCount(0);await movement.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await expect(movement).toHaveCount(0);
    }
    await detail.getByRole('button',{name:language==='en'?'Close':'Cerrar',exact:true}).first().click();await expect(detail).toHaveCount(0);
    await expectNoHorizontalOverflow(page);

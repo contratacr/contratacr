@@ -34,8 +34,9 @@ test('every guide, in both languages: the same range, typical price, unit, sourc
   const en=locale==='en',r=await precio(g.service,'',locale),rangos=g.jobs.filter(j=>j.level==='range').slice(0,3),filas=r.text.split('\n').filter(x=>x.startsWith('•'));
   assert.ok(r.text.includes(en?`Updated on ${fecha(g,true)}.`:`Actualizado el ${fecha(g,false)}.`),`${g.service} ${locale}: ${r.text}`);
   assert.match(r.href,/guias-de-precios/);
-  if(rangos.length)assert.deepEqual(filas,rangos.map(j=>fila(j,en)),g.service);
-  else{for(const x of r.text.split('\n').filter(x=>montos(x).length))assert.ok(soloLoPublicado(x,g,en),`${g.service}: ${x}`);if(filas.length)assert.deepEqual(filas.map(x=>Number(/\((\d+) (?:precios publicados|published prices)\)$/.exec(x)[1])),g.jobs.map(j=>j.count),g.service);}
+  // After the typical ones, up to three rows in all: the jobs whose prices are mostly from one site.
+  if(rangos.length){assert.deepEqual(filas.slice(0,rangos.length),rangos.map(j=>fila(j,en)),g.service);assert.equal(filas.length,Math.min(3,rangos.length+g.jobs.filter(j=>j.why).length),g.service);for(const x of filas.slice(rangos.length))assert.ok(soloLoPublicado(x,g,en),`${g.service}: ${x}`);}
+  else{for(const x of r.text.split('\n').filter(x=>montos(x).length))assert.ok(soloLoPublicado(x,g,en),`${g.service}: ${x}`);if(filas.length)assert.deepEqual(filas.map(x=>Number(/\((\d+) (?:precios publicados|published prices)\)/.exec(x)[1])),[...g.jobs].sort((a,b)=>Number(!!b.why)-Number(!!a.why)).map(j=>j.count),g.service);}
  }
 });
 

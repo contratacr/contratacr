@@ -13,7 +13,9 @@ Fecha: 2026-12-25. Es el primero de `lo-que-queda-en-supabase.md`. **Apagado por
 | Lee de la copia | el armazón de **cada página con sesión** (2 consultas menos a Supabase) y `/api/saved` GET: botones, Favoritos y Mi panel (`src/lib/saved/copia.ts`) |
 | Escribe | en Supabase primero, como antes; `/api/saved` y el asistente copian antes de contestar. Con `FAVORITES_D1_WRITE`, apagada, D1 guarda primero: `escrituras-d1.md` |
 
-**Sigue en Supabase:** el nombre y los datos de hoy de los profesionales guardados (`professionals`, al abrir esa lista) y la pregunta del asistente "¿ya lo tiene guardado?", porque decide lo que ofrece hacer.
+El nombre y los datos de hoy de los profesionales guardados salen de la copia de profesionales cuando `PROFESSIONALS_D1_READ` está en 1; por quien no está ahí (ya no es público) se pregunta a Supabase.
+
+**Sigue en Supabase:** la pregunta del asistente "¿ya lo tiene guardado?", porque decide lo que ofrece hacer.
 
 Cada fila lleva la tarjeta como estaba al guardarla. Las que escribe el sitio no tienen teléfono ni correo. La escribe el navegador de su dueño, así que una de más de 16 KB no se copia: esa lista completa la contesta Supabase.
 

@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {BudgetForecast,ClientBudgetSummary,CostCodeLibrary} from '../../src/lib/pro/cost-codes';
 
@@ -86,8 +86,8 @@ for(const language of ['es','en'] as const)test(`Cost codes: company library, ma
   await library.locator('[data-cost-code-new="item"]').click();
   const form=library.locator('[data-cost-code-form="new"]');
   await form.locator('[data-cost-code-field="code"]').fill('07.09');await form.locator('[data-cost-code-field="title"]').fill(en?'Custom cabinetry':'Muebles a medida');
-  await form.locator('[data-cost-code-field="group"]').selectOption({label:en?'06 · Finishes':'06 · Acabados'});
-  await form.locator('[data-cost-code-field="unit"]').fill('ml');await form.locator('[data-cost-code-field="vat"]').selectOption('04');await form.locator('[data-cost-code-field="markup"]').fill(en?'18.5':'18,5');
+  await elegir(form.locator('[data-cost-code-field="group"]'),{label:en?'06 · Finishes':'06 · Acabados'});
+  await form.locator('[data-cost-code-field="unit"]').fill('ml');await elegir(form.locator('[data-cost-code-field="vat"]'),'04');await form.locator('[data-cost-code-field="markup"]').fill(en?'18.5':'18,5');
   await shot(page,out('cc-editor'));
   await page.getByRole('button',{name:en?'Save code':'Guardar código',exact:true}).click();
   await expect(library.locator('[data-cost-code-notice]')).toHaveText(en?'Cost code saved.':'Código guardado.');
@@ -142,7 +142,7 @@ for(const language of ['es','en'] as const)test(`Cost codes: company library, ma
   await expect(view.locator('[data-budget-row="01.02"] [data-budget-sale]')).toHaveText(money(27500000));
   await view.locator('[data-budget-row="X1"] [data-budget-price-edit]').click();
   const priceForm=view.locator('[data-budget-price-form]');
-  await priceForm.locator('[data-budget-price-field="markup"]').fill(en?'12.5':'12,5');await priceForm.locator('[data-budget-price-field="vat"]').selectOption('04');
+  await priceForm.locator('[data-budget-price-field="markup"]').fill(en?'12.5':'12,5');await elegir(priceForm.locator('[data-budget-price-field="vat"]'),'04');
   await expect(priceForm.locator('[data-budget-price-preview]')).toContainText(money(11250000));
   await priceForm.scrollIntoViewIfNeeded();await shot(page,out('cc-price-editor'));
   await priceForm.locator('[data-budget-price-save]').click();

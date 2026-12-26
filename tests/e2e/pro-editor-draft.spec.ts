@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {expectNoHorizontalOverflow,gotoOK,esperarElegido,elegir,cancelarCotizacion} from './helpers';
 
 test('Pro editor: saved identity, account-scoped recovery and confirmed quote verification without duplicates',async({page,baseURL},testInfo)=>{
  test.setTimeout(180000);
@@ -34,24 +34,24 @@ test('Pro editor: saved identity, account-scoped recovery and confirmed quote ve
   await gotoOK(page,'/es/dashboard/pro?'+new URLSearchParams({tab:'quotes',nueva:'1',cliente:'identified'}));
   await expect(page).toHaveURL(/nuevaEstimacion=/,{timeout:60000});await expect(page).toHaveURL(/cotizacionCliente=identified/);await expect(page).not.toHaveURL(/[?&]nueva=1/);
   const editor=page.locator('[data-private-estimate-editor]'),form=editor.locator('[data-private-estimate-form]');await expect(editor).toBeVisible({timeout:90000});
-  const customer=form.getByRole('combobox',{name:'Cliente',exact:true});await expect(customer).toHaveValue('identified');await expect(form).toContainText('Cliente identificación guardada');
+  const customer=form.getByRole('combobox',{name:'Cliente',exact:true});await esperarElegido(customer,'identified');await expect(form).toContainText('Cliente identificación guardada');
   // The saved-customer search box only appears with more than 7 customers (PagedSelect); two customers switch through the select itself.
-   await customer.selectOption('no-id');await expect(customer).toHaveValue('no-id');await expect(form).toContainText('Cliente sin identificación');
-  await customer.selectOption('identified');await expect(customer).toHaveValue('identified');await expect(form).toContainText('Cliente identificación guardada');
+   await elegir(customer,'no-id');await esperarElegido(customer,'no-id');await expect(form).toContainText('Cliente sin identificación');
+  await elegir(customer,'identified');await esperarElegido(customer,'identified');await expect(form).toContainText('Cliente identificación guardada');
   const title=form.getByLabel('Servicio o título',{exact:true}),line=form.locator('[data-private-estimate-line]').first();
   await title.fill('Servicio que no debe perderse');await line.getByLabel('Descripción',{exact:true}).fill('Alcance que no debe perderse');await line.getByLabel('Precio unitario',{exact:true}).fill('2000');
   const plannedId=new URL(page.url()).searchParams.get('nuevaEstimacion')!;expect(plannedId).toMatch(/^[a-f0-9-]{36}$/);
   const draftKey=(actor:string)=>'ccr:pro:private-estimate-draft:v1:'+actor+':'+plannedId;
   const storedDraft=(actor:string)=>page.evaluate(key=>JSON.parse(sessionStorage.getItem(key)||'null')?.draft??null,draftKey(actor));
   await expect.poll(async()=>(await storedDraft(owner.id))?.title).toBe('Servicio que no debe perderse');expect(await storedDraft(owner.id)).toMatchObject({clientId:'identified',lines:[{description:'Alcance que no debe perderse',price:'2000'}]});
-  await page.reload();await expect(editor).toBeVisible({timeout:90000});await expect(title).toHaveValue('Servicio que no debe perderse');await expect(line.getByLabel('Descripción',{exact:true})).toHaveValue('Alcance que no debe perderse');await expect(customer).toHaveValue('identified');
+  await page.reload();await expect(editor).toBeVisible({timeout:90000});await expect(title).toHaveValue('Servicio que no debe perderse');await expect(line.getByLabel('Descripción',{exact:true})).toHaveValue('Alcance que no debe perderse');await esperarElegido(customer,'identified');
   expect(identityLookups).toBe(0);expect(retiredWrites).toEqual([]);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('quote-recovered-draft.png'),fullPage:true});
   // Another account in the same tab never sees the first account's draft, even for the same address.
   await page.context().clearCookies();await login(page.context(),other);await gotoOK(page,'/en/dashboard/pro?'+new URLSearchParams({tab:'quotes',nuevaEstimacion:plannedId}));
   await expect(editor).toBeVisible({timeout:90000});const otherTitle=form.getByLabel('Service or title',{exact:true});await expect(otherTitle).toHaveValue('');await expect(editor).not.toContainText('Servicio que no debe perderse');
   await otherTitle.fill('Draft to discard');await expect.poll(async()=>(await storedDraft(other.id))?.title).toBe('Draft to discard');
-  await page.locator('[data-private-estimate-actions]').getByRole('button',{name:'Cancel',exact:true}).click();await page.getByRole('button',{name:'Discard changes',exact:true}).click();await expect(editor).toHaveCount(0);
+  await cancelarCotizacion(page);await page.getByRole('button',{name:'Discard changes',exact:true}).click();await expect(editor).toHaveCount(0);
   await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion')).toBeNull();expect(await storedDraft(other.id)).toBeNull();
   expect(identityLookups).toBe(0);expect(retiredWrites).toEqual([]);
   expect((await db.from('pro_clients').select('id,notes,identification').eq('user_id',owner.id).order('id').throwOnError()).data).toEqual([{id:'identified',notes:'Preservar',identification:'101230456'},{id:'no-id',notes:'Preservar',identification:null}]);

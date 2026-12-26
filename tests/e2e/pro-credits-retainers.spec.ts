@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {Credit,CreditDetail,CreditList} from '../../src/lib/pro/credits-retainers';
 
@@ -161,7 +161,7 @@ for(const language of ['es','en'] as const)test(`Credits & retainers: ledger reu
   await card.locator('[data-credit-action="receive"]').click();
   const receiveForm=card.locator('[data-credit-receive-form]');await expect(receiveForm.locator('[data-credit-source="manual"]')).toBeChecked();
   await expect(receiveForm).toContainText(en?'No money is moved.':'No se mueve dinero.');
-  await receiveForm.locator('[data-credit-field="method"]').selectOption('sinpe');await receiveForm.locator('[data-credit-field="reference"]').fill('SINPE-77');
+  await elegir(receiveForm.locator('[data-credit-field="method"]'),'sinpe');await receiveForm.locator('[data-credit-field="reference"]').fill('SINPE-77');
   await receiveForm.getByRole('button',{name:en?'Save receipt':'Guardar recepción'}).click();
   await expect(card.locator('[data-credit-status]').first()).toHaveAttribute('data-credit-status','available');
   await expect(card.locator('[data-credit-ledger]')).toContainText('SINPE-77');await expect(card.locator('[data-credits-total="detail-available"]')).toContainText(money(150000,en));
@@ -181,8 +181,8 @@ for(const language of ['es','en'] as const)test(`Credits & retainers: ledger reu
   await card.getByRole('button',{name:en?'Back to the list':'Volver a la lista'}).click();
   const row=view.locator('[data-credit="ANT-0005"]:visible');await expect(row).toBeVisible();await expect(row.locator('[data-credit-available]')).toContainText(money(150000,en));
   await expect(view.locator('[data-credits-total="available"]')).toContainText(money(150000,en));
-  await view.locator('[data-credits-filter="status"]').selectOption('cancelled');await expect(view.locator('[data-credits-empty]')).toContainText(en?'Nothing matches this status.':'Nada coincide con este estado.');
-  await view.locator('[data-credits-filter="status"]').selectOption('all');
+  await elegir(view.locator('[data-credits-filter="status"]'),'cancelled');await expect(view.locator('[data-credits-empty]')).toContainText(en?'Nothing matches this status.':'Nada coincide con este estado.');
+  await elegir(view.locator('[data-credits-filter="status"]'),'all');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`credits-list-${language}${mobile?'-mobile':''}.png`),fullPage:true});
   await page.reload();
   // Desktop opens from the title in the table; phones use the card's Open button.

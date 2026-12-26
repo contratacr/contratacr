@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/auth/admin';
 import { cookies } from 'next/headers';
 import { hasProAccess, proBannedFlag, proLaunchGrant } from './access';
 import { PRO_WS_COOKIE } from './workspace-gate';
+import {PRO_ADMINS_ONLY} from './enabled';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 export async function requirePro(options?:{returnTo:string;locale:string}) {
  const user = await safeGetUser(await createClient());
@@ -16,6 +17,8 @@ export async function requirePro(options?:{returnTo:string;locale:string}) {
  // Mirrors SQL pro_entitled: a banned/suspended professional (or an unreadable ban flag) never enters Pro, admin included.
  if (error || !profile || profile.is_disabled || banned !== false) redirect(deniedTarget);
  if (profile.role === 'admin') { await requireAdmin(); return user; }
+ // Pro «admins only»: defence in depth behind the middleware gate, as in proApiAccess. A page can carry business content already drawn.
+ if (PRO_ADMINS_ONLY) redirect(deniedTarget);
  // Round 7C: a company team member working in an owner's company (cookie chosen in Equipo) enters
  // that company's Pro space as the owner's workspace; its role is enforced on every /api/pro request.
  const workspace = (await cookies()).get(PRO_WS_COOKIE)?.value;

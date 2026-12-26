@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export const FILA_DE_REGISTRO = "group flex min-h-[72px] w-full items-center gap-3.5 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left transition-colors";
 const AL_TOCAR = "ccr-toque hover:border-[#bfe3f5] hover:bg-[#f8fcfe]";
 
-export function FilaDeRegistro({ icono: Icono, titulo, detalle, etiqueta, dato, subdato, menu, onClick, disabled, className, atributos }: {
+export function FilaDeRegistro({ icono: Icono, titulo, detalle, etiqueta, dato, subdato, menu, onClick, disabled, className, atributos, nombreAccesible }: {
   icono: ElementType;
   titulo: ReactNode;
   /** Una o dos líneas grises bajo el nombre. */
@@ -33,6 +33,8 @@ export function FilaDeRegistro({ icono: Icono, titulo, detalle, etiqueta, dato, 
   className?: string;
   /** Atributos `data-*` que las pruebas usan para encontrar la fila. */
   atributos?: Record<`data-${string}`, string | undefined>;
+  /** Nombre para lectores de pantalla cuando hace falta decir la acción («Abrir proyecto: …»). */
+  nombreAccesible?: string;
 }) {
   const contenido = (
     <>
@@ -53,13 +55,13 @@ export function FilaDeRegistro({ icono: Icono, titulo, detalle, etiqueta, dato, 
   if (menu) {
     return (
       <div {...atributos} data-fila-de-registro="" className={cn(FILA_DE_REGISTRO, "pr-2", className)}>
-        <button type="button" onClick={onClick} disabled={disabled} className={cn("flex min-w-0 flex-1 items-center gap-3.5 text-left", onClick && "ccr-toque")}>{contenido}</button>
+        <button type="button" aria-label={nombreAccesible} onClick={onClick} disabled={disabled} className={cn("flex min-w-0 flex-1 items-center gap-3.5 text-left", onClick && "ccr-toque")}>{contenido}</button>
         <span className="shrink-0">{menu}</span>
       </div>
     );
   }
   return (
-    <button {...atributos} data-fila-de-registro="" type="button" onClick={onClick} disabled={disabled} className={cn(FILA_DE_REGISTRO, AL_TOCAR, className)}>
+    <button {...atributos} data-fila-de-registro="" type="button" aria-label={nombreAccesible} onClick={onClick} disabled={disabled} className={cn(FILA_DE_REGISTRO, AL_TOCAR, disabled && "opacity-60", className)}>
       {contenido}
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#9aa8ba] transition-transform group-hover:translate-x-0.5" />
     </button>

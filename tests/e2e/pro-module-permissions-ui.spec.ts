@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {local,login,origin,ownerFixture} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {randomIp} from './pro-dir-features-fixture';
@@ -15,16 +15,16 @@ for(const language of ['es','en'] as const)test(`Module permissions panel: deny,
  try{
   await f.db.from('pro_company_members').insert({owner_id:f.owner.id,member_user_id:manager.id,member_name:'Gerente '+tag,member_email:manager.email,role:'manager'}).throwOnError();
   await gotoOK(page,`${prefix}/dashboard/pro/equipo`);
-  const panel=page.locator('[data-module-permissions]');await expect(panel).toBeVisible({timeout:90000});
-  await expect(panel.getByRole('heading',{name:en?'Permissions by module':'Permisos por módulo'})).toBeVisible();
-  await panel.locator('[data-module-subject]').selectOption('manager');
+  await page.locator('[data-company-module-permissions] > button[aria-expanded]').click({timeout:90000});const panel=page.locator('[data-module-permissions]');await expect(panel).toBeVisible({timeout:90000});
+  await expect(page.locator('[data-company-module-permissions] > button[aria-expanded="true"]')).toContainText(en?'Permissions by module':'Permisos por módulo');
+  await elegir(panel.locator('[data-module-subject]'),'manager');
   const box=panel.locator('[data-module-deny="finance:edit"]');await expect(box).not.toBeChecked();
   await expect(panel.locator('[data-module-deny="work:view"]')).toBeDisabled();// Jobs can never be hidden
   await box.check();
   await panel.locator('[data-module-save]').click();
   await expect(panel.getByRole('status')).toContainText(en?'Permissions saved.':'Permisos guardados.',{timeout:30000});
   await expectNoHorizontalOverflow(page);
-  await page.reload();await expect(page.locator('[data-module-permissions] [data-module-deny="finance:edit"]')).toBeChecked({timeout:90000});
+  await page.reload();await page.locator('[data-company-module-permissions] > button[aria-expanded]').click({timeout:90000});await expect(page.locator('[data-module-permissions] [data-module-deny="finance:edit"]')).toBeChecked({timeout:90000});
   const row=(await f.db.from('pro_company_module_permission_history').select('action_id').eq('owner_id',f.owner.id).throwOnError()).data!;expect(row).toHaveLength(1);
   // The manager, working in this company.
   const context=await browser.newContext({baseURL:origin,extraHTTPHeaders:randomIp()});

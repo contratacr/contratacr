@@ -94,7 +94,7 @@ export function InvoiceWorkspace(){
     {label:t('Duplicar borrador','Duplicate draft'),onClick:()=>void manage(row,'duplicate')},
     {label:t('Imprimir provisional','Print provisional copy'),onClick:()=>{window.open('/api/pro/invoice-print?'+new URLSearchParams({id:row.id}),'_blank','noopener,noreferrer');}}
    ]}/>)}</div>
-  {cursor&&!pending&&<Button variant="secondary" disabled={loading||!!error||search.trim()!==query} onClick={()=>{if(!busy.current)void load(cursor);}}>{loading?t('Cargando…','Loading…'):t('Ver más borradores','Show more drafts')}</Button>}
+  {cursor&&!pending&&<Button variant="secondary" disabled={loading||!!error||search.trim()!==query} onClick={()=>{if(!busy.current)void load(cursor);}}>{t('Ver más borradores','Show more drafts')}</Button>}
   {params.get('configDocumento')==='1'&&<InvoiceDocumentSettings/>}
   {params.get('configDocumento')!=='1'&&params.get('emisor')==='1'&&<InvoiceIssuerSettings/>}
   {params.get('configDocumento')!=='1'&&params.get('emisor')!=='1'&&draftId==='nueva'&&<InvoiceDetailEditor key="direct-new" onCreated={()=>setRefresh(value=>value+1)}/>}

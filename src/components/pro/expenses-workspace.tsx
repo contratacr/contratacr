@@ -4,13 +4,13 @@ import {proPhone} from '@/lib/pro/phone';
 import {proMoney} from '@/lib/pro/money';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
-import {Plus,ReceiptText,Truck} from 'lucide-react';
+import {ReceiptText,Truck} from 'lucide-react';
 import {ProRecordCard} from './record-card';
-import {SectionHeadline} from '@/components/dashboard/section-headline';
 import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {ProSearchField} from './search-field';
 import {ProModal as BaseModal} from '@/components/pro/modal';
-import {ProAddLabel,PRO_ADD_BUTTON,ProMoreOptions,useIsSmallPhone} from './pro-phone-kit';
+import {ProMoreOptions,useIsSmallPhone} from './pro-phone-kit';
+import {BarraDeLista} from '@/components/ui/barra-de-lista';
 import type {ComponentProps} from 'react';
 function Modal(props:ComponentProps<typeof BaseModal>){return <BaseModal mobilePresentation="fullscreen" {...props} ariaLabel={props.ariaLabel??(typeof props.title==='string'?props.title:undefined)}/>;}
 import {useAppDialog} from '@/hooks/use-app-dialog';
@@ -124,15 +124,16 @@ export function ExpensesWorkspace(){
  useEffect(()=>{if(!recovery.resolvedId||recovery.attempt)return;const timer=setTimeout(()=>{setTick(n=>n+1);const current=new URLSearchParams(window.location.search);if(current.has('gastoNuevo')||current.has('proveedor'))closeProStep('gastoNuevo','proveedor');recovery.finishRestore();},0);return()=>clearTimeout(timer);},[recovery]);
  const changeKind=(value:string)=>{setSupplierEdit(null);replaceProParams({gastosVista:value,gastosQ:null,gastosArchivados:null});};
  const money=(value:number)=>proMoney(value/100);
- return <ExpenseRecoveryContext.Provider value={recovery}><section data-pro-expenses data-pro-listing className="space-y-4">
- <div data-pro-list-add><SectionHeadline subtitulo={t('Controle los gastos de sus proyectos y sus proveedores.','Manage job expenses and suppliers.')}><Button data-pro-write="finance.write" size="crear" className={'w-full '+PRO_ADD_BUTTON} disabled={!recovery.ready||recovery.storageFailed||recovery.pending||loading||!!error||!listCurrent} onClick={()=>kind==='suppliers'?pushProParams({proveedor:'nuevo'}):pushProParams({gastoNuevo:'1'})}><Plus className="h-4 w-4 max-sm:hidden"/><ProAddLabel>{kind==='suppliers'?t('Nuevo proveedor','New supplier'):t('Nuevo gasto','New expense')}</ProAddLabel></Button></SectionHeadline></div>
+ return <ExpenseRecoveryContext.Provider value={recovery}><section data-pro-expenses className="space-y-4">
+ {/* The list bar of the visual contract at every width: ONE main action (wide on a phone), then the views and the search. */}
+ <BarraDeLista subtitulo={t('Controle los gastos de sus proyectos y sus proveedores.','Manage job expenses and suppliers.')} accion={{etiqueta:kind==='suppliers'?t('Nuevo proveedor','New supplier'):t('Nuevo gasto','New expense'),onClick:()=>kind==='suppliers'?pushProParams({proveedor:'nuevo'}):pushProParams({gastoNuevo:'1'}),disabled:!recovery.ready||recovery.storageFailed||recovery.pending||loading||!!error||!listCurrent,atributos:{'data-pro-write':'finance.write'}}}/>
  <StatusFilterTabs tabs={[{id:'expenses'},{id:'suppliers'}]} value={kind} onChange={value=>changeKind(value==='suppliers'?'suppliers':'expenses')} labelFor={value=>value==='suppliers'?t('Proveedores','Suppliers'):t('Gastos','Expenses')} variant="vistas"/>
  {kind==='suppliers'&&<div role="group" aria-label={t('Mostrar proveedores','Show suppliers')}><StatusFilterTabs tabs={[{id:'active'},{id:'archived'}]} value={archived?'archived':'active'} onChange={value=>replaceProParams({gastosArchivados:value==='archived'?'1':null})} labelFor={value=>value==='archived'?t('Archivados','Archived'):t('Activos','Active')} variant="pills" limpiable={false}/></div>}
- <div data-pro-list-search><ProSearchField label={t('Buscar gastos o proveedores','Search expenses or suppliers')} placeholder={kind==='suppliers'?t('Buscar proveedor','Search suppliers'):t('Buscar gasto','Search expenses')} value={search} onChange={value=>replaceProParams({gastosQ:value})}/></div>
+ <ProSearchField label={t('Buscar gastos o proveedores','Search expenses or suppliers')} placeholder={kind==='suppliers'?t('Buscar proveedor','Search suppliers'):t('Buscar gasto','Search expenses')} value={search} onChange={value=>replaceProParams({gastosQ:value})}/>
  {loading&&!rows.length&&<PanelListSkeleton compacto rows={3} />}{error&&<div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><p>{error}</p><Button variant="secondary" onClick={refresh}>{t('Recargar lista','Reload list')}</Button></div>}
  {!loading&&!error&&rows.length===0&&<p className="rounded-2xl border border-[#e5e7eb] bg-white p-6 text-center text-sm text-[#52627a]">{search?t('No hay coincidencias. Cambie la búsqueda.','No matches. Change your search.'):kind==='suppliers'?(archived?t('No hay proveedores archivados.','No archived suppliers.'):t('Guarde un proveedor para registrar sus gastos.','Save a supplier before recording expenses.')):t('Todavía no hay gastos internos registrados.','No internal expenses recorded yet.')}</p>}
  {kind==='expenses'&&rows.length>0&&<ExpenseKpiCards rows={rows.filter((row):row is InternalExpense=>'concept' in row)}/>}
- <div className="grid gap-3">{rows.map(row=>{
+ <div className="space-y-2">{rows.map(row=>{
   const open=()=>{if('concept' in row)pushProParams({gasto:row.id});else{setSupplierEdit(row);pushProParams({proveedor:row.id});}};
   return 'concept' in row?<ProRecordCard key={row.id} icon={ReceiptText} title={row.concept} subtitle={`${row.supplierName} · ${shortDate(row.date)}`}
    amount={<>{money(row.amountCents)} · {t('Saldo','Balance')}: {money(row.balanceCents)}</>}

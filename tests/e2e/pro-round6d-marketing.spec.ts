@@ -1,7 +1,7 @@
 import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Round 6D (row 71): email campaigns and automations in MOCK mode. Consent recorded explicitly (customer without
@@ -25,7 +25,7 @@ for(const language of ['es','en'] as const)test(`Round 6D: email campaigns with 
   const root=page.locator('[data-company-marketing]');await expect(root).toHaveAttribute('data-company-marketing','mock',{timeout:90000});
   await expect(root.locator('[data-simulated]').first()).toBeVisible();await expect(root.locator('[data-mkt-count="without"] dd')).toHaveText('2');await expect(root.locator('[data-mkt-count="granted"] dd')).toHaveText('0');
   // (1) Consent recorded for Carla only (chosen from the customers), with evidence and text.
-  await root.locator('[data-mkt-candidate]').selectOption({label:`Cliente ronda ${label} · ${carla}`});await root.locator('[data-mkt-field="evidence"]').selectOption('written');
+  await elegir(root.locator('[data-mkt-candidate]'),{label:`Cliente ronda ${label} · ${carla}`});await elegir(root.locator('[data-mkt-field="evidence"]'),'written');
   await root.locator('[data-mkt-consent-save]').click();await expect(root.locator(`[data-mkt-contact="${carla}"]`)).toHaveAttribute('data-consent','granted',{timeout:60000});
   await expect(root.locator('[data-mkt-count="granted"] dd')).toHaveText('1');
   // (2) Automation «review request» → a DRAFT for Carla's completed job only (Diego has no consent); nothing queued.

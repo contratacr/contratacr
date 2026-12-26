@@ -70,7 +70,7 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
           <p className="break-words text-xl font-extrabold leading-tight" data-testid="postular-puesto">{job.title}</p>
         </div>
         {enviada
-          ? <Enviada job={job} enviada={enviada} en={en} enlaceCvPublico={enlaceCvPublico} alCambiar={() => router.refresh()} />
+          ? <Enviada enviada={enviada} en={en} alCambiar={() => router.refresh()} />
           : <Formulario job={job} preguntas={preguntas} documentos={documentos} borrador={borrador} en={en} enlaceCvPublico={enlaceCvPublico} subirUnPasoRef={subirUnPasoRef} volver={volver} alEnviar={() => router.refresh()} />}
       </div>
     </main>
@@ -78,7 +78,8 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
 }
 
 /** What somebody had, with their files, while they go to write the other document: a file does not fit in the saved draft, and going back with the
- * arrow of the browser paints the page as it was when it was opened. Only in memory, one job at a time. */
+ * arrow of the browser paints the page as it was when it was opened. Only in memory, one job at a time, until it is sent: on the way out
+ * the page is mounted once more, so mounting never empties it. */
 let ida: { empleo: string; borrador: BorradorPostulacion; cv: File | null; carta: File | null } | null = null;
 /** After a step changes, a second quick tap must not land on «Submit application», which appears in the same place. */
 const ESPERA_ENVIO_MS = 600;
@@ -120,7 +121,6 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
   const [archivoCarta, setArchivoCarta] = useState<File | null>(traidos?.carta ?? null);
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(() => (cvPerdido ? { texto: en ? "Attach your resume again." : "Vuelva a adjuntar su currículum.", campo: "cv" } : null));
   const cambioDePaso = useRef(0);
-  useEffect(() => { ida = null; }, []);
   // The page of before does not have what was just written: it is asked for, and chosen when it arrives.
   const viejos = useRef(new Set(documentos.map((d) => d.id)));
   const pedirNuevos = !!traidos && delServidor.fueA !== traidos.borrador.fueA;
@@ -163,6 +163,11 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
 
   // ── El borrador en la cuenta: respuestas, nota y elección. ──
   const datos = useMemo<BorradorPostulacion>(() => ({ respuestas, nota, cv: cv === "archivo" ? "" : cv, carta: carta === "archivo" ? "" : carta, fueA: null }), [respuestas, nota, cv, carta]);
+  const sinTocar = useRef(true);
+  useEffect(() => {
+    if (sinTocar.current) { sinTocar.current = false; return; }
+    ida = { empleo: job.id, borrador: { ...datos, cv, carta }, cv: archivoCv, carta: archivoCarta };
+  }, [job.id, datos, cv, carta, archivoCv, archivoCarta]);
   const guardado = useRef(JSON.stringify({ ...borrador, fueA: null }));
   const guardar = async (extra?: Partial<BorradorPostulacion>) => {
     const fila = { ...datos, ...extra };
@@ -248,6 +253,7 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
       const data = await response.json().catch(() => ({})) as { error?: string; field?: string };
       if (!response.ok && response.status !== 409) { mostrar({ texto: data.error || (en ? "We could not send your application. Try again." : "No pudimos enviar su postulación. Inténtelo nuevamente."), campo: data.field }); setEnviando(false); return; }
       // Enviada (o ya existía): la misma página muestra el estado.
+      ida = null;
       avisarMomentoDeNotificacion("mensaje");
       alEnviar();
     } catch {
@@ -362,7 +368,7 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
             ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} className={cn(boton, "max-sm:hidden sm:px-6")} data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
             : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={salir} className={cn(boton, "max-sm:hidden sm:px-6")} data-pasos-cancelar>{en ? "Cancel" : "Cancelar"}</Button>}
           {paso < ultimo
-            ? <Button key="siguiente" type="button" size="lg" onClick={siguiente} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
+            ? <Button key="siguiente" type="button" size="lg" onClick={(e) => { if (e.detail < 2) siguiente(); /* one step per tap: a double tap skipped the letter */ }} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
             : <Button key="enviar" type="submit" size="lg" loading={enviando} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-testid="postular-enviar">{en ? "Submit application" : "Enviar postulación"}</Button>}
         </div>
       </div>
@@ -370,9 +376,8 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
   );
 }
 
-function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo; enviada: PostulacionEnviada; en: boolean; enlaceCvPublico: string | null; alCambiar: () => void }) {
+function Enviada({ enviada, en, alCambiar }: { enviada: PostulacionEnviada; en: boolean; alCambiar: () => void }) {
   const { dialogNode, confirm, showMessage } = useAppDialog();
-  const nativeApp = useNativeApp();
   const [retirando, setRetirando] = useState(false);
   const retirada = enviada.status === "withdrawn";
   async function retirar() {
@@ -408,15 +413,6 @@ function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo
         </section>
       )}
       {!retirada && enviada.note && <section className={TARJETA}><h2 className="font-bold">{en ? "Your note" : "Su nota"}</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm text-[#43536b]">{enviada.note}</p></section>}
-      {!retirada && (nativeApp || job.hasWhatsApp) && (
-        <section className={TARJETA}>
-          <p className="text-sm font-bold">{en ? "Also write to the employer" : "Escribir también a quien publica"}</p>
-          <div className="mt-3 max-w-xs">
-            <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id}
-              initialMessage={textoDeWhatsApp({ en, saludo: job.employerName, puesto: job.title, respuestas: enviada.answers, nota: enviada.note, enlaceCv: enlaceCvPublico })} tone="outline" className="h-11 w-full rounded-full text-sm font-bold" />
-          </div>
-        </section>
-      )}
       {!retirada && (
         <button type="button" onClick={() => void retirar()} disabled={retirando} data-testid="postulacion-retirar" className="inline-flex min-h-11 items-center rounded-full px-2 text-sm font-bold text-[#b42318] hover:bg-red-50 disabled:opacity-60">
           {en ? "Withdraw my application" : "Retirar mi postulación"}

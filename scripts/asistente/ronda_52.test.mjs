@@ -42,7 +42,7 @@ test('a line on a car, gas on all night, and what is burning',async()=>{
  // Seen when the reserve was read: the place alone, how far, going back for the pet, and «se electrocutó» with nothing else.
  r=await turnos(['a live wire fell on our car and my wife is still inside','how far should i stay'],'en');assert.match(r[1],/^More than 10 meters/);
  r=await turnos(['dejamos la planta prendida en la cochera cerrada toda la noche y mi esposa no se levanta bien','me devuelvo por el perro?']);assert.match(r[0],/^Llame ya al 9-1-1/);assert.match(r[1],/^No\. No vuelva a entrar/);
- r=await turnos(['my neighbor touched a wire on the roof and got electrocuted','in tamarindo','power is off now'],'en');assert.match(r[0],/^Call 9-1-1 now\. Do not touch the person/);assert.match(r[2],/^Good\./);
+ r=await turnos(['my neighbor touched a wire on the roof and got electrocuted','in tamarindo','power is off now'],'en');assert.match(r[0],/^Call 9-1-1 now\. Do not touch the person/);assert.match(r[2],/confirms it is cut/)/* Round 56: a wire on a roof may be the one of the street. */;
  r=await turnos(['my mom slipped on the stairs and hit her head, her neck hurts a lot','in quepos'],'en');assert.match(r[1],/^If you have not called 9-1-1 yet, call now\. Leave them/);
  r=await turnos(['un muchacho se cayó del andamio y le sale mucha sangre de la pierna']);assert.match(r[0],/Presione firme/);
  // A leak keeps its own warning about the sparks.

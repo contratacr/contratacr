@@ -6,7 +6,7 @@
  */
 const BASE_SEARCH_ALIASES: Record<string, string[]> = {
   mudanzas: ["necesito trasladar mis muebles a otra casa", "me voy a cambiar de casa", "i am moving to another house"],
-  jardineria: ["el zacate esta muy alto", "necesito cortar el pasto del patio", "my lawn needs mowing"],
+  jardineria: ["el zacate esta muy alto", "necesito cortar el pasto del patio", "my lawn needs mowing", "mowing", "lawn mowing"],
   fumigacion: ["tengo cucarachas en mi casa", "hay termitas en los muebles", "tengo una plaga de hormigas", "there are cockroaches in my house"],
   reparacion_celulares: ["se quebro la pantalla de mi celular", "mi telefono no carga", "my phone will not charge"],
   reparacion_computadoras: ["mi laptop esta muy lenta", "la computadora se queda pegada", "mi laptop no prende", "my laptop will not turn on"],
@@ -78,7 +78,7 @@ const BASE_SEARCH_ALIASES: Record<string, string[]> = {
   pulido_de_concreto: ["concreto pulido", "pulir piso de concreto", "concrete polishing"],
   reparacion_de_plantas_electricas: ["mantenimiento generadores", "mantenimiento de generadores", "reparacion de generadores", "generator repair"],
   quiropodia: ["quiropodo", "quiropodista", "cuidado podologico de los pies", "chiropody"],
-  entrenamiento_canino: ["adiestramiento canino", "adiestrador de perros", "educacion canina", "dog training"],
+  entrenamiento_canino: ["adiestramiento canino", "adiestrador de perros", "entrenador de perros", "entrenador canino", "entrenar perros", "entrenar a mi perro", "educacion canina", "dog training", "dog trainer", "puppy training"],
   nutricion_pediatrica: ["nutricionista infantil", "nutricion infantil", "nutricionista pediatrico", "pediatric nutrition"],
   ginecologia: ["ginecologo", "ginecologa", "gynecologist"],
   osteopatia: ["osteopata", "osteopath"],

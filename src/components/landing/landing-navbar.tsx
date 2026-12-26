@@ -1,5 +1,5 @@
 "use client";
-import { guardarCapacidad, leerCapacidadGuardada, type CapacidadGuardada } from "@/lib/account-capability";
+import { capacidadVigente as capacidadReciente, leerCapacidadGuardada, recordarCapacidad } from "@/lib/account-capability";
 import { withBar } from "@/components/layout/tap-feedback";
 import { SEARCH_SHEET_ROW, SEARCH_SHEET_LEADING, SEARCH_SHEET_INPUT } from "@/components/search/search-field-layout";
 
@@ -21,7 +21,7 @@ import { useRouter as useRouterDeNext } from "next/navigation";
 
 import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useTransition, type ReactNode } from "react";
 import { soltarFoco } from "@/lib/soltar-foco";
-import { Sparkles,
+import { Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
   Briefcase, LayoutGrid, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
@@ -42,7 +42,6 @@ import { SupportLink } from "@/components/support/support-link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
 import { prefetchDashboardBootstrap } from "@/lib/dashboard-bootstrap-cache";
-import { SESSION_KEY_PREFIX, dashboardCacheUpdatedAt, getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import "./menu-movimiento.css";
 import { prefetchConversations } from "@/lib/direct-chat/conversations-cache";
 import { marcarPrecargada, precargarUnaVez } from "@/lib/precargar-una-vez";
@@ -73,7 +72,7 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 import { rowIconTono, ROW_ICON_SM } from "@/lib/visuals/row-icon";
 import { type TonoIcono } from "@/lib/iconos-tonos";
-import { readMyProfessionalSummary, readMyProfile } from "@/lib/session/my-account";
+import { readMyBar } from "@/lib/session/my-account";
 
 /* --- La marca (el cuadrito «CR») ---
  *
@@ -853,7 +852,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // apareciendo solo —que es lo que se ve como parpadeo—. El servidor ya
   // consulta `professionals` en el layout para sacar el nombre del negocio, así
   // que la respuesta viaja con la página y la barra nace correcta. La consulta
-  // de abajo sigue, para corregir el papel (admin) y si algo cambió.
+  // de abajo solo sale pasados cinco minutos, por si algo cambió.
   const [accountCapability, setAccountCapability] = useState<{
     userId: string;
     role: string | null;
@@ -1094,49 +1093,26 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     if (guardada) queueMicrotask(() => { if (!cancelled) setAccountCapability(guardada); });
 
     // La barra se vuelve a montar con cada pantalla: la consulta va una vez por
-    // sesión (cinco minutos de vigencia) y no en cada cambio de pantalla
-    // («Carga una vez por sesión», docs/diseno/reglas.md §12.1).
-    const claveSesion = `${SESSION_KEY_PREFIX}capacidad-cuenta:${user.id}`;
-    const deLaSesion = getDashboardCache<CapacidadGuardada>(claveSesion);
-    if (deLaSesion && Date.now() - dashboardCacheUpdatedAt(claveSesion) < 5 * 60_000) {
+    // sesión (cinco minutos de vigencia) y no en cada cambio de pantalla. Al
+    // abrir la página ya la trae el servidor (AuthProvider la siembra).
+    const deLaSesion = capacidadReciente(user.id);
+    if (deLaSesion) {
       queueMicrotask(() => { if (!cancelled) setAccountCapability(deLaSesion); });
       return () => { cancelled = true; };
     }
 
     const loadAccountCapability = async () => {
-      try {
-        const [profileResult, professionalResult] = await Promise.all([
-          readMyProfile(user.id),
-          readMyProfessionalSummary(user.id),
-        ]);
-        if (!cancelled) {
-          const businessName = String(professionalResult.data?.business_name || "").trim();
-          const capacidad = {
-            userId: user.id,
-            role: (profileResult.data as { role?: string } | null)?.role ?? null,
-            hasProfessionalProfile: !!professionalResult.data,
-            capabilityKnown: !professionalResult.error,
-            businessName,
-          };
-          setAccountCapability(capacidad);
-          // Solo se guarda lo que se supo de verdad: un error no debe quedar
-          // recordado como «no ofrece servicios».
-          if (capacidad.capabilityKnown) {
-            guardarCapacidad(capacidad);
-            setDashboardCache(claveSesion, capacidad);
-          }
-        }
-      } catch {
-        if (!cancelled) {
-          setAccountCapability({
-            userId: user.id,
-            role: null,
-            hasProfessionalProfile: false,
-            capabilityKnown: false,
-            businessName: "",
-          });
-        }
+      // Solo el papel y el resumen de la ficha: la cuenta entera lleva cédula y teléfono.
+      const { data, error } = await readMyBar(user.id);
+      if (cancelled) return;
+      if (error || !data) {
+        // Lo que ya se sabía de esta cuenta se queda: un fallo de red no cambia la barra.
+        setAccountCapability((antes) => antes?.userId === user.id ? antes : { userId: user.id, role: null, hasProfessionalProfile: false, capabilityKnown: false, businessName: "" });
+        return;
       }
+      const capacidad = { userId: user.id, role: data.role, hasProfessionalProfile: !!data.professional, capabilityKnown: true, businessName: String(data.professional?.business_name || "").trim() };
+      setAccountCapability(capacidad);
+      recordarCapacidad(capacidad);
     };
     void loadAccountCapability();
 
@@ -1250,7 +1226,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   // Navigation uses the same semibold weight as the panel, with a modest size hierarchy.
   const mobileDrawerItemClass =
-    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[62px] py-[11px] text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
+    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[clamp(48px,6.2dvh,62px)] py-1 text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
   const mobileDrawerTextClass = "min-w-0 flex-1 whitespace-normal break-words";
 
   // Una sola barra superior: si la pantalla actual publica un título de sección
@@ -3016,7 +2992,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </button>
               </div>
             </div>
-            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pb-7 pt-3">
+            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pb-3 pt-1">
               <nav className="flex flex-col">
                 {user ? (
                   <>
@@ -3059,6 +3035,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     ContrataCR y el menú es donde alguien nuevo mira qué puede hacer. */}
                 {/* Directory on (owner decision 2026-11-21): Servicios and Lugares are the first two rows, as accordions
                     with the same weight; then Promociones, Solicitudes, Empleos and the business entry. */}
+                {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
+                <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
+                  <DrawerIcon><Home /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
+                </Link>
                 {/* «Buscar», general (owner 2026-12-11): professionals, businesses and categories in one search — the same
                     search sheet as the header's magnifier. Then Categorías. */}
                 <button
@@ -3207,12 +3188,15 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </div>
 
               </nav>
+            </div>
+            {/* The foot never scrolls away (owner 2026-12-26): signing in, the networks and «Salir» stay in sight however many options there are. */}
+            <div data-menu-pie className="shrink-0 border-t border-[#e5e9ee] bg-white px-6 pb-[max(env(safe-area-inset-bottom),1rem)]">
               {/* Account actions stay together; brand social links finish the drawer. */}
               {/* Como Angi: «Ingresar» con borde y «Crear cuenta» lleno, separados
                   de la lista. shrink-0: el cajón es columna flexible y al abrir
                   «Ayuda y soporte» los botones se encogían. */}
               {!user && (
-                <div className="mt-5 grid shrink-0 grid-cols-2 gap-3">
+                <div className="mt-3 grid shrink-0 grid-cols-2 gap-3">
                   <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="order-1 flex h-12 w-full items-center justify-center rounded-full border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#f8fafc]">
                     {t("signUp")}
                   </Link>
@@ -3224,7 +3208,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
               {/* 320 px (2026-12-14): English, the three networks and «Salir» did not fit in one line and the footer scrolled
                   sideways; below 360 px the spacing tightens and the row may wrap instead of overflowing. */}
-              <div data-mobile-menu-footer className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-0.5 bg-white pb-2 min-[360px]:flex-nowrap min-[360px]:gap-1">
+              <div data-mobile-menu-footer className="mt-1 flex shrink-0 flex-wrap items-center justify-between gap-0.5 bg-white min-[360px]:flex-nowrap min-[360px]:gap-1">
                 <div data-mobile-menu-account-actions className="contents">
                 <button
                   type="button"

@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow} from './helpers';
+import {expectNoHorizontalOverflow,elegir} from './helpers';
 import {clientOperationRecoveryKey} from '../../src/lib/pro/client-operation-recovery';
 
 test('Pro ficha integrada: trabajo, materiales, abonos, reversión e historial conservado',async({page:initialPage,browser,baseURL},testInfo)=>{
@@ -51,7 +51,7 @@ test('Pro ficha integrada: trabajo, materiales, abonos, reversión e historial c
   await page.getByRole('spinbutton',{name:'Monto en colones'}).fill('1000.01');await page.getByRole('button',{name:'Guardar',exact:true}).click();
   await expect(account()).toContainText('₡1.000,01');await expect(account().getByRole('button',{name:'Registrar abono',exact:true})).toBeVisible();
   await account().getByRole('button',{name:'Registrar material',exact:true}).click();
-  await page.getByRole('combobox',{name:'Producto',exact:true}).selectOption('material');await page.getByRole('spinbutton',{name:'Cantidad utilizada'}).fill('1.5');
+  await elegir(page.getByRole('combobox',{name:'Producto',exact:true}),'material');await page.getByRole('spinbutton',{name:'Cantidad utilizada'}).fill('1.5');
   // Refuse to risk a write if its recovery bytes cannot be retained locally.
   const materialPosts:string[]=[];page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/pro/client-operations')materialPosts.push(request.postData()!);});
   await page.evaluate(()=>{

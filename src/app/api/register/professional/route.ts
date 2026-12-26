@@ -376,7 +376,7 @@ export async function POST(req: Request) {
         },
       });
 
-      await refreshAreas("enlaces", "barra");
+      await refreshAreas("enlaces", "barra", "personas");
       await marcarComoProfesional(supabase, userId);
       await recordRegistrationPlatform(req, userId);
       const metaConversion = await recordProfessionalReady(req,userId);
@@ -436,7 +436,7 @@ export async function POST(req: Request) {
     }
 
     // The database assigns the business URL atomically, including collisions.
-    await refreshAreas("enlaces", "barra");
+    await refreshAreas("enlaces", "barra", "personas");
     const { data: savedProfile } = await supabase.from("professionals")
       .select("slug").eq("profile_id", userId).maybeSingle();
     slug = savedProfile?.slug ?? slug;

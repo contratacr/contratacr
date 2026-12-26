@@ -20,7 +20,7 @@ const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "@/lib/supabase/server": "export const createClient=async()=>globalThis.__session();",
   "@/lib/supabase/get-user": "export const safeGetUser=async(c)=>(await c.auth.getUser()).data.user;export const knownPerson=safeGetUser;", "@/lib/moderation/admin": "export const getSupportAdmin=async()=>({id:globalThis.__admin,fullName:'Equipo'});",
-  "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;", "@/lib/after-response": "export const despuesDeResponder=(w)=>{globalThis.__later.push(w);};",
+  "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;", "@/lib/direct-chat/buzon": "export const guardarPrimeroEnObjeto=async()=>null,vaciar=async()=>true,atenderBuzones=async()=>({});", "@/lib/after-response": "export const despuesDeResponder=(w)=>{globalThis.__later.push(w);};",
   "@/lib/support/firmar-adjuntos": "export const firmarAdjuntos=async(_db,m)=>m;", "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>null;",
   "@/lib/support-notify": "export const notifyUserOfReply=async(o)=>{globalThis.__mail.push(o.eventKey);globalThis.__told.push(globalThis.__state());},notifyUserTicketCreated=async(o)=>{globalThis.__mail.push(`created:${o.ticketRef}`);},supportTicketCreatedAutoMessage=()=>'Recibimos su caso';",
   "@/lib/email/send": "export const sendBrevoEmail=async(o)=>{globalThis.__mail.push(o.eventKey);return {ok:true};},brandedEmailDocument=()=>'';", "@/lib/push/notify": "export const sendNotificationPush=async()=>{globalThis.__mail.push('push');};",

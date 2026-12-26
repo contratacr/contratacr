@@ -17,7 +17,7 @@ const watchForm = (page: Page) => page.addInitScript(() => {
   const look = () => { if (document.querySelector("form input, input[name]") && location.pathname.includes("/registro/profesional")) sessionStorage.setItem("saw-form", "1"); requestAnimationFrame(look); };
   look();
 });
-const LOOKUP = /\/rest\/v1\/professionals\?select=id&profile_id/;
+const LOOKUP = /\/api\/me\/professional\?campos=resumen/;
 
 for (const signal of ["good", "slow", "failing"] as const) {
   test(`a professional never sees the registration form (${signal} connection)`, async ({ page, baseURL }) => {

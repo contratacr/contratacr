@@ -37,6 +37,6 @@ export async function PATCH(req: Request) {
   const update = () => db.from("profiles").update(values).eq("id", userId);
   // Their conversations show or hide the read receipts from now on, also the ones kept to be read again (docs/infra/mensajes-do.md, section 11).
   const save = () => ("confirmaciones_de_lectura" in values ? cambiandoHilosDe(userId, null, update) : update());
-  const { error } = await ("avatar_url" in values ? writeArea("barra", save) : save());
+  const { error } = await ("avatar_url" in values ? writeArea(["barra", "personas"], save) : "full_name" in values ? writeArea("personas", save) : save());
   return error ? ownDbFailWithCode(error, req) : ownJson({ ok: true });
 }

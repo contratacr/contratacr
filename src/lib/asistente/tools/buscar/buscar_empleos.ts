@@ -28,7 +28,8 @@ export default defineTool({
   "modalidad":"«presencial», «híbrido» o «remoto»; texto vacío si no lo dijo.","tipo":"«tiempo completo», «medio tiempo», «por contrato», «temporal» o «pasantía»; texto vacío si no lo dijo.","experiencia":"«sin experiencia» o los años que pidió («2 años»); texto vacío si no lo dijo."},["lugar","modalidad","tipo","experiencia"]),
  input:z.object({
  excluir:z.string().max(9000).optional().default(''),
- puesto:textoObligatorio(200),
+ // Only who they are or when: any job («hola, tengo dieciséis años y quiero trabajar en vacaciones»).
+ puesto:textoObligatorio(200).transform(x=>/^(?:(?:hola|buenas|buenos|dias|tardes|noches|hello|hi|hey|vacaciones|vacation|verano|summer|anos|years|old|tengo|soy|estudiante|student|menor|de|en|y|la|el|in|for|the|a|\d+) ?)+$/.test(normalizeText(x).replace(/[^a-z0-9]+/g,' ').trim())?'empleo':x),
  lugar:texto(200),
  modalidad:texto(40).optional().default(''),
  tipo:texto(40).optional().default(''),

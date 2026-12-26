@@ -62,7 +62,8 @@ test('still dictating after the button: the button again, never a search',async(
  for(const [mensajes,href,locale] of [
   [['ocupo una proforma para la señora Xinia Mora','pintura de sala 120 mil y resane 30 mil','le hago un descuento del 10 por ciento por ser clienta frecuente'],'/cotizar'],
   [['quiero hacer mi hoja de vida','soy Alexander Rojas, he sido peon de construccion del 2019 al 2022 y tengo noveno año'],'/dashboard/profesional?tab=cv&nuevo=1'],
- ]){const r=await tras(mensajes,locale);assert.equal(r.href,href,mensajes.at(-1));assert.ok(!r.items?.length&&!r.professionals?.length);assert.doesNotMatch(r.text,/Xinia|120|10|Alexander|2019/);}
+ ]){const r=await tras(mensajes,locale);assert.equal(r.href,href,mensajes.at(-1));assert.ok(!r.items?.length&&!r.professionals?.length);assert.doesNotMatch(r.text,/Xinia|Alexander/);
+  /* Since round 56: clear amounts are added up, and nothing is written for them. */if(href==='/cotizar')assert.match(r.text,/₡120\.000 \+ ₡30\.000 = ₡150\.000[^]*₡135\.000[^]*aquí no los anoto/);}
  // A new need after the button is a new need.
  assert.ok((await tras(['quiero hacer mi hoja de vida','ocupo un plomero en Heredia'])).href.startsWith('/profesionales/'));
 });

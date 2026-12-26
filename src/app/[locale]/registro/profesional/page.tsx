@@ -17,8 +17,9 @@ import { useTranslations, useLocale } from "next-intl";
 import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
-  CheckCircle2, ArrowLeft, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown,
+  CheckCircle2, ArrowLeft, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown, IdCard, BriefcaseBusiness, UserRound,
 } from "lucide-react";
+import { ProgresoDePasos } from "@/components/ui/formulario-por-pasos";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -124,41 +125,7 @@ function PasswordChecklist({ password }: { password: string }) {
   );
 }
 
-function StepIndicator({ current, labels }: { current: number; labels: string[] }) {
-  return (
-    <div className="flex items-center justify-center gap-2 mb-8">
-      {labels.map((label, i) => (
-        <div key={label} className="flex items-center gap-2">
-          <div
-            className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition",
-              i < current
-                ? "bg-[#009FD9] text-white"
-                : i === current
-                ? "bg-[#009FD9] text-white ring-4 ring-[#009FD9]/20"
-                : "bg-[#e5e7eb] text-[#68778d]"
-            )}
-          >
-            {i < current ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
-          </div>
-          <span
-            className={cn(
-              "text-sm font-medium hidden sm:block",
-              i === current ? "text-[#009FD9]" : "text-[#68778d]"
-            )}
-          >
-            {label}
-          </span>
-          {i < labels.length - 1 && (
-            <div
-              className={cn("h-px w-8 sm:w-12 transition", i < current ? "bg-[#009FD9]" : "bg-[#e5e7eb]")}
-            />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
+const ICONOS_DE_PASO = [IdCard, BriefcaseBusiness, UserRound];
 
 // ─── Photo picker ─────────────────────────────────────────────────────────────
 
@@ -1249,7 +1216,6 @@ export default function RegisterProfessionalPage() {
   }
 
   const stepLabels = [t("steps.identity"), t("steps.service"), t("steps.profile")];
-  const indicatorStep = step;
   const hasBusinessName = businessName.trim().length > 0;
   const businessNameOnlyLabel = rc("businessNameOnly");
   const businessArea = primaryArea(activeWorkplacesOf(workplaces));
@@ -1308,7 +1274,7 @@ export default function RegisterProfessionalPage() {
               {step === 2 ? t("photoStepTitle") : currentUser ? t("headerTitle") : t("title")}
             </h1>
           </div>
-          <StepIndicator current={indicatorStep} labels={stepLabels} />
+          <div className="mb-6"><ProgresoDePasos paso={Math.max(step, 0) + 1} pasos={stepLabels.map((nombre, i) => ({ icono: ICONOS_DE_PASO[i], nombre }))} en={locale === "en"} /></div>
 
           {error && (
             <div className="flex flex-col gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 mb-4">

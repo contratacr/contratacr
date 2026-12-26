@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Round 13 (row 74): help center with search, training lessons with saved progress and Pro support on the platform's
@@ -37,7 +37,7 @@ for(const language of ['es','en'] as const)test(`Round 13: help center, training
   const support=page.locator('[data-pro-support]');await expect(support).toBeVisible({timeout:90000});
   await expect(support.locator('[data-sla-target]')).toContainText(t('no una garantía','not a guarantee'));
   await support.getByLabel(t('Asunto','Subject')).fill(t('No me carga la cotización','My quote does not load'));
-  await support.getByLabel(t('Prioridad','Priority')).selectOption('urgent');
+  await elegir(support.getByLabel(t('Prioridad','Priority')),'urgent');
   await support.getByLabel(t('Mensaje','Message')).fill(t('Al abrirla veo una pantalla en blanco.','I see a blank screen when I open it.'));
   await support.getByRole('button',{name:t('Enviar consulta','Send request')}).click();
   await expect(support.locator('[data-support-notice]')).toBeVisible({timeout:30000});

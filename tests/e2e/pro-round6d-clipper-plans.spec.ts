@@ -25,7 +25,7 @@ for(const language of ['es','en'] as const)test(`Round 6D: product clipper and f
   const errors=collectPageErrors(page),h=headersFor(f.owner);
   // ---- (1) Product clipper
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_company',empresa:'articulos'}));
-  await page.locator('[data-clipper-open]').click({timeout:90000});const clipper=page.locator('[data-clipper]');
+  /* 2026-12-26: «Agregar desde enlace» is an action of the section's «…», not a second button above the main one. */await page.getByRole('button',{name:t('Más opciones de la sección','More section options'),exact:true}).click({timeout:90000});await page.getByRole('menuitem',{name:t('Agregar desde enlace','Add from link'),exact:true}).click();const clipper=page.locator('[data-clipper]');
   await clipper.locator('[data-clipper-url]').fill('https://bloqueado.example/p/1');await clipper.locator('[data-clipper-read]').click();
   await expect(clipper.locator('[data-clipper-error]')).toContainText('robots.txt',{timeout:60000});
   await clipper.locator('[data-clipper-url]').fill('https://ferreteria.example/porcelanato-gris-60x60');await clipper.locator('[data-clipper-read]').click();

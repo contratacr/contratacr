@@ -15,7 +15,7 @@ Lo que una página con sesión todavía le pregunta a Supabase cada vez que se c
 | **Total por carga completa** | | **4** | **1** (2 sin la sesión en D1) |
 | Ficha propia, resumida | barra, cada 5 minutos por pestaña, `/api/me/professional?campos=resumen` | 1 | 0 con la sesión en D1; si no, 1 |
 
-Aparte, y sin cambio: la cuenta completa que la barra pide cada 5 minutos (`get_my_profile`, lleva cédula y teléfono), el conteo de mensajes que el navegador repite con la pestaña visible, y la medición de uso de quien la aceptó.
+Desde el 2026-12-26 la barra pide el rol y el negocio en una sola pregunta, sin cédula ni teléfono, y no repite lo que trajo la página: `cuenta-sin-repetir.md`. Aparte, y sin cambio: el conteo de mensajes que el navegador repite con la pestaña visible, y la medición de uso de quien la aceptó.
 
 ## 2. Qué se copia
 

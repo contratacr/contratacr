@@ -1,4 +1,6 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
+import {Input} from '@/components/ui/input';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -12,7 +14,6 @@ import {crTodayISO} from '@/lib/time-cr';
  * pending; when the opportunity becomes a job the tasks, phases, dates and milestones are created in it (same
  * transaction as the conversion), optionally moved to working days with the company calendar. Nothing is sent.
  */
-const field='block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal';
 type TemplateOption={id:string;name:string};
 export function LeadPlanTemplates({actor,leadId,disabled=false}:{actor:string;leadId:string;disabled?:boolean}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,headers={'X-Pro-Expected-Actor':actor};
@@ -64,9 +65,9 @@ export function LeadPlanTemplates({actor,leadId,disabled=false}:{actor:string;le
    {item.status==='pending'&&!closed&&<Button type="button" size="sm" variant="ghost" data-pro-write="sales.write" data-lead-plan-remove={item.id} disabled={busy} onClick={()=>void send({action:'remove',leadId,id:item.id,revision:item.revision},'remove:'+item.id+':'+item.revision)}>{t('Quitar','Remove')}</Button>}
   </li>)}</ul>}
   {!closed&&<div className="grid gap-3 sm:grid-cols-2">
-   <label className="block text-sm font-semibold">{t('Tipo','Type')}<select data-lead-plan-kind className={field} value={kind} disabled={busy} onChange={e=>setKind(e.target.value as 'tasks'|'schedule')}><option value="tasks">{t('Plantilla de tareas','Task template')}</option><option value="schedule">{t('Plantilla de cronograma','Schedule template')}</option></select></label>
-   <label className="block text-sm font-semibold">{t('Plantilla','Template')}<select data-lead-plan-template className={field} value={templateId} disabled={busy} onChange={e=>setTemplateId(e.target.value)}><option value="">{options.length?t('Elija una plantilla','Choose a template'):t('No hay plantillas activas','No active templates')}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
-   <label className="block text-sm font-semibold">{t('Fecha de inicio prevista','Planned start date')}<input data-lead-plan-start type="date" className={field} value={startDate} disabled={busy} onChange={e=>setStartDate(e.target.value)}/></label>
+   <label className="block text-sm font-medium text-[#374151]">{t('Tipo','Type')}<span className="mt-1 block font-normal"><Desplegable data-lead-plan-kind value={kind} disabled={busy} onChange={e=>setKind(e.target.value as 'tasks'|'schedule')}><option value="tasks">{t('Plantilla de tareas','Task template')}</option><option value="schedule">{t('Plantilla de cronograma','Schedule template')}</option></Desplegable></span></label>
+   <label className="block text-sm font-medium text-[#374151]">{t('Plantilla','Template')}<span className="mt-1 block font-normal"><Desplegable data-lead-plan-template value={templateId} disabled={busy} onChange={e=>setTemplateId(e.target.value)}><option value="">{options.length?t('Elija una plantilla','Choose a template'):t('Sin plantillas activas','No active templates')}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</Desplegable></span></label>
+   <label className="block text-sm font-medium text-[#374151]">{t('Fecha de inicio prevista','Planned start date')}<span className="mt-1 block font-normal"><Input data-lead-plan-start type="date" value={startDate} disabled={busy} onChange={e=>setStartDate(e.target.value)}/></span></label>
    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input data-lead-plan-calendar type="checkbox" checked={calendar} disabled={busy} onChange={e=>setCalendar(e.target.checked)}/>{t('Mover a días laborables (calendario del negocio)','Move to working days (company calendar)')}</label>
    <div className="sm:col-span-2"><Button type="button" data-pro-write="sales.write" data-lead-plan-attach disabled={busy||!templateId} onClick={()=>void attach()}>{t('Guardar plan pendiente','Save pending plan')}</Button></div>
   </div>}

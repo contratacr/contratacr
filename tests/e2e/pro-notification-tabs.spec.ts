@@ -1,4 +1,4 @@
-import {test,expect,type BrowserContext} from 'playwright/test';
+import {test,expect,type BrowserContext,type Locator,type Page} from 'playwright/test';
 import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
@@ -27,16 +27,17 @@ for(const language of ['es','en'] as const)test(`Notification tabs and Messages 
   const items=[item('client_message','Mensaje de Ana',false),item('task_due','Tarea vencida',false),item('quote_changes','Cambios pedidos',true),item('invoice_paid','Factura pagada',false)];
   await page.route(url=>url.pathname==='/api/pro/notifications',route=>{if(route.request().method()!=='GET')return route.continue();const view=new URL(route.request().url()).searchParams.get('view');
    if(view==='count')return route.fulfill({json:{unread:3}});return route.fulfill({json:{items,unread:3,hasMore:false,next:null,settings:{revision:0,dueSoonDays:2,overdueGraceDays:1,prefs:Object.fromEntries(notificationEvents.map(event=>[event,{inApp:true,email:false}]))}}});});
+  const tab=(scope:Page|Locator,name:string)=>scope.locator('[data-notification-tabs]').getByRole('button',{name:new RegExp('^'+name+'( ?\\d+)?$')});
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_notifications`);
   const center=page.locator('[data-notification-center]');await expect(center).toBeVisible({timeout:60000});
   await expect(center.locator('[data-notification]')).toHaveCount(4);
-  await center.locator('[data-notification-tab="comments"]').click();await expect(center.locator('[data-notification]')).toHaveCount(2);await expect(center.locator('[data-notification="task_due"]')).toHaveCount(0);
-  await expect(center.locator('[data-notification-tab="comments"] [data-notification-tab-count]')).toHaveText('1');
-  await center.locator('[data-notification-tab="general"]').click();await expect(center.locator('[data-notification]')).toHaveCount(2);await expect(center.locator('[data-notification="client_message"]')).toHaveCount(0);
+  await tab(center,tr('Mensajes','Messages')).click();await expect(center.locator('[data-notification]')).toHaveCount(2);await expect(center.locator('[data-notification="task_due"]')).toHaveCount(0);
+  await expect(tab(center,tr('Mensajes','Messages'))).toHaveText(tr('Mensajes','Messages')+'1');
+  await tab(center,'General').click();await expect(center.locator('[data-notification]')).toHaveCount(2);await expect(center.locator('[data-notification="client_message"]')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   // The header flyout is gone (Pro lives inside Mi panel): «Mensajes» is a row of «Clientes y ventas» that opens the Comments tab.
   await proGoToSection(page,'pro_notifications',tr('Mensajes','Messages'),{en});
-  await expect(page).toHaveURL(/pestana=comments/);await expect(page.locator('[data-notification-tab="comments"]')).toHaveAttribute('aria-pressed','true',{timeout:30000});
+  await expect(page).toHaveURL(/pestana=comments/);await expect(tab(page,tr('Mensajes','Messages'))).toHaveAttribute('aria-pressed','true',{timeout:30000});
   await page.screenshot({path:info.outputPath(`notification-tabs-${language}.png`)});
  }finally{await cleanupDisposableAccount(owner);}
 });

@@ -1,6 +1,6 @@
 # D1 guarda primero: el caso de favoritos y el patrón
 
-Fecha: 2026-12-25. **Apagado por defecto.** La 0024 y la 836 están aplicadas en test, donde favoritos ya guarda primero en D1. Primer caso del punto 3 de `lo-que-queda-en-supabase.md`: con `FAVORITES_D1_WRITE=1`, lo que una persona guarda o quita se confirma en D1 y después se repite en Supabase, que queda de respaldo. La lectura es la de `favoritos-d1.md`.
+Fecha: 2026-12-25. **Apagado por defecto.** La 0024 y la 836 están aplicadas en test, donde favoritos ya guarda primero en D1. Primer caso de las escrituras de `lo-que-queda-en-supabase.md`: con `FAVORITES_D1_WRITE=1`, lo que una persona guarda o quita se confirma en D1 y después se repite en Supabase, que queda de respaldo. La lectura es la de `favoritos-d1.md`.
 
 ## 1. Quién escribe y lee estas dos tablas
 
@@ -40,6 +40,7 @@ El permiso de la base para que una persona escriba lo suyo directamente sigue ah
 2. **Contestar.** En cuanto D1 confirma. Si D1 no confirma, 503 y no se escribe en ningún otro lado; el botón se queda como estaba.
 3. **Repetir en Supabase.** Enseguida, después de contestar, con `favorites_apply` (836): deja la fila como en D1 y contesta cómo quedó. Solo entonces se borra la nota. Si falla, el cron de cada minuto insiste, con esperas de 40 s a 21 min, sin rendirse. Después de una hora lo avisa en los registros.
 4. **Un envío a la vez por llave**, y con hora límite: lo que llega tarde a Supabase se rechaza. Así un envío lento no cae sobre uno más nuevo.
+   Un "no" de una regla sin código propio (P0001) cuenta como rechazo desde la 904: sale de la cola en vez de reintentarse sin fin. Una falla de otro tipo se sigue reintentando.
 5. **La copia de Supabase a D1 sigue**, porque ahí se borran cuentas y perfiles. No toca una llave que tiene nota, y nunca escribe notas: no hay ciclo. La 836 borra el aviso que ella misma causa, así que tampoco vuelve al minuto siguiente.
 6. **Quién manda** está en D1 (`copy_state`, `leads`), no en la variable: cada escritura lo mira en su misma transacción, y por eso dos versiones del sitio abiertas a la vez no se contradicen. Solo lo cambia el cron. A `1`: variable encendida, copia completa y de hace menos de 3 minutos, y la 836 aplicada. A `0`: variable apagada y cola vacía. Mientras es `1`, la edad de la copia no importa.
 
@@ -116,7 +117,7 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 | 4 | Cotizaciones | M | dos partes escriben, con numeración, y comparte tablas con Pro |
 | — | Soporte | con el 8 | revisado: no es seguro con este patrón. `cuenta-d1.md`, sección 8 |
 | 5 | Avisos y sus colas de correo y teléfono | L | los crean funciones y triggers de casi todas las áreas; van junto con ellas |
-| 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger. **Revisado: después de las cuentas.** La mejor porción ahorra 1 o 2 llamadas en acciones raras: `publicaciones-primero-d1.md` |
+| 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger. **Revisado: después de las cuentas.** Hechas y apagadas: enviar una propuesta (de 6 a 2) y elegirla (de 8 a 3), `solicitudes-d1.md`, sección 12, y postularse (de 12 a 9), `empleos-d1.md`, sección 11. Lo demás, `publicaciones-primero-d1.md` |
 | 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL |
 | 8 | Mensajes directos | L | envío que ocurre una sola vez, bloqueos, archivos, tiempo real |
 | 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee. **Es lo siguiente.** Cuentas: plan y ensayo local hechos, sin conectar (`cuentas-d1.md`); empieza por confirmar la sesión en D1 |

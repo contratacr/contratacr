@@ -147,14 +147,14 @@ test('two needs, the first about a parent',async()=>{
 test('back to the first need, a loose date, and a guess that keeps the area',async()=>{
  let c=await chat({'y lo del zacate?':{accion:'buscar',servicio:'jardinero'}});await c.di('ocupo cortar el zacate y tambien arreglar un porton electrico en santa ana');await c.di('primero el porton');
  assert.match((await c.di('y lo del zacate?')).text,/[Jj]ardiner/);
- c=await chat();await c.di('we need a wedding photographer in tamarindo');assert.match((await c.di('in march')).text,/in a request/);
+ c=await chat();await c.di('we need a wedding photographer in tamarindo');assert.match((await c.di('in march')).text,/list stays the same[\s\S]*Tamarindo[\s\S]*in march/);
  c=await chat();let r=await c.di('kiero acer una fiesta de 15 años en alajuela q me recomienda');
  if(r.kind==='question'){r=await c.di('musica');assert.match(r.text,/Alajuela/);}
 });
 test('from the test site: rain is the roof, and «they» is not the first of the list',async()=>{
  assert.match((await (await chat()).di('es que se me esta metiendo el agua cuando llueve')).text,/[Tt]echos/);
  const c=await chat({'do they speak english?':{accion:'detalle_de_uno',numero:'1',tema:'otro'}}),a=await c.di('i need a painter in san jose');assert.ok(a.titulos.length>1);
- const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/profiles do not say it/);
+ const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/I do not know if they speak that language[\s\S]*Do you speak English/);
 });
 test('a corrected quantity is never lost, even without a model',async()=>{
  const c=await chat();await c.di('quiero hacer una cotizacion para Hotel Mar Azul, limpiar 12 cuartos a 8 mil cada uno');

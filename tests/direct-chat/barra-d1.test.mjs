@@ -9,7 +9,7 @@ import { HOST, bundler, client, d1, migration, part, read, uid } from "./_d1-pri
 const ANA = uid(1), LUIS = uid(2), RITA = uid(3), PRO = uid(80), PRO2 = uid(81);
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `https://${HOST}`, NEXT_PUBLIC_APP_URL: "https://site.test" });
 console.error = console.warn = () => {};
-const app = await bundler({ "@/lib/session/gateway": "const p=async()=>globalThis.__person;export const knownPerson=p,readingPerson=p,livePerson=p;" })(`export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';
+const app = await bundler({ "@/lib/session/gateway": "const p=async()=>globalThis.__person;export const knownPerson=p,readingPerson=p,livePerson=p;export const knownSession=async()=>{const x=await p();return x&&{user:{id:x.id},role:'client',...(x.open?{open:true}:{})}};" })(`export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';
  export * as cuenta from './src/app/api/me/profile/route';export * as ficha from './src/app/api/me/professional/route';export {barAccount} from './src/lib/session/bar-copy';`);
 
 const SCHEMA = async (pg) => {
@@ -65,6 +65,12 @@ test("each person reads only their own, whatever the request says", async () => 
   assert.equal(await app.barAccount(`${ANA}' or '1'='1`), null);
 });
 
+test("the bar in one question: the same business as before, from the copy or from the database, and only the own", async () => {
+  const ask = async () => { const out = []; for (const id of [ANA, LUIS, RITA]) { as(id); const r = await get("ficha", `barra&id=${LUIS}`); assert.deepEqual(r.professional, (await get("ficha", "resumen")).professional); assert.equal(r.role, "client"); out.push(r); } return out; }, before = await ask();
+  assert.equal(before[1].professional.id, PRO); assert.equal(before[0].professional, null); await on(); assert.deepEqual(await ask(), before); assert.deepEqual(s.asked, []);
+  as(LUIS, false); assert.deepEqual(await get("ficha", "barra"), before[1]); assert.deepEqual(s.asked, ["db:professionals"], "not confirmed in D1: the database"); as(null); assert.equal((await get("ficha", "barra")).status, 401);
+});
+
 test("an account that was not confirmed open and with its second factor is asked about in the database", async () => {
   await on(); as(ANA, false); await both(); assert.deepEqual(s.asked, ["db:profiles", "db:professionals"]);
   // The page: the closed account, before the copy; the missing second factor, before all of it.
@@ -87,9 +93,9 @@ test("without 848 or without 0033 the database answers", async () => {
 test("whoever changes their photo or business sees it in the next question, from the copy", async () => {
   await on(); as(LUIS); assert.equal(await patch("cuenta", { values: { avatar_url: "https://foto/nueva" } }), 200); s.asked.length = 0; assert.equal((await get("cuenta", "avatar")).profile.avatar_url, "https://foto/nueva"); assert.deepEqual(s.asked, []);
   assert.equal(await patch("ficha", { id: PRO, values: { business_name: "Taller Nuevo" } }), 200); s.asked.length = 0; assert.equal((await get("ficha", "resumen")).professional.business_name, "Taller Nuevo"); assert.deepEqual(s.asked, []); await same();
-  for (const [f, n] of [["app/api/me/professional", 1], ["app/api/register/professional", 2]]) assert.equal(read(`src/${f}/route.ts`).split('refreshAreas("enlaces", "barra")').length - 1, n, f);
-  assert.match(read("src/app/api/admin/users/[id]/datos/route.ts"), /refreshAreas\("auditoria", "barra"\)/);
-  assert.match(read("src/lib/asistente/tools/crear/_comun.ts"), /async refrescarPerfiles\(\)\{[\s\S]{0,400}refreshAreas\('enlaces','barra'\)/); assert.match(read("src/lib/verification/run-verification.ts"), /if \(updateError \|\| !saved\) return "skipped";\n  await refreshAreas\("barra"\)/);
+  for (const [f, n] of [["app/api/me/professional", 1], ["app/api/register/professional", 2]]) assert.equal(read(`src/${f}/route.ts`).split('refreshAreas("enlaces", "barra"').length - 1, n, f);
+  assert.match(read("src/app/api/admin/users/[id]/datos/route.ts"), /refreshAreas\("auditoria", "barra"/);
+  assert.match(read("src/lib/asistente/tools/crear/_comun.ts"), /async refrescarPerfiles\(\)\{[\s\S]{0,400}refreshAreas\('enlaces','barra'/); assert.match(read("src/lib/verification/run-verification.ts"), /if \(updateError \|\| !saved\) return "skipped";\n  await refreshAreas\("barra"/);
 });
 
 test("every change of any path reaches the copy, and what the bar does not show is not noted", async () => {

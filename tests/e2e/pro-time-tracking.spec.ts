@@ -1,6 +1,6 @@
 import {test,expect,type BrowserContext} from 'playwright/test';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {fixture,local,login,origin,shiftDay,uuid} from './pro-schedule-time-fixture';
 import type {TimeRead} from '../../src/lib/pro/time-tracking';
 
@@ -141,7 +141,7 @@ for(const language of ['es','en'] as const)test(`Time tracking: timer, manual ho
   await section.locator('[data-time-activities] summary').click();await section.locator('[data-time-activity-new]').click();
   const aForm=section.locator('[data-time-activity-form]');await aForm.locator('[data-time-field="activity-name"]').fill(en?'Painting':'Pintura');await aForm.locator('[data-time-field="activity-rate"]').fill('15.000');await aForm.locator('[data-time-field="activity-cost"]').fill('9000');
   await aForm.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();await expect(section.locator('[data-time-activity]').filter({hasText:en?'Painting':'Pintura'})).toContainText('15');
-  const optionValue=await section.locator('[data-time-field="activity"] option').filter({hasText:en?'Painting':'Pintura'}).getAttribute('value');await section.locator('[data-time-field="activity"]').selectOption(optionValue!);
+  const optionValue=await section.locator('[data-time-field="activity"] option').filter({hasText:en?'Painting':'Pintura'}).getAttribute('value');await elegir(section.locator('[data-time-field="activity"]'),optionValue!);
   await section.locator('[data-time-field="note"]').fill(en?'Living room walls':'Paredes de la sala');
   await section.locator('[data-time-start-button]').click();
   const timer=section.locator('[data-time-timer="running"]');await expect(timer).toBeVisible();await expect(timer.locator('[data-time-elapsed]')).toHaveText(/^0:00:0\d$/);

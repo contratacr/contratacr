@@ -30,7 +30,7 @@ for(const language of ['es','en'] as const)test(`Notification matrix: digest and
   expect((await page.request.get(origin+api+'?x=1')).status()).toBe(400);
   const anonymous=await browser.newContext({baseURL:origin});expect((await anonymous.request.get(origin+api)).status()).toBe(401);await anonymous.close();
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_notifications`);
-  const prefs=page.locator('[data-notification-settings]');await expect(prefs).toBeVisible({timeout:60000});
+  const prefs=page.locator('[data-notification-settings]');await expect(prefs).toBeVisible({timeout:60000});await prefs.locator('> button[aria-expanded]').click();
   await expect(prefs.locator('[data-notification-digest="task_due"]')).toBeChecked();await expect(prefs.locator('[data-notification-push="client_message"]')).toBeChecked();await expect(prefs.locator('[data-notification-digest="client_message"]')).not.toBeChecked();
   await expect(prefs).toContainText(tr('Resumen diario','Daily digest'));
   await prefs.locator('[data-notification-digest="client_message"]').check();await prefs.locator('[data-notification-push="task_due"]').check();

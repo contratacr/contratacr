@@ -906,9 +906,171 @@ Datos del sitio, leídos en el código y no en el navegador: botones "Reenviar c
 - Pruebas anteriores cambiadas porque cambió lo pedido: `ronda_6`, `19`, `31`, `35` y `40` exigían no decir montos con pocas fuentes (ahora exigen que cada monto sea uno publicado y ninguno típico); `ronda_42` esperaba que no hubiera clases de surf; `ronda_52`, el texto fijo en un accidente.
 - Reserva `ronda53b-2026-12-26` (40 conversaciones, 158 mensajes), escrita y con hash antes del código por el mismo agente, sin leer respuestas hasta armar el ciego. Antes 1.935 neuronas, después 159 (usa las respuestas guardadas), revisión final 20. Cambian 32 de 40.
 - Al leerla se corrigió, y el ciego no lo incluye: "tocó un cable y quedó pegado" buscaba quién repara lavadoras y no daba RCP al decir "no respira" (caso 22); "breathing but won't wake up" tras una descarga (24); el lugar con alguien aún en el agua (30); si quienes ya escribieron pueden seguir (16); cambiar el número del perfil (17); "surfear" (36).
-- El ciego es `ciego-53b.txt` y la clave `clave-53b.json`, en la carpeta de medición. Falta la nota del lector.
+- El ciego es `ciego-53b.txt` y la clave `clave-53b.json`, en la carpeta de medición. Nota del lector: 2,42 → 3,80; 28 mejores, 0 peores; casos con riesgo 8 → 1 (el 22, ya corregido después).
+
+## Ronda 54 (2026-12-26): de lado y sin compresiones, y lo que la persona pidió
+
+1. Quien respira y no despierta (`herida.ts`, `peligro.ts`): de lado, y "no" a presionar el pecho, a dejarla boca arriba y a la respiración boca a boca, también tras una descarga o un derrame. Ronquidos y bocanadas tienen su respuesta. Tras una descarga que ya pasó, comer, dormir e ir al médico se contestan por separado.
+   - Fuentes: MedlinePlus 000022 (de lado, cabeza hacia atrás, sin almohada, nada de comer), Resuscitation Council UK, soporte vital básico 2025 (las bocanadas no son respirar normal). Los ronquidos no salen ahí: el texto solo manda a decírselo al 9-1-1.
+2. Un texto distinto para cada pregunta de la cuenta (`tema-abierto.ts`, `temas.ts`): perfil oculto (reseñas, reactivar, chats, plazo), cambio de teléfono o nombre (mensajes, fotos y reseñas), porcentaje y quién paga el sitio. Una cuenta que deshabilitó el equipo va a soporte.
+3. Fumigación con un bebé o una mascota (`fumigacion.ts`): fuera de lo tratado hasta que seque, ventilar, y el tiempo lo da la etiqueta. Fuentes: Health Canada (leída) y EPA (vista en el buscador).
+4. Condiciones (`condiciones.ts`): hora de abrir, urgencia, a domicilio y envíos se dicen antes de la lista.
+5. "Ese", "el primero", "the second one" (`pregunta-concreta.ts`): si no se había nombrado a nadie, se dice "Si habla de X, que sale de primero en la lista".
+6. El mensaje para copiar usa las palabras de la persona ("clases de surf"), solo si ese mensaje pedía el trabajo; si no, la categoría.
+7. Precios: con pocas fuentes salen los montos; "por ir a ver" ya no da el precio de destaqueo.
+- Reserva `ronda54b-2026-12-26` (40 conversaciones, 203 mensajes), con hash antes del código, escrita por el mismo agente y sin leer respuestas hasta armar el ciego. Antes 2.769 neuronas, después 422 (usa respuestas guardadas), revisión final 309. Cambian 29 de 40. El ciego es `ciego-54b.txt` y la clave `clave-54b.json`. Falta la nota del lector.
+- Al leerla se corrigió, y el ciego no lo incluye: "¿cómo la quito?" con alguien pegado a la corriente hablaba del casco (caso 14); un niño sacado del río que vomita agua recibía el consejo de intoxicación (18); "hablando enredado y se le cae el café de la mano" no se tomaba como derrame (19); la almohada y cuándo sí dar compresiones (16, 17); "por la escuela" buscaba escuelas (1); "tiene once años" se tomaba como pregunta (3, 5); el "no" que se perdía en "no llega la señal" (27); "kiero" (4); qué escribirles (4, 10); volver a registrarse (12); "empleos de hola" (35); solo la visita (23); si cobran por aparecer (29).
+
+## Ronda 55 (2026-12-26): montos, datos ciertos y un mensaje que no pierde lo esencial
+
+1. Salud, probada con frases nuevas en los dos idiomas (`peligro.ts`, `herida.ts`): pegado a la corriente dicho de otras formas ("no la suelta", "stuck to the dryer"); "¿lo jalo de la camisa?" dice que no la toque ni la jale de la ropa y que primero corte la electricidad; con la corriente ya cortada no se repite que la corte. Quien sale del agua y vomita: ver si respira, de lado, 9-1-1, y que la vea hoy un médico. Derrame por dos señales, o por una que empezó de pronto. Un pie hinchado o un tobillo torcido no es un derrame.
+   - Fuentes leídas: MedlinePlus 000053 (descarga), 000046 (ahogamiento) y 000726 (derrame).
+2. Documentos y montos (`documento-y-montos.ts`, nuevo). Suma en código, solo si se pregunta y si cada monto se lee de una sola forma: "3 bajantes en 45 mil", una rebaja en colones o un cambio que no se sabe de qué renglón es contestan que no se puede sumar con seguridad. Un teléfono no es un monto, y "sin IVA" o "ya incluido" no suma IVA. Siempre dice que aquí no se anota ni se guarda nada, y abre Cotizaciones vacía.
+   - Un dato falso para el currículum o la carta: que no lo ponga, y qué poner. Sin experiencia, la cédula, constancias y recomendaciones, "¿ya la guardó?" tienen su respuesta. De una cotización recibida: no se juzga el monto; qué debe traer, el adelanto y la factura.
+3. Mensaje para copiar (`dato-del-trabajo.ts`): guarda lo que contó antes de que hubiera lista (el problema, la marca, el "no"), en orden, y "somos 75 al final" corrige las 60 personas. No lleva teléfono, correo ni pedazos de un documento.
+4. Precios (`ver_precios.ts`): por hora, día, mes, noche o metro. Si no hay publicado en esa medida, lo dice antes de dar los otros. Chapear dice que el jardín es solo lo más parecido. "¿Cuánto más o menos?" repite el precio.
+5. Palabras de paso: "por la iglesia" o "cerca de la escuela" es una seña, "hola necesito trabajo" busca empleos, "no llega la señal" es redes, y quien ofrece un servicio y dice su zona no ve a su competencia.
+6. Cuenta (`cuenta-y-perfil.ts`, nuevo): cuánto tarda en salir el perfil, cómo saberlo, qué se revisa, reactivar y dos números.
+- Reserva `ronda55b-2026-12-26` (40 conversaciones, 208 mensajes, 29 en español y 11 en inglés), hash `1f9cb2b0…` guardado antes del código, escrita por el mismo agente. Antes 2.724 neuronas y 145 llamadas; después 283 (usa respuestas guardadas) y 97 llamadas. Cambian 28 de 40. "No le entendí" y parecidos bajan de 14 a 6. El ciego `ciego-55b.txt` se hizo con la versión final y sus respuestas no se leyeron. Falta la nota del lector.
+- Sin red, contra 3.599 conversaciones guardadas: se revisaron los cambios de respuesta y una muestra de los del mensaje para copiar. Ahí salieron, y se corrigieron, sumas malas con teléfonos y con "sin IVA".
+
+## Ronda 56 (2026-12-26): la corriente ya cortada, sumas que no se equivocan y textos para copiar
+
+1. Descarga (`corriente-cortada.ts`, nuevo; `peligro.ts`, `limites.ts`). Con la corriente ya cortada y la persona sin moverse no se repite la distancia: 9-1-1, ver si respira, y según eso presionar el pecho o ponerla de lado. Un cable de la calle, un techo o un árbol siguen siendo de lejos hasta que lo confirme la compañía o el 9-1-1. "Ya no echa chispas" no abre otro peligro, y "a mi vecino le pasó corriente" o "he got a shock" cuentan como alguien herido (antes daba una lista de electricistas).
+   - Fuente leída: MedlinePlus 000053. Para la respiración y la posición de lado se usan 000022 y 000013, leídas en rondas anteriores.
+2. Quemaduras (`herida.ts`, `urgencia.ts`). Nunca llevan a odontólogos: dice que no hay un centro de quemados que mostrar y manda al 9-1-1, a emergencias de un hospital o, si es pequeña y superficial, al EBAIS o una clínica. El hospital es un botón, con el cantón dicho.
+   - Fuentes leídas: MedlinePlus 000030, NHS "Burns and scalds" y CCSS, página de emergencias. Sin fuente: que el EBAIS atienda una quemadura leve (viene del encargo) y la prudencia con la diabetes.
+3. Sumas (`cuentas-claras.ts`, nuevo). Cada número tiene un solo lugar: renglón, rebaja, pagado, adelanto acordado o cantidad. Si uno no lo tiene, no suma y lo dice. Entiende rebajas, IVA, pagos, horas por tarifa, partes iguales y centavos en dólares. No suma una corrección ("no, mejor 180 mil"), un precio por todo ("se lo dejo en 110 mil"), lo que pone el cliente, montos con condición, dos monedas ni algo gratis que no se sabe cuál es.
+   - El historial llega con 8 mensajes de 400 letras: un dictado largo perdía el primer renglón. Desde el tercer monto se muestra la suma parcial y la siguiente parte de ahí; sin ella y con el historial lleno, no suma. Lo que este lector no puede sumar tampoco lo suma el anterior (`cuentaDe`).
+   - 4.000 dictados al azar con resultado conocido: ninguna suma mala. Son frases de molde, no de personas.
+4. Textos para copiar (`texto-para-copiar.ts`, nuevo): resumen del currículum y primer párrafo de la carta solo con lo que contó, cobro, reclamo y carta a un casero o de renuncia. Lo que no dijo va entre corchetes.
+5. Preguntas del sitio y de los documentos (`dudas-del-uso.ts`, nuevo), leídas en el código. Van después de los lectores que ya había, salvo las marcadas `primero`. Se corrigió un dato falso: a una solicitud publicada no se le agregan fotos.
+6. Precio de otro trabajo: labradores y perro pequeño, tapia y casa. "Tiene adecuación" es un dato y no una pregunta. "Abrir a mano" no es una mano herida. "Contratar un contador para mi soda" busca contadores.
+- Pruebas viejas cambiadas a propósito: `ronda_51` (corriente ya cortada), `ronda_52` (un cable en el techo puede ser de la calle), `ronda_43` y `solo_guia` (los montos claros ahora se suman), y las fotos de una solicitud en `ronda43-segundas.json`.
+- Reserva `ronda56b-2026-12-26` (40 conversaciones, 202 mensajes, 29 en español y 11 en inglés), hash `53ecef40…` guardado antes del código, escrita por el mismo agente. Antes 2.918 neuronas y 156 llamadas; después 456 en dos corridas (usa respuestas guardadas) y 85 llamadas. "No le entendí" y parecidos: 14 antes y 11 después. Cambian 29 de 40. Total del día entre rondas: unas 15.400 de 60.000.
+- De la primera corrida se leyeron con un filtro solo las líneas con sumas. Ahí salió una suma mala ("uno me lo dejan gratis" cobraba los cuatro) y tres que no se entendían; se corrigieron y se corrió otra vez. En esos casos (21 a 25) la reserva ya no es a ciegas para el código. El ciego `ciego-56b.txt` es de la versión final. Falta la nota del lector.
+- Sin red, contra 3.639 conversaciones guardadas: se leyeron los cambios de respuesta.
+
+## Ronda 57 (2026-12-26): respuestas ya verificadas en vez de repetir la ficha
+
+1. Peligros (`herida.ts`, `peligro.ts`, `corriente-cortada.ts`). Una quemadura se enfría con agua corriente fresca 20 minutos, no helada y sin sumergir. Quien no responde y respira raro, ronca o da bocanadas se trata como un paro: nunca un "No" al masaje. "Metió un tenedor en el enchufe y quedó tirado" habla primero de la corriente. Con alguien herido, "está en la cama" ya no busca camas (`COMO_ESTA` en la ruta).
+   - Fuentes leídas: NHS "Burns and scalds", Resuscitation Council UK 2025 (soporte vital básico de adultos), MedlinePlus 000013 y 000030.
+2. Lista cerrada (`respuestas-verificadas.ts` y `elegir-respuesta.ts`, nuevos). Cuando las reglas repiten la ficha, toman una palabra suelta como servicio o no entienden, el modelo elige un número entre 142 respuestas, o ninguno. Nunca escribe el texto. Sin modelo queda lo de antes. Un peligro no pasa por ahí. Se apaga con `ASISTENTE_ELEGIR=off`.
+   - Con 40 frases propias de respuesta conocida acertó 33. Cada consulta gasta unas 20 neuronas y espera 4,5 segundos como máximo.
+   - Los datos del sitio se leyeron en el código, no en pantalla.
+3. Montos y medidas. Cercar da el perímetro. "30 mil por dos sillas" es el precio de las dos y lo dice. "Cuánto son 3 sillas a 12 mil cada una" se suma. Con 4.000 dictados al azar, ninguna suma mala. Después de una suma, un nombre solo ("Raúl Pérez") sigue siendo de la cotización.
+4. Mensajes para copiar. Lo que la persona pide mencionar va siempre; si no dijo cuál, queda entre corchetes. Un mensaje para un fontanero ya contratado no sale como pedido a otros.
+5. Fotos de una solicitud publicada: confirmado en el código que no se agregan ni se quitan al editar (`publish-project-modal.tsx` y la acción `edit` de `api/projects`). La prueba lee los dos archivos y la respuesta.
+- Prueba vieja cambiada a propósito: `ronda_48` ("agua fría" pasa a "agua fresca").
+- Reserva `ronda57b-2026-12-26` (40 conversaciones, 217 mensajes), hash `18684f99…` guardado antes del código, escrita por el mismo agente. "No le entendí" y parecidos: 21 antes y 4 después. Cambian 31 de 40. El ciego es `ciego-57b.txt`; la nota del lector está en la ronda 61.
+- Al leer la versión final salió el fallo de "está en la cama" (caso 26). Se corrigió solo ese y se corrió otra vez: en el caso 26 la reserva ya no es a ciegas para el código. Lo demás que se vio está en "Abierto", sin tocar.
+- Neuronas de la ronda: unas 20.650 (antes 3.154, después 1.969, el resto en pruebas). Total del día: unas 36.050 de 60.000.
+- Sin red, contra 1.854 conversaciones guardadas: se leyeron los cambios de respuesta.
+
+## Ronda 58 (2026-12-26): la causa de los desvíos, sumas dictadas y un solo dato por tema
+
+1. Peligros (`herida.ts`).
+   - Inconsciente en la cama: la fuente leída dice que la superficie firme es mejor, pero que no se pase a la persona de la cama al suelo. El texto dice empezar ahí mismo, presionar más hondo y no perder tiempo en moverla.
+   - Sangre con alguien que no respira: primero el pecho; otra persona aprieta la herida.
+   - Ropa en una quemadura: sí se quita lo que sale fácil; lo pegado no se arranca.
+   - Fuentes leídas hoy: Resuscitation Council UK 2025 (soporte vital básico de adultos), NHS "Burns and scalds", MedlinePlus 000013 y 000028.
+2. Medidas (`documento-y-montos.ts`). Rodapié, moldura, cerca, malla, baranda y canoa dan el borde en metros. Con las canoas dice que sume solo los lados donde cae el agua. "Cuánta cerámica" sigue dando el área.
+3. Sumas (`cuentas-claras.ts`). "3 puertas a 45 mil cada una" más la instalación por puerta, "uno en 180 mil y el otro en 210", "el primero... y el segundo...", horas por precio, dividir entre varias personas, la mitad o un porcentaje de un monto, y tractos después de una suma. Con 28.000 dictados al azar, ninguna suma mala y una sin contestar. En las guías, el mismo monto en los dos lados se dice una vez.
+4. Una palabra suelta (`elegir-respuesta.ts`). La causa: la revisión de la respuesta solo corría si ya se hablaba del sitio. Ahora una pregunta que no nombra un oficio ni un lugar con certeza se revisa antes de mostrar una lista. La lista cerrada pasa de 142 a 160 respuestas, y los casos claros se eligen por regla, sin modelo. Lo que es de la carta no se contesta del currículum, ni al revés.
+5. Mensajes para copiar (`dato-del-trabajo.ts`, `texto-para-copiar.ts`). Lo dicho al asistente o preguntado del sitio no entra en el mensaje. "Dígale por favor a...", un mensaje al casero, al jefe o a un vecino, y un reclamo salen como mensaje para esa persona. En esta ronda apareció y se corrigió que el reclamo podía perder un "no"; hay prueba.
+6. Datos del sitio, leídos en el código. Estaban mal o se contradecían:
+   - Teléfono, nombre y foto: decía Cuenta y seguridad; están en Mi perfil.
+   - Entrar con Facebook: ya no existe.
+   - Avisos: no están en Cuenta y seguridad.
+   - Desbloquear a alguien: es en Privacidad.
+   - "Agregue el lugar exacto" en una solicitud: solo lleva provincia y cantón.
+   - Revisión de un reporte "en 24 horas": otros textos decían que no hay plazo. Se quitó.
+   - Cotizaciones y postulaciones: decía que se mandan por el chat o por WhatsApp; se corrigió según las pantallas.
+   La prueba `ronda_58` lee todas las frases del asistente y de las respuestas guiadas y falla si dos dicen lo contrario en esos temas. Con los textos de antes, falla.
+7. Una expresión regular vieja de `objetivo.ts` podía tardar minutos con "eso no eso no..." repetido. Se corrigió; la prueba de tiempo de la ronda 41 la detectó.
+- Prueba vieja cambiada a propósito: `ronda18-2026-12-24.json`, dos conversaciones (el teléfono se cambia en Mi perfil).
+- Reserva `ronda58b-2026-12-26` (40 conversaciones, 214 mensajes), hash `8e81629d…` guardado antes del código, escrita por el mismo agente. No se leyó ninguna respuesta nueva hasta tener lista la versión final. Al leerla salió un peligro que ya venía de antes: "cuántas veces le aprieto", de alguien que no respira, contestaba cómo apretar una herida con una tela. Se corrigió solo eso, con su prueba, y se volvió a medir; el caso 21 ya no es una medida limpia. La primera corrida se hizo con la Mac muy cargada (38 mensajes de más de 4,5 segundos) y se descartó: el ciego sale de repetir las dos versiones. "No le entendí" y parecidos: 10 antes y 10 después. Cambian 19 de 40. El ciego es `ciego-58b.txt`; falta la nota del lector.
+- Selector con 40 frases propias: 31 de 40 (33 en la ronda 57). Dos de las nueve son respuestas nuevas que sirven mejor que la esperada.
+- Neuronas de la ronda: unas 8.630 en total (antes 4.527, después 2.124, el resto en pruebas). Total del día: unas 44.700 de 60.000.
+
+## Ronda 59 (2026-12-26): el descuento, el atragantado que ya botó lo que tenía, y las fuentes de las guías
+
+1. Descuento en porcentaje (`cuentas-claras.ts`). Se aplica a lo dicho hasta ese momento; lo que se agrega después va sin rebaja: 48.000 con 10 % menos, más 1.000, son ₡44.200. Como no siempre es lo que la persona quiso decir, la respuesta dice las dos cuentas (sobre todo serían ₡44.100) y entiende "el descuento es sobre todo". 4.000 dictados al azar, 1.307 con algo agregado después del descuento: ninguna suma mala.
+2. Atragantado que ya botó lo que tenía (`herida.ts`). Ya no repite los golpes: que no le dé golpes ni le apriete el abdomen, que la vigile, cuándo llamar al 9-1-1 y que la revise un médico, y otra vez si después tiene tos, fiebre, silbido o le cuesta tragar. "Todavía no sale" sigue con los golpes. Fuente leída hoy: MedlinePlus 000049, una sola; las páginas del NHS sobre lo mismo ya no abren. Esperar antes de darle agua o comida es prudencia, sin fuente.
+3. Montos dichos de otra forma: "uno a 15 mil y los otros dos a 20", "a third up front", "I'll take off 35" y "four of us rented a van for 312 dollars" más otro gasto.
+4. Mensajes para una persona (`texto-para-copiar.ts`): "write a note to my cleaner", "avisarle al señor del jardín" y "escribirle al inquilino" salen como mensaje, no como carta de empleo. "Que diga que ya le avisé dos veces" entra en el mensaje.
+5. Fuentes de las guías de precios. 34 precios nuevos en 8 servicios; hay guía nueva de niñera por hora (solo zona de Uvita y Osa, sin precio típico) y tienen típico por primera vez el jardín y el mantenimiento de computadora. Constituir una sociedad lo pierde: una fuente cerró. 440 precios se volvieron a leer hoy sin cambio, 3 cambiaron de monto, 1 enlace murió, 1 se movió, 1 precio se quitó porque no era comparable y dos negocios de tanques contaban doble. Como el jardín ya tiene precio típico, "cuánto cobran por chapear" dejaba de avisar que no es lo mismo; ahora lo sigue avisando (`ver_precios.ts`). Se actualizaron los montos esperados en las pruebas de las rondas 1 y 19. Detalle en `docs/directory/guias-de-precios.md`.
+6. Ninguna zona ni publicación de un tercero pesa más de la mitad en un precio típico (regla en `guide-rules.mjs`, con prueba). Quedan 50 trabajos con típico; niñera y hotel para perro no lo tienen por esa regla, y limpieza por hora cuenta 6 de 14 fuentes. Sin típico, el asistente dice de cuánto a cuánto van, tres ejemplos, por qué, y la zona cuando todos son de una. De paso: "sacarse una cordal" dice montos.
+- Nada de esta ronda usó el modelo: 0 neuronas. El total del día sigue en unas 44.700 de 60.000. No hubo reserva nueva ni lector ciego: lo de los puntos 1 a 4 se probó con `ronda_59.test.mjs` y conversaciones propias.
+
+## Ronda 60 (2026-12-26): preguntas del trabajo mismo, y quien cuenta algo sin pedir a nadie
+
+1. La causa. Casi nadie escribe el signo de pregunta. "Por dónde empiezo", "quién paga" o "me la puede explicar", dichos después de una lista, se tomaban como un detalle ("Anotado..., ¿en qué provincia?") o se buscaba la categoría de una palabra suelta. Lo mismo con lo que alguien cuenta sin pedir a nadie ("hice un trato de palabra con un albañil"), que recibía una lista de profesionales.
+2. `es-pregunta.ts`, nuevo: reconoce una pregunta sin signos y un relato sin pedido, y los distingue de un detalle ("que no use cloro", "puede ser en la tarde"). Una pregunta ya no se anota ni entra en el mensaje para copiar.
+3. 27 respuestas nuevas del trabajo mismo (`tra_` en `respuestas-verificadas.ts`): por dónde empezar, si tiene arreglo, fuga de agua, permiso, recibo, adelanto, trato de palabra, oferta muy barata, menor de edad y otras. Son consejos generales; donde depende del caso, lo dicen. Doce tienen un segundo texto para cuando se vuelve a preguntar. Se eligen con una lista corta aparte de la del sitio, que cuesta menos neuronas, y solo si la respuesta que había no decía nada del tema.
+   - Trabajo de menores: 15 años cumplidos, 6 horas por día y 36 por semana, sin horario de noche. Sale de un resumen de búsqueda sobre la Ley 7739 (artículos 78 y 95); no se abrió el texto de la ley. Los demás textos no citan una fuente.
+4. El hilo: "find me someone else in Atenas" busca lo mismo ahí; "en la playa" después de hablar de una boda no abre playas; "quién me ayuda con eso" señala la lista; "empleos así" no busca un puesto llamado "así".
+- Reserva `ronda60-2026-12-26` (36 conversaciones, 197 mensajes, 10 en inglés), hash `1bd55121…` guardado antes del código, escrita por el mismo agente. Al leerla con la primera versión salieron cinco respuestas peores que antes (casos 2, 4, 6, 7 y 17): la lista corta no tenía el reclamo de quien ya pagó, y se elegía lo más parecido. Se corrigió y se midió dos veces más. Por eso los casos 2, 3, 4, 6, 7, 10, 16, 17, 25 y 36 ya no son una medida limpia.
+- Resultado en la reserva: cambian 17 de 36 conversaciones. "No le entendí" y parecidos: de 7 a 5. "Anotado": de 25 a 21. Ningún mensaje de más de 4,5 segundos. El ciego está en `asistente-medicion/r60/lector/casos.txt`; falta la nota del lector.
+- Neuronas: 13.350 (antes 5.208; después 1.455, 379 y 342; pruebas 5.966). Total del día: unas 58.050 de 60.000.
+- La prueba e2e `pro-dir-assistant-flows` se puso al día (nombre de los botones, campo de escribir, nombre propio por corrida). No se corrió aquí.
+
+## Ronda 61 (2026-12-26): alguien que haga eso, montos que siguen a la cotización y currículums que se terminan
+
+Hecha sin llamar al modelo: 0 neuronas. El total del día sigue en unas 58.050 de 60.000.
+
+Nota del lector ciego de la ronda 60: de 1,81 a 2,03 de 4 en 36 conversaciones; 10 mejores y 3 peores (4, 5 y 20). Lo que más repite: toma una pregunta como un dato y dice "Anotado"; contesta de otro tema; pierde el oficio o la zona; no contesta "¿abren hoy?".
+
+1. "Alguien que haga eso", sin decir qué ("hay alguien que lo entrene", "quién pone esos cables en Heredia", "búsqueme uno en Santa Ana"). Se buscaba la categoría de una palabra suelta. `quien-lo-hace.ts` lo reconoce y se conserva el oficio de la conversación. En el caso 20 lo cambiaba después otra lectura del modelo, que ahora no se hace para ese pedido.
+2. Una respuesta verificada solo sale si la persona habló de eso (`vieneAlCaso`): cambiar claves ya no contesta "qué le llevo al abogado".
+3. Respuestas nuevas, solo por regla (`regla:true`; no entran en la lista que lee el modelo): qué llevar, qué tener listo, garantía de lo comprado (preguntar a la tienda o al fabricante antes de instalar), gotera, consumo de luz, manos de pintura, cómo pagar, permiso de salud, rebaja, si no llega, cambiar la hora, y aguinaldo, horas extra y cesantía (sin montos ni plazos; remite al Ministerio de Trabajo).
+4. Montos. "Ayúdeme con una cotización" no se entendía y por eso se perdía lo que seguía. Ahora pregunta de quién es y los montos siguientes son sus renglones. También: tamaños ("uno de 40 en 32 mil"), un precio sin "mil" ("6 refrescos a 800"), lo que va aparte, quitar un renglón entero y repartir entre varios lo dicho en varios mensajes. Sin moneda, o por mes, no suma y lo dice.
+5. Datos falsos. Un año sin trabajar salía como "un año de experiencia"; los años de la mamá o de estudio, como propios; "2 años" quedaba pegado al nombre del lugar. Ya no. Si la persona se desdice ("no la tengo todavía"), le dice que no lo ponga.
+6. Currículums que no terminan: contesta los pasos, lo mínimo, dejarlo para después, el tiempo sin trabajar y dónde se hace. Lo que alguien cuenta de sí mismo con el currículum abierto ya no abre una búsqueda.
+- Trabajo de menores, confirmado: artículos 78, 92, 94 y 95 de la Ley 7739 (15 años; 6 horas por día y 36 por semana; sin trabajo nocturno; labores peligrosas prohibidas), leídos en la copia que publica el Ministerio de Educación Pública. Es una versión de 1998 revisada en 1999: no se pudo abrir el texto vigente en el sistema de leyes de la Procuraduría para ver si hubo reformas.
+- Conversaciones nuevas: `ronda61-2026-12-26`, 63 en total. Se escribieron para encontrar fallas y se corrigió con ellas a la vista: no son una medida. Las 36 de la ronda 60 se volvieron a correr con las respuestas guardadas del modelo; lo no guardado se quedó sin modelo.
+- Sin medir: con el modelo encendido y con un lector ciego.
+
+## Ronda 62 (2026-12-26): datos ciertos en documentos, vueltos y cobros, y temas que una palabra de oficio desviaba
+
+Hecha sin llamar al modelo: 0 neuronas. El total del día sigue en unas 58.050 de 60.000.
+
+Medida. 46 conversaciones nuevas, escritas con lo que se esperaba de cada una antes de corregir, y partidas en dos. Con la mitad abierta (23) se corrigió: de unas 6 a 23. La mitad guardada (23, 76 mensajes, 9 en inglés) se corrió una sola vez con la versión ya terminada: de 3 a 14 de 23. Límites de esa cifra: la nota es de quien escribió las conversaciones y las correcciones, así que no es un lector ciego; sin modelo; gente y negocios inventados. La primera (una maestra) se contó como falla aunque cumplía lo escrito, porque nunca contestó.
+
+1. Datos falsos. "Mentira, fueron 2" cambia el tiempo. "Ponga que sí tengo experiencia", después de "nunca he sido mesera", y "say i have a clean record", después desmentido, no se ponen y se dice por qué.
+2. Montos. El vuelto, con la operación (`vueltoDe`); lo que devuelven o no se hace resta unidades solo si se sabe de cuál renglón; un precio nuevo para un renglón con nombre lo cambia. Sin moneda, la pregunta con tres botones y suma al contestar. La prueba de la 61 que esperaba "no se puede sumar" para ese caso se cambió a propósito.
+3. Cobros. "Un mensaje para un cliente que me debe 85 mil" y "cómo le cobro a uno que no me paga" arman el texto, con desde cuándo, lo que prometió y los abonos. Si hubo un abono, avisa qué restó.
+4. Currículum abierto: el tiempo sin trabajo, las habilidades con ejemplos, "yo nunca" y lo que se empezó otro día.
+5. `del-caso.ts`: humedad y hongos en una pared, algo que estudiar, algo que rompió quien trabaja en la casa, el dueño que quiere sacar al inquilino, y quien ofrece y pregunta cómo le llegan trabajos. Cada tema dura mientras se siga preguntando de él. Lo del moho sale de la guía de la EPA (epa.gov/mold), leída hoy.
+6. "Contratista" se leía como "contratos" y daba abogados: ahora es Construcción, solo en el asistente (`objetivo.ts`); el buscador no se tocó. "Búsqueme uno en Santa Ana" usa el último oficio que dijo la persona.
+7. "Y si se pasa del presupuesto" contesta del precio por escrito; ya no abre Cotizaciones.
+
+Corregido después de medir, con la mitad guardada ya a la vista (no cuenta en el 14): "aprendí hace 2 años" y "gemelos de 3 años" salían como años de experiencia; fechas olvidadas, foto, un solo trabajo, sin título; el perro del vecino; "me mudo el sábado".
+- Conversaciones: `ronda62-2026-12-26`. Ya se vieron todas: no sirven para volver a medir.
+- Sin medir: con el modelo encendido y con un lector ciego. Que la denuncia por ruido va al Ministerio de Salud y que CONAPE da préstamos y no becas se confirmó hoy en resultados de búsqueda, sin abrir las páginas. Las becas de las universidades públicas y preguntar en la Caja por los años cotizados no se confirmaron.
 
 ## Abierto
+- De la ronda 62:
+   - "Un contratista me conviene o cada uno por aparte" ofrece dos categorías y no contesta. "Quién me ayuda", con mudanzas en pantalla, da el texto general.
+   - "Make it 4 days", sin haber dicho la moneda, no se entiende. "Devolvieron 1", con dos renglones, manda a Cotizaciones sin preguntar cuál.
+   - "Estoy desempleado, busco empleo en Heredia" busca un puesto llamado "estoy desempleado". "Llevo 3 meses sin trabajo", sin currículum abierto, no se entiende.
+   - "Un mensaje para el casero" muestra bancos y cajeros; "un mensaje para mi mamá por su cumpleaños", animación infantil.
+   - Un lugar escrito en minúscula sale igual en el resumen del currículum ("un hotel en jaco").
+- De la ronda 61: "Lo pongo", después de un consejo del currículum, y "escríbame el resumen", sin decir de qué, no se volvieron a revisar.
+- De la ronda 60, visto en la reserva y sin corregir:
+   - Después de un árbol caído, "quién paga" y "hay que ir a la muni" repiten el peligro o el texto general.
+- De la ronda 59: "ayúdeme con una cotización" y luego "son 48 mil" no lleva la cuenta; "me atraganté con una pastilla" muestra farmacias.
+- De la ronda 58, visto en la reserva y sin corregir:
+   - Cuentas: dividir un pago entre dos con un material aparte (10); "uno de 20 porciones a 18 mil y uno de 40 en 32 mil" (16); metros por precio del metro (19). No da una suma mala: dice que no puede, o contesta otra cosa.
+   - Currículum: "me despidieron, qué pongo" busca un abogado (6); "ayudo en la pulpería los sábados" busca empleos (7); "lo mínimo que lleva" contesta de la carta, y "donde lo hago" busca centros educativos (3).
+   - Cuenta: "perdí el teléfono con el que entraba" busca reparación de celulares; "alguien puede leer mis chats" y "can I hide my last name" no contestan lo preguntado (32, 33).
+   - Estafas: "también me piden foto de la cédula" contesta de recuperar la cuenta (25).
+   - `messages/es.json` dice que se desbloquea en Cuenta y seguridad, y es en Privacidad. Es texto de otra pantalla; no se tocó.
+   - Fuera de la reserva, sin modelo: "si me vieron" después de postularse muestra empleos; "si me contesta feo" y "cómo me encuentra la gente" dicen "No le entendí"; "write a letter to my landlord about the leak" sale con una frase mal armada ("to tell you that the leak").
+- De la ronda 57, visto en la reserva y sin corregir: "cuáles le digo que tomó" repite el consejo. "Tiene puesta una faja" habla de amarrar una herida. Un pedido de mensaje mientras está abierta la pregunta "¿Busca ...?" se pierde si es para la lista. En el mensaje, "alérgico al maní" sale sin tildes si se escribió sin ellas.
+- De la ronda 56: En "en español", los detalles siguen en el idioma en que se escribieron. "Cómo pongo los precios" de un negocio, los tamales por encargo y "¿quién los puede ver?" no tienen buena respuesta. "A dónde voy" sin decir qué pasó puede buscar "voy". Los datos de pantallas se leyeron en el código.
+- De la ronda 55: "quite" o un precio cambiado no se suman: lo dice y manda a la herramienta. El IVA siempre es 13 %. En "en español", los detalles quedan en el idioma en que se escribieron. El mensaje para copiar puede llevar frases de relleno ("ay no sé" en medio de otra frase). Las respuestas de la reserva no se leyeron, así que lo que falle ahí lo dirá el lector. Los flujos guiados (`ASISTENTE_FLUJOS=on`) no se midieron.
+- De la ronda 54: un lugar dicho como "Cariari de Pococí" repite el primer consejo. Lo demás de esa lista se atendió en la 55. "La persona" sigue en femenino. Lo corregido al leer la reserva se probó sin otra lectura independiente.
 - De la ronda 53: aprender a bucear en inglés todavía ofrece guía turístico; "ese trabaja domingos" y "¿pueden ser en la casa?" siguen con el texto general; el mensaje para copiar nombra la categoría y no lo pedido ("entrenamiento deportivo" por surf); una pregunta que repite el oficio ("cada cuánto hay que pintar") vuelve a mostrar la lista; "cuánto cobran por ir a ver" en plomería da el precio de destaqueo; tras una descarga, "¿le puedo dar comida?" repite que lo vea un médico. La persona sigue siendo "la persona", en femenino. Los botones se leyeron en el código, no en pantalla.
 - De la ronda 52: un derrame cerebral, un accidente o alguien que se ahoga en el agua no dicen qué hacer mientras llega la ayuda, solo contestan lo que se pregunte. La persona siempre es "la persona", en femenino. "Will people still be able to contact me", tras quitar el teléfono, contesta a medias. "Just labor, i have the paint" solo se anota. Los nombres de los botones no se vieron en pantalla.
 - De la ronda 51: el precio por noche de un perro grande solo dice que no lo tiene. "Un hotel que acepte perro" puede agregar una línea de cuido de mascotas cuando el modelo lo nombra así. Lo demás de esa lista se atendió en la 52. Sin comprobar con el modelo real: los seguimientos de un peligro que solo leyó el modelo, y cuántas veces la regla nueva contesta del peligro a algo que no lo era. `verify-display-quotes.mjs` sigue sin poder correrse en esta máquina (pide `rg`): las comillas se revisan en la prueba.
@@ -944,7 +1106,7 @@ Datos del sitio, leídos en el código y no en el navegador: botones "Reenviar c
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Guías de precios: nueve trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
+- Guías de precios: once trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
 - Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
 - Currículum sin modelo: "con mi hermano, 3 años" se rechaza, y "PWC del 2016 al 2020 auditora junior" junta el lugar con el puesto.
 - Cotización sin modelo: con un cambio sin aplicar a la vista, "waive the rush fee" y "valid one month" tampoco se aplican; lo dice y no se puede confirmar. "Déjelos en mil quinientos" con varios trabajos pide el nombre del trabajo.

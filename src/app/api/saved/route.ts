@@ -1,3 +1,4 @@
+import { todayCopy } from "@/lib/professionals/d1";
 import { cuentaCerrada, cuentaNoPuedeEscribir, lectorConCopia } from "@/lib/notifications/copia";
 import { cualesGuardados, favoritosEnCopia, itemsGuardados, profesionalesGuardados } from "@/lib/saved/copia";
 import { guardadosMandanEnD1, guardarItem, guardarProfesionales, quitarItem, quitarProfesional } from "@/lib/saved/escritura";
@@ -58,10 +59,12 @@ export async function GET(req: Request) {
   if (tipo === "items") return ownJson({ items: data });
   // With the saved professionals, what their public profile says today (the saved copy may be old).
   const ids = (data as { snapshot?: { id?: unknown } | null }[]).map((row) => row.snapshot?.id).filter(isUuid);
-  const { data: actuales } = ids.length
-    ? await db.from("professionals").select("id, business_name, videoconsulta, coverage_country").in("id", ids)
+  const copiadas = ids.length ? await todayCopy(ids).catch(() => null) ?? [] : [], estan = new Set(copiadas.map((p) => p.id));
+  const faltan = ids.filter((id) => !estan.has(id.toLowerCase()));
+  const { data: actuales } = faltan.length
+    ? await db.from("professionals").select("id, business_name, videoconsulta, coverage_country").in("id", faltan)
     : { data: null };
-  return ownJson({ items: data, current: actuales ?? [] });
+  return ownJson({ items: data, current: [...copiadas, ...actuales ?? []] });
 }
 
 export async function POST(req: Request) {

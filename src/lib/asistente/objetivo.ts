@@ -61,7 +61,7 @@ const DICHOS:Record<string,string[]>={
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
  reparacion_celulares:['cel','celular','bateria de telefono','bateria de celular','phone battery','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','pantalla de samsung','pantalla de xiaomi','pantalla de huawei','pantalla de motorola','samsung screen','iphone','phone repair','phone screen'],
  transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','ride from the airport','taxi from the airport','airport transfer','airport pickup','transporte del aeropuerto','taxi del aeropuerto','transporte desde el aeropuerto','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
- mudanzas:['pasarme de casa','pasando de casa','paso de casa','pasarnos de casa','cambio de casa','cambiarme de casa','mudarme','mudarnos','moving to a new house','moving house','trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
+ mudanzas:['pasarme de casa','pasando de casa','paso de casa','pasarnos de casa','cambio de casa','cambiarme de casa','mudarme','mudarnos','me mudo','nos mudamos','im moving','i am moving','moving to a new house','moving house','trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
  fumigacion:['fumigar','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites','avispa','avispero','panal de avispas','murcielago','wasp','wasps','wasp nest','hornet nest','bats in the attic','bats in my roof'],
  techos:['techo','gotera','canoa','zinc','roof','roofer','roof is leaking','leaking roof'],
@@ -77,7 +77,7 @@ const DICHOS:Record<string,string[]>={
  peluqueria_canina:['banar al perro','banar a mi perro','grooming','peluqueria para perro','dog groomer','pet grooming'],
  unhas:['uñas acrilicas','manicure','pedicure','acrilica','nail salon','nail','uñas'],
  maestro_obras:['maestro de obra'],
- construccion:['albanil','construir','tapia','chorrear','chorrea','contrapiso','builder','contractor'],
+ construccion:['albanil','contratista','construir','tapia','chorrear','chorrea','contrapiso','builder','contractor'],
  remodelacion:['remodelar','remodel','renovation'],
  limpieza_piscinas:['piscina','picina','pool cleaning','pool'],
  contabilidad:['contador','declaracion','hacienda','planilla','accountant','bookkeeper'],
@@ -373,6 +373,9 @@ const HECHOS:[RegExp,string][]=[
  [/\b(?:sillas? de ruedas|muletas?|andaderas?|wheelchairs?|crutches)\b/,'venta_equipo_medico_dental'],
  // A fence that is not electric.
  [/\b(?:poner|pongan|hacer|hagan|instalar|instalen|construir|arreglar|reparar|build|install|repair)\b.{0,8}\b(?:cercas?|mallas?|verjas?|portonci\w+|portones|fences?)\b(?! electric)/,'herreria'],
+ // The signal that does not reach the house is the network, not a broken phone; whoever used to sew is still sewing.
+ [/\b(?:no (?:me |nos )?(?:llega|entra|hay)|sin|no|bad|weak|poor|mala|poca)\b.{0,14}\b(?:senal|cobertura|signal|reception|coverage)\b.{0,24}\b(?:casa|cuarto|piso|finca|oficina|negocio|house|home|room|office|floor)\b/,'redes_internet'],
+ [/\b(?:cos(?:ia|ian|e|en)|costurer\w*) (?:ropa|muy|bien|lindo)|\bque (?:cos(?:ia|ian|e|en|iera))\b/,'costura_y_arreglos_de_ropa'],
  // Water that comes in with the rain is the roof, not a pipe.
  [/\b(?:agua|gotea|gotas|moja|filtra\w*|water|leaks?|drip\w*)\b.{0,30}\b(?:cuando|si|con|al|when|with|if)\b.{0,12}\b(?:llueve|llover|lluvias?|aguacero|rains?|raining)\b|\b(?:cuando llueve|when it rains)\b.{0,30}\b(?:agua|gotea|moja|filtra|water|leaks?|drips?)\b/,'techos'],
  // To buy the material is not to hire who installs it.
@@ -398,7 +401,7 @@ const foco=(t:string)=>ALREDEDOR.reduce((x,r)=>x.replace(r,' '),t).replace(/\s+/
  *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
 export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
  // «No, perdón, un plomero»: what they correct with is not part of the need.
- const text=sinCondiciones(dice).replace(/^\s*(?:(?:no|perd[oó]n|disculpe|digo|mejor|sorry|wait|actually|i mean|not (?:that|those)(?: one)?|(?:no )?es[oae]s?(?: no)?)[\s,.]+)+(?=(?:una?|an?|el|la)\s)/i,'');
+ const text=sinCondiciones(dice).replace(/^\s*(?:(?:no|perd[oó]n|disculpe|digo|mejor|sorry|wait|actually|i mean|not (?:that|those)(?: one)?|es[oae]s?)[\s,.]+)+(?=(?:una?|an?|el|la)\s)/i,'');
  if(!objetivoDe(text,locale))return null;
  const t=fold(text).replace(/\b(?:para|for) (?:unas? |about )?\d+ (?:personas?|people|guests|pax)\b/g,' ').replace(/\s+/g,' ').trim();if(hechoDe(t))return 'segura';
  const base=fold(conUnas(t)),e=frase(foco(base)||base);

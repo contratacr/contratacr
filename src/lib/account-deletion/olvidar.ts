@@ -46,3 +46,40 @@ export const olvidarListas = (userId: string) => olvidarEnD1("guardados", async 
   { table: "dir_saved_list_items", column: "list_id", values: [userId], of: ["dir_saved_lists", "owner_id"] },
   { table: "dir_saved_lists", column: "owner_id", values: [userId] },
 ]);
+
+/** Its requests with the proposals of others, and the proposals it sent. What somebody still had to be told leaves D1 with the next minute, when there is
+ * nothing to tell (propuesta-primero.ts). */
+export const olvidarPropuestas = (db: SupabaseClient, userId: string) => olvidarEnD1("solicitudes", async () => {
+  const { data, error } = await db.from("professionals").select("id").eq("profile_id", userId);
+  if (error) throw new Error(error.message);
+  return [
+    { table: "proposals", column: "project_id", values: [userId], of: ["projects", "client_id"] },
+    { table: "proposals", column: "professional_id", values: (data as { id: string }[]).map((row) => row.id) },
+    { table: "projects", column: "client_id", values: [userId] },
+  ];
+});
+
+/** The applications it sent, and those to its jobs. What names their documents leaves D1 with the next minute, with any file that was still there (postular-primero.ts). */
+export async function olvidarPostulaciones(db: SupabaseClient, userId: string): Promise<() => Promise<void>> {
+  const otraVez = await olvidarEnD1("empleos", async () => {
+    const [pros, employers] = await Promise.all([db.from("professionals").select("id").eq("profile_id", userId), db.from("employer_profiles").select("id").eq("profile_id", userId)]);
+    const error = pros.error ?? employers.error;
+    if (error) throw new Error(error.message);
+    const ids = (rows: unknown) => (rows as { id: string }[]).map((row) => row.id);
+    return [
+      { table: "job_applications", column: "job_id", values: ids(pros.data), of: ["job_posts", "employer_id"] },
+      { table: "job_applications", column: "job_id", values: ids(employers.data), of: ["job_posts", "employer_profile_id"] },
+      { table: "job_applications", column: "applicant_id", values: [userId] },
+      { table: "job_posts", column: "employer_id", values: ids(pros.data) },
+      { table: "job_posts", column: "employer_profile_id", values: ids(employers.data) },
+    ];
+  });
+  if (process.env.JOBS_D1_SYNC !== "1") return otraVez;
+  return async () => {
+    await otraVez();
+    // One that had been tried several times would wait up to half an hour more.
+    const d1 = await (await import("@/lib/data-d1/copy")).database();
+    await d1?.prepare("update application_tells set next=0 where applicant_id=?1 or json_extract(data,'$.owner')=?1").bind(userId.toLowerCase()).run()
+      .catch((error) => console.warn("[account-deletion] what was left to tell", error instanceof Error ? error.message : error));
+  };
+}

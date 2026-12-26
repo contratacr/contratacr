@@ -802,11 +802,11 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(cambi|actualiz|corrig|modific|change|update|edit).{0,14}(mi nombre|my name)/.test(n),
     action: "open_dashboard",
     answer: {
-      es: "En su panel, abra Cuenta y seguridad y entre a Datos básicos: ahí está su nombre.",
-      en: "In your panel, open Account & security and go to Basic details: your name is there.",
+      es: "En su panel, abra Mi perfil y entre a \"Datos básicos\": ahí está su nombre.",
+      en: "In your panel, open My profile and go to \"Basic details\": your name is there.",
     },
-    cta: { es: "Ir a Cuenta y seguridad", en: "Open Account & security" },
-    href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=cuenta`,
+    cta: { es: "Ir a mi perfil", en: "Open my profile" },
+    href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=profile`,
   },
   {
     test: (n) => /^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|saludos)[\s!.,]*(\w+[\s!.,]*){0,3}$/.test(n) && n.split(/\s+/).length <= 4,
@@ -846,8 +846,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(mal trabajo|trabajo mal hecho|me estafo|me estafaron|estafa|no termino|no cumplio|no llego|no vino|problema con (un|el|mi) profesional|queja|quejarme|reclamo|bad job|scam|scammed|didn.?t (finish|show)|complaint)/.test(n),
     action: "support",
     answer: {
-      es: "Lo sentimos. Primero háblelo con el profesional por escrito: el acuerdo lo hicieron entre ustedes. Luego deje una reseña honesta en su perfil: es lo que ayuda a los demás a elegir. Si hubo engaño, trato abusivo o algo inseguro, repórtelo desde su perfil (menú ··· → Reportar perfil) o abra un caso de soporte: lo revisamos en 24 horas y podemos limitar o suspender la cuenta. Si necesita reclamar el dinero o el trabajo, eso se hace ante la oficina de protección al consumidor (MEIC) o las autoridades.",
-      en: "We're sorry. First raise it with the professional in writing: the agreement was between the two of you. Then leave an honest review on their profile: it's what helps others choose. If there was deceit, abuse or something unsafe, report it from their profile (··· menu → Report profile) or open a support case: we review it within 24 hours and can limit or suspend the account. To claim money or the work back, that goes through the consumer protection office (MEIC) or the authorities.",
+      es: "Lo sentimos. Primero háblelo con el profesional por escrito: el acuerdo lo hicieron entre ustedes. Luego deje una reseña honesta en su perfil: es lo que ayuda a los demás a elegir. Si hubo engaño, trato abusivo o algo inseguro, repórtelo desde su perfil (menú ··· → Reportar perfil) o abra un caso de soporte: lo revisa el equipo, que puede limitar o suspender la cuenta. Si necesita reclamar el dinero o el trabajo, eso se hace ante la oficina de protección al consumidor (MEIC) o las autoridades.",
+      en: "We're sorry. First raise it with the professional in writing: the agreement was between the two of you. Then leave an honest review on their profile: it's what helps others choose. If there was deceit, abuse or something unsafe, report it from their profile (··· menu → Report profile) or open a support case: the team reviews it and can limit or suspend the account. To claim money or the work back, that goes through the consumer protection office (MEIC) or the authorities.",
     },
     cta: { es: "Abrir un caso de soporte", en: "Open a support case" },
     href: (locale) => `${prefijoDeIdioma(locale)}/soporte`,
@@ -935,11 +935,11 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(cambi|subir|poner|actualiz|change|upload|update).{0,20}(foto|imagen|photo|picture|avatar)/.test(n) || /(foto|photo).{0,20}(perfil|profile)/.test(n),
     action: "open_dashboard",
     answer: {
-      es: "Si es profesional: en su panel abra Mi perfil y toque la foto para cambiarla. Si es cliente: en Cuenta y seguridad → Datos básicos.",
-      en: "Professionals: in your panel open My profile and tap the photo to change it. Clients: Account & security → Basic details.",
+      es: "En su panel, abra Mi perfil y toque la foto para cambiarla. También está en \"Datos básicos\".",
+      en: "In your panel, open My profile and tap the photo to change it. It is also under \"Basic details\".",
     },
     cta: { es: "Ir a mi panel", en: "Open my panel" },
-    href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=cuenta`,
+    href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=profile`,
   },
   {
     test: (n) => /(notificacion|notificaciones|avisos|alertas|notification|notifications)/.test(n) && /(no me llegan|no llegan|no recibo|no salen|no suenan|activar|desactivar|apagar|prender|configurar|not (getting|receiving)|turn (on|off)|enable|disable)/.test(n),
@@ -957,8 +957,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(contratar|contrato|busco|necesito|quiero|publicar|publico).{0,20}(empleado|empleada|trabajador|trabajadora|personal|colaborador|employee|worker|staff)/.test(n),
     action: "open_dashboard",
     answer: {
-      es: "Para contratar a alguien publica un empleo: en su panel abra la pestaña Empleos y toque \"Publicar empleo\" (puesto, modalidad, zona y salario si quiere). Los interesados le escriben por Mensajes.",
-      en: "To hire someone you publish a job: in your panel open the Jobs tab and tap \"Publish job\" (position, type, area and salary if you want). Interested people message you.",
+      es: "Para contratar a alguien publica un empleo: en su panel abra la pestaña Empleos y toque \"Publicar empleo\" (puesto, modalidad, zona y salario si quiere). Las postulaciones, con el currículum, las ve en Mis empleos.",
+      en: "To hire someone you publish a job: in your panel open the Jobs tab and tap \"Publish job\" (position, type, area and salary if you want). You see the applications, with the résumé, under My jobs.",
     },
     cta: { es: "Ir a Empleos", en: "Open Jobs" },
     href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=jobs`,
@@ -968,8 +968,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(cotizacion|cotizaciones|cotizar|presupuesto|presupuestos|quote|quotes|estimate)/.test(n),
     action: "open_dashboard",
     answer: {
-      es: "Las cotizaciones viven en su panel, en la pestaña Cotizaciones: ahí arma el detalle con precios y se la envía al cliente por el chat. También ve las que ya mandó y su estado.",
-      en: "Quotes live in your panel, in the Quotes tab: there you build the detail with prices and send it to the client through the chat. You also see the ones you already sent and their status.",
+      es: "En Cotizaciones escribe el cliente, los trabajos y los precios. La envía usted: en PDF por WhatsApp o correo, o desde la conversación si ya se escriben en Mensajes. Al cliente no le llega sola.",
+      en: "In Quotes you write the client, the work and the prices. You send it yourself: as a PDF by WhatsApp or email, or from the conversation if you already write to each other in Messages. It does not reach the client by itself.",
     },
     cta: { es: "Ir a Cotizaciones", en: "Open Quotes" },
     href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=quotes`,
@@ -1014,8 +1014,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   {
     test: (n) => EMPLEOS_VISIBLE && (/(public|cre[oa]|sub[oi]|pon[eg]|hac[eo]|busco|necesito|ocupo|publish|create|post|hire).{0,15}(un empleo|empleo|empleos|vacante|puesto|plaza|un trabajo para|personal|empleado|empleada|a job|job post|vacancy)/.test(n) && !/(postul|aplic|apply)/.test(n)),    action: "open_dashboard",
     answer: {
-      es: "Para contratar personal, publique un empleo desde su panel: pestaña Empleos → \"Publicar empleo\" (puesto, tipo de contrato, lugar, salario si quiere mostrarlo). Quienes quieran el puesto le escriben por WhatsApp o, en la app, por Mensajes, y por ahí mismo le envían su currículum.",
-      en: "To hire staff, publish a job from your panel: Jobs tab → \"Publish job\" (position, contract type, place, salary if you want to show it). Candidates write to you on WhatsApp or, in the app, through Messages, and send their résumé right there.",
+      es: "Para contratar personal, publique un empleo desde su panel: pestaña Empleos → \"Publicar empleo\" (puesto, tipo de contrato, lugar, salario si quiere mostrarlo). Quienes quieran el puesto se postulan con su currículum, y usted los ve en Mis empleos.",
+      en: "To hire staff, publish a job from your panel: Jobs tab → \"Publish job\" (position, contract type, place, salary if you want to show it). Candidates apply with their résumé, and you see them under My jobs.",
     },
     cta: { es: "Ir a Empleos", en: "Open Jobs" },
     href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=jobs`,
@@ -1032,8 +1032,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   {
     test: (n) => EMPLEOS_VISIBLE && (/(ver|buscar|hay|busco|donde|where|see|find|show).{0,15}(ofertas de trabajo|ofertas de empleo|empleos|trabajos|vacantes|puestos|jobs|job offers|vacancies)/.test(n) || /^(empleos|trabajos|vacantes|jobs)[\s?!.]*$/.test(n)),    action: "help",
     answer: {
-      es: "Los empleos disponibles están en la sección Empleos: puede filtrar por lugar y tipo de contrato, y desde cada puesto le escribe a quien lo publicó.",
-      en: "Open jobs are in the Jobs section: filter by place and contract type, and from each position write to whoever posted it.",
+      es: "Los empleos disponibles están en la sección Empleos: puede filtrar por lugar y tipo de contrato, y en cada puesto toca \"Postularme\".",
+      en: "Open jobs are in the Jobs section: filter by place and contract type, and tap \"Apply\" in each position.",
     },
     cta: { es: "Ver empleos", en: "See jobs" },
     href: (locale) => `${prefijoDeIdioma(locale)}/empleos`,

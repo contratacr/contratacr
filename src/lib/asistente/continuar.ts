@@ -10,7 +10,8 @@ import {lugarSolo} from '@/lib/asistente/completar';
 import {DETALLE} from '@/lib/asistente/hilo';
 import {certezaSinLugar,esDeLaMisma,pideOtra} from '@/lib/asistente/que-se-conserva';
 import {siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
-import {datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
+import {esPregunta} from '@/lib/asistente/es-pregunta';
+import {LLEVA_A,conSusPalabras,datoDelTrabajo,loContado} from '@/lib/asistente/dato-del-trabajo';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
 import {respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
@@ -23,7 +24,7 @@ import type {Chip,ToolContext,ToolResult} from '@/lib/asistente/types';
  *  tools as always; here only what the last list already said is added, so nothing is repeated and nothing is lost. */
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export type Copia=(clave:string,valores?:Record<string,string>)=>string;
-export type Entorno={ctx:ToolContext;copia:Copia;/** proposeCall with the limits of the route. */usar:(tool:string,input:Record<string,unknown>)=>Promise<ToolResult>;/** What the assistant already said in this chat. */dichos:readonly string[];/** Whether that category does what they ask for (cabe.ts), and what is said when none does. */cabe?:(que:string)=>boolean;nadie?:(lugar:string)=>AsistenteReply};
+export type Entorno={ctx:ToolContext;copia:Copia;/** proposeCall with the limits of the route. */usar:(tool:string,input:Record<string,unknown>)=>Promise<ToolResult>;/** What they said before. */antes?:readonly string[];/** What the assistant already said in this chat. */dichos:readonly string[];/** Whether that category does what they ask for (cabe.ts), and what is said when none does. */cabe?:(que:string)=>boolean;nadie?:(lugar:string)=>AsistenteReply};
 
 /** The same need in the same place: running it again would only repeat the list. */
 export function mismaBusqueda(d:Decision|null,m:Memoria|null):boolean{
@@ -158,6 +159,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
  const buscar=async(tool:Busqueda['tool'],input:Record<string,string>)=>conBusqueda(await e.usar(tool,input),busquedaDe(tool,input)) as AsistenteReply;
  /** «¿Cuánto cuesta…?» goes with the button too: the answer is still the price. */
  const conPrecio=(x:string,lugar:string)=>{const donde=lugar?` ${en?'in':'en'} ${lugar}`:'';return pidePrecio(text)?en?`How much does ${x.toLowerCase()} cost${donde}?`:`¿Cuánto cuesta ${x.toLowerCase()}${donde}?`:`${x}${donde}`;};
+ const elMensaje=(x:Memoria,t:string)=>datoDelTrabajo(t,{nombre,lugar:x.input.lugar??'',dichos:e.dichos,hay:x.items.length>0,l:ctx.locale,pedido:conSusPalabras(e.antes??[],x.input.que??'',x.input.lugar??'',ctx.locale,y=>/^(?:Fletes|Mudanzas)/.test(objetivo?.etiqueta.es??'')&&LLEVA_A.test(fold(y))||(o=>o?o.etiqueta.es===objetivo?.etiqueta.es:null)(objetivoDe(y,ctx.locale))),contado:loContado(e.antes??[],{que:x.input.que??'',lugar:x.input.lugar??'',ya:[],deOtra:y=>{const o=objetivoDe(y,ctx.locale);return !!o&&o.etiqueta.es!==objetivo?.etiqueta.es&&certezaDe(y,ctx.locale)==='segura';}})});
  switch(accion.a){
   case 'fija':return accion.tema==='guiada'?null:[{...respuestaFija(accion.tema,ctx.locale),...(accion.tema==='ccr_contacto'&&pide&&m?.items.length?{followUps:[PUBLICAR]}:{})} as AsistenteReply];
   case 'visto':{const f=fichaDeEnlace(accion.href),r=f?await e.usar('ver_ficha',{...f,tema:accion.tema??'general'}):null;return r?.kind==='answer'?[{...r,href:r.href??accion.href,ctaLabel:r.ctaLabel??copia('verPagina'),foco:accion.href}]:null;}
@@ -249,6 +251,8 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'pregunta_a_todos':{
    if(!m?.items.length)return null;
    const nota=copia('noLoDicen');
+   // Round 61: told once that the profiles do not say it, the next question goes in the message for them, instead of «which one?».
+   if(pide&&e.dichos.includes(nota)&&esPregunta(text)&&fold(text).split(' ').length>2)return [{kind:'answer',text:elMensaje(m,`${suyo(text)}?`),followUps:[{label:copia('comoContacto'),text:copia('comoContacto')},PUBLICAR]}];
    return [e.dichos.includes(nota)||!pide?{kind:'question',text:copia('preguntaleACual'),chips:nombres(m)}:{kind:'answer',text:nota,followUps:[PUBLICAR,{label:copia('comoContacto'),text:copia('comoContacto')}]}];
   }
   case 'empleo':return [await buscar('buscar_empleos',{puesto:/^(?:emplead[oa]s?|trabajador(?:a|es)?|trabajos?|employees?|workers?|jobs?|work)?$/i.test(accion.puesto)?'empleo':accion.puesto,lugar:accion.lugar||(m?.tool==='buscar_empleos'?m.input.lugar??'':''),modalidad:'',tipo:'',experiencia:''})];
@@ -293,16 +297,16 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    // «No, repuestos no, un taller»: that is the list they have.
    if(m.items.length&&objetivo&&(/^no\b/.test(fold(text))||fold(text).split(' ').length<=2)&&fold(text).split(' ').length<=6&&certezaDe(text,ctx.locale)==='segura'&&objetivoDe(text,ctx.locale)?.etiqueta.es===objetivo.etiqueta.es)return [{kind:'answer',text:copia('yaEsEso',{que:nombre}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
    // «¿Ocupo electricista o fontanero?»: the list on screen is the answer.
-   if(pide&&m.items.length&&CUAL_OFICIO.test(fold(text)))return [{kind:'answer',text:copia('esteOficio',{que:nombre}),followUps:[PUBLICAR]}];
-   if(!m.input.lugar&&m.tool==='buscar_opciones'&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.some(x=>x.endsWith(copia('anotadoZona'))))
+   if(pide&&m.items.length&&(CUAL_OFICIO.test(fold(text))||/^(?:(?:y|and|entonces|so) )?(?:quien(?:es)? (?:me |nos )?(?:puede )?(?:ayud\w*|hace|ve|resuelve)|who (?:can )?(?:helps?|does|fix(?:es)?)(?: me| us)?)(?: (?:con|with))? (?:eso|esto|that|this|it)\W*$/.test(fold(text))))return [{kind:'answer',text:copia('esteOficio',{que:nombre}),followUps:[PUBLICAR]}];
+   if(!m.input.lugar&&m.tool==='buscar_opciones'&&!(pide&&m.items.length&&esPregunta(text))&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.some(x=>x.endsWith(copia('anotadoZona'))))
     // «Es de madera»: said back, so it is clear that it was read.
     return [{kind:'question',text:`${PREGUNTA.test(text)||suyo(text).length>60?copia('entendido'):copia('anotadoCorto',{que:suyo(text)})} ${copia('anotadoZona')}`}];
    // «¿Será la batería?»: nobody can tell from here.
    if(pide&&/\?\s*$/.test(text)&&/^(?:y )?(?:sera|seran|puede ser|es normal|que sera|could it be|is it|will it)\b/.test(fold(text)))return [{kind:'answer',text:copia('loConfirma'),followUps:[PUBLICAR]}];
    if(pide&&/\b(?:cuanto (?:dura\w*|tarda\w*|tiempo)|cuando (?:pueden?|vienen?|llegan?)|que tan rapido|how (?:soon|long|fast)|when can)\b/.test(fold(text)))return [{kind:'answer',text:copia('dependeDeEllos'),followUps:[PUBLICAR]}];
    // A question is never «noted».
-   if(pide&&m.items.length&&PREGUNTA.test(text))return continuar({a:'pregunta_a_todos'},m,text,e);
-   if(pide)return [{kind:'answer',text:datoDelTrabajo(suyo(text),{nombre,lugar:m.input.lugar??'',dichos:e.dichos,hay:m.items.length>0,l:ctx.locale}),followUps:[...(m.items.length?[{label:copia('comoContacto'),text:copia('comoContacto')}]:[]),PUBLICAR]}];
+   if(pide&&m.items.length&&(PREGUNTA.test(text)||esPregunta(text)))return continuar({a:'pregunta_a_todos'},m,text,e);
+   if(pide)return [{kind:'answer',text:elMensaje(m,suyo(text)),followUps:[...(m.items.length?[{label:copia('comoContacto'),text:copia('comoContacto')}]:[]),PUBLICAR]}];
    const foco=m.foco?m.items.findIndex(x=>x.href===m.foco)+1:0;
    if(foco||m.items.length===1){const r=await continuar({a:'detalle',n:foco||1,tema:'telefono'},m,'',e);return r?.map(x=>x.kind==='answer'?{...x,text:`${copia('confirmeConEllos')} ${x.text}`}:x)??null;}
    return m.items.length?[{kind:'question',text:copia('anotadoLugar'),chips:nombres(m)}]:continuar({a:'no_claro'},m,text,e);

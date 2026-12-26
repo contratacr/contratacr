@@ -73,8 +73,7 @@ test("a service with only businesses shows them first, without «nothing here»"
   for (const ruta of ["/profesionales/spa", "/profesionales/floristeria", "/profesionales/zapateria"]) {
     await gotoOK(page, ruta);
     await expect(page.locator("[data-results-streaming]")).toHaveCount(0);
-    const bloque = page.locator("[data-businesses-section]:visible");
-    if (await page.locator(`${SCROLL} [data-pro-id]:not([data-pro-id^="biz-"])`).count() || !(await bloque.locator("[data-business-card]").count())) continue;
+    if (await page.locator(`${SCROLL} [data-pro-id]:not([data-pro-id^="biz-"])`).count() || !(await page.locator("[data-business-card]:visible").count())) continue;
     vistos++;
     await expect(page.locator("[data-search-empty-state]")).toHaveCount(0);
     await expect(page.getByText(/Aún no hay (?:profesionales|resultados)/)).toHaveCount(0);

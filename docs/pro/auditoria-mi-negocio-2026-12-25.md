@@ -298,8 +298,8 @@ Cómo quedan las pantallas de la sección 1:
 
 | Estado | Antes | Ahora | Cuáles se movieron |
 |---|---|---|---|
-| Cumplen el contrato | 9 | 11 | Clientes y Citas (lista, en teléfono y computadora) |
-| Cumplen en teléfono, no en computadora | 0 | 1 | Solicitudes: en computadora siguen la columna de bandejas, 2 `<select>`, 2 fechas nativas y "Tarjetas/Tabla" |
+| Cumplen el contrato | 9 | 12 | Solicitudes, Clientes y Citas (lista, en teléfono y computadora) |
+| Cumplen en teléfono, no en computadora | 0 | 0 | Solicitudes pasó a cumplir en ambos el 26 de diciembre (segunda ronda): una sola presentación a todo ancho, filtros tras un botón, `SelectMenu` y `FutureDatePicker` |
 | Armazón correcto, cuerpo distinto | 42 | 39 | |
 | Fuera del armazón de Mi panel | 30 | 30 | La entrada del Asistente viejo salió del menú; su página sigue (tanda 1b) |
 | No abren con el negocio de ejemplo | 2 | 2 | Vehículos e inmuebles: dan 404 a propósito, porque los clasificados están apagados (`DIRECTORY_LISTINGS_ENABLED`); ninguna fila ni enlace lleva ahí |
@@ -309,8 +309,25 @@ Gastos, Productos, Facturación y Pagos mejoraron por compartir la fila, pero no
 Candados:
 
 - De pantalla (`tests/e2e/pro-contrato-visual.spec.ts`): Solicitudes, Clientes y Citas pasan a cerradas a 390 px. Ahí se exige cero `<select>`, `<details>`, tablas y `<h1>`, y una sola acción principal a lo ancho de 44 px. Mide la pantalla como llega, sin que las ayudas de prueba abran filtros.
-- De código (`tests/ci/contrato-mi-negocio.test.mjs`): `SECCIONES_CERRADAS` no cambia. Las tres secciones cuelgan de `business-panel.tsx` y de los editores de solicitudes, que todavía tienen campos y `<select>` a mano en sus formularios y detalles. La línea base bajó de 1.908 a 1.890 incumplimientos.
+- De código (`tests/ci/contrato-mi-negocio.test.mjs`): desde la segunda ronda del 26 de diciembre `SECCIONES_CERRADAS` incluye "Clientes / Productos y servicios" y "Citas" (cero incumplimientos en `business-panel.tsx`, `product-clipper.tsx`, `agenda-calendar.tsx` y lo demás que esas raíces importan). Solicitudes sigue abierta: 106 incumplimientos en 18 archivos de formularios y diálogos (el editor de la solicitud, etapas, canales, seguimiento, importación, tablero), con unas 22 especificaciones que manejan sus `<select>` nativos; es una tanda propia. En `business-panel.tsx` quedó un `eslint-disable` explicado para 15 hallazgos del lint de hooks que ya existían y que el lint nunca había leído.
 
 Tanda 4, en parte: la lista de borradores de "Facturas y pagos" usa `BarraDeLista` ("Nuevo borrador", "Activos / Archivados", buscador) y `PanelEmptyState`; la pestaña Pagos cambió el `<select>` "Mostrar pagos" por `StatusFilterTabs` y sus `<details>` por `FilaPlegable` (`src/components/ui/fila-plegable.tsx`), y conserva el título "Facturas y pagos" en Modo sencillo. Queda de la tanda 4: en Pagos, los dos botones de arriba, el segundo título "Pagos recibidos" y las dos fechas nativas del filtro; el detalle y el editor del borrador; y la lista de cotizaciones privadas (`?tab=pro_estimates`, que no tiene entrada en el menú: "Cotizaciones" abre la lista de Mi panel).
 
+Segunda ronda del 26 de diciembre, puntos 4 y 5 (primera parte): en Pagos, los dos botones pasaron al "..." del encabezado, el título repetido quedó solo para lectores de pantalla y las fechas usan `FechaDeFiltro` (el selector de fechas compartido, que solo entrega fechas completas); Gastos usa `BarraDeLista` y una sola tarjeta de totales; "Agregar desde enlace" es una acción del "..." de Productos; Trabajos y Tareas usan `BarraDeLista` y, en teléfono, tarjetas con círculo de ícono. Quedan: tablas de Trabajos y Tareas en computadora, el detalle y el editor del borrador de factura, la lista de cotizaciones privadas, Mensajes, Avisos y Equipo.
+
 Lo que falta de la tanda 3: los filtros de Solicitudes en computadora; los formularios y detalles de las tres secciones (campos, `SelectMenu`, selector de fechas, `<details>` dentro del detalle del cliente y de la cita); Mensajes y Avisos.
+
+## 13. Tercera ronda del 26 de diciembre: lo que faltaba
+
+Lo que la sección 12 deja como pendiente de Facturación, Pagos, Cotizaciones, Mensajes, Avisos, Equipo, formularios de Solicitudes, Trabajos, Tareas y Productos se hizo en esta ronda.
+
+- **Piezas nuevas.** `Desplegable` (`src/components/ui/desplegable.tsx`) se escribe igual que un `<select>` (con sus `<option>`) y dibuja `SelectMenu`; `FilaPlegable` avisa al abrirse y se abre sola si un campo obligatorio de adentro está vacío; `ProRecordCard` acepta el menú con teclado.
+- **Facturación, Pagos y Cotizaciones.** El editor del borrador, sus secciones (cobro, impuestos, receptor, emisor, entrega, recurrencia), los recibos y las cotizaciones privadas usan los campos, desplegables, filas y vacíos del app. No se tocó la factura electrónica.
+- **Avisos, Mensajes y Equipo.** Avisos: "Sin leer / Todos", tipos en pastillas, cada aviso como fila con "..." y las preferencias en una fila que se despliega. Equipo: "Invitar persona" es la única acción principal; personas e invitaciones son filas con "..."; la tabla de permisos pasó a pastillas de rol con una lista de Sí y No.
+- **Solicitudes.** Formularios, etapas, canales, plantillas, importación y organizador de contactos sin controles nativos. Quedan a propósito: las solicitudes de cita (`appointment-requests-workspace.tsx`), porque también las ven clientes que no son admin, y la tabla de datos opcional de "Tabla".
+- **Trabajos y Tareas.** Una sola lista a todo ancho, sin tabla en computadora. En "..." de cada trabajo: anclar, cambiar responsables y seleccionar. En "..." de cada tarea: completar, abrir proyecto y seleccionar; al tocarla se abre su ventana con "Completar tarea". Las casillas aparecen cuando ya hay algo seleccionado, y exportar está en el "..." de la selección. El orden se elige en "Ordenar por".
+- **Productos.** El orden y los datos a la vista están en una fila que se despliega; "Ordenar por" dice el sentido en la misma opción ("Precio, menor a mayor") y ya no hay un botón aparte para invertirlo.
+
+El candado de código cierra además Cotizaciones, Facturación, Pagos, Avisos y Mensajes, Proyectos y Tareas. El de pantalla suma esas secciones, Equipo y Productos.
+
+Los 15 hallazgos del lint de hooks de `business-panel.tsx` quedaron corregidos en una tanda aparte y sin cambiar lo que hace la pantalla: los valores que leen los manejadores se guardan antes de los efectos (`useLayoutEffect`) y ya no mientras se dibuja. Se quitó el `eslint-disable`.

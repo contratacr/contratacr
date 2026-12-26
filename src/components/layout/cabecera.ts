@@ -23,7 +23,9 @@ export const CABECERA_BOTON =
 
 // UNA SOLA LÍNEA, SIEMPRE (dueño 2026-12-24): lo que no cabe termina en «...». El texto entero lo sigue leyendo el lector de
 // pantalla. No se achica la letra ni se parte en renglones en ninguna cabecera.
-export const CABECERA_TITULO = "min-w-0 truncate text-[19px] font-extrabold leading-6 text-[#162543]";
+// `ccr-letra-titulo`: the title's letters come inside the stylesheet (letra-de-titulo.css), so a first visit shows the
+// same letter as the rest instead of the fallback one.
+export const CABECERA_TITULO = "ccr-letra-titulo min-w-0 truncate text-[19px] font-extrabold leading-6 text-[#162543]";
 
 // El dibujo dentro del botón: 24 px y trazo de 2,5 (dueño 2026-12-26). Con 20 px y trazo fino, personas de más de 50 años no
 // notaban la flecha. Mismo color del título.

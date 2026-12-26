@@ -1,7 +1,7 @@
 import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Round 6C (2026-11-13): Round 6B follow-ups in MOCK mode. (1) A signed e-signature request accepts the change
@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`Round 6C: e-signature acceptanc
   // (3) Calendar auto-sync: choose «every 15 min»; the in-app scheduler runs the due window by itself once.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_company',empresa:'conectores'}));
   const auto=root.locator('[data-calendar-autosync]');await expect(auto).toBeVisible({timeout:90000});
-  await auto.locator('[data-calendar-autosync-interval="google"]').selectOption('15');
+  await elegir(auto.locator('[data-calendar-autosync-interval="google"]'),'15');
   await expect.poll(async()=>(await f.db.from('pro_calendar_autosync').select('interval_minutes').eq('owner_id',f.owner.id).eq('provider','google').maybeSingle()).data?.interval_minutes??0,{timeout:30000}).toBe(15);
   await page.reload();
   await expect.poll(async()=>(await f.db.from('pro_calendar_autosync_runs').select('status').eq('owner_id',f.owner.id)).data?.map(r=>r.status)??[],{timeout:90000}).toEqual(['ok']);

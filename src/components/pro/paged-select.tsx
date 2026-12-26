@@ -1,4 +1,6 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
+import {Input} from '@/components/ui/input';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { useLocale,useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -35,8 +37,8 @@ export function PagedSelect<T extends {id:string}>({url,value,label,placeholder,
  const fallback=selected?.id===value?selected:chosen?.id===value?chosen:undefined;
  const options=fallback&&!rows.some(r=>r.id===value)?[fallback,...rows]:rows;
  return <div className="space-y-2" aria-busy={loading}>
- <label className="block text-[13px] font-bold text-[#162543]"><span className={required?"after:text-red-500 after:content-['_*']":undefined}>{label}</span><select aria-label={label} name={name} value={value} required={required} disabled={disabled} onChange={e=>{const row=options.find(r=>r.id===e.target.value);setChosen(row);onChange(row);}} className="mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px]"><option value="">{loading&&!options.length&&!value?copy('loading'):placeholder}</option>{value&&!options.some(r=>r.id===value)&&<option value={value}>{en?"Selected record…":"Registro seleccionado…"}</option>}{options.map(row=><option key={row.id} value={row.id}>{optionLabel(row)}</option>)}</select></label>
- {(search||cursor||rows.length>7)&&<input aria-label={searchLabel} placeholder={searchLabel} value={search} maxLength={160} disabled={disabled} onChange={e=>{sequence.current++;busy.current=false;setLoading(true);setRows([]);setCursor(null);setSearch(e.target.value);}} className="min-h-11 w-full rounded-xl border border-[#e5e7eb] bg-white px-3 text-sm"/>}
+ <label className="block text-sm font-medium text-[#162543]"><span className={required?"after:text-red-500 after:content-['_*']":undefined}>{label}</span><span className="mt-1 block font-normal"><Desplegable aria-label={label} name={name} value={value} required={required} disabled={disabled} onChange={e=>{const row=options.find(r=>r.id===e.target.value);setChosen(row);onChange(row);}}><option value="">{loading&&!options.length&&!value?copy('loading'):placeholder}</option>{value&&!options.some(r=>r.id===value)&&<option value={value}>{en?"Selected record…":"Registro seleccionado…"}</option>}{options.map(row=><option key={row.id} value={row.id}>{optionLabel(row)}</option>)}</Desplegable></span></label>
+ {(search||cursor||rows.length>7)&&<Input aria-label={searchLabel} placeholder={searchLabel} value={search} maxLength={160} disabled={disabled} onChange={e=>{sequence.current++;busy.current=false;setLoading(true);setRows([]);setCursor(null);setSearch(e.target.value);}}/>}
  {!visibleError&&(loading||!rows.length)&&<p role="status" className="whitespace-normal break-words text-[13px] text-[#52627a]">{loading?copy('loading'):search.trim()?copy('empty'):(emptyLabel??copy('emptyAll'))}</p>}
  {cursor&&<Button type="button" variant="secondary" disabled={disabled||loading} onClick={()=>void load(cursor)}>{moreLabel}</Button>}
  {visibleError&&<p role="alert" className="text-sm text-red-700">{visibleError} <Button type="button" variant="secondary" onClick={()=>{void load();setDetailRetry(value=>value+1);}}>{en?'Retry':'Reintentar'}</Button></p>}

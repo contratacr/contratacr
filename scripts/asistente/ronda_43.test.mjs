@@ -24,7 +24,7 @@ const CASOS=[
  // The document of the last answer, also in the middle of telling it.
  ['es',[COT,'gracias','y dónde la encuentro después'],/^Queda en Cotizaciones/],['es',[COT,'le llega al cliente'],/^La envía usted/],['es',[CV,'trabajé en una soda 3 años','y como lo descargo'],/Descargar PDF.*tab=cv/s],['en',['make a quote','how does the client get it','is it free'],/^Yes, making quotes/],
  // What is dictated is of the quote, not a place to eat.
- ['es',[COT,'cliente Soda Mi Pueblo, en Liberia'],/directamente en la herramienta/],['es',[COT,'el equipo 285.000','Climas del Norte','y el 50% por adelantado'],/directamente en la herramienta/],
+ ['es',[COT,'cliente Soda Mi Pueblo, en Liberia'],/directamente en la herramienta/],/* Since round 56 the amounts that are clear are added up; nothing is written for them. */['es',[COT,'el equipo 285.000','Climas del Norte','y el 50% por adelantado'],/^Monto: ₡285\.000\.\s+La mitad de ₡285\.000 es ₡142\.500[^]*aquí no los anoto/],
  // Their account.
  ['es',['quiero eliminar mi cuenta','y si me arrepiento'],/no se puede recuperar.*Deshabilitar cuenta/s],['es',['quiero eliminar mi cuenta','mejor no'],/lo dejamos así/],['en',['password not working','still nothing'],/spam/],
  // «Sí» with nothing asked, and how it is paid.

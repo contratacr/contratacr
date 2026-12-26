@@ -85,6 +85,12 @@ export async function supplyRows(db:D1Database,o:CopyOptions):Promise<Json[]|nul
  const list=(v:unknown)=>typeof v==='string'?JSON.parse(v) as unknown:null;
  return rows&&rows.map(r=>({category_id:r.cat,professions:list(r.professions),provincia_id:r.prov,coverage_provincias:list(r.areas),coverage_country:r.country===1,verification_status:r.ver}));
 }
+/** What the profile of these professionals says today, for whoever saved them. Without the ones that are not public: the database decides about those. */
+export type TodayRow={id:string;business_name:string|null;videoconsulta:boolean|null;coverage_country:boolean|null};
+export async function todayRows(db:D1Database,ids:readonly string[],o:CopyOptions):Promise<TodayRow[]|null>{
+ const rows=await ask<{r:string}>(db,o,db.prepare("select json_object('id',id,'business_name',s->'$.business_name','videoconsulta',s->'$.videoconsulta','coverage_country',s->'$.coverage_country') r from pro where id in(select value from json_each(?1))").bind(JSON.stringify(ids)));
+ return rows&&rows.map(r=>JSON.parse(r.r) as TodayRow);
+}
 export async function hoursRows(db:D1Database,o:CopyOptions):Promise<{id:string;work_hours:unknown}[]|null>{
  const rows=await ask<{id:string;wh:string}>(db,o,db.prepare('select id,wh from pro where wh is not null'));
  return rows&&rows.map(r=>({id:r.id,work_hours:JSON.parse(r.wh)}));

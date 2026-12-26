@@ -1,0 +1,48 @@
+name: Avisos que faltaron
+
+# Three times a day: a job or a request that was published and nobody was told about, a quote whose e-mail did not go out or that
+# is still unanswered after two days, and applications nobody reviewed. docs/infra/avisos-que-faltaron.md
+
+on:
+  schedule:
+    # 8:00 a.m., 12:00 p.m. and 4:00 p.m. in Costa Rica.
+    - cron: "0 14,18,22 * * *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Ambiente"
+        required: true
+        type: choice
+        options:
+          - production
+          - test
+
+concurrency:
+  group: avisos-que-faltaron-${{ github.event_name == 'schedule' && 'production' || inputs.target }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ github.event_name == 'schedule' && 'production' || inputs.target }}
+    env:
+      APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Buscar y mandar los avisos que faltaron
+        run: |
+          set -euo pipefail
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then echo "::warning::Sin configurar en este ambiente."; exit 0; fi
+          case "$APP_URL" in https://*) ;; *) echo "::error::NEXT_PUBLIC_APP_URL must be an https URL."; exit 1 ;; esac
+          body="$(mktemp)"
+          status="$(curl -sS -o "$body" -w '%{http_code}' --retry 2 --retry-delay 20 --retry-all-errors --max-time 150 \
+            -X POST "${APP_URL%/}/api/internal/avisos/que-faltaron" -H "Authorization: Bearer $CRON_SECRET" -H "Content-Type: application/json")"
+          echo "HTTP $status"
+          cat "$body"; echo
+          [ "$status" = "200" ] && grep -q '"ok":true' "$body"
+          # Something had not gone out: it is already sent, but the cause has to be looked at.
+          if grep -qE '"(empleosAvisados|solicitudesAvisadas|cotizaciones)":[1-9]' "$body"; then echo "::warning::Hubo avisos que no habían salido; ya se enviaron. Revise la causa."; fi

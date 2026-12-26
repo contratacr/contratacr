@@ -1,11 +1,12 @@
 'use client';
+import {Input} from '@/components/ui/input';
 import {useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {isValidId} from '@/lib/cedula';
 
 type Contact={name:string;email?:string;phone?:string};
-export function ClientIdentification({initialValue,autoLookup,disabled,className,onPrefill,onIdentificationChange,onExisting}:{initialValue:string;autoLookup:boolean;disabled:boolean;className:string;onPrefill:(contact:Contact)=>void;onIdentificationChange:()=>void;onExisting:(id:string)=>void}){
+export function ClientIdentification({initialValue,autoLookup,disabled,onPrefill,onIdentificationChange,onExisting}:{initialValue:string;autoLookup:boolean;disabled:boolean;onPrefill:(contact:Contact)=>void;onIdentificationChange:()=>void;onExisting:(id:string)=>void}){
  const en=useLocale()==='en',tr=(es:string,enText:string)=>en?enText:es;
  const [value,setValue]=useState(initialValue),[status,setStatus]=useState(''),[existing,setExisting]=useState('');
  const prefill=useRef(onPrefill);useEffect(()=>{prefill.current=onPrefill;},[onPrefill]);
@@ -30,7 +31,7 @@ export function ClientIdentification({initialValue,autoLookup,disabled,className
  }
  return <div className="space-y-2" data-client-identification>
   <label className="block text-[13px] font-bold">{tr('Identificación (cédula, DIMEX o NITE)','Identification (national ID, DIMEX or NITE)')}
-   <input ref={input} name="identification" aria-label={tr('Identificación','Identification')} inputMode="numeric" maxLength={24} value={value} disabled={disabled} className={className} onBlur={()=>void lookup()} onChange={event=>{onIdentificationChange();request.current?.abort();request.current=null;last.current='';input.current?.setCustomValidity('');setValue(event.target.value);setExisting('');setStatus('');}}/>
+   <span className="mt-1 block"><Input ref={input} name="identification" aria-label={tr('Identificación','Identification')} inputMode="numeric" maxLength={24} value={value} disabled={disabled} className="text-[15px]" onBlur={()=>void lookup()} onChange={event=>{onIdentificationChange();request.current?.abort();request.current=null;last.current='';input.current?.setCustomValidity('');setValue(event.target.value);setExisting('');setStatus('');}}/></span>
   </label>
   {status&&status!=='applied'&&<p role="status" className="text-sm text-[#52627a]">{status==='existing'?tr('Este cliente ya está guardado.','This customer is already saved.'):status==='loading'?tr('Consultando…','Looking up…'):status==='missing'?tr('Sin datos disponibles.','No details available.'):tr('Consulta no disponible.','Lookup unavailable.')}</p>}
   {existing&&<Button type="button" variant="secondary" disabled={disabled} onClick={()=>onExisting(existing)}>{tr('Abrir cliente existente','Open existing customer')}</Button>}

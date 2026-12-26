@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {randomBytes,randomUUID as uuid} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir,esperarElegido} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {newCompanyInviteCode} from '../../src/lib/pro/team-roles';
@@ -47,13 +47,13 @@ for(const language of ['es','en'] as const)test(`Contact custom fields and addit
   const manager=page.locator('[data-contact-fields-manager]');await expect(manager).toBeVisible();
   await manager.locator('[data-contact-fields-new]').click();
   await manager.locator('[data-contact-fields-label]').fill(tr('Tipo de propiedad','Property type'));
-  await manager.locator('[data-contact-fields-kind]').selectOption('select');
+  await elegir(manager.locator('[data-contact-fields-kind]'),'select');
   await manager.locator('[data-contact-fields-options]').fill(tr('Casa\nApartamento\nLocal','House\nApartment\nStore'));
   await manager.locator('[data-contact-fields-save]').click();
   await expect(manager.locator('[data-contact-fields-count]')).toHaveAttribute('data-contact-fields-count','1',{timeout:60000});
   await manager.locator('[data-contact-fields-new]').click();
   await manager.locator('[data-contact-fields-label]').fill(tr('Área (m²)','Area (m²)'));
-  await manager.locator('[data-contact-fields-kind]').selectOption('number');
+  await elegir(manager.locator('[data-contact-fields-kind]'),'number');
   await manager.locator('[data-contact-fields-save]').click();
   await expect(manager.locator('[data-contact-fields-count]')).toHaveAttribute('data-contact-fields-count','2',{timeout:60000});
   await shot(page,`r05-fields-manager-${language}`,project);
@@ -63,7 +63,7 @@ for(const language of ['es','en'] as const)test(`Contact custom fields and addit
 
   // (2) Values and additional channels in the customer record.
   await expect(panel.locator('[data-contact-extras-edit]')).toBeEnabled({timeout:60000});await panel.locator('[data-contact-extras-edit]').click();
-  await panel.locator(`[data-contact-extras-input="${typeField.id}"]`).selectOption(tr('Casa','House'));
+  await elegir(panel.locator(`[data-contact-extras-input="${typeField.id}"]`),tr('Casa','House'));
   await panel.locator(`[data-contact-extras-input="${areaField.id}"]`).fill('12x');
   await panel.locator('[data-contact-extras-add="phone"]').click();await panel.locator('[data-contact-extras-channel-value="0"]').fill('7000-1234');
   await panel.locator('[data-contact-extras-add="email"]').click();await panel.locator('[data-contact-extras-channel-value="1"]').fill(`oficina.${id}@example.test`);
@@ -93,7 +93,7 @@ for(const language of ['es','en'] as const)test(`Contact custom fields and addit
   const csv=[[tr('Nombre','Name'),tr('Correo','Email'),tr('Teléfono','Phone'),tr('Tipo de propiedad','Property type'),tr('Teléfono adicional','Phone 2')].join(','),
    `Nueva ${id},nueva.${id}@example.test,6111-2222,${tr('Apartamento','Apartment')},6333-4444`,`Repetida ${id},oficina.${id}@example.test,,,`,`Mala ${id},mala.${id}@example.test,,${tr('Bodega','Warehouse')},`].join('\n');
   await organizer.locator('[data-contacts-file]').setInputFiles({name:'clientes.csv',mimeType:'text/csv',buffer:Buffer.from(csv,'utf8')});
-  await expect(organizer.locator('[data-contacts-map="3"]')).toHaveValue('custom:'+typeField.id,{timeout:30000});await expect(organizer.locator('[data-contacts-map="4"]')).toHaveValue('phone2');
+  await esperarElegido(organizer.locator('[data-contacts-map="3"]'),'custom:'+typeField.id,{timeout:30000});await esperarElegido(organizer.locator('[data-contacts-map="4"]'),'phone2');
   await organizer.locator('[data-contacts-review]').click();
   await expect(organizer.locator('[data-contacts-counts]')).toHaveAttribute('data-contacts-counts','1/1/0/1',{timeout:60000});
   await expect(organizer.locator('[data-contacts-row="duplicate"]')).toContainText('Cliente ronda '+id);

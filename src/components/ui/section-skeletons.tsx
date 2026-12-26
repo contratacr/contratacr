@@ -1,5 +1,6 @@
 "use client";
 
+import { createContext, useContext, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { cabeceraDelPanelEnEspera } from "@/lib/panel-tab-labels";
@@ -92,10 +93,19 @@ export function PanelSkeleton({ seccion = false, tab }: { seccion?: boolean; tab
   );
 }
 
+/**
+ * The real body of the section, when it needs no data and the server already knows who may see it (the menu of «Mi negocio»,
+ * mi-panel-en-pro.tsx). On a phone it takes the place of the list skeleton, exactly where the section has it once loaded. On a
+ * computer the skeleton stays until the account card above is known: its height depends on the pending steps, and the rows
+ * would move under the pointer.
+ */
+export const PanelBodyReady = createContext<ReactNode>(null);
+
 /** The body alone, for a screen that already draws the header (mi-panel.tsx keeps its own bar mounted while it loads). */
 export function PanelSkeletonBody({ seccion = false, tab }: { seccion?: boolean; tab?: string | null } = {}) {
   // Counted as a mounted skeleton, so the section's own skeleton that takes over shows without a wait too.
   useEsqueletoInmediato(true);
+  const listo = useContext(PanelBodyReady);
   if (seccion) {
     // En computadora una sección abierta se ve igual que el panel (cabecera,
     // menú de la izquierda y tarjeta): la lista suelta de abajo es la forma del
@@ -103,11 +113,11 @@ export function PanelSkeletonBody({ seccion = false, tab }: { seccion?: boolean;
     return (
       <>
       <div className="hidden lg:block"><PanelSkeletonBody /></div>
-      <div className="bg-white lg:hidden" aria-busy="true" role="status">
+      {listo ? <div data-panel-body-ready="" className="bg-white px-4 pb-6 pt-4 sm:px-5 lg:hidden">{listo}</div> : <div className="bg-white lg:hidden" aria-busy="true" role="status">
         <div className="px-4 pt-4 sm:px-5">
           <PanelListSkeleton {...(LISTA_DE_SECCION[tab ?? ""] ?? { rows: 3, compacto: true })} inmediato />
         </div>
-      </div>
+      </div>}
       </>
     );
   }

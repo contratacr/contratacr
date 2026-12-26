@@ -34,7 +34,7 @@ const PARA_CONTRATAR=/^(?!.*\b(?:empresa|agencia|alguien|persona|company|agency|
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /** Questions about ContrataCR itself, the account or a greeting: the guided answers already have their text. */
 const PRODUCTO=[
- /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|gracias|muchas gracias|thanks|thank you|ayuda|help|menu|que puede hacer|what can you do)( \w+){0,2}$/,
+ /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|gracias|muchas gracias|thanks|thank you|ayuda|help|menu|que puede hacer|what can you do)(?! (?:necesito|ocupo|busco|quiero|need) (?!ayuda|algo|help|informacion|info|preguntar|saber)\w)( \w+){0,2}$/,
  /\b(contratacr|contrata cr|esta (app|aplicacion|pagina|plataforma)|this (app|site|platform))\b/,
  /\b(contrasena|password|mi cuenta|my account|cerrar sesion|iniciar sesion|log ?in|sign in|sin cuenta|without an account)\b/,
  /\b(comision|commission|suscripcion|subscription|verificarme|verificacion|get verified|verification)\b/,

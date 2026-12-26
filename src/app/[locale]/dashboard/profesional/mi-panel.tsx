@@ -30,7 +30,7 @@ import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarS
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
-import { lazy, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
+import { lazy, useContext, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
@@ -98,7 +98,7 @@ import { useAvisosSinLeer } from "@/hooks/use-avisos-sin-leer";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
-import { PanelSkeletonBody } from "@/components/ui/section-skeletons";
+import { PanelBodyReady, PanelSkeletonBody } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
 import { EsqueletoQueSale, PildoraDelMenu, useSalidaDeEsqueleto } from "@/components/dashboard/movimiento-panel";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
@@ -106,6 +106,7 @@ import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { getDashboardCache, setDashboardCache, subscribeDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import {
   dashboardBootstrapKey,
+  takeWarmBootstrap,
   type DashboardBootstrap,
   type DashboardProfileData,
 } from "@/lib/dashboard-bootstrap-cache";
@@ -550,6 +551,7 @@ export default function DashboardPage() {
   const [noProTries, setNoProTries] = useState(0);
   const focusKeyRef = useRef(0);
   const bootstrapHydratedForRef = useRef<string | null>(null);
+  const profileOnItsWayRef = useRef<string | null>(null);
   const nextFocusKey = useCallback(() => {
     focusKeyRef.current += 1;
     return focusKeyRef.current;
@@ -649,11 +651,12 @@ export default function DashboardPage() {
   // (professionalRecordResolving), pero estos efectos la trataban como cliente: reescribían la
   // URL a ?tab=sent_projects&mode=use y fijaban el modo cliente, y cuando la ficha llegaba
   // 700 ms después el enlace directo ya se había perdido. Ahora esperan a que se resuelva.
-  // Private ContrataCR Pro (no public directory profile): after the retries the record is genuinely absent and the
-  // account has Pro access, so the panel opens (business sections) instead of waiting forever on the skeleton.
+  // Private ContrataCR Pro (no public directory profile): the record was asked for once and there is none, and the server
+  // confirmed the Pro access, so the business section opens at once. It used to wait for the four retries too: 2.8 s of
+  // skeleton for an account that never had a record (2026-12-26). Without that confirmation nothing changes.
   // Only for the business sections: elsewhere a missing record keeps the old behaviour (wait, then finish the registration).
   const proSectionRequested = !!rawRequestedTab && rawRequestedTab.startsWith("pro_");
-  const privateProAccount = proEnabled && noProTries >= 4 && proSectionRequested;
+  const privateProAccount = proEnabled && noProTries >= 1 && proSectionRequested;
   const providerRecordPending = !!user && canOffer(user) && !pro && !proLoadError && !privateProAccount;
   useEffect(() => {
     if (authLoading || loading || !user || isProvider || providerRecordPending || !requestedOfferOnlyTab) return;
@@ -950,6 +953,25 @@ export default function DashboardPage() {
     // user id; explicit refresh events below remain responsible for later syncs.
     if (bootstrapHydratedForRef.current === user.id) return;
     bootstrapHydratedForRef.current = user.id;
+    // The header warmed these same rows a moment ago (or is doing it): the panel takes them instead of asking again.
+    const warm = takeWarmBootstrap(user.id);
+    if (warm) {
+      profileOnItsWayRef.current = user.id;
+      const sequence = proFetchSequenceRef.current;
+      // Same limit as asking for it here: a request left hanging by the network must not hold the panel.
+      void withPromiseTimeout(warm, 8_000, "dashboard-warm-timeout").catch(() => null).then((rows) => {
+        // Failed, a provider without a record yet, or something newer was asked meanwhile: as always.
+        if (!rows || (!rows.pro && canOffer(user)) || sequence !== proFetchSequenceRef.current) {
+          void fetchPro();
+          void fetchProfile();
+          return;
+        }
+        setPro(rows.pro as ProData | null);
+        setProfile(rows.profile);
+        setLoading(false);
+      });
+      return;
+    }
     const cached = getDashboardCache<DashboardBootstrap>(dashboardBootstrapKey(user.id));
     if (cached) {
       // Una ficha profesional en la caché sí es respuesta: se pinta el panel de
@@ -981,12 +1003,14 @@ export default function DashboardPage() {
       return;
     }
     queueMicrotask(() => fetchPro());
-  }, [user, refreshKey, fetchPro]);
+  }, [user, refreshKey, fetchPro, fetchProfile]);
 
   // Base profile (name/avatar) for the header, works for seekers with no pro row.
   useEffect(() => {
     if (!user) return;
-    queueMicrotask(() => fetchProfile());
+    const onItsWay = profileOnItsWayRef.current === user.id;
+    profileOnItsWayRef.current = null;
+    if (!onItsWay) queueMicrotask(() => fetchProfile());
     window.addEventListener("ccr:profile-updated", fetchProfile);
     window.addEventListener("ccr:identity-updated", fetchProfile);
     return () => {
@@ -1021,9 +1045,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user) return;
-    let stopped = false;
+    let stopped = false, last = 0;
     const refreshVerificationState = () => {
-      if (stopped || document.hidden) return;
+      // Coming back to the tab fires both events: one reading.
+      if (stopped || document.hidden || Date.now() - last < 1_000) return;
+      last = Date.now();
       void fetchPro({ silent: true });
       void fetchProfile();
     };
@@ -1073,15 +1099,15 @@ export default function DashboardPage() {
   // (cannot offer) is never bounced; a missing pro row is normal for them.
   useEffect(() => {
     if (authLoading || loading || pro || !user || proLoadError) return;
-    if (!canOffer(user)) return;
+    // Private ContrataCR Pro in a business section: it is open already, nothing to wait for. Any other section asks again.
+    if (!canOffer(user) || privateProAccount) return;
     if (noProTries < 4) {
       const id = setTimeout(() => fetchPro(), 700);
       return () => clearTimeout(id);
     }
-    // Private ContrataCR Pro (no public directory profile) stays in the panel instead of finishing the registration.
-    if ((proEnabled && proSectionRequested) || !proAccessReady) return;
+    if (!proAccessReady) return;
     router.replace("/registro/profesional");
-  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proEnabled, proAccessReady, proSectionRequested]);
+  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proAccessReady, privateProAccount]);
 
 
 
@@ -1526,7 +1552,9 @@ export default function DashboardPage() {
   const proPanelTab = proEnabled && (activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab));
   // «Modo sencillo»: four entries take the name of what they hold («Facturas y pagos», «Trabajos»…). Read from this browser;
   // inside a business screen it also asks the server once, so a section opened by its address on a new device gets its name.
-  const modoSencillo = useProSimpleModeState(proPanelTab) === true;
+  // The business space needs it for its first screen: it is asked for together with the access, not after it. The server
+  // checks the access again on its own, and until the access is confirmed nothing of the business is shown.
+  const modoSencillo = useProSimpleModeState(proPanelTab || (!!user && proSectionRequested && !proAccessReady)) === true;
   // A section that puts its own «+» / «…» in the header gets ONE slot, in the header shown at this width.
   const phoneLayout = useIsProPhone();
   const proHeaderSlot = proPanelTab ? PANEL_PRO_HEADER_SLOTS[activeTab] ?? null : null;
@@ -1632,7 +1660,9 @@ export default function DashboardPage() {
   }, [tituloDeBarra, barraEnRaiz, barraEnPaso]);
 
   // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
-  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
+  // With the real rows already on screen (PanelBodyReady) there is no skeleton to fade.
+  const cuerpoListo = useContext(PanelBodyReady);
+  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando && !(cuerpoListo && preferMobileMenuDefault));
   // La forma sale solo de la URL: la preferencia del teléfono no existe en el servidor y romper la hidratación rehacía
   // toda la página.
   const cuerpoEnEspera = <PanelSkeletonBody seccion={!cabeceraEnEspera.raiz} tab={requestedTab} />;
@@ -2356,7 +2386,7 @@ export default function DashboardPage() {
                         {/* A section opened from the list swaps this area on a tap: its skeleton shows at once, never a
                             blank area first (skeleton-continuity.tsx). */}
                         <EsqueletosSinEspera>
-                        <Suspense fallback={<SectionLoading />}>
+                        <Suspense fallback={cuerpoListo ?? <SectionLoading />}>
                         {TABS_WITH_SUBTITLE.has(activeTab) && (
                           <SectionHeadline subtitulo={t(`subtitles.${activeTab}`)} className="mb-4" />
                         )}

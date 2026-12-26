@@ -4,7 +4,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {workFixture,cleanupWorkFixture,local,post,json,snapshot,state,oldDocuments,estimateRows,assertOnlyWorkAppend,workEndpoint,publicationsEndpoint} from './private-estimate-work-fixture';
 import {estimateInput} from './pro-private-estimate-publications-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,esperarElegido} from './helpers';
 import {rowButton} from './pro-quote-row-phone';
 async function reloadActual(page:Page){
  const timeOrigin=await page.evaluate(()=>performance.timeOrigin),accept=async(dialog:import('playwright/test').Dialog)=>{expect(dialog.type()).toBe('beforeunload');await dialog.accept();};
@@ -58,7 +58,7 @@ for(const language of ['es','en'] as const){
    const action=publications.locator('[data-private-estimate-work-action]');
    await action.getByRole('button',{name:en?'Continue to job':'Continuar al proyecto',exact:true}).click();
    const form=action.locator('[data-private-estimate-work-form]');
-   await expect(form.getByLabel(en?'Job':'Proyecto',{exact:true})).toHaveValue('new');
+   await esperarElegido(form.getByLabel(en?'Job':'Proyecto',{exact:true}),'new');
    await expect(form).toContainText(en?'Quote amount':'Importe de la cotización');
    await expect(form).toContainText(en?'USD 24.72':'₡24,72');
    await form.getByRole('button',{name:en?'Continue to job':'Continuar al proyecto',exact:true}).click();

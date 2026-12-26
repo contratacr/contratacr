@@ -162,6 +162,9 @@ export function compararConObjeto(conversacion: Fila, persona: string, mensajes:
   });
 }
 
+/** 0040 may not be applied yet. */
+const tieneBuzones = async (d1: D1) => (await conTope(d1.prepare("select 1 x from sqlite_master where name='message_outbox'").bind().all())).results.length > 0;
+
 /**
  * An account that is deleted: the objects of its conversations and what D1 keeps of them. Also with the shadow off, while there is something of it. Throws if
  * it could not be done: the deletion is tried again. Without the binding the objects empty themselves in a week.
@@ -173,6 +176,6 @@ export async function olvidarMensajes(persona: string): Promise<void> {
     .catch((error) => { if (/no such table/i.test(String(error))) return { results: [] }; throw error; });
   for (const { id } of results) {
     if (MENSAJES) await conTope(MENSAJES.get(MENSAJES.idFromName(id)).borrar());
-    await conTope(d1.batch(["message_objects", "message_shadow_differences"].map((t) => d1.prepare(`delete from ${t} where conversation_id=?1`).bind(id))));
+    await conTope(d1.batch(["message_objects", "message_shadow_differences", ...(await tieneBuzones(d1) ? ["message_outbox"] : [])].map((t) => d1.prepare(`delete from ${t} where conversation_id=?1`).bind(id))));
   }
 }

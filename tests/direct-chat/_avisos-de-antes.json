@@ -766,7 +766,7 @@
     "user_id": "00000002-0000-4000-8000-000000000000",
     "type": "new_job",
     "title": "Nueva vacante",
-    "message": "Publicaron \"Pintor\" en Pintura. Abra el empleo y escríbale por WhatsApp a quien lo publicó.",
+    "message": "Publicaron \"Pintor\" en Pintura. Abra el empleo y postúlese.",
     "data": {
      "link": "/empleos?job=00000100-0000-4000-8000-000000000000",
      "job_id": "00000100-0000-4000-8000-000000000000",
@@ -779,7 +779,7 @@
     "user_id": "00000003-0000-4000-8000-000000000000",
     "type": "new_job",
     "title": "Nueva vacante",
-    "message": "Publicaron \"Pintor\" en Pintura. Abra el empleo y escríbale por WhatsApp a quien lo publicó.",
+    "message": "Publicaron \"Pintor\" en Pintura. Abra el empleo y postúlese.",
     "data": {
      "link": "/empleos?job=00000100-0000-4000-8000-000000000000",
      "job_id": "00000100-0000-4000-8000-000000000000",
@@ -817,13 +817,13 @@
    {
     "userId": "00000002-0000-4000-8000-000000000000",
     "title": "Nueva vacante",
-    "body": "Publicaron \"Pintor\" en Pintura. Abra el empleo y escríbale por WhatsApp a quien lo publicó.",
+    "body": "Publicaron \"Pintor\" en Pintura. Abra el empleo y postúlese.",
     "url": "/empleos?job=00000100-0000-4000-8000-000000000000"
    },
    {
     "userId": "00000003-0000-4000-8000-000000000000",
     "title": "Nueva vacante",
-    "body": "Publicaron \"Pintor\" en Pintura. Abra el empleo y escríbale por WhatsApp a quien lo publicó.",
+    "body": "Publicaron \"Pintor\" en Pintura. Abra el empleo y postúlese.",
     "url": "/empleos?job=00000100-0000-4000-8000-000000000000"
    }
   ]

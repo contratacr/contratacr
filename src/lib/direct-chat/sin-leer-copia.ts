@@ -18,16 +18,26 @@ const FRESH_MS = 3 * 60_000;
 const SURE_MS = 60_000;
 const NOTE_MS = 800;
 const COPIED_AT = "(select cast(s.v as integer) from copy_state s where s.area='chat' and s.k='fresh_at')";
+const NOTED = `select 1 x from chat_unread_marks m where m.person=?1 and m.at>${COPIED_AT}-${SURE_MS} limit 1`;
 const MINE = "(c.client_id=?1 and c.client_unread_count>0 or c.professional_profile_id=?1 and c.client_id<>?1 and c.professional_unread_count>0)";
 
 const on = () => process.env.CHAT_UNREAD_D1 === "1" && areaRead("chat");
+
+/**
+ * Whether what D1 has of this person's conversations is as good as the database: the first query gives a row while the copies of these areas are recent,
+ * the second one while something of theirs is changing. Null: nobody notes the changes, so the copy does not do.
+ */
+export const alDiaPara = (userId: string) => (on() ? (areas: readonly string[]) => [
+  { sql: `select 1 x where not exists(select 1 from json_each(?1) a where not exists(select 1 from copy_state s where s.area=a.value and s.k='fresh_at' and cast(s.v as integer)>=?2))`, args: [JSON.stringify(areas), Date.now() - FRESH_MS] },
+  { sql: NOTED, args: [userId] },
+] : null);
 
 /** The conversations with something unread, and those where something has not been marked as delivered yet. */
 export async function sinLeerDeLaCopia(userId: string): Promise<{ filas: Unread[]; sinRecibir: string[] } | null> {
   if (!on() || !UUID.test(userId)) return null;
   const rows = await queryArea("chat", "unread", [
     { sql: `select 1 x from chat_unread_state u where u.k='scope' and u.v='all' and ${COPIED_AT}>=?1`, args: [Date.now() - FRESH_MS] },
-    { sql: `select 1 x from chat_unread_marks m where m.person=?1 and m.at>${COPIED_AT}-${SURE_MS} limit 1`, args: [userId] },
+    { sql: NOTED, args: [userId] },
     // The same as conversacionesSinLeer (unread-count.ts): neither blocked nor archived nor deleted on their side, the latest 50.
     { sql: `select c.id,c.client_id,c.client_unread_count,c.professional_unread_count from direct_conversations c where (c.client_id=?1 or c.professional_profile_id=?1) and c.status<>'blocked'
        and (c.client_id=?1 and c.client_archived_at is null or c.professional_profile_id=?1 and c.professional_archived_at is null)

@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,elegir} from './helpers';
 import {local,login,origin,ownerFixture,proOff} from './pro-round2-fixture';
 // PRO_ENABLED off: replies go through «Mi negocio» (/api/negocio/respuestas, same schema and SQL).
 const REPLIES=proOff?'/api/negocio/respuestas':'/api/pro/review-replies';
@@ -79,7 +79,7 @@ for(const language of ['es','en'] as const)test(`M1: owner reply with edit histo
    /* Hydrated (the professional profile's write card). */await expect(g.locator('[data-place-review-form][data-ready]')).toBeVisible({timeout:45000});
    const flag=g.locator(`[data-review-flag="${reviewId}"]`);
    await flag.getByText(t('Reportar reseña','Report review')).click();
-   await flag.getByLabel(t('Motivo','Reason'),{exact:true}).selectOption('fake');
+   await elegir(flag.getByLabel(t('Motivo','Reason'),{exact:true}),'fake');
    await flag.getByRole('button',{name:t('Enviar reporte','Send report')}).click();
    await expect(g.locator('[data-review-flag-sent]')).toBeVisible();
   }finally{await guest.close();}

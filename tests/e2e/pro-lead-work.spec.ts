@@ -115,13 +115,14 @@ for(const language of ['es','en'] as const){
    await expectNoHorizontalOverflow(page);
    // Lead sources are grouped (Referral, Digital media, Traditional media, Other).
    await page.locator('[data-lead-origin-editor]').getByRole('button',{name:en?'Edit channel':'Editar canal'}).click();
-   await expect(page.locator('[data-lead-origin-form] optgroup')).toHaveCount(4);
-   await expect(page.locator('[data-lead-origin-form] optgroup[data-lead-source-group="digital"]')).toHaveAttribute('label',en?'Digital media':'Medios digitales');
+   await page.locator('[data-lead-origin-form]').getByRole('combobox').first().click();
+   await expect(page.locator('[data-selectmenu-list] [data-grupo-de-lista]')).toHaveText(en?['Referral','Digital media','Traditional media','Other']:['Recomendación','Medios digitales','Medios tradicionales','Otros']);
+   await page.keyboard.press('Escape');await expect(page.locator('[data-selectmenu-list]')).toHaveCount(0);
    await page.reload();await expect(panel).toBeVisible({timeout:60000});
    await page.evaluate(()=>{(window as unknown as {__printed:number}).__printed=0;window.print=()=>{(window as unknown as {__printed:number}).__printed++;};});
-   await panel.locator('[data-lead-more]').click();await page.locator('[data-lead-print]').click();
+   await panel.locator('[data-lead-more]').getByRole('button').click();await page.getByRole('menuitem',{name:en?'Print':'Imprimir',exact:true}).click();
    await expect.poll(()=>page.evaluate(()=>(window as unknown as {__printed:number}).__printed)).toBe(1);
-   await panel.locator('[data-lead-more]').click();await page.locator('[data-lead-delete]').click();
+   await panel.locator('[data-lead-more]').getByRole('button').click();await page.getByRole('menuitem',{name:en?'Delete':'Eliminar',exact:true}).click();
    await page.getByRole('dialog').last().getByRole('button',{name:en?'Delete':'Eliminar',exact:true}).click();
    await expect.poll(async()=>(await f.db.from('pro_lead_center_records').select('id').eq('id',f.paint)).data?.length,{timeout:45000}).toBe(0);
    expect(errors).toEqual([]);

@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir} from './helpers';
 import {origin,pdf,proOwner,loginAs} from './pro-file-ops-harness';
 
 // Row 31: permissions per folder of the company library for current team members. Default: only the owner; a grant
@@ -71,7 +71,7 @@ for(const language of ['es','en'] as const)test(`Company library folder permissi
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_files`);const library=page.locator('[data-company-files]');
   await library.locator(`[data-company-folder="${top}"] [data-folder-access-open]`).click({timeout:60000});
   const dialog=page.getByRole('dialog',{name:en?'Folder permissions':'Permisos de la carpeta'});await expect(dialog.locator('[data-folder-access-member]')).toHaveCount(1,{timeout:60000});
-  await dialog.getByLabel(en?'Permission for Ana Integrante':'Permiso de Ana Integrante').selectOption('edit');
+  await elegir(dialog.getByLabel(en?'Permission for Ana Integrante':'Permiso de Ana Integrante'),'edit');
   await expect(dialog.getByRole('status').filter({hasText:en?'Permission saved.':'Permiso guardado.'})).toBeVisible({timeout:60000});
   expect((await db.from('pro_company_folder_access').select('level').eq('owner_id',owner.id).eq('folder_id',top).eq('member_user_id',member.id).single().throwOnError()).data!.level).toBe('edit');
   await expectNoHorizontalOverflow(page);
