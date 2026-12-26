@@ -27,20 +27,20 @@ export type LegacyBusinessCategory = {
 };
 export const LEGACY_BUSINESS_CATEGORIES: Readonly<Record<string, LegacyBusinessCategory>> = {
   restaurantes_comida: { section: "restaurantes", vertical: "restaurant" },
-  cafeterias: { section: "cafes", vertical: "cafe_bar", kind: "cafe" },
-  panaderia: { section: "cafes", vertical: "cafe_bar", kind: "bakery" },
+  cafeterias: { section: "cafes", vertical: "cafe_bar", kind: "cafe", filter: { kind: "cafe" } },
+  panaderia: { section: "cafes", vertical: "cafe_bar", kind: "bakery", filter: { kind: "bakery" } },
   farmacias: { section: "farmacias", vertical: "pharmacy" },
   gasolineras: { section: "gasolineras", vertical: "fuel" },
   supermercados_minisuper: { section: "supermercados", vertical: "grocery" },
   ferreterias: { section: "ferreterias", vertical: "hardware", kind: "hardware" },
-  carnicerias_verdulerias: { section: "mercados-y-carnicerias", vertical: "food_shop", kind: "butcher" },
-  papelerias_librerias: { section: "tiendas", vertical: "retail", kind: "stationery" },
-  tiendas_mascotas: { section: "veterinarias", vertical: "vet_pets", kind: "pet_shop" },
-  veterinaria: { section: "veterinarias", vertical: "vet_pets", kind: "veterinary" },
-  optica_lentes: { section: "salud", vertical: "health", kind: "optician" },
+  carnicerias_verdulerias: { section: "mercados-y-carnicerias", vertical: "food_shop", kind: "butcher", filter: { kind: "butcher" } },
+  papelerias_librerias: { section: "tiendas", vertical: "retail", kind: "stationery", filter: { kind: "stationery" } },
+  tiendas_mascotas: { section: "veterinarias", vertical: "vet_pets", kind: "pet_shop", filter: { kind: "pet_shop" } },
+  veterinaria: { section: "veterinarias", vertical: "vet_pets", kind: "veterinary", filter: { kind: "veterinary" } },
+  optica_lentes: { section: "salud", vertical: "health", kind: "optician", filter: { kind: "optician" } },
   // Taxonomy 2026-12-09 (step 5, owner OK). Duplicate ids of the business categories above (service-id-aliases.ts sends
   // their pages to the live id; their providers still count as businesses of the section).
-  cafeteria: { section: "cafes", vertical: "cafe_bar", kind: "cafe" },
+  cafeteria: { section: "cafes", vertical: "cafe_bar", kind: "cafe", filter: { kind: "cafe" } },
   farmacia: { section: "farmacias", vertical: "pharmacy" },
   gasolinera: { section: "gasolineras", vertical: "fuel" },
   gimnasio: { section: "gimnasios", vertical: "fitness", kind: "gym", filter: { kind: "gym" } },

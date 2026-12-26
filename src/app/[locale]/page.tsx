@@ -90,7 +90,7 @@ function homeHeroSlides(locale: string) {
   if (!sections.size) return undefined;
   return HOME_HERO_SLIDES.flatMap((s) => {
     if ("section" in s && !sections.has(s.section)) return [];
-    const href = "section" in s ? `/${s.section}` : rutaDeBusqueda({ categoria: s.categoria });
+    const href = "section" in s ? `/${s.section}${s.view ? `?${s.view}` : ""}` : rutaDeBusqueda({ categoria: s.categoria });
     // The same icon the section or service shows everywhere (section-visuals.ts), drawn here so the client gets no icon map.
     const Icon = "section" in s ? sectionIcon(s.section) : categoryIcon(s.categoria);
     return [{ key: s.key, title: locale === "en" ? s.en : s.es, href, icon: <Icon className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden /> }];

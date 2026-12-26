@@ -1,4 +1,5 @@
 import {SafeImg} from '@/components/ui/safe-img';
+import {placeTypeName} from '@/lib/directory/group-tree';
 import {MapPin,Star} from 'lucide-react';
 import {BusinessAvatar} from './business-avatar';
 import {ScrollRow} from '@/components/landing/scroll-row';
@@ -26,7 +27,7 @@ export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:
  return <section aria-labelledby="place-similar" data-similar-places={places.length} className="-mx-4 sm:-mx-4">
   <ScrollRow center title={<h2 id="place-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{title}</h2>} prevLabel={t('Anteriores','Previous')} nextLabel={t('Siguientes','Next')}>
    {places.map(({item,photo,logo})=>{
-    const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
+    const kind=kindLabel(item.vertical.id,item.attributes.kind,en)&&placeTypeName(item.vertical.id,item.attributes.kind,en,'',item.name);
     const area=item.address.adminArea2??item.address.adminArea1??null,distance=item.distanceKm!=null&&item.distanceKm<0.1?(en?'very close':'muy cerca'):formatDistance(item.distanceKm,en);
     const rated=reviewsOn(item.vertical.id,item.attributes.kind)&&item.rating.count>0&&item.rating.average!=null;
     return <li key={item.slug} className="ccr-alza w-[72%] max-w-[260px] shrink-0 snap-start rounded-2xl">

@@ -13,9 +13,9 @@ test("a dish, a cuisine or a product opens its businesses", () => {
     ["pizza", "/restaurantes?cuisine=pizza"], ["Pizzas", "/restaurantes?cuisine=pizza"], ["hamburguesa", "/restaurantes?cuisine=hamburguesas"],
     ["hamburguesas", "/restaurantes?cuisine=hamburguesas"], ["sushi", "/restaurantes?cuisine=japonesa"], ["pollo", "/restaurantes?cuisine=pollo"],
     ["comida china", "/restaurantes?cuisine=china"], ["ceviche", "/restaurantes?cuisine=mariscos"], ["comida rápida", "/restaurantes?cuisine=comida-rapida"],
-    ["café", "/cafes?kind=cafe,coffee_shop"], ["helados", "/cafes?kind=ice_cream"], ["zapatos", "/tiendas?kind=shoes"],
+    ["café", "/cafes?kind=cafe"], ["helados", "/cafes?kind=ice_cream"], ["zapatos", "/tiendas?kind=shoes"],
     ["juguetes", "/tiendas?kind=toys"], ["flores", "/tiendas?kind=florist"], ["carnicería", "/mercados-y-carnicerias?kind=butcher"],
-    ["farmacia", "/farmacias"], ["ferretería", "/ferreterias"],
+    ["farmacia", "/farmacias"], ["ferretería", "/ferreterias?kind=hardware,building_materials,diy,trade"],
   ];
   for (const [text, href] of cases) expect(abre(text), text).toBe(href);
   expect(abre("ropa")).toMatch(/^\/tiendas\?kind=clothes/);

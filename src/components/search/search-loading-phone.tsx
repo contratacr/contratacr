@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, LayoutList, Map as MapIcon, SlidersHorizontal } from "lucide-react";
+import { placeViewLabel } from "@/lib/directory/group-tree";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { FiltersColumn, FiltersSidebar, OptionContent, SheetGroup, sheetOption } from "@/components/directory/result-chips";
@@ -18,8 +19,8 @@ export function tituloDelDestino(destino: string, locale: string): { titulo: str
   const url = new URL(destino, "https://contratacr.com");
   const ruta = url.pathname.replace(/^\/(?:es|en)(?=\/|$)/, "") || "/";
   if (esRutaDeSeccion(ruta)) {
-    // A kind or a food type has its own name («Pizza»): not guessed here.
-    const label = [...url.searchParams.keys()].some((k) => k === "kind" || k === "cuisine") ? undefined : DIRECTORY_SECTION_LABELS[ruta.split("/")[1]];
+    // A category has its own name («Panaderías», «Pizza»), the same the page will show.
+    const seccion = ruta.split("/")[1], label = placeViewLabel(seccion, Object.fromEntries(url.searchParams)) ?? DIRECTORY_SECTION_LABELS[seccion];
     return { titulo: label ? label[locale as "es" | "en"] ?? label.es : null, zona: "Costa Rica", seccion: true };
   }
   const f = filtrosDeRuta(ruta, esServicioDelCatalogo);

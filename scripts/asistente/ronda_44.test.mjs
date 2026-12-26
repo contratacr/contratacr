@@ -54,7 +54,7 @@ test('late or broken: the way of before, without asking the same again',async()=
 });
 test('a service wins: said along with a topic, or asked for with its name',async()=>{
  assert.match(await con(true,{accion:'buscar',servicio:'Mecánica automotriz',fijo:'mal_trabajo'},'el mecánico me dejó el carro peor'),/^Mecánica automotriz/);
- for(const [t,re] of [['ocupo un plomero en heredia, el otro me dejó el baño mal',/plomería en Heredia/i],['oficina de correos en heredia',/^Correos en Heredia/],['cajeros en limón',/^Bancos y cajeros/]]){assert.match(await con(true,tema('mal_trabajo'),t),re,t);assert.ok(pedidos.every(x=>!JSON.stringify(x).includes(T.DE_LO_SUYO)),t);}
+ for(const [t,re] of [['ocupo un plomero en heredia, el otro me dejó el baño mal',/plomería en Heredia/i],['oficina de correos en heredia',/^Correos en Heredia/],['cajeros en limón',/^Cajeros automáticos en Limón/]]){assert.match(await con(true,tema('mal_trabajo'),t),re,t);assert.ok(pedidos.every(x=>!JSON.stringify(x).includes(T.DE_LO_SUYO)),t);}
 });
 test('danger, thanks, a button and what a rule knows do not ask the model',async()=>{
  for(const t of ['mi papá no respira','muchas gracias','olvidé mi contraseña','me estafaron con el adelanto','Es otra cosa']){await con(true,tema('vender'),t);assert.equal(pedidos.length,0,t);}
@@ -79,7 +79,7 @@ const REGLAS=[
  // «Ya no ocupo» is the opposite of looking for it.
  ['es',['ya no ocupo plomero'],/lo dejamos así/],['es',['ya no busco trabajo'],/lo dejamos así/],['en',['i no longer need a plumber'],/^(?!Plumbing)/],['es',['ya no quiero plomero, busco un electricista'],/^Electricidad/],
  // Who they are, not what they look for.
- ['es',['soy cajera'],/^¿Busca empleo de cajera\?/],['es',['soy cajera','en limón'],/^(?!Bancos).*(?:cajera|empleo)/is],['en',['i am a cashier'],/^Are you looking for a job as a cashier\?/],['es',['cajeros en limón'],/^Bancos y cajeros/],['es',['trabajo de cajera'],/emple/],['es',['busco trabajo','soy cocinero'],/^(?!¿Busca empleo)/],['es',['soy pintor'],/Ofrezco servicios/],
+ ['es',['soy cajera'],/^¿Busca empleo de cajera\?/],['es',['soy cajera','en limón'],/^(?!Bancos).*(?:cajera|empleo)/is],['en',['i am a cashier'],/^Are you looking for a job as a cashier\?/],['es',['cajeros en limón'],/^Cajeros automáticos en Limón/],['es',['trabajo de cajera'],/emple/],['es',['busco trabajo','soy cocinero'],/^(?!¿Busca empleo)/],['es',['soy pintor'],/Ofrezco servicios/],
  // E-mails they do not want, and the post office.
  ['es',['ya no quiero recibir correos'],/enlace para dejar de recibirlos/],['en',['stop sending me emails'],/link to stop getting them/],['es',['oficina de correos en heredia'],/^Correos en Heredia/],
  // The trade is who did it: asked, not searched.

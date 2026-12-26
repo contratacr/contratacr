@@ -1,6 +1,5 @@
 import type {Metadata} from 'next';
-import {rutaDeImagenDeSeccion,tarjetaSocial} from '@/lib/seo/imagen-social';
-import {alternativasDeIdioma} from '@/lib/seo/alternates';
+import {sectionMetadata} from '@/lib/seo/section-metadata';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
 import type {SearchPageParams} from '@/lib/directory/search-server';
@@ -12,11 +11,9 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 export const dynamic='force-dynamic';
 export async function generateMetadata({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};
- const {locale}=await params,en=locale==='en',path='/atracciones';
+ const {locale}=await params,en=locale==='en';
  const title=en?'Attractions in Costa Rica':'Atracciones en Costa Rica',description=en?'Waterfalls, beaches, viewpoints, hot springs and national parks of Costa Rica on the map.':'Cataratas, playas, miradores, aguas termales y parques nacionales de Costa Rica en el mapa.';
- // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
- const filtered=Object.keys(await searchParams).length>0;
- return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description,rutaDeImagenDeSeccion('atracciones'))};
+ return sectionMetadata('atracciones',locale,await searchParams,title,description);
 }
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  if(!DIR_ENABLED)notFound();

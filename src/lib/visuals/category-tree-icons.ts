@@ -5,7 +5,7 @@ import {
   NotebookPen, Package, PaintRoller, PartyPopper, PenTool, PlugZap, Ruler, Scale, Shield, ShieldCheck, ShowerHead, Smile,
   SmilePlus, Snowflake, Sofa, Speaker, Spool, Sprout, Stethoscope, TrafficCone, Tractor, Trash2, TriangleAlert, Users,
   UtensilsCrossed, WashingMachine, Wheat, Zap, Briefcase, Bird, FerrisWheel, Landmark, Sun, Trees, Waves,
-  Baby, Beer, Fish, Gamepad2, IceCreamCone, Milk, Plane, Ship, Tent, ToyBrick, type LucideIcon,
+  Baby, Bean, Beer, CreditCard, Shirt, ShoppingBasket, Croissant, Fish, Gamepad2, IceCreamCone, Milk, Plane, Ship, Tent, ToyBrick, type LucideIcon,
 } from "lucide-react";
 import { CATEGORY_ICONS } from "@/lib/data/category-icons";
 import { treeServicePlace, type TreeRow } from "@/lib/directory/group-tree";
@@ -30,13 +30,14 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   tractor: Tractor, "trash-2": Trash2, "triangle-alert": TriangleAlert, users: Users, "utensils-crossed": UtensilsCrossed,
   "washing-machine": WashingMachine, wheat: Wheat, zap: Zap, briefcase: Briefcase,
   bird: Bird, "ferris-wheel": FerrisWheel, landmark: Landmark, sun: Sun, trees: Trees, waves: Waves,
-  baby: Baby, beer: Beer, fish: Fish, "gamepad-2": Gamepad2, "ice-cream-cone": IceCreamCone, milk: Milk, plane: Plane, ship: Ship,
+  baby: Baby, bean: Bean, beer: Beer, croissant: Croissant, "credit-card": CreditCard, shirt: Shirt, "shopping-basket": ShoppingBasket, fish: Fish, "gamepad-2": Gamepad2, "ice-cream-cone": IceCreamCone, milk: Milk, plane: Plane, ship: Ship,
   tent: Tent, "toy-brick": ToyBrick,
 };
 
 /** Icon of a row of the tree. */
 export function treeRowIcon(row: TreeRow, headingId?: string): LucideIcon {
   if (row.service) return CATEGORY_ICONS[row.service] ?? SERVICE_ICONS[row.service] ?? treeGroupIcon(headingId ?? "");
+  if (row.icon?.includes(":")) return sectionIcon(row.icon);
   if (row.icon) return ICONS[row.icon] ?? CATEGORY_ICONS[row.icon] ?? SERVICE_ICONS[row.icon] ?? treeGroupIcon(headingId ?? "");
   return row.section ? sectionIcon(row.link ?? row.section) : treeGroupIcon(headingId ?? "");
 }

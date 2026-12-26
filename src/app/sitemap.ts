@@ -1,4 +1,7 @@
 import type { MetadataRoute } from "next";
+import { isMixedSection, placeRowsOn } from "@/lib/directory/group-tree";
+import { HOME_PLACE_COUNTS } from "@/lib/data/home-place-counts";
+import { MIN_VALUE_PLACES } from "@/lib/directory/section-filters";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tramoFicha } from "@/lib/marketplace-url";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
@@ -74,7 +77,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Directorio (2026-11-18): las páginas de sección (/restaurantes, /cafes…) mientras DIR_ENABLED esté encendido, sin
   // Salud con DIR_HEALTH_ENABLED apagado. Las fichas van en /sitemap-directorio/sitemap/<sección>.xml (robots.ts las
   // lista). Sin fecha: la lista cambia con cada importación y no hay una fecha honesta por sección.
-  for (const s of sitemapSections()) for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, `/${s.section}`)}`, changeFrequency: "daily", priority: 0.7 });
+  // Each category is its own page (owner 2026-12-26): /cafes?kind=bakery, not the page that mixes bakeries, cafés and bars.
+  const secciones = sitemapSections().map((s) => s.section as string);
+  const categorias = [...secciones.filter((s) => !isMixedSection(s)).map((s) => `/${s}`), ...placeRowsOn(secciones).filter((r) => r.href.includes("?") && (HOME_PLACE_COUNTS[r.key] ?? 0) >= MIN_VALUE_PLACES).map((r) => r.href)];
+  for (const ruta of new Set(categorias)) for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, ruta)}`, changeFrequency: "daily", priority: 0.7 });
 
   try {
     const supabase = createAdminClient();

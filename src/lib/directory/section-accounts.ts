@@ -13,7 +13,7 @@ import { mainTradeFirst } from "./section-list";
 import { withoutDuplicatePros } from "./section-merge";
 import type { PlaceSearchItem } from "./search-schemas";
 import { businessIdsForView } from "./service-business-sections";
-import { servicesOfView } from "./group-tree";
+import { servicesOfView, sharedServicesOfView } from "./group-tree";
 import { normalizeText } from "./ranking";
 
 /** The filters this block understands. With any other one on (open now, a price, a text, the visible map…) the account's
@@ -28,9 +28,12 @@ const KNOWN = new Set(["province", "canton", "kind", "cuisine", "soda", "sort", 
  * place are left out: the place is their page.
  */
 export async function loadSectionAccounts(section: string, values: Record<string, string | undefined>): Promise<ProfessionalCardData[]> {
-  if (Object.entries(values).some(([k, v]) => !!v && !KNOWN.has(k))) return [];
-  const business = businessIdsForView(section, values), services = servicesOfView(section, values);
-  const ids = [...business, ...services];
+  // «Barberías» (/belleza?q=barber) is a category, not a typed text.
+  const byName = sharedServicesOfView(section, values);
+  if (Object.entries(values).some(([k, v]) => !!v && !KNOWN.has(k) && !(k === "q" && byName?.q === v.trim().toLowerCase()))) return [];
+  // A category by name lists no business type of the old catalogue: that id does not say it.
+  const business = byName ? [] : businessIdsForView(section, values), services = servicesOfView(section, values), shared = byName?.services ?? [];
+  const ids = [...business, ...services, ...shared];
   if (!ids.length) return [];
   const province = values.province ? PROVINCES.find((p) => normalizeText(p.name) === normalizeText(values.province!)) ?? getProvinceBySlugOrId(values.province) : undefined;
   const canton = values.canton ? (province ? [province] : PROVINCES).flatMap((p) => p.cantons).find((c) => normalizeText(c.name) === normalizeText(values.canton!)) : undefined;
@@ -39,10 +42,11 @@ export async function loadSectionAccounts(section: string, values: Record<string
   const read = (async () => {
     const pros = await searchProfessionals({ categoryIds: ids, provinceId: province?.id, cantonId: canton?.id, sortBy: "rating" });
     const main = (p: ProfessionalCardData) => business.includes(canonicalServiceId(p.categoryId)) || business.includes(p.categoryId);
+    const saysSo = (p: ProfessionalCardData) => !!byName && [p.categoryId, ...(p.professions ?? [])].some((id) => shared.includes(canonicalServiceId(id))) && normalizeText([p.fullName, p.businessName, p.bio, ...(p.workplaces ?? []).map((w) => w.name)].filter(Boolean).join(" ")).includes(byName.q);
     // A trade counts wherever the person lists it; a business type only as the main category.
-    const own = !services.length ? pros.filter(main) : pros.filter((p) => main(p) || (p.professions ?? []).some((id) => services.includes(id)));
+    const own = !services.length && !byName ? pros.filter(main) : pros.filter((p) => main(p) || (p.professions ?? []).some((id) => services.includes(id)) || saysSo(p));
     const linked = await confirmedLegacyLinks(own.map((p) => p.id));
-    return mainTradeFirst(own.filter((p) => !linked.has(p.id)), (p) => main(p) || services.includes(canonicalServiceId(p.categoryId)));
+    return mainTradeFirst(own.filter((p) => !linked.has(p.id)), (p) => main(p) || services.includes(canonicalServiceId(p.categoryId)) || shared.includes(canonicalServiceId(p.categoryId)));
   })();
   // Too slow or failed: the page goes on without the block and is marked as degraded, so that copy is never cached.
   return Promise.race([
