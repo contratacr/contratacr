@@ -1,5 +1,6 @@
 'use client';
-import {useCallback,useEffect,useState,useSyncExternalStore,type ReactNode} from 'react';
+import {useCallback,useEffect,useState,type ReactNode} from 'react';
+import {storeSimpleMode,useProSimpleModeState} from '@/lib/pro/simple-mode-client';
 import {useLocale} from 'next-intl';
 import {MessageCircle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -24,23 +25,16 @@ function fetchInfo(clientId?:string,fresh=false):Promise<Info>{
 }
 function useInfo(clientId?:string){
  const [info,setInfo]=useState<Info|null>(null),[error,setError]=useState(false),[tick,setTick]=useState(0);
- useEffect(()=>{let active=true;fetchInfo(clientId,tick>0).then(value=>{if(active){setInfo(value);setError(false);if(!clientId)storeSimple(value.simpleMode);}},()=>{if(active)setError(true);});return()=>{active=false;};},[clientId,tick]);
+ useEffect(()=>{let active=true;fetchInfo(clientId,tick>0).then(value=>{if(active){setInfo(value);setError(false);}},()=>{if(active)setError(true);});return()=>{active=false;};},[clientId,tick]);
  return {info,error,reload:useCallback(()=>setTick(value=>value+1),[])};
 }
 const tr=(en:boolean)=>(es:string,english:string)=>en?english:es;
 const pill='inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-center text-sm font-semibold whitespace-normal break-words';
 
-/* «Modo sencillo»: the last known value paints at once (localStorage); the server value follows. */
-const SIMPLE_KEY='pro-simple-mode',SIMPLE_EVENT='pro-simple-mode';
-function storeSimple(value:boolean){try{if(localStorage.getItem(SIMPLE_KEY)!==String(value)){localStorage.setItem(SIMPLE_KEY,String(value));window.dispatchEvent(new Event(SIMPLE_EVENT));}}catch{}}
-const subscribeSimple=(change:()=>void)=>{window.addEventListener(SIMPLE_EVENT,change);window.addEventListener('storage',change);return()=>{window.removeEventListener(SIMPLE_EVENT,change);window.removeEventListener('storage',change);};};
-const readSimple=()=>{try{return localStorage.getItem(SIMPLE_KEY);}catch{return null;}};
+/* «Modo sencillo»: the last known value paints at once (localStorage, lib/pro/simple-mode-client); the server value follows. */
+const storeSimple=storeSimpleMode;
 /** True only when the business has «Modo sencillo» on. Unknown → false (everything stays visible). */
-export function useProSimpleMode():boolean{
- const stored=useSyncExternalStore(subscribeSimple,readSimple,()=>null);
- useEffect(()=>{fetchInfo().then(value=>storeSimple(value.simpleMode),()=>undefined);},[]);
- return stored==='true';
-}
+export function useProSimpleMode():boolean{return useProSimpleModeState()===true;}
 
 /** Opens wa.me with the template already filled (synchronously, so no pop-up blocker) and logs it on the client's history. */
 export function WhatsAppSend({clientId,phone,template,vars,workId,label,primary=false,onSent}:{clientId?:string|null;phone?:string|null;template:WhatsAppTemplateKey;vars?:TemplateVars;workId?:string|null;label?:string;primary?:boolean;onSent?:()=>void}){
@@ -113,24 +107,20 @@ function ClientTimelineFeed({clientId}:{clientId:string}){
  </section>;
 }
 
-/** Configuración › Plantillas: «Modo sencillo», the WhatsApp texts and the tracking statuses. */
+/** Configuración › Plantillas: the WhatsApp texts and the tracking statuses. «Modo sencillo» has its own switch in Configuración (SimpleModeSwitch). */
 export function FieldFlowSettings(){
  const en=useLocale()==='en',t=tr(en),{info,error,reload}=useInfo();
- const [simple,setSimple]=useState<boolean|null>(null),[texts,setTexts]=useState<WhatsAppTemplates|null>(null),[statuses,setStatuses]=useState(''),[saving,setSaving]=useState(false),[message,setMessage]=useState('');
- useEffect(()=>{if(!info)return;const timer=setTimeout(()=>{setSimple(info.simpleMode);setTexts(info.templates);setStatuses(info.trackingStatuses.join('\n'));},0);return()=>clearTimeout(timer);},[info]);
+ const [texts,setTexts]=useState<WhatsAppTemplates|null>(null),[statuses,setStatuses]=useState(''),[saving,setSaving]=useState(false),[message,setMessage]=useState('');
+ useEffect(()=>{if(!info)return;const timer=setTimeout(()=>{setTexts(info.templates);setStatuses(info.trackingStatuses.join('\n'));},0);return()=>clearTimeout(timer);},[info]);
  async function save(){
-  if(!texts||simple===null)return;setSaving(true);setMessage('');
-  try{const response=await fetch('/api/pro/field-flow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'prefs',simpleMode:simple,templates:texts,trackingStatuses:statuses.split('\n').map(line=>line.trim()).filter(Boolean)})});if(!response.ok)throw Error();const saved=await response.json() as Info;storeSimple(saved.simpleMode);cache.clear();reload();setMessage(t('Configuración guardada.','Settings saved.'));}
+  if(!texts)return;setSaving(true);setMessage('');
+  try{const response=await fetch('/api/pro/field-flow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'prefs',templates:texts,trackingStatuses:statuses.split('\n').map(line=>line.trim()).filter(Boolean)})});if(!response.ok)throw Error();const saved=await response.json() as Info;storeSimple(saved.simpleMode);cache.clear();reload();setMessage(t('Configuración guardada.','Settings saved.'));}
   catch{setMessage(t('No se pudo guardar. Reintente.','Could not save. Try again.'));}finally{setSaving(false);}
  }
  if(error)return <div className="space-y-2"><p role="alert">{t('No se pudo cargar la configuración.','Could not load settings.')}</p><Button variant="secondary" onClick={reload}>{t('Reintentar','Retry')}</Button></div>;
- if(!texts||simple===null)return <PanelListSkeleton rows={3} compacto/>;
+ if(!texts)return <PanelListSkeleton rows={3} compacto/>;
  const field='w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white p-3 text-[15px]';
  return <section data-field-flow-settings className="space-y-5">
-  <label data-simple-mode-setting className="flex items-start gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4">
-   <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={simple} onChange={event=>setSimple(event.target.checked)}/>
-   <span className="min-w-0"><span className="block font-bold">{t('Modo sencillo','Simple mode')}</span><span className="block text-sm text-[#52627a]">{t('Oculta las herramientas avanzadas de construcción (mediciones, planos, tableros de ideas, selecciones, solicitudes de precio, órdenes de compra, subcontratistas, cronograma, presupuesto y anticipos). No se borra nada: puede volver a mostrarlas cuando quiera.','Hides the advanced construction tools. Nothing is deleted; you can show them again at any time.')}</span></span>
-  </label>
   <div className="space-y-3">
    <h3 className="font-bold">{t('Mensajes de WhatsApp','WhatsApp messages')}</h3>
    <p className="text-sm text-[#52627a]">{t('Puede usar {cliente}, {negocio}, {monto}, {fecha}, {enlace} y {estado}; se reemplazan al enviar.','You can use {cliente}, {negocio}, {monto}, {fecha}, {enlace} and {estado}.')}</p>

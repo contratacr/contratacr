@@ -47,6 +47,7 @@ const ProSupport=dynamic(()=>reconnectingImport(()=>import('./pro-support')).the
 const PaymentReconciliation=dynamic(()=>reconnectingImport(()=>import('./payment-reconciliation')).then(m=>m.PaymentReconciliation),{loading:ViewLoading});
 
 import {companyViews} from '@/lib/pro/company-views';
+import {proCompanyViewTitle} from '@/lib/pro/pro-menu';
 export {companyViews};
 export type CompanyView=typeof companyViews[number];
 type Copy={es:string;en:string};
@@ -91,12 +92,14 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
  const requested=params.get('empresa')||'contactos',view:CompanyView=(companyViews as readonly string[]).includes(requested)?requested as CompanyView:'contactos';
  const l=(copy:Copy)=>en?copy.en:copy.es;
  const meta=views[view];
+ // The screen is named as its menu entry (contrato visual, section 2): one name per screen, never a second one in the body.
+ const title=proCompanyViewTitle(en,view)??l(meta.title);
  useEffect(()=>{if(pendingImport!==view)return;pendingImport=null;pushProParams({importar:'1'});},[view]);
  return <div data-company-hub={view} className="min-w-0 space-y-5">
   {/* Owner 2026-12-11: every view is an entry of the Pro menu (Negocio, Marketing, Configuración, Ayuda, Próximamente),
       so the hub no longer has a menu of its own; the header carries the view's name. */}
-  <section aria-label={l(meta.title)} className="min-w-0 space-y-4">
-   <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 className="sr-only">{l(meta.title)}</h2>{view!=='contactos'&&view!=='articulos'&&(tester||!comingSoonViews.includes(view))&&l(meta.description)!==''&&<p className="text-sm text-[#52627a]">{l(meta.description)}</p>}</div>{view==='archivos'&&<div id="pro-company-hub-file-actions" className="h-11 w-11 shrink-0"/>}</div>
+  <section aria-label={title} className="min-w-0 space-y-4">
+   <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 className="sr-only">{title}</h2>{view!=='contactos'&&view!=='articulos'&&(tester||!comingSoonViews.includes(view))&&l(meta.description)!==''&&<p className="text-sm text-[#52627a]">{l(meta.description)}</p>}</div>{view==='archivos'&&<div id="pro-company-hub-file-actions" className="h-11 w-11 shrink-0"/>}</div>
    {view==='contactos'&&user&&<CatalogWorkspace key={user.id+':clients'} kind="clients"/>}
    {view==='articulos'&&user&&<CatalogWorkspace key={user.id+':products'} kind="products"/>}
    {view==='proveedores'&&<CompanyVendors/>}
@@ -111,9 +114,9 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
    {view==='insights'&&user&&<CompanyInsights key={user.id}/>}
    {view==='anuncios'&&user&&<ComingSoonGate feature="ad-builder" title={{es:'Anuncios en Meta y Google',en:'Meta and Google ads'}} text={{es:'Mientras tanto cree sus anuncios directamente en Meta o Google y mida los resultados en «Resultados de marketing».',en:'Meanwhile create your ads directly in Meta or Google and measure them in “Marketing insights”.'}}><CompanyAdBuilder key={user.id}/></ComingSoonGate>}
    {view==='integraciones'&&user&&<ComingSoonGate feature="integrations" title={{es:'Integraciones',en:'Integrations'}} text={{es:'Todavía no se conectan Hacienda, cobros en línea, firma electrónica ni inteligencia artificial. Puede crear e imprimir facturas y anotar los pagos que reciba.',en:'Hacienda, online payments, e-signature and AI are not connected yet. You can create and print invoices and record the payments you receive.'}}><CompanyIntegrations key={user.id}/></ComingSoonGate>}
-   {view==='conectores'&&user&&<ComingSoonGate feature="connectors" title={{es:'Google y Microsoft',en:'Google and Microsoft'}} text={{es:'Pronto podrá conectar su correo, calendario y archivos. Mientras tanto sus citas y archivos se manejan aquí en Pro.',en:'Soon you will connect your email, calendar and files. Meanwhile your appointments and files are managed here in Pro.'}}><CompanyConnectors key={user.id}/></ComingSoonGate>}
-   {view==='automatizacion'&&user&&<ComingSoonGate feature="automation" title={{es:'Automatización con otras herramientas',en:'Automation with other tools'}} text={{es:'Mientras tanto puede exportar su información en CSV.',en:'Meanwhile you can export your information as CSV.'}}><CompanyAutomation key={user.id}/></ComingSoonGate>}
-   {view==='reuniones'&&user&&<div className="space-y-5"><ComingSoonGate feature="video-meetings" title={{es:'Reuniones por video',en:'Video meetings'}} text={{es:'Mientras tanto cree la reunión en Zoom, Meet o WhatsApp y envíe el enlace a su cliente.',en:'Meanwhile create the meeting in Zoom, Meet or WhatsApp and send the link to your customer.'}}><CompanyMeetings key={user.id}/></ComingSoonGate><MeetingTypes key={user.id+':types'}/></div>}
+   {view==='conectores'&&user&&<ComingSoonGate feature="connectors" title={{es:'Correo y calendario',en:'Email and calendar'}} text={{es:'Pronto podrá conectar su correo, calendario y archivos. Mientras tanto sus citas y archivos se manejan aquí en Pro.',en:'Soon you will connect your email, calendar and files. Meanwhile your appointments and files are managed here in Pro.'}}><CompanyConnectors key={user.id}/></ComingSoonGate>}
+   {view==='automatizacion'&&user&&<ComingSoonGate feature="automation" title={{es:'Automatización',en:'Automation'}} text={{es:'Mientras tanto puede exportar su información en CSV.',en:'Meanwhile you can export your information as CSV.'}}><CompanyAutomation key={user.id}/></ComingSoonGate>}
+   {view==='reuniones'&&user&&<div className="space-y-5"><ComingSoonGate feature="video-meetings" title={{es:'Reuniones',en:'Meetings'}} text={{es:'Mientras tanto cree la reunión en Zoom, Meet o WhatsApp y envíe el enlace a su cliente.',en:'Meanwhile create the meeting in Zoom, Meet or WhatsApp and send the link to your customer.'}}><CompanyMeetings key={user.id}/></ComingSoonGate><MeetingTypes key={user.id+':types'}/></div>}
    {view==='contabilidad'&&user&&<CompanyAccounting key={user.id}/>}
    {view==='cobros'&&user&&<ComingSoonGate feature="online-payments" title={{es:'Cobros en línea',en:'Online payments'}} text={{es:'Mientras tanto anote en «Pagos» lo que reciba por SINPE, transferencia o efectivo.',en:'Meanwhile record in “Payments” what you receive by SINPE, transfer or cash.'}}><PaymentReconciliation key={user.id}/></ComingSoonGate>}
    {view==='documentos'&&user&&<DocumentBrandingSettings key={user.id}/>}

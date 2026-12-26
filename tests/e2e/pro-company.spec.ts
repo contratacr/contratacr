@@ -84,7 +84,7 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await openHub(page,language,'proveedores');
   const hub=page.locator('[data-company-hub]');
   await expect(proSpaceTitle(page)).toHaveText(tr('Proveedores','Suppliers'));
-  await expect(hub.getByRole('heading',{level:2,name:tr('Proveedores y subcontratistas','Suppliers and subcontractors'),exact:true})).toBeVisible();
+  await expect(hub.getByRole('heading',{level:2,name:tr('Proveedores','Suppliers'),exact:true})).toBeVisible();
   await expect(page.locator('[data-company-vendors-empty]')).toContainText(tr('Todavía no tiene proveedores.','You have no suppliers yet.'));
   // The hub has no menu of its own: the Pro menu marks the view (desktop side menu).
   await expect(page.locator('[data-company-hub] nav')).toHaveCount(0);

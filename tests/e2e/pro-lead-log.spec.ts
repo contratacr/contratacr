@@ -156,7 +156,7 @@ for(const language of ['es','en'] as const){
   test.setTimeout(240000);local(baseURL);const en=language==='en',f=await fixture(page.context()),errors:string[]=[];onAppPageError(page,message=>errors.push(message));
   try{
    await openLeads(page,language);
-   const add=page.getByRole('button',{name:en?'+ Add lead':'+ Agregar solicitud',exact:true});await expect(add).toBeEnabled({timeout:45000});await add.click();
+   const add=page.getByRole('button',{name:en?'Add lead':'Agregar solicitud',exact:true});await expect(add).toBeEnabled({timeout:45000});await add.click();
    const dialog=page.getByRole('dialog',{name:en?'Add lead':'Agregar solicitud',exact:true}),form=dialog.locator('[data-manual-lead-form]'),customer=form.getByLabel(en?'Customer':'Cliente',{exact:true});
    await expect(customer.locator('option[value="cli-beto"]')).toHaveCount(1,{timeout:45000});
    await customer.selectOption('cli-ana');

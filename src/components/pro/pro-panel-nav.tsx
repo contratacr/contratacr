@@ -42,9 +42,11 @@ export function ProGroupRows({groups}:{groups:ProMenuGroup[]}){
 }
 
 /** The screen of one group: its sections as rows, then the summary that belongs to the group, if any. */
-export function ProGroupSections({group,top}:{group:ProMenuGroup;top?:ReactNode}){
+export function ProGroupSections({group,top,before}:{group:ProMenuGroup;top?:ReactNode;before?:ReactNode}){
  const en=useLocale()==='en';
  return <div data-pro-group-screen={group.key} className="space-y-6">
+  {/* What the whole group depends on goes first (Configuración: the switch of the advanced modules). */}
+  {before}
   <nav aria-label={group.label} className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
    {group.items.map(item=><Row key={item.key} icon={item.icon} label={item.label} onClick={()=>openProMenuItem(item,en)} data={{'data-pro-hub-card':item.key,'data-pro-hub-entry':item.key}} morph={!item.href&&!item.team}/>)}
   </nav>
