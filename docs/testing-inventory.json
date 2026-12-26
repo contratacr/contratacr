@@ -8,7 +8,7 @@
     "handlers": 498,
     "components": 915,
     "hooks": 40,
-    "specs": 777
+    "specs": 778
   },
   "dashboardTabs": [
     "pro_tools",
@@ -97080,6 +97080,27 @@
       ]
     },
     {
+      "file": "tests/e2e/atras-despues-de-publicar.spec.ts",
+      "cases": [
+        {
+          "line": 10,
+          "title": "\"atrás desde la solicitud recién publicada no vuelve al formulario\""
+        },
+        {
+          "line": 11,
+          "title": "!isMobile"
+        },
+        {
+          "line": 12,
+          "title": "!process.env.E2E_TEST_PASSWORD"
+        },
+        {
+          "line": 18,
+          "title": "!una"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/auth-screens.spec.ts",
       "cases": [
         {
@@ -106987,23 +107008,23 @@
           "title": "\"el cliente publica una solicitud guiada con resumen antes de publicar\""
         },
         {
-          "line": 163,
+          "line": 157,
           "title": "\"un profesional manda una propuesta estructurada; el teléfono sigue privado\""
         },
         {
-          "line": 247,
+          "line": 241,
           "title": "\"el cliente compara lado a lado y elige; al otro profesional se le avisa\""
         },
         {
-          "line": 295,
+          "line": 289,
           "title": "\"después de elegir, solo el elegido recibe el WhatsApp del cliente\""
         },
         {
-          "line": 309,
+          "line": 303,
           "title": "\"Solicitar cotización en el app: llega como tarjeta y se contesta con una propuesta\""
         },
         {
-          "line": 386,
+          "line": 380,
           "title": "`Solicitar cotización por WhatsApp ${conSesion ? \"con sesión, profesional sin la app\" : \"sin sesión\"}: el texto sale prellenado, sin datos privados`"
         }
       ]
