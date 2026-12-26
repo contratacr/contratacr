@@ -95,8 +95,22 @@ function repairMojibake(value: string): string {
   return current;
 }
 
+// The same labels are repaired again and again (the whole catalog on each lookup). Bounded: it only saves time.
+const REPAIRED = new Map<string, string>();
+
 export function repairVisibleText<T extends string | null | undefined>(value: T): T {
   if (typeof value !== "string") return value;
+  if (value.length > 80) return repairText(value) as T;
+  let next = REPAIRED.get(value);
+  if (next === undefined) {
+    next = repairText(value);
+    if (REPAIRED.size >= 5000) REPAIRED.clear();
+    REPAIRED.set(value, next);
+  }
+  return next as T;
+}
+
+function repairText(value: string): string {
   let next: string = repairMojibake(value);
   for (const [pattern, replacement] of REPAIRS) {
     next = next.replace(pattern, (match) => {
@@ -107,7 +121,7 @@ export function repairVisibleText<T extends string | null | undefined>(value: T)
         : `${repaired[0].toLocaleLowerCase()}${repaired.slice(1)}`;
     });
   }
-  return next as T;
+  return next;
 }
 
 export function hasBrokenVisibleText(value: unknown): boolean {

@@ -10,7 +10,7 @@ import { peticionAutomatizada } from "../../src/lib/analytics/trafico-automatiza
 import * as measurement from "../../src/lib/privacy/measurement-request";
 import * as minimal from "../../src/lib/analytics/meta-minimal";
 const requireNode=createRequire(`${process.cwd()}/tests/e2e/meta-growth-runtime.spec.ts`);
-const sessionDoor={ safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
+const sessionDoor={ safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user, knownPerson: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
 function load<T>(file: string, mocks: Record<string,unknown>, globals: Record<string,unknown>={}) {
  const source=readFileSync(`${process.cwd()}/${file}`,"utf8");
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;

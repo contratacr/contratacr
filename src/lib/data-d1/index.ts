@@ -12,7 +12,7 @@ const on=(area:Area)=>process.env[AREAS[area].sync]==='1';
 /** Whether the pages may ask the copy of this area at all. */
 export const areaRead=(area:Area)=>on(area)&&process.env[AREAS[area].read]==='1'&&(AREAS[area].needs??[]).every(on);
 /** Whether D1 should save first in this area. It does once the cron has seen that the copy is complete (first.ts). */
-export const areaWrite=(area:Area)=>areaRead(area)&&!!AREAS[area].write&&process.env[AREAS[area].write!]==='1';
+export const areaWrite=(area:Area)=>areaRead(area)&&!!AREAS[area].write&&[AREAS[area].write!,...AREAS[area].also??[]].every(k=>process.env[k]==='1');
 /** The rows of several queries of an area, all of one moment, or null: ask the database. The caller has authorised them.
  * `shared`: for an answer that is kept for everybody; the mark of whoever asks (writeArea) is not looked at. */
 export const queryArea=async(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[],shared=false)=>areaRead(area)?import('./copy').then(m=>m.rowsOfArea(area,what,queries,shared)).catch(()=>null):null;

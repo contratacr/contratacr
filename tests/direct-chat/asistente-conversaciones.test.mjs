@@ -22,9 +22,10 @@ async function chat(modelo={},vacios=[]){
 }
 
 test('«hay otros?» never repeats, and says when there are no more',async()=>{
- const c=await chat(),a=await c.di('ocupo un electricista en san pedro'),b=await c.di('ya vi esos, hay otros?');
+ // A trade with more people in the province than the five of the first list.
+ const c=await chat(),a=await c.di('ocupo un cerrajero en san pedro'),b=await c.di('ya vi esos, hay otros?');
  assert.ok(a.titulos.length&&b.titulos.length);assert.equal(b.titulos.filter(x=>a.titulos.includes(x)).length,0);
- const d=await c.di('ninguno me sirve');assert.equal(d.titulos.length,0);assert.match(d.text,/no hay más opciones de electricidad/);
+ const d=await c.di('ninguno me sirve');assert.equal(d.titulos.length,0);assert.match(d.text,/no hay más opciones de cerrajería/);
 });
 test('the second, the first and the best of the list',async()=>{
  const c=await chat(),a=await c.di('donde puedo comer rico en heredia');
@@ -35,7 +36,7 @@ test('the second, the first and the best of the list',async()=>{
 });
 test('the service and the area stay until one of them changes',async()=>{
  const c=await chat();await c.di('ocupo un electricista en barva');
- assert.match((await c.di('mejor un pintor')).text,/^Pintura en Barva/);assert.match((await c.di('y en curridabat?')).text,/^Pintura en Curridabat/);
+ assert.match((await c.di('mejor un pintor')).text,/^Pintura en Barva/);assert.match((await c.di('y en curridabat?')).text,/pintura en Curridabat/i);
  assert.match((await c.di('mas cerca')).text,/Cerca de dónde/);assert.match((await c.di('en zapote')).text,/pintura en Zapote[^]*las mismas que ya le mostré/i);
 });
 test('without a model, a loose word does not start another search',async()=>{

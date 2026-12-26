@@ -40,13 +40,16 @@ export function client(s, who, source) {
       is(c, v) { assert.equal(v, null); where.push(`t.${c} is null`); return q; }, not(c, op, v) { assert.ok(op === "is" && v === null); where.push(`t.${c} is not null`); return q; },
       in(c, v) { args.push(v); where.push(`t.${c}::text = any($${args.length}::text[])`); return q; },
       order(c, { ascending = true } = {}) { order.push(`t.${c} ${ascending ? "asc" : "desc"}`); return q; }, limit(n) { max = ` limit ${n}`; return q; },
-      maybeSingle() { single = true; return q; }, single() { single = true; return q; }, insert(v) { kind = "insert"; values = v; return q; }, update(v) { kind = "update"; values = v; return q; },
+      maybeSingle() { single = true; return q; }, single() { single = true; return q; }, insert(v) { kind = "insert"; values = v; return q; }, update(v) { kind = "update"; values = v; return q; }, delete() { kind = "delete"; return q; },
+      upsert(v, o) { assert.deepEqual(o, { onConflict: "id", ignoreDuplicates: true }); kind = "upsert"; values = v; return q; }, contains(c, v) { args.push(JSON.stringify(v)); where.push(`t.${c} @> $${args.length}::jsonb`); return q; },
       async run() {
         s.asked.push(`${who}:${kind === "select" ? "" : `${kind}:`}${table}`);
         if (s.down && table === source) return { data: null, count: null, error: { message: "down" } };
         const w = where.length ? ` where ${where.join(" and ")}` : "", names = Object.keys(values ?? {});
         try {
           if (kind === "insert") return { data: (await many(`insert into public.${table}(${names}) values(${names.map((_, i) => `$${i + 1}`)}) returning id`, Object.values(values)))[0], error: null };
+          if (kind === "delete") { await many(`delete from public.${table} t${w}`, args); return { data: null, error: null }; }
+          if (kind === "upsert") { const all = [values].flat(), set = [...new Set(all.flatMap((r) => Object.keys(r)))]; return { data: await many(`insert into public.${table}(${set}) select ${set} from jsonb_populate_recordset(null::public.${table},$1) on conflict(id) do nothing returning id`, [JSON.stringify(all)]), error: null }; }
           if (kind === "update") return { data: await many(`update public.${table} t set ${names.map((n, i) => `${n}=$${args.length + i + 1}`)}${w} returning id`, [...args, ...Object.values(values)]), error: null };
           const count = o.count ? Number((await many(`select count(*) n from public.${table} t${w}`, args))[0].n) : null;
           if (o.head) return { data: null, count, error: null };

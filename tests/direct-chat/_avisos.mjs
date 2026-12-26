@@ -15,8 +15,8 @@ Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: "https://demo.supabase.co
 
 const STUBS = {
   "server-only": "", "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
-  "@/lib/supabase/server": "export const createClient=async()=>globalThis.__db;", "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__who;",
-  "@/lib/data-d1": "export const writeArea=async(_a,f)=>f(),readArea=(_a,db)=>db,refreshAreas=async()=>{};",
+  "@/lib/supabase/server": "export const createClient=async()=>globalThis.__db;", "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__who;export const knownPerson=safeGetUser;",
+  "@/lib/data-d1": "export const writeArea=async(_a,f)=>f(),readArea=(_a,db)=>db,refreshAreas=async()=>{},areaWrite=()=>false,settleArea=async()=>true;",
   "@/lib/auth/admin": "export const getApiAdmin=async()=>({id:globalThis.__admin,fullName:'Equipo'});", "@/lib/moderation/admin": "export const getSupportAdmin=async()=>({id:globalThis.__admin,fullName:'Equipo'});",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null,enforceRateLimitKey=async(k,n)=>globalThis.__cupo?.(k,n)??null;", "@/lib/projects/copia": "export const cuentaQueNoLeeSolicitudes=async()=>null,lectorDeSolicitudes=()=>globalThis.__db,solicitudesEnCopia=()=>false;",
   "@/lib/projects/project-recipients-server": "export const projectRecipients=async()=>globalThis.__tables.destinatarios;", "@/lib/projects/project-identity": "export const projectIdentity=()=>'101110111';",

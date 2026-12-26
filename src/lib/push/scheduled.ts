@@ -9,6 +9,9 @@ type PushScheduleEnv = {
 
 type WorkerFetch<Env, Context> = (request: Request, env: Env, ctx: Context) => Promise<Response>;
 
+/** Whether this Worker is the one that drains. */
+export const drainsHere = (env: PushScheduleEnv) => env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") === "https://contratacr.com" && isPushDeliveryEnabled(env.PUSH_DELIVERY_ENABLED ?? "false");
+
 /** GitHub schedules can be delayed for hours. Drain from the deployed Worker
  * itself so database-created notices do not depend on a browser being open.
  * Workers configured for test/preview do not drain either environment. */
@@ -17,8 +20,7 @@ export async function runScheduledPushDrain<Env extends PushScheduleEnv, Context
   env: Env,
   ctx: Context,
 ) {
-  if (env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") !== "https://contratacr.com") return;
-  if (!isPushDeliveryEnabled(env.PUSH_DELIVERY_ENABLED ?? "false")) return;
+  if (!drainsHere(env)) return;
   const secret = env.PUSH_WORKER_SECRET || env.CRON_SECRET;
   if (!secret) throw new Error("push_schedule_not_configured");
 

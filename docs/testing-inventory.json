@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1665,
+    "files": 1666,
     "controls": 7143,
     "pages": 163,
-    "handlers": 497,
+    "handlers": 498,
     "components": 908,
     "hooks": 40,
-    "specs": 773
+    "specs": 774
   },
   "dashboardTabs": [
     "pro_tools",
@@ -6001,7 +6001,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 233,
+          "line": 235,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit(onSubmit)}",
@@ -6009,7 +6009,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 255,
+          "line": 257,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6017,7 +6017,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 269,
+          "line": 271,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -8872,6 +8872,33 @@
         "tests/e2e/account-mfa.spec.ts",
         "tests/e2e/admin-mfa.spec.ts",
         "tests/e2e/admin-mfa-guard.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P0"
+    },
+    {
+      "file": "src/app/api/auth/session-recheck/route.ts",
+      "kind": "API / handler",
+      "group": "Autenticación y registro",
+      "route": "/api/auth/session-recheck",
+      "exports": [
+        "POST"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/auth-screens.spec.ts",
+        "tests/e2e/auth-support.spec.ts",
+        "tests/e2e/native-social-access.spec.ts",
+        "tests/e2e/apple-existing-account.spec.ts",
+        "tests/e2e/multiple-sign-in-methods.spec.ts",
+        "tests/e2e/last-used-sign-in.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -18811,7 +18838,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 54,
+          "line": 55,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -18819,7 +18846,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 305,
+          "line": 307,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => emailResend.resend(async () => { await performEmailChange(); })}",
@@ -18827,7 +18854,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 317,
+          "line": 319,
           "tag": "input",
           "label": "{t(\"newEmailPlaceholder\")}",
           "handler": "{(e) => setNewEmail(e.target.value)}",
@@ -18835,7 +18862,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 326,
+          "line": 328,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{sendEmailChange}",
@@ -18843,7 +18870,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 327,
+          "line": 329,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setEmailMode(false); setNewEmail(\"\"); setEmailError(null); }}",
@@ -18851,7 +18878,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 334,
+          "line": 336,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setEmailMode(true)}",
@@ -18859,7 +18886,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 363,
+          "line": 365,
           "tag": "input",
           "label": "{t(\"currentPassword\")}",
           "handler": "{(e) => setCurrentPw(e.target.value)}",
@@ -18867,7 +18894,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 372,
+          "line": 374,
           "tag": "input",
           "label": "{t(\"newPassword\")}",
           "handler": "{(e) => setNewPw(e.target.value)}",
@@ -18875,7 +18902,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 381,
+          "line": 383,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setShowPw((s) => !s)}",
@@ -18883,7 +18910,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 386,
+          "line": 388,
           "tag": "input",
           "label": "{t(\"repeatPassword\")}",
           "handler": "{(e) => setConfirmPw(e.target.value)}",
@@ -18891,7 +18918,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 396,
+          "line": 398,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{savePassword}",
@@ -18899,7 +18926,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 397,
+          "line": 399,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setPwMode(false); setCurrentPw(\"\"); setNewPw(\"\"); setConfirmPw(\"\"); setPwError(null); }}",
@@ -18907,7 +18934,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 408,
+          "line": 410,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => pwResend.resend(performReset)}",
@@ -18915,7 +18942,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 423,
+          "line": 425,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{sendReset}",
@@ -18923,7 +18950,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 431,
+          "line": 433,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setPwMode(true)}",
@@ -19325,7 +19352,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 36,
+          "line": 37,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n        if (!state) { setChecking(true); void refresh().catch(() => { setError(true); setChecking(false); }); }\n        else setMode(state.enrolled ? \"disable\" : \"enable\");\n      }}",
@@ -21132,7 +21159,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 92,
+          "line": 94,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit}",
@@ -21140,7 +21167,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 95,
+          "line": 97,
           "tag": "input",
           "label": "\"Correo de administrador\"",
           "handler": "{(e) => setEmail(e.target.value)}",
@@ -21148,7 +21175,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 99,
+          "line": 101,
           "tag": "input",
           "label": "\"Contraseña\"",
           "handler": "{(e) => setPassword(e.target.value)}",
@@ -21156,7 +21183,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 101,
+          "line": 103,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -21397,7 +21424,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 76,
+          "line": 78,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{verify}",
@@ -21405,7 +21432,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 78,
+          "line": 80,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{event => setCode(event.target.value.replace(/\\D/g, \"\").slice(0, 6))}",
@@ -21413,7 +21440,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 80,
+          "line": 82,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -21421,7 +21448,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 81,
+          "line": 83,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void startSetup()}",
@@ -21429,7 +21456,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 82,
+          "line": 84,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onCancel}",
@@ -21437,7 +21464,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 82,
+          "line": 84,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{async () => { await createClient().auth.signOut({ scope: \"local\" }); window.location.assign(en ? \"/en/login\" : \"/login\"); }}",
@@ -98041,6 +98068,39 @@
       ]
     },
     {
+      "file": "tests/e2e/cuenta-en-dos-aparatos.spec.ts",
+      "cases": [
+        {
+          "line": 30,
+          "title": "!canRunSeededRegression()"
+        },
+        {
+          "line": 33,
+          "title": "\"each account of the same browser sees its own photo and business\""
+        },
+        {
+          "line": 65,
+          "title": "\"closing the account on one device signs out the other at the next page\""
+        },
+        {
+          "line": 85,
+          "title": "\"a new password signs out the other device\""
+        },
+        {
+          "line": 109,
+          "title": "\"a second factor added on one device is missing on the other\""
+        },
+        {
+          "line": 133,
+          "title": "\"the recovery link of the e-mail signs out the other device\""
+        },
+        {
+          "line": 162,
+          "title": "\"who stops being an administrator loses the panel at once\""
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/cuentas-formularios-unit.spec.ts",
       "cases": [
         {
@@ -100793,15 +100853,15 @@
           "title": "`notifications support read, navigation and deletion in ${locale}`"
         },
         {
-          "line": 241,
+          "line": 243,
           "title": "\"every guide shows its real screens, in Spanish and English\""
         },
         {
-          "line": 280,
+          "line": 282,
           "title": "\"everyday words find the guide, and back goes from the steps to the list and then out\""
         },
         {
-          "line": 302,
+          "line": 304,
           "title": "\"the button of every guide opens its screen\""
         }
       ]

@@ -1,7 +1,7 @@
 import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proSameOrigin} from '@/lib/pro/route-common';
 import {listingCodeSchema} from '@/lib/directory/listing-schemas';
@@ -25,7 +25,7 @@ export async function POST(req:Request,{params}:{params:Promise<{code:string}>})
  const limited=await enforceRateLimit(req,'dir-listing-view',120,60_000);if(limited)return limited;
  const device=(await dirDeviceId(true))!,visitor=await hmacHex(pepper,'listing-view:'+device);
  const authed=headerHasSessionCookie(req.headers.get('cookie'));
- const user=authed?await safeGetUser(await createClient()):null;
+ const user=authed?await knownPerson(await createClient()):null;
  const r=await createAdminClient().rpc('dir_listing_activity_record',{p_code:code,p_metric:'view',p_visitor:visitor,p_actor:user?.id??null});
  if(r.error)return dirDbError(r.error);
  await recordVisit('anuncio',r.data,'view',visitor);

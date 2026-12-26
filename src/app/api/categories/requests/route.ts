@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readArea, refreshAreas } from "@/lib/data-d1";
 import { serviceSuggestionEditorLink } from "@/lib/service-suggestion-request";
 import { mensajeDeError } from "@/lib/api-errors";
 
 export async function GET(req: Request) {
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const db = createAdminClient();
   const catalog = readArea("catalogo", db); // no RLS there: the account filter below is the permission
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const body = await req.json().catch(() => null);
   if (typeof body?.suggestionId !== "string") return NextResponse.json({ error: mensajeDeError(req, { es: "Datos inválidos", en: "Invalid data" }) }, { status: 400 });

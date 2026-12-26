@@ -47,6 +47,7 @@ function setup({ build = "15", native = true, platform = "ios", providerError, p
     require: (name) => {
       if (name === "@/lib/auth/android-oauth-return") return returnExports;
       if (name === "@/lib/promise-timeout") return timeoutExports;
+      if (name === "@/lib/session/recheck") return { recheckMySessions: async () => {} };
       if (name === "@/lib/report-client-error") return { reportClientError: (_origin, error) => calls.diagnostics.push(error.message) };
       if (name === "@/hooks/use-native-app") return { isNativeAppRuntime: () => native };
       if (name === "@capgo/capacitor-social-login") return { SocialLogin: plugin };

@@ -42,7 +42,7 @@ Sus avisos se borran en Supabase (cascada y migración 166, también los de otro
 
 ## 5. Encender, en test
 
-1. Los pasos 1 a 4 de `encender-d1-en-test.md`; la base `datos` debe tener la 0014 y Supabase la 823.
+1. Los pasos 1 a 4 de `encender-d1-en-test.md`; la base `datos` debe tener la 0014 y la 0030, y Supabase la 823 y la 845 (con las que ellas piden: `avisos-primero-d1.md`).
 2. `NOTICES_D1_SYNC=1` en el ambiente de GitHub, desplegar. Esperar `complete = 1` del área `avisos`.
 3. `node scripts/data-d1/compare.mjs --project=<ref> --areas=avisos` debe dar `0 differences`.
 4. `NOTICES_D1_READ=1`, desplegar, revisar (`docs/testing-notes.md`).
@@ -54,6 +54,8 @@ Sus avisos se borran en Supabase (cascada y migración 166, también los de otro
 - Quitar el SQL: las dos variables en `0` y desplegado, la reversa de la 823 **antes** que la de la 808.
 
 No se mueve ningún dato: Supabase siempre está completo.
+
+**Que D1 los guarde primero**, por persona y apagado: `avisos-primero-d1.md`. Desde ese cambio el área copia también rol y cuenta cerrada (`account_states`): necesita la 845 y la 0030, y sin ellas la copia se detiene y contesta Supabase.
 
 ## 7. Consumo y sin comprobar
 

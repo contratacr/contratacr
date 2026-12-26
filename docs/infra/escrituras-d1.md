@@ -116,10 +116,10 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 | 4 | Cotizaciones | M | dos partes escriben, con numeración, y comparte tablas con Pro |
 | — | Soporte | con el 8 | revisado: no es seguro con este patrón. `cuenta-d1.md`, sección 8 |
 | 5 | Avisos y sus colas de correo y teléfono | L | los crean funciones y triggers de casi todas las áreas; van junto con ellas |
-| 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger |
+| 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger. **Revisado: después de las cuentas.** La mejor porción ahorra 1 o 2 llamadas en acciones raras: `publicaciones-primero-d1.md` |
 | 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL |
 | 8 | Mensajes directos | L | envío que ocurre una sola vez, bloqueos, archivos, tiempo real |
-| 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee |
+| 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee. **Es lo siguiente.** Cuentas: plan y ensayo local hechos, sin conectar (`cuentas-d1.md`); empieza por confirmar la sesión en D1 |
 
 **En claro:** favoritos prueba el mecanismo, no adelanta el total. Las áreas 1 a 4 son la parte parecida (soporte salió de ahí); de la 5 a la 9 está casi todo el trabajo y casi todo el riesgo. No hay base para una fecha antes de ver esta funcionando en test unas semanas y de terminar una del grupo 6.
 
@@ -173,7 +173,8 @@ Diseño, 2026-12-25. Escrito, sin aplicar: el candado por área y la llave del e
 |---|---|---|
 | Eventos de uso | D1, en su propia base, en grupos | solo se agregan, cada uno con su identificador; ninguna persona los espera |
 | Mensajes | Durable Object, uno por conversación | dos personas escriben y el orden importa |
-| Avisos y push | Durable Object, uno por persona | un solo dueño del contador, de "leído" y de lo que se envía a su teléfono |
+| Avisos | D1, por persona: escrito y apagado (`avisos-primero-d1.md`) | una lista, un contador y una marca caben en una transacción; no hizo falta un objeto |
+| Push | Durable Object, uno por persona (`push-do.md`) | un solo dueño de lo que se envía a su teléfono |
 | Correos | **Supabase, por ahora** (`correo-do.md`); un solo Durable Object cuando salgan las cuentas | un cupo y una cola: tiene que haber un único lugar que reserve, y hoy ya lo hay |
 | Listas, votos, contactos, favoritos | D1, como hoy | una persona escribe lo suyo |
 
@@ -251,6 +252,8 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 
 ### Mensajes: el orden entre dos personas
 
+**Primera etapa escrita y apagada** (`mensajes-do.md`): el objeto numera y compara, y Supabase sigue mandando. El modo que manda no conviene todavía: no quita pedidos mientras cuentas y avisos sigan en Supabase. Lo de abajo es el diseño completo.
+
 - **Un objeto por conversación.** Atiende un pedido a la vez, así que pone un **número seguido** (`n`) a cada mensaje. Ese número es el orden; la hora solo se muestra. Dos mensajes en el mismo instante quedan igual para los dos.
 - **Llave del envío**, creada en el teléfono o navegador antes de mandar y guardada con el mensaje: si se corta la red y reintenta, recibe el mismo mensaje. **Escrita en Supabase, sin aplicar** (840, `envio-una-vez.md`): sirve sin mudar nada, y es la misma que usará el objeto.
 - **Leído y recibido son "hasta el número n"**, por persona, y solo suben. Así un "leído" viejo que llega tarde no borra uno nuevo, y no hay que tocar cada mensaje. Los no leídos se cuentan: mensajes de la otra persona después de mi número. No hay contador que se descuadre.
@@ -284,8 +287,9 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 | 2 | Candado por área: hecho, por aplicar (843) | S | sí: las copias dejan de esperarse |
 | 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
 | 4 | Puerta única de avisos en el servidor: hecha, por publicar (`puerta-de-avisos.md`). Los de SQL, inventariados | L | sí: un aviso repetido entra una vez |
+| 4b | Avisos primero en D1, por persona: escrito y apagado (`avisos-primero-d1.md`) | M | — |
 | 5 | Colas en objetos. Push: escrito y apagado (`push-do.md`). Correo: se queda en Supabase hasta que salgan las cuentas (`correo-do.md`) | M | — |
-| 6 | Mensajes, y soporte con ellos | L | — |
+| 6 | Mensajes, y soporte con ellos. Mensajes en sombra: escrito y apagado (`mensajes-do.md`) | L | sí: encuentra envíos que no pasan por la puerta única |
 
 Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: cada una tiene un solo dueño a la vez, anotado en D1 como `leads`. Regresar es dejar de aceptar en el objeto, vaciar sus pendientes y devolver el dueño a Supabase.
 

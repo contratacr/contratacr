@@ -49,7 +49,7 @@ g.__db = { from: table };
 const STUBS = {
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>({});",
-  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__user;",
+  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__user;export const knownPerson=safeGetUser;",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;",
   "server-only": "",
   "@/lib/direct-chat/cuenta-cerrada": "export const cuentaCerrada=async()=>false;",

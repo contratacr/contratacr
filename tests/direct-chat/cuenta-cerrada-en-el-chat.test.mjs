@@ -8,9 +8,9 @@ const ROUTES = ["direct-chat/route.ts", "direct-chat/attachments/route.ts", "dir
 test("every chat handler checks that the account is open", () => {
   for (const file of ROUTES) {
     const code = readFileSync(`src/app/api/${file}`, "utf8");
-    const asks = code.match(/await (?:safeGetUser|currentUser)\(/g)?.length ?? 0;
-    const gates = code.match(/cuentaCerrada\(user\.id\)/g)?.length ?? 0;
+    const asks = code.match(/await (?:safeGetUser|knownPerson|currentUser)\(/g)?.length ?? 0;
+    const gates = code.match(/cuentaCerrada\(user\)/g)?.length ?? 0;
     // route.ts asks once, inside currentUser, which its four handlers use.
-    assert.ok(file === "direct-chat/route.ts" ? gates === 1 && !/await safeGetUser\((?![^)]*\)\;\n  return user &&)/.test(code) : gates === asks && gates > 0, file);
+    assert.ok(file === "direct-chat/route.ts" ? gates === 1 && !/await (?:safeGetUser|knownPerson)\((?![^)]*\)\;\n  return user &&)/.test(code) : gates === asks && gates > 0, file);
   }
 });

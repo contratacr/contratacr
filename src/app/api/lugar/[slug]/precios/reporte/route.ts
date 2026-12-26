@@ -1,7 +1,7 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {readArea,writeArea} from '@/lib/data-d1';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {PRICE_REPORT_KINDS,priceReportSchema} from '@/lib/directory/moderation-schemas';
@@ -39,7 +39,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
  const limited=await enforceRateLimit(req,'dir-price-report',10,60_000);if(limited)return limited;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para reportar un precio.');
+ const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para reportar un precio.');
  const perUser=await enforceRateLimitKey('dir-price-report:'+user.id,10,3_600_000);if(perUser)return perUser;
  let raw:unknown;try{raw=await proBoundedJson(req,2048);}catch{return dirFail(400,'invalid');}
  const body=priceReportSchema.safeParse(raw);if(!body.success)return dirFail(400,body.error.issues[0]?.path[0]==='price'?'price_invalid':'invalid');

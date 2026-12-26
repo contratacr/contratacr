@@ -4379,6 +4379,12 @@
     "closeRequestCta": "Ver mis solicitudes"
   },
   "asistenteApi": {
+    "buscaEmpleoDe": "¿Busca empleo de {puesto}?",
+    "siEmpleo": "Sí, ver empleos",
+    "empleoDe": "busco empleo de {puesto}",
+    "empleoDeEn": "busco empleo de {puesto} en {lugar}",
+    "ofrecerServicios": "Ofrecer mis servicios",
+    "textoOfrecerServicios": "Quiero ofrecer mis servicios",
     "negocioSinCategoria": "No encontré una categoría para eso en ContrataCR. Puede publicar una solicitud gratis para que le responda quien lo haga, o ver todas las categorías.",
     "negocioVerCategorias": "Ver categorías",
     "deQuienCotizacion": "¿La cotización es para un cliente suyo, o quiere que le coticen un trabajo a usted?",
@@ -4411,6 +4417,8 @@
     "otraCosa": "Es otra cosa",
     "otraCosaDigame": "Está bien, no es eso. Dígame con otras palabras qué necesita, o elija una de estas opciones.",
     "tambienBusco": "También me habló de {que}: se lo busco cuando quiera.",
+    "buscoQue": "Busco {que}",
+    "solicitudesDe": "Ver solicitudes de {que}",
     "buscarOtra": "Buscar {que}",
     "verPagina": "Ver su página",
     "comoContacto": "¿Cómo lo contacto?",

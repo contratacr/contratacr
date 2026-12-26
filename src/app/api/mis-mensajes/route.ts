@@ -5,7 +5,7 @@ import {drainPushOutbox} from '@/lib/push/worker';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {avisarHilosDeNegocio} from '@/lib/realtime/emitir';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {MESSAGE_REFUSED,messageTextOk,placeMessageReplySchema,type PlaceInboxThread,type PlaceThreadSummary} from '@/lib/directory/place-messages';
@@ -51,7 +51,7 @@ async function inboxThreads(db:Db,actor:string):Promise<PlaceInboxThread[]|null>
 }
 export async function GET(req:Request){
  const off=dirEnabledOnly();if(off)return off;
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
+ const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const q=new URL(req.url).searchParams;
  // The badge count runs on every screen change: its own, wider limit so it never eats the inbox's.
  const limited=q.get('conteo')?await enforceRateLimit(req,'dir-messages-count-'+user.id,240,60_000):await enforceRateLimit(req,'dir-messages-read-'+user.id,120,60_000);if(limited)return limited;
@@ -60,9 +60,9 @@ export async function GET(req:Request){
   // Only the count: no place metadata or logos (the root layout seeds the badge with this same function).
   const unread=await contarConversacionesDeNegocioSinLeer(db,user.id);if(unread===null)return dirFail(500,'db','No se pudieron cargar los mensajes.');
   // This runs on every screen: the account is only checked when there is something to tell.
-  return (unread?await closedAccount(db,user.id):null)??dirOk({unread});
+  return (unread?await closedAccount(db,user):null)??dirOk({unread});
  }
- const closed=await closedAccount(db,user.id);if(closed)return closed;
+ const closed=await closedAccount(db,user);if(closed)return closed;
  if(q.get('bandeja')){
   const threads=await inboxThreads(db,user.id);if(!threads)return dirFail(500,'db','No se pudieron cargar los mensajes.');
   return dirOk({threads});
@@ -79,12 +79,12 @@ export async function GET(req:Request){
 export async function POST(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
+ const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const limited=await enforceRateLimit(req,'dir-messages-reply-'+user.id,30,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
  const body=placeMessageReplySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
- const db=createAdminClient(),closed=await closedAccount(db,user.id);if(closed)return closed;
+ const db=createAdminClient(),closed=await closedAccount(db,user);if(closed)return closed;
  const r=await writeArea('contactos',()=>db.rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data}));
  // To the phone now, not on the next round of the schedule.
  if(!r.error)despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');

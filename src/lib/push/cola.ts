@@ -61,7 +61,9 @@ export async function entregarALosObjetos(tope: number): Promise<Resumen | null>
       if (telefonos.error || filas.error) return otraVez(job, "push_tokens_read_failed");
       if (!nacida || !job.notification_id || !conTelefono.has(job.user_id)) { resumen.suppressed += 1; await cerrar(job, "suppressed", null); return; }
       const push = { envio: job.id, aviso: job.notification_id, persona: job.user_id, nacio: nacida };
-      try { await alObjeto(enlace, job.user_id, (objeto) => objeto.ofrecer(push)); } catch { return otraVez(job, "objeto_sin_respuesta"); }
+      // Offering again is harmless: one slow answer (an object just waking up) must not cost the half minute of a retry and the next run.
+      const ofrecer = () => alObjeto(enlace, job.user_id, (objeto) => objeto.ofrecer(push));
+      try { await ofrecer().catch(ofrecer); } catch { return otraVez(job, "objeto_sin_respuesta"); }
       // False: the reservation was lost and somebody else owns the row. The object forgets the offer when it asks.
       if (!(await cerrar(job, "delivered", EN_OBJETO))) return;
       resumen.delivered += 1;

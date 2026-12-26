@@ -2,7 +2,9 @@ import { cache } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { localPerson } from "./local-person";
+import { sessionCookieName, userFromCookies } from "./cookie";
+import { localPerson, sessionInCopy, type KnownSession } from "./local-person";
+import { sessionCopyOn } from "./session-copy";
 
 // The one door for "who is this person" on the server (docs/infra/salida-de-supabase.md). Accounts still live in Supabase;
 // when they move, the callers stay as they are and this file changes.
@@ -13,6 +15,10 @@ import { localPerson } from "./local-person";
 //                 call; any doubt goes to livePerson. Returns the id alone, on purpose: e-mail, metadata and factors of
 //                 a token can be up to one hour old.
 //  liveSession    person, role and second-factor level together, all of them live.
+//  knownPerson    the ordinary pages and routes. With the sessions in D1 on (docs/infra/sesion-en-d1.md): the token is checked here and D1
+//                 says that the session is still open and the account active, without a call. Off, or with any doubt, it is livePerson.
+//                 Never for the team, the account and its keys, identity, claims, payments or Pro (isAlwaysLivePath; a test looks).
+//  knownSession   the same with role and second factor; pageUser, the same with what the page paints of that person.
 
 type LiveChecks = Map<string, { expiresAt: number; check: Promise<User | null> }>;
 // One map per page render (React's cache; in route handlers and the middleware each call gets a new one, so nothing is
@@ -53,8 +59,56 @@ export async function livePerson(supabase: SupabaseClient, timeoutMs = 6_000, ch
   }
 }
 
+const renderKnown = cache((): Map<string, Promise<KnownSession | null>> => new Map());
+/** The session of this client by the copy in D1; one question per page render. Null: ask the accounts server. */
+async function inCopy(supabase: SupabaseClient): Promise<KnownSession | null> {
+  if (!sessionCopyOn()) return null;
+  // Renewing it may need the network: no longer than the accounts server itself would be waited for.
+  const token = await withPromiseTimeout(supabase.auth.getSession(), 3_000, "session-copy-token-timeout").then(({ data }) => data.session?.access_token, () => null);
+  if (!token) return null;
+  const known = renderKnown(), asked = known.get(token) ?? sessionInCopy(async () => token);
+  known.set(token, asked);
+  const answer = await asked;
+  // Its life is checked again: the answer may be reused later in a long render.
+  return answer && answer.claims.exp * 1000 > Date.now() ? answer : null;
+}
+
+export type Person = {
+  id: string;
+  /** D1 said, in this same request, that the account is open, not of the team, and lacks no second factor: it is not asked again. */
+  open?: true;
+  /** What the accounts server answered, when it was asked: for whoever checks the second factor. The e-mail and the rest: livePerson. */
+  live?: User;
+};
+/** Who this is, for the ordinary pages and routes, writes included. Whoever needs the e-mail or the name asks livePerson. */
+export async function knownPerson(supabase: SupabaseClient, timeoutMs?: number): Promise<Person | null> {
+  const known = await inCopy(supabase);
+  if (known) return { id: known.id, open: true };
+  const live = await livePerson(supabase, timeoutMs);
+  return live && { id: live.id, live };
+}
+
+/** Person, role and level: from D1, or live. A "yes" of D1 is never an administrator, a closed account or a missing second factor. */
+export async function knownSession(supabase: SupabaseClient): Promise<(Omit<LiveSession, "user"> & { user: { id: string } }) | null> {
+  const known = await inCopy(supabase);
+  if (!known) return liveSession(supabase);
+  return { user: { id: known.id }, role: known.state.role, disabled: false, missing: false, enrolled: known.state.enrolled, level: known.state.enrolled ? known.claims.aal : "aal1" };
+}
+
+/**
+ * The signed-in person as the page paints them (name, e-mail, photo): only to show it to that same person, never to decide. With D1 on, the
+ * identity is confirmed as in knownPerson and the rest is what their own browser keeps beside the token, as the browser itself paints it.
+ */
+export async function pageUser(supabase: SupabaseClient, cookies: readonly { name: string; value: string }[], timeoutMs?: number): Promise<User | null> {
+  const known = await inCopy(supabase);
+  const user = known && userFromCookies(cookies, sessionCookieName(process.env.NEXT_PUBLIC_SUPABASE_URL!));
+  return user && user.id === known.id ? user : livePerson(supabase, timeoutMs);
+}
+
 /** Who is reading, for non-sensitive GETs and pages only. Never use it before a write or to show private contact details. */
 export async function readingPerson(supabase: SupabaseClient): Promise<{ id: string } | null> {
+  // With the sessions in D1 a reading is as strict as the rest: one hour of delay becomes minutes.
+  if (sessionCopyOn()) return knownPerson(supabase);
   // The token comes from the client and not from the cookies: the same session its queries will use.
   const local = await localPerson(() => supabase.auth.getSession().then(({ data }) => data.session?.access_token));
   if (local) return local;

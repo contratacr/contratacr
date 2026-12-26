@@ -3,7 +3,7 @@ import 'server-only';
 import {notFound,redirect} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {sessionClosed} from '@/lib/auth/session-mfa';
 import {DIR_ENABLED} from './feature-flags';
 import {businessPlaces,businessSections,shownPlaces} from './business-access';
@@ -14,7 +14,7 @@ import {businessPlaces,businessSections,shownPlaces} from './business-access';
 export async function businessPage(locale:string,path:string,live=false){
  if(!DIR_ENABLED)notFound();
  const prefix=prefijoDeIdioma(locale);
- const user=await safeGetUser(await createClient());
+ const user=await knownPerson(await createClient());
  const login=prefix+'/login?redirect='+encodeURIComponent(prefix+'/dashboard/negocio'+path);
  if(!user)redirect(login);
  // The layout already asked about the account in this same render (session-mfa.ts): a closed one is seen as signed out.

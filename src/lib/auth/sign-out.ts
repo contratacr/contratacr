@@ -1,3 +1,4 @@
+import { recheckMySessions } from "@/lib/session/recheck";
 import { createClient } from "@/lib/supabase/client";
 import { clearStoredMode } from "@/hooks/use-mode";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
@@ -70,7 +71,7 @@ export async function signOutToHome(locale: string, options?: { accountDeletion?
   borrarConversacionDeVisitante();
   // Pro drafts, unconfirmed-write journals and unsent upload bytes never outlive
   // the session on this device (bounded wait for the recovery databases).
-  await Promise.all([clearProBrowserStorage(), preparing]);
+  await Promise.all([clearProBrowserStorage(), preparing, recheckMySessions()]);
   clearDashboardCache();
   clearConversationsCache();
   try {

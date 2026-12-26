@@ -24,6 +24,7 @@ import { CONTRATACR_PRODUCT_KNOWLEDGE } from "@/lib/ai/product-knowledge";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readArea } from "@/lib/data-d1";
 import { createClient } from "@/lib/supabase/server";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { LONG_TEXT_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { primaryPricingLabel } from "@/lib/pricing";
 import { directoryAssistantAnswer } from "@/lib/directory/assistant-tools-server";
@@ -2141,7 +2142,7 @@ export async function POST(req: Request) {
     const typedMessage = limitTrimmedText(body.message, Math.min(LONG_TEXT_MAX_LENGTH, 1200));
     const rawMessage = canonicalizeMessage(typedMessage);
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await knownPerson(supabase);
     const history = sanitizeHistory(body.history);
     if (!rawMessage) {
       return NextResponse.json({

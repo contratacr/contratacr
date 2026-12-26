@@ -6,9 +6,10 @@ import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { writeArea } from "@/lib/data-d1";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
+import { cambiarEnObjeto } from "@/lib/direct-chat/objeto";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { borrarNotasDeVoz } from "@/lib/direct-chat/voz-r2";
 import { dentroDeLaVentanaDeEdicion } from "@/lib/direct-chat/edicion-de-mensajes";
@@ -50,8 +51,8 @@ type Mensaje = {
 
 async function cargar(req: Request, messageId: string) {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
-  if (!user || (await cuentaCerrada(user.id))) return { respuesta: NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 }) };
+  const user = await knownPerson(supabase);
+  if (!user || (await cuentaCerrada(user))) return { respuesta: NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 }) };
   const noEncontrado = NextResponse.json({ error: mensajeDeError(req, { es: "Mensaje no encontrado", en: "Message not found" }) }, { status: 404 });
   if (!messageId) return { respuesta: noEncontrado };
   const db = createAdminClient();
@@ -133,6 +134,7 @@ export async function PATCH(req: Request) {
     return fallo;
   });
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
+  cambiarEnObjeto(conversacion.id, userId, mensaje.id, { body: moderacion.message, files: mensaje.attachment_urls });
   avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
 }
@@ -148,6 +150,7 @@ export async function DELETE(req: Request) {
     ocultos.add(userId);
     const { error } = await writeArea("chat", () => db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id));
     if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
+    cambiarEnObjeto(conversacion.id, userId, mensaje.id, "ocultar");
     avisarBandeja(userId, conversacion.id);
     return NextResponse.json({ ok: true, scope: "me" });
   }
@@ -190,6 +193,7 @@ export async function DELETE(req: Request) {
     return null;
   });
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
+  cambiarEnObjeto(conversacion.id, userId, mensaje.id, "eliminar");
   avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, scope: "everyone" });
 }

@@ -1,11 +1,11 @@
 import { areaRead, queryArea } from "@/lib/data-d1";
-import { liveSession } from "@/lib/session/gateway";
+import { knownSession } from "@/lib/session/gateway";
 import { ownFail, ownJson } from "@/lib/session/own-rows";
 import { createClient } from "@/lib/supabase/server";
 
 // Whom a person contacted, from its copy in D1 (docs/infra/seguimientos-d1.md). Off unless FOLLOWUPS_D1_SYNC and FOLLOWUPS_D1_READ are 1.
 // Every answer may be null: the caller then asks the database, as before. The copy has no permissions of its own: every query carries the
-// account, taken from the session and checked live, or the hash of the cookie of this browser. Only for showing: what decides a write
+// account, taken from the session and checked, or the hash of the cookie of this browser. Only for showing: what decides a write
 // (answering, a review, no-response-server.ts) asks the database.
 // Server only.
 
@@ -20,7 +20,7 @@ export const seguimientosEnCopia = () => areaRead("seguimientos");
 /** Who is asking while the copy is read: the account, or null for a visitor. A closed account and a missing second factor get nothing.
  * `escribe`: before a contact that D1 saves first; neither does an account that no longer exists. */
 export async function personaDelSeguimiento(req: Request, { escribe = false } = {}): Promise<{ userId: string | null } | Response> {
-  const session = await liveSession(await createClient()).catch(() => undefined);
+  const session = await knownSession(await createClient()).catch(() => undefined);
   if (session === undefined) return ownFail(503, undefined, req);
   if (!session) return { userId: null };
   if (session.disabled || (escribe && session.missing)) return ownFail(401, "Inicie sesión.", req);

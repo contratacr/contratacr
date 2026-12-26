@@ -12,7 +12,7 @@ const [ANA, LUIS, OWNER, ADMIN] = [1, 2, 3, 4].map(uid), PRO = uid(50), JOB = ui
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `https://${HOST}`, NEXT_PUBLIC_APP_URL: "https://site.test" });
 const logs = []; console.error = console.warn = console.log = (...a) => { logs.push(a.join(" ")); };
 const app = await bundler({
-  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__user;",
+  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__user;export const knownPerson=safeGetUser;",
   "@/lib/privacy/measurement-request": "export const requestStatisticsAllowed=()=>globalThis.__consent;",
   "react/jsx-runtime": "export const jsx=()=>null,jsxs=jsx,Fragment=null;", react: "export const createContext=()=>({}),useContext=()=>null,useLayoutEffect=()=>{},useSyncExternalStore=()=>null;",
   "@/lib/security/write-guard": "export const isSameOriginRequest=()=>true;",

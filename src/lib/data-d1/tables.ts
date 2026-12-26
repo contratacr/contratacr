@@ -106,6 +106,11 @@ export const TABLES:Record<string,Columns>={
  admin_cost_entries:columns('id:id kind:text service_id:text vendor:text description:text amount:num currency:text spent_on:date quantity:num notes:text created_by:id created_at:id'),
  // Private: the text of a notice may carry part of a message. Whose they are is decided by the route (lib/notifications/copia.ts).
  notifications:columns('id:id user_id:id type:text title:text message:text data:json read:bool created_at:id'),
+ // Private: a view of the source (845). Never the name, the number or the reason.
+ account_states:columns('id:id role:text is_disabled:bool'),
+ session_accounts:columns('id:id role:text is_disabled:bool blocked:bool enrolled:bool onboarded:bool'),
+ session_rows:columns('id:id user_id:id'),
+ bar_accounts:columns('id:id avatar_url:text professional_id:id business_name:text verification_status:text whole:bool'),
  // Private: direct messages. Who may read them is decided by the route (lib/direct-chat/copia.ts). voice_key and the paths in
  // attachment_urls only name a file; no file is copied.
  direct_conversations:columns(`id:id client_id:id professional_id:id professional_profile_id:id booking_id:id project_id:id proposal_id:id subject:text status:text last_message:text last_message_at:id
@@ -151,8 +156,9 @@ export const TABLES:Record<string,Columns>={
 /** The areas that D1 may save first (first.ts): the function that repeats it in Supabase, and what makes a row of each table unique
  * for the person who owns it (the first column). D1 has the same unique index (migration 0024).
  * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent.
+ * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
-export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;within?:Record<string,readonly [column:string,of:string]>};
+export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>};
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
@@ -160,6 +166,8 @@ export const LED:Partial<Record<Area,Led>>={
  // One row for each person who votes or reacts: the counts are never stored. The reactions are read from `resenas`, which also has those of places.
  votos:{apply:'area_apply',shared:true,tables:{pro_review_votes:['voter_id','review_id'],review_reactions:['user_id','review_kind','review_id','reaction']},
   keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction']}},
+ // The notices of the people D1 is first for (lib/notifications/primero-d1.ts). The hour is in the key: a chat with another message is another notice (806).
+ avisos:{apply:'area_apply',shared:true,take:50,born:true,tables:{notifications:['user_id','id','created_at']}},
  // The lists of businesses that are not shared. Sharing, and saving a vehicle or a property, are written in Supabase (docs/infra/guardados-d1.md, section 7).
  guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']}},
 };

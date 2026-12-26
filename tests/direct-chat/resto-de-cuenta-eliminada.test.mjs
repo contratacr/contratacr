@@ -31,7 +31,7 @@ const REST = {
 };
 // ── The process of the site, with its database and its files replaced ──
 const STUBS = {
-  "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "server-only": "", "@/lib/data-d1": "export const refreshAreas=async()=>{globalThis.__copied++;};export const areaWrite=()=>false,writeLed=(a,o,c,w)=>w();", "@/lib/r2-storage": "export const deleteR2Object=async()=>{};",
+  "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "server-only": "", "@/lib/data-d1": "export const refreshAreas=async()=>{globalThis.__copied++;};export const areaWrite=()=>false,settleArea=async()=>true,writeLed=(a,o,c,w)=>w();", "@/lib/r2-storage": "export const deleteR2Object=async()=>{};",
   "@/lib/cache/professional-revision": "export const invalidateProfessionalCache=async()=>{};", "@/lib/push/notify": "export const sendNotificationPush=async()=>{};", cloudinary: "export const v2={};",
   "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{PLACE_PHOTOS:globalThis.__r2}});",
 };

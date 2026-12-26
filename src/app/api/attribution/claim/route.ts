@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { attributionColumnsFromBody } from "@/lib/analytics/attribution-server";
 
 // Accounts created outside the register endpoints (Google/Apple sign-in, the
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     if (!attribution) return NextResponse.json({ ok: true, claimed: false });
 
     const session = await createServerClient();
-    const user = await safeGetUser(session);
+    const user = await knownPerson(session);
     if (!user) return NextResponse.json({ ok: true, claimed: false });
 
     const admin = createAdminClient();

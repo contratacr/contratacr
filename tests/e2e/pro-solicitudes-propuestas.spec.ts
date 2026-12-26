@@ -369,7 +369,7 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   // La propuesta aparece en la MISMA conversación para el cliente.
   await signIn(page, baseURL!, client);
   await page.goto(`/mensajes?conversation=${direct.conversationId}`);
-  await expect(page.locator('[data-chat-card="proposal"]').first()).toContainText(/₡18/);
+  await expect(page.locator('[data-chat-card="proposal"]').filter({ hasText: /₡18/ }).first()).toBeVisible();
   await page.goto(`/solicitudes/${direct.id}`);
   await expect(page.locator("[data-propuestas]")).toHaveAttribute("data-propuestas-count", "1");
   // No está en el tablero ni la ve un invitado.

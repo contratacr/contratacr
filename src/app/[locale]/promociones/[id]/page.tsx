@@ -35,7 +35,7 @@ import {
 } from "@/lib/offers";
 import { marketplaceLocale, offerTypeLabel } from "@/lib/marketplace-copy";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { contactFlagsFor, profesionalesBloqueados } from "@/lib/contact-flags";
 import { responseStanding } from "@/lib/contact/no-response-server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -144,7 +144,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   const from = (await searchParams)?.from;
   const backHref = safeMarketplaceReturnHref(from, "/promociones");
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   // Las columnas de contacto no se leen aquí: `contact_email` está negado por
   // columna para el invitado y tumbaría la consulta entera. Las banderas salen
   // de contactFlagsFor y el dato, de /api/contact/reveal al tocar el botón.

@@ -1,5 +1,5 @@
 import handler from "./.open-next/worker.js";
-import { runScheduledPushDrain } from "./src/lib/push/scheduled";
+import { drainsHere, runScheduledPushDrain } from "./src/lib/push/scheduled";
 import { runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
 import { runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
 import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
@@ -8,6 +8,7 @@ import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
 import { runProfessionalsCopySync } from "./src/lib/professionals/d1/sync";
 import { runAreaCopySync } from "./src/lib/data-d1/sync";
 import { runCounterSync } from "./src/lib/counters/sync";
+import { askMinute } from "./src/lib/cron/pending";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 import { brakeRobot } from "./src/lib/robot-brake";
@@ -132,18 +133,21 @@ const worker = {
     });
   },
   async scheduled(event, env, ctx) {
+    // One question for all of them (docs/infra/tareas-con-una-pregunta.md). null, also when it is off: each one looks for itself, as always.
+    const quiet = await askMinute(env, drainsHere(env));
     // The other jobs read the database: with it down they would only add load, and they catch up when it is back.
-    if (await runOutageWatch(env).catch(() => false)) return;
-    await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
-    await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
+    if (await runOutageWatch(env, undefined, undefined, quiet !== null).catch(() => false)) return;
+    const digest = await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
+    const reminders = await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
     // Last, whatever the other jobs did: the D1 copies of the professionals and of the public directory (off without
     // PROFESSIONALS_D1_SYNC=1 and DIRECTORY_D1_SYNC=1).
     try {
-      await runScheduledPushDrain(handler.fetch, env, ctx);
+      // The two jobs above may have just written notices: the question was before them.
+      if (!quiet?.push || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
     } finally {
-      await runProfessionalsCopySync(env).catch(() => {});
-      await runAreaCopySync(env).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
-      await runDirectoryCopySync(env).catch(() => {});
+      if (!quiet?.professionals) await runProfessionalsCopySync(env).catch(() => {});
+      await runAreaCopySync(env, quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
+      if (!quiet?.directory) await runDirectoryCopySync(env).catch(() => {});
       await runCounterSync(env).catch(() => {}); // visit counters in Durable Objects (docs/infra/contadores-do.md)
     }
   },

@@ -1,5 +1,6 @@
 "use client";
 
+import { recheckMySessions } from "@/lib/session/recheck";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
@@ -162,6 +163,7 @@ export default function ResetPasswordPage() {
       setError(t("error"));
       return;
     }
+    await recheckMySessions(); // it closes the other devices
     const { error: updateError } = await supabase.auth.updateUser({
       password: data.password,
     });

@@ -42,7 +42,7 @@ const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:globalThis.__env});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>({});",
-  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__user;",
+  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__user;export const knownPerson=safeGetUser;",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;",
   "@/lib/edge-cache/edge-marks": "export const edgeMarkExists=async()=>false;export const edgeMarkSet=async()=>{};export const edgeWindowHit=async()=>null;",
   "@/lib/directory/feature-flags": "export const DIR_ENABLED=true,DIRECTORY_LISTINGS_ENABLED=true,DIRECTORY_CLAIMS_ENABLED=true;",

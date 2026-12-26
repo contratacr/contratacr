@@ -1,6 +1,6 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {ProBodyError,proBoundedForm,proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -45,7 +45,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const locale=req.headers.get('accept-language')?.toLowerCase().startsWith('en')?'en':'es';
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login');
+ const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login');
  const db=createAdminClient();
  const place=await db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle();
  if(place.error)return dirFail(503,'unavailable');if(!place.data)return dirFail(404,'not_found');

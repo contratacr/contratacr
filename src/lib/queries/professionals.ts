@@ -14,7 +14,7 @@ import { cldThumb } from "@/lib/cloudinary";
 import { fotoDeFicha } from "@/lib/r2-image-url";
 import type { ProfessionalCardData, Certification } from "@/components/professionals/professional-card";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { deriveDisplayPricing, type PricingType } from "@/lib/pricing";
 import { getCategoryLabel, getMatchingCategoryIds, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { serviceIdsFor } from "@/lib/data/service-id-aliases";
@@ -919,7 +919,7 @@ async function contactForSession(professionalId: string): Promise<ContactRow | n
     const supabase = await createClient();
     // getSession skips the check for anonymous visitors; the identity is confirmed before the server reads the columns.
     const { data: session } = await supabase.auth.getSession();
-    if (!session.session || !(await safeGetUser(supabase))) return null;
+    if (!session.session || !(await knownPerson(supabase))) return null;
     const { data } = await createAdminClient()
       .from("professionals")
       .select("contact_email, whatsapp, call_phone")

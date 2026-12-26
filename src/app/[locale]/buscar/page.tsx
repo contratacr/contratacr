@@ -41,7 +41,7 @@ import { cardData, resolveSearchResults, RESULTS_PER_PAGE } from "@/lib/search/q
 import { withServiceFromText } from "@/lib/search/service-from-text";
 import { createClient } from "@/lib/supabase/server";
 import { redactContactEnListado } from "@/lib/contact/redact";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
@@ -255,9 +255,9 @@ async function Resultados({ searchParams }: SearchPageProps) {
   const sortBy: string = resolveSearchSort(params);
 
   // Who is viewing - so we can hide self-service actions on a pro's OWN card.
-  // safeGetUser never throws on a stale session (would otherwise crash this
+  // knownPerson never throws on a stale session (would otherwise crash this
   // public page for returning users with an expired token).
-  const viewerPromise = createClient().then((supabaseViewer) => safeGetUser(supabaseViewer));
+  const viewerPromise = createClient().then((supabaseViewer) => knownPerson(supabaseViewer));
   // The blocked-profiles lookup only needs the viewer, so it runs while the search resolves (it used to wait for it).
   const bloqueadosPromise = viewerPromise.then((v) => perfilesBloqueadosPor(v?.id));
 

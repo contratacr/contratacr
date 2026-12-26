@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {getApiAdmin} from '@/lib/auth/admin';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {despuesDeResponder} from '@/lib/after-response';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -87,7 +87,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;if(!idSchema.safeParse(id).success)return dirFail(404,'not_found');
  let raw:unknown;try{raw=await proBoundedJson(req,2048);}catch{return dirFail(400,'invalid');}
  const body=placePhotoFlagSchema.safeParse(raw);if(!body.success)return dirFail(400,body.error.issues[0]?.path[0]==='message'?'message_required':'invalid');
- const user=await safeGetUser(await createClient());
+ const user=await knownPerson(await createClient());
  let visitorHash:string|undefined;
  if(!user){const pepper=dirPepper('DIR_VISITOR_PEPPER');if(!pepper)return dirFail(503,'unavailable');visitorHash=await hmacHex(pepper,'device:'+await dirDeviceId(true));}
  const input={flagId:body.data.flagId,mediaId:id,reason:body.data.reason,...(body.data.message?{message:body.data.message}:{}),...(visitorHash?{visitorHash}:{})};

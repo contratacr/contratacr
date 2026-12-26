@@ -113,8 +113,10 @@ const TELEFONO = {
 };
 /** Who may name the queue: only to read it. */
 const COLA = { ...TELEFONO, "src/app/api/admin/salud/route.ts": "counts for the panel" };
+/** Behind the door: how it saves the notice of whoever has theirs first in D1, where the table has the same name (docs/infra/avisos-primero-d1.md). */
+const EN_D1 = "src/lib/notifications/primero-d1.ts";
 /** Migrations that give notices from SQL (section 3 of the document). A new one belongs in the server, through the door. */
-const DESDE_SQL = ["010", "002", "129", "132", "149", "152", "159", "161", "202", "245", "257", "265", "266", "267", "294", "309", "581", "660", "772", "775", "798", "806", "844"];
+const DESDE_SQL = ["010", "002", "129", "132", "149", "152", "159", "161", "202", "245", "257", "265", "266", "267", "294", "309", "581", "660", "772", "775", "798", "806", "844", "845"];
 const sinComentarios = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
 function rodeos(ruta, texto) {
   const codigo = sinComentarios(texto), fallas = [];
@@ -122,7 +124,7 @@ function rodeos(ruta, texto) {
     // `from("notifications")` only to read, mark or delete, said right there: kept in a variable nobody could tell.
     for (const m of codigo.matchAll(/from\(\s*(["'`])notifications\1[^)]*\)\s*(?:\.\s*(\w+))?/g)) if (!["select", "update", "delete"].includes(m[2])) fallas.push(`notifications.${m[2] ?? "?"}`);
     if (/rest\/v1\/notifications/.test(codigo) && ruta !== "src/lib/realtime/avisar-escritura.ts") fallas.push("rest");
-    if (/insert\s+into\s+(public\.)?notifications\b/i.test(codigo)) fallas.push("sql");
+    if (ruta !== EN_D1 && /insert\s+into\s+(public\.)?notifications\b/i.test(codigo)) fallas.push("sql");
   }
   if (ruta !== PUERTA && !TELEFONO[ruta] && /push\/(notify|send)["'`]|\b(sendNotificationPush|sendUserPush|getFirebaseMessaging|sendEachForMulticast)\b|fcm\.googleapis/.test(codigo)) fallas.push("push");
   if (!COLA[ruta] && /from\(\s*["'`]notification_push_outbox/.test(codigo)) fallas.push("queue");
@@ -133,6 +135,9 @@ const archivos = (carpeta) => readdirSync(carpeta, { recursive: true }).map(Stri
 test("a notice or a push outside the door fails here", () => {
   const fuera = ["src", "cloudflare"].filter((c) => existsSync(c)).flatMap(archivos).concat(readdirSync(".").filter((f) => /^cloudflare.*\.js$/.test(f))).flatMap((f) => rodeos(f, readFileSync(f, "utf8")).map((x) => `${f}: ${x}`));
   assert.deepEqual(fuera, [], "Use avisar() of src/lib/notifications/avisar.ts (docs/infra/puerta-de-avisos.md)");
+  // Nobody else calls it: only the door saves, and the one that marks and reads is primero.ts.
+  assert.deepEqual(archivos("src").filter((f) => /primero-d1["'`]/.test(sinComentarios(readFileSync(f, "utf8")))).sort(), [PUERTA, "src/lib/notifications/primero.ts"]);
+  assert.doesNotMatch(readFileSync("src/lib/notifications/primero.ts", "utf8"), /\bguardar\b/);
   for (const f of Object.keys(COLA)) assert.ok(existsSync(f), `${f} is an exception that no longer exists`);
   const f = "src/app/api/x/route.ts";
   for (const malo of ['db.from("notifications").insert(x)', "db\n  .from('notifications')\n  .upsert(x)", 'const t = db.from("notifications"); t.insert(x)', 'import { sendNotificationPush } from "@/lib/push/notify"', 'await import("@/lib/push/send")', 'db.from("notification_push_outbox").insert(x)', "fetch(`${u}/rest/v1/notifications`)", "sql`insert into notifications(user_id) values(1)`"]) assert.equal(rodeos(f, malo).length > 0, true, malo);

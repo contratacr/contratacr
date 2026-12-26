@@ -117,7 +117,7 @@ test("each notice rings once, whoever wrote it and however many empty the queue 
   await escribir("Hola"); for (const t of ["uno", "dos", "tres"]) await avisar(ANA, t); await avisar(PRO, "cuatro");
   await avisar(ADMIN, "sin telefono"); await avisar(ANA, "callado", "prueba", { push_suppressed: true });
   const rondas = await Promise.all(Array.from({ length: 6 }, vaciar));
-  await hasta(() => sonaron.length >= 5, "five pushes"); await vaciar(); await pausa(300);
+  await hasta(() => sonaron.length >= 5, "five pushes").catch(async (e) => { throw new Error(`${e.message} ${JSON.stringify([titulos(), rondas, await q("select status,last_error,attempts from notification_push_outbox")])}`); }); await vaciar(); await pausa(300);
   assert.deepEqual(titulos().sort(), ["Pedro Ejemplo", "cuatro", "dos", "tres", "uno"]);
   assert.deepEqual([rondas.reduce((s, r) => s + r.delivered, 0), rondas.reduce((s, r) => s + r.suppressed, 0)], [5, 1]);
   assert.deepEqual((await estados(ANA)), Array(4).fill("enviado"));
@@ -176,6 +176,11 @@ test("the object does not answer: the push stays in the database and goes out la
   globalThis.__env = { PUSH_COLA: { idFromName: (n) => n, get: () => ({ ofrecer: async () => { throw new Error("down"); } }) } };
   const aviso = await avisar(ANA, "luego"); assert.equal((await vaciar()).retried, 1); assert.deepEqual([(await fila(aviso))[0].status, sonaron.length], ["pending", 0]);
   encender(); await q("update notification_push_outbox set available_at=now()"); await vaciar(); await hasta(() => sonaron.length === 1, "sent");
+});
+
+test("the object takes too long once: it is offered again right away, and rings once", async () => {
+  let lenta = true; globalThis.__env = { PUSH_COLA: { idFromName: (n) => cola.idFromName(n), get: (i) => { const o = cola.get(i); return { ofrecer: async (p) => { if (lenta) { lenta = false; await o.ofrecer(p); await pausa(5_300); } else await o.ofrecer(p); }, confirmar: (e) => o.confirmar(e) }; } } };
+  await avisar(ANA, "despacio"); assert.deepEqual([(await vaciar()).delivered, lenta], [1, false]); await hasta(() => sonaron.length === 1, "sent"); await pausa(300); assert.deepEqual(titulos(), ["despacio"]); assert.deepEqual(await estados(ANA), ["enviado"]);
 });
 
 test("nobody knows how it went: in doubt and never again, also when the object dies in the middle", async () => {

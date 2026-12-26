@@ -23,8 +23,8 @@ type Item = { tipo: string; id: string; snapshot?: unknown };
 const esItem = (v: unknown): v is Item => isObject(v) && TIPOS.includes(String(v.tipo)) && isUuid(v.id);
 
 /** While the copy is read, a closed account writes nothing; when D1 saves first, neither does whoever lacks the second factor. */
-const noPuede = async ({ db, userId, person }: Exclude<Awaited<ReturnType<typeof ownWriter>>, Response>, req: Request) =>
-  guardadosMandanEnD1() ? cuentaNoPuedeEscribir(db, person, req) : favoritosEnCopia() ? cuentaCerrada(userId, req) : null;
+const noPuede = async ({ db, person }: Exclude<Awaited<ReturnType<typeof ownWriter>>, Response>, req: Request) =>
+  guardadosMandanEnD1() ? cuentaNoPuedeEscribir(db, person, req) : favoritosEnCopia() ? cuentaCerrada(person, req) : null;
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;

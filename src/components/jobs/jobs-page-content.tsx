@@ -4,7 +4,7 @@ import { JobsBoard } from "@/components/jobs/jobs-board";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { type JobPost } from "@/lib/jobs";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { contactFlagsFor, profesionalesBloqueados } from "@/lib/contact-flags";
@@ -20,7 +20,7 @@ import { publicationContacts } from "@/lib/marketplace/publication-contact-serve
 
 export async function JobsPageContent({ initialSelectedJobId = null, returnTo = null, detailOnly = false, copied = null }: { initialSelectedJobId?: string | null; returnTo?: string | null; detailOnly?: boolean; copied?: Published | null } = {}) {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   // Without a session, the job as its page already read it from the copy (docs/infra/tableros-d1.md). With one, the database: how many applied is
   // only told to its owner, by the permissions of the database.
   const copia = user ? null : copied;

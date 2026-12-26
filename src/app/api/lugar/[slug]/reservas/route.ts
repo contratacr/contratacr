@@ -3,7 +3,7 @@ import {writeArea} from '@/lib/data-d1';
 import {readContacts} from '@/lib/directory/d1/contacts';
 import {readPlace} from '@/lib/directory/d1/place';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
@@ -42,7 +42,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const body=reservationRequestSchema.safeParse(raw);
  if(!body.success)return dirFail(400,body.error.issues.some(i=>i.message==='contact_required')?'contact_required':'invalid');
- const user=await safeGetUser(await createClient());
+ const user=await knownPerson(await createClient());
  let visitorHash:string|undefined;
  if(!user){const pepper=dirPepper('DIR_VISITOR_PEPPER');if(!pepper)return dirFail(503,'unavailable');visitorHash=await hmacHex(pepper,'device:'+await dirDeviceId(true));}
  const {kind,...rest}=body.data;

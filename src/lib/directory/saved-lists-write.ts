@@ -1,5 +1,6 @@
 import 'server-only';
-import type {SupabaseClient,User} from '@supabase/supabase-js';
+import type {Person} from '@/lib/supabase/get-user';
+import type {SupabaseClient} from '@supabase/supabase-js';
 import type {z} from 'zod';
 import {areaWrite,writeLed} from '@/lib/data-d1';
 import type {savedListMutationSchema} from '@/lib/directory/place-features';
@@ -11,7 +12,7 @@ export type ListChange=z.infer<typeof savedListMutationSchema>;
 type Result={data?:unknown;error:{code?:string;hint?:string;message:string}|null};
 
 /** While D1 saves first nobody else looks at the account after this: closed, deleted or without its second factor. */
-export const noPuedeCambiarListas=async(client:SupabaseClient,user:User,req:Request):Promise<Response|null>=>
+export const noPuedeCambiarListas=async(client:SupabaseClient,user:Person,req:Request):Promise<Response|null>=>
  areaWrite('guardados')?(await import('@/lib/notifications/copia')).cuentaNoPuedeEscribir(client,user,req):null;
 
 export async function cambiarLista(db:SupabaseClient,actor:string,body:ListChange):Promise<Result>{

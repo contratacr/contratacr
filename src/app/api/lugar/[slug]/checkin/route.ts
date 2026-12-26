@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import { readingPerson } from '@/lib/session/gateway';
 import {writeArea} from '@/lib/data-d1';
 import {readQuestions} from '@/lib/directory/d1/questions';
@@ -29,7 +29,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const off=dirEnabledOnly();if(off)return off;
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
+ const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const limited=await enforceRateLimit(req,'dir-checkin-'+user.id,10,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,256);}catch{return dirFail(400,'invalid');}
  const body=bodySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
