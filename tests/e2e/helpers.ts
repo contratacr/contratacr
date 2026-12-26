@@ -783,3 +783,12 @@ export async function selectMenuOptionText(scope: Page | Locator, campo: string,
   await expect(listaAbierta(scope)).toHaveCount(0);
   return text;
 }
+
+/** Productos y servicios › the filter (Activos, Productos, Servicios, Por reponer, Archivados): a group of buttons (it was a native select). */
+export const PRO_CATALOG_FILTERS = {
+  all: ["Activos", "Active"], products: ["Productos", "Products"], services: ["Servicios", "Services"],
+  low: ["Por reponer", "To replenish"], archived: ["Archivados", "Archived"],
+} as const;
+export function proCatalogFilter(scope: Page | Locator, value: keyof typeof PRO_CATALOG_FILTERS, en = false) {
+  return scope.getByRole("group", { name: en ? "Show products and services" : "Mostrar productos y servicios", exact: true }).getByRole("button", { name: PRO_CATALOG_FILTERS[value][en ? 1 : 0], exact: true });
+}
