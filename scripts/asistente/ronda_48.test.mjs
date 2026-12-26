@@ -64,6 +64,7 @@ test('the tow, the others on the list and where the trip ends are kept',async()=
  let r=await turnos(['no me prende el carro y quede botado en San Pedro','si no lo pueden arreglar ahi que lo lleven']);assert.match(r[1],/servicio de grúa/i);
  r=await turnos(['ocupo un plomero en Heredia','mejor otro']);assert.match(r[1],/^Sin .+, le queda/);
  r=await turnos(['nesesito que me recojan en el aeropuerto a las 5 am','voy para tamarindo']);assert.match(r[1],/el viaje es hasta Tamarindo\. ¿Desde dónde sale\?/);
+ r=await turnos(['need a ride from the Liberia airport to Samara'],'en');assert.match(r[0],/the trip is to Sámara[\s\S]*Private transportation in Liberia/);
  assert.ok(pideTraslado('nesesito que me recojan en el aeropuerto'));
 });
 test('reading them is quick, also in a long message',()=>{

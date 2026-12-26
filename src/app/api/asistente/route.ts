@@ -37,7 +37,7 @@ import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/li
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
-import {conCondiciones} from '@/lib/asistente/condiciones';
+import {conCondiciones,delViaje} from '@/lib/asistente/condiciones';
 import {flujosDelChat,laHerramienta,paraUnCliente,sigueElDocumento,sigueLaResena,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
 import {cotizacionSinDueno,respondeQueEsSuya,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
@@ -342,7 +342,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     const limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
     const input={que:objetivoDe(grua?'grúa':'transporte privado','es')?.etiqueta[locale]??(grua?'grúa':'transporte privado'),lugar:grua?grua.lugar:lugarEnFrase(dicho)?.lugar.etiqueta??''},r=conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input},ctx),busquedaDe('buscar_opciones',input)) as AsistenteReply;
     console.log('[asistente] propose',JSON.stringify({path:'del_pedido',parte:grua?'grua':'traslado'}));
-    return Response.json({replies:[grua?.hasta&&r.kind==='answer'?{...r,text:`${copia('viajeHasta',{lugar:grua.hasta})}\n\n${r.text}`}:r],group:'buscar'},{headers});
+    const hasta=grua?.hasta?copia('viajeHasta',{lugar:grua.hasta}):traslado&&r.kind==='answer'?delViaje(dicho,'transport',r.text,locale):'';
+    return Response.json({replies:[hasta&&r.kind==='answer'?{...r,text:`${hasta}\n\n${r.text}`}:r],group:'buscar'},{headers});
    }
    if(parte&&m){
     const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),publicar={label:copia('opcionSolicitud'),text:copia('opcionSolicitud'),clave:'publicar:'},seguir=[publicar,{label:copia('comoContacto'),text:copia('comoContacto')}],da=(texto:string,mas:Partial<Extract<AsistenteReply,{kind:'answer'}>>={}):Response=>Response.json({replies:[{kind:'answer',text:texto,followUps:seguir,...mas}],group:'buscar'},{headers});

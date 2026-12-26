@@ -70,7 +70,7 @@ const HACE_FALTA=/^\W*(?:(?:y|and|pero|but|so|ok)\s+)*(?:(?:do|will|would|should
 const PERMISO=/(?<!\p{L})(?:(?:necesito|ocupo|requiero|hace falta|se ocupa|se necesita|hay que (?:sacar|pedir)|need|requires?|get) (?:(?:un|una|alg[uú]n|an?|any|the|sacar|pedir|to get) )*(?:permisos?|permits?))(?!\p{L})/iu;
 /** «De Heredia a Limón», for what travels: the list is of one of the two. */
 const VIAJA=/flete|carga|mudanza|transport|moving|freight|chofer|driver|taxi|shuttle/iu;
-function delViaje(text:string,que:string,lista:string,locale:'es'|'en'):string{
+export function delViaje(text:string,que:string,lista:string,locale:'es'|'en'):string{
  if(!VIAJA.test(que))return '';
  const m=/(?<!\p{L})(?:desde|de|del|from)\s+(?:(?:el|la|the)\s+)?([\p{L} ]{3,40}?)\s+(?:a|al|hasta|hacia|para|to)\s+(.{3,60})$/iu.exec(text);if(!m)return '';
  const nombre=(x:string)=>(lugarEnFrase(x)??lugarEnFrase(`en ${x}`))?.lugar.etiqueta??/^\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)?/u.exec(x)?.[0]??'',[sale,llega]=[nombre(m[1]!),nombre(m[2]!)];if(!llega)return '';
