@@ -80,7 +80,9 @@ test.describe("@seeded currículum sin documentos basura", () => {
     // «Nuevo» lleva a «¿Cómo quiere empezar?» (14-dic-2026); sin documentos ya está ahí.
     if (await lista.isVisible()) await page.getByTestId("cv-nuevo").click();
     await page.getByTestId("cv-empezar-preguntas").click();
-    await page.getByTestId("cv-asistente").getByRole("button", { name: "Atrás", exact: true }).click();
+    // On a phone the questions have one button; the arrow of the header is their «Atrás».
+    const atras = page.getByTestId("cv-asistente").getByRole("button", { name: "Atrás", exact: true });
+    await ((page.viewportSize()?.width ?? 0) < 640 ? volver : atras).click();
     await expect(lista.or(empezar)).toBeVisible();
     await page.waitForTimeout(4_000);
     expect(subidas, "abrir y cerrar sin escribir no sube documentos").toEqual([]);
