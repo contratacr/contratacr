@@ -3642,6 +3642,10 @@
     "promocionNoDisponible": "Promoción no disponible",
     "proyectoNoDisponible": "Solicitud no disponible",
     "menu": "Menú",
+    "vacantes": "{n} vacantes",
+    "descuento": "{n} % de descuento",
+    "vence": "Hasta el {fecha}",
+    "resenas": "{rating} de 5 · {count, plural, one {# reseña} other {# reseñas}}",
     "guia": "Guía de precios",
     "marcaDetalle": "Sucursales en Costa Rica",
     "pantallas": {

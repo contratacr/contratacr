@@ -82,6 +82,14 @@ export async function fotoDeTarjeta(url?: string | null, foco?: number): Promise
   return pedida ? fotoLiviana(pedida, PESO_MAXIMO_DE_FOTO) : null;
 }
 
+/** Una foto que se muestra entera, sin recortar, con su proporción (ancho entre alto). */
+export async function fotoEntera(url?: string | null): Promise<{ foto: string; proporcion: number } | null> {
+  if (!url) return null;
+  const foto = await fotoLiviana(url.replace(/(res\.cloudinary\.com\/.+\/upload\/)/, "$1f_jpg,q_82,w_800,h_640,c_fit/"), PESO_MAXIMO_DE_FOTO);
+  const medidas = foto ? dimensionesDeFoto(new Uint8Array(Buffer.from(foto.slice(foto.indexOf(",") + 1), "base64"))) : null;
+  return foto && medidas ? { foto, proporcion: medidas.width / medidas.height } : null;
+}
+
 /**
  * La foto propia de un negocio o de un anuncio, que puede estar en WebP (./foto-webp.ts). Con la conversión encendida pide la
  * de 1600, para tener 1200 reales, y si no se puede la de 800; todo en 6 s como máximo. Apagada, solo la de 800, como siempre.

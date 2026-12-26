@@ -120,7 +120,7 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
  return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)]',className)}>
   {/* Solid white (movimiento 2026-12-16: no backdrop-filter on phones). One line that slides sideways (owner 2026-12-24;
       it wrapped into two): the last visible tab is cut with a soft fade, see ScrollRail. */}
-  <ScrollRail carrilRef={rail} sombra className="flex px-1 sm:gap-x-1 sm:px-4 lg:px-0">
+  <ScrollRail carrilRef={rail} conSenal className="flex px-1 sm:gap-x-1 sm:px-4 lg:px-0">
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
     className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-3 text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
      active===tab.id?'font-extrabold text-[#162543]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>

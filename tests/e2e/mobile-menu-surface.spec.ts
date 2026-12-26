@@ -23,9 +23,11 @@ for (const native of [false, true]) {
     await expect.poll(async()=>Math.round((await menu.boundingBox())!.x)).toBe(0);
     // The download notice must not leave a 76px empty band in the menu.
     expect(await header.evaluate(el=>parseFloat(getComputedStyle(el).paddingTop))).toBeLessThan(20);
-    // 2026-12-11 («Menú: Categorías primero»): «Buscar servicios» left the menu; «Categorías» (link to /servicios) is the first row.
+    // 2026-12-11 («Menú: Categorías primero»): «Buscar servicios» left the menu; «Categorías» (link to /servicios) is the first row, after «Inicio» (2026-12-26).
     await expect(menu.getByRole('button',{name:'Buscar servicios',exact:true})).toHaveCount(0);
-    const categories=menu.getByRole('navigation').first().getByRole('link').first();
+    const options=menu.getByRole('navigation').first().getByRole('link');
+    await expect(options.first()).toHaveText('Inicio');await expect(options.first()).toHaveAttribute('href','/');
+    const categories=options.nth(1);
     await expect(categories).toHaveText('Categorías');await expect(categories).toHaveAttribute('href','/servicios');
     // 2026-12-16: no stagger. Options and footer are visible as the curtain opens, with no entrance animation of their own.
     expect(await body.evaluate(el=>[...el.querySelectorAll(':scope > nav > *, :scope > :not(nav)')].filter(n=>n.getAnimations().length>0||getComputedStyle(n).opacity!=='1').length)).toBe(0);
@@ -38,6 +40,10 @@ for (const native of [false, true]) {
     const socials=menu.getByTestId('mobile-menu-social-links');
     await expect(socials).toHaveAccessibleName('Síganos');
     const footer=menu.locator('[data-mobile-menu-footer]');
+    // Owner 2026-12-26: «Inicio» is an option, and the foot (networks included) stays in sight without scrolling.
+    await expect(menu.locator('[data-menu-home]')).toHaveText('Inicio');
+    await body.evaluate(el=>{el.scrollTop=0});
+    const foot=(await footer.boundingBox())!;expect(foot.y+foot.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     const language=footer.getByRole('button',{name:'English',exact:true});
     const languageBox=(await language.boundingBox())!,socialBox=(await socials.boundingBox())!;
     expect(Math.abs(languageBox.y+languageBox.height/2-socialBox.y-socialBox.height/2)).toBeLessThan(1);

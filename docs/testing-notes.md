@@ -5543,3 +5543,38 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Con un mensaje o formulario a medias, un diálogo abierto o sin señal: se queda donde estaba, con lo escrito.
 - [ ] Entrar tocando una notificación: abre la notificación, no Inicio.
 - Prueba: `tests/e2e/recuperacion-al-desbloquear.spec.ts`.
+
+## Vista previa al compartir, con más datos (26 dic 2026)
+
+- [ ] Empleo: puesto, quién contrata y lugar, salario (solo si se decidió mostrar), jornada, modalidad y vacantes.
+- [ ] Promoción: foto, precio y precio anterior, quién la ofrece y lugar, descuento y hasta cuándo. "A convenir" no sale como precio.
+- [ ] Solicitud: foto del servicio, servicio y lugar, y lo que contestó en la guía. Nunca el nombre de quien la publica.
+- [ ] Perfil y negocio: su calificación, solo si ya tiene reseñas en ContrataCR.
+- [ ] En pequeño (WhatsApp, comentario de Facebook) no se corta ningún texto.
+- Un enlace ya compartido puede seguir con la imagen anterior: la guarda cada red.
+- [ ] La foto ocupa el ancho y se funde en el azul; el logo completo de letras blancas va al pie, sin contenedor. Sin foto, el logo grande arriba.
+
+## "Inicio" en el menú del teléfono (26 dic 2026)
+
+- [ ] "Inicio" abre la portada, también desde la app y con el asistente abierto.
+- [ ] El idioma, las redes y "Salir" (o los botones de entrar) quedan siempre a la vista; si no caben todas las opciones, se desliza solo la lista.
+- [ ] Se ve bien sin sesión, como cliente, como profesional y con "Ayuda y soporte" abierto, también en un teléfono pequeño.
+
+## Señal de "hay más" en las pestañas de un perfil o negocio (26 dic 2026)
+
+- [ ] La pestaña cortada se desvanece limpia y queda una flechita al borde, sin sombra gris; aparece solo del lado donde hay más.
+- [ ] Tocar cerca de la flechita abre la pestaña que anuncia. Al llegar al final, la flechita se va.
+
+## Un enlace que el sitio redirige, abierto en la app (26 dic 2026)
+
+- [ ] Con la app cerrada y con la app abierta: tocar en WhatsApp un enlace de "manicura" abre "Uñas y manicure"; el logo no se queda puesto. Tocarlo otra vez también abre.
+- [ ] Con mala conexión, si aparece "Reintentar", el logo sigue en el centro.
+- [ ] La vista previa de una promoción enseña su afiche entero.
+
+## Una sola lista en las búsquedas (26-dic-2026)
+
+- Buscar un servicio (uñas en Orotina), una zona o el nombre de un negocio: una sola lista, sin el título «Negocios», con una sola numeración que coincide con los pines del mapa y un conteo que suma todo.
+- Orden: con reseñas primero; luego los que tienen cuenta (profesionales y negocios reclamados); luego los demás. Los que nadie administra van después del último profesional, también al seguir bajando.
+- Un negocio con el mismo teléfono, o el mismo nombre en el mismo cantón, que un profesional de la lista sale una sola vez.
+- «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
+- Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.

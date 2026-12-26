@@ -188,7 +188,7 @@ test.describe('perfil: pestañas y portada', () => {
       expect(await pestanas.evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const carril = barra.locator('.ccr-carril');
-      const sombra = (lado: string) => barra.locator(`[data-carril-sombra="${lado}"][data-hay]`);
+      const sombra = (lado: string) => barra.locator(`[data-carril-senal="${lado}"][data-hay]`);
       const sobra = await carril.evaluate((c) => c.scrollWidth - c.clientWidth);
       await expect(sombra('izquierda')).toHaveCount(0);
       await expect(sombra('derecha')).toHaveCount(sobra > 2 ? 1 : 0);

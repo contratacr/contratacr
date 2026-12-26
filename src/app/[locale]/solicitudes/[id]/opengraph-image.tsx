@@ -5,6 +5,7 @@ import { idCoincide } from "@/lib/marketplace-url";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { getCantonById, getProvinceById, nombreDeLugar } from "@/lib/data/cr-geography";
 import { getTranslations } from "next-intl/server";
+import { fotoDeServicio } from "@/lib/seo/foto-de-servicio";
 
 export const size = OG_TAMANO;
 export const contentType = OG_TIPO;
@@ -22,5 +23,8 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
     etiqueta: t("proyecto"),
     titulo: proyecto ? (proyecto.title ?? t("proyectoSinTitulo")) : t("proyectoNoDisponible"),
     detalle: proyecto ? [categoria, lugar].filter(Boolean).join(" · ") : null,
+    // La foto del servicio, la misma de todo el sitio. Quien la pide nunca aparece aquí.
+    foto: await fotoDeServicio(proyecto?.category_id),
+    datos: proyecto?.answer_chips,
   });
 }
