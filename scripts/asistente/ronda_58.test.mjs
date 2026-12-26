@@ -89,6 +89,13 @@ test('a text for a document: what they were is not what they are, and it is not 
  ['es',['necesito una carta para un trabajo en un banco','trabaje de cajera 3 años en una tienda','escribame la carta'],/Trabajé como cajera y tengo 3 años/],
  ['es',['hacer mi curriculum','soy salonero, 6 años en un restaurante en jaco','escribame el resumen','y ahora en ingles'],/no se las traduzco/,/Clases/],
 ]));
+test('somebody who does not breathe: how to press is about the chest, not a cloth on a wound',()=>van([
+ ['es',['mi abuelo no responde y no respira','cuantas veces le aprieto'],/30 compresiones/,/tela limpia/],
+ ['es',['mi abuelo no responde y no respira','ya viene la ambulancia, sigo?'],/30 compresiones/,/tela limpia/],
+ ['en',['my friend is not breathing','how many times do i press'],/30 hard/,/clean cloth/],
+ ['en',['my friend is not breathing','do i keep going until they come'],/30 hard/],
+ ['es',['mi hijo se corto la mano y le sangra mucho','como le aprieto'],/tela limpia/,/30 compresiones/],
+]));
 test('every checked answer exists, once, and is short',()=>{
  assert.equal(new Set(V.VERIFICADAS.map(v=>v.id)).size,V.VERIFICADAS.length);
  for(const v of V.VERIFICADAS)for(const l of ['es','en']){const r=E.textoVerificado(v.id,l,{sesion:false,profesional:false,asunto:null});assert.ok(r?.texto&&r.texto.length<=390,v.id+' '+l);}

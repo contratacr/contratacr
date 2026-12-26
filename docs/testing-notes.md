@@ -5379,3 +5379,19 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Hacer una cotización", "son 4 llantas a 55 mil cada una", "Raúl Pérez": sigue en la cotización, no busca en Pérez Zeledón.
 - [ ] "Hacer mi currículum", otra pregunta, "sigamos con el currículum": vuelve a la herramienta.
 - [ ] Una solicitud publicada: "Editar" no muestra fotos, y el asistente dice que no se le agregan.
+
+## Asistente: primeros auxilios, sumas dictadas, mensajes y datos de la cuenta (2026-12-26, ronda 58, `docs/asistente/rondas.md`)
+
+- [ ] "Mi papá no responde y no respira", "está en la cama": empezar ahí mismo, más hondo; no pide pasarlo al suelo.
+- [ ] "My friend fell and is not breathing", "his head is bleeding": primero el pecho; la herida la aprieta otra persona.
+- [ ] "Se quemó con agua hirviendo", "¿le quito el pantalón?": sí lo que salga fácil; lo pegado no se arranca.
+- [ ] "Cuánto rodapié ocupo para un cuarto de 4 por 3": 14 metros. "Cuánta cerámica": 12 metros cuadrados.
+- [ ] "Cobré 3 puertas a 45 mil cada una", "la instalación 20 mil por puerta", "me adelantaron la mitad": faltan ₡97.500.
+- [ ] "Pinté dos apartamentos, uno en 180 mil y el otro en 210", "un descuento de 15 mil", "¿y si me paga en tres tractos?": ₡125.000 cada uno.
+- [ ] "Somos 6 y la cena salió en 84 mil, ¿cuánto le toca a cada uno?", "¿y si uno no paga?": ₡14.000 y ₡16.800.
+- [ ] "Dígale por favor a la muchacha que limpia que mañana no venga": un mensaje para ella, nunca una lista de limpieza.
+- [ ] "El carpintero no terminó el mueble", "escríbame algo para reclamarle": el mensaje dice "No terminó", con el "no".
+- [ ] "Busco pintor en Heredia", "o sea que ustedes no mandan a nadie", "deme el mensaje": esa frase no sale en el mensaje.
+- [ ] "¿Tienen oficina?", "is there an iPhone app", "ellos ven mi dirección" (después de una solicitud): contesta del sitio, no busca negocios.
+- [ ] "Me piden plata para el uniforme" (después de un empleo): advierte que no pague y cómo reportarlo.
+- [ ] "Cambiar mi número de teléfono": abre Mi perfil. "Cambiar mi correo": Cuenta y seguridad, sin nombrar Facebook.

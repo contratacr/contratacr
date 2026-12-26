@@ -313,6 +313,11 @@ export function deLaPersona(k:Lesion,text:string,l:L,yo=false,/** Told before: t
  }
  // Blood, told of somebody who fell or does not wake up: the wound, and after the chest when they do not breathe normally.
  if(SANGRA.test(t)&&!/\b(?:amarr\w*|torniquete|tie|tourniquet)\b/.test(t)&&(k==='caida'||k==='transito'||k==='sin_sentido')){if(respira==='raro')return T.sangreSinAire[l];if(k!=='transito')return (CABEZA.test(t)?T.sangreCabeza:T.sangra)[l];}
+ // Told that they do not breathe normally: "how many times do I press", "do I keep going" are about the chest, never about a cloth on a wound.
+ if(respira==='raro'&&!yo&&k!=='fuego'&&k!=='atraganto'&&k!=='quemadura'){
+  const TELA=/\b(?:toalla|trapo|pano|tela|venda\w*|herida|towel|cloth|bandage|wound|(?:press|apply) (?:it|this) with|con que)\b/;
+  if(!TELA.test(t)&&/\b(?:apriet\w*|apret\w*|presion(?:o|a|ar\w*|amos)|empuj\w*|press(?:ing)?|push(?:ing)?|pump(?:ing)?|sigo|seguimos|paro|(?:do i|should i|do we) (?:keep (?:going|on|doing)|continue|stop))\b/.test(t))return T.respiracion[l];
+ }
  if(!LLAMO_YA.test(t)){const x=propias(k,t);if(x)return x[l];}
  // Breathing, or not: before anything else that is said of them.
  if(k!=='fuego'&&k!=='atraganto'&&k!=='quemadura'&&!yo){
