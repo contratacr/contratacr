@@ -4,6 +4,19 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## El permiso de Pro en una sola pregunta (2026-12-26, apagado; `PRO_PERMISSION_ONE_QUESTION` y `pro_permission_state`, `docs/infra/pro-permiso-una-pregunta.md`)
+
+- [ ] Apagado: todo Pro igual que antes para el equipo.
+- [ ] Con la 851 aplicada y la variable encendida, interruptor en `off`: todo igual.
+- [ ] Interruptor en `all`, con una cuenta del equipo: abrir Inicio, Solicitudes, Citas, Facturación, Pagos, Archivos, Equipo y un trabajo. Todo carga y se puede guardar, como antes.
+- [ ] Encendido: una cuenta que no es del equipo recibe la misma página de "no disponible" que antes.
+- [ ] Encendido: cerrar la sesión en otra pestaña y guardar algo. Pide entrar de nuevo, como antes.
+- [ ] Encendido: una cuenta del equipo sin pasar el segundo factor no entra a Pro.
+- [ ] Encendido: quitarle el rol del equipo a una cuenta de prueba con Pro abierto. El pedido siguiente ya no entra.
+- [ ] Cuando Pro esté abierto a más personas (`PRO_ACCESS=all`): un dueño con Pro entra; sin membresía, con la cuenta cerrada o con el negocio suspendido, no. Apagar la membresía de una cuenta de prueba: el pedido siguiente ya no entra.
+- [ ] Con equipo de un negocio: cada rol ve y cambia lo mismo que antes, y a quien se saca del equipo no le queda acceso en el pedido siguiente.
+- [ ] Apagar con `update public.pro_permission_state set v='off' where k='scope';` con Pro abierto: todo sigue igual, sin recargar.
+
 ## Mensajes abiertos: volver a leer sin lo que sobra (2026-12-25, apagado; `CHAT_LEAN_REREAD` y `chat_reread_state`, `docs/infra/mensajes-relectura.md`)
 
 - [ ] Apagado: Mensajes igual que antes, en computadora y en teléfono.

@@ -4,6 +4,8 @@
 //   node scripts/pro/count-supabase.mjs            summary tables (markdown)
 //   node scripts/pro/count-supabase.mjs --json     everything, as JSON
 //   node scripts/pro/count-supabase.mjs --route=work-messages   one route in detail
+//   node scripts/pro/count-supabase.mjs --one-question    the same, with the permission in one question on (docs/infra/pro-permiso-una-pregunta.md)
+//   node scripts/pro/count-supabase.mjs --permission      only the questions of the permission, by method
 // What a number means:
 //   - a route's "min" counts the calls every request of that method makes; "max" counts every call written in it
 //     (branches by `view` or `action` make a single request land in between);
@@ -26,7 +28,7 @@ const resolveFile=(from,spec)=>{
  return null;
 };
 const NOT_DB=new Set(['Array','Buffer','Object','Uint8Array','Uint16Array','Float32Array','Set','Map','URLSearchParams','Promise']);
-const ACCESS_FILE=/src\/lib\/(auth|supabase|session)\/|src\/lib\/pro\/(api-access|api-access-module|access|route-common|workspace-user|workspace-gate|server-access|admin-gate)\.ts$|src\/lib\/rate-limit/;
+const ACCESS_FILE=/src\/lib\/(auth|supabase|session)\/|src\/lib\/pro\/(api-access|api-access-module|access|permission|route-common|workspace-user|workspace-gate|server-access|admin-gate)\.ts$|src\/lib\/rate-limit/;
 const str=n=>n&&(ts.isStringLiteral(n)||ts.isNoSubstitutionTemplateLiteral(n))?n.text:null;
 
 function parse(file){
@@ -59,6 +61,8 @@ function find(file,name,seen=new Set()){
 }
 
 // ---------- one declaration ----------
+// `known ? the one answer : the questions of always` (src/lib/pro/api-access.ts): the second branch is what every request does today.
+const ONE_OR_ALWAYS=/^(known|typeof ask\.has==='boolean')$/;
 const API=/\/api\/pro\/([a-z0-9-]+(?:\/[a-z0-9-]+)*)/;
 function analyse(file,name){
  const info=parse(file),key=name;if(info.cache.has(key))return info.cache.get(key);
@@ -67,7 +71,7 @@ function analyse(file,name){
  const nested=new Map();// local functions of a component: name -> {fetches, refs(names)}
  const localStrings=new Map(info.consts);
  const TRIVIAL=/^!{0,2}\(?(user|user\?\.id|ready|loaded|actor|accountId|account|mounted|data|page|state|rows|items|list)\)?$/,gate=c=>TRIVIAL.test(c.getText(info.sf));// drawn as soon as the session or the first load is there
- const conditional=n=>{for(let p=n.parent;p&&p!==node.parent;p=p.parent){if(ts.isConditionalExpression(p)&&gate(p.condition)&&p.whenTrue.pos<=n.pos&&n.end<=p.whenTrue.end)continue;if(ts.isBinaryExpression(p)&&p.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken&&gate(p.left))continue;if(ts.isConditionalExpression(p)||ts.isIfStatement(p)||ts.isSwitchStatement(p)||ts.isCatchClause(p)||ts.isForStatement(p)||ts.isForOfStatement(p)||ts.isWhileStatement(p))return true;if(ts.isBinaryExpression(p)&&[ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(p.operatorToken.kind)&&p.right.pos<=n.pos&&n.end<=p.right.end)return true;}return false;};
+ const conditional=n=>{for(let p=n.parent;p&&p!==node.parent;p=p.parent){if(ts.isConditionalExpression(p)&&ONE_OR_ALWAYS.test(p.condition.getText(info.sf))&&p.whenFalse.pos<=n.pos&&n.end<=p.whenFalse.end)continue;if(ts.isConditionalExpression(p)&&gate(p.condition)&&p.whenTrue.pos<=n.pos&&n.end<=p.whenTrue.end)continue;if(ts.isBinaryExpression(p)&&p.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken&&gate(p.left))continue;if(ts.isConditionalExpression(p)||ts.isIfStatement(p)||ts.isSwitchStatement(p)||ts.isCatchClause(p)||ts.isForStatement(p)||ts.isForOfStatement(p)||ts.isWhileStatement(p))return true;if(ts.isBinaryExpression(p)&&[ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(p.operatorToken.kind)&&p.right.pos<=n.pos&&n.end<=p.right.end)return true;}return false;};
  const context=n=>{// 'effect' | nested function name | null
   for(let p=n.parent;p&&p!==node.parent;p=p.parent){
    if(ts.isCallExpression(p)&&ts.isIdentifier(p.expression)&&/^use(Layout)?Effect$/.test(p.expression.text)&&p.arguments[0]&&p.arguments[0].pos<=n.pos&&n.end<=p.arguments[0].end)return 'effect';
@@ -141,10 +145,14 @@ function analyse(file,name){
 }
 
 // ---------- server: what a route method asks ----------
+// The permission in one question (migration 851) is written beside the questions it replaces: a request makes one or the others, never both.
+// Without --one-question the count is of today (the variable off); with it, of the one question answering.
+const ONE_QUESTION=flag('one-question')!==null;
+const replacedByOne=c=>c.access&&(c.kind==='table'&&['profiles','professionals','pro_memberships'].includes(c.name)&&/src\/lib\/(pro\/(api-access|access|permission)\.ts|auth\/admin\.ts)#/.test(c.in)||c.kind==='rpc'&&c.name==='pro_has_module'&&/src\/lib\/pro\/api-access-module\.ts#/.test(c.in));
 function serverCost(file,name){
  const seen=new Set(),all=[];
  (function go(f,n,always){const k=f+'#'+n;if(seen.has(k))return;seen.add(k);const a=analyse(f,n);for(const d of a.db)all.push({...d,always:always&&d.always,in:path.relative(root,f)+'#'+n});for(const r of a.refs){if(ACCESS_FILE.test(f)&&!ACCESS_FILE.test(r.file)&&!/lib\/session\//.test(r.file))continue;if(/lib\/(data|data-d1|cache|edge-cache)\//.test(r.file))continue;go(r.file,r.name,always&&!r.conditional);}})(file,name,true);
- return all;
+ return all.filter(c=>ONE_QUESTION?!replacedByOne(c):c.name!=='pro_request_permission');
 }
 const routes=new Map();
 for(const file of files.keys()){
@@ -248,6 +256,12 @@ if(sc){const s=screens.find(s=>s.names.includes(sc)||s.label===sc);if(!s){consol
  show('OPEN (always drawn)',s.open);show('OPEN (every part)',s.all);show('ACTIONS',s.actions);console.log('\nTIMERS',s.timers);console.log('LISTENERS',s.listeners);process.exit(0);}
 if(flag('json')){console.log(JSON.stringify({pages,routes:routeList.map(r=>({...r,methods:Object.fromEntries(Object.entries(r.methods).map(([m,v])=>[m,{...v,calls:undefined}]))})),screens},null,1));process.exit(0);}
 
+if(flag('permission')){// questions to the database for the permission (the calls to the accounts server are counted apart)
+ const rows=routeList.flatMap(r=>Object.entries(r.methods).map(([m,v])=>{const db=v.calls.filter(c=>c.access&&c.kind!=='auth'&&c.name!=='app_rate_limit_take');return {route:r.route,m,min:db.filter(c=>c.always).length,max:db.length,auth:v.calls.filter(c=>c.kind==='auth').length};}));
+ const hist={};for(const x of rows){const k=`${x.min} a ${x.max}`;hist[k]=(hist[k]??0)+1;}
+ console.log(`permission, ${ONE_QUESTION?'one question on':'as today'}: methods ${rows.length} · questions to the database written ${rows.reduce((n,x)=>n+x.min,0)} a ${rows.reduce((n,x)=>n+x.max,0)} · calls to the accounts server written ${rows.reduce((n,x)=>n+x.auth,0)}`);
+ console.log('| Consultas del permiso (siempre a todas las escritas) | Métodos |\n|---|---|');for(const[k,n]of Object.entries(hist).sort())console.log(`| ${k} | ${n} |`);
+ process.exit(0);}
 const proTables=[...tables].filter(t=>t.startsWith('pro_'));
 const usedTables=new Set(routeList.flatMap(r=>r.tables)),usedFns=new Set(routeList.flatMap(r=>Object.values(r.methods).flatMap(m=>m.rpc)));
 console.log(`routes ${routeList.length} · methods ${routeList.reduce((n,r)=>n+Object.keys(r.methods).length,0)} · functions named ${usedFns.size} · pro tables in SQL ${proTables.length} · tables reached from routes ${usedTables.size}`);

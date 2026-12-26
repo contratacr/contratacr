@@ -211,7 +211,7 @@ Primero lo que baja la cuenta sin mover ninguna tabla; después la mudanza, por 
 
 | # | Porción | Qué quita | Depende de | Riesgo |
 |---|---|---|---|---|
-| 1 | **El permiso en una sola pregunta.** Una función que conteste sesión aparte: cuenta, rol, suspensión y módulo | 2 a 3 de cada 4 a 5 consultas, en los 449 métodos | cuentas | **Medio.** Es la puerta de todo Pro: tiene que seguir contestando en vivo y negar ante cualquier duda. Se prueba ruta por ruta contra la de hoy |
+| 1 | **El permiso en una sola pregunta.** Una función que conteste sesión aparte: cuenta, rol, suspensión y módulo. **Construido y apagado** el 2026-12-26: `pro-permiso-una-pregunta.md` | medido: de 3 o 4 a 1 en las rutas de `proApiAccess`, de 2 a 1 para el equipo en las demás, y nada para quien no es del equipo en las de `proActor` (ya era 1). Las llamadas de sesión no se tocan | cuentas | **Medio.** Es la puerta de todo Pro: tiene que seguir contestando en vivo y negar ante cualquier duda. Se prueba ruta por ruta contra la de hoy |
 | 2 | Límites de uso a Durable Objects | 1 por escritura, en 202 | nada; ya está hecho y apagado | Bajo |
 | 3 | La conversación de un trabajo: no volver a pedir los archivos si no hay mensaje nuevo, y un solo pedido para globo y conversación | de unos 2 300 a unos 800 por hora | nada | Bajo. Mismo método que `mensajes-relectura.md` |
 | 4 | Citas: preguntar si el documento cambió, no traerlo entero cada 30 s | 600 por hora, y el peso de cada respuesta | nada | Bajo |
