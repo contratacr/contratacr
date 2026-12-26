@@ -89,7 +89,8 @@ import { getInitials } from "@/lib/utils";
 import { canOffer } from "@/lib/auth/capabilities";
 import { useMode, type Mode } from "@/hooks/use-mode";
 import { notificationContext } from "@/lib/notification-link";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { isBusinessTab } from "@/lib/pro/business-tab";
 import { openInNewTabOnDesktop } from "@/lib/desktop-new-tab";
 import { useAuth } from "@/hooks/use-auth";
 import { ProAssistantFab } from "@/components/pro/assistant/pro-assistant-fab";
@@ -368,6 +369,7 @@ export default function DashboardPage() {
   const tituloCabecera = cn(CABECERA_TITULO, "px-2 text-center");
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   // Query-only Pro history can outlive Next's cached router tree across reloads.
   // Keep the browser URL authoritative while access is being resolved as well;
   // this changes no permission decision and preserves the basic panel afterward.
@@ -432,7 +434,15 @@ export default function DashboardPage() {
     : proAccessError ? <div role="alert" className="space-y-3 p-4"><p>{pc("accessCheckFailed")}</p><Button type="button" variant="secondary" onClick={retryProAccess}>{pc("retry")}</Button></div>
     : <PanelListSkeleton rows={3} compacto/>}</div>;
   // qué oficio pertenece, y de ahí sale a quién se le avisa.
-  const rawRequestedTab = searchParams.get("tab")==="pro_quotes"?"quotes":searchParams.get("tab");
+  // Without access to «Mi negocio» an address of its sections is Mi panel's own: the normal panel, with no name and no notice. The
+  // middleware already does it when only administrators have access; this one covers an answer that arrives later.
+  // /dashboard/pro stays out: the server let that account in, and it never sends anyone back.
+  const sinNegocio = proAccessReady && !proEnabled && !/\/dashboard\/pro(?:\/|$)/.test(pathname) && isBusinessTab(searchParams.get("tab"));
+  const rawRequestedTab = sinNegocio ? null : searchParams.get("tab")==="pro_quotes"?"quotes":searchParams.get("tab");
+  useLayoutEffect(() => {
+    // Replaced, not added: «atrás» must not come back to the old address.
+    if (sinNegocio) window.history.replaceState(null, "", window.location.pathname);
+  }, [sinNegocio]);
   const legacyVerificationTab = rawRequestedTab === "verificacion";
   // `?tab=proposals` es una direccion VIEJA: Oportunidades ya no existe, pero
   // sigue llegando desde avisos guardados, push y enlaces de cotizaciones. Cae
@@ -536,6 +546,8 @@ export default function DashboardPage() {
   const [preferMobileMenuDefault, setPreferMobileMenuDefault] = useState(
     () => typeof window !== "undefined" && !rawRequestedTab && window.matchMedia("(max-width: 1023px)").matches,
   );
+  // The section left out above was the only thing asked for: on a phone the panel opens on its list, in this same paint.
+  if (sinNegocio && !preferMobileMenuDefault && typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) setPreferMobileMenuDefault(true);
   const contentRef = useRef<HTMLDivElement>(null);
   const menuLateralRef = useRef<HTMLDivElement>(null);
   // Guarda en QUÉ sección se abrió: "Cotizar" y el panel son la misma página con
@@ -771,7 +783,7 @@ export default function DashboardPage() {
   }, [defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled, cuentaSinSaber]);
 
   useEffect(() => {
-    if (requestedTab || activeTab !== "home") return;
+    if (requestedTab || activeTab !== "home" || sinNegocio) return;
     if (typeof window === "undefined" || window.innerWidth < 1024) return;
     if (!proAccessReady || cuentaSinSaber) return;
     const params = new URLSearchParams(searchParams.toString());
@@ -779,7 +791,7 @@ export default function DashboardPage() {
     const qs = params.toString();
     // scroll: false on purpose: the default tab written into the address (replace), not a new screen.
     if(proEnabled)replaceProPath(`${window.location.pathname}?${qs}`);else router.replace(`/dashboard/profesional?${qs}`, { scroll: false });
-  }, [activeTab, defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled, cuentaSinSaber]);
+  }, [activeTab, defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled, cuentaSinSaber, sinNegocio]);
 
   // Suppress the login-redirect while signing out (from the navbar menu) straight
   // to main, no /login flash. Logout lives only in the navbar profile menu now.

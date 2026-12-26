@@ -45,7 +45,7 @@ const DICHOS:Record<string,string[]>={
  limpieza:['limpieza','cleaning','servicio de limpieza','cleaning service','limpieza de airbnb','airbnb cleaning','muchacha','empleada domestica','domestica','limpiar la casa','limpiar mi casa','limpie la casa','aseo','house cleaning','cleaning lady','clean my house','housekeeper','maid','cleaner'],
  jardineria:['zacate','chapear','chapee','chapea','chapia','chapie','jardin','cortar el zacate','gardener','gardening','lawn','mow'],
  legal:['abogado','divorcio','pension alimentaria','lawyer','attorney'],
- notaria:['escritura','traspaso','notary','constituir una sociedad','crear una sociedad','abrir una sociedad','inscribir una sociedad','set up a company','setting up a company','open a company','register a company','incorporate a company'],
+ notaria:['escritura','traspaso','notary','constituir una sociedad','crear una sociedad','abrir una sociedad','hacer una sociedad','formar una sociedad','inscribir una sociedad','set up a company','setting up a company','open a company','register a company','incorporate a company'],
  topografia:['topografo','surveyor','land surveyor','plano catastrado','medir un terreno','medir un lote'],
  enfermeria:['enfermera','enfermero','nurse','home nurse'],
  pestanas:['laminado de cejas','brow lamination'],
@@ -72,7 +72,7 @@ const DICHOS:Record<string,string[]>={
  idiomas:['ingles','clases de ingles','profe de ingles','spanish classes','spanish lessons','english classes'],
  matematicas:['mate','matematica','fisica','quimica','math','math tutor'],
  // A site without that category: the tutors.
- tutorias:['mate','matematica','math','math tutor','tutor','profe','clases particulares','repaso'],
+ tutorias:['mate','matematica','math','math tutor','tutor','tutoria','profe','clases particulares','repaso'],
  cuido_mascotas:['paseador','pasear al perro','pasear a mi perro','cuidar al perro','cuidar a mi perro','cuide a mi perro','cuida a mi perro','cuide al perro','cuidar a mi gato','cuide a mi gato','dog walker','walk my dog','pet sitter'],
  peluqueria_canina:['banar al perro','banar a mi perro','grooming','peluqueria para perro','dog groomer','pet grooming'],
  unhas:['uñas acrilicas','manicure','pedicure','acrilica','nail salon','nail','uñas'],

@@ -11,6 +11,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Reseñar y corregir de seguido, en un negocio y en un profesional: el dueño recibe un solo aviso, de reseña nueva.
 - [ ] Marcar "Me sirvió" en una reseña recién escrita por otra persona: sigue marcado al recargar.
 
+## Guías de precios, ronda 63: 114 precios nuevos y cuatro trabajos (2026-12-26, sin interruptor; `src/lib/price-guides/data.json`)
+
+- [ ] /guias-de-precios/psicologia: "Sesión de terapia de pareja", típico ₡45.000, 12 fuentes. Abrir dos enlaces y comparar el monto.
+- [ ] /guias-de-precios/unhas: "Extensión de uñas Gel X" con típico, "Uñas acrílicas" con 4 precios y sin típico, esmaltado en gel con 22 fuentes. Igual que en /guias-de-precios/belleza.
+- [ ] /guias-de-precios/pestanas: las clásicas con típico; las de volumen, 4 precios.
+- [ ] /guias-de-precios/odontologia, nervio de una muela: bajo, típico y alto son ₡150.000. La barra se ve bien y la pregunta frecuente dice "La mayoría publica ese monto o uno muy parecido". También en inglés.
+- [ ] Asistente: "cuánto cuestan las uñas gel x", "cuánto cuesta hacer una sociedad", "cuánto cobran por hora de tutoría": cada una da su trabajo.
+- [ ] Asistente: "mi vecino pone música a todo volumen" nombra el Ministerio de Salud, sin el Área Rectora. "Mi hija quiere estudiar enfermería" y "no podemos pagar": la UCR como ejemplo y CONAPE. Con el currículum abierto, "no me acuerdo de las fechas" no menciona la Caja.
+
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
 
 - [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.
@@ -5660,3 +5669,14 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Una foto que quedó en espera y se rechaza porque la otra persona bloqueó: quien la envió ve "No se envió", sin la foto. Las fotos ya entregadas siguen abriendo.
 - [ ] Eliminar una cuenta con una foto en espera: la foto ya no está en el almacenamiento.
+## 2026-12-26 — Buscar cerca de mí: el título no da el número del país
+- [ ] Buscar "cafetería" con "Cerca de mí" (sin escoger cantón): el título dice "... cerca de Atenas", sin número. Con el cantón escogido sigue diciendo cuántos hay ahí.
+- [ ] Teléfono, tarjeta de arriba: si el título ocupa toda la línea, el lugar queda debajo, alineado con el título.
+- [ ] Teléfono (iPhone de verdad): "Cómo llegar" solo mide lo mismo que cuando va junto a "Llamar".
+
+## "Mi negocio" escrito a mano sin tener acceso (2026-12-26)
+
+- [ ] Con una cuenta de cliente y otra de profesional, abrir `/dashboard/profesional?tab=pro_tools` (también `pro_clients`, `pro_tasks`, `pro_billing` y con `/en`): sale Mi panel normal, sin el nombre "Mi negocio" ni un aviso, y la dirección queda en `/dashboard/profesional`.
+- [ ] Tocar "atrás" vuelve a la pantalla anterior, no a la dirección vieja.
+- [ ] `/dashboard/profesional?tab=pro_quotes` sigue abriendo Cotizaciones para un profesional.
+- [ ] Con la cuenta de administrador, las mismas direcciones siguen abriendo "Mi negocio".

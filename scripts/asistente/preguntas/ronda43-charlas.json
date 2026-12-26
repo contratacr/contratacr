@@ -41,7 +41,7 @@
 {"l":"en","g":"f money","t":["gardener in atenas","does contratacr hold the money until it's done?"],"e":[["profesionales/jardineria"],["directly","does not (?:take|charge|handle|hold)"]]},
 {"l":"es","g":"g precio","t":["dentista","para una limpieza dental","cuanto sale"],"e":[["Odontolog|dentista"],["!No le entend"],["₡","limpieza"]]},
 {"l":"es","g":"g precio","t":["ocupo un tecnico de aire acondicionado en santa ana","es para la instalacion","cuanto cobran mas o menos"],"e":[["aire-acondicionado","Santa Ana"],["!No le entend"],["₡","[Ii]nstalaci"]]},
-{"l":"en","g":"g price","t":["dentist in heredia","for a root canal","how much"],"e":[["profesionales/odontologia"],["!did not understand"],["published prices for","root canal","!Cleaning"]]},
+{"l":"en","g":"g price","t":["dentist in heredia","for a root canal","how much"],"e":[["profesionales/odontologia"],["!did not understand"],["prices published in Costa Rica","root canal","!Cleaning"]]},
 {"l":"es","g":"h evento","t":["catering en alajuela para una boda","tambien ocupo sillas","y toldos"],"e":[["catering"],["alquiler-mobiliario|alquiler-de-mobiliario|[Mm]obiliario","!profesionales/tapiceria"],["mobiliario|toldos|Toldos","!profesionales/tapiceria"]]},
 {"l":"en","g":"h event","t":["dj for a wedding in jaco","we also need chairs and tables"],"e":[["dj|DJ|m[uú]sica|sonido"],["mobiliario|Furniture rental|furniture rental","!profesionales/tapiceria|carpinteria"]]},
 {"l":"es","g":"trampa","t":["se me quedo la llave adentro y quiero cerrar bien la puerta","en heredia"],"e":[["[Cc]errajer"],["profesionales/cerrajeria","Heredia"]]},

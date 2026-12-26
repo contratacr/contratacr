@@ -15,7 +15,7 @@ import {CardDirections} from './card-directions';
  * the contact; «Cómo llegar» is CardDirections (data-place-action="directions" and data-directions-app for the activity
  * beacon). Without either, `fallback` (null by default).
  */
-const BASE='relative z-10 inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-center text-[13px] font-bold leading-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
+const BASE='appearance-none relative z-10 inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-center text-[13px] font-bold leading-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 const SECONDARY=`${BASE} border border-[#d7e1ea] bg-white text-[#162543] hover:border-[#b9c8d6] hover:bg-[#f6f9fb]`;
 const CLAIMED=new Set(['claimed','verified','license_verified']);
 
@@ -31,7 +31,8 @@ export function PlaceCardButtons({item,extra,locale,withReserve=false,className=
  const reserve=withReserve&&claimed&&extra?.reservation;
  const count=(primary?1:0)+(reserve||maps?1:0);
  if(!count)return fallback;
- return <div className={`relative z-10 grid gap-2 ${count===2?'grid-cols-2':'grid-cols-1'} ${className}`} data-place-quick-actions={[primary?.id,reserve?'reserve':maps?'directions':null].filter(Boolean).join(' ')}>
+ // The row has the 44 px too: on a real iPhone «Cómo llegar» alone (a <button>) came out about 30 px high (owner 2026-12-26).
+ return <div className={`relative z-10 grid auto-rows-[minmax(2.75rem,auto)] gap-2 ${count===2?'grid-cols-2':'grid-cols-1'} ${className}`} data-place-quick-actions={[primary?.id,reserve?'reserve':maps?'directions':null].filter(Boolean).join(' ')}>
   {primary&&<ActionButton action={primary} slug={item.slug} locale={locale}
    className={`${BASE} ${primary.id==='whatsapp'?'ccr-boton-whatsapp text-white':'bg-[#009FD9] text-white hover:bg-[#0089bb]'}`}>
    {primary.id==='whatsapp'?<WhatsAppLogo className="h-4 w-4 shrink-0"/>:<Phone className="h-4 w-4 shrink-0" aria-hidden="true"/>}
