@@ -79,7 +79,7 @@ test('every checked answer exists, once, and is short',()=>{
 
 // ---- No two texts that say opposite things. Every sentence written in the code of the assistant and of the guided answers is read.
 const archivos=d=>readdirSync(new URL(d,raiz)).flatMap(f=>{const p=`${d}${f}`;return statSync(new URL(p,raiz)).isDirectory()?archivos(`${p}/`):p.endsWith('.ts')?[p]:[];});
-const frases=[...archivos('src/lib/asistente/'),'src/app/api/ai-assistant/route.ts'].flatMap(f=>[...readFileSync(new URL(f,raiz),'utf8').matchAll(/(?<![\w\\])(?:es|en): ?(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g)].flatMap(m=>(m[1]??m[2]??m[3]).split(/(?<=[.?!]) /).map(x=>({f,x}))));
+const frases=[...archivos('src/lib/asistente/'),'src/app/api/ai-assistant/route.ts'].flatMap(f=>[...readFileSync(new URL(f,raiz),'utf8').matchAll(/(?<=(?:\b(?:es|en|text): ?|\bt\(|',))(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g)].flatMap(m=>(m[1]??m[2]??m[3]).split(/(?<=[.?!]) /).map(x=>({f,x}))));
 const ninguna=(re,porque)=>{const mal=frases.filter(({x})=>re.test(x));assert.deepEqual(mal.map(m=>`${m.f}: ${m.x}`),[],porque);};
 const fuente=p=>readFileSync(new URL(p,raiz),'utf8');
 test('the sentences are really read',()=>assert.ok(frases.length>1500&&frases.some(({x})=>/Confirmaciones de lectura/.test(x)),String(frases.length)));
