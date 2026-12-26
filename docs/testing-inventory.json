@@ -8,7 +8,7 @@
     "handlers": 499,
     "components": 918,
     "hooks": 40,
-    "specs": 782
+    "specs": 783
   },
   "dashboardTabs": [
     "pro_tools",
@@ -96895,6 +96895,15 @@
         {
           "line": 7,
           "title": "\"apagar el primer servicio confirma «Guardado» dentro de la pantalla\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/avisos-que-faltaron.spec.ts",
+      "cases": [
+        {
+          "line": 5,
+          "title": "\"the round of overdue notices does not start without the secret\""
         }
       ]
     },
