@@ -5010,6 +5010,15 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Medicina para gato", "contrato de alquiler de un local", "parpadean las luces de la casa", "donde compro pescado fresco": veterinarias, abogados, electricista y pescaderías.
 - [ ] Pegar un texto largo que repite lo mismo: contesta de inmediato.
 
+## Asistente: peligro y lo ya hecho (2026-12-25, ronda 48, `docs/asistente/rondas.md`)
+
+- [ ] "La ducha me da corrientazos", la zona, "¿la sigo usando?": primero el aviso, después electricistas de esa zona, y que no la use. Igual en inglés con "water is dripping through my ceiling light" y "should I turn the power off".
+- [ ] "Huele a gas" y "ya cerré la llave"; "hay un cable tirado en la acera" (sin lista, solo 9-1-1 y la compañía eléctrica); "me da corriente la moto" busca mecánicos, sin aviso.
+- [ ] "Puse mi negocio y nadie me ha escrito", "me equivoqué de categoría", "¿se borra todo si la cambio?": explica dónde revisarlo y corregirlo, sin mandar a registrarlo otra vez.
+- [ ] "Ya mandé mi currículum" y "¿cómo sé si lo vieron?" hablan de Mis postulaciones. Retirar una postulación avisa que no se puede volver a postular a ese empleo.
+- [ ] Con una lista a la vista: "¿quién puede venir hoy?", "¿ellos traen los materiales?", "mejor otro". Ninguna contesta "Anotado".
+- [ ] "Que me recojan en el aeropuerto" y "voy para Tamarindo": pregunta de dónde sale, sin buscar en Tamarindo.
+
 ## Asistente: lo que la persona ya tiene aquí (2026-12-25, ronda 43, `docs/asistente/rondas.md`)
 
 - [ ] "Pedí ayuda y nadie contesta", "fue ayer", "la quiero cerrar": abre Mis solicitudes, dice qué hacer y cómo cerrarla.

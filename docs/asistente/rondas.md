@@ -750,10 +750,42 @@ Lo peor de la 46b era una lista de negocios sin motivo: "el correo ya está en u
 - Búsquedas buenas perdidas: ninguna vista. De 543 categorías escogidas por el modelo en rondas anteriores, la evidencia frena 32, leídas una por una: 31 eran listas equivocadas y una ("who should i see, i'm in grecia") solo se pierde si se prueba sin el mensaje anterior; en la conversación completa se conserva.
 - Comparado con la versión anterior en todas las rondas (3.135 conversaciones, 8.923 turnos): cambian 132 turnos, leídos; no se vio ninguno peor. 30 turnos con respuestas guardadas no tenían la suya y se leen sin modelo.
 - Tiempo sin el modelo: mediana de 3 a 6 ms y 95 % en 9 a 12 ms. El primer mensaje de cada proceso sigue en 350 a 430 ms, como antes.
-- Reserva `ronda47b-2026-12-25` (40 conversaciones, 144 mensajes), escrita y guardada antes del código y corrida al final: versión anterior 2.478 neuronas y nueva 38 (las preguntas iguales salen de la copia guardada). En la ronda, 7.145. Cambian 9 de las 40. Después de correrla solo se corrigió el nombre del botón "Retirar mi postulación", que no sale en ella. Falta la nota del lector ciego, así que todavía no se sabe si mejora.
+- Reserva `ronda47b-2026-12-25` (40 conversaciones, 144 mensajes), escrita y guardada antes del código y corrida al final: versión anterior 2.478 neuronas y nueva 38 (las preguntas iguales salen de la copia guardada). En la ronda, 7.145. Cambian 9 de las 40. Después de correrla solo se corrigió el nombre del botón "Retirar mi postulación", que no sale en ella. Lector ciego: nota de 3,12 a 3,40 y conversaciones con algo equivocado de 15 a 13; mejoran 8 y no empeora ninguna.
+
+## Ronda 48 (2026-12-25): primero la seguridad, y contestar según lo que ya hizo
+
+1. Peligro. `peligro.ts` lee por partes qué cosa es y qué le pasa: descarga, agua con electricidad, cable caído, gas, monóxido, estructura que cede, árbol, intoxicación y violencia. Primero sale un aviso y después la lista de quien lo arregla, sin perder servicio ni zona. En cable, monóxido, intoxicación y violencia no hay lista: solo qué hacer y el 9-1-1. "¿La sigo usando?", "¿corto la luz?", "ya cerré la llave" y "¿qué hago?" contestan de ese peligro. La sangre que no para y el golpe en la cabeza con vómito van directo al 9-1-1. No salta con la moto que da corriente, un perro bravo o un barrio.
+2. Lo ya hecho. `ya-lo-hizo.ts` lee en un solo lugar la cosa (negocio, perfil, solicitud, empleo, postulación, propuesta, cuenta, foto, acceso, correo, reseña) y su estado (hecho, quiere, falló), en el mensaje o en los anteriores, y contesta según eso.
+3. Relleno. `del-pedido.ts` contesta las preguntas sobre el pedido antes de anotarlas: quién puede venir, lluvia, qué incluye, cuánto dura, si queda mal, cada cuánto.
+4. Partes perdidas. "Que lo lleven", con un carro varado, es una grúa; "mejor otro" muestra los demás de la lista; "voy para Tamarindo" es el destino y pregunta de dónde sale.
+
+Cuándo sale cada relleno:
+- "Anotado": una condición del pedido sin pregunta (cantidad, fecha, medida, material, dieta).
+- "Los perfiles no lo dicen": una pregunta sobre la gente de la lista que ninguna regla contesta (SINPE, si esperan un vuelo atrasado).
+- Todavía salen mal con una pregunta dicha de una forma que ni las reglas ni el modelo reconocen.
+
+Fuentes de los avisos:
+- Gas: [manual de prevención de incendios de Bomberos](https://mep.go.cr/sites/default/files/2023-05/manual-prevencion-incendios-ce.pdf).
+- Cables y árboles: [manual de podas de la CNFL](https://www.cnfl.go.cr/contenido/documentos/direccion_comercializacion/politicas/manual-podas-lineas-electricas.pdf).
+- Agua con electricidad: [CDC](https://www.cdc.gov/natural-disasters/es/response/que-hacer-para-protegerse-de-peligros-electricos.html).
+- Intoxicación: [MedlinePlus](https://medlineplus.gov/spanish/ency/article/007579.htm).
+- Monóxido: CDC, página de generadores leída; la parte de la alarma, de la CPSC, solo en el resumen del buscador.
+- Estructura: Ready.gov y CDC, solo en el resumen del buscador.
+- Descarga de un aparato: se aplica lo del CDC; violencia dice solo lugar seguro y 9-1-1.
+- Los sitios de la CNE, la Cruz Roja, el INAMU y Salud excluyen lectores de IA: no se abrieron. El único número que se da es el 9-1-1.
+
+También: retirar una postulación no permite volver a postularse a ese empleo, y ahora se dice.
+
+- Los datos de cuenta y panel se leyeron en el código, no en el navegador.
+- Pruebas: `scripts/asistente/ronda_48.test.mjs`, y las respuestas nuevas en el inventario de `ronda_46.test.mjs`.
+- Comparado con la versión anterior, sin modelo (2.908 conversaciones, 8.297 turnos): cambian 103 turnos en 59 conversaciones, leídos; no quedó ninguno peor a la vista. Con respuestas guardadas del modelo no se comparó.
+- Tiempo sin el modelo: mediana de 4 ms y 95 % en 11 ms. 16 turnos pasan de 60 ms (antes 22), hasta 406.
+- Desarrollo: 122 conversaciones propias, con el modelo real en las seis tandas; 3.095 neuronas.
+- Reserva `ronda48b-2026-12-25` (40 conversaciones, 147 mensajes), escrita y guardada antes del código y corrida al final: versión anterior 2.753 neuronas y nueva 121 (las preguntas iguales salen de la copia guardada). En la ronda, 5.969. Cambian 14 de las 40. Al leerla se vio que "need a ride from Liberia airport to Samara" había dejado de decir el destino; se corrigió después, así que el ciego no lo incluye. Falta la nota del lector ciego.
 
 ## Abierto
-- De la ronda 47, visto en la reserva y sin arreglar: "subí un empleo y no aparece", con faltas, explica cómo publicar; "puse una solicitud y me escribieron 3 personas" y cómo decir que ya escogió no se entienden; "nadie me ha escrito desde que puse mi negocio" y "me equivoqué de categoría cuando registré" ofrecen registrarlo otra vez; "ya mandé mi currículum" abre la herramienta y "¿me llaman o me escriben?" después contesta al revés; "la que sale es viejísima", sobre una foto, ofrece diseño gráfico; "y puedo poner varias", marketing; "creo que era con el de Google", servicios de TI; "what would you do" tras un adelanto dudoso pregunta por abogados; no poder entrar con Google manda a crear cuenta; "will i lose my favorites" solo abre favoritos; "should i turn the power off", con agua en una lámpara, no da consejo de seguridad.
+- De la ronda 48, visto en la reserva y sin arreglar: "it shows heredia and we're in atenas" y "how long until it changes", después de corregir la ubicación del negocio, buscan servicios de TI; "do i need a second account" ofrece crear cuenta; "y cómo quito una fea", sobre una foto, manda a soporte; "¿se pueden seguir usando los otros?", tras un tomacorriente quemado, contesta solo del quemado; "cambié el número de mi negocio y sale el viejo" sigue sin entenderse. Además, "la cocina de gas no prende" pregunta por chef y "perro muy peligroso, ocupo entrenador" da entrenamiento personal.
+- De la ronda 47: "what would you do" tras un adelanto dudoso pregunta por abogados. Lo demás de esa lista se atendió en la 48.
 - De la ronda 46: las palabras de cada respuesta fija son listas; una forma nueva de decirlo pasa al modelo. "¿Es este sitio solo para Costa Rica?", "puedo subir de posición", "cuánto tardan en contestar", "pagan bien" después de empleos y "cuál borro" después de dos cuentas no tienen respuesta buena. El primer mensaje de cada proceso tarda unos 350 ms.
 - De la ronda 45: lo que se sabe hacer con cada categoría está en listas cortas (reparar, alquilar, comprar; bicicletas, motos, vehículos, animales que no se fumigan): fuera de ellas decide el modelo. "That one's too far, anything near the university?" en inglés todavía pide confirmar por teléfono; "does my husband see them too?", después de favoritos, se midió antes de su arreglo; después de decir que nadie alquila un traje de payaso, la zona sola muestra animación infantil.
 - De la ronda 44, sin comprobar con el modelo real: cuántas acierta, cuántas trampas toma por un tema y cuánto tarda. Contesta antes una regla en: "el señor que me pintó dejó todo manchado y no responde" (dice que no lo espere más), cotización en dólares, imprimir el currículum ya hecho, "aparté mesa y ya no vamos", cambiar una reseña en inglés ("i want to change the review i wrote") y "put up a job opening and got no applicants".
