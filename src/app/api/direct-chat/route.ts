@@ -18,6 +18,7 @@ import { livePerson } from "@/lib/session/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { keyOfAnotherMessage, sendDirectMessage, sendKey, surelyNotSaved } from "@/lib/direct-chat/envio";
+import { quitarBloqueo } from "@/lib/direct-chat/bloqueo";
 import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
 import { conLosMios, misMensajesEnEspera } from "@/lib/direct-chat/buzon";
 import { trasEnviar } from "@/lib/direct-chat/tras-enviar";
@@ -740,9 +741,7 @@ export async function PATCH(req: Request) {
     if (conversation.status !== "blocked" || conversation.blocked_by !== user.id) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien bloqueó puede desbloquear.", en: "Only whoever blocked can unblock." }) }, { status: 403 });
     }
-    const { error } = await cambiandoHilo(conversationId, () => writeArea("chat", () => db.from("direct_conversations")
-      .update({ status: "open", blocked_by: null, updated_at: new Date().toISOString() })
-      .eq("id", conversationId)));
+    const error = await cambiandoHilo(conversationId, () => writeArea("chat", () => quitarBloqueo(db, user.id, conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id, conversationId)));
     if (error) return respuestaDeFallo(req, "direct-chat", error);
     bloquearEnObjeto(db, user.id, { id: conversationId }, false);
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
@@ -789,7 +788,9 @@ export async function PATCH(req: Request) {
     const blockError = await cambiandoHilo(conversationId, () => writeArea("chat", async () => {
       let { error } = await db.from("direct_conversations")
         .update({ status: "blocked", blocked_by: user.id, updated_at: now })
-        .eq("id", conversationId);
+        .eq("id", conversationId)
+        // Whoever blocked first is the one who may take it away: a second block does not put it in other hands.
+        .neq("status", "blocked");
       if (error && /blocked_by/.test(error.message)) {
         ({ error } = await db.from("direct_conversations")
           .update({ status: "blocked", updated_at: now })

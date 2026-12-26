@@ -5477,6 +5477,12 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Me piden plata para el uniforme" (después de un empleo): advierte que no pague y cómo reportarlo.
 - [ ] "Cambiar mi número de teléfono": abre Mi perfil. "Cambiar mi correo": Cuenta y seguridad, sin nombrar Facebook.
 
+
+## Bloquear y desbloquear en Mensajes (2026-12-26)
+
+- [ ] Una cuenta bloquea a otra desde el chat y la desbloquea: las dos vuelven a escribirse, y en Mi cuenta > Usuarios bloqueados ya no aparece.
+- [ ] Si las dos se bloquearon, la conversación se abre solo cuando las dos quitan su bloqueo.
+
 ## Asistente: descuento, atragantado y mensajes; guías de precios (2026-12-26, ronda 59, `docs/asistente/rondas.md`)
 
 - [ ] Una suma de 48 mil, "10 por ciento de descuento", "y agregue mil del envío": ₡44.200, y dice cuánto sería con la rebaja sobre todo. "El descuento es sobre todo": ₡44.100.

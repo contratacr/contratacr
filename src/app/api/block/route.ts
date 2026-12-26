@@ -5,6 +5,7 @@ import { knownPerson, safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { cambiandoHilosDe } from "@/lib/direct-chat/hilo-objeto";
+import { quitarBloqueo } from "@/lib/direct-chat/bloqueo";
 import { bloquearEnObjeto } from "@/lib/direct-chat/objeto";
 import { avisarBandeja } from "@/lib/realtime/emitir";
 import { writeArea } from "@/lib/data-d1";
@@ -112,12 +113,8 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("profileId") ?? "";
   if (!UUID.test(id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Usuario no encontrado.", en: "User not found." }) }, { status: 400 });
   const admin = createAdminClient();
-  await cambiandoHilosDe(user.id, id, () => writeArea("chat", async () => {
-    await admin.from("user_blocks").delete().eq("blocker_id", user.id).eq("blocked_id", id);
-    await admin.from("direct_conversations").update({ status: "open", blocked_by: null })
-      .or(`and(client_id.eq.${user.id},professional_profile_id.eq.${id}),and(client_id.eq.${id},professional_profile_id.eq.${user.id})`)
-      .eq("status", "blocked").eq("blocked_by", user.id);
-  }));
+  const error = await cambiandoHilosDe(user.id, id, () => writeArea("chat", () => quitarBloqueo(admin, user.id, id)));
+  if (error) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo desbloquear. Inténtelo de nuevo.", en: "The user could not be unblocked. Please try again." }) }, { status: 500 });
   bloquearEnObjeto(admin, user.id, { otra: id }, false);
   avisarBandeja([user.id, id]);
   return NextResponse.json({ ok: true });
