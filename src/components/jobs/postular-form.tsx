@@ -77,13 +77,14 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
   );
 }
 
-/** The files somebody attached, while they go to write the other document and come back: a file does not fit in the saved draft. Only in memory, one job at a time. */
-let adjuntos: { empleo: string; cv: File | null; carta: File | null } | null = null;
+/** What somebody had, with their files, while they go to write the other document: a file does not fit in the saved draft, and going back with the
+ * arrow of the browser paints the page as it was when it was opened. Only in memory, one job at a time. */
+let ida: { empleo: string; borrador: BorradorPostulacion; cv: File | null; carta: File | null } | null = null;
 /** After a step changes, a second quick tap must not land on «Submit application», which appears in the same place. */
 const ESPERA_ENVIO_MS = 600;
 
 /** One thing at a time (owner 2026-12-26): resume, letter, the employer's questions when there are, and the review that sends. */
-function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico, subirUnPasoRef, volver, alEnviar }: {
+function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enlaceCvPublico, subirUnPasoRef, volver, alEnviar }: {
   job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; en: boolean; enlaceCvPublico: string | null; subirUnPasoRef: React.RefObject<(() => void) | null>; volver: string; alEnviar: () => void;
 }) {
   useBarraAccionFija();
@@ -96,7 +97,8 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   // Al volver del generador se elige lo que se acaba de escribir; si no, lo
   // que ya estaba elegido; si no, el CV más reciente. Todo se decide en la
   // primera pintura (los datos vienen del servidor): nada salta después.
-  const [traidos] = useState(() => (borrador.fueA && adjuntos?.empleo === job.id ? adjuntos : null));
+  const [traidos] = useState(() => (ida?.empleo === job.id ? ida : null));
+  const borrador = traidos?.borrador ?? delServidor;
   // They had attached a file and the page was opened again on the way: it is asked for again, never replaced in silence by another resume.
   const cvPerdido = borrador.fueA === "carta" && borrador.cv === "archivo" && !traidos?.cv;
   const [cv, setCv] = useState(() => {
@@ -104,13 +106,13 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
     if (cvPerdido) return "";
     if (borrador.fueA === "cv" && masReciente(documentos, "cv")) return `doc:${masReciente(documentos, "cv").id}`;
     if (existe(borrador.cv, cvs) && borrador.cv !== "archivo") return borrador.cv!;
-    return cvs[0] ? `doc:${masReciente(documentos, "cv").id}` : "";
+    return cvs[0] ? `doc:${masReciente(documentos, "cv").id}` : traidos?.cv ? "archivo" : "";
   });
   const [carta, setCarta] = useState(() => {
     if (borrador.fueA !== "carta" && traidos?.carta) return "archivo";
     if (borrador.fueA === "carta" && masReciente(documentos, "carta")) return `doc:${masReciente(documentos, "carta").id}`;
     if (existe(borrador.carta, cartas) && borrador.carta !== "archivo") return borrador.carta!;
-    return "ninguna";
+    return traidos?.carta ? "archivo" : "ninguna";
   });
   const [respuestas, setRespuestas] = useState<Record<string, string>>(() => borrador.respuestas ?? {});
   const [nota, setNota] = useState(borrador.nota ?? "");
@@ -118,7 +120,17 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   const [archivoCarta, setArchivoCarta] = useState<File | null>(traidos?.carta ?? null);
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(() => (cvPerdido ? { texto: en ? "Attach your resume again." : "Vuelva a adjuntar su currículum.", campo: "cv" } : null));
   const cambioDePaso = useRef(0);
-  useEffect(() => { adjuntos = null; }, []);
+  useEffect(() => { ida = null; }, []);
+  // The page of before does not have what was just written: it is asked for, and chosen when it arrives.
+  const viejos = useRef(new Set(documentos.map((d) => d.id)));
+  const pedirNuevos = !!traidos && delServidor.fueA !== traidos.borrador.fueA;
+  useEffect(() => { if (pedirNuevos) router.refresh(); }, [pedirNuevos, router]);
+  useEffect(() => {
+    const nuevo = documentos.find((d) => !viejos.current.has(d.id));
+    if (!nuevo) return;
+    viejos.current = new Set(documentos.map((d) => d.id));
+    if (nuevo.tipo === "cv") setCv(`doc:${nuevo.id}`); else setCarta(`doc:${nuevo.id}`);
+  }, [documentos]);
   const [enviando, setEnviando] = useState(false);
   const [viendo, setViendo] = useState<DocumentoAVer | null>(null);
 
@@ -179,7 +191,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
       const vacante: VacanteParaCurriculum = { puesto: job.title, empresa: job.employerName, texto: textoDeLaVacante({ title: job.title, employer_name: job.employerName, description: job.description, requirements: job.requirements, responsibilities: job.responsibilities }, en), destino: tipo };
       window.sessionStorage.setItem(VACANTE_PARA_CURRICULUM, JSON.stringify(vacante));
     } catch { /* sin almacenamiento: el generador abre igual */ }
-    adjuntos = { empleo: job.id, cv: archivoCv, carta: archivoCarta };
+    ida = { empleo: job.id, borrador: { ...datos, cv, carta, fueA: tipo }, cv: archivoCv, carta: archivoCarta };
     await guardar({ fueA: tipo, ...(cv === "archivo" ? { cv } : {}) });
     soltar(() => router.push(withBar(rutaGenerador(tipo, job.id))));
   };
