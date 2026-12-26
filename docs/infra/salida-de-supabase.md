@@ -224,8 +224,8 @@ En orden. Publicar solicitudes, empleos y promociones no está en la lista: se m
 | # | Qué | Tamaño |
 |---|---|---|
 | 1 | **Encender lo construido** y medirlo: 905 y 906 en Supabase, 0044 y 0045 en D1, `scope` de `votos`; lo que quede de `encender-d1-en-test.md`; después, producción | S |
-| 2 | **Archivos a R2** (`archivos-r2.md`): encender. No depende de los demás | S |
-| 3 | **Mensajes completos:** fotos, voz, editar, borrar, leído y bloquear. Después, soporte y cotizaciones | L |
+| 2 | **Archivos a R2** (`archivos-r2.md`): encender; revisado contra el código el 2026-12-26, todos los depósitos y rutas pasan por la capa. No depende de los demás | S |
+| 3 | **Mensajes completos.** **Código listo y apagado:** texto, fotos, voz, editar, eliminar, leído, archivar y bloquear se guardan primero en el objeto (`mensajes-do.md`, secciones 12 y 13; 854 y 907 en Supabase, 0040 y 0046 en D1). Supabase sigue siendo quien los tiene. Falta que mande el objeto: con las cuentas y los avisos. El reporte de un bloqueo se queda en Supabase, porque lleva un correo y datos de otra persona. Después, soporte y cotizaciones | M |
 | 4 | **Escrituras del directorio:** dueños, reclamos, reservas, anuncios propios, reseñas sin cuenta y respuestas del dueño. Es el grupo con más tablas a medias, y necesita decidir dónde viven sus datos de contacto | L |
 | 5 | **Comparador de precios:** no tiene copia propia; 9 tablas | M |
 | 6 | **Colas:** correo y su cupo, avisos al teléfono, y los avisos que todavía nacen en la base | M |

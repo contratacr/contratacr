@@ -9,6 +9,7 @@ import { writeArea } from "@/lib/data-d1";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
+import { cambiarPrimeroEnObjeto } from "@/lib/direct-chat/buzon";
 import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
 import { cambiarEnObjeto } from "@/lib/direct-chat/objeto";
 import { validateDirectMessage } from "@/lib/moderation/messages";
@@ -125,6 +126,9 @@ export async function PATCH(req: Request) {
   if (moderacion.message === mensaje.body.trim()) return NextResponse.json({ ok: true, unchanged: true });
 
   const editadoEn = new Date().toISOString();
+  // First in the object of the conversation (docs/infra/mensajes-do.md, section 13), which also corrects the list and the notice.
+  const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "editar", texto: moderacion.message, datos: { id: mensaje.id } });
+  if (primero) return primero.error ? respuestaDeFallo(req, "direct-chat/mensaje", primero.error) : NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
   // In the database first, then in the copies, before answering: the previous text does not stay readable there. The unread
   // notice of the other person carries the same text (corregirVistaPrevia), so its copy goes too.
   const error = await cambiandoHilo(conversacion.id, () => writeArea(["chat", "avisos"], async () => {
@@ -147,6 +151,8 @@ export async function DELETE(req: Request) {
   const { db, userId, mensaje, conversacion } = cargado;
 
   if (body.scope === "me") {
+    const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "ocultar", datos: { id: mensaje.id } });
+    if (primero) return primero.error ? respuestaDeFallo(req, "direct-chat/mensaje", primero.error) : NextResponse.json({ ok: true, scope: "me" });
     const ocultos = new Set(mensaje.hidden_for ?? []);
     ocultos.add(userId);
     const { error } = await cambiandoHilo(conversacion.id, () => writeArea("chat", () => db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id)));
@@ -172,9 +178,17 @@ export async function DELETE(req: Request) {
   const rutas = Array.isArray(mensaje.attachment_urls)
     ? mensaje.attachment_urls.flatMap((item) => (item && typeof item === "object" && typeof (item as { path?: unknown }).path === "string" ? [(item as { path: string }).path] : []))
     : [];
+  const esVoz = mensaje.message_type === "voz";
+  // First in the object: nobody sees it from there on, and its files go when Supabase has the deletion too.
+  const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "eliminar", datos: { id: mensaje.id, vista: TEXTO_ELIMINADO, rutas, voz: esVoz ? mensaje.voice_key : null } });
+  if (primero?.error) return respuestaDeFallo(req, "direct-chat/mensaje", primero.error);
+  if (primero) {
+    // The one that waits is told now too: the other person already sees it deleted.
+    if (primero.espera) avisarHilo(conversacion, userId);
+    return NextResponse.json({ ok: true, scope: "everyone" });
+  }
   if (rutas.length) await fileBucket(db, ATTACHMENT_BUCKET).remove(rutas);
   // La nota de voz también: se borra el audio de R2 y la fila ya no apunta a él.
-  const esVoz = mensaje.message_type === "voz";
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);
 
   const error = await cambiandoHilo(conversacion.id, () => writeArea(["chat", "avisos"], async () => {

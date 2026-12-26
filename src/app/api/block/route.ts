@@ -15,6 +15,7 @@ import { mensajeDeError } from "@/lib/api-errors";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const NO_SE_DESBLOQUEO = { es: "No se pudo desbloquear. Inténtelo de nuevo.", en: "The user could not be unblocked. Please try again." };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -113,8 +114,14 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("profileId") ?? "";
   if (!UUID.test(id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Usuario no encontrado.", en: "User not found." }) }, { status: 400 });
   const admin = createAdminClient();
+  // A block from the chat may still be waiting in its object (docs/infra/mensajes-do.md, section 13): it has to arrive before it is taken away, never after.
+  if (process.env.MENSAJES_DO_WRITE === "1") {
+    const { vaciar } = await import("@/lib/direct-chat/buzon");
+    const { data, error: noLeidas } = await admin.from("direct_conversations").select("id").or(`and(client_id.eq.${user.id},professional_profile_id.eq.${id}),and(client_id.eq.${id},professional_profile_id.eq.${user.id})`);
+    if (noLeidas || (await Promise.all(((data ?? []) as { id: string }[]).map((c) => vaciar(admin, c.id, true)))).includes(false)) return NextResponse.json({ error: mensajeDeError(req, NO_SE_DESBLOQUEO) }, { status: 500 });
+  }
   const error = await cambiandoHilosDe(user.id, id, () => writeArea("chat", () => quitarBloqueo(admin, user.id, id)));
-  if (error) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo desbloquear. Inténtelo de nuevo.", en: "The user could not be unblocked. Please try again." }) }, { status: 500 });
+  if (error) return NextResponse.json({ error: mensajeDeError(req, NO_SE_DESBLOQUEO) }, { status: 500 });
   bloquearEnObjeto(admin, user.id, { otra: id }, false);
   avisarBandeja([user.id, id]);
   return NextResponse.json({ ok: true });

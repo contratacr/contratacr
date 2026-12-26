@@ -25,18 +25,26 @@ export type ObjetoDeConversacion = {
   llenar(hilo: { conversacion: string; sello: string; vuelta: string; leido: number; mensajes: string } & DatosDelHilo): Promise<boolean>;
   cambiar(cambio: { conversacion: string; llave: string }): Promise<void>;
   cambiado(cambio: { conversacion: string; llave: string }): Promise<void>;
-  escribir(mensaje: { conversacion: string; partes: [string, string]; persona: string; llave: string; pedido: string; texto: string; responde: string | null; ultimo: number; limite: number }): Promise<Escrito>;
+  escribir(mensaje: { conversacion: string; partes: [string, string]; persona: string; llave: string; pedido: string; texto: string; responde: string | null; ultimo: number; limite: number; tipo?: TipoDeCambio; datos?: string | null }): Promise<Escrito>;
   pendientes(de: { conversacion: string }): Promise<Cola | null>;
   entregado(de: { conversacion: string; resultados: Entrega[] }): Promise<{ quedan: number; rechazados: number }>;
   mios(de: { conversacion: string; persona: string }): Promise<EnEspera[]>;
+  cambios(de: { conversacion: string; persona: string }): Promise<CambioEnEspera[]>;
+  audios(de: { conversacion: string }): Promise<string[]>;
 };
 
-/** `no`: not one of the two; the key belongs to another message; too many waiting; it arrived after whoever sent it stopped waiting. */
-export type Escrito = { no: "persona" | "llave" | "lleno" | "tarde" } | { no?: undefined; id: string; creado: string; cola: Cola };
+/** What is not a message and waits in the same queue (section 13). */
+export const CAMBIOS = ["editar", "eliminar", "ocultar", "leido", "marcar", "archivar", "borrar", "bloquear"] as const;
+export type TipoDeCambio = (typeof CAMBIOS)[number];
+/** One that waits, as a person has to see it already. `mensaje`: which message it changes. */
+export type CambioEnEspera = { tipo: TipoDeCambio; persona: string; texto: string; creado: string; mensaje: string | null };
+/** `no`: not one of the two; the key belongs to another message; too many waiting; it arrived after whoever sent it stopped waiting; a block waits.
+ * `datos`: the files of the first time that this key arrived. `sobran`: the audios of what a block did not let out. */
+export type Escrito = { no: "persona" | "llave" | "lleno" | "tarde" | "cerrada" } | { no?: undefined; id: string; creado: string; cola: Cola; datos?: string; sobran?: string[] };
 /** The first ones that wait, in order. `rechazados`: how many were refused and nobody has told whoever wrote them. */
 export type Cola = { partes: [string, string]; mensajes: EnEspera[]; rechazados: number };
 /** A message that the object saved and Supabase does not have yet, or will never have (`rechazo`). */
-export type EnEspera = { id: string; persona: string; llave: string; pedido: string; texto: string; responde: string | null; creado: string; rechazo: string | null };
+export type EnEspera = { id: string; persona: string; llave: string; pedido: string; texto: string; responde: string | null; creado: string; rechazo: string | null; tipo: "mensaje" | TipoDeCambio; /** JSON. */ datos: string | null };
 /** What Supabase did with one of them. */
 export type Entrega = { id: string; rechazo?: string; /** Whoever wrote it was told right then. */ dicho?: true };
 /** Whoever calls again finds them; Supabase takes at most these at once. */

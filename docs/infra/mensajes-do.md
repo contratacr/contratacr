@@ -1,6 +1,6 @@
 # Mensajes directos en Durable Objects, en sombra
 
-Fecha: 2026-12-25; la lectura (sección 11), 2026-12-26. Primera etapa del paso 6 de `escrituras-d1.md`, sección 11. **Apagado por defecto** (`MENSAJES_DO`) y, encendido, **por conversación**. Sin SQL en Supabase; una migración de D1 (`0029`). Que el objeto guarde primero un mensaje de texto: sección 12, aparte y también apagado.
+Fecha: 2026-12-25; la lectura (sección 11), 2026-12-26. Primera etapa del paso 6 de `escrituras-d1.md`, sección 11. **Apagado por defecto** (`MENSAJES_DO`) y, encendido, **por conversación**. Sin SQL en Supabase; una migración de D1 (`0029`). Que el objeto guarde primero un mensaje de texto: sección 12; las fotos, la voz y los cambios: sección 13. Aparte y también apagado.
 
 ## 1. Qué hace y qué no
 
@@ -183,7 +183,7 @@ El mensaje de texto queda guardado en el objeto de su conversación y de ahí va
 | Supabase lento o caído al guardar | "no se envió" y el texto vuelve al cuadro | a los 2,5 segundos queda en la conversación como "Enviando", y llega solo |
 | Bloqueado, texto inválido | error al instante | igual |
 
-Siguen por el camino de hoy: fotos, notas de voz, tarjetas, editar, eliminar, marcar leído y los envíos sin llave (páginas y apps de antes).
+Siguen por el camino de hoy: las tarjetas y los envíos sin llave (páginas y apps de antes). Fotos, notas de voz, editar, eliminar, leído y bloquear tienen su propio interruptor: sección 13.
 
 ### Cómo no se pierde, ni se repite, ni cambia de orden
 
@@ -243,10 +243,81 @@ Por mensaje: 2 pedidos más al objeto y unas 6 filas escritas en él, y en D1 2 
 
 **Sin comprobar:** Cloudflare de verdad, varias conexiones reales a la vez en Postgres, el tiempo que agrega, navegadores y teléfonos.
 
-## 13. Lo que sigue, en este orden
+## 13. Fotos, voz, editar, eliminar, leído y bloquear
 
-1. **Aceptar con Supabase caído desde el principio:** el objeto ya guarda quiénes participan; le falta saber si está bloqueada, y las sesiones y cuentas en D1.
-2. **Que la lista y el contador muestren lo que espera** a quien lo escribió, y poder quitar uno rechazado.
-3. **Fotos y notas de voz:** el archivo se sube antes, como hoy; el objeto guarda la ruta. Borrarlo solo cuando el mensaje está eliminado en los dos lados.
-4. **Editar, eliminar, leído, bloquear:** primero en el objeto, con la misma cola. Un bloqueo tiene que valer en los dos lados al momento.
-5. **Que mande el objeto:** cuando cuentas y avisos se escriban en Cloudflare. El aviso, el push y los no leídos nacen hoy en la transacción de Supabase; hasta entonces la otra persona espera a que Supabase lo tenga. Falta mudar cada conversación con su historial.
+Fecha: 2026-12-26. **Apagado** (`files` y `changes` en D1) y nada aplicado. Va encima de la sección 12: con ella apagada no hace nada.
+
+### Qué cambia
+
+La misma cola lleva también las fotos y notas de voz (`files`) y los cambios (`changes`): editar, eliminar para todos o para mí, leído, marcar leído o no leído, archivar, quitar la conversación y bloquear. Todo sale en el orden en que se pidió.
+
+| Con Supabase caído al guardar | Hoy | Encendido |
+|---|---|---|
+| Foto o nota de voz | "no se envió" | "Enviando", y llega sola. El archivo se sube antes, como hoy |
+| Editar | error | quien editó ve el cambio; la otra persona, cuando Supabase lo tenga |
+| Eliminar para todos | error | nadie lo ve desde ese momento |
+| Abrir con algo nuevo | error | se abre; el "leído" llega después |
+| Bloquear | error y no queda bloqueado | ninguno de los dos escribe desde ese momento |
+
+Pedidos por acción, contados en local (`MEDIR=1 node --test --test-name-pattern='^count$' tests/direct-chat/mensajes-cambios-do.test.mjs`), con las sesiones en Supabase:
+
+| Acción | Supabase antes | Supabase ahora | D1 | Objeto |
+|---|---|---|---|---|
+| Texto, foto o voz | 4 | 4 | 2 | 2 |
+| Abrir con algo nuevo | 8 | 6 | 3 | 2 |
+| Editar | 7 | 4 | 2 | 2 |
+| Eliminar para todos | 9 | 4 | 2 | 2 |
+| Eliminar para mí | 4 | 4 | 2 | 2 |
+| Marcar, archivar, quitar | 3 | 3 | 2 | 2 |
+| Bloquear | 5 | 5 | 2 | 2 |
+| Desbloquear | 5 | 6 | 1 | 1 |
+
+### Reglas
+
+1. **Lo que quita vale para los dos al momento** (eliminar, bloquear). **Lo que agrega** (mensaje, edición) lo ve la otra persona cuando Supabase lo acepta.
+2. **Un bloqueo** detiene lo que esperaba de los dos: no se entrega. No espera a nada, y no lo frena una cola llena. Si el objeto no contesta, se escribe directo como hoy.
+3. **Desbloquear** va directo a Supabase, después de vaciar la cola. Si no se puede vaciar, no se desbloquea.
+4. **Un cambio cuenta una vez.** Supabase guarda la hora del último cambio aplicado de cada conversación (`direct_conversation_queue`): una cola repetida o tardía no deshace lo que vino después.
+5. **Los 15 minutos** se cuentan hasta que la persona lo pidió, no hasta que llegó.
+6. **Leído** vale hasta el último mensaje que la persona recibió. Lo que llegó después sigue nuevo.
+7. **Los archivos** de un mensaje eliminado se borran cuando Supabase también lo tiene eliminado. El audio de una nota rechazada se borra.
+8. **Una cuenta restringida** ya no detiene la conversación: su mensaje se rechaza y lo de la otra persona sigue. Con la 854 sola, la cola se quedaba esperando; por eso la 907 va antes de encender `write`.
+9. **Comparación:** cada cosa entregada se compara con lo que esperaba; lo distinto se anota en `message_shadow` (`dif_entrega`) y `message_shadow_differences` (`entrega`), sin texto ni persona. Con la sombra encendida, los cambios también se comparan ahí.
+
+### Permisos
+
+La ruta, el objeto y la función de Supabase revisan cada uno quién es. Además: editar y eliminar, solo el autor; un archivo, solo de la carpeta de esa conversación y de quien escribe; una nota de voz, solo de esa conversación; las ediciones en espera no se le dan a la otra persona. El objeto y D1 no guardan teléfonos ni correos.
+
+**Lo que se quedó en Supabase a propósito:** el **reporte** que acompaña a un bloqueo lleva el correo de quien reporta y lo que dice de otra persona. No pasa al objeto ni a D1. Si no se puede guardar, la conversación queda bloqueada y la persona lee que el reporte no se envió.
+
+### Encender, en test
+
+1. Supabase: `907_conversation_changes_from_their_object.sql`, después de la 854 y **antes** de encender `write`.
+2. D1 `datos`: `0046_message_changes.sql`. Publicar este código con `MENSAJES_DO_WRITE=1`. Los Workers de mensajes y del sitio, los dos: primero el de mensajes.
+3. Encender el texto (sección 12) y dejarlo un día. `CHAT_LEAN_REREAD` debe estar encendido: sin él, cada vez que se abre una conversación se anota una lectura aunque no haya nada nuevo.
+4. `update message_object_state set v = 'on' where k = 'files';` Al día siguiente, `... where k = 'changes';`.
+
+*Mirar:* `select count(*), min(at) from message_outbox where waits = 1;` (lo normal es 0) y `select * from message_shadow where what = 'dif_entrega';` (lo normal es nada).
+
+**Regresar al instante, sin publicar:** `update message_object_state set v = 'off' where k in ('files', 'changes');`. Vale desde la siguiente acción, y lo que esperaba sale antes. Para quitar la 907: las dos en `off`, la cola en 0 y `docs/infra/rollback/907_conversation_changes_from_their_object.sql`, que deja la función de la 854.
+
+### Límites conocidos
+
+- Las rutas leen la conversación y el mensaje en Supabase antes de aceptar: con Supabase caído del todo se rechaza como hoy.
+- Mientras un cambio espera, la lista de conversaciones y el aviso muestran lo de antes. Un archivo eliminado cuya dirección ya se tenía abre hasta que Supabase tenga la eliminación.
+- Una nota de voz en espera no se puede reproducir después de recargar.
+- Un cambio rechazado al llegar deja todo como estaba, sin avisar. Solo pasa si alguien bloqueó mientras tanto.
+- "Recibido" (dos rayas) desde la lista sigue directo: si falla, se marca la siguiente vez.
+- Bloquear desde el perfil sigue directo: abarca más que el chat.
+
+### Pruebas
+
+`node --test tests/direct-chat/mensajes-cambios-do.test.mjs`: 13 pruebas con el objeto real en workerd, las rutas y el SQL reales. Después de cada una de 21 acciones, lo que queda en Supabase es igual a lo de hoy. También: Supabase caído, respuestas perdidas, llamadas cortadas al azar, colas tardías, cuenta restringida, cuenta eliminada con un audio en espera, y "otra cuenta no puede" leer, escribir, editar, eliminar, adjuntar, recibir el aviso ni la señal en vivo, por la ruta, el objeto y la base. Se quitaron 26 condiciones una por una y en las 26 una prueba falla.
+
+**Sin comprobar:** Cloudflare y Supabase alojados, el tiempo que agrega, navegadores y teléfonos.
+
+## 14. Lo que sigue, en este orden
+
+1. **Aceptar con Supabase caído desde el principio:** falta leer la conversación y el mensaje de D1 o del objeto, y las sesiones y cuentas en D1.
+2. **Que la lista y el contador muestren lo que espera** a quien lo escribió, y poder quitar un mensaje rechazado.
+3. **Que mande el objeto:** cuando cuentas y avisos se escriban en Cloudflare. El aviso, el push y los no leídos nacen hoy en la transacción de Supabase. Falta mudar cada conversación con su historial. Los reportes necesitan antes una decisión de dónde viven sus datos.

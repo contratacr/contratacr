@@ -5495,6 +5495,16 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Con una cuenta suspendida, reseñar a un profesional: dice que la cuenta tiene una restricción temporal y que escriba a soporte, no "No pudimos completar la acción". En inglés, en inglés. Funciona sin encender nada.
 - [ ] Cambiar una reseña de un profesional que el equipo retiró: dice que fue retirada.
 
+## Mensajes: fotos, voz y cambios con el objeto primero (apagado, `docs/infra/mensajes-do.md`, sección 13)
+
+Con `files` y `changes` encendidos en test, en web y en la app, con dos cuentas:
+
+- [ ] Enviar una foto, un PDF y una nota de voz, también respondiendo a otro mensaje: la otra persona recibe cada uno una vez, con su aviso.
+- [ ] Editar y eliminar para todos: la otra persona ve el cambio al momento, y la lista ya no muestra el texto anterior.
+- [ ] Abrir una conversación con algo nuevo: el globo baja y la otra persona ve "visto". Con las confirmaciones apagadas, no lo ve.
+- [ ] Marcar como no leído, archivar, volver y eliminar una conversación: igual que antes.
+- [ ] Bloquear y desbloquear: ninguno de los dos puede escribir mientras dura.
+
 ## Bloquear y desbloquear en Mensajes (2026-12-26)
 
 - [ ] Una cuenta bloquea a otra desde el chat y la desbloquea: las dos vuelven a escribirse, y en Mi cuenta > Usuarios bloqueados ya no aparece.

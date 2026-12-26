@@ -29,7 +29,7 @@ type SendInput = {
   attachments?: Attachment[]; voice?: { key: string; durationMs: number } | null;
   /** What tells this message from another one, when it is not its text (a card). */
   content?: unknown;
-  /** Only a text message of a conversation that the route has just read: its object may save it first. */
+  /** Only a message of a conversation that the route has just read: its object may save it first. */
   primero?: { conversacion: Conversada & { last_message_at?: string | null }; responde: string | null; req: Request };
 };
 type Sent = { message: SentMessage | null; replayed: boolean; error: SendError | null; /** The other person is told from there (buzon.ts), and what it answers to is already saved. */ porObjeto?: true };
@@ -44,7 +44,7 @@ export async function sendDirectMessage(db: Db, input: SendInput): Promise<Sent>
   // Loaded only with its variable: several routes carry this file.
   if (process.env.MENSAJES_DO_WRITE === "1") {
     const { guardarPrimeroEnObjeto, vaciar } = await import("@/lib/direct-chat/buzon");
-    const { primero: p } = input, sent = p && input.key ? await guardarPrimeroEnObjeto(db, { ...p, persona: input.senderId, llave: input.key, pedido: content!, texto: input.body }) : await vaciar(db, input.conversationId) ? null : ESPERAN;
+    const { primero: p } = input, sent = p && input.key ? await guardarPrimeroEnObjeto(db, { ...p, persona: input.senderId, llave: input.key, pedido: content!, texto: input.body, ...(input.voice ? { lleva: { voz: input.voice } } : input.attachments?.length ? { lleva: { archivos: input.attachments } } : {}) }) : await vaciar(db, input.conversationId) ? null : ESPERAN;
     if (sent) {
       // Without Supabase nobody knows yet: for the shadow it is as a cut call.
       seen?.(sent.message?.envio ? { message: null, error: {} } : sent);

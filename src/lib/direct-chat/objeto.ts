@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { despuesDeResponder } from "@/lib/after-response";
+import { bucketDeVoz } from "./voz-r2";
 import { GUARDA_MS, type Diferencia, type Falla, type ObjetoDeConversacion, type Visto } from "./objeto-reglas";
 
 // Direct messages in Durable Objects, in SHADOW (docs/infra/mensajes-do.md). The database saves and answers as always; the object of the conversation gets the
@@ -175,7 +176,11 @@ export async function olvidarMensajes(persona: string): Promise<void> {
   const { results } = await conTope(d1.prepare("select conversation_id id from message_objects where client_id=?1 or professional_profile_id=?1").bind(persona).all<{ id: string }>())
     .catch((error) => { if (/no such table/i.test(String(error))) return { results: [] }; throw error; });
   for (const { id } of results) {
-    if (MENSAJES) await conTope(MENSAJES.get(MENSAJES.idFromName(id)).borrar());
+    if (MENSAJES) {
+      const objeto = MENSAJES.get(MENSAJES.idFromName(id)), audios = await conTope(objeto.audios({ conversacion: id }));
+      if (audios.length) { const bucket = await bucketDeVoz(); if (!bucket) throw new Error("Voice notes cleanup needs the R2 binding"); await conTope(bucket.delete(audios)); }
+      await conTope(objeto.borrar());
+    }
     await conTope(d1.batch(["message_objects", "message_shadow_differences", ...(await tieneBuzones(d1) ? ["message_outbox"] : [])].map((t) => d1.prepare(`delete from ${t} where conversation_id=?1`).bind(id))));
   }
 }

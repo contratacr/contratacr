@@ -1,0 +1,227 @@
+// Run: node --test tests/direct-chat/mensajes-cambios-do.test.mjs
+// Photos, voice notes, edits, deletions, readings, archiving and blocks saved first in the object of their conversation (docs/infra/mensajes-do.md, section 13): the
+// real object in workerd, the real routes, the real function of the database (840, 854 and 907 as shipped) on an in-memory Postgres and the real tables of D1.
+// Nothing leaves this machine.
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import test, { after, beforeEach } from "node:test";
+import { build } from "esbuild";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { ANA, BETO, C1, C2, CARLA, HOST, STUBS, bundle, call, client, count, many, on as copyOn, part, pg, read, send, settle, uid } from "./_chat.mjs";
+
+STUBS["@/lib/realtime/emitir"] = "const say=(k)=>(...a)=>{globalThis.__signals.push([k,...a]);};export const avisar=say('avisar'),avisarBandeja=say('bandeja'),avisarHilo=say('hilo'),avisarMensaje=say('mensaje'),avisarMensajePorId=say('mensaje');";
+STUBS["@/lib/files"] = "export const fileBucket=(d,b)=>({remove:async(p)=>{globalThis.__removed.push(...p);return {};},createSignedUrl:async(p)=>({data:{signedUrl:`signed:${p}`}})});";
+const codigo = (await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `import worker, { Conversacion as Base } from "./cloudflare-worker-mensajes.js";
+  export class Conversacion extends Base {
+    ahora() { return Date.now() + (this.adelanto ?? 0); }
+    filas() { return this.uno("select 1 x from sqlite_master where name='buzon'") ? this.sql("select * from buzon order by n").toArray() : []; }
+    correr(ms) { this.adelanto = ms; }
+    antigua(partes, id, persona, llave) {
+      this.sql("create table buzon_de(uno integer primary key check(uno = 1), cliente text not null, profesional text not null, hora integer not null)");
+      this.sql("create table buzon(n integer primary key autoincrement, id text not null unique, persona text not null, llave text not null, pedido text not null, texto text not null, responde text, creado integer not null, estado text not null default 'espera', rechazo text, cambio integer not null, unique(persona, llave))");
+      this.sql("insert into buzon_de values(1, ?, ?, 0)", ...partes); this.sql("insert into buzon(id, persona, llave, pedido, texto, creado, cambio) values(?, ?, ?, 'p', 'de antes', ?, ?)", id, persona, llave, Date.now(), Date.now()); delete this.conBuzon;
+    }
+  }
+  export default worker;` }, bundle: true, write: false, format: "esm", target: "es2022", external: ["cloudflare:workers"] })).outputFiles[0].text;
+const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "mensajes", modules: true, script: codigo, compatibilityDate: "2026-07-29", durableObjects: { MENSAJES: { className: "Conversacion", useSQLite: true } } }] }));
+after(() => mf.dispose());
+const real = await mf.getDurableObjectNamespace("MENSAJES"), de = (id = C1) => real.get(real.idFromName(id)), plano = (x) => JSON.parse(JSON.stringify(x));
+const mod = await bundle("export * from './src/lib/direct-chat/buzon';export {olvidarMensajes} from './src/lib/direct-chat/objeto';");
+const m840 = read(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/840_message_sent_once.sql`).find((f) => existsSync(f))).replace(/-- Conversations with a business: as in 581[\s\S]*?(?=notify pgrst)/, "");
+const RPC = "save_messages_from_object", m907 = read("supabase/migrations/907_conversation_changes_from_their_object.sql"), undo = read("docs/infra/rollback/907_conversation_changes_from_their_object.sql");
+
+let cortes = {}, llamadas = [], base = null;
+const enlace = { idFromName: (n) => real.idFromName(n), get: (id) => new Proxy({}, { get: (_, metodo) => async (...a) => {
+  llamadas.push(metodo); let corte = cortes[metodo]; if (typeof corte === "function") corte = corte();
+  if (corte === "antes") throw new Error("cut");
+  const r = await real.get(id)[metodo](...a);
+  if (corte === "despues") throw new Error("cut");
+  return plano(r ?? null);
+} }) };
+const sql = () => globalThis.__d1.sql, admin = async (t) => { await pg.exec("reset role"); try { await pg.exec(t); } finally { await pg.exec("set role service_role"); } };
+beforeEach(async () => {
+  for (const k of ["MENSAJES_DO_WRITE", "MENSAJES_DO_READ", "MENSAJES_DO", "CHAT_LEAN_REREAD"]) delete process.env[k];
+  cortes = {}; llamadas = []; base = null; Object.assign(globalThis, { __env: { MENSAJES: enlace }, __signals: [], __counted: [], __outside: [], __pushes: 0, __removed: [], __voces: [] });
+  globalThis.__r2 = { delete: async (k) => { globalThis.__voces.push(...[k].flat()); } };
+  for (const id of [C1, C2]) { await de(id).correr(0); await de(id).borrar(); }
+  await admin(m840); await admin(read("supabase/migrations/854_messages_from_their_object.sql")); await admin(m907);
+  const r = globalThis.__db.rpc; globalThis.__db.rpc = async (name, a) => {
+    if (name !== RPC) return r(name, a);
+    const como = typeof base === "function" ? base(name) : base;
+    if (como === "caida") return { data: null, error: { message: "fetch failed" } };
+    const x = await r(name, a); return como === "perdida" ? { data: null, error: { message: "timeout" } } : x;
+  };
+  for (const m of ["0029_message_objects", "0035_chat_reread", "0038_message_objects_read", "0040_message_outbox"]) sql().exec(read(`cloudflare/d1/datos/migrations/${m}.sql`));
+});
+const pon = (k, v) => sql().prepare("update message_object_state set v=? where k=?").run(v, k), migrar = () => sql().exec(read("cloudflare/d1/datos/migrations/0046_message_changes.sql"));
+const encender = () => { migrar(); process.env.MENSAJES_DO_WRITE = "1"; pon("write", "all"); pon("files", "on"); pon("changes", "on"); };
+let k = 0; const llave = () => uid(900_000 + ++k), voz = (n, c = C1) => `${HOST}/mensajes-voz/${c}/${uid(n)}.webm`, archivo = (quien, n, c = C1) => ({ path: `${c}/${quien}/${n}.png`, name: `${n}.png`, type: "image/png", size: 10 });
+const dice = (quien, message, mas = {}) => send(quien, { conversationId: C1, message, sendKey: llave(), ...mas });
+const foto = (quien, n = "f", mas = {}) => dice(quien, "", { attachmentUrls: [archivo(quien, n)], ...mas }), nota = (quien, n = 1, mas = {}) => dice(quien, "", { voice: { key: voz(n), durationMs: 5000 }, ...mas });
+const edita = (quien, messageId, body) => call(quien, "message", "PATCH", { body: { messageId, body } }), borra = (quien, messageId, scope = "everyone") => call(quien, "message", "DELETE", { body: { messageId, scope } });
+const pide = (quien, body, id = C1) => call(quien, "chat", "PATCH", { body: { conversationId: id, ...body } }), bloquea = (quien) => pide(quien, { action: "block_and_report", reason: "abuso" }), desbloquea = (quien) => pide(quien, { action: "unblock" });
+const quita = (quien) => call(quien, "chat", "DELETE", { body: { conversationId: C1 } }), abre = (quien, id = C1) => call(quien, "chat", "GET", { query: `?id=${id}` });
+const espera = (id = C1) => sql().prepare("select waits from message_outbox where conversation_id=?").get(id)?.waits ?? 0;
+const minuto = async () => { sql().exec("update message_outbox set next=0,at=at-60000"); const r = await mod.atenderBuzones(globalThis.__db); await settle(); return r; };
+const mensaje = async (id) => (await many("select body,deleted_at is not null borrado,edited_at is not null editado,attachment_urls a,voice_key v,hidden_for h,read_at is not null leido from direct_messages where id=$1", [id]))[0];
+const fila = async (id = C1) => (await many("select status s,blocked_by por,last_message t,client_unread_count c,professional_unread_count p,client_archived_at is not null ca,professional_archived_at is not null pa,client_deleted_at is not null cd,professional_deleted_at is not null pd from direct_conversations where id=$1", [id]))[0];
+const ve = async (quien) => (await abre(quien)).messages?.slice(3).map((m) => [m.deleted_at ? "(eliminado)" : m.body, m.envio ?? null]);
+const ultimo = async (quien) => (await many("select id from direct_messages where conversation_id=$1 and sender_id=$2 order by created_at desc limit 1", [C1, quien]))[0].id;
+
+/** Everything a person can do, one after another, and what is left in Supabase after each one. */
+async function pasos() {
+  const estado = async () => ({ f: await fila(), m: await many("select sender_id q,body,attachment_urls a,message_type t,voice_key v,voice_duration_ms d,read_at is not null l,delivered_at is not null r,edited_at is not null e,deleted_at is not null b,hidden_for h,reply_to_id is not null cita from direct_messages where conversation_id=$1 order by created_at", [C1]),
+    n: await many("select user_id u,message,read from notifications order by user_id,message"), b: await many("select blocker_id,blocked_id from user_blocks order by 1"), archivos: [...globalThis.__removed], voces: [...globalThis.__voces], fuera: globalThis.__outside.length, push: globalThis.__pushes });
+  const cita = (await many("select id from direct_messages where conversation_id=$1 order by created_at limit 1", [C1]))[0].id, todo = [];
+  const lista = { foto: () => foto(ANA, "f", { replyToId: cita }), voz: () => nota(BETO), texto: () => dice(ANA, "hola"), edita: async () => edita(ANA, await ultimo(ANA), "hola a todos"), "edita largo": async () => edita(ANA, await ultimo(ANA), "x".repeat(300)), "borra sin leer": async () => borra(ANA, await ultimo(ANA)),
+    lee: () => abre(BETO), "borra leida": async () => { const [m] = await many("select id from direct_messages where attachment_urls::text like '%/f.png%'"); return borra(ANA, m.id); }, "borra voz": async () => borra(BETO, await ultimo(BETO)), "para mi": () => borra(BETO, cita, "me"), "lee Ana": () => abre(ANA),
+    "sin leer": () => pide(BETO, { read: false }), leido: () => pide(BETO, { read: true }), archiva: () => pide(ANA, { status: "archived" }), vuelve: () => pide(ANA, { status: "open" }), quita: () => quita(BETO), otra: () => dice(ANA, "de nuevo"), bloquea: () => bloquea(ANA), "bloqueada": () => dice(BETO, "no"), "edita bloqueada": async () => edita(ANA, await ultimo(ANA), "no"), "borra bloqueada": async () => borra(ANA, await ultimo(ANA)), desbloquea: () => desbloquea(ANA) };
+  for (const [que, hacer] of Object.entries(lista)) { const r = await hacer(); await settle(); todo.push([que, r.status, await estado()]); }
+  return todo;
+}
+let hoy;
+test("off, in every way of being off: the object hears nothing, and everything is as today", async () => {
+  hoy = await pasos(); assert.deepEqual(hoy.map(([, s]) => s), hoy.map(([q]) => (["bloqueada", "edita bloqueada"].includes(q) ? 403 : 200)));
+  process.env.MENSAJES_DO_WRITE = "1"; const todo = async () => { const m = (await foto(ANA)).message.id; for (const r of [await edita(ANA, m, "a"), await borra(ANA, m), await abre(BETO), await pide(ANA, { read: true }), await nota(ANA)]) assert.equal(r.status, 200); };
+  for (const apagar of [() => pon("write", "all"), migrar, () => { pon("files", "on"); pon("changes", "on"); pon("write", "off"); }, () => { pon("write", "all"); globalThis.__env = {}; }, () => { globalThis.__env = { MENSAJES: enlace }; delete process.env.MENSAJES_DO_WRITE; }]) { apagar(); llamadas = []; await todo(); assert.deepEqual(llamadas, [], String(apagar)); }
+});
+test("on, Supabase ends with the same as today after each action, with its notice, its number and its files", async () => {
+  encender(); const ahora = await pasos(); for (const [i, [que, estado, queda]] of ahora.entries()) assert.deepEqual([que, estado, queda], hoy[i], que);
+  assert.equal(espera(), 0); assert.ok((await de().filas()).filter((f) => f.tipo === "eliminar" || f.tipo === "bloquear").length >= 4); assert.ok((await de().filas()).every((f) => f.estado !== "espera" && f.texto === "" && f.datos === null), "nothing that somebody wrote is left");
+  assert.equal(sql().prepare("select count(*) n from message_shadow_differences").get().n, 0);
+});
+
+test("Supabase down: every change is accepted, seen as it should be by each one, and arrives later, once", async () => {
+  encender(); await dice(BETO, "de Beto"); const suyo = await ultimo(BETO); const a = (await dice(ANA, "uno")).message.id, b = (await foto(ANA, "g")).message.id, v = (await nota(ANA, 7)).message.id; await abre(ANA); await abre(BETO); base = "caida"; globalThis.__signals = [];
+  const f = await foto(ANA, "h"), n = await nota(ANA, 8); assert.deepEqual([f.message.envio, f.message.attachment_urls[0].url, n.message.envio, n.message.message_type, n.message.voice_duration_ms], ["espera", `/file/${C1}/${ANA}/h.png`, "espera", "voz", 5000]);
+  for (const r of [await edita(ANA, a, "corregido"), await borra(ANA, b), await borra(ANA, v), await borra(ANA, suyo, "me")]) assert.equal(r.status, 200);
+  assert.deepEqual(await ve(ANA), [["corregido", null], ["(eliminado)", null], ["(eliminado)", null], ["Archivo adjunto", "espera"], ["Nota de voz (0:05)", "espera"]]);
+  assert.deepEqual(await ve(BETO), [["de Beto", null], ["uno", null], ["(eliminado)", null], ["(eliminado)", null]], "a deletion counts for the two at once; an edit, when Supabase has it"); const beto = (await abre(BETO)).messages; assert.deepEqual(beto.find((m) => m.id === b).attachment_urls, []); assert.ok(!JSON.stringify(beto).includes("corregido"));
+  assert.deepEqual([globalThis.__removed, globalThis.__voces], [[], []], "the files go when Supabase has it too"); assert.equal(globalThis.__signals.filter(([q]) => q === "hilo").length, 2); assert.equal((await mensaje(b)).borrado, false);
+  base = null; globalThis.__signals = []; await minuto(); assert.equal(espera(), 0); assert.deepEqual([globalThis.__removed, globalThis.__voces], [[`${C1}/${ANA}/g.png`], [voz(7)]]); assert.equal((await mensaje(a)).body, "corregido"); assert.deepEqual((await mensaje(suyo)).h, [ANA]); assert.equal((await mensaje(f.message.id)).a.length, 1); assert.equal((await mensaje(n.message.id)).v, voz(8));
+  assert.deepEqual(globalThis.__signals.filter(([q]) => q === "hilo" || q === "mensaje").map(([q, , quien]) => [q, quien]).sort(), [["hilo", ANA], ["hilo", ANA], ["hilo", ANA], ["mensaje", ANA], ["mensaje", ANA]]); assert.deepEqual(await ve(BETO), [["de Beto", null], ["corregido", null], ["(eliminado)", null], ["(eliminado)", null], ["Archivo adjunto", null], ["Nota de voz (0:05)", null]]);
+  // Deleted on one's side: not there any more, also while it waits.
+  base = "caida"; assert.equal((await quita(BETO)).status, 200); assert.equal((await abre(BETO)).status, 404); assert.equal((await abre(ANA)).status, 200); base = null; await minuto(); assert.equal((await fila()).pd, true);
+});
+
+test("a reading: up to what the person saw, one at most waits, and what came later is still new", async () => {
+  encender(); await abre(ANA); await abre(BETO); await dice(ANA, "vista"); base = "caida"; assert.deepEqual((await abre(BETO)).messages.at(-1).body, "vista"); await abre(BETO); await abre(BETO); assert.equal((await de().filas()).filter((f) => f.tipo === "leido" && f.estado === "espera").length, 1); assert.equal((await fila()).p, 1);
+  await dice(ANA, "no vista"); globalThis.__signals = []; base = null; await minuto(); assert.equal((await fila()).p, 1); assert.deepEqual((await many("select body,read_at is not null l from direct_messages where conversation_id=$1 order by created_at desc limit 2", [C1])).map((m) => [m.body, m.l]), [["no vista", false], ["vista", true]]);
+  assert.deepEqual(globalThis.__signals.filter(([q]) => q === "avisar").map(([, quien, s]) => [quien, s.que]), [[ANA, "visto"]]);
+  // Who does not confirm readings does not leave them written.
+  await many("update profiles set confirmaciones_de_lectura=false where id=$1", [BETO]).catch(() => null); const sin = (await many("select 1 from information_schema.columns where column_name='confirmaciones_de_lectura'")).length; await abre(BETO); assert.equal((await fila()).p, 0); if (sin) assert.equal((await many("select read_at from direct_messages where body='no vista'"))[0].read_at, null);
+});
+
+test("a block counts from the moment it is accepted, for the two, and nothing that was waiting gets out", async () => {
+  encender(); base = "caida"; const s = llave(); await dice(BETO, "tarde", { sendKey: s }); await nota(BETO, 21); const texto = await ultimo(BETO); await edita(BETO, texto, "cambiado tarde"); assert.equal((await bloquea(ANA)).status, 200); assert.equal((await fila()).s, "open"); assert.deepEqual(globalThis.__voces, [voz(21)]);
+  for (const quien of [ANA, BETO]) { const r = await abre(quien); assert.deepEqual([r.conversation.status, r.conversation.blocked_by], ["blocked", ANA]); for (const x of [await dice(quien, "no"), await foto(quien), await nota(quien, 22), await edita(quien, await ultimo(quien), "no")]) assert.ok(x.status >= 400); }
+  assert.equal((await desbloquea(ANA)).status, 500, "it has not arrived yet"); assert.equal((await call(ANA, "block", "DELETE", { query: `?profileId=${BETO}` })).status, 500); pon("write", "off"); assert.ok((await dice(BETO, "apagado")).status >= 400); pon("write", "all");
+  base = null; await minuto(); assert.deepEqual([(await fila()).s, (await fila()).por], ["blocked", ANA]); assert.equal(await count(`select count(*) n from user_blocks where blocker_id='${ANA}' and blocked_id='${BETO}'`), 1); assert.equal(await count(`select count(*) n from direct_messages where conversation_id='${C1}'`), 3); assert.notEqual((await mensaje(texto)).body, "cambiado tarde"); assert.equal((await ve(BETO))[0][1], "rechazado"); assert.deepEqual(await ve(ANA), []);
+  // Only the person who blocked opens it again, and a second block does not change whose it is.
+  await bloquea(BETO); assert.equal((await fila()).por, ANA); assert.equal((await desbloquea(BETO)).status, 403); await call(BETO, "block", "DELETE", { query: `?profileId=${ANA}` }); assert.equal((await fila()).s, "blocked"); assert.equal((await desbloquea(ANA)).status, 200); assert.equal((await fila()).s, "open"); assert.equal((await dice(BETO, "tarde", { sendKey: s })).status, 200);
+  // The report cannot be saved: the person knows that the block was, and that the report was not.
+  await admin("alter table reports rename to reports_x"); let r = await bloquea(ANA); assert.equal(r.status, 503); assert.match(r.error, /ya quedó bloqueada/); assert.equal((await fila()).s, "blocked"); await admin("alter table reports_x rename to reports"); assert.equal((await bloquea(ANA)).status, 200);
+  // Without the object it is written directly, at once, with whatever waits.
+  await desbloquea(ANA); base = "caida"; await dice(BETO, "espera"); cortes = { escribir: "antes" }; assert.equal((await bloquea(ANA)).status, 200); assert.equal((await fila()).s, "blocked"); cortes = {}; base = null; await minuto(); assert.equal(await count("select count(*) n from direct_messages where body='espera'"), 0);
+});
+
+const TIPOS = { editar: { texto: "ajeno", datos: {} }, eliminar: { datos: { vista: "x" } }, ocultar: { datos: {} }, leido: { datos: { hasta: "2099-01-01T00:00:00Z", visto: true } }, marcar: { datos: { leido: true } }, archivar: { datos: { si: true } }, borrar: { datos: {} }, bloquear: { datos: {} } };
+const todoLoGuardado = async () => JSON.stringify([await many("select * from direct_messages order by id"), await many("select * from direct_conversations order by id"), await many("select * from user_blocks"), await many("select * from notifications order by id")]);
+
+test("another account cannot: read, write, edit, delete, attach, hear or be told, by any door", async () => {
+  encender(); const mia = (await foto(ANA, "p")).message.id, deVoz = (await nota(ANA, 31)).message.id; const antes = await todoLoGuardado(); llamadas = []; globalThis.__signals = []; const avisos = await count(`select count(*) n from notifications where user_id='${CARLA}'`);
+  for (const quien of [CARLA, null]) for (const r of [await foto(quien), await nota(quien, 32), await edita(quien, mia, "x"), await borra(quien, mia), await borra(quien, deVoz), await borra(quien, mia, "me"), await abre(quien), await pide(quien, { read: true }), await pide(quien, { status: "archived" }), await quita(quien), await bloquea(quien), await desbloquea(quien)]) assert.ok(r.status >= 400 && !r.messages, JSON.stringify(r));
+  // Nor the other one of the two what is not theirs.
+  for (const r of [await edita(BETO, mia, "x"), await borra(BETO, mia)]) assert.equal(r.status, 403);
+  // A file of somebody else, or a voice note of another conversation, does not go in a message.
+  for (const r of [await dice(BETO, "", { attachmentUrls: [archivo(ANA, "p")] }), await dice(BETO, "", { attachmentUrls: [archivo(BETO, "p", C2)] }), await dice(BETO, "", { voice: { key: voz(1, C2), durationMs: 5000 } })]) assert.equal(r.status, 400);
+  assert.deepEqual(llamadas.filter((m) => !["mios", "cambios"].includes(m)), []); assert.equal(await todoLoGuardado(), antes); assert.deepEqual([globalThis.__signals, globalThis.__removed, globalThis.__voces], [[], [], []]);
+  // The object, asked by itself.
+  const o = de(), m = (x) => ({ conversacion: C1, partes: [ANA, BETO], persona: CARLA, llave: llave(), pedido: "p", texto: "", responde: null, ultimo: 0, limite: Date.now() + 5000, ...x }), falla = async (x) => { await assert.rejects(async () => { await x(); }); };
+  base = "caida"; await borra(ANA, mia); await edita(ANA, mia, "secreto"); await nota(ANA, 33);
+  for (const tipo of Object.keys(TIPOS)) assert.deepEqual(plano(await o.escribir(m({ tipo, datos: "{}" }))), { no: "persona" }, tipo);
+  assert.deepEqual(plano(await o.cambios({ conversacion: C1, persona: CARLA })), []); const beto = plano(await o.cambios({ conversacion: C1, persona: BETO })); assert.deepEqual(beto.map((x) => [x.tipo, x.texto, x.mensaje, Object.keys(x).sort().join()]), [["eliminar", "", mia, "creado,mensaje,persona,texto,tipo"]]);
+  for (const mal of [{ tipo: "otra" }, { tipo: "editar", datos: {} }, { tipo: "editar", datos: "x".repeat(8001) }, { tipo: "mensaje" }]) await falla(() => o.escribir(m({ persona: ANA, ...mal }))); await falla(() => o.cambios({ conversacion: C2, persona: ANA })); await falla(() => o.audios({ conversacion: C2 })); base = null; await minuto();
+  // Nor does a change of one person fall on the message of the other, whatever waits.
+  const suyos = [{ id: "m", sender_id: ANA, body: "a" }], cambio = (tipo, persona) => ({ mios: [], cambios: [{ tipo, persona, mensaje: "m", texto: "b", creado: "x" }] }); for (const tipo of ["editar", "eliminar"]) assert.deepEqual(mod.conLoQueEspera(suyos, cambio(tipo, BETO), BETO), suyos); assert.deepEqual(mod.conLoQueEspera(suyos, cambio("ocultar", BETO), ANA), suyos); assert.deepEqual(mod.conLoQueEspera(suyos, cambio("ocultar", BETO), BETO), []);
+  // The database, whatever the object says.
+  const rpc = async (x, c = C1) => (await client("admin").rpc(RPC, { p_conversation_id: c, p_messages: [{ id: crypto.randomUUID(), persona: CARLA, llave: llave(), pedido: "p", texto: "", responde: null, creado: new Date().toISOString(), ...x }] })).data[0], suya = (await dice(ANA, "de Ana")).message.id, guardado = await todoLoGuardado();
+  for (const [tipo, x] of Object.entries(TIPOS)) { const y = { tipo, texto: x.texto ?? "", datos: { id: suya, ...x.datos } }; assert.equal((await rpc(y)).rechazo, "persona", tipo); assert.equal((await rpc({ ...y, persona: null })).rechazo, "persona", tipo); if (tipo === "editar" || tipo === "eliminar") assert.equal((await rpc({ ...y, persona: BETO })).rechazo, "persona", tipo); if (["editar", "eliminar", "ocultar"].includes(tipo)) assert.equal((await rpc({ ...y, persona: CARLA }, C2)).rechazo, "falta", "a message of another conversation"); }
+  for (const datos of [{ archivos: [archivo(ANA, "p")] }, { archivos: [archivo(BETO, "p", C2)] }, { archivos: [{ path: `${C1}/${BETO}/../${ANA}/p.png` }] }, { archivos: [{}] }, { voz: { key: voz(1, C2), durationMs: 5 } }]) assert.equal((await rpc({ persona: BETO, texto: "x", datos })).rechazo, "archivo");
+  for (const datos of [{ archivos: "x" }, { archivos: Array(4).fill(archivo(BETO, "p")) }, { archivos: [archivo(BETO, "p")], voz: { key: voz(1), durationMs: 5 } }, { voz: { key: voz(1), durationMs: 500_000 } }]) assert.equal((await rpc({ persona: BETO, texto: "x", datos })).rechazo, "dato"); assert.equal((await rpc({ persona: BETO, tipo: "otra" })).rechazo, "dato");
+  assert.equal(await todoLoGuardado(), guardado); assert.equal(await count(`select count(*) n from notifications where user_id='${CARLA}'`), avisos); assert.ok(!globalThis.__signals.some((x) => JSON.stringify(x).includes(CARLA)));
+  for (const rol of ["anon", "authenticated"]) { await pg.exec(`reset role;set role ${rol}`); await assert.rejects(() => pg.query("select * from direct_conversation_queue"), /permission denied/); await assert.rejects(() => pg.query(`select ${RPC}('${C1}','[]')`), /permission denied/); } await pg.exec("reset role;set role service_role");
+});
+
+test("the rules of each change are the ones of the route, also when it arrives late", async () => {
+  encender(); const a = (await dice(ANA, "uno")).message.id, v = (await nota(ANA, 41)).message.id, rpc = async (tipo, datos, x = {}) => (await client("admin").rpc(RPC, { p_conversation_id: C1, p_messages: [{ id: crypto.randomUUID(), persona: ANA, llave: llave(), pedido: "p", texto: "", responde: null, creado: new Date().toISOString(), tipo, datos, ...x }] })).data[0];
+  for (const [x, no] of [[{ texto: "" }, "texto"], [{ texto: "x".repeat(2001) }, "texto"], [{ texto: "b", datos: { id: v } }, "dato"], [{ texto: "b", datos: { id: "no" } }, "dato"], [{ texto: "b", datos: { id: uid(5) } }, "falta"], [{ texto: "b", creado: new Date(Date.now() + 17 * 60_000).toISOString() }, "tarde"], [{ texto: "b", creado: null }, "dato"]]) assert.equal((await rpc("editar", { id: a }, x)).rechazo, no, JSON.stringify(x).slice(0, 60));
+  assert.equal((await rpc("eliminar", { id: a }, { creado: new Date(Date.now() + 17 * 60_000).toISOString() })).rechazo, "tarde"); assert.equal((await rpc("leido", {})).rechazo, "dato");
+  // One that got in between what the person saw and its reading is still new, and not marked as seen.
+  await abre(BETO); await dice(ANA, "se ve"); const [{ created_at: hasta }] = await many("select created_at::text from direct_messages where body='se ve'"); await dice(ANA, "se cruza"); assert.equal((await rpc("leido", { hasta, visto: true }, { persona: BETO })).repetido, false); assert.equal((await fila()).p, 1); assert.deepEqual((await many("select body,read_at is not null l,delivered_at is not null r from direct_messages where body like 'se %' order by created_at")).map((m) => [m.body, m.l, m.r]), [["se ve", true, true], ["se cruza", false, false]]);
+  // Asked in time and delivered an hour later: it counts.
+  base = "caida"; await edita(ANA, a, "a tiempo"); base = null; await many("update direct_messages set created_at=created_at-interval '10 minutes' where id=$1", [a]); await minuto(); assert.equal((await mensaje(a)).body, "a tiempo");
+  await borra(ANA, a); assert.equal((await rpc("editar", { id: a }, { texto: "vuelve" })).rechazo, "falta"); assert.equal((await mensaje(a)).body, "");
+});
+
+test("a queue that arrives late, or twice, does not undo what came after", async () => {
+  encender(); const a = (await dice(ANA, "uno")).message.id; let vieja; const rpc = globalThis.__db.rpc; globalThis.__db.rpc = (n, x) => { if (n === RPC) vieja = structuredClone(x); return rpc(n, x); };
+  await edita(ANA, a, "dos"); const primera = vieja; await edita(ANA, a, "tres"); assert.equal((await rpc(RPC, primera)).data[0].repetido, true); assert.equal((await mensaje(a)).body, "tres");
+  await bloquea(ANA); const bloqueo = vieja; await desbloquea(ANA); assert.equal((await rpc(RPC, bloqueo)).data[0].repetido, true); assert.equal((await fila()).s, "open"); assert.equal(await count("select count(*) n from user_blocks"), 0);
+  // Its answer is lost: the files go once it is known, and nobody is told twice.
+  const b = (await foto(ANA, "q")).message.id; base = "perdida"; await borra(ANA, b); assert.deepEqual(globalThis.__removed, []); base = null; await minuto(); assert.deepEqual(globalThis.__removed, [`${C1}/${ANA}/q.png`]); assert.equal(espera(), 0);
+  // Switched off with something waiting: what is asked then goes after it, or is not accepted.
+  base = "caida"; await edita(ANA, a, "cuatro"); pon("changes", "off"); assert.equal((await edita(ANA, a, "cinco")).status, 500); base = null; assert.equal((await edita(ANA, a, "cinco")).status, 200); assert.equal((await mensaje(a)).body, "cinco"); await minuto(); assert.equal((await mensaje(a)).body, "cinco");
+});
+
+test("an account with a restriction does not stop the conversation of the other one", async () => {
+  await admin(`create function admin_can_moderate() returns boolean language sql as 'select false';create table moderation_restrictions(user_id uuid,expires_at timestamptz);${part(read("supabase/migrations/775_empleos_de_clientes.sql"), /create or replace function public\.enforce_moderation_write\(\)[\s\S]*?\$\$;/)}create trigger moderation_messages before insert on direct_messages for each row execute function enforce_moderation_write();`);
+  encender(); base = "caida"; await dice(ANA, "restringida"); await dice(BETO, "libre"); base = null; await admin(`insert into moderation_restrictions values('${ANA}',now()+interval '1 day')`); await minuto(); assert.equal(espera(), 0); assert.deepEqual((await many("select body from direct_messages where conversation_id=$1 order by created_at", [C1])).slice(3).map((m) => m.body), ["libre"]); assert.deepEqual(await ve(ANA), [["libre", null], ["restringida", "rechazado"]].sort((x, y) => (x[1] ?? "").localeCompare(y[1] ?? "")));
+  assert.ok((await dice(ANA, "otra")).status >= 400); assert.equal((await dice(BETO, "sigue")).status, 200);
+});
+
+test("with calls cut at random, what is left is the last thing each one was told was saved", async () => {
+  encender(); const a = (await dice(ANA, "0")).message.id, b = (await dice(BETO, "0")).message.id; let semilla = 11; const azar = () => (semilla = (semilla * 48271) % 2147483647) / 2147483647, corte = () => { const x = azar(); return x < 0.12 ? "antes" : x < 0.24 ? "despues" : null; }, dicho = { [a]: ["0"], [b]: ["0"] };
+  for (let v = 1; v <= 24; v++) {
+    cortes = Object.fromEntries(["escribir", "pendientes", "entregado", "cambios", "mios"].map((m) => [m, corte])); base = () => { const x = azar(); return x < 0.2 ? "caida" : x < 0.35 ? "perdida" : null; };
+    for (const [quien, id] of [[ANA, a], [BETO, b]]) { const r = await edita(quien, id, `${v}`); if (r.status === 200) dicho[id] = [`${v}`]; else dicho[id].push(`${v}`); }
+    if (v % 6 === 0) { cortes = {}; base = null; await minuto(); await minuto(); assert.equal(espera(), 0); for (const id of [a, b]) { assert.ok(dicho[id].includes((await mensaje(id)).body), `${v}`); assert.equal((await abre(ANA)).messages.find((m) => m.id === id).body, (await mensaje(id)).body); } }
+  }
+});
+
+test("photos and voice: the same key is one message with the files of the first time; what is not delivered leaves no audio", async () => {
+  encender(); const s = llave(); await nota(ANA, 51, { sendKey: s }); const r = await nota(ANA, 52, { sendKey: s }); assert.equal(r.status, 200); assert.equal(await count("select count(*) n from direct_messages where message_type='voz'"), 1); assert.deepEqual(globalThis.__voces, [voz(52)]);
+  base = "caida"; const t = llave(); await nota(ANA, 53, { sendKey: t }); await nota(ANA, 54, { sendKey: t }); assert.deepEqual(globalThis.__voces, [voz(52), voz(54)]); const f = llave(); await foto(ANA, "uno", { sendKey: f }); const otra = await foto(ANA, "uno", { sendKey: f, attachmentUrls: [{ ...archivo(ANA, "dos"), name: "uno.png" }] }); assert.equal(otra.message.attachment_urls[0].path, `${C1}/${ANA}/uno.png`);
+  assert.equal((await abre(ANA)).messages.at(-2).voice_key, undefined);
+  // The account is deleted while it waits: its audio goes with the object, or the deletion is tried again.
+  const r2 = globalThis.__r2; globalThis.__r2 = undefined; await assert.rejects(mod.olvidarMensajes(ANA)); globalThis.__r2 = r2; await mod.olvidarMensajes(ANA); assert.ok(globalThis.__voces.includes(voz(53))); assert.deepEqual(await de().filas(), []); assert.equal(espera(), 0);
+});
+
+test("the copies in D1: what was deleted or edited is not read there, and the numbers are the ones of Supabase", async () => {
+  await copyOn(); encender(); const a = (await dice(ANA, "privado")).message.id; await settle(); const lee = async (quien) => { const r = await call(quien, "chat", "GET", { query: `?id=${C1}&copia=1` }); return r.messages.map((m) => m.body); }; await abre(BETO); await abre(ANA);
+  assert.ok((await lee(BETO)).includes("privado")); base = "caida"; await borra(ANA, a); assert.ok(!(await lee(BETO)).includes("privado")); base = null; await minuto(); assert.ok(!(await lee(BETO)).includes("privado")); assert.equal(sql().prepare("select body from direct_messages where id=?").get(a).body, "");
+  // While it is being saved, whoever reads is sent to Supabase, for every change that takes something away or rewrites it.
+  const b = (await dice(ANA, "otro")).message.id, al = {}; await abre(BETO); await settle(); const estado = (k) => Number(sql().prepare("select v from copy_state where area='chat' and k=?").get(k)?.v ?? 0), fresca = () => estado("fresh_at") > estado("hold"); assert.equal(fresca(), true);
+  for (const [que, hacer] of Object.entries({ editar: () => edita(ANA, b, "nuevo"), ocultar: () => borra(BETO, b, "me"), archivar: () => pide(ANA, { status: "archived" }), leido: () => pide(ANA, { read: false }), bloquear: () => bloquea(ANA) })) { base = () => { al[que] = fresca(); return null; }; assert.equal((await hacer()).status, 200); await settle(); base = null; assert.equal(fresca(), true, que); }
+  assert.deepEqual(al, { editar: false, ocultar: false, archivar: false, leido: true, bloquear: false });
+  delete process.env.CHAT_D1_SYNC; delete process.env.CHAT_D1_READ;
+});
+
+test("an object from before 0046 goes on with what it had; and the way back of 907 leaves the one of 854", async () => {
+  encender(); const id = crypto.randomUUID(); await de().antigua([ANA, BETO], id, ANA, llave()); sql().prepare("insert into message_outbox(conversation_id,v,at,next) values(?,'v',0,0)").run(C1); await foto(BETO, "z"); assert.deepEqual((await many("select body from direct_messages where conversation_id=$1 order by created_at", [C1])).slice(3).map((m) => m.body), ["de antes", "Archivo adjunto"]);
+  pon("files", "off"); pon("changes", "off"); await admin(undo); assert.equal((await dice(ANA, "solo texto")).status, 200); assert.equal((await foto(ANA, "w")).status, 200); assert.equal((await edita(ANA, await ultimo(ANA), "bien")).status, 200); assert.equal(await count("select count(*) n from information_schema.tables where table_name='direct_conversation_queue'"), 0);
+  await admin("alter default privileges in schema public grant execute on functions to anon,authenticated"); await admin(m907); for (const rol of ["anon", "authenticated"]) assert.equal((await many(`select has_function_privilege('${rol}','public.${RPC}(uuid,jsonb)','execute') p`))[0].p, false);
+});
+
+// MEDIR=1: how many requests each action makes to Supabase and to D1, before and now (the table of section 13).
+if (process.env.MEDIR) test("count", async (t) => {
+  const mide = async () => {
+    let n = 0, d = 0; const { from, rpc } = globalThis.__db, d1 = globalThis.__d1, objeto = () => llamadas.length;
+    globalThis.__db.from = (...a) => { n++; return from(...a); }; const mio = globalThis.__db.rpc; globalThis.__db.rpc = (...a) => { n++; return mio(...a); };
+    globalThis.__d1 = { sql: d1.sql, prepare: (q) => { const s = d1.prepare(q), envuelve = (x) => ({ ...x, bind: (...v) => envuelve(x.bind(...v)), all: () => { d++; return x.all(); }, run: () => { d++; return x.run(); } }); return envuelve(s); }, batch: (l) => { d++; return d1.batch(l); } };
+    const sale = {}, uno = async (que, hacer) => { n = d = 0; llamadas = []; const r = await hacer(); assert.equal(r.status, 200, que); sale[que] = [n, d, objeto()]; };
+    await uno("texto", () => dice(ANA, "a")); await uno("foto", () => foto(ANA)); await uno("voz", () => nota(ANA, 90 + k)); await uno("abrir con algo nuevo", () => abre(BETO)); const v = await ultimo(ANA); await dice(ANA, "b"); const id = await ultimo(ANA); await uno("editar", () => edita(ANA, id, "c")); await uno("eliminar para todos", () => borra(ANA, id)); await uno("eliminar para mí", () => borra(ANA, v, "me")); await uno("marcar no leído", () => pide(BETO, { read: false })); await uno("archivar", () => pide(BETO, { status: "archived" })); await uno("quitar", () => quita(BETO)); await uno("bloquear", () => bloquea(ANA)); await uno("desbloquear", () => desbloquea(ANA));
+    Object.assign(globalThis.__db, { from, rpc: mio }); void rpc; globalThis.__d1 = d1; return sale;
+  };
+  const antes = await mide(); encender(); const ahora = await mide(); for (const q of Object.keys(antes)) t.diagnostic(`${q} | ${antes[q]} | ${ahora[q]}`);
+});
