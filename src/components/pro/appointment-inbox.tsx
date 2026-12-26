@@ -1,9 +1,10 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
-import {Plus,CalendarDays} from 'lucide-react';
+import {CalendarDays} from 'lucide-react';
 import {ProRecordCard} from './record-card';
-import {ProAddLabel,PRO_ADD_BUTTON} from './pro-phone-kit';
+import {BarraDeLista} from '@/components/ui/barra-de-lista';
+import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {Button} from '@/components/ui/button';
 import {replaceProParams,pushProParams,closeProStep} from '@/lib/pro/navigation';
 import {useProSearchParams} from './use-pro-search-params';
@@ -26,15 +27,14 @@ export function AppointmentInbox({ready}:{ready:boolean}){
  useEffect(()=>{const refresh=()=>void load();window.addEventListener('contratacr:appointments-changed',refresh);return()=>window.removeEventListener('contratacr:appointments-changed',refresh);},[load]);
  const id=params.get('citaSolicitud'),current=page?.status===status?page:null;
  return <section data-appointment-inbox className="space-y-4">
- <div className="flex flex-col gap-4 max-sm:flex-row-reverse max-sm:items-center max-sm:gap-2">
- <Button size="crear" className={'w-full '+PRO_ADD_BUTTON} disabled={!ready} onClick={()=>pushProParams({nueva:'1',cita:null,citaSolicitud:null})}><Plus aria-hidden="true" className="h-4 w-4 max-sm:hidden"/><ProAddLabel>{tr('Nueva cita','New appointment')}</ProAddLabel></Button>
- <div className="min-w-0 flex-1"><label className="block text-[13px] font-bold text-[#162543]"><span className="max-sm:sr-only">{tr('Mostrar citas','Show appointments')}</span><select aria-label={tr('Mostrar citas','Show appointments')} value={status} onChange={event=>replaceProParams({estadoCitas:event.target.value,estadoCitaSolicitud:null})} className="block sm:mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px]">{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>
- </div>
+ {/* The list bar of the visual contract: ONE main action and the stage filter (five stages on a rail, as Mi panel). */}
+ <BarraDeLista accion={{etiqueta:tr('Nueva cita','New appointment'),onClick:()=>pushProParams({nueva:'1',cita:null,citaSolicitud:null}),disabled:!ready}}
+  filtro={<div role="group" aria-label={tr('Mostrar citas','Show appointments')} data-appointment-filter={status}><StatusFilterTabs tabs={Object.keys(labels).map(id=>({id}))} value={status} onChange={value=>replaceProParams({estadoCitas:value,estadoCitaSolicitud:null})} labelFor={id=>labels[id]??id} limpiable={false}/></div>}/>
  {error&&<div role="alert" className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="whitespace-normal break-words text-sm text-red-700">{tr('No se pudieron cargar las citas. Revise su conexión e intente de nuevo.','Could not load appointments. Check your connection and try again.')}</p><Button variant="secondary" onClick={()=>void load()}>{tr('Reintentar','Retry')}</Button></div>}
- {!current&&!error?<PanelListSkeleton compacto rows={3} />:current&&<><div className="space-y-3">{current.items.map(row=><ProRecordCard key={row.source+row.id} icon={CalendarDays} title={row.service} subtitle={row.client}
+ {!current&&!error?<PanelListSkeleton compacto rows={3} />:current&&<><div className="space-y-2">{current.items.map(row=><ProRecordCard key={row.source+row.id} icon={CalendarDays} title={row.service} subtitle={row.client}
  meta={<>{appointmentDate(row.start,locale)||tr('Horario por acordar','Time to be agreed')} · {row.detail_status==='proposed'?tr('Horario propuesto','Time proposed'):labels[row.status]}<span className="mt-1 block">{row.source==='manual'?tr('Agregada por usted','Added by you'):tr('Solicitud del cliente','Customer request')}</span></>}
  disabled={loading||error} onOpen={()=>pushProParams(row.source==='request'?{citaSolicitud:row.id,cita:null}:{cita:row.id,citaSolicitud:null})} openLabel={tr('Ver cita','View appointment')}
- />)}</div>{!current.items.length&&!error&&<PanelEmptyState icon={CalendarDays} title={tr('No hay citas en esta vista','No appointments in this view')} description={tr('Cuando un cliente solicite una cita, o usted agregue una con «Nueva cita», aparecerá aquí.','When a customer requests an appointment, or you add one with "New appointment", it will appear here.')}/>}{current.nextCursor&&<Button variant="secondary" disabled={loading||error} onClick={()=>void load(current.nextCursor!)}>{tr('Ver más','Show more')}</Button>}</>}
+ />)}</div>{!current.items.length&&!error&&<PanelEmptyState icon={CalendarDays} title={tr('No hay citas en esta vista','No appointments in this view')} description={tr('Cuando un cliente solicite una cita, o usted agregue una con "Nueva cita", aparecerá aquí.','When a customer requests an appointment, or you add one with "New appointment", it will appear here.')}/>}{current.nextCursor&&<Button variant="secondary" disabled={loading||error} onClick={()=>void load(current.nextCursor!)}>{tr('Ver más','Show more')}</Button>}</>}
  {id&&<AppointmentRequestDetail key={id} id={id} side="provider" onChanged={()=>void load()} onClose={()=>closeProStep('citaSolicitud')}/>}
  </section>;
 }
