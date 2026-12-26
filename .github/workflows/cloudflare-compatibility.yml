@@ -161,6 +161,8 @@ jobs:
       BAR_D1_READ: ${{ vars.BAR_D1_READ }}
       REACH_D1_SYNC: ${{ vars.REACH_D1_SYNC }}
       REACH_D1_READ: ${{ vars.REACH_D1_READ }}
+      PEOPLE_D1_SYNC: ${{ vars.PEOPLE_D1_SYNC }}
+      PEOPLE_D1_READ: ${{ vars.PEOPLE_D1_READ }}
       # The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md), off unless 1.
       CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
       # An open conversation is read again without what is not needed (docs/infra/mensajes-relectura.md), off unless 1.
@@ -181,6 +183,8 @@ jobs:
       MENSAJES_DO: ${{ vars.MENSAJES_DO }}
       # And an open conversation is read again from its object (the same document, section 11), off unless 1. It needs MENSAJES_DO.
       MENSAJES_DO_READ: ${{ vars.MENSAJES_DO_READ }}
+      # And a text message is saved first in it (section 12), off unless 1. Back to 0 only with `message_outbox` empty.
+      MENSAJES_DO_WRITE: ${{ vars.MENSAJES_DO_WRITE }}
       # Visit and click counters in Durable Objects (docs/infra/contadores-do.md), off unless 1: write to both, then read.
       COUNTERS_DO_WRITE: ${{ vars.COUNTERS_DO_WRITE }}
       COUNTERS_DO_READ: ${{ vars.COUNTERS_DO_READ }}

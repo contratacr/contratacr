@@ -3192,6 +3192,7 @@
     "deleteMessageFailed": "Could not delete the message.",
     "sending": "Sending…",
     "sent": "Sent",
+    "notSent": "Not sent",
     "read": "Read",
     "archivedEmptyTitle": "No archived conversations",
     "archivedEmptyHint": "Archive a chat by swiping it left.",
