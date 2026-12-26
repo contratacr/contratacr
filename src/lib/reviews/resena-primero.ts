@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { areaWrite, refreshAreas, settleArea } from "@/lib/data-d1";
 import { database, saveFirst } from "@/lib/data-d1/copy";
-import { arg, type Act } from "@/lib/data-d1/first";
+import { AREAS } from "@/lib/data-d1/areas";
+import { arg, withoutPendingTable, type Act } from "@/lib/data-d1/first";
 import { renewDirectoryPage } from "@/lib/directory/d1";
 import { ACTIVE_MANAGER, PUBLIC } from "@/lib/directory/d1/private-copy";
 import { notifyReviewReceived } from "@/lib/directory/owner-notices";
@@ -25,7 +26,8 @@ const AREA = "votos", ESPERA_MS = 2_500, MINUTO = 60_000, TANDA = 10, /** About 
 type Admin = ReturnType<typeof createAdminClient>;
 type Fila = Record<string, unknown>;
 type Tipo = "place" | "pro";
-type Nota = { nueva: boolean | number; huella: string; slug: string; nombre: string | null; /** Of the professional. */ owner?: string; contactId?: string | null };
+/** `huella`: null when it was written again the usual way since then; any review of theirs that is there is good. */
+type Nota = { nueva: boolean | number; huella: string | null; slug: string; nombre: string | null; contactId?: string | null };
 
 const momento = (ms: number) => new Date(ms).toISOString().replace(/\.?0*Z$/, "+00:00");
 const huellaDe = (rating: unknown, comment: unknown) => createHash("sha256").update(JSON.stringify([Number(rating), comment])).digest("hex").slice(0, 32);
@@ -36,6 +38,8 @@ const WALK = (area: string) => `(select cast(v as integer) from copy_state where
 /** What is left to tell. A correction of one that was not told yet is still a new one. */
 const apuntar = (kind: Tipo, propia: string) => (done: string) => `insert into review_tells(kind,owner,target,id,data,at,next) select '${kind}',?1,${arg("target")},${arg("tell")},json_set(${arg("data")},'$.nueva',json(case when ${propia} then 'false' else 'true' end)),${arg("ms")},${arg("next")} where ${done}
   on conflict(owner,kind,target) do update set id=excluded.id,data=case when json_extract(review_tells.data,'$.nueva') then json_set(excluded.data,'$.nueva',json('true')) else excluded.data end,at=excluded.at,next=excluded.next,tries=0`;
+/** For `answer`: whether what this action leaves noted is a review that nobody was told about yet, also when it only corrects it. */
+const SIN_CONTAR = (kind: Tipo) => `(select json_extract(t.data,'$.nueva') from review_tells t where t.kind='${kind}' and t.owner=?1 and t.target=${arg("target")})`;
 const quitar = async (kind: Tipo, owner: string, target: string, id: string) => { await (await database())!.prepare("delete from review_tells where owner=?1 and kind=?2 and target=?3 and id=?4").bind(owner, kind, target, id).run(); };
 
 export type ResenaDeLugar = { actionId: string; placeId: string; slug: string; placeName: string | null; userId: string; authorName: string; rating: number; comment: string };
@@ -60,31 +64,31 @@ export async function resenarLugarPrimero(admin: Admin, r: ResenaDeLugar): Promi
       (done) => `update dir_reviews as r set _h='',rating=${arg("rating")},comment=${arg("comment")},author_name_snapshot=${arg("name")},revision=r.revision+1,updated_at=${arg("at")} where ${SUYA} and ${done}`,
       (done) => `insert into dir_reviews(_k,_h,_at,_seen,id,place_id,author_id,author_name_snapshot,rating,comment,moderation_status,revision,created_at,updated_at) select json_array(${arg("id")}),'',0,${WALK("resenas")},${arg("id")},${arg("target")},?1,${arg("name")},${arg("rating")},${arg("comment")},'published',1,${arg("at")},${arg("at")} where not ${HAY} and ${done}`,
     ],
-    answer: `select json_object('reviewId',r.id,'revision',r.revision,'status',r.moderation_status) from dir_reviews r where ${SUYA}`,
+    answer: `select json_object('reviewId',r.id,'revision',r.revision,'status',r.moderation_status,'nueva',${SIN_CONTAR("place")}) from dir_reviews r where ${SUYA}`,
   };
   const saved = await saveFirst(AREA, userId, cambio);
   if (saved === "failed") return { data: null, error: { message: "write pending" } };
   if (saved === "database") return null;
   if ("error" in saved) return { data: null, error: saved.error };
   if (!("value" in saved)) return null;
-  const fin = await contarLugar(admin, { owner: userId, target: placeId, id: act }, nota, saved.value as Guardada).catch(() => null);
-  // Supabase did not take it: the usual way says so.
-  if (fin === "no") { await quitar("place", userId, placeId, act).catch(() => {}); return null; }
+  const { nueva, ...vista } = saved.value as Guardada & { nueva: number | null };
+  const fin = await contarLugar(admin, { owner: userId, target: placeId, id: act }, { ...nota, nueva: nueva === 1 }, vista).catch(() => null);
+  // Supabase did not take it: the usual way says so, and ends the note (terminarNota).
+  if (fin === "no") return null;
   if (fin === null) await renewDirectoryPage(r.slug);
-  return { data: fin ?? (saved.value as Guardada), error: null };
+  return { data: fin ?? vista, error: null };
 }
 
 type Cual = { owner: string; target: string; id: string };
 /** The review as it was left. Null: Supabase does not have it yet, or it could not be told now; the job of every minute goes on. "no": Supabase did not take it. */
-async function contarLugar(admin: Admin, c: Cual, nota: Omit<Nota, "nueva">, vista?: Guardada): Promise<Guardada | "no" | null> {
+async function contarLugar(admin: Admin, c: Cual, nota: Nota, vista?: Guardada): Promise<Guardada | "no" | null> {
   const [r] = await leer(`select r.id,r.rating,r.comment,r.revision,r.moderation_status,${EN_COLA("dir_reviews", "?2")} espera from (select 1) o left join dir_reviews r on r.author_id=?1 and r.place_id=?2`, c.owner, c.target);
   if (r?.espera) return null;
-  if (!r?.id || huellaDe(r.rating, r.comment) !== nota.huella) return r?.id && vista && Number(r.revision) > vista.revision ? /* The same action asked again, and corrected since. */ vista : "no";
+  if (!r?.id || (nota.huella && huellaDe(r.rating, r.comment) !== nota.huella)) return r?.id && vista && Number(r.revision) > vista.revision ? /* The same action asked again, and corrected since. */ vista : "no";
   // The average of the place changed too.
   await refreshAreas("resenas");
   await renewDirectoryPage(nota.slug);
-  // Only the first time it is written, which it looks at itself.
-  if (await notifyReviewReceived(admin, String(r.id))) await quitar("place", c.owner, c.target, c.id).catch(() => {});
+  if (await notifyReviewReceived(admin, String(r.id), !!nota.nueva)) await quitar("place", c.owner, c.target, c.id).catch(() => {});
   return { reviewId: String(r.id), revision: Number(r.revision), status: String(r.moderation_status) };
 }
 
@@ -97,7 +101,7 @@ export async function resenarProfesionalPrimero(admin: Admin, r: ResenaDeProfesi
   const SUYA = `r.client_id=?1 and r.professional_id=${arg("target")}`, HAY = `exists(select 1 from pro_review_states r where ${SUYA})`, SU_ID = `(select r.id from pro_review_states r where ${SUYA} limit 1)`;
   // Corrected before it arrived: it still answers the same contact.
   const contacto = r.contactId ?? (await enCola(userId).catch(() => [])).find((x) => x.professional_id === proId)?.contact ?? null;
-  const nota: Omit<Nota, "nueva"> = { huella: huellaDe(r.rating, r.comment), slug: r.slug, nombre: r.proName, owner: r.owner, contactId: contacto };
+  const nota: Omit<Nota, "nueva"> = { huella: huellaDe(r.rating, r.comment), slug: r.slug, nombre: r.proName, contactId: contacto };
   const saved = await saveFirst(AREA, userId, {
     // `input` is what goes to Supabase (tables.ts): what it says, and the number of the contact it answers. Each call is another one: that there is only one for each professional is in the condition.
     act, input: JSON.stringify({ rating: r.rating, comment: r.comment, contact: contacto, at: momento(ahora), from: r.from }), wait: true,
@@ -109,18 +113,19 @@ export async function resenarProfesionalPrimero(admin: Admin, r: ResenaDeProfesi
       apuntar("pro", HAY),
       (done) => `insert into pro_review_states(_k,_h,_at,_seen,id,professional_id,client_id,owner_id,published,held) select json_array(${arg("id")}),'',0,${WALK("votos")},${arg("id")},${arg("target")},?1,${arg("owner")},0,0 where not ${HAY} and ${done}`,
     ],
-    answer: `select json_object('id',r.id,'nueva',r.id=${arg("id")}) from pro_review_states r where ${SUYA}`,
+    answer: `select json_object('id',r.id,'nueva',r.id=${arg("id")},'avisar',${SIN_CONTAR("pro")}) from pro_review_states r where ${SUYA}`,
   });
   if (saved === "failed") return "espere";
   if (saved === "database" || !("value" in saved)) return null;
-  const { id, nueva } = saved.value as { id: string; nueva: number }, cual = { owner: userId, target: proId, id: act };
-  const fin = await contarProfesional(admin, cual, { ...nota, nueva }, nueva === 1 ? { id, rating: r.rating, nombre: r.userName } : undefined).catch((error) => { console.error("[reviews] left to the next minute", error instanceof Error ? error.message.slice(0, 160) : "failed"); return null; });
-  if (fin === "no") { await quitar("pro", userId, proId, act).catch(() => {}); return null; }
+  const { id, nueva, avisar } = saved.value as { id: string; nueva: number; avisar: number | null }, cual = { owner: userId, target: proId, id: act };
+  const fin = await contarProfesional(admin, cual, { ...nota, nueva: avisar === 1 }, { owner: r.owner, slug: r.slug }, nueva === 1 ? { id, rating: r.rating, nombre: r.userName } : undefined).catch((error) => { console.error("[reviews] left to the next minute", error instanceof Error ? error.message.slice(0, 160) : "failed"); return null; });
+  if (fin === "no") return null;
   return { id: fin ?? id, nueva: nueva === 1 };
 }
 
-/** The review, as contarLugar. Its text is only in Supabase: a new one that came back with its own identifier was taken as it was sent (`suya`); of any other, it is looked at. */
-async function contarProfesional(admin: Admin, c: Cual, nota: Nota, suya?: { id: string; rating: number; nombre: string | null }): Promise<string | "no" | null> {
+/** The review, as contarLugar. Its text is only in Supabase: a new one that came back with its own identifier was taken as it was sent (`suya`); of any other, it is looked at.
+ * `perfil`: whose the profile is, when it was read just now. */
+async function contarProfesional(admin: Admin, c: Cual, nota: Nota, perfil?: { owner: string | null; slug: string | null }, suya?: { id: string; rating: number; nombre: string | null }): Promise<string | "no" | null> {
   const [fila] = await leer(`select r.id,${EN_COLA("pro_review_states", "?2")} espera from (select 1) o left join pro_review_states r on r.client_id=?1 and r.professional_id=?2`, c.owner, c.target);
   if (fila?.espera) return null;
   let r = suya && fila?.id === suya.id ? suya : null;
@@ -128,13 +133,39 @@ async function contarProfesional(admin: Admin, c: Cual, nota: Nota, suya?: { id:
     const { data, error } = await admin.from("reviews").select("id,rating,comment,client_name_snapshot").eq("client_id", c.owner).eq("professional_id", c.target).maybeSingle();
     if (error) return null;
     const esta = data as { id: string; rating: number; comment: string; client_name_snapshot: string | null } | null;
-    if (!esta || huellaDe(esta.rating, esta.comment) !== nota.huella) return "no";
+    if (!esta || (nota.huella && huellaDe(esta.rating, esta.comment) !== nota.huella)) return "no";
     r = { id: esta.id, rating: Number(esta.rating), nombre: esta.client_name_snapshot };
   }
-  await refrescarFicha(nota.slug);
-  if (!nota.nueva || await contarResena(admin, { id: r.id, userId: c.owner, proId: c.target, owner: nota.owner ?? null, slug: nota.slug, nombre: r.nombre, rating: r.rating, contactId: nota.contactId ?? null }))
+  // It may have changed hands since it was written: whoever has the profile now is told, never the one before.
+  if (!perfil && nota.nueva) {
+    const { data, error } = await admin.from("professionals").select("profile_id,slug").eq("id", c.target).maybeSingle();
+    if (error) return null;
+    perfil = { owner: data?.profile_id ?? null, slug: data?.slug ?? null };
+  }
+  const slug = perfil?.slug ?? nota.slug, owner = perfil?.owner && perfil.owner !== c.owner ? perfil.owner : null;
+  await refrescarFicha(slug);
+  if (!nota.nueva || await contarResena(admin, { id: r.id, userId: c.owner, proId: c.target, owner, slug, nombre: r.nombre, rating: r.rating, contactId: nota.contactId ?? null }))
     await quitar("pro", c.owner, c.target, c.id).catch(() => {});
   return r.id;
+}
+
+/** Before this person writes the same review the usual way, with nothing of theirs left in the queue: what D1 saved is told, if it arrived. What is still noted no longer looks
+ * at what the review says, which is about to change. False: D1 does not say, and nothing must be written. */
+export async function terminarNota(admin: Admin, kind: Tipo, userId: string, targetId: string): Promise<boolean> {
+  const owner = userId.toLowerCase(), target = targetId.toLowerCase();
+  try {
+    const [t] = await leer("update review_tells set data=json_set(data,'$.huella',null) where owner=?1 and kind=?2 and target=?3 returning id,data", owner, kind, target);
+    if (!t) return true;
+    const c = { owner, target, id: String(t.id) }, nota = JSON.parse(String(t.data)) as Nota;
+    // One that is not there was refused: the answer of what is written now says how it ends.
+    if (await (kind === "place" ? contarLugar : contarProfesional)(admin, c, nota) === "no") await quitar(kind, owner, target, c.id);
+    return true;
+  } catch (error) {
+    if (withoutPendingTable(error)) return true;
+    console.error("[reviews] note not ended", error instanceof Error ? error.message.slice(0, 160) : "failed");
+    // As settleFirst (data-d1/copy.ts): where D1 was never first there is no note.
+    return !process.env[AREAS[AREA].write!];
+  }
 }
 
 /** What was saved and could not be finished in its own request (projects/propuestas-minuto.ts). How many were told. */

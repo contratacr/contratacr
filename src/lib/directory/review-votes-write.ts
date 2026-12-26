@@ -1,7 +1,7 @@
 import 'server-only';
 import type {Person} from '@/lib/supabase/get-user';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {areaWrite,queryArea,writeLed} from '@/lib/data-d1';
+import {areaWrite,queryArea,settleArea,writeLed} from '@/lib/data-d1';
 import type {LedChange} from '@/lib/data-d1/first';
 import type {ReviewReaction,ReviewReactionResult} from '@/lib/directory/review-reactions';
 import type {ReviewVoteResult} from '@/lib/directory/review-votes';
@@ -25,13 +25,18 @@ export const noPuedeVotar=async(client:SupabaseClient,user:Person,req:Request):P
 const PRO='pro_review_states r where r.id=?1 and r.published=1 and r.held=0 and r.client_id is not ?2 and r.owner_id is not ?2';
 const PLACE=`dir_reviews r where r.id=?1 and r.moderation_status='published' and r.author_id is not ?2 and not ${ACTIVE_MANAGER('r.place_id','?2')} and ${SCOPE}`;
 
+/** One of a place that waits in the queue of whoever wrote it: Supabase may not have it, and would refuse what is marked on it. */
+const ESPERA=",case when exists(select 1 from pending_writes w where w.area='votos' and w.k=json_array('dir_reviews',r.author_id,r.place_id)) then r.author_id end espera";
+
 /** How many others marked it, when this person may; null: the database decides. `from`: the rows `m` of the others. */
 async function others(db:SupabaseClient,actor:string,reviewId:string,adding:boolean,kind:keyof typeof LIMIT,review:string,from:string,...more:string[]):Promise<number|null>{
  if(!areaWrite('votos'))return null;
  const rows=await queryArea('votos','may vote',[
-  {sql:`select (select count(*) from ${from}) n from ${review}`,args:[reviewId.toLowerCase(),actor,...more]},
+  {sql:`select (select count(*) from ${from}) n${review===PRO?'':ESPERA} from ${review}`,args:[reviewId.toLowerCase(),actor,...more]},
   {sql:"select count(*) n from pending_writes where owner=?1 and area='votos' and json_extract(k,'$[0]') in(select value from json_each(?2))",args:[actor,JSON.stringify(kind==='votes'?['pro_review_votes','dir_review_helpful_votes']:['review_reactions'])]}]);
- const n=rows?.[0]![0]?.n;if(n===undefined)return null;
+ const n=rows?.[0]![0]?.n,espera=rows?.[0]![0]?.espera;if(n===undefined)return null;
+ // It is sent now, and the database decides about the mark.
+ if(espera){await settleArea('votos',[String(espera)]);return null;}
  if(adding){
   const {data,error}=await db.rpc('review_marks_today',{p_actor:actor});
   if(error||!(Number((data as Record<string,unknown>|null)?.[kind])+Number(rows![1]![0]!.n)<LIMIT[kind]))return null;

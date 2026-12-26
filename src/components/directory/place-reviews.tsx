@@ -28,6 +28,7 @@ import type {ReviewReactionMap} from '@/lib/directory/review-reactions';
 const REASONS:Record<string,[string,string]>={
  review_contact_required:['Para reseñar sin cuenta, contacte primero al negocio desde ContrataCR (botón "Llamar") o inicie sesión.','To review without an account, first contact the business from ContrataCR ("Call" button) or sign in.'],
  review_own_place:['No puede reseñar un negocio que usted administra.','You cannot review a business you manage.'],
+ review_restricted:['Su cuenta tiene una restricción temporal y por ahora no puede hacer esto. Si necesita ayuda, escriba a soporte.','Your account has a temporary restriction and cannot do this for now. If you need help, contact support.'],
  review_cap:['Alcanzó el máximo de reseñas por hoy.','You reached the daily limit of reviews.'],
  name_required:['Escriba su nombre.','Please write your name.'],
  reload:['La reseña cambió en otra pestaña. Recargue la página.','The review changed in another tab. Please reload the page.'],

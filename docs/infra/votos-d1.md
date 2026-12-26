@@ -95,20 +95,28 @@ Fecha: 2026-12-26. **Apagado** y nada aplicado. SQL 905, D1 0044. Usa la misma v
 
 **Si Supabase no contesta:** queda guardada, quien la escribió la ve, y se envía después. El dueño recibe su aviso cuando la reseña llegó a Supabase, una sola vez (`review_tells`, tarea de cada minuto). **Si la rechaza después,** sale de D1 y la persona recibe un aviso en la aplicación, sin el motivo.
 
+**Correcciones antes del aviso.** Si la reseña nueva se corrige antes de que el dueño se entere, recibe un solo aviso, de reseña nueva. También si se corrige por el camino de siempre (con `scope` en `off` o la copia atrasada): antes de escribir se termina la nota pendiente (`terminarNota`), con una consulta más a D1. El aviso de un profesional va a quien tiene el perfil en ese momento, no a quien lo tenía al escribirse.
+
+**Votos sobre una reseña en cola.** No se guardan primero en D1: Supabase todavía no la tiene y los rechazaría. Se envía primero la reseña y decide Supabase. Si no contesta, la persona ve que no se guardó.
+
+**D1 caída.** Con la variable en `1`, reseñar, votar y reaccionar contestan 503, **también con `scope` en `off`**: `scope` está en D1, así que sin D1 no se sabe si hay algo en cola, y escribir en Supabase dejaría que lo viejo caiga después encima. Es la misma regla de las solicitudes. Para que no dependan de D1: `REVIEW_VOTES_D1_WRITE` vacía o quitada (no en `0`, que también significa que puede haber cola), solo con la cola de `votos` y `review_tells` vacías, y desplegar.
+
+**Cuentas suspendidas.** No pueden reseñar un negocio ni corregir la reseña, con D1 o sin ella. Lo revisa el sitio (403, con un mensaje claro) y lo hace cumplir la base (SQL 906). No impide eliminar la cuenta, ocultar la reseña ni responderla.
+
 ### Medido en local
 
 Consultas por acción, copiando (antes) y con D1 primero (después):
 
 | Acción | Supabase antes | Supabase después | D1 antes | D1 después |
 |---|---|---|---|---|
-| Reseñar un negocio | 9 | 9 | 6 | 8 |
-| Corregirla | 6 | 6 | 6 | 8 |
-| Reseñar a un profesional | 8 | 8 | 4 | 7 |
-| Corregirla | 5 | 6 | 2 | 7 |
+| Reseñar un negocio | 10 | 10 | 7 | 8 |
+| Corregirla | 7 | 7 | 7 | 8 |
+| Reseñar a un profesional | 8 | 8 | 5 | 7 |
+| Corregirla | 5 | 6 | 3 | 7 |
 | "Me sirvió" en un negocio | 2 | 3 | 9 | 5 |
 | Reacción en un negocio | 2 | 3 | 8 | 4 |
 
-**No ahorra consultas a Supabase, y en tres casos agrega una.** Lo que se gana es que la reseña no se pierde si Supabase falla al guardarla. La que se agrega es la revisión de la cuenta, que estas rutas no hacían; deja de pedirse cuando la sesión ya viene confirmada. Las demás son de cuentas, del tope diario y de avisos: bajan cuando se mude eso.
+**No ahorra consultas a Supabase, y en tres casos agrega una.** Lo que se gana es que la reseña no se pierde si Supabase falla al guardarla. La que se agrega es la revisión de la cuenta, que estas rutas no hacían; deja de pedirse cuando la sesión ya viene confirmada. En los negocios hay otra, en los dos casos: la de la cuenta suspendida, que se pide junto con el nombre. Las demás son de cuentas, del tope diario y de avisos: bajan cuando se mude eso.
 
 ### Encender y regresar
 
@@ -117,9 +125,9 @@ Consultas por acción, copiando (antes) y con D1 primero (después):
 3. `compare.mjs --areas=resenas,votos` en `0 differences`.
 4. En `contratacr-datos-test`: `update copy_state set v='all' where area='votos' and k='scope'`. No necesita despliegue.
 
-Regresar, de inmediato: el mismo `update` con `v='off'`. Lo que estaba en la cola se envía igual. La reversa de la 905, con la cola de `votos` vacía, va antes que la de la 904 y la de la 838.
+Regresar, de inmediato: el mismo `update` con `v='off'`. Lo que estaba en la cola se envía igual. La reversa de la 906 va en cualquier momento. La de la 905, con la cola de `votos` vacía, va antes que la de la 904 y la de la 838.
 
-**Sin comprobar:** la 905 en el Postgres alojado, la 0044 en la D1 real, tiempos reales, navegadores y teléfonos.
+**Sin comprobar:** la 905 y la 906 en el Postgres alojado, la 0044 en la D1 real, tiempos reales, navegadores y teléfonos.
 
 ### Guardados y seguidores
 

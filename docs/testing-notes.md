@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Reseñas: cuentas suspendidas, correcciones y votos (2026-12-26; SQL 906 sin interruptor, lo demás con `REVIEW_VOTES_D1_WRITE`; `docs/infra/votos-d1.md`, sección 6)
+
+- [ ] Con una cuenta suspendida, reseñar un negocio y corregir una reseña anterior: no se guarda, y el mensaje dice que la cuenta tiene una restricción y cómo pedir ayuda.
+- [ ] Al quitar la suspensión, puede reseñar.
+- [ ] Reseñar y corregir de seguido, en un negocio y en un profesional: el dueño recibe un solo aviso, de reseña nueva.
+- [ ] Marcar "Me sirvió" en una reseña recién escrita por otra persona: sigue marcado al recargar.
+
 ## Lo que cada carga pide de la propia cuenta (2026-12-26, sin interruptor; `docs/infra/cuenta-sin-repetir.md`)
 
 - [ ] Con sesión de cliente y de profesional, recargar la portada: la foto, el nombre y "Ofrecer mis servicios" salen de una vez, sin parpadeo.

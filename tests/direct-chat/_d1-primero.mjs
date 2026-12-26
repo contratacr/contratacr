@@ -94,7 +94,7 @@ export function d1(files) {
       // As D1: as many values as parameters.
       assert.equal(Math.max(0, ...[...text.matchAll(/\?(\d+)/g)].map((m) => +m[1])), values.length, text);
       const s = sql.prepare(text);
-      return /^\s*select/i.test(text) ? { results: s.all(...values), meta: { changes: 0 } } : { results: [], meta: { changes: Number(s.run(...values).changes) } };
+      return /^\s*select|\breturning\b/i.test(text) ? { results: s.all(...values), meta: { changes: 0 } } : { results: [], meta: { changes: Number(s.run(...values).changes) } };
     };
     return { bind: (...v) => prepare(text, v), now, all: async () => { go(); return now(); }, run: async () => { go(); return now(); } };
   };

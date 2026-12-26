@@ -8,6 +8,7 @@ import type {LedChange} from './first';
 // it without the "server-only" marker: the e-mail modules are also loaded by plain Node tests.
 // Every route that uses an area carries a copy of this file, so the rest (copy.ts) is loaded only when an area is on.
 const on=(area:Area)=>process.env[AREAS[area].sync]==='1';
+export {on as areaSync};
 
 /** Whether the pages may ask the copy of this area at all. */
 export const areaRead=(area:Area)=>on(area)&&process.env[AREAS[area].read]==='1'&&(AREAS[area].needs??[]).every(on);

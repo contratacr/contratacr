@@ -15,7 +15,7 @@ import { avisar } from "@/lib/notifications/avisar";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
 import { contactosParaResena } from "@/lib/contact/seguimientos-escritura";
-import { areaWrite, settleArea, writeArea } from "@/lib/data-d1";
+import { areaSync, areaWrite, settleArea, writeArea } from "@/lib/data-d1";
 import { noPuedeVotar } from "@/lib/directory/review-votes-write";
 import { contarResena, refrescarFicha } from "@/lib/reviews/contar-resena";
 import type { EnEspera } from "@/lib/reviews/resena-primero";
@@ -250,7 +250,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, edited: !primero.nueva });
   }
   // What this person had left in D1 is in the database before its review is looked for.
-  if (!(await settleArea("votos", [user.id]))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
+  if (!(await settleArea("votos", [user.id])) || (areaSync("votos") && !(await (await import("@/lib/reviews/resena-primero")).terminarNota(createAdminClient(), "pro", user.id, String(professionalId))))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
 
   // UNA RESEÑA POR PERSONA Y PROFESIONAL. Antes la búsqueda de «ya reseñó» se
   // hacía por CONTEXTO —una por cita, otra por proyecto, otra suelta desde la

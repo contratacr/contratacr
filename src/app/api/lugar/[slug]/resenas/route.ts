@@ -9,8 +9,9 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {guestReviewDbInputSchema,reviewCursorSchema,reviewSubmitSchema} from '@/lib/directory/review-schemas';
 import {renewDirectoryPage} from '@/lib/directory/d1';
 import {readReviews} from '@/lib/directory/d1/reviews';
-import {areaWrite,settleArea,writeArea} from '@/lib/data-d1';
+import {areaSync,areaWrite,settleArea,writeArea} from '@/lib/data-d1';
 import {noPuedeVotar} from '@/lib/directory/review-votes-write';
+import {restriccion} from '@/lib/moderation/restriccion';
 import {notifyReviewReceived} from '@/lib/directory/owner-notices';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {reviewsOn} from '@/lib/directory/place-verticals';
@@ -63,7 +64,9 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const client=await createClient(),user=await knownPerson(client);
  if(user){
   const refused=await noPuedeVotar(client,user,req);if(refused)return refused;
-  const profile=await db.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
+  // The database refuses it too (906).
+  const [stopped,profile]=await Promise.all([restriccion(db,user.id),db.from('profiles').select('full_name').eq('id',user.id).maybeSingle()]);
+  if(stopped)return dirFail(stopped.status,stopped.status===403?'review_restricted':'unavailable',stopped[locale]);
   const parsed=reviewSubmitSchema(locale).safeParse({actionId:body.data.actionId,reviewId:crypto.randomUUID(),slug,revision:0,
    rating:body.data.rating,comment:body.data.comment,authorName:(profile.data?.full_name as string|null)?.trim()||(await getTranslations({locale,namespace:'directoryRoutes'}))('reviewAuthorFallback')});
   if(!parsed.success)return Response.json({error:parsed.error.issues[0]?.message??'Revise la reseña.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
@@ -72,6 +75,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   if(first)return first.error?dirDbError(first.error):dirOk(first.data);
   // What this person had left in D1 is in the database before its review is read.
   if(!await settleArea('votos',[user.id]))return dirDbError({});
+  if(areaSync('votos')&&target.data&&!await (await import('@/lib/reviews/resena-primero')).terminarNota(db,'place',user.id,target.data.id as string))return dirDbError({});
   const mine=await db.rpc('dir_review_mine',{p_actor:user.id,p_slug:slug});
   if(mine.error)return dirDbError(mine.error);
   const own=mine.data as {reviewId:string;revision:number}|null;

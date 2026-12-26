@@ -1,6 +1,6 @@
 // Run: node --test tests/direct-chat/resenas-primero-d1.test.mjs
 // A review with an account, of a place or of a professional, and what is marked on the reviews of places, saved first in D1 (docs/infra/votos-d1.md, section 6): the real routes over 261, 274,
-// 277, 604, 720, 809, 817, 833, 837, 838, 843, 904 and 905 on an in-memory Postgres, and the real D1 tables on SQLite. Never a hosted database.
+// 277, 604, 720, 809, 817, 833, 837, 838, 843, 904, 905 and 906 on an in-memory Postgres, and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
@@ -46,7 +46,7 @@ const base = await (async () => {
   await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/)); await pg.exec(part(migration("817"), /create or replace function public\.dir_reviews_protect[\s\S]*?\nend \$\$;/));
   await pg.exec(migration("833")); await pg.exec(part(migration("837"), /create function public\.area_apply[\s\S]*?\nend \$\$;/)); await pg.exec(migration("838"));
   await pg.exec(migration("843")); await pg.exec(part(migration("904"), /create or replace function public\.area_apply[\s\S]*?\nend \$\$;/)); await pg.exec("grant execute on all functions in schema public to service_role");
-  const before = await pg.dumpDataDir("none"); await pg.exec(migration("905"));
+  const before = await pg.dumpDataDir("none"); await pg.exec(migration("905")); await pg.exec(migration("906"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
 
@@ -160,6 +160,60 @@ test("the notice that fails is given later, and once; an answer that gets lost i
   await lugar(ANA); await profesional(ANA); assert.deepEqual([pending().length, tells().length], [0, 2]); globalThis.__db.from = from; soon(); await minute(); assert.equal((await notices()).length, 2); await same();
   s.slow = { after: async () => { throw new Error("lost"); } }; await lugar(EVA, { rating: 1 }); s.slow = { after: async () => { throw new Error("lost"); } }; await profesional(EVA); assert.equal(pending().length, 2); assert.equal((await ofPlace(EVA)).revision, 2); soon(); await minute(); await same(); assert.equal((await ofPlace(EVA)).revision, 2); assert.equal((await ofPro(EVA)).edited, false);
   assert.equal((await notices()).filter((n) => n.type === "review_received").length, 2);
+});
+
+test("corrected before the professional or the business heard of it: they hear it once, of a new one", async () => {
+  // It arrives with the correction itself, in the same request.
+  await on(); lost(); await lugar(ANA); lost(); await profesional(ANA); age(); assert.equal((await lugar(ANA, { rating: 2 })).status, 200); assert.equal((await profesional(ANA, { rating: 2 })).edited, true);
+  const both = [[OWNER, "dir_review_received"], [OWNER, "review_received"]], heard = async () => (await notices()).map((n) => [n.user_id, n.type]); assert.deepEqual(await heard(), both); await same(); assert.match((await notices())[1].message, / de 2 estrellas/);
+  await lugar(ANA, { rating: 3 }); await profesional(ANA, { rating: 3 }); soon(); await minute(); assert.deepEqual(await heard(), both, "a correction of one already told says nothing");
+  // It had arrived, and the notice had failed.
+  await start(); await on(); const { from } = globalThis.__db; globalThis.__db.from = (t) => { if (t === "notifications") return { upsert: () => ({ select: async () => ({ data: null, error: { message: "down" } }) }) }; return from(t); };
+  await lugar(ANA); await profesional(ANA); globalThis.__db.from = from; await lugar(ANA, { rating: 1 }); await profesional(ANA, { rating: 1 }); assert.equal((await ofPlace(ANA)).revision, 2); assert.deepEqual(await heard(), both); await same();
+  // Its correction is refused: the first one is still there, and is told.
+  await start(); await on(); lost(); await profesional(ANA); lost(); await lugar(ANA); await drain(); age(); await drain(); assert.equal(pending().length, 0); await admin(`insert into moderation_restrictions(user_id,reason,expires_at,created_by) values('${ANA}','x',now()+interval '1 day','${ADMIN}')`);
+  assert.equal((await profesional(ANA, { rating: 1 })).status, 500); assert.equal((await lugar(ANA, { rating: 1 })).status, 403); soon(); await minute(); assert.deepEqual(await heard(), both); await same();
+});
+
+test("corrected the usual way while its note waits: it is told to whoever corresponds, and never that it was not saved", async () => {
+  for (const off of [() => set("scope", "off"), () => ["votos", "resenas"].forEach((a) => set("fresh_at", 0, a)), () => { delete process.env[WRITE]; }]) for (const [f, of, type] of [[lugar, ofPlace, "dir_review_received"], [profesional, ofPro, "review_received"]]) {
+    await start(); await on(); lost(); await f(ANA); off(); age(); s.asked.length = 0; assert.equal((await f(ANA, { rating: 1, comment: "Mejor no" })).status, 200); assert.equal((await of(ANA)).comment, "Mejor no");
+    fresh(); soon(); await minute(); assert.deepEqual((await notices()).map((n) => [n.user_id, n.type]), [[OWNER, type]]); assert.deepEqual(tells(), []); await copyNow(); await same();
+  }
+  // It could not be told just then: later, by the minute, although it says something else now.
+  await start(); await on(); lost(); await lugar(ANA); lost(); await profesional(ANA); ["votos", "resenas"].forEach((a) => set("fresh_at", 0, a)); age(); const { from } = globalThis.__db; globalThis.__db.from = (t) => { if (t === "notifications") return { upsert: () => ({ select: async () => ({ data: null, error: { message: "down" } }) }) }; return from(t); };
+  for (const f of [lugar, profesional]) assert.equal((await f(ANA, { rating: 1, comment: "Mejor no" })).status, 200); globalThis.__db.from = from; assert.equal((await notices()).length, 0); assert.equal(tells().length, 2); fresh(); soon(); await minute(); assert.deepEqual((await notices()).map((n) => n.type), ["dir_review_received", "review_received"]); assert.deepEqual(tells(), []);
+  // The first one was refused: the answer of the second one is what counts.
+  await start(); await on(); lost(); await lugar(ANA); await admin(`update dir_places set status='hidden' where id='${CAFE}'`); set("scope", "off"); age(); assert.equal((await lugar(ANA)).status, 404); soon(); await minute(); assert.deepEqual([await notices(), tells()], [[], []]);
+});
+
+test("the profile changes hands while the review waits: whoever has it now is told", async () => {
+  await on(); lost(); await profesional(ANA); await admin(`update professionals set profile_id='${EVA}' where id='${PRO}'`); soon(); await minute(); assert.deepEqual((await notices()).map((n) => [n.user_id, n.type]), [[EVA, "review_received"]]);
+  await start(); await on(); lost(); await profesional(ANA); await admin(`update professionals set profile_id='${ANA}' where id='${PRO}'`); soon(); await minute(); assert.ok(!(await notices()).some((n) => n.type === "review_received"));
+});
+
+test("a suspended account does not write or correct the review of a place, with D1 or without it, and is stopped in the database too", async () => {
+  const stop = (who) => admin(`insert into moderation_restrictions(user_id,reason,expires_at,created_by) values('${who}','Motivo privado',now()+interval '1 day','${ADMIN}')`);
+  for (const go of [async () => {}, () => on({ write: false }), () => on()]) {
+    await start(); await go(); const r = await lugar(SUSP); assert.deepEqual([r.status, r.reason], [403, "review_restricted"]); assert.ok(!JSON.stringify(r).includes("Motivo")); assert.equal(await ofPlace(SUSP), undefined); assert.deepEqual([pending(), tells()], [[], []]);
+    assert.equal((await lugar(ANA)).status, 200); await stop(ANA); assert.equal((await lugar(ANA, { rating: 1 })).status, 403); assert.equal((await ofPlace(ANA)).rating, 4.5);
+  }
+  // Without the site, and one that was on its way when it was suspended.
+  const direct = await client(s, "admin").rpc("dir_review_submit", { p_actor: SUSP, p_input: { actionId: crypto.randomUUID(), reviewId: crypto.randomUUID(), slug: "cafe-uno", revision: 0, rating: 4, comment: "Todo bien", authorName: "Persona" } }); assert.equal(direct.error.code, "42501");
+  await start(); await on(); lost(); await lugar(ANA); lost(); await lugar(LUIS, { rating: 1, comment: "Ya no" }); await stop(ANA); await stop(LUIS); soon(); await minute(); await copyNow(); await same(); assert.deepEqual([await ofPlace(ANA), (await ofPlace(LUIS)).comment], [undefined, "Muy bueno todo"]); assert.deepEqual((await notices()).map((n) => [n.user_id, n.title]), [[ANA, "Su reseña no se guardó"], [LUIS, "Su reseña no se guardó"]]);
+  // It is still hidden, answered and deleted with its account; and an old one that is brought with its date comes in.
+  await admin(`select set_config('dir.review_moderation','on',false);update dir_reviews set moderation_status='hidden',moderation_reason='Prueba' where id='${R(1)}';update dir_reviews set moderation_status='published' where id='${R(1)}';select set_config('dir.review_moderation','off',false);insert into dir_reviews(id,place_id,author_id,author_name_snapshot,rating,comment,created_at) values('${uid(410)}','${uid(71)}','${SUSP}','Persona',4,'De antes',now()-interval '1 year')`);
+  await admin(`alter table dir_reviews disable trigger dir_reviews_protect;update dir_reviews set moderation_status='hidden',author_name_snapshot='Cuenta eliminada',comment='[Contenido eliminado por solicitud del usuario]' where author_id='${LUIS}'`);
+  // Another client is not touched, and undoing it works.
+  await start(); assert.equal((await lugar(ANA)).status, 200); await s.pg.exec("reset role"); await s.pg.exec(read("docs/infra/rollback/906_restricted_accounts_do_not_review_places.sql")); await s.pg.exec("set role service_role"); assert.equal((await client(s, "admin").rpc("dir_review_submit", { p_actor: SUSP, p_input: { actionId: crypto.randomUUID(), reviewId: crypto.randomUUID(), slug: "cafe-uno", revision: 0, rating: 4, comment: "Todo bien", authorName: "Persona" } })).error, null);
+});
+
+test("a vote or a reaction on a review that still waits in the queue is not lost", async () => {
+  await on(); for (const f of [(id) => vote(EVA, id), (id) => send(app.react, EVA, { kind: "place", reviewId: id, reaction: "gracias", on: true })]) {
+    await start(); await on(); lost(); const { reviewId } = await lugar(ANA); s.slow = null; age(); assert.equal((await f(reviewId)).status, 200); assert.ok(await ofPlace(ANA)); assert.deepEqual(pending(), []); soon(); await minute(); await copyNow(); await same(); assert.equal(await count("dir_review_helpful_votes where voter_id=$1 and review_id=$2", [EVA, reviewId]) + await count("review_reactions"), 1);
+    // Supabase does not have it yet: nothing is said to be saved.
+    await start(); await on(); lost(); const other = await lugar(ANA); lost(); assert.ok((await f(other.reviewId)).status >= 400); assert.equal(pending().length, 1);
+  }
 });
 
 test("two taps, and the same action asked again, are one review", async () => {

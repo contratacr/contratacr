@@ -7,11 +7,12 @@ import {avisar,idDeAviso} from '@/lib/notifications/avisar';
 // Stored in Spanish; the list re-renders it in the reader's language (localized-notification.ts).
 type Db=ReturnType<typeof createAdminClient>;
 
-/** A new review of a claimed place: every active manager (not the author) hears it once per review. False: they could not be told. */
-export async function notifyReviewReceived(db:Db,reviewId:string):Promise<boolean>{
+/** A new review of a claimed place: every active manager (not the author) hears it once per review, only the first time it is written. `nueva`:
+ * it is known that they were not told, although it was corrected since. False: they could not be told. */
+export async function notifyReviewReceived(db:Db,reviewId:string,nueva=false):Promise<boolean>{
  try{
   const rv=await db.from('dir_reviews').select('id,place_id,author_id,rating,revision,moderation_status').eq('id',reviewId).maybeSingle();
-  if(rv.error)return false;if(!rv.data||rv.data.revision!==1||rv.data.moderation_status!=='published')return true;
+  if(rv.error)return false;if(!rv.data||(rv.data.revision!==1&&!nueva)||rv.data.moderation_status!=='published')return true;
   const place=await db.from('dir_places').select('slug,name,claim_status').eq('id',rv.data.place_id).maybeSingle();
   if(place.error)return false;if(!place.data||place.data.claim_status!=='claimed')return true;
   const managers=await db.from('dir_place_managers').select('user_id').eq('place_id',rv.data.place_id).eq('status','active');
