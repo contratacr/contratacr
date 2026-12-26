@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 26 dic: foto retirada por el equipo
+- Al retirar una foto desde administración, también desaparece del caso de éxito en el perfil público. El caso conserva su texto y sus otras fotos.
+- Al restaurarla, vuelve como un caso aparte, porque no se guarda en cuál estaba.
+- Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
+- En administración se listan solo las primeras cinco fotos del profesional.
+
 ## Guías de precios, ronda 63: 114 precios nuevos y cuatro trabajos (2026-12-26, sin interruptor; `src/lib/price-guides/data.json`)
 
 - [ ] /guias-de-precios/psicologia: "Sesión de terapia de pareja", típico ₡45.000, 12 fuentes. Abrir dos enlaces y comparar el monto.
@@ -5614,3 +5620,15 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Un negocio con el mismo teléfono, o el mismo nombre en el mismo cantón, que un profesional de la lista sale una sola vez.
 - «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
 - Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.
+
+## 2026-12-26 — Buscar cerca de mí: el título no da el número del país
+- [ ] Buscar "cafetería" con "Cerca de mí" (sin escoger cantón): el título dice "... cerca de Atenas", sin número. Con el cantón escogido sigue diciendo cuántos hay ahí.
+- [ ] Teléfono, tarjeta de arriba: si el título ocupa toda la línea, el lugar queda debajo, alineado con el título.
+- [ ] Teléfono (iPhone de verdad): "Cómo llegar" solo mide lo mismo que cuando va junto a "Llamar".
+
+## "Mi negocio" escrito a mano sin tener acceso (2026-12-26)
+
+- [ ] Con una cuenta de cliente y otra de profesional, abrir `/dashboard/profesional?tab=pro_tools` (también `pro_clients`, `pro_tasks`, `pro_billing` y con `/en`): sale Mi panel normal, sin el nombre "Mi negocio" ni un aviso, y la dirección queda en `/dashboard/profesional`.
+- [ ] Tocar "atrás" vuelve a la pantalla anterior, no a la dirección vieja.
+- [ ] `/dashboard/profesional?tab=pro_quotes` sigue abriendo Cotizaciones para un profesional.
+- [ ] Con la cuenta de administrador, las mismas direcciones siguen abriendo "Mi negocio".

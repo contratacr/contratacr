@@ -129,6 +129,13 @@ export function resultsHeadline({ count, what, where, area, en }: { count: numbe
   }
 }
 
+/** Results around a point («Cerca de mí»), without a number: «Cafés y bares cerca de Atenas», «"pizza" cerca de Atenas». */
+export function nearHeadline(what: HeadlineWhat, where: string | null, en: boolean): string {
+  const name = what.kind === "noun" ? what.noun[en ? "en" : "es"].other : what.kind === "label" ? what.label : what.kind === "query" ? `"${what.q}"`
+    : what.kind === "pros" ? (en ? "professionals" : "profesionales") : (en ? "results" : "resultados");
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${en ? "near" : "cerca de"} ${where || (en ? "you" : "usted")}`;
+}
+
 /** What the count of a service category is: its noun when known, else its name. */
 export function categoryWhat(id: string, label: string): HeadlineWhat {
   const noun = CATEGORY_NOUNS[id];
@@ -147,7 +154,7 @@ export function sectionWhat(section: string, label: string): HeadlineWhat {
  */
 export function headlineVersions(text: string): string[] {
   const [, num] = /^(\d[\d.,]*)\s/.exec(text) ?? [];
-  if (!num) return [...new Set([text, text.split(" · ")[0]])];
+  if (!num) return [...new Set([text, text.split(" · ")[0].replace(/ (?:cerca de|near) .*$/, "")])];
   const en = /\sin (?!.*\sin )/.test(text) && !/\sen (?!.*\sen )/.test(text);
   const sinLugar = text.replace(en ? /\sin (?!.*\sin ).*$/ : /\sen (?!.*\sen ).*$/, "");
   return [...new Set([text, sinLugar, `${num} ${en ? (num === "1" ? "result" : "results") : (num === "1" ? "resultado" : "resultados")}`])];
