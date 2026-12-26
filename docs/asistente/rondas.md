@@ -468,7 +468,7 @@ Notas a ciegas (un lector aparte por reserva, versiones al azar), reservas escri
 - Pruebas: `scripts/asistente/ronda_33.test.mjs`. Conversaciones para corregir: `ronda33`.
 - neuronas: unas 7 100 contadas (tope de la ronda: 8 000).
 
-## Ronda 34: una sola lectura decide (2026-12-25), apagada y sin nota todavía
+## Ronda 34: una sola lectura decide (2026-12-25), medida y apagada
 
 Interruptor `ASISTENTE_DECIDE=on`; sin él todo sigue como en la 33. No se ha medido con la reserva nueva: no encender.
 
@@ -496,7 +496,15 @@ Otros cambios, también con el interruptor apagado: "la refri no respira" ya no 
 
 - Con lo visto en esas conversaciones se corrigió el código, así que no sirven como nota. Abierto: con murciélagos el modelo dice que fumigación es directa y da el precio de insectos; "¿con quién hablo primero?" contesta que los perfiles no lo dicen; un detalle suelto de una reseña puede leerse como búsqueda si el modelo no contesta.
 - No se quitaron reglas: con el interruptor apagado se usan todas. Se quitan cuando se decida encenderlo.
-- Reserva `ronda34b-2026-12-25` (40), escrita aparte y guardada antes del código. Falta correrla con y sin el interruptor y el lector ciego: unas 5 000 a 6 000 neuronas.
+- Reserva `ronda34b-2026-12-25` (40), escrita aparte y guardada antes del código, corrida con el modelo real y calificada a ciegas el 25 de diciembre: 6.068 neuronas (2.506, 3.079 y 483). Queda usada: ahora sirve para aprender.
+
+| Versión | Nota (de 4) | Con un dato mal o que hace daño |
+|---|---|---|
+| Hoy, todo apagado | 3,40 | 9 |
+| `ASISTENTE_DECIDE=on` | 3,33 | 7 (arregla 6, daña 4) |
+| `ASISTENTE_TEMAS=on` | 3,35 | 9 |
+
+Ninguna se enciende: no mejoran la nota.
 - Pruebas: `scripts/asistente/ronda_34.test.mjs`. `VER=todo` en `conversar.mjs` muestra lo que decidió cada mensaje.
 - neuronas: 2 786 contadas (permitidas antes de la renovación: 3 000).
 
@@ -690,7 +698,26 @@ De 2.590 casos anteriores (7.590 turnos) cambian 4 turnos, en 2 casos, leídos: 
 - Tiempo de las 160 frases sin contar el modelo, en segunda pasada y con la Mac muy ocupada: mediana 7 ms y 95 % en 61 a 64 ms, igual que la versión anterior (7,5 y 64). Las más lentas pasan de 60 ms, 87 a 166, antes 144. Escoger los temas toma 0,06 ms.
 - Pruebas: `scripts/asistente/ronda_44.test.mjs`, con el modelo simulado (elige bien, id falso, id no ofrecido, texto libre, enlace, demora, error, apagada, con `ASISTENTE_DECIDE`, y cinco cuentas distintas).
 
+## Ronda 45 (2026-12-25): la lista solo si hace ese trabajo
+
+Las 9 conversaciones con daño de la 34b salían de cinco causas. Se corrigió cada causa, no las frases. Las preguntas al modelo no cambian.
+
+1. Seguridad falsa. `cabe.ts` es una sola puerta antes de cada lista y cada precio, la haya escogido una regla, el modelo o la memoria: lo que se pide hacer (reparar, alquilar, comprar) y la cosa tienen que caber en la categoría. Afinar un piano no es una clase de música, y una tabla de surf quebrada no es un spa. Si escogió una regla, antes de decir que no se lee la lista entera de categorías. Si nadie lo hace, lo dice una vez, guarda la zona, no da precios de otro trabajo y ofrece publicar una solicitud.
+2. Una pregunta sobre lo mostrado no es otra búsqueda. `comprobar.ts` revisa con las palabras lo que se entendió: "más opciones" necesita que alguien pida otras; "ya los llamé, otra opción" sí las pide; las reseñas que están en pantalla no se niegan.
+3. Zona. "El de Heredia", después de un distrito, se queda en ese distrito; "en Heredia" solo sigue siendo la provincia.
+4. Condiciones. Un día no es "abierto ahora"; "presencial, no virtual" no es video. Dieta, idioma, mascotas y forma de pago no se pueden filtrar: lo dice junto con la lista, sin perder el pedido.
+5. Lo propio. "¿Cómo la borro?", después de hablar de publicar, es la solicitud; la cuenta solo si se nombra. Guardar un perfil es Mis favoritos, no la privacidad del teléfono.
+
+También: "se me quebró del brazo" de una guitarra ya no manda a emergencias, y "Puerto Viejo" ya no se lee como puertas.
+
+- Comparado con la versión anterior, leído turno por turno: sin modelo (1.374 conversaciones, 6.146 turnos) cambian 47; con las respuestas guardadas del modelo (152 conversaciones, 463 turnos), 34; en 1.423 grupos de frases sueltas, 3. Peor queda uno: "go back to the kayak thing, can i post that", que antes abría publicar y ahora ofrece un botón para hacerlo; se vio sin respuesta guardada del modelo.
+- Tiempo sin el modelo: mediana de 5 a 12 ms y 95 % en 13 a 22 ms. Unos pocos turnos, los primeros de cada corrida, pasan de 60 ms.
+- Desarrollo con el modelo real: 32 conversaciones propias, 1.486 neuronas.
+- Pruebas: `scripts/asistente/ronda_45.test.mjs`.
+- Reserva `ronda45b-2026-12-25` (40 conversaciones, 132 mensajes), escrita y guardada antes del código y corrida al final con el modelo real, sin tocar el código después: versión anterior 1.988 neuronas y nueva 71 (las preguntas iguales salen de la copia guardada). Con el desarrollo, 3.545 en la ronda. Solo 7 de las 40 conversaciones salen distintas: en mensajes nuevos el cambio alcanza a pocas. Falta la nota del lector ciego, así que todavía no se sabe si mejora.
+
 ## Abierto
+- De la ronda 45: lo que se sabe hacer con cada categoría está en listas cortas (reparar, alquilar, comprar; bicicletas, motos, vehículos, animales que no se fumigan): fuera de ellas decide el modelo. "That one's too far, anything near the university?" en inglés todavía pide confirmar por teléfono; "does my husband see them too?", después de favoritos, se midió antes de su arreglo; después de decir que nadie alquila un traje de payaso, la zona sola muestra animación infantil.
 - De la ronda 44, sin comprobar con el modelo real: cuántas acierta, cuántas trampas toma por un tema y cuánto tarda. Contesta antes una regla en: "el señor que me pintó dejó todo manchado y no responde" (dice que no lo espere más), cotización en dólares, imprimir el currículum ya hecho, "aparté mesa y ya no vamos", cambiar una reseña en inglés ("i want to change the review i wrote") y "put up a job opening and got no applicants".
 - De la ronda 43: "me robaron el carro" da mecánicos; "puse un anuncio en facebook y nadie contesta" se toma como una solicitud de aquí; "quién pone los materiales" busca ferreterías; "cuánto tarda en llegar algo", después de cómo publicar, no se entiende; "i posted a job and no one applied" tampoco. Sin medir con el modelo encendido.
 - De la ronda 42: "quiero aplicar a mantenimiento en una fábrica" pregunta por telas; "ocupo alguien que haga la comida" pregunta entre restaurantes y eventos, no ofrece catering; "trabajo de cocinero" se lee como quien ofrece, y "y de mesero" después junta los dos puestos; "cuánto duran en entregar" pregunta por mensajería. No hay categoría de clases de surf: lo dice y ofrece publicar.

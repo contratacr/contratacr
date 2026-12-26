@@ -8,6 +8,13 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
+## Asistente: la lista solo si hace ese trabajo (2026-12-25, ronda 45, sin variables; `docs/asistente/rondas.md`)
+
+- [ ] "Quién me afina un piano" y después "en Cartago": dice que no hay categoría, anota la zona y ofrece publicar; "cuánto cobran" no da precios de clases; "clases de piano" sí las muestra.
+- [ ] "Pintor en San Rafael", "el de Heredia": queda San Rafael de Heredia. "Que abra domingo" explica que no se filtra por día; "está abierto ahora" sí filtra.
+- [ ] "Panadería sin gluten", "hotel que acepte perros" y "abogado que hable inglés": la lista, con el aviso de preguntarlo antes.
+- [ ] Después de publicar una solicitud, "¿cómo la borro?" lleva a Mis solicitudes; "borrar mi cuenta", a la cuenta. "¿Cómo guardo un perfil?" explica el botón "Guardar" y Mis favoritos.
+
 ## Asistente: temas de lo suyo (2026-12-25, ronda 44; `ASISTENTE_TEMAS` apagada, `docs/asistente/rondas.md`)
 
 - Sin la variable: "publiqué una solicitud de pintura" lleva a Mis solicitudes; "quiero cancelar la mesa que reservé", a Mis reservas; "ya no quiero recibir correos" explica cómo dejar de recibirlos; "soy cajera" pregunta si busca empleo y "en Limón" después busca ese empleo; "el mecánico me dejó el carro peor" pregunta, no da una lista; "ya no ocupo plomero" se deja así.
