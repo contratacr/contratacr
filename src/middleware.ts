@@ -4,6 +4,7 @@ import { enforceApiMfa } from "@/lib/auth/api-mfa";
 import { proWorkspaceGate, PRO_WS_HEADERS } from "@/lib/pro/workspace-gate";
 import { PRO_ADMINS_ONLY, PRO_ENABLED, isProAdminGateExempt, isProOnlyPath } from "@/lib/pro/enabled";
 import { isVerifiedAdminRequest } from "@/lib/pro/admin-gate";
+import { panelWithoutBusiness } from "@/lib/pro/business-tab";
 import { PRO_DEMO_ENABLED, isDemoBlockedWrite, isDemoSession } from "@/lib/pro/demo";
 import { proJobCanonicalPath, proJobRoutePath } from "@/lib/pro/job-route";
 import { MIDDLEWARE_PRINT_ROUTES, PRINT_NONCE_HEADER, newPrintNonce, printContentPolicy } from "@/lib/pro/print-csp";
@@ -584,6 +585,12 @@ export async function middleware(request: NextRequest) {
     if (needsAuthGate) return redirectToLogin(locale, request, response);
     return response;
   }
+
+  // «Mi negocio» written by hand in Mi panel (?tab=pro_tools, pro_clients…) by an account that may not open it: its normal Mi
+  // panel. Decided here so the section's name is never painted and the old address leaves no history entry. A signed-out
+  // visitor already went to sign in above, with the address kept: a business link opened by an administrator still works.
+  const panelNormal = !PRO_ENABLED || PRO_ADMINS_ONLY ? panelWithoutBusiness(pathname, request.nextUrl.searchParams) : null;
+  if (panelNormal && !(PRO_ENABLED && await isVerifiedAdminRequest(request))) return redirectKeepingCookies(panelNormal, request, response);
 
   // A session cookie exists → validate / silently refresh it. If the token is
   // stale/invalid we recover gracefully: clear the bad cookie so the browser is

@@ -5605,3 +5605,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Un negocio con el mismo teléfono, o el mismo nombre en el mismo cantón, que un profesional de la lista sale una sola vez.
 - «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
 - Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.
+
+## "Mi negocio" escrito a mano sin tener acceso (2026-12-26)
+
+- [ ] Con una cuenta de cliente y otra de profesional, abrir `/dashboard/profesional?tab=pro_tools` (también `pro_clients`, `pro_tasks`, `pro_billing` y con `/en`): sale Mi panel normal, sin el nombre "Mi negocio" ni un aviso, y la dirección queda en `/dashboard/profesional`.
+- [ ] Tocar "atrás" vuelve a la pantalla anterior, no a la dirección vieja.
+- [ ] `/dashboard/profesional?tab=pro_quotes` sigue abriendo Cotizaciones para un profesional.
+- [ ] Con la cuenta de administrador, las mismas direcciones siguen abriendo "Mi negocio".
