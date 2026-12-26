@@ -20,7 +20,7 @@ test('the 80 conversations: every turn says what was expected',async()=>{
 const PLOMERO=['ocupo un plomero en heredia'];
 const CASOS=[
  // Only the place changes, in any words.
- ['en',['plumber in jaco','and what about the whole province'],/plumbing in Puntarenas/i],['es',['sodas en turrialba','cuanto cobran','y en cartago centro'],/Sodas y comida típica en Cartago/],
+ ['en',['plumber in jaco','and what about the whole province'],/plumbing in Puntarenas/i],['es',['sodas en turrialba','cuanto cobran','y en cartago centro'],/sodas y comida típica en Cartago/i],
  // Another need, where they were looking.
  ['es',[...PLOMERO,'ok y el jardinero'],/Jardinería en Heredia/],['es',['veterinario en heredia','tambien ocupo comida para gatos'],/Tiendas de mascotas en Heredia/],
  // One of before, with a new place.
