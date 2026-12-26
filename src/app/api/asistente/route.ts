@@ -31,7 +31,9 @@ import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {trasFumigar} from '@/lib/asistente/fumigacion';
 import {cobraMasDeNoche,pideColgar} from '@/lib/asistente/del-pedido';
-import {IGUAL,comoLeDecia,elegirRespuesta,enVezDeRepetir,esFlojo,esVerificada,porRegla,textoVerificado} from '@/lib/asistente/elegir-respuesta';
+import {IGUAL,comoLeDecia,elegirRespuesta,enVezDeRepetir,delTrabajoDicho,esDelTrabajo,esFlojo,esVerificada,porRegla,reglaDeMas,textoVerificado} from '@/lib/asistente/elegir-respuesta';
+import {cuentaAlgo,esPregunta} from '@/lib/asistente/es-pregunta';
+import {VERIFICADAS} from '@/lib/asistente/respuestas-verificadas';
 import {conSusPalabras,loContado,PIDE_MENSAJE,pidioIncluir} from '@/lib/asistente/dato-del-trabajo';
 import {medidaPedida,siNombraTrabajo,todoEnLaGuia,trabajoDeVisita} from '@/lib/asistente/tools/general/ver_precios';
 import {conLugar,filtrosDeEmpleo,loDiceTodo,lugarDe,lugarDudoso,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
@@ -234,6 +236,7 @@ const BOTON_ESCRITO=/^(?:.* (?:cerca de mi|near me)|que necesito para registrarl
 const COMO_ESTA=/^(?:(?:ya|aun|todavia|y|pero|es que|el|ella|mi \w+|and|but|he|she) )*(?:esta|estaba|quedo|sigue|lo tengo|la tengo|lo tenemos|la tenemos|tiene|respira|hes|shes|is(?! there)|its|was|has) /;
 const NOMBRA_DOCUMENTO=/\b(?:curriculum|cv|hoja de vida|carta|resume|cover letter)\b/;
 const PIDE_LA_HERRAMIENTA=/^(?:\S+ ){0,2}(?:como (?:hago|creo|empiezo|abro)|hacer|quiero hacer|ocupo hacer|abrir|how do i (?:make|create|start|open)|make|open) (?:(?:el|la|un|una|mi|my|a|the) )?(?:curriculum|cv|carta|resume|cover letter|letter|cotizacion|quote)\W*$/;
+const copiaDe=(l:'es'|'en',que:string)=>l==='en'?`Noted: "${que.replace(/["“”]/g,'')}". If you want me to look for someone, tell me what for and in which area.`:`Anotado: "${que.replace(/["“”]/g,'')}". Si quiere que le busque a alguien, dígame para qué y en qué zona.`;
 async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
  const turnos=dicho.turnos,texto=dicho.texto.trim();
  if(!dicho.publico||!r.ok||!turnos||texto.length<4||texto.length>400||process.env.ASISTENTE_ELEGIR?.trim()==='off')return r;
@@ -251,14 +254,17 @@ async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Respons
  if(!x||cuerpo.replies!.length!==1||!('text' in x)||!x.text||x.kind!=='answer'&&x.kind!=='question')return igual();
  const l=dicho.locale,dichos=turnos.filter(t=>t.role==='assistant').map(t=>t.content),asunto=asuntoDe('',dicho.antes,dichos),ultimo=dichos.at(-1)??'',lista='items' in x&&!!x.items?.length||'busqueda' in x&&!!x.busqueda;
  const abierto=!!asunto||esVerificada(ultimo)||!/:$/.test(ultimo.trim().split('\n')[0]!)&&/ContrataCR|soporte|support|Cotizaciones|Quotes|rese[nñ]a|\breview\b|\b(?:su|mi|la) cuenta\b|\b(?:your|my|the) account\b/i.test(ultimo);
- const nombra=certezaDe(texto,l)==='segura'||!!lugarEnFrase(texto)||/* Which of their own businesses. */'items' in x&&!!x.items?.some(i=>/\/dashboard\//.test(i.href??'')),flojo=esFlojo({text:x.text,lista},{texto,dichos,abierto,nombra,fichas:textosDeFicha(l)}),deRegla=porRegla(texto,asunto,ultimo),/* Their own screen of photos is better than how it is done. */regla=deRegla==='msj_sin_respuesta'&&!flojo&&/de la lista|(?:on|in|from) the list/i.test(x.text)?null:deRegla==='per_casos'&&!flojo&&'href' in x&&/\/dashboard\//.test(x.href??'')?null:deRegla;if(!flojo&&!regla)return igual();
+ const nombra=certezaDe(texto,l)==='segura'||!!lugarEnFrase(texto)||/* Which of their own businesses. */'items' in x&&!!x.items?.some(i=>/\/dashboard\//.test(i.href??'')),flojo=esFlojo({text:x.text,lista},{texto,dichos,abierto,nombra,fichas:textosDeFicha(l)}),deRegla=(id=>reglaDeMas(id,{text:x.text,lista})&&delTrabajoDicho(ultimo)!==id?null:id)(porRegla(texto,asunto,ultimo)),/* Their own screen of photos is better than how it is done. */regla=deRegla==='msj_sin_respuesta'&&!flojo&&/de la lista|(?:on|in|from) the list/i.test(x.text)?null:deRegla==='per_casos'&&!flojo&&'href' in x&&/\/dashboard\//.test(x.href??'')?null:deRegla,trabajo=!regla&&!abierto&&esDelTrabajo({text:x.text,lista},{texto,dichos,nombra});if(!flojo&&!regla&&!trabajo)return igual();
  const ficha=textosDeFicha(l).some(f=>x.text!.startsWith(f));
  // They ask for the tool itself, by its name: its card is the answer, also the second time.
  if(ficha&&!regla&&PIDE_LA_HERRAMIENTA.test(fold(texto)))return igual();
- const run=regla?null:await modeloDeFlujo(req)(),id=regla??(run?await elegirRespuesta({text:texto,turnos,...(flojo==='repite'&&!ficha?{propuesta:x.text}:{})},run,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION}):null),documento=asunto==='cv'||asunto==='carta'?asunto:null;if(id===IGUAL)return igual();
+ const run=regla?null:await modeloDeFlujo(req)(),id=regla??(run&&trabajo?await elegirRespuesta({text:texto,turnos,trabajo},run,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION}):null)??(run&&flojo?await elegirRespuesta({text:texto,turnos,...(flojo==='repite'&&!ficha?{propuesta:x.text}:{})},run,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION}):null),documento=asunto==='cv'||asunto==='carta'?asunto:null;if(id===IGUAL)return igual();
  const v=id?textoVerificado(id,l,{sesion:!!dicho.sesion,profesional:!!dicho.profesional,asunto}):null,ya=!!v&&dichos.slice(-6).some(d=>d.trim().slice(0,380)===v.texto.trim().slice(0,380));
  const da=(text:string,ruta:string|null,ir:string|null)=>Response.json({replies:[{kind:'answer',text,...(ruta&&ir?{href:/^https?:/.test(ruta)?ruta:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir}:{})}],group:'general'},{headers});
- if(v)return da(ya?comoLeDecia(v.texto,l):v.texto,v.ruta,v.ir);
+ if(v){const mas=ya?VERIFICADAS.find(y=>y.id===id)?.mas?.[l]:undefined,dicha=!!mas&&dichos.slice(-6).some(d=>d.trim()===mas);
+  // The same thing a third time to somebody who only tells one more detail: it is noted.
+  if(trabajo&&ya&&(!mas||dicha)&&!esPregunta(texto))return lista?da(copiaDe(l,texto),null,null):igual();
+  return da(!ya?v.texto:mas&&!dicha?mas:comoLeDecia(v.texto,l),v.ruta,v.ir);}
  // «Y si no tengo…» goes on with what was being told; and makers of resumes, because of the word that was already on the table: nobody asked for one.
  const deLaPalabra=flojo==='suelta'&&!!run&&(/^(?:y|and|pero|but) (?:si|que pasa si|if|what if) /.test(fold(texto))||!!documento&&/curr[ií]culum|resume|cover letter|carta/i.test(x.text)&&!/curr|\bcv\b|hoja de vida|resume|letter|carta/i.test(texto));
  const pregunta=/\?\s*$/.test(texto)||/^(?:(?:y|and|pero|but) )?(?:que|como|cuando|cuant|donde|cual|puedo|se puede|what|how|when|where|which|can|do|does|is|should)\b/.test(fold(texto));
@@ -405,6 +411,12 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   if(contexto==='publico'&&!enFlujo&&!memoriaDe(raw.lista)&&/\b(?:quien|quién|alguien|ocupo|necesito|busco|who|someone|need|looking for|find)\b/i.test(String(raw.text??''))&&!lugarEnFrase(String(raw.text??''))){
    const fijas=new Set([...solasDeHerida('es'),...solasDeHerida('en')]),hubo=limpiarHistorial(raw.history).some(h=>h.role==='assistant'&&fijas.has(h.content)),donde=hubo?anteriores.slice(-5).map(x=>lugarEnFrase(x)?.lugar.etiqueta).findLast(Boolean):undefined;
    if(donde)raw={...raw,text:`${String(raw.text).trim().replace(/[?!.\s]+$/,'')} ${locale==='es'?'en':'in'} ${donde}`};
+  }
+  // «Ok find me someone else in Atenas», with a list on screen: the same need, there. «Empleos así»: the jobs, not a position called «así».
+  if(contexto==='publico'&&!enFlujo){
+   const t=String(raw.text??''),contado=memoriaDe(raw.lista)?undefined:anteriores.slice(-5).filter(cuentaAlgo).at(-1),que=memoriaDe(raw.lista)?.tool==='buscar_opciones'?memoriaDe(raw.lista)!.input.que??'':contado?/(?:offered to|ofreci[oó]) (?:a )?(.+?)(?= (?:for|por|a mitad)\b|$)/i.exec(contado)?.[1]??objetivoDe(contado,locale)?.etiqueta[locale]??'':'',z=lugarEnFrase(t)?.lugar.etiqueta;
+   if(que&&z&&/^(?:(?:ok|okay|bueno|entonces|mejor|then|so|and|y|can you|could you|please|por favor) )*(?:(?:find|get|show|give)(?: me)? (?:someone|somebody|anyone|another(?: one)?)(?: else)?|(?:busque|consiga|muestre|deme|digame)(?:me)? (?:a )?(?:otr[oa]|otra persona|alguien(?: mas)?|uno|una)) (?:en|in|near|cerca de) /.test(fold(t).replace(/[.,!?]/g,'')))raw={...raw,text:`${que} ${locale==='es'?'en':'in'} ${z}`};
+   if(/(?:empleos?|trabajos?|vacantes|jobs) (?:as[ií]|like (?:that|this))\W*$/i.test(t))raw={...raw,text:t.replace(/ (?:as[ií]|like (?:that|this))\W*$/i,'').replace(/^(?:y )?d[oó]nde (?:veo|encuentro|hay) (?:los |las )?/i,'')};
   }
   // «How much is the vaccine», with vets on screen: the animal's, not a child's.
   if(contexto==='publico'&&!enFlujo&&/veterinari/i.test(memoriaDe(raw.lista)?.input.que??'')&&/\b(?:vacun|vaccin)/i.test(String(raw.text??''))&&!/\b(?:hij[oa]s?|beb[eé]s?|ni[nñ][oa]s?|gripe|covid|kids?|child\w*|baby|flu)\b/i.test(String(raw.text??''))){
