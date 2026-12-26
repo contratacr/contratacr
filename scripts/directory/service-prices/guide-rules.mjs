@@ -81,7 +81,8 @@ export function lightList({ guides }) {
  *  guide was last read. An official minimum is not what the market charges, so it is not here: the guide shows it apart, with its source. */
 export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
   const ranges = g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, low, typical, high, count }) => ({ es, en, unit, currency, low, typical, high, count }));
-  // 2 to 4 sources: only the name and how many; the figures, one by one, are in the guide.
-  const others = g.jobs.filter((j) => j.level === 'reference').map(({ es, en, count }) => ({ es, en, count }));
+  // 2 to 4 sources: too few for a typical price, so each published figure as it is, never an average. Their sources are in the guide.
+  const others = g.jobs.filter((j) => j.level === 'reference').map(({ es, en, unit, currency, count, sources }) => ({ es, en, unit, currency, count,
+    prices: sources.map((x) => ({ low: x.low, ...(x.high ? { high: x.high } : {}), ...(x.from ? { from: true } : {}) })).sort((a, b) => a.low - b.low || (a.high ?? 0) - (b.high ?? 0)) }));
   return [g.service, { updated: g.jobs.flatMap((j) => j.sources.map((s) => s.readOn)).sort().at(-1), ranges, others }];
 }));

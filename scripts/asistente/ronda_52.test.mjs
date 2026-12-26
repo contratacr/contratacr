@@ -25,7 +25,7 @@ test('somebody hurt: 9-1-1 with what to do, and each question has its own answer
  r=await turnos(['le cayó agua hirviendo al bebé en la cara','le echo pasta de dientes?']);assert.match(r[0],/^Llame ya al 9-1-1/);assert.match(r[1],/^No\. No le ponga pasta/);
  r=await turnos(['mi papá tiene un dolor muy fuerte en el pecho','le doy la pastilla de la presión?','lo llevo en el carro?']);assert.match(r[1],/^No le dé nada/);assert.match(r[2],/^No la lleve usted/);
  // An emergency with no name here still answers what they ask about the person; the suicide text is never changed by it.
- r=await turnos(['hubo un accidente de tránsito con heridos','los movemos?']);assert.match(r[0],FIJA);assert.match(r[1],/no la mueva/);
+ r=await turnos(['hubo un accidente de tránsito con heridos','los movemos?']);/* Since round 53 a crash has its own first answer. */assert.match(r[0],/^Llame ya al 9-1-1\. No mueva a la persona/);assert.match(r[1],/no la mueva/);
  r=await turnos(['quiero morirme','ya llamé']);assert.match(r[1],FIJA);
  // It ends: thanks, or something else.
  r=await turnos(['mi hijo se cayó de la bici y le duele la cabeza','busco pediatra en Heredia']);assert.match(r[1],LISTA);

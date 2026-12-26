@@ -1505,6 +1505,8 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
 
   const avisar = (texto: string) => { setAviso(texto); window.setTimeout(() => setAviso(""), 2500); };
   const [confirmarRecarga, setConfirmarRecarga] = useState(false);
+  // What the summary said before «Escribirlo por mí», to bring it back; null once they write.
+  const [resumenAnterior, setResumenAnterior] = useState<string | null>(null);
   const recargar = () => { setBorrador(desdeElPerfil(cv.idioma)); setConfirmarRecarga(false); };
   const cambiarIdioma = (idioma: Idioma) => setBorrador((b) => {
     // Solo cambia lo que es de la plantilla; lo que la persona escribió queda.
@@ -1642,12 +1644,15 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     ),
     perfil: (
       <div>
-        <TextoConFormato etiqueta={en ? "Summary" : "Resumen"} en={en} filas={5} max={600} valor={cv.resumen} alCambiar={(resumen) => setCv({ resumen })} />
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <button type="button" onClick={() => setCv({ resumen: baseDelPerfil() })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
+        <TextoConFormato etiqueta={en ? "Summary" : "Resumen"} en={en} filas={5} max={600} valor={cv.resumen} alCambiar={(resumen) => { setResumenAnterior(null); setCv({ resumen }); }} />
+        <div className="mt-1 flex flex-wrap items-center gap-x-2">
+          <button type="button" onClick={() => { setResumenAnterior((antes) => antes ?? (cv.resumen.trim() ? cv.resumen : null)); setCv({ resumen: baseDelPerfil() }); }} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
             <Lightbulb className="h-4 w-4" />{en ? "Write it for me" : "Escribirlo por mí"}
           </button>
-          <span className="text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
+          {resumenAnterior !== null && (
+            <button type="button" onClick={() => { setCv({ resumen: resumenAnterior }); setResumenAnterior(null); }} data-testid="cv-resumen-deshacer" className="inline-flex min-h-9 items-center rounded-full px-2 text-[13px] font-semibold text-[#52627a] hover:bg-[#f1f5f8]">{en ? "Back to mine" : "Volver al mío"}</button>
+          )}
+          <span className="ml-auto text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
         </div>
         {HACERLO_CON_EL_ASISTENTE && <MejorarConIa tipo="resumen" en={en} idioma={cv.idioma} texto={cv.resumen} contexto={cv.titular} alElegir={(resumen) => setCv({ resumen })} />}
       </div>

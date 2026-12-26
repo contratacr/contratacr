@@ -161,6 +161,36 @@ function deLaRonda51(t:string,n:number,o:{dichos:readonly string[];lista:boolean
 }
 /** How the fixed answers about each of these start, said by another file (sobre-el-sitio.ts, lo-suyo.ts). */
 const trasEl=(dichos:readonly string[],r:RegExp)=>r.test((dichos.at(-1)??'').slice(0,400));
+/** Round 53: whether the professionals pay, whether they do, and who can still write after a request is taken off or a profile hidden. */
+export function deLaRonda53(text:string,o:{dichos:readonly string[];lista:boolean}):Clave|null{
+ const t=fold(text),n=t.split(' ').length,u=o.dichos;if(!t||n>20)return null;
+ const PROS='(?:profesional(?:es)?|trabajador(?:es)?|tecnicos?|los que (?:ofrecen|trabajan|salen|estan)|quienes ofrecen|negocios|empresas|pros|professionals?|workers|providers|businesses|contractors)',ELLOS='(?:ellos|ellas|they|them)',PAGA='(?:pagan?|pagar|paguen|pay|pays|paying|se les cobra|les cobran?|charged)';
+ const cobro=fue(u,'cobro_profesional','cobro_cliente','plan_pago')||trasEl(u,/^(?:Buscar, contactar, publicar y registrar|No hay nada que pagar|There is nothing to pay|Searching, contacting)/);
+ if(!/\b(?:cuanto|how much|sinpe|tarjeta|card|adelant\w*|planilla|caja|salario|sueldo|salary|impuestos?|taxes|por hora|hourly)\b/.test(t)){
+  const ajeno=/\b(?:cuanto (?:le )?pago|busco|ocupo|necesito|contratar|hire)\b/.test(t);
+  if(!ajeno&&(new RegExp(`\\b${PROS}\\b(?: \\w+){0,4} ${PAGA}\\b`).test(t)||new RegExp(`\\b(?:gratis|free)\\b(?: \\w+){0,3} (?:para|for|to) (?:\\w+ ){0,2}(?:${PROS}|ellos|them)\\b`).test(t)||new RegExp(`\\ba (?:los |las )?${PROS}\\b.{0,12}\\bcobra\\w*\\b`).test(t)&&/\b(?:ustedes|se les|les|contratacr)\b/.test(t)))return 'cobro_profesional';
+  if(cobro&&n<=10&&(new RegExp(`\\b${ELLOS}\\b(?: \\w+){0,3} ${PAGA}\\b|^(?:(?:y|and|entonces|so) )*(?:do they )?${PAGA} (?:algo|comision|una comision|a (?:commission|fee)|anything|por estar)`).test(t)))return 'cobro_profesional';
+  if(cobro&&n<=10&&(/^(?:(?:y|and|pero|but|entonces|so|what about) )*(?:yo|nosotros|(?:el|los|the) (?:clientes?|clients?|customers?)|me|clients?|customers?|quien contrata|como cliente)\b/.test(t)&&(n<=4||new RegExp(`\\b${PAGA}\\b|\\bpago\\b`).test(t))||/\b(?:i|me) (?:have to |need to |also )*pay\b|\b(?:yo )?(?:como cliente )?(?:tengo que |debo )?pag(?:o|ar) (?:algo|yo|tambien)\b/.test(t)))return 'cobro_cliente';
+  if(/\b(?:pay|pago|pagar\w*)\b.{0,24}\b(?:through|inside|in|dentro de|por|desde|en) (?:the |this |la |el |esta )?(?:app|site|website|page|pagina|sitio|aplicacion)\b/.test(t)&&/\b(?:them|him|her|le|les|trabajo|job|work|profesional|pro)\b/.test(t))return 'cobro_cliente';
+ }
+ // Their request goes, and who could write.
+ const ESCRIBEN=/\b(?:(?:siguen?|seguir|pueden|podran|van a|vuelven a|todavia|aun|me) (?:\w+ ){0,2}(?:escrib\w*|contact\w*|llam\w*|busc\w*|molest\w*)|(?:can|will|still|keep|able to) (?:\w+ ){0,3}(?:writ\w*|message|messaging|contact\w*|call\w*|text\w*|reach))\b/,SU_NUMERO=/\b(?:mi|my) (?:numero|telefono|whatsapp|celular|number|phone)\b/;
+ // Already closed, or who wrote before: that has its own answer (solicitud_siguen, a_los_demas).
+ const YA=/\b(?:ya (?:la )?(?:borre|cerre|elimine|quite|cancele|contrate)|(?:already|i) (?:closed|deleted|removed|hired|cancelled))\b|\b(?:escribieron|contactaron|llamaron|wrote|contacted|messaged)\b/.test(t)&&!/\b(?:seguir|pueden|podran|can|will|able)\b/.test(t);
+ if(!YA&&/\b(?:solicitud|request|post)\b/.test(t)&&/\b(?:borr\w*|elimin\w*|cierr\w*|cerr\w*|quit\w*|cancel\w*|delet\w*|clos\w*|remov\w*|take (?:it )?down)\b/.test(t)&&(ESCRIBEN.test(t)||SU_NUMERO.test(t)||/\b(?:chats?|mensajes|conversacion\w*|messages|conversations?)\b/.test(t)))return 'solicitud_borrada';
+ if(!YA&&!o.lista&&n<=10&&(fue(u,'solicitud_borrada')||trasEl(u,/"(?:Cerrar solicitud|Close request)"/))&&(SU_NUMERO.test(t)||ESCRIBEN.test(t)||/^(?:(?:y|and|what about) )*(?:los |las |the |my |mis )?(?:chats?|mensajes|conversaciones|messages|conversations)\b/.test(t)))return !fue(u,'solicitud_borrada')?'solicitud_borrada':SU_NUMERO.test(t)?'solicitud_numero':'solicitud_siguen';
+ // Their profile, hidden for a time.
+ const OCULTO=/\b(?:ocult\w*|escond\w*|deshabilit\w*|desactiv\w*|paus\w*|hid(?:e|es|den|ing)|disabl\w*|deactivat\w*)\b/;
+ if(OCULTO.test(t)&&/\b(?:mi|my) (?:perfil|cuenta|profile|account)\b/.test(t)&&(ESCRIBEN.test(t)||/\b(?:resenas?|reviews?|chats?|mensajes|messages|clientes|clients|customers|que pasa|what happens)\b/.test(t)))return 'perfil_oculto';
+ if(!o.lista&&n<=10&&fue(u,'perfil_oculto')&&(/\b(?:resenas?|reviews?|mensajes|messages|chats?)\b/.test(t)||/\b(?:vuelv\w*|reactiv\w*|activ\w*|prend\w*|regres\w*|turn (?:it )?(?:back )?on|back on|get it back|undo|reactivate)\b/.test(t)))return 'perfil_oculto';
+ // Another number in their profile: who had them, and the old messages.
+ const CAMBIA=(x:string)=>/\b(?:cambi\w*|corrij\w*|corrig\w*|puse|chang\w*|updat\w*|put)\b/.test(x)&&/\b(?:numero|telefono|whatsapp|number|phone)\b/.test(x)||trasEl(u,/^(?:Se corrige después|You can fix it later)/);
+ if(!o.lista&&n<=16&&CAMBIA(t)&&(/\bcambi\w*|chang\w*/.test(t)||trasEl(u,/^(?:Se corrige después|You can fix it later)/))&&/\b(?:contact\w*|escrib\w*|encontr\w*|reach|find|message)\b/.test(t)&&/\b(?:me|gente|clientes|people|clients|customers)\b/.test(t))return 'siguen_escribiendo';
+ if(!o.lista&&n<=8&&fue(u,'siguen_escribiendo')&&/\b(?:mensajes?|chats?|conversacion\w*|messages?|conversations?)\b/.test(t))return 'siguen_escribiendo';
+ // «Por dónde me escriben», after taking the phone off.
+ if(!o.lista&&n<=8&&fue(u,'quitar_telefono','siguen_escribiendo')&&/^(?:(?:y|and|entonces|so) )*(?:por donde|como|how|where)\b.*\b(?:escrib\w*|contact\w*|llam\w*|write|reach|message)\b/.test(t))return 'siguen_escribiendo';
+ return null;
+}
 /**
  * WHAT THE RESERVE OF ROUND 51 STILL GOT WRONG ABOUT THE SITE (round 52): whether to ask for another code and how long to wait, an application taken
  * back, the reviews when the account goes, a profile that is not who it says, their own phone and address, and where a review they wrote is.

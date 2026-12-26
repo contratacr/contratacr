@@ -4,7 +4,7 @@ import { Sparkles } from "lucide-react";
 import { useLocale } from "next-intl";
 
 /**
- * «Adaptar mi CV a este empleo» y «Escribir una carta para este empleo», cada uno en su paso de «Postularme» y solo ahí (dueño
+ * «Revisar mi CV» y «Escribir una carta para este empleo», cada uno en su paso de «Postularme» y solo ahí (dueño
  * 2026-12-24 y 2026-12-26: antes iban juntos arriba, con todo lo demás a la vista). Los dos llevan el texto de la vacante: el CV
  * abre «Adaptar a una oferta» ya lleno y la carta es una NUEVA dirigida a este puesto. No corre nada solo: la persona revisa cada
  * cambio. Quien lo usa guarda antes lo escrito en la postulación (postular-form.tsx), y la vuelta del generador cae en ella.
@@ -18,7 +18,7 @@ export function PrepararDocumento({ tipo, tieneCv, ocupado, alIr }: { tipo: "cv"
   const en = useLocale() === "en";
   const texto = tipo === "carta"
     ? (en ? "Write a letter for this job" : "Escribir una carta para este empleo")
-    : tieneCv ? (en ? "Tailor my resume to this job" : "Adaptar mi CV a este empleo") : (en ? "Create my resume" : "Crear mi CV");
+    : tieneCv ? (en ? "Review my resume" : "Revisar mi CV") : (en ? "Create my resume" : "Crear mi CV");
   return (
     <div data-testid="preparar-postulacion">
       <button type="button" onClick={() => alIr(tipo)} disabled={ocupado} data-testid={tipo === "carta" ? "postular-escribir-carta" : tieneCv ? "postular-revisar-cv" : "postular-crear-cv"}

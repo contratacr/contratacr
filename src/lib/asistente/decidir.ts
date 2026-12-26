@@ -1,3 +1,4 @@
+import {siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {VARIOS,cortesia,pidePrecio,seQueja,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
@@ -182,7 +183,7 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
   const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?esPrecio?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??'',trabajo:plan.objetivo?text.slice(0,200):''},confianza:'alta',plan:null};
   // «¿Y cuánto me sale?» about a service without a guide: said plainly, never an amount.
-  if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:''},confianza:'alta',plan:null};
+  if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:siNombraTrabajo(servicio,text.slice(0,200))},confianza:'alta',plan:null};
   // A price asked with a service that has no guide: who does it, after saying there is no published price.
   if(esPrecio&&servicio&&plan.objetivo&&!plan.objetivo.pagina)plan.input.sin_precio='sí';
  }

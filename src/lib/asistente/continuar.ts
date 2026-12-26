@@ -9,6 +9,8 @@ import {pidePrecio,respuestaFija,temaDeCharla} from '@/lib/asistente/limites';
 import {lugarSolo} from '@/lib/asistente/completar';
 import {DETALLE} from '@/lib/asistente/hilo';
 import {certezaSinLugar,esDeLaMisma,pideOtra} from '@/lib/asistente/que-se-conserva';
+import {siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
+import {datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
 import {respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
@@ -218,7 +220,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    // A kind inside a wider service («tatuajes» in beauty salons): the prices of the others are not its price.
    if(objetivo?.servicio&&objetivo.pagina?.query&&fold(getCategoryLabel(objetivo.servicio,'es'))!==fold(objetivo.etiqueta.es))return [{kind:'answer',text:copia('precioLugar'),followUps:[]}];
    if(!objetivo?.servicio||!pide)return [{kind:'answer',text:copia('precioLugar'),followUps:[]}];
-   const r=await e.usar('ver_precios',{servicio:objetivo.servicio,lugar:m!.input.lugar??'',trabajo:accion.trabajo??''});
+   const r=await e.usar('ver_precios',{servicio:objetivo.servicio,lugar:m!.input.lugar??'',/* What they ask now: «how much to fix a leak» is not the first job of the guide. */trabajo:accion.trabajo??siNombraTrabajo(objetivo.servicio,text.slice(0,200))});
    return [(r.kind==='answer'?{...r,hecho:[...(r.hecho??[]),`precio:${objetivo.servicio}`]}:r) as AsistenteReply];
   }
   case 'detalle':{
@@ -300,7 +302,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(pide&&/\b(?:cuanto (?:dura\w*|tarda\w*|tiempo)|cuando (?:pueden?|vienen?|llegan?)|que tan rapido|how (?:soon|long|fast)|when can)\b/.test(fold(text)))return [{kind:'answer',text:copia('dependeDeEllos'),followUps:[PUBLICAR]}];
    // A question is never «noted».
    if(pide&&m.items.length&&PREGUNTA.test(text))return continuar({a:'pregunta_a_todos'},m,text,e);
-   if(pide)return [{kind:'answer',text:copia(e.dichos.some(x=>/^(?:Anotado|Noted)(?: también| too)?: "/.test(x))?'anotadoTambien':'anotado',{que:suyo(text)}),followUps:[PUBLICAR]}];
+   if(pide)return [{kind:'answer',text:datoDelTrabajo(suyo(text),{nombre,lugar:m.input.lugar??'',dichos:e.dichos,hay:m.items.length>0,l:ctx.locale}),followUps:[...(m.items.length?[{label:copia('comoContacto'),text:copia('comoContacto')}]:[]),PUBLICAR]}];
    const foco=m.foco?m.items.findIndex(x=>x.href===m.foco)+1:0;
    if(foco||m.items.length===1){const r=await continuar({a:'detalle',n:foco||1,tema:'telefono'},m,'',e);return r?.map(x=>x.kind==='answer'?{...x,text:`${copia('confirmeConEllos')} ${x.text}`}:x)??null;}
    return m.items.length?[{kind:'question',text:copia('anotadoLugar'),chips:nombres(m)}]:continuar({a:'no_claro'},m,text,e);
