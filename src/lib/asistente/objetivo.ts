@@ -425,6 +425,18 @@ export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
  const hit=fold(text).includes(' ')?resolveStrongCategoryIntent(text,locale):null;
  return hit?deServicio(hit.id):null;
 }
+let suyas:{de:object;por:Map<string,Set<string>>}|null=null;
+export const raizDe=raiz;
+const NINGUNA=new Set<string>(),sinTildes=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');
+/** The roots of the words a category is known by (its names, keywords and sayings). `cat`: its Spanish name. */
+export function palabrasDe(cat:string):Set<string>{
+ const {de,entradas}=terminos();
+ if(suyas?.de!==de){
+  suyas={de,por:new Map()};
+  for(const e of entradas.values()){const o=e.destino.fila?deFila(e.destino.fila):deServicio(e.destino.servicio!),k=sinTildes(o.etiqueta.es),v=suyas.por.get(k)??new Set<string>();for(const w of e.clave.split(' '))if(w.length>2)v.add(w);suyas.por.set(k,v);}
+ }
+ return suyas.por.get(sinTildes(cat))??NINGUNA;
+}
 /** «Mariscos» is one kind of «Restaurantes»: the same section, with something more said. */
 export function esUnaClaseDe(uno:Objetivo|null,otro:Objetivo|null):boolean{const a=uno?.vistas[0],b=otro?.vistas[0];return !!a&&!!b&&a.section===b.section&&Object.keys(a.filtro??{}).length>0;}
 /** How an objective is written down for the tool call and the question set: «plomeria» or «@restaurantes». */

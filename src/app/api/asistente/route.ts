@@ -1,5 +1,5 @@
 import {accionDe,decideAhora,leerAhora,type Paso} from '@/lib/asistente/ahora';
-import {cabe} from '@/lib/asistente/cabe';
+import {cabe,nombreDe} from '@/lib/asistente/cabe';
 import {elegirCategoria,resolverCategoria} from '@/lib/asistente/categoria';
 import {comprobar,deSuSolicitud} from '@/lib/asistente/comprobar';
 import {catalogoAntesDeBuscar} from '@/lib/data/server-category-catalog';
@@ -22,7 +22,9 @@ import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-e
 import {enVezDe,loQueQuiereDecir,noEraEso,preguntaConfianza,preguntaDeTodos,seOfrece,sinZona,sobreSuReserva} from '@/lib/asistente/correccion';
 import {asiente,certezaSinLugar,queSeConserva} from '@/lib/asistente/que-se-conserva';
 import {dudaDeLoSuyo,loSuyo,mobiliarioDelEvento,pideAOtro,siSinPregunta,sinLoPublicado,yaNoBusca} from '@/lib/asistente/lo-suyo';
-import {conTemas,respuestaDelTema,temasCercanos,temasQueCaben} from '@/lib/asistente/temas';
+import {conTemas,lo,respuestaDelTema,temasCercanos,temasQueCaben} from '@/lib/asistente/temas';
+import {delTemaAbierto,temaAbierto} from '@/lib/asistente/tema-abierto';
+import {conEvidencia,loNombrado,nombraEso} from '@/lib/asistente/evidencia';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {todoEnLaGuia} from '@/lib/asistente/tools/general/ver_precios';
@@ -324,8 +326,9 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista);
    // A fixed answer leaves only for its own question (toca.ts), and what was getting the text of another one has its own.
    const quien={sesion:!!user,profesional:!!user?.isProfessional},mejor=temaFijo(String(raw.text??''))&&!/\bc[oó]digo|\bcode\b/i.test(String(raw.text??''))?null:mejorTema(String(raw.text??''),{dichos,antes:anteriores,memoria:m,quien,ctx,path:contextoDeApertura(raw.context).path});
-   const propio=mejor?null:loSuyo(String(raw.text??''),{dichos,memoria:m,quien,l:locale});
-   const suyo=mejor??(propio&&tocaRespuesta(propio,String(raw.text??''),anteriores,true)?propio:null)??siSinPregunta(String(raw.text??''),dichos,m,locale);
+   const abierto=mejor||temaFijo(String(raw.text??''))?null:delTemaAbierto(String(raw.text??''),{dichos,lista:!!m?.items.length&&!temaAbierto(dichos),l:locale});
+   const propio=mejor||abierto?null:loSuyo(String(raw.text??''),{dichos,memoria:m,quien,l:locale});
+   const suyo=mejor??(abierto?lo(abierto,locale,quien):null)??(propio&&tocaRespuesta(propio,String(raw.text??''),anteriores,true)?propio:null)??siSinPregunta(String(raw.text??''),dichos,m,locale);
    if(suyo)return Response.json({replies:[suyo],group:'general'},{headers});
   }
   // Leaving comes first on every message, with a form open or not. «Luego lo hago, ¿hay trabajos desde la casa?» leaves and asks.
@@ -379,9 +382,15 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   /** After «nobody does that» there is no list, and the place already said still counts. */
   const zonaDeAntes=!memoria&&dichos.slice(-3).some(x=>sinOficio.some(y=>x.startsWith(y)))?completos.slice(-4).map(x=>lugarEnFrase(x)?.lugar.etiqueta).findLast(Boolean)??'':'';
   const nadie=(lugar:string):AsistenteReply=>({kind:'answer',text:lugar&&lugarEnFrase(text)&&trasNoHaber()?copia('sinOficioZona',{lugar}):dichos.some(x=>sinOficio.slice(0,4).some(y=>x.startsWith(y)))?copia('sinOficioOtra'):copia('sinOficio'),followUps:[PUBLICAR]});
+  /** Nothing names a category: what the chat is about goes on, or it is asked. Never a list, nor «nobody does that». */
+  const sinEvidencia=():AsistenteReply=>temaAbierto(dichos)||anterior&&(temaDeCuenta(anterior)||temaFijo(anterior)==='clave'||delSitio(anterior,completos.slice(-4,-1)).temas.length)?/\?\s*$/.test(text)||!toca('copia:yaLoHizo',text)?respuestaFija('ccr_sin_dato',locale):{kind:'answer',text:copia('yaLoHizo'),href:`${prefijoDeIdioma(locale)}/soporte`,ctaLabel:copia('irASoporte')}:noEntendido();
+  const nombrado=(que:string)=>contexto!=='publico'||!!enFlujo||!!riesgoDe(text,anteriores)||!nombreDe(que)||memoria?.tool==='buscar_opciones'&&nombreDe(memoria.input.que??'')===nombreDe(que)||nombraEso(que,text,completos,locale);
   const hace=(que:string)=>contexto!=='publico'||cabe(que,text,completos,locale,trabajo);
   const proponer=async(name:string,input:Record<string,unknown>):Promise<ToolResult>=>{
    const que=name==='buscar_opciones'?input.que:name==='ver_precios'?input.servicio:null;
+   if(typeof que==='string'&&que&&!nombrado(que)){
+    console.log('[asistente] propose',JSON.stringify({path:'sin_evidencia',tool:name}));return sinEvidencia() as ToolResult;
+   }
    if(typeof que==='string'&&que&&!hace(que)){
     console.log('[asistente] propose',JSON.stringify({path:'no_cabe',tool:name}));
     // The rules chose it with a word: the whole list is read before saying that nobody does it.
@@ -614,6 +623,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??queSeConserva(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!loPide&&!vuelta)accion=comprobar(accion,text,memoria,completos,false);
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
+   const segunReglas=accion;
    // «Ocupo un técnico»: of what is the only question.
    if(!accion&&!loPide&&!vuelta&&!memoria&&TECNICO_SOLO.test(fold(text)))accion={a:'entre',cuales:['Reparación de electrodomésticos','Reparación de computadoras','Reparación de celulares','Aire acondicionado'],lugar:lugarEnFrase(text)?.lugar.etiqueta??''};
    // Read already inside the flow: not twice.
@@ -676,6 +686,18 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    }
    // What the model said is checked against the words too.
    if(!loPide&&!vuelta)accion=comprobar(accion,text,memoria,completos,true);
+   // And a category that nothing in the message nor in the open need names is not shown (evidencia.ts).
+   const probada=loPide||vuelta||enFlujo||riesgo||accion&&accion===segunReglas&&accion.a!=='duda'&&accion.a!=='entre'?accion:conEvidencia(accion,memoria,text,completos,locale,!!temaAbierto(dichos));
+   if(probada==='nada'){console.log('[asistente] propose',JSON.stringify({path:'sin_evidencia',accion:accion?.a}));return Response.json({replies:[sinEvidencia()],group:'general'},{headers});}
+   accion=probada;
+   // «¿Hay otro?», after «nobody does that»: still nobody, not the nearest thing.
+   if(trasNoHaber()&&(accion?.a==='buscar'||accion?.a==='entre'||accion?.a==='duda')&&!memoria&&!loNombrado(escrito).length&&!lugarEnFrase(escrito))return Response.json({replies:[nadie(zonaDeAntes)],group:'buscar'},{headers});
+   // «En Coronado», after «¿psicología o fisioterapia?»: a place does not choose between them.
+   const alli=dichos.at(-1)?.startsWith(copia('cualDeEstas'))&&!loNombrado(escrito).length&&(!accion||accion.a==='buscar'&&!accion.servicio)?lugarEnFrase(escrito)?.lugar.etiqueta:null;
+   if(alli){
+    const e=await elegir(),cuales=(e?.categorias??[]).filter(x=>nombraEso(x,text,completos,locale));
+    if(cuales.length)accion=cuales.length>1&&!e!.segura?{a:'entre',cuales:cuales.slice(0,3),lugar:alli}:{a:'buscar',servicio:cuales[0]!,lugar:alli,elegida:true};
+   }
    if(zonaDeAntes&&(accion?.a==='buscar'||accion?.a==='entre')&&!accion.lugar)accion={...accion,lugar:zonaDeAntes};
    if(accion&&memoria?.tool==='buscar_opciones')accion=await enOtroTurno(accion,text,memoria,locale,()=>otraSola??elegirSola());
    if(accion?.a==='flujo'){
@@ -828,6 +850,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const modelText=history.length&&text.length<60
    ?`${text}\n\n(Lo anterior que dijo la persona: ${history.filter(item=>item.role==='user').slice(-2).map(item=>item.content).join(' / ')})`
    :text;
+  // «¿Hay otro?», after «nobody does that»: the loose reading would bring the nearest thing.
+  if(contexto==='publico'&&!enFlujo&&trasNoHaber()&&!loNombrado(escrito).length)return Response.json({replies:[nadie(zonaDeAntes)],group:'buscar'},{headers});
   const outcome=await routeAndExtract(modelText,ctx,run,{group,env:modelEnv,tools:[...herramientas,...toolsFor(ctx,[group]).filter(tool=>tool.group==='general')]});
   console.log('[asistente] propose',JSON.stringify({group,path:'modelo',ok:outcome.ok,model:outcome.model,ms:outcome.durationMs,...(outcome.ok?{calls:outcome.calls.map(call=>call.tool.name),tokensIn:outcome.usage.inputTokens,tokensOut:outcome.usage.outputTokens,neurons:outcome.usage.neurons}:{reason:outcome.reason}),surface:apertura.surface}));
   if(!outcome.ok||!outcome.calls.length){

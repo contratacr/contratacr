@@ -69,7 +69,7 @@ export function comprobar(accion:Accion|null,text:string,m:Memoria|null,antes:re
  // «Does that change anything?»: a question is not «show me more».
  if(accion.a==='mas'&&lista&&PREGUNTA.test(text)&&!PIDE_OTROS.test(t))return leida?{a:'pregunta_a_todos'}:null;
  // The ratings are next to each name.
- if(lista&&RESENAS.test(t)&&(accion.a==='pregunta_a_todos'||accion.a==='dato'||accion.a==='detalle'&&!accion.n))return {a:'mejor'};
+ if(lista&&(RESENAS.test(t)||preguntaSiEsBueno(text))&&(accion.a==='pregunta_a_todos'||accion.a==='dato'||accion.a==='detalle'&&!accion.n))return {a:'mejor'};
  if(accion.a==='sitio'&&accion.tema==='eliminar_cuenta'&&!CUENTA.test(t)){const x=deSuSolicitud(text,antes);return x?{a:'sitio',tema:x}:/\b(?:borr|elimin|delet|cerrar|close)/.test(t)&&toca('sitio:eliminar_cuenta',text,antes)?accion:{a:'no_claro'};}
  if(accion.a==='fija'&&accion.tema==='ccr_datos'&&!DE_DATOS.test(t))return [...antes.slice(-3),text].some(hablaDeFavoritos)?{a:'sitio',tema:'favoritos'}:antes.slice(-2).some(x=>DE_DATOS.test(fold(x)))?accion:{a:'fija',tema:'ccr_sin_dato'};
  // A fixed answer only for its own question (toca.ts).

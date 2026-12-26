@@ -195,7 +195,9 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'abierto':return m?[await buscar(m.tool,{...m.input,abierto_ahora:'sí'})]:null;
   case 'mejor':{
    if(!m?.items.length)return null;
-   const x=m.items[0]!,nota=/\d\.\d ★ \(\d+\)/.exec(x.subtitle??'')?.[0],f=fichaDeEnlace(x.href);
+   // The best of those with a rating, wherever it is on the list: one without it that comes first (it is nearer) says nothing of the others. A few reviews weigh less.
+   const peso=(s?:string)=>{const n=/(\d\.\d) ★ \((\d+)\)/.exec(s??'');return n?(+n[1]!*+n[2]!+20)/(+n[2]!+5):0;};
+   const x=m.items.reduce((a,b)=>peso(b.subtitle)>peso(a.subtitle)?b:a),nota=/\d\.\d ★ \(\d+\)/.exec(x.subtitle??'')?.[0],f=fichaDeEnlace(x.href);
    if(!nota)return [{kind:'answer',text:copia(m.items.length>1?'sinResenas':'sinResenasUno',{nombre:x.title}),foco:m.items.length===1?x.href:undefined,followUps:pide?[PUBLICAR]:[]}];
    return [{kind:'answer',text:copia(m.items.length>1?'mejorCalificado':'mejorUnico',{nombre:x.title,nota}),href:x.href,ctaLabel:copia('verPagina'),foco:x.href,hecho:f?[`ficha:${f.tipo}/${f.slug}:resenas`]:[],followUps:[{label:copia('comoContacto'),text:copia('comoContacto')}]}];
   }
