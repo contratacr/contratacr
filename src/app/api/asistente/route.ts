@@ -231,11 +231,19 @@ async function conOpciones(r:Response,dicho:Dicho):Promise<Response>{
 /** Round 57: an answer that says nothing of what was asked (the same card again, the category of a loose word, «I did not get that») is read once more
  *  against the closed list of checked answers (elegir-respuesta.ts). Danger and health never go through here. */
 const BOTON_ESCRITO=/^(?:.* (?:cerca de mi|near me)|que necesito para registrarlo|what do i need to register it|y si mi negocio ya aparece|what if my business is already listed)$/;
+const COMO_ESTA=/^(?:(?:ya|aun|todavia|y|pero|es que|el|ella|mi \w+|and|but|he|she) )*(?:esta|estaba|quedo|sigue|lo tengo|la tengo|lo tenemos|la tenemos|tiene|respira|hes|shes|is(?! there)|its|was|has) /;
 const NOMBRA_DOCUMENTO=/\b(?:curriculum|cv|hoja de vida|carta|resume|cover letter)\b/;
 const PIDE_LA_HERRAMIENTA=/^(?:\S+ ){0,2}(?:como (?:hago|creo|empiezo|abro)|hacer|quiero hacer|ocupo hacer|abrir|how do i (?:make|create|start|open)|make|open) (?:(?:el|la|un|una|mi|my|a|the) )?(?:curriculum|cv|carta|resume|cover letter|letter|cotizacion|quote)\W*$/;
 async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
  const turnos=dicho.turnos,texto=dicho.texto.trim();
  if(!dicho.publico||!r.ok||!turnos||texto.length<4||texto.length>400||process.env.ASISTENTE_ELEGIR?.trim()==='off')return r;
+ // «Está en la cama», with somebody hurt or not answering: how they are, never a shop that sells beds. What was said about 9-1-1 stands.
+ const auxilio=turnos.filter(t=>t.role==='assistant').slice(-2).findLast(t=>t.content.includes('9-1-1'));
+ if(auxilio&&!dicho.peligro&&COMO_ESTA.test(fold(texto))&&!/\b(?:busco|ocupo|necesito|quiero|looking for|i need)\b/.test(fold(texto))){
+  const c=await r.json() as {replies?:AsistenteReply[]};
+  if(c.replies?.some(x=>'items' in x&&!!x.items?.length||'chips' in x&&!!x.chips?.length)&&!c.replies.some(x=>'text' in x&&!!x.text?.includes('9-1-1')))return Response.json({replies:[{kind:'answer',text:auxilio.content}],group:'general'},{headers});
+  return Response.json(c,{headers});
+ }
  if(dicho.peligro||riesgoDe(texto,dicho.antes)||saludUrgente(texto,dicho.antes,dicho.locale)||temaFijo(texto)==='emergencia'||yaHerido(texto)||turnos.slice(-6).some(t=>t.role==='assistant'&&t.content.includes('9-1-1')))return r;
  // A button says what it does: it is not a question to look for in the list.
  if(BOTON_ESCRITO.test(fold(texto).replace(/[^a-z0-9ñ ]+/g,'').trim()))return r;

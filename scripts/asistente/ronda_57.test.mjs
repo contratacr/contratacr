@@ -60,6 +60,10 @@ test('the list chosen by the model: only when the rules did not get it, and neve
  elige='sit_gratis';pedidos=0;const y=await ultimo(['busco un electricista en Heredia']);assert.equal(pedidos,0);assert.ok(!y.startsWith(texto('sit_gratis')));
  elige=null;
 });
+test('how somebody hurt is, is never a search',async()=>{
+ for(const [l,t] of [['es',['mi tio se desmayo y no despierta','esta en el sillon']],['es',['mi abuela se desplomo y no reacciona','sigue en la silla']],['en',['my uncle fainted and is not waking up','hes on the couch']]]){const x=await ultimo(t,l);assert.match(x,/9-1-1|pecho|chest/,t.join(' | '));assert.doesNotMatch(x,/en todo Costa Rica:|in all of Costa Rica:|¿Busca|\[San José\]/,t.join(' | '));}
+ assert.match(await ultimo(['mi tio se desmayo y no despierta','ocupo un electricista en Heredia']),/Electricidad en Heredia/);
+});
 test('a danger never goes through the list',async()=>{
  elige='sit_gratis';pedidos=0;
  for(const t of [['mi papa esta tirado y no responde','que mas hago'],['huele a gas en la cocina','y ahora que'],['se me quemo la mano con aceite','y despues que le pongo']])assert.ok(!(await ultimo(t)).includes(texto('sit_gratis')),t.join(' | '));
