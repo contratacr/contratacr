@@ -10,19 +10,25 @@ import {money} from '@/lib/price-guides/format';
 type L='es'|'en';
 export type DocAbierto='cotizacion'|'cv'|'carta';
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9%₡$]+/g,' ').trim().replace(/\bq\b/g,'que');
-export type Renglon={cantidad:number;precio:number;/** «5 lámparas»: the quantity was said. */contado:boolean;/** What there are 5 of. */cosa?:string[]};
+export type Renglon={cantidad:number;precio:number;/** «5 lámparas»: the quantity was said. */contado:boolean;/** What there are 5 of. */cosa?:string[];/** How many of them are not charged. */gratis?:number};
 export type Cuenta={renglones:Renglon[];dolares:boolean};
+/** With its cents in dollars: «$775 − $388 = $388» does not add up (round 56). */
+export function enCifras(x:number,dolares:boolean,l:L):string{
+ const c=Math.round((x+Number.EPSILON)*(dolares?100:1)),entero=dolares?Math.trunc(c/100):c,resto=dolares?c-entero*100:0;return `${money(entero,dolares?'USD':'CRC',l==='en')}${resto?`${l==='en'?'.':','}${String(resto).padStart(2,'0')}`:''}`;
+}
 const DOLARES=/\b(?:dolares|dollars?|usd|bucks)\b|\$/;
 const RESTA=/\b(?:rebaj\w*|descuent\w*|discount|menos|quit\w*|less|off|minus|remove|take away)\b/;
 /** An amount that is not a line of the quote: what they can pay, a month, another person's price. */
-const NO_ES_RENGLON=/\b(?:presupuesto|budget|maximo|hasta|me cobr\w*|me cotiz\w*|me pid\w*|quoted me|charged me|entre|between|o sea|al mes|per month|cedula|telefono|phone)\b/;
+const NO_ES_RENGLON=/\b(?:me (?:dio|dieron|pag\w*|adelant\w*|abon\w*|deposit\w*)|(?:paid|gave) me|deposit|up ?front|adelanto|anticipo|abono|le (?:di|pague|adelante|abone)|i (?:paid|gave)|presupuesto|budget|maximo|hasta|me cobr\w*|me cotiz\w*|me pid\w*|quoted me|charged me|entre|between|o sea|al mes|per month|cedula|telefono|phone)\b/;
 /** A phone number, a date and how long it is valid: never an amount nor a quantity. */
-const sinOtrosNumeros=(x:string)=>x.replace(/\+?506[\s-]?/g,' ').replace(/(?<!\d)[2-8]\d{3}[\s-]?\d{4}(?!\d)/g,' ').replace(/(?<!\d)\d{1,3}(?=\s*(?:d[ií]as?|semanas?|mes(?:es)?|a[nñ]os?|days?|weeks?|months?|years?|de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p)?tiembre|octubre|noviembre|diciembre))(?!\p{L})(?!\s+(?:de|a|at|of)\s))/giu,' ');
+export const sinOtrosNumeros=(x:string)=>x.replace(/\+?506[\s-]?/g,' ').replace(/(?<!\d)[2-8]\d{3}[\s-]?\d{4}(?!\d)/g,' ').replace(/(?<!\d)\d{1,3}(?=\s*(?:d[ií]as?|semanas?|mes(?:es)?|a[nñ]os?|days?|weeks?|months?|years?|de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p)?tiembre|octubre|noviembre|diciembre))(?!\p{L})(?!\s+(?:de|a|at|of)\s))/giu,' ');
 /** The lines dictated in one message. `duda`: some amount can be read in two ways, so nothing is added up; null = there is no amount. */
 export function renglonesDe(dicho:string):Cuenta|'duda'|null{
  const texto=sinOtrosNumeros(dicho),t=fold(texto),dolares=DOLARES.test(texto.toLowerCase());
  const ns=numerosDichos(texto).filter(n=>!/^\s*(?:%|por ?ciento|percent)/i.test(texto.slice(n.end))),monto=(n:typeof ns[number])=>n.monto||dolares&&(/^\s*(?:d[oó]lares|dollars?|usd|bucks)/i.test(texto.slice(n.end))||/\$\s*$/.test(texto.slice(0,n.index)));
  if(!ns.some(monto))return null;
+ // Colones and dollars in the same message: they are not added up (round 56).
+ if(dolares&&/\b(?:mil|colones)\b|₡/.test(texto.toLowerCase()))return 'duda';
  if(NO_ES_RENGLON.test(t)||RESTA.test(t)||ns.some(n=>monto(n)&&n.valores.length>1))return 'duda';
  const out:Renglon[]=[],usados=new Set<number>();
  for(let i=0;i<ns.length;i++){
@@ -69,7 +75,7 @@ export function cuentaDe(texto:string,previos:readonly string[],l:L,sumando=fals
   // «180 mil más IVA» was a sum of its own.
   if(c&&c!=='duda'&&(OPERA.test(f)||p)&&PIDE_TOTAL.test(f))continue;
   if(c==='duda'){duda=true;continue;}
-  if(c){if(CAMBIO.test(f)&&cuenta){duda=true;continue;}cuenta=cuenta?{renglones:[...cuenta.renglones,...c.renglones],dolares:cuenta.dolares||c.dolares}:c;continue;}
+  if(c){if(CAMBIO.test(f)&&cuenta||cuenta&&cuenta.dolares!==c.dolares){duda=true;continue;}cuenta=cuenta?{renglones:[...cuenta.renglones,...c.renglones],dolares:cuenta.dolares||c.dolares}:c;continue;}
   if(cuenta&&numerosDichos(sinOtrosNumeros(x)).length&&!p){const otra:Cuenta|null=OTRA_CANTIDAD.test(f)?conCantidad(cuenta,x):null;if(otra)cuenta=otra;else duda=true;continue;}
   if(cuenta&&CAMBIO.test(f)&&!p)duda=true;
  }
@@ -82,7 +88,7 @@ export function cuentaDe(texto:string,previos:readonly string[],l:L,sumando=fals
  else if(suya&&!cuenta&&PIDE_TOTAL.test(t)&&(suya as Cuenta).renglones.length>1)cuenta=suya as Cuenta;
  else if(suya)return null;
  if(!cuenta||!(sola||corregida||pideIva||pideRebaja||pideAdelanto||PIDE_TOTAL.test(t)))return null;
- const es=l==='es',m=(x:number)=>money(Math.round(cuenta!.dolares?x*100:x)/(cuenta!.dolares?100:1),cuenta!.dolares?'USD':'CRC',!es),suma=cuenta.renglones.reduce((s,r)=>s+r.cantidad*r.precio,0);
+ const es=l==='es',m=(x:number)=>enCifras(x,cuenta!.dolares,l),suma=cuenta.renglones.reduce((s,r)=>s+r.cantidad*r.precio,0);
  if(!Number.isFinite(suma)||suma<=0||suma>1e10)return null;
  const partes=cuenta.renglones.map(r=>r.contado?`${r.cantidad} × ${m(r.precio)}`:m(r.precio)).join(' + '),lineas:string[]=[];
  if(sola&&pct&&!pideIva&&!pideRebaja){const p=Number(pct[1]!.replace(',','.'));return {texto:es?`El ${p} % de ${m(suma)} es ${m(suma*p/100)}.`:`${p}% of ${m(suma)} is ${m(suma*p/100)}.`,dictado:false};}
@@ -95,7 +101,7 @@ export function cuentaDe(texto:string,previos:readonly string[],l:L,sumando=fals
  return {texto:lineas.join('\n'),dictado:!sola};
 }
 /** The quantity of the only counted line, and only when the message names that line or none. */
-function conCantidad(c:Cuenta,texto:string):Cuenta|null{
+export function conCantidad(c:Cuenta,texto:string):Cuenta|null{
  const con=c.renglones.filter(r=>r.contado),ns=numerosDichos(sinOtrosNumeros(texto)).filter(n=>!n.monto&&n.valores.length===1&&n.valores[0]!>0&&n.valores[0]!<1000&&Number.isInteger(n.valores[0]!));if(ns.length!==1)return null;
  const dice=fold(texto).split(' ').filter(w=>w.length>3&&!/^(?:eran|seria\w*|mejor|equivoque|perdon|actually|sorry|were|make|total|ahora|puse|entonces|instead|theyre|there|digo|cada|than|that|solo)$/.test(w)&&!numerosDichos(w).length),es=(r:Renglon)=>dice.some(w=>r.cosa?.some(k=>k.slice(0,5)===w.slice(0,5)));
  const cual=dice.length?con.filter(es):con;if(cual.length!==1)return null;

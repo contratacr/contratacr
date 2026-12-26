@@ -84,6 +84,10 @@ const OPUESTOS:[trabajo:RegExp,dicho:RegExp][]=[
  // Grass that is bought is not grass that is cut.
  [/\b(?:zacate dulce|sod)\b/,/\b(?:cort\w*|chape\w*|recort\w*|mow\w*|cut\w*|trim\w*)\b/],
  [/\b(?:pequen\w*|small|chic[oa]s?)\b/,/\b(?:grand(?:e|es|ote|ota)|enorme|gigante|median[oa]s?|big|large|huge|giant|medium)\b/],
+ // The breed says the size.
+ [/\b(?:pequen\w*|small)\b.*\b(?:perr\w*|dogs?)\b|\b(?:perr\w*|dogs?)\b.*\b(?:pequen\w*|small)\b/,/\b(?:labs?|labrador\w*|golden|husky|huskies|pastor(?:es)? aleman\w*|german shepherds?|rottweiler\w*|pitbulls?|boxers?|dobermans?|gran danes|great danes?|akitas?)\b/],
+ // A wall is not a house.
+ [/\b(?:construir una casa|build(?:ing)? a house)\b/,/\b(?:tapias?|muros?|pared(?:es)?|acera|cochera|rancho|bodega|planche|cerca|gradas|(?:retaining |boundary |garden )?walls?|fence|sidewalk|carport|shed|deck|patio)\b/],
  [/\b(?:grandes?|large|big)\b/,/\b(?:pequen\w*|chiquit\w*|small|tiny|little|toy|mini)\b/],
  [/\b(?:empresas?|sociedad(?:es)?|compan(?:y|ies)|business(?:es)?|corporat\w*)\b/,/\b(?:independiente|persona fisica|asalariad\w*|por mi cuenta|freelanc\w*|self employed|individual|personal|sole)\b/],
 ];

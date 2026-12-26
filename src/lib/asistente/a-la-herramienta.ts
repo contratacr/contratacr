@@ -87,7 +87,7 @@ const sigueAviso=(l:'es'|'en')=>l==='en'?'You write that directly in the tool; I
  * It is not a search. The same button again; nothing of it is kept or filled.
  */
 export function sigueElDocumento(texto:string,anterior:string,ctx:Pick<ToolContext,'locale'|'user'>):(ToolResult&{kind:'answer'})|null{
- const id=CON_DOCUMENTO.find(x=>anterior.startsWith(laHerramienta(x,ctx).text))??(anterior.startsWith(sigueAviso(ctx.locale))?CON_DOCUMENTO.find(x=>anterior.endsWith(laHerramienta(x,ctx).ctaLabel!+'.')):undefined);
+ const id=CON_DOCUMENTO.find(x=>anterior.startsWith(laHerramienta(x,ctx).text))??(anterior.startsWith(sigueAviso(ctx.locale))?CON_DOCUMENTO.find(x=>anterior.endsWith(laHerramienta(x,ctx).ctaLabel!+'.')):/* After a sum of theirs, or when it could not be added up. */DE_LA_SUMA.test(anterior)?'hacer_cotizacion':undefined);
  if(!id)return null;
  const t=fold(texto);if(OTRA_NECESIDAD.test(t))return null;
  const sigue=id==='hacer_cotizacion'?!ES_SUYO.test(t)&&!leCobraron(texto)&&(sigueCotizando(texto)||DEL_TRABAJO.test(t)||PARA_QUIEN.test(t)||/* A name alone, in the middle of the dictation. */anterior.startsWith(sigueAviso(ctx.locale))&&NOMBRE_SOLO.test(texto.trim())||numerosDichos(texto).some(n=>n.monto&&n.valores[0]!>=1000)):id==='publicar_empleo'?DEL_PUESTO.test(t)||/^(?:(?:mejor|y|and|ojala|better) )*(?:alguien |someone |una persona )?(?:que|who) (?:\w+ ?){1,8}$/.test(t)||/^(?:es |its |it is |queda )?(?:en|in|near|por) (?:\w+ ?){1,4}$/.test(t):id==='hacer_carta'?DE_SU_HISTORIA.test(t)||/^(?:(?:y |and )?(?:es|seria|it ?s|its) )?(?:para|en|de|for|at|as|with) \w/.test(t)&&t.split(' ').length<=8:id==='cambiar_horario'?DE_HORARIO.test(t):DE_SU_HISTORIA.test(t);
@@ -96,8 +96,9 @@ export function sigueElDocumento(texto:string,anterior:string,ctx:Pick<ToolConte
  return {...h,text:`${sigueAviso(ctx.locale)} ${h.ctaLabel}.`};
 }
 /** «Cliente Soda Mi Pueblo, en Liberia», «y el 50% por adelantado»: of the quote, not a place to eat. */
-const PARA_QUIEN=/^(?:(?:y|and|el|la|the|es|para) )*(?:cliente|client|customer)\b|\bpor adelantado\b|\bup ?front\b/;
+const PARA_QUIEN=/^(?:(?:y|and|el|la|the|es|para) )*(?:cliente|client|customer)\b|^(?:y |and )?(?:(?:a|al) nombre de|de parte de|made out to|under the name|for (?:mr|mrs|ms)|(?:es |va )?para (?:don|dona|el senor|la senora|la familia)) \w+|^(?:y |and )?(?:quit\w*|saque\w*|borre\w*|elimine\w*|remove|take out) (?!(?:una? )?(?:manchas?|muelas?|stains?|teeth|tooth)\b)|\bpor adelantado\b|\bup ?front\b/;
 const NOMBRE_SOLO=/^\p{Lu}[\p{L}.&]+(?: (?:(?:de|del|la|las|los|el|y|of|the|and) )*[\p{Lu}\d][\p{L}\d.&]*){1,4}\.?$/u;
+const DE_LA_SUMA=/(?:montos que usted me dio|amounts you gave me|Escriba cada renglón en Cotizaciones|Enter each line in Quotes)|^(?:Monto|Amount): |^[₡$\d][^\n=]* = [₡$]\d/;
 /** They look for something or ask: not their experience with somebody. */
 const PIDE_O_PREGUNTA=/\?|\b(?:busco|ocupo|necesito|quiero (?!recomend|decir|dejar|poner|agradec)|donde|cuanto|como (?:hago|borro|cambio|edito)|looking for|i need|find me|how (?:do|can)|where)\b/;
 const sigueResena=(l:'es'|'en')=>l==='en'?'You write that on the review itself; I do not post it from here.':'Eso se escribe en la reseña misma; desde aquí no la publico.';
