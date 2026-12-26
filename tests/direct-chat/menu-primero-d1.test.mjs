@@ -189,6 +189,12 @@ test("the Pro editor writes and reads in Supabase after what D1 saved first; a m
   globalThis.__member = { ownerId: ANA, memberId: EVA }; for (let i = 0; i < 2; i++) { age(); await drain(); } await same(); assert.equal((await change(ANA, "item_archive", { itemId: I(1), revision: 3 }, 1, pro)).status, 403); await same();
 });
 
+test("a text that Supabase cannot keep is refused at once, as always, and does not hold back what comes after", async () => {
+  const bad = ["Casado\u0000", "Casado \ud800 x", "\udc00"], answers = async () => { const out = []; for (const name of bad) out.push((await change(ANA, "item_update", { itemId: I(1), revision: 1, sectionId: S(1), item: dish(name) })).status); return out; };
+  await start(); const off = await answers(); assert.ok(off.every((x) => x >= 400), String(off)); await start(); await on(); assert.deepEqual(await answers(), off); assert.deepEqual(pending(), []);
+  assert.equal((await change(ANA, "item_update", { itemId: I(1), revision: 1, sectionId: S(1), item: dish("Casado 🙂 \\u0000") })).status, 200); await same(); assert.equal(await nameOf(1), "Casado 🙂 \\u0000");
+});
+
 test("back at once: switched off with changes on their way, nothing is lost, and D1 only starts with everything in place", async () => {
   await on(); lose(); await change(ANA, "item_update", { itemId: I(1), revision: 1, sectionId: S(1), item: dish("En vuelo") }); process.env[WRITE] = "0"; assert.equal((await change(ANA, "item_archive", { itemId: I(1), revision: 2 })).status, 503, "it waits for its turn"); age(20_000);
   assert.equal((await menu(ANA)).body.sections[0].items[0].nameEs, "En vuelo"); s.asked.length = 0; assert.equal((await change(ANA, "item_update", { itemId: I(1), revision: 2, sectionId: S(1), item: dish("Después") })).status, 200); assert.ok(s.asked.includes("pro_menu_mutate")); await drain(); assert.equal(state("leads"), "0"); await minute(); await same(); assert.equal(await nameOf(1), "Después");

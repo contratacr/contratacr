@@ -165,7 +165,7 @@ export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:[
  * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
 export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review is in the key of the note. */owed?:Record<string,number>};
-/** Who changed the menu, and what they did. */
+/** Who changed it, and what they did. */
 const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
@@ -187,9 +187,10 @@ export const LED:Partial<Record<Area,Led>>={
  empleos:{apply:'area_apply',shared:true,tables:{job_posts:['id'],job_applications:['job_id','applicant_id']},carry:{job_applications:"select json_object('papers',json_extract(x.data,'$.papers')) from application_tells x where x.job_id=t.job_id and x.applicant_id=t.applicant_id"}},
  // The lists of businesses that are not shared. Sharing, and saving a vehicle or a property, are written in Supabase (docs/infra/guardados-d1.md, section 7).
  guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']}},
- // Only the menu of a business, by whoever manages it in Mi negocio (lib/directory/d1/menu-first.ts). Its queue is by business. Supabase asks again whether that person may.
- ficha:{apply:'area_apply',shared:true,take:50,tables:{pro_menu_settings:['place_id'],pro_menu_sections:['id'],pro_menu_items:['id']},within:{pro_menu_items:['section_id','pro_menu_sections']},
-  carry:{pro_menu_settings:MENU_CHANGE,pro_menu_sections:MENU_CHANGE,pro_menu_items:MENU_CHANGE}},
+ // What whoever manages a business writes in Mi negocio: its menu (lib/directory/d1/menu-first.ts), and each other part with its own switch in D1 (place-first.ts). Its queue is by business.
+ // Supabase asks again whether that person may.
+ ficha:{apply:'area_apply',shared:true,take:50,tables:{pro_menu_settings:['place_id'],pro_menu_sections:['id'],pro_menu_items:['id'],dir_place_offers:['id']},later:['dir_place_offers'],within:{pro_menu_items:['section_id','pro_menu_sections']},
+  carry:{pro_menu_settings:MENU_CHANGE,pro_menu_sections:MENU_CHANGE,pro_menu_items:MENU_CHANGE,dir_place_offers:MENU_CHANGE}},
 };
 export const areaOf=(table:string)=>(Object.keys(AREAS) as Area[]).find(a=>AREAS[a].tables.includes(table))!;
 /** The area whose switch and queue decide the writes of a table; not always the one that copies it. */
