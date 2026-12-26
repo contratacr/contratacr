@@ -102,3 +102,43 @@ test('work and payment: the message, its tone, and what can be done',()=>van([
  ['es',['q me conviene, pagar por dia o por obra'],/Por obra conviene/],
  ['en',['can i work here as a handyman on a tourist visa','so who do i ask'],/immigration/],
 ]));
+// The second half (16 to 23 of 96) was opened after it was scored, and what it showed is corrected here by its cause.
+test('a sum: hours by the clock, change, what is not discounted, VAT included, payments and their own exchange rate',()=>van([
+ ['es',['el jardinero cobra 3500 la hora y estuvo de 7 a 1130','le di 20 mil cuanto me tiene q dar de vuelto','ah pero paro media hora a almorzar, esa no se paga'],/4 × ₡3\.500 = ₡14\.000.*= ₡6\.000/s],
+ ['es',['hago queques, me piden 3 a 14500 cada uno y 40 cupcakes a 650','el envio son 3000','me pidio rebaja, le quito 5% a todo menos al envio','y el adelanto q sea 40%'],/₡69\.025.*₡27\.610.*₡41\.415/s],
+ ['es',['ocupo cotizar un piso, son 42 metros a 6500 el metro','sumele iva','ah no, son 38 metros, y le hago 10% al trabajo antes del iva'],/₡222\.300.*₡251\.199/s],
+ ['en',['quote says 180,000 colones iva included for a fence','if i pay 60k upfront and split the rest in 3 payments?'],/₡159,292.*₡40,000 each/s],
+ ['en',['i charge $25 an hour for plumbing, job took 3.5 hrs, parts were $46','add the 13% tax on everything','client wants to pay in colones, use 500 per dollar'],/\$150\.86.*₡75,430/s],
+ ['es',['somos 3 hermanos pagando el arreglo del techo de mami, son 485 mil','y si el mayor pone 200 mil y los otros 2 se reparten el resto'],/₡285\.000.*₡142\.500/s],
+]));
+test('a document: what is not finished, what sounds better, what was done without a contract, and where one gets stuck',()=>van([
+ ['es',['puse q termine el bachillerato pero me quedaron 2 materias'],/en curso/,/ferreter/],
+ ['es',['puse q termine el bachillerato pero me quedaron 2 materias','como lo corrijo sin q suene a q no hice nada'],/Por ejemplo: "\[estudio\], en curso/],
+ ['es',['diay en la carta quiero poner q tengo 8 años de soldador','en realidad son como 3, pero se ve mejor no?'],/No lo ponga si no es cierto/],
+ ['es',['mi carnet de manipulacion de alimentos se vencio en marzo','lo pongo igual en el cv?','mejor pongo q esta en tramite'],/solo si ya empezó a renovarla/],
+ ['es',['voy por la parte de experiencia y me trabe','trabaje en una soda pero sin contrato ni nada, eso cuenta?'],/^Sí, cuenta/,/restaurantes/],
+ ['es',['nunca he trabajado formalmente, tengo 19','he ayudado en el taller de mi tio cambiando llantas los sabados'],/Eso sirve/,/Talleres mecánicos/],
+ ['en',['halfway thru my resume, should i mention i was fired from my last job'],/Do not put it in the document/],
+ ['en',['halfway thru my resume, should i mention i was fired from my last job','how about the end date, do i just leave it out'],/the real one/],
+]));
+test('who paid is not who is owed; a worker who fails, a doubt about references, and a review',()=>van([
+ ['es',['el de la refri la vino a ver, cobro 15 mil y sigue sin enfriar','ayudeme con un mensaje sin pelearme'],/sigue con el mismo problema/,/me lo puede pagar/],
+ ['es',['un cliente me debe 85 mil de una mudanza hace 3 semanas'],/pendiente el pago/,/Mudanzas en/],
+ ['es',['un cliente me debe 85 mil de una mudanza hace 3 semanas','dice q la otra semana, siempre la otra semana'],/Escríbale una vez más/],
+ ['en',['plumber didnt show up twice now','should i give him another chance'],/look for someone else/],
+ ['en',['plumber didnt show up twice now','ok how do i cancel politely in spanish'],/Ya no voy|ya no voy a necesitar/,/estaurant/],
+ ['es',['un señor me mando referencias pa pintarme la casa','las 2 tienen el mismo numero de telefono'],/Conviene aclararlo/],
+ ['es',['me salio una reseña mala de alguien q ni fue mi cliente','entonces q le contesto'],/No encuentro un trabajo a su nombre/],
+ ['es',['quiero contratar a alguien pa q cuide a mi perro el finde','q le pregunto antes'],/a quién puede llamar como referencia/],
+ ['en',['can clients message me directly?'],/./,/massage/],
+]));
+// Read in the 1 643 old conversations: a change, a discount or an «off» is never one more line.
+test('a change on an open sum changes its line, and what takes off never adds',()=>van([
+ ['en',['make a quote','deep cleaning 45000 and 6 windows at 3000 each','the windows are 8'],/8 × ₡3,000 \+ ₡45,000 = ₡69,000/],
+ ['en',['make a quote','deep cleaning 45000 and 6 windows at 3000 each','the windows are 8','make the cleaning 50000'],/= ₡74,000/],
+ ['es',['hagame una cotizacion para Hotel Sol: 20 manteles a 3500 y 40 servilletas a 500','los manteles son 25','las servilletas a 450'],/25 × ₡3\.500 \+ 40 × ₡450 = ₡105\.500/],
+ ['es',['quiero hacer una cotización','4 aires a 22 mil cada uno mas 35 mil de gas','le voy a hacer descuento de diez mil'],/./,/133\.000/],
+ ['es',['hice 4 camisas a 7500 y 2 pantalones a 9 mil','le quiero quitar un 10 por ciento'],/./,/58\.000/],
+ ['en',['solar panel cleaning, eighteen panels at four dollars each and a roof inspection for sixty dollars',"don't add tax"],/./,/VAT \(/],
+ ['es',['nunca he hecho un curriculum y ocupo uno para mañana'],/lo llena paso a paso/],
+]));

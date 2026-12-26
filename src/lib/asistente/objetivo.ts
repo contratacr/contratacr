@@ -259,7 +259,7 @@ function mismaFamilia(text:string):Entrada|null{
  return mejor;
 }
 /** Well-written words that are one letter away from another trade: «printing» is not «painting». */
-const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints|mostrador|mostradores|tortillas?|registradora|registradoras|platos)$/;
+const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints|mostrador|mostradores|tortillas?|registradora|registradoras|platos|messages?|messaging)$/;
 /** The trade closest to each word, read once per list of terms. Bounded: it only saves time. */
 let cercanas:{de:object;por:Map<string,{e:Entrada;d:number}|null>}|null=null;
 /** One misspelled word («electrisista», «ferreteía»): same first letter, one letter off, or two from nine letters on. */

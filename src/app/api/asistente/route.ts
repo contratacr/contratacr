@@ -425,7 +425,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   }
   // What they themselves said they were doing: the resume that is not finished, who lost the job, a message to somebody they know (del-hilo.ts).
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
-   const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista),h=delHilo(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,oficio:x=>certezaDe(x,locale)?objetivoDe(x,locale)?.etiqueta[locale].toLowerCase()??null:null,lugar:x=>lugarEnFrase(x)?.lugar.etiqueta??'',l:locale})??porAsunto(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,solas:true,l:locale}) as DelHilo|null;
+   const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista);let h=delHilo(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,oficio:x=>certezaDe(x,locale)?objetivoDe(x,locale)?.etiqueta[locale].toLowerCase()??null:null,lugar:x=>lugarEnFrase(x)?.lugar.etiqueta??'',l:locale});h=!h||h.caso==='doc_afirma'?porAsunto(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,solas:true,l:locale}) as DelHilo|null??h:h;
    if(h){
     console.log('[asistente] propose',JSON.stringify({path:'del_hilo',caso:h.caso}));
     if(h.di)raw={...raw,text:h.di};
@@ -884,6 +884,9 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   // Still telling the document after its button: the button again, not a search with those words.
   const sigueDictando=!otra&&!forzado&&!temaFijo(text)&&vaALaHerramienta('hacer_cotizacion')&&!flujoDe(text)?sigueElDocumento(text,history.findLast(h=>h.role==='assistant'&&!esDelDocumento(h.content)&&!esDudaDelDocumento(h.content)&&!esTextoDeDocumento(h.content))?.content??'',ctx):null;
   if(sigueDictando){
+   // The sum that is open goes on here too («el envío son 3000»).
+   const suma=/ × .* = /.test(anteriores.length?limpiarHistorial(raw.history).filter(h=>h.role==='assistant').at(-1)?.content??'':'')?cuentaCorrida([...anteriores,String(raw.text??'')],locale):null;
+   if(suma)return Response.json({replies:[{kind:'answer',text:suma}],group:'general'},{headers});
    console.log('[asistente] propose',JSON.stringify({path:'sigue_documento',surface:apertura.surface}));
    return Response.json({replies:[sigueDictando],group:'crear'},{headers});
   }
