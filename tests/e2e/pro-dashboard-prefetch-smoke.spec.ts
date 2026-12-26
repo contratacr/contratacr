@@ -21,12 +21,15 @@ for(const provider of [false,true])test(`Visible dashboard prefetch and soft nav
   const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>page.context().addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:baseURL!,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:actor.email,password:actor.password})).error).toBeNull();
   // Profile has no project list consumer: the cache must be warmed by optional
   // visible-document prefetch before the user opens My projects.
-  await page.goto('/en/dashboard/profesional?tab=profile');await expect(page.getByTestId('panel-tab-sent_projects').filter({visible:true})).toBeVisible();
+  // A professional has one «Requests» row with two views (2026-12-26); a client has «My requests».
+  const requestsRow=page.getByTestId(provider?'panel-tab-received_requests':'panel-tab-sent_projects').filter({visible:true});
+  await page.goto('/en/dashboard/profesional?tab=profile');await expect(requestsRow).toBeVisible();
   const projectsKey='ccr:dashboard-cache:dashboard:client-projects:'+actor.id;
   await expect.poll(()=>page.evaluate(key=>JSON.parse(sessionStorage.getItem(key)||'null')?.data,projectsKey)).toEqual([]);
   if(professionalId){const quotesKey='ccr:dashboard-cache:quotes:'+professionalId;await expect.poll(()=>page.evaluate(key=>JSON.parse(sessionStorage.getItem(key)||'null')?.data,quotesKey)).toEqual([]);}
   await page.evaluate(()=>{(window as Window&{__prefetchSmoke?:string}).__prefetchSmoke='same-document';});
-  await page.getByTestId('panel-tab-sent_projects').filter({visible:true}).click();await expect(page).toHaveURL(/tab=sent_projects/);await expect(page.getByText("You haven't posted any requests yet",{exact:true})).toBeVisible();
+  await requestsRow.click();if(provider)await page.locator('[data-solicitudes-vistas]').getByRole('button',{name:'My requests',exact:true}).click();
+  await expect(page).toHaveURL(/tab=sent_projects/);await expect(page.getByText("You haven't posted any requests yet",{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>(window as Window&{__prefetchSmoke?:string}).__prefetchSmoke)).toBe('same-document');await expectHealthyPage(page);
   if(provider){// Quotes live under the «Tools» hub (the sidebar has no quotes tab of its own).
    await page.getByTestId('panel-tab-tools').filter({visible:true}).click();
