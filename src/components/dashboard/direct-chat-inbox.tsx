@@ -91,7 +91,7 @@ type Conversation = {
   context?: { type: "project" | "proposal" | "profile"; title?: string | null; status?: string | null; proposal_status?: string | null };
 };
 type DirectAttachment = { path?: string; name: string; type: string; size: number; url?: string | null };
-type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; card?: Record<string, unknown> | null; message_type?: string | null; voice_duration_ms?: number | null; voice_src?: string };
+type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; envio?: string | null; card?: Record<string, unknown> | null; message_type?: string | null; voice_duration_ms?: number | null; voice_src?: string };
 type SelectedAttachment = { id: string; file: File; previewUrl?: string };
 type PendingDraft = {
   professionalId?: string;
@@ -2090,7 +2090,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               </div>
               {group.messages.map((message) => {
             const mine = message.sender_id === user?.id;
-            const uploading = message.id.startsWith("pending-");
+            const uploading = message.id.startsWith("pending-") || !!message.envio;
             // Con fotos, la burbuja toma de una vez su ancho máximo. Si no, se
             // encoge mientras la imagen viaja y se abre de golpe al llegar.
             const fotos = message.attachment_urls?.filter(isImageAttachment).length ?? 0;
@@ -2217,6 +2217,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   </>}
                   <time dateTime={message.created_at} data-message-time className={cn("mt-1 block text-right text-[10px]", mine && !message.deleted_at ? "text-white/75" : "text-[#8996a8]")}>
                     {message.edited_at && !message.deleted_at && <span className="mr-1">{tChat("edited")} ·</span>}
+                    {message.envio === "rechazado" && <span className="mr-1 font-bold text-white">{tChat("notSent")} ·</span>}
                     {messageTime(message.created_at, locale)}
                   </time>
                 </div>
@@ -2230,8 +2231,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               checks de color no se entendían sobre la burbuja azul. */}
           {(() => {
             const ultimo = messages[messages.length - 1];
-            if (!ultimo || ultimo.sender_id !== user?.id || ultimo.deleted_at) return null;
-            const texto = ultimo.id.startsWith("pending-")
+            if (!ultimo || ultimo.sender_id !== user?.id || ultimo.deleted_at || ultimo.envio === "rechazado") return null;
+            const texto = ultimo.id.startsWith("pending-") || ultimo.envio
               ? tChat("sending")
               : ultimo.read_at
                 ? tChat("seenAt", { hora: timeLabel(ultimo.read_at, locale) })

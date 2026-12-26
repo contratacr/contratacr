@@ -25,7 +25,24 @@ export type ObjetoDeConversacion = {
   llenar(hilo: { conversacion: string; sello: string; vuelta: string; leido: number; mensajes: string } & DatosDelHilo): Promise<boolean>;
   cambiar(cambio: { conversacion: string; llave: string }): Promise<void>;
   cambiado(cambio: { conversacion: string; llave: string }): Promise<void>;
+  escribir(mensaje: { conversacion: string; partes: [string, string]; persona: string; llave: string; pedido: string; texto: string; responde: string | null; ultimo: number; limite: number }): Promise<Escrito>;
+  pendientes(de: { conversacion: string }): Promise<Cola | null>;
+  entregado(de: { conversacion: string; resultados: Entrega[] }): Promise<{ quedan: number; rechazados: number }>;
+  mios(de: { conversacion: string; persona: string }): Promise<EnEspera[]>;
 };
+
+/** `no`: not one of the two; the key belongs to another message; too many waiting; it arrived after whoever sent it stopped waiting. */
+export type Escrito = { no: "persona" | "llave" | "lleno" | "tarde" } | { no?: undefined; id: string; creado: string; cola: Cola };
+/** The first ones that wait, in order. `rechazados`: how many were refused and nobody has told whoever wrote them. */
+export type Cola = { partes: [string, string]; mensajes: EnEspera[]; rechazados: number };
+/** A message that the object saved and Supabase does not have yet, or will never have (`rechazo`). */
+export type EnEspera = { id: string; persona: string; llave: string; pedido: string; texto: string; responde: string | null; creado: string; rechazo: string | null };
+/** What Supabase did with one of them. */
+export type Entrega = { id: string; rechazo?: string; /** Whoever wrote it was told right then. */ dicho?: true };
+/** Whoever calls again finds them; Supabase takes at most these at once. */
+export const BUZON_TANDA = 50;
+/** With this many waiting in one conversation the next one is not accepted. */
+export const BUZON_MAX = 200;
 
 /** What the object remembers, and for how long: enough to see a week, and a forgotten object empties itself. */
 export const GUARDA_MS = 7 * 86_400_000;

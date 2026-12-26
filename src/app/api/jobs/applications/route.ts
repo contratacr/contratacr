@@ -301,6 +301,7 @@ async function enviarTarjeta(db: Admin, { userId, professionalId, professionalPr
     }).eq("id", conversationId);
   }
   const texto = `Postulación a "${card.jobTitle}"`.slice(0, 2000), seguir = seguirEnvio(db, { conversationId, senderId: userId, body: texto });
+  if (process.env.MENSAJES_DO_WRITE === "1" && !(await (await import("@/lib/direct-chat/buzon")).vaciar(db, conversationId))) throw new Error("earlier messages are still waiting");
   const { data: enviado, error } = await cambiandoHilo(conversationId, () => db.rpc("send_direct_message_atomic", {
     p_conversation_id: conversationId,
     p_sender_id: userId,

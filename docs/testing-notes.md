@@ -31,6 +31,18 @@ Con dos cuentas, cada una en su navegador:
 - [ ] Quien envió ve "recibido" cuando la otra persona tiene el sitio abierto, sin abrir la conversación.
 - [ ] Con `scope` en `off`, todo sigue igual.
 
+## Mensaje de texto guardado primero en su objeto (2026-12-26, apagado; `MENSAJES_DO_WRITE`, `docs/infra/mensajes-do.md`, sección 12)
+
+Con dos cuentas y la misma conversación abierta:
+
+- [ ] Escribir varios seguidos desde las dos: llegan en orden, una vez, con un solo aviso y un solo push cada uno.
+- [ ] Responder citando un mensaje: la cita se ve en las dos cuentas.
+- [ ] Texto, foto, texto, nota de voz, texto, seguidos: mismo orden en las dos.
+- [ ] Con internet lento o cortado al enviar, y "enviar" otra vez: un solo mensaje.
+- [ ] Bloquear desde una cuenta mientras la otra escribe: no llega nada más.
+- [ ] Con Supabase detenido en una base de prueba: queda en "Enviando", solo lo ve quien lo escribió, y llega al volver. Si mientras tanto lo bloquearon, dice "No se envió".
+- [ ] Apagar con `write` en `off`: el siguiente mensaje sale después de los anteriores.
+
 ## La lista de Mensajes desde D1 (2026-12-26, apagado; `PEOPLE_D1_*`, `docs/infra/lista-mensajes-d1.md`)
 
 Con dos cuentas y Mensajes abierto en las dos:

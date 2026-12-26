@@ -4,7 +4,6 @@ import { attachmentUrl, CHAT_BUCKET as ATTACHMENT_BUCKET } from "@/lib/files/acc
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
 import { contactAvailability, copiedAvailability, requestArrivesInMessages } from "@/lib/direct-chat/availability";
-import { nombreVisible } from "@/lib/display-name";
 import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { borrarNotasDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
 import { NextResponse } from "next/server";
@@ -16,12 +15,12 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { livePerson } from "@/lib/session/gateway";
-import type { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { keyOfAnotherMessage, sendDirectMessage, sendKey, surelyNotSaved } from "@/lib/direct-chat/envio";
 import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
+import { conLosMios, misMensajesEnEspera } from "@/lib/direct-chat/buzon";
+import { trasEnviar } from "@/lib/direct-chat/tras-enviar";
 import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
 import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
 import { porMarcar, relecturaCorta, sinFila, visibles as losVisibles } from "@/lib/direct-chat/relectura";
@@ -34,9 +33,7 @@ import { quarantinedPaths } from "@/lib/moderation/files";
 
 // Web and native share moderation, conversations and recipient-based alerts.
 
-import { empujarGuardado } from "@/lib/notifications/avisar";
-import { notifyRecipientOutsideApp, usersWithFreshPush } from "@/lib/direct-chat/outside-app-notify";
-import { drainPushOutbox } from "@/lib/push/worker";
+import { usersWithFreshPush } from "@/lib/direct-chat/outside-app-notify";
 import { despuesDeResponder } from "@/lib/after-response";
 import { areaEncendida } from "@/lib/realtime/areas-server";
 import { avisar, avisarBandeja, avisarMensaje } from "@/lib/realtime/emitir";
@@ -290,11 +287,13 @@ export async function GET(req: Request) {
     // Asked beside the first read, so it adds no wait; it is only looked at after the permission below (docs/infra/mensajes-relectura.md).
     const cortaPedida = relecturaCorta();
     // Only the messages of a conversation that is already on screen: from its object while nobody has changed it (docs/infra/mensajes-do.md, section 11).
+    // First, so that one that reaches Supabase meanwhile is in one of the two places.
+    const mios = await misMensajesEnEspera(db, id, user.id);
     const hilo = sinFila(searchParams) && await cortaPedida ? await hiloDelObjeto(id, user.id) : null;
     if (hilo?.mensajes) {
       const vistos = hilo.vistos === true;
       const visibles = (hilo.mensajes as unknown as DirectMessageRow[]).map((m) => (!vistos && m.sender_id === user.id ? { ...m, read_at: null } : m));
-      return NextResponse.json({ messages: await signMessageAttachments(db, visibles, true), vistos });
+      return NextResponse.json({ messages: await signMessageAttachments(db, conLosMios(visibles, mios), true), vistos });
     }
     const { data } = await db.from("direct_conversations")
       .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
@@ -317,7 +316,7 @@ export async function GET(req: Request) {
       if (copiados) {
         const enriched = await fila();
         const visibles = (copiados as unknown as DirectMessageRow[]).map((m) => (!veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m));
-        return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, visibles, corta), vistos: veoVistos });
+        return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, conLosMios(visibles, mios), corta), vistos: veoVistos });
       }
     }
     // reply_to_id (migración 228): sin la columna se piden los mensajes sin
@@ -387,7 +386,7 @@ export async function GET(req: Request) {
     const visibles = ((messages ?? []) as unknown as DirectMessageRow[]).map((m) => (
       !veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m
     ));
-    return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, visibles, corta), vistos: veoVistos });
+    return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, conLosMios(visibles, mios), corta), vistos: veoVistos });
   }
   // El globo de Mensajes: una lectura. Marca «recibido» igual que la lista, porque la app de esta persona ya se enteró.
   if (searchParams.get("conteo")) {
@@ -672,8 +671,10 @@ export async function POST(req: Request) {
   }
   aviso ??= await avisarCambio([conversation.client_id, conversation.professional_profile_id]);
   // The key of the send (docs/infra/envio-una-vez.md): a second call with it gets the message of the first one.
-  const { message: msg, replayed, error: msgError } = await sendDirectMessage(db, {
+  const replyToId = typeof body.replyToId === "string" && /^[0-9a-f-]{36}$/i.test(body.replyToId) ? body.replyToId : null;
+  const { message: msg, replayed, error: msgError, porObjeto } = await sendDirectMessage(db, {
     conversationId: conversation.id, senderId: user.id, body: messageToSend, key: sendKey(body.sendKey), attachments: attachmentUrls, voice,
+    ...(voice || attachmentUrls.length ? {} : { primero: { conversacion: conversation, responde: replyToId, req } }),
   });
   if (keyOfAnotherMessage(msgError)) return NextResponse.json({ error: mensajeDeError(req, NO_SE_ENVIO), code: "send-key-reused" }, { status: 409 });
   if (msgError && voice) {
@@ -686,12 +687,17 @@ export async function POST(req: Request) {
   }
   if (msgError) return respuestaDeFallo(req, "direct-chat", msgError, { textos: NO_SE_ENVIO });
   if (!msg) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar el mensaje.", en: "The message could not be saved." }) }, { status: 500 });
+  // Its object saved it first (docs/infra/mensajes-do.md, section 12): the quote went with it, and the other person hears from there.
+  if (porObjeto) {
+    copiarChat(aviso);
+    await invitarAResenaAhora(user.id);
+    return NextResponse.json({ ok: true, conversationId: conversation.id, message: msg, created: conversationCreated });
+  }
   // The retry uploaded the note again: the one that was saved has its own audio.
   if (replayed && voice && msg.voice_key !== voice.key) despuesDeResponder(borrarNotasDeVoz([voice.key]), "direct-chat:voz-repetida");
   // RESPONDER CITANDO (migración 228). Solo se acepta citar un mensaje de esta
   // misma conversación. Si algo falla —la columna aún no existe, el citado no
   // es de aquí— el mensaje ya salió y sale sin cita: nunca se pierde por eso.
-  const replyToId = typeof body.replyToId === "string" && /^[0-9a-f-]{36}$/i.test(body.replyToId) ? body.replyToId : null;
   if (replyToId) {
     const { data: citado } = await db.from("direct_messages").select("id, conversation_id").eq("id", replyToId).maybeSingle();
     if (citado && (citado as { conversation_id: string }).conversation_id === conversation.id) {
@@ -701,92 +707,11 @@ export async function POST(req: Request) {
   }
   avisarMensaje(conversation, user.id);
   copiarChat(aviso);
-  // El mensaje interno es un CANAL DE CONTACTO más, como WhatsApp o la
-  // llamada, y no se medía: el chat solo existe en la app, así que sin esto
-  // no había forma de saber si la app sirve para algo. Solo el primero de la
-  // conversación cuenta como contacto; los demás son la conversación.
-  if (conversation.client_id === user.id) {
-    const { count } = await db
-      .from("direct_messages")
-      .select("id", { count: "exact", head: true })
-      .eq("conversation_id", conversation.id);
-    if ((count ?? 0) <= 1) {
-      await recordServerInteraction(db, req as unknown as NextRequest, {
-        type: "internal_message_sent",
-        professionalId: conversation.professional_id ?? null,
-        viewerUserId: user.id,
-        source: "profile",
-        metadata: { platform: "native" },
-        // One per message: a retry does not count again.
-        id: msg.id,
-      });
-    }
-  }
-  const recipientId = conversation.client_id === user.id
-    ? conversation.professional_profile_id
-    : conversation.client_id;
-  const pushPreview = messageToSend.length > 120
-    ? `${messageToSend.slice(0, 117)}...`
-    : messageToSend;
-  // Avisar al destinatario (push, y correo/WhatsApp si no tiene la app) son
-  // llamadas HTTP externas que no cambian lo que ve quien escribe: salen del
-  // camino de la respuesta.
-  if (!replayed) despuesDeResponder(empujarGuardado({
-    user_id: recipientId,
-    title: "Nuevo mensaje",
-    message: pushPreview,
-    data: {
-      link: "/mensajes",
-      conversation_id: conversation.id,
-      project_id: conversation.project_id,
-      proposal_id: conversation.proposal_id,
-    },
-  }), "direct-chat:push");
-  // El push de este mensaje ya está en la cola (lo encola un trigger al
-  // insertar el aviso). El cron la vacía cada 10 minutos; para un chat eso es
-  // una eternidad, así que se vacía AHORA. El trabajador reclama cada fila con
-  // un arriendo, de modo que pisarse con el cron no duplica envíos. Sin
-  // `PUSH_DELIVERY_ENABLED` no hace nada.
-  despuesDeResponder(drainPushOutbox({ limit: 10 }), "direct-chat:drain");
-  // Push only lands on installed apps. Someone without one hears about the
-  // first unread message by email (professionals also by WhatsApp); later
-  // messages in the same unread run stay quiet so a long exchange is one notice.
-  const recipientIsProfessional = recipientId === conversation.professional_profile_id;
-  const priorUnread = Number(
-    (recipientIsProfessional ? conversation.professional_unread_count : conversation.client_unread_count) ?? 0,
-  );
-  // Depende de QUIEN RECIBE, no de quien escribe. Antes exigía que el
-  // remitente viniera de la app: si escribía desde la web, al otro no le
-  // llegaba ni correo ni WhatsApp aunque no tuviera la app. La pregunta
-  // correcta es si el destinatario puede enterarse por push, y eso solo lo
-  // dice su token.
-  // A retry of a message that is still the only unread one: the first call may have been cut before the e-mail. It goes with the
-  // key of the message, so it is never sent twice; WhatsApp has no key and is not repeated.
-  if (priorUnread === (replayed ? 1 : 0)) {
-    despuesDeResponder((async () => {
-      const reachable = await usersWithFreshPush(db, [recipientId]);
-      if (!reachable.has(recipientId)) {
-        const [{ data: senderProfile }, { data: senderProfessional }] = await Promise.all([
-          db.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
-          recipientIsProfessional
-            ? Promise.resolve({ data: null })
-            : db.from("professionals").select("business_name").eq("profile_id", user.id).maybeSingle(),
-        ]);
-        const senderName = nombreVisible(senderProfile?.full_name, (senderProfessional as { business_name?: string | null } | null)?.business_name)
-          || "Alguien";
-        await notifyRecipientOutsideApp({
-          db,
-          origin: process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin,
-          conversationId: conversation.id, messageId: msg.id,
-          recipientId,
-          recipientIsProfessional,
-          senderName,
-          preview: pushPreview,
-          onlyEmail: replayed,
-        }).catch((error) => console.error("[direct-chat] outside-app notice failed:", error));
-      }
-    })(), "direct-chat:aviso-fuera-de-la-app");
-  }
+  const paraProfesional = conversation.client_id === user.id;
+  await trasEnviar(db, conversation, {
+    id: msg.id, senderId: user.id, text: messageToSend, replayed, req,
+    unread: Number((paraProfesional ? conversation.professional_unread_count : conversation.client_unread_count) ?? 0),
+  });
   const [signedMessage] = await signMessageAttachments(db, [msg as DirectMessageRow]);
   await invitarAResenaAhora(user.id);
   return NextResponse.json({ ok: true, conversationId: conversation.id, message: signedMessage, created: conversationCreated });

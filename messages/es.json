@@ -3192,6 +3192,7 @@
     "deleteMessageFailed": "No se pudo eliminar el mensaje.",
     "sending": "Enviando…",
     "sent": "Enviado",
+    "notSent": "No se envió",
     "read": "Leído",
     "archivedEmptyTitle": "No hay conversaciones archivadas",
     "archivedEmptyHint": "Archive un chat deslizándolo hacia la izquierda.",

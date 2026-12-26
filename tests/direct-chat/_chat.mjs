@@ -136,7 +136,7 @@ export function client(who) {
     return q;
   };
   return { from, rpc: async (name, a = {}) => {
-    const keys = Object.keys(a), call = `public.${name}(${keys.map((k, i) => `${k}=>$${i + 1}`)})`, values = keys.map((k) => (Array.isArray(a[k]) && k === "p_attachment_urls" ? JSON.stringify(a[k]) : a[k]));
+    const keys = Object.keys(a), call = `public.${name}(${keys.map((k, i) => `${k}=>$${i + 1}`)})`, values = keys.map((k) => (Array.isArray(a[k]) && /^p_(attachment_urls|messages)$/.test(k) ? JSON.stringify(a[k]) : a[k]));
     try {
       sentBy.push(name);
       if (name.startsWith("send_direct") && !name.endsWith("_once")) return { data: (await many(`select to_jsonb(s) j from ${call} s`, values)).map((r) => r.j), error: null };
