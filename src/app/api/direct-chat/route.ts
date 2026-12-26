@@ -787,7 +787,7 @@ export async function PATCH(req: Request) {
     // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
     // la otra persona deja de verse también en búsqueda y tableros. Va antes que la conversación (bloqueo.ts).
     const otro = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
-    if (otro) await writeArea("chat", () => anotarBloqueo(db, user.id, otro, reportReason, !bloqueada && !(conversation.status === "blocked" && conversation.blocked_by === user.id)));
+    if (otro) await writeArea("chat", () => anotarBloqueo(db, user.id, otro, reportReason, !(conversation.status === "blocked" && conversation.blocked_by === user.id)));
     // Hidden from the copy before it is written: the blocked person must not keep reading a list from it.
     const blockError = await cambiandoHilo(conversationId, () => writeArea("chat", async () => {
       let { error } = await db.from("direct_conversations")
