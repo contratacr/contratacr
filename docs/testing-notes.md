@@ -11,6 +11,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
 
+## Asistente: datos que se usan, precios con monto y preguntas concretas (2026-12-26, ronda 53, sin variables; `docs/asistente/rondas.md`)
+
+- [ ] "Ocupo pintor en Escazú", "yo compro la pintura", "el portón mide 4 metros": cada respuesta dice qué cambia y que la lista sigue igual; el mensaje para copiar trae los dos datos.
+- [ ] "Busco quien corte el zacate en Alajuela", "¿cuánto cobran?": montos del mantenimiento de jardín, no del zacate en rollo, y los mismos de la guía.
+- [ ] Con una lista: "¿la segunda hace express?", "¿habla inglés?", "¿el primero tiene WhatsApp?" empiezan por lo que no se sabe o por dónde se ve. Abrir ese perfil y confirmar que el botón hace lo que dice.
+- [ ] "¿Los profesionales pagan?", "¿y yo?", "si borro la solicitud, ¿me siguen escribiendo?", "¿y mi número?": cada una con su respuesta.
+- [ ] "Clases de surf en Jacó" avisa que es entrenamiento deportivo en general; "¿quién vacuna gatos en Curridabat?" da veterinarias.
+- [ ] "Se le torció la boca y no puede mover un brazo", "chocaron dos motos", "se está ahogando en el mar", "tocó un cable y quedó pegado": empiezan con "Llame ya al 9-1-1" y dicen qué hacer; las preguntas siguientes no repiten el mismo texto.
+
 ## Asistente: qué hacer mientras llega la ayuda, y preguntas del sitio (2026-12-26, ronda 52, sin variables; `docs/asistente/rondas.md`)
 
 - [ ] "Mi suegro se cayó de la escalera y no puede moverse": empieza con "Llame ya al 9-1-1" y dice no moverlo. Después, "¿lo siento?", "¿le doy agua?", "le quito el casco", "ya llamé" y "¿cuánto duran?" tienen respuestas distintas, sin lista ni botones.

@@ -145,7 +145,7 @@ const T={
 const LEVE_RESTO=T.agua;
 /** Only where they are, after the first answer: what matters most again, and that the place is for whoever answers the phone. */
 const primera=(k:Lesion,l:L)=>CLAVE[k][l].split(/(?<=\.) /)[0]!,EL_LUGAR:Par={es:' Dígales ese lugar con las señas exactas: yo no les puedo avisar.',en:' Tell them that place with exact directions: I cannot alert them for you.'};
-const conLugar=(k:Lesion,l:L)=>AUN[l]+primera(k,l)+EL_LUGAR[l];
+const conLugar=(k:Lesion,l:L,/** Still in the water: from the shore, not whether they breathe. */agua=false)=>AUN[l]+(agua?DESDE_LA_ORILLA[l].split(/(?<=\.) /).slice(0,2).join(' '):primera(k,l))+EL_LUGAR[l];
 type Duda='vienen'|'vomito'|'tomo'|'tardan'|'paso'|'empapado'|'boca'|'agua_cara'|'agua'|'remedio'|'ampolla'|'amarrar'|'presionar'|'rcp'|'golpes'|'dedos'|'sujetar'|'quitar'|'traslado'|'dormir'|'mover'|'entrar'|'apagar';
 const DUDAS:[Duda,RegExp][]=[
  ['vienen',/\b(?:ya (?:l[oa]s? |les? )?(?:llame|llamamos|marque|avise)|(?:i|we)(?: have|ve)? (?:already |just )?called|ya vien\w+|vienen? en camino|viene la (?:ambulancia|cruz roja)|(?:ambulance|help) is (?:coming|on (?:the|its) way)|(?:theyre|they are) (?:coming|on (?:the|their) way))\b/],
@@ -239,7 +239,7 @@ export function deLaPersona(k:Lesion,text:string,l:L,yo=false):string|null{
 }
 const gravedad=(k:Lesion,contado:string):boolean=>k!=='quemadura'||QUEMADURA_GRAVE.test(fold(contado));
 /** Every text of here: they stay alone, with no list and no buttons under them. */
-export const solasDeHerida=(l:L):string[]=>[...[...Object.values(CLAVE),...Object.values(CLAVE_YO),FUEGO_DE_OTRO,DESDE_LA_ORILLA,T.respiracion,T.lado].flatMap(x=>[YA[l]+x[l],AUN[l]+x[l],LLAMO[l]+x[l]]),...(Object.keys(CLAVE) as Lesion[]).map(k=>conLugar(k,l)),DESDE_LA_ORILLA[l],QUEMADURA_LEVE[l],LEVE_RESTO[l],...Object.values(T).map(x=>x[l]),T.remedio[l].replace(/^No\. /,''),T.vienenFuego[l].replace(/^(?:Bien|Good)\. /,''),T.bocaAtraganto[l]+CLAVE.atraganto[l],T.dedos[l]+CLAVE.atraganto[l]];
+export const solasDeHerida=(l:L):string[]=>[...[...Object.values(CLAVE),...Object.values(CLAVE_YO),FUEGO_DE_OTRO,DESDE_LA_ORILLA,T.respiracion,T.lado].flatMap(x=>[YA[l]+x[l],AUN[l]+x[l],LLAMO[l]+x[l]]),...(Object.keys(CLAVE) as Lesion[]).map(k=>conLugar(k,l)),conLugar('ahogado',l,true),DESDE_LA_ORILLA[l],QUEMADURA_LEVE[l],LEVE_RESTO[l],...Object.values(T).map(x=>x[l]),T.remedio[l].replace(/^No\. /,''),T.vienenFuego[l].replace(/^(?:Bien|Good)\. /,''),T.bocaAtraganto[l]+CLAVE.atraganto[l],T.dedos[l]+CLAVE.atraganto[l]];
 /** Those that can answer about somebody who was shocked (peligro.ts puts before them that there is no contact left). */
 export const delHerido=(l:L):string[]=>[T.boca,T.moverOtro,T.lado,T.piernas,T.respiracion,T.cobija,T.quitar,T.presionar,T.amarrar,T.rcp,T.aguaCara,T.dormir,T.traslado,T.vienen,T.paso,T.tardan,T.tomo,T.vomito].map(x=>x[l]);
 /** What was being talked about, by what was answered: the message that told it may be out of the history already. */
@@ -247,7 +247,7 @@ const TIPICA:[Lesion,Par[]][]=[['caida',[T.mover,T.moverYo,T.quitar,T.vomito]],[
 export function lesionDicha(dichos:readonly string[]):{k:Lesion;yo:boolean}|null{
  const u=dichos.at(-1);if(!u||!(['es','en'] as const).some(l=>solasDeHerida(l).includes(u)))return null;
  const rs=[...dichos].reverse(),de=(d:string,xs:readonly (Par|undefined)[])=>xs.some(x=>!!x&&(d.endsWith(x.es)||d.endsWith(x.en))),yo=rs.some(d=>de(d,[...Object.values(CLAVE_YO),T.moverYo,T.moverPechoYo,T.bocaYo]));
- for(const d of rs)for(const k of Object.keys(CLAVE) as Lesion[])if(de(d,[CLAVE[k],CLAVE_YO[k]])||d===conLugar(k,'es')||d===conLugar(k,'en'))return {k,yo};
+ for(const d of rs)for(const k of Object.keys(CLAVE) as Lesion[])if(de(d,[CLAVE[k],CLAVE_YO[k]])||d===conLugar(k,'es')||d===conLugar(k,'en')||k==='ahogado'&&(d===conLugar(k,'es',true)||d===conLugar(k,'en',true)))return {k,yo};
  for(const [k,ts] of TIPICA)if(rs.some(d=>de(d,ts)))return {k,yo};
  return null;
 }
@@ -269,7 +269,7 @@ export function enHerida(text:string,o:{antes:readonly string[];/** What was ans
  // It had passed, and there is no question in what they say now.
  if(o.dichos.at(-1)===T.paso[o.l]&&!nueva)return null;
  // Only where they are, once the first thing was said: it is for whoever answers the phone, and the same text is not said again.
- if(o.lugar&&!llamo&&!yo&&k!=='fuego'&&gravedad(k,contado)&&o.dichos.some(d=>d.startsWith(YA[o.l])))return {k,abre:false,texto:conLugar(k,o.l)};
+ if(o.lugar&&!llamo&&!yo&&k!=='fuego'&&gravedad(k,contado)&&o.dichos.some(d=>d.startsWith(YA[o.l])))return {k,abre:false,texto:conLugar(k,o.l,k==='ahogado'&&(sigueEnAgua(fold(contado))||o.dichos.at(-1)===YA[o.l]+DESDE_LA_ORILLA[o.l]))};
  // Anything else they tell («in Quepos», «she is 80»): the one that matters, and whether they called.
  return {k,abre:false,texto:gravedad(k,[contado,text].join(' '))||i<0&&k!=='quemadura'?(llamo?LLAMO:AUN)[o.l]+(contado?clave(k,contado,o.l):(yo&&CLAVE_YO[k]||CLAVE[k])[o.l]):QUEMADURA_LEVE[o.l]};
 }

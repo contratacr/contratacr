@@ -14,7 +14,10 @@ import type {ToolResult} from '@/lib/asistente/types';
  * Puro: solo catálogo y geografía estáticos, así los tests de node lo cargan sin red.
  */
 
-const fold=(t:string)=>normalizeText(t).replace(/[^a-z0-9ñ\s]/g,' ').replace(/\s+/g,' ').trim();
+const plegado=(t:string)=>normalizeText(t).replace(/[^a-z0-9ñ\s]/g,' ').replace(/\s+/g,' ').trim();
+/** The names of places and the message itself are folded again and again for one answer. Bounded: it only saves time. */
+const PLEGADOS=new Map<string,string>();
+const fold=(t:string)=>{let f=PLEGADOS.get(t);if(f===undefined){f=plegado(t);if(PLEGADOS.size>=1500)PLEGADOS.clear();PLEGADOS.set(t,f);}return f;};
 const padded=(t:string)=>` ${fold(t)} `;
 const has=(p:string,terms:readonly string[])=>terms.some(term=>p.includes(` ${term} `));
 
@@ -215,6 +218,12 @@ export function lugarDe(text:string):Lugar|null{
 /** Un lugar DENTRO de una frase completa. Busca primero después de «en / por / cerca de»; en el resto de la frase solo
  *  provincias y cantones exactos (un distrito como «Carmen» o «Hospital» es también una palabra corriente). */
 export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
+ let ya=LUGARES.get(text);if(ya===undefined){ya=leerLugar(text);if(LUGARES.size>=60)LUGARES.clear();LUGARES.set(text,ya);}
+ return ya&&{lugar:{...ya.lugar},frase:ya.frase};
+}
+/** One message asks for its place from many rules. The places do not change while it runs, and each caller gets its own copy. */
+const LUGARES=new Map<string,{lugar:Lugar;frase:string}|null>();
+function leerLugar(text:string):{lugar:Lugar;frase:string}|null{
  // «In Heredia, not San José», «Puerto Viejo, the Caribbean one, not Sarapiquí»: the place they rule out is never the one.
  const plano=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),niega=/(?:\bnot|[,.;] ?(?:y )?no)(?: (?:in|en|the one in|el de|la de))? (?=[a-z])/.exec(plano);
  if(niega&&niega.index>0){

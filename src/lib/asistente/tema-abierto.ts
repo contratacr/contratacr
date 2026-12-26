@@ -176,13 +176,17 @@ export function deLaRonda53(text:string,o:{dichos:readonly string[];lista:boolea
  // Their request goes, and who could write.
  const ESCRIBEN=/\b(?:(?:siguen?|seguir|pueden|podran|van a|vuelven a|todavia|aun|me) (?:\w+ ){0,2}(?:escrib\w*|contact\w*|llam\w*|busc\w*|molest\w*)|(?:can|will|still|keep|able to) (?:\w+ ){0,3}(?:writ\w*|message|messaging|contact\w*|call\w*|text\w*|reach))\b/,SU_NUMERO=/\b(?:mi|my) (?:numero|telefono|whatsapp|celular|number|phone)\b/;
  // Already closed, or who wrote before: that has its own answer (solicitud_siguen, a_los_demas).
- const YA=/\b(?:ya (?:la )?(?:borre|cerre|elimine|quite|cancele|contrate)|(?:already|i) (?:closed|deleted|removed|hired|cancelled))\b|\b(?:escribieron|contactaron|llamaron|wrote|contacted|messaged)\b/.test(t);
+ const YA=/\b(?:ya (?:la )?(?:borre|cerre|elimine|quite|cancele|contrate)|(?:already|i) (?:closed|deleted|removed|hired|cancelled))\b|\b(?:escribieron|contactaron|llamaron|wrote|contacted|messaged)\b/.test(t)&&!/\b(?:seguir|pueden|podran|can|will|able)\b/.test(t);
  if(!YA&&/\b(?:solicitud|request|post)\b/.test(t)&&/\b(?:borr\w*|elimin\w*|cierr\w*|cerr\w*|quit\w*|cancel\w*|delet\w*|clos\w*|remov\w*|take (?:it )?down)\b/.test(t)&&(ESCRIBEN.test(t)||SU_NUMERO.test(t)||/\b(?:chats?|mensajes|conversacion\w*|messages|conversations?)\b/.test(t)))return 'solicitud_borrada';
- if(!YA&&!o.lista&&n<=10&&(fue(u,'solicitud_borrada')||trasEl(u,/"(?:Cerrar solicitud|Close request)"/))&&(SU_NUMERO.test(t)||ESCRIBEN.test(t)||/^(?:(?:y|and|what about) )*(?:los |las |the |my |mis )?(?:chats?|mensajes|conversaciones|messages|conversations)\b/.test(t)))return !fue(u,'solicitud_borrada')?'solicitud_borrada':SU_NUMERO.test(t)?'solicitud_contacto':'solicitud_siguen';
+ if(!YA&&!o.lista&&n<=10&&(fue(u,'solicitud_borrada')||trasEl(u,/"(?:Cerrar solicitud|Close request)"/))&&(SU_NUMERO.test(t)||ESCRIBEN.test(t)||/^(?:(?:y|and|what about) )*(?:los |las |the |my |mis )?(?:chats?|mensajes|conversaciones|messages|conversations)\b/.test(t)))return !fue(u,'solicitud_borrada')?'solicitud_borrada':SU_NUMERO.test(t)?'solicitud_numero':'solicitud_siguen';
  // Their profile, hidden for a time.
  const OCULTO=/\b(?:ocult\w*|escond\w*|deshabilit\w*|desactiv\w*|paus\w*|hid(?:e|es|den|ing)|disabl\w*|deactivat\w*)\b/;
  if(OCULTO.test(t)&&/\b(?:mi|my) (?:perfil|cuenta|profile|account)\b/.test(t)&&(ESCRIBEN.test(t)||/\b(?:resenas?|reviews?|chats?|mensajes|messages|clientes|clients|customers|que pasa|what happens)\b/.test(t)))return 'perfil_oculto';
  if(!o.lista&&n<=10&&fue(u,'perfil_oculto')&&(/\b(?:resenas?|reviews?|mensajes|messages|chats?)\b/.test(t)||/\b(?:vuelv\w*|reactiv\w*|activ\w*|prend\w*|regres\w*|turn (?:it )?(?:back )?on|back on|get it back|undo|reactivate)\b/.test(t)))return 'perfil_oculto';
+ // Another number in their profile: who had them, and the old messages.
+ const CAMBIA=(x:string)=>/\b(?:cambi\w*|corrij\w*|corrig\w*|puse|chang\w*|updat\w*|put)\b/.test(x)&&/\b(?:numero|telefono|whatsapp|number|phone)\b/.test(x)||trasEl(u,/^(?:Se corrige después|You can fix it later)/);
+ if(!o.lista&&n<=16&&CAMBIA(t)&&(/\bcambi\w*|chang\w*/.test(t)||trasEl(u,/^(?:Se corrige después|You can fix it later)/))&&/\b(?:contact\w*|escrib\w*|encontr\w*|reach|find|message)\b/.test(t)&&/\b(?:me|gente|clientes|people|clients|customers)\b/.test(t))return 'siguen_escribiendo';
+ if(!o.lista&&n<=8&&fue(u,'siguen_escribiendo')&&/\b(?:mensajes?|chats?|conversacion\w*|messages?|conversations?)\b/.test(t))return 'siguen_escribiendo';
  // «Por dónde me escriben», after taking the phone off.
  if(!o.lista&&n<=8&&fue(u,'quitar_telefono','siguen_escribiendo')&&/^(?:(?:y|and|entonces|so) )*(?:por donde|como|how|where)\b.*\b(?:escrib\w*|contact\w*|llam\w*|write|reach|message)\b/.test(t))return 'siguen_escribiendo';
  return null;

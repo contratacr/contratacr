@@ -221,6 +221,13 @@ const masEstrecha=(a:Entrada,b:Entrada)=>!!a.destino.fila&&a.destino.fila.sectio
 /** Longest known phrase of the text; the same length is decided by how sure its source is, then by which comes first. A whole
  *  section gives way to a narrower view of it in the same text: «dónde como sushi» is sushi, not any restaurant. */
 function frase(text:string,conObjetos=false):Entrada|null{
+ const {entradas}=terminos();if(FRASES.de!==entradas||FRASES.ya.size>=60)FRASES={de:entradas,ya:new Map()};
+ const k=`${conObjetos?1:0}${text}`;let e=FRASES.ya.get(k);if(e===undefined){e=leerFrase(text,conObjetos);FRASES.ya.set(k,e);}
+ return e;
+}
+/** The same text is looked up from many rules in one answer. It belongs to that index: with another one it starts again. */
+let FRASES:{de:unknown;ya:Map<string,Entrada|null>}={de:null,ya:new Map()};
+function leerFrase(text:string,conObjetos:boolean):Entrada|null{
  const {entradas,cosas,max}=terminos(),w=clave(text).split(' ');
  let mejor:Entrada|null=null;
  for(let n=Math.min(max,w.length);n>=1;n--){

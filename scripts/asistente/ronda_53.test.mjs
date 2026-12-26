@@ -53,3 +53,14 @@ test('the nearest there is, said as such',()=>van([
  ['es',['mi abuelo ocupa agarraderas en el baño'],/No tengo una categoría solo para agarraderas/],
  ['es',['mi papa se cayo de las gradas y le duele la cadera','en puriscal','quien le pone agarraderas a ese baño'],/Puriscal/,/todo Costa Rica/],
 ]));
+
+test('what the reserve still got wrong, in other words',()=>van([
+ ['es',['mi tio toco un cable de la secadora y quedo pegado'],/^Llame ya al 9-1-1/,/→/],['es',['mi tio toco un cable de la secadora y quedo pegado','ya se solto pero no respira'],/30 compresiones/],
+ ['en',['my dad grabbed a wire from the dryer and hes stuck'],/^Call 9-1-1 now/],['es',['toque una pared y quede pegado de pintura, quien la limpia'],/^(?!.*9-1-1)/s],['es',['el cable del tv quedo pegado en la pared, quien lo quita'],/^(?!Llame ya)/s],
+ ['en',['my wife got shocked by the dryer','she is breathing but she wont wake up'],/no longer in contact.*on their side/s],['en',['my wife got shocked by the dryer','should i lay her on her back'],/no longer in contact/],
+ ['en',['a girl is drowning in the lake','in tamarindo'],/Do not go into the water.*that place/s,/Check whether they are breathing/],
+ ['es',['si cierro mi solicitud los que ya me escribieron pueden seguir escribiendome?'],/todavía puede escribirle/],
+ ['es',['si borro la solicitud me siguen escribiendo?','y mi numero les queda?'],/^Su teléfono solo lo recibe la persona que usted elija/],
+ ['es',['quiero aprender a surfear'],/No tengo una categoría solo de surf:/],
+ ['es',['puse mi numero mal en el perfil','si lo cambio la gente que ya me tenia me puede contactar?','y los mensajes viejos se pierden?'],/siguen en Mensajes/],
+]));
