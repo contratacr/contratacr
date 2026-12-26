@@ -3,7 +3,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,selectMenuOptionText} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,selectMenuOptionText,elegir,esperarOpcion} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -54,7 +54,7 @@ for(const language of ['es','en'] as const)test(`Fix 14: board counters, Gantt l
   const target=stages[3];
   const listCount=async(stage:string)=>(await selectMenuOptionText(page,'lead-inbox','stage:'+stage))?.match(/\((\d+)\)/)?.[1];
   await expect.poll(()=>listCount(stages[0]),{timeout:60000}).toBe('2');await expect.poll(()=>listCount(target)).toBe('0');
-  await board.locator(`[data-lead-board-move="${leads[0]}"]`).selectOption(target);
+  await elegir(board.locator(`[data-lead-board-move="${leads[0]}"]`),target);
   await expect(board.locator(`[data-lead-board-column="${target}"] [data-lead-board-card="${leads[0]}"]`)).toBeVisible({timeout:60000});
   await expect.poll(()=>listCount(target),{timeout:60000}).toBe('1');await expect.poll(()=>listCount(stages[0])).toBe('1');
   const lost=board.locator(`[data-lead-board-mark="${leads[1]}"]`),won=board.locator(`[data-lead-board-mark-won="${leads[1]}"]`);
@@ -73,9 +73,9 @@ for(const language of ['es','en'] as const)test(`Fix 14: board counters, Gantt l
   const [b,l]=[await bar.boundingBox(),await line.boundingBox()];expect(b&&l&&l.x>=b.x&&l.x<=b.x+b.width,'the today line crosses the first bar').toBe(true);
   expect(await line.evaluate(el=>Number(getComputedStyle(el.parentElement!).zIndex))).toBeGreaterThan(5);
   const sidebar=page.locator('[data-work-sidebar-period]');if(await sidebar.count())await expect(sidebar.first()).toContainText('Plan:',{timeout:60000});
-  const help=links.locator('[data-schedule-critical-help]');await help.locator('summary').click();await expect(help).toContainText(tr('no tiene margen','has no slack'));
+  const help=links.locator('[data-schedule-critical-help]');await help.locator('button[aria-expanded]').first().click();await expect(help).toContainText(tr('no tiene margen','has no slack'));
   const rule=links.locator(`[data-schedule-rule="${t3}:${t2}"]`);await expect(rule.locator('[data-schedule-rule-help]')).toContainText(tr('empieza cuando','starts when'));
-  await expect(rule.locator('[data-schedule-rule-kind] option[value="fs"]')).toHaveText(tr('Al terminar la otra','After the other ends'));
+  await esperarOpcion(rule.locator('[data-schedule-rule-kind]'),'fs',{texto:tr('Al terminar la otra','After the other ends')});
   await bar.scrollIntoViewIfNeeded();await shot(page,`f14-gantt-today-${language}`,project);
   await rule.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await shot(page,`f14-gantt-rules-${language}`,project);
   // Plan list in date order; editing a task shows its form in place of its card (no second copy).
@@ -107,7 +107,7 @@ for(const language of ['es','en'] as const)test(`Fix 14: board counters, Gantt l
   await openPro(page,`${prefix}/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}/takeoffs`,en);
   await page.locator(`[data-takeoff-plan="${planId}"]`).getByRole('button',{name:new RegExp(en?'^Open':'^Abrir')}).click({timeout:90000});
   const deduct=page.locator(`[data-takeoff-deduct="${win}"]`);await expect(deduct).toBeVisible({timeout:90000});
-  await deduct.selectOption(wall);
+  await elegir(deduct,wall);
   const net=page.locator(`[data-takeoff-measurement="${wall}"] [data-takeoff-net]`);await expect(net).toContainText(tr('neto','net'),{timeout:60000});await expect(net).toContainText('18');
   await expect(page.locator(`[data-takeoff-measurement="${wall}"] [data-takeoff-total]`)).toHaveAttribute('data-takeoff-total-milli','18000');
   await expect(page.locator(`[data-takeoff-measurement="${win}"] [data-takeoff-opening-of="${wall}"]`)).toBeVisible();

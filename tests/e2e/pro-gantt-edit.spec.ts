@@ -7,7 +7,7 @@ import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {newCompanyInviteCode} from '../../src/lib/pro/team-roles';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,warmLocalRoutes} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,warmLocalRoutes,elegir,esperarOpcion} from './helpers';
 import type {Gantt} from '../../src/lib/pro/project-schedule';
 
 // Gap 13 (Houzz parity walkthrough 3, 2026-11-17): the job Gantt (Trabajo › Cronograma) is editable —
@@ -95,9 +95,9 @@ for(const language of ['es','en'] as const)test(`Editable Gantt: create, drag, r
   const taskForm=section.locator('[data-gantt-create="task"]');const newTitle=tr('Instalar muebles ','Install cabinets ')+label;
   await taskForm.locator('[data-gantt-create-field="title"]').fill(newTitle);
   await taskForm.locator('[data-gantt-create-field="start"]').fill(shift(today,1));await taskForm.locator('[data-gantt-create-field="end"]').fill(shift(today,3));
-  await taskForm.locator('[data-gantt-create-field="phase"]').selectOption(phase);
+  await elegir(taskForm.locator('[data-gantt-create-field="phase"]'),phase);
   await expect(taskForm.locator(`[data-gantt-create-field="assignee"] option[value="${grant.id}"]`)).toHaveCount(1,{timeout:60000});
-  await taskForm.locator('[data-gantt-create-field="assignee"]').selectOption(grant.id);
+  await elegir(taskForm.locator('[data-gantt-create-field="assignee"]'),grant.id);
   await taskForm.locator('[data-gantt-create-submit]').click();
   await expect(notice).toContainText(tr('Tarea creada: ','Task created: ')+newTitle,{timeout:60000});await settled();
   const created=(await gantt()).tasks.find(t=>t.title===newTitle)!;expect(created).toMatchObject({plannedStart:shift(today,1),plannedEnd:shift(today,3),phaseId:phase,dependsOn:[]});
@@ -146,11 +146,11 @@ for(const language of ['es','en'] as const)test(`Editable Gantt: create, drag, r
   await expect(chart.locator('[data-schedule-dependency="conflict"]')).toHaveCount(1,{timeout:60000});
 
   // (7) Assignee filter: Todos / the Team member / Sin asignar.
-  const filter=section.locator('[data-gantt-assignee-filter]');await expect(filter.locator(`option[value="${grant.id}"]`)).toHaveCount(1,{timeout:60000});
-  await filter.selectOption(grant.id);await expect(chart.locator('[data-schedule-bar]')).toHaveCount(2);await expect(bar(A.id)).toHaveCount(1);await expect(bar(created.id)).toHaveCount(1);
-  await filter.selectOption('__none');await expect(chart.locator('[data-schedule-bar]')).toHaveCount(2);await expect(bar(B.id)).toHaveCount(1);await expect(bar(C.id)).toHaveCount(1);
+  const filter=section.locator('[data-gantt-assignee-filter]');await esperarOpcion(filter,grant.id,{},{timeout:60000});
+  await elegir(filter,grant.id);await expect(chart.locator('[data-schedule-bar]')).toHaveCount(2);await expect(bar(A.id)).toHaveCount(1);await expect(bar(created.id)).toHaveCount(1);
+  await elegir(filter,'__none');await expect(chart.locator('[data-schedule-bar]')).toHaveCount(2);await expect(bar(B.id)).toHaveCount(1);await expect(bar(C.id)).toHaveCount(1);
   await expect(filter.locator('option').nth(1)).toHaveText(tr('Sin asignar','Unassigned'));
-  await filter.selectOption('');await expect(chart.locator('[data-schedule-bar]')).toHaveCount(4);
+  await elegir(filter,'');await expect(chart.locator('[data-schedule-bar]')).toHaveCount(4);
 
   // (8) CAS: another window changes the plan; the next drag gets 409, shows «Recargar» and overwrites nothing.
   await plan({action:'milestone_save',milestoneId:crypto.randomUUID(),title:tr('Entrega ','Handover ')+label,date:shift(today,6),notes:''});

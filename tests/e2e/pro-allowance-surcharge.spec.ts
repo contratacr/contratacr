@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {AllowanceItem,SurchargeDetail} from '../../src/lib/pro/allowances';
 
@@ -112,8 +112,8 @@ for(const language of ['es','en'] as const)test(`Allowance surcharge: send the d
   const ui=await draftEstimate(db,owner.id,f.uiWorkId,linkedClient);
   await page.reload();await expect(card).toBeVisible({timeout:60000});
   await card.locator('[data-allowance-surcharge-open]').click();
-  await card.locator('[data-allowance-surcharge-estimate]').selectOption(ui);
-  await card.locator('[data-allowance-surcharge-tax]').selectOption('0');
+  await elegir(card.locator('[data-allowance-surcharge-estimate]'),ui);
+  await elegir(card.locator('[data-allowance-surcharge-tax]'),'0');
   await expectNoHorizontalOverflow(page);
   await card.locator('[data-allowance-surcharge-confirm]').click();
   await expect(card.locator('[data-allowance-surcharge="sent"]')).toBeVisible({timeout:30000});

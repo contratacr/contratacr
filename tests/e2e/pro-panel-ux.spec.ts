@@ -1,4 +1,5 @@
 import { test, expect } from "playwright/test";
+import {esperarElegido} from './helpers';
 import { createServerClient } from "@supabase/ssr";
 import {
   createDisposableAccount,
@@ -114,7 +115,7 @@ test("connected panel lists reveal next twenty, search, translate and retire soc
     expect(new URL(page.url()).pathname).toMatch(/\/dashboard\/(?:pro|profesional)$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe('c-44');
     const estimateEditor=page.locator('[data-private-estimate-editor]');
     await expect(page.getByRole('dialog',{name:'Nueva cotización privada'})).toBeVisible({timeout:60000});
-    await expect(estimateEditor.getByRole('combobox',{name:'Cliente',exact:true})).toHaveValue('c-44',{timeout:60000});
+    await esperarElegido(estimateEditor.getByRole('combobox',{name:'Cliente',exact:true}),'c-44',{timeout:60000});
     // The editor is left open: the next step navigates away (closing an editor opened without an origin is pro-navigation's concern).
     await page.screenshot({
       path: testInfo.outputPath("customer-detail.png"),

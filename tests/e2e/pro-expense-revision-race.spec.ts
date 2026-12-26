@@ -2,7 +2,7 @@ import {test,expect,type Route} from 'playwright/test';
 import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {collectPageErrors,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,elegir,esperarElegido} from './helpers';
 
 // Gastos: a «New expense»/«New supplier» form must never be opened with a list
 // revision older than the current view, and a 409 on a brand-new record must be
@@ -47,7 +47,7 @@ for(const language of ['es','en'] as const)test(`Expenses: new forms use the cur
   holdList=null;release();await expect(newExpense).toBeEnabled();
   const supplierId=((await (await page.request.get(api+'?kind=suppliers')).json()).items[0] as {id:string}).id;
   await newExpense.click();form=page.getByRole('dialog',{name:text.newExpense,exact:true});
-  await form.getByLabel(text.savedSupplier,{exact:true}).selectOption(supplierId);await form.getByLabel(text.description,{exact:true}).fill('First try '+language);await form.getByLabel(text.total,{exact:true}).fill('10');await form.getByLabel(text.date,{exact:true}).fill('2026-11-05');
+  await elegir(form.getByLabel(text.savedSupplier,{exact:true}),supplierId);await form.getByLabel(text.description,{exact:true}).fill('First try '+language);await form.getByLabel(text.total,{exact:true}).fill('10');await form.getByLabel(text.date,{exact:true}).fill('2026-11-05');
   const firstRevision=await current();await form.getByRole('button',{name:text.save,exact:true}).click();await expect(form).toHaveCount(0);
   expect(posts.filter(post=>post.action==='expense')).toEqual([{action:'expense',revision:firstRevision,status:200}]);
 
@@ -55,11 +55,11 @@ for(const language of ['es','en'] as const)test(`Expenses: new forms use the cur
   // is a real 409; the form adopts the current revision, keeps every field and
   // the second «Save» succeeds exactly once.
   await newExpense.click();form=page.getByRole('dialog',{name:text.newExpense,exact:true});
-  await form.getByLabel(text.savedSupplier,{exact:true}).selectOption(supplierId);await form.getByLabel(text.description,{exact:true}).fill('Concurrent draft '+language);await form.getByLabel(text.total,{exact:true}).fill('25.50');await form.getByLabel(text.date,{exact:true}).fill('2026-11-06');
+  await elegir(form.getByLabel(text.savedSupplier,{exact:true}),supplierId);await form.getByLabel(text.description,{exact:true}).fill('Concurrent draft '+language);await form.getByLabel(text.total,{exact:true}).fill('25.50');await form.getByLabel(text.date,{exact:true}).fill('2026-11-06');
   await bump('Other tab supplier '+language);
   const rejected=page.waitForResponse(response=>new URL(response.url()).pathname===api&&response.request().method()==='POST'&&response.status()===409);await form.getByRole('button',{name:text.save,exact:true}).click();await rejected;
   await expect(form.getByRole('alert')).toHaveText(text.refreshed);
-  await expect(form.getByLabel(text.description,{exact:true})).toHaveValue('Concurrent draft '+language);await expect(form.getByLabel(text.total,{exact:true})).toHaveValue('25.50');await expect(form.getByLabel(text.date,{exact:true})).toHaveValue('2026-11-06');await expect(form.getByLabel(text.savedSupplier,{exact:true})).toHaveValue(supplierId);
+  await expect(form.getByLabel(text.description,{exact:true})).toHaveValue('Concurrent draft '+language);await expect(form.getByLabel(text.total,{exact:true})).toHaveValue('25.50');await expect(form.getByLabel(text.date,{exact:true})).toHaveValue('2026-11-06');await esperarElegido(form.getByLabel(text.savedSupplier,{exact:true}),supplierId);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath('expense-conflict-refreshed-'+language+'.png'),fullPage:true});
   await form.getByRole('button',{name:text.save,exact:true}).click();await expect(form).toHaveCount(0);
   const expensePosts=posts.filter(post=>post.action==='expense');expect(expensePosts.map(post=>post.status)).toEqual([200,409,200]);expect(expensePosts[2].revision).toBe(expensePosts[1].revision+1);

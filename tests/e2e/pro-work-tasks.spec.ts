@@ -7,7 +7,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido} from './helpers';
 import type {WorkTask,WorkTaskMutation,WorkTasksPage,WorkTaskDetail} from '../../src/lib/pro/work-tasks';
 import {stableSnapshotRows} from './stable-rows';
 
@@ -87,7 +87,7 @@ for(const language of ['es','en'] as const)test(`Private work tasks: form, dates
   await workspace.getByRole('navigation').getByRole('button',{name:en?'Changes':'Extras y cambios',exact:true}).dispatchEvent('click');
   await expect(page).toHaveURL(dirtyPath);await expect(form).toBeVisible();await expect(form.getByLabel(en?'Task':'Tarea',{exact:true})).toHaveValue(title);
   await form.getByLabel(en?'Due date (optional)':'Fecha límite (opcional)',{exact:true}).fill('2026-12-15');
-  await form.getByLabel(assigneeLabel,{exact:true}).selectOption(teamMember.id);
+  await elegir(form.getByLabel(assigneeLabel,{exact:true}),teamMember.id);
   await form.getByLabel(en?'Notes (optional)':'Notas (opcional)',{exact:true}).fill('PRIVATE_TASK_NOTE');
   const draftKey='ccr:pro:work-task-draft:v1:'+owner.id+':'+encodeURIComponent(workId);
   await expect.poll(()=>page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toContain('PRIVATE_TASK_NOTE');
@@ -95,11 +95,11 @@ for(const language of ['es','en'] as const)test(`Private work tasks: form, dates
   await form.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();
   const confirmation=page.getByRole('dialog').last();await expect(confirmation.getByRole('button',{name:en?'Keep editing':'Seguir editando',exact:true})).toBeVisible();
   await confirmation.getByRole('button',{name:en?'Keep editing':'Seguir editando',exact:true}).click();
-  await expect(form).toBeVisible();await expect(form.getByLabel(en?'Task':'Tarea',{exact:true})).toHaveValue(title);await expect(form.getByLabel(en?'Due date (optional)':'Fecha límite (opcional)',{exact:true})).toHaveValue('2026-12-15');await expect(form.getByLabel(assigneeLabel,{exact:true})).toHaveValue(teamMember.id);await expect(form.getByLabel(en?'Notes (optional)':'Notas (opcional)',{exact:true})).toHaveValue('PRIVATE_TASK_NOTE');expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(retainedDraft);
+  await expect(form).toBeVisible();await expect(form.getByLabel(en?'Task':'Tarea',{exact:true})).toHaveValue(title);await expect(form.getByLabel(en?'Due date (optional)':'Fecha límite (opcional)',{exact:true})).toHaveValue('2026-12-15');await esperarElegido(form.getByLabel(assigneeLabel,{exact:true}),teamMember.id);await expect(form.getByLabel(en?'Notes (optional)':'Notas (opcional)',{exact:true})).toHaveValue('PRIVATE_TASK_NOTE');expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(retainedDraft);
   await form.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();await confirmation.getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true}).click();
   await expect(form).toHaveCount(0);expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBeNull();expect(bodies).toEqual([]);
   await tasks.getByRole('button',{name:en?'New task':'Nueva tarea',exact:true}).click();
-  await form.getByLabel(en?'Task':'Tarea',{exact:true}).fill(title);await form.getByLabel(en?'Due date (optional)':'Fecha límite (opcional)',{exact:true}).fill('2026-12-15');await form.getByLabel(assigneeLabel,{exact:true}).selectOption(teamMember.id);await form.getByLabel(en?'Notes (optional)':'Notas (opcional)',{exact:true}).fill('PRIVATE_TASK_NOTE');
+  await form.getByLabel(en?'Task':'Tarea',{exact:true}).fill(title);await form.getByLabel(en?'Due date (optional)':'Fecha límite (opcional)',{exact:true}).fill('2026-12-15');await elegir(form.getByLabel(assigneeLabel,{exact:true}),teamMember.id);await form.getByLabel(en?'Notes (optional)':'Notas (opcional)',{exact:true}).fill('PRIVATE_TASK_NOTE');
   loseNextWrite=true;
   await form.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();
   // The pending journal appears before the request commits. Wait for the fake
@@ -110,7 +110,7 @@ for(const language of ['es','en'] as const)test(`Private work tasks: form, dates
   expect(bodies).toHaveLength(1);const originalBody=bodies[0],operation=JSON.parse(originalBody) as WorkTaskMutation;
   let stored=await read(page,owner,workId);expect(stored.items).toHaveLength(1);expect(operation).toMatchObject({action:'create',assignee:''});expect(stored.items[0]).toMatchObject({id:operation.taskId,title,dueDate:'2026-12-15',assignee:'',details:'PRIVATE_TASK_NOTE',status:'open',revision:1});
   const assignment=()=>db.from('pro_team_task_assignments').select('grant_id').eq('owner_id',owner.id).eq('task_id',operation.taskId).throwOnError().then(r=>r.data);expect(await assignment()).toEqual([]);
-  await page.reload();await expect(recovery).toBeVisible({timeout:45000});expect(bodies).toEqual([originalBody]);await expect(form.getByLabel(assigneeLabel,{exact:true})).toHaveValue(teamMember.id);
+  await page.reload();await expect(recovery).toBeVisible({timeout:45000});expect(bodies).toEqual([originalBody]);await esperarElegido(form.getByLabel(assigneeLabel,{exact:true}),teamMember.id);
   await recovery.getByRole('button',{name:en?'Check saved result':'Comprobar guardado',exact:true}).click();
   await expect(recovery).toHaveCount(0);expect(bodies).toEqual([originalBody,originalBody]);
   // The confirmed save then applies the Team member chosen before the answer was lost (Team writer: +1 revision).
@@ -118,7 +118,7 @@ for(const language of ['es','en'] as const)test(`Private work tasks: form, dates
   stored=await read(page,owner,workId);expect(stored.items).toHaveLength(1);expect(stored.items[0].revision).toBe(2);expect(stored.items[0].assignee).toBe('');
   const card=tasks.locator(`[data-work-task="${operation.taskId}"]`);await expect(card).toContainText(title);
   await card.getByRole('button',{name:en?'Edit':'Editar',exact:true}).click();
-  await expect(form.getByLabel(assigneeLabel,{exact:true})).toHaveValue(teamMember.id);await form.getByLabel(en?'Task':'Tarea',{exact:true}).fill(changedTitle);await form.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();
+  await esperarElegido(form.getByLabel(assigneeLabel,{exact:true}),teamMember.id);await form.getByLabel(en?'Task':'Tarea',{exact:true}).fill(changedTitle);await form.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();
   await expect(form).toHaveCount(0);await expect(card).toContainText(changedTitle);
   await card.getByRole('button',{name:en?'Complete':'Completar',exact:true}).click();await expect(card).toHaveCount(0);
   await tasks.getByRole('button',{name:en?'Completed':'Completadas',exact:true}).click();await expect(card).toContainText(changedTitle);
@@ -138,7 +138,7 @@ for(const language of ['es','en'] as const)test(`Private work tasks: form, dates
   // and is kept on unrelated edits; it is never turned into a Team assignment.
   const legacyId=crypto.randomUUID();expect((await post(page,owner,{action:'create',workId,taskId:legacyId,actionId:crypto.randomUUID(),revision:0,title:'Legacy task',details:'',dueDate:null,assignee:'Técnico local'})).status()).toBe(200);
   await page.reload();const legacyCard=tasks.locator(`[data-work-task="${legacyId}"]`);await expect(legacyCard).toBeVisible({timeout:45000});await legacyCard.getByRole('button',{name:en?'Edit':'Editar',exact:true}).click();
-  await expect(form.locator('[data-work-task-legacy]')).toContainText('Técnico local');await expect(form.getByLabel(assigneeLabel,{exact:true})).toHaveValue('');
+  await expect(form.locator('[data-work-task-legacy]')).toContainText('Técnico local');await esperarElegido(form.getByLabel(assigneeLabel,{exact:true}),'');
   await form.getByLabel(en?'Task':'Tarea',{exact:true}).fill('Legacy task kept');await form.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();await expect(form).toHaveCount(0);
   const legacy=(await read(page,owner,workId)).items.find(item=>item.id===legacyId);expect(legacy).toMatchObject({title:'Legacy task kept',assignee:'Técnico local',revision:2});
   expect((await db.from('pro_team_task_assignments').select('task_id').eq('owner_id',owner.id).eq('task_id',legacyId).throwOnError()).data).toEqual([]);

@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {expectNoHorizontalOverflow,onAppPageError,esperarElegido} from './helpers';
 
 // 2026-12-12 (owner decision, final): the Pro «quote with link» editor is retired — /api/pro/quote-create, its atomic
 // direct/project write journal (ccr:pro:direct-quote-write, «Comprobar guardado» replays, the «Cliente guardado» select)
@@ -38,7 +38,7 @@ for(const language of ['es','en'] as const)test(`Direct Pro quote entry opens th
   await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:90000}).toMatch(/^[0-9a-f-]{36}$/);
   const estimateId=new URL(page.url()).searchParams.get('nuevaEstimacion')!;expect(new URL(page.url()).searchParams.get('nueva')).toBeNull();expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe(linkedContact);
   const dialog=page.getByRole('dialog',{name:text.dialog}),editor=page.locator('[data-private-estimate-editor]'),form=editor.locator('[data-private-estimate-form]');
-  await expect(dialog).toBeVisible({timeout:90000});await expect(form.getByRole('combobox',{name:text.customer,exact:true})).toHaveValue(linkedContact,{timeout:60000});
+  await expect(dialog).toBeVisible({timeout:90000});await esperarElegido(form.getByRole('combobox',{name:text.customer,exact:true}),linkedContact,{timeout:60000});
   await form.getByLabel(text.title,{exact:true}).fill('Private direct quote '+language);
   const line=form.locator('[data-private-estimate-line]').first();await line.getByLabel(text.description,{exact:true}).fill('Private direct item '+language);await line.getByLabel(text.price,{exact:true}).fill('1234');
   await expectNoHorizontalOverflow(page);

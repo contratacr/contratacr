@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir} from './helpers';
 import {local,ownerFixture} from './pro-round2-fixture';
 import {crTodayISO} from '../../src/lib/time-cr';
 
@@ -17,8 +17,8 @@ for(const language of ['es','en'] as const)test(`Daily log weather source and au
   await panel.locator('summary').click();
   const weather=panel.locator('[data-daily-log-weather-settings]');
   await expect(weather.getByRole('heading',{name:en?'Weather':'Clima',exact:true})).toBeVisible();
-  await expect(weather.locator('[data-weather-provider]')).toHaveValue('auto');
-  await weather.locator('[data-weather-provider]').selectOption('sandbox');
+  await esperarElegido(weather.locator('[data-weather-provider]'),'auto');
+  await elegir(weather.locator('[data-weather-provider]'),'sandbox');
   await weather.locator('[data-weather-place]').fill('Obra Norte '+tag);
   await weather.locator('[data-weather-lat]').fill('10,5');await weather.locator('[data-weather-lat]').blur();
   await weather.locator('[data-weather-save]').click();
@@ -26,7 +26,7 @@ for(const language of ['es','en'] as const)test(`Daily log weather source and au
   const w=(await f.db.from('pro_daily_log_weather_settings').select('provider,place,latitude,revision').eq('owner_id',f.owner.id).single().throwOnError()).data!;
   expect({...w,latitude:Number(w.latitude)}).toEqual({provider:'sandbox',place:'Obra Norte '+tag,latitude:10.5,revision:1});
   const auto=panel.locator('[data-daily-log-auto-settings]');
-  await auto.locator('[data-auto-enabled]').check();await auto.locator('[data-auto-days]').selectOption('3');
+  await auto.locator('[data-auto-enabled]').check();await elegir(auto.locator('[data-auto-days]'),'3');
   await auto.locator('[data-auto-save]').click();
   await expect(panel.locator('[data-daily-log-automation-message]')).toHaveText(en?'Settings saved.':'Configuración guardada.',{timeout:30000});
   expect((await f.db.from('pro_daily_log_automation').select('enabled,lookback_days,revision').eq('owner_id',f.owner.id).single().throwOnError()).data).toEqual({enabled:true,lookback_days:3,revision:1});

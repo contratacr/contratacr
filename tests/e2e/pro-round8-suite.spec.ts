@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -175,7 +175,7 @@ for(const language of ['es','en'] as const)test(`Round 8: subcontractor access l
   // (1) Owner invites the vendor; the code is shown once; nothing is sent.
   sub=await account(subContext,'r8-sub');
   await openPro(page,job('subs'),en);const panel=page.locator('[data-work-subcontractors]');await expect(panel.locator('[data-subcontractor-invite]')).toBeVisible({timeout:90000});
-  await panel.getByLabel(tr('Proveedor o subcontratista','Vendor or subcontractor'),{exact:true}).selectOption(supplierId);
+  await elegir(panel.getByLabel(tr('Proveedor o subcontratista','Vendor or subcontractor'),{exact:true}),supplierId);
   await panel.getByLabel(tr('Correo de la persona','Person’s email'),{exact:true}).fill(sub.email);
   await panel.getByRole('button',{name:tr('Crear invitación','Create invitation'),exact:true}).click();
   const code=(await panel.locator('[data-subcontractor-code-value]').innerText({timeout:60000})).trim();expect(code).toMatch(/^[A-Z2-9]{12}$/);

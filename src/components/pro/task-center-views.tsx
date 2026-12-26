@@ -1,8 +1,9 @@
 'use client';
+import {Input} from '@/components/ui/input';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
-import {X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {taskViewResultSchema,taskViewsSchema,type TaskViewFilters,type TaskViews} from '@/lib/pro/operations';
 
 /**
@@ -32,13 +33,11 @@ export function TaskCenterViews({accountId,current,disabled,onApply}:{accountId:
  const active=views?.items.find(v=>same(v.filters,current));
  return <div data-task-center-views className="flex min-w-0 flex-wrap items-center gap-2">
   <span className="text-sm font-semibold text-[#52627a]">{t('Vistas guardadas','Saved views')}</span>
-  {views?.items.map(view=><span key={view.id} className="inline-flex min-w-0 items-center rounded-full border border-[#d7e1ea] bg-white">
-   <button type="button" data-task-view={view.name} aria-pressed={active?.id===view.id} disabled={disabled||busy} onClick={()=>onApply(view.filters)} className={`min-h-11 max-w-[14rem] break-words rounded-full px-3 text-sm font-semibold disabled:opacity-50 ${active?.id===view.id?'text-[#008bb5]':'text-[#162543]'}`}>{view.name}</button>
-   <button type="button" data-task-view-delete={view.name} aria-label={t('Borrar vista ','Delete view ')+'"'+view.name+'"'} disabled={disabled||busy} onClick={()=>void send({action:'delete',viewId:view.id})} className="flex h-11 w-9 items-center justify-center rounded-full text-[#68778d] hover:text-[#9b1c1c] disabled:opacity-50"><X aria-hidden="true" className="h-4 w-4"/></button>
-  </span>)}
+  {!!views?.items.length&&<fieldset disabled={disabled||busy} aria-label={t('Vistas guardadas','Saved views')} className="m-0 w-full min-w-0 border-0 p-0"><StatusFilterTabs tabs={views.items.map(view=>({id:view.id}))} value={active?.id??''} onChange={id=>{const view=views.items.find(row=>row.id===id);if(view)onApply(view.filters);}} labelFor={id=>views.items.find(row=>row.id===id)?.name??''} variant="chips" limpiable={false}/></fieldset>}
+  {active&&<Button type="button" variant="ghost" data-task-view-delete={active.name} aria-label={t('Borrar vista ','Delete view ')+'"'+active.name+'"'} disabled={disabled||busy} onClick={()=>void send({action:'delete',viewId:active.id})}>{t('Borrar esta vista','Delete this view')}</Button>}
   {views&&!views.items.length&&naming===null&&<span className="text-sm text-[#68778d]">{t('Todavía no tiene vistas.','No views yet.')}</span>}
   {naming===null?<Button type="button" variant="secondary" data-task-view-save className="min-h-11" disabled={disabled||busy||!views||!!active} onClick={()=>{setNaming('');setError('');}}>{t('Guardar esta vista','Save this view')}</Button>
-  :<form onSubmit={save} className="flex min-w-0 flex-wrap items-center gap-2"><input autoFocus aria-label={t('Nombre de la vista','View name')} placeholder={t('Nombre de la vista','View name')} maxLength={60} value={naming} disabled={busy} onChange={e=>setNaming(e.target.value)} className="min-h-11 min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base sm:w-56"/><Button type="submit" className="min-h-11" disabled={busy}>{busy?t('Guardando…','Saving…'):t('Guardar','Save')}</Button><Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={()=>setNaming(null)}>{t('Cancelar','Cancel')}</Button></form>}
+  :<form onSubmit={save} className="flex min-w-0 flex-wrap items-center gap-2"><span className="block sm:w-56"><Input autoFocus aria-label={t('Nombre de la vista','View name')} placeholder={t('Nombre de la vista','View name')} maxLength={60} value={naming} disabled={busy} onChange={e=>setNaming(e.target.value)}/></span><Button type="submit" className="min-h-11" disabled={busy}>{busy?t('Guardando…','Saving…'):t('Guardar','Save')}</Button><Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={()=>setNaming(null)}>{t('Cancelar','Cancel')}</Button></form>}
   {error&&<p role="alert" className="w-full text-sm text-red-700">{error}</p>}
  </div>;
 }

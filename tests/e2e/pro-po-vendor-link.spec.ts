@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Rows 51, 52 and 53: complete journey of a purchase order. Product decision (2026-11-23): the vendor answers through a secure single-use link WITHOUT a
@@ -65,7 +65,7 @@ for(const language of ['es','en'] as const)test(`Purchase order journey: terms, 
   await expect(detailView.locator('[data-po-terms-address]')).toContainText('Bodega San José');await expect(detailView.locator('[data-po-terms-payment]')).toContainText('50 %');
   const panel=detailView.locator('[data-po-vendor-link]');await expect(panel.getByRole('heading',{name:en?'Vendor confirmation (secure link)':'Confirmación del proveedor (enlace seguro)'})).toBeVisible();
   await expect(panel).toContainText(en?'The vendor does not need an account':'El proveedor no necesita cuenta');await expect(panel.locator('[data-po-vendor-link-status]')).toHaveAttribute('data-po-vendor-link-status','none');
-  await panel.locator('[data-po-vendor-days]').selectOption('7');
+  await elegir(panel.locator('[data-po-vendor-days]'),'7');
   const created=page.waitForResponse(response=>new URL(response.url()).pathname===links&&response.request().method()==='POST');
   await panel.locator('[data-po-vendor-create]').click();const createdBody=await (await created).json();
   const url=await panel.locator('[data-po-vendor-url]').inputValue(),pagePath=`${origin}${en?'/en':''}/orden-proveedor`;expect(url).toMatch(new RegExp(`^${pagePath}#acceso=[A-Za-z0-9_-]{43}$`));

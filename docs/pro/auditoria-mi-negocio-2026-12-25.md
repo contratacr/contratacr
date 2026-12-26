@@ -316,3 +316,16 @@ Tanda 4, en parte: la lista de borradores de "Facturas y pagos" usa `BarraDeList
 Segunda ronda del 26 de diciembre, puntos 4 y 5 (primera parte): en Pagos, los dos botones pasaron al "..." del encabezado, el título repetido quedó solo para lectores de pantalla y las fechas usan `FechaDeFiltro` (el selector de fechas compartido, que solo entrega fechas completas); Gastos usa `BarraDeLista` y una sola tarjeta de totales; "Agregar desde enlace" es una acción del "..." de Productos; Trabajos y Tareas usan `BarraDeLista` y, en teléfono, tarjetas con círculo de ícono. Quedan: tablas de Trabajos y Tareas en computadora, el detalle y el editor del borrador de factura, la lista de cotizaciones privadas, Mensajes, Avisos y Equipo.
 
 Lo que falta de la tanda 3: los filtros de Solicitudes en computadora; los formularios y detalles de las tres secciones (campos, `SelectMenu`, selector de fechas, `<details>` dentro del detalle del cliente y de la cita); Mensajes y Avisos.
+
+## 13. Tercera ronda del 26 de diciembre: lo que faltaba
+
+Lo que la sección 12 deja como pendiente de Facturación, Pagos, Cotizaciones, Mensajes, Avisos, Equipo, formularios de Solicitudes, Trabajos, Tareas y Productos se hizo en esta ronda.
+
+- **Piezas nuevas.** `Desplegable` (`src/components/ui/desplegable.tsx`) se escribe igual que un `<select>` (con sus `<option>`) y dibuja `SelectMenu`; `FilaPlegable` avisa al abrirse y se abre sola si un campo obligatorio de adentro está vacío; `ProRecordCard` acepta el menú con teclado.
+- **Facturación, Pagos y Cotizaciones.** El editor del borrador, sus secciones (cobro, impuestos, receptor, emisor, entrega, recurrencia), los recibos y las cotizaciones privadas usan los campos, desplegables, filas y vacíos del app. No se tocó la factura electrónica.
+- **Avisos, Mensajes y Equipo.** Avisos: "Sin leer / Todos", tipos en pastillas, cada aviso como fila con "..." y las preferencias en una fila que se despliega. Equipo: "Invitar persona" es la única acción principal; personas e invitaciones son filas con "..."; la tabla de permisos pasó a pastillas de rol con una lista de Sí y No.
+- **Solicitudes.** Formularios, etapas, canales, plantillas, importación y organizador de contactos sin controles nativos. Quedan a propósito: las solicitudes de cita (`appointment-requests-workspace.tsx`), porque también las ven clientes que no son admin, y la tabla de datos opcional de "Tabla".
+- **Trabajos y Tareas.** Una sola lista a todo ancho, sin tabla en computadora. En "..." de cada trabajo: anclar, cambiar responsables y seleccionar. En "..." de cada tarea: completar, abrir proyecto y seleccionar; al tocarla se abre su ventana con "Completar tarea". Las casillas aparecen cuando ya hay algo seleccionado, y exportar está en el "..." de la selección. El orden se elige en "Ordenar por".
+- **Productos.** El orden y los datos a la vista están en una fila que se despliega; "Ordenar por" dice el sentido en la misma opción ("Precio, menor a mayor") y ya no hay un botón aparte para invertirlo.
+
+El candado de código cierra además Cotizaciones, Facturación, Pagos, Avisos y Mensajes, Proyectos y Tareas. El de pantalla suma esas secciones, Equipo y Productos.

@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {fixture,local,login,origin,uuid} from './pro-schedule-time-fixture';
 import {bpsToPercent,percentToBps} from '../../src/lib/pro/time-activity-defaults';
 
@@ -38,7 +38,7 @@ for(const language of ['es','en'] as const)test(`Time activity defaults: markup 
   await expect.poll(async()=>(await (await page.request.get(origin+api)).json()).items[activityId]).toEqual({revision:2,markupBps:2000,taxable:false});
   await section.locator('[data-time-manual-open]').click();
   const manual=section.locator('[data-time-manual]');await expect(manual).toBeVisible();
-  await manual.locator('select').filter({hasText:'Pintura'}).selectOption(activityId);
+  await elegir(manual.locator('select').filter({hasText:'Pintura'}),activityId);
   await expect(manual.locator('input[data-time-field="markup"]')).toHaveValue('20');await expect(manual.locator('input[data-time-field="taxable"]')).not.toBeChecked();
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`time-activity-defaults-${language}.png`),fullPage:true});
  }finally{await f.cleanup();}

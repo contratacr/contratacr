@@ -17,7 +17,7 @@ for(const language of ['es','en'] as const)test(`Catalogue list: choose what eac
   const cement=cards.filter({hasText:'Cemento '+id}),sand=cards.filter({hasText:'Arena '+id});
   // Default: stock and price, as before.
   await expect(cement).toContainText('5 '+tr('unidades','units'));await expect(cement).not.toContainText(tr('Costo','Cost'));
-  const picker=page.locator('[data-catalog-columns]');await picker.locator('summary').click();
+  const picker=page.locator('[data-catalog-columns]');await page.locator('[data-catalog-view-options] > button').click();
   await expect(picker.locator('[data-catalog-column="stock"]')).toBeChecked();await expect(picker.locator('[data-catalog-column="cost"]')).not.toBeChecked();
   await picker.locator('[data-catalog-column="cost"]').check();await picker.locator('[data-catalog-column="margin"]').check();await picker.locator('[data-catalog-column="stock"]').uncheck();
   await expect(cement).toContainText(tr('Costo','Cost'));await expect(cement).toContainText(tr('Margen','Margin'));await expect(cement).toContainText('(33 %)');

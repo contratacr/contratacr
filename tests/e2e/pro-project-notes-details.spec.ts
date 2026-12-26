@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // «Notas y llamadas del proyecto» + «Detalles del proyecto» (project-notes-details-local.md).
@@ -127,7 +127,7 @@ for(const language of ['es','en'] as const)test(`Project notes and details: API 
   await header.getByRole('button',{name:en?'Project details':'Detalles del proyecto',exact:true}).click();
   const details=workspace.locator('[data-project-details]');await expect(details.locator('[data-project-details-form]')).toBeVisible({timeout:60000});
   await details.getByText(en?'Purple':'Morado',{exact:true}).click();
-  await details.getByLabel(en?'Project type':'Tipo de proyecto').selectOption({label:en?'Repair':'Reparación'});
+  await elegir(details.getByLabel(en?'Project type':'Tipo de proyecto'),{label:en?'Repair':'Reparación'});
   await details.getByLabel(en?'Project code (optional)':'Código del proyecto (opcional)',{exact:true}).fill('PIN-7');
   await details.getByPlaceholder(en?'New tag':'Nueva etiqueta').fill(en?'Exterior':'Exterior');await details.getByRole('button',{name:en?'Add':'Agregar',exact:true}).click();
   await details.getByRole('button',{name:en?'Save details':'Guardar detalles'}).click();
@@ -140,9 +140,9 @@ for(const language of ['es','en'] as const)test(`Project notes and details: API 
   // ---- UI: hub shows code, type and tags and filters by tag.
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_projects`);
   const projects=page.locator('[data-projects-workspace]');await expect(projects).toBeVisible({timeout:60000});
-  const mobile=(page.viewportSize()?.width??1366)<1024,entry=(id:string)=>projects.locator(mobile?`[data-project-card="${id}"]`:`[data-project-row="${id}"]`);
+  const entry=(id:string)=>projects.locator(`[data-project-card="${id}"]`);
   await expect(entry('p-two')).toContainText('PIN-7');await expect(entry('p-two')).toContainText(en?'Repair':'Reparación');await expect(entry('p-one')).toContainText('Urgente');
-  await projects.locator('[data-projects-tag]').selectOption({label:'Urgente'});await expect(entry('p-one')).toBeVisible();await expect(entry('p-two')).toHaveCount(0);
+  await elegir(projects.locator('[data-projects-tag]'),{label:'Urgente'});await expect(entry('p-one')).toBeVisible();await expect(entry('p-two')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`hub-${language}.png`),fullPage:true});
   expect(runtime()).toEqual([]);
  }finally{await otherContext?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(other);}

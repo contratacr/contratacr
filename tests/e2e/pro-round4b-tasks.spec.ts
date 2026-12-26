@@ -6,7 +6,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir} from './helpers';
 
 // Round 4B items 3 and 4: task assignee chosen from the job's Team (legacy free text kept
 // readable) and Gantt editing (create from the timeline, drag to move, drag the edge to
@@ -72,12 +72,12 @@ for(const language of ['es','en'] as const)test(`Round 4B tasks: Team assignee a
   await expect(card.locator('[data-work-task-legacy-assignee]')).toHaveText(t('Responsable anotado antes: ','Previously noted assignee: ')+'Don Mario (texto anterior)');
   await card.getByRole('button',{name:t('Editar','Edit'),exact:true}).click();
   const form=tasks.locator('[data-work-task-form]'),select=form.getByLabel(t('Responsable (opcional)','Assignee (optional)'),{exact:true});
-  await expect(select).toBeEnabled();await expect(select).toHaveValue('');
+  await expect(select).toBeEnabled();await esperarElegido(select,'');
   await expect(select.locator(`option[value="${contributor.id}"]`)).not.toHaveAttribute('disabled');
   await expect(select.locator(`option[value="${viewer.id}"]`)).toHaveAttribute('disabled','');await expect(select.locator(`option[value="${viewer.id}"]`)).toContainText(t('solo lectura','view only'));
   await expect(select.locator('option',{hasText:other.displayName})).toHaveAttribute('disabled','');
   await expect(form.locator('[data-work-task-legacy]')).toContainText('Don Mario (texto anterior)');
-  await select.selectOption(contributor.id);
+  await elegir(select,contributor.id);
   await shot(page,`assignee-form-${language}-${mobile?'mobile':'desktop'}`);
   const assigned=page.waitForResponse(r=>r.url().endsWith('/api/pro/team')&&r.request().method()==='POST');
   await form.getByRole('button',{name:t('Guardar','Save'),exact:true}).click();expect((await assigned).status()).toBe(200);
@@ -90,7 +90,7 @@ for(const language of ['es','en'] as const)test(`Round 4B tasks: Team assignee a
   await expectNoHorizontalOverflow(page);await shot(page,`assignee-list-${language}-${mobile?'mobile':'desktop'}`);
   // Removing the legacy text and changing the title saves the task, then keeps the same assignee.
   await card.getByRole('button',{name:t('Editar','Edit'),exact:true}).click();
-  await expect(select).toHaveValue(contributor.id);
+  await esperarElegido(select,contributor.id);
   await form.getByRole('button',{name:t('Quitar texto anterior','Remove previous text'),exact:true}).click();
   await form.getByLabel(t('Tarea','Task'),{exact:true}).fill('Instalar gabinetes 4B (cocina)');
   await form.getByRole('button',{name:t('Guardar','Save'),exact:true}).click();
@@ -99,7 +99,7 @@ for(const language of ['es','en'] as const)test(`Round 4B tasks: Team assignee a
   await expect(card.locator('[data-work-task-assignee]')).toHaveText(t('Responsable: ','Assignee: ')+contributor.displayName);
   row=(await f.db.from('pro_work_tasks').select('assignee,revision').eq('owner_id',f.owner.id).eq('id',legacyTask).single()).data!;expect(row).toEqual({assignee:'',revision:3});
   // "No assignee" removes the real assignment.
-  await card.getByRole('button',{name:t('Editar','Edit'),exact:true}).click();await select.selectOption('');
+  await card.getByRole('button',{name:t('Editar','Edit'),exact:true}).click();await elegir(select,'');
   await form.getByRole('button',{name:t('Guardar','Save'),exact:true}).click();
   await expect(tasks.getByRole('status')).toHaveText(t('Responsable quitado.','Assignee removed.'));
   await expect(card.locator('[data-work-task-assignee]')).toHaveCount(0);

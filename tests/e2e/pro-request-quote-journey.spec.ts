@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {appointmentCopy} from '../../src/components/pro/appointment-copy';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarElegido} from './helpers';
 
 type Language='es'|'en';
 const copyFor=(language:Language)=>language==='en'?{
@@ -97,7 +97,7 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
   await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:90000}).toMatch(/^[0-9a-f-]{36}$/);const estimateId=new URL(page.url()).searchParams.get('nuevaEstimacion')!;
   expect(new URL(page.url()).pathname).toMatch(language==='en'?/^\/en\/dashboard\/(?:pro|profesional)$/:/^(?:\/es)?\/dashboard\/(?:pro|profesional)$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe(f.contactId);expect(new URL(page.url()).searchParams.get('volverEstimacion')).toContain('citaSolicitud='+f.requestId);
   const estimateEditor=page.locator('[data-private-estimate-editor]'),estimateForm=estimateEditor.locator('[data-private-estimate-form]');
-  await readyWithRecovery(page,page.getByRole('dialog',{name:copy.privateQuote}),language);await expect(estimateForm.getByRole('combobox',{name:copy.customer,exact:true})).toHaveValue(f.contactId,{timeout:60000});
+  await readyWithRecovery(page,page.getByRole('dialog',{name:copy.privateQuote}),language);await esperarElegido(estimateForm.getByRole('combobox',{name:copy.customer,exact:true}),f.contactId,{timeout:60000});
   await estimateForm.getByLabel(copy.estimateTitle,{exact:true}).fill(f.service);const estimateLine=estimateForm.locator('[data-private-estimate-line]').first();await estimateLine.getByLabel(copy.description,{exact:true}).fill(f.service);await estimateLine.getByLabel(copy.unitPrice,{exact:true}).fill('12500');
   await page.locator('[data-private-estimate-actions]').getByRole('button',{name:copy.saveDraft,exact:true}).click();await expect(estimateEditor).toHaveCount(0,{timeout:60000});
   await expect(page).toHaveURL(requestPath,{timeout:60000});await readyWithRecovery(page,requestDialog(),language);

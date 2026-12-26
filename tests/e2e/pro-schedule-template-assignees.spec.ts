@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {ownerFixture,local,origin,login,headersFor} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir,opcionesDe} from './helpers';
 
 // Row 79 (batch F, migration 560): apply a schedule template choosing who does each template role on this job,
 // in one transaction with a replay-safe receipt. API contract + the UI journey in ES and EN.
@@ -74,9 +74,9 @@ for(const language of ['es','en'] as const)test(`schedule template apply: choose
   const mapping=modal.locator('[data-task-template-mapping]');await expect(mapping).toBeVisible();
   await expect(mapping).toContainText(en?'Assignees on this job':'Responsables en este proyecto');
   const boss=mapping.locator('[data-task-template-map="Maestro de obras"]');
-  await expect(boss.locator('option',{hasText:'Ana Maestra '+tag})).toHaveCount(1);
-  await boss.selectOption('Ana Maestra '+tag);
-  await mapping.locator('[data-task-template-map="Electricista"]').selectOption('');
+  expect((await opcionesDe(boss)).filter(o=>o.texto.includes('Ana Maestra '+tag))).toHaveLength(1);
+  await elegir(boss,'Ana Maestra '+tag);
+  await elegir(mapping.locator('[data-task-template-map="Electricista"]'),'');
   await expectNoHorizontalOverflow(page);
   const preview=modal.locator('[data-schedule-template-preview]');
   await preview.getByRole('button',{name:en?'Apply plan template':'Aplicar plantilla del plan',exact:true}).click();
