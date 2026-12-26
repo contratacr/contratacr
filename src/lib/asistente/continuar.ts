@@ -10,7 +10,7 @@ import {lugarSolo} from '@/lib/asistente/completar';
 import {DETALLE} from '@/lib/asistente/hilo';
 import {certezaSinLugar,esDeLaMisma,pideOtra} from '@/lib/asistente/que-se-conserva';
 import {siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
-import {datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
+import {conSusPalabras,datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
 import {respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
@@ -23,7 +23,7 @@ import type {Chip,ToolContext,ToolResult} from '@/lib/asistente/types';
  *  tools as always; here only what the last list already said is added, so nothing is repeated and nothing is lost. */
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export type Copia=(clave:string,valores?:Record<string,string>)=>string;
-export type Entorno={ctx:ToolContext;copia:Copia;/** proposeCall with the limits of the route. */usar:(tool:string,input:Record<string,unknown>)=>Promise<ToolResult>;/** What the assistant already said in this chat. */dichos:readonly string[];/** Whether that category does what they ask for (cabe.ts), and what is said when none does. */cabe?:(que:string)=>boolean;nadie?:(lugar:string)=>AsistenteReply};
+export type Entorno={ctx:ToolContext;copia:Copia;/** proposeCall with the limits of the route. */usar:(tool:string,input:Record<string,unknown>)=>Promise<ToolResult>;/** What they said before. */antes?:readonly string[];/** What the assistant already said in this chat. */dichos:readonly string[];/** Whether that category does what they ask for (cabe.ts), and what is said when none does. */cabe?:(que:string)=>boolean;nadie?:(lugar:string)=>AsistenteReply};
 
 /** The same need in the same place: running it again would only repeat the list. */
 export function mismaBusqueda(d:Decision|null,m:Memoria|null):boolean{
@@ -302,7 +302,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(pide&&/\b(?:cuanto (?:dura\w*|tarda\w*|tiempo)|cuando (?:pueden?|vienen?|llegan?)|que tan rapido|how (?:soon|long|fast)|when can)\b/.test(fold(text)))return [{kind:'answer',text:copia('dependeDeEllos'),followUps:[PUBLICAR]}];
    // A question is never «noted».
    if(pide&&m.items.length&&PREGUNTA.test(text))return continuar({a:'pregunta_a_todos'},m,text,e);
-   if(pide)return [{kind:'answer',text:datoDelTrabajo(suyo(text),{nombre,lugar:m.input.lugar??'',dichos:e.dichos,hay:m.items.length>0,l:ctx.locale}),followUps:[...(m.items.length?[{label:copia('comoContacto'),text:copia('comoContacto')}]:[]),PUBLICAR]}];
+   if(pide)return [{kind:'answer',text:datoDelTrabajo(suyo(text),{nombre,lugar:m.input.lugar??'',dichos:e.dichos,hay:m.items.length>0,l:ctx.locale,pedido:conSusPalabras(e.antes??[],m.input.que??'',m.input.lugar??'',ctx.locale,x=>(o=>o?o.etiqueta.es===objetivo?.etiqueta.es:null)(objetivoDe(x,ctx.locale)))}),followUps:[...(m.items.length?[{label:copia('comoContacto'),text:copia('comoContacto')}]:[]),PUBLICAR]}];
    const foco=m.foco?m.items.findIndex(x=>x.href===m.foco)+1:0;
    if(foco||m.items.length===1){const r=await continuar({a:'detalle',n:foco||1,tema:'telefono'},m,'',e);return r?.map(x=>x.kind==='answer'?{...x,text:`${copia('confirmeConEllos')} ${x.text}`}:x)??null;}
    return m.items.length?[{kind:'question',text:copia('anotadoLugar'),chips:nombres(m)}]:continuar({a:'no_claro'},m,text,e);
