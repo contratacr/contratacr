@@ -110,13 +110,13 @@ export function client(who) {
       contains(c, v) { where.push(`t.${c} @> ${bind(v)}::jsonb`); return q; },
       order(c, { ascending = true, nullsFirst } = {}) { order.push(`t.${c} ${ascending ? "asc" : "desc"}${nullsFirst === false ? " nulls last" : ""}`); return q; }, limit(n) { max = n; return q; },
       maybeSingle() { single = true; return q; }, single() { single = true; return q; },
-      update(v) { change = v; return q; }, delete() { removal = true; return q; }, insert(v) { added = v; return q; }, upsert(v) { added = v; upsert = true; return q; },
+      update(v) { change = v; return q; }, delete() { removal = true; return q; }, insert(v) { added = v; return q; }, upsert(v, x = {}) { added = v; upsert = x.onConflict ?? true; return q; },
       async run() {
         asked.push(who === "session" ? `session:${table}` : table);
         const w = () => (where.length ? ` where ${where.join(" and ")}` : "");
         try {
           if (removal) { await pg.query(`delete from public.${table} t${w()}`, args); return { data: null, error: null }; }
-          if (added) { const names = Object.keys(added), marks = names.map((n) => bind(added[n])); const r = await many(`insert into public.${table}(${names}) values(${marks})${upsert ? " on conflict do nothing" : ""} returning to_jsonb(${table}.*) j`, args); return { data: single ? r[0]?.j ?? null : r.map((x) => x.j), error: null }; }
+          if (added) { const names = Object.keys(added), marks = names.map((n) => bind(added[n])); const r = await many(`insert into public.${table}(${names}) values(${marks})${typeof upsert === "string" ? ` on conflict(${upsert}) do update set ${names.map((n) => `${n}=excluded.${n}`)}` : upsert ? " on conflict do nothing" : ""} returning to_jsonb(${table}.*) j`, args); return { data: single ? r[0]?.j ?? null : r.map((x) => x.j), error: null }; }
           if (change) { const set = Object.entries(change).map(([k, v]) => `${k}=${bind(v)}`); const r = await many(`update public.${table} t set ${set}${w()} returning to_jsonb(t) j`, args); return { data: r.map((x) => x.j), error: null }; }
           if (o.head) return { data: null, count: Number((await many(`select count(*) n from public.${table} t${w()}`, args))[0].n), error: null };
           const joined = cols.includes("professionals(");
