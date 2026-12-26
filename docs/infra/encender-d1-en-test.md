@@ -68,6 +68,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 855 | que Supabase reciba las propuestas, y la elección de una, que D1 guardó primero (`solicitudes-d1.md`, sección 12), con la 0041 de D1. Necesita la 826, la 837 y la 843 |
 | 856 | sanciones (`sanciones-d1.md`), con la 0042 de D1. Va después de la 848; sin ella se detiene |
 | 857 | que el sitio dé los avisos de postulaciones y del equipo (`avisos-del-sitio.md`). Sin D1; necesita la 847 y no enciende nada |
+| 858 | que Supabase reciba las postulaciones que D1 guardó primero (`empleos-d1.md`, sección 11), con la 0043 de D1. Necesita la 268, la 775, la 828, la 837 y la 843 |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
@@ -154,6 +155,6 @@ Supabase siempre está completo: volver no pierde nada.
 | Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
 | Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
 | Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 11 y la 24; apagar `PLACE_D1_SYNC`, la 7, la 9, la 10 y la 11; apagar `BUSINESS_D1_SYNC`, la 9 y la 24; apagar `QUESTIONS_D1_SYNC`, la 9 |
-| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 36 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 857 (sin avisos anotados), 856, 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 36 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 858 (`empleos` sin cola), 857 (sin avisos anotados), 856, 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
 
 Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.

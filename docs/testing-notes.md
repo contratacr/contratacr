@@ -4,6 +4,18 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Postularse primero en D1 (2026-12-26, apagado; `JOBS_D1_WRITE`, `docs/infra/empleos-d1.md`, sección 11)
+
+Con quien publica (un profesional y un cliente) y dos postulantes:
+
+- [ ] Apagado: postularse con un CV de ContrataCR y carta, con un PDF, y sin carta. Igual que antes.
+- [ ] Encendido: lo mismo. Quien publica recibe un aviso y una tarjeta en Mensajes (el cliente, solo el aviso), abre el CV y la carta, y se ven completos.
+- [ ] Encendido: doble toque en Enviar no repite nada. Volver a la página dice que ya se postuló.
+- [ ] Encendido: postularse, cambiar el CV y abrirlo como quien publica: se ve el de antes del cambio.
+- [ ] Encendido: retirarse, y cambiar el estado desde quien publica: un aviso cada vez.
+- [ ] Con otra cuenta, el enlace del CV contesta que no está disponible.
+- [ ] Regresar desde D1 (`schema` en `apagada`): lo siguiente sale por el camino de antes, al momento.
+
 ## Sanciones en D1 (2026-12-26, apagado; `SANCTIONS_D1_SYNC`, `docs/infra/sanciones-d1.md`)
 
 Con una cuenta del equipo y dos de prueba, y las propuestas primero en D1 encendidas:

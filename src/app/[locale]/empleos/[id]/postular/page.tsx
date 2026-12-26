@@ -1,4 +1,5 @@
 import { crTodayISO } from "@/lib/time-cr";
+import { asentarPostulacionesDe } from "@/lib/jobs/asentar";
 import { duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { notFound, redirect } from "next/navigation";
@@ -39,6 +40,7 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   const ruta = `${prefijoDeIdioma(locale)}/empleos/${jobId}/postular`;
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(ruta)}`);
 
+  await asentarPostulacionesDe(user.id);
   const embedCliente = await embedEmpleadorCliente();
   const camposDelEmpleo = `id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, profiles(full_name))${embedCliente}` as "*";
   const [{ data: visible }, { data: docs }, { data: borrador }, { data: enviada }] = await Promise.all([

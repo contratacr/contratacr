@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-async function handleDrain(request: Request, limit: unknown, checkOnly = false, objeto?: unknown, mensajes = false, propuestas = false, avisos = false) {
+async function handleDrain(request: Request, limit: unknown, checkOnly = false, objeto?: unknown, mensajes = false, propuestas = false, avisos = false, postulaciones = false) {
   if (!process.env.PUSH_WORKER_SECRET && !process.env.CRON_SECRET) {
     return NextResponse.json({ ok: false, error: "push_worker_not_configured" }, { status: 503 });
   }
@@ -25,6 +25,8 @@ async function handleDrain(request: Request, limit: unknown, checkOnly = false, 
     if (mensajes) return NextResponse.json({ ok: true, mensajes: await (await import("@/lib/direct-chat/buzon")).atenderBuzones((await import("@/lib/supabase/admin")).createAdminClient()) });
     // The proposals whose client was not told yet (docs/infra/solicitudes-d1.md, section 12), asked in the same way.
     if (propuestas) return NextResponse.json({ ok: true, propuestas: await (await import("@/lib/projects/propuesta-primero")).contarPropuestasEnEspera((await import("@/lib/supabase/admin")).createAdminClient()) });
+    // The applications to a job that D1 saved and are not finished (docs/infra/empleos-d1.md, section 11).
+    if (postulaciones) return NextResponse.json({ ok: true, postulaciones: await (await import("@/lib/jobs/postular-primero")).contarPostulacionesEnEspera((await import("@/lib/supabase/admin")).createAdminClient()) });
     // The notices that the site gives instead of a trigger and were left for later (docs/infra/avisos-del-sitio.md).
     if (avisos) return NextResponse.json({ ok: true, avisos: await (await import("@/lib/notifications/del-sitio")).contarNotas((await import("@/lib/supabase/admin")).createAdminClient()) });
     const summary = await drainPushOutbox({ limit: normalizePushDrainLimit(limit) });
@@ -44,6 +46,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => ({})) as { limit?: unknown; checkOnly?: unknown; objeto?: unknown; mensajes?: unknown; propuestas?: unknown; avisos?: unknown };
-  return handleDrain(request, body.limit, body.checkOnly === true, body.objeto, body.mensajes === true, body.propuestas === true, body.avisos === true);
+  const body = await request.json().catch(() => ({})) as { limit?: unknown; checkOnly?: unknown; objeto?: unknown; mensajes?: unknown; propuestas?: unknown; avisos?: unknown; postulaciones?: unknown };
+  return handleDrain(request, body.limit, body.checkOnly === true, body.objeto, body.mensajes === true, body.propuestas === true, body.avisos === true, body.postulaciones === true);
 }

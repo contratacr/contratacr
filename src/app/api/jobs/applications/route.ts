@@ -1,5 +1,8 @@
 import { fileBucket } from "@/lib/files";
-import { writeArea } from "@/lib/data-d1";
+import { areaWrite, writeArea } from "@/lib/data-d1";
+import { asentarPostulacion, asentarPostulacionesDelEmpleo } from "@/lib/jobs/asentar";
+import { avisoDeLaPostulacion, contarPostulacion } from "@/lib/jobs/contar-postulacion";
+import type { Papeles } from "@/lib/jobs/postular-primero";
 import { cuentaQueNoLeeEmpleos, postulacionesDeLaCopia } from "@/lib/jobs/copia";
 import { crTodayISO } from "@/lib/time-cr";
 import { NextResponse } from "next/server";
@@ -14,17 +17,11 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { scanUpload } from "@/lib/moderation/files";
 import { quedaPorCompletar } from "@/lib/cv/por-completar";
 import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
-import { drainPushOutbox } from "@/lib/push/worker";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { despuesDeResponder } from "@/lib/after-response";
-import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
-import { seguirEnvio } from "@/lib/direct-chat/objeto";
-import { avisarCambio, copiarCambio } from "@/lib/direct-chat/sin-leer-copia";
-import { avisosDelSitio, contarNotas } from "@/lib/notifications/del-sitio";
-import { avisar, avisarMensaje } from "@/lib/realtime/emitir";
 import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
-import { ESTADOS_POSTULACION, MAX_NOTA, normalizarPreguntas, textoDeRespuesta, validarRespuestas, type TarjetaPostulacion } from "@/lib/jobs/postulacion";
+import { ESTADOS_POSTULACION, MAX_NOTA, normalizarPreguntas, validarRespuestas, type RespuestaFiltro } from "@/lib/jobs/postulacion";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -138,6 +135,33 @@ export async function PUT(req: Request) {
   return error ? ownDbFail(error, req) : json({ ok: true });
 }
 
+type Admin = ReturnType<typeof createAdminClient>;
+type EmpleoRevisado = { title: string; owner: string; pro: string | null; respuestas: RespuestaFiltro[] };
+/** Si esta persona se puede postular, según la base. Una respuesta: por qué no. */
+async function revisarEnLaBase(db: Admin, { jobId, userId, respuestasCrudas, en }: { jobId: string; userId: string; respuestasCrudas: unknown; en: boolean }): Promise<EmpleoRevisado | Response> {
+  const embedCliente = await embedEmpleadorCliente();
+  const { data: job } = await db.from("job_posts")
+    .select(`id, title, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id)${embedCliente}` as "*")
+    .eq("id", jobId).maybeSingle();
+  // El empleador es un profesional o, desde la migración 775, un cliente con perfil de empleador.
+  const empleador = (Array.isArray(job?.professionals) ? job?.professionals[0] : job?.professionals) as { id?: string; profile_id?: string } | null | undefined;
+  const duenoProfileId = duenoDeEmpleo(job as never).profileId;
+  if (!job || job.status !== "published" || !duenoProfileId) return json({ error: en ? "This job is no longer accepting applications." : "Este empleo ya no recibe postulaciones." }, 409);
+  if (job.application_deadline && String(job.application_deadline) < crTodayISO()) return json({ error: en ? "The application deadline has passed." : "El plazo para postularse ya venció." }, 409);
+  if (duenoProfileId === userId) return json({ error: en ? "You cannot apply to your own job." : "No puede postularse a su propio empleo." }, 400);
+
+  // Una que D1 guardó primero y va en camino es una postulación ya hecha.
+  if (!await asentarPostulacionesDelEmpleo(jobId)) return json({ error: en ? "We could not send your application. Try again." : "No pudimos enviar su postulación. Inténtelo nuevamente." }, 503);
+  const { data: previa } = await db.from("job_applications").select("id, status").eq("job_id", jobId).eq("applicant_id", userId).maybeSingle();
+  if (previa) return json({ error: previa.status === "withdrawn" ? (en ? "You withdrew your application to this job." : "Usted retiró su postulación a este empleo.") : (en ? "You already applied to this job." : "Usted ya se postuló a este empleo."), applicationId: previa.id }, 409);
+
+  // Las respuestas, contra las preguntas que el empleo tiene HOY.
+  const preguntas = normalizarPreguntas(job.screening_questions);
+  const validadas = validarRespuestas(preguntas, respuestasCrudas, en);
+  if (!validadas.ok) return json({ error: validadas.error, field: `pregunta:${validadas.preguntaId}` }, 400);
+  return { title: String(job.title ?? ""), owner: duenoProfileId, pro: empleador?.id && empleador.profile_id ? String(empleador.id) : null, respuestas: validadas.respuestas };
+}
+
 export async function POST(req: Request) {
   const limitado = await enforceRateLimit(req, "postulacion-empleo", 40, 3_600_000);
   if (limitado) return limitado;
@@ -153,33 +177,27 @@ export async function POST(req: Request) {
   if (!UUID.test(jobId)) return json({ error: en ? "Job not found." : "Empleo no encontrado." }, 404);
 
   const db = createAdminClient();
-  const embedCliente = await embedEmpleadorCliente();
-  const { data: job } = await db.from("job_posts")
-    .select(`id, title, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id)${embedCliente}` as "*")
-    .eq("id", jobId).maybeSingle();
-  // El empleador es un profesional o, desde la migración 775, un cliente con perfil de empleador.
-  const empleador = (Array.isArray(job?.professionals) ? job?.professionals[0] : job?.professionals) as { id?: string; profile_id?: string } | null | undefined;
-  const duenoProfileId = duenoDeEmpleo(job as never).profileId;
-  if (!job || job.status !== "published" || !duenoProfileId) return json({ error: en ? "This job is no longer accepting applications." : "Este empleo ya no recibe postulaciones." }, 409);
-  if (job.application_deadline && String(job.application_deadline) < crTodayISO()) return json({ error: en ? "The application deadline has passed." : "El plazo para postularse ya venció." }, 409);
-  if (duenoProfileId === user.id) return json({ error: en ? "You cannot apply to your own job." : "No puede postularse a su propio empleo." }, 400);
-
-  const { data: previa } = await db.from("job_applications").select("id, status").eq("job_id", jobId).eq("applicant_id", user.id).maybeSingle();
-  if (previa) return json({ error: previa.status === "withdrawn" ? (en ? "You withdrew your application to this job." : "Usted retiró su postulación a este empleo.") : (en ? "You already applied to this job." : "Usted ya se postuló a este empleo."), applicationId: previa.id }, 409);
-
-  // Las respuestas, contra las preguntas que el empleo tiene HOY.
-  const preguntas = normalizarPreguntas(job.screening_questions);
   let respuestasCrudas: unknown = [];
   try { respuestasCrudas = JSON.parse(String(form.get("answers") ?? "[]")); } catch { /* se valida abajo */ }
-  const validadas = validarRespuestas(preguntas, respuestasCrudas, en);
-  if (!validadas.ok) return json({ error: validadas.error, field: `pregunta:${validadas.preguntaId}` }, 400);
+  // Con JOBS_D1_WRITE, el empleo como lo tiene D1 (docs/infra/empleos-d1.md, sección 11). Si no está claro, decide la base, como siempre.
+  let visto = areaWrite("empleos") ? await (await import("@/lib/jobs/postular-primero")).empleoParaPostularse(db, jobId, user.id) : null;
+  let empleo: EmpleoRevisado | null = null;
+  if (visto) {
+    const v = validarRespuestas(normalizarPreguntas(visto.preguntas), respuestasCrudas, en);
+    if (v.ok) empleo = { title: visto.title, owner: visto.owner, pro: visto.pro, respuestas: v.respuestas }; else visto = null;
+  }
+  if (!empleo) {
+    const revisado = await revisarEnLaBase(db, { jobId, userId: user.id, respuestasCrudas, en });
+    if (revisado instanceof Response) return revisado;
+    empleo = revisado;
+  }
   const nota = String(form.get("note") ?? "").trim().slice(0, MAX_NOTA) || null;
 
   const applicationId = crypto.randomUUID();
   const subidos: string[] = [];
   const fila: Record<string, unknown> = {
     id: applicationId, job_id: jobId, applicant_id: user.id, status: "submitted",
-    note: nota, answers: validadas.respuestas, cover_letter: null, letter_source: "none",
+    note: nota, answers: empleo.respuestas, cover_letter: null, letter_source: "none",
   };
   const limpiar = async () => { if (subidos.length) await fileBucket(db, CV_BUCKET).remove(subidos); };
 
@@ -230,6 +248,20 @@ export async function POST(req: Request) {
     etiquetaCarta = archivo.nombre || (en ? "Cover letter" : "Carta de presentación");
   }
 
+  if (visto) {
+    const primero = await (await import("@/lib/jobs/postular-primero")).postularPrimero(db, {
+      applicationId, userId: user.id, empleo: visto, owner: empleo.owner, pro: empleo.pro, title: empleo.title, note: nota, answers: empleo.respuestas,
+      cv: etiquetaCv, letter: etiquetaCarta, en, papeles: fila as Papeles,
+    });
+    // No se sabe si quedó guardada: no se escribe en otra parte ni se borran sus archivos.
+    if (primero === "espere") return json({ error: en ? "We could not send your application. Try again." : "No pudimos enviar su postulación. Inténtelo nuevamente." }, 503);
+    if (primero) return json({ ok: true, applicationId, conversationId: primero.conversationId });
+    // La copia no bastó: la base lo revisa todo y da la respuesta de siempre.
+    const revisado = await revisarEnLaBase(db, { jobId, userId: user.id, respuestasCrudas, en });
+    if (revisado instanceof Response) { await limpiar(); return revisado; }
+    empleo = revisado;
+    fila.answers = empleo.respuestas;
+  }
   const { error: insertError } = await writeArea("empleos", () => db.from("job_applications").insert(fila));
   if (insertError) {
     await limpiar();
@@ -238,88 +270,12 @@ export async function POST(req: Request) {
     return json({ error: en ? "We could not send your application. Try again." : "No pudimos enviar su postulación. Inténtelo nuevamente." }, 500);
   }
 
-  // ── La tarjeta en Mensajes: la misma conversación de siempre con esa persona ──
-  // Un empleador cliente no tiene conversación directa (es de profesionales):
-  // ve la postulación en «Mis empleos» y recibe el aviso de la campana.
-  const conversationId = !empleador?.id || !empleador.profile_id ? null : await enviarTarjeta(db, {
-    userId: user.id,
-    professionalId: String(empleador.id),
-    professionalProfileId: empleador.profile_id,
-    card: {
-      type: "job_application",
-      applicationId,
-      jobId,
-      jobTitle: String(job.title ?? ""),
-      answers: validadas.respuestas.map((r) => ({ pregunta: r.pregunta, respuesta: textoDeRespuesta(r, en) })),
-      note: nota,
-      cv: { label: etiquetaCv },
-      letter: etiquetaCarta ? { label: etiquetaCarta } : null,
-    },
-  }).catch((error) => { console.error("[jobs/applications] card failed", error); return null; });
-  if (conversationId) await writeArea("empleos", () => db.from("job_applications").update({ conversation_id: conversationId }).eq("id", applicationId));
+  const { conversationId } = await contarPostulacion(db, {
+    applicationId, jobId, userId: user.id, note: nota, answers: empleo.respuestas, owner: empleo.owner, pro: empleo.pro,
+    title: empleo.title, cv: etiquetaCv, letter: etiquetaCarta, en,
+  });
   await db.from("job_application_drafts").delete().eq("user_id", user.id).eq("job_id", jobId);
-  avisoDeLaPostulacion(db, applicationId, duenoProfileId);
-  const tituloEmpleo = String(job.title ?? "su empleo");
-  despuesDeResponder(avisarPorCorreoSinApp({
-    destinatarios: [duenoProfileId], eventId: applicationId,
-    asunto: `Nueva postulación a "${tituloEmpleo}"`,
-    titular: `Una persona se postuló a "${tituloEmpleo}".`,
-    parrafos: ["Ábrala para ver su currículum y sus respuestas."],
-    boton: { texto: "Ver la postulación", ruta: `${empleador?.profile_id ? "/dashboard/profesional?mode=offer&tab=jobs&job=" : "/empleos/mis-empleos?job="}${jobId}&postulante=${applicationId}` },
-    porQue: "Le llega porque publicó un empleo en ContrataCR.",
-    campana: "aviso-postulacion",
-  }), "jobs-application:correo");
   return json({ ok: true, applicationId, conversationId });
-}
-
-type Admin = ReturnType<typeof createAdminClient>;
-/** The notice of what just changed: the database gave it with the row, or it noted it for the site to give (docs/infra/avisos-del-sitio.md). Then its push. */
-function avisoDeLaPostulacion(db: Admin, applicationId: string, persona: string | null) {
-  avisar(persona, { tema: "avisos", que: "nuevo" });
-  const contada = avisosDelSitio() ? contarNotas(db, applicationId) : Promise.resolve(0);
-  despuesDeResponder(contada.then(() => drainPushOutbox({ limit: 10 })), "jobs-application:drain");
-}
-async function enviarTarjeta(db: Admin, { userId, professionalId, professionalProfileId, card }: { userId: string; professionalId: string; professionalProfileId: string; card: TarjetaPostulacion }): Promise<string | null> {
-  const { data: existente } = await db.from("direct_conversations")
-    .select("id, status, contexts")
-    .eq("client_id", userId).eq("professional_id", professionalId)
-    .in("status", ["open", "blocked"])
-    .order("last_message_at", { ascending: false, nullsFirst: false })
-    .limit(1).maybeSingle();
-  // Una conversación bloqueada no se reabre por una postulación: llega al panel igual.
-  if (existente?.status === "blocked") return null;
-  const origen = { type: "profile", title: card.jobTitle, at: new Date().toISOString() };
-  // Their unread number is about to change (docs/infra/sin-leer-d1.md); the copy of the minute ends the note.
-  await avisarCambio([userId, professionalProfileId]);
-  let conversationId = existente?.id as string | undefined;
-  if (!conversationId) {
-    const { data: creada, error } = await db.from("direct_conversations").insert({
-      client_id: userId, professional_id: professionalId, professional_profile_id: professionalProfileId,
-      subject: card.jobTitle, contexts: [origen],
-    }).select("id").single();
-    if (error || !creada) throw error ?? new Error("conversation");
-    conversationId = creada.id as string;
-  } else {
-    const previos = Array.isArray(existente?.contexts) ? existente.contexts as Array<Record<string, unknown>> : [];
-    await db.from("direct_conversations").update({
-      subject: card.jobTitle, contexts: [origen, ...previos.filter((c) => c?.title !== card.jobTitle)].slice(0, 12),
-      client_deleted_at: null, professional_deleted_at: null, updated_at: new Date().toISOString(),
-    }).eq("id", conversationId);
-  }
-  const texto = `Postulación a "${card.jobTitle}"`.slice(0, 2000), seguir = seguirEnvio(db, { conversationId, senderId: userId, body: texto });
-  if (process.env.MENSAJES_DO_WRITE === "1" && !(await (await import("@/lib/direct-chat/buzon")).vaciar(db, conversationId))) throw new Error("earlier messages are still waiting");
-  const { data: enviado, error } = await cambiandoHilo(conversationId, () => db.rpc("send_direct_message_atomic", {
-    p_conversation_id: conversationId,
-    p_sender_id: userId,
-    p_body: texto,
-    p_attachment_urls: [],
-    p_card: card,
-  }));
-  seguir?.({ message: Array.isArray(enviado) ? enviado[0] : enviado, error });
-  if (error) throw error;
-  despuesDeResponder(copiarCambio(), "jobs-application:copia");
-  avisarMensaje({ id: conversationId, client_id: userId, professional_profile_id: professionalProfileId }, userId);
-  return conversationId;
 }
 
 export async function PATCH(req: Request) {
@@ -335,6 +291,7 @@ export async function PATCH(req: Request) {
   if (!UUID.test(id)) return json({ error: en ? "Application not found." : "Postulación no encontrada." }, 404);
   const db = createAdminClient();
   const embedCliente = await embedEmpleadorCliente();
+  if (!await asentarPostulacion(id)) return json({ error: en ? "We could not save it. Try again." : "No se pudo guardar. Inténtelo nuevamente." }, 503);
   const { data: app } = await db.from("job_applications")
     .select(`id, status, applicant_id, cv_file_path, letter_file_path, job_posts!inner(id, title, professionals!job_posts_employer_id_fkey(profile_id)${embedCliente})` as "*")
     .eq("id", id).maybeSingle();

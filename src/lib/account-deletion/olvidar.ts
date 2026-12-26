@@ -58,3 +58,16 @@ export const olvidarPropuestas = (db: SupabaseClient, userId: string) => olvidar
     { table: "projects", column: "client_id", values: [userId] },
   ];
 });
+
+/** The applications it sent, and those to its jobs. What names their documents leaves D1 with the next minute, with any file that was still there (postular-primero.ts). */
+export const olvidarPostulaciones = (db: SupabaseClient, userId: string) => olvidarEnD1("empleos", async () => {
+  const [pros, employers] = await Promise.all([db.from("professionals").select("id").eq("profile_id", userId), db.from("employer_profiles").select("id").eq("profile_id", userId)]);
+  const error = pros.error ?? employers.error;
+  if (error) throw new Error(error.message);
+  const ids = (rows: unknown) => (rows as { id: string }[]).map((row) => row.id);
+  return [
+    { table: "job_applications", column: "job_id", values: ids(pros.data), of: ["job_posts", "employer_id"] },
+    { table: "job_applications", column: "job_id", values: ids(employers.data), of: ["job_posts", "employer_profile_id"] },
+    { table: "job_applications", column: "applicant_id", values: [userId] },
+  ];
+});

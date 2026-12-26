@@ -163,3 +163,14 @@ export const fromDatabase = async (work) => { const kept = process.env.JOBS_D1_R
 export const who = (p) => { globalThis.__who = p && (typeof p === "string" ? { id: p } : p); };
 export const send = async (person, route, method, { query = "", body, params } = {}) => { who(person); const form = body instanceof FormData; return app[route][method](new Request(`https://site.test/api/x${query}`, { method, headers: { origin: "https://site.test", ...(form ? {} : { "content-type": "application/json" }) }, ...(body ? { body: form ? body : JSON.stringify(body) } : {}) }), { params: Promise.resolve(params) }); };
 export const call = async (...a) => { const r = await send(...a); return { ...(await r.json()), status: r.status }; };
+export const byId = (rows) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
+/** The jobs of a professional, with who applied (the screen orders the applicants). */
+export const mine = async (p) => { const r = await call(p, "posts", "GET", { query: "?mine=1" }); return r.jobs ? { ...r, jobs: r.jobs.map((j) => ({ ...j, job_applications: byId(j.job_applications) })) } : r; };
+export const sent = (p) => call(p, "applications", "GET");
+/** What the page "Mis empleos" gives to its screen, or why it does not. */
+export const page = async (p) => {
+  who(p); let tree; try { tree = await app.page.default({ searchParams: Promise.resolve({}) }); } catch (e) { return e.message; }
+  if (tree.type.key === "LoadFailedScreen") return "nothing";
+  const { initialJobs, clientEmployer } = tree.props.children.find((c) => c.props?.initialJobs).props;
+  return JSON.parse(JSON.stringify({ clientEmployer, jobs: initialJobs.map(({ job_applications: _raw, ...j }) => ({ ...j, applications: byId(j.applications) })) }));
+};

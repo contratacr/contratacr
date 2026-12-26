@@ -48,7 +48,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  solicitudes:{sync:'REQUESTS_D1_SYNC',read:'REQUESTS_D1_READ',write:'REQUESTS_D1_WRITE',compareDays:1,own:true,tables:['projects','proposals']},
  // The jobs that each person published, in any state, and the applications to them (docs/infra/empleos-d1.md). What is on the board is
  // `tableros`. Résumés, letters, numbers and the e-mail or phone of an applicant, never.
- empleos:{sync:'JOBS_D1_SYNC',read:'JOBS_D1_READ',compareDays:1,own:true,tables:['job_posts','job_applications']},
+ empleos:{sync:'JOBS_D1_SYNC',read:'JOBS_D1_READ',write:'JOBS_D1_WRITE',compareDays:1,own:true,tables:['job_posts','job_applications']},
  // Prices of a place, the national ones and the price reports for the team (docs/infra/precios-d1.md). The places are in `resenas`, the sources in `negocio`.
  precios:{sync:'PRICES_D1_SYNC',read:'PRICES_D1_READ',compareDays:1,own:true,needs:['resenas','negocio'],tables:['price_items','price_published','price_report_queue']},
  // What each person saved: professionals, promotions, jobs and requests (docs/infra/favoritos-d1.md). The lists of businesses are `guardados`.

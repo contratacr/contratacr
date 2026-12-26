@@ -5,21 +5,10 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test, { after, beforeEach } from "node:test";
-import { ADMIN, ANA, CLARA, CLOSED, EVA, EVERYONE, FILES, LUIS, NADIE, OTTO, PRIVATE, P_EVA, P_OTTO, SQL828, SUSP, TABLES, UNDO828, admin, app, asked, base, call, copy, d1, fromDatabase, jar, many, on, pg, run, same, send, setState, start, state, uid, who } from "./_empleos.mjs";
+import { ADMIN, ANA, CLARA, CLOSED, EVA, EVERYONE, FILES, LUIS, NADIE, OTTO, PRIVATE, P_EVA, P_OTTO, SQL828, SUSP, TABLES, UNDO828, admin, app, asked, base, call, copy, d1, fromDatabase, jar, many, mine, on, page, pg, run, same, send, sent, setState, start, state, uid, who } from "./_empleos.mjs";
 
 beforeEach(() => start(base.after));
 after(() => pg?.close());
-const byId = (rows) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
-/** The jobs of a professional, with who applied (the screen orders the applicants). */
-const mine = async (p) => { const r = await call(p, "posts", "GET", { query: "?mine=1" }); return r.jobs ? { ...r, jobs: r.jobs.map((j) => ({ ...j, job_applications: byId(j.job_applications) })) } : r; };
-const sent = (p) => call(p, "applications", "GET");
-/** What the page "Mis empleos" gives to its screen, or why it does not. */
-const page = async (p) => {
-  who(p); let tree; try { tree = await app.page.default({ searchParams: Promise.resolve({}) }); } catch (e) { return e.message; }
-  if (tree.type.key === "LoadFailedScreen") return "nothing";
-  const { initialJobs, clientEmployer } = tree.props.children.find((c) => c.props?.initialJobs).props;
-  return JSON.parse(JSON.stringify({ clientEmployer, jobs: initialJobs.map(({ job_applications: _raw, ...j }) => ({ ...j, applications: byId(j.applications) })) }));
-};
 const file = async (p, n) => (await send(p, "file", "GET", { params: { id: uid(n) } })).status;
 const everything = async (p) => ({ mine: await mine(p), sent: await sent(p), page: await page(p) });
 const n = (id) => Number(id.slice(0, 8)), ids = (rows) => rows?.map((x) => n(x.id)).sort();
@@ -139,7 +128,7 @@ test("without 828 or its tables of D1 nothing changes; it can be undone and appl
   const objects = async () => (await many("select (select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid where t.tgname like 'area_sync_note%' and c.relname in('job_posts','job_applications'))::int t,(select count(*) from area_sync_tables where area='empleos')::int a"))[0], undo = readFileSync(UNDO828, "utf8");
   assert.deepEqual(await objects(), { t: 6, a: 2 }); for (let i = 0; i < 2; i++) { await admin(undo); assert.deepEqual(await objects(), { t: 0, a: 0 }); } await admin(`update job_posts set title='Sin copia' where id='${uid(101)}'`); await admin(readFileSync(SQL828, "utf8")); assert.deepEqual(await objects(), { t: 6, a: 2 });
   process.env.JOBS_D1_SYNC = process.env.JOBS_D1_READ = "1"; await start(base.before); await run().catch(() => {}); assert.equal((await mine(EVA)).jobs.length, 3);
-  await start(base.after); globalThis.__d1 = d1(FILES.filter((f) => !f.startsWith("0017"))); await run().catch(() => {}); assert.equal((await sent(ANA)).applications.length, 4); assert.equal((await call(EVA, "posts", "PATCH", { body: { id: uid(101), status: "paused" } })).status, 200);
+  await start(base.after); globalThis.__d1 = d1(FILES.filter((f) => !/^00(17|43)/.test(f))); await run().catch(() => {}); assert.equal((await sent(ANA)).applications.length, 4); assert.equal((await call(EVA, "posts", "PATCH", { body: { id: uid(101), status: "paused" } })).status, 200);
 });
 
 test("only these files read the copy, every write of the site passes through it, and the deploy carries its switches", () => {
