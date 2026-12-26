@@ -68,8 +68,9 @@ import {preguntaConcreta,respuestaConcreta} from '@/lib/asistente/pregunta-concr
 import {asuntoDe,esDudaDelDocumento,dudaDelUso} from '@/lib/asistente/dudas-del-uso';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {delCaso} from '@/lib/asistente/del-caso';
+import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado} from '@/lib/asistente/del-hilo';
 import {esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
-import {conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
+import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
 import {afinar,avisoSolo,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
 import {VARIOS,avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
@@ -409,6 +410,19 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),/* «In Quepos»: where they are, not something they look for. */certera:()=>!lugarSolo(dicho.texto,locale)&&dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',lugar:!!lugarSolo(dicho.texto,locale)||!!lugarSolo(dicho.texto.replace(/^(?:nosotros |ahorita |we |i )?(?:estamos|estoy|vivimos|vive|esta|está|are|am|we're|were|i'm|im|he's|she's|hes|shes)\s+(?=(?:en|in|at)\s)/i,''),locale),l:locale});
    if(h){console.log('[asistente] propose',JSON.stringify({path:'herida',abre:h.abre}));return Response.json({replies:[{kind:'answer',text:h.texto,...(h.leve?{followUps:[{label:locale==='es'?'Ver hospitales y clínicas':'See hospitals and clinics',text:`${locale==='es'?'hospitales':'hospitals'}${(z=>z?` ${locale==='es'?'en':'in'} ${z}`:'')([...anteriores.slice(-4),dicho.texto].map(x=>lugarEnFrase(x)?.lugar.etiqueta).findLast(Boolean))}`}]}:{})}],group:'general'},{headers});}
   }
+  // What they themselves said they were doing: the resume that is not finished, who lost the job, a message to somebody they know (del-hilo.ts).
+  if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
+   const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista),h=delHilo(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,oficio:x=>certezaDe(x,locale)?objetivoDe(x,locale)?.etiqueta[locale].toLowerCase()??null:null,lugar:x=>lugarEnFrase(x)?.lugar.etiqueta??'',l:locale});
+   if(h){
+    console.log('[asistente] propose',JSON.stringify({path:'del_hilo',caso:h.caso}));
+    if(h.di)raw={...raw,text:h.di};
+    else if(h.herramienta)return Response.json({replies:[laHerramienta(`hacer_${h.herramienta}`,ctx)],group:'general'},{headers});
+    else{
+     const v=h.verificada?textoVerificado(h.verificada,locale,{sesion:!!user,profesional:!!user?.isProfessional,...(h.doc?{asunto:h.doc}:{})}):null,texto=v?.texto??h.texto,abre=h.doc?laHerramienta(`hacer_${h.doc}`,ctx):null,ruta=h.ruta==='empleos'?'/empleos':h.ruta==='registro'?'/registro/profesional':v?.ruta??null,ir=h.ruta==='empleos'?locale==='es'?'Ver empleos':'See jobs':h.ruta==='registro'?copia('ofrezcoServicios'):v?.ir??null;
+     if(texto)return Response.json({replies:[{kind:'answer',text:texto,...(abre?.kind==='answer'?{href:abre.href,ctaLabel:abre.ctaLabel}:ruta&&ir?{href:`${prefijoDeIdioma(locale)}${ruta}`,ctaLabel:ir}:{}),...(h.seguir?{followUps:h.seguir.map(x=>({label:x,text:x}))}:{})}],group:'general'},{headers});
+    }
+   }
+  }
   // Damp on a wall, something to study, a worker who broke something, and how whoever offers gets found (del-caso.ts).
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)){
    const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista),z=lugarEnFrase(crudo)??(lugarSolo(crudo,locale)?lugarEnFrase(crudo):null);
@@ -443,12 +457,12 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   }
   // A quote, a resume or a letter being dictated, its amounts, and the quote somebody gave them (documento-y-montos.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''))){
-   const monedas=conMoneda([...anteriores,String(raw.text??'')]),contados=monedas?.slice(0,-1)??anteriores,crudo=monedas?.at(-1)??String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),doc=documentoAbierto(dichos),cobra=anteriores.slice(-6).some(quiereCobrar)||cotizaAqui(anteriores.slice(-8));
+   const escritos=[...anteriores,String(raw.text??'')],extras=conExtras(escritos),monedas=conMoneda(extras)??(extras.some((x,i)=>x!==escritos[i])?extras:null),contados=monedas?.slice(0,-1)??anteriores,crudo=monedas?.at(-1)??String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),doc=documentoAbierto(dichos)??(memoriaDe(raw.lista)?.items.length?null:documentoHablado(anteriores)??abreSolo(String(raw.text??''))),cobra=anteriores.slice(-6).some(quiereCobrar)||cotizaAqui(anteriores.slice(-8));
    // The text itself, when that is what they ask for, and the plain questions about the site and the documents (round 56).
    const turnos=limpiarHistorial(raw.history),iBase=turnos.findLastIndex(h=>h.role==='assistant'&&!!deLaCuentaDicha(h.content)),delChat:DelChat={previos:contados,llena:Array.isArray(raw.history)&&raw.history.length>=8,base:iBase<0?null:deLaCuentaDicha(turnos[iBase]!.content),despues:turnos.slice(iBase+1).filter(h=>h.role==='user').map(h=>h.content)};
    const vuelto=vueltoDe(crudo,contados,locale);
    if(vuelto){console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:'vuelto'}));return Response.json({replies:[{kind:'answer',text:vuelto}],group:'general'},{headers});}
-   const reparto=entreVarios(crudo,{dicho:dichos.at(-1)??'',antes:anteriores.slice(-2),l:locale})??parteDe(crudo,locale);
+   const reparto=cuentaEntre(crudo,{antes:anteriores,dichos,l:locale})??delAdelanto(crudo,anteriores,locale)??entreVarios(crudo,{dicho:dichos.at(-1)??'',antes:anteriores.slice(-2),l:locale})??parteDe(crudo,locale);
    if(reparto){console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:'reparto'}));return Response.json({replies:[{kind:'answer',text:reparto}],group:'general'},{headers});}
    {const fijo=temaFijo(crudo);if(!fijo||fijo==='limite-legal'){
     const conLista=!!memoriaDe(raw.lista)?.items.length,yaDicho=doc==='cv'||doc==='carta'?delDocumento(crudo,{sigue:dichos.slice(-3).some(esDelDocumento),doc,constancia:hayConstancia(anteriores),previos:anteriores,l:locale}):null,copiar=!fijo&&!(yaDicho&&!/^(?:Yo no l|I do not make)/.test(yaDicho.texto))&&(doc==='cv'||doc==='carta')?textoDeDocumento(crudo,{doc,antes:anteriores,dichos,l:locale}):null,mensaje=copiar||fijo?null:mensajeParaAlguien(crudo,{antes:anteriores,dichos,lista:conLista&&!temaAbierto(dichos),libro:()=>libroDelChat(numerosDichos(crudo).length?crudo:null,delChat),l:locale}),/* «Y si me paga en tres tractos», with a sum open: it is of that sum, and never the advice of who hires. */deLaSuma=/\b(?:tractos|pagos|cuotas|partes|payments|installments|parts)\b/i.test(crudo)&&dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d)),duda0=copiar||mensaje||deLaSuma?null:dudaDelUso(crudo,{antes:anteriores,dichos,primero:true,l:locale}),/* «Me despidieron, ¿lo cuento?», in a resume, is not a legal question. */duda=fijo&&duda0?.de!=='documento'?null:duda0,h=copiar?laHerramienta(`hacer_${doc as 'cv'|'carta'}`,ctx):null;
