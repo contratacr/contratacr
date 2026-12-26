@@ -9,6 +9,7 @@ import { writeArea } from "@/lib/data-d1";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
+import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
 import { cambiarEnObjeto } from "@/lib/direct-chat/objeto";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { borrarNotasDeVoz } from "@/lib/direct-chat/voz-r2";
@@ -126,13 +127,13 @@ export async function PATCH(req: Request) {
   const editadoEn = new Date().toISOString();
   // In the database first, then in the copies, before answering: the previous text does not stay readable there. The unread
   // notice of the other person carries the same text (corregirVistaPrevia), so its copy goes too.
-  const error = await writeArea(["chat", "avisos"], async () => {
+  const error = await cambiandoHilo(conversacion.id, () => writeArea(["chat", "avisos"], async () => {
     const { error: fallo } = await db.from("direct_messages")
       .update({ body: moderacion.message, edited_at: editadoEn })
       .eq("id", mensaje.id);
     if (!fallo) await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
     return fallo;
-  });
+  }));
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
   cambiarEnObjeto(conversacion.id, userId, mensaje.id, { body: moderacion.message, files: mensaje.attachment_urls });
   avisarHilo(conversacion, userId);
@@ -148,7 +149,7 @@ export async function DELETE(req: Request) {
   if (body.scope === "me") {
     const ocultos = new Set(mensaje.hidden_for ?? []);
     ocultos.add(userId);
-    const { error } = await writeArea("chat", () => db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id));
+    const { error } = await cambiandoHilo(conversacion.id, () => writeArea("chat", () => db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id)));
     if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
     cambiarEnObjeto(conversacion.id, userId, mensaje.id, "ocultar");
     avisarBandeja(userId, conversacion.id);
@@ -176,7 +177,7 @@ export async function DELETE(req: Request) {
   const esVoz = mensaje.message_type === "voz";
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);
 
-  const error = await writeArea(["chat", "avisos"], async () => {
+  const error = await cambiandoHilo(conversacion.id, () => writeArea(["chat", "avisos"], async () => {
     const { error: fallo } = await db.from("direct_messages")
       .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
       .eq("id", mensaje.id);
@@ -191,7 +192,7 @@ export async function DELETE(req: Request) {
       if (pendientes > 0) await db.from("direct_conversations").update({ [campo]: pendientes - 1 }).eq("id", conversacion.id);
     }
     return null;
-  });
+  }));
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
   cambiarEnObjeto(conversacion.id, userId, mensaje.id, "eliminar");
   avisarHilo(conversacion, userId);
