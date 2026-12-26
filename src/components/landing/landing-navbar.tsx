@@ -3190,7 +3190,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               </nav>
             </div>
             {/* The foot never scrolls away (owner 2026-12-26): signing in, the networks and «Salir» stay in sight however many options there are. */}
-            <div data-menu-pie className="shrink-0 border-t border-[#e5e9ee] bg-white px-6 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
+            <div data-menu-pie className="shrink-0 border-t border-[#e5e9ee] bg-white px-6 pb-[max(env(safe-area-inset-bottom),1rem)]">
               {/* Account actions stay together; brand social links finish the drawer. */}
               {/* Como Angi: «Ingresar» con borde y «Crear cuenta» lleno, separados
                   de la lista. shrink-0: el cajón es columna flexible y al abrir

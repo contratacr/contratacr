@@ -122,3 +122,20 @@ test("migration script: the map comes from the single list; --apply only takes s
   const s = summarize([{ ...row("create"), detail: { reviews: 2, reviewsBlocked: 1, photos: 3 } }, { ...row("already_confirmed"), detail: {} }]);
   assert.deepEqual(s.veterinaria, { total: 2, create: 1, already_confirmed: 1, reviews: 2, reviewsBlocked: 1, photos: 3 });
 });
+
+test("a service search is one list: reviewed first, then the ones with an account, then the rest (owner 2026-12-26)", async () => {
+  const { mergeServiceBusinesses } = await import("../../src/lib/directory/section-merge.ts");
+  const biz = (slug, o = {}) => ({ kind: "place", key: `p:${slug}`, slug, name: slug, phone: o.phone ?? null, keywords: [], address: { adminArea2: "Orotina" }, verificationLevel: o.level ?? "unverified",
+    signals: { ratingAvg: o.rating ?? null, reviewCount: o.reviews ?? 0, completeness: 0, ownerManaged: !!o.level } });
+  const pro = (id, o = {}) => ({ id, fullName: id, cantonName: "Orotina", ratingAvg: o.rating ?? null, reviewCount: o.reviews ?? 0, whatsapp: o.phone ?? null });
+  const pros = [pro("con-resenas", { rating: 4.9, reviews: 10 }), pro("sin-resenas", { phone: "8888-1111" })];
+  const places = [biz("nadie"), biz("reclamado", { level: "claimed" }), biz("cinco", { rating: 5, reviews: 40 }), biz("repetido", { phone: "+506 88881111" })];
+  const names = (r) => r.entries.map((e) => (e.kind === "pro" ? e.pro.id : e.item.slug));
+  const one = mergeServiceBusinesses(pros, pros, places, true);
+  assert.deepEqual(names(one), ["cinco", "con-resenas", "sin-resenas", "reclamado"]);
+  assert.deepEqual(one.tail.map((i) => i.slug), ["nadie"]);
+  // Late, or in another order: the professionals on screen do not move.
+  const late = mergeServiceBusinesses(pros, pros, places, false);
+  assert.deepEqual(names(late), ["con-resenas", "sin-resenas"]);
+  assert.deepEqual(late.tail.map((i) => i.slug), ["nadie", "reclamado", "cinco"]);
+});

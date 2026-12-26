@@ -5550,3 +5550,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Con la app cerrada y con la app abierta: tocar en WhatsApp un enlace de "manicura" abre "Uñas y manicure"; el logo no se queda puesto. Tocarlo otra vez también abre.
 - [ ] Con mala conexión, si aparece "Reintentar", el logo sigue en el centro.
 - [ ] La vista previa de una promoción enseña su afiche entero.
+
+## Una sola lista en las búsquedas (26-dic-2026)
+
+- Buscar un servicio (uñas en Orotina), una zona o el nombre de un negocio: una sola lista, sin el título «Negocios», con una sola numeración que coincide con los pines del mapa y un conteo que suma todo.
+- Orden: con reseñas primero; luego los que tienen cuenta (profesionales y negocios reclamados); luego los demás. Los que nadie administra van después del último profesional, también al seguir bajando.
+- Un negocio con el mismo teléfono, o el mismo nombre en el mismo cantón, que un profesional de la lista sale una sola vez.
+- «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
+- Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.

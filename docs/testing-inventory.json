@@ -953,7 +953,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 822,
+          "line": 832,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -961,7 +961,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 853,
+          "line": 864,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -969,7 +969,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 901,
+          "line": 912,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -977,7 +977,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 969,
+          "line": 980,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -985,7 +985,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 983,
+          "line": 994,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -993,7 +993,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 999,
+          "line": 1010,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -1001,7 +1001,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1011,
+          "line": 1022,
           "tag": "Link",
           "label": "{t(\"pagination.status\", { page, total: totalPages })}",
           "handler": "",
@@ -1009,7 +1009,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1017,
+          "line": 1028,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -1017,7 +1017,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1027,
+          "line": 1038,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -97178,19 +97178,19 @@
           "title": "!(await directoryEnabled(page.request))"
         },
         {
-          "line": 82,
+          "line": 81,
           "title": "!vistos"
         },
         {
-          "line": 85,
+          "line": 84,
           "title": "\"an empty list without typed words does not end in a loose colon\""
         },
         {
-          "line": 90,
+          "line": 89,
           "title": "\"a photo whose small copy is missing shows the original\""
         },
         {
-          "line": 101,
+          "line": 100,
           "title": "!pedidas.length"
         }
       ]
@@ -100253,35 +100253,35 @@
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 83,
+          "line": 85,
           "title": "`signed-in menu keeps account actions above centered social links (${native ? 'native' : 'web'})`"
         },
         {
-          "line": 84,
+          "line": 86,
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 85,
+          "line": 87,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 158,
+          "line": 160,
           "title": "'the browser back closes the menu, and a menu closed by its X leaves no entry behind'"
         },
         {
-          "line": 159,
+          "line": 161,
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 196,
+          "line": 198,
           "title": "'a section with two navbars adds a single history entry for the menu'"
         },
         {
-          "line": 198,
+          "line": 200,
           "title": "test.info().project.name.startsWith('webkit')"
         },
         {
-          "line": 199,
+          "line": 201,
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         }
       ]
@@ -108494,39 +108494,27 @@
       "file": "tests/e2e/search-mixed-results.spec.ts",
       "cases": [
         {
-          "line": 8,
+          "line": 6,
           "title": "\"una búsqueda que nombra una sección de negocios lista solo negocios\""
         },
         {
-          "line": 25,
-          "title": "\"una categoría de servicio o una zona no mezcla negocios en su lista\""
+          "line": 28,
+          "title": "\"un servicio, una zona o un nombre: una sola lista numerada, sin «Negocios»\""
         },
         {
-          "line": 35,
-          "title": "\"una zona: la búsqueda normal, profesionales primero y «Negocios» en su bloque\""
-        },
-        {
-          "line": 47,
-          "title": "\"el nombre de un negocio como texto libre: bloque «Negocios» aparte\""
-        },
-        {
-          "line": 48,
+          "line": 30,
           "title": "!(await directoryEnabled(page.request))"
         },
         {
-          "line": 62,
-          "title": "\"una categoría de servicio con negocios: bloque «Negocios» después de los profesionales\""
+          "line": 45,
+          "title": "\"la zona abre la búsqueda normal\""
         },
         {
-          "line": 63,
-          "title": "!(await directoryEnabled(page.request))"
-        },
-        {
-          "line": 90,
+          "line": 51,
           "title": "\"el nombre de un negocio no se queda corto: los primeros y «Ver …» al resto\""
         },
         {
-          "line": 91,
+          "line": 52,
           "title": "!(await directoryEnabled(page.request))"
         }
       ]

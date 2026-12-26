@@ -2086,9 +2086,9 @@ body.ccr-search-sheet-page {
    card before drawing it (190 px) and the card then jumped to its own (174 to 241). The window of search-results-infinite
    keeps long lists light, with markers of the measured height. */
 
-/* The businesses of a search come after ALL its professionals. While there are more to load, a block below the list held
+/* The businesses nobody manages yet come after ALL the professionals of the same list. While there are more to load, a block below the list held
    the view (scroll anchoring) and the new professionals went in above it, unseen. It appears once the list is complete. */
-[data-search-load-more] ~ [data-businesses-section],
+[data-search-load-more] ~ [data-list-tail],
 [data-search-load-more] ~ [data-business-mix-streaming] {
   display: none;
 }
