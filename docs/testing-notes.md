@@ -8,6 +8,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
+
+## Asistente: una respuesta fija solo para su pregunta (2026-12-25, ronda 46, sin variables; `docs/asistente/rondas.md`)
+
+- [ ] "Me están pidiendo un código por WhatsApp" avisa que puede ser una estafa; "ya se lo di" manda a cambiar la contraseña y a soporte. "No me llega el código" sigue explicando el correo no deseado.
+- [ ] Con una lista en pantalla: "¿lo cambio o se arregla?", "¿lo puedo hacer yo?" y "¿es grave?" dan un consejo con el botón de publicar, no un abogado. "¿Necesito permiso para una tapia?" sí manda a la municipalidad.
+- [ ] "¿El primero es bueno?" dice la nota de la lista. "Quiero quitar mi número del perfil" explica qué se puede cambiar y dónde.
+- [ ] "Ya publiqué pero me equivoqué de provincia", "¿dónde veo las propuestas?" y "mi solicitud expiró" llevan a Mis solicitudes, no a publicar otra. "¿Dónde veo trabajos de bodega?" muestra empleos.
+- [ ] "Quién afila cuchillos", "quitar un tatuaje" y "hay abejas, no las quiero matar" no dan zapaterías, salones ni fumigación.
+- [ ] "Flete de Heredia a Limón" muestra Heredia y dice que hay que avisar el destino; "desayuno en La Fortuna" y "con opciones veganas" conserva el desayuno.
+
 ## Asistente: la lista solo si hace ese trabajo (2026-12-25, ronda 45, sin variables; `docs/asistente/rondas.md`)
 
 - [ ] "Quién me afina un piano" y después "en Cartago": dice que no hay categoría, anota la zona y ofrece publicar; "cuánto cobran" no da precios de clases; "clases de piano" sí las muestra.
