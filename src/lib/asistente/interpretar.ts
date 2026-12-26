@@ -343,6 +343,8 @@ function esOtraMas(tambien:string,text:string,que:string):boolean{
  return !!nucleo(resto,['tambien','ademas','aparte','also','too','ahora','despues','then','later','necesitaria','pero','but','renta','rentar','alquilar','rent','hire']);
 }
 /** The model's answer, only as far as it agrees with the list, the flow and what the person wrote. */
+/** Thanks, a goodbye or «I will try with that»: what a farewell has. */
+const SE_DESPIDE=/\b(?:gracias|thank\w*|thx|ty|ok|okay|okey|listo|perfecto|vale|bueno|genial|excelente|entendido|de acuerdo|bye|adios|chao|ya (?:me )?voy|me voy|saliendo|gotta go|im (?:leaving|off)|hasta luego|nos vemos|pura vida|tuanis|great|perfect|got it|cool|nice|awesome|voy a (?:probar|ver|llamar|escribir|revisar)\w*|ya vi|con eso|es todo|eso es todo|thats all|that is all|eso seria|ill (?:try|check|call|look)|will (?:try|check|call|do))\b/;
 export function validar(args:unknown,p:Pedido):Accion|null{
  if(!args||typeof args!=='object')return null;
  const o=args as Record<string,unknown>,s=(k:string)=>typeof o[k]==='string'?(o[k] as string).trim().slice(0,k==='valor'?600:80):typeof o[k]==='number'?String(o[k]):'';
@@ -382,7 +384,8 @@ export function validar(args:unknown,p:Pedido):Accion|null{
   case 'pregunta_contratacr':if(DEL_SITIO[s('sobre')])return {a:'sitio',tema:DEL_SITIO[s('sobre')]!};return {a:'fija',tema:SOBRE[s('sobre') as keyof typeof SOBRE]??'guiada'};
   case 'tramite_o_consejo':return {a:'fija',tema:'tramite'};
   // Believed only when nothing is asked.
-  case 'despedida':return /\?\s*$/.test(p.text)||p.flujo?{a:'otra_cosa'}:{a:'fija',tema:'gracias'};
+  // And only with a word of thanks or of leaving: «ya lo compré» tells something more of what they need.
+  case 'despedida':return /\?\s*$/.test(p.text)||p.flujo||!SE_DESPIDE.test(p.text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase())?{a:'otra_cosa'}:{a:'fija',tema:'gracias'};
   case 'otra_cosa':return {a:'otra_cosa'};
   case 'no_claro':return {a:'no_claro'};
   case 'cancelar':return p.flujo?{a:'cancelar'}:null;

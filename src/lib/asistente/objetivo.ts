@@ -352,6 +352,10 @@ const HECHOS:[RegExp,string][]=[
  [/\b(?:lavadora|secadora|refri\w*|nevera|lavaplatos|lavavajillas|microondas|horno|cocina electrica|congelador|washer|washing machine|dryer|fridge|refrigerator|dishwasher|freezer|oven)\b.{0,14}\b(?:bota|tira|gotea|no (?:enciende|prende|enfria|calienta|centrifuga|lava|seca|sirve|funciona)|hace (?:ruido|bulla)|se (?:dano|jodio|descompuso|malogro)|leak\w*|broke\w*|not working|stopped)\b/,'reparacion_electrodomesticos'],
  // A ramp to be built, not one the place has («farmacia con rampa»).
  [/(?<!\b(?:con|with|teng\w*|tien\w*|hay|has|have|having) (?:\w+ ){0,3})\b(?:rampas?|ramps?)\b/,'construccion'],
+ // A day care or a place to leave it, said of an animal: not a kindergarten (round 51).
+ [/\b(?:guarderia|hotel|hospedaje|pension|daycare|day care|boarding|kennel)s? (?:canin[oa]|para|pa|de|for) (?:\w+ ){0,2}(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|dogs?|cats?|pets?|pupp(?:y|ies))\b|\b(?:dog|cat|pet|puppy)s? (?:boarding|daycare|day care|hotels?|kennels?)\b|\b(?:donde|quien|where|someone|somebody)\b.{0,14}\b(?:dejar|cuid\w*|leave|watch|look after)\b.{0,14}\b(?:mi|mis|my|our|al|a la) (?:\w+ )?(?:perr\w*|gat[oa]s?|mascotas?|dogs?|cats?|pets?)\b/,'cuido_mascotas'],
+ // A wedding and who takes the photos: the photographer of events.
+ [/\b(?:fotograf\w*|photograph\w*|fotos)\b.{0,30}\b(?:boda|bodas|matrimonio|casamiento|quince ?anos?|wedding|weddings|elopement)\b|\b(?:boda|matrimonio|casamiento|nos casamos|me caso|wedding|getting married)\b.{0,40}\b(?:fotograf\w*|photograph\w*)\b/,'fotografia_eventos'],
  [/\b(?:dog|cat|pet|puppy)s? (?:sitters?|sitting|walkers?|walking)\b|\b(?:watch|look after|take care of) (?:our|my|the) (?:\w+ )?(?:dogs?|cats?|pets?|pupp(?:y|ies))\b/,'cuido_mascotas'],
  [/\b(?:sillas? de ruedas|muletas?|andaderas?|wheelchairs?|crutches)\b/,'venta_equipo_medico_dental'],
  // A fence that is not electric.

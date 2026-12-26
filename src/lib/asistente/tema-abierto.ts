@@ -14,11 +14,12 @@ import type {Clave} from '@/lib/asistente/temas';
  * get that») does not end the topic; a list does. Rules only, pure.
  */
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bq\b/g,'que');
-export type Tema='verificacion'|'robo'|'cotizacion'|'bloqueada'|'pasar_pro'|'avisos'|'mal_hecho'|'resena'|'en_uso'|'estafa'|'empleo'|'postulacion'|'negocio'|'solicitud'|'registro_correo'|'reclamo'|'datos'|'sin_respuesta'|'eliminar'|/** A review they wrote themselves. */'resena_mia'|/** Whether who is listed here can be trusted. */'confianza';
+export type Tema='verificacion'|'robo'|'cotizacion'|'bloqueada'|'pasar_pro'|'avisos'|'mal_hecho'|'resena'|'en_uso'|'estafa'|'empleo'|'postulacion'|'negocio'|'solicitud'|'registro_correo'|'reclamo'|'datos'|'sin_respuesta'|'eliminar'|/** A review they wrote themselves. */'resena_mia'|/** Whether who is listed here can be trusted. */'confianza'|/** How the results are ordered, and what is paid. */'orden';
 const TEMAS:[Tema,RegExp][]=[
  ['eliminar',/"Eliminar cuenta"|"Delete account"|la cuenta no se puede recuperar|the account cannot be recovered/],
  ['verificacion',/Verificación de identidad|Identity verification/],
  ['mal_hecho',/^(?:Escríbale qué quedó mal|Write to them saying what)/],
+ ['orden',/^(?:Nadie puede pagar para salir|Nobody can pay to show|Sí ayuda\. Después de que calce|Yes, it helps\. After matching|No\. Hoy no hay planes de pago|No\. There are no paid plans)/],
  ['resena_mia',/^(?:La reseña que usted escribió|You can edit a review you wrote|Sí\. Vuelva a (?:ese perfil|la página donde)|Yes\. Go back to (?:that profile|the page where))/],
  ['confianza',/^(?:Mire las reseñas de su perfil y si tiene el sello|Look at the reviews on their profile and whether)/],
  ['resena',/^(?:Las reseñas las escriben|Reviews are written|Si es falsa u ofensiva|If it is fake or offensive)/],
@@ -100,7 +101,7 @@ const RESPUESTA:Record<Tema,Partial<Record<Pregunta,Clave>>>={
  negocio:{ya_registre:'negocio_aparece',soy:'registro_oficio',otro_dato:'negocio_corregir',me_contactan:'negocio_contacto',dura:'negocio_aparece',no_aparece:'negocio_aparece',corregir:'negocio_corregir',solo_ahi:'negocio_zonas'},
  solicitud:{ninguno:'solo_uno',me_contactan:'solicitud_contacto',dura:'solicitud_aparece',no_aparece:'ver_solicitud',corregir:'solicitud_editar'},
  registro_correo:{a_quien:'a_soporte',ya_reviso:'a_soporte',corregir:'correo_mal_escrito',que_hago:'codigo_pasos',ya_pidio:'escriba_soporte',es_falso:'codigo_invalido'},
- datos:{},eliminar:{pierdo:'que_se_borra'},
+ datos:{},eliminar:{pierdo:'que_se_borra'},orden:{},
  sin_respuesta:{a_varios:'a_varios'},
 };
 /** Said of somebody they look for, or with a need of its own: not about the topic. */
@@ -118,8 +119,46 @@ const RESENA_PROPIA=/\b(?:(?:le |les )?(?:puse|deje|di|escribi|hice|publique)|i 
 export function quienVeMiCorreo(text:string,o:{dichos:readonly string[];lista:boolean}):Clave|null{
  const t=fold(text),n=t.split(' ').length;
  if(o.lista||n>10||!/\b(?:correo|e ?mail)\b/.test(t)||/\b(?:cambi\w*|chang\w*|llega\w*|codigo|code|olvid\w*|forgot|correos de costa rica|paquete|package|busco|ocupo|necesito)\b/.test(t))return null;
- const suyo=/\b(?:mi|mio|my|mine)\b/.test(t)&&/\b(?:ven?|vea|veran|public\w*|visible|sees?|shown?|privad\w*|private|sale|aparece|muestra\w*|hide|ocult\w*)\b/.test(t),trasElTelefono=n<=8&&/^(?:Su teléfono se muestra|Your phone is shown)/.test(o.dichos.at(-1)??'');
+ const suyo=/\b(?:mi|mio|my|mine)\b/.test(t)&&/\b(?:ven?|vea|veran|public\w*|visible|sees?|shown?|privad\w*|private|sale|aparece|muestra\w*|hide|ocult\w*)\b/.test(t),trasElTelefono=n<=8&&(/^(?:Su teléfono se muestra|Your phone is shown)/.test(o.dichos.at(-1)??'')||fue(o.dichos,'quitar_telefono','direccion_publica'));
  return suyo||trasElTelefono?'correo_privado':null;
+}
+/** Whether the last thing said was one of these answers. */
+const fue=(dichos:readonly string[],...claves:Clave[])=>{const u=dichos.at(-1)??'';return !!u&&claves.some(c=>(['es','en'] as const).some(l=>u.startsWith(lo(c,l,{sesion:false,profesional:false}).text.slice(0,40))));};
+const VISIBLE=/\b(?:ven?|vea|vean|veran|se ve|public\w*|visible|sees?|seen|shown?|shows?|showing|privad\w*|private|sal(?:e|ga|en)|aparec\w*|aparez\w*|muestr\w*|hide|hidden|ocult\w*|escond\w*|display\w*)\b/;
+/**
+ * WHAT THE RESERVE OF ROUND 50 STILL GOT WRONG ABOUT THE SITE (round 51). Read by parts (whose it is, what thing, what is asked of it), before any
+ * other reading: their own review, showing higher and what helps, a paid plan, who sees their phone, email and
+ * address, the proposals a request already has, and whether the company learns that an application was withdrawn.
+ */
+function deLaRonda51(t:string,n:number,o:{dichos:readonly string[];lista:boolean}):Clave|null{
+ if(o.lista||n>16)return null;
+ // A paid plan, or whether showing higher is paid.
+ if(n<=12&&(/\b(?:plan(?:es)?|membresias?|suscripcion(?:es)?|version|cuenta|perfil|listing|listado) (?:de pago|pago|paga|pagad[oa]|premium|pro)\b|\b(?:paid|premium) (?:plans?|version|tier|listings?|membership|account|subscription)\b|\bpagar (?:algun|un|por un|por algun) plan\b/.test(t)||fue(o.dichos,'salir_primero','que_ayuda')&&/^(?:(?:y|pero|entonces|and|so|but) )*(?:(?:tengo|hay|debo) que pagar|do i (?:have|need) to pay|is it paid|se paga)\b/.test(t)))return 'plan_pago';
+ // Showing higher, and what helps for it.
+ if(/\b(?:como|how|que hago|que puedo hacer|what (?:do|can) i do)\b/.test(t)&&/\b(?:sal\w*|apare[czs]\w*|sub\w*|estar|quedar|show(?:s| up)?|appear|rank|be|get|move|come up)\b.{0,30}\b(?:mas arriba|de primer\w*|primer[oa]s?|higher|first|at the top|on top)\b/.test(t)&&!/\b(?:primer[oa] (?:vez|ves)|first time)\b/.test(t))return 'salir_primero';
+ if(n<=9&&fue(o.dichos,'salir_primero','que_ayuda','plan_pago')&&/\b(?:fotos?|resenas?|estrellas?|verific\w*|horarios?|photos?|pictures?|reviews?|stars?|hours)\b/.test(t)&&(/\b(?:ayud\w*|cuent\w*|sirv\w*|import\w*|help\w*|counts?|matters?|works?)\b/.test(t)||/^(?:y|and|what about)\b/.test(t)))return 'que_ayuda';
+ // Who sees their phone, and then their address.
+ const mio=/\b(?:mi|mis|my)\b/.test(t),trasContacto=fue(o.dichos,'quitar_telefono','correo_privado','direccion_publica')||/^(?:Su teléfono se muestra|Your phone is shown)/.test(o.dichos.at(-1)??'');
+ if(/\b(?:telefono|numero|celular|whatsapp|phone|number)\b/.test(t)&&!/\b(?:primer\w*|segund\w*|first|second|del? (?:el|la|ese|esa)|su telefono|their|his|her)\b/.test(t)&&(mio&&/\b(?:no quiero que|(?:dont|do not) want)\b/.test(t)&&VISIBLE.test(t)||n<=8&&trasContacto&&/\b(?:quit\w*|ocult\w*|escond\w*|hide|remove|ven?|public\w*|what about|y (?:el|mi))\b/.test(t)))return 'quitar_telefono';
+ if(/\b(?:direccion|address)\b/.test(t)&&!/\b(?:cambi\w*|correg\w*|corrij\w*|mal|equivocad\w*|wrong|chang\w*|fix|update|del? (?:el|la|ese|esa) |primer\w*|segund\w*|first|second|their|su direccion)\b/.test(t)&&(mio&&VISIBLE.test(t)||n<=7&&trasContacto))return 'direccion_publica';
+ // The proposals a request already has, when it is edited.
+ if(n<=12&&/\b(?:propuestas?|ofertas?|cotizaciones|proposals?|offers?|quotes?)\b/.test(t)&&/\b(?:ya me|me (?:llegaron|mandaron|enviaron|hicieron)|que tengo|ya tengo|i (?:already )?(?:got|have|received)|se (?:pierden|borran|van)|pierdo|(?:do|will) i lose|are (?:they )?(?:lost|deleted|gone)|happens|pasa con)\b/.test(t)&&(fue(o.dichos,'solicitud_editar','solicitud_fotos','ver_solicitud','solicitud_ya_cerrada')||/\b(?:edit\w*|cambi\w*|categoria|category|chang\w*)\b/.test(t)))return 'solicitud_propuestas';
+ // An application taken back: whether the company learns, and applying again.
+ if(n<=10&&fue(o.dichos,'postulacion_quitar','postulacion_fija','postulacion_enviada','postulacion_retirada','postulacion_otra')){
+  if(/\b(?:empresa|empleador\w*|patron\w*|jefe|ellos|company|employer|they)\b/.test(t)&&/\b(?:se dan? cuenta|se entera\w*|sabe\w*|(?:le|les) (?:avisan|llega|dicen)|notif\w*|find out|knows?|notified|told|notice\w*|ve[n]?\b|see)\b/.test(t))return 'postulacion_retirada';
+  if(/\b(?:otra ve[zs]|de nuevo|again|volver a|re ?apply|otro puesto|another (?:job|position|opening))\b/.test(t)&&/\b(?:aplic\w*|postul\w*|appl\w*|puesto|job|position|opening)\b/.test(t))return 'postulacion_otra';
+ }
+ // The review they wrote: taking it down, or changing it.
+ if(n<=12&&/\b(?:mi|my) (?:propia |own )?(?:resena|review|opinion|calificacion|comentario)\b/.test(t)&&!/\b(?:perfil|negocio|profile|business|me (?:dej|pus|escrib)\w*|left me|about me|clientes?|customers?|falsa|fake)\b/.test(t)){
+  if(/\b(?:borr\w*|elimin\w*|quit\w*|delet\w*|remov\w*|take (?:it )?down)\b/.test(t))return 'resena_borrar';
+  if(/\b(?:edit\w*|cambi\w*|correg\w*|corrij\w*|chang\w*|fix\w*|updat\w*)\b/.test(t))return 'resena_mia_editar';
+ }
+ return null;
+}
+/** Before «what they already did» (ya-lo-hizo.ts): the place of a business is not changed in the panel, so «I already fixed it» is not about what the panel saves. */
+export function trasLaUbicacion(text:string,dichos:readonly string[]):Clave|null{
+ const t=fold(text);
+ return t.split(' ').length<=10&&fue(dichos,'negocio_ubicacion','negocio_cambio')&&/\b(?:ya (?:l[oa] |les )?(?:corregi|cambie|reporte|avise|hice|puse|mande|dije)|already (?:did|fixed|changed|reported|told)|(?:sale|sigue|aparece) igual|still (?:the same|shows|wrong|there))\b/.test(t)?'negocio_cambio':null;
 }
 /** The answer inside the open topic, or of something of theirs that needs no topic. null = nothing of this. */
 export function delTemaAbierto(text:string,o:{dichos:readonly string[];/** A list on screen: the topic is over. */lista:boolean;l:'es'|'en'}):Clave|null{
@@ -128,6 +167,7 @@ export function delTemaAbierto(text:string,o:{dichos:readonly string[];/** A lis
  // Money given and nobody there: where it is reported, never a list of lawyers.
  if(PLATA_DADA.test(t)&&CANTIDAD.test(t)&&SE_FUE.test(t)&&!SU_TRABAJO.test(t)&&!busca)return 'sin_devolver';
  if(busca)return null;
+ const delSitio51=deLaRonda51(t,n,o);if(delSitio51)return delSitio51;
  if(/\b(?:correo|e ?mail|cuenta)\b.{0,24}\b(?:(?:ya )?(?:esta|existe|estaba) ?(?:en uso|registrad\w*|ocupad\w*|usad\w*)?|(?:already|is) (?:in use|taken|registered|used|exists?|has an account)|in use|already (?:exists|registered|taken))$/.test(t)&&/\b(?:uso|registrad\w*|ocupad\w*|usad\w*|existe|use|taken|registered|used|exists?|account)\b/.test(t))return 'correo_en_uso';
  // Posted, and it cannot be found: where each thing is.
  if(!o.lista&&n<=14&&PUBLICO.test(t)&&PREGUNTAS.find(([k])=>k==='no_aparece')![1].test(t)&&!/\b(?:facebook|marketplace|instagram|resena|review)\b/.test(t)){const c=QUE_PUBLICO.find(([r])=>r.test(t))?.[1];if(c)return c;}

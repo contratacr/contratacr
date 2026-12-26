@@ -31,6 +31,7 @@ const VACIAS=palabras(`
 `);
 /** What is not work for somebody: the site and the account, people, talking, money, time, how it went. `x*`: also with another ending. */
 const DE_OTRO_TEMA=new RegExp(`^(?:${`
+ plan planes plans premium membres* suscrip* subscri* empresa empresas employer* empleador* patron patrono
  contratacr contrata pagina paginas sitio sitios site sites app apps aplicacion* website web platform plataforma asistente assistant bot chat
  cuenta cuentas account* usuari* user users username perfil* profile* registr* regist* sign signup signed login log logged sesion session clave claves contrasen* password* codig* code codes verific* verif* confirm* correo correos correito* email* mail mails gmail hotmail spam bandeja inbox notific* avis* arrepent* arrepient* regret* alert* link* enlace* boton* button* pantalla* formulario* form forms
  solicitud* solisitud* request* publiq* publica* publico publican public post posts posted posting anuncio* anuncie propuest* proposal* oferta* offer* resena* review* calific* estrella* star stars rating* sello badge check mark favorit* categoria* category lista listas list listed listing* opcion* option*
@@ -61,7 +62,7 @@ function suyas(cat:string):Set<string>{
 }
 /** Talking to somebody, paying or typing: «con quien hablo» names no speech therapy, «me equivoqué en el teléfono» no repair. */
 const TRATO=/\b(?:hablo|hablar|llamo|llamar|pago|pagar|digo|escribo|equivoq\w*|puse|avisan?|talk|speak|call|pay)\b/;
-const SE_CONTRATA=/\b(?:ocup(?:o|amos)|necesit(?:o|amos)|busc(?:o|amos)|alguien que|(?:i|we) need|looking for|someone to)\b/;
+const SE_CONTRATA=/\b(?:ocup(?:o|amos)|necesit(?:o|amos)|busc(?:o|amos)|alguien q(?:ue)?|(?:i|we) need|looking for|someone to)\b/;
 export type Evidencia='suya'|'algo'|null;
 /** `cat`: the Spanish name of the category (cabe.ts, nombreDe). */
 export function evidenciaDe(cat:string,text:string,l:'es'|'en'):Evidencia{
@@ -91,7 +92,7 @@ export function nombraEso(que:string,text:string,antes:readonly string[],l:'es'|
  const suya=antes.slice(-4).findLast(x=>loNombrado(x).length>0||DEL_SITIO.test(fold(x)));
  return !!suya&&evidenciaDe(cat,suya,l)!==null;
 }
-const nombraTrasElSitio=(que:string,text:string,antes:readonly string[],l:'es'|'en')=>dejaTecnologia(nombreDe(que),text,antes,l,true)&&(evidenciaDe(nombreDe(que),text,l)==='suya'||PIDE.test(fold(text))&&nombraEso(que,text,antes,l));
+const nombraTrasElSitio=(que:string,text:string,antes:readonly string[],l:'es'|'en')=>dejaTecnologia(nombreDe(que),text,antes,l,true)&&(evidenciaDe(nombreDe(que),text,l)==='suya'||/* After the site, «is there», «where» or «also» ask for nobody: it takes «I need», «I am looking for». */(SE_CONTRATA.test(fold(text))||/\b(?:show me|muestr\w*|otr[oa]s|others?|mas opciones|more options)\b/.test(fold(text)))&&nombraEso(que,text,antes,l));
 /** They ask for somebody or for something more. */
 const PIDE=/\b(?:busc(?:o|amos|ando|a|ame|ueme)|ocup(?:o|amos|aria)|necesit(?:o|amos|aria)|quier(?:o|emos)|quisiera|tambien|ademas|aparte|de paso|otra cosa|(?:mejor|entonces|ahora|digo) (?:un[oa]?|el|la|alguien)|hay (?:un|una|algun|alguna|alguien|quien)|quien(?:es)?|alguien|donde|need|want|looking for|find|also|as well|another thing|instead|forget|who|anyone|someone|somebody|where|what about|how about|is there|are there)\b/;
 const PIDE_ALGO=/\b(?:comprar|busco|ocupo|necesito|(?:un )?lugar (?:para|donde)|quien (?:me )?\w+|buy|looking for|i need|a place (?:to|for)|someone to|(?:o|or) (?:al menos|por lo menos|at least))\b/;

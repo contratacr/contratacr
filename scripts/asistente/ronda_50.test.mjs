@@ -78,7 +78,7 @@ test('a short question after a danger is about that danger; with a list on scree
  dice=null;
  let r=await turnos(['huele mucho a gas en la cocina','¿toco el timbre del vecino?']);assert.ok(/9-1-1/.test(r[1])&&!LISTA.test(r[1])&&!/No le entendí/.test(r[1]),r[1]);
  r=await turnos(['me pega corriente la refri, vivo en San Ramón','¿y otro más?']);assert.ok(!r[1].startsWith('No lo use'),r[1]);
- r=await turnos(['se me cayó un árbol encima del portón','en Guápiles','es bastante grande el tronco']);assert.ok(!/9-1-1/.test(r[2]),r[2]);
+ r=await turnos(['se me cayó un árbol encima del portón','en Guápiles','es bastante grande el tronco']);/* Round 51: while it is open, a detail gets the essential of that danger again, not «noted». */assert.ok(/No lo corte usted/.test(r[2])&&!/Anotado/.test(r[2]),r[2]);
 });
 test('a way of speaking is no emergency',async()=>{
  dice=null;

@@ -167,8 +167,20 @@ const RESPUESTAS={
  // «Código incorrecto o expirado. Solicite uno nuevo.» is what the screen says (messages, otpError).
  codigo_invalido:{es:'La pantalla lo rechaza cuando está mal escrito o ya venció. Pida uno nuevo ahí mismo y escriba ese. Si sigue sin servir, escriba a soporte con el correo que usa.',en:'The screen rejects it when it is mistyped or has expired. Ask for a new one right there and type that one. If it still does not work, write to support with the email you use.',a:SOPORTE},
  resena_mia_editar:{es:'Se edita donde la dejó: vuelva a esa página, entre a Reseñas y ahí está la suya, con la opción de editarla.',en:'You edit it where you left it: go back to that page, open Reviews and yours is there, with the option to edit it.'},
+ // Round 51. Read in the code: the terms (order of the results, claiming a page is free), the edit and delete of a request (api/projects), the withdrawal of an application (api/jobs/applications) and the public page of a professional (province and canton only).
+ plan_pago:{es:'No. Hoy no hay planes de pago: buscar, contactar, publicar y registrar su negocio es gratis, sin comisión por los trabajos. Tampoco se puede pagar para salir más arriba en los resultados.',en:'No. There are no paid plans today: searching, contacting, posting and listing your business is free, with no commission on the work. Nobody can pay to show higher in the results either.',a:d('/como-ordenamos','Ver cómo ordenamos','See how we rank')},
+ que_ayuda:{es:'Sí ayuda. Después de que calce lo que buscan y la zona, cuentan estar verificado, tener fotos, contacto y horario al día, y las reseñas de sus clientes. Pagar no cambia la posición.',en:'Yes, it helps. After matching the search and the area, what counts is being verified, having photos, contact and hours up to date, and the reviews of your customers. Paying does not change the position.',a:d('/como-ordenamos','Ver cómo ordenamos','See how we rank')},
+ solicitud_propuestas:{es:'Las propuestas que ya le llegaron siguen ahí: editar la solicitud cambia el servicio, la descripción y la zona, y no las borra. Si la cierra y después la elimina, sí se van con ella.',en:'The proposals you already got stay there: editing the request changes the service, the description and the area, and does not delete them. If you close it and then delete it, they go with it.',a:MIAS},
+ postulacion_retirada:{es:'A la empresa deja de salirle su postulación en la lista, y ya no puede ver su currículum ni sus datos. Si ya la había visto, puede notar que no está.',en:'Your application stops showing on the company\'s list, and they can no longer see your résumé or your details. If they had already seen it, they may notice it is gone.',a:d('/dashboard/profesional?tab=applications','Ver mis postulaciones','See my applications')},
+ direccion_publica:{es:'En un perfil profesional sale la zona donde atiende, con la provincia y el cantón que usted elige en Mi perfil, en "Ubicación del servicio". La página de un negocio sí muestra la dirección del local; si está mal, se corrige con "Sugerir un cambio" en esa página.',en:'A professional profile shows the area you serve, with the province and the canton you choose in My profile, under "Service location". The page of a business does show the address of the place; if it is wrong, it is corrected with "Suggest an edit" on that page.',a:PERFIL},
 } satisfies Record<string,Ficha>;
 export type Clave=keyof typeof RESPUESTAS;
+/** How every answer of here begins: the last thing said was about the site or what is theirs. */
+let comienzos:Set<string>|null=null;
+export function esDeLoSuyo(dicho:string):boolean{
+ comienzos??=new Set((Object.values(RESPUESTAS) as Ficha[]).flatMap(f=>[f,f.sesion,f.profesional].flatMap(x=>x?[x.es.slice(0,40),x.en.slice(0,40)]:[])));
+ return comienzos.has(dicho.slice(0,40));
+}
 /** The answer of one key, for that account. */
 export function lo(clave:Clave,l:L,q:Quien):Respuesta{
  const f:Ficha=RESPUESTAS[clave],x=q.profesional&&f.profesional||q.sesion&&f.sesion||f;

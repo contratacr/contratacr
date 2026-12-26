@@ -7,9 +7,11 @@ import {lugarDudoso,lugarEnFrase,yaAclarado} from '@/lib/asistente/tools/buscar/
  * fixes it, with the zone they said. While it is open, «can I keep using it?», «should I turn it off?» and «what do I do?» get that answer and
  * never «the profiles do not say». Only what the official sources say (docs/asistente/rondas.md, round 48); no repairs and no diagnosis. Pure.
  */
-export type Peligro='electrico'|'agua_luz'|'cable'|'gas'|'monoxido'|'estructura'|'sismo'|'inundacion'|'arbol'|'intoxicacion'|/** Breathed, not swallowed (round 50). */'inhalado'|/** Somebody inside a tank, a well or a pit who does not come out. */'espacio'|'violencia'|/** Another one, only as the model reads it: nothing here knows how it is said. */'otro';
+export type Peligro='electrico'|'agua_luz'|'cable'|'gas'|'monoxido'|'estructura'|'sismo'|'inundacion'|'arbol'|'intoxicacion'|/** Breathed, not swallowed (round 50). */'inhalado'|/** Somebody inside a tank, a well or a pit who does not come out. */'espacio'|'violencia'|/** Another one, only as the model reads it: nothing here knows how it is said. */'otro'|/** The meter of the house, which is the company's (round 51). Only rules read it: the model is not asked for it. */'medidor';
 /** What the model may answer in the reading it is already asked (interpretar.ts, categoria.ts). The text is always the one of here. */
 export const PELIGROS:readonly Peligro[]=['electrico','agua_luz','cable','gas','monoxido','estructura','sismo','inundacion','arbol','intoxicacion','inhalado','espacio','violencia','otro'];
+/** Every kind, with the ones only the rules read. */
+export const TODOS:readonly Peligro[]=[...PELIGROS,'medidor'];
 export const PIDE_PELIGRO='"peligro": "no" casi siempre. Otro valor solo si lo que cuenta el mensaje puede matar o herir a alguien AHORA si nadie se aparta: electrico (un aparato o enchufe da corriente o echa chispas), agua_luz (agua donde hay electricidad), cable (cable de la calle), gas, monoxido, estructura (algo se les puede caer encima), sismo (casa dañada por un temblor), inundacion, arbol, intoxicacion (tragó algo), inhalado (respiró humo, vapores o químicos), espacio (alguien no sale de un tanque, pozo o hueco), violencia, otro. Una avería, una gotera, algo viejo, roto o sucio, un dolor, un animal enfermo, un trabajo por hacer, un gusto o una exageración es "no".';
 /** Only a value of the list, exactly; anything else is no danger. */
 export const peligroValido=(x:unknown):Peligro|null=>typeof x==='string'&&(PELIGROS as readonly string[]).includes(x)?x as Peligro:null;
@@ -30,6 +32,8 @@ const AGUA_LUZ=new RegExp(`\\b${MOJA}\\b(?: (?!y |and |ocupo |necesito |need |al
 // The line of the street
 const LINEA=w('(?:cables?|lineas?|alambres?) (?:\\w+ ){0,2}(?:de (?:la )?)?(?:luz|corriente|electric\\w*|alta tension|tension|poste)|postes?(?: de (?:la )?luz)?|transformador|tendido(?: electrico)?|cables? (?:de la calle|del poste)|street (?:wires?|lines?|cables?)|power ?lines?|(?:electric\\w*|power|live) (?:wires?|lines?|cables?)|(?:utility|power|light|electric) poles?|transformer'),SUELTO=w('cables?|alambres?|wires?'),EN_LA_CALLE=w('calle|acera|carretera|camino|poste|afuera|frente a|jardin|patio|street|sidewalk|road|driveway|yard|outside|pole'),NO_ES_LUZ=w('internet|fibra|television|tele|tv|telefono|kolbi|cabletica|liberty|wi ?fi|fiber|phone');
 const EN_EL_SUELO=w('caid\\w*|cay(?:o|eron|endo)|se (?:\\w+ )?(?:cae|cayo|solto|revento|desprendio)|tirad\\w*|en el (?:suelo|piso|zacate)|colgand\\w*|guind\\w*|reventad\\w*|suelt[oa]s?|down|downed|fell|fallen|hanging|on the (?:ground|street|sidewalk|road|grass)|lying|snapped|loose|low');
+// The meter: it is the company's, not an electrician's.
+const MEDIDOR=w('medidor(?:es)?|(?:electric\\w* |power |light )meter|meter box'),ARDE=w('humo|humea\\w*|chispa\\w*|chispe\\w*|fuego|llamas?|quem\\w*|incendi\\w*|arde|ardiendo|tron\\w*|explot\\w*|smok\\w*|spark\\w*|fire|flames?|burn\\w*|explod\\w*');
 // Gas and carbon monoxide
 const GAS=/\b(?:olor(?:es)?|huel\w*|oliendo|oler|fugas?|escape|escap\w*|sal(?:e|iendo|iendose)|smell\w*|leak\w*|odou?r)\b(?: (?!y |and |o |or |pero |but )\w+){0,4} gas\b(?! (?:lawn|station|mower|oven range))|\bgas\b(?: (?!y |and |o |or |pero |but |station )\w+){0,3} (?:leak\w*|smell\w*|odou?r|fug\w*|escap\w*|se (?:esta )?sal\w*|huel\w*)\b/,NO_ES_GAS=w('refrigerante|freon|refrigerant|(?:gas|fuga) (?:de|del|of) (?:la |el |mi |aire )*(?:refri\\w*|nevera|aire|ac|congelador)|refresco|estomago|panza|stomach');
 const CO=w('monoxid\\w*|monoxide|monxide|co (?:alarm|detector)'),CO_SUENA=w('suen\\w*|son(?:o|ando)|pit\\w*|activ\\w*|dispar\\w*|marca\\w*|salt\\w*|go(?:es|ing)? off|went off|beep\\w*|ring\\w*|sound\\w*|alarm(?:ed)?|leak\\w*|fuga|intoxic\\w*|poison\\w*|hay|huele|creo|think|sera');
@@ -52,6 +56,7 @@ const TIEMBLA=w('temblor\\w*|tembl(?:o|ando)|sismos?|terremoto|earthquakes?|trem
 const RIO=w('rio|quebrada|acequia|creek|river|stream'),CRECE=w('crec\\w*|subi\\w*|sube|desbord\\w*|se (?:esta |nos )?(?:meti\\w*|viene|vino)|lleg(?:o|ando) (?:a|hasta)|rising|rose|overflow\\w*|flood\\w*|coming (?:in|up)'),SUBE_AGUA=/\b(?:agua|water)\b(?: \w+){0,4} (?:rodillas?|cintura|knees?|waist)\b|\b(?:atrapad\w*|trapped|stuck|no podemos salir|cant get out)\b.{0,30}\b(?:inundacion|agua|flood\w*|water)\b|\b(?:inundacion|flood\w*)\b.{0,30}\b(?:atrapad\w*|trapped|stuck|sigue subiendo|still rising)\b/;
 // Breathed in, not swallowed: products that were mixed, smoke, vapours.
 const PRODUCTO=w('cloro|lejia|amoniaco|desatorador|destapador\\w*|desinfectante|desengrasante|acido|thinner|tiner|insecticida|veneno|limpiador(?:es)?|(?:productos?|liquidos?|quimicos?) (?:de|para) (?:limpi\\w*|bano|piscina|pisos?)|quimicos?|bleach|ammonia|chemicals?|(?:cleaning|pool|drain) (?:products?|stuff|supplies|liquids?|chemicals?)|cleaners?|drain opener|pesticide|paint thinner'),VAPOR=w('vapor(?:es)?|gases|humo|humareda|fumes|smoke|vapors?|vapours?'),MEZCLA=w('mezcl\\w*|combin\\w*|revolv\\w*|mix(?:ed|ing)?|combined'),RESPIRO=w('respir\\w*|inhal\\w*|breath(?:ed|ing|e) in|inhal\\w*'),AHOGO=w('tos|tosiendo|toso|tose|toser|ahog\\w*|mare\\w*|arde\\w* (?:los ojos|la garganta|el pecho|la nariz)|lloran los ojos|no (?:puedo|puede|podemos|pueden) respirar|cuesta respirar|falta (?:el )?aire|dolor de cabeza|duele la cabeza|olor (?:muy |bien |super )?(?:fuerte|feo|raro|horrible)|huele (?:muy |bien |super )?(?:fuerte|feo|raro|horrible)|cough\\w*|chok\\w*|dizzy|light ?headed|eyes (?:are )?(?:burn\\w*|water\\w*|sting\\w*)|throat (?:is )?burn\\w*|(?:cant|cannot|hard to|trouble) breath\\w*|headaches?|wheez\\w*|(?:strong|weird|awful|bad) smell');
+const SIENTE=w('tos|tos[ei]\\w*|ahog\\w*|mare\\w*|arde\\w* (?:los ojos|la garganta|el pecho|la nariz)|(?:no (?:puedo|puede|podemos|pueden)|cuesta) respirar|falta (?:el )?aire|cough\\w*|chok\\w*|dizzy|(?:cant|cannot|hard to|trouble) breath\\w*|wheez\\w*|eyes (?:are )?(?:burn\\w*|sting\\w*)'),USO=w('limpi\\w*|lav\\w*|us(?:o|e|ando|amos)|ech\\w*|roci\\w*|restreg\\w*|clean\\w*|used|using|spray\\w*|scrubb\\w*');
 // Inside a tank, a well or a pit, and does not come out or answer.
 const HUECO=w('tanque(?: (?:del?|de el) (?:agua|septico))?|tanque septico|cisterna|pozo|septico|alcantarilla|fosa|silo|hueco|(?:water |septic )?tank|well|manhole|pit|cistern|sewer|hole'),SE_METIO=w('se (?:metio|bajo|cayo|fue|resbalo)|(?:metio|bajo|entro|cayo|esta|sigue|quedo|estaba) (?:a |al |en el |en la |dentro|adentro|abajo)|(?:went|got|climbed|fell|slipped|is|was) (?:down |in |into |inside )|fell in'),NO_SALE=w('no (?:me |nos |le )?(?:contesta|responde|sale|reacciona|se mueve|habla|se oye|aparece)|inconsciente|desmay\\w*|(?:isnt|is not|not|wont|doesnt|stopped) (?:answer\\w*|respond\\w*|com\\w* (?:out|up)|mov\\w*|talk\\w*)|unconscious|passed out|unresponsive|(?:cant|cannot) hear (?:him|her|them)');
 // Somebody is already hurt: it says how serious a danger is, it never opens one.
@@ -60,7 +65,9 @@ const HERIDO=new RegExp(`\\b(?:inconscientes?|sin conocimiento|desmay\\w*|no (?:
 /** Whether the message tells that somebody is already hurt, unconscious, shocked, trapped or does not answer. */
 /** «No contesta», «se queja»: only of somebody of theirs, never of the plumber who does not write back. */
 const NO_CONTESTA=/\b(?:no (?:me |nos |le )?(?:responde|contesta|habla)|(?:isnt|is not|not|wont|doesnt) (?:respond\w*|answer\w*|talk\w*)|se queja(?! del? (?:todo|precio|ruido|servicio|trabajo)))\b/,DEL_OFICIO=/\b(?:electricista|plomer\w*|fontaner\w*|tecnic\w*|duen\w*|caser\w*|compan\w*|empresa|ice|cnfl|soporte|profesional|senor que|landlord|company|plumber|electrician|owner|support|contractor|nadie|nobody|they)\b(?: \w+){0,3} (?:no|isnt|is not|not|wont|doesnt)\b/;
-export const yaHerido=(text:string):boolean=>{const t=fold(text);return (HERIDO.test(t)||NO_CONTESTA.test(t)&&OTRO.test(t)&&!DEL_OFICIO.test(t))&&!(ANIMAL.test(t)&&!OTRO.test(t));};
+/** After breathing something, being dizzy or short of breath is already being hurt. */
+const SINTOMA=w('tos[ei]\\w*|cough\\w*|mare\\w*|no (?:puede|pueden|puedo|podemos) respirar|(?:le|les|me|nos) cuesta respirar|respira (?:mal|raro|feo)|vomit\\w*|no deja de toser|se (?:siente|sienten) (?:muy )?mal|dizzy|light ?headed|(?:cant|cannot|trouble|hard to|struggling to) breath\\w*|throwing up|wont stop coughing|feels? (?:really |very )?(?:sick|faint)');
+export const yaHerido=(text:string,k?:string|null):boolean=>{const t=fold(text);return (HERIDO.test(t)||k==='inhalado'&&SINTOMA.test(t)||NO_CONTESTA.test(t)&&OTRO.test(t)&&!DEL_OFICIO.test(t))&&!(ANIMAL.test(t)&&!OTRO.test(t));};
 /** The current of a motorbike, an outlet with no power, the internet cable, petrol in English: nobody is told to run. */
 export const noEsPeligro=(text:string):boolean=>{const t=fold(text);return VEHICULO.test(t)&&(/\b(?:corriente|shock\w*|zap\w*|current)\b/.test(t)&&!/\b(?:cargador|charger|enchuf\w*|tomacorriente|outlet|casa|house)\b/.test(t)||/\bsmells? (?:of |like )?gas\b/.test(t))||NO_DA.test(t)||NO_ES_LUZ.test(t)&&/\bcaid\w*\b/.test(t)&&SUELTO.test(t);};
 /** What is happening in that message. null = nobody is in danger. */
@@ -69,14 +76,15 @@ export function peligroDe(text:string):Peligro|null{
  if(VIOLENCIA.test(t))return 'violencia';
  if(!ANIMAL.test(t)&&t.split(' ').length<=30&&TRAGO.test(t)&&(VENENO.test(t)&&!/\b(?:se me|carro|car|moto)\b/.test(t)||PASTILLA.test(t)&&(OTRO.test(t)&&/\b(?:trag\w*|swallow\w*|ate|got into|chew\w*)\b/.test(t)||POR_ERROR.test(t))))return 'intoxicacion';
  const plan=PLAN.test(t),vehiculo=VEHICULO.test(t);
- if(!ANIMAL.test(t)&&!plan&&!vehiculo&&t.split(' ').length<=40&&(MEZCLA.test(t)&&PRODUCTO.test(t)&&(AHOGO.test(t)||RESPIRO.test(t))||RESPIRO.test(t)&&(PRODUCTO.test(t)||VAPOR.test(t))&&!/\b(?:no respira|not breathing)\b/.test(t)))return 'inhalado';
+ if(!ANIMAL.test(t)&&!plan&&!vehiculo&&t.split(' ').length<=40&&(MEZCLA.test(t)&&PRODUCTO.test(t)&&(AHOGO.test(t)||RESPIRO.test(t))||RESPIRO.test(t)&&(PRODUCTO.test(t)||VAPOR.test(t))&&!/\b(?:no respira|not breathing)\b/.test(t)||PRODUCTO.test(t)&&SIENTE.test(t)&&USO.test(t)&&!/\b(?:quien|busco|ocupo|necesito|who|need|looking)\b/.test(t)))return 'inhalado';
  if(!ANIMAL.test(t)&&!plan&&HUECO.test(t)&&SE_METIO.test(t)&&NO_SALE.test(t)&&OTRO.test(t))return 'espacio';
  if(CO.test(t)&&CO_SUENA.test(t)&&!plan&&!/\b(?:bateria|battery|instal\w*|compr\w*|buy)\b/.test(t)||MOTOR.test(t)&&ADENTRO.test(t)&&(MAREO.test(t)||PRENDIDO.test(t)&&/\b(?:planta|generador\w*|generators?|carbon|charcoal|anafre|carro|car)\b/.test(t)&&/\b(?:casa|cuarto|garage|garaje|cochera|bodega|house|room|inside|indoors?)\b/.test(t))&&!plan&&!/\b(?:busco|ocupo|necesito|repar\w*|arregl\w*|install\w*|instal\w*|fix|no (?:prende|enciende)|wont)\b/.test(t))return 'monoxido';
  if(GAS.test(t)&&!NO_ES_GAS.test(t)&&!vehiculo)return 'gas';
  if(TIEMBLA.test(t)&&QUEDO_MAL.test(t)&&CASA.test(t)&&!plan&&!/\b(?:repello|pintura|ceramic\w*|cuadro\w*|paint|plaster|tiles?)\b/.test(t))return 'sismo';
  if((RIO.test(t)&&CRECE.test(t)&&/\b(?:casas?|calle|barrio|patio|cochera|sala|puerta|house|home|street|yard|door|metros?|meters?)\b/.test(t)||SUBE_AGUA.test(t))&&!plan&&!/\b(?:tour\w*|rafting|pesca\w*|fishing|hotel|restaurante?|cabinas?)\b/.test(t))return 'inundacion';
+ if(MEDIDOR.test(t)&&ARDE.test(t)&&!plan&&!vehiculo&&!/\b(?:agua|water|gas)\b/.test(t))return 'medidor';
  if((LINEA.test(t)||SUELTO.test(t)&&EN_LA_CALLE.test(t))&&(EN_EL_SUELO.test(t)||LINEA.test(t)&&(DESCARGA.test(t)||HERIDO.test(t))||EN_LA_CALLE.test(t)&&/\b(?:chisp\w*|echa(?:ndo)? humo|quem\w*|spark\w*|smok\w*|burn\w*)\b/.test(t))&&!NO_ES_LUZ.test(t)&&!plan&&!ARBOL.test(t))return 'cable';
- if(!ME_CAI.test(t)&&!NO_CAE.test(t)&&(ARBOL.test(t)||RAMA.test(t))&&/\b(?:toca\w*|peg\w*|encima|sobre|enred\w*|apoyad\w*|recostad\w*|touch\w*|rest(?:s|ing)|leaning|tangled|on|in|against)\b.{0,16}\b(?:cables?|tendido|power ?lines?|electric lines?|wires?)\b/.test(t))return 'arbol';
+ if(!ME_CAI.test(t)&&!NO_CAE.test(t)&&(ARBOL.test(t)||RAMA.test(t))&&/\b(?:toca\w*|peg\w*|encima|sobre|enred\w*|apoyad\w*|recostad\w*|touch\w*|rest(?:s|ing)|leaning|tangled|on|in|against)\b.{0,16}\b(?:cables?|tendido|lineas?|power ?lines?|electric lines?|wires?)\b/.test(t)&&!NO_ES_LUZ.test(t))return /* It only comes close: still a tree to prune, with its warning. */ /\b(?:casi|almost|nearly|a punto de|cerca de|close to|por tocar)\b/.test(t)?'arbol':'cable';
  if(!ME_CAI.test(t)&&!NO_CAE.test(t)&&CAE_ARBOL.test(t)&&(ARBOL.test(t)||RAMA.test(t)&&SOBRE.test(t)))return 'arbol';
  if(AGUA_LUZ.test(t)&&!NO_LUZ.test(t)&&!plan&&!vehiculo)return 'agua_luz';
  if(DESCARGA.test(t)&&!NO_DA.test(t)&&!plan&&!vehiculo&&!/\b(?:terapia|collar|therapy|cerca|fence)\b/.test(t))return 'electrico';
@@ -99,18 +107,21 @@ export const AVISO:Record<Exclude<Peligro,'electrico'|'gas'>,Record<L,string>>={
  inhalado:{es:'Salgan ya a un lugar con aire fresco y quédense ahí. Si a alguien le cuesta respirar, no deja de toser o está mareado, llame al 9-1-1.',en:'Go to fresh air now, everyone, and stay there. If anyone has trouble breathing, cannot stop coughing or feels dizzy, call 9-1-1.'},
  espacio:{es:'Llame ya al 9-1-1. No entre a sacar a la persona: usted también quedaría en peligro. Háblele desde afuera.',en:'Call 9-1-1 now. Do not go in to get the person out: you would be in danger too. Talk to them from outside.'},
  violencia:{es:'Si está en peligro ahora, vaya a un lugar seguro y llame al 9-1-1.',en:'If you are in danger now, go to a safe place and call 9-1-1.'},
+ medidor:{es:'Aléjense del medidor, no lo toquen ni le echen agua, y llame al 9-1-1: puede incendiarse. Avise también a la compañía eléctrica de su zona: el medidor lo atiende ella, no un electricista particular.',en:'Move away from the meter, do not touch it or throw water on it, and call 9-1-1: it can catch fire. Tell the electricity company of your area too: the meter is theirs to fix, not a private electrician\'s.'},
 };
 /** Somebody is already hurt: 9-1-1 first and with no «if», then only what keeps the rest safe. No list goes under it. */
 type Grave='luz'|'linea'|'aire'|'resto';
-const GRAVE_DE:Partial<Record<Peligro,Grave>>={electrico:'luz',agua_luz:'luz',cable:'linea',gas:'aire',monoxido:'aire',inhalado:'aire'};
+const GRAVE_DE:Partial<Record<Peligro,Grave>>={electrico:'luz',agua_luz:'luz',medidor:'luz',cable:'linea',gas:'aire',monoxido:'aire',inhalado:'aire'};
 const YA:Record<L,string>={es:'Llame ya al 9-1-1. ',en:'Call 9-1-1 now. '},AUN:Record<L,string>={es:'Si todavía no ha llamado al 9-1-1, llame ya. ',en:'If you have not called 9-1-1 yet, call now. '};
 const GRAVE:Record<Grave,Record<L,string>>={
- luz:{es:'No toque a la persona con las manos mientras siga en contacto con la electricidad, y corte la corriente solo si puede hacerlo sin peligro.',en:'Do not touch the person with your hands while they are still in contact with the electricity, and cut the power only if it is safe to do so.'},
+ luz:{es:'No toque a la persona con las manos mientras siga en contacto con la electricidad, y corte la corriente solo si puede hacerlo sin peligro. Si ya no está en contacto, siga lo que le diga el 9-1-1.',en:'Do not touch the person with your hands while they are still in contact with the electricity, and cut the power only if it is safe to do so. If they are no longer in contact, follow what 9-1-1 tells you.'},
  linea:{es:'No se acerque a la persona ni a nada que toque el cable: quédese a más de 6 metros y que nadie más se acerque.',en:'Do not go near the person or anything touching the line: stay more than 6 meters (20 feet) away and keep everyone else back.'},
  aire:{es:'Lleve a la persona a un lugar con aire fresco solo si puede hacerlo sin ponerse usted en peligro.',en:'Take the person to fresh air only if you can do it without putting yourself in danger.'},
  resto:{es:'No se ponga usted en peligro para llegar a la persona, y mantenga lejos a los demás.',en:'Do not put yourself in danger to reach the person, and keep everyone else away.'},
 };
-const sinYa=(k:Peligro,l:L)=>k==='espacio'||k==='intoxicacion'?AVISO[k][l].slice(YA[l].length):GRAVE[GRAVE_DE[k]??'resto'][l];
+/** Breathed in, and somebody already feels it: out to fresh air, all of them. */
+const INHALADO_YA:Record<L,string>={es:'Salgan al aire fresco y quédense ahí; a quien no pueda salir por su cuenta, ayúdele solo si usted no se pone en peligro.',en:'Go out to fresh air and stay there; help anyone who cannot get out alone only if it does not put you in danger.'};
+const sinYa=(k:Peligro,l:L)=>k==='espacio'||k==='intoxicacion'?AVISO[k][l].slice(YA[l].length):k==='inhalado'?INHALADO_YA[l]:GRAVE[GRAVE_DE[k]??'resto'][l];
 /** A kind that only the model read is said with its own advice when the message has the word of it; if not, the general one. */
 const SU_PALABRA:Partial<Record<Peligro,RegExp>>={gas:/\bgas\b/,electrico:/\b(?:corrient\w*|electri\w*|descarga|toques?|shock\w*|zap\w*|current|enchuf\w*|outlet|cables?|wires?)\b/,agua_luz:/\b(?:corrient\w*|electri\w*|descarga|shock\w*|zap\w*|current|enchuf\w*|outlet|cables?|wires?|breakers?)\b/,monoxido:/\b(?:monoxid\w*|generador\w*|planta|carro|car|motor|engine|generator|carbon|charcoal|garage|garaje)\b/};
 export const graveLeido=(k:Peligro,text:string):Peligro=>{const r=SU_PALABRA[k];return r&&!r.test(fold(text))?'otro':k;};
@@ -118,7 +129,7 @@ export const graveLeido=(k:Peligro,text:string):Peligro=>{const r=SU_PALABRA[k];
 export const avisoGrave=(k:Peligro,l:L):string=>k==='violencia'?AVISO.violencia[l]:YA[l]+sinYa(k,l);
 const otraVezGrave=(k:Peligro,l:L):string=>AUN[l]+sinYa(k,l);
 type Duda='rescate'|'cerca'|'otros'|'vomito'|'ya'|'usar'|'cortar'|'hacer'|'cables';
-const VIVOS='(?:perr\\w*|gat[oa]s?|gatit\\w*|mascotas?|animal(?:es)?|caballos?|gallinas?|vacas?|nin[oa]s?|chiquit\\w*|guilas?|hij[oa]s?|bebe\\w*|niet[oa]s?|vecin[oa]s?|gente|alguien|herman[oa]s?|espos[oa]|abuel[oa]s?|mama|papa|inquilin[oa]s?|dogs?|pupp\\w*|cats?|pets?|animals?|horses?|kids?|child\\w*|sons?|daughters?|baby|people|someone|somebody|neighbou*rs*|husband|wife|grand\\w+|tenants?)';
+const VIVOS='(?:chiquill\\w*|carajill\\w*|estudiantes?|escolares|personas?|students?|perr\\w*|gat[oa]s?|gatit\\w*|mascotas?|animal(?:es)?|caballos?|gallinas?|vacas?|nin[oa]s?|chiquit\\w*|guilas?|hij[oa]s?|bebe\\w*|niet[oa]s?|vecin[oa]s?|gente|alguien|herman[oa]s?|espos[oa]|abuel[oa]s?|mama|papa|inquilin[oa]s?|dogs?|pupp\\w*|cats?|pets?|animals?|horses?|kids?|child\\w*|sons?|daughters?|baby|people|someone|somebody|neighbou*rs*|husband|wife|grand\\w+|tenants?)';
 const DUDAS:[Duda,RegExp][]=[
  // Going in, up or out for somebody: whoever goes is in danger too.
  ['rescate',/^(?:(?:y|and|pero|but|entonces|so|ok|yo) )*(?:(?:me|nos) (?:meto|metemos|subo|tiro|acerco)|(?:puedo|podemos|debo|tengo que) (?:ir|entrar|subir|bajar|salir|sacar\w*|meterme|acercarme|traer\w*)|(?:l[oa]s? )?(?:voy|vamos) a (?:traer|sacar|buscar)\w*|(?:salgo|entro|subo|bajo|voy) (?:a |por |yo )|(?:should|can|could|do) i (?:go|climb|jump|get|run|pull|reach|grab|come)\b)(?!.*\b(?:usar|use|luz|breaker|power|vivir|dormir|sleep)\b)/],
@@ -175,11 +186,77 @@ const DUDA:Record<Exclude<Peligro,'violencia'>,Partial<Record<Duda,Record<L,stri
   hacer:{es:'Manténgase lejos y que nadie pase por debajo. No lo corte usted. Si toca cables, avise a la compañía eléctrica; si hay alguien en peligro o bloquea la calle, llame al 9-1-1.',en:'Stay away and do not let anyone walk under it. Do not cut it yourself. If it touches any cables, tell the electricity company; if someone is in danger or it blocks the road, call 9-1-1.'}},
  inhalado:{hacer:{es:'Quédese donde haya aire fresco. Si a alguien le cuesta respirar, no deja de toser o está mareado, llame al 9-1-1.',en:'Stay where there is fresh air. If anyone has trouble breathing, cannot stop coughing or feels dizzy, call 9-1-1.'}},
  espacio:{hacer:{es:'No entre. Háblele desde afuera y, si todavía no ha llamado al 9-1-1, llame ya para que la saque alguien con equipo.',en:'Do not go in. Talk to them from outside and, if you have not called 9-1-1 yet, call now so that someone with equipment gets them out.'}},
+ medidor:{cortar:{es:'Solo si los breakers están lejos del medidor y puede llegar sin acercarse a él ni al humo. Si no, aléjese y espere a la compañía eléctrica o a quien llegue del 9-1-1.',en:'Only if the breakers are away from the meter and you can reach them without going near it or the smoke. If not, stay away and wait for the electricity company or the 9-1-1 responders.'},hacer:{es:'No lo toque ni le eche nada, y que nadie se acerque. Si sale humo, chispas o fuego, llame al 9-1-1. Repórtelo a la compañía eléctrica de su zona: el medidor lo atiende ella, no un electricista particular.',en:'Do not touch it or throw anything on it, and keep everyone away. With smoke, sparks or fire, call 9-1-1. Report it to the electricity company of your area: the meter is theirs to fix, not a private electrician\'s.'}},
  intoxicacion:{vomito:{es:'No le dé nada ni le provoque el vómito si no se lo indican. Llame ya al 9-1-1 y siga lo que le digan.',en:'Do not give them anything or make them vomit unless you are told to. Call 9-1-1 now and follow what they tell you.'},hacer:{es:'Llame al 9-1-1 ahora, aunque se vea bien, y siga lo que le digan. No le provoque el vómito si no se lo indican, y tenga a mano el envase.',en:'Call 9-1-1 now, even if they look fine, and follow what they tell you. Do not make them vomit unless you are told to, and keep the container at hand.'}},
 };
+/**
+ * «CAN I DO X?» WHILE A DANGER IS OPEN (round 51). A closed list by kind of danger, all of them careful: the bell, the light and the phone with
+ * gas; water on something electrical; a stick on a line; giving something to drink; moving who is hurt. What is not here gets the essential
+ * of that danger again, never a list, a profile or «noted» (enPeligro). Sources in docs/asistente/rondas.md, round 51.
+ */
+const T={
+ nada:{es:'No. Aléjese y espere a quien lo atienda.',en:'No. Stay away and wait for whoever comes to deal with it.'},
+ gasChispa:{es:'No. Con olor a gas no toque timbres, interruptores ni aparatos eléctricos, y no encienda fuego: pueden encender el gas. Salga y llame al 9-1-1 desde afuera.',en:'No. With a smell of gas, do not touch doorbells, switches or electrical appliances, and do not light any flame: they can ignite the gas. Get out and call 9-1-1 from outside.'},
+ gasAdentro:{es:'No. Salga primero y llame al 9-1-1 desde afuera, lejos del olor.',en:'No. Get out first and call 9-1-1 from outside, away from the smell.'},
+ gasVentilar:{es:'Primero salgan todos. Abra solo lo que le quede de camino al salir, sin tocar interruptores, y llame al 9-1-1 desde afuera.',en:'Everyone gets out first. Open only what is on your way out, without touching any switch, and call 9-1-1 from outside.'},
+ coVentilar:{es:'No basta con abrir. Salgan todos al aire libre, llame al 9-1-1 desde afuera y no vuelvan a entrar hasta que le digan que es seguro.',en:'Opening is not enough. Everyone should go outside, call 9-1-1 from there and not go back in until you are told it is safe.'},
+ inhVentilar:{es:'Abrir ayuda, pero no se queden ahí: salgan al aire fresco. Si a alguien le cuesta respirar, no deja de toser o está mareado, llame al 9-1-1.',en:'Opening helps, but do not stay there: go out to fresh air. If anyone has trouble breathing, cannot stop coughing or feels dizzy, call 9-1-1.'},
+ inhVentilarYa:{es:'Abrir ayuda, pero no basta: salgan al aire fresco y, si todavía no ha llamado al 9-1-1, llame ya.',en:'Opening helps, but it is not enough: go out to fresh air and, if you have not called 9-1-1 yet, call now.'},
+ aguaLuz:{es:'No. No le eche agua: el agua conduce la electricidad y puede darle una descarga. Aléjese y, si hay fuego, llame al 9-1-1.',en:'No. Do not throw water on it: water conducts electricity and could give you a shock. Stay away and, if there is fire, call 9-1-1.'},
+ aguaLuzYa:{es:'No. No le eche agua: el agua conduce la electricidad. Si todavía no ha llamado al 9-1-1, llame ya y siga lo que le digan.',en:'No. Do not use water: water conducts electricity. If you have not called 9-1-1 yet, call now and follow what they tell you.'},
+ echarLuz:{es:'No. No le eche nada ni se acerque. Aléjese y, si hay fuego, llame al 9-1-1.',en:'No. Do not throw anything on it or go near. Stay away and, if there is fire, call 9-1-1.'},
+ dar:{es:'No le dé nada de comer ni de beber si no se lo indican. Llame al 9-1-1 y siga lo que le digan.',en:'Do not give them anything to eat or drink unless you are told to. Call 9-1-1 and follow what they tell you.'},
+ darInhalado:{es:'No le dé nada de comer ni de beber si no se lo indican: lo que necesita es aire fresco. Llame al 9-1-1 y siga lo que le digan.',en:'Do not give them anything to eat or drink unless you are told to: what they need is fresh air. Call 9-1-1 and follow what they tell you.'},
+ moverLuz:{es:'No la toque mientras siga en contacto con la corriente. Si ya no lo está, no la mueva, salvo que ahí corra más peligro, y siga lo que le diga el 9-1-1.',en:'Do not touch them while they are still in contact with the current. If they no longer are, do not move them unless they are in more danger there, and follow what 9-1-1 tells you.'},
+ moverLinea:{es:'No. No se acerque a la persona: quédese a más de 6 metros hasta que la compañía eléctrica corte la línea, y espere a quien llegue del 9-1-1.',en:'No. Do not go near the person: stay more than 6 meters (20 feet) away until the electricity company cuts the line, and wait for the 9-1-1 responders.'},
+ moverAire:{es:'Sí: llévela al aire fresco si puede hacerlo sin ponerse usted en peligro, y siga lo que le diga el 9-1-1.',en:'Yes: take them to fresh air if you can do it without putting yourself in danger, and follow what 9-1-1 tells you.'},
+ moverResto:{es:'No la mueva, salvo que ahí corra más peligro. Háblele, no la deje sola y siga lo que le diga el 9-1-1.',en:'Do not move them unless they are in more danger there. Talk to them, do not leave them alone and follow what 9-1-1 tells you.'},
+ quitarLinea:{es:'No. No lo toque, lo mueva ni lo corte, tampoco con un palo, una escoba o guantes, y que nadie pase por ahí. Llame al 9-1-1 y avise a la compañía eléctrica.',en:'No. Do not touch it, move it or cut it, not even with a stick, a broom or gloves, and keep everyone away. Call 9-1-1 and tell the electricity company.'},
+ quitarEscombro:{es:'No mueva usted lo que cayó si el 9-1-1 no se lo indica: puede terminar de ceder. Háblele, no se meta debajo y diga en el 9-1-1 que hay una persona atrapada.',en:'Do not move what fell unless 9-1-1 tells you to: it can give way further. Talk to them, do not get under it and tell 9-1-1 that a person is trapped.'},
+ quitarEstructura:{es:'No. No lo mueva ni lo apuntale usted: puede terminar de caerse. Aléjese y espere a quien lo revise.',en:'No. Do not move it or prop it up yourself: it can come down. Stay away and wait for whoever checks it.'},
+ cuerda:{es:'No baje ni entre, tampoco amarrado: quien entra puede quedar igual. Háblele desde afuera, sin asomarse al borde, y llame ya al 9-1-1.',en:'Do not go down or in, not even tied to a rope: whoever goes in can end up the same. Talk to them from outside, away from the edge, and call 9-1-1 now.'},
+ sigueLuz:{es:'Corte la corriente en los breakers o desconéctela solo si puede hacerlo sin tocar a la persona ni nada mojado o dañado. Si no puede, no la toque y espere a quien llegue del 9-1-1.',en:'Cut the power at the breakers or unplug it only if you can do it without touching the person or anything wet or damaged. If you cannot, do not touch them and wait for the 9-1-1 responders.'},
+ cortadaLuz:{es:'Bien. Si ya no hay contacto con la corriente, puede acercarse a la persona: no la mueva, salvo que ahí corra más peligro, y siga lo que le diga el 9-1-1.',en:'Good. If there is no more contact with the current, you can go to the person: do not move them unless they are in more danger there, and follow what 9-1-1 tells you.'},
+ llamo:{es:'Bien. Siga lo que le digan y manténgase lejos hasta que lleguen.',en:'Good. Follow what they tell you and stay away until they arrive.'},
+ trasLinea:{es:'Primero la compañía eléctrica: mientras toque la línea, nadie más debe cortarlo ni moverlo. Cuando ella diga que ya no hay corriente, lo retira alguien de poda de árboles.',en:'The electricity company first: while it touches the line, nobody else should cut it or move it. Once they say the power is off, a tree service removes it.'},
+ trasMedidor:{es:'El medidor lo repara o lo cambia la compañía eléctrica de su zona: repórtelo ahí. Si después hay que revisar la instalación de la casa, eso sí es de un electricista.',en:'The meter is repaired or replaced by the electricity company of your area: report it there. If the wiring of the house needs checking afterwards, that is for an electrician.'},
+} satisfies Record<string,Record<L,string>>;
+const BIEN:Record<L,string>={es:'Bien. Siga lo que le digan. ',en:'Good. Follow what they tell you. '};
+const P_LLAMO=/\b(?:ya (?:l[oa]s? |les? )?(?:llame|llamamos|marque|avise|reporte)|(?:i|we)(?: have|ve)? (?:already |just )?called|already called|(?:they are|theyre) (?:coming|on (?:the|their) way)|ya vien\w+|vienen? en camino|viene (?:la |el |los )?(?:ambulancia|cruz roja|bomberos|policia)|(?:ambulance|help) is (?:coming|on (?:the|its) way))\b/,
+ P_VENT=/\b(?:abr\w+|open(?:ing)?|dejo abiert\w*)\b(?: \w+){0,3} (?:ventanas?|puertas?|porton|windows?|doors?|garage)\b|\bventil\w*\b|\bair (?:it|the \w+) out\b|\babr\w+ todo\b|\bopen everything\b/,
+ P_CHISPA=/\b(?:timbre|doorbell|bell|(?:prend|enciend|encend|apag)\w*|turn (?:\w+ )?(?:on|off)|switch (?:on|off)|interruptor\w*|apagador\w*|abanico|ventilador|extractor|fan|luz|luces|lights?|fosforo\w*|encendedor|candela|cigarr\w*|fum\w*|lighter|match(?:es)?|candle|telefono|celular|phone)\b/,NO_CHISPA=/\b(?:llave|gas|valvula|cilindro|cocina|hornilla|quemador\w*|valve|tank|cylinder|stove|burner)\b|^(?:\w+ )?ya\b|\b(?:i|we) (?:already|have)\b/,
+ P_ADENTRO=/\b(?:llam\w*|marc\w*|call\w*|phone|telefono|celular)\b.*\b(?:adentro|aqui|aca|inside|from here|in here)\b/,
+ P_AGUA=/\b(?:ech\w*|tir\w*|riego|moj\w*|apag\w*|throw|pour|put|spray|use|dump)\b(?: \w+){0,3} (?:agua|water|manguera|hose|balde|bucket)\b|\bcon (?:agua|la manguera)\b|\bwith (?:water|a hose)\b/,P_ECHAR=/\b(?:ech\w*|tir\w*|pon\w*|throw|pour|put|dump)\b(?: \w+){0,3} (?:arena|tierra|sal|harina|trapo|cobija|sand|dirt|flour|blanket|towel)\b/,
+ P_DAR=/\b(?:doy|damos|darle|darles|give|feed)\b(?: \w+){0,3} (?:leche|agua|te|cafe|comida|algo|pastillas?|suero|jugo|limon|vinagre|aceite|milk|water|food|something|anything|juice|tea|coffee|pills?|drink|eat)\b/,
+ P_COSA=/\b(?:palo|escoba|tabla|tablas|guantes|blocks?|bloques?|escombros?|piedras?|vigas?|ramas?|arbol|tronco|cables?|alambre|muro|pared|stick|broom|gloves|bricks?|rubble|debris|beam|branch|tree|wire|line|wall)\b/,P_CUERDA=/\b(?:cuerda|soga|mecate|rope|escalera|ladder)\b/,
+ P_MOVER=/\b(?:llev[oa]|llevar\w*|take (?:him|her|them)|get (?:him|her|them) out|muev[oa]|movemos|mover\w*|jal[oa]|jalar\w*|levant[oa]|levantar\w*|carg[oa]|cargar\w*|sient[oa]|sentar\w*|acuest[oa]|acostar\w*|arrastr\w*|volte\w*|sacud\w*|despiert\w*|toc[oa]|tocar\w*|agarr\w*|sac[oa]|sacar\w*|move|pull|drag|lift|carry|sit|lay|roll|shake|wake|touch|hold|turn (?:him|her|them))\b/,
+ P_QUITAR=/\b(?:quit\w*|muev\w*|mov\w*|cort\w*|jal\w*|empuj\w*|recoj\w*|recog\w*|levant\w*|agarr\w*|toc\w*|apuntal\w*|amarr\w*|sosten\w*|tir\w*|lanz\w*|bot[oa]|remove|move|cut|pull|push|pick|lift|touch|grab|prop|hold|tie|throw|toss)\b/,
+ P_SIGUE=/\b(?:sigue\w*|still|todavia|aun)\b(?: \w+){0,3} (?:prendid\w*|encendid\w*|conectad\w*|enchufad\w*|funcionando|on|plugged(?: in)?|running|live|con corriente)\b/;
+/** «Ya llamé a uno»: an electrician, not the emergency line. */
+const A_OTRO=/\b(?:llam\w*|called) (?:a |al |an? |the |my )?(?:un[oa]?|one|electricista|plomero|tecnico|fontanero|senor|vecin[oa]|duen[oa]|electrician|plumber|technician|landlord|neighbou?r)\b/;
+/** The careful answer to «may I do that?», or null when the list does not have it. */
+function puedo(k:Peligro,t:string,grave:boolean,l:L):string|null{
+ const g=GRAVE_DE[k]??'resto',n=t.split(' ').length;if(k==='violencia')return null;
+ const hecho=DUDAS.find(d=>d[0]==='ya')![1].test(t);
+ if(P_LLAMO.test(t)&&!A_OTRO.test(t))return grave?BIEN[l]+sinYa(k,l):T.llamo[l];
+ if(hecho&&!(grave&&g==='luz'))return null;
+ if(k==='gas'){if(P_ADENTRO.test(t))return T.gasAdentro[l];if(P_VENT.test(t))return T.gasVentilar[l];if(P_CHISPA.test(t)&&!NO_CHISPA.test(t))return T.gasChispa[l];}
+ if(P_VENT.test(t)){if(k==='monoxido')return T.coVentilar[l];if(k==='inhalado')return (grave?T.inhVentilarYa:T.inhVentilar)[l];}
+ if(P_DAR.test(t))return k==='intoxicacion'?DUDA.intoxicacion.vomito![l]:(k==='inhalado'?T.darInhalado:T.dar)[l];
+ if(g==='luz'||g==='linea'){if(P_AGUA.test(t))return (grave?T.aguaLuzYa:T.aguaLuz)[l];if(P_ECHAR.test(t))return T.echarLuz[l];}
+ if(k==='espacio'&&P_CUERDA.test(t))return T.cuerda[l];
+ if(P_QUITAR.test(t)&&(P_COSA.test(t)||!grave)){
+  if(k==='cable'||k==='medidor')return T.quitarLinea[l];
+  if(k==='estructura'||k==='sismo'){if(grave)return T.quitarEscombro[l];if(P_COSA.test(t)||n<=3)return T.quitarEstructura[l];}
+ }
+ if(grave&&P_MOVER.test(t)&&!P_COSA.test(t)&&k!=='espacio'&&k!=='intoxicacion'){if(g==='aire')return /\b(?:sac\w*|llev\w*|muev\w*|mov\w*|carg\w*|arrastr\w*|jal\w*|move|pull|drag|carry|take|get (?:him|her|them) out)\b/.test(t)?T.moverAire[l]:null;return (g==='luz'?T.moverLuz:g==='linea'?T.moverLinea:T.moverResto)[l];}
+ if(!grave&&(k==='electrico'||k==='agua_luz')&&P_SIGUE.test(t))return DUDA[k].cortar![l];
+ if(grave&&g==='luz'){if(P_SIGUE.test(t))return T.sigueLuz[l];if(DUDAS.find(d=>d[0]==='ya')![1].test(t))return T.cortadaLuz[l];}
+ return null;
+}
 /** Who does that work. null = nobody of the directory: it is for 9-1-1. */
 const TECHO=/\b(?:techos?|cielo ?raso|roof|ceiling)\b/;
-const OFICIO:Record<Peligro,((t:string)=>string)|null>={electrico:t=>/\b(?:refri\w*|nevera|congelador|lavadora|secadora|microondas|horno|cocina|fridge|freezer|washer|dryer|oven|stove|washing machine)\b/.test(t)?'reparación de electrodomésticos':'electricista',agua_luz:()=>'electricista',cable:null,/* The gas pipes of a house are the plumber's. */gas:()=>'plomería',monoxido:null,estructura:t=>TECHO.test(t)?'techos':'construcción',sismo:()=>'ingeniería civil',inundacion:null,otro:null,arbol:()=>'poda de árboles',intoxicacion:null,inhalado:null,espacio:null,violencia:null};
+const OFICIO:Record<Peligro,((t:string)=>string)|null>={electrico:t=>/\b(?:refri\w*|nevera|congelador|lavadora|secadora|microondas|horno|cocina|fridge|freezer|washer|dryer|oven|stove|washing machine)\b/.test(t)?'reparación de electrodomésticos':'electricista',agua_luz:()=>'electricista',cable:null,/* The gas pipes of a house are the plumber's. */gas:()=>'instalación de redes de glp|plomería',monoxido:null,estructura:t=>TECHO.test(t)?'techos':'construcción',sismo:()=>'ingeniería civil',inundacion:null,otro:null,arbol:()=>'poda de árboles',intoxicacion:null,inhalado:null,espacio:null,violencia:null,medidor:null};
 export type EnPeligro={/** Said as the answer. */texto?:string;/** Searched, in that place. */que?:string;lugar?:string;/** The message that opens it: its sentence goes before (route.ts). */abre:boolean;/** Who fixes it, for the button of an answer. */oficio?:string};
 /** Afterwards, who puts it right when nobody of the directory is for the danger itself: only what they told that has somebody. */
 const DESPUES:Partial<Record<Peligro,(t:string)=>string|null>>={
@@ -190,14 +267,20 @@ const DESPUES:Partial<Record<Peligro,(t:string)=>string|null>>={
 const DICHO={electrico:/^(?:Antes que nada: no lo toque ni lo use|First of all: do not touch it or use it)/,gas:/^(?:Antes que nada: salgan todos del lugar|First of all: everyone leaves the place)/};
 /** The one its warning says: the model may have read it, with words no rule knows. */
 export function peligroDicho(dichos:readonly string[]):Peligro|null{
- for(const d of dichos.slice(-5).reverse())for(const k of PELIGROS){
+ for(const d of dichos.slice(-5).reverse())for(const k of TODOS){
   if(k==='electrico'||k==='gas'?DICHO[k].test(d):[AVISO[k].es,AVISO[k].en].some(y=>d.startsWith(y.slice(0,60))))return k;
-  if((['es','en'] as const).some(l=>d.startsWith(avisoGrave(k,l).slice(0,70))||d.startsWith(otraVezGrave(k,l).slice(0,90))))return k;
+  if((['es','en'] as const).some(l=>d.startsWith(avisoGrave(k,l).slice(0,70))||d.startsWith(otraVezGrave(k,l).slice(0,90))||d.startsWith(BIEN[l]+sinYa(k,l))))return k;
+  // What was answered about it since: the danger is still the same one after several questions.
+  if(k!=='violencia'&&d===dichos.at(-1)&&Object.values(DUDA[k]).some(x=>d===x.es||d===x.en||d===`${T.nada.es} ${x.es}`||d===`${T.nada.en} ${x.en}`))return k;
  }
+ // Only answers of the table are left in what the chat sends back: the kind they are closest to.
+ for(const d of dichos.slice(-2).reverse())for(const [k,ts] of DE_LA_TABLA)if(ts.some(x=>d===x.es||d===x.en))return k;
  return null;
 }
+const DE_LA_TABLA:[Peligro,Record<L,string>[]][]=[['gas',[T.gasChispa,T.gasAdentro,T.gasVentilar]],['monoxido',[T.coVentilar]],['inhalado',[T.inhVentilar,T.inhVentilarYa,T.darInhalado,T.moverAire]],['electrico',[T.aguaLuz,T.aguaLuzYa,T.echarLuz,T.moverLuz,T.sigueLuz,T.cortadaLuz]],['cable',[T.quitarLinea,T.moverLinea]],['estructura',[T.quitarEscombro,T.quitarEstructura]],['espacio',[T.cuerda]],['otro',[T.moverResto,T.dar,T.llamo]]];
 /** Whether what the assistant said was the one of somebody already hurt. */
-export const graveDicho=(dichos:readonly string[]):boolean=>dichos.slice(-5).some(d=>[YA,AUN].some(x=>d.startsWith(x.es)||d.startsWith(x.en))&&!d.startsWith(AVISO.intoxicacion.es.slice(0,40))&&!d.startsWith(AVISO.intoxicacion.en.slice(0,40)));
+const SOLO_GRAVE=[T.moverLuz,T.moverLinea,T.moverAire,T.moverResto,T.quitarEscombro,T.sigueLuz,T.cortadaLuz,T.aguaLuzYa,T.inhVentilarYa];
+export const graveDicho=(dichos:readonly string[]):boolean=>dichos.slice(-5).some(d=>SOLO_GRAVE.some(x=>d===x.es||d===x.en))||dichos.slice(-5).some(d=>[YA,AUN,BIEN].some(x=>d.startsWith(x.es)||d.startsWith(x.en))&&!d.startsWith(AVISO.intoxicacion.es.slice(0,40))&&!d.startsWith(AVISO.intoxicacion.en.slice(0,40)));
 /** What the model read, set right by what the message says: the line of the street is not an appliance, what was breathed was not swallowed. */
 export function afinar(k:Peligro,text:string):Peligro{
  const t=fold(text);
@@ -212,12 +295,12 @@ export const sinOficio=(k:Peligro):boolean=>k!=='otro'&&!OFICIO[k];
 /** Who fixes it, as it was told. */
 export const oficioDe=(k:Peligro,text:string):string|null=>OFICIO[k]?.(fold(text))??null;
 /** Answers that stay alone: nobody is offered a search there. */
-export const solasDePeligro=(l:L):string[]=>(['cable','monoxido','inundacion','intoxicacion','inhalado','espacio','violencia','otro'] as const).flatMap(k=>[AVISO[k][l],...(k==='violencia'?[]:Object.values(DUDA[k]).map(x=>x[l]))]).concat(Object.values(CERCA).map(x=>x[l]),Object.values(GENTE_CERCA).map(x=>x[l]),RESCATE[l],OTROS[l],PELIGROS.flatMap(k=>[avisoGrave(k,l),otraVezGrave(k,l)]));
-const QUIEN=/\b(?:quien|quienes|alguien|who|someone|somebody|anyone|ocupo|necesito|busco|need|looking for|find)\b/,NUEVO=/\b(?:otra cosa|ademas|tambien ocupo|also need|another thing|restaurante|hotel)\b/,DUENO=/\b(?:cuanto|cuesta|cobr\w*|precio|how much|cost|charge)\b/;
+export const solasDePeligro=(l:L):string[]=>(['cable','monoxido','inundacion','intoxicacion','inhalado','espacio','violencia','otro','medidor'] as const).flatMap(k=>[AVISO[k][l],...(k==='violencia'?[]:Object.values(DUDA[k]).map(x=>x[l]))]).concat(Object.values(CERCA).map(x=>x[l]),Object.values(GENTE_CERCA).map(x=>x[l]),RESCATE[l],OTROS[l],TODOS.flatMap(k=>[avisoGrave(k,l),otraVezGrave(k,l)]),Object.values(T).map(x=>x[l]),TODOS.flatMap(k=>k==='violencia'?[]:[`${T.nada[l]} ${DUDA[k].hacer[l]}`]),TODOS.map(k=>BIEN[l]+sinYa(k,l)));
+const QUIEN=/\b(?:quien|quienes|alguien|who|someone|somebody|anyone|ocupo|necesito|busco|need|looking for|find)\b/,NUEVO=/\b(?:otra cosa|ademas|tambien ocupo|also need|another thing|restaurante|hotel|cambiando de tema|por cierto|otra pregunta|aparte de eso|by the way|another question|on another note|gracias|thanks|thank you)\b/,DUENO=/\b(?:cuanto|cuesta|cobr\w*|precio|how much|cost|charge)\b/;
 /** Who does the work, asked for: not whom to call now. */
 const TRABAJO=/\b(?:quien|quienes|alguien que|ocupo|necesito|busco|who|someone|somebody|anyone|need|find)\b.{0,40}\b(?:cort|pod(?:a|e)\b|saqu|cut|trim|arregl|repar|instal|revis|cambi|limpi|quit|pon|constru|sold|hac|haga|hace|corrij|dej|fix|repair|install|check|clean|replac|rebuild|put|inspect|remov|look at)\w*/;
 /** Said of the list on screen: another one, the second, their phone. */
-const DE_LA_LISTA=/\b(?:otr[oa]s?|mas|primer\w*|segund\w*|tercer\w*|ultim\w*|es[eao]s?|cual(?:es)?|numero|telefono|whatsapp|horario|abiert\w*|cerca|opciones|lista|perfil(?:es)?|contact\w*|resenas?|another|others?|more|first|second|third|last|that one|which|number|phone|hours|open|closer|nearer|options|list|profiles?|contact|reviews?)\b/;
+const DE_LA_LISTA=/\b(?:algun[oa]s?|barat\w*|economic\w*|cheap\w*|otr[oa]s?|mas opciones|hay mas|(?:el|la|los|las|al|del) (?:primer\w*|segund\w*|tercer\w*|ultim\w*)|cual(?:es)?|numero|telefono|whatsapp|horario|abiert\w*|opciones|lista|perfil(?:es)?|contact\w*|resenas?|another|others?|more options|any more|(?:first|second|third|last) (?:one|two)|that one|which|number|phone|hours|open now|are they open|closer|nearer|options|list|profiles?|contact|reviews?)\b/,/** Said of the list for certain: the table of «may I?» does not take it. */LISTA_SEGURA=/\b(?:(?:el|la|los|las|al|del) (?:primer\w*|segund\w*|tercer\w*|ultim\w*)|(?:first|second|third|last) (?:one|two)|otr[oa]s? mas|another one|that one|whatsapp|horario|hours|resenas?|reviews?)\b/,/** Leaving, calling or waiting is never answered with a «no». */PRUDENTE=/\b(?:sac[oa]\w*|llev\w*|cierr\w*|cerr\w*|baj\w*|apag\w*|desconect\w*|take|close|shut|unplug|get (?:\w+ )?out|salg\w*|sal(?:ir|imos|go)|alej\w*|voy|vamos|ir(?:me|nos)|llam\w*|avis\w*|esper\w*|evacu\w*|leave|get out|go out|call|wait|evacuate|stay away|move away|report\w*)\b/,YO=/\b(?:puedo|podemos|should i|can i|can we|could i|may i|do i|should we)\b|^(?:(?:y|pero|entonces|o|and|but|so) )*(?:(?:l[oa]s?|le|les|me|se) )?[a-z]+o(?: yo| \w+){0,4}$/;
 const ENTERADO=/^(?:ok|okay|bueno|listo|vale|entendido|got it|will do|de acuerdo|esta bien|alright)$/;
 const CORTESIA=/^(?:(?:muchas |mil |ok |okay |bueno |listo |thank you|thanks|many thanks|ty|ok|okay|gracias|vale|entendido|perfecto|got it|will do|de acuerdo|si|yes|no|bye|adios)[ ,]*)+(?:so much|a lot|very much)?$/,SITIO=/\b(?:solicitud\w*|cuenta|perfil|resena\w*|contrasena|codigo|correo|empleos?|request|account|profile|reviews?|password|sign in|log ?in|jobs?|precio|price|donde|where)\b/,PREGUNTA=/^(?:(?:y|and|so|entonces|pero|but|ok|bueno|then) )*(?:que|como|cuando|cuanto tiempo|por que|puedo|podemos|debo|debemos|tengo que|hay que|se puede|sera|should|can|could|do|does|is|are|will|would|what|how|when|why|must|may|now what|ahora|ahora que|y ahora|entonces)\b/;
 /** The place of that message, and which one of that name when the chat already settled it. */
@@ -232,16 +315,25 @@ export function enPeligro(text:string,o:{antes:readonly string[];/** What the as
   // They already ask for somebody by trade («violence, I need a lawyer»): that search goes on.
   if(nuevo==='violencia'&&o.certera())return null;
   // Somebody is already hurt: only the warning, no list.
-  const que=yaHerido(text)?null:OFICIO[nuevo]?.(t);return que?{que,lugar:zona(),abre:true}:{abre:true};
+  const que=yaHerido(text,nuevo)?null:OFICIO[nuevo]?.(t);return que?{que,lugar:zona(),abre:true}:{abre:true};
  }
  const previas=o.antes.slice(-5),i=previas.findLastIndex(x=>cual(x)),leido=i<0?peligroDicho(o.dichos??[]):null;if(i<0&&!leido||NUEVO.test(t)||t.split(' ').length>16)return null;
  const antes=leido??cual(previas[i]!)!,contado=fold(leido?previas.slice(-3).join(' '):previas[i]!),que=OFICIO[antes]?.(contado),hacer=antes==='violencia'?null:DUDA[antes].hacer[o.l];
  if(antes==='violencia')return /^(?:(?:y|and|pero) )*(?:que (?:hago|puedo hacer)|what (?:do|should|can) i do)\b/.test(t)?{texto:AVISO.violencia[o.l],abre:false}:null;
- const trabajo=TRABAJO.test(t),grave=antes!=='intoxicacion'&&(graveDicho(o.dichos??[])||!leido&&yaHerido(previas[i]!)),boton=que&&!grave?{oficio:que,lugar:zona()}:{};
- const palabras=t.split(' ').length,pideAlguien=DUENO.test(t)||trabajo||QUIEN.test(t)&&(o.certera()||palabras>3);
+ const trabajo=TRABAJO.test(t),palabras=t.split(' ').length,pideAlguien=DUENO.test(t)||trabajo||QUIEN.test(t)&&(o.certera()||palabras>3);
+ // Somebody hurt, told when it opened or in any message since: from then on nothing of that danger is said with an «if».
+ const herido=(x:string,sigue:boolean)=>yaHerido(x,antes)||sigue&&GRAVE_DE[antes]==='aire'&&SINTOMA.test(fold(x))&&!ANIMAL.test(fold(x));
+ const eraGrave=antes!=='intoxicacion'&&(graveDicho(o.dichos??[])||(leido?previas.slice(-3):previas.slice(i)).some((x,j)=>herido(x,!!leido||j>0))),ahora=antes!=='intoxicacion'&&herido(text,true),grave=eraGrave||ahora,boton=que&&!grave?{oficio:que,lugar:zona()}:{};
+ if(ahora&&!eraGrave&&!pideAlguien)return {texto:avisoGrave(antes,o.l),abre:false};
+ /** A trade asked for in so many words: a thing that is only named («the fridge is still plugged in») is not that. */
+ const explicito=()=>o.certera()&&(palabras<=3&&!/[?¿]/.test(text)&&!/^(?:es|son|esta|estan|era|tiene|tienen|tengo|hay|sigue|its|it is|it|is|are|has|i have|theres|there is)\b|^(?:(?:l[oa]s?|le|me|se) )?[a-z]+o (?:el|la|los|las|un|una|mi|mis)\b/.test(t)||!!aqui&&palabras<=6||/\b(?:quien|quienes|alguien|ocupo|necesito|busco|quiero|recomiend\w*|hay (?:algun\w*|un|una)|who|someone|anyone|need|looking for|find|want|recommend\w*|is there|are there|any)\b/.test(t));
+ const deLista=!!o.lista&&DE_LA_LISTA.test(t),cierra=CORTESIA.test(t)&&!(grave&&ENTERADO.test(t))||SITIO.test(t)||/\b(?:ustedes|you guys|contratacr)\b/.test(t);
+ /** Read by the rules of here or by the model: the older ones of limites.ts (a breaker that trips) are milder, and keep the short question only. */
+ const fuerte=!!leido||grave||!!peligroDe(previas[i]!),cerca=!!leido||i>=previas.length-3;
+ // «May I do that?»: the careful answer of that danger (the table above).
+ if(!pideAlguien&&!cierra&&!(o.lista&&LISTA_SEGURA.test(t))){const p=puedo(antes,t,grave,o.l);if(p)return {texto:p,abre:false,...(p===T.llamo[o.l]||grave?{}:boton)};}
  // With somebody hurt, until they ask for somebody or talk about something else: whether to go for them, and the rest says 9-1-1 again.
- // Once they asked for somebody and a list came, that is over: only while the last thing said was about the danger.
- if(grave&&/9-1-1/.test((o.dichos??[]).at(-1)??'9-1-1')&&!pideAlguien&&(!CORTESIA.test(t)||/* «Ok» is no goodbye while somebody is hurt. */ENTERADO.test(t))&&palabras<=12&&!(palabras>3&&o.certera())){
+ if(grave&&!pideAlguien&&!cierra&&!deLista&&palabras<=12&&!(palabras>3&&explicito())){
   const rescate=DUDAS[0]![1].test(t)&&!/\b(?:usar\w*|use)\b/.test(t);
   return {texto:rescate&&antes!=='inhalado'?RESCATE[o.l]:otraVezGrave(antes,o.l),abre:false};
  }
@@ -253,6 +345,8 @@ export function enPeligro(text:string,o:{antes:readonly string[];/** What the as
  // Who puts it right, when the danger itself is only for 9-1-1: the thing they named now, or the one that was told. The warning is not said again.
  if(!que&&trabajo&&antes!=='otro'){
   if(o.certera())return null;
+  if(antes==='medidor')return {texto:T.trasMedidor[o.l],abre:false,oficio:'electricista',lugar:zona()};
+  if(antes==='cable'&&(ARBOL.test(contado)||RAMA.test(contado)))return {texto:T.trasLinea[o.l],abre:false,oficio:'poda de árboles',lugar:zona()};
   const luego=DESPUES[antes]?.(`${contado} ${t}`);if(luego)return {que:luego,lugar:zona(),abre:false};
   return /\b(?:l[oa]|it|that|eso|esto|cable|line|wire)$|\b(?:arregla|repara|fixes|repairs|hace)$/.test(t)?{texto:hacer!,abre:false}:null;
  }
@@ -262,14 +356,25 @@ export function enPeligro(text:string,o:{antes:readonly string[];/** What the as
  if((antes==='intoxicacion'||antes==='inhalado'||antes==='espacio'||antes==='monoxido'||antes==='inundacion')&&!o.lista&&(leido||i===previas.length-1)&&!DUENO.test(t)&&!o.certera())return {texto:hacer!,abre:false};
  // «It is to cut it all», «who takes care of that»: the same trade.
  if(que&&t.split(' ').length<=12&&(antes==='arbol'&&/\b(?:cortar\w*|cut (?:it|the tree|down))\b/.test(t)||/^(?:(?:y|and|so|ok) )*(?:who (?:takes care|handles|does|fixes)|quien (?:se encarga|hace|ve))(?: of)? (?:that|it|this|eso|esto)$/.test(t)))return {que,lugar:zona(),abre:false};
+ // «Who checks the gas line»: the trade of the gas, whatever list is on screen.
+ if(antes==='gas'&&que&&trabajo&&/\bgas\b/.test(t)&&palabras<=10)return {que,lugar:zona(),abre:false};
  // «Who can check that», with the list on screen: the same trade, and the warning is not said again.
  if(o.lista&&que&&trabajo&&t.split(' ').length<=8&&(/\b(?:l[oa]|eso|esto|it|that|this)\b/.test(t)&&!o.certera()||antes==='arbol'&&/\b(?:arbol|palo|rama|tree|branch)\b/.test(t)))return {que:o.lista.que||que,lugar:zona(),abre:false};
  // Only where, with the list on screen: the same one, there.
  if(o.lista&&que&&aqui&&t.split(' ').length<=6&&!QUIEN.test(t)&&!o.certera())return {que:o.lista.que||que,lugar:aqui.lugar.etiqueta,abre:false};
  // Only where, or who: the same trade there, when no list of it is on screen.
  if(!o.lista&&antes!=='otro'&&(aqui&&t.split(' ').length<=6||(QUIEN.test(t)||trabajo)&&t.split(' ').length<=12)&&!o.certera())return que?{que,lugar:zona(),abre:false}:{texto:hacer!,abre:false};
- // A short question right after the danger that nothing else took: it is about that danger, never a list or a «you are welcome».
- if((!o.lista||!DE_LA_LISTA.test(t))&&(leido||i>=previas.length-3)&&palabras<=7&&!pideAlguien&&!o.certera()&&!CORTESIA.test(t)&&!SITIO.test(t)&&(/[?¿]/.test(text)||PREGUNTA.test(t)))return {texto:hacer!,abre:false,...boton};
+ // INVERTED (round 51). While that danger is open, with no trade asked for and no other subject, nothing of the catalogue, of a profile or
+ // «noted» may come out: a question about doing something gets the careful «no», and the rest the essential of that danger again.
+ const pregunta=/[?¿]/.test(text)||PREGUNTA.test(t),detalle=!pregunta&&(palabras>8||/\d/.test(t)||/\b(?:hoy|manana|tarde|temprano|noche|lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|today|tomorrow|tonight|morning|afternoon|evening|week|weekend)\b/.test(t));
+ if(!pideAlguien&&!cierra&&!deLista&&!explicito()&&(grave||(fuerte?cerca&&!detalle||pregunta:cerca&&pregunta&&palabras<=7))){
+  if(grave)return {texto:otraVezGrave(antes,o.l),abre:false};
+  // One or two words that are no question («Dominical», «es grande»): the rest reads them, as before.
+  if(!pregunta&&palabras<=2)return null;
+  // Only where, said with more words: the same trade there.
+  if(aqui&&que&&!pregunta)return {que:o.lista?.que||que,lugar:aqui.lugar.etiqueta,abre:false};
+  return {texto:pregunta&&YO.test(t)&&!PRUDENTE.test(t)&&!aqui?`${T.nada[o.l]} ${hacer!}`:hacer!,abre:false,...boton};
+ }
  return null;
 }
 /** «Electricidad en Heredia»: what the button «who fixes it» asks for. */

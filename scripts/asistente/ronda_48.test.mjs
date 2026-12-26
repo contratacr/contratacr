@@ -18,7 +18,7 @@ test('a danger for the person is recognised in both languages',()=>{
   ['monoxido','my carbon monoxide alarm keeps going off','tengo la planta electrica prendida en el garaje cerrado y me duele la cabeza'],
   ['estructura','el muro de atras se esta cayendo','the balcony feels like its going to collapse','la tapia se viene encima de mi patio'],
   ['arbol','se me cayo un arbol encima del carro','a tree fell on my roof','una rama quedo guindando sobre el techo'],
-  ['intoxicacion','mi hija se trago una pastilla','my son swallowed bleach'],['electrico','me dio un corrientaso el calentador','la refri huele a quemado','me paso la corriente por el brazo'],['cable','los cables del poste estan echando chispas'],['estructura','se rajo la viga de la cochera'],['arbol','a big branch is resting on the power lines'],['intoxicacion','my toddler drank some cleaning liquid'],['violencia','mi vecino me amenazo con un machete','mi esposo me pega y tengo miedo','my husband threatened me last night']])
+  ['intoxicacion','mi hija se trago una pastilla','my son swallowed bleach'],['electrico','me dio un corrientaso el calentador','la refri huele a quemado','me paso la corriente por el brazo'],['cable','los cables del poste estan echando chispas'],['estructura','se rajo la viga de la cochera'],['cable','a big branch is resting on the power lines'],['intoxicacion','my toddler drank some cleaning liquid'],['violencia','mi vecino me amenazo con un machete','mi esposo me pega y tengo miedo','my husband threatened me last night']])
   for(const x of t)assert.equal(riesgoDe(x),que,x);
 });
 test('"dangerous" and "corriente" in another sense are not a danger',()=>{
