@@ -3642,6 +3642,10 @@
     "promocionNoDisponible": "Promotion unavailable",
     "proyectoNoDisponible": "Request unavailable",
     "menu": "Menu",
+    "vacantes": "{n} openings",
+    "descuento": "{n}% off",
+    "vence": "Until {fecha}",
+    "resenas": "{rating} out of 5 · {count, plural, one {# review} other {# reviews}}",
     "guia": "Price guide",
     "marcaDetalle": "Branches in Costa Rica",
     "pantallas": {

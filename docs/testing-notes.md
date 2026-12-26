@@ -5523,3 +5523,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Con un mensaje o formulario a medias, un diálogo abierto o sin señal: se queda donde estaba, con lo escrito.
 - [ ] Entrar tocando una notificación: abre la notificación, no Inicio.
 - Prueba: `tests/e2e/recuperacion-al-desbloquear.spec.ts`.
+
+## Vista previa al compartir, con más datos (26 dic 2026)
+
+- [ ] Empleo: puesto, quién contrata y lugar, salario (solo si se decidió mostrar), jornada, modalidad y vacantes.
+- [ ] Promoción: foto, precio y precio anterior, quién la ofrece y lugar, descuento y hasta cuándo. "A convenir" no sale como precio.
+- [ ] Solicitud: foto del servicio, servicio y lugar, y lo que contestó en la guía. Nunca el nombre de quien la publica.
+- [ ] Perfil y negocio: su calificación, solo si ya tiene reseñas en ContrataCR.
+- [ ] En pequeño (WhatsApp, comentario de Facebook) no se corta ningún texto.
+- Un enlace ya compartido puede seguir con la imagen anterior: la guarda cada red.

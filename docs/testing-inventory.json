@@ -102395,75 +102395,75 @@
       "file": "tests/e2e/pro-dir-assistant-flows.spec.ts",
       "cases": [
         {
-          "line": 25,
+          "line": 27,
           "title": "!conFlujos"
         },
         {
-          "line": 25,
+          "line": 27,
           "title": "conFlujos"
         },
         {
-          "line": 65,
+          "line": 67,
           "title": "'post a request: facts taken from the message, photo, change, summary, confirm'"
         },
         {
-          "line": 83,
+          "line": 85,
           "title": "'without an account, in English: the summary, sign in at the end and the same point afterwards'"
         },
         {
-          "line": 99,
+          "line": 101,
           "title": "`quote from a professional, from their profile and without an account [${L}]`"
         },
         {
-          "line": 109,
+          "line": 111,
           "title": "`job and promotion of a professional [${L}]`"
         },
         {
-          "line": 130,
+          "line": 132,
           "title": "`résumé and quote as PDF: one row changed, a lost answer, waiting text [${en?'en':'es'}]`"
         },
         {
-          "line": 163,
+          "line": 165,
           "title": "'no verified ID: the form opens filled with the photo; and applying to a job with its questions'"
         },
         {
-          "line": 188,
+          "line": 190,
           "title": "`price, a new service, hours, areas and a support case [${en?'en':'es'}]`"
         },
         {
-          "line": 218,
+          "line": 220,
           "title": "'proposal for a request, and favorites from the page that is open'"
         },
         {
-          "line": 233,
+          "line": 235,
           "title": "'quote from a profile delivered in Messages'"
         },
         {
-          "line": 245,
+          "line": 247,
           "title": "`cover letter in the conversation [${en?'en':'es'}]`"
         },
         {
-          "line": 258,
+          "line": 260,
           "title": "'a need, its details, and «Publicar una solicitud» opens the form empty'"
         },
         {
-          "line": 268,
+          "line": 271,
           "title": "`each thing to do opens its own tool, empty [${en?'en':'es'}]`"
         },
         {
-          "line": 285,
+          "line": 288,
           "title": "'favorites: a job, a promotion, a request and a business, like their own button'"
         },
         {
-          "line": 305,
+          "line": 308,
           "title": "'Mi perfil saves the areas with the same library as the assistant'"
         },
         {
-          "line": 317,
+          "line": 320,
           "title": "`prepared conversations: the examples of each screen, tapped to a result and back [${en?'en':'es'}]`"
         },
         {
-          "line": 337,
+          "line": 340,
           "title": "'prepared conversations: the same examples on every page, and a profile answers about itself only while it is open'"
         }
       ]
@@ -102554,7 +102554,7 @@
           "title": "`F5: reviews with account, and guest only after contacting [${language}]`"
         },
         {
-          "line": 188,
+          "line": 189,
           "title": "`P1: prices with source and date, stale greyed, prescription never shown [${language}]`"
         }
       ]
@@ -103844,19 +103844,19 @@
           "title": "'las respuestas se validan contra las preguntas y el texto de WhatsApp no lleva datos de contacto'"
         },
         {
-          "line": 95,
+          "line": 97,
           "title": "'employer adds up to three screening questions when editing the job'"
         },
         {
-          "line": 123,
+          "line": 125,
           "title": "'candidate applies with a ContrataCR CV: panel list, status change, message card, notifications and WhatsApp text'"
         },
         {
-          "line": 216,
+          "line": 218,
           "title": "'candidate applies with an uploaded file; RLS keeps the application private; withdrawing hides the CV'"
         },
         {
-          "line": 271,
+          "line": 273,
           "title": "'candidate without a CV goes to the builder for the CV and the letter and comes back to the same application'"
         }
       ]
@@ -108198,6 +108198,10 @@
         {
           "line": 204,
           "title": "`sesión tardía de ${phase} no revierte ${event}`"
+        },
+        {
+          "line": 261,
+          "title": "`return after hours: ${name}`"
         }
       ]
     },

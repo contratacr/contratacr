@@ -24,7 +24,7 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
   const day=crTodayISO(),workspaceDocument=emptyBusiness();workspaceDocument.clients=[{id:'home-client',name:'Cliente del resumen',email:'',phone:'',notes:'Conservar',archived:false}];workspaceDocument.work=[{id:'home-work',clientId:'home-client',client:'Cliente del resumen',service:'Servicio de hoy',stage:'scheduled',start:day+'T09:00:00-06:00',end:day+'T10:00:00-06:00',cancelled:false}];await db.from('pro_workspaces').insert({user_id:owner.id,document:workspaceDocument,revision:1}).throwOnError();
   const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>{await page.context().addCookies(cookies.map(c=>({name:c.name,value:c.value,url:baseURL!,sameSite:'Lax' as const})));}}});expect((await auth.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();
   for(const endpoint of ['/api/auth/session-mfa','/api/auth/registration-state'])expect((await page.request.get(endpoint,{timeout:45000})).status()).toBe(200);
-  for(const tab of ['pro_tools','jobs','offers','profile','sent_projects','pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics']) {
+  for(const tab of ['pro_tools','jobs','offers','profile','received_requests','pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics']) {
    await gotoOK(page,`/${language}/dashboard/profesional?tab=home&mode=offer`);
    await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
    await expect(page.locator('nav.ccr-native-bottom-nav')).toBeVisible();

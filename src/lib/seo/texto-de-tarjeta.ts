@@ -7,7 +7,7 @@ function anchoDeLetra(c: string) {
   if (/[ijlI.,:;'|!¡íÍ]/.test(c)) return 0.31;
   if (c === " ") return 0.25;
   if (/[ftr()[\]\-/·"]/.test(c)) return 0.42;
-  if (/[mw]/.test(c)) return 0.9;
+  if (/[mw₡]/.test(c)) return 0.9;
   if (/[MW@%]/.test(c)) return 0.98;
   if (/[A-ZÁÉÍÓÚÑÜ&]/.test(c)) return 0.74;
   return 0.62;

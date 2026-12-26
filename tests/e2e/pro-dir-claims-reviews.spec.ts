@@ -70,7 +70,7 @@ for(const language of ['es','en'] as const)test(`F3: claim by the e-mail on the 
   await page.getByRole('button',{name:t('Enviar código a este correo','Send code to this email')}).click();
   await expect(page.locator('[data-place-claim-error]')).toContainText(t('no se aceptan Gmail','Gmail, Hotmail and other free mailboxes are not accepted'));
   // Code to the listed e-mail.
-  await page.getByRole('button',{name:t('Enviar código al correo','Send code to the e-mail')}).click();
+  await page.getByRole('button',{name:t('Enviar código al correo','Send code to the email')}).click();
   await expect(page.locator(`[data-claim-sent-to="${masked}"]`)).toContainText(t('Enviamos un código al correo','We sent a code to the e-mail'));
   await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText(t('Paso 2 de 3','Step 2 of 3'));
   await expect(page.locator('[data-claim-dev-code]')).toHaveCount(0);
