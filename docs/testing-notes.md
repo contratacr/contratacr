@@ -5348,3 +5348,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Tareas: tocar una tarea abre su ventana con "Completar tarea"; seleccionar dos desde "...", completar, reasignar y exportar a PDF, CSV y Excel desde el "..." de la selección.
 - [ ] Productos: "Orden y datos a la vista" ordena en los dos sentidos y recuerda qué datos mostrar.
 - [ ] Un cliente sin admin ve sus solicitudes de cita como antes.
+
+## Mi negocio abre sin esperar de más (2026-12-26)
+
+- [ ] Cuenta admin sin perfil público, primera visita en ese navegador: "Mi negocio" abre con la primera respuesta del servidor, sin los casi 3 segundos de esqueleto de antes. Recargar y entrar por una sección directa: igual.
+- [ ] Esa misma cuenta, al volver a Mi panel: sigue como antes (espera la ficha y lleva a completar el registro).
+- [ ] Cuenta sin acceso que escribe la dirección de "Mi negocio": no ve nada del negocio.

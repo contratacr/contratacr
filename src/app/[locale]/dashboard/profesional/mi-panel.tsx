@@ -649,11 +649,12 @@ export default function DashboardPage() {
   // (professionalRecordResolving), pero estos efectos la trataban como cliente: reescribían la
   // URL a ?tab=sent_projects&mode=use y fijaban el modo cliente, y cuando la ficha llegaba
   // 700 ms después el enlace directo ya se había perdido. Ahora esperan a que se resuelva.
-  // Private ContrataCR Pro (no public directory profile): after the retries the record is genuinely absent and the
-  // account has Pro access, so the panel opens (business sections) instead of waiting forever on the skeleton.
+  // Private ContrataCR Pro (no public directory profile): the record was asked for once and there is none, and the server
+  // confirmed the Pro access, so the business section opens at once. It used to wait for the four retries too: 2.8 s of
+  // skeleton for an account that never had a record (2026-12-26). Without that confirmation nothing changes.
   // Only for the business sections: elsewhere a missing record keeps the old behaviour (wait, then finish the registration).
   const proSectionRequested = !!rawRequestedTab && rawRequestedTab.startsWith("pro_");
-  const privateProAccount = proEnabled && noProTries >= 4 && proSectionRequested;
+  const privateProAccount = proEnabled && noProTries >= 1 && proSectionRequested;
   const providerRecordPending = !!user && canOffer(user) && !pro && !proLoadError && !privateProAccount;
   useEffect(() => {
     if (authLoading || loading || !user || isProvider || providerRecordPending || !requestedOfferOnlyTab) return;
@@ -1073,15 +1074,15 @@ export default function DashboardPage() {
   // (cannot offer) is never bounced; a missing pro row is normal for them.
   useEffect(() => {
     if (authLoading || loading || pro || !user || proLoadError) return;
-    if (!canOffer(user)) return;
+    // Private ContrataCR Pro in a business section: it is open already, nothing to wait for. Any other section asks again.
+    if (!canOffer(user) || privateProAccount) return;
     if (noProTries < 4) {
       const id = setTimeout(() => fetchPro(), 700);
       return () => clearTimeout(id);
     }
-    // Private ContrataCR Pro (no public directory profile) stays in the panel instead of finishing the registration.
-    if ((proEnabled && proSectionRequested) || !proAccessReady) return;
+    if (!proAccessReady) return;
     router.replace("/registro/profesional");
-  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proEnabled, proAccessReady, proSectionRequested]);
+  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proAccessReady, privateProAccount]);
 
 
 
@@ -1526,7 +1527,9 @@ export default function DashboardPage() {
   const proPanelTab = proEnabled && (activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab));
   // «Modo sencillo»: four entries take the name of what they hold («Facturas y pagos», «Trabajos»…). Read from this browser;
   // inside a business screen it also asks the server once, so a section opened by its address on a new device gets its name.
-  const modoSencillo = useProSimpleModeState(proPanelTab) === true;
+  // The business space needs it for its first screen: it is asked for together with the access, not after it. The server
+  // checks the access again on its own, and until the access is confirmed nothing of the business is shown.
+  const modoSencillo = useProSimpleModeState(proPanelTab || (!!user && proSectionRequested && !proAccessReady)) === true;
   // A section that puts its own «+» / «…» in the header gets ONE slot, in the header shown at this width.
   const phoneLayout = useIsProPhone();
   const proHeaderSlot = proPanelTab ? PANEL_PRO_HEADER_SLOTS[activeTab] ?? null : null;
