@@ -24,6 +24,18 @@ Con dos cuentas, cada una en su navegador:
 - [ ] Quien envió ve "recibido" cuando la otra persona tiene el sitio abierto, sin abrir la conversación.
 - [ ] Con `scope` en `off`, todo sigue igual.
 
+## Conversación abierta desde su objeto (2026-12-26, apagado; `MENSAJES_DO_READ`, `docs/infra/mensajes-do.md`, sección 11)
+
+Con dos cuentas y la misma conversación abierta en las dos, esperar unos 5 minutos y después:
+
+- [ ] Mandar, responder citando, editar, eliminar para todos y eliminar para mí: la otra pantalla cambia igual de rápido que hoy, sin repetir ni perder nada, y en el mismo orden.
+- [ ] Una foto y una nota de voz se ven y se oyen, también al volver a la pestaña después de unos minutos.
+- [ ] Los vistos aparecen; al apagar las confirmaciones de lectura desaparecen en la siguiente lectura, y al encenderlas vuelven.
+- [ ] Bloquear desde el chat y desde el perfil: la conversación sale de la lista de la otra persona al momento y no puede escribir.
+- [ ] Eliminar la conversación de un lado: ese lado ya no la abre; el otro la conserva.
+- [ ] Mandar un mensaje no se siente más lento.
+- [ ] Con `read` en `off`, todo sigue igual.
+
 ## El permiso de Pro en una sola pregunta (2026-12-26, apagado; `PRO_PERMISSION_ONE_QUESTION` y `pro_permission_state`, `docs/infra/pro-permiso-una-pregunta.md`)
 
 - [ ] Apagado: todo Pro igual que antes para el equipo.

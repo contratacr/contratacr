@@ -179,6 +179,8 @@ jobs:
       PUSH_COLA_DO: ${{ vars.PUSH_COLA_DO }}
       # Direct messages in Durable Objects, in shadow (docs/infra/mensajes-do.md), off unless 1.
       MENSAJES_DO: ${{ vars.MENSAJES_DO }}
+      # And an open conversation is read again from its object (the same document, section 11), off unless 1. It needs MENSAJES_DO.
+      MENSAJES_DO_READ: ${{ vars.MENSAJES_DO_READ }}
       # Visit and click counters in Durable Objects (docs/infra/contadores-do.md), off unless 1: write to both, then read.
       COUNTERS_DO_WRITE: ${{ vars.COUNTERS_DO_WRITE }}
       COUNTERS_DO_READ: ${{ vars.COUNTERS_DO_READ }}
