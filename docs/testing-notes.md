@@ -5495,6 +5495,12 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Con una cuenta suspendida, reseñar a un profesional: dice que la cuenta tiene una restricción temporal y que escriba a soporte, no "No pudimos completar la acción". En inglés, en inglés. Funciona sin encender nada.
 - [ ] Cambiar una reseña de un profesional que el equipo retiró: dice que fue retirada.
 
+## Archivos en R2 (apagado, `docs/infra/archivos-r2.md`)
+
+- [ ] Encendido en test: en Mensajes y en Soporte abrir una foto JPG, una HEIC desde iPhone, un PDF y una nota de voz, en web y en la app. Se ven igual que antes.
+- [ ] Copiar la dirección de un adjunto y abrirla con otra cuenta, y sin sesión: no abre.
+- [ ] Eliminar para todos un mensaje con foto: la dirección deja de abrir.
+
 ## Un cierre que no se pudo guardar (2026-12-26)
 
 - [ ] El aviso "Su solicitud sigue abierta" abre esa solicitud; "Su empleo sigue como estaba" abre ese empleo en Mis empleos. En inglés salen en inglés.

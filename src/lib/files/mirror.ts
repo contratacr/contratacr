@@ -106,7 +106,7 @@ export function mirroredBucket(primary: FileBucket, { r2, host, bucket, read, wa
 
 export type ServeOptions = { path: string; request: Request; cacheControl: string; name?: string };
 /** What a browser may show in place; anything else is downloaded without being interpreted. */
-const SHOWN = /^(?:image\/(?:jpeg|png|webp|gif|avif)|application\/pdf|audio\/(?:webm|ogg|mp4|mpeg))$/;
+const SHOWN = /^(?:image\/(?:jpeg|png|webp|gif|avif|heic|heif)|application\/pdf|audio\/(?:webm|ogg|mp4|mpeg))$/;
 const fileName = (path: string, name?: string) => (name ?? path.slice(path.lastIndexOf("/") + 1)).normalize("NFKD").replace(/[^\w.-]+/g, "-").slice(-100) || "archivo";
 
 function headersOf(type: string, { path, cacheControl, name }: ServeOptions, etag: string) {
