@@ -1,6 +1,8 @@
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
 import {pideDia} from '@/lib/asistente/dias';
 import {sinElNegocio} from '@/lib/asistente/para-un-negocio';
+import {pideConsejo} from '@/lib/asistente/toca';
+import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
 /**
  * What a search cannot filter by and the person did say (24-Dec-2026): somebody who moves in a wheelchair, an invoice for the work. It is
@@ -58,8 +60,25 @@ const avisoDe=(text:string,locale:'es'|'en',lugares:boolean,que='',/** What the 
  !ya&&pideDia(text)?t('No puedo filtrar la lista por día: el horario está en la página de cada uno, si lo publicó.','I cannot filter the list by day: the hours are on the page of each one, if they published them.'):'',
  otras.length?t(`No puedo filtrar la lista por eso; pregúnteles antes ${otras.join(' y ')}.`,`I cannot filter the list by that; ask them first ${otras.join(' and ')}.`):'',
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',
+ lugares?'':delViaje(text,que,dicho,locale),
+ !lugares&&PERMISO.test(text)?t('Lo del permiso confírmelo en la municipalidad antes de empezar; quien haga el trabajo también se lo puede decir.','Check the permit with the municipality before you start; whoever does the work can tell you too.'):!lugares&&HACE_FALTA.test(text)?t('Si le hace falta o no depende de su caso: pregúnteselo antes de contratar.','Whether you need one depends on your case: ask before you hire.'):'',
+ !lugares&&pideConsejo(text,que)==='cambiar'?t('Quien lo revise le puede decir si conviene arreglarlo o cambiarlo.','Whoever checks it can tell you whether to fix it or replace it.'):'',
  lugares&&LLEVAN.test(text)?t('Pregúnteles antes si llevan a domicilio: no puedo filtrar la lista por eso.','Ask them first if they deliver: I cannot filter the list by that.'):'',
  /\b(?:d[eé]n?|dan?|entreguen?|emitan?|gives?|provides?|issues?) (?:me )?(?:las? |una? |an? )?(?:facturas?|invoices?|receipts?)/iu.test(text)&&text.search(FACTURA)>=0?t('Pregúnteles antes si dan factura: no puedo filtrar la lista por eso.','Ask them first if they give an invoice: I cannot filter the list by that.'):''].filter(Boolean).join(' ');};
+/** «¿También ocupo un abogado?»: whether, before who. */
+const HACE_FALTA=/^\W*(?:(?:y|and|pero|but|so|ok)\s+)*(?:(?:do|will|would|should) (?:i|we) (?:also |really |even )?(?:need|hire|have to (?:hire|get|have)) (?:an? |the )?\p{L}+|(?:tambi[eé]n )?(?:me hace falta|hace falta|es necesario|tengo que (?:contratar|pagar|llevar)|necesito tambi[eé]n) (?:un[oa]? |contratar )?\p{L}+).*\?\s*$/iu;
+const PERMISO=/(?<!\p{L})(?:(?:necesito|ocupo|requiero|hace falta|se ocupa|se necesita|hay que (?:sacar|pedir)|need|requires?|get) (?:(?:un|una|alg[uú]n|an?|any|the|sacar|pedir|to get) )*(?:permisos?|permits?))(?!\p{L})/iu;
+/** «De Heredia a Limón», for what travels: the list is of one of the two. */
+const VIAJA=/flete|carga|mudanza|transport|moving|freight|chofer|driver|taxi|shuttle/iu;
+function delViaje(text:string,que:string,lista:string,locale:'es'|'en'):string{
+ if(!VIAJA.test(que))return '';
+ const m=/(?<!\p{L})(?:desde|de|del|from)\s+(?:(?:el|la|the)\s+)?([\p{L} ]{3,40}?)\s+(?:a|al|hasta|hacia|para|to)\s+(.{3,60})$/iu.exec(text);if(!m)return '';
+ const nombre=(x:string)=>(lugarEnFrase(x)??lugarEnFrase(`en ${x}`))?.lugar.etiqueta??/^\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)?/u.exec(x)?.[0]??'',[sale,llega]=[nombre(m[1]!),nombre(m[2]!)];if(!llega)return '';
+ const y=/\d/.test(text)?{es:', y lo demás que me contó',en:', and the rest of what you told me'}[locale]:'',en=(x:string)=>!!x&&lista.split(':')[0]!.includes(` ${x.split(',')[0]}`);
+ // Which of the two the list is of.
+ if(en(llega))return sale&&!en(sale)?{es:`Esta lista es de donde termina el viaje; al escribirles, dígales que sale de ${sale}${y}.`,en:`This list is for where the trip ends; when you write to them, say that it starts in ${sale}${y}.`}[locale]:'';
+ return {es:`Al escribirles, dígales que el viaje es hasta ${llega}${y}: esta lista es por el lugar de salida.`,en:`When you write to them, say that the trip is to ${llega}${y}: this list is by the starting point.`}[locale];
+}
 /** Only of places: who works at one's home does it by trade. */
 const LLEVAN=/\b(?:a domicilio|a (?:la|mi) casa|express|delivery|delivered|deliver|me l[oa]s? (?:trae|traen|traiga|traigan|lleva|llevan)|to my (?:house|home|place|door|hotel|room))\b/iu;
 /** The results, saying what the list does not know. */

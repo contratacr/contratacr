@@ -20,7 +20,7 @@ import type {Turno} from '@/lib/asistente/respuesta';
 export type Documento='hacer_factura'|'hacer_cotizacion'|'hacer_cv'|'hacer_carta'|'publicar_empleo';
 type TemaDeNegocio='negocio_requisitos'|'negocio_reclamar'|'negocio_menu'|'negocio_costo'|'negocio_sin_local'|'negocio_ingles'|'negocio_salir';
 export type Accion=
- |{a:'mas'}|{a:'barato'}|{a:'mejor'}|{a:'abierto'}|{a:'precio';servicio?:string;lugar?:string;/** The question, to say the price of that job. */trabajo?:string}
+ |{a:'mas'}|{a:'barato'}|{a:'mejor'}|/** «¿El primero es bueno?» */{a:'bueno';n:number}|/** «¿La arreglo o compro otra?» (toca.ts). */{a:'consejo';cual:'cambiar'|'yo'|'grave'}|/** That list does not do it the way they want. */{a:'no_sirve'}|/** «With vegan options», after breakfasts: one more thing, not another kind of food. */{a:'ademas';otra:string}|{a:'abierto'}|{a:'precio';servicio?:string;lugar?:string;/** The question, to say the price of that job. */trabajo?:string}
  /** Back to one that was shown before (volver.ts). */
  |{a:'visto';href:string;tema?:TemaDeFicha}
  /** «Más cerca»: closer to where. */
@@ -208,8 +208,8 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(/^(?:(?:y|and|pero) )?(?:[a-z]+ ){1,4}no ya (?:tengo|tenemos|compre|compramos|consegui)\b(?: \w+){0,2}$/.test(t))return {a:'dato'};
  // «Not a company, just one person», «no una empresa»: how they want it, not that these are rejected.
  if(m.tool==='buscar_opciones'&&palabras<=14&&/\b(?:not? (?:es |sea |a |una )?(?:company|agency|empresa|compania|agencia)|(?:just|only|solo|una sola) (?:one |a single |una )?person(?:a)?)\b/.test(t)&&!certezaDe(text))return {a:'dato'};
- // «¿Vale la pena arreglarla?», «do I have to show up?»: only who does it can say; it is not a legal errand nor their page.
- if(m.tool==='buscar_opciones'&&m.items.length&&palabras<=16&&/\b(?:vale la pena|(?:is it |its )?worth (?:it|fixing|repairing)|mejor (?:compro|comprar)|better (?:to|off) (?:buy|buying)|do i (?:have|need) to (?:show up|be there|go|come)|tengo que (?:ir|estar|llevarl[oa])|hay que (?:ir|estar|llevarl[oa]))\b/.test(t))return {a:'pregunta_a_todos'};
+ // «Do I have to show up?»: only who does it can say; it is not a legal errand nor their page.
+ if(m.tool==='buscar_opciones'&&m.items.length&&palabras<=16&&/\b(?:do i (?:have|need) to (?:show up|be there|go|come)|tengo que (?:ir|estar|llevarl[oa])|hay que (?:ir|estar|llevarl[oa]))\b/.test(t))return {a:'pregunta_a_todos'};
  const lugar=lugarEnFrase(text);
  // «No, yo ocupo contratar uno», after the jobs: theirs is the one that is offered.
  if(m.tool==='buscar_empleos'&&palabras<=14&&/\b(?:contratar|hire)\b/.test(t)&&!/\b(?:me|us|nos) (?:contrat|hire)|(?:contrat|hire)\w* me\b/.test(t))return {a:'flujo',id:'publicar_empleo'};

@@ -26,11 +26,16 @@ const ALQUILA=/^(?:Alquiler|Bienes raices|Casas y apartamentos|Hospedaje|Hotel|C
 /** Categories of one thing only: that thing has to be in what they said. */
 const DE_UNA_COSA:[RegExp,RegExp][]=[
  [/^(?:Mecanica de bicicletas|Accesorios para bicicletas|Tiendas de bicicletas)/,/\b(?:bicis?|bicicletas?|bikes?|ebikes?|bicycles?|cicl\w+|cycl\w+|mtb|scooters?|patinetas?|monopatin\w*)\b/],
+ [/^(?:Zapateria|Reparacion de (?:zapatos|calzado)|Calzado|Venta de calzado)/,/\b(?:zapat\w*|calzado|botas?|botines?|tenis|sandalias?|tacon(?:es)?|suelas?|plantillas?|cueros?|bolsos?|carteras?|fajas?|cinturon(?:es)?|valijas?|maletas?|mochilas?|billeteras?|monturas?|albardas?|shoes?|boots?|sneakers?|sandals?|heels?|soles?|leather|bags?|purses?|handbags?|belts?|luggage|suitcases?|backpacks?|wallets?|saddles?|cobblers?|cierres?|zippers?)\b/],
+ [/^Relojeria/,/\b(?:reloj\w*|watch\w*|clocks?|pulseras?|joyas?|jewel\w*|pilas?|batter\w*)\b/],
  [/^(?:Mecanica de motos|Talleres de motos)/,/\b(?:motos?|motociclet\w*|motorcycles?|motorbikes?|scooters?|cuadraciclos?|atvs?|quads?|mopeds?|vespas?)\b/],
  [/^(?:Alquiler de vehiculos|Alquiler de carros)/,/\b(?:carros?|autos?|vehiculos?|cars?|vehicles?|motos?|motorcycles?|scooters?|suv|4x4|vans?|busetas?|microbus\w*|buses|bus|camion\w*|trucks?|pick ?ups?|jeeps?|rent a car|cuadraciclos?|atvs?|quads?|golf carts?|limusinas?|limos?|limousines?|automovil\w*|sedan|convertible|wheels|manejar|drive|driving)\b/],
 ];
+const QUITAR_TATUAJE=/\b(?:quit\w*|borr\w*|elimin\w*|remov\w*|get rid of|erase|laser) (?:\w+ ){0,3}(?:tatuajes?|tattoos?)\b|\b(?:tatuajes?|tattoos?) (?:\w+ ){0,2}(?:remov\w*|off|quitar\w*|borrar\w*|laser)\b/;
 /** What is sprayed is a pest: these are caught and taken away by others. */
 const NO_SE_FUMIGA=/\b(?:culebras?|serpientes?|snakes?|murcielagos?|mapaches?|raccoons?|iguanas?|cocodrilos?|crocodiles?|monkeys?|zorros? pelon(?:es)?|zorrillos?|possums?)\b/;
+/** They want them alive: spraying is the opposite. */
+export const SIN_MATAR=/\b(?:(?:no|sin) (?:(?:las?|los?|quiero|queremos|quisiera|hay que|que|q|me) ){0,4}(?:matar\w*|maten)|(?:dont|do not|without|not|rather not|didnt) (?:\w+ ){0,3}(?:kill|killing|harm|harming)|(?:rescat|reubic|salv)(?:ar|e|en)(?:l[oa]s?)?|relocat\w*|humanely|(?:sacar|llevar)(?:las|los|se las|se los) viv[oa]s)\b/;
 /** The category by its Spanish name, whatever the way it was named. */
 const llano=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');
 export const nombreDe=(que:string):string=>{const id=getCategoryLabel(que,'es');return llano(id!==que?id:(objetivoDe(que,'es')??objetivoDe(que,'en'))?.etiqueta.es??que);};
@@ -48,11 +53,14 @@ export function cabe(que:string,text:string,antes:readonly string[],l:'es'|'en',
  const cat=nombreDe(que),dice=deDonde(cat,text,antes,l),t=fold(dice),hacer=queHacer(dice);
  // They asked for it by its name, and for nothing to be done to a thing.
  const porNombre=nombrada(dice,l)===cat&&certezaDe(dice,l)==='segura';
+ if(/^Fumigacion/.test(cat)&&SIN_MATAR.test(fold([...antes.slice(-2),text].join(' '))))return false;
  if(porNombre&&!hacer.size)return true;
  if(CLASES.test(cat)&&(hacer.size||!SON_CLASES.test(t)&&!porNombre&&queHacer(trabajo).has('reparar'))&&!SON_CLASES.test(t))return false;
  if(SE_VISITA.test(cat)&&!porNombre&&!t.includes(fold(cat).split(' ')[0].replace(/e?s$/,''))&&(hacer.has('reparar')||hacer.has('alquilar')))return false;
  if(hacer.has('alquilar')&&!porNombre&&!hacer.has('comprar')&&!ALQUILA.test(cat))return false;
  if(/^(?:Fumigacion|Limpieza)/.test(cat)&&!porNombre&&NO_SE_FUMIGA.test(t))return false;
+ // Taken off with a laser by a doctor, not at the hairdresser.
+ if(/^(?:Belleza|Salones|Barberia|Peluqueria|Unas|Maquillaje|Cejas|Tatuajes)/.test(cat)&&QUITAR_TATUAJE.test(fold([...antes.slice(-3),text].join(' ')))&&!porNombre)return false;
  const cosa=porNombre?null:DE_UNA_COSA.find(([c])=>c.test(cat))?.[1];
  return !cosa||cosa.test(fold([...antes.slice(-4),text].join(' ')));
 }

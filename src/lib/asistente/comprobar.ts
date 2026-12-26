@@ -3,6 +3,9 @@ import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {nombraDia,pideDia} from '@/lib/asistente/dias';
 import {cualDeLaLista,type Accion} from '@/lib/asistente/interpretar';
 import type {Memoria} from '@/lib/asistente/memoria';
+import {claveDeAccion,pideConsejo,pideOficio,preguntaSiEsBueno,toca} from '@/lib/asistente/toca';
+import {SIN_MATAR} from '@/lib/asistente/cabe';
+import {objetivoDe} from '@/lib/asistente/objetivo';
 
 /**
  * WHAT WAS UNDERSTOOD IS CHECKED AGAINST THE WORDS (25-Dec-2026, round 45), whoever read it: the rules or the model. «More options» needs somebody
@@ -46,12 +49,37 @@ export function comprobar(accion:Accion|null,text:string,m:Memoria|null,antes:re
  // «That one is too far, anything closer to that mall?»: where, not a phone.
  if(lista&&accion&&(accion.a==='dato'||accion.a==='pregunta_a_todos'||accion.a==='detalle'&&!accion.n)&&!lugarEnFrase(text)&&/\b(?:too far|muy lejos|queda lejos|quedan lejos|closer to|nearer to|mas cerca)\b/.test(t))return {a:'cerca'};
  if(lista&&pideDia(text)&&t.split(' ').length<=12&&!lugarEnFrase(text)&&(!accion?!certezaDe(text):accion.a==='abierto'||accion.a==='dato'||accion.a==='pregunta_a_todos'||accion.a==='detalle'&&!accion.n))return {a:'dia'};
+ // «No las quiero matar», with who fumigates on screen.
+ if(lista&&SIN_MATAR.test(t)&&/^(?:Fumigaci|Pest)/.test(m.input.que??''))return {a:'no_sirve'};
+ if(lista&&pideAVarios(t))return {a:'como_pido'};
+ if(lista&&preguntaSiEsBueno(text)&&cualDeLaLista(text,m)>0)return {a:'bueno',n:cualDeLaLista(text,m)};
+ // «Find me one, same area», about the list of just now.
+ if(lista&&t.split(' ').length<=9&&!PIDE_OTROS.test(t)&&(!accion||accion.a==='mas')&&/^(?:(?:ok|yes|si|please|por favor|entonces|then) )*(?:find|get|show|busqueme|busque|consigame|deme|muestreme) (?:me )?(?:one|un[oa]?)\b/.test(t)&&/\b(?:same (?:area|place|zone)|there|misma zona|mismo lugar|ahi)\b/.test(t)&&!certezaDe(text))return {a:'buscar',servicio:'',lugar:'',repite:true};
+ // «¿Quién la hace?», «who builds them»: those of the list.
+ if(lista&&t.split(' ').length<=4&&/^(?:(?:y|and|entonces|ok) )*(?:quien(?:es)? (?:l[oa]s? )(?:hace[n]?|arregla[n]?|instala[n]?|construye[n]?|repara[n]?)|who (?:does|do|builds?|makes?|fixes|installs?) (?:it|that|them|those|this))$/.test(t))return {a:'buscar',servicio:'',lugar:'',repite:true};
+ const consejo=m?.tool==='buscar_opciones'&&(!accion||['fija','pregunta_a_todos','dato','sin_categoria','no_claro','otra_cosa','detalle','mas'].includes(accion.a)||accion.a==='buscar'&&!accion.lugar)&&!!objetivoDe(m.input.que??'','es')?.servicio?pideConsejo(text,m.input.que):null;
+ if(consejo)return {a:'consejo',cual:consejo};
  if(!accion)return null;
+ // Work for somebody that no category does: said like that, and the request is the way out.
+ if((accion.a==='sin_categoria'||accion.a==='fija'&&accion.tema==='fuera')&&pideOficio(text))return {a:'no_sirve'};
+ // A breakfast place «with vegan options» is still a breakfast place.
+ if(lista&&accion.a==='buscar'&&accion.servicio&&!accion.lugar&&CON_ALGO.test(t)&&DIETA.test(t)&&deComer(m.input.que)&&deComer(accion.servicio)&&!DIETA.test(fold(m.input.que??'')))return {a:'ademas',otra:accion.servicio};
  // «Does that change anything?»: a question is not «show me more».
  if(accion.a==='mas'&&lista&&PREGUNTA.test(text)&&!PIDE_OTROS.test(t))return leida?{a:'pregunta_a_todos'}:null;
  // The ratings are next to each name.
  if(lista&&RESENAS.test(t)&&(accion.a==='pregunta_a_todos'||accion.a==='dato'||accion.a==='detalle'&&!accion.n))return {a:'mejor'};
- if(accion.a==='sitio'&&accion.tema==='eliminar_cuenta'&&!CUENTA.test(t)){const x=deSuSolicitud(text,antes);return x?{a:'sitio',tema:x}:/\b(?:borr|elimin|delet|cerrar|close)/.test(t)?accion:{a:'no_claro'};}
+ if(accion.a==='sitio'&&accion.tema==='eliminar_cuenta'&&!CUENTA.test(t)){const x=deSuSolicitud(text,antes);return x?{a:'sitio',tema:x}:/\b(?:borr|elimin|delet|cerrar|close)/.test(t)&&toca('sitio:eliminar_cuenta',text,antes)?accion:{a:'no_claro'};}
  if(accion.a==='fija'&&accion.tema==='ccr_datos'&&!DE_DATOS.test(t))return [...antes.slice(-3),text].some(hablaDeFavoritos)?{a:'sitio',tema:'favoritos'}:antes.slice(-2).some(x=>DE_DATOS.test(fold(x)))?accion:{a:'fija',tema:'ccr_sin_dato'};
+ // A fixed answer only for its own question (toca.ts).
+ const clave=claveDeAccion(accion);
+ if(clave&&!toca(clave,text,antes)){
+  if(!leida)return null;
+  if(lista&&PREGUNTA.test(text))return {a:'pregunta_a_todos'};
+  return lista?{a:'dato'}:pideConsejo(text)?{a:'consejo',cual:pideConsejo(text)!}:PREGUNTA.test(text)&&/^fija:ccr_|^sitio:/.test(clave)?{a:'fija',tema:'ccr_sin_dato'}:{a:'no_claro'};
+ }
  return accion;
 }
+/** «Can I ask several of them for a quote at once?». */
+const pideAVarios=(t:string)=>t.split(' ').length<=16&&/\b(?:vari[oa]s|a tod[oa]s|a la vez|al mismo tiempo|several|all of them|at once|at the same time|multiple|more than one|mas de un[oa]|(?:a|de|of|ask|with) (?:dos|tres|cuatro|cinco|two|three|four|five)|(?:two|three|four|five) of them)\b/.test(t)&&/\b(?:cotiz\w*|cotic\w*|precios?|presupuestos?|quotes?|prices?|estimates?)\b/.test(t)&&/\b(?:pedir\w*|pido|pida\w*|solicit\w*|preguntar\w*|ask|get|request|cotic\w*)\b/.test(t);
+const CON_ALGO=/^(?:(?:y|pero|and|but|ojala|ideally|uno|one) )*(?:con|with|que (?:tenga\w*|haya|ofrezca\w*|sirvan?)|(?:that|which) (?:has|have|serves?|offers?)|(?:tienen?|hay|do they have|have)) /,DIETA=/\b(?:vegan\w*|vegetarian\w*|sin gluten|gluten free|keto|kosher|halal|light|saludable\w*|healthy)\b/;
+const deComer=(que?:string)=>['restaurantes','cafes'].includes(objetivoDe(que??'','es')?.pagina?.section??objetivoDe(que??'','en')?.pagina?.section??'');

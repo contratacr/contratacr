@@ -63,7 +63,7 @@ test('what they carry is not another need, and one that was asked for is offered
 });
 test('about the site, a tool or a job: the page of that, empty',async()=>{
  const [a]=await charla([['hago cotizaciones a mano y se ven feas, ustedes tienen algo para eso?',{pide:'cotizar'}]]);assert.equal(a[0].href,'/cotizar');
- const [b]=await charla([['no quiero que me sigan llamando, cómo saco el número de mi perfil',{pide:'sitio',sobre:'mi_telefono'}]]);assert.match(texto(b),/teléfono se muestra/);
+ const [b]=await charla([['no quiero que me sigan llamando, cómo saco el número de mi perfil',{pide:'sitio',sobre:'mi_telefono'}]]);assert.match(texto(b),/necesita un número de contacto/);
  const [c,d]=await charla([['cómo hago para borrar la cuenta que hice aquí',{pide:'sitio',sobre:'eliminar_cuenta'}],['pero si la borro se pierden las reseñas que me dejaron?',{pide:'sitio',sobre:'eliminar_cuenta'}]]);assert.match(texto(c),/Eliminar cuenta/);assert.match(texto(d),/se borran con él/);
  const [e]=await charla([['busco brete de lo que sea, tengo experiencia en bodega',{pide:'empleo'}]]);assert.match(e[0].href,/\/empleos/);
 });

@@ -42,6 +42,7 @@ import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAnte
 import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,opciones} from '@/lib/asistente/salida';
+import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
 import {aviso as avisoDePide,loQuePide,puestoSolo,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
 import {esUnServicioPara,sinElNegocio} from '@/lib/asistente/para-un-negocio';
@@ -321,14 +322,17 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   // Their request, their password, their complaint, the document of the last answer (lo-suyo.ts): before «ya no la ocupo» is read as leaving.
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''))){
    const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista);
-   const suyo=loSuyo(String(raw.text??''),{dichos,memoria:m,quien:{sesion:!!user,profesional:!!user?.isProfessional},l:locale})??siSinPregunta(String(raw.text??''),dichos,m,locale);
+   // A fixed answer leaves only for its own question (toca.ts), and what was getting the text of another one has its own.
+   const quien={sesion:!!user,profesional:!!user?.isProfessional},mejor=temaFijo(String(raw.text??''))&&!/\bc[oó]digo|\bcode\b/i.test(String(raw.text??''))?null:mejorTema(String(raw.text??''),{dichos,antes:anteriores,memoria:m,quien,ctx,path:contextoDeApertura(raw.context).path});
+   const propio=mejor?null:loSuyo(String(raw.text??''),{dichos,memoria:m,quien,l:locale});
+   const suyo=mejor??(propio&&tocaRespuesta(propio,String(raw.text??''),anteriores,true)?propio:null)??siSinPregunta(String(raw.text??''),dichos,m,locale);
    if(suyo)return Response.json({replies:[suyo],group:'general'},{headers});
   }
   // Leaving comes first on every message, with a form open or not. «Luego lo hago, ¿hay trabajos desde la casa?» leaves and asks.
   const sigue=contexto==='publico'?dejaYPide(String(raw.text??''),locale):null,entero=sigue&&!enFlujo?sigue:String(raw.text??''),resto=contexto==='publico'&&sigue?sigue:contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero)??(enFlujo?.flujo.id==='publicar_empleo'?mejorBusca(entero,locale):null):null;
   // «¿Y cómo la cancelo?», after booking a table: the reservation, not this conversation.
   if(contexto==='publico'&&!enFlujo&&sobreSuReserva(entero,anteriores))return Response.json({replies:[respuestaDeLoQuePide({tipo:'mi_reserva'},locale,{label:'',text:''})!],group:'general'},{headers});
-  if(contexto==='publico'&&!enFlujo&&(loDeja(entero)&&!SOBRE_LO_SUYO.test(entero)&&!CANCELA_ALGO.test(entero)||yaNoBusca(entero,locale)))return Response.json({replies:[respuestaFija('cierre',locale)],group:'general'},{headers});
+  if(contexto==='publico'&&!enFlujo&&(loDeja(entero)&&!(memoriaDe(raw.lista)?.items.length&&/^\W*(?:para )?(?:ma[nñ]ana|tomorrow)\W*$/i.test(entero))&&!SOBRE_LO_SUYO.test(entero)&&!CANCELA_ALGO.test(entero)||yaNoBusca(entero,locale)))return Response.json({replies:[respuestaFija('cierre',locale)],group:'general'},{headers});
   if(resto&&enFlujo&&!enFlujo.respuesta){
    enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
    return Response.json({...otro,replies:[{kind:'answer',text:copia('formularioCerrado')},...(r.ok?otro.replies??[]:[])],...(otro.replies?.some(x=>'flujo' in x&&x.flujo)?{}:{finDeFlujo:true})},{headers});
@@ -485,10 +489,15 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   // Nobody does that and now they say where, how much or how: it is about that same thing, never another guess nor the list of before.
   if(contexto==='publico'&&!enFlujo&&!forzado&&trasNoHaber()&&!temaFijo(text)&&/* «Puerto Viejo» names no door. */(z=>!certezaDe(z?fold(escrito).replace(z.frase,' ').trim()||'en':escrito,locale))(lugarEnFrase(escrito))&&escrito.trim().split(/\s+/).length<=8&&!flujoDe(text)){
    const d=lugarDudoso(escrito),alli=lugarEnFrase(escrito)??(lugarSolo(escrito,locale)?lugarEnFrase(text):null);
-   const r:AsistenteReply|null=alli&&!/\b(?:who|anyone|someone|somebody|quien|alguien|alguno|donde|where|venden?|hac\w+|hag\w+|make|fix\w*)\b/.test(fold(escrito))?{kind:'answer',text:copia('sinOficioZona',{lugar:d?.nombre??alli.lugar.etiqueta}),followUps:[PUBLICAR]}:pidePrecio(escrito)?{kind:'answer',text:copia('sinOficioPrecio'),followUps:[PUBLICAR]}:/\b(?:a distancia|virtual\w*|online|en l[ií]nea|remot\w*|presencial\w*|in person)\b/i.test(escrito)?{kind:'answer',text:copia('anotadoTambien',{que:escrito.trim().replace(/["“”]/g,'').replace(/[.!?]+$/,'')}),followUps:[PUBLICAR]}:null;
+   const r:AsistenteReply|null=alli&&!/\b(?:who|anyone|someone|somebody|quien|alguien|alguno|donde|where|venden?|hac\w+|hag\w+|make|fix\w*)\b/.test(fold(escrito))?{kind:'answer',text:copia('sinOficioZona',{lugar:d?.nombre??alli.lugar.etiqueta}),followUps:[PUBLICAR]}:pidePrecio(escrito)?{kind:'answer',text:copia('sinOficioPrecio'),followUps:[PUBLICAR]}:/\b(?:a distancia|virtual\w*|online|en l[ií]nea|remot\w*|presencial\w*|in person)\b/i.test(escrito)||/^[^?¿]*\d[^?¿]*$/.test(escrito)?{kind:'answer',text:copia('anotadoTambien',{que:escrito.trim().replace(/["“”]/g,'').replace(/[.!?]+$/,'')}),followUps:[PUBLICAR]}:null;
    if(r){console.log('[asistente] propose',JSON.stringify({path:'tras_no_haber',surface:apertura.surface}));return Response.json({replies:[r],group:'buscar'},{headers});}
   }
   let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior,anteriores:completos,empleo:memoria?.tool==='buscar_empleos'&&memoria.input.puesto==='empleo'?memoria.input.lugar??'':null,slug:apertura.slug,path:apertura.path}):null;
+ // «¿Dónde veo trabajos de bodega?»: the openings, never who does that work nor the résumé of just before.
+  const vacantes=contexto==='publico'&&!enFlujo&&!forzado&&decision&&!(decision.via==='herramienta'&&decision.tool==='buscar_empleos')?(z=>pideEmpleos(z?text.replace(new RegExp(`\\s*(?:en|in)?\\s*${z.frase.replace(/[^\p{L}\p{N} ]/gu,'.')}`,'iu'),''):text))(lugarEnFrase(text)):null;
+  if(decision&&vacantes!=null)decision={idioma:decision.idioma,via:'herramienta',tool:'buscar_empleos',input:{puesto:vacantes||'empleo',lugar:lugarEnFrase(text)?.lugar.etiqueta??''},confianza:'alta',plan:null};
+ // A fixed answer of the rules that is not of this question: the message is read instead.
+  if(decision?.via==='fija'&&!decision.producto&&!toca(`fija:${decision.tema}`,text,completos))decision={idioma:decision.idioma,via:'pregunta',lugar:null};
   // «Me arrepentí de lo que publiqué»: posted already, never the form to post another. What else it asks for is read alone.
   const publicado=decision?.via==='flujo'&&decision.flujo==='crear_solicitud'&&!enFlujo&&!forzado?sinLoPublicado(text):null;
   if(publicado!==null){
@@ -539,7 +548,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   // «¿Son de confianza?», after a list: how to tell, and what the badge means.
   if(decision&&memoria?.tool==='buscar_opciones'&&memoria.items.length&&!forzado&&!temaFijo(text)&&!sobreContratacr(text)&&preguntaConfianza(text))return Response.json({replies:[respuestaDelSitio('confianza',locale)],group:'general'},{headers});
   // About the site itself (sobre-el-sitio.ts): before a search or a form takes one of its words. One that already had its answer keeps it.
-  const sitio=decision&&!forzado&&!temaFijo(text)&&!cortesia(text)?(x=>x.temas[0]!=='otro_aparato'&&(pideDocumento(text)||decision.via==='flujo'&&esDocumento(decision.flujo))?null:x)(((x,suya)=>suya&&!x.temas.length?{temas:[suya],resto:''}:x)(delSitio(text,completos.slice(-4)),deSuSolicitud(text,completos))):null,suyos=sitio?.temas.filter(x=>(x!=='no_contesta'||!memoria?.items.length)&&(x!=='negocio'||!esUnServicioPara(text)))??[];
+  const sitio=decision&&!forzado&&!temaFijo(text)&&!cortesia(text)?(x=>x.temas[0]!=='otro_aparato'&&(pideDocumento(text)||decision.via==='flujo'&&esDocumento(decision.flujo))?null:x)(((x,suya)=>suya&&!x.temas.length?{temas:[suya],resto:''}:x)(delSitio(text,completos.slice(-4)),deSuSolicitud(text,completos))):null,suyos=sitio?.temas.filter(x=>(x!=='no_contesta'||!memoria?.items.length)&&(x!=='negocio'||!esUnServicioPara(text))&&(sitio.temas.length>1||toca(`sitio:${x}`,text,completos)))??[];
   if(sitio&&suyos.length&&(suyos.length>1||!sobreContratacr(text)&&!temaDeCuenta(text)&&!pideCerrarSolicitud(text)||sitio.resto&&suyos[0]==='costo')){
    const fichas:AsistenteReply[]=await Promise.all(suyos.map(async x=>x==='negocio'?await proposeCall({tool:getTool('ayuda_registro')!,input:{tema:'registrar_negocio',negocio:''}},ctx) as AsistenteReply:((r):AsistenteReply=>x==='otro_aparato'&&history.findLast(h=>h.role==='assistant')?.content.slice(0,120)===r.text.slice(0,120)?/* «La hice desde el cel» says where, not that it was tried. */DESDE_DONDE.test(fold(text))?{...r,text:copia('mismaCuentaAlla')}:{kind:'answer',text:copia('yaLoHizo'),href:`${prefijoDeIdioma(locale)}/soporte`,ctaLabel:copia('irASoporte')}:r)(respuestaDelSitio(x,locale,x==='otro_aparato'?`${text}. ${anterior??''}`:text))));
    // «Necesito un jardinero en Escazú, ¿y cobran comisión?»: the search, and the answer below it.
@@ -627,7 +636,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
      if(r&&!memoria&&(r.a==='otra_cosa'||r.a==='no_claro')&&(decision.via==='herramienta'||decision.via==='pregunta'))return Response.json({replies:[noEntendido()],group:'buscar'},{headers});
     }
     // «Ya revisé en spam», after an answer about the account: still about that, not somebody to hire.
-    if(!memoria&&anterior&&['no_claro','otra_cosa'].includes(leida?.a??'')&&!certezaDe(text,locale)&&(dichos.at(-1)===copia('yaLoHizo')||temaDeCuenta(anterior)||temaFijo(anterior)==='clave'||delSitio(anterior,completos.slice(-4,-1)).temas.some(x=>CON_SOPORTE.includes(x))))
+    if(!memoria&&anterior&&['no_claro','otra_cosa'].includes(leida?.a??'')&&!certezaDe(text,locale)&&toca('copia:yaLoHizo',text)&&(dichos.at(-1)===copia('yaLoHizo')||temaDeCuenta(anterior)||temaFijo(anterior)==='clave'||delSitio(anterior,completos.slice(-4,-1)).temas.some(x=>CON_SOPORTE.includes(x))))
      return Response.json({replies:[{kind:'answer',text:copia('yaLoHizo'),href:`${prefijoDeIdioma(locale)}/soporte`,ctaLabel:copia('irASoporte')}],group:'general'},{headers});
     // «¿Busca traducción?» was never answered and the model does not read this message: asked again, not searched as if they had said yes.
     if(!accion&&fallo&&sinContestar()&&certezaDe(text,locale)!=='segura'){
@@ -678,7 +687,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    // About ContrataCR and with no fixed answer: the guided one, and if it has none, that is said.
    if(accion?.a==='fija'&&accion.tema==='guiada'){
     const r=await guiada(req,{message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:[]},locale);
-    return Response.json({replies:r?.understood&&!r.replies.some(x=>'items' in x&&x.items?.length)?r.replies:[respuestaFija('ccr_sin_dato',locale)],group:'general'},{headers});
+    return Response.json({replies:r?.understood&&!r.replies.some(x=>'items' in x&&x.items?.length||'text' in x&&/^(?:Todavía no identifiqué|No identifiqué|I have not identified)/.test(x.text??''))?r.replies:[respuestaFija('ccr_sin_dato',locale)],group:'general'},{headers});
    }
    // A question is not «I did not understand»: the profiles do not say it, or it is not ours to answer.
    if(accion?.a==='otra_cosa'&&memoria&&/\?\s*$/.test(text)&&decision.via==='pregunta')accion={a:'fija',tema:'ccr_sin_dato'};
