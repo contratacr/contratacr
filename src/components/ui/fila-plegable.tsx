@@ -7,15 +7,17 @@ import { cn } from "@/lib/utils";
 /**
  * UNA FILA QUE SE DESPLIEGA, en lugar del `<details>` nativo con su triángulo (contrato visual de «Administrar mi
  * negocio», sección 3): la fila entera es el botón, la flecha de `ExpandToggle` dice que se abre y el contenido aparece
- * debajo, dentro de la misma tarjeta. El contenido no se monta hasta abrirla.
+ * debajo, dentro de la misma tarjeta. El contenido no se monta hasta abrirla, salvo con `montada`.
  *
  * `abiertaAlInicio`: un filtro que ya trae valor llega abierto, y si ese valor se quita la fila se cierra; entre tanto
  * manda la persona.
  */
-export function FilaPlegable({ titulo, children, abiertaAlInicio = false, className, atributos }: {
+export function FilaPlegable({ titulo, children, abiertaAlInicio = false, montada = false, className, atributos }: {
   titulo: ReactNode;
   children: ReactNode;
   abiertaAlInicio?: boolean;
+  /** Dentro de un formulario: el contenido queda montado (oculto) al cerrarla, para que sus campos se envíen igual. */
+  montada?: boolean;
   className?: string;
   atributos?: Record<`data-${string}`, string | undefined>;
 }) {
@@ -29,7 +31,7 @@ export function FilaPlegable({ titulo, children, abiertaAlInicio = false, classN
         <span className="min-w-0 break-words">{titulo}</span>
         <ExpandToggle open={abierta} className="mt-0" />
       </button>
-      {abierta ? <div className="px-4 pb-4 pt-1">{children}</div> : null}
+      {abierta || montada ? <div hidden={!abierta} className="px-4 pb-4 pt-1">{children}</div> : null}
     </div>
   );
 }
