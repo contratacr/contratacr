@@ -792,3 +792,92 @@ export const PRO_CATALOG_FILTERS = {
 export function proCatalogFilter(scope: Page | Locator, value: keyof typeof PRO_CATALOG_FILTERS, en = false) {
   return scope.getByRole("group", { name: en ? "Show products and services" : "Mostrar productos y servicios", exact: true }).getByRole("button", { name: PRO_CATALOG_FILTERS[value][en ? 1 : 0], exact: true });
 }
+
+/**
+ * Chooses in a dropdown found by its own locator (its label, its role or a `data-*`): the app's SelectMenu/Desplegable or, where one is
+ * still native, the `<select>`. Same arguments as `selectOption`: the value (or the visible text), `{label}`, `{value}` or `{index}`.
+ */
+export async function elegir(control: Locator, opcion: string | { value?: string; label?: string; index?: number }, opciones?: { timeout?: number }) {
+  await expect(control).toBeVisible(opciones);
+  if (await control.evaluate((e) => e.tagName === "SELECT")) { await control.selectOption(opcion, opciones); return; }
+  await expect(control).toBeEnabled(opciones);
+  if ((await control.getAttribute("aria-expanded")) !== "true") await control.click();
+  const lista = listaAbierta(control);
+  await expect(lista).toBeVisible();
+  const pedido = typeof opcion === "string" ? { value: opcion } : opcion;
+  let fila: Locator;
+  if (pedido.index !== undefined) fila = lista.getByRole("option").nth(pedido.index);
+  else if (pedido.label !== undefined) fila = lista.getByRole("option", { name: pedido.label, exact: true });
+  else {
+    const porTexto = lista.getByRole("option", { name: pedido.value!, exact: true });
+    await expect(opcionDe(control, pedido.value!).or(porTexto).first()).toBeVisible();
+    fila = (await opcionDe(control, pedido.value!).count()) ? opcionDe(control, pedido.value!) : porTexto;
+  }
+  await fila.click();
+  await expect(lista).toHaveCount(0);
+}
+/** The value of a control, native or the app's dropdown (`toHaveValue` only reads native controls). */
+export async function esperarElegido(control: Locator, valor: string | RegExp, opciones?: { timeout?: number }) {
+  await expect(control).toHaveCount(1, opciones);
+  if (await control.evaluate((e) => ["SELECT", "INPUT", "TEXTAREA"].includes(e.tagName))) await expect(control).toHaveValue(valor, opciones);
+  else await expect(control).toHaveAttribute("data-valor", valor, opciones);
+}
+/** Opens every collapsed row (FilaPlegable, or a native `<details>`) inside `scope`, so a journey can reach what is in them. */
+export async function abrirPlegables(scope: Page | Locator) {
+  await scope.locator("details:not([open])").evaluateAll((nodos) => nodos.forEach((n) => { (n as HTMLDetailsElement).open = true; }));
+  await scope.locator("[data-plegable]").evaluateAll((nodos) => nodos.forEach((n) => { if (!n.hasAttribute("data-open")) n.dispatchEvent(new Event("ccr:abrir-plegable")); }));
+}
+/** The options of a dropdown, native or the app's (it opens the list, reads it and closes it): `{valor, texto, activa}` in order. */
+export async function opcionesDe(control: Locator): Promise<{ valor: string; texto: string; activa: boolean }[]> {
+  await expect(control).toHaveCount(1);
+  if (await control.evaluate((e) => e.tagName === "SELECT")) return control.evaluate((e) => [...(e as HTMLSelectElement).options].map((o) => ({ valor: o.value, texto: (o.textContent ?? "").trim(), activa: !o.disabled })));
+  await expect(control).toBeEnabled();
+  if ((await control.getAttribute("aria-expanded")) !== "true") await control.click();
+  const lista = listaAbierta(control);
+  await expect(lista).toBeVisible();
+  const filas = await lista.getByRole("option").evaluateAll((nodos) => nodos.map((n) => ({ valor: n.getAttribute("data-opcion") ?? "", texto: (n.textContent ?? "").trim(), activa: !(n as HTMLButtonElement).disabled })));
+  await paginaDe(control).keyboard.press("Escape");
+  await expect(lista).toHaveCount(0);
+  return filas;
+}
+/** Waits for one option of a dropdown, by value: that it is there (or not, `presente:false`) and, if given, its text. */
+export async function esperarOpcion(control: Locator, valor: string, que: { presente?: boolean; texto?: string | RegExp } = {}, opciones?: { timeout?: number }) {
+  const leer = async () => (await opcionesDe(control)).find((o) => o.valor === valor)?.texto ?? null;
+  const espera = expect.poll(leer, opciones);
+  if (que.presente === false) await espera.toBeNull();
+  else if (que.texto instanceof RegExp) await espera.toMatch(que.texto);
+  else if (que.texto !== undefined) await espera.toBe(que.texto);
+  else await espera.not.toBeNull();
+}
+/** How many options a dropdown has (the empty one counts, as in a native `<select>`). */
+export async function esperarOpciones(control: Locator, cuantas: number, opciones?: { timeout?: number }) {
+  await expect.poll(async () => (await opcionesDe(control)).length, opciones).toBe(cuantas);
+}
+/** The text of the chosen option. */
+export async function esperarTextoElegido(control: Locator, texto: string | RegExp, opciones?: { timeout?: number }) {
+  await expect(control).toHaveCount(1, opciones);
+  const nativo = await control.evaluate((e) => e.tagName === "SELECT");
+  await expect(nativo ? control.locator("option:checked") : control).toHaveText(texto, opciones);
+}
+/**
+ * Leaves the private quote editor without saving: «Cancelar» beside «Guardar» on a computer; on a phone the footer has one single
+ * button and leaving is the X of the window. Both run the same check for unsaved changes.
+ */
+export async function cancelarCotizacion(page: Page) {
+  const cancelar = page.locator("[data-private-estimate-actions]").getByRole("button", { name: /^(?:Cancelar|Cancel)$/ });
+  await expect(page.locator("[data-private-estimate-actions]")).toBeVisible();
+  if (await cancelar.isVisible()) await cancelar.click();
+  else await page.getByRole("dialog").filter({ has: page.locator("[data-private-estimate-actions]") }).getByRole("button", { name: /^(?:Cerrar diálogo|Close dialog)$/ }).click();
+}
+/** Picks an action of a list row's (or a card's) single "..." menu. */
+export async function accionDeFila(fila: Locator, accion: string) {
+  await fila.locator('button[aria-haspopup="menu"]').first().click();
+  await fila.page().getByRole("menuitem", { name: accion, exact: true }).click();
+}
+/** Selects a row: from its "..." while nothing is selected, with its checkbox once the selection has started. */
+export async function marcarFila(fila: Locator, en: boolean, titulo?: string) {
+  const casilla = titulo ? fila.getByRole("checkbox", { name: (en ? "Select task: " : "Seleccionar tarea: ") + titulo, exact: true }) : fila.getByRole("checkbox");
+  await expect(fila).toBeVisible();
+  if (await casilla.count()) await casilla.check(); else await accionDeFila(fila, en ? "Select" : "Seleccionar");
+  await expect(casilla).toBeChecked();
+}

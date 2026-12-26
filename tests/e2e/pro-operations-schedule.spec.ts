@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -80,7 +80,7 @@ for(const language of ['es','en'] as const)test(`Operations: schedule from quote
   const views=page.locator('[data-task-center-views]');await expect(views).toBeVisible({timeout:90000});
   await views.locator('[data-task-view-save]').click();await views.getByLabel(tr('Nombre de la vista','View name'),{exact:true}).fill(tr('Acabados pendientes','Finishes to do'));
   await views.getByRole('button',{name:tr('Guardar','Save'),exact:true}).click();
-  const chip=views.locator(`[data-task-view="${tr('Acabados pendientes','Finishes to do')}"]`);await expect(chip).toHaveAttribute('aria-pressed','true',{timeout:60000});
+  const chip=views.getByRole('button',{name:tr('Acabados pendientes','Finishes to do'),exact:true});await expect(chip).toHaveAttribute('aria-pressed','true',{timeout:60000});
   await shot(page,`f2c-task-views-${language}`,project);
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_tasks`,en);await expect(chip).toHaveAttribute('aria-pressed','false',{timeout:90000});
   await chip.click();await expect.poll(()=>new URL(page.url()).searchParams.get('taskSearch')).toBe(tr('Gabinetes','Cabinets'));await expect(chip).toHaveAttribute('aria-pressed','true');
@@ -92,7 +92,7 @@ for(const language of ['es','en'] as const)test(`Operations: schedule from quote
   await openPro(page,`${prefix}/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}`,en);
   const timer=page.locator('[data-work-timer]').first();await expect(timer.locator('[data-work-timer-task]')).toBeVisible({timeout:90000});
   await expect(timer.locator('[data-work-timer-location]')).not.toBeChecked();
-  await timer.locator('[data-work-timer-task]').selectOption({label:tr('Demolición','Demolition')});
+  await elegir(timer.locator('[data-work-timer-task]'),{label:tr('Demolición','Demolition')});
   await timer.locator('[data-work-timer-task]').scrollIntoViewIfNeeded();await shot(page,`f2c-clock-in-${language}`,project);
   await timer.getByRole('button',{name:tr('Iniciar cronómetro','Start timer'),exact:true}).click();
   await expect(timer.locator('[data-work-timer-open="running"]')).toBeVisible({timeout:60000});
@@ -131,7 +131,7 @@ for(const language of ['es','en'] as const)test(`Operations: schedule from quote
 
   // ---------- 5. Notification channels (row 24) ----------
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_notifications`,en);
-  const wa=page.locator('[data-notification-whatsapp="task_assigned"]');await expect(wa).toBeVisible({timeout:90000});await expect(wa).not.toBeChecked();
+  const wa=page.locator('[data-notification-whatsapp="task_assigned"]');await page.locator('[data-notification-settings] > button[aria-expanded]').click({timeout:90000});await expect(wa).toBeVisible({timeout:90000});await expect(wa).not.toBeChecked();
   await wa.check();await page.getByRole('button',{name:tr('Guardar preferencias','Save preferences'),exact:true}).click();
   await expect(page.locator('[data-notification-settings]')).toContainText(tr('Preferencias guardadas.','Preferences saved.'),{timeout:60000});
   await wa.scrollIntoViewIfNeeded();await shot(page,`f2c-notification-channels-${language}`,project);
@@ -139,14 +139,14 @@ for(const language of ['es','en'] as const)test(`Operations: schedule from quote
 
   // ---------- 6. Custom roles (row 17) ----------
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_team`,en);
-  const roles=page.locator('[data-custom-roles]');await expect(roles).toBeVisible({timeout:90000});
+  await page.locator('[data-company-custom-roles] > button[aria-expanded]').click({timeout:90000});const roles=page.locator('[data-custom-roles]');await expect(roles).toBeVisible({timeout:90000});
   await roles.locator('[data-custom-role-clone="member"]').click();
   const form=roles.locator('[data-custom-role-form]');await form.getByLabel(tr('Nombre del rol','Role name'),{exact:true}).fill(tr('Cuadrilla','Crew')+' '+tag);
   await expect(form.locator('[data-custom-role-cap="read"]')).toBeDisabled();await form.locator('[data-custom-role-cap="lead.write"]').uncheck();
   await form.scrollIntoViewIfNeeded();await shot(page,`f2c-custom-role-form-${language}`,project);
   await form.getByRole('button',{name:tr('Guardar rol','Save role'),exact:true}).click();
   await expect(roles.locator(`[data-custom-role="${tr('Cuadrilla','Crew')} ${tag}"]`)).toBeVisible({timeout:60000});
-  await roles.locator(`[data-custom-role-assign="Ana Maestra ${tag}"]`).selectOption({label:tr('Cuadrilla','Crew')+' '+tag});
+  await elegir(roles.locator(`[data-custom-role-assign="Ana Maestra ${tag}"]`),{label:tr('Cuadrilla','Crew')+' '+tag});
   await expect(roles).toContainText(tr('Asignación guardada.','Assignment saved.'),{timeout:60000});
   await roles.scrollIntoViewIfNeeded();await shot(page,`f2c-custom-roles-${language}`,project);
   const assigned=(await db.from('pro_company_member_custom_roles').select('custom_role_id').eq('owner_id',owner).eq('member_id',memberRow).throwOnError()).data!;expect(assigned).toHaveLength(1);

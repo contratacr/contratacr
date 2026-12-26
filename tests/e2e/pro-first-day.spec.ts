@@ -1,7 +1,7 @@
 import {expect,test,type Page} from 'playwright/test';
 import {randomUUID} from 'node:crypto';
 import {regressionAdminClient} from './seed';
-import {loginAs,gotoOK} from './helpers';
+import {loginAs,gotoOK,elegir,esperarOpciones} from './helpers';
 
 // The first day of a brand-new REAL business on an empty account, through the screens: customer, product,
 // appointment, quote shared and accepted by the customer, project, task, hours, expense, invoice shown to the
@@ -54,13 +54,13 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   // 3. appointment
   await open(page,'tab=pro_agenda');
   await page.getByRole('button',{name:'Nueva cita',exact:true}).first().click();d=page.getByRole('dialog',{name:'Nueva cita'});
-  await expect(d.getByLabel('Cliente',{exact:true}).locator('option')).toHaveCount(2);await d.getByLabel('Cliente',{exact:true}).selectOption({label:'María Cliente'}).catch(async()=>{await d.getByLabel('Cliente',{exact:true}).selectOption({index:1});});
+  await esperarOpciones(d.getByLabel('Cliente',{exact:true}),2);await elegir(d.getByLabel('Cliente',{exact:true}),{label:'María Cliente'}).catch(async()=>{await elegir(d.getByLabel('Cliente',{exact:true}),{index:1});});
   await d.getByLabel('Proyecto',{exact:true}).fill('Visita de revisión');
   await d.getByRole('button',{name:'Guardar',exact:true}).click();await expect(d).toHaveCount(0,{timeout:20000});await page.waitForURL(/\/trabajo\//,{timeout:30000});
   // 4. quote
   await open(page,'tab=quotes');
   await page.getByRole('button',{name:'Nueva cotización',exact:true}).first().click();d=page.getByRole('dialog',{name:'Nueva cotización privada'});
-  await d.getByLabel('Cliente',{exact:true}).selectOption({index:1});await d.getByLabel('Servicio o título').fill('Instalación eléctrica');await d.getByLabel('Descripción',{exact:true}).fill('Mano de obra');await d.getByLabel('Precio unitario',{exact:true}).fill('85000');
+  await elegir(d.getByLabel('Cliente',{exact:true}),{index:1});await d.getByLabel('Servicio o título').fill('Instalación eléctrica');await d.getByLabel('Descripción',{exact:true}).fill('Mano de obra');await d.getByLabel('Precio unitario',{exact:true}).fill('85000');
   await d.getByRole('button',{name:'Guardar borrador'}).click();await expect(page.getByRole('main')).toContainText('Instalación eléctrica');
   console.log('OK appointment and quote draft');
   await page.getByRole('article').filter({hasText:'Instalación eléctrica'}).getByRole('button',{name:'Vista previa'}).click();
@@ -75,7 +75,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   customer.on('response',async r=>{const u=new URL(r.url());if(u.pathname.startsWith('/api/')&&r.status()>=400)problems.push('CUSTOMER '+r.request().method()+' '+r.status()+' '+u.pathname+u.search+' '+(await r.text().catch(()=>'')).slice(0,160));});
   await loginAs(customer,client.email,client.password);
   
-  await customer.goto(link);await customer.locator('[data-estimate-claim-details] summary').click();await customer.getByLabel('Código de acceso').fill(code);await customer.getByRole('button',{name:'Usar código'}).click();await customer.getByRole('dialog',{name:'¿Agregar esta cotización?'}).getByRole('button',{name:'Usar código'}).click();const printed=await customer.request.get((await customer.getByRole('link',{name:'Imprimir o guardar en PDF'}).getAttribute('href'))!);expect(printed.status()).toBe(200);
+  await customer.goto(link);await customer.locator('[data-estimate-claim-details] button[aria-expanded]').click();await customer.getByLabel('Código de acceso').fill(code);await customer.getByRole('button',{name:'Usar código'}).click();await customer.getByRole('dialog',{name:'¿Agregar esta cotización?'}).getByRole('button',{name:'Usar código'}).click();const printed=await customer.request.get((await customer.getByRole('link',{name:'Imprimir o guardar en PDF'}).getAttribute('href'))!);expect(printed.status()).toBe(200);
   await customer.getByRole('button',{name:'Aceptar cotización'}).click();
   const confirmAccept=customer.getByRole('dialog').filter({visible:true});await confirmAccept.last().waitFor();await confirmAccept.last().getByRole('button',{name:/Aceptar|Confirmar|Sí/}).last().click();
   await expect(customer.getByRole('main')).toContainText(/Aceptada/,{timeout:20000});console.log('OK customer accepted');
@@ -84,7 +84,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   // 6. project
   await open(page,'tab=pro_projects');
   await page.getByRole('main').getByRole('button',{name:'Crear proyecto'}).first().click();d=page.getByRole('dialog',{name:'Crear proyecto'});
-  await d.getByLabel('Cliente',{exact:true}).selectOption({index:1});await d.getByLabel('Nombre del proyecto o servicio').fill('Remodelación eléctrica');
+  await elegir(d.getByLabel('Cliente',{exact:true}),{index:1});await d.getByLabel('Nombre del proyecto o servicio').fill('Remodelación eléctrica');
   await d.getByRole('button',{name:'Crear proyecto'}).click();await page.waitForURL(/\/trabajo\//,{timeout:30000});
   const projectUrl=new URL(page.url()).pathname.replace(/\/(resumen|summary)$/,'');console.log('OK project '+projectUrl);
   // 7. task
@@ -100,8 +100,8 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   await page.reload();await expect(page.getByRole('main')).toContainText('Cable y tomas');await expect(page.getByRole('main')).toContainText('Ferretería Central');console.log('OK expense and supplier');
   // 10. invoice draft from the project
   await open(page,'tab=pro_billing');await page.getByRole('button',{name:'Nuevo borrador',exact:true}).click();d=page.getByRole('dialog',{name:'Nuevo borrador de factura'});
-  await d.getByLabel('Cliente del borrador').selectOption({index:1});await d.getByLabel('Concepto de la factura').fill('Instalación eléctrica');
-  const saved=d.getByLabel('Agregar producto o servicio guardado');await expect(saved.locator('option')).toHaveCount(2);await saved.selectOption({index:1});await d.getByRole('button',{name:'Crear borrador'}).click();await expect(page.getByRole('dialog',{name:'Borrador de factura'})).toBeVisible({timeout:30000});console.log('OK direct invoice draft');
+  await elegir(d.getByLabel('Cliente del borrador'),{index:1});await d.getByLabel('Concepto de la factura').fill('Instalación eléctrica');
+  const saved=d.getByLabel('Agregar producto o servicio guardado');await esperarOpciones(saved,2);await elegir(saved,{index:1});await d.getByRole('button',{name:'Crear borrador'}).click();await expect(page.getByRole('dialog',{name:'Borrador de factura'})).toBeVisible({timeout:30000});console.log('OK direct invoice draft');
   // 11. the project page: agreed amount, manual payment
   await gotoOK(page,projectUrl+'/costs');await page.getByRole('button',{name:'Definir importe para calcular resultado'}).click();d=page.getByRole('dialog',{name:'Importe acordado'});await d.getByLabel('Monto en colones').fill('96050');await d.getByRole('button',{name:'Guardar'}).click();await expect(d).toHaveCount(0,{timeout:20000});
   await expect(page.getByRole('region',{name:'Proyectos y saldos'})).toContainText('96.050');console.log('OK agreed amount');await page.waitForTimeout(2000);

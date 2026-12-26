@@ -37,13 +37,13 @@ for(const language of ['es','en'] as const)test(`Vendor tags and sortable price 
   for(const [sku,name,price,stock] of [['S1','Cemento '+id,30000,5],['S2','Arena '+id,12000,50],['S3','Varilla '+id,45000,9]] as const)
    await f.db.from('pro_products').insert({user_id:f.owner.id,id:'sort-'+sku+'-'+id,sku:sku+'-'+id,name,stock,minimum:0,cost:price/2,price,archived:false,itemType:'product'}).throwOnError();
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_inventory`);
-  const sort=page.locator('[data-catalog-sort]');await expect(sort).toBeVisible({timeout:90000});
+  const sort=page.locator('[data-catalog-sort]');await page.locator('[data-catalog-view-options] > button').click({timeout:90000});await expect(sort).toBeVisible();
   const cards=page.locator('[data-pro-record-card]');await expect(cards).toHaveCount(3,{timeout:60000});
-  await selectMenuChoose(sort,'catalog-sort','price');
+  await selectMenuChoose(sort,'catalog-sort','price:asc');
   await expect(cards.nth(0)).toContainText('Arena');await expect(cards.nth(2)).toContainText('Varilla');
-  await sort.locator('[data-catalog-sort-dir]').click();
+  await selectMenuChoose(sort,'catalog-sort','price:desc');
   await expect(cards.nth(0)).toContainText('Varilla');await expect(cards.nth(2)).toContainText('Arena');
-  await selectMenuChoose(sort,'catalog-sort','name');await sort.locator('[data-catalog-sort-dir]').click();
+  await selectMenuChoose(sort,'catalog-sort','name:asc');
   await expect(cards.nth(0)).toContainText('Arena');
   await expectNoHorizontalOverflow(page);
  }finally{await f.cleanup();}
@@ -54,8 +54,8 @@ for(const language of ['es','en'] as const)test(`Quote from a file and the AI st
  const f=await ownerFixture(page.context(),id);
  try{
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
-  const bar=page.locator('[data-quote-start-options]');await expect(bar).toBeVisible({timeout:90000});
-  await expect(bar.getByRole('button',{name:tr('Crear','Create'),exact:true})).toBeVisible();
+  const bar=page.locator('[data-quote-start-options]');await expect(bar).toBeAttached({timeout:90000});
+  await expect(page.getByRole('button',{name:tr('Nueva cotización','New quote'),exact:true})).toBeVisible();
   await bar.locator('[data-quote-import-file]').setInputFiles({name:'Cocina '+id+'.csv',mimeType:'text/csv',buffer:Buffer.from('Descripción,Cantidad,Precio\nGabinetes,3,150000\nMesa de granito,1,"₡320.000"\n')});
   const editor=page.getByRole('dialog').last();
   await expect(editor.locator('[data-private-estimate-line]')).toHaveCount(2,{timeout:90000});
@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`Quote from a file and the AI st
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   await bar.locator('[data-quote-import-file]').setInputFiles({name:'vacio.csv',mimeType:'text/csv',buffer:Buffer.from('\n\n')});
   await expect(page.locator('[data-quote-start-error]')).toBeVisible();
-  await bar.getByRole('button',{name:tr('Crear','Create'),exact:true}).click();
+  await page.getByRole('button',{name:tr('Opciones de cotizaciones','Quote options'),exact:true}).click();await page.getByRole('menuitem',{name:tr('Crear con ayuda del asistente','Create with the assistant'),exact:true}).click();
   const ai=page.locator('[data-quote-ai]');await expect(ai).toBeVisible();
   await expect(page.locator('[data-quote-ai-continue]')).toBeDisabled();
   await ai.locator('[data-quote-ai-title]').fill('Baño '+id);await ai.locator('[data-quote-ai-scope]').fill('Incluye mano de obra');

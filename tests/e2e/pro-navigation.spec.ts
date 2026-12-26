@@ -6,7 +6,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {agendaDay} from '../../src/lib/pro/agenda-time';
-import {expectNoHorizontalOverflow,proOpenFromHome,proSpaceBack,proGoToSection,proAppointmentFilter,proCatalogFilter} from './helpers';
+import {expectNoHorizontalOverflow,proOpenFromHome,proSpaceBack,proGoToSection,proAppointmentFilter,proCatalogFilter,esperarElegido} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 test('Pro paths: preserve Next state, validate dashboard origins, retain history through reload and reject another account',async({page})=>{
@@ -52,7 +52,7 @@ test('Pro back paths: agenda to customer to quote, reload, browser back/forward 
   // Frozen-source run: sibling-route compiles must not reload/refresh this page and drop its history entries.
   await stabilizeLocalProRuntime(page.context(),baseURL!);await warmDashboard();for(const route of ['/es/dashboard/profesional?tab=home','/es/dashboard/pro?tab=pro_tools','/es/dashboard/pro?tab=quotes'])expect((await page.request.get(route,{timeout:90000})).status()).toBe(200);await page.goto('/es/dashboard/profesional?tab=home');/* 2026-12-11: desktop Mi panel has no «Inicio»: ?tab=home opens Citas (tab=pro_agenda). */home=path();await proGoToSection(page,'pro_agenda','Citas');await expect(page.locator('[data-pro-workspace]')).toBeVisible();expect(await page.evaluate(()=>history.state.__NA)).toBe(true);expect(await page.evaluate(()=>!!history.state.__PRIVATE_NEXTJS_INTERNALS_TREE)).toBe(true);await proAppointmentFilter(page,'confirmed').click();await expect(page.locator('[data-appointment-inbox] button').filter({hasText:'Visita de rutas'})).toHaveCount(1);const agendaList=path();
   await page.getByRole('button',{name:/Visita de rutas/}).click();await expect(page.getByRole('dialog')).toContainText('Ver cliente');const appointment=path();expect(appointment).toContain('cita=appointment');
-  await page.getByRole('dialog').getByRole('button',{name:'Editar proyecto',exact:true}).click();await expect(page.getByLabel('Proyecto',{exact:true})).toHaveValue('Visita de rutas');await page.reload();await expect(page.getByLabel('Proyecto',{exact:true})).toHaveValue('Visita de rutas');await expect(page.getByLabel('Cliente',{exact:true})).toHaveValue(client.id);await expect(page.getByLabel('Cotización aceptada (opcional)',{exact:true})).toHaveValue('quote:'+quoteId);await close();await expect.poll(path).toBe(appointment);
+  await page.getByRole('dialog').getByRole('button',{name:'Editar proyecto',exact:true}).click();await esperarElegido(page.getByLabel('Proyecto',{exact:true}),'Visita de rutas');await page.reload();await esperarElegido(page.getByLabel('Proyecto',{exact:true}),'Visita de rutas');await esperarElegido(page.getByLabel('Cliente',{exact:true}),client.id);await esperarElegido(page.getByLabel('Cotización aceptada (opcional)',{exact:true}),'quote:'+quoteId);await close();await expect.poll(path).toBe(appointment);
   await page.getByRole('button',{name:'Ver cliente',exact:true}).click();await expect(page.getByRole('dialog')).toContainText('Conservar notas');const customer=path();
   // 2026-12-12: the Pro «quote with link» editor («Cliente guardado», nueva=1) is retired. «Crear cotización» opens the Pro space's
   // «Nueva cotización privada» for the same customer (a document change: /dashboard/pro, nueva=1 replaced by nuevaEstimacion).
@@ -60,9 +60,9 @@ test('Pro back paths: agenda to customer to quote, reload, browser back/forward 
   await page.getByRole('button',{name:'Crear cotización',exact:true}).click();await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:60000}).toMatch(/^[0-9a-f-]{36}$/);
   expect(new URL(page.url()).pathname).toMatch(/^(?:\/es)?\/dashboard\/(?:pro|profesional)$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe(client.id);expect(path()).not.toContain('nueva=1');
   const estimateEditor=page.locator('[data-private-estimate-editor]'),estimateCustomer=estimateEditor.getByRole('combobox',{name:'Cliente',exact:true});
-  await expect(page.getByRole('dialog',{name:'Nueva cotización privada'})).toBeVisible({timeout:60000});await expect(estimateCustomer).toHaveValue(client.id,{timeout:60000});const editor=path();
+  await expect(page.getByRole('dialog',{name:'Nueva cotización privada'})).toBeVisible({timeout:60000});await esperarElegido(estimateCustomer,client.id,{timeout:60000});const editor=path();
   {const accept=(dialog:import('playwright/test').Dialog)=>{if(dialog.type()==='beforeunload')void dialog.accept();};page.on('dialog',accept);try{await page.reload();}finally{page.off('dialog',accept);}}
-  await expect.poll(path).toBe(editor);await expect(estimateCustomer).toHaveValue(client.id,{timeout:60000});
+  await expect.poll(path).toBe(editor);await esperarElegido(estimateCustomer,client.id,{timeout:60000});
   // 2026-12-20: an untouched new quote is clean (the opening customer fill is its baseline), so Back after the reload
   // returns to the customer like before it. A «leave this page?» prompt, if any, is accepted.
   await settled();{const accept=(dialog:import('playwright/test').Dialog)=>{if(dialog.type()==='beforeunload')void dialog.accept();};page.on('dialog',accept);try{await page.goBack();await expect.poll(path).toBe(customer);}finally{page.off('dialog',accept);}}await expect(page.getByRole('dialog')).toContainText('Conservar notas');

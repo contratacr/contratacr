@@ -1,7 +1,7 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {ownerFixture,local,headersFor} from './pro-round2-fixture';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 
 // Row 24 (migrations 402 and 438): the hourly digest tick in SQL and the schedule panel in the browser. In-app only:
 // the digest is a SIMULATED outbox row (mode sandbox, status simulated); nothing leaves the server.
@@ -45,10 +45,10 @@ for(const language of ['es','en'] as const)test(`Notification schedule panel: qu
  try{
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_notifications`);
   const panel=page.locator('[data-notification-schedule]');await expect(panel).toBeVisible({timeout:90000});
-  await expect(panel.getByRole('heading',{name:en?'Quiet hours and digest':'Horario de silencio y resumen'})).toBeVisible();
-  await panel.locator('[data-schedule-quiet]').check();
-  await panel.locator('[data-schedule-start]').selectOption('22:00');await panel.locator('[data-schedule-end]').selectOption('06:00');
-  await panel.locator('[data-schedule-frequency]').selectOption('daily');await panel.locator('[data-schedule-hour]').selectOption('8');
+  await panel.getByRole('button',{name:en?'Quiet hours and digest':'Horario de silencio y resumen',exact:true}).click();
+  const quiet=panel.locator('[data-schedule-quiet]').getByRole('switch');await quiet.click();await expect(quiet).toBeChecked();
+  await elegir(panel.locator('[data-schedule-start]'),'22:00');await elegir(panel.locator('[data-schedule-end]'),'06:00');
+  await elegir(panel.locator('[data-schedule-frequency]'),'daily');await elegir(panel.locator('[data-schedule-hour]'),'8');
   await expect(panel.locator('[data-schedule-simulate="email"]')).toBeDisabled();// save first
   await panel.locator('[data-schedule-save]').click();
   await expect(panel.getByRole('status')).toHaveText(en?'Schedule saved.':'Horario guardado.',{timeout:30000});
@@ -61,6 +61,6 @@ for(const language of ['es','en'] as const)test(`Notification schedule panel: qu
   await expect(panel.locator('[data-schedule-outbox] li').first()).toContainText(en?'Email · Simulated':'Correo · Simulado');
   const sent=(await f.db.from('pro_notification_outbox').select('channel,status').eq('owner_id',f.owner.id).throwOnError()).data!;
   expect(sent).toEqual([{channel:'email',status:'simulated'}]);
-  await page.reload();await expect(page.locator('[data-notification-schedule] [data-schedule-quiet]')).toBeChecked({timeout:90000});
+  await page.reload();await panel.getByRole('button',{name:en?'Quiet hours and digest':'Horario de silencio y resumen',exact:true}).click({timeout:90000});await expect(quiet).toBeChecked();
  }finally{await page.goto('about:blank').catch(()=>{});await f.cleanup();}
 });
