@@ -16,6 +16,7 @@ import { PanelListSkeleton, Skeleton } from "@/components/ui/content-loading";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { rutaPostular } from "@/lib/jobs/postulacion";
+import { volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { VACANTE_PARA_CURRICULUM } from "@/components/jobs/preparar-curriculum";
 import { alLlegarDesdeUnEmpleo, leerVacanteGuardada, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
 import { Input } from "@/components/ui/input";
@@ -779,6 +780,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   // «¿Cómo quiere empezar?» con documentos ya hechos cuenta como abierto: el «←» del teléfono vuelve a la lista.
   // Las preguntas también, aunque no haya documentos: el «←» retrocede una pregunta.
   const hayAbierto = (!!abierto && !esperandoNube) || (!!estado.empezando && propios.length > 0) || enPreguntas;
+  const aLaPostulacion = useRef<(() => boolean) | null>(null);
   const avisarEditor = useRef(alCambiarEditor);
   useEffect(() => { avisarEditor.current = alCambiarEditor; }, [alCambiarEditor]);
   useEffect(() => {
@@ -787,6 +789,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     // preventDefault: se retrocedió una pregunta y la sección sigue abierta (el panel deja lista la próxima vuelta).
     const cerrar = (e: Event) => {
       if (atrasEnPreguntas.current) { e.preventDefault(); atrasEnPreguntas.current(); return; }
+      if (aLaPostulacion.current?.()) return;
       setEstado(aLaLista);
     };
     window.addEventListener(CERRAR_EDITOR_CV, cerrar);
@@ -831,19 +834,29 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   const router = useRouter();
   const postulacion = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parametros.get("postulacion") ?? "") ? String(parametros.get("postulacion")) : null;
   const [volviendo, setVolviendo] = useState(false);
-  const volverALaPostulacion = async () => {
+  const volverALaPostulacion = async (conAtras = false) => {
     if (!postulacion) return;
     setVolviendo(true);
     guardarDocumentos(uid, estado.docs);
-    const pendientes = estado.docs.filter((d) => subido.current.get(d.id) !== JSON.stringify(d.borrador));
+    const pendientes = estado.docs.filter((d) => subido.current.get(d.id) !== JSON.stringify(d.borrador) && !(conAtras && esIntacto(d, estado.auto)));
     if (pendientes.length && await guardarEnLaNube(pendientes.map((d) => ({ id: d.id, tipo: d.tipo, titulo: tituloDe(d, false), datos: d.borrador })))) {
       for (const d of pendientes) subido.current.set(d.id, JSON.stringify(d.borrador));
     }
+    if (conAtras && volverAlOrigenDelPanel()) return;
     // Una dirección nueva cada vez: la postulación se pide otra vez al
     // servidor (con el CV recién guardado) en vez de salir de la caché del
     // navegador con lo de antes.
     router.push(withBar(`${rutaPostular(postulacion)}?vuelta=${Date.now()}`));
   };
+  // They came from «Postularme» straight into this document: back returns there, not to a list they never saw.
+  useEffect(() => {
+    aLaPostulacion.current = postulacion && estado.abierto && estado.oferta?.id === estado.abierto ? () => {
+      // From the arrow the phone still has the entry of this open document: it goes first, and its answer calls this again.
+      if (window.history.state?.ccrPasoInterno) window.history.back();
+      else if (!volviendo) void volverALaPostulacion(true);
+      return true;
+    } : null;
+  });
   const avisoPostulacion = postulacion ? (
     <div data-testid="cv-volver-postulacion" className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d9e8f2] bg-[#f5fafd] px-4 py-3">
       <p className="min-w-0 flex-1 text-[13px] font-semibold leading-5 text-[#162543]">

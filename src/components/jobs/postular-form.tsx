@@ -368,7 +368,7 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
             ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} className={cn(boton, "max-sm:hidden sm:px-6")} data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
             : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={salir} className={cn(boton, "max-sm:hidden sm:px-6")} data-pasos-cancelar>{en ? "Cancel" : "Cancelar"}</Button>}
           {paso < ultimo
-            ? <Button key="siguiente" type="button" size="lg" onClick={siguiente} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
+            ? <Button key="siguiente" type="button" size="lg" onClick={(e) => { if (e.detail < 2) siguiente(); /* one step per tap: a double tap skipped the letter */ }} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
             : <Button key="enviar" type="submit" size="lg" loading={enviando} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-testid="postular-enviar">{en ? "Submit application" : "Enviar postulación"}</Button>}
         </div>
       </div>
