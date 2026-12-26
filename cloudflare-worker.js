@@ -1,7 +1,7 @@
 import handler from "./.open-next/worker.js";
 import { drainsHere, runScheduledPushDrain } from "./src/lib/push/scheduled";
-import { runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
-import { runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
+import { digestDue, runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
+import { remindersDue, runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
 import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
 import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance, isMaintenanceExemptPath } from "./src/lib/maintenance";
 import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
@@ -11,7 +11,7 @@ import { runMessageOutbox } from "./src/lib/direct-chat/buzon-minuto";
 import { runApplicationTells, runProposalTells } from "./src/lib/projects/propuestas-minuto";
 import { runSiteNotices } from "./src/lib/notifications/del-sitio-minuto";
 import { runCounterSync } from "./src/lib/counters/sync";
-import { askMinute } from "./src/lib/cron/pending";
+import { askMinute, runLateRounds } from "./src/lib/cron/pending";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 import { brakeRobot } from "./src/lib/robot-brake";
@@ -137,7 +137,7 @@ const worker = {
   },
   async scheduled(event, env, ctx) {
     // One question for all of them (docs/infra/tareas-con-una-pregunta.md). null, also when it is off: each one looks for itself, as always.
-    const quiet = await askMinute(env, drainsHere(env));
+    const quiet = await askMinute(env, drainsHere(env), [...(remindersDue(env, event.scheduledTime) ? ["reminders"] : []), ...(digestDue(env, event.scheduledTime) ? ["digest"] : [])]);
     // The other jobs read the database: with it down they would only add load, and they catch up when it is back.
     if (await runOutageWatch(env, undefined, undefined, quiet !== null).catch(() => false)) return;
     // Before the notices and the copies: a message that arrives now gives its notice in this same minute.
@@ -145,14 +145,15 @@ const worker = {
     const told = await runProposalTells(handler.fetch, env, ctx).catch((error) => { console.error("[proposals] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const applied = await runApplicationTells(handler.fetch, env, ctx).catch((error) => { console.error("[jobs/applications] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const noticed = await runSiteNotices(handler.fetch, env, ctx, quiet?.notices).catch((error) => { console.error("[avisos-del-sitio]", error instanceof Error ? error.message : "failed"); return "failed"; });
-    const digest = await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
-    const reminders = await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
+    const digest = quiet?.digest ? "skipped" : await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
+    const reminders = quiet?.reminders ? "skipped" : await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
     // Last, whatever the other jobs did: the D1 copies of the professionals and of the public directory (off without
     // PROFESSIONALS_D1_SYNC=1 and DIRECTORY_D1_SYNC=1).
     try {
       // The two jobs above may have just written notices: the question was before them.
       if (!quiet?.push || waiting === "done" || told === "done" || applied === "done" || noticed === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
     } finally {
+      await runLateRounds(handler.fetch, env, ctx, quiet?.late);
       if (!quiet?.professionals) await runProfessionalsCopySync(env).catch(() => {});
       await runAreaCopySync(env, waiting === "done" || told === "done" || applied === "done" || noticed === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
       if (!quiet?.directory) await runDirectoryCopySync(env).catch(() => {});

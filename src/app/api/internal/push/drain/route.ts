@@ -2,6 +2,9 @@ import { FirebasePushReadinessError, verifyFirebasePushCredentials } from "@/lib
 import { NextResponse } from "next/server";
 import { drainPushOutbox, normalizePushDrainLimit, PushWorkerError } from "@/lib/push/worker";
 import { isAuthorizedPushWorkerRequest } from "@/lib/push/worker-auth";
+import { isPushDeliveryEnabled } from "@/lib/push/retry";
+import { MINUTE_HEADER } from "@/lib/push/scheduled";
+import { queueIsEmpty } from "@/lib/cron/route";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +32,8 @@ async function handleDrain(request: Request, limit: unknown, checkOnly = false, 
     if (postulaciones) return NextResponse.json({ ok: true, postulaciones: await (await import("@/lib/jobs/postular-primero")).contarPostulacionesEnEspera((await import("@/lib/supabase/admin")).createAdminClient()) });
     // The notices that the site gives instead of a trigger and were left for later (docs/infra/avisos-del-sitio.md).
     if (avisos) return NextResponse.json({ ok: true, avisos: await (await import("@/lib/notifications/del-sitio")).contarNotas((await import("@/lib/supabase/admin")).createAdminClient()) });
+    // The second way (GitHub), when the minute has just said that nothing waits (docs/infra/tareas-con-una-pregunta.md, section 9).
+    if (!request.headers.has(MINUTE_HEADER) && isPushDeliveryEnabled() && await queueIsEmpty("push")) return NextResponse.json({ ok: true, disabled: false, claimed: 0, delivered: 0, suppressed: 0, retried: 0, failed: 0 });
     const summary = await drainPushOutbox({ limit: normalizePushDrainLimit(limit) });
     return NextResponse.json({ ok: true, ...summary });
   } catch (error) {

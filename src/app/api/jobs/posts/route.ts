@@ -1,13 +1,13 @@
 import { asentarPostulacionesDelEmpleo } from "@/lib/jobs/asentar";
-import { writeArea } from "@/lib/data-d1";
+import { areaWrite, writeArea } from "@/lib/data-d1";
+import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { avisarCierreDeEmpleo } from "@/lib/jobs/aviso-de-cierre";
-import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { mensajeDeError } from "@/lib/api-errors";
 import { respuestaDeFallo } from "@/lib/api-failure";
-import { cuentaQueNoLeeEmpleos } from "@/lib/jobs/copia";
+import { cuentaQueNoLeeEmpleos, puedeVerSusEmpleos } from "@/lib/jobs/copia";
 import { ownJobsWithApplications } from "@/lib/marketplace/own-publications-server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { avisarVacanteAProfesionales, destinatariosDeVacante } from "@/lib/jobs/aviso-de-vacante";
@@ -231,6 +231,13 @@ export async function PATCH(req: NextRequest) {
     const supabase = await createClient();
     const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+    // Counted once, by whichever way it is closed.
+    let cabe: Promise<boolean> | undefined;
+    const puede = () => (cabe ??= puedeVolverAAvisar(user.id, `empleo-cerrado:${id}`));
+    if ((status === "closed" || status === "paused") && areaWrite("empleos") && await (await import("@/lib/jobs/cerrar-primero")).cerrarEmpleoPrimero(createAdminClient(), { jobId: id, userId: user.id, estado: status, cuenta: () => puedeVerSusEmpleos(supabase, user.id), puede })) {
+      revalidateJobViews(id);
+      return NextResponse.json({ ok: true, status, deadlineCleared: false, metaConversion: null });
+    }
     const { data: job } = await supabase.from("job_posts").select(`employer_id, status, title, updated_at, application_deadline, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
     const dueno = duenoDeEmpleo(job as never);
     if (!job || dueno.profileId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar este empleo.", en: "You do not have permission to change this job." }) }, { status: 403 });
@@ -246,7 +253,7 @@ export async function PATCH(req: NextRequest) {
     const { error } = await writeArea(["tableros", "empleos"], () => supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string));
     if (error) throw error;
     revalidateJobViews(id);
-    if (nuevo === "closed" && fila.status === "published") await avisarCierreDeEmpleo(id, repairVisibleText(String(fila.title ?? "")) || "El empleo", String(fila.updated_at ?? ""), user.id);
+    if (nuevo === "closed" && fila.status === "published") await avisarCierreDeEmpleo(id, String(fila.title ?? ""), String(fila.updated_at ?? ""), user.id, puede);
     const metaConversion = nuevo === "published" ? await recordGrowthConversion(req,"employer_job_published",id,user.id) : null;
     return NextResponse.json({ ok: true, status: nuevo, deadlineCleared, metaConversion });
   } catch (error) {

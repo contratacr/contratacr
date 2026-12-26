@@ -1,4 +1,5 @@
-import { settleArea, writeArea } from "@/lib/data-d1";
+import { areaWrite, settleArea, writeArea } from "@/lib/data-d1";
+import { contarCierre, type Cierre } from "@/lib/projects/contar-cierre";
 import { projectIdentity } from "@/lib/projects/project-identity";
 import { projectRecipients } from "@/lib/projects/project-recipients-server";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
@@ -663,29 +664,29 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   return rows;
 }
 
-/** The client closed the request: whoever sent a proposal, or was asked directly, stops waiting. `revision`: when it had last
- * changed before closing, so closing it again another day is told again. Never throws. */
+/** The client closed the request by the usual way: whoever sent a proposal, or was asked directly, stops waiting. Never throws. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function avisarCierreDeSolicitud(admin: any, id: string, title: string, revision: string, clientId: string) {
+async function avisarCierreDeSolicitud(admin: any, cierre: Cierre, puede: () => Promise<boolean>) {
   try {
     const [{ data: propuestas }, { data: solicitud }] = await Promise.all([
-      admin.from("proposals").select("professional_id").eq("project_id", id).in("status", ["pending", "accepted"]),
-      admin.from("projects").select("target_professional_id").eq("id", id).maybeSingle(),
+      admin.from("proposals").select("professional_id").eq("project_id", cierre.id).in("status", ["pending", "accepted"]),
+      admin.from("projects").select("target_professional_id").eq("id", cierre.id).maybeSingle(),
     ]);
-    const ids = [...new Set([...(propuestas ?? []).map((p: { professional_id: string }) => p.professional_id), solicitud?.target_professional_id].filter(Boolean))];
-    if (!ids.length) return;
-    const { data: pros } = await admin.from("professionals").select("profile_id").in("id", ids);
-    const filas = ((pros ?? []) as { profile_id: string | null }[]).filter((p) => p.profile_id).map((p) => ({
-      llave: `solicitud:${id}:cerrada:${revision}`,
-      user_id: p.profile_id!, type: "project_cancelled", title: "El cliente cerró la solicitud",
-      message: `El cliente canceló la solicitud "${title}". Ya no está activa.`,
-      data: { link: `/solicitudes/${id}`, project_id: id, project_title: title },
-    }));
-    if (filas.length && await puedeVolverAAvisar(clientId, `solicitud-cerrada:${id}`)) await avisar(admin, filas);
+    await contarCierre(admin, cierre, [...(propuestas ?? []).map((p: { professional_id: string }) => p.professional_id), solicitud?.target_professional_id], puede);
   } catch (e) {
     console.error("[avisarCierreDeSolicitud]", e);
   }
 }
+
+type Vista = { status: string; title: string };
+const anotarArchivada = (req: NextRequest, admin: ReturnType<typeof createAdminClient>, id: string, uid: string, antes: Vista) => auditUserAction(admin, req, {
+  actorUserId: uid, actorRole: "client", action: "project.archive", entityTable: "projects", entityId: id, entityOwnerUserId: uid,
+  beforeData: { status: antes.status, archived_by_client: false, title: antes.title }, afterData: { status: antes.status, archived_by_client: true, title: antes.title },
+});
+const anotarEstado = (req: NextRequest, admin: ReturnType<typeof createAdminClient>, id: string, uid: string, antes: Vista, status: string) => auditUserAction(admin, req, {
+  actorUserId: uid, actorRole: "client", action: status === "open" ? "project.reopen" : "project.cancel", entityTable: "projects", entityId: id, entityOwnerUserId: uid,
+  beforeData: { status: antes.status, title: antes.title }, afterData: { status, title: antes.title },
+});
 
 // Project status transitions:
 //  - client: cancel/reopen their listing, confirm completion (action="confirm")
@@ -714,18 +715,20 @@ export async function PATCH(req: NextRequest) {
   // la descripción, igual que al publicar, para que no se quede contando otra
   // cosa.
   if (action === "edit") {
-    const { data: project } = await admin
+    const primero = areaWrite("solicitudes") ? await import("@/lib/projects/editar-primero") : null, vista = await primero?.paraEditar(String(id), uid) ?? null;
+    const leer = async () => (await admin
       .from("projects")
       .select("client_id, status, title, description, category_id, provincia_id, canton_id")
       .eq("id", id)
-      .maybeSingle();
+      .maybeSingle()).data;
+    let project = vista ?? await leer();
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
 
     const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : "";
     if (!categoryId) return NextResponse.json({ error: mensajeDeError(req, { es: "Elija el servicio que necesita.", en: "Choose the service you need." }) }, { status: 400 });
     // Una solicitud guiada (650) ya dice qué hay que hacer con sus respuestas: ahí la descripción es "algo más".
-    const { data: modo } = await admin.from("projects").select("contact_mode").eq("id", id).maybeSingle();
+    const { data: modo } = vista ? { data: vista } : await admin.from("projects").select("contact_mode").eq("id", id).maybeSingle();
     const guiada = (modo as { contact_mode?: string } | null)?.contact_mode === "proposals";
     if (!description && !guiada) return NextResponse.json({ error: mensajeDeError(req, { es: "Cuéntenos qué hay que hacer.", en: "Tell us what needs doing." }) }, { status: 400 });
 
@@ -737,10 +740,18 @@ export async function PATCH(req: NextRequest) {
       title: description ? deriveTitle(getCategoryLabel(categoryId), description) : project.title,
       provincia_id: provinciaId,
       canton_id: cantonId,
-      updated_at: new Date().toISOString(),
     };
-    const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update(cambios).eq("id", id));
-    if (error) return respuestaDeFallo(req, "projects", error);
+    const updated_at = new Date().toISOString();
+    if (!vista || !await primero!.editarPrimero(String(id), uid, vista, cambios)) {
+      if (vista) {
+        // The database decides: whose it is, and what it said, as it is there.
+        project = await leer();
+        if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
+        if (!description) cambios.title = project.title;
+      }
+      const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ ...cambios, updated_at }).eq("id", id));
+      if (error) return respuestaDeFallo(req, "projects", error);
+    }
     await auditUserAction(admin, req, {
       actorUserId: uid,
       actorRole: "client",
@@ -749,7 +760,7 @@ export async function PATCH(req: NextRequest) {
       entityId: id,
       entityOwnerUserId: project.client_id,
       beforeData: { title: project.title, description: project.description, category_id: project.category_id, provincia_id: project.provincia_id, canton_id: project.canton_id },
-      afterData: cambios,
+      afterData: { ...cambios, updated_at },
     });
     return NextResponse.json({ success: true });
   }
@@ -782,21 +793,19 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (action === "archive") {
+    const archivada = areaWrite("solicitudes") ? await (await import("@/lib/projects/cerrar-primero")).cerrarPrimero(admin, { id: String(id), userId: uid, que: "archivar", puede: async () => false }) : null;
+    if (archivada) {
+      await anotarArchivada(req, admin, String(id), uid, archivada);
+      return NextResponse.json({ success: true });
+    }
+    // Closed a moment ago in D1, and still on its way: it is closed there before it is looked at. If D1 does not say, the database decides alone.
+    if (!(await settleArea("solicitudes", [String(id)], true))) return esperaDeSolicitud(req);
     const { data: project } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
     if (project.status !== "cancelled") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede archivar solicitudes canceladas.", en: "You can only archive closed requests." }) }, { status: 409 });
     const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ archived_by_client: true }).eq("id", id));
     if (error) return respuestaDeFallo(req, "projects", error);
-    await auditUserAction(admin, req, {
-      actorUserId: uid,
-      actorRole: "client",
-      action: "project.archive",
-      entityTable: "projects",
-      entityId: id,
-      entityOwnerUserId: project.client_id,
-      beforeData: { status: project.status, archived_by_client: false, title: project.title },
-      afterData: { status: project.status, archived_by_client: true, title: project.title },
-    });
+    await anotarArchivada(req, admin, id, uid, project);
     return NextResponse.json({ success: true });
   }
 
@@ -816,6 +825,19 @@ export async function PATCH(req: NextRequest) {
   if (!allowed.includes(status)) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Estado inválido", en: "Invalid status." }) }, { status: 400 });
   }
+  // Counted once, by whichever way it is closed.
+  let cabe: Promise<boolean> | undefined;
+  const puede = () => (cabe ??= puedeVolverAAvisar(uid, `solicitud-cerrada:${id}`));
+  if (status === "cancelled" && areaWrite("solicitudes")) {
+    const cerrada = await (await import("@/lib/projects/cerrar-primero")).cerrarPrimero(admin, { id: String(id), userId: uid, que: "cerrar", puede });
+    if (cerrada) {
+      await anotarEstado(req, admin, String(id), uid, cerrada, status);
+      return NextResponse.json({ success: true });
+    }
+  }
+  // What D1 saved first for this request is in the database before it is looked at. Closing goes on in any case: a proposal that arrives later is refused there (855).
+  const alDia = await settleArea("solicitudes", [String(id)]);
+  if (!alDia && status === "open") return esperaDeSolicitud(req);
   // Authorize against the row, then persist with the service-role client (an
   // RLS-bound update could silently affect 0 rows, like the bookings bug).
   const { data: ownRow } = await admin.from("projects").select("client_id, status, title, updated_at").eq("id", id).maybeSingle();
@@ -828,13 +850,12 @@ export async function PATCH(req: NextRequest) {
   if (status === "open" && ownRow.status !== "cancelled" && ownRow.status !== "completed") {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya está publicada.", en: "This request is already published." }) }, { status: 409 });
   }
-  // What D1 saved first for this request is in the database already. Closing goes on in any case: a proposal that arrives later is refused there (855).
-  if (!(await settleArea("solicitudes", [String(id)], status === "open" ? undefined : true)) && status === "open") return esperaDeSolicitud(req);
   if (status === "open") {
     // The proposals it already had stay, waiting for an answer again: closing and publishing again lost them without warning.
     await writeArea("solicitudes", () => admin.from("proposals").update({ status: "pending" }).eq("project_id", id).in("status", ["accepted", "declined"]));
   }
-  const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
+  // An edit that is still on its way lands only on the revision it saw (901): this closing leaves it as it is, so that the words are not lost.
+  const patch: Record<string, unknown> = { status, ...(alDia ? { updated_at: new Date().toISOString() } : {}) };
   if (status === "open") {
     patch.accepted_professional_id = null;
     patch.work_done_at = null;
@@ -843,17 +864,8 @@ export async function PATCH(req: NextRequest) {
   }
   const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update(patch).eq("id", id));
   if (error) return respuestaDeFallo(req, "projects", error);
-  await auditUserAction(admin, req, {
-    actorUserId: uid,
-    actorRole: "client",
-    action: status === "open" ? "project.reopen" : "project.cancel",
-    entityTable: "projects",
-    entityId: id,
-    entityOwnerUserId: ownRow.client_id,
-    beforeData: { status: ownRow.status, title: ownRow.title },
-    afterData: { status, title: ownRow.title },
-  });
-  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, id, String(ownRow.title ?? ""), String(ownRow.updated_at ?? ""), uid);
+  await anotarEstado(req, admin, id, uid, ownRow, status);
+  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, { id, title: String(ownRow.title ?? ""), revision: String(ownRow.updated_at ?? "") }, puede);
   return NextResponse.json({ success: true });
 }
 
@@ -868,6 +880,7 @@ export async function DELETE(req: NextRequest) {
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   const admin = createAdminClient();
+  if (!(await settleArea("solicitudes", [id]))) return esperaDeSolicitud(req);
   // Authorize against the row, then delete with the service-role client — the
   // RLS-bound delete could silently affect 0 rows (same class as the bookings bug).
   const { data: ownRow } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
@@ -880,7 +893,6 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Primero cierre la solicitud.", en: "Close the request first." }) }, { status: 409 });
   }
 
-  if (!(await settleArea("solicitudes", [id]))) return esperaDeSolicitud(req);
   // Las propuestas historicas se van con el proyecto (por si la FK no fuera
   // ON DELETE CASCADE).
   await writeArea("solicitudes", () => admin.from("proposals").delete().eq("project_id", id));

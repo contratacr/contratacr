@@ -4,6 +4,26 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Lo que cada carga pide de la propia cuenta (2026-12-26, sin interruptor; `docs/infra/cuenta-sin-repetir.md`)
+
+- [ ] Con sesión de cliente y de profesional, recargar la portada: la foto, el nombre y "Ofrecer mis servicios" salen de una vez, sin parpadeo.
+- [ ] Abrir Mi panel apenas carga la portada, y también un minuto después: sin esqueletos nuevos y con el nombre correcto.
+- [ ] Abrir una página en una pestaña al fondo, mirarla y abrir Mi panel.
+- [ ] Cambiar la foto y el nombre del negocio: se ven en la barra al guardar, y siguen al recargar y al cambiar de idioma.
+- [ ] Salir y entrar con otra cuenta en la misma pestaña: nada de la anterior.
+- [ ] Una cuenta del equipo sigue viendo el panel de administración dentro de Mi panel.
+- [ ] Con las sesiones en D1: los mensajes y avisos llegan al momento; al cerrar la cuenta en otro aparato, dejan de llegar.
+
+## Cerrar, pausar y archivar lo propio, primero en D1 (2026-12-26, apagado; `REQUESTS_D1_WRITE` y `JOBS_D1_WRITE`, `docs/infra/publicaciones-primero-d1.md`, sección 7)
+
+- [ ] Apagado y encendido: cerrar una solicitud con dos propuestas. Sale del tablero al momento, y cada profesional recibe un aviso. Archivarla: ya no aparece en la lista.
+- [ ] Encendido: volver a publicarla y cerrarla otra vez. Funciona, y avisa otra vez.
+- [ ] Encendido: pausar un empleo, publicarlo y cerrarlo. Quien se postuló recibe un aviso solo al cerrarlo.
+- [ ] Encendido: lo mismo con un empleo de un cliente.
+- [ ] Encendido: corregir el servicio, el texto y la zona de una solicitud abierta. Se ve igual al recargar y en el tablero; cerrarla después conserva el texto nuevo.
+- [ ] Encendido, con dos pestañas: volver a publicar una solicitud cerrada en una y, en la otra sin recargar, corregirla o archivarla. Sigue publicada.
+- [ ] Con otra cuenta no se puede cerrar, archivar ni corregir.
+
 ## Cuentas con restricción temporal (2026-12-26, sin interruptor; `src/lib/moderation/restriccion.ts`, SQL 859)
 
 Con una cuenta de prueba restringida por el equipo:
@@ -250,6 +270,11 @@ Pagos, Gastos, Productos, Trabajos y Tareas (26 dic, puntos 4 y 5, primera parte
 - [ ] Encendido: dos pestañas abiertas más de una hora. Las dos siguen adentro.
 - [ ] Encendido: cambiar el nombre o la foto. La barra lo muestra en ese aparato.
 
+## Profesionales guardados con sus datos de hoy (2026-12-26, con `PROFESSIONALS_D1_READ`; `docs/infra/favoritos-d1.md`)
+
+- [ ] Guardar un profesional, cambiar el nombre de su negocio desde su cuenta y abrir Favoritos: sale el nombre nuevo en uno o dos minutos.
+- [ ] Un profesional guardado que ya no aparece en el buscador se ve igual que antes en Favoritos.
+
 ## Tareas programadas con una sola pregunta (2026-12-25, apagado; `CRON_ONE_QUESTION`, `docs/infra/tareas-con-una-pregunta.md`)
 
 - [ ] Encendido: escribirle un mensaje a otra cuenta con la aplicación cerrada. Suena una vez, en el mismo tiempo que antes.
@@ -258,6 +283,12 @@ Pagos, Gastos, Productos, Trabajos y Tareas (26 dic, puntos 4 y 5, primera parte
 - [ ] Encendido: el recordatorio de una cita llega a su hora.
 - [ ] Apagar desde D1: todo sigue igual.
 - [ ] Conversiones (849, sin interruptor): publicar una promoción con la medición aceptada. Se registra una vez, como antes.
+
+Con `more` en `all` (2026-12-26, sección 9; SQL 903):
+
+- [ ] Un mensaje suena en el teléfono en el mismo minuto, y un correo encolado sale dentro de la ronda de 10 minutos, como antes.
+- [ ] Con Pro: una cita confirmada para mañana da su recordatorio a la hora de siempre.
+- [ ] Quitar la fila `more` de `cron_state`: todo sigue igual.
 
 ## Mensajes o WhatsApp en el botón, desde D1 (2026-12-25, apagado; `REACH_D1_*`, `docs/infra/alcance-d1.md`)
 

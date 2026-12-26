@@ -1,0 +1,38 @@
+-- Undo 903 (docs/infra/tareas-con-una-pregunta.md, section 9): first `delete from cron_state where k='more'` in D1 (base `datos`). Otherwise nothing is lost, but the
+-- question is refused and every job does everything. Before that of 857.
+begin;
+set local lock_timeout='5s';
+create or replace function public.cron_pending(p_areas text[] default '{}',p_professionals boolean default false,p_directory boolean default false,p_queues text[] default '{}') returns jsonb
+language plpgsql set search_path=public,pg_temp as $$
+declare res jsonb:='{}';work boolean;soon timestamptz:=clock_timestamp()+interval '10 seconds';
+begin
+ if p_areas is null or p_professionals is null or p_directory is null or p_queues is null or not p_queues<@array['push','email','meta','notices'] then raise exception 'Invalid cron request' using errcode='22023';end if;
+ if cardinality(p_areas)>0 then res:=res||jsonb_build_object('areas',public.area_sync_pending(p_areas));end if;
+ -- As the first lines of prof_sync_changes and dir_sync_changes, which also say that somebody is still reading.
+ if p_professionals then
+  work:=not public.prof_sync_active() or exists(select 1 from public.prof_sync_log);
+  if not work then update public.prof_sync_state set read_at=clock_timestamp() where read_at<clock_timestamp()-interval '10 minutes';end if;
+  res:=res||jsonb_build_object('professionals',work);
+ end if;
+ if p_directory then
+  work:=not public.dir_sync_active() or exists(select 1 from public.dir_sync_log);
+  if not work then update public.dir_sync_state set read_at=clock_timestamp() where read_at<clock_timestamp()-interval '10 minutes';end if;
+  res:=res||jsonb_build_object('directory',work);
+ end if;
+ -- claim_notification_push_outbox (201) and, with the queue in objects, what was left halfway four minutes ago (src/lib/push/cola.ts).
+ if 'push'=any(p_queues) then res:=res||jsonb_build_object('push',exists(select 1 from public.notification_push_outbox o where o.status in('pending','processing')
+  and(o.status='pending' and(o.available_at<=soon or o.created_at<soon-interval '6 hours') or o.status='processing' and o.locked_at<soon-interval '4 minutes')));end if;
+ -- drainEmailDeliveries (src/lib/email/outbox.ts): what expired, what was left halfway and what is due. With `min` it reads the index of what waits; with `exists`, the whole table.
+ if 'email'=any(p_queues) then res:=res||jsonb_build_object('email',coalesce((select least(min(e.available_at),min(e.expires_at)) from public.email_deliveries e where e.status in('queued','retry'))<=soon,false)
+  or exists(select 1 from public.email_deliveries e where e.status='sending' and e.lease_until<soon));end if;
+ -- expire_growth_conversion_payloads and claim_growth_conversions (237).
+ if 'meta'=any(p_queues) then res:=res||jsonb_build_object('meta',exists(select 1 from public.growth_conversion_events g where g.status in('pending','sending')
+  and(g.created_at<soon-interval '6 days' or g.status='pending' and g.next_attempt_at<=soon or g.status='sending' and g.locked_at<soon-interval '5 minutes'))
+  or exists(select 1 from public.growth_conversion_events g where g.status='sent' and g.payload is not null and g.sent_at<soon-interval '1 day'));end if;
+ -- notice_dues_take (857).
+ if 'notices'=any(p_queues) then res:=res||jsonb_build_object('notices',exists(select 1 from public.notice_dues d where d.next_at<=soon));end if;
+ return res;
+end $$;
+drop index if exists public.growth_conversion_events_leftover;
+notify pgrst,'reload schema';
+commit;

@@ -24,21 +24,21 @@ El hecho (una postulación, un reporte) se guarda en Supabase. Con el grupo ence
 
 ## 3. Permisos
 
-`notice_dues` y `notice_sites` son solo del servicio; ninguna cuenta las lee ni llama `notice_dues_take`. El interruptor solo se cambia desde el SQL del proyecto. La nota se va con la cuenta de quien recibe o de quien trata.
+`notice_dues` y `notice_sites` son solo del servicio; ninguna cuenta las lee ni llama `notice_dues_take`. El interruptor solo se cambia con la función `notice_site_set` (902), también solo del servicio: la tabla no se puede escribir desde afuera. La nota se va con la cuenta de quien recibe o de quien trata.
 
 ## 4. Encender, en test
 
-1. SQL 857 (necesita la 775, la 257 y la 847). Nada cambia.
+1. SQL 857 (necesita la 775, la 257 y la 847) y SQL 902. Nada cambia.
 2. `NOTICES_FROM_SITE=1` y desplegar. Sigue avisando la base.
-3. `update notice_sites set live=true where grp='postulaciones'`. Probar, y después `grp='equipo'`.
+3. Con la llave de servicio, `POST /rest/v1/rpc/notice_site_set` con `{"p_group":"postulaciones","p_live":true}`; en SQL, `select notice_site_set('postulaciones',true)`. Contesta cómo quedó; un grupo que no existe da error. Probar, y después `equipo`.
 
 **El orden importa:** con `live` en `true` y la variable sin poner, los avisos esperan anotados hasta que se despliegue con un valor. En `0`, los da la tarea del minuto.
 
 ## 5. Regresar
 
 - **Con la variable:** `NOTICES_FROM_SITE=0`. Nada se avisa en el acto; lo anotado, y lo que se anote con un grupo en `live`, sale con la tarea del minuto.
-- **De inmediato, sin desplegar:** `update notice_sites set live=false`. Lo siguiente lo avisa la base; lo anotado lo termina el sitio.
-- **Del todo:** esperar `select count(*) from notice_dues` en 0, quitar la variable `NOTICES_FROM_SITE` (en `0` la tarea del minuto sigue atendiendo lo anotado), desplegar y `docs/infra/rollback/857_notices_from_the_site.sql`, que se niega si queda algo por avisar.
+- **De inmediato, sin desplegar:** `notice_site_set` con `p_live` en `false`, una vez por grupo. Lo siguiente lo avisa la base; lo anotado lo termina el sitio.
+- **Del todo:** esperar `select count(*) from notice_dues` en 0, quitar la variable `NOTICES_FROM_SITE` (en `0` la tarea del minuto sigue atendiendo lo anotado), desplegar y las reversas de `docs/infra/rollback`: 902 y después `857_notices_from_the_site.sql`, que se niega si queda algo por avisar.
 
 ## 6. Consumo
 

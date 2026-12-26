@@ -6,6 +6,8 @@ import { database, refusedText, saveFirst } from "@/lib/data-d1/copy";
 import { arg, type Act } from "@/lib/data-d1/first";
 import { sinSancion } from "@/lib/moderation/sanciones-copia";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
+import { CIERRE, contarCierreEnEspera } from "./cerrar-primero";
+import { EDICION } from "./editar-primero";
 import { contarEleccion, contarPropuesta, type PropuestaGuardada } from "./contar-propuesta";
 
 // A proposal, and the choice of one, saved first in D1, and Supabase right after (docs/infra/solicitudes-d1.md, section 12). Loaded only with REQUESTS_D1_SYNC on.
@@ -149,6 +151,11 @@ export async function contarPropuestasEnEspera(admin: SupabaseClient, ahora = Da
     // Taken by one at a time, and tried again later each time, up to half an hour.
     const mia = await db.prepare("update proposal_tells set tries=tries+1,next=?2+min(1800000,60000*(1<<min(tries,5))) where id=?1 and next<=?2").bind(t.id, ahora).run() as { meta?: { changes?: number } };
     if (!mia.meta?.changes || !await settleArea(AREA, [t.project_id])) continue;
+    if (t.id.startsWith(EDICION)) { await quitar(); continue; }
+    if (t.id.startsWith(CIERRE)) {
+      if (await contarCierreEnEspera(admin, db, t)) contadas++;
+      continue;
+    }
     if (t.id.startsWith(ELECCION)) {
       const r = await contarLaEleccion(admin, db, { ...(JSON.parse(t.data) as Pick<Elegida, "proposalId" | "cuando">), projectId: t.project_id, proId: t.professional_id }, quitar);
       if (r !== "no" && r?.contada) contadas++;

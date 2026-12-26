@@ -16,7 +16,7 @@ Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `https://${HOST}`, NEXT_P
 console.error = console.warn = () => {};
 
 const STUBS = {
-  "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1}});",
+  "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1,DIRECTORIO_D1:globalThis.__dir}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>globalThis.__session();",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;",
@@ -251,6 +251,24 @@ test("off: the same reads as before, with the session of the person, and D1 is n
   // Copying without reading: the pages still ask the database.
   process.env.FAVORITES_D1_SYNC = "1"; await fill(); globalThis.__d1.reads = 0;
   assert.equal((await get(ANA, "tipo=items")).items.length, 3); assert.equal(globalThis.__d1.reads, 0);
+});
+
+test("today's data of the saved professionals: from the copy of the public profiles, and only who is not there from the database", async () => {
+  const today = async (who = ANA) => { asked.length = 0; const r = await get(who, "tipo=profesionales"); return [r.current?.sort((a, b) => (a.id < b.id ? -1 : 1)), asked.some((t) => /professionals$/.test(t) && !/saved/.test(t))]; };
+  await pg.exec(`update saved_professionals set snapshot='{"id":"${PRO2}"}' where client_id='${ANA}' and professional_id='${PRO2}'`); await on(); const before = await today(); assert.equal(before[0].length, 2); assert.ok(before[1]);
+  const dir = d1([]); dir.sql.exec(read("cloudflare/d1/directorio/migrations/0003_professionals.sql")); const set = (k, v) => dir.sql.prepare("insert into pro_state(k,v) values(?,?) on conflict(k) do update set v=excluded.v").run(k, String(v));
+  const put = (id, s) => dir.sql.prepare("insert into pro(id,h,at,seen,vid,country,created,s,d) values(?,'h',1,1,0,0,1,?,'{}')").run(id, JSON.stringify(s)); put(PRO, { id: PRO, business_name: "Pro Uno", videoconsulta: true, coverage_country: false, bio: "x" });
+  for (const [k, v] of [["complete", 1], ["source", HOST], ["fresh_at", Date.now()]]) set(k, v); globalThis.__dir = dir;
+  try {
+    assert.deepEqual(await today(), before, "its own switch off"); assert.equal(dir.reads, 0); process.env.PROFESSIONALS_D1_READ = "1";
+    // Who left the public list is asked about, as before; with everyone there, nobody is.
+    assert.deepEqual(await today(), before); put(PRO2, { id: PRO2, business_name: "Pro Dos", videoconsulta: false, coverage_country: true }); assert.deepEqual(await today(), [before[0], false]);
+    put(uid(82), { id: uid(82), business_name: null }); await pg.exec(`insert into professionals(id) values('${uid(82)}');insert into saved_professionals(client_id,professional_id,snapshot) values('${LUIS}','${uid(82)}','{"id":"${uid(82)}"}')`); await minute();
+    assert.deepEqual((await today(LUIS))[0].map((p) => p.id), [PRO2, uid(82)]); assert.deepEqual((await today(LUIS))[0][1], { id: uid(82), business_name: null, videoconsulta: null, coverage_country: null });
+    assert.equal((await get(null, "tipo=profesionales")).status, 401); assert.equal((await get({ id: ANA, totp: true }, "tipo=profesionales")).status, 403);
+    for (const [k, v, back] of [["fresh_at", 1, Date.now()], ["complete", 0, 1], ["hold", 5, 0], ["source", "otra", HOST]]) { set(k, v); assert.deepEqual(await today(), before, k); set(k, back); } assert.equal((await today())[1], false);
+    dir.sql.exec("drop table pro"); assert.deepEqual(await today(), before);
+  } finally { delete process.env.PROFESSIONALS_D1_READ; delete globalThis.__dir; }
 });
 
 test("when the copy is old, or 831 or 0019 are missing, the database answers with the same filters", async () => {
