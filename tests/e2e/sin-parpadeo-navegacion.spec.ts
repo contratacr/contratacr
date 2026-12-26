@@ -13,6 +13,10 @@ const VIAJES: Viaje[] = [
   { nombre: "empleos y un empleo", desde: "/empleos", abrir: 'main a[href*="/empleos/"]:not([href*="publicar"]):not([href*="mis-empleos"])', bajar: 200 },
   { nombre: "promociones y una promoción", desde: "/promociones", abrir: 'main a[href*="/promociones/"]:not([href*="publicar"]):not([href*="mis-promociones"])', bajar: 200 },
   { nombre: "resultados y un perfil", desde: "/profesionales", abrir: '.ccr-search-card-slot a[href*="/profesionales/"]', bajar: 400 },
+  // 2026-12-26: opened from low on the list, the guide was painted below its top and then jumped.
+  { nombre: "guías de precios y una guía", desde: "/guias-de-precios", abrir: 'main a[href*="/guias-de-precios/"]', bajar: 700 },
+  // 2026-12-26: the form's frame came with an empty card for the 180 ms its skeleton waited.
+  { nombre: "empleos y publicar empleo", desde: "/empleos", abrir: 'main a[href*="/empleos/publicar"]' },
   { nombre: "Mi panel y Herramientas", desde: "/dashboard/profesional", abrir: 'main button:has-text("Herramientas")', sesion: true },
   { nombre: "Mi panel y Solicitudes", desde: "/dashboard/profesional", abrir: 'main button:has-text("Solicitudes")', sesion: true },
   // QA 2026-12-23: the first tap on these went content, blank, skeleton, content (their skeleton waited 180 ms).

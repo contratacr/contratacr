@@ -135,6 +135,11 @@ export function RouteScrollReset() {
     recoverBodyScrollLock();
     irAlInicio();
     desdeArriba.current = true;
+    // Next's own scroll handler runs after this one, in the same change, and may leave the screen a little below its top (the
+    // price guides, opened from low on the list, were seen 87 px down and then jumped). Again, still before the paint.
+    let vigente = true;
+    queueMicrotask(() => { if (vigente) irAlInicio(); });
+    return () => { vigente = false; };
   }, [pathname]);
 
   // Again once the screen that left has undone its own locks and heights (its effects are cleaned up after the paint).
