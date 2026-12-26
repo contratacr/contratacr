@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Fila 30 «Versiones y comentarios por documento». Local types on purpose: the module's
@@ -146,7 +146,7 @@ for(const language of ['es','en'] as const)test(`File versions UI: upload a vers
   const dialog=page.getByRole('dialog').last();await dialog.getByRole('button',{name:en?'Restore as current':'Restaurar como vigente',exact:true}).click();
   await expect(panel.locator('[data-file-version]')).toHaveCount(3);await expect(panel.locator('[data-file-version="3"]')).toContainText(en?'Restored from v1':'Restaurada desde v1');
   // Compare metadata of v1 and v3: identical content.
-  const compare=panel.locator('[data-file-version-compare]');await compare.getByLabel(en?'Version A':'Versión A').selectOption('1');await compare.getByLabel(en?'Version B':'Versión B').selectOption('3');
+  const compare=panel.locator('[data-file-version-compare]');await elegir(compare.getByLabel(en?'Version A':'Versión A'),'1');await elegir(compare.getByLabel(en?'Version B':'Versión B'),'3');
   await expect(compare).toContainText(en?'Identical (same SHA-256 fingerprint)':'Idéntico (misma huella SHA-256)');
   // Team comment, edit and history.
   const discussion=panel.locator('[data-file-discussion]');const text=en?'Check the north measurement':'Revisar la medida norte';

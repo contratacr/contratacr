@@ -4,7 +4,7 @@ import { expect, test, type Page } from "playwright/test";
 declare global {
   interface Window {
     resumeQA: {
-      native: boolean; wakes: number; refreshes: number; heartbeats: number; connects: number; removed: number;
+      native: boolean; homes: number; wakes: number; refreshes: number; heartbeats: number; connects: number; removed: number;
       listeners: Record<string, (value?: { isActive: boolean }) => void>;
       stop: () => void; plain: () => void; lock: () => void;
     };
@@ -23,7 +23,7 @@ test.beforeAll(async () => {
         <label>Adjunto<input type="file"/></label><button onClick={()=>setCount(n=>n+1)}>Responder {count}</button></form>}
       root.render(<Editor/>); qa.plain=()=>root.render(<main><button>Vista</button></main>);
       qa.lock=()=>{lockBodyScroll()}; window.addEventListener('contratacr:app-resume',()=>qa.wakes++);
-      qa.stop=installAppResumeRecovery(()=>qa.refreshes++);`,
+      qa.stop=installAppResumeRecovery(()=>qa.refreshes++,()=>qa.homes++);`,
     }, jsx: "automatic", bundle: true, write: false, platform: "browser", format: "iife", tsconfig: "tsconfig.json",
     define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{ name: "native-and-transport-boundary", setup(builder) {
@@ -43,7 +43,7 @@ async function harness(page: Page, native = false) {
   await page.route("**/resume-harness", route => route.fulfill({ contentType: "text/html", body: '<!doctype html><div id="root"></div>' }));
   await page.goto("/resume-harness");
   await page.evaluate(native => {
-    window.resumeQA = { native, wakes: 0, refreshes: 0, heartbeats: 0, connects: 0, removed: 0, listeners: {}, stop: () => {}, plain: () => {}, lock: () => {} };
+    window.resumeQA = { native, homes: 0, wakes: 0, refreshes: 0, heartbeats: 0, connects: 0, removed: 0, listeners: {}, stop: () => {}, plain: () => {}, lock: () => {} };
     if (native) document.documentElement.classList.add("ccr-native-app");
     sessionStorage.setItem("resume-session-marker", "unchanged");
     localStorage.setItem("resume-draft-marker", "unchanged");
@@ -164,7 +164,7 @@ for (const initiallyFailing of [false, true]) test(`un error de sesión conserva
         export const createClient=()=>({auth:{getSession:async()=>window.authResumeQA.fail?{data:{session:null},error:Error('temporary-network-error')}:{data:{session:{user:{id:'synthetic-resume-user',updated_at:'2026-10-22T00:00:00Z',user_metadata:{},app_metadata:{}}}},error:null},
         onAuthStateChange:callback=>{window.authResumeQA.callback=callback;return {data:{subscription:{unsubscribe(){}}}}}},
         from:()=>({select:()=>({eq:()=>({single:async()=>({data:null})})})})});` :
-        `export const isSigningOut=()=>false;export const clearDashboardCache=()=>{};export const clearConversationsCache=()=>{};`,
+        `export const isSigningOut=()=>false;export const clearDashboardCache=()=>{};export const SESSION_KEY_PREFIX="ccr:dashboard-cache:";export const getDashboardCache=()=>undefined;export const dashboardCacheUpdatedAt=()=>0;export const seedDashboardCache=()=>{};export const setDashboardCache=()=>{};export const clearConversationsCache=()=>{};`,
       }));
     } }],
   });
@@ -218,7 +218,7 @@ for (const phase of ["startup", "resume", "hung"]) {
               getSession:()=>new Promise(resolve=>window.delayedAuth.resolve=resolve),
               onAuthStateChange:callback=>{window.delayedAuth.callback=callback;return{data:{subscription:{unsubscribe(){}}}}}},
               from:()=>({select:()=>({eq:()=>({single:async()=>({data:null})})})})});` :
-            `export const isSigningOut=()=>true;export const clearDashboardCache=()=>{};export const clearConversationsCache=()=>{};`,
+            `export const isSigningOut=()=>true;export const clearDashboardCache=()=>{};export const SESSION_KEY_PREFIX="ccr:dashboard-cache:";export const getDashboardCache=()=>undefined;export const dashboardCacheUpdatedAt=()=>0;export const seedDashboardCache=()=>{};export const setDashboardCache=()=>{};export const clearConversationsCache=()=>{};`,
           }));
         } }],
       });
@@ -246,3 +246,30 @@ for (const phase of ["startup", "resume", "hung"]) {
     });
   }
 }
+
+const HOUR = 3_600_000;
+for (const [name, native, hours, prepare, homes] of [
+  ["the app after 4 hours opens at home", true, 4, "nothing", 1],
+  ["the app after 1 hour stays where it was", true, 1, "nothing", 0],
+  ["a browser tab after 4 hours stays where it was", false, 4, "nothing", 0],
+  ["something half written stays on screen", true, 4, "written", 0],
+  ["a field written and then emptied (message sent) does not hold it", true, 4, "emptied", 1],
+  ["the tapped notification wins", true, 4, "push", 0],
+  ["an open dialog stays", true, 4, "dialog", 0],
+  ["without signal it stays", true, 4, "offline", 0],
+] as const) test(`return after hours: ${name}`, async ({ page }) => {
+  await harness(page, native);
+  const field = page.getByLabel("Borrador");
+  if (prepare === "written" || prepare === "emptied") await field.fill("Texto a medias");
+  if (prepare === "emptied") await field.fill("");
+  await suspend(page, hours * HOUR, native);
+  await page.evaluate((kind) => {
+    if (kind === "push") sessionStorage.setItem("ccr:pending-push-url", JSON.stringify({ href: "/mensajes", en: Date.now(), abierto: false }));
+    if (kind === "dialog") document.body.insertAdjacentHTML("beforeend", '<div role="dialog" aria-modal="true">Abierto</div>');
+  }, prepare);
+  if (prepare === "offline") await page.context().setOffline(true);
+  await resume(page, native);
+  await page.clock.runFor(600);
+  expect(await page.evaluate(() => window.resumeQA.homes)).toBe(homes);
+  if (prepare === "written") await expect(field).toHaveValue("Texto a medias");
+});

@@ -2,7 +2,7 @@ import {test,expect} from 'playwright/test';
 import {readFile} from 'node:fs/promises';
 import {randomBytes} from 'node:crypto';
 import {unzipSync,strFromU8} from 'fflate';
-import {gotoOK} from './helpers';
+import {gotoOK,accionDeFila,marcarFila} from './helpers';
 import {local,ownerFixture} from './pro-round2-fixture';
 
 // Row 15: the owner's global task center exports the SELECTED tasks to CSV (";", BOM, formulas neutralised) and to
@@ -22,8 +22,8 @@ for(const language of ['es','en'] as const)test(`Task center export: selected ta
   // Show pending and completed tasks.
   await center.getByRole('group',{name:en?'Task status':'Estado de tareas'}).getByRole('button',{name:en?'All':'Todas',exact:true}).click();
   await expect(item(a)).toBeVisible({timeout:60000});await expect(item(b)).toBeVisible({timeout:60000});
-  await item(a).getByRole('checkbox').check();await item(b).getByRole('checkbox').check();
-  const csvDownload=page.waitForEvent('download');await center.locator('[data-task-center-csv]').click();const csv=await csvDownload;
+  await marcarFila(item(a),en);await marcarFila(item(b),en);
+  const csvDownload=page.waitForEvent('download');await accionDeFila(center.locator('[data-task-center-selection]'),en?'Export CSV':'Exportar CSV');const csv=await csvDownload;
   expect(csv.suggestedFilename()).toMatch(en?/^contratacr-tasks-\d{4}-\d{2}-\d{2}\.csv$/:/^contratacr-tareas-\d{4}-\d{2}-\d{2}\.csv$/);
   const text=await readFile((await csv.path())!,'utf8');
   expect(text.charCodeAt(0)).toBe(0xfeff);
@@ -33,7 +33,7 @@ for(const language of ['es','en'] as const)test(`Task center export: selected ta
   expect(lines.find(l=>l.startsWith('EXPORT_A'))).toContain(';2030-03-11;'+(en?'Pending':'Pendiente')+';Ana;');
   expect(lines.some(l=>l.startsWith(`"'=HYPERLINK(""x"") ${tag}"`))).toBe(true);// neutralised and quoted
   await expect(page.getByText(en?'CSV prepared.':'CSV preparado.')).toBeVisible();
-  const xlsxDownload=page.waitForEvent('download');await center.locator('[data-task-center-xlsx]').click();const xlsx=await xlsxDownload;
+  const xlsxDownload=page.waitForEvent('download');await accionDeFila(center.locator('[data-task-center-selection]'),en?'Export Excel':'Exportar Excel');const xlsx=await xlsxDownload;
   expect(xlsx.suggestedFilename()).toMatch(/\.xlsx$/);
   const files=unzipSync(new Uint8Array(await readFile((await xlsx.path())!)));
   const sheet=strFromU8(files['xl/worksheets/sheet1.xml']);

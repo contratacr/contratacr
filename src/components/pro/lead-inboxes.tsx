@@ -1,4 +1,9 @@
 'use client';
+import {FileUp} from 'lucide-react';
+import {Input} from '@/components/ui/input';
+import {Textarea} from '@/components/ui/textarea';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {ProFileInput} from './pro-file-input';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {useLocale} from 'next-intl';
@@ -13,13 +18,12 @@ import {LeadOriginMetrics} from './lead-origin-metrics';
 import {ContactFormBuilder} from './contact-form-builder';
 import {businessCsv,downloadFile} from './exports';
 import {parseCatalogCsv} from '@/lib/pro/catalog-import';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {PanelListSkeleton,PanelEmptyState} from '@/components/ui/content-loading';
 import {SelectMenu} from '@/components/ui/select-menu';
 
 export const leadInboxApi='/api/pro/lead-inboxes';
 export type LeadInboxValue='active'|'snoozed'|'archived'|'imports'|`stage:${string}`;
 const pl=(n:number,one:string,many:string)=>`${n} ${n===1?one:many}`;
-const field='mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 font-normal';
 const plusDays=(iso:string,days:number)=>new Date(Date.parse(iso+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
 export const formatLeadDay=(iso:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
 const formatStamp=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));
@@ -55,19 +59,19 @@ export function LeadSnoozeDialog({actor,kind,id,label,onClose,onChanged,onBusy}:
    if(!response.ok)throw Error();leadSnoozeResultSchema.parse(await response.json());attempt.current=null;setDone(true);onChanged();await load();
   }catch{setError(en?'Could not confirm the change. Retry: the same attempt will not be repeated.':'No se pudo confirmar el cambio. Intente de nuevo.');}finally{setBusy(false);}}
  return <Modal manageFocus title={en?'Snooze lead':'Posponer solicitud'} subtitle={label} onClose={()=>{if(!busy)onClose();}} closeLabel={en?'Close':'Cerrar'} size="md" mobilePresentation="sheet-compact"
-  footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>{done?(en?'Done':'Listo'):(en?'Cancel':'Cancelar')}</Button>{!done&&<Button type="button" disabled={busy||invalid||!state.snooze} onClick={()=>void submit()}>{busy?(en?'Saving…':'Guardando…'):(en?'Snooze':'Posponer')}</Button>}</div>}>
+  footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>{done?(en?'Done':'Listo'):(en?'Cancel':'Cancelar')}</Button>{!done&&<Button type="button" disabled={busy||invalid||!state.snooze} onClick={()=>void submit()}>{busy?(en?'Saving…':'Guardando…'):(en?'Snooze':'Posponer')}</Button>}</div>}>
   <div data-lead-snooze-dialog className="space-y-4">
    {done&&state.snooze?.snoozed?<p role="status" className="rounded-xl bg-[#eaf7fb] p-3 text-sm">{en?'Snoozed until':'Pospuesta hasta'} {formatLeadDay(state.snooze.until!,en)}. {en?'It will return to the active inbox on that date.':'Volverá a las activas ese día.'}</p>:<>
     <p className="text-sm text-[#52627a]">{en?'The lead leaves the active inbox and returns by itself on the chosen date (Costa Rica time). Nothing is sent to the customer.':'La solicitud sale de las activas y vuelve sola en la fecha elegida (hora de Costa Rica). No se envía nada al cliente.'}</p>
-    <label className="block text-sm font-semibold">{en?'Snooze until':'Posponer hasta'}<input type="date" aria-label={en?'Snooze until':'Posponer hasta'} min={plusDays(today,1)} max={plusDays(today,366)} value={until} disabled={busy} onChange={event=>setUntil(event.target.value)} className={field}/></label>
-    <div className="flex flex-wrap gap-2">{[[1,en?'Tomorrow':'Mañana'],[7,en?'In a week':'En una semana'],[30,en?'In a month':'En un mes']].map(([days,text])=><Button key={String(days)} type="button" variant="outline" size="sm" className="min-h-11" disabled={busy} onClick={()=>setUntil(plusDays(today,Number(days)))}>{text}</Button>)}</div>
-    <label className="block text-sm font-semibold">{en?'Private note (optional)':'Nota privada (opcional)'}<textarea aria-label={en?'Private note (optional)':'Nota privada (opcional)'} maxLength={500} rows={3} value={note} disabled={busy} onChange={event=>setNote(event.target.value)} className="mt-1 w-full min-w-0 rounded-xl border border-[#d7e1ea] px-3 py-2 font-normal"/></label>
+    <label className="block text-sm font-medium text-[#374151]">{en?'Snooze until':'Posponer hasta'}<span className="mt-1 block font-normal"><Input type="date" aria-label={en?'Snooze until':'Posponer hasta'} min={plusDays(today,1)} max={plusDays(today,366)} value={until} disabled={busy} onChange={event=>setUntil(event.target.value)}/></span></label>
+    <div className="flex flex-wrap gap-2">{[[1,en?'Tomorrow':'Mañana'],[7,en?'In a week':'En una semana'],[30,en?'In a month':'En un mes']].map(([days,text])=><Button key={String(days)} type="button" variant="secondary" size="sm" className="min-h-11" disabled={busy} onClick={()=>setUntil(plusDays(today,Number(days)))}>{text}</Button>)}</div>
+    <label className="block text-sm font-medium text-[#374151]">{en?'Private note (optional)':'Nota privada (opcional)'}<span className="mt-1 block font-normal"><Textarea aria-label={en?'Private note (optional)':'Nota privada (opcional)'} maxLength={500} rows={3} value={note} disabled={busy} onChange={event=>setNote(event.target.value)}/></span></label>
    </>}
    {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
    {state.error&&<p role="alert" className="text-sm">{en?'Could not load the snooze history.':'No se pudo cargar el historial de posposición.'} <Button type="button" variant="ghost" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>}
-   <details data-lead-snooze-history><summary className="cursor-pointer py-2 text-sm font-semibold">{en?'Snooze history':'Historial de posposición'}</summary>
+   <FilaPlegable montada titulo={en?'Snooze history':'Historial de posposición'} atributos={{'data-lead-snooze-history':''}}>
     {state.history.length===0?<p className="text-sm text-[#52627a]">{en?'No snoozes yet.':'Todavía no se ha pospuesto.'}</p>:<ul className="space-y-1 text-sm">{state.history.map(event=><li key={event.actionId} className="break-words">{event.action==='snooze'?(en?'Snoozed until ':'Pospuesta hasta ')+formatLeadDay(event.after.until!,en):(en?'Reactivated':'Reactivada')}{event.after.note?' · '+event.after.note:''} · <span className="text-[#52627a]">{formatStamp(event.at,en)}</span></li>)}</ul>}
-   </details>
+   </FilaPlegable>
   </div>
  </Modal>;
 }
@@ -117,21 +121,21 @@ export function LeadImportDialog({actor,onClose,onImported,onBusy}:{actor:string
  async function template(){try{const headers=leadImportTemplateHeaders[en?'en':'es'];await downloadFile(businessCsv([Object.fromEntries(headers.map(h=>[h,'']))]),en?'leads-template.csv':'plantilla-solicitudes.csv','text/csv;charset=utf-8');}catch{setError(en?'Could not download the template.':'No se pudo descargar la plantilla.');}}
  const status=(value:LeadImportPreview['rows'][number])=>value.status==='new'?(en?'New customer':'Cliente nuevo'):value.status==='existing_client'?(en?'Existing customer':'Cliente existente'):value.status==='duplicate'?(en?'Already exists · skipped':'Ya existe · se omite'):(en?'Fix before importing':'Corregir antes de importar');
  return <Modal manageFocus title={en?'Import leads from a file':'Importar solicitudes desde archivo'} onClose={()=>{if(!busy)onClose();}} closeLabel={en?'Close':'Cerrar'} size="lg"
-  footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>{result?(en?'Done':'Listo'):(en?'Cancel':'Cancelar')}</Button>{!result&&<Button type="button" disabled={busy||mapOpen||!preview||preview.summary.error>0||creatable===0} onClick={()=>void commit()}>{busy&&preview?(en?'Importing…':'Importando…'):en?`Import ${creatable} ${creatable===1?'lead':'leads'}`:`Importar ${creatable} ${creatable===1?'solicitud':'solicitudes'}`}</Button>}</div>}>
+  footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>{result?(en?'Done':'Listo'):(en?'Cancel':'Cancelar')}</Button>{!result&&<Button type="button" disabled={busy||mapOpen||!preview||preview.summary.error>0||creatable===0} onClick={()=>void commit()}>{busy&&preview?(en?'Importing…':'Importando…'):en?`Import ${creatable} ${creatable===1?'lead':'leads'}`:`Importar ${creatable} ${creatable===1?'solicitud':'solicitudes'}`}</Button>}</div>}>
   <div data-lead-import-dialog className="min-w-0 space-y-4">
    {result?<div role="status" data-lead-import-result className="space-y-1 rounded-xl bg-[#eaf7fb] p-3 text-sm"><p className="font-semibold">{en?'Import saved':'Importación guardada'}</p><p>{en?`${pl(result.createdLeads,'lead','leads')} created (${pl(result.createdClients,'new customer','new customers')}, ${result.reusedClients} existing) · ${pl(result.skippedDuplicates,'duplicate','duplicates')} skipped.`:`${pl(result.createdLeads,'solicitud creada','solicitudes creadas')} (${pl(result.createdClients,'cliente nuevo','clientes nuevos')}, ${pl(result.reusedClients,'existente','existentes')}) · ${pl(result.skippedDuplicates,'duplicada omitida','duplicadas omitidas')}.`}</p><p>{en?'You can review or undo it in Import history.':'Puede revisarla o deshacerla en Historial de importación.'}</p></div>:<>
     <p className="text-sm text-[#52627a]">{en?'Use the template: name, email, phone, service, project type, channel, address and description. Name, service and an email or phone are required. Up to 200 rows. If your file uses other column titles, you will match them to these fields. Contacts are matched only against your own customers.':'Use la plantilla: nombre, correo, teléfono, servicio, tipo de proyecto, canal, dirección y descripción. Son obligatorios el nombre, el servicio y un correo o teléfono. Hasta 200 filas. Si su archivo usa otros títulos de columna, usted los relacionará con estos campos. Los contactos se comparan solo con sus propios clientes.'}</p>
-    <Button type="button" variant="outline" disabled={busy} onClick={()=>void template()}>{en?'Download template':'Descargar plantilla'}</Button>
+    <Button type="button" variant="secondary" disabled={busy} onClick={()=>void template()}>{en?'Download template':'Descargar plantilla'}</Button>
     <label className="block text-sm font-semibold">{en?'CSV file':'Archivo CSV'}<ProFileInput accept=".csv,text/csv" aria-label={en?'CSV file':'Archivo CSV'} disabled={busy} onChange={event=>void choose(event.target.files?.[0])} className="mt-1"/></label>
     {mapOpen&&raw&&mapping&&<section data-lead-import-mapping className="min-w-0 space-y-3 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3">
      <h4 className="font-semibold">{en?'Match your columns':'Relacione sus columnas'}</h4>
      <p className="text-sm text-[#52627a]">{en?'Choose what each column of your file holds. Name, service and an email or phone are required. Columns set to "Do not import" are skipped.':'Elija qué contiene cada columna de su archivo. Son obligatorios el nombre, el servicio y un correo o teléfono. Las columnas en "No importar" se omiten.'}</p>
      <ul className="space-y-2">{raw.table[0].map((header,n)=><li key={n} className="grid min-w-0 gap-1 sm:grid-cols-2 sm:items-center"><div className="min-w-0 text-sm"><p className="break-words font-semibold">{header.trim()||(en?'(no title)':'(sin título)')}</p><p className="break-words text-xs text-[#52627a]">{raw.table[1]?.[n]?.slice(0,60)||'—'}</p></div>
-      <select data-lead-import-map={n} aria-label={(en?'Field for column ':'Campo para la columna ')+(header.trim()||n+1)} value={mapping[n]??''} disabled={busy} className="min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-2 text-sm" onChange={event=>setMapping(old=>old?old.map((v,i)=>i===n?(event.target.value||null) as LeadImportMapping[number]:v):old)}><option value="">{en?'Do not import':'No importar'}</option>{leadImportColumns.map(key=><option key={key} value={key} disabled={mapping.some((v,i)=>v===key&&i!==n)}>{importFieldLabel(key,en)}</option>)}</select></li>)}</ul>
+      <Desplegable data-lead-import-map={n} aria-label={(en?'Field for column ':'Campo para la columna ')+(header.trim()||n+1)} value={mapping[n]??''} disabled={busy} onChange={event=>setMapping(old=>old?old.map((v,i)=>i===n?(event.target.value||null) as LeadImportMapping[number]:v):old)}><option value="">{en?'Do not import':'No importar'}</option>{leadImportColumns.map(key=><option key={key} value={key} disabled={mapping.some((v,i)=>v===key&&i!==n)}>{importFieldLabel(key,en)}</option>)}</Desplegable></li>)}</ul>
      {!leadImportMappingValid(mapping)&&<p role="status" data-lead-import-map-missing className="text-sm text-[#9b2c2c]">{en?'Still needed: name, service and an email or phone.':'Falta: nombre, servicio y un correo o teléfono.'}</p>}
-     <div className="flex flex-wrap gap-2"><Button type="button" data-lead-import-map-apply disabled={busy||!leadImportMappingValid(mapping)} onClick={()=>void applyMapping()}>{en?'Continue':'Continuar'}</Button>{preview&&<Button type="button" variant="outline" disabled={busy} onClick={()=>setMapOpen(false)}>{en?'Cancel':'Cancelar'}</Button>}</div>
+     <div className="flex flex-wrap gap-2"><Button type="button" data-lead-import-map-apply disabled={busy||!leadImportMappingValid(mapping)} onClick={()=>void applyMapping()}>{en?'Continue':'Continuar'}</Button>{preview&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>setMapOpen(false)}>{en?'Cancel':'Cancelar'}</Button>}</div>
     </section>}
-    {preview&&!mapOpen&&raw&&mapping&&<Button type="button" variant="outline" data-lead-import-remap disabled={busy} onClick={()=>setMapOpen(true)}>{en?'Change column mapping':'Cambiar relación de columnas'}</Button>}
+    {preview&&!mapOpen&&raw&&mapping&&<Button type="button" variant="secondary" data-lead-import-remap disabled={busy} onClick={()=>setMapOpen(true)}>{en?'Change column mapping':'Cambiar relación de columnas'}</Button>}
     {busy&&!preview&&<p role="status" className="text-sm">{en?'Checking the file…':'Revisando el archivo…'}</p>}
     {preview&&!mapOpen&&<div data-lead-import-preview className="min-w-0 space-y-3">
      <p data-lead-import-summary className="text-sm font-semibold">{en?`${pl(preview.summary.total,'row','rows')} · ${pl(preview.summary.new,'new customer','new customers')} · ${pl(preview.summary.existingClient,'existing customer','existing customers')} · ${pl(preview.summary.duplicate,'duplicate','duplicates')} · ${preview.summary.error} with errors`:`${pl(preview.summary.total,'fila','filas')} · ${pl(preview.summary.new,'cliente nuevo','clientes nuevos')} · ${pl(preview.summary.existingClient,'cliente existente','clientes existentes')} · ${pl(preview.summary.duplicate,'duplicada','duplicadas')} · ${preview.summary.error} con errores`}</p>
@@ -163,9 +167,9 @@ export function LeadImportHistory({actor,blocked,onChanged,onBusy}:{actor:string
  return <section data-lead-import-history className="min-w-0 space-y-3">{dialogNode}
   <h3 className="text-lg font-semibold">{en?'Import history':'Historial de importación'}</h3>
   {notice&&<p role="status" className="text-sm">{notice}</p>}
-  {state.error?<p role="alert" className="text-sm">{en?'Could not load the import history.':'No se pudo cargar el historial de importación.'} <Button type="button" variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:state.loading&&state.items.length===0?<PanelListSkeleton compacto rows={3} />:state.items.length===0?<p className="text-sm">{en?'No imports yet. Use "Import from file".':'Todavía no hay importaciones. Use "Importar archivo".'}</p>:
+  {state.error?<p role="alert" className="text-sm">{en?'Could not load the import history.':'No se pudo cargar el historial de importación.'} <Button type="button" variant="secondary" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:state.loading&&state.items.length===0?<PanelListSkeleton compacto rows={3} />:state.items.length===0?<PanelEmptyState icon={FileUp} tamano="compacto" plano title={en?'No imports yet. Use "Import from file".':'Todavía no hay importaciones. Use "Importar archivo".'}/>:
    <div className="space-y-2">{state.items.map(item=><article key={item.id} data-lead-import={item.id} className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
-    <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="break-words font-semibold">{item.fileName}</p><p className="text-xs text-[#52627a]">{formatStamp(item.createdAt,en)}</p></div>{item.undoneAt?<span className="rounded-lg bg-[#f7f9fc] px-2 py-1 text-xs font-semibold text-[#52627a]">{en?'Undone':'Deshecha'}</span>:<Button type="button" variant="outline" size="sm" disabled={busy||blocked} onClick={()=>void undo(item)}>{en?'Undo import':'Deshacer importación'}</Button>}</div>
+    <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="break-words font-semibold">{item.fileName}</p><p className="text-xs text-[#52627a]">{formatStamp(item.createdAt,en)}</p></div>{item.undoneAt?<span className="rounded-lg bg-[#f7f9fc] px-2 py-1 text-xs font-semibold text-[#52627a]">{en?'Undone':'Deshecha'}</span>:<Button type="button" variant="secondary" size="sm" disabled={busy||blocked} onClick={()=>void undo(item)}>{en?'Undo import':'Deshacer importación'}</Button>}</div>
     <dl data-lead-import-counts className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm sm:grid-cols-4">
      <div><dt className="text-[#52627a]">{en?'Rows':'Filas'}</dt><dd className="font-semibold">{item.totalRows}</dd></div>
      <div><dt className="text-[#52627a]">{en?'Leads created':'Solicitudes creadas'}</dt><dd className="font-semibold">{item.createdLeads}</dd></div>
@@ -174,7 +178,7 @@ export function LeadImportHistory({actor,blocked,onChanged,onBusy}:{actor:string
     </dl>
     <p className="text-xs text-[#52627a]">{en?`${pl(item.createdClients,'new customer','new customers')} · ${pl(item.reusedClients,'existing customer','existing customers')}`:`${pl(item.createdClients,'cliente nuevo','clientes nuevos')} · ${pl(item.reusedClients,'cliente existente','clientes existentes')}`}{item.undoneAt?' · '+(en?`${item.archivedOnUndo??0} archived when undone`:`${pl(item.archivedOnUndo??0,'archivada','archivadas')} al deshacer`):''}</p>
    </article>)}</div>}
-  {state.next&&<Button type="button" variant="outline" disabled={state.loading} onClick={()=>void load(state.next!)}>{en?'More imports':'Más importaciones'}</Button>}
+  {state.next&&<Button type="button" variant="secondary" disabled={state.loading} onClick={()=>void load(state.next!)}>{en?'More imports':'Más importaciones'}</Button>}
  </section>;
 }
 
@@ -190,12 +194,12 @@ export function LeadInsightsDialog({actor,onClose}:{actor:string;onClose:()=>voi
   <div data-lead-insights className="min-w-0 space-y-6">
    <section className="min-w-0 space-y-4">
     <form className="flex flex-wrap items-end gap-3" onSubmit={event=>{event.preventDefault();if(from&&to&&from<=to)setRange({from,to});}}>
-     <label className="min-w-0 text-sm font-semibold">{en?'From':'Desde'}<input type="date" aria-label={en?'Period from':'Período desde'} min="1900-01-01" max="2100-12-31" value={from} onChange={e=>setFrom(e.target.value)} className={field}/></label>
-     <label className="min-w-0 text-sm font-semibold">{en?'To':'Hasta'}<input type="date" aria-label={en?'Period to':'Período hasta'} min="1900-01-01" max="2100-12-31" value={to} onChange={e=>setTo(e.target.value)} className={field}/></label>
+     <label className="min-w-0 text-sm font-medium text-[#374151]">{en?'From':'Desde'}<span className="mt-1 block font-normal"><Input type="date" aria-label={en?'Period from':'Período desde'} min="1900-01-01" max="2100-12-31" value={from} onChange={e=>setFrom(e.target.value)}/></span></label>
+     <label className="min-w-0 text-sm font-medium text-[#374151]">{en?'To':'Hasta'}<span className="mt-1 block font-normal"><Input type="date" aria-label={en?'Period to':'Período hasta'} min="1900-01-01" max="2100-12-31" value={to} onChange={e=>setTo(e.target.value)}/></span></label>
      <Button type="submit" disabled={!from||!to||from>to}>{en?'Apply period':'Aplicar período'}</Button>
     </form>
     <p className="text-xs text-[#52627a]">{en?'Leads received in the period (Costa Rica dates). Conversion counts only leads with a linked job that still exists and is not cancelled.':'Solicitudes recibidas en el período (fechas de Costa Rica). La conversión cuenta solo solicitudes con un proyecto vinculado que existe y no está cancelado.'}</p>
-    {state.error?<p role="alert" className="text-sm">{en?'Could not load the funnel.':'No se pudo cargar el embudo.'} <Button type="button" variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!value?<PanelListSkeleton compacto rows={3} />:<>
+    {state.error?<p role="alert" className="text-sm">{en?'Could not load the funnel.':'No se pudo cargar el embudo.'} <Button type="button" variant="secondary" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!value?<PanelListSkeleton compacto rows={3} />:<>
      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {tile(en?'Received':'Recibidas',value.received,'received')}{tile(en?'Open':'Abiertas',value.open,'open')}{tile(en?'Converted to job':'Convertidas en proyecto',value.converted,'converted')}{tile(en?'Conversion rate':'Tasa de conversión',value.conversionRate===null?'—':pct(value.conversionRate),'rate')}
      </div>
@@ -228,7 +232,7 @@ export function LeadContactFormDialog({actor,slug,onClose,onOpenAgenda}:{actor:s
    <p className="text-[#52627a]">{en?'Your public ContrataCR profile also has its own request form. Customers sign in with a free account to send it, and each request arrives here as a ContrataCR lead. To receive them, turn on "Receive appointment requests" in Appointments → Calendar.':'Su perfil público de ContrataCR también tiene su propio formulario de solicitud. El cliente inicia sesión con una cuenta gratuita para enviarlo y cada solicitud llega aquí como solicitud de ContrataCR. Para recibirlas, active "Recibir solicitudes de citas" en Citas → Calendario.'}</p>
    <div className="flex flex-wrap gap-2">
     {path?<a href={path} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl border border-[#d7e1ea] px-4 font-semibold text-[#008bb5]">{en?'Open my public profile':'Abrir mi perfil público'}</a>:<p className="text-[#52627a]">{en?'You do not have a public profile yet. Leads you add or import still work.':'Todavía no tiene perfil público. Las solicitudes que agregue o importe funcionan igual.'}</p>}
-    <Button type="button" variant="outline" onClick={onOpenAgenda}>{en?'Open Appointments':'Abrir Citas'}</Button>
+    <Button type="button" variant="secondary" onClick={onOpenAgenda}>{en?'Open Appointments':'Abrir Citas'}</Button>
    </div>
   </div>
  </Modal>;

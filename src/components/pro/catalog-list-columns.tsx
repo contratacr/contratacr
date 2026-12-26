@@ -24,10 +24,10 @@ export function catalogColumnLabel(column:CatalogColumn,en:boolean){
 }
 export function CatalogColumnsPicker({columns,onChange}:{columns:CatalogColumn[];onChange:(next:CatalogColumn[])=>void}){
  const en=useLocale()==='en';
- return <details data-catalog-columns className="rounded-xl border border-[#d7e1ea] bg-white px-3">
-  <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-bold text-[#162543]">{en?'Show in each item':'Mostrar en cada artículo'}</summary>
-  <div className="flex flex-wrap gap-2 pb-3">{CATALOG_COLUMNS.map(column=>{const on=columns.includes(column);
-   return <label key={column} className="flex min-h-11 items-center gap-2 rounded-xl border border-[#d7e1ea] px-3 text-sm"><input type="checkbox" className="h-5 w-5" data-catalog-column={column} checked={on} onChange={()=>onChange(on?columns.filter(c=>c!==column):CATALOG_COLUMNS.filter(c=>c===column||columns.includes(c)))}/><span className="break-words">{catalogColumnLabel(column,en)}</span></label>;})}</div>
-  <p className="pb-3 text-xs text-[#68778d]">{en?'Saved in this browser only. "To replenish" always shows when stock is at or below the minimum.':'Se guarda solo en este navegador. "Por reponer" siempre se muestra cuando las existencias llegan al mínimo.'}</p>
- </details>;
+ return <fieldset data-catalog-columns className="m-0 min-w-0 border-0 p-0">
+  <legend className="mb-1 p-0 text-sm font-medium text-[#374151]">{en?'Show in each item':'Mostrar en cada artículo'}</legend>
+  <div className="grid gap-x-4 sm:grid-cols-2">{CATALOG_COLUMNS.map(column=>{const on=columns.includes(column);
+   return <label key={column} className="flex min-h-11 items-center gap-3 text-[15px]"><input type="checkbox" className="h-5 w-5 shrink-0 accent-[#009fd9]" data-catalog-column={column} checked={on} onChange={()=>onChange(on?columns.filter(c=>c!==column):CATALOG_COLUMNS.filter(c=>c===column||columns.includes(c)))}/><span className="min-w-0 break-words">{catalogColumnLabel(column,en)}</span></label>;})}</div>
+  <p className="mt-1 text-xs text-[#68778d]">{en?'Saved in this browser only. "To replenish" always shows when stock is at or below the minimum.':'Se guarda solo en este navegador. "Por reponer" siempre se muestra cuando las existencias llegan al mínimo.'}</p>
+ </fieldset>;
 }

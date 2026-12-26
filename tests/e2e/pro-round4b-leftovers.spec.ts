@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,esperarOpcion,esperarElegido} from './helpers';
 import {ownerFixture,local,login,headersFor,origin,type Owner} from './pro-round2-fixture';
 
 // Round 4B (2026-11-13), item 6 leftovers: vendor address, manual lead stage after sharing a quote,
@@ -40,7 +40,7 @@ for(const language of ['es','en'] as const){
    // (c) «Add customer» inside a new lead creates the customer INLINE (walkthrough 3 gap: it used to jump to
    // Customers and back) through the Customers write contract, then preselects it; the draft is never lost.
    await gotoOK(page,`/${language}/dashboard/pro?tab=pro_leads`);
-   const add=page.getByRole('button',{name:'+ '+(en?'Add lead':'Agregar solicitud')});await expect(add).toBeEnabled({timeout:90000});await add.click();
+   const add=page.getByRole('button',{name:en?'Add lead':'Agregar solicitud',exact:true}).first();await expect(add).toBeEnabled({timeout:90000});await add.click();
    const dialog=page.getByRole('dialog',{name:en?'Add lead':'Agregar solicitud',exact:true});await expect(dialog).toBeVisible({timeout:60000});
    await dialog.getByLabel(en?'Service or project':'Servicio o proyecto',{exact:true}).fill('Pérgola '+id);
    const leadUrl=page.url();
@@ -81,7 +81,7 @@ for(const language of ['es','en'] as const){
    expect(second.counts.find(c=>c.stageId==='estimate_sent')!.count).toBeGreaterThanOrEqual(1);expect(second.counts.find(c=>c.stageId==='new')!.count).toBe(first.counts.find(c=>c.stageId==='new')!.count-1);
    await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_leads',solicitudManual:leadId}));
    const source=page.getByRole('dialog',{name:en?'Lead details':'Detalle de la solicitud',exact:true}),select=source.locator(`[data-manual-lead-stage="${leadId}"]`).getByLabel(en?'Lead stage':'Etapa de la solicitud');
-   await expect(select).toHaveValue('automatic',{timeout:90000});await expect(select.locator('option[value="automatic"]')).toHaveText(en?'Automatic · Quote sent':'Automática · Cotización enviada');
+   await esperarElegido(select,'automatic',{timeout:90000});await esperarOpcion(select,'automatic',{texto:en?'Automatic · Quote sent':'Automática · Cotización enviada'});
    await shot(page,'lead-stage-'+language,project);
   }finally{await f.cleanup();}
  });

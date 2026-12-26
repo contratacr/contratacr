@@ -2,7 +2,7 @@ import {test,expect,type Page,type BrowserContext} from 'playwright/test';
 import {createHash,randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,openIfCollapsed} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,openIfCollapsed,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {proMoney} from '../../src/lib/pro/money';
@@ -126,7 +126,7 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'takeoffs'}));
   const plans=page.locator('[data-floor-plans]');await expect(plans).toBeVisible({timeout:90000});await plans.scrollIntoViewIfNeeded();
   await expect(plans.locator('[data-floor-object="sofa"]')).toHaveCount(1,{timeout:60000});await expect(plans.locator('[data-floor-level-name]')).toHaveValue(tr('Planta baja','Ground floor'));
-  await plans.locator('[data-floor-tool="object"]').click();await plans.locator('[data-floor-object-kind]').selectOption('bed');await clickPlan(page,1.5,2.8);
+  await plans.locator('[data-floor-tool="object"]').click();await elegir(plans.locator('[data-floor-object-kind]'),'bed');await clickPlan(page,1.5,2.8);
   await expect(plans.locator('[data-floor-object="bed"]')).toHaveCount(1);await expect(plans.locator('[data-floor-selection="object"]')).toBeVisible();
   await plans.locator('[data-floor-object-rotate]').click();await expect(plans.locator('[data-floor-object-count]')).toHaveText('2');
   await plans.locator('[data-floor-save]').click();await expect(plans.locator('[data-floor-notice]')).toContainText(tr('Plano guardado.','Plan saved.'),{timeout:60000});
@@ -144,7 +144,7 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'moodboards'}));
   const boards=page.locator('[data-mood-boards]');await expect(boards).toBeVisible({timeout:90000});
   await boards.getByRole('button',{name:tr('Nuevo tablero','New board')}).click();const form=boards.locator('[data-mood-board-form]');
-  await form.locator('[data-mood-field="name"]').fill(tr('Cocina de Ana','Ana kitchen'));await form.locator('[data-mood-field="template"]').selectOption('kitchen');
+  await form.locator('[data-mood-field="name"]').fill(tr('Cocina de Ana','Ana kitchen'));await elegir(form.locator('[data-mood-field="template"]'),'kitchen');
   await form.getByRole('button',{name:tr('Crear tablero','Create board')}).click();
   const editor=page.locator('[data-mood-board-editor]');await expect(editor).toBeVisible({timeout:60000});
   await expect(editor.locator('[data-mood-canvas="editor"] [data-mood-element]')).toHaveCount(9,{timeout:60000});

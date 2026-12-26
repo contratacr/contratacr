@@ -1,12 +1,14 @@
 'use client';
 
+import {Input} from '@/components/ui/input';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {ProModal} from './modal';
 import {projectColorHex,projectColorNames,projectColors,type ProjectColor} from '@/lib/pro/project-details';
 import type {HubStatus} from '@/lib/pro/projects-hub';
 
 /** Area A: small editors of the Projects list (custom Kanban statuses and project managers). */
-const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal';
 export async function hubSend(accountId:string,body:object){
  const response=await fetch('/api/pro/projects-hub',{method:'POST',headers:{'Content-Type':'application/json','X-Pro-Expected-Actor':accountId},body:JSON.stringify(body)});
  const data=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(Error(data.error||'error'),{status:response.status});return data as {ok:true;statuses:HubStatus[]};
@@ -22,8 +24,8 @@ export function StatusManager({accountId,en,statuses,onChanged,onClose}:{account
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
   <ul className="space-y-2">{statuses.map((status,index)=><StatusRow key={status.id+status.name+status.color} status={status} en={en} busy={busy} first={index===0} last={index===statuses.length-1} onSave={(next,nextColor)=>run({action:'status_rename',id:status.id,name:next,color:nextColor})} onDelete={()=>run({action:'status_delete',id:status.id})} onMove={step=>move(index,step)}/>)}</ul>
   <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
-   <label className="text-sm font-semibold">{t('Nuevo estado','New status')}<input data-status-new-name maxLength={40} value={name} onChange={event=>setName(event.target.value)} className={field}/></label>
-   <label className="text-sm font-semibold">{t('Color','Colour')}<select data-status-new-color value={color} onChange={event=>setColor(event.target.value as ProjectColor)} className={field}>{projectColors.map(value=><option key={value} value={value}>{projectColorNames[en?'en':'es'][value]}</option>)}</select></label>
+   <label className="text-sm font-medium text-[#374151]">{t('Nuevo estado','New status')}<span className="mt-1 block font-normal"><Input data-status-new-name maxLength={40} value={name} onChange={event=>setName(event.target.value)}/></span></label>
+   <label className="text-sm font-medium text-[#374151]">{t('Color','Colour')}<span className="mt-1 block font-normal"><Desplegable data-status-new-color value={color} onChange={event=>setColor(event.target.value as ProjectColor)}>{projectColors.map(value=><option key={value} value={value}>{projectColorNames[en?'en':'es'][value]}</option>)}</Desplegable></span></label>
    <Button type="button" data-status-add disabled={busy||!name.trim()||statuses.length>=20} onClick={()=>void add()}>{t('Agregar estado','Add status')}</Button>
   </div>
  </section>;
@@ -32,8 +34,8 @@ function StatusRow({status,en,busy,first,last,onSave,onDelete,onMove}:{status:Hu
  const t=(es:string,english:string)=>en?english:es,[name,setName]=useState(status.name),[color,setColor]=useState<ProjectColor>(status.color);
  return <li data-status-row={status.id} className="flex min-w-0 flex-wrap items-end gap-2">
   <span aria-hidden className="mb-3 h-3 w-3 shrink-0 rounded-full" style={{background:projectColorHex[color]}}/>
-  <label className="min-w-0 flex-1 text-sm font-semibold"><span className="sr-only">{t('Nombre del estado','Status name')}</span><input maxLength={40} value={name} onChange={event=>setName(event.target.value)} className={field}/></label>
-  <label className="w-36 text-sm font-semibold"><span className="sr-only">{t('Color','Colour')}</span><select value={color} onChange={event=>setColor(event.target.value as ProjectColor)} className={field}>{projectColors.map(value=><option key={value} value={value}>{projectColorNames[en?'en':'es'][value]}</option>)}</select></label>
+  <label className="min-w-0 flex-1 text-sm font-medium text-[#374151]"><span className="sr-only">{t('Nombre del estado','Status name')}</span><span className="mt-1 block font-normal"><Input maxLength={40} value={name} onChange={event=>setName(event.target.value)}/></span></label>
+  <label className="w-36 text-sm font-medium text-[#374151]"><span className="sr-only">{t('Color','Colour')}</span><span className="mt-1 block font-normal"><Desplegable value={color} onChange={event=>setColor(event.target.value as ProjectColor)}>{projectColors.map(value=><option key={value} value={value}>{projectColorNames[en?'en':'es'][value]}</option>)}</Desplegable></span></label>
   <Button type="button" variant="secondary" disabled={busy||!name.trim()||(name.trim()===status.name&&color===status.color)} onClick={()=>void onSave(name.trim(),color)}>{t('Guardar','Save')}</Button>
   <Button type="button" variant="secondary" aria-label={t('Subir estado','Move status up')} disabled={busy||first} onClick={()=>onMove(-1)}>↑</Button>
   <Button type="button" variant="secondary" aria-label={t('Bajar estado','Move status down')} disabled={busy||last} onClick={()=>onMove(1)}>↓</Button>
@@ -41,16 +43,13 @@ function StatusRow({status,en,busy,first,last,onSave,onDelete,onMove}:{status:Hu
  </li>;
 }
 
-export function ManagersEditor({accountId,en,workId,current,pool,disabled,onSaved}:{accountId:string;en:boolean;workId:string;current:{id:string;name:string}[];pool:{id:string;name:string}[];disabled:boolean;onSaved:()=>void}){
- const t=(es:string,english:string)=>en?english:es,[open,setOpen]=useState(false),[picked,setPicked]=useState<string[]>(current.map(person=>person.id)),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const label=current.length?current.map(person=>person.name||t('Sin nombre','No name')).join(', '):t('Sin responsables','No managers');
- async function save(){setBusy(true);setError('');try{await hubSend(accountId,{action:'managers',workId,memberIds:picked});setOpen(false);onSaved();}catch{setError(t('No se pudo guardar. Intente de nuevo.','Could not save. Try again.'));}finally{setBusy(false);}}
- return <div data-project-managers={workId} className="min-w-0 text-sm">
-  <button type="button" data-project-managers-toggle disabled={disabled} aria-expanded={open} onClick={()=>{setPicked(current.map(person=>person.id));setOpen(value=>!value);}} className="max-w-full break-words text-left text-[#006f93] underline-offset-2 hover:underline">{label}</button>
-  {open&&<fieldset className="mt-2 min-w-0 space-y-1 rounded-xl border border-[#d7e1ea] bg-white p-3"><legend className="px-1 text-xs font-semibold text-[#52627a]">{t('Responsables del proyecto','Project managers')}</legend>
-   {pool.length===0?<p className="text-xs text-[#52627a]">{t('Invite colaboradores a un proyecto para poder asignarlos como responsables.','Invite collaborators to a project to assign them as managers.')}</p>:pool.map(person=><label key={person.id} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={picked.includes(person.id)} onChange={event=>setPicked(old=>event.target.checked?[...old,person.id]:old.filter(id=>id!==person.id))}/><span className="min-w-0 break-words">{person.name||t('Sin nombre','No name')}</span></label>)}
-   {error&&<p role="alert" className="text-xs text-red-700">{error}</p>}
-   <div className="flex gap-2"><Button type="button" data-project-managers-save disabled={busy||pool.length===0} onClick={()=>void save()}>{t('Guardar','Save')}</Button><Button type="button" variant="secondary" onClick={()=>setOpen(false)}>{t('Cancelar','Cancel')}</Button></div>
-  </fieldset>}
- </div>;
+export function ManagersDialog({accountId,en,workId,name,current,pool,disabled,onSaved,onClose}:{accountId:string;en:boolean;workId:string;name:string;current:{id:string;name:string}[];pool:{id:string;name:string}[];disabled:boolean;onSaved:()=>void;onClose:()=>void}){
+ const t=(es:string,english:string)=>en?english:es,[picked,setPicked]=useState<string[]>(current.map(person=>person.id)),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function save(){setBusy(true);setError('');try{await hubSend(accountId,{action:'managers',workId,memberIds:picked});onSaved();onClose();}catch{setError(t('No se pudo guardar. Intente de nuevo.','Could not save. Try again.'));setBusy(false);}}
+ return <ProModal open title={t('Responsables del proyecto','Project managers')} onClose={onClose} footer={pool.length?<div className="grid w-full grid-cols-2 gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onClose}>{t('Cancelar','Cancel')}</Button><Button type="button" data-project-managers-save disabled={busy||disabled} onClick={()=>void save()}>{t('Guardar','Save')}</Button></div>:undefined}>
+  <div data-project-managers={workId} className="min-w-0 space-y-2"><p className="break-words text-sm text-[#52627a]">{name}</p>
+   {pool.length===0?<p className="text-sm text-[#52627a]">{t('Invite colaboradores a un proyecto para poder asignarlos como responsables.','Invite collaborators to a project to assign them as managers.')}</p>:pool.map(person=><label key={person.id} className="flex min-h-11 items-center gap-3 text-[15px]"><input type="checkbox" className="h-5 w-5 accent-[#009fd9]" disabled={busy||disabled} checked={picked.includes(person.id)} onChange={event=>setPicked(old=>event.target.checked?[...old,person.id]:old.filter(id=>id!==person.id))}/><span className="min-w-0 break-words">{person.name||t('Sin nombre','No name')}</span></label>)}
+   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
+  </div>
+ </ProModal>;
 }

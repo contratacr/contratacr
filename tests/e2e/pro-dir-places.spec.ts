@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {local,origin} from './pro-round2-fixture';
 import {regressionAdminClient} from './seed';
 import {hideSeededPlaces,openPlaceTab,trackPlace} from './pro-dir-fixture';
@@ -70,7 +70,7 @@ for(const language of ['es','en'] as const)test(`F1/F2: place page, attribution,
  await expect(page.getByLabel(t('¿Qué hay que cambiar?','What needs to change?')).locator('option[value="removal_request"]')).toHaveCount(0);
  await page.evaluate(()=>window.location.replace('#reportar'));
  await expect(page.getByLabel(t('Motivo','Reason'))).toBeVisible();
- await page.getByLabel(t('Motivo','Reason')).selectOption('removal_request');
+ await elegir(page.getByLabel(t('Motivo','Reason')),'removal_request');
  await page.getByLabel(t('Detalle','Details')).fill(t('Soy el dueño y pido retirar la ficha.','I own it and request removal.'));
  await page.getByRole('button',{name:t('Enviar reporte','Send report')}).click();
  await expect(page.locator('[data-place-report="sent"]')).toBeVisible();

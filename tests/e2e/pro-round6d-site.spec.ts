@@ -1,7 +1,7 @@
 import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Round 6D (rows 69/70): website builder (draft → preview → publish versions, public /sitio/<slug> serves only the
@@ -28,7 +28,7 @@ for(const language of ['es','en'] as const)test(`Round 6D: website builder, trac
   const site=page.locator('[data-company-site]');await expect(site).toHaveAttribute('data-company-site','new',{timeout:90000});
   await expect(site.locator('[data-site-section-editor="services"]').getByLabel(t('Servicio 1','Service 1'),{exact:true})).toHaveValue(t('Remodelación de cocinas','Kitchen remodeling'));
   await expect(site.locator('[data-site-photo]')).toHaveCount(2);await expect(site.locator('[data-site-photo="0"]')).toBeChecked();
-  await site.locator('[data-site-field="slug"]').fill(slug);await site.locator('[data-site-field="language"]').selectOption(language);
+  await site.locator('[data-site-field="slug"]').fill(slug);await elegir(site.locator('[data-site-field="language"]'),language);
   await site.locator('[data-site-input="hero-heading"]').fill(t('Cocinas que duran','Kitchens that last'));
   await site.locator('[data-site-save]').click();await expect(site.locator('[data-site-notice]')).toContainText(t('Borrador guardado','Draft saved'),{timeout:60000});
   await expect(site).toHaveAttribute('data-company-site','draft');
@@ -50,7 +50,7 @@ for(const language of ['es','en'] as const)test(`Round 6D: website builder, trac
   // (2) Marketing insights: tracking campaign + cost.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_company',empresa:'insights',seccion:'campaigns'}));
   const ads=page.locator('[data-company-ads]');await expect(ads).toBeVisible({timeout:90000});
-  await ads.locator('[data-ads-field="name"]').fill('Facebook '+label);await ads.locator('[data-ads-field="channel"]').selectOption('meta');await ads.locator('[data-ads-create]').click();
+  await ads.locator('[data-ads-field="name"]').fill('Facebook '+label);await elegir(ads.locator('[data-ads-field="channel"]'),'meta');await ads.locator('[data-ads-create]').click();
   await expect(ads.locator('[data-ads-notice]')).toContainText(t('Campaña creada','Campaign created'),{timeout:60000});
   const trackingUrl=(await ads.locator('[data-ads-url]').first().textContent())!.trim();
   expect(trackingUrl).toMatch(new RegExp(`/sitio/${slug}\\?utm_source=facebook&utm_medium=cpc&utm_campaign=facebook-${label}&cc=[a-z0-9]{8}$`));

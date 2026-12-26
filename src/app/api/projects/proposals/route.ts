@@ -136,8 +136,15 @@ export async function POST(req: NextRequest) {
     }).select("id").single());
     if (error || !data) {
       if (error?.code === "42501") return conRestriccion(req, RESTRINGIDA);
-      // Dos toques seguidos: la otra ya entró y queda la suya.
-      if (error?.code === "23505") return NextResponse.json({ error: mensajeDeError(req, { es: "Ya envió una propuesta a esta solicitud.", en: "You already sent a proposal to this request." }) }, { status: 409 });
+      // Dos toques seguidos: la otra ya entró. Si dice lo mismo, es esta y ya se está avisando; con otro texto, queda la primera.
+      if (error?.code === "23505") {
+        const { data: igual } = await admin.from("proposals").select("id, price, price_max, needs_visit, start_when, message").eq("project_id", projectId).eq("professional_id", pro.id).eq("status", "pending").maybeSingle();
+        const suya = igual as Row | null, monto = (v: unknown) => v === null || v === undefined ? null : Number(v);
+        if (suya && monto(suya.price) === monto(price) && monto(suya.price_max) === monto(priceMax) && suya.needs_visit === fields.needs_visit && suya.start_when === startWhen && (suya.message ?? null) === (message ?? null)) {
+          return NextResponse.json({ ok: true, proposalId: String(suya.id), updated: false, conversationId: null });
+        }
+        return NextResponse.json({ error: mensajeDeError(req, { es: "Ya envió una propuesta a esta solicitud.", en: "You already sent a proposal to this request." }) }, { status: 409 });
+      }
       return respuestaDeFallo(req, "projects/proposals", error ?? "no row", { textos: { es: "No se pudo guardar la propuesta. Inténtelo de nuevo.", en: "The proposal could not be saved. Please try again." } });
     }
     proposalId = String((data as { id: string }).id);

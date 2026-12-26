@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption,selectMenuChoose,selectMenuOptionText} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption,selectMenuChoose,selectMenuOptionText,elegir,esperarElegido} from './helpers';
 
 const origin='http://127.0.0.1:3185',api='/api/pro/lead-inboxes',leadApi='/api/pro/lead-center';
 const plusDays=(iso:string,days:number)=>new Date(Date.parse(iso+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
@@ -176,15 +176,15 @@ for(const language of ['es','en'] as const){
    await leads.getByRole('button',{name:en?'Clear filters':'Quitar filtros',exact:true}).click();await expectCount(page,'active',3);await expect(leads.locator('[data-pro-lead]')).toHaveCount(3);
    // Inline stage change from the list with an optimistic conflict (409), then a clean save.
    const roof=leads.locator(`[data-pro-lead="${f.roof}"]`),select=roof.getByLabel(en?'Lead stage':'Etapa de la solicitud',{exact:true});
-   await select.selectOption('connected');
+   await elegir(select,'connected');
    const record=(await f.db.from('pro_lead_center_records').select('revision').eq('owner_id',f.owner.id).eq('kind','manual').eq('id',f.roof).single().throwOnError()).data!;
    expect((await page.context().request.post(origin+leadApi,{headers:{Origin:origin,'X-Pro-Expected-Actor':f.owner.id},data:{action:'set_stage',actionId:crypto.randomUUID(),kind:'manual',id:f.roof,revision:record.revision,catalogRevision:0,stageId:'followed_up'}})).status()).toBe(200);
    await roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true}).click();
    await expect(leads.getByRole('alert').filter({hasText:en?'The lead changed. Keep your draft, refresh and review it.':'La solicitud cambió. Conserve el borrador, actualice y revíselo.'}).first()).toBeVisible({timeout:60000});
    await leads.getByRole('button',{name:en?'Review draft':'Revisar borrador',exact:true}).click();await expect(leads.locator('[data-lead-center-recovery]')).toHaveCount(0);
-   await page.reload();await expect(select).toHaveValue('followed_up');await expectCount(page,'stage:followed_up',1);
-   await select.selectOption('connected');await roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true}).click();await expect(roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true})).toHaveCount(0,{timeout:45000});await expect(leads.locator('[data-lead-center-recovery]')).toHaveCount(0);await expect(select).toBeEnabled();await expect(select).toHaveValue('connected');
-   await page.reload();await expect(select).toHaveValue('connected');await expectCount(page,'stage:connected',1);await expectCount(page,'stage:followed_up',0);
+   await page.reload();await esperarElegido(select,'followed_up');await expectCount(page,'stage:followed_up',1);
+   await elegir(select,'connected');await roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true}).click();await expect(roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true})).toHaveCount(0,{timeout:45000});await expect(leads.locator('[data-lead-center-recovery]')).toHaveCount(0);await expect(select).toBeEnabled();await esperarElegido(select,'connected');
+   await page.reload();await esperarElegido(select,'connected');await expectCount(page,'stage:connected',1);await expectCount(page,'stage:followed_up',0);
    await chooseInbox(page,'stage:connected');await expect(leads.locator('[data-pro-lead]')).toHaveCount(1);
    await shot(page,info,'stage-inbox');await expectNoHorizontalOverflow(page);
    expect(errors).toEqual([]);

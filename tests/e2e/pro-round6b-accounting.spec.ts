@@ -1,7 +1,7 @@
 import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 import {blankInvoiceLine} from '../../src/lib/pro/invoice-detail';
 
@@ -37,12 +37,12 @@ for(const language of ['es','en'] as const)test(`Round 6B: QuickBooks sync and C
   await expect(root.locator('[data-qbo-counts]')).toContainText(en?'0 invoices':'0 facturas'); // default scope: only invoices accepted by Hacienda
   // (2) Mapping: include internal drafts; a missing IVA code blocks the sync until it is mapped.
   const mapping=root.locator('[data-qbo-mapping]');
-  await mapping.locator('[data-qbo-field="income"]').selectOption('1');await mapping.locator('[data-qbo-field="deposit"]').selectOption('35');
-  await mapping.locator('[data-qbo-vat="08"]').selectOption('5');await mapping.locator('[data-qbo-scope="all"]').check();
+  await elegir(mapping.locator('[data-qbo-field="income"]'),'1');await elegir(mapping.locator('[data-qbo-field="deposit"]'),'35');
+  await elegir(mapping.locator('[data-qbo-vat="08"]'),'5');await mapping.locator('[data-qbo-scope="all"]').check();
   await mapping.locator('[data-qbo-save-mapping]').click();
   await expect(root.locator('[data-qbo-gaps] li')).toHaveText([en?'The tax code is missing for IVA 4 %':'Falta el código de impuesto para IVA 4 %'],{timeout:60000});
   await expect(root.locator('[data-qbo-sync]')).toBeDisabled();
-  await mapping.locator('[data-qbo-vat="04"]').selectOption('6');await mapping.locator('[data-qbo-save-mapping]').click();
+  await elegir(mapping.locator('[data-qbo-vat="04"]'),'6');await mapping.locator('[data-qbo-save-mapping]').click();
   await expect(root.locator('[data-accounting-notice]')).toContainText(en?'Mapping saved.':'Mapeo guardado.',{timeout:60000});
   await expect(root.locator('[data-qbo-gaps]')).toHaveCount(0);await expect(root.locator('[data-qbo-counts]')).toContainText(en?'1 invoice':'1 factura');
   expect((await post({action:'save_mapping',revision:0,incomeAccount:'1',depositAccount:'35',vatMap:{'08':'5'},invoiceScope:'all'})).status()).toBe(409); // stale revision
@@ -73,7 +73,7 @@ for(const language of ['es','en'] as const)test(`Round 6B: QuickBooks sync and C
   expect((customer.data as {PrimaryEmailAddr:{Address:string}}).PrimaryEmailAddr.Address).toBe('nuevo.'+label+'@example.test');expect(customer.sync_token).toBe(3);
   expect((await post({action:'resolve',entity:'customer',localId:customerLink.localId,choice:'keep_local'})).status()).toBe(409); // already resolved
   // (5) CSV export (Excel Costa Rica): BOM, «;», decimal comma, VAT per rate.
-  const csv=root.locator('[data-accounting-csv]');await csv.locator('[data-csv-field="scope"]').selectOption('all');
+  const csv=root.locator('[data-accounting-csv]');await elegir(csv.locator('[data-csv-field="scope"]'),'all');
   const href=await csv.locator('[data-csv-download]').getAttribute('href');
   const file=await page.request.get(origin+href!);expect(file.status()).toBe(200);expect(file.headers()['content-type']).toContain('text/csv');expect(file.headers()['content-disposition']).toMatch(en?/contratacr-invoices-/:/contratacr-facturas-/);
   const text=await file.text();const rows=text.replace(/^﻿/,'').trim().split('\r\n');

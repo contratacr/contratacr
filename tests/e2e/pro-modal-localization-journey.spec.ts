@@ -1,7 +1,7 @@
 import {test,expect,type Page,type Locator} from 'playwright/test';
 import {destinationCopyFixture,cleanupDestinationCopy,destinationCopyBusiness,estimateRows,post,type DestinationCopyFixture} from './private-estimate-destination-copy-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,cancelarCotizacion} from './helpers';
 import {rowButton} from './pro-quote-row-phone';
 
 function labels(en:boolean){return{header:en?'Close dialog':'Cerrar diálogo',close:en?'Close':'Cerrar',cancel:en?'Cancel':'Cancelar',keep:en?'Keep editing':'Seguir editando',discard:en?'Discard changes':'Descartar cambios'};}
@@ -60,7 +60,7 @@ for(const language of ['es','en']as const){
    const draftKey='ccr:pro:private-estimate-draft:v1:'+f.owner.id+':'+f.estimateB.id;await expect.poll(()=>page.evaluate(key=>sessionStorage.getItem(key),draftKey)).not.toBeNull();const raw=await page.evaluate(key=>sessionStorage.getItem(key),draftKey);
    await (await header(editor,en)).click();await dismissGuard(page,editor,title,'LOCAL_UNSAVED_TITLE',en);expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(raw);
    await page.keyboard.press('Escape');await dismissGuard(page,editor,title,'LOCAL_UNSAVED_TITLE',en);expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(raw);
-   await editor.getByRole('button',{name:text.cancel,exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:text.discard,exact:true}).click();await expect(editor).toHaveCount(0);
+   await cancelarCotizacion(page);await page.getByRole('dialog').last().getByRole('button',{name:text.discard,exact:true}).click();await expect(editor).toHaveCount(0);
    await (await rowButton(row,en?'View draft':'Ver borrador')).click();const preview=page.getByRole('dialog',{name:en?'Quote preview':'Vista previa de la cotización',exact:true});await expect(preview).toContainText('CURRENT_DRAFT_B');await (await header(preview,en)).click();await expect(preview).toHaveCount(0);
    await (await rowButton(row,en?'View draft':'Ver borrador')).click();await expect(preview.getByRole('button',{name:text.close,exact:true})).toBeEnabled();await preview.getByRole('button',{name:text.close,exact:true}).click();await expect(preview).toHaveCount(0);
    const sharedTrigger=(await rowButton(row,en?'Review shared version':'Revisar versión compartida'));await sharedTrigger.click();const shared=page.getByRole('dialog',{name:en?'Shared quote':'Cotización compartida',exact:true});await expect(shared.locator('[data-estimate-publication-document]')).toContainText('HISTORICAL_PUBLICATION_A');await (await header(shared,en)).click();await expect(shared).toHaveCount(0);await expect(sharedTrigger).toBeFocused();

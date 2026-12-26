@@ -2,7 +2,7 @@ import {test,expect,type Page,type BrowserContext} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -83,7 +83,7 @@ for(const language of ['es','en'] as const)test(`Ronda F2-D: job files formats, 
   const pdfViewer=page.getByRole('dialog',{name:'plano.pdf'});await expect(pdfViewer.locator('[data-pro-file-preview="pdf"] iframe')).toBeVisible({timeout:30000});
   await pdfViewer.getByRole('button',{name:tr('Cerrar vista previa','Close preview'),exact:true}).click();
   // (3) Row 29: sort by name.
-  await org.getByLabel(tr('Ordenar archivos','Sort files'),{exact:true}).selectOption('name');
+  await elegir(org.getByLabel(tr('Ordenar archivos','Sort files'),{exact:true}),'name');
   await expect.poll(async()=>(await org.locator('[data-organizer-file-name]').allTextContents())).toEqual(['avance.mp4','contrato.docx','materiales.csv','plano.pdf','presupuesto.xlsx']);
   // (4) Folder for the customer; desktop drags the file onto it, phones use the menu.
   await org.getByRole('button',{name:tr('Nueva carpeta','New folder'),exact:true}).click();const d=page.getByRole('dialog',{name:tr('Nueva carpeta','New folder'),exact:true});
@@ -91,7 +91,7 @@ for(const language of ['es','en'] as const)test(`Ronda F2-D: job files formats, 
   const folderRow=org.locator('[data-organizer-folder]').filter({hasText:tr('Para el cliente','For the customer')});await expect(folderRow).toBeVisible({timeout:30000});
   if(mobile){
    await docxRow.getByLabel(tr('Opciones de contrato.docx','Options for contrato.docx'),{exact:true}).click();await docxRow.getByRole('button',{name:tr('Mover','Move'),exact:true}).click();
-   const move=page.getByRole('dialog',{name:tr('Mover a','Move to'),exact:true});await move.getByLabel(tr('Carpeta de destino','Destination folder'),{exact:true}).selectOption({label:tr('Para el cliente','For the customer')});await move.getByRole('button',{name:tr('Guardar','Save'),exact:true}).click();
+   const move=page.getByRole('dialog',{name:tr('Mover a','Move to'),exact:true});await elegir(move.getByLabel(tr('Carpeta de destino','Destination folder'),{exact:true}),{label:tr('Para el cliente','For the customer')});await move.getByRole('button',{name:tr('Guardar','Save'),exact:true}).click();
   }else await docxRow.dragTo(folderRow);
   await expect(org.locator('[data-organizer-file]').filter({hasText:'contrato.docx'})).toHaveCount(0,{timeout:30000});
   await expect(folderRow).toContainText(tr('1 elemento','1 item'));

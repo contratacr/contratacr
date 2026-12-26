@@ -1,11 +1,12 @@
 import { test, expect, type BrowserContext } from "playwright/test";
+import {esperarElegido} from './helpers';
 import {
   createDisposableAccount,
   cleanupDisposableAccount,
 } from "./disposable-account";
 import { regressionAdminClient } from "./seed";
 import { completeAdminMfa } from "./admin-mfa-helper";
-import { expectNoHorizontalOverflow, gotoOK, PRO_SPACE_HOME_URL, retryInterruptedNavigation,selectMenuChoose} from "./helpers";
+import { expectNoHorizontalOverflow, gotoOK, PRO_SPACE_HOME_URL, retryInterruptedNavigation,selectMenuChoose,elegir} from "./helpers";
 import { createServerClient } from "@supabase/ssr";
 import { emptyBusiness } from "../../src/lib/pro/business";
 import { crTodayISO } from "../../src/lib/time-cr";
@@ -270,12 +271,10 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     await page
       .getByRole("button", { name: "Agendar cita", exact: true })
       .click();
-    await expect(page.getByLabel("Cliente", { exact: true })).toHaveValue(
+    await esperarElegido(page.getByLabel("Cliente", { exact: true }),
       workspace.document.clients[0].id,
     );
-    await expect(
-      page.getByLabel("Cotización aceptada (opcional)", { exact: true }),
-    ).toHaveValue("quote:" + canonical.id);
+    await esperarElegido(page.getByLabel("Cotización aceptada (opcional)", { exact: true }), "quote:" + canonical.id);
     // The draft, reload and save chain stays on the same Mi panel agenda address it always used (the Pro space would open
     // the saved job as its own route).
     await gotoOK(
@@ -288,12 +287,10 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
           cotizacion: canonical.id,
         }),
     );
-    await expect(page.getByLabel("Cliente", { exact: true })).toHaveValue(
+    await esperarElegido(page.getByLabel("Cliente", { exact: true }),
       workspace.document.clients[0].id,
     );
-    await expect(
-      page.getByLabel("Cotización aceptada (opcional)", { exact: true }),
-    ).toHaveValue("quote:" + canonical.id);
+    await esperarElegido(page.getByLabel("Cotización aceptada (opcional)", { exact: true }), "quote:" + canonical.id);
     await page
       .getByLabel("Proyecto", { exact: true })
       .fill("Trabajo desde cotización");
@@ -301,7 +298,7 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     await page.getByLabel("Final · Costa Rica").fill(appointmentDay + "T10:00");
     // Draft survives reload without clearing the real authenticated session.
     await page.reload();
-    await expect(page.getByLabel("Proyecto", { exact: true })).toHaveValue(
+    await esperarElegido(page.getByLabel("Proyecto", { exact: true }),
       "Trabajo desde cotización",
     );
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
@@ -341,16 +338,14 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
 
     await page.goto("/dashboard/profesional?tab=pro_agenda");
     await page.getByRole("button", { name: "Nueva cita" }).click();
-    await page
-      .getByLabel("Cliente", { exact: true })
-      .selectOption({ label: "Cliente del administrador" });
+    await elegir(page
+      .getByLabel("Cliente", { exact: true }),{ label: "Cliente del administrador" });
     await page.getByLabel("Proyecto", { exact: true }).fill("Reparación");
     const repairDay = new Date(Date.parse(crTodayISO() + "T12:00:00Z") + 4 * 86400000).toISOString().slice(0, 10);
     await page.getByLabel("Inicio · Costa Rica").fill(repairDay + "T09:00");
     await page.getByLabel("Final · Costa Rica").fill(repairDay + "T10:00");
-    await page
-      .getByLabel("Cotización aceptada (opcional)")
-      .selectOption({ label: "Servicio de prueba" });
+    await elegir(page
+      .getByLabel("Cotización aceptada (opcional)"),{ label: "Servicio de prueba" });
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page).toHaveURL(/tab=pro_agenda|\/dashboard\/pro\/trabajo\//);
     await expect(page.getByRole('dialog',{name:'Reparación',exact:true})).toBeVisible();

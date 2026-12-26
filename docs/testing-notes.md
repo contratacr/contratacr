@@ -5499,3 +5499,50 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Cerrar y volver a publicar una solicitud o un empleo, sin fallas: no llega ninguno de esos avisos.
 - [ ] Avisos "Su propuesta no se guardó", "Su elección no se guardó", "Sus cambios no se guardaron", "Su postulación no se envió" y "Su voto no se guardó": se leen completos en el teléfono, en español e inglés, y el enlace abre donde corresponde.
 - [ ] Enviar, elegir, corregir, postularse y votar sin fallas: no llega ninguno de esos avisos.
+
+## Asistente: descuento, atragantado y mensajes; guías de precios (2026-12-26, ronda 59, `docs/asistente/rondas.md`)
+
+- [ ] Una suma de 48 mil, "10 por ciento de descuento", "y agregue mil del envío": ₡44.200, y dice cuánto sería con la rebaja sobre todo. "El descuento es sobre todo": ₡44.100.
+- [ ] "Mi hijo se está atragantando", "ya lo botó": no repite los golpes; dice qué vigilar y cuándo llamar al 9-1-1. "Todavía no sale": sigue con los golpes.
+- [ ] "Write a note to my cleaner that..." y "necesito avisarle al señor del jardín que...": un mensaje para esa persona, no una carta de empleo.
+- [ ] "Uno a 15 mil y los otros dos a 20": ₡55.000.
+- [ ] "¿Cuánto cobra una niñera?" y "how much is a babysitter?": de ₡2.500 a ₡6.000 con ejemplos, sin precio típico, y dice que todos son de Uvita y Osa. Abra la guía de Cuidado infantil: el rango, por qué no hay típico, la zona, 3 precios y "Ver los otros 7 precios".
+- [ ] Guía de Cuido de mascotas: el hotel para perro sale con rango, sin típico, y dice que la mayoría sale de una misma nota. En Limpieza por hora, bajo la barra dice "Calculado con 6 de 14 fuentes". Odontología y Médico especialista siguen con precio típico. Revise en celular y en inglés.
+- [ ] "¿Cuánto cuesta un corte de pelo?": sale el de hombre y el de mujer.
+- [ ] "¿Cuánto cuesta el mantenimiento de un jardín?": típico ₡20.000 por visita. "¿Y de una computadora?": típico ₡15.000.
+- [ ] "¿Cuánto cobran por chapear un lote?": avisa que no hay precio solo de eso y muestra el del jardín como lo más parecido.
+- [ ] "¿Cuánto cuesta abrir una sociedad?": muestra 4 precios sueltos, sin precio típico.
+- [ ] /guias-de-precios: sale Cuidado infantil en el índice; los enlaces de las fuentes abren.
+
+## Mi negocio: facturas, avisos, equipo, solicitudes, trabajos y tareas con las piezas del app (2026-12-26, `docs/pro/auditoria-mi-negocio-2026-12-25.md`, sección 13)
+
+Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en español y en inglés.
+
+- [ ] Facturas y pagos: abrir un borrador, cambiar impuesto, moneda y receptor con los desplegables, guardar y volver a abrir: todo sigue igual. Dejar vacío un campo obligatorio dentro de una fila cerrada: la fila se abre y lo muestra.
+- [ ] Cotizaciones: crear, editar y cancelar con cambios sin guardar: pregunta antes de descartar. En teléfono se cierra con la X; en computadora también con "Cancelar".
+- [ ] Avisos: "Sin leer / Todos", los tipos, "..." de un aviso y "Marcar todo como leído"; las preferencias se despliegan y guardan.
+- [ ] Equipo: "Invitar persona", cambiar el rol y retirar a alguien desde "..."; elegir un rol muestra qué puede y qué no.
+- [ ] Solicitudes: crear una, cambiar etapa y canal, importar un archivo con otros títulos de columna, y "Más acciones" (imprimir, eliminar).
+- [ ] Trabajos: "..." para anclar, cambiar responsables y seleccionar; "Ordenar por" nombre, creado y visto; vista de tablero.
+- [ ] Tareas: tocar una tarea abre su ventana con "Completar tarea"; seleccionar dos desde "...", completar, reasignar y exportar a PDF, CSV y Excel desde el "..." de la selección.
+- [ ] Productos: "Orden y datos a la vista" ordena en los dos sentidos y recuerda qué datos mostrar.
+- [ ] Un cliente sin admin ve sus solicitudes de cita como antes.
+
+## Enviar la misma propuesta varias veces a la vez (26 dic 2026)
+
+- Tres envíos iguales al mismo tiempo dejan una sola propuesta y los tres contestan que se envió (antes, uno podía contestar "Ya envió una propuesta a esta solicitud"). Con otro texto sigue el aviso.
+- Prueba: `tests/e2e/propuesta-enviar-y-elegir.spec.ts`.
+
+## Mi negocio abre sin esperar de más (2026-12-26)
+
+- [ ] Cuenta admin sin perfil público, primera visita en ese navegador: "Mi negocio" abre con la primera respuesta del servidor, sin los casi 3 segundos de esqueleto de antes. Recargar y entrar por una sección directa: igual.
+- [ ] Esa misma cuenta, al volver a Mi panel: sigue como antes (espera la ficha y lleva a completar el registro).
+- [ ] Cuenta sin acceso que escribe la dirección de "Mi negocio": no ve nada del negocio.
+
+## Volver a la app después de varias horas (26 dic 2026)
+
+- [ ] App instalada, 3 horas o más fuera: abre en Inicio; Atrás regresa a la pantalla donde estaba.
+- [ ] Menos de 3 horas: sigue en la misma pantalla. En el navegador siempre sigue en la misma pantalla.
+- [ ] Con un mensaje o formulario a medias, un diálogo abierto o sin señal: se queda donde estaba, con lo escrito.
+- [ ] Entrar tocando una notificación: abre la notificación, no Inicio.
+- Prueba: `tests/e2e/recuperacion-al-desbloquear.spec.ts`.

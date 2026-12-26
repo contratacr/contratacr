@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow} from './helpers';
+import {expectNoHorizontalOverflow,elegir} from './helpers';
 import {expectInstantLoad} from './instant-load';
 import {crNow,workStatus,workStatusText,type WorkBlock} from '../../src/lib/work-hours';
 
@@ -80,11 +80,11 @@ for(const locale of ['es','en'] as const){
    await expect(editor.getByRole('switch',{name:en?'Sunday: closed':'Domingo: cerrado',exact:true})).toHaveAttribute('aria-checked','false');
    // Split Friday: morning and afternoon.
    const friday=editor.locator('[data-work-day="5"]');
-   await friday.getByLabel(en?'Friday: until':'Viernes: hasta',{exact:true}).selectOption('12:00');
+   await elegir(friday.getByLabel(en?'Friday: until':'Viernes: hasta',{exact:true}),'12:00');
    await friday.getByRole('button',{name:en?'Add another range':'Agregar otra franja',exact:true}).click();
    await expect(friday.getByLabel(en?'Friday: from':'Viernes: desde',{exact:true})).toHaveCount(2);
-   await friday.getByLabel(en?'Friday: from':'Viernes: desde',{exact:true}).nth(1).selectOption('14:00');
-   await friday.getByLabel(en?'Friday: until':'Viernes: hasta',{exact:true}).nth(1).selectOption('18:00');
+   await elegir(friday.getByLabel(en?'Friday: from':'Viernes: desde',{exact:true}).nth(1),'14:00');
+   await elegir(friday.getByLabel(en?'Friday: until':'Viernes: hasta',{exact:true}).nth(1),'18:00');
    const dayOff=new Date(Date.parse(crNow().date+'T12:00:00Z')+10*86400000).toISOString().slice(0,10);
    // 2026-12-11 «Fechas especiales, más ordenadas»: «+ Agregar fecha especial» opens a card (fecha, «Ese día», Agregar).
    await editor.locator('[data-special-add]').click();const card=editor.locator('[data-special-form]');
