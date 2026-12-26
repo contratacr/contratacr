@@ -8,6 +8,7 @@ import resumen from '@/lib/price-guides/summary.json';
 import {respuestaFija} from '@/lib/asistente/limites';
 import {normalizeText} from '@/lib/data/categories';
 import {categoriaDe} from '@/lib/asistente/tools/buscar/entender';
+import type {ToolContext,ToolResult} from '@/lib/asistente/types';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 
 /** «¿Cuánto cuesta un plomero?» → the figures of the published price guide (/guias-de-precios), each with its source there.
@@ -48,7 +49,8 @@ const NO_DICE=/^(?:un|una|unos|unas|el|la|los|las|de|del|que|me|se|lo|a|an|the|m
 /** Who does the work. */
 const QUIEN=/(?:istas?|er[oa]s?|ador(?:es|as?)?|ari[oa]s?|log[oa]s?|ian|ists?|ers|er|ors?|men|man|lawyer|vets?)$/;
 /** People's words for a job of the guide. */
-const COMO_DICEN:[RegExp,string][]=[[/\b(?:cort\w*|chape\w*|pod\w*|recort\w*|mow\w*|cut\w*|trim\w*)\b.{0,20}\b(?:[zs]acate|cesped|pasto|lote|jardin|patio|monte|grass|lawn|yard|lot|weeds)\b|\bchape\w*\b/,'mantenimiento basico jardin'],[/\b(?:sink|faucet|pipes?|toilet|shower|tap)\b.*\bleak\w*|\bleak\w*\b.*\b(?:sink|faucet|pipes?|toilet|shower|tap)\b|\b(?:fregadero|pila|grifo|tubo|tuberia|inodoro|lavatorio|cano)\b.*\b(?:gote\w*|sal\w* (?:el )?agua|bota\w* agua|se sale)\b/,'fuga de agua'],[/\b(?:sacar(?:se|me|le)?|quitar(?:se|me)?|extraer|pull(?:ing|ed)?|remove) (?:un|una|la|a|the|my)? ?(?:muela|diente|pieza|tooth|teeth)\b|(?<!wisdom )\btooth (?:pulled|out|removal)\b/,'extraccion dental'],[/\bcalzas?\b|\bempastes?\b|\brellenos? dental(?:es)?\b|\bfillings?\b/,'resina dental'],[/\bbarber(?:o|os|ia|ias|s|shops?)?\b(?!.*\b(?:mujer|dama|wom[ae]n)\b)/,'corte de hombre']];
+const COMO_DICEN:[RegExp,string][]=[[/\b(?:destap\w*|destaqu\w*|desatasc\w*|desatranc\w*|tapad[oa]s?|unclog\w*|clogged|blocked)\b.{0,20}\b(?:inodoro|sanitario|servicio|excusado|pila|fregadero|lavatorio|desague|cano|ducha|tuberia|toilet|sink|drain|shower|pipes?)\b|\b(?:toilet|sink|drain|pipes?|inodoro|sanitario|pila|cano|desague)\b.{0,14}\b(?:clogged|blocked|tapad[oa]s?)\b/,'destaqueo tuberia'],[/\b(?:cort\w*|chape\w*|pod\w*|recort\w*|mow\w*|cut\w*|trim\w*)\b.{0,20}\b(?:[zs]acate|cesped|pasto|lote|jardin|patio|monte|grass|lawn|yard|lot|weeds)\b|\bchape\w*\b/,'mantenimiento basico jardin'],[/\b(?:sink|faucet|pipes?|toilet|shower|tap)\b.*\bleak\w*|\bleak\w*\b.*\b(?:sink|faucet|pipes?|toilet|shower|tap)\b|\b(?:fregadero|pila|grifo|tubo|tuberia|inodoro|lavatorio|cano)\b.*\b(?:gote\w*|sal\w* (?:el )?agua|bota\w* agua|se sale)\b/,'fuga de agua'],[/\b(?:sacar(?:se|me|le)?|quitar(?:se|me)?|extraer|pull(?:ing|ed)?|remove) (?:un|una|la|a|the|my)? ?(?:muela|diente|pieza|tooth|teeth)\b|(?<!wisdom )\btooth (?:pulled|out|removal)\b/,'extraccion dental'],[/\bcalzas?\b|\bempastes?\b|\brellenos? dental(?:es)?\b|\bfillings?\b/,'resina dental'],[/\bbarber(?:o|os|ia|ias|s|shops?)?\b(?!.*\b(?:mujer|dama|wom[ae]n)\b)/,'corte de hombre']];
+const CHAPIA=COMO_DICEN.find(([,x])=>x==='mantenimiento basico jardin')![0];
 /** «¿Y cuánto por la lámpara?», after a list: the question, when it names a job of that guide, and nothing when it does not («por noche», «el
  *  paquete»): then the prices of the guide are said, and that word is not taken for a job without a price. */
 export function siNombraTrabajo(servicio:string,text:string):string{
@@ -94,7 +96,28 @@ export function trabajoDeVisita(servicio:string,locale:'es'|'en'):string|null{
  const id=categoriaDe(servicio,locale)?.id??servicio,guia=(resumen as unknown as Record<string,Guia>)[canonicalServiceId(EN_OTRA_GUIA[id]?.[0]??id)];if(!guia||EN_OTRA_GUIA[id])return null;
  return [...guia.ranges,...guia.others].find(j=>/^(?:visita de|revision a domicilio|consulta|primera consulta)\b/.test(normalizeText(j.es)))?.es??null;
 }
-export default defineTool({
+/** «Por metro cuadrado», «the square meter»: how it is measured and not another job, so what the guide has is of the same work. */
+const POR_MEDIDA=/^(?:metros?|m2|square|sq|meters?|feet|foot|hectareas?|cuartos?|rooms?|habitacion(?:es)?|pisos?|floors?)\b/;
+/** One line of a list of other jobs: its name and what is published for it. `sinMonto`: another model of the same thing, whose price is not theirs. */
+const conSuPrecio=(o:Precio|Suelto,en:boolean,sinMonto:boolean)=>`• ${en?o.en:o.es}${sinMonto?'':`: ${'low' in o?`${o.low===o.high?money(o.low,o.currency,en):en?`${money(o.low,o.currency,en)} to ${money(o.high,o.currency,en)}`:`de ${money(o.low,o.currency,en)} a ${money(o.high,o.currency,en)}`} ${unitLabel(o.unit,en)}`:publicados(o,en)}`}`;
+/** How they want the price measured: by the hour, a month, a whole day, a metre. */
+type Medida=PriceUnit|'dia'|'semana';
+const MEDIDAS:[Medida,RegExp,es:string,en:string][]=[
+ ['hora',/\b(?:(?:por|la|cada|x) horas?|an hour|per hour|hourly|by the hour)\b/,'por hora','per hour'],['dia',/\b(?:(?:por|el|al|x|cada) dia(?: completo| entero)?|(?:per|a|by the|the whole|a full) day|daily)\b(?! de)/,'por día','per day'],
+ ['noche',/\b(?:(?:por|la|cada) noche|(?:per|a) night|nightly)\b/,'por noche','per night'],['semana',/\b(?:(?:por|a la|cada) semana|(?:per|a) week|weekly)\b/,'por semana','per week'],
+ ['mes',/\b(?:(?:por|al|cada|el) mes|mensual\w*|(?:per|a) month|monthly)\b/,'por mes','per month'],['m2',/\b(?:(?:por|el|cada) metro(?: cuadrado)?|(?:per|a) (?:square )?(?:met(?:er|re)|foot)|por m2)\b/,'por metro','per meter'],
+];
+export function medidaPedida(pregunta:string):{u:Medida;es:string;en:string}|null{
+ const t=normalizeText(pregunta).replace(/[^a-z0-9]+/g,' ').trim();if(!/\b(?:cuanto|precio|cobr\w*|sale|vale|how much|price|charge|rate|cost|y|and|what about)\b/.test(t)&&t.split(' ').length>4)return null;
+ const x=MEDIDAS.find(([,r])=>r.test(t));return x?{u:x[0],es:x[2],en:x[3]}:null;
+}
+/** «How much an hour», with prices of a visit: that there is none by the hour, before the ones there are. */
+function conMedida(r:ToolResult,pregunta:string|undefined,l:'es'|'en'):ToolResult{
+ const m=pregunta?medidaPedida(pregunta):null;if(!m||r.kind!=='answer'||!/₡\d|\$\d/.test(r.text))return r;
+ const dice=m.u==='dia'||m.u==='semana'?false:r.text.toLowerCase().includes(unitLabel(m.u,l==='en').toLowerCase());if(dice)return r;
+ return {...r,text:`${l==='en'?`I have no published price ${m.en} for that. What is published is measured another way, so do not take it as a price ${m.en}: ask them.`:`No tengo un precio publicado ${m.es} de eso. Lo que hay se cobra de otra forma, así que no lo tome como precio ${m.es}: pregúnteles.`}\n\n${r.text}`};
+}
+const herramienta=defineTool({
  name:'ver_precios',
  group:'buscar',
  description:'Decir cuánto cuesta un servicio con la guía de precios publicada, cuando la persona pregunta por precios de un servicio.',
@@ -107,21 +130,24 @@ export default defineTool({
   const guia=(resumen as unknown as Record<string,Guia>)[canonicalServiceId(deLaGuia)],nombre=getCategoryLabel(servicio,ctx.locale).toLowerCase(),donde=i.lugar?l(` en ${i.lugar}`,` in ${i.lugar}`):'';
   const followUps=[{label:l('Ver quién lo hace','See who does it'),text:l(`Busco ${nombre}${donde}`,`Find ${nombre}${donde}`),clave:`quien:${servicio}`},{label:l('Publicar una solicitud','Post a request'),text:l('Publicar una solicitud','Post a request'),clave:`publicar:${servicio}`}];
   if(!ruta)return {kind:'answer',text:l(`Todavía no tengo un precio publicado de ${nombre}, y no quiero darle un monto que no es. Si publica una solicitud con lo que me contó, le llegan propuestas con precio para comparar. Es gratis.`,`I do not have a published price for ${nombre} yet, and I do not want to give you a wrong amount. If you post a request with what you told me, you get proposals with prices to compare. It is free.`),followUps};
-  const otros=guia?.others??[],todos=[...(guia?.ranges??[]),...otros],dicho=COMO_DICEN.reduce((x,[r,es])=>r.test(normalizeText(i.trabajo))?`${x} ${es}`:x,i.trabajo),falta=i.trabajo&&dicho===i.trabajo?sinPrecio(i.trabajo,todos,deLaGuia,ctx.locale):'';
-  if(falta&&todos.length)return {kind:'answer',text:`${l(`No tengo un precio publicado de "${falta}". En esa guía están los precios de:`,`I do not have a published price for "${falta}". That guide has the prices of:`)}\n${todos.slice(0,4).map(o=>`• ${en?o.en:o.es}`).join('\n')}\n${l('Si publica una solicitud con lo que necesita, le llegan propuestas con precio para comparar.','If you post a request with what you need, you get proposals with prices to compare.')}`,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
+  const otros=guia?.others??[],todos=[...(guia?.ranges??[]),...otros],porMedida=ctx.pregunta?medidaPedida(ctx.pregunta)?.u:undefined,dicho=COMO_DICEN.reduce((x,[r,es])=>r.test(normalizeText(i.trabajo))?`${x} ${es}`:x,i.trabajo),falta=i.trabajo&&dicho===i.trabajo?sinPrecio(i.trabajo,todos,deLaGuia,ctx.locale):'';
+  if(falta&&todos.length)return {kind:'answer',text:`${l(`No tengo un precio publicado de "${falta}". En esa guía están los precios de:`,`I do not have a published price for "${falta}". That guide has the prices of:`)}\n${todos.slice(0,4).map(o=>conSuPrecio(o,en,!POR_MEDIDA.test(normalizeText(falta)))).join('\n')}\n${l('Si publica una solicitud con lo que necesita, le llegan propuestas con precio para comparar.','If you post a request with what you need, you get proposals with prices to compare.')}`,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
   const etiquetas=`${getCategoryLabel(deLaGuia,'es')} ${getCategoryLabel(deLaGuia,'en')}`,contado=normalizeText(`${ctx.contado??''} ${i.trabajo}`),buscado=otra?otra[1]:dicho,enLaPregunta=buscado?trabajosNombrados(buscado,todos,etiquetas):[];
   // Nothing named in the question: the job they told before («para la declaración de la renta»), by its own words and not by how big it is.
   const nombrados=enLaPregunta.length||otra?enLaPregunta:trabajosNombrados(COMO_DICEN.reduce((x,[r,es])=>r.test(contado)?`${x} ${es}`:x,contado).replace(CALIFICA,' '),todos.map(j=>({...j,es:normalizeText(j.es).replace(CALIFICA,' '),en:normalizeText(j.en).replace(CALIFICA,' ')})),etiquetas,/* One word in passing («el carro») names no job. */2).map(j=>todos.find(x=>normalizeText(x.es).replace(CALIFICA,' ')===j.es)!);
   // A price of another size or kind than theirs is never said as theirs.
   const pedidos=nombrados.filter(j=>!esDeOtroCaso(j,contado)),porDefecto=(guia?.ranges??[]).slice(0,3),suyos=porDefecto.filter(j=>!esDeOtroCaso(j,contado));
-  if(!pedidos.length&&todos.length&&(nombrados.length||porDefecto.length&&!suyos.length))return {kind:'answer',text:`${l('No tengo un precio publicado de ese trabajo como usted me lo contó. En esa guía están los precios de:','I do not have a published price for that job as you told it. That guide has the prices of:')}\n${todos.slice(0,4).map(o=>`• ${en?o.en:o.es}`).join('\n')}\n${l('Si publica una solicitud con lo que necesita, le llegan propuestas con precio para comparar.','If you post a request with what you need, you get proposals with prices to compare.')}`,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
+  if(!pedidos.length&&todos.length&&(nombrados.length||porDefecto.length&&!suyos.length))return {kind:'answer',text:`${l('No tengo un precio publicado de ese trabajo como usted me lo contó. En esa guía están los precios de:','I do not have a published price for that job as you told it. That guide has the prices of:')}\n${todos.filter(o=>!esDeOtroCaso(o,contado)).concat(todos.filter(o=>esDeOtroCaso(o,contado))).slice(0,4).map(o=>conSuPrecio(o,en,esDeOtroCaso(o,contado))).join('\n')}\n${l('Si publica una solicitud con lo que necesita, le llegan propuestas con precio para comparar.','If you post a request with what you need, you get proposals with prices to compare.')}`,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
+  const deEsaMedida=enLaPregunta.length||!porMedida||suyos.some(j=>j.unit===porMedida)?[]:todos.filter(j=>j.unit===porMedida&&!esDeOtroCaso(j,contado));if(deEsaMedida.length)pedidos.splice(0,pedidos.length,...deEsaMedida);
   const sueltos=pedidos.filter((j):j is Guia['others'][number]=>!('low' in j)),conRango=pedidos.length?pedidos.filter((j):j is Precio=>'low' in j):suyos;
   // Chosen by what they told and not by the question: said so, it may not be their job.
-  const parecido=!enLaPregunta.length&&pedidos.length?l('Por lo que me contó, esto es lo más parecido que tiene la guía. ','From what you told me, this is the closest the guide has. '):'';
+  const parecido=!enLaPregunta.length&&pedidos.length&&!deEsaMedida.length?l('Por lo que me contó, esto es lo más parecido que tiene la guía. ','From what you told me, this is the closest the guide has. '):'';
+  // Cutting the grass has no price of its own: the nearest is a visit of upkeep, and it is said.
+  const casi=CHAPIA.test(normalizeText(`${i.trabajo} ${ctx.contado??''}`))&&pedidos.length>0&&pedidos.every(j=>/mantenimiento/i.test(j.es))&&!/\b(?:mantenimiento|maintenance|upkeep)\b/.test(normalizeText(`${i.trabajo} ${ctx.contado??''}`))?l('No tengo un precio publicado solo de cortar el zacate o chapear: esto es lo más parecido, y no es lo mismo. ','I have no published price just for cutting the grass: this is the closest, and it is not the same. '):'';
   const fecha=guia?l(`Actualizado el ${dateLabel(guia.updated,en)}.`,`Updated on ${dateLabel(guia.updated,en)}.`):'';
   if(!conRango.length&&sueltos.length===1){
    const s=sueltos[0]!,que=en?s.en:s.es;
-   return {kind:'answer',text:parecido+l(`Encontré ${s.count} precios publicados de "${que}": ${publicados(s,en)}. Son pocos para hablar de un precio típico; en la guía está la fuente de cada uno. ${fecha}`,`I found ${s.count} published prices for "${que}": ${publicados(s,en)}. They are too few to speak of a typical price; the guide has the source of each one. ${fecha}`),href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
+   return {kind:'answer',text:(casi||parecido)+l(`Encontré ${s.count} precios publicados de "${que}": ${publicados(s,en)}. Son pocos para hablar de un precio típico; en la guía está la fuente de cada uno. ${fecha}`,`I found ${s.count} published prices for "${que}": ${publicados(s,en)}. They are too few to speak of a typical price; the guide has the source of each one. ${fecha}`),href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
   }
   const filas=conRango.map(j=>`${en?j.en:j.es}: ${j.low===j.high?money(j.low,j.currency,en):l(`de ${money(j.low,j.currency,en)} a ${money(j.high,j.currency,en)}`,`${money(j.low,j.currency,en)} to ${money(j.high,j.currency,en)}`)} ${unitLabel(j.unit,en)}${j.low===j.high?'':l(`; el típico es ${money(j.typical,j.currency,en)}`,`; the typical price is ${money(j.typical,j.currency,en)}`)} (${j.count} ${l('fuentes','sources')})`);
   // The jobs of the guide that have prices but no typical one («solo las declaraciones»): named, so a range is not taken as the only price.
@@ -137,3 +163,5 @@ export default defineTool({
    followUps};
  },
 });
+const conLaMedida={...herramienta,propose:async(i:Parameters<typeof herramienta.propose>[0],ctx:ToolContext)=>conMedida(await herramienta.propose(i,ctx),ctx.pregunta,ctx.locale)};
+export default conLaMedida;

@@ -17,6 +17,7 @@ import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { despuesDeResponder } from "@/lib/after-response";
+import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
 import { seguirEnvio } from "@/lib/direct-chat/objeto";
 import { avisarCambio, copiarCambio } from "@/lib/direct-chat/sin-leer-copia";
 import { avisar, avisarMensaje } from "@/lib/realtime/emitir";
@@ -300,13 +301,14 @@ async function enviarTarjeta(db: Admin, { userId, professionalId, professionalPr
     }).eq("id", conversationId);
   }
   const texto = `Postulación a "${card.jobTitle}"`.slice(0, 2000), seguir = seguirEnvio(db, { conversationId, senderId: userId, body: texto });
-  const { data: enviado, error } = await db.rpc("send_direct_message_atomic", {
+  if (process.env.MENSAJES_DO_WRITE === "1" && !(await (await import("@/lib/direct-chat/buzon")).vaciar(db, conversationId))) throw new Error("earlier messages are still waiting");
+  const { data: enviado, error } = await cambiandoHilo(conversationId, () => db.rpc("send_direct_message_atomic", {
     p_conversation_id: conversationId,
     p_sender_id: userId,
     p_body: texto,
     p_attachment_urls: [],
     p_card: card,
-  });
+  }));
   seguir?.({ message: Array.isArray(enviado) ? enviado[0] : enviado, error });
   if (error) throw error;
   despuesDeResponder(copiarCambio(), "jobs-application:copia");

@@ -4,6 +4,21 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Postularme: ir a escribir la carta y volver (2026-12-26)
+
+- [ ] Teléfono y computadora: adjuntar un CV en PDF, tocar para escribir la carta y volver con el gesto, con la flecha de arriba y con "Volver a mi postulación". Se llega directo a la postulación, sin pasar por "¿Cómo quiere hacer su carta?", con el PDF todavía adjunto y las respuestas puestas.
+- [ ] Volver sin haber escrito nada: no queda una carta vacía guardada. Escribiendo algo: la carta queda guardada y elegida.
+- [ ] Doble toque en "Siguiente": avanza un solo paso. En el resumen de Postularme, Publicar empleo y Publicar promoción no devuelve a "Editar".
+- [ ] Abrir CV o Carta desde Mi panel (sin venir de un empleo): el gesto vuelve a la lista, como siempre.
+
+## Parpadeos al cambiar de pantalla (2026-12-26, sin variables; `docs/infra/parpadeos-2026-12-26.md`)
+
+- [ ] iPhone: desde una ventana que abre otra página (guías del panel, "no logré contactar", guardar en lista → Ver mis listas, un aviso), deslizar hacia atrás: se ve la pantalla de antes, nunca la ventana.
+- [ ] App: Guías de precios, tocar un trabajo popular: abre la guía en ese trabajo y ahí se queda.
+- [ ] Publicar una solicitud desde su página, "Ver mi solicitud" y atrás: no vuelve el formulario vacío.
+- [ ] Mi panel → Estadísticas recién abierta la app: un solo esqueleto. Publicar solicitud, empleo y promoción: sin pantalla en blanco.
+- [ ] Un aviso que abre Mis solicitudes en una tarjeta: llega a ella; ver la solicitud y volver no mueve la lista.
+
 ## Postularme: el archivo adjunto se conserva (2026-12-26)
 
 - [ ] Adjuntar un PDF como CV, ir a Carta, "Escribir una carta para este empleo", guardar y volver: el PDF sigue elegido y se ve en Revisar.
@@ -30,6 +45,41 @@ Con dos cuentas, cada una en su navegador:
 - [ ] Una propuesta y una postulación con chat también suben el número de quien las recibe.
 - [ ] Quien envió ve "recibido" cuando la otra persona tiene el sitio abierto, sin abrir la conversación.
 - [ ] Con `scope` en `off`, todo sigue igual.
+
+## Mensaje de texto guardado primero en su objeto (2026-12-26, apagado; `MENSAJES_DO_WRITE`, `docs/infra/mensajes-do.md`, sección 12)
+
+Con dos cuentas y la misma conversación abierta:
+
+- [ ] Escribir varios seguidos desde las dos: llegan en orden, una vez, con un solo aviso y un solo push cada uno.
+- [ ] Responder citando un mensaje: la cita se ve en las dos cuentas.
+- [ ] Texto, foto, texto, nota de voz, texto, seguidos: mismo orden en las dos.
+- [ ] Con internet lento o cortado al enviar, y "enviar" otra vez: un solo mensaje.
+- [ ] Bloquear desde una cuenta mientras la otra escribe: no llega nada más.
+- [ ] Con Supabase detenido en una base de prueba: queda en "Enviando", solo lo ve quien lo escribió, y llega al volver. Si mientras tanto lo bloquearon, dice "No se envió".
+- [ ] Apagar con `write` en `off`: el siguiente mensaje sale después de los anteriores.
+
+## La lista de Mensajes desde D1 (2026-12-26, apagado; `PEOPLE_D1_*`, `docs/infra/lista-mensajes-d1.md`)
+
+Con dos cuentas y Mensajes abierto en las dos:
+
+- [ ] Un mensaje nuevo sube la conversación en las dos listas igual de rápido que hoy, con su texto y su número sin leer.
+- [ ] Archivar, sacar del archivo, eliminar, bloquear y desbloquear cambian la lista al momento, también en la otra cuenta.
+- [ ] Escribirle a alguien por primera vez: la conversación aparece en las dos listas.
+- [ ] Cambiar el nombre, la foto o el nombre del negocio: la otra cuenta lo ve al recargar.
+- [ ] Con "mostrar solo el nombre del negocio", la otra cuenta no ve el nombre de la persona.
+- [ ] El estado de una solicitud en la conversación cambia en un minuto como máximo.
+
+## Conversación abierta desde su objeto (2026-12-26, apagado; `MENSAJES_DO_READ`, `docs/infra/mensajes-do.md`, sección 11)
+
+Con dos cuentas y la misma conversación abierta en las dos, esperar unos 5 minutos y después:
+
+- [ ] Mandar, responder citando, editar, eliminar para todos y eliminar para mí: la otra pantalla cambia igual de rápido que hoy, sin repetir ni perder nada, y en el mismo orden.
+- [ ] Una foto y una nota de voz se ven y se oyen, también al volver a la pestaña después de unos minutos.
+- [ ] Los vistos aparecen; al apagar las confirmaciones de lectura desaparecen en la siguiente lectura, y al encenderlas vuelven.
+- [ ] Bloquear desde el chat y desde el perfil: la conversación sale de la lista de la otra persona al momento y no puede escribir.
+- [ ] Eliminar la conversación de un lado: ese lado ya no la abre; el otro la conserva.
+- [ ] Mandar un mensaje no se siente más lento.
+- [ ] Con `read` en `off`, todo sigue igual.
 
 ## Mi negocio: menú sencillo, interruptor de módulos avanzados y listas como Mi panel (2026-12-26, tandas 1a, 2 y 3; solo local)
 
@@ -5264,3 +5314,23 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "No puedo llegar a la reserva" abre Mis reservas; "la reserva Monteverde", no.
 - [ ] "Medicina para gato", "contrato de alquiler de un local", "parpadean las luces de la casa", "donde compro pescado fresco": veterinarias, abogados, electricista y pescaderías.
 - [ ] Pegar un texto largo que repite lo mismo: contesta de inmediato.
+
+## Asistente: montos, datos ciertos y mensaje completo (2026-12-26, ronda 55, `docs/asistente/rondas.md`)
+
+- [ ] "Necesito cotizarle a un cliente 5 lámparas a 8 mil y 30 mil de mano de obra", "¿cuánto sería todo?", "¿y con impuesto?": ₡70.000 y ₡79.100, dice que no guarda nada y el botón abre Cotizaciones vacía.
+- [ ] Con "3 bajantes en 45 mil", pedir el total: dice que no lo puede sumar con seguridad. "Sin IVA" nunca suma IVA.
+- [ ] "Hágame el CV", "ponga que soy bachiller pero no terminé": no lo recomienda y dice qué poner. "¿Ya está hecho?": contesta que no.
+- [ ] "Se me dañó el televisor Samsung, se oye pero no se ve", la zona, "¿qué le pongo en el mensaje?": el mensaje lleva la marca y el problema.
+- [ ] Zacate, "¿cuánto cobran por hora?": dice que no hay precio por hora antes de dar el de la visita.
+- [ ] "¿Cuánto duran en aprobarme el perfil?", "¿me avisan?", "¿cómo activo mi cuenta otra vez?": cada una con su respuesta, también en inglés.
+- [ ] "Mi hermano se quedó pegado a la extensión", "¿lo jalo de la camisa?": no tocar ni jalar, cortar la electricidad primero y 9-1-1.
+
+## Asistente: de lado, condiciones y mensaje para copiar (2026-12-26, ronda 54, `docs/asistente/rondas.md`)
+
+- [ ] "Mi tía se desmayó pero respira" y luego "¿le presiono el pecho?", "¿la dejo boca arriba?", "¿le pongo una almohada?": siempre de lado, y nunca compresiones a quien respira. Igual en inglés.
+- [ ] "Tocó la ducha y se quedó pegada" y luego "¿cómo la quito?": cortar la corriente o algo seco que no sea de metal.
+- [ ] "Lo sacamos del río y está vomitando agua" y "habla enredado y no levanta el brazo": 9-1-1 y qué hacer, sin lista.
+- [ ] "Clases de surf en Jacó" y luego "para mi hija de 8": el mensaje para copiar dice surf y Jacó.
+- [ ] "Busco pintor en Heredia" y luego "¿ese trabaja domingos?": dice de quién habla y que no lo sabe.
+- [ ] "Ocupo fumigar" y luego "tengo un bebé": fuera hasta que seque, y ventilar.
+- [ ] "Oculté mi perfil", "¿y mis reseñas?", "¿cómo lo activo?", "¿y los chats?": cuatro respuestas distintas.

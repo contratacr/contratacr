@@ -22,6 +22,7 @@ import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/pr
 
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { cabeceraDelPanelEnEspera, PANEL_TAB_LABELS as ETIQUETAS_DE_SECCION } from "@/lib/panel-tab-labels";
+import { EstadisticasCargando } from "@/components/dashboard/statistics/statistics-skeleton";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { idiomaDe, prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { suspensionNoticeCopy } from "@/lib/pro/suspension-notice";
@@ -29,7 +30,7 @@ import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarS
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
-import { useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
+import { lazy, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
@@ -351,7 +352,8 @@ function QuotesSection(props: React.ComponentProps<QuotesModule["QuotesSection"]
   return Loaded ? <Loaded {...props} /> : <QuotesSectionLazy {...props} />;
 }
 const CvBuilder = dynamic(() => reconnectingImport(() => import("@/components/dashboard/cv-builder")).then((m) => m.CvBuilder), { loading: SectionLoading });
-const StatisticsPanel = dynamic(() => reconnectingImport(() => import("@/components/dashboard/statistics/statistics-panel")).then((m) => m.StatisticsPanel), { loading: SectionLoading });
+// `lazy` and not `dynamic`: its wait needs to know whose statistics they are, to have the shape of what arrives.
+const StatisticsPanel = lazy(() => reconnectingImport(() => import("@/components/dashboard/statistics/statistics-panel")).then((m) => ({ default: m.StatisticsPanel })));
 const cargarCotizaciones = () => loadQuotesModule().then((m) => m.cargarCotizaciones());
 
 export default function DashboardPage() {
@@ -2522,7 +2524,7 @@ export default function DashboardPage() {
                         )}
                         {proPanelTab && <PanelProExtras />}
                         {activeTab === "statistics" && proEnabled && <PanelProStatistics />}
-                        {activeTab === "statistics" && <StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} />}
+                        {activeTab === "statistics" && <Suspense fallback={<EstadisticasCargando professional={!!pro} />}><StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} /></Suspense>}
                         {activeTab === "pro_tools" && (proEnabled ? <ProTools taskCenter/> : proAccessPlaceholder)}
                         {PANEL_PRO_SECTION_TABS.has(activeTab) && (proEnabled ? <PanelProSections tab={activeTab} accountId={user?.id ?? ""} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} professional={!!pro?.id} /> : proAccessPlaceholder)}
                         {(["pro_agenda","pro_clients","pro_inventory","pro_social","pro_expenses"] as Tab[]).includes(activeTab) && (proEnabled?<ProWorkspace key={`${user?.id??"anonymous"}:${activeTab}`} server embedded section={activeTab==="pro_expenses"?"Gastos":activeTab==="pro_agenda"?"Agenda":activeTab==="pro_clients"?"Clientes":activeTab==="pro_inventory"?"Inventario":"Redes"}/>:proAccessPlaceholder)}

@@ -1,7 +1,9 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { anunciarCambio } from "./hilo-objeto";
 import { seguirEnvio } from "./objeto";
+import type { Conversada } from "./tras-enviar";
 
 /**
  * The only way the application saves a direct message (docs/infra/envio-una-vez.md). With the key the device gave to the send,
@@ -27,16 +29,35 @@ type SendInput = {
   attachments?: Attachment[]; voice?: { key: string; durationMs: number } | null;
   /** What tells this message from another one, when it is not its text (a card). */
   content?: unknown;
+  /** Only a text message of a conversation that the route has just read: its object may save it first. */
+  primero?: { conversacion: Conversada & { last_message_at?: string | null }; responde: string | null; req: Request };
 };
-type Sent = { message: SentMessage | null; replayed: boolean; error: SendError | null };
+type Sent = { message: SentMessage | null; replayed: boolean; error: SendError | null; /** The other person is told from there (buzon.ts), and what it answers to is already saved. */ porObjeto?: true };
+
+/** What was written before in this conversation is not in Supabase yet: this one does not go ahead of it. The person tries again. */
+const ESPERAN: Sent = { message: null, replayed: false, error: { message: "earlier messages are still waiting" } };
 
 export async function sendDirectMessage(db: Db, input: SendInput): Promise<Sent> {
   const content = input.key ? digest(input) : undefined;
   // The object of the conversation gets the same send (docs/infra/mensajes-do.md). Off, nothing; on, nobody waits for it.
   const seen = seguirEnvio(db, { ...input, pedido: content, files: input.attachments, voiceMs: input.voice?.durationMs });
-  const sent = await save(db, input, content);
-  seen?.(sent);
-  return sent;
+  // Loaded only with its variable: several routes carry this file.
+  if (process.env.MENSAJES_DO_WRITE === "1") {
+    const { guardarPrimeroEnObjeto, vaciar } = await import("@/lib/direct-chat/buzon");
+    const { primero: p } = input, sent = p && input.key ? await guardarPrimeroEnObjeto(db, { ...p, persona: input.senderId, llave: input.key, pedido: content!, texto: input.body }) : await vaciar(db, input.conversationId) ? null : ESPERAN;
+    if (sent) {
+      // Without Supabase nobody knows yet: for the shadow it is as a cut call.
+      seen?.(sent.message?.envio ? { message: null, error: {} } : sent);
+      return sent;
+    }
+  }
+  // And what it keeps to be read again stops being given before this is saved.
+  const done = await anunciarCambio(input.conversationId);
+  try {
+    const sent = await save(db, input, content);
+    seen?.(sent);
+    return sent;
+  } finally { done(); }
 }
 
 /** A retry uploads its files again: the same file has another path, so the path does not count. */

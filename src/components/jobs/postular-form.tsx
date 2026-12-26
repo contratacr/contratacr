@@ -77,13 +77,15 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
   );
 }
 
-/** The files somebody attached, while they go to write the other document and come back: a file does not fit in the saved draft. Only in memory, one job at a time. */
-let adjuntos: { empleo: string; cv: File | null; carta: File | null } | null = null;
+/** What somebody had, with their files, while they go to write the other document: a file does not fit in the saved draft, and going back with the
+ * arrow of the browser paints the page as it was when it was opened. Only in memory, one job at a time, until it is sent: on the way out
+ * the page is mounted once more, so mounting never empties it. */
+let ida: { empleo: string; borrador: BorradorPostulacion; cv: File | null; carta: File | null } | null = null;
 /** After a step changes, a second quick tap must not land on «Submit application», which appears in the same place. */
 const ESPERA_ENVIO_MS = 600;
 
 /** One thing at a time (owner 2026-12-26): resume, letter, the employer's questions when there are, and the review that sends. */
-function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico, subirUnPasoRef, volver, alEnviar }: {
+function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enlaceCvPublico, subirUnPasoRef, volver, alEnviar }: {
   job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; en: boolean; enlaceCvPublico: string | null; subirUnPasoRef: React.RefObject<(() => void) | null>; volver: string; alEnviar: () => void;
 }) {
   useBarraAccionFija();
@@ -96,7 +98,8 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   // Al volver del generador se elige lo que se acaba de escribir; si no, lo
   // que ya estaba elegido; si no, el CV más reciente. Todo se decide en la
   // primera pintura (los datos vienen del servidor): nada salta después.
-  const [traidos] = useState(() => (borrador.fueA && adjuntos?.empleo === job.id ? adjuntos : null));
+  const [traidos] = useState(() => (ida?.empleo === job.id ? ida : null));
+  const borrador = traidos?.borrador ?? delServidor;
   // They had attached a file and the page was opened again on the way: it is asked for again, never replaced in silence by another resume.
   const cvPerdido = borrador.fueA === "carta" && borrador.cv === "archivo" && !traidos?.cv;
   const [cv, setCv] = useState(() => {
@@ -104,13 +107,13 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
     if (cvPerdido) return "";
     if (borrador.fueA === "cv" && masReciente(documentos, "cv")) return `doc:${masReciente(documentos, "cv").id}`;
     if (existe(borrador.cv, cvs) && borrador.cv !== "archivo") return borrador.cv!;
-    return cvs[0] ? `doc:${masReciente(documentos, "cv").id}` : "";
+    return cvs[0] ? `doc:${masReciente(documentos, "cv").id}` : traidos?.cv ? "archivo" : "";
   });
   const [carta, setCarta] = useState(() => {
     if (borrador.fueA !== "carta" && traidos?.carta) return "archivo";
     if (borrador.fueA === "carta" && masReciente(documentos, "carta")) return `doc:${masReciente(documentos, "carta").id}`;
     if (existe(borrador.carta, cartas) && borrador.carta !== "archivo") return borrador.carta!;
-    return "ninguna";
+    return traidos?.carta ? "archivo" : "ninguna";
   });
   const [respuestas, setRespuestas] = useState<Record<string, string>>(() => borrador.respuestas ?? {});
   const [nota, setNota] = useState(borrador.nota ?? "");
@@ -118,7 +121,16 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   const [archivoCarta, setArchivoCarta] = useState<File | null>(traidos?.carta ?? null);
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(() => (cvPerdido ? { texto: en ? "Attach your resume again." : "Vuelva a adjuntar su currículum.", campo: "cv" } : null));
   const cambioDePaso = useRef(0);
-  useEffect(() => { adjuntos = null; }, []);
+  // The page of before does not have what was just written: it is asked for, and chosen when it arrives.
+  const viejos = useRef(new Set(documentos.map((d) => d.id)));
+  const pedirNuevos = !!traidos && delServidor.fueA !== traidos.borrador.fueA;
+  useEffect(() => { if (pedirNuevos) router.refresh(); }, [pedirNuevos, router]);
+  useEffect(() => {
+    const nuevo = documentos.find((d) => !viejos.current.has(d.id));
+    if (!nuevo) return;
+    viejos.current = new Set(documentos.map((d) => d.id));
+    if (nuevo.tipo === "cv") setCv(`doc:${nuevo.id}`); else setCarta(`doc:${nuevo.id}`);
+  }, [documentos]);
   const [enviando, setEnviando] = useState(false);
   const [viendo, setViendo] = useState<DocumentoAVer | null>(null);
 
@@ -151,6 +163,11 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
 
   // ── El borrador en la cuenta: respuestas, nota y elección. ──
   const datos = useMemo<BorradorPostulacion>(() => ({ respuestas, nota, cv: cv === "archivo" ? "" : cv, carta: carta === "archivo" ? "" : carta, fueA: null }), [respuestas, nota, cv, carta]);
+  const sinTocar = useRef(true);
+  useEffect(() => {
+    if (sinTocar.current) { sinTocar.current = false; return; }
+    ida = { empleo: job.id, borrador: { ...datos, cv, carta }, cv: archivoCv, carta: archivoCarta };
+  }, [job.id, datos, cv, carta, archivoCv, archivoCarta]);
   const guardado = useRef(JSON.stringify({ ...borrador, fueA: null }));
   const guardar = async (extra?: Partial<BorradorPostulacion>) => {
     const fila = { ...datos, ...extra };
@@ -179,7 +196,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
       const vacante: VacanteParaCurriculum = { puesto: job.title, empresa: job.employerName, texto: textoDeLaVacante({ title: job.title, employer_name: job.employerName, description: job.description, requirements: job.requirements, responsibilities: job.responsibilities }, en), destino: tipo };
       window.sessionStorage.setItem(VACANTE_PARA_CURRICULUM, JSON.stringify(vacante));
     } catch { /* sin almacenamiento: el generador abre igual */ }
-    adjuntos = { empleo: job.id, cv: archivoCv, carta: archivoCarta };
+    ida = { empleo: job.id, borrador: { ...datos, cv, carta, fueA: tipo }, cv: archivoCv, carta: archivoCarta };
     await guardar({ fueA: tipo, ...(cv === "archivo" ? { cv } : {}) });
     soltar(() => router.push(withBar(rutaGenerador(tipo, job.id))));
   };
@@ -236,6 +253,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
       const data = await response.json().catch(() => ({})) as { error?: string; field?: string };
       if (!response.ok && response.status !== 409) { mostrar({ texto: data.error || (en ? "We could not send your application. Try again." : "No pudimos enviar su postulación. Inténtelo nuevamente."), campo: data.field }); setEnviando(false); return; }
       // Enviada (o ya existía): la misma página muestra el estado.
+      ida = null;
       avisarMomentoDeNotificacion("mensaje");
       alEnviar();
     } catch {
@@ -350,7 +368,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
             ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} className={cn(boton, "max-sm:hidden sm:px-6")} data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
             : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={salir} className={cn(boton, "max-sm:hidden sm:px-6")} data-pasos-cancelar>{en ? "Cancel" : "Cancelar"}</Button>}
           {paso < ultimo
-            ? <Button key="siguiente" type="button" size="lg" onClick={siguiente} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
+            ? <Button key="siguiente" type="button" size="lg" onClick={(e) => { if (e.detail < 2) siguiente(); /* one step per tap: a double tap skipped the letter */ }} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
             : <Button key="enviar" type="submit" size="lg" loading={enviando} disabled={!!saliendo} className={cn(boton, "sm:px-8")} data-testid="postular-enviar">{en ? "Submit application" : "Enviar postulación"}</Button>}
         </div>
       </div>

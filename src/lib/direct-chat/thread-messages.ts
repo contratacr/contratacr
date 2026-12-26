@@ -2,6 +2,8 @@ type ThreadMessage = {
   id: string; created_at: string; body: string;
   attachment_urls?: unknown[]; edited_at?: string | null; deleted_at?: string | null;
   read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null;
+  /** Waiting for the server to finish saving it, or refused by it (docs/infra/mensajes-do.md, section 12). */
+  envio?: string | null;
 };
 
 /** Server snapshots may predate an in-flight upload or a completed local send. */
@@ -13,7 +15,7 @@ export function reconcileThreadMessages<T extends ThreadMessage>(previous: T[], 
     return old && old.body === message.body && old.created_at === message.created_at &&
       old.edited_at === message.edited_at && old.deleted_at === message.deleted_at &&
       old.read_at === message.read_at && old.delivered_at === message.delivered_at &&
-      old.reply_to_id === message.reply_to_id &&
+      old.reply_to_id === message.reply_to_id && old.envio === message.envio &&
       JSON.stringify(old.attachment_urls ?? []) === JSON.stringify(message.attachment_urls ?? []) ? old : message;
   });
   merged.push(...previous.filter(message => !present.has(message.id) &&

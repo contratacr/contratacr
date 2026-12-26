@@ -399,12 +399,16 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
       {(sourceRequestId&&requestPending||proCreationPending)&&!sending&&<p role="status" className="text-sm text-[#52627a]">{qc("checkPreviousAttempt")}</p>}
       {archivedCustomer&&<p role="alert" className="text-sm text-red-700">{t("proArchivedCustomer")}</p>}
       <div ref={cuerpo} onKeyDown={alTeclear} data-form-pasos={porPasos ? "cotizacion" : undefined} data-form-paso={porPasos ? pasoActual : undefined}>
+      {porPasos && (
+        <div className="mb-5">
+          {/* Ya viene llena (copia o borrador): cada ícono lleva directo a su paso. */}
+          <ProgresoDePasos paso={paso} pasos={pasos.map((p) => ({ icono: iconoDePaso[p], nombre: nombreDePaso[p] }))} falta={pasoSinCompletar ? numero(pasoSinCompletar) : undefined}
+            onElegir={inicial ? (n) => { if (!createdQuote && !requestPending && !proCreationPending && !sending) irA(n); } : undefined} en={locale === "en"} />
+        </div>
+      )}
       <fieldset disabled={!!createdQuote||requestPending||proCreationPending||sending} className={porPasos ? "flex min-w-0 flex-col gap-5" : "flex min-w-0 flex-col gap-3.5 sm:gap-4"}>
         {porPasos && (
           <>
-            {/* Ya viene llena (copia o borrador): cada ícono lleva directo a su paso. */}
-            <ProgresoDePasos paso={paso} pasos={pasos.map((p) => ({ icono: iconoDePaso[p], nombre: nombreDePaso[p] }))} falta={pasoSinCompletar ? numero(pasoSinCompletar) : undefined}
-              onElegir={inicial ? (n) => irA(n) : undefined} en={locale === "en"} />
             <h3 ref={tituloDelPaso} tabIndex={-1} className={`${TITULO_PASO} outline-none`}>{nombreDePaso[pasoActual]}</h3>
           </>
         )}

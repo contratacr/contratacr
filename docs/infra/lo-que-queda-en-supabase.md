@@ -1,6 +1,6 @@
 # Lo que el sitio todavía pide a Supabase
 
-Fecha: 2026-12-25; puntos 4 y 8 al 2026-12-26. Contado en el código, no en la base ni en el tráfico: dice **qué se pide, en qué pantalla y cada cuánto lo repite el código**, no el tráfico real. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro (contado aparte en `pro-en-supabase.md`), los scripts y el panel del equipo.
+Fecha: 2026-12-25; puntos 3, 4 y 8 al 2026-12-26. Contado en el código, no en la base ni en el tráfico: dice **qué se pide, en qué pantalla y cada cuánto lo repite el código**, no el tráfico real. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro (contado aparte en `pro-en-supabase.md`), los scripts y el panel del equipo.
 
 Fuera de esas partes hay 1 026 llamadas a tablas o funciones por su nombre (`.from("…")` y `.rpc("…")`), 243 de ellas escrituras directas sobre una tabla. Una llamada que ya tiene copia sigue escrita en el código, porque Supabase es la fuente y el respaldo.
 
@@ -14,7 +14,7 @@ Con **todo** lo construido encendido: copias, sesiones, barra, avisos primero en
 |---|---|---|---|---|
 | 1 | Tareas programadas | siempre, sin visitas | 2 408 al día | Es el piso (`tareas-con-una-pregunta.md`) |
 | 2 | **Mensajes o WhatsApp en el botón** (`?conApp=`) | cada minuto con un botón de escribir en pantalla: resultados, ficha, empleos, promociones; más 2 o 3 al abrirla | unas 170 por hora | **Construido y apagado:** `alcance-d1.md`. Queda en 0 |
-| 3 | Mensajes abiertos: permiso, nombre y foto de la otra persona, leídos | cada 2 minutos la lista y la conversación | 390 a 480 por hora, vuelto a contar con las escrituras; muy pocas personas a la vez | **Construido y apagado:** `mensajes-relectura.md`. Queda en 240 a 300; el repaso y el permiso se quedan |
+| 3 | Mensajes abiertos: permiso, nombre y foto de la otra persona, leídos | cada 2 minutos la lista y la conversación | 390 a 480 por hora, vuelto a contar con las escrituras; muy pocas personas a la vez | **Construido y apagado:** `mensajes-relectura.md`, queda en 240 a 300; y desde su objeto, `mensajes-do.md` sección 11, la conversación baja otra vez a la mitad, o a una sexta parte con las sesiones en D1. La lista, `lista-mensajes-d1.md`: de 7 por repaso a 2, o a 0 con las sesiones en D1 |
 | 4 | Mensajes directos sin leer | toda pantalla con sesión: 1 al cargar completa y cada 2 o 3 minutos (cada 30 s sin el canal al momento). Con algo sin leer, además una escritura cada vez para marcar «recibido» | 24 por hora, 48 con algo sin leer | **Construido y apagado:** `sin-leer-d1.md`. Queda en 0 y sigue siendo del momento |
 | 5 | Cuenta completa para la barra (`get_my_profile`) | cada 5 minutos de navegar | 2 cada vez | Cuentas. La barra solo usa el rol: bastaría pedir eso |
 | 6 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 2 cada vez | Cuentas |
@@ -42,7 +42,7 @@ Sin sesión y sin medición, una visita pide casi 0. Una visita de diez minutos 
 | Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | sin las de cada herramienta |
 | Contratacr Pro | 4 a 5 por lectura, 6 a 7 por escritura | solo el equipo hoy; pantalla por pantalla en `pro-en-supabase.md` |
 
-**Conclusión:** con los puntos 2, 3, 4 y 8 encendidos, fuera de cuentas nada se repite solo salvo la conversación abierta (punto 3) y las tareas programadas (1). El resto son acciones sueltas: lo que sigue es la mudanza de las escrituras, y su orden está en `publicaciones-primero-d1.md`.
+**Conclusión:** con los puntos 2, 3, 4 y 8 encendidos, fuera de cuentas nada se repite solo salvo las tareas programadas (1). El resto son acciones sueltas: lo que sigue es la mudanza de las escrituras, y su orden está en `publicaciones-primero-d1.md`.
 
 ## Lecturas por pantalla
 
@@ -126,11 +126,11 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 | Qué | Tabla o función | Copia |
 |---|---|---|
-| Bandeja e historial | `direct_conversations`, `direct_messages` | Sí, `chat` |
+| Bandeja e historial | `direct_conversations`, `direct_messages` | Sí, `chat`; la conversación abierta, además desde su objeto, y mandar un texto con el objeto primero, todo apagado (`mensajes-do.md`, secciones 11 y 12) |
 | Conversaciones con negocios | `dir_place_threads_list` | Sí, `contactos` |
-| Nombre y foto de la otra persona | `professionals`, `profiles` | No |
+| Nombre y foto de la otra persona | `professionals`, `profiles` | Lista y apagada, `personas` (`lista-mensajes-d1.md`) |
 | Permiso para escribir, bloqueos, leídos | `direct_conversations`, `user_blocks` | A propósito no |
-| Si le llegan avisos al teléfono | `user_push_tokens` | No |
+| Si le llegan avisos al teléfono | `user_push_tokens` | En la lista, `personas`; al enviar, no |
 
 ### Lo demás
 
@@ -178,7 +178,7 @@ Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase
 
 | # | Qué falta | Tamaño | Estado |
 |---|---|---|---|
-| 1 | Aplicar, encender y comparar en test las 32 áreas, el directorio y los profesionales; después, en producción | M | Código listo. Nada probado con una base alojada |
+| 1 | Aplicar, encender y comparar en test las 33 áreas, el directorio y los profesionales; después, en producción | M | Código listo. Nada probado con una base alojada |
 | 2 | Lecturas que aún no tienen copia: seguidores, mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, mis vehículos y propiedades, vehículos de la versión anterior, comparador de precios, reportes | M | Sin empezar. Dos son grandes: comparador y anuncios propios |
 | 3 | **Escrituras:** que D1 mande. Cada regla que hoy pone la base (permisos por fila, disparadores, bloqueos, topes, mensajes que se envían una sola vez) pasa al servidor, con sus pruebas | L | Sin empezar. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas; unas 240 escrituras son directas |
 | 4 | Colas de correos y avisos al teléfono, y las limpiezas programadas | M | Sin empezar |
@@ -189,5 +189,5 @@ Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase
 
 - **Lo que cambia pronto:** solo el punto 1. Quita lecturas y tráfico de salida; no quita Supabase.
 - **Lo que no se sabe:** cuánto baja el uso real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el punto 1.
-- **Lo que no conviene:** seguir sumando copias pequeñas. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 32 (`area_sync_pending`); y lo que queda del punto 2 pesa poco, salvo el comparador.
+- **Lo que no conviene:** seguir sumando copias pequeñas. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 33 (`area_sync_pending`); y lo que queda del punto 2 pesa poco, salvo el comparador.
 - **Lo siguiente:** el punto 1. Después, ver las escrituras de favoritos funcionando en test (`escrituras-d1.md`), encender las de contactos y votos, y con lo medido ahí decidir la siguiente área.

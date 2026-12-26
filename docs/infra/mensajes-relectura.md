@@ -99,7 +99,7 @@ Con números, para decidir después. Ninguno es parte de este cambio.
 
 | Qué | Consultas | Por qué no |
 |---|---|---|
-| La lista en cada repaso | 4 a 5 cada 2 minutos | nombre, foto y estado de la solicitud pueden cambiar sin que cambie la conversación: dejar de pedirlos cambia lo que se ve |
+| La lista en cada repaso (**construido y apagado** el 2026-12-26: `lista-mensajes-d1.md`) | 4 a 5 cada 2 minutos | nombre, foto y estado de la solicitud pueden cambiar sin que cambie la conversación: dejar de pedirlos cambia lo que se ve |
 | Con algo sin leer, la lista manda una escritura de «recibido» cada vez, aunque ya esté marcado | 1 | es el punto 4 de `lo-que-queda-en-supabase.md` |
 | Al leer un mensaje nuevo, el servidor le avisa a la misma persona que su lista cambió, y la pestaña que leyó la vuelve a pedir | 4 a 5 por mensaje recibido | el aviso es para sus otras pestañas y aparatos; la señal no dice de cuál salió |
 | Al enviar, la pestaña que envió vuelve a pedir la lista | 4 a 5 por mensaje enviado | igual |
