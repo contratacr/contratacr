@@ -4,6 +4,21 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Herramientas gratis: ronda de uso real (2026-12-26, sin interruptor; `src/components/quotes`, `src/components/dashboard/cv-*.tsx`, `src/lib/cv`)
+
+- [ ] Cotización nueva: el precio se separa solo ("20.000"), el teléfono se lee "8888-7777" y el trabajo largo se ve entero, sin cortarse.
+- [ ] Al crearla dice "Cotización creada". Descargar el PDF y abrirlo; abrir el enlace como cliente, sin sesión.
+- [ ] En la lista, en 320 px: nombre del cliente entero y el monto debajo. Un borrador ofrece Continuar y Descartar del mismo ancho.
+- [ ] CV por preguntas: agregar primero el trabajo actual y luego uno viejo. El actual queda arriba, y "Escribirlo por mí" habla del actual.
+- [ ] Un estudio con solo el año final sale "2014", sin guion suelto, en la lista, la vista previa y el PDF.
+- [ ] CV: importar un PDF hecho en ContrataCR. Trae puesto y empresa separados, teléfono, dónde vive, resumen e idiomas. Lo ya escrito no cambia.
+- [ ] CV, "Orden de las secciones" en 320 px: ninguna palabra partida; subir, bajar, ocultar y cambiar nombre.
+- [ ] PDF del CV y de la carta: los párrafos justificados terminan en el mismo borde que la línea del título.
+- [ ] Carta: "Descargar PDF" con texto entre [corchetes] vuelve a Contenido y dice qué hacer. "Quitar esta parte" lo resuelve sin escribir.
+- [ ] Carta: una empresa que termina en "S.A." no sale con dos puntos. "Volver al texto de ejemplo" pide confirmar.
+- [ ] Carta importada: toma el puesto y la empresa de la carta; si no los dice, el puesto queda vacío.
+- [ ] Mi panel, Herramientas, con cuenta de cliente y de profesional: aparece "Guías de precios" y abre.
+
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
 
 - [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.
