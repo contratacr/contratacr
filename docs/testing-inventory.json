@@ -8,7 +8,7 @@
     "handlers": 498,
     "components": 908,
     "hooks": 40,
-    "specs": 773
+    "specs": 774
   },
   "dashboardTabs": [
     "pro_tools",
@@ -98050,6 +98050,31 @@
         {
           "line": 145,
           "title": "\"Project form keeps search prefills and safely closes on desktop\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/cuenta-en-dos-aparatos.spec.ts",
+      "cases": [
+        {
+          "line": 28,
+          "title": "!canRunSeededRegression()"
+        },
+        {
+          "line": 31,
+          "title": "\"each account of the same browser sees its own photo and business\""
+        },
+        {
+          "line": 63,
+          "title": "\"closing the account on one device signs out the other at the next page\""
+        },
+        {
+          "line": 83,
+          "title": "\"a new password signs out the other device\""
+        },
+        {
+          "line": 107,
+          "title": "\"who stops being an administrator loses the panel at once\""
         }
       ]
     },
