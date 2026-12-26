@@ -3,6 +3,7 @@
  * says what that detail changes (the price, who to ask, when) and that the list stays the same, and puts it in a message ready to copy for whoever
  * they choose. Nothing is sent nor saved: the person writes. Pure.
  */
+import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 type L='es'|'en';type Par=Record<L,string>;
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const NUM='(?:\\d+|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|diez|doce|quince|veinte|two|three|four|five|six|seven|eight|ten|twelve)';
@@ -22,11 +23,16 @@ const RAZON:[RegExp,Par][]=[
  [MARCA,{es:'No todos trabajan todas las marcas: pregúntelo de primero.',en:'Not everyone works with every brand: ask that first.'}],
  [EDAD,{es:'Pregúnteles si atienden esa edad o ese nivel.',en:'Ask them whether they take that age or level.'}],
  [MEDIDA,{es:'Eso sí cambia el precio: dígalo desde el primer mensaje.',en:'That does change the price: say it in the first message.'}],
+ [/^(?:(?:es|seria|tipo|como|it is|its) )?(?:a|at) (?:las? )?\d{1,2}(?: \d\d)?(?: (?:de la|am|pm|in the|en punto)\b.*)?$/,{es:'No veo la agenda de nadie: pregúnteles si pueden a esa hora.',en:'I cannot see anyone\'s calendar: ask them whether they can make that time.'}],
  [FECHA,{es:'No veo la agenda de nadie: pregúnteles si pueden para esa fecha.',en:'I cannot see anyone\'s calendar: ask them whether they can make that date.'}],
  [MATERIAL,{es:'No todos trabajan con ese material: pregúntelo antes de contratar.',en:'Not everyone works with that material: ask before you hire.'}],
 ];
+/** What they already did about it: «ya cerré la llave» asks for no locksmith. */
+const YA_PROBE=/^(?:(?:ya|i|we|yo|already|ive|weve|and|y|pero|but) )*(?:le |lo |la )?(?:cerre|cerramos|apague|apagamos|desconecte|desenchufe|revise|revisamos|reinicie|cambie|limpie|probe|closed|shut|turned off|unplugged|checked|restarted|reset|cleaned|tried|replaced)\b/;
+/** «La llave da vuelta pero no abre»: the door, not the hours of a place. */
+const NO_ABRE=/\b(?:llave|puerta|porton|cerradura|candado|key|door|lock|gate)\b.{0,30}\b(?:no (?:abre|cierra|gira|entra)|(?:wont|doesnt|does not|not) (?:open|close|turn))\b/;
 /** A detail of the job that names another trade by its words («yo compro la pintura», «el portón mide 4 metros»): it goes on being the same need. */
-export const esDatoDelTrabajo=(text:string):boolean=>{const t=fold(text);return !/[?¿]/.test(text)&&t.split(' ').length<=12&&!/\b(?:busco|ocupo|necesito|quien|alguien|looking|need|who|someone|cuanto|how much)\b/.test(t)&&(DE_LO_MIO.test(t)||MIDE.test(t)||/^(?:la pared|las paredes|the walls?|it is a|its a|es una? pared)\b/.test(t)&&MATERIAL.test(t));};
+export const esDatoDelTrabajo=(text:string):boolean=>{const t=fold(text);return !/[?¿]/.test(text)&&t.split(' ').length<=12&&!/\b(?:busco|ocupo|necesito|quien|alguien|looking|need|who|someone|cuanto|how much)\b/.test(t)&&(YA_PROBE.test(t)||NO_ABRE.test(t)||DE_LO_MIO.test(t)||MIDE.test(t)||/^(?:la pared|las paredes|the walls?|it is a|its a|es una? pared)\b/.test(t)&&MATERIAL.test(t));};
 const YA_DICHO=/^(?:Anotado|Noted)(?: también| too)?: "([^"]{2,90})"/;
 /** «Ok, paseme alguien», «the second one»: they want to be put in touch, and that is done by them. */
 const QUIERE_CONTACTO=/^(?:(?:ok|okay|bueno|dale|listo|entonces|y|and|so|si|yes|sure|great) )*(?:pas[ae]me|mandeme|deme|comuniqueme|pongame en contacto|put me in touch|connect me|hook me up|contact(?:e|en)?(?:me|los|lo|la| them| him| her)?\b|(?:el|la|the) (?:primer[oa]?|segund[oa]|tercer[oa]?|first|second|third)\b)/;
@@ -34,7 +40,7 @@ const QUIERE_CONTACTO=/^(?:(?:ok|okay|bueno|dale|listo|entonces|y|and|so|si|yes|
 const OTRA=/^no (?:gracias|thanks?)\b|\bmejor un[oa]? (?:que|q|para|pa|de)\b/;
 /** Something they ask, and not something they tell. */
 /** «What should I write to them», «q le pongo en el mensaje» (folded). */
-export const PIDE_MENSAJE=/^(?:(?:ok|bueno|y|and|so|entonces) )*(?:(?:what|how) (?:should|do|can|would) i (?:write|say|tell|put|word|message)\b|(?:que|q) (?:mensaje )?(?:les? )?(?:pongo|escribo|digo|mando|puedo (?:poner|escribir|decir))(?:les?)?\b)(?!.*\b(?:solicitud|request|perfil|profile|resena|review|anuncio)\b)/;
+export const PIDE_MENSAJE=/^(?:(?:ok|bueno|y|and|so|entonces) )*(?:(?:what|how) (?:should|do|can|would) i (?:write|say|tell|put|word|message)\b|(?:que|q) (?:mensaje )?(?:les? )?(?:pongo|escribo|digo|mando|puedo (?:poner|escribir|decir))(?:les?)?\b|(?:(?:me )?(?:da|deme|dame|haga\w*|escrib\w*|redact\w*|arm\w*|prepar\w*|pase\w*|mande\w*|quiero|ocupo|necesito|puede (?:darme|hacerme|escribirme))) (?:\w+ )?(?:algo (?:para|pa|que) (?:escribir\w*|mandar\w*|decir\w*|poner\w*)|(?:el |un |ese )?(?:mensaje|texto)\b|lo que (?:les? )?(?:mando|escribo|digo|pongo))|(?:(?:can|could) you )?(?:give me|write(?: me)?|make(?: me)?|send me|i need|i want) (?:the |a |that )?(?:message|text)\b)(?!.*\b(?:solicitud|request|perfil|profile|resena|review|anuncio|soporte|support|carta|empleo)\b)/;
 const PREGUNTA=/^(?!(?:(?:y|and|pero|but) )?tienen? (?:\d+|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|much[oa]s?|bastantes?|poc[oa]s?|como|miedo|alerg\w*) (?!(?:de )?(?:experiencia|garantia|parqueo|precio)))(?:(?:ok|okay|bueno|y|and|pero|but|entonces|so) )*(?:cada cuanto|cuant[oa]s?|cuando|como|cual|donde|tienen?|hay|traen|pueden|podrian?|se puede|si no|si prefiero|que pasa|sera\w*|mejor (?:del?|la|el) .* o |que es mejor|how|when|what|which|where|can|could|do|does|is|are|will|would|should|what if)\b(?! \d)|\b(?:se puede|o yo (?:pongo|llevo|compro))$/;
 /** The first line of the message, in the words they asked with: «clases de guitarra» is not «music lessons» for who reads it. null = they add nothing
  *  to the category. `que`: the category of the list. */
@@ -58,16 +64,54 @@ export function conSusPalabras(antes:readonly string[],que:string,lugar:string,l
   :/^(?:busco|buscamos|ocupo|ocupamos|necesito|necesitamos|quiero|queremos|quisiera|ando|estoy|estamos|me|nos|tengo|tenemos|mi|se|hay)\b/.test(t)&&!/^(?:hay alguien|hay quien|me (?:pueden?|recomiend\w*|ayud\w*))\b/.test(t)?M:/^alguien\b/.test(t)?`Busco a ${m}`:/^quien\b/.test(t)?`Busco ${m.replace(/^qui[eé]n/i,'quien')}`:/^(?:donde|como|cual|que|puedo|pueden?|me|hay)\b/.test(t)?null:/^(?:reparar|arreglar|aprender|hacer|poner|instalar|pintar|limpiar|cambiar|cortar|chapear)\b/.test(t)?`Necesito ${m}`:`Busco ${m}`;
  return frase?`${frase}${ya?'':`${/[a-z]/i.test(frase)?', ':''}${l==='en'?'in':'en'} ${lugar}`}. `:null;
 }
+/** The message that was already shown to copy: how it asked and its details. A long answer comes back cut, so a detail with no end is left out. */
+export function borradorDicho(dichos:readonly string[]):{pedido:string;detalles:string[]}|null{
+ for(const d of [...dichos].reverse()){
+  const m=/"(?:Hola|Hello)\. ([\s\S]*)$/.exec(d);if(!m)continue;
+  const x=m[1]!,i=x.search(/(?:Detalles|Details): /),fin=x.search(/ (?:También quiero saber|I would like to know|¿Cuánto me cobraría|How much would you charge)/),pedido=x.slice(0,i>=0?i:fin>=0?fin:0).trim();
+  if(!pedido)continue;
+  const lista=i<0?[]:x.slice(i,fin>i?fin:undefined).replace(/^(?:Detalles|Details): /,'').replace(/\.\s*$/,'').split('; ');
+  return {pedido,detalles:fin>i?lista:lista.slice(0,-1)};
+ }
+ return null;
+}
+const RELLENO=/^(?:busco|buscamos|buscando|ocupo|ocupamos|necesito|necesitamos|quiero|quisiera|ando|estoy|estamos|soy|somos|vivo|vivimos|es|un|una|unos|unas|el|la|los|las|de|del|en|por|para|que|quien|alguien|me|mi|servicio|servicios|buen|buena|cerca|aqui|favor|mejor|entonces|otro|otra|porfa|porfavor|hola|buenas|tardes|dias|noches|gracias|si|no|ok|bueno|i|im|we|were|live|need|an|find|looking|for|in|the|my|someone|somebody|who|want|good|near|to|service|services|please|at|on|and|hi|hello|yes|thanks|\w{1,2})$/;
+/** Said with no list yet, or before the search was understood: the problem itself («el inodoro no baja»), and what is around the place. Questions, the
+ *  zone alone and what is already in the message are not repeated. `deOtra`: whether that message opened another need. */
+export function loContado(antes:readonly string[],o:{que:string;lugar:string;ya:readonly string[];deOtra:(x:string)=>boolean}):string[]{
+ const raiz=(w:string)=>w.slice(0,4),desde=antes.findLastIndex(x=>/\b(?:busco|ocupo|necesito|quiero|looking for|i need|i want|find)\b/.test(fold(x))&&o.deOtra(x))+1,out:string[]=[];
+ /* A document being dictated, their own phone or email, and a zone that is another one now: none of it goes to a stranger. */
+ const NO_VA=/\b(?:curriculum|cv|hoja de vida|cotiza\w*|proforma|resume|cover letter|carta|quotes?|estimate|eso es todo|solo eso|thats all|finish it|asi esta bien|(?:ay )?no se$|dont know)\b/,CONTACTO=/@|(?<!\d)[2-8]\d{3}[\s-]?\d{4}(?!\d)/,SOLO_LUGAR=/^(?:(?:ok|y|and|mejor|estoy|estamos|vivo|es|im|its) )*(?:en|in|por|cerca de|near|de) (?!.* (?:a|to|hasta) )/;
+ for(const x of antes.slice(desde)){
+  const t=fold(x),n=t.split(' ').length;
+  if(x.length>150||n<2||NO_VA.test(t)||CONTACTO.test(x)||n<=7&&SOLO_LUGAR.test(t)&&lugarEnFrase(x)||/[?¿"“”]/.test(x)||PREGUNTA.test(t)||PIDE_MENSAJE.test(t)||QUIERE_CONTACTO.test(t)||OTRA.test(t)||/\b(?:cuant[oa]s?|cual|precio|cobran?|how much|telefono|whatsapp|(?:primer[oa]?|segund[oa]|tercer[oa]?|second|first)(?! (?:piso|planta|nivel|cuarto|floor|story))|that one|es[ea] (?:de|que|man|senor)|solicitud|request|mensaje|message|lista|perfil|profile|abiert\w*|open|contratacr|app|cuenta|account|gracias|thanks|deme|digame|muestreme|show me|give me|ver mas|mas opciones|trabaj[ao]s? los|do they|can they)\b/.test(t))continue;
+  const lugar=lugarEnFrase(x)?.lugar.etiqueta??'',fuera=new Set(fold(`${o.que} ${o.lugar} ${lugar}`).split(' ').map(raiz)),dicho=new Set(fold([...o.ya,...out].join(' ')).split(' ').map(raiz));
+  const suyo=t.split(' ').filter(w=>!RELLENO.test(w)&&!fuera.has(raiz(w)));
+  // «Ocupo un dentista en Cartago»: the trade, already in the first line.
+  if(suyo.length===1&&/(?:ista|er[oa]|og[oa]|ist)$/.test(suyo[0]!)&&/\b(?:busco|ocupo|necesito|quiero|need|looking)\b/.test(t))continue;
+  if(!suyo.length||suyo.every(w=>dicho.has(raiz(w))))continue;
+  out.push(x.replace(/\s+/g,' ').replace(/^(?:(?:hola|buenas(?: tardes| noches)?|buenos d[ií]as|hi|hello|hey|mae|mire|vea|es que|y|and|pero|but|bueno|ok)(?!\p{L})[\s,.:;]*)+/iu,'').replace(/[\s.,;!]+$/,'').trim());
+ }
+ return out.filter(Boolean).slice(-4);
+}
+const GENTE='(?:personas?|gente|invitad[oa]s|adultos|people|guests|persons|pax)',N_FINAL=new RegExp(`^(?:(?:y|and|pero|but|mejor|perdon|sorry|ahora|now|al final|en realidad|actually|serian|ya) )*(?:son|somos|seriamos|seremos|eramos|van a ser|vamos a ser|vamos|van|its|it is|it will be|were|we are|well be|we will be|make it|theyre|there will be) (?:como )?(\\d{1,4}|${NUM})(?: (${GENTE}))?(?: (?:al final|en total|total|now|in total|mejor|nada mas|instead|after all|actually|ahora))?$`);
+/** «Somos 95 al final», after «para 80 personas»: the number is another one, and the message says only that. */
+export function conOtraCantidad(textos:readonly string[],nuevo:string):{textos:string[];cambio:boolean}{
+ const m=N_FINAL.exec(fold(nuevo)),re=new RegExp(`(?<![\\d.,])(?:\\d{1,4}|${NUM})(?= ${GENTE}(?![a-z]))`,'i');if(!m||!textos.some(x=>re.test(x)))return {textos:[...textos],cambio:false};
+ return {textos:textos.map(x=>x.replace(re,m[1]!)),cambio:true};
+}
 /** The answer. `nombre`: the need of the list, `lugar`: where. */
-export function datoDelTrabajo(que:string,o:{nombre:string;lugar:string;dichos:readonly string[];/** There is a list on screen. */hay:boolean;l:L;/** The need in their own words (conSusPalabras). */pedido?:string|null}):string{
- const en=o.l==='en',antes=o.dichos.flatMap(d=>YA_DICHO.exec(d)?.[1]??[]).filter(x=>fold(x)!==fold(que)),t=fold(que),razon=RAZON.find(([r])=>r.test(t))?.[1][o.l]??'',todos=[...new Set([...antes.slice(-3),que])].map(x=>x.replace(/^(?:y|and|pero|but) /i,''));
- const pregunta=!PIDE_MENSAJE.test(t)&&(/[?¿]/.test(que)||PREGUNTA.test(t)),mudo=pregunta||QUIERE_CONTACTO.test(t)||PIDE_MENSAJE.test(t),detalles=mudo?todos.slice(0,-1):todos;
+export function datoDelTrabajo(que:string,o:{nombre:string;lugar:string;dichos:readonly string[];/** There is a list on screen. */hay:boolean;l:L;/** The need in their own words (conSusPalabras). */pedido?:string|null;/** What they told before (loContado). */contado?:readonly string[];/** The message in the other language than the chat. */en?:{l:L;nombre:string}}):string{
+ const en=o.l==='en',hubo=borradorDicho(o.dichos),antes=[...new Map([...(hubo?.detalles??[]),...(o.contado??[]),...o.dichos.flatMap(d=>YA_DICHO.exec(d)?.[1]??[])].map(x=>[fold(x),x])).values()].filter((x,_i,xs)=>fold(x)!==fold(que)&&!(/…$/.test(x)&&[que,...xs].some(y=>y!==x&&y.startsWith(x.slice(0,-1))))),t=fold(que),razon=RAZON.find(([r])=>r.test(t)&&!(r===EDAD&&/repara|repair|mecanic|mechanic|electrodomestic|appliance/.test(fold(o.nombre))))?.[1][o.l]??'',todos=[...new Set([...antes.slice(-6),que])].map(x=>x.replace(/^(?:y|and|pero|but) /i,''));
+ const pregunta=!PIDE_MENSAJE.test(t)&&(/[?¿]/.test(que)||PREGUNTA.test(t)),mudo=pregunta||QUIERE_CONTACTO.test(t)||PIDE_MENSAJE.test(t),sueltos=mudo?todos.slice(0,-1):todos,propio=o.pedido||(hubo&&!/^(?:Necesito esto|I need this):/.test(hubo.pedido)?`${hubo.pedido} `:'');
+ const numero=[que,...antes].map(x=>({x,...conOtraCantidad([propio,...sueltos.filter(y=>y!==x)],x)})).find(x=>x.cambio),pedido=numero?numero.textos[0]!:propio,detalles=[...new Map((numero?numero.textos.slice(1):sueltos).map(x=>[fold(x),x])).values()].filter(x=>!(pedido&&fold(pedido).includes(fold(x))));
  if(OTRA.test(t))return en?'If you are now looking for something else, tell me the service and the area and I search again.':'Si ahora busca otra cosa, dígame el servicio y la zona y lo busco de nuevo.';
- const limpia=que.replace(/[?¿]/g,'').replace(/^(?:(?:ok|okay|y|and|pero|but|bueno|entonces|so)[\s,]+)+/i,'').trim();
- const mensaje=en?`Hello. ${o.pedido||`I need this: ${o.nombre}${o.lugar?` in ${o.lugar}`:''}. `}${detalles.length?`Details: ${detalles.join('; ')}. `:''}${pregunta?`I would like to know: ${limpia}. `:''}How much would you charge and when could you do it?`:`Hola. ${o.pedido||`Necesito esto: ${o.nombre}${o.lugar?` en ${o.lugar}`:''}. `}${detalles.length?`Detalles: ${detalles.join('; ')}. `:''}${pregunta?`También quiero saber: ${limpia}. `:''}¿Cuánto me cobraría y cuándo podría?`;
+ const ajeno=o.en&&detalles.length?en?' Your details stay as you wrote them: translate them before you send it.':' Sus detalles quedan como los escribió: tradúzcalos antes de enviarlo.':'',limpia=que.replace(/[?¿]/g,'').replace(/^(?:(?:ok|okay|y|and|pero|but|bueno|entonces|so)[\s,]+)+/i,'').trim();
+ const otroIdioma=o.en,msgEn=otroIdioma?otroIdioma.l==='en':en,nombre=otroIdioma?.nombre||o.nombre,abre=otroIdioma?'':pedido;
+ const mensaje=msgEn?`Hello. ${abre||`I need this: ${nombre}${o.lugar?` in ${o.lugar}`:''}. `}${detalles.length?`Details: ${detalles.join('; ')}. `:''}${pregunta?`I would like to know: ${limpia}. `:''}How much would you charge and when could you do it?`:`Hola. ${abre||`Necesito esto: ${nombre}${o.lugar?` en ${o.lugar}`:''}. `}${detalles.length?`Detalles: ${detalles.join('; ')}. `:''}${pregunta?`También quiero saber: ${limpia}. `:''}¿Cuánto me cobraría y cuándo podría?`;
  if(pregunta)return en?`I do not know that: whoever does the job can tell you. You can copy this message for the ones you like:\n"${mensaje}"`:`Eso no lo sé: se lo contesta quien haga el trabajo. Puede copiar este mensaje para quienes le interesen:\n"${mensaje}"`;
- if(mudo)return en?`You write to them yourself: open the page of the one you like in the list and use the contact button. You can copy this message:\n"${mensaje}"`:`Usted les escribe directamente: en la lista, abra la página de quien le interese y use el botón de contacto. Puede copiar este mensaje:\n"${mensaje}"`;
+ if(mudo)return en?`You write to them yourself: open the page of the one you like in the list and use the contact button. You can copy this message:\n"${mensaje}"${ajeno}`:`Usted les escribe directamente: en la lista, abra la página de quien le interese y use el botón de contacto. Puede copiar este mensaje:\n"${mensaje}"${ajeno}`;
  if(!o.hay)return en?`Noted: "${que}". ${razon?`${razon} `:''}I have nobody to show you there yet: post a free request and you can paste this:\n"${mensaje}"`:`Anotado: "${que}". ${razon?`${razon} `:''}Todavía no tengo a quién mostrarle ahí: publique una solicitud gratis y puede pegar esto:\n"${mensaje}"`;
- if(antes.length)return en?`Noted too: "${que}". ${razon?`${razon} `:''}The message with everything, to copy:\n"${mensaje}"`:`Anotado también: "${que}". ${razon?`${razon} `:''}El mensaje con todo, para copiar:\n"${mensaje}"`;
+ if(antes.some(x=>!(pedido&&fold(pedido).includes(fold(x)))))return en?`Noted too: "${que}". ${razon?`${razon} `:''}The message with everything, to copy:\n"${mensaje}"`:`Anotado también: "${que}". ${razon?`${razon} `:''}El mensaje con todo, para copiar:\n"${mensaje}"`;
  return en?`Noted: "${que}". The list stays the same, because I cannot filter it by that. ${razon?`${razon} `:''}You can copy this message for the ones you like:\n"${mensaje}"`:`Anotado: "${que}". La lista queda igual, porque no puedo filtrarla por eso. ${razon?`${razon} `:''}Puede copiar este mensaje para quienes le interesen:\n"${mensaje}"`;
 }

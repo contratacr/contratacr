@@ -10,7 +10,7 @@ import {lugarSolo} from '@/lib/asistente/completar';
 import {DETALLE} from '@/lib/asistente/hilo';
 import {certezaSinLugar,esDeLaMisma,pideOtra} from '@/lib/asistente/que-se-conserva';
 import {siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
-import {conSusPalabras,datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
+import {conSusPalabras,datoDelTrabajo,loContado} from '@/lib/asistente/dato-del-trabajo';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
 import {respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
@@ -302,7 +302,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(pide&&/\b(?:cuanto (?:dura\w*|tarda\w*|tiempo)|cuando (?:pueden?|vienen?|llegan?)|que tan rapido|how (?:soon|long|fast)|when can)\b/.test(fold(text)))return [{kind:'answer',text:copia('dependeDeEllos'),followUps:[PUBLICAR]}];
    // A question is never «noted».
    if(pide&&m.items.length&&PREGUNTA.test(text))return continuar({a:'pregunta_a_todos'},m,text,e);
-   if(pide)return [{kind:'answer',text:datoDelTrabajo(suyo(text),{nombre,lugar:m.input.lugar??'',dichos:e.dichos,hay:m.items.length>0,l:ctx.locale,pedido:conSusPalabras(e.antes??[],m.input.que??'',m.input.lugar??'',ctx.locale,x=>(o=>o?o.etiqueta.es===objetivo?.etiqueta.es:null)(objetivoDe(x,ctx.locale)))}),followUps:[...(m.items.length?[{label:copia('comoContacto'),text:copia('comoContacto')}]:[]),PUBLICAR]}];
+   if(pide)return [{kind:'answer',text:datoDelTrabajo(suyo(text),{nombre,lugar:m.input.lugar??'',dichos:e.dichos,hay:m.items.length>0,l:ctx.locale,pedido:conSusPalabras(e.antes??[],m.input.que??'',m.input.lugar??'',ctx.locale,x=>(o=>o?o.etiqueta.es===objetivo?.etiqueta.es:null)(objetivoDe(x,ctx.locale))),contado:loContado(e.antes??[],{que:m.input.que??'',lugar:m.input.lugar??'',ya:[],deOtra:x=>{const o=objetivoDe(x,ctx.locale);return !!o&&o.etiqueta.es!==objetivo?.etiqueta.es&&certezaDe(x,ctx.locale)==='segura';}})}),followUps:[...(m.items.length?[{label:copia('comoContacto'),text:copia('comoContacto')}]:[]),PUBLICAR]}];
    const foco=m.foco?m.items.findIndex(x=>x.href===m.foco)+1:0;
    if(foco||m.items.length===1){const r=await continuar({a:'detalle',n:foco||1,tema:'telefono'},m,'',e);return r?.map(x=>x.kind==='answer'?{...x,text:`${copia('confirmeConEllos')} ${x.text}`}:x)??null;}
    return m.items.length?[{kind:'question',text:copia('anotadoLugar'),chips:nombres(m)}]:continuar({a:'no_claro'},m,text,e);

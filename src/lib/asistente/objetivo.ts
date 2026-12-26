@@ -373,6 +373,9 @@ const HECHOS:[RegExp,string][]=[
  [/\b(?:sillas? de ruedas|muletas?|andaderas?|wheelchairs?|crutches)\b/,'venta_equipo_medico_dental'],
  // A fence that is not electric.
  [/\b(?:poner|pongan|hacer|hagan|instalar|instalen|construir|arreglar|reparar|build|install|repair)\b.{0,8}\b(?:cercas?|mallas?|verjas?|portonci\w+|portones|fences?)\b(?! electric)/,'herreria'],
+ // The signal that does not reach the house is the network, not a broken phone; whoever used to sew is still sewing.
+ [/\b(?:no (?:me |nos )?(?:llega|entra|hay)|sin|no|bad|weak|poor|mala|poca)\b.{0,14}\b(?:senal|cobertura|signal|reception|coverage)\b.{0,24}\b(?:casa|cuarto|piso|finca|oficina|negocio|house|home|room|office|floor)\b/,'redes_internet'],
+ [/\b(?:cos(?:ia|ian|e|en)|costurer\w*) (?:ropa|muy|bien|lindo)|\bque (?:cos(?:ia|ian|e|en|iera))\b/,'costura_y_arreglos_de_ropa'],
  // Water that comes in with the rain is the roof, not a pipe.
  [/\b(?:agua|gotea|gotas|moja|filtra\w*|water|leaks?|drip\w*)\b.{0,30}\b(?:cuando|si|con|al|when|with|if)\b.{0,12}\b(?:llueve|llover|lluvias?|aguacero|rains?|raining)\b|\b(?:cuando llueve|when it rains)\b.{0,30}\b(?:agua|gotea|moja|filtra|water|leaks?|drips?)\b/,'techos'],
  // To buy the material is not to hire who installs it.

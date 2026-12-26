@@ -46,9 +46,13 @@ const sinLoQueSeVe=(t:string)=>SE_HACE.test(t)?t:t.replace(VER_DE,'').replace(VE
 const CITA=/^(\s*(?:(?:hola|buenas|quiero|quisiera|necesito|ocupo|puedo|me gustar[ií]a|i want to|i need to|i need|can i|id like to)[\s,]+)*)(?:(?:reservar|apartar|sacar|agendar|pedir|hacer|separar|book|reserve|make|get|schedule)\s+)?(?:(?:una?|an?|el|la|mi|my)\s+)?(?:cita|campo|cupo|espacio|turno|spot|appointment)\s+(?:en|con|para|at|with|in|for)\s+(?=\p{L}{2})/iu;
 const CUANDO=/[\s,]+(?:(?:para|for|on)\s+)?(?:(?:el|la|este|esta|this|next|pr[oó]ximo|pr[oó]xima)\s+)?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|semana|fin de semana|ma[nñ]ana|hoy|(?:mon|tues|wednes|thurs|fri|satur|sun)day|week|weekend|today|tomorrow)(?:\s+(?:en|por|a) la (?:ma[nñ]ana|tarde|noche)|\s+(?:morning|afternoon|evening))?\s*[.?!]*$/iu;
 const sinCita=(t:string)=>CITA.test(t)?t.replace(CITA,'$1').replace(CUANDO,''):t;
+/** «Un plomero por la iglesia de Barva», «near the school»: where it is, and not a church nor a school to look for. Only with something else asked. */
+const REFERENCIA=/(?<!\p{L})(?:(?:por|cerca de|a la par de|a un lado de|frente a|al lado de|detr[aá]s de|atr[aá]s de|contiguo a|diagonal a|por donde est[aá]) (?:la |los |las |el )|(?:por el|cerca del|a la par del|a un lado del|frente al|al lado del|detr[aá]s del|contiguo al|diagonal al) |(?:near|next to|by|behind|across from|close to|beside) (?:the |my )?)(?:iglesia|parque|escuela|colegio|cole|plaza|cancha|ebais|gasolinera|bomba|cementerio|correo|hospital|cl[ií]nica|mall|terminal|estadio|muni(?:cipalidad)?|parada|universidad|church|school|high school|park|square|gas station|cemetery|hospital|clinic|stadium|bus stop|university)(?!\p{L})/iu;
+const PIDE_ALGO=/(?<!\p{L})(?:busc\p{L}*|ocup\p{L}*|necesit\p{L}*|quier\p{L}*|need|looking|find|want|plomer\p{L}*|electricist\p{L}*|\p{L}{4,}(?:ero|era|ista|dor|dora))(?!\p{L})/iu;
+const sinReferencia=(t:string):string=>{const x=t.replace(REFERENCIA,' ').replace(/\s+/g,' ').trim();return x!==t&&PIDE_ALGO.test(x)&&x.split(' ').length>=2&&/\p{L}{4,}/u.test(x.replace(/(?<!\p{L})(?:busc|ocup|necesit|quier|need|looking|find|want|algo|alguien|some)\p{L}*/giu,' '))?x:t;};
 /** The need without the condition, what is denied, nor the business it is for (para-un-negocio.ts); the same text when there is none. */
 export function sinCondiciones(dice:string):string{
- const text=sinNegado(dice),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinCita(sinElNegocio(sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t)));
+ const text=sinReferencia(sinNegado(dice)),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinCita(sinElNegocio(sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t)));
 }
 /** What people ask for and no list can be filtered by: said, with the rest of the need kept. [words, not when the category is about it, es, en] */
 const NO_SE_FILTRA:[RegExp,RegExp|null,string,string][]=[
