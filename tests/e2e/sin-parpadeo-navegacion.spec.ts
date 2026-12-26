@@ -13,6 +13,8 @@ const VIAJES: Viaje[] = [
   { nombre: "empleos y un empleo", desde: "/empleos", abrir: 'main a[href*="/empleos/"]:not([href*="publicar"]):not([href*="mis-empleos"])', bajar: 200 },
   { nombre: "promociones y una promoción", desde: "/promociones", abrir: 'main a[href*="/promociones/"]:not([href*="publicar"]):not([href*="mis-promociones"])', bajar: 200 },
   { nombre: "resultados y un perfil", desde: "/profesionales", abrir: '.ccr-search-card-slot a[href*="/profesionales/"]', bajar: 400 },
+  // 2026-12-26: the form's frame came with an empty card for the 180 ms its skeleton waited.
+  { nombre: "empleos y publicar empleo", desde: "/empleos", abrir: 'main a[href*="/empleos/publicar"]' },
   { nombre: "Mi panel y Herramientas", desde: "/dashboard/profesional", abrir: 'main button:has-text("Herramientas")', sesion: true },
   { nombre: "Mi panel y Solicitudes", desde: "/dashboard/profesional", abrir: 'main button:has-text("Solicitudes")', sesion: true },
   // QA 2026-12-23: the first tap on these went content, blank, skeleton, content (their skeleton waited 180 ms).
@@ -96,6 +98,40 @@ test("un enlace simple a otra pantalla no carga el documento de nuevo", async ({
   expect(new URL(page.url()).pathname).toBe("/empleos");
   expect(ida.reloaded, "the document was loaded again").toBe(false);
   expect(ida.blankMs).toBe(0);
+});
+
+// 2026-12-26: a generic list while the code arrived and then the section's own rows, two skeletons for one screen.
+for (const cuenta of ["professional", "client"] as const) {
+  test(`Estadísticas abre con un solo esqueleto: ${cuenta}`, async ({ page, baseURL, isMobile }) => {
+    test.skip(!isMobile, "The app is a phone screen.");
+    test.skip(!process.env.E2E_TEST_PASSWORD, "Requires the accounts of the tests.");
+    await blockThirdParty(page);
+    await loginAs(page, E2E_USERS[cuenta].email, E2E_USERS[cuenta].password);
+    await comoApp(page, baseURL!);
+    await preparar(page, "/dashboard/profesional");
+    const fila = page.getByTestId("panel-tab-statistics");
+    await fila.waitFor({ state: "visible", timeout: 30_000 });
+    const ida = await medirViaje(page, () => fila.click({ noWaitAfter: true }));
+    expect(ida.blankMs).toBe(0);
+    expect(ida.skeletonKinds, "two different skeletons").toBeLessThanOrEqual(1);
+  });
+}
+
+// 2026-12-26: the guide was painted at the job that was tapped and, a moment later, at its top.
+test("un enlace a una parte de otra pantalla la abre ahí y ahí se queda", async ({ page, baseURL, isMobile }) => {
+  test.skip(!isMobile, "The app is a phone screen.");
+  await blockThirdParty(page);
+  await comoApp(page, baseURL!);
+  await preparar(page, "/guias-de-precios");
+  const trabajo = page.locator('[data-price-top-job="limpieza-facial"]');
+  await trabajo.scrollIntoViewIfNeeded();
+  const ida = await medirViaje(page, async () => {
+    await trabajo.click({ noWaitAfter: true });
+    await page.waitForURL(/#limpieza-facial$/, { waitUntil: "commit" });
+  });
+  expect(new URL(page.url()).hash).toBe("#limpieza-facial");
+  expect(ida.scrollJumpMs, "it was seen at another height first").toBe(0);
+  expect(ida.scrollTo, "it ended at the top, not at the job").toBeGreaterThan(0);
 });
 
 test("la sonda ve un parpadeo cuando lo hay", async ({ page, baseURL, isMobile }) => {

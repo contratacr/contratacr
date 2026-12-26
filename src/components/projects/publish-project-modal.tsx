@@ -10,7 +10,7 @@ import { PantallaDeExito } from "@/components/ui/pantalla-de-exito";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { deslizarPaso, sacudirCampo } from "@/lib/motion/campo";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
-import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { alTocarEnlaceDeVentana, caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ import { useLocale } from "next-intl";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
 import { useAuth } from "@/hooks/use-auth";
 import { useAppDialog } from "@/hooks/use-app-dialog";
+import { useRouter } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { BARRA_ACCION_BASE } from "@/components/ui/acciones-al-pie";
 import { cn } from "@/lib/utils";
@@ -155,6 +156,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   const preguntando = useRef(false);
   const guardada = useRef(false);
   const conCambios = !!editar && (form.categoryId !== inicial.categoryId || form.description !== inicial.description || form.provinciaId !== inicial.provinciaId || form.cantonId !== inicial.cantonId);
+  const router = useRouter();
   const onClose = useCallback(() => {
     if (!conCambios || guardada.current) { cerrar(); return; }
     if (preguntando.current) return;
@@ -815,7 +817,9 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                   {t("close")}
                 </Button>
                 <Button asChild size="lg" className="h-auto min-h-12 min-w-0 flex-1 whitespace-normal px-3 py-2 text-center leading-tight sm:flex-none sm:px-8">
-                  <Link href={published.conPropuestas && published.id ? `/solicitudes/${published.id}` : "/dashboard/profesional?tab=sent_projects"} onClick={published.conPropuestas ? undefined : onClose} data-published-link>
+                  <Link href={published.conPropuestas && published.id ? `/solicitudes/${published.id}` : "/dashboard/profesional?tab=sent_projects"} replace={pagina}
+                    // As a page it gives its place in the history: back is not an empty form. As a window it closes first.
+                    onClick={pagina ? undefined : (evento) => alTocarEnlaceDeVentana(onClose, (href) => router.push(href))(evento)} data-published-link>
                     <span className="break-words">{published.conPropuestas ? t("guiadoVerSolicitud") : t("successGoToProjects")}</span>
                   </Link>
                 </Button>

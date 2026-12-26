@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, Award, Bell, Check, CheckCheck, ChevronRight, FileSignature, FileUser, Handshake, Headset, BriefcaseBusiness, MessageSquareMore, Search, Send, Star, Store, TrendingUp, UserCog, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { cerrarYAbrir, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { enEspacioPro } from "@/lib/espacio-pro";
 import { computeCompletion } from "@/lib/professional-completion";
 import { ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
@@ -79,7 +79,7 @@ export function VentanaGuias({ pro, title, subtitle, backLabel, onClose, onGo, o
   }, [abierta]);
 
   // Sale con la ventana ya fuera del historial: atrás desde la pantalla nueva vuelve al panel.
-  const salirA = (luego: () => void) => soltar(() => { onClose(); luego(); });
+  const salirA = (luego: () => void) => soltar(cerrarYAbrir(onClose, luego));
   const ir = (destino: DestinoDeGuia) => salirA(() => onGo(destino));
   const palabras = palabrasDeBusqueda(busqueda);
   const textoDe = (g: Guia) => [t(`items.${g.id}.title`), t(`items.${g.id}.short`), t(`items.${g.id}.words`), ...Array.from({ length: g.stepCount }, (_, i) => t(`items.${g.id}.steps.${i}`))].join(" ");

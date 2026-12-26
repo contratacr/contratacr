@@ -282,6 +282,8 @@ export function MobileAppBridge() {
       // A screen that is coming back goes to where it was left (RouteScrollReset), and one opened at a part of itself stays
       // there: this showed its top for one frame.
       if (seEstaReponiendo() || estaAbriendoEnSuLugar()) return;
+      // So does a link to a part of the page (#…): the router has just taken it there.
+      if (window.location.hash && document.getElementById(decodeURIComponent(window.location.hash.slice(1)))) return;
       document.querySelector<HTMLElement>("main:not(.ccr-page-route-loading)")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     });

@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { anunciarCambio } from "./hilo-objeto";
 import { seguirEnvio } from "./objeto";
 
 /**
@@ -34,9 +35,13 @@ export async function sendDirectMessage(db: Db, input: SendInput): Promise<Sent>
   const content = input.key ? digest(input) : undefined;
   // The object of the conversation gets the same send (docs/infra/mensajes-do.md). Off, nothing; on, nobody waits for it.
   const seen = seguirEnvio(db, { ...input, pedido: content, files: input.attachments, voiceMs: input.voice?.durationMs });
-  const sent = await save(db, input, content);
-  seen?.(sent);
-  return sent;
+  // And what it keeps to be read again stops being given before this is saved.
+  const done = await anunciarCambio(input.conversationId);
+  try {
+    const sent = await save(db, input, content);
+    seen?.(sent);
+    return sent;
+  } finally { done(); }
 }
 
 /** A retry uploads its files again: the same file has another path, so the path does not count. */

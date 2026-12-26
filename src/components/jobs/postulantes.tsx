@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import { FileText, Mail, MessageSquareText, UsersRound } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { regresoPorHistorial } from "@/lib/volver-por-historial";
 import { invalidateAppData } from "@/lib/app-data-invalidation";
 import { enlaceDocumento } from "@/components/jobs/tarjeta-postulacion";
 import { ESTADOS_POSTULACION, etiquetaDeEstado, textoDeRespuesta, type RespuestaFiltro } from "@/lib/jobs/postulacion";
@@ -36,7 +37,8 @@ export function Postulantes({ applications, resaltada }: { applications: Postula
   const [guardando, setGuardando] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resaltadaRef = useRef<HTMLLIElement | null>(null);
-  useEffect(() => { resaltadaRef.current?.scrollIntoView({ block: "center" }); }, []);
+  // Coming back from an applicant, the list returns to where it was left (RouteScrollReset), not to the highlighted row again.
+  useEffect(() => { if (!regresoPorHistorial()) resaltadaRef.current?.scrollIntoView({ block: "center" }); }, []);
   const ordenadas = [...filas].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   async function cambiar(id: string, status: string) {

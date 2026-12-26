@@ -33,7 +33,7 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
           <div className="min-w-0"><p className="break-words text-2xl font-bold">{text}</p><p className="break-words text-sm text-[#65758c]">{en ? subtitleEn : subtitle}</p></div>
         </div>
         <div data-form-loading-card aria-busy="true" className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
-          <div className="ccr-delayed-loading">
+          <div>
             <Skeleton immediate className="my-1 h-3 w-20 rounded-full" />
             <div className="mt-3 flex justify-around">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} immediate className="h-8 w-8 rounded-full" />)}</div>
             <Skeleton immediate className="mt-4 h-5 w-44 max-w-full rounded-full" />
@@ -44,7 +44,7 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
           </div>
         </div>
         <div aria-hidden="true" className={cn(BARRA_ACCION_FIJA, "z-20 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 sm:-mx-6 sm:sticky sm:bottom-0 sm:mt-5 sm:flex sm:justify-end sm:px-6 sm:pb-4")}>
-          <div className="ccr-delayed-loading flex w-full gap-2 sm:justify-end">
+          <div className="flex w-full gap-2 sm:justify-end">
             <Skeleton immediate className="h-12 flex-1 rounded-full sm:w-28 sm:flex-none" />
             <Skeleton immediate className="h-12 flex-1 rounded-full sm:w-32 sm:flex-none" />
           </div>

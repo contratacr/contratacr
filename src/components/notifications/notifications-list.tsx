@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
 import { NOTICES_IN_A_CARD, notificationActionHref, notificationActionLabel, notificationInMode } from "@/lib/notification-link";
 import { localizedNotificationCopy } from "@/lib/localized-notification";
+import { cerrarYAbrir } from "@/hooks/use-cerrar-con-atras";
 import { useMode } from "@/hooks/use-mode";
 import { canOffer } from "@/lib/auth/capabilities";
 import { NotificationBadge } from "@/components/notifications/notification-source-icon";
@@ -913,7 +914,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
                     {enIngles ? "Leave a Google review" : "Dejar reseña en Google"}
                   </a>
                 ) : destino && actionLabel ? (
-                  <button type="button" onClick={() => { setEnTarjeta(null); router.push(withBar(conRegresoANotificaciones(destino))); }} className={cn(boton, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
+                  <button type="button" onClick={cerrarYAbrir(() => setEnTarjeta(null), () => router.push(withBar(conRegresoANotificaciones(destino))))} className={cn(boton, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
                     {actionLabel}
                   </button>
                 ) : null}
