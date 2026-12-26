@@ -14,10 +14,10 @@ import {cn} from '@/lib/utils';
  * Secondary actions live in ONE «…» (edit first); there is no pencil and no second row of buttons any more.
  * The arrow keeps the name of the action («Ver cliente», «Ver cita»…) for screen readers.
  */
-export function ProRecordCard({icon:Icon,title,subtitle,meta,amount,onOpen,openLabel,openAriaLabel,onEdit,editLabel,actions,actionsLabel,disabled=false}:{
+export function ProRecordCard({icon:Icon,title,subtitle,meta,amount,onOpen,openLabel,openAriaLabel,onEdit,editLabel,actions,actionsLabel,disabled=false,keyboardNavigation=false}:{
  icon:LucideIcon;title:string;subtitle?:ReactNode;meta?:ReactNode;amount?:ReactNode;
  onOpen:()=>void;openLabel:string;openAriaLabel?:string;onEdit?:()=>void;editLabel?:string;
- actions?:CardAction[];actionsLabel?:string;disabled?:boolean;
+ actions?:CardAction[];actionsLabel?:string;disabled?:boolean;keyboardNavigation?:boolean;
 }){
  const menu:CardAction[]=[...(onEdit&&editLabel?[{label:editLabel,onClick:onEdit}]:[]),...(actions??[])];
  return <article data-pro-record-card data-fila-de-registro="" className={cn(FILA_DE_REGISTRO,'gap-1 pr-1.5 hover:border-[#bfe3f5] hover:bg-[#f8fcfe]',disabled&&'opacity-60')}>
@@ -32,7 +32,7 @@ export function ProRecordCard({icon:Icon,title,subtitle,meta,amount,onOpen,openL
    </span>
    {amount&&<span className="hidden shrink-0 whitespace-nowrap pl-1 text-right text-[17px] font-extrabold text-[#162543] sm:block">{amount}</span>}
   </button>
-  {menu.length>0&&<CardActionsMenu label={actionsLabel??title} actions={disabled?[]:menu} triggerClassName="border-0 hover:border-transparent"/>}
+  {menu.length>0&&<CardActionsMenu keyboardNavigation={keyboardNavigation} label={actionsLabel??title} actions={disabled?[]:menu} triggerClassName="border-0 hover:border-transparent"/>}
   <button type="button" disabled={disabled} onClick={onOpen} className="ccr-toque grid h-11 w-7 shrink-0 place-items-center"><ChevronRight aria-hidden className="h-4 w-4 text-[#9aa8ba]"/><span className="sr-only">{openLabel}</span></button>
  </article>;
 }

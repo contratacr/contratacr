@@ -1,7 +1,7 @@
 import {test,expect} from 'playwright/test';
 import {commercialFixture,cleanupCommercial,local,savedDraft,publishState,post,estimates,publications,snapshot,state,oldDocuments,estimateRows,publicationRows} from './private-estimate-commercial-list-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,esperarElegido,cancelarCotizacion} from './helpers';
 import {rowButton} from './pro-quote-row-phone';
 
 for(const language of ['es','en'] as const){
@@ -23,7 +23,7 @@ for(const language of ['es','en'] as const){
 
    // Claiming a manually delivered code is not acceptance.
    await gotoOK(clientPage,`/${language}/dashboard/cotizaciones`);
-   const client=clientPage.locator('[data-estimate-publications]'),claim=client.locator('[data-estimate-claim-form]');await client.locator('[data-estimate-claim-details] summary').click();
+   const client=clientPage.locator('[data-estimate-publications]'),claim=client.locator('[data-estimate-claim-form]');await client.locator('[data-estimate-claim-details] button[aria-expanded]').click();
    await claim.getByLabel(en?'Access code':'Código de acceso',{exact:true}).fill(first.input.recipient.code);
    await claim.getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();
    await clientPage.getByRole('dialog').last().getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();
@@ -108,11 +108,11 @@ for(const language of ['es','en'] as const){
    await (await rowButton(row,en?'Quote actions':'Acciones de cotización')).click();
    await page.getByRole('menuitem',{name:en?'Edit draft':'Editar borrador',exact:true}).click();
    const form=page.locator('[data-private-estimate-form]'),title=form.getByLabel(en?'Service or title':'Servicio o título',{exact:true});
-   await expect(title).toHaveValue(draftB.title);await expect(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true})).toHaveValue(f.secondClient);await expect(form.getByLabel(en?'Currency':'Moneda',{exact:true})).toHaveValue('CRC');
+   await expect(title).toHaveValue(draftB.title);await esperarElegido(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}),f.secondClient);await esperarElegido(form.getByLabel(en?'Currency':'Moneda',{exact:true}),'CRC');
    await title.fill('BORRADOR_B_LOCAL_SIN_GUARDAR');
-   const actions=page.locator('[data-private-estimate-actions]');await actions.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();
+   await cancelarCotizacion(page);
    await page.getByRole('dialog').last().getByRole('button',{name:en?'Keep editing':'Seguir editando',exact:true}).click();await expect(title).toHaveValue('BORRADOR_B_LOCAL_SIN_GUARDAR');
-   await actions.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true}).click();await expect(form).toHaveCount(0);
+   await cancelarCotizacion(page);await page.getByRole('dialog').last().getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true}).click();await expect(form).toHaveCount(0);
    expect(ownerWrites).toEqual([]);expect(errors).toEqual([]);expect(await snapshot(f)).toEqual(before);expect(await state(f)).toEqual(privateBefore);expect(await oldDocuments(f)).toEqual(old);expect(await estimateRows(f)).toEqual(draftsBefore);expect(await publicationRows(f)).toEqual(publicationsBefore);
   } catch(error){await page.screenshot({path:info.outputPath('commercial-list-failure.png'),animations:'disabled'}).catch(()=>{});throw error;}
   finally {await page.goto('about:blank').catch(()=>{});await clientPage.goto('about:blank').catch(()=>{});await cleanupCommercial(f);}

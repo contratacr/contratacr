@@ -1,8 +1,9 @@
 import {test,expect,type Page,type BrowserContext} from 'playwright/test';
+import {rowButton} from './pro-quote-row-phone';
 import {randomBytes,createHash} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {newCompanyInviteCode} from '../../src/lib/pro/team-roles';
@@ -74,9 +75,8 @@ for(const language of ['es','en'] as const)test(`F1-C: quote margins for allowed
   await warmLocalRoutes(page,['/api/pro/private-estimates?view=detail&estimateId='+estimateId,'/api/pro/team-roles?view=me',`${prefix}/dashboard/pro?tab=quotes`]);
   // (1) Editor (owner): cost, profit, margin and markup per line; per section; total.
   const openEditor=async(p:Page,required=true)=>{await openPro(p,`${prefix}/dashboard/pro?tab=quotes`,en);const row=p.locator(`[data-sales-estimate="private_estimate:${estimateId}"]`);await expect(row).toBeVisible({timeout:90000});
-   // Phones keep the row's buttons behind its «…».
-   const more=row.locator('[data-pro-row-more]');if(await more.isVisible()&&(await more.getAttribute('aria-expanded'))==='false')await more.click();
-   const edit=row.getByRole('button',{name:tr('Editar','Edit'),exact:true});if(!await edit.isVisible())return null;await edit.click();const e=p.locator('[data-private-estimate-editor]');
+   // «Editar» is the arrow of the row or an action of its «…».
+   const edit=await rowButton(row,tr('Editar','Edit'));if(!await edit.isVisible())return null;await edit.click();const e=p.locator('[data-private-estimate-editor]');
    if(!required){try{await e.waitFor({state:'visible',timeout:20000});}catch{return null;}}else await expect(e).toBeVisible({timeout:90000});return e;};
   const editor=(await openEditor(page))!;expect(editor).not.toBeNull();
   const line=(lineId:string)=>editor.locator(`[data-private-estimate-line="${lineId}"]`);
@@ -188,7 +188,7 @@ for(const language of ['es','en'] as const)test(`F1-C: document templates with p
   await expectNoHorizontalOverflow(page);await brand.locator('[data-document-branding-preview]').scrollIntoViewIfNeeded();await shot(page,`f1c-settings-preview-classic-${language}`,project);
   await settings.getByRole('radio',{name:tr('Moderna','Modern'),exact:true}).check();
   await settings.getByRole('radio',{name:tr('Derecha','Right'),exact:true}).check();
-  await settings.locator('[data-document-template-option="accent"] select').selectOption('terracota');
+  await elegir(settings.locator('[data-document-template-option="accent"] select'),'terracota');
   await settings.getByRole('radio',{name:'A4',exact:true}).check();
   await settings.locator('[data-document-template-show="unitPrices"]').uncheck();await settings.locator('[data-document-template-show="signature"]').uncheck();
   const terms=tr('50 % de adelanto y 50 % al entregar.','50% upfront and 50% on delivery.');await settings.locator('[data-document-template-terms]').fill(terms);

@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,esperarTextoElegido} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {PurchaseOrder,PurchaseOrderBudget,PurchaseOrderDetail,PurchaseOrderList} from '../../src/lib/pro/purchase-orders';
 
@@ -214,7 +214,7 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   const form=view.locator('[data-purchase-order-form="create"]');await expect(form).toBeVisible();
   const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true});await expect(overview).toBeEnabled();
   await form.locator('[data-po-field="title"]').fill(en?'Bathroom tiles':'Porcelanato del baño');await expect(overview).toBeDisabled();
-  await form.locator('[data-po-field="supplier"]').selectOption({label:'Ferretería Central'});await expect(form.locator('[data-po-field="supplierName"]')).toHaveCount(0);
+  await elegir(form.locator('[data-po-field="supplier"]'),{label:'Ferretería Central'});await expect(form.locator('[data-po-field="supplierName"]')).toHaveCount(0);
   const l0=form.locator('[data-po-line="0"]');
   await l0.locator('[data-po-line-field="description"]').fill('Porcelanato 60x60');await l0.locator('[data-po-line-field="quantity"]').fill('12,5');
   await l0.locator('[data-po-line-field="unit"]').fill('m²');await l0.locator('[data-po-line-field="price"]').fill('8.500');await l0.locator('[data-po-line-field="tax"]').fill('13');
@@ -256,7 +256,7 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   // Manual payment.
   await card.getByRole('button',{name:en?'Record payment':'Registrar pago'}).click();
   const payForm=card.locator('[data-po-pay-form]');await expect(payForm).toContainText(en?'No money is moved.':'No se mueve dinero.');
-  await payForm.locator('[data-po-pay-field="amount"]').fill('50000');await payForm.locator('[data-po-pay-field="method"]').selectOption('sinpe');await payForm.locator('[data-po-pay-field="reference"]').fill('SINPE-123');
+  await payForm.locator('[data-po-pay-field="amount"]').fill('50000');await elegir(payForm.locator('[data-po-pay-field="method"]'),'sinpe');await payForm.locator('[data-po-pay-field="reference"]').fill('SINPE-123');
   await payForm.getByRole('button',{name:en?'Save payment':'Guardar pago'}).click();
   await expect(card.locator('[data-po-total="detail-paid"]')).toContainText(money(5000000));
   await expect(card.locator('[data-po-total="detail-balance"]')).toContainText(money(9606250));
@@ -282,9 +282,9 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   await expect(view.locator('[data-po-total="total"]')).toContainText(money(14606250));await expect(view.locator('[data-po-total="paid"]')).toContainText(money(5000000));await expect(view.locator('[data-po-total="balance"]')).toContainText(money(9606250));
   // Round 2: on phones the filters are folded behind «Filtros».
   if(await view.locator('[data-po-filters-toggle]').isVisible()){await expect(view.locator('[data-po-filter="status"]')).toBeHidden();await view.locator('[data-po-filters-toggle]').click();}
-  await view.locator('[data-po-filter="status"]').selectOption('received');await expect(view.locator('[data-purchase-orders-empty]')).toContainText(en?'No purchase orders match these filters.':'Ninguna orden de compra coincide con estos filtros.');
+  await elegir(view.locator('[data-po-filter="status"]'),'received');await expect(view.locator('[data-purchase-orders-empty]')).toContainText(en?'No purchase orders match these filters.':'Ninguna orden de compra coincide con estos filtros.');
   await view.getByRole('button',{name:en?'Clear filters':'Quitar filtros'}).click();await expect(row).toBeVisible();
-  await view.locator('[data-po-filter="supplier"]').selectOption('Ferretería Central');await expect(row).toBeVisible();
+  await elegir(view.locator('[data-po-filter="supplier"]'),'Ferretería Central');await expect(row).toBeVisible();
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`po-list-${language}${mobile?'-mobile':''}.png`),fullPage:true});
   // Reload: persisted, with history.
   await page.reload();
@@ -331,13 +331,13 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   const staleView=page.locator('[data-purchase-orders]');await staleView.locator(`[data-purchase-order="${staleOrder.code}"]`).getByRole('button',{name:en?'Open':'Abrir',exact:true}).click({timeout:60000});
   const staleCard=staleView.locator(`[data-purchase-order-detail="${staleOrder.code}"]`);await staleCard.getByRole('button',{name:en?'Edit':'Editar',exact:true}).click();
   const staleForm=staleView.locator('[data-purchase-order-form="edit"]'),staleSelect=staleForm.locator('[data-po-line="0"] [data-po-line-field="link"]');
-  await expect(staleSelect).toHaveValue('alw:'+goneAllowance);await expect(staleSelect.locator('option:checked')).toHaveText(en?'Previous link (no longer available)':'Vínculo anterior (ya no disponible)');await expect(staleSelect).toHaveAttribute('aria-invalid','true');
+  await esperarElegido(staleSelect,'alw:'+goneAllowance);await esperarTextoElegido(staleSelect,en?'Previous link (no longer available)':'Vínculo anterior (ya no disponible)');await expect(staleSelect).toHaveAttribute('aria-invalid','true');
   await expect(staleForm.locator('[data-po-stale-link]')).toHaveText(en?'The selection is no longer approved or the allowance was archived. Choose another link or "Nothing linked" before saving.':'La selección ya no está aprobada o el monto previsto se archivó. Elija otro vínculo o "Sin vínculo" antes de guardar.');
   let stalePosts=0;const countPosts=(request:import('playwright/test').Request)=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/pro/purchase-orders')stalePosts++;};page.on('request',countPosts);
   await staleForm.getByRole('button',{name:en?'Save changes':'Guardar cambios'}).click();
   await expect(staleView.locator('[data-purchase-order-error]')).toContainText(en?'A line keeps a link that is no longer available. Choose another link or "Nothing linked" and save again.':'Una línea conserva un vínculo que ya no está disponible. Elija otro vínculo o "Sin vínculo" y guarde de nuevo.');expect(stalePosts).toBe(0);
   await expectNoHorizontalOverflow(page);await staleForm.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath(`po-stale-link-${language}${mobile?'-mobile':''}.png`)});
-  await staleSelect.selectOption('');await expect(staleForm.locator('[data-po-stale-link]')).toHaveCount(0);await staleForm.getByRole('button',{name:en?'Save changes':'Guardar cambios'}).click();
+  await elegir(staleSelect,'');await expect(staleForm.locator('[data-po-stale-link]')).toHaveCount(0);await staleForm.getByRole('button',{name:en?'Save changes':'Guardar cambios'}).click();
   await expect(staleView.getByRole('status').filter({hasText:en?'Purchase order saved.':'Orden de compra guardada.'})).toBeVisible();page.off('request',countPosts);expect(stalePosts).toBe(1);
   expect((await db.from('pro_purchase_order_lines').select('allowance_id').eq('owner_id',owner.id).eq('order_id',staleOrder.id).throwOnError()).data).toEqual([{allowance_id:null}]);
   // Printable copy escapes every user field (no markup or script from titles, suppliers, notes or lines).
