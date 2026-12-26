@@ -8,6 +8,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] Nada cambia en pantalla todavía. `node scripts/ci/verify-contrato-mi-negocio.mjs` lista qué secciones de Mi negocio no usan los componentes de Mi panel; `node --test tests/ci/contrato-mi-negocio.test.mjs` pasa.
 - [ ] Al revisar cada tanda del plan: la sección se compara a 390 px y 1280 px con su par de Mi panel (encabezado, primera fila, botón principal, vacío, esqueleto) y "←" sube un nivel sin rebotar.
+- [ ] Mi negocio › Trabajo, con una cita para hoy: "Proyectos de hoy" muestra cada trabajo como una fila igual a la de Cotizaciones de Mi panel (círculo de ícono, nombre completo, cliente y estado, la hora a la derecha, flecha) y al tocarla abre el trabajo. En teléfono, comprobar si ese bloque se ve (en la revisión local solo se vio en computadora).
 - [ ] Pendientes anotados por la auditoría: "←" de Estadísticas sale a Mi panel; el trabajo abierto vuelve a Citas del día; "Preparar visitas" no abre por dirección directa.
 
 ## Mi panel en computadora abre en las solicitudes de clientes (2026-12-25)

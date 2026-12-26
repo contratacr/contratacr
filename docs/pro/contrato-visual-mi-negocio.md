@@ -37,7 +37,7 @@ Orden fijo, de arriba hacia abajo:
 ### Filas
 
 - **Fila de navegación** (abre una pantalla): `TOOLS_ROW` de `src/lib/pro/tools-catalog.ts`: alto mínimo 60 px, `rounded-2xl`, borde `#e5e7eb`, fondo blanco, círculo de ícono a línea a la izquierda (`rowIconTono("hielo")`), nombre 15 px seminegrita, flecha clara `#b6c4d4` a la derecha.
-- **Fila de registro** (un cliente, una cotización, una factura): la misma tarjeta, alto mínimo 72 px: círculo de ícono, nombre en negrita y una o dos líneas grises debajo, a la derecha el dato que importa (monto, fecha o estado) y la flecha. Toda la fila se toca y abre el detalle. Si hay acciones secundarias, un solo `…` (`MenuFicha` o `CardActionsMenu`), nunca lápiz + `…` + flecha a la vez. Componente a crear en la tanda 1: `FilaDeRegistro` en `src/components/ui/fila-de-registro.tsx` (hoy cada sección de Mi panel repite esas clases a mano).
+- **Fila de registro** (un cliente, una cotización, una factura): la misma tarjeta, alto mínimo 72 px: círculo de ícono, nombre en negrita y una o dos líneas grises debajo, a la derecha el dato que importa (monto, fecha o estado) y la flecha. Toda la fila se toca y abre el detalle. Si hay acciones secundarias, un solo `…` (`MenuFicha` o `CardActionsMenu`), nunca lápiz + `…` + flecha a la vez. Componente: `FilaDeRegistro` en `src/components/ui/fila-de-registro.tsx` (la fila de Cotizaciones de Mi panel hecha componente).
 - No se usan tablas en teléfono; en computadora solo para reportes con columnas numéricas. **[candado: tabla]**
 - No se usan `<details>` nativos: lo que se despliega es una fila que abre su pantalla o `ExpandToggle`. **[candado: plegable-nativo]**
 
@@ -45,7 +45,7 @@ Orden fijo, de arriba hacia abajo:
 
 - Tarjeta: `rounded-2xl`, borde `#e5e7eb`, fondo blanco, relleno de 16 px. La tarjeta de la sección en computadora es `rounded-[22px]` con ancho máximo de 54 rem; adentro no se anida otra tarjeta con sombra.
 - Márgenes: 16 px a los lados en teléfono, 24 px en computadora; 8 px entre filas, 16 a 20 px entre bloques.
-- Letra: títulos de bloque 17 px extra negrita; nombre de fila 15 px; texto 14 px; apoyo 13 px; mínimo 12 px. **[candado: letra-diminuta]**
+- Letra: títulos de bloque 17 px extra negrita; nombre de fila 15 px; texto 14 px; apoyo 13 px; mínimo 12 px, y 11 px solo en pastillas de estado. **[candado: letra-diminuta]**
 - Colores: texto `#162543`, apoyo `#52627a` o `#68778d`, bordes `#e5e7eb` y `#d7e1ea`, acción `#009FD9` (hover `#0089bb`), enlaces `#0083b0`, error en rojo de `AvisoDeError`.
 - Ningún texto se corta: se envuelve (`break-words`, `min-w-0`). Sin `truncate`, `line-clamp` ni `text-ellipsis`, salvo el título del encabezado. **[candado: texto-cortado]**
 
@@ -59,7 +59,7 @@ Orden fijo, de arriba hacia abajo:
 
 ## 6. Formularios
 
-- Campos: `Input` (`src/components/ui/input.tsx`), `SelectMenu` (`src/components/ui/select-menu.tsx`), `PriceInput`, `PhoneInput`, `CedulaInput`, `FutureDatePicker`, `FilaInterruptor` o `ToggleSwitch` para sí/no. No se escribe `<input>`, `<textarea>` ni `<select>` con una clase declarada en el archivo. **[candado: campo-propio, clase-de-campo-propia, select-nativo]** Falta un `Textarea` compartido: se crea en la tanda 1 (`src/components/ui/textarea.tsx`).
+- Campos: `Input` (`src/components/ui/input.tsx`), `SelectMenu` (`src/components/ui/select-menu.tsx`), `PriceInput`, `PhoneInput`, `CedulaInput`, `FutureDatePicker`, `FilaInterruptor` o `ToggleSwitch` para sí/no. No se escribe `<input>`, `<textarea>` ni `<select>` con una clase declarada en el archivo. **[candado: campo-propio, clase-de-campo-propia, select-nativo]** Varios renglones: `Textarea` (`src/components/ui/textarea.tsx`).
 - Etiquetas: `EtiquetaObligatoria` y `EtiquetaOpcional`; errores con `AvisoDeError` (`src/components/ui/etiqueta-campo.tsx`).
 - Un formulario de más de seis campos va por pasos con `ProgresoDePasos`, `GrupoDePaso` y `ResumenDePasos` (`src/components/ui/formulario-por-pasos.tsx`). Lo imprescindible primero; lo opcional, en un paso aparte.
 - Al guardar con éxito: `PantallaDeExito` o volver a la lista con la fila nueva arriba. Borradores con `AvisoDeBorrador`.

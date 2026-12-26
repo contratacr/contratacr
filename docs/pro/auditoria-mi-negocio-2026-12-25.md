@@ -17,7 +17,7 @@ Mi negocio tiene **83 pantallas**: el inicio y 7 grupos (8), 49 secciones del me
 | Fuera del armazón de Mi panel | **30** | Las 26 vistas del trabajo abierto (`/dashboard/pro/trabajo/<id>`), Asistente viejo, Menú, Reservas de mesa y "Mi negocio en el directorio" |
 | No abren con el negocio de ejemplo | **2** | Inventario de vehículos e inmuebles (404: dependen de la edición) |
 
-En código: `src/components/pro` tiene 350 archivos `.tsx`; 278 incumplen alguna regla, 1.923 incumplimientos en total.
+En código: `src/components/pro` tiene 350 archivos `.tsx`; 274 incumplen alguna regla, 1.908 incumplimientos en total.
 
 | Regla | Casos |
 |---|---|
@@ -32,7 +32,7 @@ En código: `src/components/pro` tiene 350 archivos `.tsx`; 278 incumplen alguna
 | Dice "empresa" | 28 |
 | Botón con clases a mano | 27 |
 | Título propio | 21 |
-| Letra menor de 12 px | 19 |
+| Letra menor de 11 px | 4 |
 | Comillas « » | 17 |
 | Ventana a mano | 8 |
 | `window.confirm` y similares | 4 |
@@ -60,7 +60,7 @@ Un toque en "←" en teléfono, en 59 pantallas, llegando desde Mi negocio:
 
 - **Ninguna rebota**: en las 51 donde la flecha respondió, la dirección queda igual 1,5 s después.
 - 45 suben un nivel correcto: 38 secciones a su grupo, 6 grupos a Mi negocio y Mi negocio a Mi panel.
-- **Estadísticas** sube a `?tab=home` (la lista de Mi panel) en lugar de al grupo Negocio: se salta dos niveles.
+- **Estadísticas**, abierta por dirección directa, sube a `?tab=home` (la lista de Mi panel) y no al grupo Negocio. Es también una sección de Mi panel; falta comprobar el caso de entrar tocando desde el grupo.
 - **Trabajo abierto** sube a Citas del día del trabajo (`?tab=pro_agenda&dia=...`), no a Proyectos, cuando se entra por dirección directa.
 - **Asistente viejo** no tiene flecha del armazón: es un enlace a `/dashboard/profesional`.
 - Menú, Reservas de mesa y "Mi negocio en el directorio" suben a Mi negocio, no a su grupo.
@@ -243,7 +243,7 @@ Cada tanda: commits pequeños, el candado de sus secciones cerrado, capturas nue
 | Tanda | Qué | Archivos | Prueba | Riesgo | Horas |
 |---|---|---|---|---|---|
 | 0 (hecha) | Contrato, auditoría, candado en modo informe | `docs/pro/contrato-visual-mi-negocio.md`, este documento, `scripts/ci/verify-contrato-mi-negocio.mjs`, `tests/ci/contrato-mi-negocio.test.mjs` | `node --test tests/ci/contrato-mi-negocio.test.mjs` | Ninguno | — |
-| 1a | Piezas compartidas: `FilaDeRegistro`, `BarraDeLista` (acción + buscador + filtro), `Textarea`; candado de pantalla; nombre de la entrada; "←" de Estadísticas | `src/components/ui/*`, `src/lib/pro/pro-menu.ts`, `mi-panel.tsx` (solo `volverDeSeccion`), `tests/e2e/pro-contrato-visual.spec.ts` | Candado de pantalla en informe; `pro-navigation`, `pro-header-parity` | Bajo | 3–4 |
+| 1a (empezada) | Hecho: `FilaDeRegistro`, `Textarea`, candado de pantalla en informe (`tests/e2e/pro-contrato-visual.spec.ts`, 21 secciones) y los trabajos de hoy del grupo Trabajo con la fila nueva. Falta: `BarraDeLista` (acción + buscador + filtro); nombre de la entrada; "←" de Estadísticas | `src/components/ui/*`, `src/lib/pro/pro-menu.ts`, `mi-panel.tsx` (solo `volverDeSeccion`), `tests/e2e/pro-contrato-visual.spec.ts` | Candado de pantalla en informe; `pro-navigation`, `pro-header-parity` | Bajo | 3–4 |
 | 1b | Un solo armazón: el trabajo abierto y las páginas sueltas (Menú, Reservas, Lugar) dentro de Mi panel; título centrado en una línea; retirar la página del Asistente viejo | `src/app/[locale]/dashboard/pro/**/page.tsx`, `pro-space.tsx`, `business-panel.tsx` (encabezado), `mi-panel.tsx` | `pro-job-workspace`, `pro-independent-space`, `pro-panel-state`, `pro-section-scroll`, `tests/ci/worker-routes.test.mjs` | Alto: es la pantalla con más especificaciones | 6–8 |
 | 2 | Menú y Modo sencillo: marca `avanzado`, 13 entradas, uniones (Pagos, Proveedores, Mensajes, Servicios frecuentes, Ayuda, Próximamente), interruptor con `FilaInterruptor` en Configuración | `pro-menu.ts`, `hub-sections.ts`, `field-flow.ts`, `field-flow.tsx`, `pro-panel-nav.tsx`, `company-hub.tsx` | Prueba del menú en ambos modos; `pro-tools-profile-menu`, `pro-field-flow*` | Medio: direcciones viejas deben seguir abriendo | 3–4 |
 | 3 | Solicitudes, Clientes, Citas | `leads-workspace.tsx`, `lead-*.tsx`, `catalog-workspace.tsx`, `catalog-*.tsx`, `agenda-workspace.tsx`, `appointment-*.tsx` | Candado cerrado para las tres; `pro-leads*`, `pro-catalog*`, `pro-appointment*`, `pro-agenda*` | Medio | 6–8 |

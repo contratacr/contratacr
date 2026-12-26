@@ -17,6 +17,8 @@ import {crTodayISO} from '@/lib/time-cr';
 import type {AppointmentRequest} from '@/lib/pro/appointment-requests';
 import {businessSchema,type Business} from '@/lib/pro/business';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
+import {CalendarDays} from 'lucide-react';
 
 export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  const en=useLocale()==='en',params=useProSearchParams();
@@ -50,7 +52,7 @@ export function ProDay(){
  return <section data-pro-day hidden={!error&&!rows?.length&&pending!==true&&pending!=="error"} className="space-y-4">
   <ProRequestsPending onState={setPending}/>
   {!!rows?.length&&<h2 className="text-[17px] font-extrabold text-[#162543]">{t('today')}</h2>}
-  {error?<div role="alert"><p>{t('failed')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<PanelListSkeleton compacto rows={2} />:rows.length===0?null:<div className="divide-y divide-[#eef2f6] sm:rounded-xl sm:border sm:border-[#d7e1ea] sm:bg-white sm:px-3">{rows.slice(0,5).map(row=><button key={row.id} type="button" onClick={()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})} className="block min-h-11 w-full py-3 text-left"><span className="block font-semibold">{row.service}</span><span className="block text-sm text-[#52627a]">{row.client} · {time(row.start)} · {t(row.cancelled?'cancelled':row.stage==='completed'?'completed':'scheduled')}</span></button>)}</div>}
+  {error?<div role="alert"><p>{t('failed')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<PanelListSkeleton compacto rows={2} />:rows.length===0?null:<div data-pro-day-rows className="space-y-2">{rows.slice(0,5).map(row=><FilaDeRegistro key={row.id} icono={CalendarDays} titulo={row.service} detalle={<>{row.client} · {t(row.cancelled?'cancelled':row.stage==='completed'?'completed':'scheduled')}</>} subdato={time(row.start)} onClick={()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})}/>)}</div>}
   {(more||(rows?.length??0)>5)&&<p className="text-sm">{t('more')}</p>}
   {!!rows?.length&&<Button type="button" variant="secondary" onClick={()=>navigatePro('pro_agenda',{dia:day})}>{t('allWork')}</Button>}
  </section>;

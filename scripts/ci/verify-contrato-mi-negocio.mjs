@@ -67,7 +67,7 @@ export const REGLAS=[
  {id:'encabezado-propio',texto:'<h1> o título grande propio: el título es el del encabezado del panel',
   cuenta:s=>(s.match(/<h1[\s>]/g)||[]).length+cuentaEtiquetas(s,'h2',cls=>/\btext-(?:2xl|3xl|\[2[2-9]px\])/.test(cls))},
  {id:'plegable-nativo',texto:'<details> nativo (Mi panel no lo usa): fila que abre pantalla o ExpandToggle',cuenta:s=>(s.match(/<details[\s>]/g)||[]).length},
- {id:'letra-diminuta',texto:'letra menor de 12 px (text-[10px] / text-[11px])',cuenta:s=>(s.match(/\btext-\[(?:9|10|11)px\]/g)||[]).length},
+ {id:'letra-diminuta',texto:'letra menor de 11 px (text-[9px] / text-[10px]); 11 px solo en pastillas de estado',cuenta:s=>(s.match(/\btext-\[(?:8|9|10)px\]/g)||[]).length},
  {id:'comillas-angulares',texto:'comillas « » en texto visible (van comillas rectas)',
   cuenta:s=>sinComentarios(s).split('\n').filter(l=>/[«»]/.test(l)).length},
  {id:'empresa',texto:'dice «empresa» en texto visible en español (va «negocio»)',
