@@ -101,7 +101,8 @@ test('sizes, a price with no «mil», what goes separately and a line taken out'
  ['es',['ayudeme con una cotizacion','la mano de obra 150 mil','los materiales 90 mil','quite el flete','cuanto queda'],/sumar con seguridad/],
  ['es',['pagamos el regalo entre 6','costo 42 mil','cuanto pone cada uno'],/₡42\.000 ÷ 6 = ₡7\.000/],
  // With no currency, or by the month: it is not added up, and it is not a published price either.
- ['en',['help me with a quote','3 days at 120 a day plus 80 for materials','total please'],/cannot add it up safely/],
+ // Round 62: it is asked in which currency, instead of only saying that it cannot be added up.
+ ['en',['help me with a quote','3 days at 120 a day plus 80 for materials','total please'],/Which currency are those amounts in/],
  ['en',['help me price a job','mowing 45 dollars a visit','4 visits a month','how much a month'],/cannot add it up safely/,/published/],
 ]));
 test('nothing false in a resume: a year without work, the family, the studies and what they take back',()=>van([

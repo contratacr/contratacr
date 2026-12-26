@@ -77,7 +77,7 @@ const DICHOS:Record<string,string[]>={
  peluqueria_canina:['banar al perro','banar a mi perro','grooming','peluqueria para perro','dog groomer','pet grooming'],
  unhas:['uñas acrilicas','manicure','pedicure','acrilica','nail salon','nail','uñas'],
  maestro_obras:['maestro de obra'],
- construccion:['albanil','construir','tapia','chorrear','chorrea','contrapiso','builder','contractor'],
+ construccion:['albanil','contratista','construir','tapia','chorrear','chorrea','contrapiso','builder','contractor'],
  remodelacion:['remodelar','remodel','renovation'],
  limpieza_piscinas:['piscina','picina','pool cleaning','pool'],
  contabilidad:['contador','declaracion','hacienda','planilla','accountant','bookkeeper'],
