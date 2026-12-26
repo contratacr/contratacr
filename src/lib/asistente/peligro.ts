@@ -351,6 +351,8 @@ function puedo(k:Peligro,t:string,grave:boolean,l:L,/** Off the current already,
   if(!libre&&/\b(?:jal\w*|empuj\w*|pull|push|apart\w*)\b.*\b(?:con|with|using)\b/.test(t))return T.separar[l];
  }
  if(grave&&g==='luz'&&!suelto&&(/\b(?:separ\w*|despeg\w*|solt\w*|separate|push (?:him|her|them)|get (?:him|her|them) off)\b/.test(t)||/\b(?:palo|escoba|tabla|silla|guantes|cobija|alfombra|toalla|stick|broom|chair|gloves|wood\w*)\b/.test(t)))return T.separar[l];
+ // «How do I get her off it», still stuck to it: never the helmet of a crash (round 54).
+ if(grave&&g==='luz'&&!suelto&&!YA_SUELTO.test(t)&&n<=9&&/\b(?:como|how|que hago para)\b/.test(t)&&/\b(?:(?:l[oa] )?(?:quit\w*|sac\w*|jal\w*|agarr\w*)|(?:get|pull|take|grab) (?:him|her|them))\b/.test(t)&&!/\b(?:casco|helmet|ropa|clothes)\b/.test(t))return T.separar[l];
  if(g==='aire'&&/\b(?:despiert\w*|wake)\b/.test(t)&&!/\bno (?:se )?despiert\w*|\bwont wake\b/.test(t))return T.despertar[l];
  if(grave&&g==='aire'&&/\b(?:acuest\w*|acost\w*|dorm\w*|duerm\w*|descans\w*|sleep|lay|lie down|rest)\b/.test(t))return T.acostarAire[l];
  if(grave&&!(g==='luz'&&suelto)&&P_MOVER.test(t)&&!P_COSA.test(t)&&k!=='espacio'&&k!=='intoxicacion'){if(g==='aire')return /\b(?:sac\w*|llev\w*|muev\w*|mov\w*|carg\w*|arrastr\w*|jal\w*|move|pull|drag|carry|take|get (?:him|her|them) out)\b/.test(t)?T.moverAire[l]:null;return (g==='luz'?T.moverLuz:g==='linea'?T.moverLinea:T.moverResto)[l];}

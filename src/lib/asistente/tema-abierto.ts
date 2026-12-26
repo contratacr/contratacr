@@ -178,6 +178,8 @@ export function deLaRonda54(text:string,o:{dichos:readonly string[];antes:readon
  if((abierto||OCULTA(t))&&!borrando){
   const varias=[/\b(?:resenas?|reviews?|calificacion\w*)\b/,/\b(?:chats?|mensajes?|messages?|conversacion\w*|conversations?|escrib\w*|contact\w*|write|message|reach)\b/].filter(r=>r.test(t)).length;
   if(OCULTA(t)&&(varias!==1||VOLVER.test(t)))return VOLVER.test(t)?'perfil_reactivar':/^(?:(?:i|yo|ya|es que|hola|hi) )*(?:hid|ocult[eo]|escondi|deshabilite|desactive|disabled|deactivated|paused|pause)\b/.test(t)||varias>1?'perfil_oculto':null;
+  if(n<=10&&/\b(?:sign up|register|registr\w*|create (?:a|another)|crear (?:otra|la|una)|start over|empezar de cero)\b/.test(t)&&/\b(?:again|otra|de nuevo|have to|need to|tengo que|new|another|over)\b/.test(t))return 'perfil_reactivar';
+  if(n<=10&&/\b(?:see me|find me|me (?:ven|veran|encuentran)|vuelvo a salir|salgo)\b/.test(t)&&/\b(?:right|away|after|de una vez|enseguida|inmediat\w*|ya|again|otra vez|de nuevo)\b/.test(t))return 'perfil_reactivar';
   if(varias===1&&/\b(?:resenas?|reviews?|calificacion\w*)\b/.test(t))return 'perfil_resenas';
   if(varias===1&&n<=16)return 'perfil_chats';
   if(n<=9&&VOLVER.test(t))return 'perfil_reactivar';
@@ -186,6 +188,7 @@ export function deLaRonda54(text:string,o:{dichos:readonly string[];antes:readon
  // Another phone, email or name: what happens with the rest of the account.
  const CAMBIA=(x:string)=>/\b(?:cambi\w*|corrij\w*|corrig\w*|correg\w*|actualiz\w*|puse mal|chang\w*|updat\w*|fix)\b/.test(x)&&/\b(?:numero|telefono|whatsapp|celular|correo|email|e mail|mail|nombre|number|phone|name)\b/.test(x)&&!/\b(?:categoria|negocio|solicitud|empleo|vacante|business|category|request|job)\b/.test(x)&&!/\b(?:a|al|de|del|of|for) (?:la|el|mi|my|the|our|nuestr[oa]) (?!perfil|cuenta|profile|account|correo|telefono|numero|nombre|whatsapp|celular|email|phone|number|name)[a-z]{4,}/.test(x);
  const cambiando=previas.slice(-3).some(CAMBIA)||fue(o.dichos,'dato_cambiado','dato_fotos','dato_chats'),COSA=/\b(?:chats?|mensajes?|messages?|conversacion\w*|conversations?|fotos?|photos?|pictures?|resenas?|reviews?|trabajos|clientes|perfil|profile)\b/;
+ if(cambiando&&n<=12&&/\b(?:me (?:encuentran|hallan|localizan|escriben|contactan|llaman)|(?:find|reach|contact) me)\b/.test(t))return 'siguen_escribiendo';
  const PIERDE=/\b(?:borr\w*|pierd\w*|perd\w*|elimin\w*|lose|lost|delet\w*|gone|erase\w*|disappear\w*|desaparec\w*|qued\w*|sigue[n]?|conserv\w*|keep|stay)\b/;
  const ya=fue(o.dichos,'dato_cambiado','dato_fotos','dato_chats'),cual=():Clave=>!ya?'dato_cambiado':/\b(?:chats?|mensajes?|messages?|conversacion\w*|conversations?)\b/.test(t)?'dato_chats':/\b(?:fotos?|photos?|pictures?|resenas?|reviews?)\b/.test(t)?'dato_fotos':'dato_cambiado';
  if((cambiando||CAMBIA(t))&&COSA.test(t)&&PIERDE.test(t)&&!/\b(?:quiero|como|how|want to) (?:\w+ )?(?:borr|elimin|quit|delet|remov)\w*/.test(t)&&!/\b(?:aviso|notific\w*)\b/.test(t))return cual();
@@ -193,6 +196,7 @@ export function deLaRonda54(text:string,o:{dichos:readonly string[];antes:readon
  if(/\b(?:who (?:pays|is paying) for (?:the |this |your )?(?:site|website|app|platform|contratacr|all this|this)|who funds (?:you|this|it|the \w+)|quien (?:paga|financia|mantiene) (?:el sitio|la pagina|la app|la plataforma|contratacr|todo esto|esto|a ustedes))\b/.test(t))return 'cobro_financia';
  // «So they do take a percentage?», once it was said that it is free.
  if(/\b(?:porcentaje|percentage|percent|tajada|take a cut|a cut|commission|comision)\b/.test(t)&&n<=12&&(u.some(d=>/\b(?:gratis|free)\b/.test(d))||/\b(?:ustedes|contratacr|you)\b/.test(t))&&/\b(?:cobr\w*|quit\w*|dej\w*|llev\w*|rebaj\w*|agarr\w*|take|charge|keep|get|hay|there|entonces|so)\b/.test(t)&&!/\b(?:adelant\w*|deposit\w*|down payment|electricista|plomero|abogad\w*|lawyer|agente|realtor|bienes raices)\b/.test(t))return fue(o.dichos,'cobro_porcentaje')?'cobro_profesional':'cobro_porcentaje';
+ if(n<=9&&/\b(?:cobran|cobra|charge|pay|pago)\b.{0,12}\b(?:por|for|to|to be|para) (?:salir|aparecer|estar|registrar\w*|anunciar\w*|appear\w*|show\w*|be\w*|list\w*|sign\w*)(?: (?:ahi|aqui|en (?:la|el) \w+|here|there|up|on \w+|listed|in \w+))*$/.test(t))return 'cobro_profesional';
  return null;
 }
 export function deLaRonda53(text:string,o:{dichos:readonly string[];lista:boolean}):Clave|null{

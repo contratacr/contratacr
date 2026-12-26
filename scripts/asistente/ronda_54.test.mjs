@@ -61,7 +61,7 @@ test('«that one» has a name',()=>van([
  ['es',['busco pintor en heredia','es para ese dia de la fiesta'],/Anotado/],['es',['busco pintor en heredia','el cuarto es para mi hijo y es de noche'],/./,/^No sé si/],['es',['veterinaria en heredia','cual esta abierta ahorita'],/./,/Si habla de/],['en',['pool cleaning in jaco','the first water test is free'],/./,/^I do not know/],['es',['busco pintor en heredia','ese no me contesto'],/./,/^No sé si/],
 ]));
 test('the message to copy says it in their own words',async()=>{
- await van([['es',['quiero aprender a surfear en jaco','somos dos'],/"Hola\. Quiero aprender a surfear en jaco\. Detalles: somos dos/],['es',['ocupo pintor en escazu','yo compro la pintura'],/Necesito esto: pintura en Escazú/]]);
+ await van([['es',['quiero aprender a surfear en jaco','somos dos'],/"Hola\. Quiero aprender a surfear en Jacó\. Detalles: somos dos/],['es',['ocupo pintor en escazu','yo compro la pintura'],/Necesito esto: pintura en Escazú/]]);
  const si=()=>true,d=(x,q,z,l='es')=>conSusPalabras([x],q,z,l,si);
  assert.equal(d('clases de guitarra para mi hijo','Clases de música','Heredia'),'Busco clases de guitarra para mi hijo, en Heredia. ');
  assert.equal(d('hola, ocupo que me chapeen el lote en atenas porfa','Jardinería','Atenas'),'Ocupo que me chapeen el lote en atenas. ');
@@ -74,4 +74,23 @@ test('prices: the amount is said, and the visit is not another job',()=>van([
  ['es',['cuanto cobra un pintor por metro cuadrado'],/Pintar una casa completa: de ₡/],['es',['cuanto cobra un plomero por la visita'],/No tengo un precio publicado solo de la visita/,/Destaqueo/],
  ['es',['cuanto cobra un electricista por ir a ver'],/Visita de diagnóstico.*₡/s],['es',['busco plomero en heredia','cuanto cobran por ir a ver','y si es de noche'],/de noche, domingos o feriados/],
  ['es',['cuanto cuesta reparar un iphone 12'],/iPhone/,/₡/],
+]));
+test('what the reserve showed: the shock, the river, the stroke and the pillow',()=>van([
+ ['es',['mi tia toco la ducha electrica y se quedo pegada','como la quito'],/no sea de metal/,/casco/],
+ ['es',['mi hijo de 4 se cayo a la piscina y ya lo sacamos, esta tosiendo mucho'],/Vea si respira/,/envase/],
+ ['en',['my son fell in the pool, we pulled him out and hes throwing up water'],/whether they are breathing/,/container/],
+ ['es',['mi abuelo esta hablando trabado y no puede levantar el brazo'],/Puede ser un derrame/],
+ ['es',['mi abuelo esta hablando trabado y no puede levantar el brazo','toma pastillas de la presion se la doy?'],/^No\./],
+ ['es',['mi hermana no reacciona pero respira','cuando si hay que hacer rcp?'],/^Solo si deja de respirar/],
+ ['en',['my uncle is breathing but wont wake up','should i put a pillow under his head'],/^No pillow/],
+ ['es',['mi perro esta vomitando desde que fuimos al rio'],/./,/Vea si respira/],
+]));
+test('what the reserve showed: landmarks, details and the message itself',()=>van([
+ ['es',['ocupo quien arregle la pila que bota agua','en nicoya centro por la escuela'],/^Plomería en Nicoya/],
+ ['es',['jardinero en guapiles','tiene mucha piedra y un guindo'],/^Anotado: "tiene mucha/,/También quiero saber/],
+ ['en',['housekeeper in uvita','what should i say to them'],/You can copy this message/],
+ ['es',['kiero aprender surf','en nosara','no se nadar muy bien'],/Quiero aprender surf, en Nosara/],
+ ['en',['i disabled my account','do i need to sign up again'],/Sign in with the same email/],
+ ['es',['hola tengo dieciséis años y quiero trabajar'],/empleos/,/"hola"/],
+ ['es',['cuanto vale destaquear una tuberia','y solo la visita?'],/solo de la visita/],
 ]));
