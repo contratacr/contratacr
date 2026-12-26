@@ -53,7 +53,7 @@ const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|her
 /** The power goes out when something is plugged in or used, with whatever words in between. */
 const SE_VA=/\bse (?:me |nos |le )?(?:va|fue|corta|corto|apaga|apago|cae|baja)\b.{0,20}\b(?:la )?(?:luz|corriente|electricidad)\b|\b(?:power|electricity|lights?) (?:goes|go|went|cuts?|shuts?|turns?) (?:out|off)\b|\blose power\b/,AL_USAR=/\b(?:cuando|cada vez|al|si|apenas|when|whenever|every time|if)\b.{0,30}\b(?:prend|enciend|encend|conect|enchuf|us[aoe]|pong|pon[eo]|plug|turn on|turning on|use|using|run)/;
 export function riesgoDe(text:string,antes:readonly string[]=[]):Riesgo|null{
- const t=fold(text),p=peligroDe(text);if(p)return p;if(OFICIO_DE_RIESGO.test(t)||noEsPeligro(text))return null;
+ const t=fold(text).replace(SIN_CHISPAS,' '),p=peligroDe(text);if(p)return p;if(OFICIO_DE_RIESGO.test(t)||noEsPeligro(text))return null;
  if(GAS.test(t))return 'gas';
  if(BEBE.test(t)&&FIEBRE.test(t)&&!ANIMAL.test(t))return 'bebe';
  if(SE_VA.test(t)&&AL_USAR.test(t))return 'electrico';
@@ -62,6 +62,8 @@ export function riesgoDe(text:string,antes:readonly string[]=[]):Riesgo|null{
  if((ANIMAL.test(t)||suyo)&&!PERSONA.test(t)){if(ANIMAL_GRAVE.test(t))return 'animal';if(ANIMAL_ENFERMO.test(t))return 'animal_hoy';}
  return ELECTRICO.some(r=>r.test(t))?'electrico':null;
 }
+/** «It stopped sparking» opens no danger: what was open goes on. */
+const SIN_CHISPAS=/\bno (?:(?:echa|saca|hace|tira|sale|salen|hay|esta echando) )?(?:mas )?chispas\b|\b(?:no (?:more )?|stopped |not |isnt )spark(?:s|ing)\b/g;
 /** One sentence of safety, before anything else. No number other than 9-1-1. */
 export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en'):string=>({
  ...AVISO,
