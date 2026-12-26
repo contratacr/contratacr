@@ -47,10 +47,10 @@ export const TABLES:Record<string,Columns>={
  dir_place_offers:columns('id:id place_id:id title:text terms:text starts_on:id ends_on:id on_checkin:bool status:text created_at:id'),
  dir_place_about:columns('place_id:id about:text'),
  dir_place_order_links:columns('place_id:id channel:text value:text'),
- pro_menu_settings:columns('place_id:id prices_include_iva:bool prices_include_service:bool service_charge:bool iva_bps:num service_bps:num updated_at:id'),
- pro_menu_sections:columns('id:id place_id:id name_es:text name_en:text description_es:text description_en:text sort:num status:text created_at:id'),
+ pro_menu_settings:columns('place_id:id prices_include_iva:bool prices_include_service:bool service_charge:bool iva_bps:num service_bps:num updated_at:id revision:num menu_version:num'),
+ pro_menu_sections:columns('id:id place_id:id name_es:text name_en:text description_es:text description_en:text sort:num status:text created_at:id revision:num'),
  pro_menu_items:columns(`id:id section_id:id name_es:text name_en:text description_es:text description_en:text price_minor:num dietary:json availability:text available_from:id available_until:id
-  photo_url:text photo_alt_es:text photo_alt_en:text sort:num status:text created_at:id`),
+  photo_url:text photo_alt_es:text photo_alt_en:text sort:num status:text created_at:id revision:num origin:text`),
  // The data of a business. dir_place_details is a view of the source (813): what dir_places lacks here, with its hours and the source of
  // each field. Its history and receipts, and the notes of the sources, stay in the source.
  dir_place_details:columns(`id:id name_normalized:text country_code:text admin_area_3:text address_line:text location_precision:text phone:text website:text email:text attributes:json revision:num
@@ -157,12 +157,16 @@ export const TABLES:Record<string,Columns>={
  profile_address_rows:columns('slug:text professional_id:id address:text tail:text'),
  moved_profile_rows:columns('professional_id:id place_id:id legacy_slug:text'),
 };
+/** Columns that the source began to give later (909): until it does, the copy goes on without them, and in D1 they are null. */
+export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:['revision','menu_version'],pro_menu_sections:['revision'],pro_menu_items:['revision','origin']};
 /** The areas that D1 may save first (first.ts): the function that repeats it in Supabase, and what makes a row of each table unique
  * for the person who owns it (the first column). D1 has the same unique index (migration 0024).
  * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent.
  * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
 export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review is in the key of the note. */owed?:Record<string,number>};
+/** Who changed the menu, and what they did. */
+const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
@@ -183,6 +187,9 @@ export const LED:Partial<Record<Area,Led>>={
  empleos:{apply:'area_apply',shared:true,tables:{job_posts:['id'],job_applications:['job_id','applicant_id']},carry:{job_applications:"select json_object('papers',json_extract(x.data,'$.papers')) from application_tells x where x.job_id=t.job_id and x.applicant_id=t.applicant_id"}},
  // The lists of businesses that are not shared. Sharing, and saving a vehicle or a property, are written in Supabase (docs/infra/guardados-d1.md, section 7).
  guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']}},
+ // Only the menu of a business, by whoever manages it in Mi negocio (lib/directory/d1/menu-first.ts). Its queue is by business. Supabase asks again whether that person may.
+ ficha:{apply:'area_apply',shared:true,take:50,tables:{pro_menu_settings:['place_id'],pro_menu_sections:['id'],pro_menu_items:['id']},within:{pro_menu_items:['section_id','pro_menu_sections']},
+  carry:{pro_menu_settings:MENU_CHANGE,pro_menu_sections:MENU_CHANGE,pro_menu_items:MENU_CHANGE}},
 };
 export const areaOf=(table:string)=>(Object.keys(AREAS) as Area[]).find(a=>AREAS[a].tables.includes(table))!;
 /** The area whose switch and queue decide the writes of a table; not always the one that copies it. */

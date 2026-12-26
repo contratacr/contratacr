@@ -5647,3 +5647,16 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Un negocio con el mismo teléfono, o el mismo nombre en el mismo cantón, que un profesional de la lista sale una sola vez.
 - «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
 - Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.
+
+## El menú de un negocio guardado primero en D1 (2026-12-26, apagado; `PLACE_D1_WRITE`, `docs/infra/menu-primero-d1.md`)
+
+- [ ] Mi negocio › Menú: crear, editar, archivar y ordenar secciones y platos, publicar varios a la vez, y cambiar impuesto y servicio. Cada cambio se ve al momento, al recargar y en la página pública del menú.
+- [ ] El mismo menú abierto en dos pestañas: la segunda pide recargar y no se pierde nada.
+- [ ] Con otra cuenta (cliente y profesional) que no administra el negocio: no abre ni cambia ese menú. Quien dejó de administrarlo, tampoco.
+- [ ] Cambiar en Mi negocio y abrir enseguida el menú en Pro: está el cambio.
+- [ ] Apagar la variable con cambios recién hechos: siguen ahí.
+
+## Fotos de un mensaje que no se entregó (2026-12-26, apagado; `docs/infra/mensajes-do.md`, sección 13)
+
+- [ ] Una foto que quedó en espera y se rechaza porque la otra persona bloqueó: quien la envió ve "No se envió", sin la foto. Las fotos ya entregadas siguen abriendo.
+- [ ] Eliminar una cuenta con una foto en espera: la foto ya no está en el almacenamiento.

@@ -1,6 +1,6 @@
 import type {D1Database,D1Statement} from '../directory/d1/read';
 import {sourceHost,supabaseRpc,type SourceRpc} from '../directory/d1/sync';
-import {AREAS,AREA_NAMES,LED,TABLES,areaOf,ledBy,type Area} from './tables';
+import {AREAS,AREA_NAMES,LATER_COLUMNS,LED,TABLES,areaOf,ledBy,type Area} from './tables';
 import {drainFirst} from './first';
 import {drainEvents} from './event-queue';
 
@@ -28,7 +28,7 @@ export const notPending=(table:string,columns:readonly string[],from:(c:string)=
 
 export function storeStatements(db:D1Database,table:string,rows:readonly SourceRow[],at:number,run:number,guard=false):D1Statement[]{
  if(!rows.length)return [];
- const spec=TABLES[table]!,names=Object.keys(spec);
+ const spec=TABLES[table]!,names=Object.keys(spec).filter(c=>c in rows[0]!.r||!LATER_COLUMNS[table]?.includes(c));
  // A column that the copy does not know (or lost) means that the source changed: stop, and the pages read the source.
  for(const {r} of rows)if(Object.keys(r).length!==names.length||names.some(c=>!(c in r)))throw new Error(`${table}: other columns`);
  const text=JSON.stringify(rows);

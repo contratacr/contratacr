@@ -216,7 +216,8 @@ test("the three lists of tables and columns are the same, and what is internal n
   const listed = (await pg.query("select tbl,cols from area_sync_tables where area='ficha' or tbl='dir_places'")).rows;
   assert.deepEqual(listed.map((r) => r.tbl).sort(), [...TABLES, "dir_places"].sort());
   for (const { tbl, cols } of listed) {
-    assert.deepEqual([...cols].sort(), Object.keys(app.TABLES[tbl]).sort(), tbl);
+    // What 909 adds is compared in menu-primero-d1.test.mjs.
+    assert.deepEqual([...cols, ...(app.LATER_COLUMNS[tbl] ?? [])].sort(), Object.keys(app.TABLES[tbl]).sort(), tbl);
     assert.deepEqual(globalThis.__d1.sql.prepare(`select name from pragma_table_info('${tbl}')`).all().map((r) => r.name).filter((n) => !n.startsWith("_")).sort(), [...cols].sort(), `${tbl} in D1`);
     for (const { c, d } of (await pg.query("select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name=$1 and column_name=any($2)", [tbl, cols])).rows)
       assert.equal(app.TABLES[tbl][c], d === "boolean" ? "bool" : ["integer", "bigint", "numeric", "smallint"].includes(d) ? "num" : ["jsonb", "ARRAY"].includes(d) ? "json" : d === "text" ? "text" : "id", `${tbl}.${c}`);
@@ -231,7 +232,8 @@ test("the first load copies every row with the same content, and counts both sid
   await fill();
   const sort = (l) => l.map((r) => JSON.stringify(Object.keys(r).sort().map((k) => [k, r[k]]))).sort();
   for (const t of [...TABLES, "dir_places"]) {
-    const want = (await pg.query(`select jsonb_build_object(${Object.keys(app.TABLES[t]).map((c) => `'${c}',${c}`)}) j from public.${t}`)).rows.map((r) => r.j);
+    // Without 909 the source does not give these, and in the copy they are null.
+    const want = (await pg.query(`select jsonb_build_object(${Object.keys(app.TABLES[t]).map((c) => `'${c}',${app.LATER_COLUMNS[t]?.includes(c) ? "null" : c}`)}) j from public.${t}`)).rows.map((r) => r.j);
     assert.ok(want.length > 1, t); assert.deepEqual(sort(rowsOf(t)), sort(want), t);
     const c = JSON.parse(state(`compared_${t}`, t === "dir_places" ? "resenas" : "ficha")); assert.deepEqual([c.source, c.copy], [want.length, want.length], t);
   }
@@ -420,8 +422,9 @@ test("every write of these tables in the application goes through writeArea", ()
   const TABLE = new RegExp(`from\\('(${TABLES.join("|")})'\\)\\s*\\.(update|insert|upsert|delete)`), files = readdirSync("src", { recursive: true }).filter((f) => /\.tsx?$/.test(f)); let found = 0;
   for (const f of files) {
     const lines = readFileSync(`src/${f}`, "utf8").split("\n");
-    lines.forEach((l, i) => { if (/^\s*(\/\/|\*)/.test(l) || !(RPC.test(l) || TABLE.test(l))) return; found++; const near = lines.slice(Math.max(0, i - 12), i + 1).join("\n"); assert.ok(/writeArea\(\[?'/.test(near), `${f}:${i + 1}`); });
+    lines.forEach((l, i) => { if (/^\s*(\/\/|\*)/.test(l) || !(RPC.test(l) || TABLE.test(l))) return; found++; const near = lines.slice(Math.max(0, i - 12), i + 1).join("\n"); assert.ok(/writeArea\(\[?'|writeLed<Result>\('ficha'|await writeMenu\(/.test(near), `${f}:${i + 1}`); });
   }
+  assert.match(readFileSync("src/lib/directory/menu-write.ts", "utf8"), /export const writeMenu=[^\n]*=>writeLed<Result>\('ficha',place,null,write\);/);
   assert.ok(found >= 20, String(found));
 });
 

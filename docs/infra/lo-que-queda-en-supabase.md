@@ -170,6 +170,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Votos y reacciones en reseñas de profesionales | `REVIEW_VOTES_D1_WRITE` | sin confirmar |
 | Reseñas con cuenta; votos y reacciones en negocios | la misma, y `scope` de `votos` en D1 | apagado: faltan la 905, la 0044 y la 0045 |
 | Listas de negocios sin compartir | `SAVED_D1_WRITE` | sin confirmar |
+| Menú de un negocio, desde Mi negocio (`menu-primero-d1.md`) | `PLACE_D1_WRITE` | apagado: faltan la 909 y la 0047 |
 | Contacto nuevo | `FOLLOWUPS_D1_WRITE` | sin confirmar |
 | Avisos, por persona | `NOTICES_D1_WRITE` | sin confirmar |
 | Mensaje de texto, en el objeto de su conversación | `MENSAJES_DO_WRITE` | sin confirmar |

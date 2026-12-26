@@ -18,7 +18,8 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // The places of the lists, and whether they are public, are those of `resenas` (docs/infra/guardados-d1.md).
  guardados:{sync:'SAVED_D1_SYNC',read:'SAVED_D1_READ',write:'SAVED_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_saved_lists','dir_saved_list_items','dir_listing_saves','dir_listings']},
  // The rest of the page of a place (docs/infra/ficha-d1.md): photos, brand, menu, events, offers, reservations, description, order button.
- ficha:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_media','dir_brands','dir_place_brands','dir_reservation_settings','dir_events','dir_place_offers','dir_place_about','dir_place_order_links','pro_menu_settings','pro_menu_sections','pro_menu_items']},
+ // Only the menu is written first (docs/infra/menu-primero-d1.md).
+ ficha:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',write:'PLACE_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_media','dir_brands','dir_place_brands','dir_reservation_settings','dir_events','dir_place_offers','dir_place_about','dir_place_order_links','pro_menu_settings','pro_menu_sections','pro_menu_items']},
  // The data of a business (docs/infra/negocio-d1.md): contact, address, hours, details. Its name, section and state are in `resenas`, its photos in `ficha`.
  negocio:{sync:'BUSINESS_D1_SYNC',read:'BUSINESS_D1_READ',compareDays:7,own:true,needs:['resenas','ficha'],tables:['dir_data_sources','dir_place_details','dir_place_attribute_answers']},
  // Questions and visits of a place, and the reports that wait for the team (docs/infra/preguntas-d1.md).

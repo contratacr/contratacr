@@ -77,6 +77,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 904 | que un rechazo sin código propio salga de la cola de lo guardado primero en D1 (`escrituras-d1.md`, sección 3). Sin D1, sin interruptor. Va después de la 843 y la 859 |
 | 905 | que Supabase reciba las reseñas, y los votos y reacciones de negocios, que D1 guardó primero (`votos-d1.md`, sección 6), con la 0044 y la 0045 de D1. Va después de la 838 y la 904; no enciende nada |
 | 906 | que una cuenta suspendida no pueda reseñar un negocio ni corregir la reseña (`votos-d1.md`, sección 6). Sin D1 y **sin interruptor: rige al aplicarla**. Necesita la 261 y la 274 |
+| 909 | que Supabase reciba el menú de un negocio que D1 guardó primero (`menu-primero-d1.md`). Va **después** de la 0047 en D1 y de desplegar el código: el anterior dejaría de copiar `ficha`. `ficha` se compara entera una vez |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 

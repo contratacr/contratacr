@@ -1,5 +1,7 @@
 # Resto de la ficha pública en Cloudflare D1, con sus escrituras
 
+El menú, guardado primero en D1: `menu-primero-d1.md`.
+
 Fecha: 2026-12-24. Tercer grupo del paso 2 de `salida-de-supabase.md`: fotos, marca, menú, eventos, ofertas, descripción, botón "Pedir" y reservas. **Apagado por defecto**: sin las variables de abajo las consultas son las mismas de hoy. Mismo diseño que `resenas-d1.md` y `guardados-d1.md` (escritura doble, retención, comparación); aquí solo está lo que cambia.
 
 ## 1. Qué entra

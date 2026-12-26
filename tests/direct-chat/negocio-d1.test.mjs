@@ -206,7 +206,8 @@ test("the lists of tables and columns are the same, and the internal data never 
   const listed = (await pg.query("select tbl,area,cols from area_sync_tables where area=any($1)", [AREAS])).rows;
   assert.deepEqual(listed.filter((r) => r.area === "negocio").map((r) => r.tbl).sort(), [...TABLES].sort());
   for (const { tbl, cols } of listed) {
-    assert.deepEqual([...cols].sort(), Object.keys(app.TABLES[tbl]).sort(), tbl);
+    // What 909 adds is compared in menu-primero-d1.test.mjs.
+    assert.deepEqual([...cols, ...(app.LATER_COLUMNS[tbl] ?? [])].sort(), Object.keys(app.TABLES[tbl]).sort(), tbl);
     assert.deepEqual(globalThis.__d1.sql.prepare(`select name from pragma_table_info('${tbl}')`).all().map((r) => r.name).filter((n) => !n.startsWith("_")).sort(), [...cols].sort(), `${tbl} in D1`);
     for (const { c, d } of (await pg.query("select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name=$1 and column_name=any($2)", [tbl, cols])).rows)
       assert.equal(app.TABLES[tbl][c], d === "boolean" ? "bool" : ["integer", "bigint", "numeric", "smallint", "double precision"].includes(d) ? "num" : ["jsonb", "ARRAY"].includes(d) ? "json" : d === "text" ? "text" : "id", `${tbl}.${c}`);

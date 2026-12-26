@@ -19,14 +19,14 @@ export type LedChange={table:string;put:Record<string,unknown>[];/** What was al
 /** An action of a person that is done once and only `when` it is allowed, over several rows (migration 0027). In every piece of SQL: `?1` the person,
  * `?4` the `args` (`arg`), `?2` and `?3` taken. `keys`: the notes, first the row that the others need in Supabase; `steps` say where
  * their condition goes; `answer`: what is kept and given again if the same action is asked again. */
-export type Act={act:string;input:string;args:Record<string,unknown>;when:string;keys:readonly string[];steps:readonly ((done:string)=>string)[];answer:string;/** Whoever asked waits until it was sent once. */wait?:true};
+export type Act={act:string;input:string;args:Record<string,unknown>;when:string;keys:readonly string[];/** More notes: a select of their `k`, asked before the steps. */keysOf?:string;steps:readonly ((done:string)=>string)[];answer:string;/** Whoever asked waits until it was sent once. */wait?:true};
 export const arg=(name:string)=>`json_extract(?4,'$.${name}')`;
 export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
 /** Rows whose `column` has one of `values`; with `of`, the identifier of a row of that table whose column has one of them. First the rows that depend on others. */
 export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
 const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As one call to Supabase (copy.ts) and a little more. */SETTLE_MS=5_000,ASK_MS=1_500,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
-export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells)/i.test(e.message);
+export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells|revision|menu_version|origin)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
 /** area_apply (837) serves several areas: it is told the tables, only those that are sent, so that one whose function is not there yet does not hold back the others. */
 const named=(area:Area,tables:readonly string[])=>spec(area).apply==='area_apply'?{p_tables:tables}:{};
@@ -48,6 +48,7 @@ export async function actInD1(db:D1Database,area:Area,source:string,owner:string
   db.prepare(`insert into first_actions(area,owner,id,n,input,at) select '${area}',?1,?2,?3,?6,?7 where ?4 is not null and ${leading(area,now)(`'${area}'`,'?5')} and ${change.when} on conflict(area,owner,id) do nothing`).bind(...who,source,change.input,now),
   // A note that waits keeps its place: what others need is sent before them.
   ...change.keys.map((k,i)=>db.prepare(`insert into pending_writes(area,k,owner,n,at) select '${area}',${k},?1,?3,?5 where ${done} on conflict(area,k) do update set owner=excluded.owner,n=excluded.n,next_at=0,tries=0`).bind(...who,now+i)),
+  ...(change.keysOf?[db.prepare(`insert into pending_writes(area,k,owner,n,at) select '${area}',k.k,?1,?3,?5 from (${change.keysOf}) k where ${done} on conflict(area,k) do update set owner=excluded.owner,n=excluded.n,next_at=0,tries=0`).bind(...who,now+change.keys.length)]:[]),
   ...change.steps.map(s=>db.prepare(s(done)).bind(...who)),
   db.prepare(`update first_actions set result=(${change.answer}) where ${mine} and n=?3 and ?4 is not null`).bind(...who),
   db.prepare(`select n,input,result from first_actions where ${mine}`).bind(who[0],who[1])]);
@@ -139,7 +140,9 @@ function received(db:D1Database,area:Area,group:readonly Taken[],refused:readonl
  // What depended on a row that Supabase does not take would wait for it forever.
  const orphans=Object.entries(within).flatMap(([child,[column,parent]])=>{
   const gone=refused.map(k=>JSON.parse(k) as string[]).filter(k=>k[0]===parent).map(k=>k[1]);if(!gone.length)return [];
-  return [db.prepare(`delete from pending_writes where area=?1 and json_extract(k,'$[0]')='${child}' and json_extract(k,'$[${tables[child]!.indexOf(column)+1}]') in(select value from json_each(?2))`).bind(area,JSON.stringify(gone)),
+  // When the note does not say its parent it stays, and brings what Supabase has: the row may have been there before, with another one.
+  const at=tables[child]!.indexOf(column)+1;
+  return [...(at?[db.prepare(`delete from pending_writes where area=?1 and json_extract(k,'$[0]')='${child}' and json_extract(k,'$[${at}]') in(select value from json_each(?2))`).bind(area,JSON.stringify(gone))]:[]),
    db.prepare(`delete from ${child} where ${column} in(select value from json_each(?1))`).bind(JSON.stringify(gone))];
  });
  return [db.prepare('delete from pending_writes where area=?1 and k in(select value from json_each(?2)) and n in(select value from json_each(?3))').bind(area,keys,JSON.stringify(group.map(t=>t.n))),

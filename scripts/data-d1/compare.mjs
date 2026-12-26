@@ -40,8 +40,10 @@ async function queueOf(query, area) {
 async function compareTable(rpc, query, area, table) {
   const led = code.ledBy(table) ?? area; // the queue of a table is that of the area that decides its writes
   const report = { table, source: 0, copy: 0, same: 0, missing: 0, different: 0, extra: 0, waiting: 0 }, wrong = [], seen = new Set(), queue = (await queueOf(query, led))?.keys ?? new Set(), unique = code.LED[led]?.tables[table];
+  // A column that the source does not give yet is null here.
+  const given = (r) => Object.fromEntries(Object.entries(r).filter(([c, v]) => v !== null || !code.LATER_COLUMNS[table]?.includes(c)));
   const read = async (keys) => {
-    const from = (await rpc("area_sync_rows", { p_table: table, p_keys: keys })).rows, to = (await query(`select * from ${table} where _k in(${keys.map(quoted)})`)).map((r) => ({ k: r._k, r: code.decodeRow(table, r) }));
+    const from = (await rpc("area_sync_rows", { p_table: table, p_keys: keys })).rows, to = (await query(`select * from ${table} where _k in(${keys.map(quoted)})`)).map((r) => ({ k: r._k, r: given(code.decodeRow(table, r)) }));
     const rows = new Map(from.map((x) => [x.k, canonical(x.r)])), copy = new Map(to.map((x) => [x.k, canonical(x.r)]));
     const queued = new Map(unique ? [...from, ...to].map((x) => [x.k, JSON.stringify([table, ...unique.map((c) => x.r[c])])]) : []);
     return keys.map((k) => [k, rows.get(k), copy.get(k), queued.get(k)]);

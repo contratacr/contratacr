@@ -66,7 +66,7 @@ Producción no se revisó para esta tabla. "En test" es lo confirmado al escribi
 |---|---|---|---|---|
 | 0 | restaurar el respaldo, ensayado en local (sección 9) | — | hacerlo con el de verdad, y con los archivos | S |
 | 1 | código | sin confirmar | encender y medir | S |
-| 2 | copias para leer; reseñas con cuenta y votos, primero en D1 (`votos-d1.md`, sección 6) | reseñas primero en D1, apagado: faltan la 905, la 0044 y la 0045 | encender; escrituras de dueños, reclamos y reservas; reseñas sin cuenta | L |
+| 2 | copias para leer; reseñas con cuenta y votos (`votos-d1.md`, sección 6) y el menú de un negocio (`menu-primero-d1.md`), primero en D1 | reseñas primero en D1, apagado: faltan la 905, la 0044 y la 0045. Menú, apagado: faltan la 909 y la 0047 | encender; ofertas, eventos, descripción, horarios y respuestas del dueño. Reclamos, reservas, reseñas sin cuenta y contacto del negocio llevan datos de contacto: primero hay que decidir dónde viven | L |
 | 3 | código | sin confirmar | encender | S |
 | 4 | código | — | — | — |
 | 5 | copias; eventos en grupo | sin confirmar | encender; la cola de correo, la noche del cambio | M |
@@ -200,7 +200,7 @@ Se puso además un error a propósito en una fila: la comparación lo encontró 
 
 **Cuánto tardaría de verdad: no se sabe.** Aquí todo está en la misma computadora. Lo que pesa es la cantidad de llamadas, y cada una a una base alojada tarda bastante más; conviene medirlo en test. La primera copia no ocurre esa noche, y la última crece con lo que cambió, no con el total.
 
-**Qué falta por área.** De las 36, 29 solo se leen de D1 y en 7 D1 guarda primero **una parte**. En ninguna manda sola: todo termina en Supabase, y sin ella el sitio no podría publicar, reclamar, reservar ni entrar. Las tablas de Supabase, contadas en ese respaldo:
+**Qué falta por área.** De las 36, 28 solo se leen de D1 y en 8 D1 guarda primero **una parte**. En ninguna manda sola: todo termina en Supabase, y sin ella el sitio no podría publicar, reclamar, reservar ni entrar. Las tablas de Supabase, contadas en ese respaldo:
 
 | Grupo | Completas en D1 | En parte | Sin copia | De ellas, con filas |
 |---|---|---|---|---|
@@ -226,7 +226,7 @@ En orden. Publicar solicitudes, empleos y promociones no está en la lista: se m
 | 1 | **Encender lo construido** y medirlo: 905 y 906 en Supabase, 0044 y 0045 en D1, `scope` de `votos`; lo que quede de `encender-d1-en-test.md`; después, producción | S |
 | 2 | **Archivos a R2** (`archivos-r2.md`): encender; revisado contra el código el 2026-12-26, todos los depósitos y rutas pasan por la capa. No depende de los demás | S |
 | 3 | **Mensajes completos.** **Código listo y apagado:** texto, fotos, voz, editar, eliminar, leído, archivar y bloquear se guardan primero en el objeto (`mensajes-do.md`, secciones 12 y 13; 854, 907 y 908 en Supabase, 0040 y 0046 en D1). Supabase sigue siendo quien los tiene. Falta que mande el objeto: con las cuentas y los avisos. El reporte de un bloqueo se queda en Supabase, porque lleva un correo y datos de otra persona. Después, soporte y cotizaciones | M |
-| 4 | **Escrituras del directorio:** dueños, reclamos, reservas, anuncios propios, reseñas sin cuenta y respuestas del dueño. Es el grupo con más tablas a medias, y necesita decidir dónde viven sus datos de contacto | L |
+| 4 | **Escrituras del directorio.** **Código listo y apagado:** el menú de un negocio (`menu-primero-d1.md`; 909 en Supabase, 0047 en D1). Sigue, sin datos de contacto: ofertas, eventos, descripción, horarios y respuestas del dueño. **Reclamos, reservas, reseñas sin cuenta, contacto del negocio y anuncios propios** esperan a que se decida dónde viven sus datos de contacto | L |
 | 5 | **Comparador de precios:** no tiene copia propia; 9 tablas | M |
 | 6 | **Colas:** correo y su cupo, avisos al teléfono, y los avisos que todavía nacen en la base | M |
 | 7 | **Panel del equipo:** moderar, sancionar, reportes y retenciones | M |
