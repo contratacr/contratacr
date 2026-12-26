@@ -13,6 +13,7 @@ import { BOTON_DECISION_PRINCIPAL, BOTON_DECISION_SECUNDARIO, BOTON_DECISION_TER
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { cerrarYAbrir } from "@/hooks/use-cerrar-con-atras";
 import { LeaveReviewModal } from "@/components/professionals/leave-review-modal";
 
 type FollowUp = {
@@ -216,7 +217,7 @@ export function WhatsAppReviewFollowUp() {
               <>
                 <p className="px-7 text-center text-[20px] font-extrabold leading-snug text-[#162543]">{t("graciasTitulo")}</p>
                 <p className="mt-1.5 text-center text-[14.5px] leading-relaxed text-[#5b6b82]">{t("graciasCuerpo", { servicio: sinRespuesta.servicio })}</p>
-                <a href={destino} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); salir(() => { setSinRespuesta(null); window.location.assign(destino); }); }} className={`${BOTON_DECISION_PRINCIPAL} mt-5`}>
+                <a href={destino} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); salir(cerrarYAbrir(() => setSinRespuesta(null), () => window.location.assign(destino))); }} className={`${BOTON_DECISION_PRINCIPAL} mt-5`}>
                   <Search className="h-4 w-4 shrink-0" /><span className="break-words">{t("verOtros")}</span>
                 </a>
               </>

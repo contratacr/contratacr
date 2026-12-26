@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
+import { cerrarYAbrir } from "@/hooks/use-cerrar-con-atras";
 import { BOTON_DECISION_PRINCIPAL, BOTON_DECISION_SECUNDARIO, BOTON_DECISION_TERCERO, VentanaDeDecision } from "@/components/ui/ventana-de-decision";
 
 // BACK FROM A CONTACT (2026-12-16; a window since 2026-12-24, like the other questions). It does not claim the contact failed,
@@ -13,7 +14,7 @@ export function AvisoNoLogroContactar({ href, whatsapp, onCerrar }: { href: stri
   return (
     <VentanaDeDecision etiqueta={titulo} cerrar={t("cerrar")} onCerrar={onCerrar} atributos={{ "data-aviso": "mas-opciones" }}>
       {(salir) => {
-        const publicar = <button type="button" onClick={() => salir(() => { onCerrar(); router.push(href); })} className={whatsapp ? BOTON_DECISION_SECUNDARIO : BOTON_DECISION_PRINCIPAL}>{t("masOpciones.boton")}</button>;
+        const publicar = <button type="button" onClick={() => salir(cerrarYAbrir(onCerrar, () => router.push(href)))} className={whatsapp ? BOTON_DECISION_SECUNDARIO : BOTON_DECISION_PRINCIPAL}>{t("masOpciones.boton")}</button>;
         return (
           <>
             <p className="px-7 text-center text-[20px] font-extrabold leading-snug text-[#162543]">{titulo}</p>
