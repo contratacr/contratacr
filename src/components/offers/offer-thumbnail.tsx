@@ -2,6 +2,9 @@
 
 import type { ProfessionalOffer } from "@/lib/offers";
 import { r2Large } from "@/lib/r2-image-url";
+import { BadgePercent } from "lucide-react";
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
+import { categoryIcon } from "@/lib/visuals/section-visuals";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { ProfilePhotoPreview } from "@/components/ui/profile-photo-preview";
 
@@ -39,9 +42,7 @@ export function OfferThumbnail({
         // manda el arte, que es lo que se compra con los ojos.
         <ProfilePhotoPreview priority={priority} eager={eager} src={offer.professional_avatar_url} name={offer.professional_name ?? ""} className="h-full w-full" square />
       ) : (
-        <span className="grid h-full place-items-center rounded-lg bg-[#f3f7fa] text-xs font-extrabold text-[#009fd9]">
-          {offer.title.slice(0, 2).toUpperCase()}
-        </span>
+        <span className="grid h-full place-items-center"><IconoMejorado icon={offer.service_category_id ? categoryIcon(offer.service_category_id) : BadgePercent} tamano={large ? "xl" : "lg"} className={large ? undefined : "h-full w-full"} /></span>
       )}
       {extraCount > 0 && (
         <span className="absolute bottom-1 right-1 rounded-full bg-[#162543]/85 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white">

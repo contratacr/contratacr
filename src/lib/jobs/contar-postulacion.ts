@@ -5,7 +5,7 @@ import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
 import { seguirEnvio } from "@/lib/direct-chat/objeto";
 import { avisarCambio, copiarCambio } from "@/lib/direct-chat/sin-leer-copia";
 import { textoDeRespuesta, type RespuestaFiltro, type TarjetaPostulacion } from "@/lib/jobs/postulacion";
-import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
+import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
 import { avisosDelSitio, contarNotas } from "@/lib/notifications/del-sitio";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { avisar, avisarMensaje } from "@/lib/realtime/emitir";
@@ -42,7 +42,7 @@ export async function contarPostulacion(db: Admin, p: PostulacionGuardada, otraV
   avisoDeLaPostulacion(db, p.applicationId, p.owner);
   const titulo = p.title || "su empleo";
   // Su llave es la postulación: pedido otra vez, no sale dos veces.
-  despuesDeResponder(avisarPorCorreoSinApp({
+  despuesDeResponder(avisarPorCorreo({
     destinatarios: [p.owner], eventId: p.applicationId,
     asunto: `Nueva postulación a "${titulo}"`,
     titular: `Una persona se postuló a "${titulo}".`,

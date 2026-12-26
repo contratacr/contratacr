@@ -33,8 +33,8 @@ export const dynamic = "force-dynamic";
  * POST (multipart): crea la postulación con el CV elegido (uno de ContrataCR o
  * un PDF/DOCX), la carta opcional, las respuestas y la nota. Una por empleo y
  * persona. Llega al panel del empleador y como tarjeta en Mensajes; los avisos
- * (campana y push) los escribe la base (migración 660). Al empleador que no
- * puede recibirlos en el teléfono le llega un correo.
+ * (campana y push) los escribe la base (migración 660). Al empleador
+ * le llega además un correo.
  *
  * PATCH {id, status}: el empleador cambia el estado; el postulante solo puede
  * retirarse («withdrawn»), y al retirarse se borran su CV y su carta de la

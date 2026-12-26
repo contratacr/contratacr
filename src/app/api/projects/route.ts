@@ -26,10 +26,10 @@ import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { avisar } from "@/lib/notifications/avisar";
 import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
-import { avisarPorCorreo, avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
+import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
+import { avisarSolicitudAProfesionales, correoDeCotizacion } from "@/lib/projects/aviso-de-solicitud";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
-import { rutaProyecto } from "@/lib/marketplace-url";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { cleanGuidedAnswers, describeGuidedAnswers, missingGuidedAnswers, titleFromAnswers } from "@/lib/projects/guided-questions";
 import { cleanRequestPhotoUrls } from "@/lib/projects/request-photos";
@@ -393,51 +393,10 @@ export async function POST(req: NextRequest) {
     // must never drive matching. An "Otro" project therefore notifies no one.
     if (categoryId && categoryId !== OTHER_CATEGORY.id) {
       try {
-        const recipients = await projectRecipients(categoryId,uid,provinciaId,cantonId);
-
-        notifiedCount = recipients.length;
-        if (recipients.length > 0) {
-          const label = getCategoryLabel(categoryId);
-          await avisar(admin, recipients.map((profileId) => ({
-            llave: `solicitud:${projectId}:nueva`,
-            user_id: profileId,
-            type: "new_project",
-            title: "Nueva solicitud",
-            // «Respóndele y, si le interesa, te escribe» contaba el flujo de las
-            // PROPUESTAS: el profesional respondia y esperaba que el cliente lo
-            // eligiera. Hoy le escribe directo por WhatsApp desde el tablero.
-            // (Y «publico» iba sin tilde: el push muestra este texto tal cual.)
-            message: conPropuestas
-              ? `Un cliente publicó "${finalTitle}" en ${label}. Envíele su propuesta desde la solicitud.`
-              : `Un cliente publicó "${finalTitle}" en ${label}. Escríbale por WhatsApp si le interesa.`,
-            data: {
-              ...(conPropuestas ? { contact_mode: "proposals" } : {}),
-              link: "/solicitudes",
-              project_id: projectId,
-              project_created_at: projectCreatedAt,
-              project_title: finalTitle,
-              category_id: categoryId,
-            },
-          })));
-          // Y por correo, después de responderle al cliente: casi ningún
-          // profesional tiene push (ver lib/notifications/aviso-por-correo.ts).
-          const zona = [...new Set([getCantonById(cantonId ?? "")?.name, getProvinceById(provinciaId ?? "")?.name].filter(Boolean))].join(", ");
-          after(() => avisarPorCorreo({
-            destinatarios: recipients, eventId: projectId,
-            asunto: `Nueva solicitud de ${label}${zona ? ` en ${zona}` : ""}`,
-            titular: `Un cliente publicó una solicitud de ${label}${zona ? ` en ${zona}` : ""}: "${finalTitle}".`,
-            parrafos: [
-              ...(conPropuestas ? describeGuidedAnswers(categoryId, guidedAnswers, "es").map((fila) => `${fila.label} ${fila.value}`) : []),
-              ...(cleanDescription ? [cleanDescription.length > 280 ? `${cleanDescription.slice(0, 277).trimEnd()}…` : cleanDescription] : []),
-              conPropuestas
-                ? "Si le interesa, ábrala y envíe su propuesta con precio y cuándo puede empezar. El cliente compara y elige."
-                : "Si le interesa, ábralo y escríbale por WhatsApp. Responder rápido es lo que más pesa para que le elijan.",
-            ],
-            boton: { texto: "Ver la solicitud", ruta: rutaProyecto({ id: projectId, title: finalTitle }) },
-            porQue: `Le llega porque ofrece ${label} en ContrataCR.`,
-            campana: "aviso-proyecto",
-          }));
-        }
+        notifiedCount = await avisarSolicitudAProfesionales(admin, {
+          projectId, categoryId, ownerId: uid, provinciaId, cantonId, title: finalTitle, createdAt: projectCreatedAt,
+          conPropuestas, guidedAnswers, description: cleanDescription,
+        });
       } catch (notifyErr) {
         console.error("[POST /api/projects] notify pros failed:", notifyErr);
       }
@@ -544,15 +503,8 @@ async function crearSolicitudDirecta(
       content: ["quote_request", projectId],
       card: { type: "quote_request", projectId, categoryId, answers: guidedAnswers, photos, zone: zona || null, extra: description || null },
     });
-    after(() => avisarPorCorreoSinApp({
-      destinatarios: [proRow.profile_id], eventId: projectId,
-      asunto: `Le piden una cotización de ${label}${zona ? ` en ${zona}` : ""}`,
-      titular: `Un cliente le pidió una cotización de ${label}${zona ? ` en ${zona}` : ""}.`,
-      parrafos: [...filas.map((f) => `${f.label} ${f.value}`), ...(description ? [description] : []), "Ábrala para responderle con su precio y cuándo puede empezar."],
-      boton: { texto: "Ver la solicitud", ruta: `/mensajes?conversation=${encodeURIComponent(conversation.id)}` },
-      porQue: `Le llega porque ofrece ${label} en ContrataCR.`,
-      campana: "aviso-cotizacion",
-    }));
+    // Someone asked this person for a price: always by e-mail too. A phone that opened the app weeks ago stayed silent (2026-12-26).
+    after(() => avisarPorCorreo(correoDeCotizacion({ projectId, professionalProfileId: proRow.profile_id, conversationId: conversation.id, label, zona, respuestas: filas, description })));
   }
   return NextResponse.json({ id: projectId, success: true, conversationId: conversation && !conversation.blocked ? conversation.id : null, direct: true });
 }

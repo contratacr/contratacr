@@ -27,8 +27,11 @@ test("los mensajes y pedidos a un negocio llegan al teléfono", () => {
 });
 
 test("lo que alguien espera también le llega a quien no tiene la app", () => {
-  for (const [ruta, campana] of [["src/app/api/projects/route.ts", "aviso-cotizacion"], ["src/lib/projects/contar-propuesta.ts", "aviso-propuesta"], ["src/lib/projects/contar-propuesta.ts", "aviso-elegido"], ["src/app/api/jobs/applications/route.ts", "aviso-postulacion"]])
+  for (const [ruta, campana] of [["src/lib/projects/aviso-de-solicitud.ts", "aviso-cotizacion"], ["src/lib/projects/contar-propuesta.ts", "aviso-propuesta"], ["src/lib/projects/contar-propuesta.ts", "aviso-elegido"], ["src/app/api/jobs/applications/route.ts", "aviso-postulacion"]])
     assert.ok(leer(ruta).includes(`campana: "${campana}"`), campana);
+  // Someone waits for an answer: a quote and an application always go by e-mail, also to who has the app.
+  assert.match(leer("src/app/api/projects/route.ts"), /avisarPorCorreo\(correoDeCotizacion\(/);
+  assert.doesNotMatch(leer("src/lib/jobs/contar-postulacion.ts"), /avisarPorCorreoSinApp/);
 });
 
 test("quien no aceptó las notificaciones puede activarlas después", () => {

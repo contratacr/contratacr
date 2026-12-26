@@ -5424,3 +5424,17 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Hacer una cotización", "son 4 llantas a 55 mil cada una", "Raúl Pérez": sigue en la cotización, no busca en Pérez Zeledón.
 - [ ] "Hacer mi currículum", otra pregunta, "sigamos con el currículum": vuelve a la herramienta.
 - [ ] Una solicitud publicada: "Editar" no muestra fotos, y el asistente dice que no se le agregan.
+
+## Postularse, letra de los títulos y pasos del registro (2026-12-26)
+
+- [ ] Postularse desde la web a un empleo: el CV y la carta llegan a quien publicó aunque no tenga la app; los abre en Empleos (o Mis empleos).
+- [ ] Ya postulado, no aparece "Escribir también a quien publica".
+- [ ] /empleos: quien publica sin logo sale con el ícono mejorado, en la lista y en el detalle.
+- [ ] Primera visita a /empleos/publicar y /promociones/publicar: el título sale con la misma letra que en las demás pantallas.
+- [ ] Ofrecer mis servicios: los tres pasos salen con íconos y "Paso 1 de 3", igual que los demás formularios.
+- [ ] Promociones sin foto de la promoción ni de quien la ofrece: ícono mejorado de la categoría, no dos letras.
+- [ ] Una postulación que sigue "Recibida" a los dos días y sin respuesta en Mensajes: a quien publicó le llega un solo correo por empleo recordándolo.
+- [ ] Pedirle una cotización a un profesional, o postularse a su empleo: siempre le llega correo, aunque tenga la app.
+- [ ] Propuesta recibida, propuesta elegida y respuesta a una postulación: correo solo si la persona no abrió la app en los últimos 3 días.
+- [ ] El aviso de un empleo nuevo invita a postularse, ya no a escribir por WhatsApp.
+- [ ] Avisos que faltaron: una cotización pedida a un profesional y sin respuesta a los dos días le manda un solo recordatorio (docs/infra/avisos-que-faltaron.md).
