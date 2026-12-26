@@ -1,6 +1,7 @@
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
 import {pideDia} from '@/lib/asistente/dias';
 import {sinElNegocio} from '@/lib/asistente/para-un-negocio';
+import {alFumigar} from '@/lib/asistente/fumigacion';
 import {pideConsejo} from '@/lib/asistente/toca';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
@@ -68,14 +69,16 @@ function noEsJusto(text:string,que:string,l:'es'|'en'):string{
  return '';
 }
 const avisoDe=(text:string,locale:'es'|'en',lugares:boolean,que='',/** What the list already says it cannot filter by. */dicho=''):string=>{const t=(es:string,en:string)=>({es,en})[locale],ya=/No puedo filtrar por eso;|I cannot filter by that;/.test(dicho),otras=ya?[]:[...NO_SE_FILTRA.filter(([r,no])=>r.test(text)&&!no?.test(que)).map(([,,es,en])=>t(es,en)),];return [
- !ya&&pideDia(text)?t('No puedo filtrar la lista por día: el horario está en la página de cada uno, si lo publicó.','I cannot filter the list by day: the hours are on the page of each one, if they published them.'):'',
+ alFumigar(text,que,locale),
+ !ya&&porHora(text)?t('No puedo filtrar la lista por hora: el horario está en la página de cada uno, si lo publicó. Confírmelo antes de ir.','I cannot filter the list by time: the hours are on the page of each one, if they published them. Check before you go.'):!ya&&pideDia(text)&&(lugares||!urge(text))?t('No puedo filtrar la lista por día: el horario está en la página de cada uno, si lo publicó.','I cannot filter the list by day: the hours are on the page of each one, if they published them.'):'',
  otras.length?t(`No puedo filtrar la lista por eso; pregúnteles antes ${otras.join(' y ')}.`,`I cannot filter the list by that; ask them first ${otras.join(' and ')}.`):'',
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',
  noEsJusto(text,que,locale),
  lugares?'':delViaje(text,que,dicho,locale),
  !lugares&&PERMISO.test(text)?t('Lo del permiso confírmelo en la municipalidad antes de empezar; quien haga el trabajo también se lo puede decir.','Check the permit with the municipality before you start; whoever does the work can tell you too.'):!lugares&&HACE_FALTA.test(text)?t('Si le hace falta o no depende de su caso: pregúnteselo antes de contratar.','Whether you need one depends on your case: ask before you hire.'):'',
  !lugares&&pideConsejo(text,que)==='cambiar'?t('Quien lo revise le puede decir si conviene arreglarlo o cambiarlo.','Whoever checks it can tell you whether to fix it or replace it.'):'',
- lugares&&LLEVAN.test(text)?t('Pregúnteles antes si llevan a domicilio: no puedo filtrar la lista por eso.','Ask them first if they deliver: I cannot filter the list by that.'):'',
+ !lugares&&urge(text)?SE_VA_DONDE.test(que)||/legal|abogad|law|notar|contab|account/i.test(que)?t('Si es urgente, escríbales a varios y pregunte si le pueden atender hoy. Desde aquí no veo quién está disponible.','If it is urgent, write to several and ask if they can see you today. I cannot see who is available from here.'):/(?<!\p{L})(?:noche|night|tonight|feriado|holiday|domingo|sunday)(?!\p{L})/iu.test(text)?t('Escríbales a varios y pregunte dos cosas: si pueden ir ya, y si cobran más por la hora o el día. Desde aquí no veo quién está disponible.','Write to several and ask two things: whether they can come now, and whether they charge more for the hour or the day. I cannot see who is available from here.'):t('Si es urgente, escríbales a varios y pregunte si pueden ir hoy y si cobran más por la urgencia. Desde aquí no veo quién está disponible.','If it is urgent, write to several and ask whether they can come today and whether they charge more for it. I cannot see who is available from here.'):'',
+ VA_A_LA_CASA.test(text)&&SE_VA_DONDE.test(que)?t('Pregúnteles antes si van a su casa: no puedo filtrar la lista por eso.','Ask them first if they come to your home: I cannot filter the list by that.'):lugares&&LLEVAN.test(text)?t('Pregúnteles antes si llevan a domicilio: no puedo filtrar la lista por eso.','Ask them first if they deliver: I cannot filter the list by that.'):'',
  /\b(?:d[eé]n?|dan?|entreguen?|emitan?|gives?|provides?|issues?) (?:me )?(?:las? |una? |an? )?(?:facturas?|invoices?|receipts?)/iu.test(text)&&text.search(FACTURA)>=0?t('Pregúnteles antes si dan factura: no puedo filtrar la lista por eso.','Ask them first if they give an invoice: I cannot filter the list by that.'):''].filter(Boolean).join(' ');};
 /** «¿También ocupo un abogado?»: whether, before who. */
 const HACE_FALTA=/^\W*(?:(?:y|and|pero|but|so|ok)\s+)*(?:(?:do|will|would|should) (?:i|we) (?:also |really |even )?(?:need|hire|have to (?:hire|get|have)) (?:an? |the )?\p{L}+|(?:tambi[eé]n )?(?:me hace falta|hace falta|es necesario|tengo que (?:contratar|pagar|llevar)|necesito tambi[eé]n) (?:un[oa]? |contratar )?\p{L}+).*\?\s*$/iu;
@@ -93,8 +96,16 @@ export function delViaje(text:string,que:string,lista:string,locale:'es'|'en'):s
  if(!sale||!en(sale))return {es:`Al escribirles, dígales que el viaje es hasta ${llega}${y}.`,en:`When you write to them, say that the trip is to ${llega}${y}.`}[locale];
  return {es:`Al escribirles, dígales que el viaje es hasta ${llega}${y}: esta lista es por el lugar de salida.`,en:`When you write to them, say that the trip is to ${llega}${y}: this list is by the starting point.`}[locale];
 }
+/** An hour, early or at night, of a place that opens. */
+const porHora=(text:string)=>/(?<!\p{L})(?:abr\p{L}*|abiert[oa]s?|cierr\p{L}*|atiend\p{L}*|open\p{L}*|clos(?:e|es|ing))(?!\p{L}).{0,24}(?<!\p{L})(?:tempran\p{L}*|a las? \d|desde las? \d|de noche|(?:hasta )?tarde|medianoche|madrugada|early|late|at \d|by \d|until \d|at night|midnight|\d ?(?:am|pm|a\.? ?m|p\.? ?m))/iu.test(text)&&!/(?<!\p{L})(?:ahora|ahorita|now|24 horas|24 hours)(?!\p{L})/iu.test(text);
+/** It cannot wait, or it is already night. */
+const URGE=/(?<!\p{L})(?:urgen\p{L}*|urge|ahora mismo|ya mismo|(?:es|ya es) de noche|a esta hora|de emergencia|emergency|asap|right now|at this hour)(?!\p{L})/iu;
+const urge=(t:string)=>URGE.test(t)||/(?<!\p{L})(?:esta noche|tonight)(?!\p{L})/iu.test(t)&&/(?<!\p{L})(?:ocup\p{L}*|necesit\p{L}*|busc\p{L}*|qui[eé]n|alguien|venga\p{L}*|venir|need|someone|who|looking|find|come)(?!\p{L})/iu.test(t);
+/** Trades that one usually goes to: whether they come home is what has to be asked. */
+const SE_VA_DONDE=/mec[aá]nic|mechanic|peluquer|barber|hair|belleza|beauty|u[nñ]as|nail|manicur|veterinari|\bvets?\b|masaj|massage|est[eé]tic|maquilla|make ?up|m[eé]dic|doctor|fisio|physio|enferm|nurs|terap|therap|lavacar|car wash|llant|tire|costur|sewing|tailor|odonto|dent|[oó]ptic|entren|training|clases|class|tutor/iu;
+const VA_A_LA_CASA=/(?<!\p{L})(?:a domicilio|(?:venga|vengan|vaya|vayan|llegue|lleguen|viene|vienen|va|van|llega) (?:hasta |aqu[ií] )?a (?:la|mi) casa|en mi casa|mobile (?=\p{L})|house calls?|home visits?|(?:come|comes|coming|go|goes) to (?:my|our|your) (?:house|home|place|hotel)|at (?:my )?home)(?!\p{L})|\bmobile\b/iu;
 /** Only of places: who works at one's home does it by trade. */
-const LLEVAN=/\b(?:a domicilio|a (?:la|mi) casa|express|delivery|delivered|deliver|me l[oa]s? (?:trae|traen|traiga|traigan|lleva|llevan)|to my (?:house|home|place|door|hotel|room))\b/iu;
+const LLEVAN=/\b(?:(?:hac(?:en?|er|ga|gan)|tienen?|con) env[ií]os|env[ií]an|a domicilio|a (?:la|mi) casa|express|delivery|delivered|deliver|me l[oa]s? (?:trae|traen|traiga|traigan|lleva|llevan)|to my (?:house|home|place|door|hotel|room))\b/iu;
 /** The results, saying what the list does not know. */
 export function conCondiciones<R extends AsistenteReply>(r:R,dice:string,locale:'es'|'en',/** The need told just before, when this message is only the place and no list was shown for it. */previa=''):R{
  const text=previa?`${previa}. ${dice}`:dice;
