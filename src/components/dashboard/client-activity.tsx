@@ -201,16 +201,21 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
       return () => window.clearTimeout(id);
     }
     targetProjectRetryRef.current = 0;
-    let scrollTimer: number | undefined;
     const id = window.setTimeout(() => {
       // A cancelled effect has not handled the link. Cached rows can trigger
       // cleanup before this callback runs; the next effect must still expand.
       targetProjectHandledRef.current = true;
       setProjectFilter(proyectoPublicacionBucket(project.status));
       setExpandedProject(projectId);
-      if (projectId !== abiertoAlVolver) scrollTimer = window.setTimeout(() => { noInsistirArriba(); return document.getElementById(`project-${projectId}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 80);
+      // Not cancelled with the effect: rows refreshed within these 80 ms left the link handled and the list where it was.
+      if (projectId !== abiertoAlVolver) window.setTimeout(() => {
+        const tarjeta = document.getElementById(`project-${projectId}`);
+        if (!tarjeta) return;
+        noInsistirArriba();
+        tarjeta.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 80);
     }, 0);
-    return () => { window.clearTimeout(id); if (scrollTimer !== undefined) window.clearTimeout(scrollTimer); };
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchSection, projects, searchParams, section]);
 
