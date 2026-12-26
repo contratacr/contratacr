@@ -62,7 +62,9 @@ test("another account cannot read, change or delete, and forbidden columns do no
     expect(await filas(beto)).toEqual(antes);
 
     expect((await ir("/api/notifications", "PATCH", { ids: [deAna.aviso], title: "cambiado", user_id: beto.id })).status()).toBe(200);
-    expect((await filas(ana)).notifications).toMatchObject([{ id: deAna.aviso, title: "Nuevo proyecto", read: true, user_id: ana.id }]);
+    // With the notices saved first in D1, the database receives it a moment later.
+    const deQuien = ana;
+    await expect.poll(async () => (await filas(deQuien)).notifications?.map((n) => { const { id, title, read, user_id } = n as Record<string, unknown>; return { id, title, read, user_id }; }), { timeout: 90_000 }).toEqual([{ id: deAna.aviso, title: "Nuevo proyecto", read: true, user_id: ana.id }]);
     const nuevo = randomUUID();
     expect((await ir("/api/cv/documento", "PUT", { documentos: [{ id: nuevo, tipo: "cv", titulo: "Nuevo", datos: {}, publico: true, user_id: beto.id }, { id: deAna.cv, tipo: "cv", titulo: "Editado", datos: {} }] })).status()).toBe(200);
     expect((await filas(ana)).cv_documents).toEqual(expect.arrayContaining([expect.objectContaining({ id: nuevo, publico: false }), expect.objectContaining({ id: deAna.cv, titulo: "Editado" })]));
