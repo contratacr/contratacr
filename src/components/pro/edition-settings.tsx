@@ -7,6 +7,7 @@ import {useProSearchParams} from './use-pro-search-params';
 import {EDITION_COPY,MODULE_COPY,PRO_CHOOSABLE_EDITIONS,PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS,editionInventoryPath,editionViewSchema,type EditionSettingsView,type ProChoosableEdition} from '@/lib/pro/edition-choice';
 import {PRO_EDITION_DEFAULT_MODULES} from '@/lib/pro/editions';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {SimpleModeSwitch} from './simple-mode-switch';
 
 /**
  * Gaps round (2026-11-17): Pro › Ediciones (?tab=pro_editions[&edicion=<edition>]). Shows the workspace edition and
@@ -23,7 +24,11 @@ async function fetchEditionView():Promise<EditionSettingsView|null>{
  try{const response=await fetch('/api/pro/editions',{cache:'no-store'});if(!response.ok)return null;return editionViewSchema.parse(await response.json());}catch{return null;}
 }
 
+/** Configuración › «Modo sencillo y módulos»: the switch of the advanced modules first, then the edition of the business. */
 export function EditionSettings(){
+ return <div className="space-y-5"><SimpleModeSwitch/><EditionChoice/></div>;
+}
+function EditionChoice(){
  const en=useLocale()==='en',params=useProSearchParams(),suggested=params.get('edicion');
  const [view,setView]=useState<EditionSettingsView|null>(null),[loadError,setLoadError]=useState(false);
  const [selected,setSelected]=useState<ProChoosableEdition|null>(null);

@@ -25,23 +25,27 @@ const precio=(servicio,trabajo,locale)=>verPrecios.propose({servicio,lugar:'',tr
 const fecha=(g,en)=>dateLabel(g.jobs.flatMap(j=>j.sources.map(s=>s.readOn)).sort().at(-1),en);
 const fila=(j,en)=>{const m=n=>money(n,j.currency,en);return `• ${en?j.en:j.es}: ${j.low===j.high?m(j.low):en?`${m(j.low)} to ${m(j.high)}`:`de ${m(j.low)} a ${m(j.high)}`} ${unitLabel(j.unit,en)}${j.low===j.high?'':en?`; the typical price is ${m(j.typical)}`:`; el típico es ${m(j.typical)}`} (${j.count} ${en?'sources':'fuentes'})`;};
 
+/** Since round 53 a job without a typical price is said with each price published for it. Every amount of a line has to be one of ITS sources. */
+const montos=x=>[...x.matchAll(/[₡$]\d[\d.,]*\d/g)].map(y=>y[0]),suyosDe=(j,en)=>new Set(j.sources.flatMap(s=>[s.low,s.high]).filter(Boolean).map(n=>money(n,j.currency,en)));
+const soloLoPublicado=(linea,g,en)=>{const j=g.jobs.filter(x=>x.level!=='range'&&linea.includes(en?x.en:x.es)).sort((a,b)=>b.es.length-a.es.length)[0];return !!j&&montos(linea).every(m=>suyosDe(j,en).has(m))&&!/el típico es|the typical price is/.test(linea);};
+
 test('every guide, in both languages: the same range, typical price, unit, sources and date as its page',async()=>{
  for(const g of guides)for(const locale of ['es','en']){
   const en=locale==='en',r=await precio(g.service,'',locale),rangos=g.jobs.filter(j=>j.level==='range').slice(0,3),filas=r.text.split('\n').filter(x=>x.startsWith('•'));
   assert.ok(r.text.includes(en?`Updated on ${fecha(g,true)}.`:`Actualizado el ${fecha(g,false)}.`),`${g.service} ${locale}: ${r.text}`);
   assert.match(r.href,/guias-de-precios/);
   if(rangos.length)assert.deepEqual(filas,rangos.map(j=>fila(j,en)),g.service);
-  else{assert.doesNotMatch(r.text,/[₡$]\d/,g.service);if(filas.length)assert.deepEqual(filas.map(x=>Number(/: (\d+) /.exec(x)[1])),g.jobs.map(j=>j.count),g.service);}
+  else{for(const x of r.text.split('\n').filter(x=>montos(x).length))assert.ok(soloLoPublicado(x,g,en),`${g.service}: ${x}`);if(filas.length)assert.deepEqual(filas.map(x=>Number(/\((\d+) (?:precios publicados|published prices)\)$/.exec(x)[1])),g.jobs.map(j=>j.count),g.service);}
  }
 });
 
-test('every job asked by its name: its own figures, and never an amount when the guide has no typical price',async()=>{
+test('every job asked by its name: its own figures, and never a typical price when the guide has none',async()=>{
  for(const g of guides)for(const j of g.jobs)for(const locale of ['es','en']){
   const en=locale==='en',{text}=await precio(g.service,en?j.en:j.es,locale),nombre=en?j.en:j.es;
   assert.ok(text.includes(nombre),`${j.id} ${locale}: ${text}`);
   if(j.level==='range')assert.ok(text.split('\n').includes(fila(j,en)),`${j.id} ${locale}: ${text}`);
   const suyos=new Set(g.jobs.filter(x=>x.level==='range').map(x=>fila(x,en)));
-  for(const linea of text.split('\n').filter(x=>/[₡$]\d/.test(x)))assert.ok(suyos.has(linea),`${j.id} ${locale}: ${linea}`);
+  for(const linea of text.split('\n').filter(x=>/[₡$]\d/.test(x)))assert.ok(suyos.has(linea)||soloLoPublicado(linea,g,en),`${j.id} ${locale}: ${linea}`);
  }
 });
 

@@ -30,7 +30,7 @@ const CASOS=[
  // A job they offer, and a business of theirs.
  ['es',['ocupo un pintor en heredia','quiero contratarlo fijo para mi empresa'],/\/empleos\/publicar/],['es',['ocupo un pintor en heredia','la mia no sale, tengo una pintureria ahi'],/Registrar mi negocio/],
  // Something else after «not that»: the place stays, and what is not here is said.
- ['en',['yoga classes in dominical','not that','a surf instructor'],/have not found "surf instructor" in Dominical/],
+ ['en',['yoga classes in dominical','not that','a surf instructor'],/do not have a category just for surf.*Sports training in Dominical/s],
  // Goodbye, and what went wrong.
  ['es',[...PLOMERO,'no, eso es todo'],/Con mucho gusto/],['en',['house cleaning in atenas','she never came and kept my deposit'],/does not handle payments/],
 ];

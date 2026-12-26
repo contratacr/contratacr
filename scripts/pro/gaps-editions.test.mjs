@@ -46,7 +46,7 @@ test('Equipo and Edición de Pro are sections of the Pro space',()=>{
   const items=H.proHubGroups(en,true,null).flatMap(g=>g.items);
   const team=items.find(i=>i.key==='team'),editions=items.find(i=>i.key==='editions');
   assert.equal(team?.tab,'pro_team');assert.equal(team?.team,undefined);assert.equal(team?.href,undefined);
-  assert.equal(editions?.tab,'pro_editions');assert.equal(editions?.label,en?'Pro edition':'Edición de Pro');
+  assert.equal(editions?.tab,'pro_editions');assert.equal(editions?.label,en?'Simple mode and modules':'Modo sencillo y módulos');
  }
  assert.equal(H.proHubGroups(false,false,null).flatMap(g=>g.items).some(i=>i.key==='team'||i.key==='editions'),false,'embedded panel unchanged');
 });

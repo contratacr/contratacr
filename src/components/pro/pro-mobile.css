@@ -6,7 +6,9 @@
   /* Mi panel renders the same sections inside [data-pro-panel]: same phone layout, but it keeps the site header and bottom bar. */
 
   /* ── Lists: one flat row per record, thin divider, no boxes inside boxes ── */
-  :is([data-independent-pro],[data-pro-panel]) :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) {
+  /* A record card ([data-pro-record-card]) is no longer flattened here: it is the record row of the visual contract
+     (components/pro/record-card.tsx), the same card at every width, as the lists of Mi panel. */
+  :is([data-independent-pro],[data-pro-panel]) :is([data-project-card], [data-task-center-item], [data-sales-estimate]) {
     position: relative;
     margin: 0;
     border-width: 0 0 1px;
@@ -18,15 +20,21 @@
     padding-left: 0;
     padding-right: 0;
   }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) { row-gap: 0; }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) { margin-top: 0; margin-bottom: 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> :is([data-project-card], [data-task-center-item], [data-sales-estimate])) { row-gap: 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> :is([data-project-card], [data-task-center-item], [data-sales-estimate])) > :is([data-project-card], [data-task-center-item], [data-sales-estimate]) { margin-top: 0; margin-bottom: 0; }
   /* The grey band that separates the list from what is above it (search, filters, totals). */
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]):first-child,
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) + :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) { margin-top: 0.75rem; }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]):first-child::before,
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) + :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])::before {
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :is([data-project-card], [data-task-center-item], [data-sales-estimate]):first-child,
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-project-card], [data-task-center-item], [data-sales-estimate])) + :is([data-project-card], [data-task-center-item], [data-sales-estimate]) { margin-top: 0.75rem; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :is([data-project-card], [data-task-center-item], [data-sales-estimate]):first-child::before,
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-project-card], [data-task-center-item], [data-sales-estimate])) + :is([data-project-card], [data-task-center-item], [data-sales-estimate])::before {
     content: ""; position: absolute; left: -1rem; right: -1rem; top: -0.5rem; height: 8px; background: #f2f4f7;
   }
+  /* Solicitudes: each lead is the record row of the visual contract (a card with its icon circle, the name first and one
+     «…»), not a flat row. The card itself is drawn by leads-workspace.tsx; here only what the folded row needs. */
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] { min-height: 72px; justify-content: center; padding: 0.875rem 1rem 0.875rem 4.25rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] [data-pro-row-more] { top: 0.875rem; right: 0.25rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] [data-pro-row-tap] { inset: 0 3rem 0 0; }
   /* An overdue task keeps its orange mark. */
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item][data-task-center-overdue] { background: #fff6f1; padding-left: 0.5rem; padding-right: 0.5rem; }
 
@@ -52,7 +60,7 @@
   :is([data-independent-pro],[data-pro-panel]) [data-pro-row] input[type="checkbox"] { position: relative; z-index: 2; }
   :is([data-independent-pro],[data-pro-panel]) [data-pro-row][data-pro-row-open] [data-lead-cell="actions"] { margin-top: 0.5rem; }
   :is([data-independent-pro],[data-pro-panel]) [data-pro-row][data-pro-row-open] [data-lead-cell="stage"] { margin-top: 0.5rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-name] { font-size: 16px; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-name] { font-size: 15px; }
   :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-cell="when"] > p { margin: 0.125rem 0 0; }
   :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-assignee] select { min-height: 2.75rem; font-size: 14px; }
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] h3 { font-size: 15px; }

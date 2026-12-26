@@ -25,7 +25,7 @@ const TEMAS:[Tema,RegExp][]=[
  ['resena',/^(?:Las reseñas las escriben|Reviews are written|Si es falsa u ofensiva|If it is fake or offensive)/],
  ['en_uso',/^(?:Ya hay una cuenta con ese correo|There is already an account with that email|Si alguna vez entró con el botón|If you ever signed in with)/],
  ['estafa',/^(?:Desconfíe: no pague|Be careful: do not pay|No conteste|Do not reply|Puede ser una estafa|This may be a scam|Cambie ya su contraseña|Change your password now|Hizo bien\. No conteste|You did the right thing|No le crea ni le conteste|Do not believe them)/],
- ['reclamo',/^(?:Sí\. En ese perfil|Yes\. (?:On|In|Open) that)|\bOIJ\b|^Abra el perfil de esa persona|^Open that person/],
+ ['reclamo',/^(?:Repórtelo: en ese perfil|Report it: on that profile|Sí\. En ese perfil|Yes\. (?:On|In|Open) that)|\bOIJ\b|^Abra el perfil de esa persona|^Open that person/],
  ['registro_correo',/correo no deseado|spam folder/],
  ['empleo',/^(?:Los empleos se publican|Jobs are posted)|Publicar un empleo\.?$|Post a job\.?$|Mis empleos|My jobs/],
  ['postulacion',/"Postularme"|"Apply"/],
@@ -159,6 +159,88 @@ function deLaRonda51(t:string,n:number,o:{dichos:readonly string[];lista:boolean
  }
  return null;
 }
+/** How the fixed answers about each of these start, said by another file (sobre-el-sitio.ts, lo-suyo.ts). */
+const trasEl=(dichos:readonly string[],r:RegExp)=>r.test((dichos.at(-1)??'').slice(0,400));
+/** Round 53: whether the professionals pay, whether they do, and who can still write after a request is taken off or a profile hidden. */
+export function deLaRonda53(text:string,o:{dichos:readonly string[];lista:boolean}):Clave|null{
+ const t=fold(text),n=t.split(' ').length,u=o.dichos;if(!t||n>20)return null;
+ const PROS='(?:profesional(?:es)?|trabajador(?:es)?|tecnicos?|los que (?:ofrecen|trabajan|salen|estan)|quienes ofrecen|negocios|empresas|pros|professionals?|workers|providers|businesses|contractors)',ELLOS='(?:ellos|ellas|they|them)',PAGA='(?:pagan?|pagar|paguen|pay|pays|paying|se les cobra|les cobran?|charged)';
+ const cobro=fue(u,'cobro_profesional','cobro_cliente','plan_pago')||trasEl(u,/^(?:Buscar, contactar, publicar y registrar|No hay nada que pagar|There is nothing to pay|Searching, contacting)/);
+ if(!/\b(?:cuanto|how much|sinpe|tarjeta|card|adelant\w*|planilla|caja|salario|sueldo|salary|impuestos?|taxes|por hora|hourly)\b/.test(t)){
+  const ajeno=/\b(?:cuanto (?:le )?pago|busco|ocupo|necesito|contratar|hire)\b/.test(t);
+  if(!ajeno&&(new RegExp(`\\b${PROS}\\b(?: \\w+){0,4} ${PAGA}\\b`).test(t)||new RegExp(`\\b(?:gratis|free)\\b(?: \\w+){0,3} (?:para|for|to) (?:\\w+ ){0,2}(?:${PROS}|ellos|them)\\b`).test(t)||new RegExp(`\\ba (?:los |las )?${PROS}\\b.{0,12}\\bcobra\\w*\\b`).test(t)&&/\b(?:ustedes|se les|les|contratacr)\b/.test(t)))return 'cobro_profesional';
+  if(cobro&&n<=10&&(new RegExp(`\\b${ELLOS}\\b(?: \\w+){0,3} ${PAGA}\\b|^(?:(?:y|and|entonces|so) )*(?:do they )?${PAGA} (?:algo|comision|una comision|a (?:commission|fee)|anything|por estar)`).test(t)))return 'cobro_profesional';
+  if(cobro&&n<=10&&(/^(?:(?:y|and|pero|but|entonces|so|what about) )*(?:yo|nosotros|(?:el|los|the) (?:clientes?|clients?|customers?)|me|clients?|customers?|quien contrata|como cliente)\b/.test(t)&&(n<=4||new RegExp(`\\b${PAGA}\\b|\\bpago\\b`).test(t))||/\b(?:i|me) (?:have to |need to |also )*pay\b|\b(?:yo )?(?:como cliente )?(?:tengo que |debo )?pag(?:o|ar) (?:algo|yo|tambien)\b/.test(t)))return 'cobro_cliente';
+  if(/\b(?:pay|pago|pagar\w*)\b.{0,24}\b(?:through|inside|in|dentro de|por|desde|en) (?:the |this |la |el |esta )?(?:app|site|website|page|pagina|sitio|aplicacion)\b/.test(t)&&/\b(?:them|him|her|le|les|trabajo|job|work|profesional|pro)\b/.test(t))return 'cobro_cliente';
+ }
+ // Their request goes, and who could write.
+ const ESCRIBEN=/\b(?:(?:siguen?|seguir|pueden|podran|van a|vuelven a|todavia|aun|me) (?:\w+ ){0,2}(?:escrib\w*|contact\w*|llam\w*|busc\w*|molest\w*)|(?:can|will|still|keep|able to) (?:\w+ ){0,3}(?:writ\w*|message|messaging|contact\w*|call\w*|text\w*|reach))\b/,SU_NUMERO=/\b(?:mi|my) (?:numero|telefono|whatsapp|celular|number|phone)\b/;
+ // Already closed, or who wrote before: that has its own answer (solicitud_siguen, a_los_demas).
+ const YA=/\b(?:ya (?:la )?(?:borre|cerre|elimine|quite|cancele|contrate)|(?:already|i) (?:closed|deleted|removed|hired|cancelled))\b|\b(?:escribieron|contactaron|llamaron|wrote|contacted|messaged)\b/.test(t)&&!/\b(?:seguir|pueden|podran|can|will|able)\b/.test(t);
+ if(!YA&&/\b(?:solicitud|request|post)\b/.test(t)&&/\b(?:borr\w*|elimin\w*|cierr\w*|cerr\w*|quit\w*|cancel\w*|delet\w*|clos\w*|remov\w*|take (?:it )?down)\b/.test(t)&&(ESCRIBEN.test(t)||SU_NUMERO.test(t)||/\b(?:chats?|mensajes|conversacion\w*|messages|conversations?)\b/.test(t)))return 'solicitud_borrada';
+ if(!YA&&!o.lista&&n<=10&&(fue(u,'solicitud_borrada')||trasEl(u,/"(?:Cerrar solicitud|Close request)"/))&&(SU_NUMERO.test(t)||ESCRIBEN.test(t)||/^(?:(?:y|and|what about) )*(?:los |las |the |my |mis )?(?:chats?|mensajes|conversaciones|messages|conversations)\b/.test(t)))return !fue(u,'solicitud_borrada')?'solicitud_borrada':SU_NUMERO.test(t)?'solicitud_numero':'solicitud_siguen';
+ // Their profile, hidden for a time.
+ const OCULTO=/\b(?:ocult\w*|escond\w*|deshabilit\w*|desactiv\w*|paus\w*|hid(?:e|es|den|ing)|disabl\w*|deactivat\w*)\b/;
+ if(OCULTO.test(t)&&/\b(?:mi|my) (?:perfil|cuenta|profile|account)\b/.test(t)&&(ESCRIBEN.test(t)||/\b(?:resenas?|reviews?|chats?|mensajes|messages|clientes|clients|customers|que pasa|what happens)\b/.test(t)))return 'perfil_oculto';
+ if(!o.lista&&n<=10&&fue(u,'perfil_oculto')&&(/\b(?:resenas?|reviews?|mensajes|messages|chats?)\b/.test(t)||/\b(?:vuelv\w*|reactiv\w*|activ\w*|prend\w*|regres\w*|turn (?:it )?(?:back )?on|back on|get it back|undo|reactivate)\b/.test(t)))return 'perfil_oculto';
+ // Another number in their profile: who had them, and the old messages.
+ const CAMBIA=(x:string)=>/\b(?:cambi\w*|corrij\w*|corrig\w*|puse|chang\w*|updat\w*|put)\b/.test(x)&&/\b(?:numero|telefono|whatsapp|number|phone)\b/.test(x)||trasEl(u,/^(?:Se corrige después|You can fix it later)/);
+ if(!o.lista&&n<=16&&CAMBIA(t)&&(/\bcambi\w*|chang\w*/.test(t)||trasEl(u,/^(?:Se corrige después|You can fix it later)/))&&/\b(?:contact\w*|escrib\w*|encontr\w*|reach|find|message)\b/.test(t)&&/\b(?:me|gente|clientes|people|clients|customers)\b/.test(t))return 'siguen_escribiendo';
+ if(!o.lista&&n<=8&&fue(u,'siguen_escribiendo')&&/\b(?:mensajes?|chats?|conversacion\w*|messages?|conversations?)\b/.test(t))return 'siguen_escribiendo';
+ // «Por dónde me escriben», after taking the phone off.
+ if(!o.lista&&n<=8&&fue(u,'quitar_telefono','siguen_escribiendo')&&/^(?:(?:y|and|entonces|so) )*(?:por donde|como|how|where)\b.*\b(?:escrib\w*|contact\w*|llam\w*|write|reach|message)\b/.test(t))return 'siguen_escribiendo';
+ return null;
+}
+/**
+ * WHAT THE RESERVE OF ROUND 51 STILL GOT WRONG ABOUT THE SITE (round 52): whether to ask for another code and how long to wait, an application taken
+ * back, the reviews when the account goes, a profile that is not who it says, their own phone and address, and where a review they wrote is.
+ */
+export function deLaRonda52(text:string,o:{dichos:readonly string[];lista:boolean}):Clave|null{
+ const t=fold(text),n=t.split(' ').length;if(!t||n>24)return null;
+ const u=o.dichos,delCodigo=fue(u,'codigo_no_llega','codigo_pasos','codigo_otro','codigo_espera','codigo_invalido','no_llega','a_soporte')||trasEl(u,/\b(?:otro código|código nuevo|another code|new code|correo no deseado|spam folder)\b/);
+ // The code: ask for another, and how long.
+ const nombraCodigo=/\b(?:codigo|code)\b/.test(t)&&/\b(?:lleg\w*|manda\w*|envi\w*|otro|nuevo|verific\w*|confirm\w*|correo|e ?mail|another|new|resend|came|come|arriv\w*|get|got)\b/.test(t)&&!/\b(?:me (?:pid\w*)|asked me|banco|bank|sinpe|whatsapp|postal|zip|area|descuento|discount|promo\w*|se lo|lo doy|comparto|share|give)\b/.test(t);
+ if(!o.lista&&n<=16&&(delCodigo&&n<=11||nombraCodigo)){
+  if(/\b(?:cuanto|cuantos minutos|how long|how many minutes)\b/.test(t)&&/\b(?:esper\w*|dur\w*|tard\w*|lleg\w*|minutos|wait|take|minutes)\b/.test(t)||delCodigo&&/^(?:(?:y|and|pero|ok) )*(?:cuanto espero|cuanto tiempo|how long)\b/.test(t))return 'codigo_espera';
+  if(/\b(?:pido|pedir|pidiera|solicito|mando a pedir|reenvi\w*|resend|request|ask for|get|send)\b.{0,24}\b(?:otro|otra|nuevo|de nuevo|another|new|again)\b|\b(?:otra ve[zs]|de nuevo|otro|again)\b.{0,20}\b(?:envi\w*|pid\w*|ped\w*|mand\w*|send|request)\b|\b(?:le )?doy (?:otra ve[zs]|de nuevo) a\b|\b(?:reenviar|resend)\b/.test(t)&&!/\b(?:ya (?:lo |la )?(?:pedi|reenvie|mande)|i (?:already )?(?:asked|requested))\b/.test(t))return 'codigo_otro';
+  if(delCodigo&&/\b(?:ya (?:l[oa] )?(?:pedi|reenvie|mande a pedir)|(?:i|ive) (?:already )?(?:asked|requested|resent|tried)|van (?:dos|tres|varias))\b/.test(t))return 'a_soporte';
+ }
+ // An application taken back, in the words that did not name it.
+ if(!o.lista&&n<=18&&/\b(?:application|postulacion|aplicacion|aplique|me postule|i applied)\b/.test(t)&&!/\b(?:app|android|iphone|celular|instal\w*|descarg\w*|visa|credito|prestamo|loan)\b/.test(t)&&/\b(?:take (?:back|it back|down)|take my (?:\w+ )?application back|pull (?:out|back|my)|back out|withdraw|cancel|undo|retir\w*|me (?:quito|salgo|arrepenti)|quit\w*|cancel\w*|deshac\w*)\b/.test(t)&&!/^(?:(?:ya|yo|i|i already|ive) )*(?:retire|quite|cancele|withdrew|have withdrawn|cancell?ed|pulled)\b/.test(t))return 'postulacion_quitar';
+ if(!o.lista&&n<=14&&fue(u,'postulacion_quitar','postulacion_retirada','postulacion_otra','postulacion_fija')){
+  if(/\b(?:ven|ve|see|sabe\w*|know|notice|avis\w*|entera\w*|tell|told|notif\w*)\b/.test(t)&&/\b(?:ellos|empresa|empleador\w*|patron\w*|jefe|they|employer|company|me (?:quite|retire|sali)|(?:quite|retire)|withdrew)\b/.test(t)||/\b(?:cv|resume|curriculum|hoja de vida|mis datos|my (?:data|details|info))\b/.test(t)&&/\b(?:still|todavia|aun|sigue\w*|tienen?|have|has|keep|queda\w*|ven|see|borra\w*|pasa)\b/.test(t))return 'postulacion_retirada';
+ }
+ // The reviews, when the account is closed: «the ones I wrote», «and the ones they left me».
+ const cerrando=trasEl(u,/"(?:Eliminar cuenta|Delete account)"/)||fue(u,'resenas_al_borrar','resenas_mias','resenas_del_negocio');
+ if(!o.lista&&n<=14&&cerrando&&(/\b(?:resenas?|reviews?|calificaciones|ratings?|comentarios|opiniones)\b/.test(t)||fue(u,'resenas_al_borrar','resenas_mias')&&/^(?:(?:y|and|pero|but|what about) )*(?:las que|los que|the ones|those)\b/.test(t)))
+  return /\b(?:me (?:dej|pus|escrib|hic|han)\w*|(?:de|en|a) mi (?:negocio|perfil)|left (?:for )?me|(?:on|about) (?:my (?:profile|business)|me)|i (?:got|received)|clientes?|customers?|clients?)\b/.test(t)?/\b(?:negocio|local|business|shop|place)\b/.test(t)?'resenas_del_negocio':'resenas_mias':'resenas_al_borrar';
+ if(!o.lista&&n<=12&&cerrando&&/\b(?:volver|regresar|devolverme|registrarme|crear(?: la| otra)?|come back|sign up again|register again|reopen)\b/.test(t)&&/\b(?:cuenta|correo|despues|otra vez|registr\w*|account|e ?mail|later|again|back)\b/.test(t))return 'sin_vuelta';
+ // Somebody passing for another person, on a profile of here.
+ const PERFIL_DE_AQUI=/\b(?:perfil|profile|cuenta|account|anuncio|listing|pagina|page)\b/;
+ if(n<=24&&PERFIL_DE_AQUI.test(t)&&!/\b(?:facebook|instagram|whatsapp|tiktok|linkedin|tinder|banco|bank|resena\w*|review\w*|cre(?:ar|o) (?:un|otro)|make a|hacer (?:un|otro)|logo|metal\w*|aluminio)\b/.test(t)&&(/\b(?:se hace pasar|haciendose pasar|(?:se )?hacen pasar|pretend\w* to be|impersonat\w*|posing as|suplant\w*|no es el(?:la)?$|not (?:really )?(?:him|her|them|me)$)\b/.test(t)||/\b(?:us\w*|using|uses|puso|pusieron|tiene|with|con)\b.{0,16}\b(?:el nombre|la foto|las fotos|los datos|the name|the (?:photos?|pictures?))\b|\b(?:tiene|con|has|with) (?:\w+ ){0,2}(?:mis? (?:nombre|fotos?|datos)|my (?:name|photos?|pictures?))\b/.test(t)&&/\b(?:un perfil|otro perfil|alguien|hay|there|theres|someone|somebody|otra persona)\b/.test(t)||/\b(?:its|is|it is|es|son|parece) (?:un |una |a )?(?:fals[oa]s?|fake|invento|trucho)\b/.test(t)&&/\b(?:hay|there|theres|vi|encontre|i (?:saw|found)|un perfil|ese perfil|este perfil|this profile|that profile)\b/.test(t)))return 'perfil_falso';
+ const reportando=fue(u,'perfil_falso','reporte_confidencial','reporte_plazo')||trasEl(u,/^(?:Sí\. En ese perfil, abra|Yes\. On that profile, open)/);
+ if(!o.lista&&n<=12&&reportando){
+  if(/\b(?:avis\w*|sabe[nr]?|entera\w*|dan? cuenta|dice\w*|ven?|confidencial|anonim\w*|know|told|tell|see|anonymous|confidential|find out|notif\w*)\b/.test(t)&&/\b(?:yo|me|mi|fui|quien|report[eo]|i|it was me|who|my name|confidencial|anonim\w*|anonymous|confidential)\b/.test(t))return 'reporte_confidencial';
+  if(/\b(?:cuanto (?:tiempo|dur\w*|tard\w*)|cuando (?:l[oa] )?(?:quit|borr|baj|revis)\w*|how long|how soon|when (?:will|do|is))\b/.test(t))return 'reporte_plazo';
+  if(/\b(?:como|donde|how|where)\b.{0,16}\b(?:reporto|reportar\w*|denunci\w*|report)\b/.test(t))return 'perfil_falso';
+ }
+ // Their own phone and address, on their profile.
+ const mio=/\b(?:mi|mis|my)\b/.test(t),deContacto=fue(u,'quitar_telefono','direccion_publica'),tel=/\b(?:telefono|numero|celular|whatsapp|phone|number|cell)\b/.test(t);
+ if(n<=18&&tel&&mio&&/\b(?:perfil|profile|publicad\w*|pagina|page|anuncio|listing)\b/.test(t)&&/\b(?:no l[oa] quiero|no quiero|quit\w*|sac(?:ar|o)|ocult\w*|escond\w*|borr\w*|take|remove|hide|delete|dont want|get rid)\b/.test(t)&&!/\b(?:cambi\w*|chang\w*|equivocad\w*|wrong|otro numero|new number)\b/.test(t))return 'quitar_telefono';
+ if(!o.lista&&n<=9&&deContacto&&/^(?:(?:y|and|pero|but|ok|entonces|so) )*(?:(?:como|how|donde|where) (?:l[oa] |do i |can i |puedo )?(?:quit\w*|ocult\w*|borr\w*|sac\w*|apag\w*|remove|hide|take|delete|turn))\b/.test(t))return fue(u,'direccion_publica')?'direccion_publica':'quitar_telefono';
+ if(!o.lista&&n<=14&&(/\b(?:donde (?:yo )?vivo|donde queda mi casa|mi (?:direccion|casa|domicilio)|where i live|my (?:home |house )?address|my house)\b/.test(t))&&(deContacto&&n<=9||/\b(?:sale|salga|aparece|aparezca|ven|vean|publica\w*|muestra\w*|show\w*|see|visible|public|quit\w*|remove|hide|take)\b/.test(t)&&/\b(?:perfil|profile|publica\w*|public|visible|la gente|people|clientes?|clients?|customers?|todos|everyone)\b/.test(t))&&!/\b(?:cambi\w*|chang\w*|mal|wrong|google|mapa|map|pint\w*|paint|limpi\w*|clean\w*|repar\w*|fix\w*|quien|who can)\b/.test(t))return 'direccion_publica';
+ // The review they wrote: where it is, and changing it.
+ const RES=/\b(?:resenas?|reviews?|calificacion(?:es)?|opinion(?:es)?|estrellas|stars|ratings?)\b/,trasResena=fue(u,'resena_mia_editar','resena_mia_donde','resena_sin_nombre','resena_borrar')||trasEl(u,/"(?:Editar su reseña|Edit your review|Mis reseñas|My reviews)"/);
+ const YO_LA=/\b(?:(?:que|q) (?:yo )?(?:h?e )?(?:puse|puesto|deje|dejado|escribi|escrito|hice|hecho|di|dado)|(?:le |les )?(?:puse|deje|escribi|hice|di) (?:una?|mala|buena|\w+ estrellas?)|(?:i|ive|i have) (?:\w+ )?(?:left|wrote|written|gave|given|posted|made|put)|mis? (?:propias? )?resenas?|my (?:own )?reviews?)\b/;
+ const AJENA=/\b(?:me (?:dej|pus|escrib|hic)\w*|left me|about me|(?:de|en|a) mi (?:negocio|perfil|local)|(?:on|to|for|of) my (?:profile|business|page)|falsa|fake|clientes?|customers?|google|tripadvisor|facebook|pelicula|libro|hoja de vida|curriculum|mi trabajo|cuenta|account)\b/;
+ if(!o.lista&&n<=22&&(RES.test(t)&&YO_LA.test(t)||trasResena&&n<=12)&&!AJENA.test(t)){
+  if(/\b(?:edit\w*|cambi\w*|correg\w*|corrij\w*|modific\w*|actualiz\w*|chang\w*|fix\w*|updat\w*)\b/.test(t)&&!/\bcambiando de tema\b/.test(t))return 'resena_mia_editar';
+  if(/\b(?:borr\w*|elimin\w*|quit\w*|delet\w*|remov\w*|take (?:it )?down)\b/.test(t))return 'resena_borrar';
+  if(RES.test(t)&&/\b(?:donde|ver|veo|encuentr\w*|lista|todas|where|see|find|list|all)\b/.test(t))return 'resena_mia_donde';
+ }
+ if(!o.lista&&n<=12&&trasResena&&/\b(?:no (?:me )?(?:acuerdo|recuerdo|se)|se me olvido|(?:dont|cant|do not) (?:remember|recall|know)|i forgot)\b/.test(t)&&/\b(?:llam\w*|nombre|quien|cual|name|who|which|called)\b/.test(t))return 'resena_sin_nombre';
+ return null;
+}
 /** Before «what they already did» (ya-lo-hizo.ts): the place of a business is not changed in the panel, so «I already fixed it» is not about what the panel saves. */
 export function trasLaUbicacion(text:string,dichos:readonly string[]):Clave|null{
  const t=fold(text);
@@ -171,6 +253,7 @@ export function delTemaAbierto(text:string,o:{dichos:readonly string[];/** A lis
  // Money given and nobody there: where it is reported, never a list of lawyers.
  if(PLATA_DADA.test(t)&&CANTIDAD.test(t)&&SE_FUE.test(t)&&!SU_TRABAJO.test(t)&&!busca)return 'sin_devolver';
  if(busca)return null;
+ const delSitio52=deLaRonda52(text,o);if(delSitio52)return delSitio52;
  const delSitio51=deLaRonda51(t,n,o);if(delSitio51)return delSitio51;
  if(/\b(?:correo|e ?mail|cuenta)\b.{0,24}\b(?:(?:ya )?(?:esta|existe|estaba) ?(?:en uso|registrad\w*|ocupad\w*|usad\w*)?|(?:already|is) (?:in use|taken|registered|used|exists?|has an account)|in use|already (?:exists|registered|taken))$/.test(t)&&/\b(?:uso|registrad\w*|ocupad\w*|usad\w*|existe|use|taken|registered|used|exists?|account)\b/.test(t))return 'correo_en_uso';
  // Posted, and it cannot be found: where each thing is.

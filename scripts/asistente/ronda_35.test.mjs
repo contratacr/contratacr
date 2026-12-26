@@ -28,12 +28,12 @@ const PREGUNTAS=[
  ['musica','musica-mes',['cuánto cobran por clases de música'],['how much are piano lessons']],
  ['electricidad','electricista-visita',['cuánto cobra un electricista por la visita'],[]],
 ];
-test('each guide answers in both languages without the model: its typical price, or how many published prices there are and no amount',async()=>{
+test('each guide answers in both languages without the model: its typical price, or each published price and no typical one',async()=>{
  for(const [servicio,id,es,en] of PREGUNTAS)for(const [locale,lista] of [['es',es],['en',en]])for(const q of lista){
   const j=trabajo(servicio,id),{text,href}=await pregunta(q,locale),nombre=j[locale];
   assert.ok(j,id);assert.ok(text.includes(nombre),`${q}: ${text}`);assert.match(href,/guias-de-precios/);
   if(j.level==='range')assert.ok(text.includes(money(j.typical,j.currency,locale==='en'))&&text.includes(`(${j.count} `),`${q}: ${text}`);
-  else{assert.ok(text.includes(String(j.count)),`${q}: ${text}`);assert.doesNotMatch(text,/[₡$]\d/,q);}
+  else{assert.ok(text.includes(String(j.count)),`${q}: ${text}`);/* Since round 53 each published price is said, and only those: never an average nor another figure. */const dichos=[...text.matchAll(/[₡$]\d[\d.,]*\d/g)].map(x=>x[0]),suyos=new Set(j.sources.flatMap(x=>[x.low,x.high]).filter(Boolean).map(n=>money(n,j.currency,locale==='en')));assert.ok(dichos.length&&dichos.every(x=>suyos.has(x)),`${q}: ${text}`);assert.doesNotMatch(text,/el típico es|the typical price is/,q);}
  }
 });
 test('an accountant by the month: the company price is not said as the only one',async()=>{
