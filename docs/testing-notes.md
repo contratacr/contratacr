@@ -5509,3 +5509,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - Tres envíos iguales al mismo tiempo dejan una sola propuesta y los tres contestan que se envió (antes, uno podía contestar "Ya envió una propuesta a esta solicitud"). Con otro texto sigue el aviso.
 - Prueba: `tests/e2e/propuesta-enviar-y-elegir.spec.ts`.
+
+## Mi negocio abre sin esperar de más (2026-12-26)
+
+- [ ] Cuenta admin sin perfil público, primera visita en ese navegador: "Mi negocio" abre con la primera respuesta del servidor, sin los casi 3 segundos de esqueleto de antes. Recargar y entrar por una sección directa: igual.
+- [ ] Esa misma cuenta, al volver a Mi panel: sigue como antes (espera la ficha y lleva a completar el registro).
+- [ ] Cuenta sin acceso que escribe la dirección de "Mi negocio": no ve nada del negocio.
