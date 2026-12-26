@@ -8,7 +8,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { ADMIN, ANA, CLARA, EVA, HOST, LUIS, NADIE, OTTO, P_EVA, SUSP, admin, app, asked, base, call, copy, job, many, migration, mine, more, on, page, pg, rebuild, rpc, same, send, sent, setState, start, state, uid, who } from "./_empleos.mjs";
 
 const WRITE = "JOBS_D1_WRITE", SITE = "NOTICES_FROM_SITE", CV = uid(800), CARTA = uid(801), CV_NADIE = uid(802), DE_PRO = uid(110), DE_CLIENTE = uid(111), read = (f) => readFileSync(f, "utf8");
-more.real = /^@\/lib\/notifications\/(avisar|primero|del-sitio)/;
+more.real = /^@\/lib\/notifications\/(avisar|primero|del-sitio|no-se-guardo)/;
 Object.assign(more.stubs, { "@/lib/after-response": "export const despuesDeResponder=(p)=>{globalThis.__later.push(p);};", "@/lib/push/worker": "export const drainPushOutbox=async()=>{},normalizePushDrainLimit=()=>1;export class PushWorkerError extends Error{};",
   "@/lib/push/firebase-admin": "export class FirebasePushReadinessError extends Error{};export const getFirebaseMessaging=()=>null;export const verifyFirebasePushCredentials=async()=>{};", "@/lib/push/worker-auth": "export const isAuthorizedPushWorkerRequest=(r)=>r.headers.get('authorization')==='Bearer s';",
   "@/lib/push/cola": "", "@/lib/direct-chat/buzon": "", "@/lib/projects/propuesta-primero": "", "@/lib/realtime/emitir": "export const avisar=()=>{},avisarMensaje=()=>{},avisarCopiado=()=>{};",
@@ -188,6 +188,18 @@ test("pausing and closing a job: the same answers, rows and notices off, copying
     return [[out, await many("select id,status,approved_at,application_deadline from job_posts order by id"), (await heard()).map(({ a, ...n }) => [n, !!a]), await count("direct_messages"), globalThis.__limits], did]; };
   const [expected, none] = await run(); assert.deepEqual(expected[0].map((r) => r[0]), [403, 403, 403, 200, 200, 200, 200, 200, 200, 200, 200, 403, 400].map((x, i) => (i === 1 ? 401 : x))); assert.equal(expected[2].length, 1); assert.ok(!none.includes(true));
   await begin(); await lead(false); assert.deepEqual((await run())[0], expected, "copying"); await same("copying"); await begin(); await lead(); const [r, did] = await run(); assert.deepEqual(r, expected, "D1 first"); assert.deepEqual(did.map((x, i) => (x ? i : -1)).filter((i) => i >= 0), [3, 6, 8, 9]); await same("D1 first"); assert.deepEqual([pending(), tells()], [[], []]);
+});
+
+test("closed or paused here and refused later: whoever published it hears it once, and nobody else", async () => {
+  const mine = () => many("select user_id u,title t,data->>'link' l from notifications where data->>'no_se_guardo'='empleo'"), stop = () => admin(`insert into moderation_restrictions values('${EVA}','2099-01-01')`), go = () => admin("delete from moderation_restrictions");
+  for (const [estado, before] of [["closed", "published"], ["paused", "published"], ["closed", "paused"]]) {
+    await begin(); await lead(); await apply(LUIS); if (before === "paused") await set(EVA, DE_PRO, "paused"); globalThis.__cut = (n) => n === "area_apply"; assert.equal((await set(EVA, DE_PRO, estado)).status, 200); globalThis.__cut = null; await stop(); soon(); await minute(); soon(); await minute();
+    assert.deepEqual([await at(), seen()], [before, before]); assert.deepEqual(await mine(), [{ u: EVA, t: "Su empleo sigue como estaba", l: `/empleos/mis-empleos?job=${DE_PRO}` }]); assert.deepEqual([tells(), await heard()], [[], []]);
+  }
+  // Another account does not silence it; whoever published it, leaving it published, does.
+  for (const [who, n] of [[OTTO, 1], [EVA, 0]]) { await begin(); await lead(); globalThis.__cut = (x) => x === "area_apply"; await set(EVA, DE_PRO, "closed"); globalThis.__cut = null; await stop(); globalThis.__d1.sql.exec("update pending_writes set next_at=0,lease=0"); await app.first.settle(globalThis.__d1, () => rpc, "empleos", DE_PRO); assert.deepEqual([pending().length, tells().length, await at()], [0, 1, "published"]); await go(); await set(who, DE_PRO, "published"); soon(); await minute(); assert.equal((await mine()).length, n, who); }
+  // Deleted meanwhile.
+  await begin(); await lead(); globalThis.__cut = (n) => n === "area_apply"; await set(EVA, DE_PRO, "paused"); globalThis.__cut = null; await admin(`delete from job_posts where id='${DE_PRO}'`); soon(); await minute(); assert.deepEqual([tells(), await mine()], [[], []]);
 });
 
 test("closing with Supabase down, D1 down, refused, or with an application on its way", async () => {

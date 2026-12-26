@@ -304,4 +304,4 @@ Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: c
 
 ## 12. Cuando Supabase rechaza algo que ya se había confirmado
 
-La persona ya vio "guardado". Si Supabase no lo recibe después, la fila sale de D1 y ella recibe un aviso en la aplicación, una sola vez: qué fue, y un enlace para volver a hacerlo. No dice el motivo ni manda correo. El código es `src/lib/notifications/no-se-guardo.ts`; usa tipos de aviso que ya existen, porque la base solo acepta los de su lista. Hoy avisa por reseñas.
+La persona ya vio "guardado". Si Supabase no lo recibe después, la fila sale de D1 y ella recibe un aviso en la aplicación, una sola vez: qué fue, y un enlace para volver a hacerlo. No dice el motivo ni manda correo. El código es `src/lib/notifications/no-se-guardo.ts`; usa tipos de aviso que ya existen, porque la base solo acepta los de su lista. Avisa por reseñas y por cerrar una solicitud o cerrar o pausar un empleo (`publicaciones-primero-d1.md`, sección 7). Una propuesta, una postulación, una corrección, archivar, un voto o un guardado que se rechacen después todavía no avisan.

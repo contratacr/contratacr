@@ -5485,3 +5485,8 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Reseñar el negocio propio, o con una cuenta suspendida: no se guarda.
 - [ ] Reseñar un negocio sin cuenta: funciona como siempre.
 - [ ] Apagar `scope` en D1: todo sigue igual y no se pierde ninguna reseña.
+
+## Un cierre que no se pudo guardar (2026-12-26)
+
+- [ ] El aviso "Su solicitud sigue abierta" abre esa solicitud; "Su empleo sigue como estaba" abre ese empleo en Mis empleos. En inglés salen en inglés.
+- [ ] Cerrar y volver a publicar una solicitud o un empleo, sin fallas: no llega ninguno de esos avisos.

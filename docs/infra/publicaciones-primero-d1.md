@@ -88,6 +88,7 @@ Además, una más con el tablero copiado en las solicitudes, y el aviso, igual q
 - **Si D1 no confirma,** una solicitud se cierra en Supabase: hacerlo dos veces deja lo mismo. En un empleo, igual que hoy, no se escribe sin saber si hay postulaciones en camino.
 - **Los avisos** salen cuando Supabase ya lo tiene, una vez, con el identificador de hoy. Lo que se corta queda en `proposal_tells` o `application_tells` (con `cerrar` en lugar de la persona) y lo termina la tarea del minuto. El tope por día se cuenta una vez, y pasado el tope se cierra igual, sin avisar.
 - **Lo que Supabase no acepta** vuelve a como estaba y la persona recibe la respuesta de siempre.
+- **Si lo rechaza después de haber dicho que sí** (Supabase no contestaba y lo recibió más tarde), quien cerró o pausó recibe un aviso en la aplicación, una vez, con el enlace para intentarlo de nuevo. No dice el motivo. Antes de avisar se pregunta en Supabase cómo quedó: no se avisa si la publicación ya no existe, cambió de estado o la persona la volvió a publicar. Archivar no avisa. El código es `no-se-guardo.ts` (`escrituras-d1.md`, sección 12). Sin SQL ni variables nuevas; no cambia las consultas de cerrar.
 - **Cuenta eliminada:** sus solicitudes y empleos salen de D1 y de la cola.
 - **Cada nota dice qué hizo la persona** (`carried`: cerrar, archivar, editar) y qué versión vio. Supabase toma solo eso, no el resto de la fila. Archivar exige que nadie la haya cambiado: si se volvió a publicar desde otra pestaña, sigue publicada.
 - **Archivar espera** a lo que venga en camino de esa solicitud. Si Supabase no contesta, se pide intentar de nuevo. Si es D1 la que no contesta, archiva Supabase como hoy; la espera total es de 5 segundos como máximo.
@@ -95,13 +96,13 @@ Además, una más con el tablero copiado en las solicitudes, y el aviso, igual q
 
 ### Encender
 
-Con cada área ya guardando primero (`solicitudes-d1.md`, sección 12; `empleos-d1.md`, sección 11): SQL 900, después de la 855, la 858 y la 859. **Si `REQUESTS_D1_WRITE` o `JOBS_D1_WRITE` ya están en 1, aplicar la 900 y la 901 antes de desplegar este código.** Sin ellas, un cierre guardado en D1 se deshace sin avisar en las solicitudes, y las postulaciones esperan en D1. En test, `REQUESTS_D1_WRITE` ya está en 1.
+Con cada área ya guardando primero (`solicitudes-d1.md`, sección 12; `empleos-d1.md`, sección 11): SQL 900, después de la 855, la 858 y la 859. **Si `REQUESTS_D1_WRITE` o `JOBS_D1_WRITE` ya están en 1, aplicar la 900 y la 901 antes de desplegar este código.** Sin ellas, un cierre guardado en D1 se deshace en las solicitudes, y las postulaciones esperan en D1. En test, `REQUESTS_D1_WRITE` ya está en 1.
 
 ### Regresar
 
 Con el interruptor de cada área, igual que sus secciones. Para quitar el SQL: las dos variables en 0, las colas vacías y la reversa de la 900, antes que la de la 859.
 
-Pruebas: `cerrar-primero-d1.test.mjs` (13) y `postular-primero-d1.test.mjs` (20). Sin comprobar: Supabase alojado, D1 remota, dos conexiones de verdad a la vez y navegadores.
+Pruebas: `cerrar-primero-d1.test.mjs` (18) y `postular-primero-d1.test.mjs` (21). Sin comprobar: Supabase alojado, D1 remota, dos conexiones de verdad a la vez y navegadores.
 
 ## 8. Corregir una solicitud
 

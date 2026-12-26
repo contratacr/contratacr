@@ -65,14 +65,29 @@ test("D1 does not answer, or answers late: it closes in Supabase all the same", 
   assert.equal(new Set(globalThis.__notices.filter((n) => n[0] === "project_cancelled").map(String)).size, 1); assert.deepEqual(pending(), []); assert.deepEqual(tells(), []);
 });
 
-test("Supabase does not take it: it stays as it was on both sides, with the usual answer, and nobody hears it", async () => {
+test("Supabase does not take it: it stays as it was on both sides, with the usual answer; whoever closed it hears it only when nobody waits any more", async () => {
   await send(BETO); await on(); globalThis.__notices.length = 0; await refuse(); assert.deepEqual(await first(() => close(ANA)), [500, true]); assert.deepEqual(here(), { status: "open", a: false }); assert.deepEqual(globalThis.__notices, []); assert.deepEqual(tells(), []); assert.deepEqual(await first(() => archive(ANA, CLOSED)), [500, true]); assert.deepEqual(here(CLOSED), { status: "cancelled", a: false });
   // Allowed again, the same action closes it.
   await allow(); assert.equal((await close(ANA)).status, 200); await same();
   // Refused when nobody waits any more.
-  await start(); await send(BETO); await on(); globalThis.__notices.length = 0; s.down = true; await close(ANA); s.down = false; await refuse(); wait(); await minute(); assert.equal(here().status, "open"); assert.deepEqual(tells(), []); assert.deepEqual(globalThis.__notices, []);
+  await start(); await send(BETO); await on(); globalThis.__notices.length = 0; s.down = true; await close(ANA); s.down = false; await refuse(); wait(); await minute(); assert.equal(here().status, "open"); assert.deepEqual(tells(), []); assert.deepEqual(globalThis.__notices.map((n) => [n[0], n[1]]), [["project_cancelled", ANA]]); assert.match(globalThis.__notices[0][2], /^no-se-guardo:cerrar:/); wait(); await minute(); assert.equal(globalThis.__notices.length, 1);
   // Deleted meanwhile.
-  await start(); await on(); s.down = true; await close(ANA); s.down = false; await sql(`delete from projects where id='${OPEN}'`); wait(); await minute(); assert.equal(here(), undefined); assert.deepEqual(tells(), []);
+  await start(); await on(); s.down = true; await close(ANA); s.down = false; await sql(`delete from projects where id='${OPEN}'`); wait(); await minute(); assert.equal(here(), undefined); assert.deepEqual(tells(), []); assert.deepEqual(globalThis.__notices, []);
+});
+
+test("closed here and refused later: told once and only to its client, also when the notice fails at first; not when they publish it again", async () => {
+  const refused = async () => { await start(); await send(BETO); await on(); globalThis.__notices.length = 0; s.down = true; assert.equal((await close(ANA)).status, 200); s.down = false; await refuse(); wait(); }, heard = () => globalThis.__notices.map((n) => n[1]);
+  // The notice cannot be given, or Supabase does not say how it is: the next minute.
+  await refused(); globalThis.__noNotices = true; await minute(); assert.equal(tells().length, 1); globalThis.__noNotices = false; wait(); await Promise.all([minute(), minute()]); assert.deepEqual(heard(), [ANA]); assert.deepEqual(tells(), []);
+  // The same closing asked again is not accepted ahead of Supabase a second time: it answers there and then.
+  s.down = true; assert.notEqual((await close(ANA)).status, 200); s.down = false; await allow(); assert.equal((await close(ANA)).status, 200); wait(); await minute(); assert.deepEqual(heard(), [ANA, BETO]); await same();
+  // Another account that asks to publish it does not silence it; its client does, and is answered then.
+  for (const who of [LUIS, BETO, null]) { await refused(); assert.notEqual((await open(who)).status, 200); wait(); await minute(); assert.deepEqual(heard(), [ANA]); }
+  await refused(); assert.equal((await open(ANA)).status, 409); assert.deepEqual(tells(), []); wait(); await minute(); assert.deepEqual(heard(), []);
+  // Given to somebody meanwhile, or closed there by another way.
+  await refused(); await allow(); await sql(`update projects set status='completed' where id='${OPEN}'`); await refuse(); await minute(); assert.deepEqual(heard(), []); assert.deepEqual(tells(), []);
+  // A note from before this change.
+  await start(); await on(); globalThis.__d1.sql.exec(`insert into proposal_tells values('cerrar:${OPEN}:x','${OPEN}','','{"title":"T","revision":"x"}',0,0,0)`); await minute(); assert.deepEqual([tells(), heard()], [[], []]);
 });
 
 test("with something of that request on its way, or a copy that is not to be believed, it goes the usual way", async () => {
