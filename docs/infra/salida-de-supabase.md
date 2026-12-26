@@ -64,18 +64,18 @@ Producción no se revisó para esta tabla. "En test" es lo confirmado al escribi
 
 | # | Hecho | En test | Falta | Peso de lo que falta |
 |---|---|---|---|---|
-| 0 | — | — | respaldo y ensayo de restaurarlo | S |
+| 0 | restaurar el respaldo, ensayado en local (sección 9) | — | hacerlo con el de verdad, y con los archivos | S |
 | 1 | código | sin confirmar | encender y medir | S |
-| 2 | copias para leer; reseñas con cuenta y votos, primero en D1 (`votos-d1.md`, sección 6) | reseñas primero en D1, apagado: faltan la 905 y la 0044 | encender; escrituras de dueños, reclamos y reservas; reseñas sin cuenta | L |
+| 2 | copias para leer; reseñas con cuenta y votos, primero en D1 (`votos-d1.md`, sección 6) | reseñas primero en D1, apagado: faltan la 905, la 0044 y la 0045 | encender; escrituras de dueños, reclamos y reservas; reseñas sin cuenta | L |
 | 3 | código | sin confirmar | encender | S |
 | 4 | código | — | — | — |
 | 5 | copias; eventos en grupo | sin confirmar | encender; la cola de correo, la noche del cambio | M |
 | 6 | código | sin confirmar | avisos que solo escribe SQL | S |
-| 7 | copias de todas las áreas; primero en D1: favoritos, propuestas, postulaciones, cerrar y corregir | encendido: favoritos, propuestas y postulaciones. Sanciones y alcance, comparadas en 0 y encendidas | publicar, junto con las cuentas; mensajes completos; cotizaciones y soporte | L |
+| 7 | copias de todas las áreas; primero en D1: favoritos, propuestas, postulaciones, cerrar y corregir | encendido: favoritos, propuestas, postulaciones, cerrar y corregir (900 a 904 aplicadas), sanciones, alcance, y los avisos de postulaciones y del equipo dados por el sitio | publicar, junto con las cuentas; mensajes completos; cotizaciones y soporte | L |
 | 8 | inventario y plan | — | todo. Son 4 a 5 consultas por lectura y 6 a 7 por escritura | L (B: M) |
 | 8b | la puerta; la verificación local, en código | sin confirmar | encender | S |
 | 9 | plan y ensayo local | — | conectar y probar cada forma de entrar. **Es lo que más pesa** en lo que se repite: sesión, y ficha y perfil propios | L |
-| 10 | — | — | que D1 mande siempre, y la noche del cambio | M y S |
+| 10 | ensayo local, ida y regreso (sección 9) | — | que D1 mande siempre, y la noche del cambio | M y S |
 
 **Cuánto baja la carga:** con las copias encendidas, una visita sin sesión pide casi 0 y una de diez minutos con sesión pasa de unas 35 consultas a unas 4. El piso son las tareas programadas, 1 816 al día. Guardar primero en D1 baja propuestas, cierres y correcciones; en reseñas y en cerrar un empleo **no baja**, solo evita perderlas si Supabase falla. Son cuentas en el código, no tráfico medido: `lo-que-queda-en-supabase.md`.
 
@@ -173,3 +173,46 @@ El navegador ya no escribe ni lee ninguna tabla directo. Queda el tiempo real (`
 Al pasar `profiles` y `professionals` a D1, la ruta tiene que poner lo que hoy pone la base: la cédula una sola vez, el nombre oficial de una cuenta verificada, la cédula sin repetir, la moderación de textos (`enforce_moderation_write`) y la lista de columnas.
 
 La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`).
+
+## 9. Ensayo de la noche del cambio (2026-12-26, solo en local)
+
+`node scripts/cambio/ensayo.mjs [--extra=20000] [--detail]`. Lee una vez la Supabase local, con un respaldo de un solo momento, y trabaja en copias propias que borra al final: Postgres, su API y una D1 local. No recibe direcciones ni llaves, así que no puede tocar una base alojada. Se detiene en la primera diferencia. Con `--detail` nombra cada tabla que falta.
+
+Resultado: **completo, ida y regreso, con 0 diferencias.** 100 000 filas de auditoría agregadas para medir; los negocios de la base local están ocultos y se publicaron solo en la copia.
+
+| Paso | Tiempo | Resultado |
+|---|---|---|
+| Respaldo completo y restaurarlo en otra base | 29 s | 823 tablas y 80 228 filas, iguales. No aplicó una orden, de una función del proveedor que el sitio no usa |
+| Aplicar el SQL que le falta a esa base | 1 s | 855 a 859 y 900 a 906 |
+| Crear las tablas en D1 | menos de 1 s | 48 archivos |
+| **Días antes:** primera copia, con el sitio abierto | 18 s | 36 áreas, 1 113 llamadas |
+| **Esa noche:** colas de D1 vacías | 0 s | 0 pendientes |
+| Última copia, solo lo que cambió | 12 s | 580 llamadas |
+| Comparar por tabla: filas, contenido y sumas | 28 s | 104 tablas, 122 090 filas, 90 sumas, 0 diferencias. Buscador: 599 de 599 negocios |
+| Encender la lectura, área por área, cada una después de las que necesita y `sesiones` de última | menos de 1 s | contestan las 34 de `contratacr-datos` |
+| Encender que D1 guarde primero | menos de 1 s | favoritos, contactos, votos, avisos, solicitudes, empleos y guardados |
+| Escribir con Supabase caída | menos de 1 s | 25 guardadas en D1 y en cola |
+| **Regresar:** vaciar colas y devolver el mando | 1 s | las 25 llegaron a Supabase, 0 en cola |
+| Regresar: apagar la lectura con un valor en D1, sin desplegar | menos de 1 s | contesta Supabase |
+| Comparar otra vez | 80 s, con las copias | 0 diferencias |
+
+Se puso además un error a propósito en una fila: la comparación lo encontró y la copia lo corrigió.
+
+**Cuánto tardaría de verdad: no se sabe.** Aquí todo está en la misma computadora. Lo que pesa es la cantidad de llamadas, y cada una a una base alojada tarda bastante más; conviene medirlo en test. La primera copia no ocurre esa noche, y la última crece con lo que cambió, no con el total.
+
+**Qué falta por área.** De las 36, 29 solo se leen de D1 y en 7 D1 guarda primero **una parte**. En ninguna manda sola: todo termina en Supabase, y sin ella el sitio no podría publicar, reclamar, reservar ni entrar. Las tablas de Supabase, contadas en ese respaldo:
+
+| Grupo | Completas en D1 | En parte | Sin copia | De ellas, con filas |
+|---|---|---|---|---|
+| Cuentas y perfiles | 1 | 6 | 30 | 9 |
+| Pro | 0 | 3 | 622 | 393 |
+| Directorio | 3 | 37 | 33 | 23 |
+| Precios | 0 | 2 | 9 | 7 |
+| Panel y moderación | 4 | 2 | 8 | 1 |
+| Avisos y correo | 4 | 2 | 5 | 3 |
+| Mensajes, soporte y cotizaciones | 2 | 3 | 3 | 0 |
+| Otras | 10 | 10 | 18 | 5 |
+
+"En parte" es a propósito casi siempre: la copia no lleva datos de contacto ni privados. Esas columnas necesitan un lugar antes de apagar Supabase.
+
+**No ensayado:** archivos, claves y formas de entrar, el Worker y las pantallas de verdad, tráfico durante el cambio, y tamaños y tiempos alojados. Del buscador se comparó la cantidad; su contenido lo comparan `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
