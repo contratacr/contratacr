@@ -5490,3 +5490,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Tareas: tocar una tarea abre su ventana con "Completar tarea"; seleccionar dos desde "...", completar, reasignar y exportar a PDF, CSV y Excel desde el "..." de la selección.
 - [ ] Productos: "Orden y datos a la vista" ordena en los dos sentidos y recuerda qué datos mostrar.
 - [ ] Un cliente sin admin ve sus solicitudes de cita como antes.
+
+## Enviar la misma propuesta varias veces a la vez (26 dic 2026)
+
+- Tres envíos iguales al mismo tiempo dejan una sola propuesta y los tres contestan que se envió (antes, uno podía contestar "Ya envió una propuesta a esta solicitud"). Con otro texto sigue el aviso.
+- Prueba: `tests/e2e/propuesta-enviar-y-elegir.spec.ts`.
