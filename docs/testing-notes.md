@@ -4,6 +4,42 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Cuentas con restricción temporal (2026-12-26, sin interruptor; `src/lib/moderation/restriccion.ts`, SQL 859)
+
+Con una cuenta de prueba restringida por el equipo:
+
+- [ ] Enviar una propuesta, corregir una y postularse: ve el mensaje de la restricción, y lo que tenía sigue igual.
+- [ ] Puede retirar una postulación, y un cliente puede elegir una propuesta que envió antes.
+- [ ] Al quitar la restricción, o al vencer, puede otra vez.
+
+## Postularse primero en D1 (2026-12-26, apagado; `JOBS_D1_WRITE`, `docs/infra/empleos-d1.md`, sección 11)
+
+Con quien publica (un profesional y un cliente) y dos postulantes:
+
+- [ ] Apagado: postularse con un CV de ContrataCR y carta, con un PDF, y sin carta. Igual que antes.
+- [ ] Encendido: lo mismo. Quien publica recibe un aviso y una tarjeta en Mensajes (el cliente, solo el aviso), abre el CV y la carta, y se ven completos.
+- [ ] Encendido: doble toque en Enviar no repite nada. Volver a la página dice que ya se postuló.
+- [ ] Encendido: postularse, cambiar el CV y abrirlo como quien publica: se ve el de antes del cambio.
+- [ ] Encendido: retirarse, y cambiar el estado desde quien publica: un aviso cada vez.
+- [ ] Con otra cuenta, el enlace del CV contesta que no está disponible.
+- [ ] Regresar desde D1 (`schema` en `apagada`): lo siguiente sale por el camino de antes, al momento.
+
+## Sanciones en D1 (2026-12-26, apagado; `SANCTIONS_D1_SYNC`, `docs/infra/sanciones-d1.md`)
+
+Con una cuenta del equipo y dos de prueba, y las propuestas primero en D1 encendidas:
+
+- [ ] Suspender a un profesional de prueba. Al momento, en otro navegador, no puede enviar ni corregir una propuesta y ve el mensaje de siempre. Quitar la suspensión: puede otra vez.
+- [ ] Ocultar una solicitud: el cliente no puede elegir en ella. Restaurarla: puede.
+- [ ] Moderar una reseña y un perfil: se guarda igual que antes.
+- [ ] Con otra cuenta, nada en la pantalla dice que alguien tiene una sanción.
+
+## Avisos de postulaciones y del equipo dados por el sitio (2026-12-26, apagado; `NOTICES_FROM_SITE`, `docs/infra/avisos-del-sitio.md`)
+
+- [ ] Apagado: postularse avisa una vez a cada parte.
+- [ ] Encendido: postularse, cambiar el estado y retirarse. Un aviso y un push a quien corresponde, con el mismo texto y el mismo enlace.
+- [ ] Encendido: un reporte o un caso de soporte nuevo le llega una vez a cada administrador, en un minuto o menos.
+- [ ] Regresar en la base (`live` en `false`): el siguiente cambio avisa igual, sin desplegar.
+
 ## Propuestas primero en D1 (2026-12-26, apagado; `REQUESTS_D1_WRITE`, `docs/infra/solicitudes-d1.md`, sección 12)
 
 Con un cliente y dos profesionales, cada uno en su navegador:
@@ -5379,6 +5415,20 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Hacer una cotización", "son 4 llantas a 55 mil cada una", "Raúl Pérez": sigue en la cotización, no busca en Pérez Zeledón.
 - [ ] "Hacer mi currículum", otra pregunta, "sigamos con el currículum": vuelve a la herramienta.
 - [ ] Una solicitud publicada: "Editar" no muestra fotos, y el asistente dice que no se le agregan.
+
+## Postularse, letra de los títulos y pasos del registro (2026-12-26)
+
+- [ ] Postularse desde la web a un empleo: el CV y la carta llegan a quien publicó aunque no tenga la app; los abre en Empleos (o Mis empleos).
+- [ ] Ya postulado, no aparece "Escribir también a quien publica".
+- [ ] /empleos: quien publica sin logo sale con el ícono mejorado, en la lista y en el detalle.
+- [ ] Primera visita a /empleos/publicar y /promociones/publicar: el título sale con la misma letra que en las demás pantallas.
+- [ ] Ofrecer mis servicios: los tres pasos salen con íconos y "Paso 1 de 3", igual que los demás formularios.
+- [ ] Promociones sin foto de la promoción ni de quien la ofrece: ícono mejorado de la categoría, no dos letras.
+- [ ] Una postulación que sigue "Recibida" a los dos días y sin respuesta en Mensajes: a quien publicó le llega un solo correo por empleo recordándolo.
+- [ ] Pedirle una cotización a un profesional, o postularse a su empleo: siempre le llega correo, aunque tenga la app.
+- [ ] Propuesta recibida, propuesta elegida y respuesta a una postulación: correo solo si la persona no abrió la app en los últimos 3 días.
+- [ ] El aviso de un empleo nuevo invita a postularse, ya no a escribir por WhatsApp.
+- [ ] Avisos que faltaron: una cotización pedida a un profesional y sin respuesta a los dos días le manda un solo recordatorio (docs/infra/avisos-que-faltaron.md).
 
 ## Asistente: primeros auxilios, sumas dictadas, mensajes y datos de la cuenta (2026-12-26, ronda 58, `docs/asistente/rondas.md`)
 

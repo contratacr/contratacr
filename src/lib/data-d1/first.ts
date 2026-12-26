@@ -25,7 +25,7 @@ export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
 export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
 const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
-export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions|proposal_tells)/i.test(e.message);
+export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
 /** area_apply (837) serves several areas: it is told the tables. */
 const named=(area:Area)=>spec(area).apply==='area_apply'?{p_tables:Object.keys(spec(area).tables)}:{};
@@ -87,15 +87,15 @@ export type Delivery={sent:number;refused:number;/** Something was not sent, or 
 
 /** Sends what is noted: of one person, or whatever is due. `force`: also what is waiting to be tried again. */
 export async function deliver(db:D1Database,source:()=>SourceRpc,area:Area,o:{owner?:string;force?:boolean;clock?:()=>number}={}):Promise<Delivery>{
- const out:Delivery={sent:0,refused:0,failed:false},clock=o.clock??Date.now,begun=clock(),{apply,tables,take=TAKE,born}=spec(area),owner=o.owner?.toLowerCase()??null;
+ const out:Delivery={sent:0,refused:0,failed:false},clock=o.clock??Date.now,begun=clock(),{apply,tables,take=TAKE,born,carry={}}=spec(area),owner=o.owner?.toLowerCase()??null;
  let rpc:SourceRpc|undefined;
  while(clock()-begun<RUN_MS){
   const now=clock(),mark=crypto.randomUUID();
   // Taken and read in one transaction. A key that changes from here on gets another `n`, and is sent again.
   const [,...found]=await db.batch<Record<string,unknown>>([
    db.prepare('update pending_writes set lease=?2,taken=?3 where area=?1 and k in(select k from pending_writes where area=?1 and lease<=?4 and(?5=1 or next_at<=?4) and(?6 is null or owner=?6) order by at limit ?7)').bind(area,now+LEASE_MS,mark,now,o.force?1:0,owner,take),
-   ...Object.entries(tables).map(([t,unique])=>db.prepare(`select p.k _pk,p.n _pn,p.tries _pt,t.* from pending_writes p left join ${t} t on ${unique.map((c,i)=>`t.${c}=json_extract(p.k,'$[${i+1}]')`).join(' and ')} where p.area=?1 and p.taken=?2 and json_extract(p.k,'$[0]')='${t}'`).bind(area,mark))]);
-  const taken:Taken[]=Object.keys(tables).flatMap((table,i)=>found[i]!.results.map(r=>({k:r._pk as string,n:r._pn as string,tries:Number(r._pt),table,row:r._k==null?null:{...decodeRow(table,r),...(born&&r._at===0?{born_here:true}:{})}})));
+   ...Object.entries(tables).map(([t,unique])=>db.prepare(`select p.k _pk,p.n _pn,p.tries _pt${carry[t]?`,(${carry[t]}) _pc`:''},t.* from pending_writes p left join ${t} t on ${unique.map((c,i)=>`t.${c}=json_extract(p.k,'$[${i+1}]')`).join(' and ')} where p.area=?1 and p.taken=?2 and json_extract(p.k,'$[0]')='${t}'`).bind(area,mark))]);
+  const taken:Taken[]=Object.keys(tables).flatMap((table,i)=>found[i]!.results.map(r=>({k:r._pk as string,n:r._pn as string,tries:Number(r._pt),table,row:r._k==null?null:{...decodeRow(table,r),...(born&&r._at===0?{born_here:true}:{}),...(carry[table]?{carried:r._pc==null?null:JSON.parse(r._pc as string)}:{})}})));
   if(!taken.length)return out;
   // What failed before goes alone: one that Supabase cannot read does not hold back the rest.
   const groups:Taken[][]=[];let size=0;

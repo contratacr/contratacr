@@ -79,7 +79,7 @@ export async function avisarVacanteAProfesionales({
     user_id: profileId,
     type: "new_job",
     title: "Nueva vacante",
-    message: `Publicaron "${title}" en ${oficio}. Abra el empleo y escríbale por WhatsApp a quien lo publicó.`,
+    message: `Publicaron "${title}" en ${oficio}. Abra el empleo y postúlese.`,
     data: { link: `/empleos?job=${jobId}`, job_id: jobId, job_title: title, category_id: serviceCategoryId },
   })));
   // Y por correo, cuando la respuesta ya salió (ver lib/notifications/aviso-por-correo.ts).
@@ -87,7 +87,7 @@ export async function avisarVacanteAProfesionales({
     destinatarios, eventId: jobId,
     asunto: `Nueva vacante de ${oficio}: ${title}`,
     titular: `Publicaron una vacante de ${oficio}: "${title}".`,
-    parrafos: ["Si le interesa, ábrala y escríbale por WhatsApp a quien la publicó."],
+    parrafos: ["Si le interesa, ábrala y postúlese con su currículum."],
     boton: { texto: "Ver la vacante", ruta: rutaEmpleo({ id: jobId, title }) },
     porQue: `Le llega porque ofrece ${oficio} en ContrataCR.`,
     campana: "aviso-empleo",

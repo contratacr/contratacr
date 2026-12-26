@@ -336,8 +336,8 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     return {
       title,
       message: en
-        ? `A job was posted: "${job}"${category ? ` in ${category}` : ""}. Open it and message whoever published it on WhatsApp.`
-        : `Publicaron "${job}"${category ? ` en ${category}` : ""}. Abra el empleo y escríbale por WhatsApp a quien lo publicó.`,
+        ? `A job was posted: "${job}"${category ? ` in ${category}` : ""}. Open it and apply.`
+        : `Publicaron "${job}"${category ? ` en ${category}` : ""}. Abra el empleo y postúlese.`,
     };
   }
 

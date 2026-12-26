@@ -6,7 +6,7 @@ import {withPromiseTimeout} from '../promise-timeout';
 // Off unless CRON_ONE_QUESTION=1 and `scope` is `all` in D1.
 
 export type CronEnv={DATOS_D1?:D1Database;DIRECTORIO_D1?:D1Database;NEXT_PUBLIC_SUPABASE_URL?:string;SUPABASE_SERVICE_ROLE_KEY?:string}&Record<string,unknown>;
-export type Answer={areas?:unknown;professionals?:unknown;directory?:unknown;push?:unknown;email?:unknown;meta?:unknown};
+export type Answer={areas?:unknown;professionals?:unknown;directory?:unknown;notices?:unknown;push?:unknown;email?:unknown;meta?:unknown};
 /** A round of the ten-minute jobs that starts a little early still counts as the hour. */
 const WHOLE_MS=55*60_000;
 /** The question goes before everything else: a D1 that hangs must not leave the pushes and the watch of an outage waiting for it. */
