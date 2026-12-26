@@ -23,6 +23,7 @@ const STUBS = {
   "@/lib/notifications/avisar": "export const avisar=async(db,rows)=>{if(globalThis.__s.down||globalThis.__noNotices)return {nuevos:[],error:{message:'down'}};globalThis.__notices.push(...[rows].flat().map((r)=>[r.type,r.user_id,r.llave]));return {nuevos:[],error:null};};export const empujarGuardado=async()=>{};",
   "@/lib/push/cola": "", "@/lib/direct-chat/buzon": "", "@/lib/push/worker-auth": "export const isAuthorizedPushWorkerRequest=(r)=>r.headers.get('authorization')==='Bearer s';",
   "@/lib/notifications/aviso-por-correo": "export const avisarPorCorreo=async()=>{};export const avisarPorCorreoSinApp=async(x)=>{globalThis.__mails.push([x.campana,x.destinatarios[0],x.eventId]);};",
+  "@/lib/reviews/resena-primero": "export const contarResenasEnEspera=async()=>0;",
   "@/lib/notifications/volver-a-avisar": "export const puedeVolverAAvisar=async(...x)=>{globalThis.__limits.push(x);return !globalThis.__full;};",
   // As the tables of the chat: a conversation names a proposal that Supabase has (124), and one key leaves one card (840).
   "@/lib/projects/project-conversation": `export const ensureProjectConversation=async(db,x)=>{if(globalThis.__chat==='blocked')return {id:'c',blocked:true};if(globalThis.__chat==='down')return null;

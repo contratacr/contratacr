@@ -6,7 +6,6 @@ import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
-import {writeArea} from '@/lib/data-d1';
 import {readReviews} from '@/lib/directory/d1/reviews';
 import {reviewReactionCounts,reviewReactionSchema} from '@/lib/directory/review-reactions';
 import {noPuedeVotar,reaccionar} from '@/lib/directory/review-votes-write';
@@ -39,9 +38,8 @@ export async function POST(req:Request){
  const client=await createClient(),user=await knownPerson(client);
  if(!user)return dirFail(401,'reaction_login','Inicie sesión para reaccionar.');
  const perUser=await enforceRateLimitKey(`review-reaction:${user.id}`,200,3_600_000);if(perUser)return perUser;
- const {kind,...own}=body.data,pro=kind==='pro',refused=pro?await noPuedeVotar(client,user,req):null;if(refused)return refused;
- // Those of places keep being written in the database (docs/infra/votos-d1.md, section 5).
- const result=pro?await reaccionar(createAdminClient(),user.id,own):await writeArea('resenas',()=>createAdminClient().rpc('review_react',{p_actor:user.id,p_kind:kind,p_review_id:own.reviewId,p_reaction:own.reaction,p_on:own.on}));
+ const refused=await noPuedeVotar(client,user,req);if(refused)return refused;
+ const result=await reaccionar(createAdminClient(),user.id,body.data);
  if(result.error){const h=HINTS[result.error.hint??''];return h?dirFail(h[0],h[1]):dirDbError(result.error);}
  return dirOk(result.data);
 }

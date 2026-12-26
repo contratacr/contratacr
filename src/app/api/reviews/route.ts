@@ -7,9 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { readingPerson } from "@/lib/session/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { revalidatePath } from "next/cache";
-import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
-import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
@@ -17,18 +14,14 @@ import { validateReviewText } from "@/lib/moderation/reviews";
 import { avisar } from "@/lib/notifications/avisar";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
-import { despuesDeResponder } from "@/lib/after-response";
 import { contactosParaResena } from "@/lib/contact/seguimientos-escritura";
-import { refreshAreas, writeArea } from "@/lib/data-d1";
-import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
+import { areaWrite, settleArea, writeArea } from "@/lib/data-d1";
+import { noPuedeVotar } from "@/lib/directory/review-votes-write";
+import { contarResena, refrescarFicha } from "@/lib/reviews/contar-resena";
+import type { EnEspera } from "@/lib/reviews/resena-primero";
 
-/** The public profile and the cards keep the average, the bars and the list for minutes: a new or edited review drops them. */
-async function refrescarFicha(slug: string | null | undefined) {
-  await invalidateProfessionalCache().catch(() => undefined);
-  despuesDeResponder(refreshAreas("votos"), "reviews: copy of the votes");
-  if (!slug) return;
-  for (const locale of ["es", "en"]) for (const path of rutasDeCache(locale, `/profesionales/${slug}`)) revalidatePath(path);
-}
+/** What D1 has and the database does not yet, as this person left it. Nothing is loaded nor asked where D1 was never the first. */
+const enEspera = async (userId: string): Promise<EnEspera[]> => (process.env.REVIEW_VOTES_D1_WRITE ? (await import("@/lib/reviews/resena-primero")).enEspera(userId) : []);
 
 /**
  * Una reseña sin cuenta, para quien ya contactó por WhatsApp.
@@ -177,6 +170,9 @@ export async function POST(req: NextRequest) {
     return reseñaSinCuenta(req, { professionalId: String(professionalId), rating: r, comment: cleanComment, contactId, clientName });
   }
 
+  const refused = await noPuedeVotar(supabase, user, req);
+  if (refused) return refused;
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, email")
@@ -185,7 +181,7 @@ export async function POST(req: NextRequest) {
 
   const { data: targetPro } = await supabase
     .from("professionals")
-    .select("profile_id, slug")
+    .select("profile_id, slug, business_name")
     .eq("id", professionalId)
     .maybeSingle();
 
@@ -217,6 +213,45 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const auditar = (id: string | undefined, action: "review.create" | "review.edit") => auditUserAction(createAdminClient(), req, {
+    actorUserId: user.id,
+    actorRole: "client",
+    action,
+    entityTable: "reviews",
+    entityId: id,
+    entityOwnerUserId: user.id,
+    afterData: {
+      professional_id: professionalId,
+      rating,
+      comment: cleanComment,
+      whatsapp_contact_id: reviewContactId,
+      ...(action === "review.create" ? { job_title: jobTitle } : {}),
+    },
+  });
+  const anotarVisita = () => recordServerInteraction(createAdminClient(), req, {
+    type: "review_created",
+    professionalId,
+    viewerUserId: user.id,
+    source: reviewContactId ? "whatsapp_followup" : "profile",
+    metadata: {
+      whatsapp_contact_id: reviewContactId,
+      rating: r,
+    },
+  });
+
+  // D1 first when it is on and clearly allowed (docs/infra/votos-d1.md, section 6): it does by itself what follows a review.
+  const primero = areaWrite("votos") && targetPro.profile_id && targetPro.slug
+    ? await (await import("@/lib/reviews/resena-primero")).resenarProfesionalPrimero(createAdminClient(), { proId: String(professionalId), owner: targetPro.profile_id, slug: targetPro.slug, proName: targetPro.business_name ?? null, userId: user.id, userName: profile?.full_name ?? null, rating: r, comment: cleanComment ?? "", contactId: reviewContactId, from: writeSourceColumns(req) })
+    : null;
+  if (primero === "espere") return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
+  if (primero) {
+    await auditar(primero.id, primero.nueva ? "review.create" : "review.edit");
+    if (primero.nueva) await anotarVisita();
+    return NextResponse.json({ ok: true, edited: !primero.nueva });
+  }
+  // What this person had left in D1 is in the database before its review is looked for.
+  if (!(await settleArea("votos", [user.id]))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
+
   // UNA RESEÑA POR PERSONA Y PROFESIONAL. Antes la búsqueda de «ya reseñó» se
   // hacía por CONTEXTO —una por cita, otra por proyecto, otra suelta desde la
   // ficha—, así que la misma persona acumulaba varias del mismo profesional y
@@ -243,21 +278,7 @@ export async function POST(req: NextRequest) {
     if (error) return respuestaDeFallo(req, "reviews", error);
     await refrescarFicha(targetPro.slug);
 
-    await auditUserAction(createAdminClient(), req, {
-      actorUserId: user.id,
-      actorRole: "client",
-      action: "review.edit",
-      entityTable: "reviews",
-      entityId: existing.id,
-      entityOwnerUserId: user.id,
-      afterData: {
-        professional_id: professionalId,
-        rating,
-        comment: cleanComment,
-        whatsapp_contact_id: reviewContactId,
-      },
-    });
-
+    await auditar(existing.id, "review.edit");
     return NextResponse.json({ ok: true, edited: true });
   }
 
@@ -277,66 +298,11 @@ export async function POST(req: NextRequest) {
   if (error) return respuestaDeFallo(req, "reviews", error);
   await refrescarFicha(targetPro.slug);
 
-  if (reviewContactId) {
-    await writeArea("seguimientos", () => createAdminClient()
-      .from("whatsapp_contact_followups")
-      .update({ status: "reviewed", updated_at: new Date().toISOString() })
-      .eq("id", reviewContactId)
-      .eq("client_id", user.id));
+  await auditar(insertedReview?.id, "review.create");
+  if (insertedReview?.id) {
+    await contarResena(createAdminClient(), { id: insertedReview.id, userId: user.id, proId: String(professionalId), owner: targetPro.profile_id, slug: targetPro.slug, nombre: profile?.full_name ?? null, rating: r, contactId: reviewContactId });
   }
-
-  await auditUserAction(createAdminClient(), req, {
-    actorUserId: user.id,
-    actorRole: "client",
-    action: "review.create",
-    entityTable: "reviews",
-    entityId: insertedReview?.id,
-    entityOwnerUserId: user.id,
-    afterData: {
-      professional_id: professionalId,
-      rating,
-      comment: cleanComment,
-      whatsapp_contact_id: reviewContactId,
-      job_title: jobTitle,
-    },
-  });
-
-  if (targetPro.profile_id && targetPro.slug && insertedReview?.id) {
-    const stars = Number(rating).toLocaleString("es-CR", { maximumFractionDigits: 1 });
-    const clientName = nombreDeSaludo(profile?.full_name) || "Un cliente";
-    const admin = createAdminClient();
-    const { error: notificationError } = await avisar(admin, {
-      llave: `resena:${insertedReview.id}`,
-      user_id: targetPro.profile_id,
-      type: "review_received",
-      title: "Nueva reseña recibida",
-      message: `${clientName} le dejó una reseña de ${stars} estrellas.`,
-      data: {
-        link: `/profesionales/${targetPro.slug}?tab=resenas#resenas`,
-        professional_id: professionalId,
-        review_id: insertedReview.id,
-        client_name: clientName,
-        actor_profile_id: user.id,
-        actor_name: clientName,
-        rating: Number(rating),
-      },
-    });
-    if (notificationError) console.error("[reviews] failed to notify professional:", notificationError.message);
-  }
-
-  await recordServerInteraction(createAdminClient(), req, {
-    type: "review_created",
-    professionalId,
-    viewerUserId: user.id,
-    source: reviewContactId ? "whatsapp_followup" : "profile",
-    metadata: {
-      whatsapp_contact_id: reviewContactId,
-      rating: r,
-    },
-  });
-
-  // Quien reseña y el profesional reseñado: los dos ya vivieron la app.
-  await Promise.all([invitarAResenaAhora(user.id), invitarAResenaAhora(targetPro.profile_id)]);
+  await anotarVisita();
   return NextResponse.json({ ok: true, edited: false });
 }
 
@@ -365,7 +331,8 @@ export async function GET(req: Request) {
         .eq("client_id", user.id);
       reviews = legacy.data ?? [];
     }
-    return NextResponse.json({ reviews });
+    const esperan = await enEspera(user.id), ids = new Set(esperan.map((x) => x.professional_id));
+    return NextResponse.json({ reviews: [...reviews.filter((x) => !ids.has(x.professional_id)), ...esperan.map((x) => ({ ...x, project_id: null }))] });
   }
 
   let q = supabase.from("reviews").select("id, rating, comment, edited_at").eq("client_id", user.id);
@@ -374,6 +341,7 @@ export async function GET(req: Request) {
   else if (professionalId) q = q.eq("professional_id", professionalId);
   else return NextResponse.json({ review: null });
 
-  const { data } = await q.limit(1).maybeSingle();
-  return NextResponse.json({ review: data ?? null });
+  const [{ data }, esperan] = await Promise.all([q.limit(1).maybeSingle(), professionalId && !contactId && !projectId ? enEspera(user.id) : Promise.resolve<EnEspera[]>([])]);
+  const espera = esperan.find((x) => x.professional_id === professionalId?.toLowerCase());
+  return NextResponse.json({ review: espera ? { id: espera.id, rating: espera.rating, comment: espera.comment, edited_at: espera.edited_at } : data ?? null });
 }

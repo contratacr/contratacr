@@ -7,21 +7,22 @@ import {avisar,idDeAviso} from '@/lib/notifications/avisar';
 // Stored in Spanish; the list re-renders it in the reader's language (localized-notification.ts).
 type Db=ReturnType<typeof createAdminClient>;
 
-/** A new review of a claimed place: every active manager (not the author) hears it once per review. */
-export async function notifyReviewReceived(db:Db,reviewId:string){
+/** A new review of a claimed place: every active manager (not the author) hears it once per review. False: they could not be told. */
+export async function notifyReviewReceived(db:Db,reviewId:string):Promise<boolean>{
  try{
   const rv=await db.from('dir_reviews').select('id,place_id,author_id,rating,revision,moderation_status').eq('id',reviewId).maybeSingle();
-  if(rv.error||!rv.data||rv.data.revision!==1||rv.data.moderation_status!=='published')return;
+  if(rv.error)return false;if(!rv.data||rv.data.revision!==1||rv.data.moderation_status!=='published')return true;
   const place=await db.from('dir_places').select('slug,name,claim_status').eq('id',rv.data.place_id).maybeSingle();
-  if(!place.data||place.data.claim_status!=='claimed')return;
+  if(place.error)return false;if(!place.data||place.data.claim_status!=='claimed')return true;
   const managers=await db.from('dir_place_managers').select('user_id').eq('place_id',rv.data.place_id).eq('status','active');
+  if(managers.error)return false;
   const {slug,name}=place.data as {slug:string;name:string};
   const rows=(managers.data??[]).filter(m=>m.user_id!==rv.data!.author_id).map(m=>({
    llave:`dir-review-received:${reviewId}`,user_id:m.user_id as string,type:'dir_review_received',
    title:'Nueva reseña de su negocio',message:`"${name}" recibió una reseña nueva.`,
    data:{link:`/dashboard/negocio/resenas?lugar=${encodeURIComponent(slug)}`,place_name:name,place_slug:slug,review_id:reviewId,rating:rv.data!.rating}}));
-  await avisar(db,rows);
- }catch(e){console.error('[owner-notices] review received',e instanceof Error?e.message:'error');}
+  return !(await avisar(db,rows)).error;
+ }catch(e){console.error('[owner-notices] review received',e instanceof Error?e.message:'error');return false;}
 }
 
 /** The business replied (first time) to a review written with an account: the author hears it once. */

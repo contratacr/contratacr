@@ -8,7 +8,10 @@ export const runProposalTells = <E extends Env, C>(handleRequest: Handle<E, C>, 
 /** The same for the applications to a job (docs/infra/empleos-d1.md, section 11). */
 export const runApplicationTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("application_tells", "postulaciones", handleRequest, env, ctx, now);
 
-async function runTells<E extends Env, C>(table: "proposal_tells" | "application_tells", what: "propuestas" | "postulaciones", handleRequest: Handle<E, C>, env: E, ctx: C, now = Date.now()): Promise<"off" | "empty" | "done"> {
+/** The same for the reviews (docs/infra/votos-d1.md, section 6). */
+export const runReviewTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("review_tells", "resenas", handleRequest, env, ctx, now);
+
+async function runTells<E extends Env, C>(table: "proposal_tells" | "application_tells" | "review_tells", what: "propuestas" | "postulaciones" | "resenas", handleRequest: Handle<E, C>, env: E, ctx: C, now = Date.now()): Promise<"off" | "empty" | "done"> {
   if (!env.DATOS_D1) return "off";
   try {
     const { results } = await (env.DATOS_D1 as D1).prepare(`select 1 x from ${table} where next<=?1 limit 1`).bind(now).all();

@@ -32,11 +32,26 @@ export const olvidarContactos = (db: SupabaseClient, userId: string) => olvidarE
   ];
 });
 
-/** Its votes and reactions on the reviews of professionals. Those on the reviews of its profile leave with them. */
-export const olvidarVotos = (userId: string) => olvidarEnD1("votos", async () => [
-  { table: "pro_review_votes", column: "voter_id", values: [userId] },
-  { table: "review_reactions", column: "user_id", values: [userId] },
-]);
+/** Its votes, its reactions and its reviews, also those that had not reached the database, and what was left to tell of them. Those on the reviews of its profile leave with them.
+ * The review of a place that Supabase keeps without its text comes back in that way with the copy. */
+export async function olvidarVotos(userId: string): Promise<() => Promise<void>> {
+  const otraVez = await olvidarEnD1("votos", async () => [
+    { table: "pro_review_votes", column: "voter_id", values: [userId] },
+    { table: "review_reactions", column: "user_id", values: [userId] },
+    { table: "dir_review_helpful_votes", column: "voter_id", values: [userId] },
+    { table: "dir_reviews", column: "author_id", values: [userId] },
+    { table: "pro_review_states", column: "client_id", values: [userId] },
+  ]);
+  if (process.env.REVIEW_VOTES_D1_SYNC !== "1") return otraVez;
+  // What it wrote stays a day in what it did (first.ts): not after this.
+  const dicho = async () => {
+    const d1 = await (await import("@/lib/data-d1/copy")).database(), quien = userId.toLowerCase();
+    await d1?.batch([d1.prepare("delete from first_actions where area='votos' and owner=?1").bind(quien), d1.prepare("delete from review_tells where owner=?1").bind(quien)])
+      .catch((error) => console.warn("[account-deletion] what it wrote in D1", error instanceof Error ? error.message : error));
+  };
+  await dicho();
+  return async () => { await otraVez(); await dicho(); };
+}
 
 /** Its notices, also those that had not reached the database. */
 export const olvidarAvisos = (userId: string) => olvidarEnD1("avisos", async () => [{ table: "notifications", column: "user_id", values: [userId] }]);

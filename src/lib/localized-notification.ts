@@ -1,5 +1,6 @@
 import { endSentence } from "@/lib/text/sentence";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
+import { esNoSeGuardo, noSeGuardoTexto } from "@/lib/notifications/no-se-guardo-texto";
 import { textoCompletarPerfil, type FaltaDelPerfil } from "@/lib/notifications/completar-perfil-texto";
 import {appointmentNotificationCopy, isAppointmentNotification} from './pro/appointment-notification';
 import {appointmentReminderCopy, isAppointmentReminder} from './pro/appointment-reminder-notification';
@@ -244,6 +245,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   const data = notification.data;
   const normalizedMessage = normalizeLegacyNotificationText(notification.message);
   const title = localizedTitle(notification.type, language, notification.title);
+  if (esNoSeGuardo(data?.no_se_guardo)) return noSeGuardoTexto(data.no_se_guardo, stringData(data, "nombre") || null, en);
 
   if (notification.type === "counterparty_account_deleted") {
     const person = normalizedMessage.match(/^(.+?) eliminó su cuenta de ContrataCR\./)?.[1]

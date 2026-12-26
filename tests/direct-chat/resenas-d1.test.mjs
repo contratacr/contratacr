@@ -26,6 +26,7 @@ const STUBS = {
   "@/lib/session/gateway": `export const livePerson=async()=>null,liveSession=async()=>null,liveSessionOf=async()=>null;export const readingPerson=async()=>${USER};export const knownPerson=readingPerson,pageUser=readingPerson,knownSession=async()=>null;`, "@/lib/auth/session-mfa": "export const sessionClosed=async()=>Boolean(globalThis.__closed);", "@/lib/auth/admin": "export const getApiAdmin=async()=>globalThis.__admin;",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   "@/lib/pro/route-common": `export const proSameOrigin=()=>true;export const proBoundedJson=(r)=>r.json();export const proActor=async()=>${USER}?{user:${USER},db:globalThis.__db}:{error:new Response(null,{status:401})};`,
+  "@/lib/reviews/resena-primero": "export const resenarLugarPrimero=async()=>null;",
   "@/lib/directory/owner-notices": "export const notifyReviewReceived=async()=>{};export const notifyReviewReplied=async()=>{};",
   "@/lib/edge-cache/public-rpc": "export const publicRpc=(n,a)=>globalThis.__db.rpc(n,a);export const publicValue=async()=>[];",
   "@/lib/directory/d1": "export const readDirectoryCopy=async(n)=>n==='place_page'?globalThis.__page:null;export const renewDirectoryPage=async()=>{};export const hideFromDirectoryCopy=async()=>{};",

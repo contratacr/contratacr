@@ -162,14 +162,16 @@ export const TABLES:Record<string,Columns>={
  * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent.
  * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
-export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>};
+export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[]};
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
  seguimientos:{apply:'area_apply',shared:true,tables:{contact_followup_rows:['id']}},
- // One row for each person who votes or reacts: the counts are never stored. The reactions are read from `resenas`, which also has those of places.
- votos:{apply:'area_apply',shared:true,tables:{pro_review_votes:['voter_id','review_id'],review_reactions:['user_id','review_kind','review_id','reaction']},
-  keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction']}},
+ // One row for each person who votes or reacts: the counts are never stored. What is of places is copied by `resenas`. A review, new or corrected
+ // (lib/reviews/resena-primero.ts): of a place it is the row itself; of a professional, D1 only has its state, and its text goes from what the person did (`first_actions`, a day).
+ votos:{apply:'area_apply',shared:true,tables:{pro_review_votes:['voter_id','review_id'],review_reactions:['user_id','review_kind','review_id','reaction'],dir_review_helpful_votes:['voter_id','review_id'],dir_reviews:['author_id','place_id'],pro_review_states:['client_id','professional_id']},
+  keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction'],dir_review_helpful_votes:['review_id','voter_id']},
+  carry:{pro_review_states:"select x.input from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"},later:['dir_review_helpful_votes','dir_reviews','pro_review_states']},
  // The notices of the people D1 is first for (lib/notifications/primero-d1.ts). The hour is in the key: a chat with another message is another notice (806).
  avisos:{apply:'area_apply',shared:true,take:50,born:true,tables:{notifications:['user_id','id','created_at']}},
  // Only sending or correcting a proposal, choosing one (lib/projects/propuesta-primero.ts), closing or archiving a request (cerrar-primero.ts), and correcting it (editar-primero.ts). Its queue is by request, not by person: whoever closes one or chooses

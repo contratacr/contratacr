@@ -119,6 +119,7 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 | 5 | Avisos y sus colas de correo y teléfono | L | los crean funciones y triggers de casi todas las áreas; van junto con ellas |
 | 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger. **Revisado: después de las cuentas.** Hechas y apagadas: enviar una propuesta (de 6 a 2) y elegirla (de 8 a 3), `solicitudes-d1.md`, sección 12, y postularse (de 12 a 9), `empleos-d1.md`, sección 11. Lo demás, `publicaciones-primero-d1.md` |
 | 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL |
+| 7a | Reseñas con cuenta, y votos y reacciones de negocios | Hechas, apagadas | `votos-d1.md`, sección 6. Sin cuenta y las respuestas del dueño siguen en Supabase |
 | 8 | Mensajes directos | L | envío que ocurre una sola vez, bloqueos, archivos, tiempo real |
 | 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee. **Es lo siguiente.** Cuentas: plan y ensayo local hechos, sin conectar (`cuentas-d1.md`); empieza por confirmar la sesión en D1 |
 
@@ -300,3 +301,7 @@ Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: c
 - El volumen real de eventos, avisos y mensajes, y su hora más cargada: no se consultó.
 - El costo de los objetos despiertos (`tiempo-real-do.md`, sección 6) y el tiempo de abrir una conversación fría.
 - Si el proveedor de correo y el de push rechazan una llave repetida: no se comprobó, y el diseño no depende de eso.
+
+## 12. Cuando Supabase rechaza algo que ya se había confirmado
+
+La persona ya vio "guardado". Si Supabase no lo recibe después, la fila sale de D1 y ella recibe un aviso en la aplicación, una sola vez: qué fue, y un enlace para volver a hacerlo. No dice el motivo ni manda correo. El código es `src/lib/notifications/no-se-guardo.ts`; usa tipos de aviso que ya existen, porque la base solo acepta los de su lista. Hoy avisa por reseñas.

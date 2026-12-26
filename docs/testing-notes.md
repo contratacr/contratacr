@@ -5476,3 +5476,12 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "¿Tienen oficina?", "is there an iPhone app", "ellos ven mi dirección" (después de una solicitud): contesta del sitio, no busca negocios.
 - [ ] "Me piden plata para el uniforme" (después de un empleo): advierte que no pague y cómo reportarlo.
 - [ ] "Cambiar mi número de teléfono": abre Mi perfil. "Cambiar mi correo": Cuenta y seguridad, sin nombrar Facebook.
+
+## Reseñas guardadas primero en D1 (2026-12-26, apagado, `docs/infra/votos-d1.md`, sección 6)
+
+- [ ] Encendido en test: reseñar un negocio y a un profesional, y corregir cada una. Se ve al momento, sin parpadeo, y al recargar sigue ahí.
+- [ ] Doble toque en "Publicar": una sola reseña y un solo aviso al dueño.
+- [ ] "Me sirvió" y una reacción en la reseña de un negocio: ponerla, quitarla y ponerla otra vez; el número queda bien.
+- [ ] Reseñar el negocio propio, o con una cuenta suspendida: no se guarda.
+- [ ] Reseñar un negocio sin cuenta: funciona como siempre.
+- [ ] Apagar `scope` en D1: todo sigue igual y no se pierde ninguna reseña.

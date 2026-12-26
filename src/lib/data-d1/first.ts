@@ -12,7 +12,7 @@ import {AREAS,LED,TABLES,areaOf,decodeRow,type Area} from './tables';
 //  · One sender for each key at a time (`lease`), and Supabase refuses what arrives after its time: an old one never lands on a new one.
 //  · The copy does not touch a key that has a note (sync.ts). It never writes a note itself: there is no way round in a circle.
 
-export type LedChange={table:string;put:Record<string,unknown>[];/** What was already saved changes too. */replace?:boolean}|{table:string;del:string[]}
+export type LedChange={table:string;put:Record<string,unknown>[];/** What was already saved changes too. */replace?:boolean;/** Only these columns, in what was already saved. */set?:readonly string[]}|{table:string;del:string[]}
  /** One row, or, when this person already has one like it, the columns `set` in that one. `like`: a condition on that row `t`; `?3` is the new row. */
  |{table:string;one:Record<string,unknown>;like:string;set:readonly string[]}
  |Act;
@@ -26,10 +26,10 @@ export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
 export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
 const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As one call to Supabase (copy.ts) and a little more. */SETTLE_MS=5_000,ASK_MS=1_500,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
-export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells)/i.test(e.message);
+export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
-/** area_apply (837) serves several areas: it is told the tables. */
-const named=(area:Area)=>spec(area).apply==='area_apply'?{p_tables:Object.keys(spec(area).tables)}:{};
+/** area_apply (837) serves several areas: it is told the tables, only those that are sent, so that one whose function is not there yet does not hold back the others. */
+const named=(area:Area,tables:readonly string[])=>spec(area).apply==='area_apply'?{p_tables:tables}:{};
 const count=(r:{meta?:{changes?:number}}|undefined)=>r?.meta?.changes??0;
 
 /** The copy of an area can be believed: complete, of this database (`s`), with no write halfway and not older than `since`. */
@@ -76,7 +76,7 @@ export async function saveInD1(db:D1Database,area:Area,source:string,owner:strin
  const notes=JSON.stringify(keys.map(k=>JSON.stringify([table,...k])));
  const write='del' in change?db.prepare(`delete from ${table} where ${unique.map((c,i)=>`${c}=?${i+3}`).join(' and ')} and ${leads('?1','?2')}`).bind(area,source,...keys[0]!)
   :db.prepare(`insert into ${table}(_k,_h,_at,_seen,${columns.join(',')}) select json_extract(j.value,'$._k'),'',0,(select cast(v as integer) from copy_state where area='${areaOf(table)}' and k='walk_run'),${columns.map(c=>TABLES[table]![c]==='json'?`j.value->'$.${c}'`:`json_extract(j.value,'$.${c}')`).join(',')}`
-   +` from json_each(?3) j where ${leads('?1','?2')} on conflict(${natural?.[table]?'_k':unique.join(',')}) do ${change.replace?`update set _h='',whole=1,${columns.filter(c=>TABLES[table]![c]==='json').map(c=>`${c}=excluded.${c}`).join(',')}`:'nothing'}`).bind(area,source,made);
+   +` from json_each(?3) j where ${leads('?1','?2')} on conflict(${natural?.[table]?'_k':unique.join(',')}) do ${change.set?`update set _h='',${change.set.map(c=>`${c}=excluded.${c}`).join(',')}`:change.replace?`update set _h='',whole=1,${columns.filter(c=>TABLES[table]![c]==='json').map(c=>`${c}=excluded.${c}`).join(',')}`:'nothing'}`).bind(area,source,made);
  // The note goes first: without migration 0024 it is what fails, and withoutPendingTable knows it.
  const [noted]=await db.batch([db.prepare(`insert into pending_writes(area,k,owner,n,at) select ?1,j.value,?3,?4,?5 from json_each(?6) j where ${leads('?1','?2')} on conflict(area,k) do update set n=excluded.n,at=excluded.at,next_at=0,tries=0`).bind(area,source,owner.toLowerCase(),crypto.randomUUID(),now,notes),write]);
  return count(noted)>0;
@@ -109,7 +109,7 @@ export async function deliver(db:D1Database,source:()=>SourceRpc,area:Area,o:{ow
    // No time left before the others may take them, or Supabase does not answer: what was not sent is free again.
    if(bad>1||clock()>now+UNTIL_MS-5_000){out.failed=true;await db.prepare('update pending_writes set lease=0 where area=?1 and taken=?2 and k in(select value from json_each(?3))').bind(area,mark,JSON.stringify(groups.slice(i).flat().map(t=>t.k))).run();break;}
    try{
-    const a=await (rpc??=source())(apply,{...named(area),p_writes:group.map(t=>({k:t.k,t:t.table,key:JSON.parse(t.k).slice(1),row:t.row})),p_until:new Date(now+UNTIL_MS).toISOString()}) as Answer;
+    const a=await (rpc??=source())(apply,{...named(area,[...new Set(group.map(t=>t.table))]),p_writes:group.map(t=>({k:t.k,t:t.table,key:JSON.parse(t.k).slice(1),row:t.row})),p_until:new Date(now+UNTIL_MS).toISOString()}) as Answer;
     if(!Array.isArray(a?.results)||a.results.length!==group.length||!Array.isArray(a.tables)||a.tables.some(t=>!Object.hasOwn(tables,t.t)||!Number.isSafeInteger(t.at)))throw new Error(`${apply} answer`);
     const refused=a.results.filter(r=>!r.ok).map(r=>r.k);
     if(count((await db.batch(received(db,area,group,refused,a,mark))).at(-1)))again=true;
@@ -190,7 +190,7 @@ export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:R
   if(now.leads!==null&&spec(area).within)await db.prepare('delete from first_actions where at<?1 and not exists(select 1 from pending_writes w where w.n=first_actions.n)').bind(clock()-DAY_MS).run();
   if(wanted&&now.leads==='0'){
    // Supabase must be able to receive them (836 to 839), and the copy must have everything: complete, recent and with no write halfway.
-   await rpc(spec(area).apply,{...named(area),p_writes:[],p_until:new Date(clock()+UNTIL_MS).toISOString()});
+   await rpc(spec(area).apply,{...named(area,Object.keys(spec(area).tables).filter(t=>!spec(area).later?.includes(t))),p_writes:[],p_until:new Date(clock()+UNTIL_MS).toISOString()});
    const r=await db.prepare(`update copy_state set v='1' where area=?1 and k='leads' and v='0' and ${allReady(area,'?2',clock()-FRESH_MS)}`).bind(area,source).run();
    if(r.meta?.changes)console.log('[areas-d1] D1 saves first',area);
   }else if(!wanted&&now.leads==='1'){
