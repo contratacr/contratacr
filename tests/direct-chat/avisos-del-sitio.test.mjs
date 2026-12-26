@@ -99,8 +99,8 @@ test("the variable in 0: the minute goes on with what is noted; never set, nobod
   await live("postulaciones"); await admin(`update job_applications set status='hired' where id='${uid(201)}'`); await due(); for (const never of [undefined, ""]) { if (never === undefined) delete process.env[SITE]; else process.env[SITE] = never; asked.length = 0; assert.equal(await minute(), "off"); assert.deepEqual(asked, []); }
   process.env[SITE] = "0"; assert.equal(await minute(), "done"); assert.equal(await count("notifications"), 1); assert.deepEqual(await dues(), []); assert.equal(await minute(), "empty");
   // The deployment says which of the three it is.
-  const dir = mkdtempSync(join(tmpdir(), "avisos-")), says = (v) => { const f = join(dir, "w.json"); writeFileSync(f, '{"d1_databases": [], "vars": {}}'); execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, DATA_D1_DATABASE_ID: uid(5).replace("00000005", "abcdef01"), ...(v !== undefined && { [SITE]: v }) } }); return /"NOTICES_FROM_SITE": "(.*?)"/.exec(readFileSync(f, "utf8"))[1]; };
-  assert.deepEqual([undefined, "", "0", "1"].map(says), ["", "", "0", "1"]); rmSync(dir, { recursive: true });
+  const dir = mkdtempSync(join(tmpdir(), "avisos-")), says = (v) => { const f = join(dir, "w.json"); writeFileSync(f, '{"d1_databases": [], "vars": {}}'); execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, DATA_D1_DATABASE_ID: uid(5).replace("00000005", "abcdef01"), ...(v !== undefined && { [SITE]: v }) } }); return /"NOTICES_FROM_SITE": "(.*?)"/.exec(readFileSync(f, "utf8"))?.[1]; };
+  assert.deepEqual([undefined, "", "0", "1"].map(says), [undefined, undefined, "0", "1"], "never set is not written"); rmSync(dir, { recursive: true });
 });
 
 test("nobody else reads or takes what is to be told, and the fact is not saved without its note", async () => {
