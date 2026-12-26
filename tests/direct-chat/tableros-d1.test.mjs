@@ -26,7 +26,7 @@ const STUBS = {
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   "@/lib/edge-cache/live-or-kept": "export const liveOrKept=(_k,read)=>read();", "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({});export const initialContactAvailability=async()=>({values:{}});",
   "next-intl/server": "export const getTranslations=async()=>(k)=>k;export const getLocale=async()=>globalThis.__locale??'es';", "@/lib/seo/tarjeta": "export const dibujarTarjeta=(x)=>x;",
-  "@/lib/seo/tarjeta-de-ficha": "export const OG_TAMANO={};export const OG_TIPO='';export const fotoDeTarjeta=async(x)=>x??null;", "next/navigation": "export const notFound=()=>{throw new Error('not found')};", "next/cache": "export const revalidatePath=()=>{};export const revalidateTag=()=>{};",
+  "@/lib/seo/tarjeta-de-ficha": "export const OG_TAMANO={};export const OG_TIPO='';export const fotoDeTarjeta=async(x)=>x??null;export const fotoEntera=async(x)=>x?{foto:x,proporcion:1}:null;", "next/navigation": "export const notFound=()=>{throw new Error('not found')};", "next/cache": "export const revalidatePath=()=>{};export const revalidateTag=()=>{};",
   "next/server": "export class NextResponse extends Response{static json(b,i){return Response.json(b,i)}};export class NextRequest extends Request{};export const after=()=>{};",
   "next/headers": "export const cookies=async()=>{globalThis.__looked=(globalThis.__looked??0)+1;return globalThis.__jar;};export const headers=async()=>new Headers();", "@/i18n/navigation": "export const Link='a';", "lucide-react": "export const ArrowLeft='i';",
 };

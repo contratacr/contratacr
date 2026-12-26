@@ -41342,7 +41342,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 26,
+          "line": 27,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n      const path = (window as unknown as { __ccrAppLinkPending?: string }).__ccrAppLinkPending;\n      if (path?.startsWith(\"/\") && !path.startsWith(\"//\")) window.location.assign(path);\n      else window.location.reload();\n    }}",
@@ -100512,10 +100512,14 @@
         },
         {
           "line": 40,
+          "title": "`a redirected link opens, ${same ? 'on the same screen' : 'on another address'}`"
+        },
+        {
+          "line": 65,
           "title": "'native launch resolves while MFA blocks protected children'"
         },
         {
-          "line": 84,
+          "line": 109,
           "title": "'a page opened from another page of the site is not covered again'"
         }
       ]

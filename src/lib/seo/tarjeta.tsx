@@ -51,6 +51,8 @@ export type Tarjeta = {
   foto?: string | null;
   /** "retrato": la foto de una persona o el logo de un negocio, entera en un recuadro; "escena" (por defecto): a lo ancho. */
   tipoDeFoto?: "escena" | "retrato";
+  /** Ancho entre alto del "retrato", para enseñarlo entero; sin ella, un cuadrado. */
+  proporcion?: number;
   /** Autor y origen, cuando la licencia de la foto lo pide. */
   credito?: string | null;
 };
@@ -68,7 +70,7 @@ export function losQueCaben(datos: Tarjeta["datos"]): string[] {
 }
 
 /* eslint-disable @next/next/no-img-element */
-export async function dibujarTarjeta({ titulo, etiqueta, detalle, datos, precio, precioAntes, foto, tipoDeFoto = "escena", credito }: Tarjeta) {
+export async function dibujarTarjeta({ titulo, etiqueta, detalle, datos, precio, precioAntes, foto, tipoDeFoto = "escena", proporcion = 1, credito }: Tarjeta) {
   const fonts = await fuentesDeLaTarjeta();
   const enUna = detalle ? acomodar(detalle, { ancho: ANCHO_CENTRAL, mayor: 38, menor: 28, lineas: 1 }) : null;
   // "Servicio · Lugar" que no cabe en una línea se parte en el punto, no en cualquier palabra.
@@ -84,13 +86,13 @@ export async function dibujarTarjeta({ titulo, etiqueta, detalle, datos, precio,
   while (precio && tamanoDelPrecio > 28 && anchoDeTexto(precio, tamanoDelPrecio) + (precioAntes ? 16 + anchoDeTexto(precioAntes, 30) : 0) > ANCHO_CENTRAL - 20) tamanoDelPrecio -= 2;
   // El título cede hasta dejarle a la foto, al retrato o al símbolo un lugar en el que se reconozcan.
   const alto = (t: { tamano: number; lineas: string[] }) => AL_PIE + Math.ceil(t.lineas.length * t.tamano * interlinea) + (precio ? tamanoDelPrecio + 14 : 0) + altoApoyo + altoPastillas;
-  const tope = escena ? 385 : 410;
+  const tope = retrato ? 340 : escena ? 385 : 410;
   let texto = acomodar(titulo, { ancho: ANCHO_CENTRAL, mayor: 92, menor: 42, lineas: 4 });
   for (const mayor of [82, 72, 64, 56, 50]) { if (alto(texto) <= tope) break; texto = acomodar(titulo, { ancho: ANCHO_CENTRAL, mayor, menor: 42, lineas: 4 }); }
   const bloque = alto(texto), libre = TAMANO.height - bloque;
   // La foto ocupa lo que el texto deja a la vista, así lo importante de ella nunca queda detrás de las letras.
   const altoDeFoto = libre + 80;
-  const lado = Math.min(300, libre - 58);
+  const lado = Math.min(320, libre - 54), anchoDelRetrato = Math.round(Math.min(ANCHO_CENTRAL, lado * proporcion));
   // Sin foto y con poco texto, la marca grande es la imagen; si no, va al pie.
   const marcaArriba = !foto && libre > 250;
   const queEs = etiqueta ? <div style={{ display: "flex", alignItems: "center", height: 48, padding: "0 22px", borderRadius: 24, background: CELESTE, color: "#ffffff", fontSize: 28, fontWeight: 800 }}>{etiqueta}</div> : null;
@@ -102,8 +104,8 @@ export async function dibujarTarjeta({ titulo, etiqueta, detalle, datos, precio,
         {escena ? <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: altoDeFoto + 1, display: "flex", backgroundImage: `linear-gradient(180deg, rgba(22,37,67,0) 0%, rgba(22,37,67,0.12) ${porciento(inicioDelTexto - 40)}, rgba(22,37,67,0.86) ${porciento(libre + 10)}, rgba(22,37,67,1) 100%)` }} /> : null}
         <div style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 630, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: marcaArriba ? "center" : "flex-end", paddingBottom: marcaArriba ? 0 : AL_PIE, color: "#ffffff" }}>
           {retrato ? (
-            <div style={{ position: "relative", display: "flex", width: lado, height: lado, marginBottom: 26 }}>
-              <img src={foto!} width={lado} height={lado} alt="" style={{ width: lado, height: lado, objectFit: "cover", borderRadius: 44, border: "8px solid #ffffff", background: "#ffffff" }} />
+            <div style={{ position: "relative", display: "flex", width: anchoDelRetrato, height: lado, marginBottom: 24 }}>
+              <img src={foto!} width={anchoDelRetrato} height={lado} alt="" style={{ width: anchoDelRetrato, height: lado, objectFit: "cover", borderRadius: proporcion === 1 ? 44 : 28, border: "8px solid #ffffff", background: "#ffffff" }} />
             </div>
           ) : null}
           {marcaArriba ? <img src={LOGO_PALABRA_CLARO} width={556} height={130} alt="" style={{ width: 556, height: 130, marginBottom: 34 }} /> : null}

@@ -1,4 +1,4 @@
-import { categoryImagePosition, categoryImageUrl } from "@/lib/data/category-images";
+import { fotoDeServicio } from "./foto-de-servicio";
 import { getTranslations } from "next-intl/server";
 import { dibujarTarjeta } from "@/lib/seo/tarjeta";
 import { OG_TAMANO, OG_TIPO, fotoDeTarjeta } from "@/lib/seo/tarjeta-de-ficha";
@@ -23,10 +23,9 @@ const FOTO_DE_PANTALLA: Partial<Record<PantallaConImagen, string>> = {
 
 export async function tarjetaDePantalla(locale: string, pantalla: PantallaConImagen) {
   const t = await getTranslations({ locale, namespace: "tarjetaSocial.pantallas" });
-  const servicio = FOTO_DE_PANTALLA[pantalla];
   return dibujarTarjeta({
     titulo: t(`${pantalla}.titulo`), detalle: t(`${pantalla}.detalle`),
-    foto: servicio ? await fotoDeTarjeta(categoryImageUrl(servicio), parseInt(categoryImagePosition(servicio), 10) || 50) : null,
+    foto: await fotoDeServicio(FOTO_DE_PANTALLA[pantalla]),
   });
 }
 

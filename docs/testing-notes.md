@@ -5544,3 +5544,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] La pestaña cortada se desvanece limpia y queda una flechita al borde, sin sombra gris; aparece solo del lado donde hay más.
 - [ ] Tocar cerca de la flechita abre la pestaña que anuncia. Al llegar al final, la flechita se va.
+
+## Un enlace que el sitio redirige, abierto en la app (26 dic 2026)
+
+- [ ] Con la app cerrada y con la app abierta: tocar en WhatsApp un enlace de "manicura" abre "Uñas y manicure"; el logo no se queda puesto. Tocarlo otra vez también abre.
+- [ ] Con mala conexión, si aparece "Reintentar", el logo sigue en el centro.
+- [ ] La vista previa de una promoción enseña su afiche entero.
