@@ -1,4 +1,4 @@
-import { writeArea } from "@/lib/data-d1";
+import { settleArea, writeArea } from "@/lib/data-d1";
 import { projectIdentity } from "@/lib/projects/project-identity";
 import { projectRecipients } from "@/lib/projects/project-recipients-server";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
@@ -672,6 +672,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ projects: await enrichProjects(briefs) });
 }
 
+const esperaDeSolicitud = (req: NextRequest) => NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar en este momento. Inténtelo de nuevo.", en: "It could not be saved right now. Please try again." }) }, { status: 503 });
+
 const sinMovimiento = (r: { status?: string; updated_at?: string | null; created_at?: string }) => r.status === "open" && new Date(r.updated_at ?? r.created_at ?? "").getTime() < Date.now() - AUTO_CLOSE_DAYS * 86_400_000;
 
 // Abiertas sin actividad por AUTO_CLOSE_DAYS → canceladas (el cliente puede volver
@@ -682,6 +684,7 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   const cutoff = Date.now() - AUTO_CLOSE_DAYS * 24 * 60 * 60 * 1000;
   const quietas = rows.filter(sinMovimiento);
   if (quietas.length === 0) return rows;
+  if (!(await settleArea("solicitudes", quietas.map((r) => String(r.id))))) return rows;
   // A proposal that arrived in that time is activity too. If it cannot be read, nothing is closed.
   const { data: recientes, error: errorRecientes } = await admin.from("proposals").select("project_id")
     .in("project_id", quietas.map((s) => s.id)).gte("created_at", new Date(cutoff).toISOString());
@@ -873,6 +876,8 @@ export async function PATCH(req: NextRequest) {
   if (status === "open" && ownRow.status !== "cancelled" && ownRow.status !== "completed") {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya está publicada.", en: "This request is already published." }) }, { status: 409 });
   }
+  // What D1 saved first for this request is in the database already. Closing goes on in any case: a proposal that arrives later is refused there (855).
+  if (!(await settleArea("solicitudes", [String(id)], status === "open" ? undefined : true)) && status === "open") return esperaDeSolicitud(req);
   if (status === "open") {
     // The proposals it already had stay, waiting for an answer again: closing and publishing again lost them without warning.
     await writeArea("solicitudes", () => admin.from("proposals").update({ status: "pending" }).eq("project_id", id).in("status", ["accepted", "declined"]));
@@ -923,6 +928,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Primero cierre la solicitud.", en: "Close the request first." }) }, { status: 409 });
   }
 
+  if (!(await settleArea("solicitudes", [id]))) return esperaDeSolicitud(req);
   // Las propuestas historicas se van con el proyecto (por si la FK no fuera
   // ON DELETE CASCADE).
   await writeArea("solicitudes", () => admin.from("proposals").delete().eq("project_id", id));

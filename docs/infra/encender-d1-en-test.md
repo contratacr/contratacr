@@ -65,6 +65,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 850 | qué profesional tiene la aplicación (`alcance-d1.md`), con la 0034 de D1. Va después de la 848; sin ella se detiene |
 | 853 | a quién se muestra en la lista de Mensajes (`lista-mensajes-d1.md`), con la 0039 de D1. Va después de la 848; sin ella se detiene |
 | 854 | que Supabase reciba los mensajes que guardó primero su objeto (`mensajes-do.md`, sección 12), con la 0040 de D1. Necesita la 806 y la 840 |
+| 855 | que Supabase reciba las propuestas, y la elección de una, que D1 guardó primero (`solicitudes-d1.md`, sección 12), con la 0041 de D1. Necesita la 826, la 837 y la 843 |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 

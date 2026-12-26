@@ -18,14 +18,14 @@ export type LedChange={table:string;put:Record<string,unknown>[];/** What was al
 /** An action of a person that is done once and only `when` it is allowed, over several rows (migration 0027). In every piece of SQL: `?1` the person,
  * `?4` the `args` (`arg`), `?2` and `?3` taken. `keys`: the notes, first the row that the others need in Supabase; `steps` say where
  * their condition goes; `answer`: what is kept and given again if the same action is asked again. */
-export type Act={act:string;input:string;args:Record<string,unknown>;when:string;keys:readonly string[];steps:readonly ((done:string)=>string)[];answer:string};
+export type Act={act:string;input:string;args:Record<string,unknown>;when:string;keys:readonly string[];steps:readonly ((done:string)=>string)[];answer:string;/** Whoever asked waits until it was sent once. */wait?:true};
 export const arg=(name:string)=>`json_extract(?4,'$.${name}')`;
 export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
 /** Rows whose `column` has one of `values`; with `of`, the identifier of a row of that table whose column has one of them. First the rows that depend on others. */
 export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
 const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
-export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions)/i.test(e.message);
+export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions|proposal_tells)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
 /** area_apply (837) serves several areas: it is told the tables. */
 const named=(area:Area)=>spec(area).apply==='area_apply'?{p_tables:Object.keys(spec(area).tables)}:{};

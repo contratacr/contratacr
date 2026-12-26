@@ -170,6 +170,9 @@ export const LED:Partial<Record<Area,Led>>={
   keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction']}},
  // The notices of the people D1 is first for (lib/notifications/primero-d1.ts). The hour is in the key: a chat with another message is another notice (806).
  avisos:{apply:'area_apply',shared:true,take:50,born:true,tables:{notifications:['user_id','id','created_at']}},
+ // Only sending or correcting a proposal, and choosing one (lib/projects/propuesta-primero.ts). Its queue is by request, not by person: whoever closes one or chooses
+ // waits for all of its proposals.
+ solicitudes:{apply:'area_apply',shared:true,tables:{projects:['id'],proposals:['project_id','professional_id']}},
  // The lists of businesses that are not shared. Sharing, and saving a vehicle or a property, are written in Supabase (docs/infra/guardados-d1.md, section 7).
  guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']}},
 };

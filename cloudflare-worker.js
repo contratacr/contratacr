@@ -8,6 +8,7 @@ import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
 import { runProfessionalsCopySync } from "./src/lib/professionals/d1/sync";
 import { runAreaCopySync } from "./src/lib/data-d1/sync";
 import { runMessageOutbox } from "./src/lib/direct-chat/buzon-minuto";
+import { runProposalTells } from "./src/lib/projects/propuestas-minuto";
 import { runCounterSync } from "./src/lib/counters/sync";
 import { askMinute } from "./src/lib/cron/pending";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
@@ -140,16 +141,17 @@ const worker = {
     if (await runOutageWatch(env, undefined, undefined, quiet !== null).catch(() => false)) return;
     // Before the notices and the copies: a message that arrives now gives its notice in this same minute.
     const waiting = await runMessageOutbox(handler.fetch, env, ctx).catch((error) => { console.error("[mensajes-do] outbox", error instanceof Error ? error.message : "failed"); return "failed"; });
+    const told = await runProposalTells(handler.fetch, env, ctx).catch((error) => { console.error("[proposals] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const digest = await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
     const reminders = await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
     // Last, whatever the other jobs did: the D1 copies of the professionals and of the public directory (off without
     // PROFESSIONALS_D1_SYNC=1 and DIRECTORY_D1_SYNC=1).
     try {
       // The two jobs above may have just written notices: the question was before them.
-      if (!quiet?.push || waiting === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
+      if (!quiet?.push || waiting === "done" || told === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
     } finally {
       if (!quiet?.professionals) await runProfessionalsCopySync(env).catch(() => {});
-      await runAreaCopySync(env, waiting === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
+      await runAreaCopySync(env, waiting === "done" || told === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
       if (!quiet?.directory) await runDirectoryCopySync(env).catch(() => {});
       await runCounterSync(env).catch(() => {}); // visit counters in Durable Objects (docs/infra/contadores-do.md)
     }
