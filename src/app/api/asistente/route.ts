@@ -24,10 +24,13 @@ import {enVezDe,loQueQuiereDecir,noEraEso,preguntaConfianza,preguntaDeTodos,seOf
 import {asiente,certezaSinLugar,queSeConserva} from '@/lib/asistente/que-se-conserva';
 import {dudaDeLoSuyo,loSuyo,mobiliarioDelEvento,pideAOtro,siSinPregunta,sinLoPublicado,yaNoBusca} from '@/lib/asistente/lo-suyo';
 import {conTemas,esDeLoSuyo,lo,respuestaDelTema,temasCercanos,temasQueCaben} from '@/lib/asistente/temas';
-import {delTemaAbierto,deLaRonda52,deLaRonda53,quienVeMiCorreo,temaAbierto,trasLaUbicacion} from '@/lib/asistente/tema-abierto';
+import {delTemaAbierto,deLaRonda52,deLaRonda53,deLaRonda54,quienVeMiCorreo,temaAbierto,trasLaUbicacion} from '@/lib/asistente/tema-abierto';
 import {conEvidencia,loNombrado,nombraEso} from '@/lib/asistente/evidencia';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
+import {trasFumigar} from '@/lib/asistente/fumigacion';
+import {cobraMasDeNoche,pideColgar} from '@/lib/asistente/del-pedido';
+import {conSusPalabras,PIDE_MENSAJE} from '@/lib/asistente/dato-del-trabajo';
 import {siNombraTrabajo,todoEnLaGuia,trabajoDeVisita} from '@/lib/asistente/tools/general/ver_precios';
 import {conLugar,filtrosDeEmpleo,loDiceTodo,lugarDe,lugarDudoso,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
@@ -59,7 +62,7 @@ import {datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
 import {preguntaConcreta,respuestaConcreta} from '@/lib/asistente/pregunta-concreta';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
 import {afinar,avisoSolo,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,type Peligro} from '@/lib/asistente/peligro';
-import {avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
+import {VARIOS,avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import {saludUrgente,sinSolicitud as sinPublicar} from '@/lib/asistente/urgencia';
 import {enOtroTurno,pareceOtra,vuelveA} from '@/lib/asistente/volver';
 import {seccionesDelAsistente} from '@/lib/directory/assistant-places';
@@ -350,7 +353,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   }
   // Somebody is hurt and there is no danger left around them (herida.ts): 9-1-1, what to do meanwhile, and each question has its own answer.
   if(contexto==='publico'&&!enFlujo){
-   const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),/* «In Quepos»: where they are, not something they look for. */certera:()=>!lugarSolo(dicho.texto,locale)&&dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',lugar:!!lugarSolo(dicho.texto,locale),l:locale});
+   const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),/* «In Quepos»: where they are, not something they look for. */certera:()=>!lugarSolo(dicho.texto,locale)&&dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',lugar:!!lugarSolo(dicho.texto,locale)||!!lugarSolo(dicho.texto.replace(/^(?:nosotros |ahorita |we |i )?(?:estamos|estoy|vivimos|vive|esta|está|are|am|we're|were|i'm|im|he's|she's|hes|shes)\s+(?=(?:en|in|at)\s)/i,''),locale),l:locale});
    if(h){console.log('[asistente] propose',JSON.stringify({path:'herida',abre:h.abre}));return Response.json({replies:[{kind:'answer',text:h.texto,...(h.leve?{followUps:[{label:locale==='es'?'Ver hospitales y clínicas':'See hospitals and clinics',text:locale==='es'?'hospitales':'hospitals'}]}:{})}],group:'general'},{headers});}
   }
   // «Who puts grab bars in that bathroom», after the fall: where they said they are, not the whole country.
@@ -373,13 +376,33 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     const hasta=grua?.hasta?copia('viajeHasta',{lugar:grua.hasta}):traslado&&r.kind==='answer'?delViaje(dicho,'transport',r.text,locale):'';
     return Response.json({replies:[hasta&&r.kind==='answer'?{...r,text:`${hasta}\n\n${r.text}`}:r],group:'buscar'},{headers});
    }
+   // With pest control on screen: the baby, the cats, how long to stay out (fumigacion.ts).
+   const fumigan=m?.tool==='buscar_opciones'?trasFumigar(dicho,{que:m.input.que??'',antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),l:locale}):null;
+   if(fumigan){console.log('[asistente] propose',JSON.stringify({path:'del_pedido',parte:'fumigar'}));return Response.json({replies:[{kind:'answer',text:fumigan,followUps:[{label:copia('comoContacto'),text:copia('comoContacto')}]}],group:'buscar'},{headers});}
+   // «And at night?», after a price: whether it costs more.
+   if(cobraMasDeNoche(dicho,[...anteriores.slice(-2)],limpiarHistorial(raw.history).filter(h=>h.role==='assistant').at(-1)?.content??''))return Response.json({replies:[{kind:'answer',text:copia('masDeNoche')}],group:'buscar'},{headers});
+   // «A handyman to hang a mirror»: who installs and hangs, there.
+   const colgar=m?.items.length?null:pideColgar(dicho,anteriores);
+   if(colgar){
+    const limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
+    /* The nearest by its words is not enough: without that category, the rest reads the message. */const o=objetivoDe('instalaciones y armado de muebles','es'),input={que:o&&/instalaciones/i.test(o.etiqueta.es)?o.etiqueta[locale]:'',lugar:colgar.lugar};
+    if(input.que){console.log('[asistente] propose',JSON.stringify({path:'del_pedido',parte:'colgar'}));return Response.json({replies:[conCondiciones(conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input},ctx),busquedaDe('buscar_opciones',input)) as AsistenteReply,dicho,locale)],group:'buscar'},{headers});}
+   }
+   // With vets on screen, what they tell of the animal is for the call; it is not somebody's child.
+   const animal=m?.items.length&&/veterinari|\bvets?\b/i.test(m.input.que??'')&&dicho.trim().split(/\s+/).length<=12&&!/(?<!\p{L})(?:busco|ocupo|necesito|quiero|need|looking|find|hij[oa]|son|daughter|primer[oa]?|segund[oa]|es[ea](?! edad)|abiert[oa]s?|open|cu[aá]nto|precio|how much|price|tel[eé]fono|phone|know|conoce\p{L}*|groom\p{L}*|peluquer\p{L}*|hay|qui[eé]n|who|otr[oa]s?|also|any)(?!\p{L})/iu.test(dicho)&&!lugarEnFrase(dicho)?/(?<!\p{L})(?:a esa edad|qu[eé] edad|desde cu[aá]ndo|cada cu[aá]nto|ya se la|ya puede|what age|at that age|how often|old enough|too young)(?!\p{L})/iu.test(dicho)?'mascotaEdad':/(?<!\p{L})(?:cachorr\p{L}*|perr\p{L}*|gat[oa]s?|gatit\p{L}*|meses|semanas de|a[nñ]os|kilos|raza|pupp\p{L}*|kittens?|dogs?|cats?|months?|weeks? old|years? old|breed)(?!\p{L})/iu.test(dicho)?'mascotaDato':null:null;
+   if(animal&&m)return Response.json({replies:[{kind:'question',text:copia(animal),chips:m.items.slice(0,5).map(y=>({label:y.title,text:y.title}))}],group:'buscar'},{headers});
+   // «In Tamarindo», after «a handyman»: the place is kept and the job is what is missing.
+   const alli=!m&&VARIOS.test((anteriores.at(-1)??'').toLowerCase())?lugarSolo(dicho,locale):null;
+   if(alli){const zona=lugarEnFrase(dicho)?.lugar.etiqueta??dicho.trim();return Response.json({replies:[{kind:'question',text:copia('variosAhi',{lugar:zona}),chips:(locale==='es'?['Plomería','Electricidad','Carpintería','Instalaciones y armado de muebles']:['Plumbing','Electrical','Carpentry','Handyman & furniture assembly']).map(x=>({label:x,text:conZona(x,zona,locale)}))}],group:'buscar'},{headers});}
    // «Does the second one deliver?»: that it is not known, and how to find out (pregunta-concreta.ts).
-   const concreta=parte?null:preguntaConcreta(dicho,m);
+   const uno=preguntaConcreta(dicho,m),concreta=parte&&!(uno?.n&&parte.p!=='otros')?null:uno;
+   // «What do I write to them»: the message itself, to copy.
+   if(m?.tool==='buscar_opciones'&&m.items.length&&PIDE_MENSAJE.test(fold(dicho)))return Response.json({replies:[{kind:'answer',text:datoDelTrabajo(dicho.trim(),{nombre:(m.input.que??'').toLowerCase(),lugar:m.input.lugar??'',dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),hay:true,l:locale,pedido:conSusPalabras(anteriores,m.input.que??'',m.input.lugar??'',locale,x=>(o=>o?fold(o.etiqueta[locale])===fold(m.input.que??''):null)(objetivoDe(x,locale)))}),followUps:[{label:copia('comoContacto'),text:copia('comoContacto')},{label:copia('opcionSolicitud'),text:copia('opcionSolicitud'),clave:'publicar:'}]}],group:'buscar'},{headers});
    if(concreta&&m){
     const x=concreta.n?m.items[concreta.n-1]:undefined,f=x?fichaDeEnlace(x.href):null,limite=f?await limiteDeTableros(req,['ver_ficha']):null;if(limite)return limite;
-    const leida=f?.tipo==='negocio'?await proposeCall({tool:getTool('ver_ficha')!,input:{...f,tema:'telefono'}},ctx):null,tel=leida?.kind==='answer'?/\+?\d[\d -]{6,}\d/.exec(leida.text)?.[0]??'':'',profesional=x?f?.tipo==='profesional':m.items.every(y=>/\/profesionales\//.test(y.href));
+    const leida=f?.tipo==='negocio'?await proposeCall({tool:getTool('ver_ficha')!,input:{...f,tema:'telefono'}},ctx):null,horas=f?.tipo==='negocio'&&concreta.tema==='horario'?await proposeCall({tool:getTool('ver_ficha')!,input:{...f,tema:'horario'}},ctx):null,horario=horas?.kind==='answer'&&/\d/.test(horas.text)?horas.text:'',tel=leida?.kind==='answer'?/\+?\d[\d -]{6,}\d/.exec(leida.text)?.[0]??'':'',profesional=x?f?.tipo==='profesional':m.items.every(y=>/\/profesionales\//.test(y.href));
     console.log('[asistente] propose',JSON.stringify({path:'del_pedido',parte:'concreta'}));
-    const texto=respuestaConcreta(concreta,{nombre:x?.title??'',profesional,tel,l:locale});
+    const texto=respuestaConcreta(concreta,{nombre:x?.title??'',profesional,tel,horario,l:locale});
     return Response.json({replies:[x?{kind:'answer',text:texto,href:x.href,ctaLabel:copia('verPagina'),foco:x.href}:{kind:'question',text:texto,chips:m.items.slice(0,5).map(y=>({label:y.title,text:y.title}))}],group:'buscar'},{headers});
    }
    if(parte&&m){
@@ -392,7 +415,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
      const foco=parte.n||m.items.findIndex(x=>x.href===m.foco)+1||1,quedan=m.items.filter((_,i)=>i!==foco-1);
      if(quedan.length&&foco<=m.items.length)return da(copia(quedan.length===1?'quedaUno':'quedanEstos',{nombre:m.items[foco-1]!.title}),{items:quedan.map(x=>({title:x.title,href:x.href,...(x.subtitle?{subtitle:x.subtitle}:{})})),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(quedan.some(x=>/\/profesionales\//.test(x.href))?[publicar]:[])]});
     }
-    if(parte.p==='detalle')return da(datoDelTrabajo(dicho.trim().replace(/["“”]/g,'').replace(/[.!?]+$/,''),{nombre:(x=>/^\p{Lu}{2}/u.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1))(m.input.que??''),lugar:m.input.lugar??'',dichos,hay:m.items.length>0,l:locale}));
+    if(parte.p==='detalle')return da(datoDelTrabajo(dicho.trim().replace(/["“”]/g,'').replace(/[.!?]+$/,''),{nombre:(x=>/^\p{Lu}{2}/u.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1))(m.input.que??''),lugar:m.input.lugar??'',dichos,hay:m.items.length>0,l:locale,pedido:conSusPalabras(anteriores,m.input.que??'',m.input.lugar??'',locale,x=>(o=>o?fold(o.etiqueta[locale])===fold(m.input.que??''):null)(objetivoDe(x,locale)))}));
    }
   }
   // Their request, their password, their complaint, the document of the last answer (lo-suyo.ts): before «ya no la ocupo» is read as leaving.
@@ -403,7 +426,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    // What they already did, or failed (ya-lo-hizo.ts): never explained from the start. Who manages a business has its own screens (mi-negocio.ts).
    /* «Puse mal la dirección de mi negocio» is theirs, not somebody's private data. */const contado=temaFijo(crudo)&&!(temaFijo(crudo)==='privado'&&leerEstado(crudo))?null:yaLoHizo(crudo,{dichos,antes:anteriores,lista:!!m?.items.length,texto:c=>lo(c,locale,quien).text}),hecho=contado&&contado!=='negocio_viejo'&&user&&temaDeDueno(crudo)?null:contado;
    // Only the visit: the guide of the trade they are looking at has it, or it is said that it has not. With the trade in the message, the prices answer.
-   const abierta=m?.tool==='buscar_opciones'?m.input.que??'':'',visita=hecho==='precio_visita'?certezaDe(crudo,locale)?'otra':abierta&&trabajoDeVisita(abierta,locale):null;
+   const abierta=m?.tool==='buscar_opciones'?m.input.que??'':'',suya=hecho==='precio_visita'&&certezaDe(crudo,locale)?objetivoDe(crudo,locale)?.servicio??'':'',visita=hecho==='precio_visita'?certezaDe(crudo,locale)?!suya||trabajoDeVisita(suya,locale)?'otra':null:abierta&&trabajoDeVisita(abierta,locale):null;
    // Only the labor: of the trade they name or are looking at, never of building a house because of the words.
    const mano=temaFijo(crudo)?null:manoDeObra(crudo,{abierta,antes:anteriores,dicho:dichos.at(-1)??'',l:locale});
    if(mano){
@@ -412,6 +435,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     return Response.json({replies:[r.kind==='answer'?{...r,text:`${r.text}\n\n${sinSeparar(/guias-de-precios/.test(r.href??'')&&!/sin materiales|mano de obra|without materials|labou?r/i.test(r.text),locale)}`}:r],group:'buscar'},{headers});
    }
    if(visita&&visita!=='otra')return Response.json({replies:[await proposeCall({tool:getTool('ver_precios')!,input:{servicio:abierta,lugar:m!.input.lugar??'',trabajo:visita}},ctx)],group:'buscar'},{headers});
+   const deLa54=temaFijo(crudo)?null:deLaRonda54(crudo,{dichos,antes:anteriores,lista:!!m?.items.length&&!temaAbierto(dichos)});
+   if(deLa54)return Response.json({replies:[lo(deLa54,locale,quien)],group:'general'},{headers});
    const deLa53=temaFijo(crudo)?null:deLaRonda53(crudo,{dichos,lista:!!m?.items.length&&!temaAbierto(dichos)});
    if(deLa53)return Response.json({replies:[lo(deLa53,locale,quien)],group:'general'},{headers});
    /* Also over a fixed limit: «a profile that uses the name of my cousin» is to be reported, not refused. */const delSitio=temaFijo(crudo)==='emergencia'?null:deLaRonda52(crudo,{dichos,lista:!!m?.items.length&&!temaAbierto(dichos)});
@@ -841,7 +866,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    if((!accion||accion.a==='otra_cosa')&&memoria&&decision.via==='pregunta'&&!decision.lugar)accion={a:'no_claro'};
    if(accion?.a==='otra_cosa'&&memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&certezaDe(text,locale)!=='segura')accion={a:'no_claro'};
    if(accion){
-    const e:Entorno={ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>{
+    const e:Entorno={ctx,copia:copia as Entorno['copia'],antes:anteriores,dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>{
      if(await limiteDeTableros(req,[name]))return {kind:'answer',text:copia('error')};
      return proponer(name,input);},cabe:hace,nadie};
     // «For a root canal», «how much»: the price of the job said just before.

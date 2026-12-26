@@ -1,6 +1,23 @@
 /* ContrataCR Pro on phones (owner 2026-12-10, «muy desordenado»): the same visual language as the rest of the app.
    White page, sections split by the grey band, lists as flat rows with a thin divider, and nothing that scrolls
    sideways. Everything here is scoped to the Pro space and to phones; desktop is untouched. */
+/* Solicitudes, at EVERY width (visual contract, 2026-12-26): each lead is the record row (a card with its icon circle, the
+   name first and ONE «…»). Tapping the card opens the lead; «…» unfolds the stage, who it is assigned to and the actions.
+   The card itself is drawn by leads-workspace.tsx; here is what the folded row needs. */
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 0.125rem; min-height: 72px; padding: 0.875rem 1rem 0.875rem 4.25rem; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] > * { margin: 0; min-width: 0; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row]:not([data-pro-row-open]) [data-pro-row-extra] { display: none; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] [data-pro-row-tap] { position: absolute; inset: 0 3rem 0 0; z-index: 1; width: auto; min-height: 0; border-radius: 1rem; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] [data-pro-row-more] { display: grid; position: absolute; top: 0.875rem; right: 0.25rem; z-index: 2; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row][data-pro-row-open] > :first-child:not([data-pro-row-more]) { padding-right: 2.5rem; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] input[type="checkbox"] { position: relative; z-index: 2; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row-open] [data-lead-cell="actions"] { margin-top: 0.5rem; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row-open] [data-lead-cell="stage"] { margin-top: 0.5rem; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-name] { font-size: 15px; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-cell="what"] { font-size: 14px; color: #52627a; }
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-cell="when"] > p { margin: 0.125rem 0 0; }
+
 @media (max-width: 639px) {
   [data-independent-pro] { background: #fff; }
   /* Mi panel renders the same sections inside [data-pro-panel]: same phone layout, but it keeps the site header and bottom bar. */
@@ -29,12 +46,6 @@
   :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-project-card], [data-task-center-item], [data-sales-estimate])) + :is([data-project-card], [data-task-center-item], [data-sales-estimate])::before {
     content: ""; position: absolute; left: -1rem; right: -1rem; top: -0.5rem; height: 8px; background: #f2f4f7;
   }
-  /* Solicitudes: each lead is the record row of the visual contract (a card with its icon circle, the name first and one
-     «…»), not a flat row. The card itself is drawn by leads-workspace.tsx; here only what the folded row needs. */
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] { min-height: 72px; justify-content: center; padding: 0.875rem 1rem 0.875rem 4.25rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] [data-pro-row-more] { top: 0.875rem; right: 0.25rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] [data-pro-row-tap] { inset: 0 3rem 0 0; }
   /* An overdue task keeps its orange mark. */
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item][data-task-center-overdue] { background: #fff6f1; padding-left: 0.5rem; padding-right: 0.5rem; }
 
@@ -58,11 +69,6 @@
   :is([data-independent-pro],[data-pro-panel]) [data-pro-row] [data-pro-row-more] { position: absolute; top: 0.5rem; right: -0.5rem; z-index: 2; }
   :is([data-independent-pro],[data-pro-panel]) [data-pro-row][data-pro-row-open] > :first-child:not([data-pro-row-more]) { padding-right: 2.5rem; }
   :is([data-independent-pro],[data-pro-panel]) [data-pro-row] input[type="checkbox"] { position: relative; z-index: 2; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-row][data-pro-row-open] [data-lead-cell="actions"] { margin-top: 0.5rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-row][data-pro-row-open] [data-lead-cell="stage"] { margin-top: 0.5rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-name] { font-size: 15px; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-cell="when"] > p { margin: 0.125rem 0 0; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-assignee] select { min-height: 2.75rem; font-size: 14px; }
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] h3 { font-size: 15px; }
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] :is([data-task-row-job], [data-task-row-info]) { padding-left: 1.75rem; color: #52627a; font-size: 13px; }
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] [data-task-row-job] > p:first-child { font-weight: 500; }

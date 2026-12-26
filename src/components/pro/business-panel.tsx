@@ -79,7 +79,7 @@ import { ContactsOrganizerDialog } from "./round10-sales";
 import { ClientContactExtras } from "./client-contact-extras";
 import { AgendaCalendar } from "./agenda-calendar";
 import { proMoney } from "@/lib/pro/money";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale,useTranslations } from "next-intl";
 import {usePathname} from "next/navigation";
 import {useProSearchParams} from "./use-pro-search-params";
@@ -948,8 +948,10 @@ export function BusinessPanel({
                 const title =
                   c?.name ||
                   (p ? [p.name,p.sku].filter(Boolean).join(" · ") : `${w?.client} · ${w?.service}`);
-                const subtitle = c
-                  ? [c.tradeName, c.group, proPhone(c.phone), c.email].filter(Boolean).join(" · ")
+                // A customer: one datum per line (trade name and group, phone, e-mail), so no «·» hangs at the end of a line; a
+                // long e-mail breaks at the «@», never in the middle of a word.
+                const subtitle: ReactNode = c
+                  ? <>{[c.tradeName, c.group].filter(Boolean).length>0&&<span className="block">{[c.tradeName, c.group].filter(Boolean).join(" · ")}</span>}{c.phone&&<span className="block">{proPhone(c.phone)}</span>}{c.email&&<span className="block">{c.email.split("@")[0]}<wbr/>{c.email.includes("@")?"@"+c.email.split("@").slice(1).join("@"):""}</span>}</>
                   : p
                     ? proSpace
                       ? [p.itemType==="service"?tr("Servicio","Service"):catalogColumns.includes("stock")?`${p.stock} ${p.unit||tr("unidades", "units")}`:"",

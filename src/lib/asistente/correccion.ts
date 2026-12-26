@@ -1,4 +1,5 @@
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
+import {lugarSolo} from '@/lib/asistente/completar';
 import {pidePrecio} from '@/lib/asistente/limites';
 import {hayNegocio} from '@/lib/asistente/para-un-negocio';
 import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
@@ -30,11 +31,14 @@ export function noEraEso(text:string):boolean{
 /** The rest replaces what was said before; the second ones say it only after a «no» or an «I was wrong». */
 const DIGO=/^(?:digo|quise decir|queria decir|quiero decir|me refiero a|me referia a|mejor dicho|i (?:actually )?meant?(?: to say)?|i was (?:talking|asking) about) /,ERA=/^(?:(?:lo que )?(?:era|es|seria)|mas bien|mejor|its|it (?:was|is)|make (?:it|that)|rather|better) /;
 /** «No sé inglés», «no tengo carro» say something about the person; the «no» takes nothing back. */
-const NO=/^(?:no(?!\s+(?:s[eé]|tengo|tenemos|hay|puedo|podemos|hablo|conozco|trabajo|vivo|me|le|nos)(?!\p{L}))|nono|ay|ah|uy|mmm|hmm|mae|wait|espere|oops|ups|sorry|perd[oó]n|perdone|disculpe|sino|es que|(?:me )?equivoqu[eé])(?!\p{L})[\s,]*/iu;
+const NO=/^(?:no(?!\s+(?:s[eé]|tengo|tenemos|hay|puedo|podemos|hablo|conozco|trabajo|vivo|me|le|nos|se|llegan?|funcionan?|sirven?|prenden?|enciende|enfr[ií]a|calienta|carga|agarra|abre|cierra|baja|sube|sale|centrifuga|tienen?|cabe|alcanza)(?!\p{L}))|nono|ay|ah|uy|mmm|hmm|mae|wait|espere|oops|ups|sorry|perd[oó]n|perdone|disculpe|sino|es que|(?:me )?equivoqu[eé])(?!\p{L})[\s,]*/iu;
 const NEGADO=/^(?:no|not|ni) (?:(?:es|era|quiero|ocupo|busco|para|a|an|un|una|the|el|la|de) )*/;
 /** «No, digo plomero», «no era plomero, era pintor», «that's not it, I need a painter»: what they do want, as they wrote it. The same text when it
  *  takes nothing back, or when what is left names no need for certain. */
+/** «En Nicoya centro, por la escuela»: where, and nobody looks for a school. */
+const SENAS=/[\s,]+(?:por|cerca (?:de|del)|a la par (?:de|del)|al lado (?:de|del)|frente al?|detr[aá]s (?:de|del)|diagonal al?|by|near|next to|behind|across from)\s+(?:(?:el|la|the)\s+)?(?:escuela|colegio|iglesia|parque|plaza|cancha|estadio|hospital|cl[ií]nica|ebais|banco|mall|terminal|cementerio|puente|school|church|park|hospital|stadium|bank|bridge)(?:\s+(?:central|nuev[oa]|viej[oa]))?[\s.]*$/iu;
 export function loQueQuiereDecir(text:string,l:'es'|'en',m:Memoria|null):string{
+ const sinSenas=text.replace(SENAS,'').replace(/^(?:(?:s[ií]|se[ñn]or[a]?|ok|bueno|yes|ah)[\s,]+)+/iu,'');if(SENAS.test(text)&&lugarSolo(sinSenas,l))return sinSenas;
  if(text.length>CORTO||/\?\s*$/.test(text))return text;
  const actual=m?.tool==='buscar_opciones'?(objetivoDe(m.input.que??'','es')??objetivoDe(m.input.que??'','en'))?.etiqueta.es:undefined;
  const partes=text.split(/[,;.:!]+\s*|(?<!\bno)\s+(?=(?:sino|digo|quise decir|i meant?|era)\s)/i).map(p=>p.trim()).filter(Boolean);

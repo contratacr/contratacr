@@ -4,6 +4,21 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Postularme: ir a escribir la carta y volver (2026-12-26)
+
+- [ ] Teléfono y computadora: adjuntar un CV en PDF, tocar para escribir la carta y volver con el gesto, con la flecha de arriba y con "Volver a mi postulación". Se llega directo a la postulación, sin pasar por "¿Cómo quiere hacer su carta?", con el PDF todavía adjunto y las respuestas puestas.
+- [ ] Volver sin haber escrito nada: no queda una carta vacía guardada. Escribiendo algo: la carta queda guardada y elegida.
+- [ ] Doble toque en "Siguiente": avanza un solo paso. En el resumen de Postularme, Publicar empleo y Publicar promoción no devuelve a "Editar".
+- [ ] Abrir CV o Carta desde Mi panel (sin venir de un empleo): el gesto vuelve a la lista, como siempre.
+
+## Parpadeos al cambiar de pantalla (2026-12-26, sin variables; `docs/infra/parpadeos-2026-12-26.md`)
+
+- [ ] iPhone: desde una ventana que abre otra página (guías del panel, "no logré contactar", guardar en lista → Ver mis listas, un aviso), deslizar hacia atrás: se ve la pantalla de antes, nunca la ventana.
+- [ ] App: Guías de precios, tocar un trabajo popular: abre la guía en ese trabajo y ahí se queda.
+- [ ] Publicar una solicitud desde su página, "Ver mi solicitud" y atrás: no vuelve el formulario vacío.
+- [ ] Mi panel → Estadísticas recién abierta la app: un solo esqueleto. Publicar solicitud, empleo y promoción: sin pantalla en blanco.
+- [ ] Un aviso que abre Mis solicitudes en una tarjeta: llega a ella; ver la solicitud y volver no mueve la lista.
+
 ## Postularme: el archivo adjunto se conserva (2026-12-26)
 
 - [ ] Adjuntar un PDF como CV, ir a Carta, "Escribir una carta para este empleo", guardar y volver: el PDF sigue elegido y se ve en Revisar.
@@ -82,6 +97,16 @@ Menú y Modo sencillo:
 - [ ] En teléfono, Mi negocio › Trabajo con una cita para hoy: "Proyectos de hoy" se ve con la fila nueva (visto en la captura local a 390 px).
 - [ ] Cada vista del centro del negocio se llama como su fila del menú (por ejemplo "Proveedores", no "Proveedores y subcontratistas").
 
+Cómo correr las pruebas Pro en esta Mac sin tocar Cloudflare:
+
+- El servidor de producción local (`next start`) se arranca SIEMPRE desde una carpeta vacía, pasándole la ruta del repo: `cd <carpeta vacía> && node <repo>/node_modules/next/dist/bin/next start <repo> -p 3185 --keepAliveTimeout 75000`. Arrancado dentro del repo, la app pide el contexto de Cloudflare, wrangler lee `wrangler.jsonc` y, con las credenciales de esta Mac, intenta abrir una conexión remota por cada pedido (el registro se llena de "Establishing remote connection..."). Desde la carpeta vacía no encuentra configuración y todo queda local. `next dev` no tiene este problema. Comprobación: `grep -c "Establishing remote connection" server.log` debe dar 0.
+
+Detalles de teléfono (26 dic, segunda ronda):
+
+- [ ] Citas y Pagos a 390 px: las cinco etapas no caben; el borde por donde sigue la fila se desvanece y lleva una flechita. Al deslizar hasta el final la flecha pasa al otro lado. De 640 px en adelante caben todas y no hay flecha.
+- [ ] Clientes: cada dato va en su línea (nombre comercial y grupo; teléfono; correo). No queda un "·" al final de una línea y un correo largo baja de línea en la "@", no a media palabra.
+- [ ] Citas: mientras los recordatorios no existan no aparece el bloque "Recordatorios" (antes decía "Próximamente"). Con recordatorios disponibles sí aparece con su interruptor.
+
 Listas (Clientes, Citas, Solicitudes; también cambian Gastos, Facturación, Pagos y el historial del cliente porque usan la misma fila):
 
 - [ ] Clientes, en teléfono y en computadora: botón ancho "Nuevo cliente" arriba, luego "Activos / Archivados", luego el buscador con lupa. Cada cliente es una fila con círculo de ícono, nombre completo, datos en gris, un solo "..." (Editar, Archivar) y la flecha. Ya no hay lápiz ni "+" redondo.
@@ -89,7 +114,9 @@ Listas (Clientes, Citas, Solicitudes; también cambian Gastos, Facturación, Pag
 - [ ] Citas: botón ancho "Nueva cita", las cinco etapas como pestañas (Pendientes, Confirmadas, Finalizadas, Canceladas, Todas; la elegida queda en la dirección y sobrevive a recargar) y la lista. Debajo, "Configuración de citas": el interruptor "Recibir solicitudes de citas", la fila "Disponibilidad pública" (se despliega con el calendario) y "Recordatorios".
 - [ ] Citas: "Disponibilidad pública" › "Horario semanal" y "Editar disponibilidad del día" siguen guardando.
 - [ ] Solicitudes en teléfono: botón ancho "Agregar solicitud", buscador con lupa y el botón de filtros; cada solicitud es una tarjeta con círculo de ícono, nombre, servicio, etapa y fecha, y un solo "...". Tocarla abre la solicitud; "..." despliega etapa, asignación y acciones.
-- [ ] Solicitudes en computadora: el botón "Agregar solicitud" queda a la derecha y el buscador lleva lupa. Los filtros (bandejas, tipo de servicio, fechas, asignado, Tarjetas/Tabla) siguen como antes: quedan para otra tanda.
+- [ ] Solicitudes en computadora (26 dic, segunda ronda): se ve igual que en teléfono. Botón "Agregar solicitud" a la derecha, buscador con lupa y UN botón de filtros a su lado. Ya no hay columna de bandejas ni encabezado de columnas: cada solicitud es una tarjeta con círculo de ícono y un solo "..." (etapa, asignación, "Abrir solicitud", cotización rápida y acciones).
+- [ ] Solicitudes › botón de filtros (teléfono y computadora): abre una tarjeta con "Bandeja de solicitudes" (todas las bandejas con su conteo entre paréntesis), "Filtrar por canal", "Tipo de servicio", "Asignado a", "Recibidas desde" y "Recibidas hasta" (día, mes y año) y "Tarjetas / Tabla". Los desplegables son los del app, no los del sistema. El número sobre el botón dice cuántos filtros hay puestos. Elegir una bandeja cambia la lista y los conteos siguen cuadrando al archivar, posponer o reactivar.
+- [ ] Solicitudes › "Tabla" se conserva (ahí están archivar y asignar varias a la vez).
 - [ ] Facturas y pagos › Borradores (tanda 4, primera parte): botón ancho "Nuevo borrador" arriba (a la derecha en computadora), "Activos / Archivados" siempre a la vista, buscador con lupa y una línea gris ("Solo borradores: no tienen validez fiscal ni realizan cobros..."). Sin "+" redondo ni botón de filtros. Sin borradores: círculo de ícono, título y los botones "Ver cotizaciones" y "Ver clientes y trabajos" en una fila del mismo ancho. El "..." del encabezado conserva emisor, documentos, recurrentes, pagos y recibos.
 - [ ] Facturas y pagos › Pagos: las etapas (Todos, Con saldo disponible, Totalmente aplicados, Anulados, Sin fecha efectiva) son pestañas que se deslizan; la elegida queda en la dirección. "Filtrar por fechas", "Ver totales" y "Exportar pagos" son filas con flecha que se despliegan; con fechas puestas el filtro llega abierto y al tocar "Quitar fechas" se cierra. En Modo sencillo el título sigue siendo "Facturas y pagos".
 - [ ] En un navegador nuevo, abrir directo `/dashboard/pro?tab=pro_billing` con el Modo sencillo encendido: el título dice "Facturas y pagos".
@@ -5266,3 +5293,13 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "No puedo llegar a la reserva" abre Mis reservas; "la reserva Monteverde", no.
 - [ ] "Medicina para gato", "contrato de alquiler de un local", "parpadean las luces de la casa", "donde compro pescado fresco": veterinarias, abogados, electricista y pescaderías.
 - [ ] Pegar un texto largo que repite lo mismo: contesta de inmediato.
+
+## Asistente: de lado, condiciones y mensaje para copiar (2026-12-26, ronda 54, `docs/asistente/rondas.md`)
+
+- [ ] "Mi tía se desmayó pero respira" y luego "¿le presiono el pecho?", "¿la dejo boca arriba?", "¿le pongo una almohada?": siempre de lado, y nunca compresiones a quien respira. Igual en inglés.
+- [ ] "Tocó la ducha y se quedó pegada" y luego "¿cómo la quito?": cortar la corriente o algo seco que no sea de metal.
+- [ ] "Lo sacamos del río y está vomitando agua" y "habla enredado y no levanta el brazo": 9-1-1 y qué hacer, sin lista.
+- [ ] "Clases de surf en Jacó" y luego "para mi hija de 8": el mensaje para copiar dice surf y Jacó.
+- [ ] "Busco pintor en Heredia" y luego "¿ese trabaja domingos?": dice de quién habla y que no lo sabe.
+- [ ] "Ocupo fumigar" y luego "tengo un bebé": fuera hasta que seque, y ventilar.
+- [ ] "Oculté mi perfil", "¿y mis reseñas?", "¿cómo lo activo?", "¿y los chats?": cuatro respuestas distintas.

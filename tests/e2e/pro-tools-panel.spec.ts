@@ -169,8 +169,9 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=saved&vista=listas$/);
    await expect(page.locator('[data-panel-lists]')).toBeVisible({timeout:30_000});
    await expect(barTitle(page)).toHaveText('Mis listas');
-   // Directory on: the bar title wraps, never «…»; the directory bottom bar lights «Mis listas» here and «Yo» elsewhere in the panel.
-   expect(await barTitle(page).evaluate(e=>getComputedStyle(e).textOverflow)).not.toBe('ellipsis');
+   // Owner 2026-12-24: a header title is ONE line beside the arrow and ends in «…» only when it does not fit. «Mis listas» fits whole.
+   expect(await barTitle(page).evaluate(e=>{const style=getComputedStyle(e);return {unaLinea:style.whiteSpace==='nowrap',puntos:style.textOverflow,entero:e.scrollWidth<=e.clientWidth+1};})).toEqual({unaLinea:true,puntos:'ellipsis',entero:true});
+   // The directory bottom bar lights «Mis listas» here and «Yo» elsewhere in the panel.
    expect(directoryActiveTab('/dashboard/profesional',[],false,'?tab=saved&vista=listas')).toBe('listas');
    expect(directoryActiveTab('/dashboard/profesional',[],false,'?tab=mis_reservas')).toBe('yo');
    expect(directoryActiveTab('/listas')).toBe('listas');
