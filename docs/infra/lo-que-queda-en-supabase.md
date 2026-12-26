@@ -96,7 +96,7 @@ Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía un
 |---|---|---|
 | La ficha y sus reseñas | `professionals`, `profiles`, `reviews` | Sí |
 | Direcciones antiguas | `professional_slug_aliases` | Lista y apagada, `enlaces` |
-| Seguidores | `professional_follows` | No |
+| Seguidores | `professional_follows` | Sí, dentro de la copia de profesionales |
 | Teléfonos para quien tiene sesión | `professionals` | A propósito no: datos de contacto |
 | "Me sirvió" y reacciones | `review_helpful_state`, `review_reaction_counts` | Lista y apagada, `votos` |
 | Si recibe mensajes en la aplicación | `user_push_tokens`, `direct_conversations` | Lista y apagada, `alcance` (`alcance-d1.md`) |
@@ -113,7 +113,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Ficha y perfil propios, estado del registro | `get_my_professional`, `get_my_profile` | No |
 | Actividad de la cuenta | `get_account_activity` | Lista y apagada, `estadisticas` |
 | Favoritos | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
-| Datos de hoy de los profesionales guardados | `professionals` | No |
+| Datos de hoy de los profesionales guardados | `professionals` | Sí, `PROFESSIONALS_D1_READ`; Supabase solo por quien ya no es público |
 | Listas de negocios | `dir_saved_lists_mine` | Sí, `guardados` |
 | Mis solicitudes y propuestas | `projects`, `proposals` | Sí, `solicitudes` |
 | Mis empleos y postulaciones | `job_posts`, `job_applications` | Sí, `empleos` |
@@ -191,7 +191,7 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 | 4 | **Sanciones y retenciones en D1** (`enforce_moderation_write`, 261). Sin esto no se puede publicar ni editar sin preguntar a Supabase | S | Listo y apagado: `sanciones-d1.md`. Decide para propuestas |
 | 5 | **Avisos que nacen por disparador** (postulaciones, 660 y 775, y los demás), a la puerta de avisos. **Y las colas** de correo y teléfono | M | La puerta y la cola de avisos al teléfono, listas y apagadas. Los de postulaciones y del equipo los da el sitio con la 857, apagada (`avisos-del-sitio.md`); los de mensajes van con los mensajes. El correo, sin empezar |
 | 6 | **Escrituras, por grupos.** Orden: publicar, editar y cerrar lo propio; mensajes completos (fotos, voz, editar, borrar, leído, bloquear); reseñas; directorio (dueños, reclamos, reservas); cotizaciones y soporte | L | Hechas y apagadas las sueltas de arriba. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas, y unas 240 escrituras son directas |
-| 7 | **Lecturas sin copia,** cada una junto con su escritura: seguidores, mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, anuncios propios, vehículos de la versión anterior, comparador, reportes | M | Sin empezar. Los grandes son el comparador y los anuncios propios |
+| 7 | **Lecturas sin copia,** cada una junto con su escritura: mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, anuncios propios, vehículos de la versión anterior, comparador, reportes | M | Sin empezar. Los grandes son el comparador y los anuncios propios |
 | 8 | **El panel del equipo,** que lee y escribe las mismas tablas | M | Las colas tienen copia; el resto, no |
 | 9 | **Pro:** por Hyperdrive a otro Postgres o por módulos (`pro-a-cloudflare.md`) | L o M | Va en su propia rama. Puede quedarse de último |
 | 10 | **Voltear la dirección:** hoy todo termina en Supabase. Falta que D1 mande siempre, no solo con la copia al día, y que cada `apply_*` pase a ser un respaldo | M | Sin empezar |

@@ -270,6 +270,11 @@ Pagos, Gastos, Productos, Trabajos y Tareas (26 dic, puntos 4 y 5, primera parte
 - [ ] Encendido: dos pestañas abiertas más de una hora. Las dos siguen adentro.
 - [ ] Encendido: cambiar el nombre o la foto. La barra lo muestra en ese aparato.
 
+## Profesionales guardados con sus datos de hoy (2026-12-26, con `PROFESSIONALS_D1_READ`; `docs/infra/favoritos-d1.md`)
+
+- [ ] Guardar un profesional, cambiar el nombre de su negocio desde su cuenta y abrir Favoritos: sale el nombre nuevo en uno o dos minutos.
+- [ ] Un profesional guardado que ya no aparece en el buscador se ve igual que antes en Favoritos.
+
 ## Tareas programadas con una sola pregunta (2026-12-25, apagado; `CRON_ONE_QUESTION`, `docs/infra/tareas-con-una-pregunta.md`)
 
 - [ ] Encendido: escribirle un mensaje a otra cuenta con la aplicación cerrada. Suena una vez, en el mismo tiempo que antes.
