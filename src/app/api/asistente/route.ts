@@ -24,7 +24,7 @@ import {enVezDe,loQueQuiereDecir,noEraEso,preguntaConfianza,preguntaDeTodos,seOf
 import {asiente,certezaSinLugar,queSeConserva} from '@/lib/asistente/que-se-conserva';
 import {dudaDeLoSuyo,loSuyo,mobiliarioDelEvento,pideAOtro,siSinPregunta,sinLoPublicado,yaNoBusca} from '@/lib/asistente/lo-suyo';
 import {conTemas,esDeLoSuyo,lo,respuestaDelTema,temasCercanos,temasQueCaben} from '@/lib/asistente/temas';
-import {delTemaAbierto,quienVeMiCorreo,temaAbierto,trasLaUbicacion} from '@/lib/asistente/tema-abierto';
+import {delTemaAbierto,deLaRonda52,quienVeMiCorreo,temaAbierto,trasLaUbicacion} from '@/lib/asistente/tema-abierto';
 import {conEvidencia,loNombrado,nombraEso} from '@/lib/asistente/evidencia';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
@@ -54,7 +54,9 @@ import {dosPedidos} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {parteDelPedido,pideGrua,pideTraslado} from '@/lib/asistente/del-pedido';
 import {leerEstado,yaLoHizo} from '@/lib/asistente/ya-lo-hizo';
-import {afinar,avisoGrave,conZona,enPeligro,graveLeido,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,yaHerido,type Peligro} from '@/lib/asistente/peligro';
+import {QUE_TRABAJO,manoDeObra,sinSeparar} from '@/lib/asistente/mano-de-obra';
+import {deLaPersona,enHerida} from '@/lib/asistente/herida';
+import {afinar,avisoSolo,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,type Peligro} from '@/lib/asistente/peligro';
 import {avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import {saludUrgente,sinSolicitud as sinPublicar} from '@/lib/asistente/urgencia';
 import {enOtroTurno,pareceOtra,vuelveA} from '@/lib/asistente/volver';
@@ -246,7 +248,7 @@ const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|wa
 export async function POST(req:Request){
  const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conOpciones(atendida,dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
- const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',grave=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)&&yaHerido(dicho.texto,riesgo),aviso=riesgo?grave?avisoGrave(deRegla?riesgo as Peligro:graveLeido(riesgo as Peligro,dicho.texto),dicho.locale):avisoDeSeguridad(riesgo,dicho.locale):temaFijo(dicho.texto)==='emergencia'?fija:'';
+ const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',solo=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)?avisoSolo(riesgo as Peligro,dicho.texto,dicho.locale,!deRegla):null,grave=!!solo,aviso=riesgo?solo??conHumo(avisoDeSeguridad(riesgo,dicho.locale),dicho.texto,dicho.locale):temaFijo(dicho.texto)==='emergencia'?(dicho.texto?enHerida(dicho.texto,{antes:dicho.antes,dichos:[],peligro:t=>!!peligroDe(t),certera:()=>false,l:dicho.locale})?.texto:null)??fija:'';
  if(!aviso||dicho.avisos.includes(aviso))return r;
  // Somebody is already hurt: 9-1-1 first, with no «if», and no list under it.
  if(grave&&(r.ok||r.status===429||r.status===503))return Response.json({replies:[{kind:'answer',text:aviso}],group:'general'},{headers});
@@ -344,6 +346,11 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     return Response.json({replies:[conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input},ctx),busquedaDe('buscar_opciones',input))],group:'buscar'},{headers});
    }
   }
+  // Somebody is hurt and there is no danger left around them (herida.ts): 9-1-1, what to do meanwhile, and each question has its own answer.
+  if(contexto==='publico'&&!enFlujo){
+   const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),certera:()=>dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',l:locale});
+   if(h){console.log('[asistente] propose',JSON.stringify({path:'herida',abre:h.abre}));return Response.json({replies:[{kind:'answer',text:h.texto,...(h.leve?{followUps:[{label:locale==='es'?'Ver hospitales y clínicas':'See hospitals and clinics',text:locale==='es'?'hospitales':'hospitals'}]}:{})}],group:'general'},{headers});}
+  }
   // What was lost of the request (del-pedido.ts): the tow truck, the ride from the airport, who can come today, another one of the list.
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''))){
    const dicho=String(raw.text??''),m=memoriaDe(raw.lista),grua=pideGrua(dicho,anteriores,m),traslado=!grua&&!m&&pideTraslado(dicho),parte=grua||traslado?null:parteDelPedido(dicho,m);
@@ -376,7 +383,16 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    /* «Puse mal la dirección de mi negocio» is theirs, not somebody's private data. */const contado=temaFijo(crudo)&&!(temaFijo(crudo)==='privado'&&leerEstado(crudo))?null:yaLoHizo(crudo,{dichos,antes:anteriores,lista:!!m?.items.length,texto:c=>lo(c,locale,quien).text}),hecho=contado&&contado!=='negocio_viejo'&&user&&temaDeDueno(crudo)?null:contado;
    // Only the visit: the guide of the trade they are looking at has it, or it is said that it has not. With the trade in the message, the prices answer.
    const abierta=m?.tool==='buscar_opciones'?m.input.que??'':'',visita=hecho==='precio_visita'?certezaDe(crudo,locale)?'otra':abierta&&trabajoDeVisita(abierta,locale):null;
+   // Only the labor: of the trade they name or are looking at, never of building a house because of the words.
+   const mano=temaFijo(crudo)?null:manoDeObra(crudo,{abierta,antes:anteriores,dicho:dichos.at(-1)??'',l:locale});
+   if(mano){
+    if(!mano.servicio)return Response.json({replies:[{kind:'answer',text:QUE_TRABAJO[locale]}],group:'buscar'},{headers});
+    const r=await proposeCall({tool:getTool('ver_precios')!,input:{servicio:mano.servicio,lugar:m?.input.lugar??''}},ctx);
+    return Response.json({replies:[r.kind==='answer'?{...r,text:`${r.text}\n\n${sinSeparar(/guias-de-precios/.test(r.href??'')&&!/sin materiales|mano de obra|without materials|labou?r/i.test(r.text),locale)}`}:r],group:'buscar'},{headers});
+   }
    if(visita&&visita!=='otra')return Response.json({replies:[await proposeCall({tool:getTool('ver_precios')!,input:{servicio:abierta,lugar:m!.input.lugar??'',trabajo:visita}},ctx)],group:'buscar'},{headers});
+   /* Also over a fixed limit: «a profile that uses the name of my cousin» is to be reported, not refused. */const delSitio=temaFijo(crudo)==='emergencia'?null:deLaRonda52(crudo,{dichos,lista:!!m?.items.length&&!temaAbierto(dichos)});
+   if(delSitio)return Response.json({replies:[lo(delSitio,locale,quien)],group:'general'},{headers});
    const reportado=temaFijo(crudo)?null:trasLaUbicacion(crudo,dichos);if(reportado)return Response.json({replies:[lo(reportado,locale,quien)],group:'general'},{headers});
    if(hecho&&visita!=='otra')return Response.json({replies:[lo(hecho,locale,quien)],group:'general'},{headers});
    const delCorreo=temaFijo(crudo)?null:quienVeMiCorreo(crudo,{dichos,lista:!!m?.items.length&&!temaAbierto(dichos)});
@@ -566,7 +582,11 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   // After «call 9-1-1», what they go on telling is still the emergency (and after the invoice, still the invoice), unless they clearly ask for something else.
   if(contexto==='publico'&&!enFlujo){
    const ultima=history.findLast(h=>h.role==='assistant')?.content??'',fija=(vaALaHerramienta('hacer_cotizacion')?['emergencia','hacer_factura'] as const:['emergencia'] as const).map(t=>respuestaFija(t,locale)).find(f=>f.kind==='answer'&&ultima.startsWith(f.text));
-   if(fija&&!cortesia(text)&&!temaFijo(text)&&!flujoDe(text)&&!pideDocumento(text)&&!(/9-1-1/.test(ultima)&&/\b(?:hospital\w*|clinic\w*|farmacias?|pharmac\w*)\b|^(?:(?:y|and|ok) )*(?:despues|luego|later|tambien|also)\b.*\b(?:quien|donde|ocupo|busco|who|where|need)\b/.test(fold(text)))&&!(certezaDe(text,locale)&&/\b(?:busco|ocupo|necesito|quiero|donde|quien|looking for|need|find|where|who)\b/i.test(fold(text))))return Response.json({replies:[fija],group:'general'},{headers});
+   if(fija&&!cortesia(text)&&!temaFijo(text)&&!flujoDe(text)&&!pideDocumento(text)&&!(/9-1-1/.test(ultima)&&/\b(?:hospital\w*|clinic\w*|farmacias?|pharmac\w*)\b|^(?:(?:y|and|ok) )*(?:despues|luego|later|tambien|also)\b.*\b(?:quien|donde|ocupo|busco|who|where|need)\b/.test(fold(text)))&&!(certezaDe(text,locale)&&/\b(?:busco|ocupo|necesito|quiero|donde|quien|looking for|need|find|where|who)\b/i.test(fold(text)))){
+    // An emergency that herida.ts does not know by name: what they ask about the person still has its answer.
+    const suya=/9-1-1/.test(ultima)&&!/\b(?:suicid\w*|matarme|morir\w*|quitarme la vida|kill myself|end my life|want to die|rob\w*|asalt\w*|ladron\w*|breaking in|broke in)\b/.test(fold(anteriores.join(' ')))?deLaPersona('sin_sentido',text,locale):null;
+    return Response.json({replies:[suya?{kind:'answer',text:suya}:fija],group:'general'},{headers});
+   }
   }
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||!['electrico','animal','animal_hoy','bebe'].includes(riesgo)||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':riesgo==='bebe'?memoria||certezaDe(text,locale)==='segura'?null:'pediatría':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
