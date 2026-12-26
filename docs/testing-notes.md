@@ -9,6 +9,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
 
+## Asistente: una lista solo si algo la nombra (2026-12-25, ronda 47, sin variables; `docs/asistente/rondas.md`)
+
+- [ ] "Me sale que el correo ya está en uso", "borrar mi usuario" y "who do i call" no muestran negocios. "Me sale el agua café", "se me fue la luz en media casa" y "mi perro no come" sí.
+- [ ] "Un tipo me pidió 50 mil adelantados y desapareció" explica cómo reportarlo, no abogados. "Me ofrecieron trabajo y piden plata para el uniforme" avisa que no pague.
+- [ ] Después de preguntar por un empleo que publicó: "how will people contact me" y "how do i take it down" hablan de ese empleo. Después de postularse: "¿me van a llamar o escriben?" dice cómo le avisan.
+- [ ] "No me llega el código" y luego "lo puse mal, era con z" explica cómo corregir el correo, no la contraseña.
+- [ ] "Publiqué algo ayer y no lo encuentro" dice dónde verlo.
+- [ ] Con una lista donde el primero no tiene nota y otro sí, "¿cuál es el mejor?" nombra al que tiene nota. En datos reales, la nota de la lista y la de la ficha deben ser la misma.
+- [ ] Comparar con las pantallas los botones que nombra: "Retirar mi postulación", "Cerrar vacante", "Reenviar código", "Atiendo a domicilio".
+
 ## Asistente: una respuesta fija solo para su pregunta (2026-12-25, ronda 46, sin variables; `docs/asistente/rondas.md`)
 
 - [ ] "Me están pidiendo un código por WhatsApp" avisa que puede ser una estafa; "ya se lo di" manda a cambiar la contraseña y a soporte. "No me llega el código" sigue explicando el correo no deseado.
