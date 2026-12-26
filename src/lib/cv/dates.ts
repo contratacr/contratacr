@@ -39,7 +39,8 @@ export function invalidCvDates(rawPeriod: string, requireMonths = true): boolean
 export function formatCvDates(rawPeriod: string, english: boolean, duration = false, now = new Date()): string {
   const period = typeof rawPeriod === 'string' ? rawPeriod : '';
   const d = parseCvDates(period);
-  if (!d || invalidCvDates(period, false)) return period;
+  // Only the year it ended (a diploma): that year alone, without a loose dash.
+  if (!d || (d.startYear && invalidCvDates(period, false))) return period;
   const months = english ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const part = (year: string, month: string) => [month ? months[Number(month) - 1] : '', year].filter(Boolean).join(' ');
   const range = [part(d.startYear, d.startMonth), d.current ? (english ? 'Present' : 'Actualidad') : part(d.endYear, d.endMonth)].filter(Boolean).join(' – ');

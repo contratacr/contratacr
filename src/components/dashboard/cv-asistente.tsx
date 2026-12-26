@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { ProgresoDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
 import { serializeCvDates, formatCvDates } from "@/lib/cv/dates";
-import { LIMITES, type CvDocumento } from "@/lib/cv/documento";
+import { LIMITES, masRecientePrimero, type CvDocumento } from "@/lib/cv/documento";
 import type { CvEntry } from "@/lib/cv/model";
 import { otroResumen, resumenesPosibles } from "@/lib/cv/resumen";
 import { MejorarConIa } from "./cv-ia";
@@ -34,10 +34,10 @@ const ICONO: Record<Paso, typeof User> = { nombre: User, oficio: Wrench, contact
 const PREGUNTA: Record<Paso, { es: string; en: string; ayuda: { es: string; en: string } }> = {
   nombre: { es: "¿Cuál es su nombre completo?", en: "What is your full name?", ayuda: { es: "Así aparecerá arriba en su currículum.", en: "This is how it will appear at the top of your resume." } },
   oficio: { es: "¿A qué se dedica o qué puesto busca?", en: "What do you do, or what job are you looking for?", ayuda: { es: "Por ejemplo: Electricista residencial, Cajera, Desarrollador web.", en: "For example: Residential electrician, Cashier, Web developer." } },
-  contacto: { es: "¿Cómo lo pueden contactar?", en: "How can employers reach you?", ayuda: { es: "Con un teléfono o un correo basta.", en: "A phone number or an email is enough." } },
+  contacto: { es: "¿Cómo pueden comunicarse con usted?", en: "How can employers reach you?", ayuda: { es: "Con un teléfono o un correo basta.", en: "A phone number or an email is enough." } },
   experiencia: { es: "¿Dónde ha trabajado?", en: "Where have you worked?", ayuda: { es: "Empiece por el trabajo más reciente. Si es su primer empleo, puede saltar este paso.", en: "Start with the most recent job. If this is your first job, you can skip this step." } },
   estudios: { es: "¿Qué ha estudiado?", en: "What have you studied?", ayuda: { es: "Colegio, universidad, técnicos o cursos. El más reciente primero.", en: "High school, university, technical programs or courses. Most recent first." } },
-  habilidades: { es: "¿En qué es bueno?", en: "What are you good at?", ayuda: { es: "Toque las que apliquen o escriba otras. Lo ideal son entre 6 y 10.", en: "Tap the ones that apply or type others. Between 6 and 10 is ideal." } },
+  habilidades: { es: "¿Qué sabe hacer bien?", en: "What are you good at?", ayuda: { es: "Toque las que apliquen o escriba otras. Lo ideal son entre 6 y 10.", en: "Tap the ones that apply or type others. Between 6 and 10 is ideal." } },
   resumen: { es: "Cuéntenos de usted en dos o tres líneas", en: "Describe yourself in two or three lines", ayuda: { es: "Es lo primero que se lee. Si no sabe qué poner, toque \"Escribirlo por mí\".", en: "It's the first thing people read. If you're not sure, tap \"Write it for me\"." } },
 };
 
@@ -50,9 +50,9 @@ function Lista({ items, en, alQuitar }: { items: CvEntry[]; en: boolean; alQuita
           <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#e6f6fc] text-[#007fae]"><Check className="h-4 w-4" aria-hidden /></span>
           <div className="min-w-0 flex-1 break-words">
             <p className="text-[15px] font-bold text-[#162543]">{e.title}</p>
-            <p className="text-[13px] text-[#667085]">{[e.organization, e.period && formatCvDates(e.period, en)].filter(Boolean).join(" · ")}</p>
+            <p className="text-[14px] text-[#52627a]">{[e.organization, e.period && formatCvDates(e.period, en)].filter(Boolean).join(" · ")}</p>
           </div>
-          <button type="button" onClick={() => alQuitar(i)} aria-label={en ? `Remove ${e.title}` : `Quitar ${e.title}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#667085] hover:bg-[#fef3f2] hover:text-[#b42318]"><Trash2 className="h-4 w-4" aria-hidden /></button>
+          <button type="button" onClick={() => alQuitar(i)} aria-label={en ? `Remove ${e.title}` : `Quitar ${e.title}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#667085] hover:bg-[#fef3f2] hover:text-[#b42318]"><Trash2 className="h-4 w-4" aria-hidden /></button>
         </li>
       ))}
     </ul>
@@ -137,7 +137,9 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
   const arriba = useRef<HTMLDivElement>(null);
   const i = PASOS.indexOf(paso);
   const ultimo = i === PASOS.length - 1;
-  const ir = (destino: Paso) => { setPaso(destino); setAgregando(false); window.setTimeout(() => arriba.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); };
+  // After adding a job the page stayed at the bottom of a form that is gone: what was just added has to be in view.
+  const subirAlInicio = () => window.setTimeout(() => arriba.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  const ir = (destino: Paso) => { setPaso(destino); setAgregando(false); subirAlInicio(); };
 
   const retroceder = () => { if (agregando) setAgregando(false); else if (i === 0) alSalir(cv); else ir(PASOS[i - 1]); };
   useEffect(() => {
@@ -192,7 +194,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
         {cv.habilidades.length > 0 && (
           <div className="flex flex-wrap gap-2" data-testid="cv-asistente-habilidades">
             {cv.habilidades.map((h) => (
-              <button key={h} type="button" onClick={() => alternarHabilidad(h)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#162543] px-3.5 text-[14px] font-semibold text-white" aria-label={en ? `Remove ${h}` : `Quitar ${h}`}>
+              <button key={h} type="button" onClick={() => alternarHabilidad(h)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#162543] px-3.5 text-[14px] font-semibold text-white" aria-label={en ? `Remove ${h}` : `Quitar ${h}`}>
                 {h}<X className="h-3.5 w-3.5" aria-hidden />
               </button>
             ))}
@@ -203,7 +205,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
             <p className="text-[13px] font-semibold text-[#667085]">{en ? "From your profile" : "De su perfil"}</p>
             <div className="flex flex-wrap gap-2">
               {sugeridas.slice(0, 16).map((h) => (
-                <button key={h} type="button" onClick={() => alternarHabilidad(h)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[14px] font-semibold text-[#162543] hover:border-[#009FD9]">
+                <button key={h} type="button" onClick={() => alternarHabilidad(h)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[14px] font-semibold text-[#162543] hover:border-[#009FD9]">
                   <Plus className="h-3.5 w-3.5" aria-hidden />{h}
                 </button>
               ))}
@@ -211,17 +213,17 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
           </div>
         )}
         <div className="flex gap-2">
-          <input className={campo} value={nuevaHabilidad} onChange={(e) => setNuevaHabilidad(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); sumarHabilidad(); } }} placeholder={en ? "e.g. Customer service" : "Ej.: Atención al cliente"} aria-label={en ? "Add a skill" : "Agregar una habilidad"} />
+          <input className={campo} value={nuevaHabilidad} onChange={(e) => setNuevaHabilidad(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); sumarHabilidad(); } }} placeholder={en ? "e.g. Sales" : "Ej.: Ventas"} aria-label={en ? "Add a skill" : "Agregar una habilidad"} />
           <button type="button" onClick={sumarHabilidad} disabled={!nuevaHabilidad.trim()} className={cn(pastilla, "shrink-0 border border-[#d7e1ea] bg-white text-[#162543]")}><Plus className="h-4 w-4" aria-hidden />{en ? "Add" : "Agregar"}</button>
         </div>
-        {cv.habilidades.length >= LIMITES.habilidades && <p className="text-[13px] text-[#667085]">{en ? `That's the maximum (${LIMITES.habilidades}).` : `Ya llegó al máximo (${LIMITES.habilidades}).`}</p>}
+        {cv.habilidades.length >= LIMITES.habilidades && <p className="text-[14px] text-[#52627a]">{en ? `That's the maximum (${LIMITES.habilidades}).` : `Ya llegó al máximo (${LIMITES.habilidades}).`}</p>}
       </div>
     ),
     resumen: (
       <div className="grid gap-2">
         <textarea className={cn(campo, "ccr-justificado")} rows={7} maxLength={600} value={cv.resumen} onChange={(e) => set({ resumen: e.target.value })} aria-label={en ? "Summary" : "Resumen"} placeholder={en ? "e.g. Cashier with 3 years of experience in supermarkets…" : "Ej.: Cajera con 3 años de experiencia en supermercados…"} />
         <div className="flex flex-wrap items-start gap-2">
-          <button type="button" disabled={!opcionesDeResumen.length} onClick={escribirResumen} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[14px] font-semibold text-[#162543] hover:border-[#009FD9] disabled:opacity-50" data-testid="cv-asistente-resumen-auto">
+          <button type="button" disabled={!opcionesDeResumen.length} onClick={escribirResumen} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[14px] font-semibold text-[#162543] hover:border-[#009FD9] disabled:opacity-50" data-testid="cv-asistente-resumen-auto">
             <Sparkles className="h-4 w-4 text-[#009FD9]" aria-hidden />{yaEscrito && opcionesDeResumen.length > 1 ? (en ? "Another version" : "Otra versión") : (en ? "Write it for me" : "Escribirlo por mí")}
           </button>
           {HACERLO_CON_EL_ASISTENTE && <MejorarConIa texto={cv.resumen} tipo="resumen" idioma={cv.idioma} contexto={[cv.titular, ...cv.experiencia.map((e) => `${e.title} ${e.organization} ${e.description}`), cv.habilidades.join(", ")].join("\n")} en={en} alElegir={(t) => set({ resumen: t })} />}
@@ -235,7 +237,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
       <ProgresoDePasos paso={i + 1} pasos={PASOS.map((p) => ({ icono: ICONO[p], nombre: PREGUNTA[p][en ? "en" : "es"] }))} en={en} />
       <div className="grid gap-1">
         <h2 className={TITULO_PASO}>{PREGUNTA[paso][en ? "en" : "es"]}</h2>
-        <p className="text-[14px] leading-5 text-[#667085]">{PREGUNTA[paso].ayuda[en ? "en" : "es"]}</p>
+        <p className="text-[15px] leading-6 text-[#52627a]">{PREGUNTA[paso].ayuda[en ? "en" : "es"]}</p>
       </div>
       {paso === "experiencia" || paso === "estudios" ? (
         <div className="grid gap-3">
@@ -243,7 +245,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
           {mostrarFormulario
             ? <NuevaEntrada key={`${paso}-${entradas.length}`} tipo={paso} en={en} mostrarCancelar={entradas.length > 0}
                 alCancelar={() => setAgregando(false)}
-                alAgregar={(e) => { set(paso === "experiencia" ? { experiencia: [e, ...cv.experiencia].slice(0, LIMITES.entradas) } : { educacion: [e, ...cv.educacion].slice(0, LIMITES.entradas) }); setAgregando(false); }} />
+                alAgregar={(e) => { set(paso === "experiencia" ? { experiencia: masRecientePrimero([...cv.experiencia, e]).slice(0, LIMITES.entradas) } : { educacion: masRecientePrimero([...cv.educacion, e]).slice(0, LIMITES.entradas) }); setAgregando(false); subirAlInicio(); }} />
             : entradas.length < LIMITES.entradas && (
               <button type="button" onClick={() => setAgregando(true)} className={cn(pastilla, "justify-self-start border border-dashed border-[#9fd8ee] bg-white text-[#007fae] hover:bg-[#f1faff]")} data-testid="cv-asistente-otro">
                 <Plus className="h-4 w-4" aria-hidden />{paso === "experiencia" ? (en ? "Add another job" : "Agregar otro trabajo") : (en ? "Add another" : "Agregar otro estudio")}

@@ -170,7 +170,7 @@ test.describe("@seeded herramientas más fáciles", () => {
     await page.locator("[data-pasos-siguiente]").click();
     // Los párrafos sin tocar siguen al puesto y a la empresa.
     await expect(page.getByRole("textbox", { name: "¿A qué puesto se postula?" })).toContainText("Recepcionista de prueba fácil en Hotel Prueba");
-    await page.getByLabel("Asunto").fill("Postulación de prueba");
+    await page.getByLabel("Asunto (opcional)").fill("Postulación de prueba");
     await page.locator("[data-pasos-siguiente]").click();
     await expect(page.getByTestId("cv-panel-diseno")).toBeVisible();
     // Elegir una plantilla no cambia de paso.
@@ -182,7 +182,7 @@ test.describe("@seeded herramientas más fáciles", () => {
     await expect(revisar.locator('[data-resumen-fila="empresa"]')).toContainText("Hotel Prueba");
     await expect(revisar.getByRole("button", { name: "Copiar como texto" })).toBeVisible();
     await revisar.locator('[data-resumen-editar="contenido"]').click();
-    await expect(page.getByLabel("Asunto")).toHaveValue("Postulación de prueba");
+    await expect(page.getByLabel("Asunto (opcional)")).toHaveValue("Postulación de prueba");
     await page.waitForTimeout(1_500);
     await borrarPorTitulo(page, "Recepcionista de prueba fácil");
   });

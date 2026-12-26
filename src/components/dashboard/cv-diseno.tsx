@@ -44,7 +44,7 @@ function Opciones<T extends string | number>({ etiqueta, valor, opciones, alCamb
             aria-checked={valor === o.id}
             aria-label={o.nombre}
             onClick={() => alCambiar(o.id)}
-            className={cn("inline-flex min-h-10 items-center justify-center rounded-full border px-4 text-[13px] font-semibold transition-colors", valor === o.id ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#344054] hover:border-[#9fd4ea]")}
+            className={cn("inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-[13px] font-semibold transition-colors", valor === o.id ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#344054] hover:border-[#9fd4ea]")}
           >
             {o.texto}
           </button>
@@ -110,8 +110,8 @@ function Plantillas({ cv, carta, d, en, alElegir }: { cv: CvDocumento; carta?: C
                 {elegida && <Check className="h-4 w-4 shrink-0 text-[#009FD9]" />}
               </span>
               {!carta && (
-                <span className={cn("mx-1 w-fit rounded-full px-2 py-0.5 text-[11px] font-bold", ats ? "bg-[#ecfdf3] text-[#067647]" : "bg-[#f2f4f7] text-[#52627a]")}>
-                  {ats ? (en ? "ATS-friendly" : "Apta para ATS") : (en ? "Two columns" : "Dos columnas")}
+                <span className={cn("mx-1 w-fit rounded-full px-2 py-0.5 text-[12px] font-bold", ats ? "bg-[#ecfdf3] text-[#067647]" : "bg-[#f2f4f7] text-[#52627a]")}>
+                  {ats ? (en ? "For online applications" : "Para postular en línea") : (en ? "Two columns" : "Dos columnas")}
                 </span>
               )}
             </button>
@@ -148,9 +148,9 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
     <div className="grid min-w-0 gap-5" data-testid="cv-panel-diseno">
       <Grupo
         titulo={t("Plantillas", "Templates")}
-        ayuda={esCarta ? t("Cambian el aspecto; lo que escribió queda igual.", "They change the look; what you wrote stays the same.") : t("Cambian el aspecto; lo que escribió queda igual. Para postular en línea, mejor una apta para ATS.", "They change the look; what you wrote stays the same. To apply online, prefer an ATS-friendly one.")}
+        ayuda={esCarta ? t("Cambian el aspecto; lo que escribió queda igual.", "They change the look; what you wrote stays the same.") : t("Cambian el aspecto; lo que escribió queda igual. Si va a postular en línea, elija una que diga \"Para postular en línea\".", "They change the look; what you wrote stays the same. To apply online, choose one marked \"For online applications\".")}
         accion={retocada ? (
-          <button type="button" onClick={() => setCv({ diseno: aplicarPlantilla(d.plantilla) })} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
+          <button type="button" onClick={() => setCv({ diseno: aplicarPlantilla(d.plantilla) })} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
             <RotateCcw className="h-4 w-4" />{t("Deshacer retoques", "Reset tweaks")}
           </button>
         ) : undefined}
@@ -188,7 +188,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
                       type="button"
                       aria-pressed={dentro}
                       onClick={() => cambiar({ lateral: dentro ? d.lateral.filter((x) => x !== id) : [...d.lateral, id] })}
-                      className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors", dentro ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#52627a] hover:border-[#b9c8d6]")}
+                      className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors", dentro ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#52627a] hover:border-[#b9c8d6]")}
                     >
                       {dentro && <Check className="h-3.5 w-3.5" />}{tituloDeSeccion(cv, id)}
                     </button>
@@ -230,7 +230,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
               aria-checked={d.color === c}
               aria-label={NOMBRE_COLOR[c]?.[en ? "en" : "es"] ?? c}
               onClick={() => cambiar({ color: c })}
-              className={cn("grid h-10 w-10 place-items-center rounded-full ring-offset-2 transition-shadow", d.color === c ? "ring-2 ring-[#162543]" : "hover:ring-2 hover:ring-[#d7e1ea]")}
+              className={cn("grid h-11 w-11 place-items-center rounded-full ring-offset-2 transition-shadow", d.color === c ? "ring-2 ring-[#162543]" : "hover:ring-2 hover:ring-[#d7e1ea]")}
               style={{ background: c }}
             >
               {d.color === c && <Check className="h-4 w-4 text-white" />}
@@ -302,7 +302,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
                             aria-label={`${n} ${t("de", "of")} 5`}
                             // Tocar el mismo nivel lo quita: la habilidad queda sin puntos.
                             onClick={() => setCv({ niveles: { ...(cv.niveles ?? {}), [h]: nivel === n ? 0 : n } })}
-                            className="grid h-9 w-7 place-items-center"
+                            className="grid h-11 w-8 place-items-center"
                           >
                             <span className={cn("h-3 w-3 rounded-full", n <= nivel ? "" : "bg-[#d7e1ea]")} style={n <= nivel ? { background: d.color } : undefined} />
                           </button>

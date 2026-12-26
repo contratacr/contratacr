@@ -3,6 +3,11 @@ import {
   ajustarAVacante, cartaComoTexto, cartaInicial, cvComoTexto, esCertificacion, fechasAts, nombreDeArchivo, palabrasClave, prellenar, revisarCarta, revisarCv, saludoPorDefecto, saludosSugeridos, sumarDesdeArchivo,
 } from "../../src/lib/cv/documento";
 import { pdfDelCv, pdfDelCvEnBytes, pdfDeLaCarta } from "../../src/lib/cv/pdf-documento";
+import { formatCvDates } from "../../src/lib/cv/dates";
+import { datosSueltosDeCv } from "../../src/lib/cv/datos-sueltos";
+import { leerTextoDeCv } from "../../src/lib/cv/leer-archivo-cv";
+import { cartaDesdeTexto } from "../../src/lib/cv/carta-desde-texto";
+import { sinLoPendiente } from "../../src/lib/cv/por-completar";
 import { textoPlano, trozos } from "../../src/lib/cv/texto-rico";
 import { htmlDeTexto, textoDeHtml } from "../../src/lib/cv/editor-formato";
 import { cvDelPanelParaPublicar, cvPublico } from "../../src/lib/cv/cv-publico";
@@ -72,6 +77,28 @@ test("llenar desde un CV en archivo suma sin borrar ni repetir", () => {
   expect(sumarDesdeArchivo(cv, leido).agregadas).toBe(0);
 });
 
+test("un CV importado trae también el teléfono, dónde vive, el resumen y los idiomas", async () => {
+  const texto = "Ana Mora\nCajera\nana@example.com | 88887777 | San Ramón, Alajuela\nRESUMEN PROFESIONAL\nCajera con 8 años de experiencia en supermercados.\nEXPERIENCIA\nCajera — Súper Atenas\n2015 – 2019\nIDIOMAS\nEspañol, Inglés básico\nREFERENCIAS\nLuis 8777-6666";
+  const vacio = prellenar({ nombre: "Ana Mora", correo: "ana@example.com" }, "es");
+  const { cv } = sumarDesdeArchivo(vacio, await leerTextoDeCv(texto));
+  expect(cv).toMatchObject({ telefono: "88887777", ubicacion: "San Ramón, Alajuela", resumen: "Cajera con 8 años de experiencia en supermercados.", idiomas: ["Español", "Inglés básico"] });
+  expect(cv.experiencia[0]).toMatchObject({ title: "Cajera", organization: "Súper Atenas" });
+  // What the person already wrote wins.
+  expect(sumarDesdeArchivo({ ...vacio, telefono: "7000-0000", resumen: "Mío" }, await leerTextoDeCv(texto)).cv).toMatchObject({ telefono: "7000-0000", resumen: "Mío" });
+  // The phone of a reference is not theirs.
+  expect(datosSueltosDeCv("Ana Mora\nEXPERIENCIA\nCajera\n2019\nREFERENCIAS\nLuis 8777-6666")).toEqual({});
+});
+
+test("carta: lo que falta se puede quitar, y la importada trae su propio puesto", () => {
+  expect(sinLoPendiente("Como cajera en Súper Atenas, [su logro principal]. También tengo experiencia en caja.")).toBe("Tengo experiencia en caja.");
+  expect(sinLoPendiente("[Por qué esta empresa: algo concreto.]")).toBe("");
+  const cuerpo = "\n\nTengo ocho años de experiencia en atención al cliente y manejo de caja en supermercados.";
+  expect(cartaDesdeTexto(`Les escribo para postularme al puesto de Cajera en Hotel Atenas S.A.${cuerpo}`)).toMatchObject({ puesto: "Cajera", empresa: "Hotel Atenas S.A." });
+  expect(cartaDesdeTexto(`Me interesa trabajar con ustedes.${cuerpo}`)).toMatchObject({ puesto: "", empresa: "" });
+  // «S.A.» at the end is not followed by a second period.
+  expect(cartaInicial(prellenar(perfil, "es"), { puesto: "Cajera", empresa: "Hotel Atenas S.A." }).apertura).toMatch(/S\.A\.$/);
+});
+
 test("títulos y certificaciones se distinguen", () => {
   expect(esCertificacion("Certificación ISTQB Foundation")).toBe(true);
   expect(esCertificacion("Curso de Excel avanzado", "INA")).toBe(true);
@@ -97,6 +124,9 @@ test("fechas iguales en todo el documento, en cada idioma", () => {
   expect(fechasAts("01/2019 – Present", "es")).toBe("01/2019 – Actualidad");
   expect(fechasAts("01/2019 – Present", "en")).toBe("01/2019 – Present");
   expect(fechasAts("2014", "es")).toBe("2014");
+  // Only the year it ended (a diploma): the year alone, without a loose dash.
+  expect(fechasAts("– 2014", "es")).toBe("2014");
+  expect(formatCvDates("– 2014", false)).toBe("2014");
 });
 
 test("la revisión señala lo que falta y lo que conviene mejorar", () => {

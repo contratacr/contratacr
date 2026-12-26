@@ -10,7 +10,10 @@ const ASUNTO = /^(?:asunto|ref(?:erencia)?|subject|re)\s*[.:]\s*(.+)$/i;
 /** What each part of the editor takes. */
 export const MAX_PARTE = 900;
 
-type Partes = Pick<Carta, "apertura" | "porQueEncajo" | "porQueLaEmpresa" | "cierre"> & { asunto?: string };
+type Partes = Pick<Carta, "apertura" | "porQueEncajo" | "porQueLaEmpresa" | "cierre" | "puesto" | "empresa"> & { asunto?: string };
+/** «…al puesto de Cajera en Hotel Atenas S.A.»: only when the first sentence says it that plainly. */
+const PUESTO = /(?:puesto|vacante|plaza|cargo) de ([^,;:.]{3,70}?)(?: en (?:la empresa )?(\p{Lu}[^,;:]{2,90}?))?(?=\.\s+\p{Lu}|\.?$)/u;
+const POSITION = /for the ([^,;:.]{3,70}?) (?:position|job|role)(?: at (\p{Lu}[^,;:]{2,90}?))?(?=\.\s+\p{Lu}|\.?$)/u;
 
 /** Paragraphs: a blank line, or a line that ends a sentence clearly before the right edge (a PDF has no blank lines). */
 function parrafos(lineas: string[]): string[] {
@@ -46,5 +49,7 @@ export function cartaDesdeTexto(texto: string): Partes | "corta" | "larga" {
         : [cuerpo[0], cuerpo.slice(1, -2).join("\n"), cuerpo[cuerpo.length - 2], cuerpo[cuerpo.length - 1]];
   if (partes.some((p) => p.length > MAX_PARTE)) return "larga";
   const [apertura, porQueEncajo, porQueLaEmpresa, cierre] = partes;
-  return { apertura, porQueEncajo, porQueLaEmpresa, cierre, ...(asunto ? { asunto } : {}) };
+  // Without a plain mention the position stays empty: the one in the resume would be another job, under someone's own letter.
+  const dicho = PUESTO.exec(apertura) ?? POSITION.exec(apertura);
+  return { apertura, porQueEncajo, porQueLaEmpresa, cierre, puesto: dicho?.[1].trim() ?? "", empresa: (dicho?.[2]?.trim() ?? "").replace(/\b(\p{Lu}\.\p{Lu})$/u, "$1."), ...(asunto ? { asunto } : {}) };
 }

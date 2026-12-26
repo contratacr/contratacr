@@ -105,7 +105,7 @@ export function Paginas({ maqueta, real = false, soloPrimera = false, etiquetaPa
           >
             <Pagina ops={ops} ancho={maqueta.ancho} alto={maqueta.alto} className="w-full" />
           </div>
-          {etiquetaPagina && <figcaption className="text-[11px] font-semibold text-[#667085]">{etiquetaPagina(i + 1, maqueta.paginas.length)}</figcaption>}
+          {etiquetaPagina && <figcaption className="text-[12px] font-semibold text-[#667085]">{etiquetaPagina(i + 1, maqueta.paginas.length)}</figcaption>}
         </figure>
       ))}
     </div>
@@ -134,7 +134,7 @@ export function VistaPrevia({ cv, carta, en, pie, className }: { cv: CvDocumento
         <div role="radiogroup" aria-label={en ? "Zoom" : "Tamaño de la vista previa"} className="inline-flex rounded-full bg-[#eef3f7] p-1">
           {([[false, en ? "Fit" : "Ajustar"], [true, "100 %"]] as const).map(([valor, texto]) => (
             <button key={texto} type="button" role="radio" aria-checked={real === valor} onClick={() => setReal(valor)}
-              className={cn("h-8 rounded-full px-3 text-[12px] font-bold transition-colors", real === valor ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a] hover:text-[#162543]")}>
+              className={cn("h-11 rounded-full px-4 text-[13px] font-bold transition-colors", real === valor ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a] hover:text-[#162543]")}>
               {texto}
             </button>
           ))}
