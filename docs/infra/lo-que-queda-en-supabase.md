@@ -185,11 +185,11 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 
 | # | Paso | Tamaño | Estado |
 |---|---|---|---|
-| 1 | **Encender en test lo construido y comparar:** las 33 áreas, el directorio, los profesionales, los objetos y las escrituras sueltas (`encender-d1-en-test.md`). Medir ahí tiempos y tráfico; después, producción | M | Código listo. El avance en test no se revisa en esta página |
+| 1 | **Encender en test lo construido y comparar:** las 34 áreas, el directorio, los profesionales, los objetos y las escrituras sueltas (`encender-d1-en-test.md`). Medir ahí tiempos y tráfico; después, producción | M | Código listo. El avance en test no se revisa en esta página |
 | 2 | **Archivos a R2** (`archivos-r2.md`). No depende de los demás | S | Código listo y apagado |
 | 3 | **Cuentas:** entrar, claves, sesiones, rol y cierre de cuenta. Hay que separar `profiles`, que lleva cuenta y perfil en la misma fila | L | Plan y ensayo local (`cuentas-d1.md`); va en su propia rama |
-| 4 | **Sanciones y retenciones en D1** (`enforce_moderation_write`, 261). Sin esto no se puede publicar ni editar sin preguntar a Supabase | S | Sin empezar |
-| 5 | **Avisos que nacen por disparador** (postulaciones, 660 y 775, y los demás), a la puerta de avisos. **Y las colas** de correo y teléfono | M | La puerta y la cola de avisos al teléfono, listas y apagadas; el correo, sin empezar |
+| 4 | **Sanciones y retenciones en D1** (`enforce_moderation_write`, 261). Sin esto no se puede publicar ni editar sin preguntar a Supabase | S | Listo y apagado: `sanciones-d1.md`. Decide para propuestas |
+| 5 | **Avisos que nacen por disparador** (postulaciones, 660 y 775, y los demás), a la puerta de avisos. **Y las colas** de correo y teléfono | M | La puerta y la cola de avisos al teléfono, listas y apagadas. Los de postulaciones y del equipo los da el sitio con la 857, apagada (`avisos-del-sitio.md`); los de mensajes van con los mensajes. El correo, sin empezar |
 | 6 | **Escrituras, por grupos.** Orden: publicar, editar y cerrar lo propio; postulaciones; mensajes completos (fotos, voz, editar, borrar, leído, bloquear); reseñas; directorio (dueños, reclamos, reservas); cotizaciones y soporte | L | Hechas y apagadas las sueltas de arriba. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas, y unas 240 escrituras son directas |
 | 7 | **Lecturas sin copia,** cada una junto con su escritura: seguidores, mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, anuncios propios, vehículos de la versión anterior, comparador, reportes | M | Sin empezar. Los grandes son el comparador y los anuncios propios |
 | 8 | **El panel del equipo,** que lee y escribe las mismas tablas | M | Las colas tienen copia; el resto, no |
@@ -200,5 +200,5 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 - **Cuándo baja la carga:** con los pasos 1 y 3. Los demás no quitan consultas que se repitan; quitan la dependencia.
 - **Cuándo se puede apagar:** al terminar el 11. Antes, cualquier paso se puede dejar encendido por su cuenta y se regresa solo.
 - **Lo que no se sabe:** el tráfico real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el paso 1.
-- **Lo que no conviene:** más copias pequeñas de lectura. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 33, y lo que queda del paso 7 pesa poco.
-- **Lo siguiente sin esperar a cuentas:** el paso 4 y los avisos del 5. Son los que abren el grupo 6.
+- **Lo que no conviene:** más copias pequeñas de lectura. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 34, y lo que queda del paso 7 pesa poco.
+- **Lo siguiente sin esperar a cuentas:** postularse primero en D1 (`publicaciones-primero-d1.md`, sección 6), y después publicar y cerrar lo propio.

@@ -4,6 +4,22 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Sanciones en D1 (2026-12-26, apagado; `SANCTIONS_D1_SYNC`, `docs/infra/sanciones-d1.md`)
+
+Con una cuenta del equipo y dos de prueba, y las propuestas primero en D1 encendidas:
+
+- [ ] Suspender a un profesional de prueba. Al momento, en otro navegador, no puede enviar ni corregir una propuesta y ve el mensaje de siempre. Quitar la suspensión: puede otra vez.
+- [ ] Ocultar una solicitud: el cliente no puede elegir en ella. Restaurarla: puede.
+- [ ] Moderar una reseña y un perfil: se guarda igual que antes.
+- [ ] Con otra cuenta, nada en la pantalla dice que alguien tiene una sanción.
+
+## Avisos de postulaciones y del equipo dados por el sitio (2026-12-26, apagado; `NOTICES_FROM_SITE`, `docs/infra/avisos-del-sitio.md`)
+
+- [ ] Apagado: postularse avisa una vez a cada parte.
+- [ ] Encendido: postularse, cambiar el estado y retirarse. Un aviso y un push a quien corresponde, con el mismo texto y el mismo enlace.
+- [ ] Encendido: un reporte o un caso de soporte nuevo le llega una vez a cada administrador, en un minuto o menos.
+- [ ] Regresar en la base (`live` en `false`): el siguiente cambio avisa igual, sin desplegar.
+
 ## Propuestas primero en D1 (2026-12-26, apagado; `REQUESTS_D1_WRITE`, `docs/infra/solicitudes-d1.md`, sección 12)
 
 Con un cliente y dos profesionales, cada uno en su navegador:

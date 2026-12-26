@@ -1,6 +1,8 @@
 import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
 import { moderationAccess } from "@/lib/moderation/admin";
 import { NextResponse } from "next/server";
+import { writeArea } from "@/lib/data-d1";
+import { marcarSancion } from "@/lib/moderation/sanciones-copia";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { getModerationAdmin as getApiAdmin } from "@/lib/moderation/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -147,7 +149,8 @@ export async function PATCH(req:Request){
  if(req.headers.get("origin")!==new URL(req.url).origin)return NextResponse.json({error:"Origen inválido"},{status:403});
  const p=await req.json().catch(()=>({}));
  if(!["hide","restore"].includes(p.action)||typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indique la reseña, la acción y el motivo."},{status:400});
- const {error}=await access.db.rpc("moderate_content",{p_kind:"review",p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:null,p_days:7});
+ if(!await marcarSancion(createAdminClient(),"review",String(p.id)))return NextResponse.json({error:"No se guardó la decisión. Intente de nuevo."},{status:503});
+ const {error}=await writeArea("sanciones",()=>access.db.rpc("moderate_content",{p_kind:"review",p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:null,p_days:7}));
  if(error)return NextResponse.json({error:"No se guardó la moderación y su auditoría."},{status:409});
  await invalidateProfessionalCache();
  return NextResponse.json({ok:true});

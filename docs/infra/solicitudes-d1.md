@@ -107,7 +107,7 @@ Siguen por el camino de hoy: publicar, editar, cancelar, reabrir y eliminar la s
 | Quien envía o elige espera a Supabase | Si no contesta, queda guardado en D1 y llega solo |
 | Los demás se enteran solo cuando Supabase lo tiene | Lo que falta contar queda en `proposal_tells`, en la misma transacción. Lo cuenta la misma llamada o la tarea de cada minuto, una vez |
 | La cola es por solicitud, no por persona | Elegir, cancelar, reabrir o eliminar espera antes las propuestas que estén en camino. Si no llegan: 503 y no cambia nada |
-| Sanciones (261) | Corren en Supabase, como siempre: lo que rechazan no se elige |
+| Sanciones (261) | Corren en Supabase, como siempre: lo que rechazan no se elige. Con `sanciones-d1.md` encendido, además, D1 no acepta nada de una cuenta o solicitud con una sanción |
 
 `apply_projects` solo acepta una elección. Ningún otro cambio de una solicitud entra por ahí, aunque D1 lo diga.
 

@@ -164,6 +164,9 @@ jobs:
       REACH_D1_READ: ${{ vars.REACH_D1_READ }}
       PEOPLE_D1_SYNC: ${{ vars.PEOPLE_D1_SYNC }}
       PEOPLE_D1_READ: ${{ vars.PEOPLE_D1_READ }}
+      SANCTIONS_D1_SYNC: ${{ vars.SANCTIONS_D1_SYNC }}
+      SANCTIONS_D1_READ: ${{ vars.SANCTIONS_D1_READ }}
+      NOTICES_FROM_SITE: ${{ vars.NOTICES_FROM_SITE }}
       # The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md), off unless 1.
       CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
       # An open conversation is read again without what is not needed (docs/infra/mensajes-relectura.md), off unless 1.
