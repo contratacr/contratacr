@@ -30,7 +30,7 @@ export const STUBS = {
   "@/lib/push/notify": "export const sendNotificationPush=async()=>{globalThis.__pushes=(globalThis.__pushes??0)+1;};", "@/lib/push/worker": "export const drainPushOutbox=async()=>{};",
   "@/lib/notifications/invitar-ahora": "export const invitarAResenaAhora=async()=>{};",
   "@/lib/analytics/server-interactions": "export const recordServerInteraction=async(a,b,x)=>{globalThis.__counted?.push(x.id);};",
-  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),copiedAvailability=async()=>null,requestArrivesInMessages=async()=>false;",
+  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),copiedAvailability=async()=>null,requestArrivesInMessages=async()=>false,FRESH_PUSH_DAYS=30;",
   "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>null;",
   "@/lib/files": "export const fileBucket=()=>({remove:async()=>({}),createSignedUrl:async(p)=>({data:{signedUrl:`signed:${p}`}})});",
   "@/lib/files/access": "export const CHAT_BUCKET='direct-message-attachments',attachmentUrl=(b,p)=>`/file/${p}`;",
@@ -123,7 +123,7 @@ export function client(who) {
           const plain = joined ? (cols.startsWith("*") ? "*" : null) : cols;
           const rows = (await many(`select to_jsonb(t) j from public.${table} t${w()}${order.length ? ` order by ${order}` : ""}${max === null ? "" : ` limit ${max}`}`, args)).map((r) => r.j);
           const person = async (id) => (await many("select to_jsonb(p) j from (select full_name,avatar_url from profiles where id=$1) p", [id]))[0]?.j ?? null;
-          const professional = async (id) => { const p = (await many("select to_jsonb(p) j from professionals p where id=$1", [id]))[0]?.j; return p ? { id: p.id, profile_id: p.profile_id, slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, whatsapp: p.whatsapp, profiles: await person(p.profile_id) } : null; };
+          const professional = async (id) => { const p = (await many("select to_jsonb(p) j from professionals p where id=$1", [id]))[0]?.j; return p ? { id: p.id, ...(cols.includes("profile_id, business") ? { profile_id: p.profile_id } : {}), slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, whatsapp: p.whatsapp, profiles: await person(p.profile_id) } : null; };
           let data = rows;
           if (table === "professionals" && cols.includes("profiles(")) data = await Promise.all(rows.map((r) => professional(r.id)));
           else if (joined) data = await Promise.all(rows.map(async (r) => ({ ...r, professionals: await professional(r.professional_id) })));
@@ -158,7 +158,7 @@ export function d1() {
   const sql = new DatabaseSync(":memory:");
   for (const f of ["0001_areas", "0014_notices", "0015_chat", "0019_favorites", "0024_favorites_first", "0030_notices_first"]) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
   const prepare = (text, values = []) => ({
-    bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
+    bind: (...v) => prepare(text, v), now: () => (/^\s*(select|with)\b/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
   });
   return { sql, prepare: (t) => prepare(t), batch: async (list) => { sql.exec("begin"); try { const r = list.map((s) => s.now()); sql.exec("commit"); return r; } catch (e) { sql.exec("rollback"); throw e; } } };

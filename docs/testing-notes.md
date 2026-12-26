@@ -31,6 +31,17 @@ Con dos cuentas, cada una en su navegador:
 - [ ] Quien envió ve "recibido" cuando la otra persona tiene el sitio abierto, sin abrir la conversación.
 - [ ] Con `scope` en `off`, todo sigue igual.
 
+## La lista de Mensajes desde D1 (2026-12-26, apagado; `PEOPLE_D1_*`, `docs/infra/lista-mensajes-d1.md`)
+
+Con dos cuentas y Mensajes abierto en las dos:
+
+- [ ] Un mensaje nuevo sube la conversación en las dos listas igual de rápido que hoy, con su texto y su número sin leer.
+- [ ] Archivar, sacar del archivo, eliminar, bloquear y desbloquear cambian la lista al momento, también en la otra cuenta.
+- [ ] Escribirle a alguien por primera vez: la conversación aparece en las dos listas.
+- [ ] Cambiar el nombre, la foto o el nombre del negocio: la otra cuenta lo ve al recargar.
+- [ ] Con "mostrar solo el nombre del negocio", la otra cuenta no ve el nombre de la persona.
+- [ ] El estado de una solicitud en la conversación cambia en un minuto como máximo.
+
 ## Conversación abierta desde su objeto (2026-12-26, apagado; `MENSAJES_DO_READ`, `docs/infra/mensajes-do.md`, sección 11)
 
 Con dos cuentas y la misma conversación abierta en las dos, esperar unos 5 minutos y después:

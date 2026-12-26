@@ -25,6 +25,7 @@ import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
 import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
 import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
 import { porMarcar, relecturaCorta, sinFila, visibles as losVisibles } from "@/lib/direct-chat/relectura";
+import { listaDeLaCopia, type ListaDeLaCopia } from "@/lib/direct-chat/lista-copia";
 import { anunciarCambio, cambiandoHilo, hiloDelObjeto, hilosEnObjeto } from "@/lib/direct-chat/hilo-objeto";
 import { avisarCambio, cambioHecho, sinLeerDeLaCopia, type Aviso } from "@/lib/direct-chat/sin-leer-copia";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
@@ -162,7 +163,8 @@ function missingParticipantDeleteColumns(error: { code?: string; message?: strin
   return error?.code === "42703" || message.includes("client_deleted_at") || message.includes("professional_deleted_at");
 }
 
-async function enrichConversations(db: ReturnType<typeof createAdminClient>, rows: ConversationRow[]) {
+/** `copiado`: what it would ask, already read from the copy with the list (lista-copia.ts). */
+async function enrichConversations(db: ReturnType<typeof createAdminClient>, rows: ConversationRow[], copiado?: ListaDeLaCopia) {
   if (!rows.length) return [];
   const clientIds = [...new Set(rows.map((row) => row.client_id))];
   // Un hilo puede arrastrar varios orígenes (una solicitud, luego un proyecto…).
@@ -175,7 +177,7 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
     ...(row.proposal_id ? [row.proposal_id] : []),
     ...listaContextos(row).flatMap((ctx) => (ctx.proposalId ? [String(ctx.proposalId)] : [])),
   ]))];
-  const [clientsResult, projectsResult, proposalsResult] = await Promise.all([
+  const [clientsResult, projectsResult, proposalsResult] = copiado ? [{ data: copiado.clientes }, { data: copiado.solicitudes }, { data: copiado.propuestas }] : await Promise.all([
     db.from("profiles").select("id, full_name, avatar_url").in("id", clientIds),
     projectIds.length ? db.from("projects").select("id, title, status").in("id", projectIds) : Promise.resolve({ data: [] }),
     proposalIds.length ? db.from("proposals").select("id, status").in("id", proposalIds) : Promise.resolve({ data: [] }),
@@ -183,7 +185,7 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
   const clients = new Map((clientsResult.data ?? []).map((row) => [row.id, row]));
   const projects = new Map((projectsResult.data ?? []).map((row) => [row.id, row]));
   const proposals = new Map((proposalsResult.data ?? []).map((row) => [row.id, row]));
-  const withPush = await usersWithFreshPush(db, rows.flatMap((row) => [row.client_id, row.professional_profile_id]));
+  const withPush = copiado?.conApp ?? await usersWithFreshPush(db, rows.flatMap((row) => [row.client_id, row.professional_profile_id]));
   return rows.map((row) => {
     const professionalHasApp = withPush.has(row.professional_profile_id);
     const joined = row.professionals as { whatsapp?: string | null; business_name?: string | null; public_business_name_only?: boolean | null; profiles?: { full_name?: string | null; avatar_url?: string | null } | null } | null | undefined;
@@ -420,6 +422,13 @@ export async function GET(req: Request) {
     return NextResponse.json({ conversations: await enrichConversations(db, (data ?? []) as ConversationRow[]) });
   }
 
+  // From the copy, only while it is as good as the database for this person (docs/infra/lista-mensajes-d1.md).
+  const copiada = await listaDeLaCopia(user.id, archived);
+  if (copiada) {
+    marcarRecibidos(db, user.id, copiada.sinRecibir);
+    return NextResponse.json({ conversations: await enrichConversations(db, copiada.conversaciones as ConversationRow[], copiada) });
+  }
+
   const buildConversationsQuery = (filterDeleted: boolean) => {
     let conversationsQuery = db.from("direct_conversations")
       .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
@@ -594,6 +603,8 @@ export async function POST(req: Request) {
     }
 
     if (!conversation) {
+      // The list of both is about to have one more.
+      aviso = await avisarCambio([clientId, professionalProfileId]);
       const base = {
         client_id: clientId, professional_id: resolvedProfessionalId, professional_profile_id: professionalProfileId,
         project_id: resolvedProjectId, subject,

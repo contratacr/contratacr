@@ -63,6 +63,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 848 | foto y negocio de la barra (`barra-d1.md`), con la 0033 de D1. Va después de la 813 y sube a 60 el máximo de áreas |
 | 849 | la limpieza de conversiones ya no reescribe las que están limpias (`tareas-con-una-pregunta.md`, sección 8). Sin D1 y sin interruptor |
 | 850 | qué profesional tiene la aplicación (`alcance-d1.md`), con la 0034 de D1. Va después de la 848; sin ella se detiene |
+| 853 | a quién se muestra en la lista de Mensajes (`lista-mensajes-d1.md`), con la 0039 de D1. Va después de la 848; sin ella se detiene |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
@@ -110,6 +111,7 @@ Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_REA
 | 32 | `SESSIONS_D1_SYNC` | `SESSIONS_D1_READ` y `scope`='all' | `sesiones` (`sesion-en-d1.md`, sección 5): de última y sola |
 | 33 | `BAR_D1_SYNC` | `BAR_D1_READ` y `scope`='all' | `barra` (`barra-d1.md`, sección 5): solo con la 848 |
 | 34 | `REACH_D1_SYNC` | `REACH_D1_READ` y `scope`='all' | `alcance` (`alcance-d1.md`, sección 5; necesita `chat`): solo con la 850 |
+| 35 | `PEOPLE_D1_SYNC` | `PEOPLE_D1_READ` y `scope`='all' | `personas` (`lista-mensajes-d1.md`, sección 5; necesita `chat`, `solicitudes` y `CHAT_UNREAD_D1`): solo con la 853 |
 
 - Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30 y la 32 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
 - Antes de la 14, limpiar la auditoría de más de 90 días: la primera copia la descarga entera.

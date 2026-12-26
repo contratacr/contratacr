@@ -1,0 +1,59 @@
+import "server-only";
+import { queryArea } from "@/lib/data-d1";
+import { FRESH_PUSH_DAYS } from "@/lib/direct-chat/availability";
+import { alDiaPara } from "./sin-leer-copia";
+
+// The list of Mensajes, open or archived, from the copies in D1 (docs/infra/lista-mensajes-d1.md). Off unless PEOPLE_D1_SYNC, PEOPLE_D1_READ and
+// CHAT_UNREAD_D1 are 1 (with those of `chat` and `solicitudes`) and `scope` is `all` in D1. Null: the route asks the database, as always.
+// It is of the moment for the same reason as the unread number: whoever changes a conversation notes it before (sin-leer-copia.ts), and until the copy has
+// that change the database answers those two people. The copy has no permissions of its own: `userId` is the person of the session, and every query is
+// about their conversations only.
+
+type Row = Record<string, unknown>;
+export type ListaDeLaCopia = {
+  conversaciones: Row[]; clientes: Row[]; solicitudes: Row[]; propuestas: Row[]; conApp: Set<string>;
+  /** Of these, the ones with something not marked as delivered yet. */
+  sinRecibir: string[];
+};
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+export async function listaDeLaCopia(userId: string, archivadas: boolean): Promise<ListaDeLaCopia | null> {
+  const alDia = UUID.test(userId) ? alDiaPara(userId) : null;
+  if (!alDia) return null;
+  const estado = archivadas ? "is not null" : "is null";
+  // The same as the query of the route: not blocked, not deleted on their side, the latest 50.
+  const suyas = `select * from direct_conversations where (client_id=?1 or professional_profile_id=?1) and status<>'blocked'
+    and (client_id=?1 and client_archived_at ${estado} or professional_profile_id=?1 and professional_archived_at ${estado})
+    and (client_id=?1 and client_deleted_at is null or professional_profile_id=?1 and professional_deleted_at is null)
+    order by last_message_at desc nulls last,created_at desc limit 50`;
+  // What a conversation is about, now and before (`contexts`).
+  const de = (columna: string, dato: string) => `with l as(${suyas}) select ${columna} from l union select json_extract(x.value,'$.${dato}') from l,json_each(l.contexts) x`;
+  const filas = await queryArea("personas", "list", [
+    { sql: "select 1 x from copy_state where area='personas' and k='scope' and v='all'", args: [] },
+    ...alDia(["chat", "personas", "solicitudes"]),
+    { sql: suyas, args: [userId] },
+    { sql: `with l as(${suyas}) select * from chat_people where id in(select client_id from l union select professional_profile_id from l)`, args: [userId] },
+    { sql: `select id,title,status from projects where id in(${de("project_id", "projectId")})`, args: [userId] },
+    { sql: `select id,status from proposals where id in(${de("proposal_id", "proposalId")})`, args: [userId] },
+    { sql: `with l as(${suyas}) select distinct m.conversation_id id from l join direct_messages m on m.conversation_id=l.id
+      where case when l.client_id=?1 then l.client_unread_count else l.professional_unread_count end>0 and m.sender_id<>?1 and m.delivered_at is null`, args: [userId] },
+  ]);
+  if (!filas?.[0]?.length || !filas[1]!.length || filas[2]!.length) return null;
+  const { decodeRow } = await import("@/lib/data-d1/tables");
+  const gente = filas[4]!.map((r) => decodeRow("chat_people", r)), cuentas = new Map(gente.map((p) => [p.id, p])), fichas = new Map(gente.map((p) => [p.professional_id, p]));
+  // The copy knows the day that the app was opened and the database the hour: whoever is right on the limit is asked about there.
+  const limite = new Date(Date.now() - FRESH_PUSH_DAYS * 86_400_000).toISOString().slice(0, 10);
+  if (gente.some((p) => !p.whole || p.seen_on === limite)) return null;
+  const conversaciones: Row[] = [];
+  for (const fila of filas[3]!) {
+    const c = decodeRow("direct_conversations", fila), p = fichas.get(c.professional_id);
+    // Somebody that the copy does not have yet, or a professional profile that changed hands: the database.
+    if (!p || !cuentas.has(c.client_id) || !cuentas.has(c.professional_profile_id)) return null;
+    conversaciones.push({ ...c, professionals: { id: p.professional_id, slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, whatsapp: p.whatsapp, profiles: { full_name: p.full_name, avatar_url: p.avatar_url } } });
+  }
+  return {
+    conversaciones, solicitudes: filas[5]!, propuestas: filas[6]!, sinRecibir: filas[7]!.map((r) => String(r.id)),
+    clientes: gente.map((p) => ({ id: p.id, full_name: p.full_name, avatar_url: p.avatar_url })),
+    conApp: new Set(gente.filter((p) => String(p.seen_on ?? "") > limite).map((p) => String(p.id))),
+  };
+}

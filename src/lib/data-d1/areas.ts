@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -69,5 +69,8 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  barra:{sync:'BAR_D1_SYNC',read:'BAR_D1_READ',compareDays:1,own:true,tables:['bar_accounts']},
  // Which professionals have the app, for the button that writes to them (docs/infra/alcance-d1.md). Who is blocked is in `chat`. Only src/lib/direct-chat/reach-copy.ts reads it.
  alcance:{sync:'REACH_D1_SYNC',read:'REACH_D1_READ',compareDays:1,own:true,needs:['chat'],tables:['app_reach']},
+ // Who is on the other side of a conversation, for the list of Mensajes (docs/infra/lista-mensajes-d1.md). Its conversations are in `chat`, what they are about in
+ // `solicitudes`. Only src/lib/direct-chat/lista-copia.ts reads it.
+ personas:{sync:'PEOPLE_D1_SYNC',read:'PEOPLE_D1_READ',compareDays:1,own:true,needs:['chat','solicitudes'],tables:['chat_people']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

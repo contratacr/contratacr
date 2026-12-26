@@ -113,7 +113,7 @@ Una hora con una conversación abierta y nada nuevo (30 repasos), sin contar la 
 | Con las sesiones en D1 (`sesion-en-d1.md`), calculado | 90 | 15 |
 | Si hay fotos o archivos | 30 más | 30 más: si el equipo retuvo uno se pregunta siempre |
 
-Quedan una lectura completa cada 10 minutos y la revisión de la cuenta. **La lista de conversaciones no cambia:** 4 o 5 consultas por repaso, y ahora es lo que más pesa en Mensajes. Un objeto solo conoce su conversación.
+Quedan una lectura completa cada 10 minutos y la revisión de la cuenta. La lista de conversaciones no sale de aquí, porque un objeto solo conoce su conversación: `lista-mensajes-d1.md`.
 
 ### Cómo nunca da algo viejo
 
