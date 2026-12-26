@@ -38,6 +38,8 @@ test('clear amounts are added up, with the discount, the VAT and what was paid',
   [['le hice un mueble en 250 mil','me pago 100 mil y despues 50 mil'],250000,100000],
   [['12 metros a 9 mil el metro, mas 15 mil de transporte','mejor 14 metros'],141000,141000],
   [['labor $450, paint $120, 3 doors at $35 each','knock $50 off','they already paid $200'],675,425],
+  [['son 4 cuartos a 25 mil cada uno pero uno me lo dejan gratis'],75000,75000],[['cobro 9 mil la hora y fueron 6 horas y media','mas 14500 de repuestos','con el 13 de iva'],73000,82490],
+  [['i charge 35 dollars an hour, worked 8 hours','plus 60 in materials','she already paid me 100'],340,240],
   [['$80 per room, 4 rooms, plus $40 travel'],360,360],
   [['2 lamps at $12.50 each and 1 table at $99.99','10% off'],124.99,112.49],
  ]){const c=total(ms);assert.ok(c,ms.join(' | '));assert.equal(c.suma,suma,ms.join(' | '));assert.equal(c.queda,queda,ms.join(' | '));}
@@ -48,7 +50,7 @@ test('what can be read in two ways is not added up',()=>{
   ['puerta 90 mil, instalacion 30 mil','se lo dejo en 110 mil todo'],['door $90 and install $30','call it $100 even'],['chapia 45 mil y basura 20 mil','20% menos solo en la basura'],
   ['5 cebaderos a 4 mil cada uno','si vuelven la segunda visita son 30 mil'],['cada camara 38 mil y la instalacion 20 mil por camara'],['somos 3 personas y vamos a durar 4 dias, cobro 25 mil por persona por dia'],
   ['5 sacos de cemento a 7 mil, varilla 12 piezas a 3500 y mano de obra 80 mil','la varilla a 3800'],['son 6 ventanas en 90 mil'],['cobro 30 mil la pintura','la pintura son 35 mil'],['le cobro 100 mil, incluye 20 mil de materiales'],
-  ['its $300, i got $100 cash and $50 by sinpe'],['tile work 1,200 dollars and grout 85,000 colones'],['40 mil si es de dia y 60 mil si es de noche'],
+  ['its $300, i got $100 cash and $50 by sinpe'],['tile work 1,200 dollars and grout 85,000 colones'],['6 llantas a 40 mil cada una y me regalan una'],['lavada 8 mil y encerado 12 mil, el encerado no se lo cobro'],['40 mil si es de dia y 60 mil si es de noche'],
  ])assert.equal(libroDe(ms),null,ms.join(' | '));
 });
 test('dictations with a known answer: never a wrong total',()=>{
@@ -60,6 +62,9 @@ test('dictations with a known answer: never a wrong total',()=>{
   const c=total(ms);if(c)assert.ok(Math.abs(c.total-t)<=1.01,`${ms.join(' | ')} = ${c.total}, not ${t}`);
  }
 });
+test('what one reader does not add up, the other one does not either',()=>van([
+ ['es',['6 llantas a 40 mil cada una y me regalan una','cuanto es'],/^(?!.*240)/s],['es',['lavada 8 mil y encerado 12 mil, el encerado no se lo cobro','cuanto es todo'],/^(?!.*20\.000)/s],['es',['cuanto es el 15% de 90 mil'],/13\.500/],
+]));
 test('a long dictation keeps its first lines, and without them nothing is added up',async()=>{
  await van([['es',['cotizacion','techo 300 mil','canoas 90 mil','bajantes 45 mil','pintura 60 mil','limpieza 20 mil','transporte 15 mil','menos 10%','me dio 100 mil','cuanto falta'],/₡530\.000[^]*₡477\.000[^]*₡377\.000/]]);
  assert.equal(libroDelChat('cuanto da',{previos:['canoas 90 mil','bajantes 45 mil','pintura 60 mil','limpieza 20 mil'],llena:true}),null);

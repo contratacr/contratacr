@@ -34,7 +34,7 @@ const CORRIGE=/^(?:(?:ay|ah|uy|ok|bueno|oh) )?(?:no|nop|perdon|disculpe|mejor|di
 const NO_LINEA=/\b(?:i got|got (?:me )?[$\d]|received|recib\w*|sinpe|transf\w*|efectivo|cash|card|tarjeta|vuelto|saldo|balance|debia|debe)\b/,DE_TODO=/\b(?:precio|price|dej\w*|call it|even|redond\w*|round\w*|todo|tod[oa]s|total|all|everything|cerr\w*|acord\w*|deal|agreed|final|completo|en vez|solo|only|just|qued\w*|vale todo|let\w* (?:do|say))\b/;
 /** Of one line only, and which one is not known here. */
 const DE_PARTE=/\b(?:sol[oa]|solamente|nada mas|only|just)\b|\b(?:descuento|rebaja|menos|discount|off) (?:en|sobre|a|on|the|of|for) (?!(?:the |el |la )?(?:total|tod[oa]|everything|all|whole)\b)/;
-const DE_UNO=/\b(un[oa]?|one|dos|two|\d{1,2}) (?:\w+ ){0,2}?(?:gratis|free|regalad[oa]s?|de regalo|on the house)\b/,NUM1:Record<string,number>={un:1,uno:1,una:1,one:1,dos:2,two:2};
+const DE_UNO=/\b(un[oa]?|one|dos|two|\d{1,2}) (?:\w+ ){0,4}?(?:gratis|free|regalad[oa]s?|de regalo|on the house)\b/,SIN_COBRO=/\b(?:gratis|free|regal\w*|de regalo|on the house|cortesia|de gratis|(?:no|sin) (?:se )?(?:l[oa]s? |le )*(?:cobr\w*|charg\w*)|(?:not|wont|dont|no) charg\w*|no charge)\b/,NUM1:Record<string,number>={un:1,uno:1,una:1,one:1,dos:2,two:2};
 /** What a line is of. */
 const palabrasDe=(x:string)=>llano(x).split(/[^a-z]+/).filter(w=>w.length>3&&!/^(?:cada|unidad|para|cobr\w*|colones|dolares|dollars?|trabajo|hacer|hice|vendi|charge|sold|with|plus|quiero|senor\w*|cliente|client|como|esta|este|that|this|each|hagame|cotizacion|quote|worked|trabaje|horas?|hours?|dias?|metros?|personas?|instal\w*|pint(?:ar|arle)|serian|tambien|also|piezas?)$/.test(w)).map(w=>w.slice(0,5));
 export type Libro={renglones:Renglon[];dolares:boolean;/** In the order they were said. */rebajas:{valor:number;pct:boolean}[];pagado:number;/** «Me dieron la mitad». */pagoPct:number;iva:boolean;adelanto:number|null;/** Who writes is the one who pays. */ajena:boolean;/** The last message put something in. */movio:boolean;movioAdelanto:boolean;/** Received, and not agreed for later. */yaPagado:boolean;tarifa:{precio:number;unidad:string}|null;suelta:{cantidad:number;unidad:string}|null};
@@ -47,14 +47,16 @@ export function libroDe(mensajes:readonly string[],/** What the last sum already
   if(IVA.test(f)&&!NO_IVA.test(f)){b.iva=true;b.movio=true;}else if(NO_IVA.test(f))b.iva=false;
   // By the month, or something said not to be added: what is the total of that?
   if(/\b(?:mensual\w*|al mes|por mes|cada mes|monthly|(?:per|a|each) month|primer precio|first price|no l[oa]s? sum\w*|dont add (?:it|that|them))\b/.test(f)&&!IVA.test(f)||/\baparte\b/.test(f)&&numerosDichos(texto).some(n=>n.monto)&&!IVA.test(f))return null;
-  const ns=numerosDichos(texto).filter(n=>!/^(?:un[oa]?|an?|one)$/.test(t.slice(n.index,n.end).trim())&&!(/^ciento$/.test(t.slice(n.index,n.end).trim())&&/\bpor\s*$/.test(t.slice(0,n.index)))&&!(IVA.test(f)&&n.valores[0]===13&&/^\s*(?:%|por ?ciento|percent)/.test(t.slice(n.end)))).map(n=>/* «$120, 3 doors»: the comma is not of the number. */({...n,end:n.index+t.slice(n.index,n.end).replace(/[\s,;.]+$/,'').length}));
-  const gratis=DE_UNO.exec(f),otroPago=/^\s*(?:y |and )?(?:despues|luego|then|later|otros?|hoy|ayer)?\s*(?:otros? )?[₡$]?\s*$/,suyas:string[]=[];let pagoAntes=false;
+  const ns=numerosDichos(texto).filter(n=>!/^(?:un[oa]?|an?|one)$/.test(t.slice(n.index,n.end).trim())&&!(/^ciento$/.test(t.slice(n.index,n.end).trim())&&/\bpor\s*$/.test(t.slice(0,n.index)))&&!(IVA.test(f)&&n.valores[0]===13&&/^\s*(?:%|por ?ciento|percent|(?:de |del |of )?(?:el )?(?:iva|impuesto|vat|tax))/.test(t.slice(n.end)))).map(n=>/* «$120, 3 doors»: the comma is not of the number. */({...n,end:n.index+t.slice(n.index,n.end).replace(/[\s,;.]+$/,'').length}));
+  const gratis=DE_UNO.exec(f);
+  // Something is not charged, and which one or how many is not understood: never added up as if it were.
+  if(!gratis&&SIN_COBRO.test(f)&&!IVA.test(f)&&(hay||ns.length))return null;const otroPago=/^\s*(?:y |and )?(?:despues|luego|then|later|otros?|hoy|ayer)?\s*(?:otros? )?[₡$]?\s*$/,suyas:string[]=[];let pagoAntes=false;
   if(!ns.length&&!gratis){if(MITAD.test(f)&&PAGO.test(f)&&hay){if(b.pagado||b.pagoPct)return null;if(YA_PAGO.test(f)){b.pagoPct=50;b.yaPagado=true;}else{b.adelanto=50;b.movioAdelanto=true;}b.movio=true;continue;}if(MITAD.test(f)&&ADELANTO.test(f)){b.adelanto=50;b.movio=true;b.movioAdelanto=true;}if(hay&&CAMBIA.test(f)&&!IVA.test(f))return null;continue;}
   const esPct=(n:typeof ns[number])=>/^\s*(?:%|por ?ciento|percent)/.test(t.slice(n.end));
   const tras=(i:number)=>t.slice(ns[i]!.end,ns[i+1]?.index??t.length),corta=(x:string)=>x.split(/[,;:?!]|\.(?!\d)| (?:y|and|mas|plus|pero|but) /)[0]!,moneda=/^\s*(?:colones|dolares|dollars?|usd|bucks|cols)\b\s*/;
   const antesDe=(i:number)=>t.slice(i?ns[i-1]!.end:0,ns[i]!.index).split(/[,;:?!]|\.(?!\d)|(?:^| )(?:y|and|mas|plus|pero|but)(?= )/).at(-1)!;
   const plata=(i:number)=>{const n=ns[i]!;if(esPct(n))return false;const a=t.slice(0,n.index),d=t.slice(n.end);if(!enDolares)return n.monto;if(/\$\s*$/.test(a)||/^\s*(?:dolares|dollars?|usd|bucks)\b/.test(d))return true;if(!hay&&!ns.some((x,j)=>j!==i&&/\$\s*$|^\s*(?:dolares|dollars?|usd|bucks)\b/.test(j<i?t.slice(x.end):t.slice(0,x.index))||/^\s*(?:dolares|dollars?|usd|bucks)\b/.test(t.slice(x.end))))return false;
-   if(unidad(d.trim()))return false;return (/(?:^|\s)(?:plus|mas|at|me|charge|delivery|flete|envio|materials?|materiales|labor)\s*$/.test(a)&&/^\s*(?:$|[,.;]|(?:for|per|each|apiece|an|por|cada|and|y|already|off|flat|now)\b)/.test(d))||/^\s*(?:each|apiece|cada un[oa]|an? (?:hour|day)|per|off|less|already|up ?front|flat)\b/.test(d);};
+   if(unidad(d.trim()))return false;return (/(?:^|\s)(?:plus|mas|at|me|charge|delivery|flete|envio|materials?|materiales|labor)\s*$/.test(a)&&/^\s*(?:$|[,.;]|(?:for|in|of|per|each|apiece|an|por|cada|and|y|already|off|flat|now)\b)/.test(d))||/^\s*(?:each|apiece|cada un[oa]|an? (?:hour|day)|per|off|less|already|up ?front|flat)\b/.test(d);};
   const usados=new Set<number>();let puso=false;
   if(ns.some((n,i)=>plata(i))){
    if(RARO.test(f)||/\b(?:cuanto|how much) (?:cuesta|cobran|vale|does|do)\b/.test(f)&&!SALDO.test(f)&&!TOTAL.test(f))return null;
@@ -117,6 +119,7 @@ export function libroDe(mensajes:readonly string[],/** What the last sum already
    if(gratis&&f.startsWith(t.slice(n.index,n.end).trim(),gratis.index))continue;
    // «Son 3 camas», after «2 camas a 60 mil».
    const c=b.renglones.length&&!puso&&ns.length===1&&/\b(?:son|eran|seria|serian|mejor|fueron|its|it is|it was|were|make it|actually|equivoque|puse mal)\b/.test(f)?(u?(x=>x.length===1&&x[0]!.cosa?.[0]===u?{...b,renglones:b.renglones.map(r=>r===x[0]?{...r,cantidad:v}:r)}:null)(b.renglones.filter(r=>r.contado)):conCantidad({renglones:b.renglones,dolares:b.dolares},texto)):null;
+   if(c&&b.renglones.some(r=>r.gratis))return null;
    if(c){b.renglones=c.renglones;puso=true;continue;}
    if(u&&!b.renglones.length&&!b.suelta&&/\b(?:trabaj\w*|worked|did|hice|son|fueron|dure)\b/.test(f)){b.suelta={cantidad:v,unidad:u};continue;}
    if(hay&&/\b(?:en|in|into)\b/.test(pre)&&/^\s*(?:pagos?|partes?|cuotas|tractos|payments?|parts|installments)\b/.test(d))continue;
@@ -170,8 +173,8 @@ export function cuentaClara(texto:string,chat:DelChat,o:{/** A quote or a charge
  if(!propia&&!(total||saldo||partes)||/\b(?:should|debo|deberia|conviene|esta bien|es normal|is it (?:ok|normal))\b/.test(t)&&!total&&!saldo)return null;
  const b=libroDelChat(texto,chat);if(b===false)return null;
  // «5 ventanas a 30 mil cada una, ¿cuánto es?»: a sum, whoever charges it. Anything looser may be a price they ask for.
- if(!propia&&!(b&&b.renglones.some(r=>r.contado)))return null;
- if(b===null)return pide&&(o.abierta||saldo)||o.abierta&&n<=12&&/\d/.test(t)&&(PAGO.test(t)||/\b(?:rebaj\w*|descuent\w*|menos|discount|off|minus)\b/.test(t))?'duda':null;
+ if(!propia&&!(b===null&&total&&n<=4)&&!(b&&b.renglones.some(r=>r.contado)))return null;
+ if(b===null)return pide&&(o.abierta||saldo||total&&n<=4)||o.abierta&&n<=12&&/\d/.test(t)&&(PAGO.test(t)||/\b(?:rebaj\w*|descuent\w*|menos|discount|off|minus)\b/.test(t))?'duda':null;
  const c0=cuentasDelLibro(b);
  // Told, not asked: what they were paid, a rate with its hours, or a change after a sum.
  const cuenta=b.movio&&n<=22&&!/\b(?:busco|ocupo|necesito|quiero|hagame|haga|need|want|looking|quote|cotiza\w*|proforma|mensaje|message|carta)\b/.test(t)&&(/* Before the first lines are out of the history: the sum so far, which the next one starts from. */o.abierta&&previos.length>=3&&b.renglones.length>1||c0.pagado>0||b.rebajas.length>0||b.movioAdelanto||o.sumado||b.renglones.length===1&&/^(?:hora|dia|noche|semana|persona|metro|clase|visita|viaje)$/.test(b.renglones[0]!.cosa?.[0]??''));
