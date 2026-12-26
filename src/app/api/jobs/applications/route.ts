@@ -20,6 +20,7 @@ import { despuesDeResponder } from "@/lib/after-response";
 import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
 import { seguirEnvio } from "@/lib/direct-chat/objeto";
 import { avisarCambio, copiarCambio } from "@/lib/direct-chat/sin-leer-copia";
+import { avisosDelSitio, contarNotas } from "@/lib/notifications/del-sitio";
 import { avisar, avisarMensaje } from "@/lib/realtime/emitir";
 import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
@@ -257,8 +258,7 @@ export async function POST(req: Request) {
   }).catch((error) => { console.error("[jobs/applications] card failed", error); return null; });
   if (conversationId) await writeArea("empleos", () => db.from("job_applications").update({ conversation_id: conversationId }).eq("id", applicationId));
   await db.from("job_application_drafts").delete().eq("user_id", user.id).eq("job_id", jobId);
-  despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
-  avisar(duenoProfileId, { tema: "avisos", que: "nuevo" });
+  avisoDeLaPostulacion(db, applicationId, duenoProfileId);
   const tituloEmpleo = String(job.title ?? "su empleo");
   despuesDeResponder(avisarPorCorreoSinApp({
     destinatarios: [duenoProfileId], eventId: applicationId,
@@ -273,6 +273,12 @@ export async function POST(req: Request) {
 }
 
 type Admin = ReturnType<typeof createAdminClient>;
+/** The notice of what just changed: the database gave it with the row, or it noted it for the site to give (docs/infra/avisos-del-sitio.md). Then its push. */
+function avisoDeLaPostulacion(db: Admin, applicationId: string, persona: string | null) {
+  avisar(persona, { tema: "avisos", que: "nuevo" });
+  const contada = avisosDelSitio() ? contarNotas(db, applicationId) : Promise.resolve(0);
+  despuesDeResponder(contada.then(() => drainPushOutbox({ limit: 10 })), "jobs-application:drain");
+}
 async function enviarTarjeta(db: Admin, { userId, professionalId, professionalProfileId, card }: { userId: string; professionalId: string; professionalProfileId: string; card: TarjetaPostulacion }): Promise<string | null> {
   const { data: existente } = await db.from("direct_conversations")
     .select("id, status, contexts")
@@ -349,8 +355,7 @@ export async function PATCH(req: Request) {
     }).eq("id", id).eq("applicant_id", user.id));
     if (error) return json({ error: en ? "We could not withdraw it. Try again." : "No se pudo retirar. Inténtelo nuevamente." }, 500);
     if (archivos.length) await fileBucket(db, CV_BUCKET).remove(archivos);
-    despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
-    avisar(duenoDeEmpleo(jobRow).profileId, { tema: "avisos", que: "nuevo" });
+    avisoDeLaPostulacion(db, id, duenoDeEmpleo(jobRow).profileId);
     return json({ ok: true, status: "withdrawn" });
   }
   if (!esEmpleador || !(ESTADOS_POSTULACION as readonly string[]).includes(status)) {
@@ -359,8 +364,7 @@ export async function PATCH(req: Request) {
   if (status === app.status) return json({ ok: true, status });
   const { error } = await writeArea("empleos", () => db.from("job_applications").update({ status }).eq("id", id));
   if (error) return json({ error: en ? "We could not change the status." : "No se pudo cambiar el estado." }, 500);
-  avisar(app.applicant_id as string | null, { tema: "avisos", que: "nuevo" });
-  despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
+  avisoDeLaPostulacion(db, id, app.applicant_id as string | null);
   // Quien usa solo la página no recibe avisos en el teléfono: las respuestas que está esperando le llegan por correo.
   const noticia = ({ shortlisted: "Lo preseleccionaron", hired: "Lo eligieron", rejected: "Ya hay respuesta" } as Record<string, string>)[status];
   if (noticia && app.applicant_id) {
