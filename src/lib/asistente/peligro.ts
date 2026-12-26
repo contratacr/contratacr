@@ -1,4 +1,4 @@
-import {conLaCorriente,deLaPersona,delHerido,esNoRcp,respiraYa,solasDeHerida} from '@/lib/asistente/herida';
+import {conLaCorriente,deLaPersona,delHerido,esNoRcp,respiraMal,respiraYa,solasDeHerida} from '@/lib/asistente/herida';
 import {MASAJE,TEXTOS_CORTADA,despiertoTrasLaCorriente,dijoCortada,noEsDeLaCalle,solasCortada,trasCortarla} from '@/lib/asistente/corriente-cortada';
 import {lugarDudoso,lugarEnFrase,yaAclarado} from '@/lib/asistente/tools/buscar/entender';
 
@@ -70,6 +70,10 @@ const PEGADO='\\b(?:toc(?:o|aron|ando)|agarr(?:o|ando)|touch(?:ed|ing)|grabb(?:e
  // Round 54: «lo agarró y no lo suelta», «mi primo está pegado a la corriente».
  +'|\\b(?:toc(?:o|aron|ando)|agarr(?:o|ando)|cogio|touched|grabbed)\\b.{0,50}\\b(?:no (?:se |l[oa] )?(?:puede |logra )?(?:suelt\\w*|solt\\w*|despeg\\w*)|(?:wont|cant|cannot|not) let(?:ting)? go)\\b'
  +`|\\b${PERS}\\b(?: \\w+){0,2} (?:esta|quedo|sigue|is) (?:pegad[oa]|stuck) (?:a|al|con|en|to|on)(?: \\w+)? (?:corriente|cables?|tomas?|enchufe|electricidad|wire|outlet|current)\\b`
+ // Round 57: what they touched or put in the socket, and that they fell or do not answer: the current first, before «see if they breathe».
+ +`|\\b(?:toc(?:o|aron|ando)|agarr(?:o|aron|ando)|cogio|jalo|met(?:io|ieron)|touched|grabbed|stuck|poked|put)\\b(?: \\w+){0,6} (?:cables?|alambres?|enchufes?|toma\\w*|extension|regleta|wires?|outlets?|sockets?|cord|plug)\\b.{0,60}\\b(?:se (?:me |nos )?(?:cay\\w*|desmay\\w*|desplom\\w*)|(?:quedo|esta) (?:tirad[oa]|inconsciente|ties[oa])|no (?:se |me |nos )?(?:mueve|responde|contesta|despierta|reacciona|respira)(?! (?:el |mis |los |las |al )?(?:telefono|mensajes?|whatsapp|llamadas?|correos?))|inconsciente|collapsed|fell|passed out|unconscious|unresponsive|(?:not|isnt|wont|doesnt) (?:mov\\w*|breath\\w*|wak\\w*|respond\\w*))\\b`
+ // Round 57: the machine alone is enough, and never a screen («se quedó pegado a la tele»).
+ +`|\\b${PERS}\\b(?: \\w+){0,3} (?:pegad[oa]|stuck) (?:a|al|con|en|to|on) (?:\\w+ )?(?:secadora|lavadora|refri\\w*|microondas|plancha|licuadora|ducha|termoducha|taladro|soldadora|extension|cerca electrica|bomba de agua|dryer|washer|washing machine|fridge|refrigerator|microwave|iron|water heater|drill|welder|extension cord|electric fence)\\b`
  // Round 55: «se quedó pegada a la plancha, está temblando», «stuck to the dryer, she is shaking»: the thing, and what the current does to them.
  +'|\\b(?:toc(?:o|aron)|agarr(?:o|aron)|cogio|jalo|touched|grabbed)\\b(?: \\w+){0,3} (?:cables?|alambres?|enchufe|toma\\w*|extension|regleta|wires?|outlet|cord|plug)\\b.{0,60}\\b(?:se (?:me |nos )?cayo(?! (?:el|la|los|las|mi|todo|internet|senal))|cayo al|(?:quedo|esta|sigue) tirad[oa]|no (?:se (?:mueve|levanta|despierta)|(?:me |nos |le )?(?:contesta|responde)|reacciona|respira)|salio volando|fell|collapsed|(?:isnt|is not|not|wont|stopped) (?:mov|respond|breath|wak|answer)\\w*|passed out|is down)\\b'
  +`|\\b${PERS}\\b(?: \\w+){0,3} (?:pegad[oa]|stuck|agarrad[oa]) (?:a|al|con|en|de|to|on)(?: \\w+){1,3}\\b.{0,40}\\b(?:tembl\\w*|sacudi\\w*|no (?:se |l[oa] )?(?:puede |logra )?(?:suelt\\w*|solt\\w*|despeg\\w*)|electrocut\\w*|corriente|shak\\w*|(?:cant|cannot|wont) let go|shock\\w*|current)\\b`;
@@ -336,7 +340,7 @@ function trasElPaso(t:string,lugar:boolean,l:L):string|null{
  return lugar&&t.split(' ').length<=5?T.pasoLugar[l]:null;
 }
 /** The careful answer to «may I do that?», or null when the list does not have it. */
-function puedo(k:Peligro,t:string,grave:boolean,l:L,/** Off the current already, told before. */suelto=false,/** They breathe, told before. */respira=false):string|null{
+function puedo(k:Peligro,t:string,grave:boolean,l:L,/** Off the current already, told before. */suelto=false,/** They breathe, told before, or in a way that is not normal. */respira:boolean|'raro'=false):string|null{
  const g=GRAVE_DE[k]??'resto',n=t.split(' ').length;if(k==='violencia')return null;
  const hecho=DUDAS.find(d=>d[0]==='ya')![1].test(t);
  if(P_LLAMO.test(t)&&!A_OTRO.test(t))return grave?BIEN[l]+sinYa(k,l):T.llamo[l];
@@ -353,7 +357,7 @@ function puedo(k:Peligro,t:string,grave:boolean,l:L,/** Off the current already,
   if(k==='estructura'||k==='sismo'){if(grave)return T.quitarEscombro[l];if(P_COSA.test(t)||n<=3)return T.quitarEstructura[l];}
  }
  if(grave&&g==='luz'){
-  if(respira&&!suelto){const x=deLaPersona('sin_sentido',t,l,false,true);if(x&&esNoRcp(x,l))return conCorriente(x,l);}
+  if(respira===true&&!suelto){const x=deLaPersona('sin_sentido',t,l,false,true);if(x&&esNoRcp(x,l))return conCorriente(x,l);}
   const libre=suelto||YA_SUELTO.test(t);
   if(libre){const x=deLaPersona('sin_sentido',t,l,false,respira);if(x&&!DESPERTO.test(t))return x;}
   // «He is breathing but won't wake up», with nobody saying that they are off the current: that condition first.
@@ -480,7 +484,7 @@ function leerPeligro(text:string,o:{antes:readonly string[];/** What the assista
  const laCaja=grave&&!trabajo&&!DUENO.test(t)&&!CORTESIA.test(t)&&/\b(?:corriente|breakers?|the power|the electricity|current)\b/.test(t)&&!/\b(?:electricista|electrician|tecnico)\b/.test(t);
  // The power is off, told before: «can I touch him now?» is not answered with «first cut the power».
  if(grave&&GRAVE_DE[antes]==='luz'&&!pideAlguien&&!cierra&&palabras<=9&&(o.dichos??[]).slice(-4).some(d=>d===T.cortadaLuz[o.l])&&P_MOVER.test(t)&&/\b(?:toc[oa]\w*|acerc\w*|agarr\w*|jal\w*|touch|grab|go near|pull)\b/.test(t)&&!/\b(?:sigue|still)\b/.test(t))return {texto:T.tocarCortada[o.l],abre:false};
- if((!pideAlguien&&!cierra||laCaja)&&!(o.lista&&LISTA_SEGURA.test(t))){const p=(paso?trasElPaso(t,!!aqui,o.l):null)??puedo(antes,t,grave,o.l,paso||contados.some(x=>YA_SUELTO.test(fold(x)))||(o.dichos??[]).slice(-4).some(d=>d===T.suelto[o.l]),respiraYa(contados,o.dichos));if(p)return {texto:p,abre:false,...(p===T.llamo[o.l]||grave?{}:boton)};}
+ if((!pideAlguien&&!cierra||laCaja)&&!(o.lista&&LISTA_SEGURA.test(t))){const p=(paso?trasElPaso(t,!!aqui,o.l):null)??puedo(antes,t,grave,o.l,paso||contados.some(x=>YA_SUELTO.test(fold(x)))||(o.dichos??[]).slice(-4).some(d=>d===T.suelto[o.l]),respiraMal(contados)?'raro':respiraYa(contados,o.dichos));if(p)return {texto:p,abre:false,...(p===T.llamo[o.l]||grave?{}:boton)};}
  // With somebody hurt, until they ask for somebody or talk about something else: whether to go for them, and the rest says 9-1-1 again.
  if(grave&&!pideAlguien&&!cierra&&!deLista&&palabras<=12&&!(palabras>3&&explicito())){
   const rescate=DUDAS[0]![1].test(t)&&!/\b(?:usar\w*|use)\b/.test(t);

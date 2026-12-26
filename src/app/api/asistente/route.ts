@@ -31,7 +31,8 @@ import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {trasFumigar} from '@/lib/asistente/fumigacion';
 import {cobraMasDeNoche,pideColgar} from '@/lib/asistente/del-pedido';
-import {conSusPalabras,loContado,PIDE_MENSAJE} from '@/lib/asistente/dato-del-trabajo';
+import {IGUAL,comoLeDecia,elegirRespuesta,enVezDeRepetir,esFlojo,esVerificada,porRegla,textoVerificado} from '@/lib/asistente/elegir-respuesta';
+import {conSusPalabras,loContado,PIDE_MENSAJE,pidioIncluir} from '@/lib/asistente/dato-del-trabajo';
 import {medidaPedida,siNombraTrabajo,todoEnLaGuia,trabajoDeVisita} from '@/lib/asistente/tools/general/ver_precios';
 import {conLugar,filtrosDeEmpleo,loDiceTodo,lugarDe,lugarDudoso,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
@@ -43,7 +44,7 @@ import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {conCondiciones,delViaje} from '@/lib/asistente/condiciones';
-import {flujosDelChat,laHerramienta,paraUnCliente,sigueElDocumento,sigueLaResena,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
+import {flujosDelChat,laHerramienta,paraUnCliente,sigueElDocumento,sigueLaResena,textosDeFicha,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
 import {cotizacionSinDueno,respondeQueEsSuya,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
@@ -62,11 +63,11 @@ import {QUE_TRABAJO,manoDeObra,sinSeparar} from '@/lib/asistente/mano-de-obra';
 import {datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
 import {areaDe,avisoDeCaro,cuentaDe,deLaCotizacionAjena,delDocumento,documentoAbierto,esDelDocumento,hayConstancia,leParecioCaro,quiereCobrar} from '@/lib/asistente/documento-y-montos';
 import {preguntaConcreta,respuestaConcreta} from '@/lib/asistente/pregunta-concreta';
-import {dudaDelUso} from '@/lib/asistente/dudas-del-uso';
+import {asuntoDe,dudaDelUso} from '@/lib/asistente/dudas-del-uso';
 import {mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
 import {cuentaClara,deLaCuentaDicha,libroDelChat,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
-import {afinar,avisoSolo,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,type Peligro} from '@/lib/asistente/peligro';
+import {afinar,avisoSolo,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
 import {VARIOS,avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import {saludUrgente,sinSolicitud as sinPublicar} from '@/lib/asistente/urgencia';
 import {enOtroTurno,pareceOtra,vuelveA} from '@/lib/asistente/volver';
@@ -210,7 +211,7 @@ const SOBRE_LO_SUYO=/\b(?:cancel|cerr|cierr|elimin|borr|clos|delet)\w*\b.{0,30}\
 const CANCELA_ALGO=/\b(?:cancel(?:ar|o|e)?|anul(?:ar|o|e))\s+(?:la|el|las|los|mi|una?|the|my|our)\s+(?!(?:whole|solicitud|curr[ií]cul\w*|cv|carta|cotizaci[oó]n|publicaci[oó]n|pedido|formulario|request|resume|letter|cover|quote|post)\b)\p{L}{3,}/iu;
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
 const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:(?:yo )?(?:(?:la|lo|voy a|vamos a|quiero|prefiero) )?(?:publi(?:co|car|carl[oa]|quel[oa]|quemosl[oa]|quemos|que(?: eso)?))(?: (?:mejor|la solicitud|una solicitud))?|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:(?:lets|let us|let me|ill|i will|id rather|i would rather|can i|i want to|i can) )?(?:just )?(?:post|publish)(?: (?:it|that|one|what i need))?(?: instead)?|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
-type Dicho={/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean;/** A danger that no rule knew, read by the model in the question it was already asked. */peligro?:Peligro|null};
+type Dicho={/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean;/** A danger that no rule knew, read by the model in the question it was already asked. */peligro?:Peligro|null;/** The chat as it goes, only when there is no form open. */turnos?:{role:'user'|'assistant';content:string}[];profesional?:boolean;sesion?:boolean};
 /** The chat of the browser forgets the old form, unless this answer opens a search of its own. */
 async function conFinDeFlujo(r:Response):Promise<Response>{
  if(!r.ok)return r;
@@ -226,6 +227,45 @@ async function conOpciones(r:Response,dicho:Dicho):Promise<Response>{
  // «Ok» as the first message is not a goodbye.
  const solas=(dicho.antes.length?['emergencia','cierre','gracias'] as const:['emergencia','cierre'] as const).map(t=>{const x=respuestaFija(t,dicho.locale);return x.kind==='answer'?x.text:'';}).concat(solasDePeligro(dicho.locale));
  return Response.json({...cuerpo,...(cuerpo.replies?{replies:conSalida(dicho.cliente?cuerpo.replies.map(x=>paraUnCliente(x,dicho.locale)):cuerpo.replies,items,solas)}:{})},{headers});
+}
+/** Round 57: an answer that says nothing of what was asked (the same card again, the category of a loose word, «I did not get that») is read once more
+ *  against the closed list of checked answers (elegir-respuesta.ts). Danger and health never go through here. */
+const BOTON_ESCRITO=/^(?:.* (?:cerca de mi|near me)|que necesito para registrarlo|what do i need to register it|y si mi negocio ya aparece|what if my business is already listed)$/;
+const COMO_ESTA=/^(?:(?:ya|aun|todavia|y|pero|es que|el|ella|mi \w+|and|but|he|she) )*(?:esta|estaba|quedo|sigue|lo tengo|la tengo|lo tenemos|la tenemos|tiene|respira|hes|shes|is(?! there)|its|was|has) /;
+const NOMBRA_DOCUMENTO=/\b(?:curriculum|cv|hoja de vida|carta|resume|cover letter)\b/;
+const PIDE_LA_HERRAMIENTA=/^(?:\S+ ){0,2}(?:como (?:hago|creo|empiezo|abro)|hacer|quiero hacer|ocupo hacer|abrir|how do i (?:make|create|start|open)|make|open) (?:(?:el|la|un|una|mi|my|a|the) )?(?:curriculum|cv|carta|resume|cover letter|letter|cotizacion|quote)\W*$/;
+async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
+ const turnos=dicho.turnos,texto=dicho.texto.trim();
+ if(!dicho.publico||!r.ok||!turnos||texto.length<4||texto.length>400||process.env.ASISTENTE_ELEGIR?.trim()==='off')return r;
+ // «Está en la cama», with somebody hurt or not answering: how they are, never a shop that sells beds. What was said about 9-1-1 stands.
+ const auxilio=turnos.filter(t=>t.role==='assistant').slice(-2).findLast(t=>t.content.includes('9-1-1'));
+ if(auxilio&&!dicho.peligro&&COMO_ESTA.test(fold(texto))&&!/\b(?:busco|ocupo|necesito|quiero|looking for|i need)\b/.test(fold(texto))){
+  const c=await r.json() as {replies?:AsistenteReply[]};
+  if(c.replies?.some(x=>'items' in x&&!!x.items?.length||'chips' in x&&!!x.chips?.length)&&!c.replies.some(x=>'text' in x&&!!x.text?.includes('9-1-1')))return Response.json({replies:[{kind:'answer',text:auxilio.content}],group:'general'},{headers});
+  return Response.json(c,{headers});
+ }
+ if(dicho.peligro||riesgoDe(texto,dicho.antes)||saludUrgente(texto,dicho.antes,dicho.locale)||temaFijo(texto)==='emergencia'||yaHerido(texto)||turnos.slice(-6).some(t=>t.role==='assistant'&&t.content.includes('9-1-1')))return r;
+ // A button says what it does: it is not a question to look for in the list.
+ if(BOTON_ESCRITO.test(fold(texto).replace(/[^a-z0-9ñ ]+/g,'').trim()))return r;
+ const cuerpo=await r.json() as {replies?:AsistenteReply[]},igual=()=>Response.json(cuerpo,{headers}),x=cuerpo.replies?.[0];
+ if(!x||cuerpo.replies!.length!==1||!('text' in x)||!x.text||x.kind!=='answer'&&x.kind!=='question')return igual();
+ const l=dicho.locale,dichos=turnos.filter(t=>t.role==='assistant').map(t=>t.content),asunto=asuntoDe('',dicho.antes,dichos),ultimo=dichos.at(-1)??'',lista='items' in x&&!!x.items?.length||'busqueda' in x&&!!x.busqueda;
+ const abierto=!!asunto||esVerificada(ultimo)||!/:$/.test(ultimo.trim().split('\n')[0]!)&&/ContrataCR|soporte|support|Cotizaciones|Quotes|rese[nñ]a|\breview\b|\b(?:su|mi|la) cuenta\b|\b(?:your|my|the) account\b/i.test(ultimo);
+ const flojo=esFlojo({text:x.text,lista},{texto,dichos,abierto,fichas:textosDeFicha(l)}),deRegla=porRegla(texto,asunto),/* Their own screen of photos is better than how it is done. */regla=deRegla==='per_casos'&&!flojo&&'href' in x&&/\/dashboard\//.test(x.href??'')?null:deRegla;if(!flojo&&!regla)return igual();
+ const ficha=textosDeFicha(l).some(f=>x.text!.startsWith(f));
+ // They ask for the tool itself, by its name: its card is the answer, also the second time.
+ if(ficha&&!regla&&PIDE_LA_HERRAMIENTA.test(fold(texto)))return igual();
+ const run=regla?null:await modeloDeFlujo(req)(),id=regla??(run?await elegirRespuesta({text:texto,turnos,...(flojo==='repite'&&!ficha?{propuesta:x.text}:{})},run,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION}):null),documento=asunto==='cv'||asunto==='carta'?asunto:null;if(id===IGUAL)return igual();
+ const v=id?textoVerificado(id,l,{sesion:!!dicho.sesion,profesional:!!dicho.profesional,asunto}):null,ya=!!v&&dichos.slice(-6).some(d=>d.trim().slice(0,380)===v.texto.trim().slice(0,380));
+ const da=(text:string,ruta:string|null,ir:string|null)=>Response.json({replies:[{kind:'answer',text,...(ruta&&ir?{href:/^https?:/.test(ruta)?ruta:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir}:{})}],group:'general'},{headers});
+ if(v)return da(ya?comoLeDecia(v.texto,l):v.texto,v.ruta,v.ir);
+ // «Y si no tengo…» goes on with what was being told; and makers of resumes, because of the word that was already on the table: nobody asked for one.
+ const deLaPalabra=flojo==='suelta'&&!!run&&(/^(?:y|and|pero|but) (?:si|que pasa si|if|what if) /.test(fold(texto))||!!documento&&/curr[ií]culum|resume|cover letter|carta/i.test(x.text)&&!/curr|\bcv\b|hoja de vida|resume|letter|carta/i.test(texto));
+ const pregunta=/\?\s*$/.test(texto)||/^(?:(?:y|and|pero|but) )?(?:que|como|cuando|cuant|donde|cual|puedo|se puede|what|how|when|where|which|can|do|does|is|should)\b/.test(fold(texto));
+ // The card of the tool is no answer to a question about what goes in it.
+ if(!(flojo==='repite'&&ficha&&!!documento&&!NOMBRA_DOCUMENTO.test(fold(texto)))&&!deLaPalabra&&!(flojo==='ficha'&&!!run&&pregunta))return igual();
+ const otra=enVezDeRepetir({documento:!!documento,pregunta,l});
+ return dichos.slice(-6).some(d=>d.trim()===otra)?igual():da(otra,documento?null:'/soporte',documento?null:l==='en'?'Go to support':'Ir a soporte');
 }
 /** Somebody is sick or hurt: hospitals, clinics, pharmacies or 9-1-1, never a request to post (urgencia.ts). */
 async function enUrgencia(r:Response,dicho:Dicho):Promise<Response>{
@@ -256,7 +296,7 @@ function oficioDelCatalogo(oficio:string,l:'es'|'en'):string{
 }
 const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|want|a|an|un|una|algun|looking for|el|the) )*(?:tecnicos?|reparador|technicians?|repair(?:man| guy| person)|tech)(?: (?:por favor|please|en|in|urgente?) ?.*)?$/;
 export async function POST(req:Request){
- const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conOpciones(atendida,dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
+ const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conOpciones(await conVerificada(req,atendida,dicho),dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
  const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',solo=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)?avisoSolo(riesgo as Peligro,dicho.texto,dicho.locale,!deRegla):null,grave=!!solo,aviso=riesgo?solo??conHumo(avisoDeSeguridad(riesgo,dicho.locale),dicho.texto,dicho.locale):temaFijo(dicho.texto)==='emergencia'?(dicho.texto?enHerida(dicho.texto,{antes:dicho.antes,dichos:[],peligro:t=>!!peligroDe(t),certera:()=>false,l:dicho.locale})?.texto:null)??fija:'';
  if(!aviso||dicho.avisos.includes(aviso))return r;
@@ -338,7 +378,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
 
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   // Safety is looked at on every message, also when the limit stops the rest.
-  Object.assign(dicho,{cliente:!!user&&!user.isProfessional,lugar:contexto==='publico'?memoriaDe(raw.lista)?.input.lugar??'':'',publico:contexto==='publico',texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
+  Object.assign(dicho,{cliente:!!user&&!user.isProfessional,sesion:!!user,profesional:!!user?.isProfessional,turnos:raw.flujo||raw.action==='confirm'?undefined:limpiarHistorial(raw.history),lugar:contexto==='publico'?memoriaDe(raw.lista)?.input.lugar??'':'',publico:contexto==='publico',texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
   let enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
   // A form left open in the chat from before: it is over, and this message is a normal one. What was saved stays where it is.
   if(enFlujo&&vaALaHerramienta(enFlujo.flujo.id)){dicho.cerro=true;enFlujo=null;}
@@ -437,7 +477,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    // «Does the second one deliver?»: that it is not known, and how to find out (pregunta-concreta.ts).
    const uno=preguntaConcreta(dicho,m),concreta=parte&&!(uno?.n&&parte.p!=='otros')?null:uno;
    // «What do I write to them»: the message itself, to copy.
-   if(m?.tool==='buscar_opciones'&&m.items.length&&PIDE_MENSAJE.test(fold(dicho)))return Response.json({replies:[{kind:'answer',text:datoDelTrabajo(dicho.trim(),{nombre:(m.input.que??'').toLowerCase(),lugar:m.input.lugar??'',dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),hay:true,l:locale,...(/(?<!\p{L})(?:in spanish|en espa[nñ]ol|in english|en ingl[eé]s)(?!\p{L})/iu.test(dicho)?{en:{l:/spanish|espa[nñ]ol/i.test(dicho)?'es' as const:'en' as const,nombre:(objetivoDe(m.input.que??'',locale)?.etiqueta[/spanish|espa[nñ]ol/i.test(dicho)?'es':'en']??'').toLowerCase()}}:{}),pedido:conSusPalabras(anteriores,m.input.que??'',m.input.lugar??'',locale,x=>(o=>o?fold(o.etiqueta[locale])===fold(m.input.que??''):null)(objetivoDe(x,locale))),contado:contadoDe(m)}),followUps:[{label:copia('comoContacto'),text:copia('comoContacto')},{label:copia('opcionSolicitud'),text:copia('opcionSolicitud'),clave:'publicar:'}]}],group:'buscar'},{headers});
+   if(m?.tool==='buscar_opciones'&&m.items.length&&(PIDE_MENSAJE.test(fold(dicho))||/* «Make it in Spanish», of the message that was just given. */fold(dicho).split(' ').length<=7&&/\b(?:in|en|al?) (?:spanish|espanol|english|ingles)\b/.test(fold(dicho))&&/(?:copiar este mensaje|copy this message|para copiar:|to copy:)/.test(limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'')))return Response.json({replies:[{kind:'answer',text:datoDelTrabajo(PIDE_MENSAJE.test(fold(dicho))?dicho.trim():'write the message',{nombre:(m.input.que??'').toLowerCase(),lugar:m.input.lugar??'',dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),hay:true,l:locale,...(/(?<!\p{L})(?:in spanish|en espa[nñ]ol|in english|en ingl[eé]s)(?!\p{L})/iu.test(dicho)?{en:{l:/spanish|espa[nñ]ol/i.test(dicho)?'es' as const:'en' as const,nombre:(objetivoDe(m.input.que??'',locale)?.etiqueta[/spanish|espa[nñ]ol/i.test(dicho)?'es':'en']??'').toLowerCase()}}:{}),pedido:conSusPalabras(anteriores,m.input.que??'',m.input.lugar??'',locale,x=>(o=>o?fold(o.etiqueta[locale])===fold(m.input.que??''):null)(objetivoDe(x,locale))),contado:contadoDe(m),incluir:pidioIncluir(dicho,anteriores)}),followUps:[{label:copia('comoContacto'),text:copia('comoContacto')},{label:copia('opcionSolicitud'),text:copia('opcionSolicitud'),clave:'publicar:'}]}],group:'buscar'},{headers});
    if(concreta&&m){
     const x=concreta.n?m.items[concreta.n-1]:undefined,f=x?fichaDeEnlace(x.href):null,limite=f?await limiteDeTableros(req,['ver_ficha']):null;if(limite)return limite;
     const leida=f?.tipo==='negocio'?await proposeCall({tool:getTool('ver_ficha')!,input:{...f,tema:'telefono'}},ctx):null,horas=f?.tipo==='negocio'&&concreta.tema==='horario'?await proposeCall({tool:getTool('ver_ficha')!,input:{...f,tema:'horario'}},ctx):null,horario=horas?.kind==='answer'&&/\d/.test(horas.text)?horas.text:'',tel=leida?.kind==='answer'?/\+?\d[\d -]{6,}\d/.exec(leida.text)?.[0]??'':'',profesional=x?f?.tipo==='profesional':m.items.every(y=>/\/profesionales\//.test(y.href));
