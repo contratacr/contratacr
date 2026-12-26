@@ -12,8 +12,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { readRecentVisits, type RecentVisit, type RecentVisitSurface } from "@/lib/recent-visits";
 import { useToquePropio } from "@/hooks/use-toque-propio";
-import { useRouter } from "next/navigation";
-import { alTocarEnlaceDeVentana, useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 
 const MARKETPLACE_CONTROL_COPY = {
   es: {
@@ -149,7 +148,6 @@ export function MarketplaceSearch({
   const [recents, setRecents] = useState<string[]>([]);
   const [visitas, setVisitas] = useState<RecentVisit[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const fullInputRef = useRef<HTMLInputElement>(null);
   const fullSecondaryInputRef = useRef<HTMLInputElement>(null);
@@ -537,7 +535,7 @@ export function MarketplaceSearch({
                         <Link
                           key={visita.id}
                           href={visita.href}
-                          onClick={(evento) => alTocarEnlaceDeVentana(() => closeMobileSearch(), (href) => router.push(href))(evento)}
+                          onClick={() => closeMobileSearch()}
                           className="flex min-h-14 w-full items-center gap-4 rounded-xl px-1 text-left transition hover:bg-[#f4f8fb]"
                         >
                           <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#eef5f9] text-[13px] font-extrabold text-[#0d5c86]">
