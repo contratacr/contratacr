@@ -10,6 +10,8 @@ const BORDE_SUAVE = 28;
 // Desde cuánto asoma una opción para que su corte ya sea señal de «hay más» y
 // baste el desvanecido corto.
 const SOLIDO_MIN = 40;
+// Lo que ocupa la flechita en el borde.
+const HUECO_DE_SENAL = 22;
 
 function asomo(carril: HTMLElement, lado: "izquierda" | "derecha") {
   const caja = carril.getBoundingClientRect();
@@ -57,9 +59,9 @@ function anchoDeBorde(asomado: number) {
  *
  * Devuelve la máscara lista para `mask-image` (o `undefined` cuando todo cabe) y
  * por qué lados hay más. `clave`: cambia cuando la fila aparece o se reemplaza
- * después de montar.
+ * después de montar. `conSenal`: el borde queda libre para la flechita de ScrollRail, y el rótulo se desvanece antes de ella.
  */
-export function useDesvanecidoDeCarril(ref: RefObject<HTMLElement | null>, clave?: unknown) {
+export function useDesvanecidoDeCarril(ref: RefObject<HTMLElement | null>, clave?: unknown, conSenal = false) {
   const [bordes, setBordes] = useState({ izquierda: 0, derecha: 0, hayIzquierda: false, hayDerecha: false });
 
   const medir = useCallback(() => {
@@ -100,9 +102,10 @@ export function useDesvanecidoDeCarril(ref: RefObject<HTMLElement | null>, clave
     };
   }, [medir, ref, clave]);
 
+  const libre = conSenal ? HUECO_DE_SENAL : 0;
   const mascara = (bordes.izquierda <= 0 && bordes.derecha <= 0)
     ? undefined
-    : `linear-gradient(to right, ${bordes.izquierda > 0 ? `transparent 0, #000 ${bordes.izquierda}px` : "#000 0"}, ${bordes.derecha > 0 ? `#000 calc(100% - ${bordes.derecha}px), transparent 100%` : "#000 100%"})`;
+    : `linear-gradient(to right, ${bordes.izquierda > 0 ? `transparent ${libre}px, #000 ${libre + bordes.izquierda}px` : "#000 0"}, ${bordes.derecha > 0 ? `#000 calc(100% - ${libre + bordes.derecha}px), transparent calc(100% - ${libre}px)` : "#000 100%"})`;
 
   return { mascara, hayIzquierda: bordes.hayIzquierda, hayDerecha: bordes.hayDerecha };
 }

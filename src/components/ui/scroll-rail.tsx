@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { useActivaALaVista } from "@/hooks/use-activa-a-la-vista";
 import { useDesvanecidoDeCarril } from "@/hooks/use-desvanecido-de-carril";
 import { useArrastreHorizontal } from "@/hooks/use-arrastre-horizontal";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Un carril horizontal (filtros, pestañas, nombres de sección) que dice "hay
@@ -21,7 +22,7 @@ export function ScrollRail({
   role,
   conFlechas = false,
   asomoMinimo = 0,
-  sombra = false,
+  conSenal = false,
   carrilRef,
 }: {
   className?: string;
@@ -43,17 +44,16 @@ export function ScrollRail({
    */
   asomoMinimo?: number;
   /**
-   * Para pestañas de solo texto sobre blanco: si el corte cae justo en el hueco
-   * entre dos rótulos, el desvanecido no se ve (blanco sobre blanco). Una sombra
-   * tenue en el borde lo dice igual, sin mover ni tapar nada.
+   * Para pestañas de solo texto: el rótulo cortado se desvanece antes del borde y ahí queda una flechita que dice por
+   * dónde sigue (dueño, 26-dic-2026; antes era una sombra gris). No es un botón: el toque llega a la pestaña que anuncia.
    */
-  sombra?: boolean;
+  conSenal?: boolean;
   /** Si quien lo usa también necesita la fila (p. ej. el subrayado que se desliza). */
   carrilRef?: RefObject<HTMLDivElement | null>;
 }) {
   const propio = useRef<HTMLDivElement | null>(null);
   const ref = carrilRef ?? propio;
-  const { mascara, hayIzquierda, hayDerecha } = useDesvanecidoDeCarril(ref);
+  const { mascara, hayIzquierda, hayDerecha } = useDesvanecidoDeCarril(ref, undefined, conSenal);
   useActivaALaVista(ref);
   useArrastreHorizontal(ref);
   // Lo que asoma por el borde tiene que NOTARSE: si la opción cortada se ve
@@ -94,17 +94,21 @@ export function ScrollRail({
       >
         {children}
       </div>
-      {sombra && ([["izquierda", hayIzquierda], ["derecha", hayDerecha]] as const).map(([lado, hay]) => (
+      {conSenal && ([["izquierda", hayIzquierda, ChevronLeft], ["derecha", hayDerecha, ChevronRight]] as const).map(([lado, hay, Flecha]) => (
         <span
           key={lado}
           aria-hidden="true"
-          data-carril-sombra={lado}
+          data-carril-senal={lado}
           data-hay={hay ? "" : undefined}
           className={cn(
-            "pointer-events-none absolute inset-y-0 w-6 from-[#162543]/[0.14] to-transparent opacity-0 transition-opacity duration-150 data-[hay]:opacity-100",
-            lado === "derecha" ? "right-0 bg-gradient-to-l" : "left-0 bg-gradient-to-r",
+            "pointer-events-none absolute inset-y-0 flex w-6 items-center justify-center text-[#52627a] opacity-0 transition-opacity duration-150 data-[hay]:opacity-100",
+            lado === "derecha" ? "right-0" : "left-0",
+            // Donde ya salen los botones de la computadora, la señal sobra.
+            "lg:[@media(hover:hover)]:hidden",
           )}
-        />
+        >
+          <Flecha className="h-[18px] w-[18px]" strokeWidth={2.2} />
+        </span>
       ))}
       <FlechasDeCarril carril={ref} enMargen={conFlechas} />
     </div>

@@ -1,3 +1,4 @@
+import { categoryImagePosition, categoryImageUrl } from "@/lib/data/category-images";
 import { getTranslations } from "next-intl/server";
 import { dibujarTarjeta } from "@/lib/seo/tarjeta";
 import { OG_TAMANO, OG_TIPO, fotoDeTarjeta } from "@/lib/seo/tarjeta-de-ficha";
@@ -14,9 +15,19 @@ export const PANTALLAS_CON_IMAGEN = [
 ] as const;
 export type PantallaConImagen = (typeof PANTALLAS_CON_IMAGEN)[number];
 
+/** La foto de cada pantalla general: la de un servicio que la representa, la misma del sitio. Las demás van solo con la marca. */
+const FOTO_DE_PANTALLA: Partial<Record<PantallaConImagen, string>> = {
+  profesionales: "mecanica", empleos: "consultoria", promociones: "pintura", solicitudes: "plomeria", "publicar-solicitud": "remodelacion",
+  cotizar: "contabilidad", "guias-de-precios": "construccion", categorias: "carpinteria", inmuebles: "bienes_raices", eventos: "dj_sonido",
+};
+
 export async function tarjetaDePantalla(locale: string, pantalla: PantallaConImagen) {
   const t = await getTranslations({ locale, namespace: "tarjetaSocial.pantallas" });
-  return dibujarTarjeta({ titulo: t(`${pantalla}.titulo`), detalle: t(`${pantalla}.detalle`) });
+  const servicio = FOTO_DE_PANTALLA[pantalla];
+  return dibujarTarjeta({
+    titulo: t(`${pantalla}.titulo`), detalle: t(`${pantalla}.detalle`),
+    foto: servicio ? await fotoDeTarjeta(categoryImageUrl(servicio), parseInt(categoryImagePosition(servicio), 10) || 50) : null,
+  });
 }
 
 /** Una sección del directorio, con la misma foto que tiene en la portada; cualquier otra cosa, la imagen general. */

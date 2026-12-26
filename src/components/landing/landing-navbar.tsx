@@ -21,7 +21,7 @@ import { useRouter as useRouterDeNext } from "next/navigation";
 
 import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useTransition, type ReactNode } from "react";
 import { soltarFoco } from "@/lib/soltar-foco";
-import { Sparkles,
+import { Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
   Briefcase, LayoutGrid, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
@@ -1226,7 +1226,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   // Navigation uses the same semibold weight as the panel, with a modest size hierarchy.
   const mobileDrawerItemClass =
-    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[62px] py-[11px] text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
+    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[clamp(48px,6.2dvh,62px)] py-1 text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
   const mobileDrawerTextClass = "min-w-0 flex-1 whitespace-normal break-words";
 
   // Una sola barra superior: si la pantalla actual publica un título de sección
@@ -2992,7 +2992,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </button>
               </div>
             </div>
-            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pb-7 pt-3">
+            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pb-3 pt-1">
               <nav className="flex flex-col">
                 {user ? (
                   <>
@@ -3035,6 +3035,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     ContrataCR y el menú es donde alguien nuevo mira qué puede hacer. */}
                 {/* Directory on (owner decision 2026-11-21): Servicios and Lugares are the first two rows, as accordions
                     with the same weight; then Promociones, Solicitudes, Empleos and the business entry. */}
+                {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
+                <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
+                  <DrawerIcon><Home /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
+                </Link>
                 {/* «Buscar», general (owner 2026-12-11): professionals, businesses and categories in one search — the same
                     search sheet as the header's magnifier. Then Categorías. */}
                 <button
@@ -3183,12 +3188,15 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </div>
 
               </nav>
+            </div>
+            {/* The foot never scrolls away (owner 2026-12-26): signing in, the networks and «Salir» stay in sight however many options there are. */}
+            <div data-menu-pie className="shrink-0 border-t border-[#e5e9ee] bg-white px-6 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
               {/* Account actions stay together; brand social links finish the drawer. */}
               {/* Como Angi: «Ingresar» con borde y «Crear cuenta» lleno, separados
                   de la lista. shrink-0: el cajón es columna flexible y al abrir
                   «Ayuda y soporte» los botones se encogían. */}
               {!user && (
-                <div className="mt-5 grid shrink-0 grid-cols-2 gap-3">
+                <div className="mt-3 grid shrink-0 grid-cols-2 gap-3">
                   <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="order-1 flex h-12 w-full items-center justify-center rounded-full border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#f8fafc]">
                     {t("signUp")}
                   </Link>
@@ -3200,7 +3208,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
               {/* 320 px (2026-12-14): English, the three networks and «Salir» did not fit in one line and the footer scrolled
                   sideways; below 360 px the spacing tightens and the row may wrap instead of overflowing. */}
-              <div data-mobile-menu-footer className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-0.5 bg-white pb-2 min-[360px]:flex-nowrap min-[360px]:gap-1">
+              <div data-mobile-menu-footer className="mt-1 flex shrink-0 flex-wrap items-center justify-between gap-0.5 bg-white min-[360px]:flex-nowrap min-[360px]:gap-1">
                 <div data-mobile-menu-account-actions className="contents">
                 <button
                   type="button"

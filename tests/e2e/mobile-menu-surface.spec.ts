@@ -38,6 +38,10 @@ for (const native of [false, true]) {
     const socials=menu.getByTestId('mobile-menu-social-links');
     await expect(socials).toHaveAccessibleName('Síganos');
     const footer=menu.locator('[data-mobile-menu-footer]');
+    // Owner 2026-12-26: «Inicio» is an option, and the foot (networks included) stays in sight without scrolling.
+    await expect(menu.locator('[data-menu-home]')).toHaveText('Inicio');
+    await body.evaluate(el=>{el.scrollTop=0});
+    const foot=(await footer.boundingBox())!;expect(foot.y+foot.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     const language=footer.getByRole('button',{name:'English',exact:true});
     const languageBox=(await language.boundingBox())!,socialBox=(await socials.boundingBox())!;
     expect(Math.abs(languageBox.y+languageBox.height/2-socialBox.y-socialBox.height/2)).toBeLessThan(1);

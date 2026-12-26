@@ -5532,3 +5532,15 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Perfil y negocio: su calificación, solo si ya tiene reseñas en ContrataCR.
 - [ ] En pequeño (WhatsApp, comentario de Facebook) no se corta ningún texto.
 - Un enlace ya compartido puede seguir con la imagen anterior: la guarda cada red.
+- [ ] La foto ocupa el ancho y se funde en el azul; el logo completo de letras blancas va al pie, sin contenedor. Sin foto, el logo grande arriba.
+
+## "Inicio" en el menú del teléfono (26 dic 2026)
+
+- [ ] "Inicio" abre la portada, también desde la app y con el asistente abierto.
+- [ ] El idioma, las redes y "Salir" (o los botones de entrar) quedan siempre a la vista; si no caben todas las opciones, se desliza solo la lista.
+- [ ] Se ve bien sin sesión, como cliente, como profesional y con "Ayuda y soporte" abierto, también en un teléfono pequeño.
+
+## Señal de "hay más" en las pestañas de un perfil o negocio (26 dic 2026)
+
+- [ ] La pestaña cortada se desvanece limpia y queda una flechita al borde, sin sombra gris; aparece solo del lado donde hay más.
+- [ ] Tocar cerca de la flechita abre la pestaña que anuncia. Al llegar al final, la flechita se va.

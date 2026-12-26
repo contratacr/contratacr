@@ -712,7 +712,6 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
   }
 
   body.ccr-native-app .ccr-mobile-drawer-scroll {
-    padding-bottom: max(env(safe-area-inset-bottom), 0.75rem) !important;
     overscroll-behavior-y: contain;
   }
 

@@ -9,7 +9,7 @@ import { categorySlug } from "@/lib/data/category-slug";
  * Facebook y WhatsApp guardan la imagen por su dirección (developers.facebook.com/docs/sharing/webmasters/images): si
  * cambia el dibujo, hay que cambiar VERSION_DE_IMAGEN para que tomen la nueva.
  */
-export const VERSION_DE_IMAGEN = "og-20261226";
+export const VERSION_DE_IMAGEN = "og-20261226c";
 export const IMAGEN_ANCHO = 1200, IMAGEN_ALTO = 630;
 
 const IDIOMAS = ["es", "en"];
