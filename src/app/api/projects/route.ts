@@ -763,18 +763,20 @@ export async function PATCH(req: NextRequest) {
   // la descripción, igual que al publicar, para que no se quede contando otra
   // cosa.
   if (action === "edit") {
-    const { data: project } = await admin
+    const primero = areaWrite("solicitudes") ? await import("@/lib/projects/editar-primero") : null, vista = await primero?.paraEditar(String(id), uid) ?? null;
+    const leer = async () => (await admin
       .from("projects")
       .select("client_id, status, title, description, category_id, provincia_id, canton_id")
       .eq("id", id)
-      .maybeSingle();
+      .maybeSingle()).data;
+    let project = vista ?? await leer();
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
 
     const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : "";
     if (!categoryId) return NextResponse.json({ error: mensajeDeError(req, { es: "Elija el servicio que necesita.", en: "Choose the service you need." }) }, { status: 400 });
     // Una solicitud guiada (650) ya dice qué hay que hacer con sus respuestas: ahí la descripción es "algo más".
-    const { data: modo } = await admin.from("projects").select("contact_mode").eq("id", id).maybeSingle();
+    const { data: modo } = vista ? { data: vista } : await admin.from("projects").select("contact_mode").eq("id", id).maybeSingle();
     const guiada = (modo as { contact_mode?: string } | null)?.contact_mode === "proposals";
     if (!description && !guiada) return NextResponse.json({ error: mensajeDeError(req, { es: "Cuéntenos qué hay que hacer.", en: "Tell us what needs doing." }) }, { status: 400 });
 
@@ -786,10 +788,18 @@ export async function PATCH(req: NextRequest) {
       title: description ? deriveTitle(getCategoryLabel(categoryId), description) : project.title,
       provincia_id: provinciaId,
       canton_id: cantonId,
-      updated_at: new Date().toISOString(),
     };
-    const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update(cambios).eq("id", id));
-    if (error) return respuestaDeFallo(req, "projects", error);
+    const updated_at = new Date().toISOString();
+    if (!vista || !await primero!.editarPrimero(String(id), uid, vista, cambios)) {
+      if (vista) {
+        // The database decides: whose it is, and what it said, as it is there.
+        project = await leer();
+        if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
+        if (!description) cambios.title = project.title;
+      }
+      const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ ...cambios, updated_at }).eq("id", id));
+      if (error) return respuestaDeFallo(req, "projects", error);
+    }
     await auditUserAction(admin, req, {
       actorUserId: uid,
       actorRole: "client",
@@ -798,7 +808,7 @@ export async function PATCH(req: NextRequest) {
       entityId: id,
       entityOwnerUserId: project.client_id,
       beforeData: { title: project.title, description: project.description, category_id: project.category_id, provincia_id: project.provincia_id, canton_id: project.canton_id },
-      afterData: cambios,
+      afterData: { ...cambios, updated_at },
     });
     return NextResponse.json({ success: true });
   }

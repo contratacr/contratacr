@@ -1,6 +1,6 @@
 # Solicitudes, propuestas, empleos, postulaciones y promociones: ¿primero en D1?
 
-Fecha: 2026-12-25. Orden 6 de `escrituras-d1.md`, sección 8. **Decisión: publicar y editar lo propio, todavía no.** Primero las cuentas (`cuentas-d1.md`). Cerrar, pausar y archivar lo propio están construidos y apagados (sección 7). Al 2026-12-26 sí están construidas, apagadas, enviar y elegir propuestas: `solicitudes-d1.md`, sección 12. Aquí está el inventario, para no repetirlo.
+Fecha: 2026-12-25. Orden 6 de `escrituras-d1.md`, sección 8. **Decisión: publicar lo propio, todavía no** (sección 9). Construidos y apagados: cerrar, pausar y archivar (sección 7) y corregir una solicitud (sección 8). Al 2026-12-26 sí están construidas, apagadas, enviar y elegir propuestas: `solicitudes-d1.md`, sección 12. Aquí está el inventario, para no repetirlo.
 
 ## 1. Lo que costaría y lo que ahorraría
 
@@ -98,9 +98,29 @@ Con cada área ya guardando primero (`solicitudes-d1.md`, sección 12; `empleos-
 
 Con el interruptor de cada área, igual que sus secciones. Para quitar el SQL: las dos variables en 0, las colas vacías y la reversa de la 900, antes que la de la 859.
 
-### Lo que falta
-
-- **Promociones:** su copia solo tiene título y fecha.
-- **Publicar y editar:** sección 4.
-
 Pruebas: `cerrar-primero-d1.test.mjs` (13) y `postular-primero-d1.test.mjs` (20). Sin comprobar: Supabase alojado, D1 remota, dos conexiones de verdad a la vez y navegadores.
+
+## 8. Corregir una solicitud
+
+Fecha: 2026-12-26. **Apagado**, con `REQUESTS_D1_WRITE`, y nada aplicado. SQL 901, después de la 900; sin D1 nueva. Contado al correr la ruta real, sin la sesión: de 4 consultas a **1**, el envío (más una con el tablero copiado).
+
+- **Solo lo que el cliente escribió:** servicio, texto, título y zona. D1 lo acepta si la solicitud es suya, está como la vio, no tiene nada en camino y no hay sanción.
+- **Supabase toma las palabras solo si D1 dice que es una edición** (`editar:` en `proposal_tells`, con la hora exacta) y si nadie cambió la solicitud después. Así un cierre nunca trae de vuelta un texto viejo.
+- **Si D1 no confirma, o hay algo en camino,** se guarda en Supabase como hoy. Lo que D1 tuviera es más viejo y Supabase lo deja fuera.
+- **Lo que Supabase no acepta** vuelve a como estaba, con la respuesta de siempre.
+
+Encender: la 901 antes de poner `REQUESTS_D1_WRITE` en 1 o, si ya está en 1, antes de desplegar este código. Sin ella nada se pierde: D1 nota que Supabase no tomó el cambio y la ruta lo guarda por el camino de hoy; pero, si Supabase no contestaba en ese momento, la edición se descarta al llegar. Regresar: el interruptor de siempre; la reversa de la 901 va antes que la de la 900, con la variable en 0 y sin cola.
+
+Pruebas: `editar-primero-d1.test.mjs` (12). Sin comprobar: lo mismo que en la sección 7.
+
+## 9. Lo que no se construyó, y por qué
+
+| Acción | Qué la detiene |
+|---|---|
+| Publicar una solicitud | la fila lleva teléfono, correo, presupuesto y, en salud, los datos de otra persona, que por decisión no están en D1. Además cambia la cuenta (identidad) y avisa a todo el oficio |
+| Publicar o editar un empleo | lleva el número de contacto, que tampoco está en D1; el de un cliente cambia además su perfil de empleador y pasa por aprobación |
+| Volver a publicar o sacar al tablero | muestra algo a todos: con una copia atrasada podría saltarse una sanción. Se usa muy poco |
+| Eliminar | arrastra lo de otras personas en la base |
+| Promociones | no hay copia de la fila, solo título y fecha. Copiarlas agrega una tabla y una tarea para ahorrar una consulta en acciones raras |
+
+**Para seguir hace falta decidir** si esos datos de contacto pueden vivir en D1, cifrados o en una base aparte. Sin eso, publicar se muda el día que se deje Supabase, junto con las cuentas. Mientras tanto no conviene insistir: son acciones raras y no quitan carga.

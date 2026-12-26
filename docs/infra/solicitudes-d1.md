@@ -96,7 +96,7 @@ Consultas a Supabase, contadas al correr las rutas reales. Sin la sesión.
 
 Aparte, igual en los dos casos: la tarjeta en Mensajes o abrir la conversación, y una más al elegir con el tablero copiado (`tableros`).
 
-Cancelar y archivar la solicitud, con la misma variable: `publicaciones-primero-d1.md`, sección 7. Siguen por el camino de hoy: publicar, editar, reabrir y eliminar la solicitud, y retirar o rechazar. **Postularse a un empleo no está:** `publicaciones-primero-d1.md`, sección 6.
+Cancelar, archivar y corregir la solicitud, con la misma variable: `publicaciones-primero-d1.md`, secciones 7 y 8. Siguen por el camino de hoy: publicar, reabrir y eliminar la solicitud, y retirar o rechazar. **Postularse a un empleo no está:** `publicaciones-primero-d1.md`, sección 6.
 
 ### Quién manda
 
@@ -109,7 +109,7 @@ Cancelar y archivar la solicitud, con la misma variable: `publicaciones-primero-
 | La cola es por solicitud, no por persona | Elegir, cancelar, reabrir o eliminar espera antes las propuestas que estén en camino. Si no llegan: 503 y no cambia nada |
 | Restricciones y sanciones (261) | La ruta lo mira antes de enviar o corregir, con cualquier interruptor, y Supabase otra vez al guardar (859). Lo que rechazan tampoco se elige. Con `sanciones-d1.md` encendido, además, D1 no acepta nada de una cuenta o solicitud con una sanción |
 
-`apply_projects` solo acepta una elección y, desde la 900, que su cliente la cierre o la archive. Ningún otro cambio de una solicitud entra por ahí, aunque D1 lo diga.
+`apply_projects` solo acepta una elección y, desde la 900, que su cliente la cierre, la archive o la corrija (901). Ningún otro cambio de una solicitud entra por ahí, aunque D1 lo diga.
 
 ### Si algo falla
 
