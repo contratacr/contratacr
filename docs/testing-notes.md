@@ -5445,3 +5445,15 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "¿Tienen oficina?", "is there an iPhone app", "ellos ven mi dirección" (después de una solicitud): contesta del sitio, no busca negocios.
 - [ ] "Me piden plata para el uniforme" (después de un empleo): advierte que no pague y cómo reportarlo.
 - [ ] "Cambiar mi número de teléfono": abre Mi perfil. "Cambiar mi correo": Cuenta y seguridad, sin nombrar Facebook.
+
+## Asistente: descuento, atragantado y mensajes; guías de precios (2026-12-26, ronda 59, `docs/asistente/rondas.md`)
+
+- [ ] Una suma de 48 mil, "10 por ciento de descuento", "y agregue mil del envío": ₡44.200, y dice cuánto sería con la rebaja sobre todo. "El descuento es sobre todo": ₡44.100.
+- [ ] "Mi hijo se está atragantando", "ya lo botó": no repite los golpes; dice qué vigilar y cuándo llamar al 9-1-1. "Todavía no sale": sigue con los golpes.
+- [ ] "Write a note to my cleaner that..." y "necesito avisarle al señor del jardín que...": un mensaje para esa persona, no una carta de empleo.
+- [ ] "Uno a 15 mil y los otros dos a 20": ₡55.000.
+- [ ] "¿Cuánto cobra una niñera?" y "how much is a babysitter?": de ₡3.000 a ₡4.000 por hora y dice que es de la zona de Uvita y Osa. Abra la guía de Cuidado infantil: 10 fuentes, y "qué cambia el precio" avisa que en otras zonas puede ser distinto.
+- [ ] "¿Cuánto cuesta el mantenimiento de un jardín?": típico ₡20.000 por visita. "¿Y de una computadora?": típico ₡15.000.
+- [ ] "¿Cuánto cobran por chapear un lote?": avisa que no hay precio solo de eso y muestra el del jardín como lo más parecido.
+- [ ] "¿Cuánto cuesta abrir una sociedad?": muestra 4 precios sueltos, sin precio típico.
+- [ ] /guias-de-precios: sale Cuidado infantil en el índice; los enlaces de las fuentes abren.

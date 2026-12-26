@@ -147,7 +147,7 @@ const herramienta=defineTool({
   // Chosen by what they told and not by the question: said so, it may not be their job.
   const parecido=!enLaPregunta.length&&pedidos.length&&!deEsaMedida.length?l('Por lo que me contó, esto es lo más parecido que tiene la guía. ','From what you told me, this is the closest the guide has. '):'';
   // Cutting the grass has no price of its own: the nearest is a visit of upkeep, and it is said.
-  const casi=CHAPIA.test(normalizeText(`${i.trabajo} ${ctx.contado??''}`))&&pedidos.length>0&&pedidos.every(j=>/mantenimiento/i.test(j.es))&&!/\b(?:mantenimiento|maintenance|upkeep)\b/.test(normalizeText(`${i.trabajo} ${ctx.contado??''}`))?l('No tengo un precio publicado solo de cortar el zacate o chapear: esto es lo más parecido, y no es lo mismo. ','I have no published price just for cutting the grass: this is the closest, and it is not the same. '):'';
+  const casi=CHAPIA.test(normalizeText(`${i.trabajo} ${ctx.contado??''}`))&&(pedidos.length?pedidos:conRango).length>0&&(pedidos.length?pedidos:conRango).every(j=>/mantenimiento/i.test(j.es))&&!/\b(?:mantenimiento|maintenance|upkeep)\b/.test(normalizeText(`${i.trabajo} ${ctx.contado??''}`))?l('No tengo un precio publicado solo de cortar el zacate o chapear: esto es lo más parecido, y no es lo mismo. ','I have no published price just for cutting the grass: this is the closest, and it is not the same. '):'';
   const fecha=guia?l(`Actualizado el ${dateLabel(guia.updated,en)}.`,`Updated on ${dateLabel(guia.updated,en)}.`):'';
   if(!conRango.length&&sueltos.length===1){
    const s=sueltos[0]!,que=en?s.en:s.es;
@@ -163,7 +163,7 @@ const herramienta=defineTool({
   const cierre=l('El precio final lo pone cada quien según el trabajo.','Each one sets the final price depending on the job.');
   const texto=filas.length?`${l('Estos son precios publicados en Costa Rica, no una cotización:','These are prices published in Costa Rica, not a quote:')}\n${filas.map(f=>`• ${f}`).join('\n')}\n${l('La mitad de los precios publicados está entre esos montos. No todos dicen si incluyen el IVA.','Half of the published prices are between those amounts. Not all of them say whether VAT is included.')} ${conRango.some(variesALot)?`${VARIES[en?1:0]} `:''}${tambien}${cierre} ${fecha}`
    :`${l('Todavía no hay precios suficientes para darle un monto típico. Esto es lo publicado; la fuente de cada uno está en la guía:','There are not enough published prices to tell you a typical amount yet. This is what is published; the guide has the source of each one:')}\n${lista.join('\n')}\n${cierre} ${fecha}`;
-  return {kind:'answer',text:parecido+texto,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),
+  return {kind:'answer',text:(casi||parecido)+texto,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),
    followUps};
  },
 });
