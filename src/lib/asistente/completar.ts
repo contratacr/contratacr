@@ -23,7 +23,8 @@ export function lugarSolo(text:string,idioma:'es'|'en'):{etiqueta:string;/** As 
 }
 /** Of the places with one name, the ones that match what was answered. */
 function elegidos(d:LugarDudoso,text:string,/** Which one was just asked. */preguntado:boolean):LugarDudoso['sitios']{
- const t=` ${fold(text)} `,dicho=(n:string|null)=>!!n&&t.includes(` ${fold(n)} `),limpio=(n:string)=>ALREDEDOR.test(t.replace(` ${fold(d.nombre)} `,' ').replace(` ${fold(n)} `,' ').replace(/\s+/g,' ').trim());
+ // «The Heredia one, not Pérez Zeledón»: the one they rule out is not the answer.
+ const nombres=[...new Set(d.sitios.flatMap(l=>[l.canton,l.provincia]).filter((n):n is string=>!!n).map(fold))],todo=` ${fold(text)} `,sinNo=nombres.reduce((x,n)=>x.replace(new RegExp(` (?:y |and )?(?:no|not) (?:(?:el|la|the|that|in|en|de|of|one) )*${n}(?= )`),' '),todo),t=nombres.some(n=>sinNo.includes(` ${n} `))?sinNo:todo,dicho=(n:string|null)=>!!n&&t.includes(` ${fold(n)} `),limpio=(n:string)=>ALREDEDOR.test(t.replace(` ${fold(d.nombre)} `,' ').replace(` ${fold(n)} `,' ').replace(/\s+/g,' ').trim());
  const canton=d.sitios.filter(l=>l.canton!==l.provincia&&dicho(l.canton)&&fold(l.canton!)!==fold(d.nombre)&&limpio(l.canton!));if(canton.length)return canton;
  const provincia=d.sitios.filter(l=>dicho(l.provincia)&&limpio(l.provincia)&&(!d.habitual||preguntado));
  return provincia.length>1&&provincia.some(l=>l.canton===l.provincia)?provincia.filter(l=>l.canton===l.provincia):provincia;
@@ -44,6 +45,9 @@ export function completar(text:string,antes:readonly string[],idioma:'es'|'en'):
   // None of them: another place for the same need.
   const otro=dudoso.habitual?null:lugarSolo(text,idioma);if(otro&&!lugarDudoso(text)&&!lugarSolo(previo,idioma))return conLugar(previo,dudoso.frase,otro.etiqueta);
  }
+ // «El de Heredia», after «en Santo Domingo»: which one it is, not the whole province.
+ const cerca=previo&&!dudoso?lugarEnFrase(previo):null,prov=cerca?.lugar.cantonId&&cerca.lugar.canton!==cerca.lugar.provincia?fold(cerca.lugar.provincia):'';
+ if(prov&&new RegExp(`^(?:(?:no|si|es|era|yes|its|it is|perdon|sorry) )*(?:(?:el|la) (?:de|que (?:esta|queda) en)|(?:the|that) one in|(?:the )?(?=${prov} one)) ?${prov}(?: one)?$`).test(t))return `${idioma==='en'?'in':'en'} ${cerca!.frase}`;
  const dato=OTRO_DATO.exec(t)?.[1];
  if(dato&&(temaDeCuenta(previo)==='telefono'||DE_CUENTA.test(fold(previo)))){const x=CUAL.find(([r])=>r.test(dato))!;return idioma==='en'?`change my ${x[2]}`:`cambiar mi ${x[1]}`;}
  // «Bueno, una cotización entonces», after being told that invoices are not made here.

@@ -48,6 +48,8 @@ export type Accion=
  |{a:'sin_categoria'}
  /** «¿Aceptan tarjeta?», «¿pueden venir mañana?»: about all of the list, and the profiles do not say it. */
  |{a:'pregunta_a_todos'}
+ /** «Que abra domingo»: the list cannot be filtered by a day (comprobar.ts). */
+ |{a:'dia'}
  |{a:'empleo';puesto:string;lugar:string}|{a:'flujo';id:string}
  |{a:'negocio_propio';tema?:TemaDeNegocio}|{a:'no_claro'}|{a:'otra_cosa'}
  // Only inside a guided flow.
@@ -117,7 +119,7 @@ export function sobreSuNegocio(text:string,turnos:readonly Turno[]):Accion|null{
 }
 
 const ORDEN:[RegExp,number][]=[
- [/\b(?:el|la|del|al|lo|the) ?(?:primer[oa]?|first|1(?:ro|ra|er|st)?)\b|^(?:y )?primer[oa]$|\bfirst (?:one|place|option)\b|\bnumero (?:1|uno)\b/,1],
+ [/\b(?:el|la|del|al|lo|the) ?(?:primer[oa]?|first|1(?:ro|ra|er|st)?)\b(?! (?:cita|consulta|sesion|visita|clase|vez|hora|mes|lesson|visit|session|time|class|appointment|consultation|month)\b)|^(?:y )?primer[oa]$|\bfirst (?:one|place|option)\b|\bnumero (?:1|uno)\b/,1],
  [/\b(?:el|la|del|al|the) ?(?:segund[oa]|second|2(?:do|da|nd)?|dos)\b(?! mano)|^(?:y )?segund[oa]$|\bsecond (?:one|place|option)\b|\bnumero (?:2|dos)\b/,2],
  [/\b(?:el|la|del|al|the) ?(?:tercer[oa]?|third|3(?:ro|ra|er|rd)?|tres)\b|^(?:y )?tercer[oa]$|\bthird (?:one|place|option)\b|\bnumero (?:3|tres)\b/,3],
  [/\b(?:el|la|del|al|the) ?(?:cuart[oa]|fourth|4(?:to|ta|th)?|cuatro)\b(?! de)|\bfourth (?:one|place|option)\b|\bnumero (?:4|cuatro)\b/,4],

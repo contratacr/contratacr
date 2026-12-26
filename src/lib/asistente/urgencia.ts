@@ -19,7 +19,9 @@ const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|her
 const RELATO=/\b(?:curriculum|cv|resume|cotizacion|quote|trabajo de|contratar|hire|hiring|masaje|ortodoncia)\b/;
 const deSalud=(text:string,l:'es'|'en'):boolean|null=>{const o=objetivoDe(text,l);if(!o)return null;const c=getAllCategories().find(x=>x.id===o.servicio);
  return /^(?:salud|farmacias)$/.test(o.pagina?.section??'')||c?.groupId==='salud';};
-const sintoma=(text:string)=>{const t=fold(text);return (SINTOMA.test(t)||HERIDA.test(t))&&!RELATO.test(t)&&(!ANIMAL.test(t)||LO_HIZO_UN_ANIMAL.test(t));};
+/** «Se me quebró del brazo», «broke at the neck»: a part of a guitar or a chair, not of somebody. */
+const PARTE_DE_UNA_COSA=new RegExp(`\\b(?:quebr|rompi|br[eo]k|snap)\\w* (?:de|del|de la|por el|por la|at the|off the) ${CUERPO}\\b`);
+const sintoma=(text:string)=>{const t=fold(text).replace(PARTE_DE_UNA_COSA,'');return (SINTOMA.test(t)||HERIDA.test(t))&&!RELATO.test(t)&&(!ANIMAL.test(t)||LO_HIZO_UN_ANIMAL.test(t));};
 /** This message, or the ones just before while they go on about the same («estoy en Los Chiles»). */
 export function saludUrgente(text:string,antes:readonly string[],l:'es'|'en'):boolean{
  const cerca=antes.slice(-3).map(fold);

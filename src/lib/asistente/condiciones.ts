@@ -1,4 +1,5 @@
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
+import {pideDia} from '@/lib/asistente/dias';
 import {sinElNegocio} from '@/lib/asistente/para-un-negocio';
 
 /**
@@ -46,7 +47,16 @@ const sinCita=(t:string)=>CITA.test(t)?t.replace(CITA,'$1').replace(CUANDO,''):t
 export function sinCondiciones(dice:string):string{
  const text=sinNegado(dice),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinCita(sinElNegocio(sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t)));
 }
-const avisoDe=(text:string,locale:'es'|'en',lugares:boolean):string=>{const t=(es:string,en:string)=>({es,en})[locale];return [
+/** What people ask for and no list can be filtered by: said, with the rest of the need kept. [words, not when the category is about it, es, en] */
+const NO_SE_FILTRA:[RegExp,RegExp|null,string,string][]=[
+ [/\b(?:sin gluten|libre de gluten|gluten[ -]?free|cel[ií]ac[oa]s?|celiacs?|coeliacs?|sin lactosa|lactose[ -]free|dairy[ -]free|kosher|halal|keto)\b/iu,null,'si tienen opciones de esa dieta','if they have options for that diet'],
+ [/\b(?:hablen?|(?:que|who|that) (?:hablan?|speaks?)|speaks|(?:lawyer|doctor|dentist|someone|person|guide) speaking) (?:un poco de |algo de |some |good |a bit of )?(?:ingl[eé]s|franc[eé]s|alem[aá]n|english|french|german|spanish)\b|\benglish[ -]speaking\b/iu,/idioma|ingl|franc|alem|traducc|language|class|translat/iu,'qué idioma hablan','which language they speak'],
+ [/\b(?:que )?(?:acepten?|admitan?|admiten|dejen? (?:entrar|llevar)|permitan?|allows?|accepts?|takes?) (?:(?:a |con |el |mi |los |las |my |our )*)(?:perr[oa]s?|perrit[oa]s?|gat[oa]s?|mascotas?|dogs?|pets?|cats?)\b|\b(?:pet|dog)[ -]friendly\b/iu,/mascota|veterinari|canin|\bpet|\bdog/iu,'si aceptan mascotas','if they allow pets'],
+ [/\b(?:que )?(?:acepten?|reciban?|cobren? con|takes?|accepts?) (?:el |con |la )?(?:tarjetas?|sinpe|d[oó]lares|(?:credit )?cards?|dollars)\b/iu,null,'cómo se puede pagar','how you can pay'],
+];
+const avisoDe=(text:string,locale:'es'|'en',lugares:boolean,que='',/** What the list already says it cannot filter by. */dicho=''):string=>{const t=(es:string,en:string)=>({es,en})[locale],ya=/No puedo filtrar por eso;|I cannot filter by that;/.test(dicho),otras=ya?[]:[...NO_SE_FILTRA.filter(([r,no])=>r.test(text)&&!no?.test(que)).map(([,,es,en])=>t(es,en)),];return [
+ !ya&&pideDia(text)?t('No puedo filtrar la lista por día: el horario está en la página de cada uno, si lo publicó.','I cannot filter the list by day: the hours are on the page of each one, if they published them.'):'',
+ otras.length?t(`No puedo filtrar la lista por eso; pregúnteles antes ${otras.join(' y ')}.`,`I cannot filter the list by that; ask them first ${otras.join(' and ')}.`):'',
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',
  lugares&&LLEVAN.test(text)?t('Pregúnteles antes si llevan a domicilio: no puedo filtrar la lista por eso.','Ask them first if they deliver: I cannot filter the list by that.'):'',
  /\b(?:d[eé]n?|dan?|entreguen?|emitan?|gives?|provides?|issues?) (?:me )?(?:las? |una? |an? )?(?:facturas?|invoices?|receipts?)/iu.test(text)&&text.search(FACTURA)>=0?t('Pregúnteles antes si dan factura: no puedo filtrar la lista por eso.','Ask them first if they give an invoice: I cannot filter the list by that.'):''].filter(Boolean).join(' ');};
@@ -55,5 +65,5 @@ const LLEVAN=/\b(?:a domicilio|a (?:la|mi) casa|express|delivery|delivered|deliv
 /** The results, saying what the list does not know. */
 export function conCondiciones<R extends AsistenteReply>(r:R,text:string,locale:'es'|'en'):R{
  if(r.kind!=='answer'||!('items' in r)||!r.items?.length)return r;
- const aviso=avisoDe(text,locale,!(r.href??'').includes('/profesionales'));return aviso&&!r.text.includes(aviso)?{...r,text:`${aviso} ${r.text}`}:r;
+ const aviso=avisoDe(text,locale,!(r.href??'').includes('/profesionales'),`${r.busqueda?.input.que??''} ${r.href??''}`,r.text);return aviso&&!r.text.includes(aviso)?{...r,text:`${aviso} ${r.text}`}:r;
 }

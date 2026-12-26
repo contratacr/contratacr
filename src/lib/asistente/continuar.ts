@@ -1,3 +1,4 @@
+import {noQuiereVirtual} from '@/lib/asistente/a-distancia';
 import {decideAhora} from '@/lib/asistente/ahora';
 import {sinCondiciones,sinNegado} from '@/lib/asistente/condiciones';
 import {getCategoryLabel} from '@/lib/data/categories';
@@ -20,7 +21,7 @@ import type {Chip,ToolContext,ToolResult} from '@/lib/asistente/types';
  *  tools as always; here only what the last list already said is added, so nothing is repeated and nothing is lost. */
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export type Copia=(clave:string,valores?:Record<string,string>)=>string;
-export type Entorno={ctx:ToolContext;copia:Copia;/** proposeCall with the limits of the route. */usar:(tool:string,input:Record<string,unknown>)=>Promise<ToolResult>;/** What the assistant already said in this chat. */dichos:readonly string[]};
+export type Entorno={ctx:ToolContext;copia:Copia;/** proposeCall with the limits of the route. */usar:(tool:string,input:Record<string,unknown>)=>Promise<ToolResult>;/** What the assistant already said in this chat. */dichos:readonly string[];/** Whether that category does what they ask for (cabe.ts), and what is said when none does. */cabe?:(que:string)=>boolean;nadie?:(lugar:string)=>AsistenteReply};
 
 /** The same need in the same place: running it again would only repeat the list. */
 export function mismaBusqueda(d:Decision|null,m:Memoria|null):boolean{
@@ -155,11 +156,14 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'fija':return accion.tema==='guiada'?null:[{...respuestaFija(accion.tema,ctx.locale),...(accion.tema==='ccr_contacto'&&pide&&m?.items.length?{followUps:[PUBLICAR]}:{})} as AsistenteReply];
   case 'visto':{const f=fichaDeEnlace(accion.href),r=f?await e.usar('ver_ficha',{...f,tema:accion.tema??'general'}):null;return r?.kind==='answer'?[{...r,href:r.href??accion.href,ctaLabel:r.ctaLabel??copia('verPagina'),foco:accion.href}]:null;}
   case 'negocio_propio':return [await e.usar('ayuda_registro',{tema:accion.tema??'registrar_negocio',negocio:''}) as AsistenteReply];
-  case 'duda':return [{kind:'question',text:copia('busca',{que:`${accion.que.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase())}${lugarEnFrase(text)?` ${en?'in':'en'} ${lugarEnFrase(text)!.lugar.etiqueta}`:''}`}),chips:[{label:copia('siEso'),text:conPrecio(accion.que,lugarEnFrase(text)?.lugar.etiqueta??'')},{label:copia('otraCosa'),text:copia('otraCosa')}],busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)?.lugar.etiqueta??''})}];
+  case 'duda':if(e.cabe&&e.nadie&&!e.cabe(accion.que))return [e.nadie(lugarEnFrase(text)?.lugar.etiqueta??'')];
+   return [{kind:'question',text:copia('busca',{que:`${accion.que.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase())}${lugarEnFrase(text)?` ${en?'in':'en'} ${lugarEnFrase(text)!.lugar.etiqueta}`:''}`}),chips:[{label:copia('siEso'),text:conPrecio(accion.que,lugarEnFrase(text)?.lugar.etiqueta??'')},{label:copia('otraCosa'),text:copia('otraCosa')}],busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)?.lugar.etiqueta??''})}];
   // «Ya revisé y nada» after that same answer: someone of the team, not the same text again.
-  case 'sitio':{const r=respuestaDelSitio(accion.tema,ctx.locale,text);return [r.kind==='answer'&&e.dichos.at(-1)===r.text?/* Another question about it is not «I tried». */ decideAhora()&&!/\b(?:ya|already|igual|sigue|still|nada|nothing)\b/i.test(text)?respuestaFija('ccr_sin_dato',ctx.locale):{kind:'answer',text:copia('yaLoHizo'),href:`${en?'/en':''}/soporte`,ctaLabel:copia('irASoporte')}:r];}
+  case 'sitio':{const r=respuestaDelSitio(accion.tema,ctx.locale,text);return [r.kind==='answer'&&e.dichos.at(-1)===r.text?/* Another question about it is not «I tried». */ (decideAhora()||/\?\s*$/.test(text))&&!/\b(?:ya|already|igual|sigue|still|nada|nothing)\b/i.test(text)?respuestaFija('ccr_sin_dato',ctx.locale):{kind:'answer',text:copia('yaLoHizo'),href:`${en?'/en':''}/soporte`,ctaLabel:copia('irASoporte')}:r];}
   // «It could be either»: one question, a button for each.
   case 'entre':{
+   // Only the ones that do that work are offered.
+   if(e.cabe){const cuales=accion.cuales.filter(e.cabe);if(!cuales.length&&e.nadie)return [e.nadie(accion.lugar)];if(cuales.length<accion.cuales.length)return continuar({...accion,cuales},m,text,e);}
    const vistas=accion.cuales.map(x=>objetivoDe(x,'es')?.etiqueta[ctx.locale]??x).filter((x,i,l)=>l.indexOf(x)===i),chips:Chip[]=vistas.map(x=>({label:x,text:conPrecio(x,accion.lugar)}));
    // A question that says it is a guess: «Soldadura» for a kayak is offered, not affirmed.
    if(accion.incierto)return [{kind:'question',text:copia(vistas.length===1?'noEsClaroUna':'noEsClaro'),chips:[...chips,{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')},{label:copia('otraCosa'),text:copia('otraCosa')}]}];
@@ -224,6 +228,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    return [{...r,text:agenda?`${copia('noAgendo')} ${cuerpo}`:encargo?`${copia('noEscribo')} ${cuerpo}`:cuerpo,href:r.href??x.href,ctaLabel:r.ctaLabel??copia('verPagina'),foco:x.href}];
   }
   case 'sin_categoria':return [{kind:'answer',text:copia('sinCategoria'),followUps:[]}];
+  case 'dia':return m?.items.length?[{kind:'question',text:copia('porDia'),chips:nombres(m)}]:null;
   case 'pregunta_a_todos':{
    if(!m?.items.length)return null;
    const nota=copia('noLoDicen');
@@ -231,8 +236,10 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   }
   case 'empleo':return [await buscar('buscar_empleos',{puesto:/^(?:emplead[oa]s?|trabajador(?:a|es)?|trabajos?|employees?|workers?|jobs?|work)?$/i.test(accion.puesto)?'empleo':accion.puesto,lugar:accion.lugar||(m?.tool==='buscar_empleos'?m.input.lugar??'':''),modalidad:'',tipo:'',experiencia:''})];
   case 'buscar':{
+   // The first one does not do that and the second does.
+   if(accion.otra&&e.cabe&&!e.cabe(accion.servicio)&&e.cabe(accion.otra)){const {otra,...sin}=accion;return continuar({...sin,servicio:otra},m,text,e);}
    if(accion.repite&&m)return [await buscar(m.tool,m.input)];
-   const lugar=accion.pais?'':accion.lugar||m?.input.lugar||'',video=!!accion.sola&&VIRTUAL.test(fold(text));
+   const lugar=accion.pais?'':accion.lugar||m?.input.lugar||'',video=!!accion.sola&&VIRTUAL.test(fold(text))&&!noQuiereVirtual(text);
    // «Ay no, perdón, por Grecia, es que ya no vive allá», after steaks in San Carlos: the kind of place stays, unless they name another.
    if(m?.tool==='buscar_opciones'&&accion.lugar&&accion.servicio&&!accion.tambien&&!accion.sola&&soloAmplia(accion.servicio,text,objetivo,ctx.locale))return continuar({a:'buscar',servicio:'',lugar:accion.lugar,...(accion.documento?{documento:accion.documento}:{})},m,text,e);
    // «Mejor de bodeguero» after looking for a job: another job, unless they need someone.

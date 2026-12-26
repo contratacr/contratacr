@@ -1,5 +1,7 @@
 import {getCategoryLabel,normalizeText} from '@/lib/data/categories';
 import {loQueQueda,objetivoDe,type Objetivo} from '@/lib/asistente/objetivo';
+import {noQuiereVirtual} from '@/lib/asistente/a-distancia';
+import {pideDia} from '@/lib/asistente/dias';
 import {pideDetalle} from '@/lib/asistente/para-un-negocio';
 import {allLocationSuggestions,searchLocations,type LocationSuggestion} from '@/lib/data/location-search';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -347,7 +349,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const precio=/\b(precio|precios|cuanto cuesta|cuanto vale|mas barato|mas barata|price of|how much is|cheapest)\b/.test(p);
  const seccion=objetivo?.pagina?.section;
  const producto=precio&&seccion&&['farmacias','supermercados','pulperias'].includes(seccion)?nucleo(sinLugar,['precio','precios','cuanto','cuesta','vale','barato','barata','price','how','much','cheapest',...fold(`${objetivo!.etiqueta.es} ${objetivo!.etiqueta.en}`).split(' '),'farmacia','supermercado','pharmacy','supermarket','super']):'';
- return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(p,ABIERTO)?'sí':'',modalidad:/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto,...(objetivo?.pagina&&pideDetalle(text)?{detalle:'sí'}:{})},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
+ return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(p,ABIERTO)&&!pideDia(text)?'sí':'',modalidad:!noQuiereVirtual(text)&&/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto,...(objetivo?.pagina&&pideDetalle(text)?{detalle:'sí'}:{})},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
 }
 
 /** Una respuesta corta («Heredia») junto con lo último que pidió la persona. aporta=false: el texto no dice nada que se entienda
