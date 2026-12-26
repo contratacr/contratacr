@@ -5004,3 +5004,10 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Asistente: las respuestas rápidas salen de dos en dos, izquierda y derecha, del mismo ancho; si sobra una, ocupa toda la fila.
 - [ ] Asistente, "electricista" sin zona: "Buscar cerca de mí" y "Publicar solicitud". Con permiso de ubicación salen hasta cinco: primero los del cantón y después los de los cantones más cercanos de la provincia. Sin permiso, pregunta la zona.
 - [ ] iPhone: enviar una propuesta, se abre Mensajes y deslizar hacia atrás. Sale directo la solicitud, sin mostrar antes el último paso, y ya dice la propuesta enviada y "Cambiar propuesta". Igual con "Solicitar cotización" desde un perfil.
+
+### Postularse a un empleo, un paso a la vez (2026-12-26)
+
+- [ ] "Postularme" va por pasos: Su CV, Carta de presentación, Preguntas de quien publica (solo si hay) y Revisar y enviar. Cada paso muestra solo lo suyo.
+- [ ] Teléfono: un botón fijo abajo, sin el menú, y la flecha sube un paso. Computadora: en su página, centrado, con "Atrás" y "Siguiente"; el primer paso dice "Cancelar".
+- [ ] "Crear mi CV" o "Adaptar mi CV a este empleo" está en el paso del CV; "Escribir una carta para este empleo", en el de la carta. Al volver, el documento queda elegido y lo escrito sigue ahí.
+- [ ] El resumen dice qué CV, qué carta y cada respuesta, con "Editar". Si falta algo, lleva al paso que lo tiene.

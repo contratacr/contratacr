@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1665,
-    "controls": 7141,
+    "controls": 7143,
     "pages": 163,
     "handlers": 497,
     "components": 908,
@@ -37391,7 +37391,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 53,
+          "line": 58,
+          "tag": "Link",
+          "label": "{en ? \"Back\" : \"Volver\"}",
+          "handler": "{(e) => { if (subirUnPasoRef.current) { e.preventDefault(); subirUnPasoRef.current(); } }}",
+          "destination": "{volver}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 65,
           "tag": "Link",
           "label": "{en ? \"Back to the job\" : \"Volver al empleo\"}",
           "handler": "",
@@ -37399,15 +37407,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 60,
-          "tag": "Link",
-          "label": "{en ? \"Back to the job\" : \"Volver al empleo\"}",
-          "handler": "",
-          "destination": "{volver}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 176,
+          "line": 240,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{enviar}",
@@ -37415,7 +37415,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 212,
+          "line": 275,
           "tag": "input",
           "label": "{p.texto}",
           "handler": "{(e) => setRespuestas((r) => ({ ...r, [p.id]: e.target.value }))}",
@@ -37423,7 +37423,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 217,
+          "line": 280,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setRespuestas((r) => ({ ...r, [p.id]: valor }))}",
@@ -37431,7 +37431,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 224,
+          "line": 287,
           "tag": "SelectMenu",
           "label": "{en ? \"Choose an option\" : \"Elija una opción\"}",
           "handler": "{(valor) => setRespuestas((r) => ({ ...r, [p.id]: valor }))}",
@@ -37439,7 +37439,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 238,
+          "line": 302,
           "tag": "textarea",
           "label": "{en ? \"Something you want the employer to know\" : \"Algo que quiera que sepa quien publica\"}",
           "handler": "{(e) => setNota(e.target.value)}",
@@ -37447,7 +37447,31 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 253,
+          "line": 331,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{atras}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 332,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{salir}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 334,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{siguiente}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 335,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37455,7 +37479,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 282,
+          "line": 365,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37463,7 +37487,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 283,
+          "line": 366,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37471,7 +37495,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 284,
+          "line": 367,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37479,7 +37503,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 307,
+          "line": 390,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void retirar()}",
@@ -37490,12 +37514,12 @@
       "testIds": [
         "postular-puesto",
         "postular-form",
-        "postular-whatsapp",
         "postular-cv",
         "postular-carta",
         "postular-preguntas",
         "postular-nota",
         "postular-destino",
+        "postular-whatsapp",
         "postular-enviar",
         "postulacion-enviada",
         "postulacion-estado",
@@ -37597,31 +37621,22 @@
       "group": "Empleos",
       "route": null,
       "exports": [
-        "PrepararPostulacion"
+        "PrepararDocumento"
       ],
       "methods": [],
       "controls": [
         {
-          "line": 36,
+          "line": 24,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => alIr(\"cv\")}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 39,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => alIr(\"carta\")}",
+          "handler": "{() => alIr(tipo)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
       "testIds": [
         "preparar-postulacion",
-        "{tieneCv ? \"postular-revisar-cv\" : \"postular-crear-cv\"}",
-        "postular-escribir-carta"
+        "{tipo === \"carta\" ? \"postular-escribir-carta\" : tieneCv ? \"postular-revisar-cv\" : \"postular-crear-cv\"}"
       ],
       "relatedSpecs": [
         "tests/e2e/marketplace-lifecycle.spec.ts",
@@ -103870,19 +103885,19 @@
           "title": "'las respuestas se validan contra las preguntas y el texto de WhatsApp no lleva datos de contacto'"
         },
         {
-          "line": 89,
+          "line": 95,
           "title": "'employer adds up to three screening questions when editing the job'"
         },
         {
-          "line": 117,
+          "line": 123,
           "title": "'candidate applies with a ContrataCR CV: panel list, status change, message card, notifications and WhatsApp text'"
         },
         {
-          "line": 207,
+          "line": 216,
           "title": "'candidate applies with an uploaded file; RLS keeps the application private; withdrawing hides the CV'"
         },
         {
-          "line": 262,
+          "line": 271,
           "title": "'candidate without a CV goes to the builder for the CV and the letter and comes back to the same application'"
         }
       ]
