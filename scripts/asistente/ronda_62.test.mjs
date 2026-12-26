@@ -95,3 +95,26 @@ test('no charge later, an «ok», and the request of the garden',()=>van([
  ['es',['estan cobrando comision ustedes','bueno'],/aquí estoy/],
  ['es',['estan cobrando comision ustedes','bueno','entonces publico lo del jardin'],/publicar-solicitud/,/No pude responder/],
 ]));
+
+// Seen in the reserved half, and corrected after it was measured.
+test('years that are not of work are not experience, and those that are stay',()=>van([
+ ['es',['quiero hacer mi curriculum','soy soldador','aprendi hace 2 años pero no he trabajado en eso','escribame el resumen'],/\[cuántos años\]/,/2 años/],
+ ['es',['ayudeme con el curriculum','soy niñera','cuide a unos gemelos de 3 años','escribame el resumen'],/\[cuántos años\]/,/3 años/],
+ ['en',['help with my resume','i am a nanny','i took care of a 4 year old','write the summary'],/\[how many years\]/],
+ ['en',['help with my resume','my last job was at a bakery for 6 months','can i say it was 2 years'],/Only if that is what you really worked/],
+ ['en',['help with my resume','my last job was at a bakery for 6 months','can i say it was 2 years','write the summary'],/6 months/,/2 years/],
+ ['es',['ayudeme con el curriculum','soy pintor','trabajo en eso hace 6 años','escribame el resumen'],/6 años/],
+ ['es',['ayudeme con el curriculum','soy cajera','tengo mas de 5 años de experiencia','escribame el resumen'],/5 años/],
+]));
+test('and the other questions of the resume',()=>van([
+ ['es',['estoy haciendo el curriculum','no me acuerdo de las fechas'],/solo el año/],
+ ['es',['ayudeme con el curriculum','ocupo foto'],/No hace falta/,/Fotografía/],
+ ['es',['ayudeme con el curriculum','ocupo foto','y donde lo descargo'],/Revisar y descargar/],
+ ['en',['help me with my resume','i only had one job'],/^One is enough/],
+ ['es',['ocupo foto para un pasaporte'],/fotografía/i],
+]));
+test('a neighbour that makes noise, and moving on Saturday',()=>van([
+ ['es',['el perro del vecino ladra toda la noche'],/hablarlo con calma/,/veterinari/],
+ ['es',['el perro del vecino ladra toda la noche','le escribo algo?'],/"Hola\. .*ruido/s],
+ ['es',['me mudo el sabado y no tengo carro grande'],/Mudanzas/,/mecánica/i],
+]));

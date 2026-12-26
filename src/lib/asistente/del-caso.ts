@@ -55,6 +55,13 @@ const DE_DANO:Record<'abre'|'paga'|'decir',Record<L,string>>={
  decir:{es:'En privado y sin acusar. Puede decirle:\n"Vi que se rompió algo y quería preguntarle qué pasó. ¿Cómo lo podemos resolver?"\nDespués escuche, y dejen por mensaje lo que acuerden.',en:'In private and without accusing. You can say:\n"I saw that something got broken and I wanted to ask you what happened. How can we sort it out?"\nThen listen, and leave what you agree on in a message.'},
 };
 
+// ---- The noise of a neighbour: not the vet of that dog.
+const RUIDO=/\b(?:vecin[oa]s?|neighbou?rs?)\b.*\b(?:ladra\w*|bark\w*|ruido|noise|noisy|musica|music|bulla|fiestas?|parties|loud)\b|\b(?:ladra\w*|bark\w*|ruido|noise|musica|music|bulla|loud)\b.*\b(?:vecin[oa]s?|neighbou?rs?)\b/,QUE_HAGO=/\b(?:que (?:puedo |debo )?(?:hacer|hago)|what (?:can|should|do) i do|a quien (?:llamo|le digo)|who (?:do|can) i (?:call|tell)|denunci\w*|report)\b/,ESCRIBO=/\b(?:(?:le|les) escribo|escribo algo|mensaje|write (?:them|him|her|something)|message|que le digo|what do i say)\b/;
+const DE_RUIDO:Record<'abre'|'decir',Record<L,string>>={
+ abre:{es:'Empiece por hablarlo con calma: puede que no sepan que se oye. Anote los días y las horas. Si sigue, pregunte en su municipalidad o en el Ministerio de Salud cómo poner la queja; si es de madrugada y no para, puede llamar a la policía. ¿Le armo un mensaje para el vecino?',en:'Start by talking about it calmly: they may not know it can be heard. Write down the days and times. If it goes on, ask your municipality or the Ministry of Health how to file a complaint; if it is the middle of the night and does not stop, you can call the police. Shall I write a message for the neighbor?'},
+ decir:{es:'Puede copiar este y mandarlo usted:\n"Hola. Le escribo por el ruido de las noches, que se oye hasta mi casa y no me deja dormir. ¿Me ayuda a buscar una solución? Muchas gracias."',en:'You can copy this one and send it yourself:\n"Hello. I am writing about the noise at night: it can be heard in my house and I cannot sleep. Could you help me find a solution? Thank you very much."'},
+};
+
 // ---- Whoever offers: how they get work here.
 const LLEGAN=/\b(?:(?:me|nos) (?:lleguen|llegan|salgan|salen|encuentr\w*|contact\w*|llamen|contrat\w*|busquen)|(?:conseguir|consigo|tener|encontrar|encuentro|buscar) (?:mas )?(?:client\w*|trabajos|camarones)|(?:people|clients?|customers?) (?:find|contact|hire|reach|call) me|find me here|get (?:more )?(?:clients?|customers?|jobs|work))\b/,CUESTA=/^(?:(?:y|and|ok|but|pero) )*(?:eso |esto |it |that |is it |does (?:it|that) )?(?:cuesta|cost|cobran|free|es gratis|tiene costo|cuanto (?:cuesta|vale|cobran)|how much (?:is it|does (?:it|that) cost))(?: algo| anything| money)?$/,CEDULA=/\b(?:cedula|dimex|identificacion|id card|passport|pasaporte|my id)\b/,FOTO=/\b(?:que|cual|what|which)\b.*\b(?:fotos?|photos?|pictures?)\b/,SOLO_EN=/\b(?:(?:solo |solamente |nada mas |only |just )(?:trabajo|work|cubro|atiendo|cover)|(?:trabajo|work|atiendo|cubro) (?:solo|solamente|nada mas|only|just))\b/;
 const DE_OFRECER:Record<'llegan'|'foto',Record<L,string>>={
@@ -77,7 +84,7 @@ export function delCaso(texto:string,o:Contexto):DelCaso|null{
  /** They already said where: it is not asked again. */
  const sinZona=(x:string)=>lugar||dichoAntes?x.replace(/ (?:¿En qué|In which) [^?]*\?$/,''):x;
  // The matter that is open: the last one of theirs that began one.
- const abre=(x:string):'moho'|'estudio'|'dano'|'desalojo'|null=>SACAN.test(x)?'desalojo':MOHO.test(x)&&!NO_MOHO.test(x)?'moho':ESTUDIA.test(x)?'estudio':ROMPIO.test(x)&&!OTRA_COSA.test(x)?'dano':null;
+ const abre=(x:string):'moho'|'estudio'|'dano'|'desalojo'|'ruido'|null=>RUIDO.test(x)&&!/\b(?:busco|ocupo|necesito|i need|looking for|entrenador\w*|trainer|escrib\w*|mensaje|write|message|redact\w*)\b/.test(x)?'ruido':SACAN.test(x)?'desalojo':MOHO.test(x)&&!NO_MOHO.test(x)?'moho':ESTUDIA.test(x)?'estudio':ROMPIO.test(x)&&!OTRA_COSA.test(x)?'dano':null;
  const ahora=o.documento?null:abre(t),i=a.findLastIndex(x=>!!abre(x)),tema=ahora??(i>=0&&!o.documento?abre(a[i]!):null);
  const corto=t.split(' ').length<=14;
  if(tema==='moho'&&corto&&(!o.lista?.hay||ahora)){
@@ -92,6 +99,10 @@ export function delCaso(texto:string,o:Contexto):DelCaso|null{
   if(PAGA.test(t)&&!ahora)return {caso:'estudio_paga',texto:DE_ESTUDIO.paga[l],que};
   if(donde&&(ahora||DONDE.test(t)||!o.lista?.hay))return {caso:'estudio_donde',que,lugar:donde,lista:true};
   if(ahora||DONDE.test(t)&&!o.lista?.hay)return {caso:'estudio',texto:DE_ESTUDIO.abre[l],que};
+ }
+ if(tema==='ruido'&&corto){
+  if(!ahora&&(ESCRIBO.test(t)||(SI.test(t)||QUE_HAGO.test(t))&&o.dichos.at(-1)===DE_RUIDO.abre[l]))return {caso:'ruido_decir',texto:DE_RUIDO.decir[l]};
+  if(ahora||QUE_HAGO.test(t))return {caso:'ruido',texto:DE_RUIDO.abre[l]};
  }
  if(tema==='desalojo'&&t.split(' ').length<=24){
   if(!ahora&&LLEVAR.test(t))return {caso:'desalojo_llevar',verificada:'tra_llevar'};
