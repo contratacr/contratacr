@@ -270,7 +270,8 @@ Pedidos por acción, contados en local (`MEDIR=1 node --test --test-name-pattern
 | Eliminar para mí | 4 | 4 | 2 | 2 |
 | Marcar, archivar, quitar | 3 | 3 | 2 | 2 |
 | Bloquear | 5 | 5 | 2 | 2 |
-| Desbloquear | 5 | 6 | 1 | 1 |
+| Desbloquear, con la 908 | 3 | 4 | 1 | 1 |
+| Desbloquear, sin la 908 | 8 | 9 | 1 | 1 |
 
 ### Reglas
 
