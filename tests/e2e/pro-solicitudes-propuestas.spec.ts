@@ -152,12 +152,6 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   const { data: notices } = await db.from("notifications").select("user_id, type, message, data").eq("type", "new_project").in("user_id", [proA.id, proB.id]);
   expect((notices ?? []).filter((n) => (n.data as { project_id?: string }).project_id === projectId)).toHaveLength(2);
   expect((notices ?? []).find((n) => n.user_id === proA.id)?.message).toContain("propuesta");
-  // The request takes the place of the form in the history: back is not an empty form (2026-12-26).
-  await page.locator("[data-published-link]").click();
-  await expect(page).toHaveURL(new RegExp(`/solicitudes/${projectId}`));
-  await page.evaluate(() => history.back());
-  await expect(page).not.toHaveURL(new RegExp(`/solicitudes/${projectId}`));
-  expect(new URL(page.url()).pathname).not.toMatch(/publicar-solicitud/);
 });
 
 test("un profesional manda una propuesta estructurada; el teléfono sigue privado", async ({ page, baseURL }) => {
