@@ -7,6 +7,8 @@ import {z} from 'zod';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
+import {FutureDatePicker} from '@/components/ui/future-date-picker';
 import {pushProParams,replaceProParams,currentCanonicalProPath,PRO_BEFORE_PATH_CHANGE} from '@/lib/pro/navigation';
 import {crTodayISO} from '@/lib/time-cr';
 import {workTaskSchema,workTaskMutationSchema,workTasksPageSchema,type WorkTask,type WorkTaskMutation,type WorkTasksPage} from '@/lib/pro/work-tasks';
@@ -164,7 +166,7 @@ function TasksSession({workId,accountId,onStateChange,initialStatus}:{workId:str
    <h4 className="font-semibold">{editor.task?t('Editar tarea','Edit task'):t('Nueva tarea','New task')}</h4>
    {taskStatus}
    <fieldset disabled={busy} className="min-w-0 space-y-4"><label className="block text-sm font-semibold">{t('Tarea','Task')}<input autoFocus required maxLength={160} value={editor.values.title} onChange={e=>change('title',e.target.value)} className={field}/></label>
-   <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold">{t('Fecha límite (opcional)','Due date (optional)')}<input type="date" min="1900-01-01" max="2100-12-31" value={editor.values.dueDate} onChange={e=>change('dueDate',e.target.value)} className={field+' max-w-full appearance-none'}/></label><AssigneeField en={en} assignees={assignees} value={editor.values.assigneeGrantId} current={editor.task?assignees.data?.assignments[editor.task.id]??null:null} legacy={editor.values.assignee} originalLegacy={editor.task?.assignee??''} onChange={value=>change('assigneeGrantId',value)} onClearLegacy={()=>change('assignee','')} onRestoreLegacy={()=>change('assignee',editor.task?.assignee??'')}/></div>
+   <div className="grid gap-4 sm:grid-cols-2"><DueDate key={editor.task?.id??'new'} label={t('Fecha límite (opcional)','Due date (optional)')} value={editor.values.dueDate} onChange={value=>change('dueDate',value)}/><AssigneeField en={en} assignees={assignees} value={editor.values.assigneeGrantId} current={editor.task?assignees.data?.assignments[editor.task.id]??null:null} legacy={editor.values.assignee} originalLegacy={editor.task?.assignee??''} onChange={value=>change('assigneeGrantId',value)} onClearLegacy={()=>change('assignee','')} onRestoreLegacy={()=>change('assignee',editor.task?.assignee??'')}/></div>
    <ProMoreOptions defaultOpen={!!editor.values.details}><label className="block text-sm font-semibold">{t('Notas (opcional)','Notes (optional)')}<textarea aria-label={t('Notas (opcional)','Notes (optional)')} maxLength={2000} value={editor.values.details} onChange={e=>change('details',e.target.value)} className={field}/></label></ProMoreOptions></fieldset>
    <div data-work-task-actions className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>void cancel()}>{t('Cancelar','Cancel')}</Button><Button type="submit" disabled={busy||!dirty||conflict||!editor.values.title.trim()}>{t('Guardar','Save')}</Button></div>
   </form>}
@@ -181,15 +183,21 @@ function TasksSession({workId,accountId,onStateChange,initialStatus}:{workId:str
  </section>;
 }
 
+/** The app's day, month and year; a date half chosen stays on screen and is not saved. */
+function DueDate({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}){
+ const [partial,setPartial]=useState<string|null>(null);
+ return <fieldset className="m-0 min-w-0 space-y-1.5 border-0 p-0"><legend className="text-sm font-semibold">{label}</legend><FutureDatePicker label={label} yearsBack={3} yearsAhead={5} clearable value={partial??value} onChange={next=>{const whole=next===''||/^\d{4}-\d{2}-\d{2}$/.test(next);setPartial(whole?null:next);onChange(whole?next:'');}}/></fieldset>;
+}
+
 function AssigneeField({en,assignees,value,current,legacy,originalLegacy,onChange,onClearLegacy,onRestoreLegacy}:{en:boolean;assignees:{data:Assignees|null;error:boolean;load:()=>Promise<void>};value:string;current:z.infer<typeof assignmentSchema>|null;legacy:string;originalLegacy:string;onChange:(value:string)=>void;onClearLegacy:()=>void;onRestoreLegacy:()=>void}){
  const t=(es:string,english:string)=>en?english:es,data=assignees.data,label=t('Responsable (opcional)','Assignee (optional)');
  const roleNote=(member:Assignees['members'][number])=>!member.active?t(' · sin acceso',' · no access'):member.role==='viewer'?t(' · solo lectura',' · view only'):!member.canAssign?t(' · cuenta no disponible',' · account unavailable'):'';
- return <div data-work-task-assignee-field className="min-w-0 space-y-2"><label className="block text-sm font-semibold">{label}<select aria-label={label} value={value} disabled={!data} onChange={event=>onChange(event.target.value)} className={field}><option value="">{t('Sin responsable','No assignee')}</option>
+ return <div data-work-task-assignee-field className="min-w-0 space-y-2"><label className="block text-sm font-semibold">{label}<span className="mt-1 block font-normal"><Desplegable aria-label={label} value={value} disabled={!data} onChange={event=>onChange(event.target.value)}><option value="">{t('Sin responsable','No assignee')}</option>
   {value&&data&&!data.members.some(member=>member.grantId===value)&&<option value={value} disabled>{(current?.name||t('Miembro del equipo','Team member'))+t(' (sin acceso vigente)',' (no current access)')}</option>}
   {data&&data.members.length>0&&<optgroup label={t('Equipo de este proyecto','This job\'s team')}>{data.members.map(member=><option key={member.grantId} value={member.grantId} disabled={!member.canAssign&&member.grantId!==value}>{(member.name||t('Miembro del equipo','Team member'))+roleNote(member)}</option>)}</optgroup>}
   {data&&data.others.length>0&&<optgroup label={t('Otros miembros de su equipo (invítelos a este proyecto)','Other team members (invite them to this job)')}>{data.others.map((other,index)=><option key={'other-'+index} value={'other-'+index} disabled>{other.name}</option>)}</optgroup>}
- </select></label>
- {assignees.error&&!data?<p role="alert" className="text-xs text-red-700">{t('No se pudo cargar el equipo. ','Could not load the team. ')}<button type="button" className="min-h-11 font-semibold underline" onClick={()=>void assignees.load()}>{t('Reintentar','Retry')}</button></p>:!data?<PanelListSkeleton compacto rows={3} />:<p className="text-xs font-normal text-[#52627a]">{data.members.some(member=>member.canAssign)?t('Solo los colaboradores de este proyecto pueden ser responsables. No se envían avisos.','Only collaborators on this job can be assignees. No notices are sent.'):t('Este proyecto aún no tiene colaboradores. Invítelos desde Equipo para asignarles tareas.','This job has no collaborators yet. Invite them from Team to assign tasks.')}</p>}
+ </Desplegable></span></label>
+ {assignees.error&&!data?<p role="alert" className="text-xs text-red-700">{t('No se pudo cargar el equipo. ','Could not load the team. ')}<button type="button" className="min-h-11 font-semibold underline" onClick={()=>void assignees.load()}>{t('Reintentar','Retry')}</button></p>:!data?<PanelListSkeleton compacto rows={1} />:<p className="text-xs font-normal text-[#52627a]">{data.members.some(member=>member.canAssign)?t('Solo los colaboradores de este proyecto pueden ser responsables. No se envían avisos.','Only collaborators on this job can be assignees. No notices are sent.'):t('Este proyecto aún no tiene colaboradores. Invítelos desde Equipo para asignarles tareas.','This job has no collaborators yet. Invite them from Team to assign tasks.')}</p>}
  {legacy?<div data-work-task-legacy className="rounded-xl bg-[#f3f8fb] p-3 text-xs"><p className="break-words"><span className="font-semibold">{t('Responsable anotado antes (solo referencia): ','Previously noted assignee (reference only): ')}</span>{legacy}</p><button type="button" className="mt-1 min-h-11 font-semibold text-[#008bb5] underline" onClick={onClearLegacy}>{t('Quitar texto anterior','Remove previous text')}</button></div>:originalLegacy?<p className="text-xs text-[#52627a]">{t('Se quitará el texto anterior al guardar. ','The previous text will be removed when you save. ')}<button type="button" className="min-h-11 font-semibold underline" onClick={onRestoreLegacy}>{t('Conservarlo','Keep it')}</button></p>:null}
  </div>;
 }

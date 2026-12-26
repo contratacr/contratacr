@@ -32,6 +32,6 @@ export const CABECERA_TITULO = "ccr-letra-titulo min-w-0 truncate text-[19px] fo
 export const CABECERA_GLIFO = "h-6 w-6 stroke-[2.5]";
 
 // Las columnas de la cabecera «flecha · título · acciones»: los lados se reparten por igual, así que el título queda al
-// centro de la pantalla; si es largo, se corta antes de tocar las acciones o la flecha (cada lado guarda siempre los 44 px de su botón). Como objeto de estilo y no como clase: ver la
+// centro de la pantalla; si es largo, se corta antes de tocar las acciones. Como objeto de estilo y no como clase: ver la
 // nota en `focused-header.tsx`.
-export const COLUMNAS_CABECERA = { gridTemplateColumns: "minmax(2.75rem, 1fr) minmax(0, auto) minmax(2.75rem, 1fr)" } as const;
+export const COLUMNAS_CABECERA = { gridTemplateColumns: "1fr minmax(0, auto) 1fr" } as const;
