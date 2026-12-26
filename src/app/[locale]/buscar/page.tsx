@@ -14,7 +14,7 @@ import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Fragment, Suspense, type ReactNode } from "react";
 import { getTranslations, getLocale } from "next-intl/server";
-import { categoryWhat, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
+import { categoryWhat, nearHeadline, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { EnlaceDeFiltro } from "@/components/search/enlace-de-filtro";
@@ -673,7 +673,11 @@ async function Resultados({ searchParams }: SearchPageProps) {
         : queryText && !named && !activeCategoryId && normalizeText(sectionText) !== normalizeText(placeResults.label ?? "") ? { kind: "query", q: sectionText }
           : sectionWhat(placeResults.section, placeResults.label ?? pageTitle, placeView, locale === "en"))
       : null;
-    const headlineFor = (count: number, what: HeadlineWhat) => resultsHeadline({ count, what, en: enHeadline, area: !!mapBounds, where: mapBounds ? null : areaName });
+    // «Cerca de mí»: the places come from the whole country, nearest first, so their number is not the one of that canton («3.439
+    // cafés y bares en Atenas», owner 2026-12-26). The heading then says what is near, without a number.
+    const nearbyPlaces = !!placeResults && !!nearReference && !mapBounds && !businessLocation.provinceId;
+    const headlineFor = (count: number, what: HeadlineWhat) => nearbyPlaces ? nearHeadline(what, areaName ?? null, enHeadline)
+      : resultsHeadline({ count, what, en: enHeadline, area: !!mapBounds, where: mapBounds ? null : areaName });
     const desktopWhat: HeadlineWhat = placeWhat
       ? (orderedResults.length === 0 && mixItems.length === 0 ? placeWhat : queryText ? { kind: "query", q: queryText } : { kind: "label", label: placeResults?.label ?? pageTitle })
       : mixedWhat;

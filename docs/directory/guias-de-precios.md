@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-26, ronda 59): 53 servicios y 96 trabajos, 50 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-26, ronda 63): 53 servicios y 100 trabajos, 57 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -19,7 +19,7 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): tanque séptico pequeño, reparación de una fuga de agua, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, tutoría por hora, drenaje linfático, tratamiento de nervio de una muela, construir con precio general en colones y constituir una sociedad (tenía 5 y perdió una).
+- A una fuente del precio típico (tienen 4): tanque séptico pequeño, reparación de una fuga de agua, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, construir con precio general en colones, mantenimiento de un mini split, pestañas de volumen medio, uñas acrílicas, frenillos metálicos y consulta de terapia de lenguaje.
 - Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
@@ -39,6 +39,33 @@ La regla está en `guide-rules.mjs` y vale para todas las guías:
 Resultado: 50 trabajos con precio típico. Limpieza por hora cuenta 6 de 14 fuentes (11 eran de Puntarenas). Sin típico por esta regla: niñera (todos de Uvita y Osa) y hotel para un perro pequeño (5 de 7 precios salen de una nota de El Financiero).
 
 Para aplicarla se precisó la zona de 143 precios con lo que dice la página de cada negocio, ya leída. Algunas estaban mal: Sanitarios Los Primos es de Guanacaste, y JC Services, Fumigaciones Naturales y Destaqueos Kadosh atienden en muchas provincias. Un nombre de cantón nuevo se agrega a `CANTONS` en `guide-rules.mjs`.
+
+### Ronda 63: fuentes leídas el 26 de diciembre de 2026, de 15:56 a 16:12
+
+114 precios nuevos en 12 servicios (97 sin repetir el esmaltado en gel, que sale en dos guías). Ninguno se quitó y ningún monto anterior se tocó. Tres columnas: bajo, típico y alto.
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Sesión de terapia de pareja (trabajo nuevo) | sin trabajo | ₡41.500 / ₡45.000 / ₡45.000, 12 fuentes |
+| Extensiones de pestañas clásicas (trabajo nuevo) | sin trabajo | ₡17.000 / ₡20.000 / ₡23.000, 7 fuentes |
+| Extensión de uñas Gel X (trabajo nuevo) | sin trabajo | ₡16.500 / ₡16.500 / ₡19.000, 7 fuentes |
+| Uñas acrílicas, juego nuevo (trabajo nuevo) | sin trabajo | 4 fuentes, sin típico |
+| Drenaje linfático, 1 hora | 4 fuentes | ₡18.000 / ₡21.500 / ₡25.000, 6 fuentes |
+| Tratamiento de nervio de una muela | 4 fuentes | ₡150.000, 5 fuentes |
+| Constituir una sociedad | 4 fuentes | ₡330.000 / ₡345.000 / ₡397.000, 5 fuentes |
+| Tutoría por hora | 4 fuentes | ₡9.500 / ₡10.000 / ₡11.000, 5 fuentes |
+| Esmaltado de manos en gel | 5 fuentes, típico ₡13.000 | ₡9.100 / ₡11.500 / ₡13.000, 22 fuentes |
+| Masaje relajante de una hora | 5 fuentes, típico ₡28.000 | ₡23.500 / ₡25.000 / ₡30.000, 15 fuentes |
+| Sesión de fisioterapia | 6 fuentes, típico ₡26.000 | ₡25.000 / ₡28.000 / ₡30.000, 20 fuentes |
+| Sesión individual de psicología | 5 fuentes, típico ₡35.000 | ₡32.500 / ₡35.000 / ₡37.500, 20 fuentes |
+| Pestañas de volumen medio y consulta de lenguaje | 2 fuentes | 4 fuentes, sin típico |
+| Mantenimiento de mini split y frenillos metálicos | 3 fuentes | 4 fuentes, sin típico |
+
+- Lo más flojo: tutoría y constituir una sociedad llegan justo a 5, y en las dos hay guías o prensa. En tutoría entra un anuncio de Tusclases cuyo texto dice 10.000 colones por hora y cuya tarjeta muestra otro monto ($8000); se tomó el texto. Con cualquiera de los dos el típico queda entre ₡9.500 y ₡10.000.
+- Visto y no usado: Clínica Soma en HuliHealth (es el mismo negocio que ya estaba); Autolavado Cronos Plaza (es Lavadítico); el combo de lavado y tapicería de Auto Detailing CR; sesiones de embarazo (Piccolini, OSO Hormiguero), porque el trabajo es una sesión personal, de pareja o familiar; masajes de 30, 40, 45 o 90 minutos; "Gel X largo" de Miranda's; Natalia Morales (da los frenillos por partes, sin total); Sonrisa Para Todos (no dice si es una muela); tutorías de WellFred sin duración; precios en dólares de pantallas de iPhone.
+- No se leyeron: superprof, ineventos.com, observador.cr, consusalud.co.cr y consultoresjimenez.com (su robots.txt excluye a los lectores de IA o rechaza la lectura), top-free-ad.com, conape.go.cr, pawradisecr.com, psicologosencostarica.com, draadrianagutierrez.com y lamicqdental.com (el robots.txt no abrió, así que no se siguió).
+- Cantones agregados a la regla: Coronado, Santa Bárbara, San Pablo, San Carlos (Ciudad Quesada), Upala y La Unión.
+- Con 5 fuentes el bajo y el alto pueden dar el mismo monto (nervio de una muela): la guía y el asistente dicen que la mayoría publica ese monto o uno muy parecido, en vez de "entre ₡150.000 y ₡150.000".
 
 ### Ronda 59: fuentes leídas el 26 de diciembre de 2026, de 10:35 a 11:28
 

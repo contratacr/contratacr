@@ -2,13 +2,14 @@ import { writeArea } from "@/lib/data-d1";
 import { marcarSancion } from "@/lib/moderation/sanciones-copia";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { moderationAccess } from "@/lib/moderation/admin";
+import { fotoYaRetirada, moverFotoEnCasos } from "@/lib/moderation/foto-de-caso";
 import { NextResponse } from "next/server";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 
 // POST /api/admin/providers/[id]/moderate — moderation actions. Admin-only.
 //  action: "ban" | "unban" | "remove_photo"
 //   - ban/unban: revoke/restore the professional from search (is_banned).
-//   - remove_photo: drop one fake/inappropriate caso de éxito (portfolio_urls).
+//   - remove_photo: drop one fake/inappropriate caso de éxito (portfolio_urls and portfolio_items).
 // Every action is recorded in provider_verification_log (audit trail).
 export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  const access=await moderationAccess();if(!access)return NextResponse.json({error:"No autorizado"},{status:403});
@@ -20,7 +21,13 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  ?await access.db.rpc("admin_portfolio_action",{p_id:id,p_url:p.url,p_restore:p.action==="restore_photo",p_reason:p.reason})
  :["ban","unban"].includes(p.action)?await writeArea(["tableros", "sanciones"], () => access.db.rpc("moderate_content",{p_kind:"professional",p_id:id,p_action:p.action==="ban"?"hide":"restore",p_reason:p.reason,p_report:null,p_days:7}))
  :{error:true};
- if(result.error)return NextResponse.json({error:"No se guardó la acción y su auditoría."},{status:409});
+ const foto=["remove_photo","restore_photo"].includes(p.action);
+ if(result.error&&!(p.action==="remove_photo"&&await fotoYaRetirada(createAdminClient(),id,p.url)))return NextResponse.json({error:"No se guardó la acción y su auditoría."},{status:409});
+ // The success stories of the public profile hold the photo as well; repeating the same request finishes it if this part failed.
+ if(foto&&!await moverFotoEnCasos(createAdminClient(),id,p.url,p.action==="restore_photo")){
+  await invalidateProfessionalCache();
+  return NextResponse.json({error:"La foto todavía aparece en el caso de éxito. Intente de nuevo."},{status:503});
+ }
  await invalidateProfessionalCache();
  return NextResponse.json({ok:true});
 }

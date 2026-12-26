@@ -18,6 +18,21 @@ Regla del dueño: quien busca panaderías ve solo panaderías. Una fila es un so
 
 Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 2026-12-14): baños y cerámica 3, spas 2, pilates 1, hospedaje de mascotas 3, atracciones dentro de Tours 4, otros de salud 4. "Tours" no tiene lugares cargados todavía.
 
+## 26 dic: foto retirada por el equipo
+- Al retirar una foto desde administración, también desaparece del caso de éxito en el perfil público. El caso conserva su texto y sus otras fotos.
+- Al restaurarla, vuelve como un caso aparte, porque no se guarda en cuál estaba.
+- Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
+- En administración se listan solo las primeras cinco fotos del profesional.
+
+## Guías de precios, ronda 63: 114 precios nuevos y cuatro trabajos (2026-12-26, sin interruptor; `src/lib/price-guides/data.json`)
+
+- [ ] /guias-de-precios/psicologia: "Sesión de terapia de pareja", típico ₡45.000, 12 fuentes. Abrir dos enlaces y comparar el monto.
+- [ ] /guias-de-precios/unhas: "Extensión de uñas Gel X" con típico, "Uñas acrílicas" con 4 precios y sin típico, esmaltado en gel con 22 fuentes. Igual que en /guias-de-precios/belleza.
+- [ ] /guias-de-precios/pestanas: las clásicas con típico; las de volumen, 4 precios.
+- [ ] /guias-de-precios/odontologia, nervio de una muela: bajo, típico y alto son ₡150.000. La barra se ve bien y la pregunta frecuente dice "La mayoría publica ese monto o uno muy parecido". También en inglés.
+- [ ] Asistente: "cuánto cuestan las uñas gel x", "cuánto cuesta hacer una sociedad", "cuánto cobran por hora de tutoría": cada una da su trabajo.
+- [ ] Asistente: "mi vecino pone música a todo volumen" nombra el Ministerio de Salud, sin el Área Rectora. "Mi hija quiere estudiar enfermería" y "no podemos pagar": la UCR como ejemplo y CONAPE. Con el currículum abierto, "no me acuerdo de las fechas" no menciona la Caja.
+
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
 
 - [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.
@@ -5619,3 +5634,15 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Un negocio con el mismo teléfono, o el mismo nombre en el mismo cantón, que un profesional de la lista sale una sola vez.
 - «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
 - Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.
+
+## 2026-12-26 — Buscar cerca de mí: el título no da el número del país
+- [ ] Buscar "cafetería" con "Cerca de mí" (sin escoger cantón): el título dice "... cerca de Atenas", sin número. Con el cantón escogido sigue diciendo cuántos hay ahí.
+- [ ] Teléfono, tarjeta de arriba: si el título ocupa toda la línea, el lugar queda debajo, alineado con el título.
+- [ ] Teléfono (iPhone de verdad): "Cómo llegar" solo mide lo mismo que cuando va junto a "Llamar".
+
+## "Mi negocio" escrito a mano sin tener acceso (2026-12-26)
+
+- [ ] Con una cuenta de cliente y otra de profesional, abrir `/dashboard/profesional?tab=pro_tools` (también `pro_clients`, `pro_tasks`, `pro_billing` y con `/en`): sale Mi panel normal, sin el nombre "Mi negocio" ni un aviso, y la dirección queda en `/dashboard/profesional`.
+- [ ] Tocar "atrás" vuelve a la pantalla anterior, no a la dirección vieja.
+- [ ] `/dashboard/profesional?tab=pro_quotes` sigue abriendo Cotizaciones para un profesional.
+- [ ] Con la cuenta de administrador, las mismas direcciones siguen abriendo "Mi negocio".

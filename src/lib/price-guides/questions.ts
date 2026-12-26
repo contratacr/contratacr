@@ -6,6 +6,10 @@ const middle = (s: PriceSource) => (s.low + (s.high ?? s.low)) / 2;
 
 function costAnswer(job: PriceJob, en: boolean): string {
   const unit = unitLabel(job.unit, en);
+  // The low and the high can round to the same amount: "between X and X" is said as one.
+  if (job.level === "range" && job.low === job.high) return en
+    ? `The typical price is ${money(job.typical, job.currency, en)} ${unit}, according to ${job.count} sources. Most of them publish that amount or one very close to it.`
+    : `El precio típico es ${money(job.typical, job.currency, en)} ${unit}, según ${job.count} fuentes. La mayoría publica ese monto o uno muy parecido.`;
   if (job.level === "range") return en
     ? `The typical price is ${money(job.typical, job.currency, en)} ${unit}, according to ${job.count} sources. Half of the prices are between ${money(job.low, job.currency, en)} and ${money(job.high, job.currency, en)}.`
     : `El precio típico es ${money(job.typical, job.currency, en)} ${unit}, según ${job.count} fuentes. La mitad de los precios está entre ${money(job.low, job.currency, en)} y ${money(job.high, job.currency, en)}.`;
