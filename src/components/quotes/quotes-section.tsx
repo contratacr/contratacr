@@ -156,6 +156,8 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
     if (e === "documento") return { pastilla: "bg-[#eef3f8] text-[#52627a]" };
     return { pastilla: "bg-[#f3f4f6] text-[#6b7280]" };
   };
+  // One list, one way of writing amounts, whatever the language of each document.
+  const totalDe = (q: Quote) => totalDeQuote({ ...q, items: q.items.map((i) => ({ ...i, lang: locale === "en" ? "en" as const : "es" as const })) });
   const fechaDe = (q: Quote) => new Date(q.created_at).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "short" });
   const lista = (quotes ?? []).filter((q) => !q.deleted_at);
 
@@ -213,13 +215,13 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
                     {q.client_name && q.title && <span className="block break-words text-[13px] text-[#52627a]">{q.title}</span>}
                     {/* On a phone the amount goes under the client: beside it, a long name was left with half the row. */}
                     <span className="mt-1 flex flex-wrap items-baseline gap-x-2 sm:hidden">
-                      <span className="whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDeQuote(q)}</span>
+                      <span className="whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDe(q)}</span>
                       <span className="whitespace-nowrap text-[13px] text-[#52627a]">{fechaDe(q)}</span>
                     </span>
                     {etiqueta(q) && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${m.pastilla}`}>{etiqueta(q)}</span>}
                   </span>
                   <span className="hidden shrink-0 text-right sm:block">
-                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDeQuote(q)}</span>
+                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDe(q)}</span>
                     <span className="mt-0.5 block whitespace-nowrap text-[13px] text-[#52627a]">{fechaDe(q)}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#9aa8ba] transition-transform group-hover:translate-x-0.5" />

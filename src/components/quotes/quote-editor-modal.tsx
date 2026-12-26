@@ -385,6 +385,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     { id: "nota", label: t("notesLabel"), value: notes.trim() || t("notSpecified"), paso: numero("condiciones") },
   ].filter((f) => f !== null) : [];
 
+  const totales = <Totales quote={{ ...totals, tax_mode: taxMode, ...(proForm ? {} : { items: items.map((it) => ({ ...it, lang: locale === "en" ? "en" as const : "es" as const })) }) }} />;
   return (
     <ModalComponent className="ccr-ventana-pagina" historial={false} open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
       footerNotice={error ? <p role={proForm?"alert":undefined} className="text-sm font-semibold text-red-600">{error}</p> : undefined}
@@ -597,8 +598,10 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
           </GrupoDePaso>
         </section>
 
+        {/* In the review the total goes first: it is what one checks before creating it. */}
+        {porPasos && enRevision && !proForm && totales}
         {porPasos && enRevision && <ResumenDePasos en={locale === "en"} onEditar={(n) => irA(n, true)} filas={filasDelResumen} />}
-        {(!porPasos || pasoActual === "condiciones" || enRevision) && <Totales quote={{ ...totals, tax_mode: taxMode, ...(proForm ? {} : { items: items.map((it) => ({ ...it, lang: locale === "en" ? "en" as const : "es" as const })) }) }} />}
+        {(!porPasos || pasoActual === "condiciones" || (enRevision && proForm)) && totales}
       </fieldset>
       </div>
       {/* /cotizar es una pantalla suelta: cerrar (equis, Escape, clic fuera, «atrás») sale a otra página. */}

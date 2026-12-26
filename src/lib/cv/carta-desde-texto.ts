@@ -4,7 +4,7 @@ import type { Carta } from "./documento";
  * A letter the person already has (PDF, Word, photo or pasted text) into the four parts of ours (2026-12-26). Only moves text:
  * the header, the date, the greeting and the sign-off are left out because our letter writes its own; the body is kept whole.
  */
-const SALUDO = /^(?:muy\s+)?(?:estimad[oa]s?|apreciad[oa]s?|respetad[oa]s?|distinguid[oa]s?|buen[oa]?s?\s+(?:d[ií]as?|tardes?|noches?)|hola|a\s+quien(?:es)?\s+(?:corresponda|interese)|señor(?:es|as?)?\b|dear|hello|hi|to\s+whom)[^.]{0,80}[:,]?\s*$/i;
+const SALUDO = /^(?:muy\s+)?(?:estimad[oa]s?|apreciad[oa]s?|respetad[oa]s?|distinguid[oa]s?|buen[oa]?s?\s+(?:d[ií]as?|tardes?|noches?)|hola\b|a\s+quien(?:es)?\s+(?:corresponda|interese)|señor(?:es|as?)?\b|(?:dear|hello|hi)\b|to\s+whom)[^.]{0,80}[:,]?\s*$/i;
 const DESPEDIDA = /^(?:muy\s+)?(?:atentamente|cordialmente|respetuosamente|saludos(?:\s+cordiales)?|(?:reciba|le\s+env[ií]o|un)\s+(?:un\s+)?(?:cordial\s+)?saludos?|sincerely|(?:best|kind|warm)?\s*regards|yours\s+(?:truly|sincerely|faithfully)|respectfully)[^.]{0,40}[,.]?\s*$/i;
 const ASUNTO = /^(?:asunto|ref(?:erencia)?|subject|re)\s*[.:]\s*(.+)$/i;
 /** What each part of the editor takes. */
@@ -21,10 +21,12 @@ function parrafos(lineas: string[]): string[] {
   const salida: string[] = [];
   let actual: string[] = [];
   const cerrar = () => { if (actual.length) salida.push(actual.join(" ").replace(/\s+/g, " ").trim()); actual = []; };
-  for (const l of lineas) {
+  for (const [i, l] of lineas.entries()) {
     if (!l) { cerrar(); continue; }
     actual.push(l);
-    if (largo >= 50 && l.length < largo * 0.8 && /[.!?]$/.test(l)) cerrar();
+    if (largo >= 50 && /[.!?]$/.test(l)
+      // Shorter, or the next word had room and still went down: that is a new paragraph.
+      && (l.length < largo * 0.8 || (lineas[i + 1] && /^\p{Lu}/u.test(lineas[i + 1]) && l.length + 1 + lineas[i + 1].split(" ")[0].length < largo * 0.93))) cerrar();
   }
   cerrar();
   return salida.filter(Boolean);

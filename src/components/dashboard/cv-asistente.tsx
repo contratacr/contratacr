@@ -62,18 +62,19 @@ function Lista({ items, en, alQuitar }: { items: CvEntry[]; en: boolean; alQuita
 const anioValido = (a: string) => /^(19[5-9]\d|20\d\d)$/.test(a.trim());
 
 /** Una entrada de experiencia o de estudios: lo mínimo, en palabras simples. */
-function NuevaEntrada({ tipo, en, alAgregar, alCancelar, mostrarCancelar }: { tipo: "experiencia" | "estudios"; en: boolean; alAgregar: (e: CvEntry) => void; alCancelar: () => void; mostrarCancelar: boolean }) {
+function NuevaEntrada({ tipo, en, alAgregar, alCancelar, mostrarCancelar, agregarRef, alEscribir }: { tipo: "experiencia" | "estudios"; en: boolean; alAgregar: (e: CvEntry) => void; alCancelar: () => void; mostrarCancelar: boolean; agregarRef: RefObject<(() => void) | null>; alEscribir: (escrito: boolean) => void }) {
   const [titulo, setTitulo] = useState("");
   const [lugar, setLugar] = useState("");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [actual, setActual] = useState(false);
   const [tareas, setTareas] = useState("");
+  const [faltaTitulo, setFaltaTitulo] = useState(false);
   const exp = tipo === "experiencia";
   const errorAnio = (desde && !anioValido(desde)) || (!actual && hasta && !anioValido(hasta)) || (anioValido(desde) && anioValido(hasta) && !actual && Number(hasta) < Number(desde));
   const listo = titulo.trim().length > 1 && !errorAnio;
   const agregar = () => {
-    if (!listo) return;
+    if (!listo) { setFaltaTitulo(titulo.trim().length < 2); return; }
     const description = exp
       ? tareas.split("\n").map((l) => l.replace(/^\s*[•\-–]\s*/, "").trim()).filter(Boolean).map((l) => `- ${l}`).join("\n")
       : "";
@@ -84,6 +85,10 @@ function NuevaEntrada({ tipo, en, alAgregar, alCancelar, mostrarCancelar }: { ti
       description: description.slice(0, 1000),
     });
   };
+  // The one button at the bottom saves this: with something written it said "Saltar" or "Siguiente" and the job was lost.
+  const escrito = !!(titulo.trim() || lugar.trim() || desde || hasta || tareas.trim());
+  useEffect(() => { agregarRef.current = agregar; });
+  useEffect(() => { alEscribir(escrito); return () => alEscribir(false); }, [escrito, alEscribir]);
   return (
     <div className="grid gap-3 rounded-2xl border border-[#cfe7f3] bg-[#f8fcfe] p-4" data-testid={`cv-asistente-nueva-${tipo}`}>
       <label className="grid gap-1.5"><span className={etiqueta}>{exp ? (en ? "Job title" : "Puesto") : (en ? "Degree, program or course" : "Título, carrera o curso")}</span>
@@ -110,11 +115,9 @@ function NuevaEntrada({ tipo, en, alAgregar, alCancelar, mostrarCancelar }: { ti
           <textarea className={campo} rows={4} maxLength={1000} value={tareas} onChange={(e) => setTareas(e.target.value)} placeholder={en ? "Served customers\nHandled the cash register\nRestocked shelves" : "Atención al cliente\nManejo de caja\nAcomodo de mercadería"} />
         </label>
       )}
-      <div className="ccr-par-botones flex flex-wrap justify-end gap-2">
+      {faltaTitulo && titulo.trim().length < 2 && <p role="alert" className="text-[13px] font-semibold text-[#b42318]">{exp ? (en ? "Write the job title." : "Escriba el puesto.") : (en ? "Write what you studied." : "Escriba qué estudió.")}</p>}
+      <div className="flex justify-end empty:hidden">
         {mostrarCancelar && <button type="button" onClick={alCancelar} className={cn(pastilla, "text-[#475467] hover:bg-white")}>{en ? "Cancel" : "Cancelar"}</button>}
-        <button type="button" disabled={!listo} onClick={agregar} className={cn(pastilla, "bg-[#162543] text-white hover:bg-[#0f1b33]")} data-testid={`cv-asistente-agregar-${tipo}`}>
-          <Check className="h-4 w-4" aria-hidden />{en ? "Add" : "Agregar"}
-        </button>
       </div>
     </div>
   );
@@ -133,6 +136,8 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
   const set = (cambio: Partial<CvDocumento>) => setCvState((c) => ({ ...c, ...cambio }));
   const [paso, setPaso] = useState<Paso>("nombre");
   const [agregando, setAgregando] = useState<boolean>(false);
+  const [escribiendo, setEscribiendo] = useState(false);
+  const agregarRef = useRef<(() => void) | null>(null);
   const [nuevaHabilidad, setNuevaHabilidad] = useState("");
   const arriba = useRef<HTMLDivElement>(null);
   const i = PASOS.indexOf(paso);
@@ -244,7 +249,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
           <Lista items={entradas} en={en} alQuitar={(n) => set(paso === "experiencia" ? { experiencia: cv.experiencia.filter((_, j) => j !== n) } : { educacion: cv.educacion.filter((_, j) => j !== n) })} />
           {mostrarFormulario
             ? <NuevaEntrada key={`${paso}-${entradas.length}`} tipo={paso} en={en} mostrarCancelar={entradas.length > 0}
-                alCancelar={() => setAgregando(false)}
+                agregarRef={agregarRef} alEscribir={setEscribiendo} alCancelar={() => setAgregando(false)}
                 alAgregar={(e) => { set(paso === "experiencia" ? { experiencia: masRecientePrimero([...cv.experiencia, e]).slice(0, LIMITES.entradas) } : { educacion: masRecientePrimero([...cv.educacion, e]).slice(0, LIMITES.entradas) }); setAgregando(false); subirAlInicio(); }} />
             : entradas.length < LIMITES.entradas && (
               <button type="button" onClick={() => setAgregando(true)} className={cn(pastilla, "justify-self-start border border-dashed border-[#9fd8ee] bg-white text-[#007fae] hover:bg-[#f1faff]")} data-testid="cv-asistente-otro">
@@ -258,6 +263,8 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
         <Button key="atras" type="button" variant="outline" size="lg" onClick={retroceder} className="h-12 max-sm:hidden sm:flex-none sm:px-6">{en ? "Back" : "Atrás"}</Button>
         {ultimo
           ? <Button key="terminar" type="button" size="lg" onClick={() => alTerminar(cv)} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-testid="cv-asistente-terminar">{en ? "See my resume" : "Ver mi CV"}</Button>
+          : escribiendo
+            ? <Button key="agregar" type="button" size="lg" onClick={() => agregarRef.current?.()} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid={`cv-asistente-agregar-${paso}`}>{paso === "experiencia" ? (en ? "Save this job" : "Guardar este trabajo") : (en ? "Save this study" : "Guardar este estudio")}</Button>
           : (paso === "experiencia" || paso === "estudios") && entradas.length === 0
             ? <Button key="saltar" type="button" variant="secondary" size="lg" onClick={() => ir(PASOS[i + 1])} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid="cv-asistente-saltar">{en ? "Skip" : "Saltar"}</Button>
             : <Button key="siguiente" type="button" size="lg" disabled={!puedeSeguir} onClick={() => ir(PASOS[i + 1])} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid="cv-asistente-siguiente">{en ? "Next" : "Siguiente"}</Button>}

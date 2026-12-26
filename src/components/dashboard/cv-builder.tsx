@@ -27,7 +27,7 @@ import { languageLabel } from "@/lib/data/languages";
 import { blankDates, parseCvDates, serializeCvDates, type CvDates } from "@/lib/cv/dates";
 import type { CvEntry } from "@/lib/cv/model";
 import {
-  LIMITES, TITULOS, asuntoPorDefecto, cartaComoTexto, cartaInicial, despedidaPorDefecto, fechaDeLaCarta, saludoPorDefecto, saludosSugeridos, cvComoTexto, encabezadoDeEntrada, nombreDeArchivo, ordenDeSecciones, palabrasClave, prellenar, revisarCarta, revisarCv, seccionConContenido, tituloDeSeccion, sumarDesdeArchivo,
+  LIMITES, TITULOS, telefonoEscrito, asuntoPorDefecto, cartaComoTexto, cartaInicial, despedidaPorDefecto, fechaDeLaCarta, saludoPorDefecto, saludosSugeridos, cvComoTexto, encabezadoDeEntrada, nombreDeArchivo, ordenDeSecciones, palabrasClave, prellenar, revisarCarta, revisarCv, seccionConContenido, tituloDeSeccion, sumarDesdeArchivo,
   type Aviso, type Carta, type CvDocumento, type DatosDelPerfil, type Idioma, type Referencia, type SeccionId, type SeccionLibre,
 } from "@/lib/cv/documento";
 import { VistaPrevia } from "./cv-hoja";
@@ -1562,9 +1562,10 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     } catch { avisar(en ? "Couldn't copy" : "No se pudo copiar"); }
   };
 
+  const faltaEnLaCarta = pestana === "carta" && revisarCarta(carta).some((a) => a.id === "corchetes");
   const botonDescargar = (
-    <Button type="button" size="lg" disabled={generando} onClick={() => void descargar()} className="h-12 flex-1 px-3 sm:flex-none sm:px-8">
-      <Download className="hidden h-4 w-4 shrink-0 sm:block" />{en ? "Download PDF" : "Descargar PDF"}
+    <Button type="button" size="lg" disabled={generando} onClick={() => void descargar()} className="h-auto min-h-12 flex-1 whitespace-normal px-3 leading-tight sm:flex-none sm:px-8">
+      {faltaEnLaCarta ? (en ? "Finish what's missing" : "Completar lo que falta") : <><Download className="hidden h-4 w-4 shrink-0 sm:block" />{en ? "Download PDF" : "Descargar PDF"}</>}
     </Button>
   );
   const tituloCv = TITULOS[cv.idioma];
@@ -1694,7 +1695,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         <Input label={en ? "Position" : "Puesto"} value={carta.puesto} maxLength={120} ref={campoPuesto} error={faltaPuesto && !carta.puesto.trim() ? (en ? "Say which position you are applying for." : "Indique a qué puesto se postula.") : undefined} onChange={(e) => setPuesto({ puesto: e.target.value })} />
         <Input label={en ? "Company" : "Empresa"} value={carta.empresa} maxLength={120} onChange={(e) => setPuesto({ empresa: e.target.value })} />
       </div>
-      <Tarjeta titulo={en ? "Who it is for" : "Para quién es"} ayuda={en ? "Only the name is needed; the rest appears above the greeting if you fill it in." : "Basta con el nombre; lo demás sale arriba del saludo si lo completa."}>
+      <Tarjeta titulo={en ? "Who it is for" : "Para quién es"} ayuda={en ? "Only the name is needed. The rest is optional." : "Basta con el nombre. Lo demás es opcional."}>
         <div className="grid gap-4 @[560px]:grid-cols-2">
           <Input label={en ? "Addressed to" : "Dirigida a"} value={carta.destinatario} maxLength={120} onChange={(e) => setCarta({ destinatario: e.target.value })} />
           <Input label={en ? "Their role (optional)" : "Cargo (opcional)"} placeholder={en ? "E.g. HR Manager" : "Ej.: Jefa de Recursos Humanos"} value={carta.cargo ?? ""} maxLength={120} onChange={(e) => setCarta({ cargo: e.target.value })} />
@@ -1730,11 +1731,11 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         <div className="grid gap-4 @[560px]:grid-cols-2">
           <div className="grid gap-1.5">
             <Input type="date" label={en ? "Date" : "Fecha"} value={carta.fecha ?? ""} onChange={(e) => setCarta({ fecha: e.target.value })} />
-            <p className="text-[13px] text-[#667085]">{carta.fecha ? fechaDeLaCarta(carta, cv.idioma) : (en ? `Empty: the day you download it (${fechaDeLaCarta({}, cv.idioma)}).` : `Vacía: el día que la descargue (${fechaDeLaCarta({}, cv.idioma)}).`)}</p>
+            <p className="text-[13px] text-[#667085]">{carta.fecha ? fechaDeLaCarta(carta, cv.idioma) : (en ? `If you leave it empty, we use the day you download it: ${fechaDeLaCarta({}, cv.idioma)}.` : `Si la deja vacía, ponemos el día que la descargue: ${fechaDeLaCarta({}, cv.idioma)}.`)}</p>
           </div>
           <div className="grid content-start gap-1.5">
             <Input label={en ? "Subject (optional)" : "Asunto (opcional)"} value={carta.asunto ?? ""} maxLength={160} onChange={(e) => setCarta({ asunto: e.target.value })} />
-            {!carta.asunto?.trim() && asuntoPorDefecto(carta, cv.idioma) && <p className="text-[13px] text-[#667085]">{en ? `Empty: "${asuntoPorDefecto(carta, cv.idioma)}".` : `Vacío: "${asuntoPorDefecto(carta, cv.idioma)}".`}</p>}
+            {!carta.asunto?.trim() && asuntoPorDefecto(carta, cv.idioma) && <p className="text-[13px] text-[#667085]">{en ? `If you leave it empty, we use: "${asuntoPorDefecto(carta, cv.idioma)}".` : `Si lo deja vacío, ponemos: "${asuntoPorDefecto(carta, cv.idioma)}".`}</p>}
           </div>
         </div>
       </Tarjeta>
@@ -1793,7 +1794,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     ...filaDiseno(3),
   ] : [
     { id: "nombre", label: en ? "Name and title" : "Nombre y título", value: lineas([cv.nombre, cv.titular]), paso: 1 },
-    { id: "contacto", label: en ? "Contact" : "Contacto", value: lineas([cv.correo, cv.telefono, cv.ubicacion, cv.enlace]), paso: 1 },
+    { id: "contacto", label: en ? "Contact" : "Contacto", value: lineas([cv.correo, telefonoEscrito(cv.telefono), cv.ubicacion, cv.enlace]), paso: 1 },
     { id: "resumen", label: en ? "Summary" : "Resumen", value: lineas([textoPlano(cv.resumen)]), paso: 2 },
     { id: "experiencia", label: en ? "Experience" : "Experiencia", value: lineas(cv.experiencia.map(encabezadoDeEntrada)), paso: 3 },
     { id: "educacion", label: en ? "Education" : "Educación", value: lineas(cv.educacion.map(encabezadoDeEntrada)), paso: 4 },

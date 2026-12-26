@@ -95,6 +95,11 @@ test("carta: lo que falta se puede quitar, y la importada trae su propio puesto"
   const cuerpo = "\n\nTengo ocho años de experiencia en atención al cliente y manejo de caja en supermercados.";
   expect(cartaDesdeTexto(`Les escribo para postularme al puesto de Cajera en Hotel Atenas S.A.${cuerpo}`)).toMatchObject({ puesto: "Cajera", empresa: "Hotel Atenas S.A." });
   expect(cartaDesdeTexto(`Me interesa trabajar con ustedes.${cuerpo}`)).toMatchObject({ puesto: "", empresa: "" });
+  // «Hiring team» is who it goes to, not the greeting «Hi…».
+  expect(cartaDesdeTexto(`Hiring team\nHotel Atenas\nDear hiring team:\n\nI am writing to apply for the Cashier position at Hotel Atenas.${cuerpo}`)).toMatchObject({ puesto: "Cashier", empresa: "Hotel Atenas", apertura: "I am writing to apply for the Cashier position at Hotel Atenas." });
+  // Two short paragraphs in a row, as a PDF gives them: no blank line, and the next word had room.
+  expect(cartaDesdeTexto(["Estimado equipo:", "Les escribo para postularme al puesto de Cajera en Hotel Atenas. Tengo cinco años de", "experiencia en atención al cliente y manejo de caja diario.", "Me interesa su empresa porque trata bien a los huéspedes y al personal.", "Quedo atenta para conversar cuando les sirva. Muchas gracias.", "Atentamente,"].join("\n")))
+    .toMatchObject({ porQueLaEmpresa: "", porQueEncajo: "Me interesa su empresa porque trata bien a los huéspedes y al personal.", cierre: "Quedo atenta para conversar cuando les sirva. Muchas gracias." });
   // «S.A.» at the end is not followed by a second period.
   expect(cartaInicial(prellenar(perfil, "es"), { puesto: "Cajera", empresa: "Hotel Atenas S.A." }).apertura).toMatch(/S\.A\.$/);
 });

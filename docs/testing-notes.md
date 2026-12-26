@@ -17,6 +17,10 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Carta: "Descargar PDF" con texto entre [corchetes] vuelve a Contenido y dice qué hacer. "Quitar esta parte" lo resuelve sin escribir.
 - [ ] Carta: una empresa que termina en "S.A." no sale con dos puntos. "Volver al texto de ejemplo" pide confirmar.
 - [ ] Carta importada: toma el puesto y la empresa de la carta; si no los dice, el puesto queda vacío.
+- [ ] CV por preguntas: con un trabajo o estudio a medio escribir, el botón de abajo dice "Guardar este trabajo" y lo agrega; no se puede saltar.
+- [ ] CV y carta, Diseño: a la vista quedan plantilla y color; lo demás está en "Más opciones de diseño".
+- [ ] Carta sin terminar: el botón principal dice "Completar lo que falta" en vez de "Descargar PDF".
+- [ ] PDF de la cotización: arriba a la derecha, el número y la fecha en que se hizo; "Válida hasta" lleva el año. En Revisar, el total va de primero.
 - [ ] Mi panel, Herramientas, con cuenta de cliente y de profesional: aparece "Guías de precios" y abre.
 
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)

@@ -14,7 +14,7 @@ const W = 1080;
 const M = 72;
 
 type Textos = {
-  titulo: string; cliente: string; vigente: string; subtotal: string; iva: string; total: string;
+  titulo: string; emitida?: string; cliente: string; vigente: string; subtotal: string; iva: string; total: string;
   totalNota: string; sinCosto: string; pie: string; deQuien: string; nota: string; cedula: string;
 };
 
@@ -137,7 +137,8 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
   await drawCanvasBrand(ctx, M, 72, 330);
   ctx.textBaseline = "middle"; ctx.textAlign = "right";
   ctx.font = `700 26px ${FUENTE}`; ctx.fillStyle = "#52627a";
-  ctx.fillText(textos.titulo, W - M, 72);
+  ctx.fillText(textos.titulo, W - M, textos.emitida ? 56 : 72);
+  if (textos.emitida) { ctx.font = `500 22px ${FUENTE}`; ctx.fillText(textos.emitida, W - M, 92); }
   ctx.strokeStyle = "#e5eaf0"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(M, altoBanda); ctx.lineTo(W - M, altoBanda); ctx.stroke();
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";

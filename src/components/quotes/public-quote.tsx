@@ -43,7 +43,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
   }
   const { pro } = data, quote = conIdioma(data.quote, locale);
   const vencida = isQuoteExpired(quote);
-  const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long" }) : null;
+  const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long", year: "numeric" }) : null;
   const wa = pro.whatsapp ? `https://wa.me/${pro.whatsapp}` : null;
   const oficio = pro.oficio;
 

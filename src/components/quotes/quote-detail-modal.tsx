@@ -61,7 +61,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
   // La cotización es un documento: no hay nada que "esperar". Solo se avisa
   // cuando ya no sirve (vencida) o cuando el profesional la retiró.
   const estado = expirada ? t("statusExpired") : quote.status === "withdrawn" ? t("statusWithdrawn") : PRO_UI_ENABLED&&["accepted","declined"].includes(quote.status)?projectCopy(quote.status==='accepted'?'accepted':'declined'):null;
-  const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long" }) : null;
+  const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long", year: "numeric" }) : null;
 
   async function actuar(action: "withdraw" | "delete") {
     const textos = action === "withdraw"
@@ -173,7 +173,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
           <div className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb]">
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[14px]">
-                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}{" "}<span className="ml-0.5 whitespace-nowrap text-[13px] text-[#52627a]">{cantidadDeRenglon(deEl, it)}</span></span>
+                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}<span className="block whitespace-nowrap text-[13px] text-[#52627a]">{cantidadDeRenglon(deEl, it)}</span></span>
                 <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(deEl, it) ?? t("itemFree")}</span>
               </div>
             ))}
