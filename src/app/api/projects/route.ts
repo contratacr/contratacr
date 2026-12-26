@@ -751,6 +751,7 @@ export async function PATCH(req: NextRequest) {
       }
       const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ ...cambios, updated_at }).eq("id", id));
       if (error) return respuestaDeFallo(req, "projects", error);
+      await (await import("@/lib/projects/editar-primero")).olvidarEdicion(String(id));
     }
     await auditUserAction(admin, req, {
       actorUserId: uid,

@@ -113,7 +113,7 @@ Consultas por acción, copiando (antes) y con D1 primero (después):
 ### Encender y regresar
 
 1. Lo de la sección 5 encendido, y la 905 en Supabase, después de la 838 y la 904.
-2. La `0044` en D1 (necesita la `0026` y la `0027`), y desplegar. El orden entre las dos no importa.
+2. La `0044` y la `0045` en D1 (la primera necesita la `0026` y la `0027`; la segunda, nada), y desplegar. El orden entre las dos no importa.
 3. `compare.mjs --areas=resenas,votos` en `0 differences`.
 4. En `contratacr-datos-test`: `update copy_state set v='all' where area='votos' and k='scope'`. No necesita despliegue.
 

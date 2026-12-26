@@ -1,6 +1,7 @@
 /** The words of no-se-guardo.ts, also for whoever reads the notice in English (localized-notification.ts). */
-export type NoSeGuardo = "solicitud" | "empleo" | "resena";
-export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => v === "solicitud" || v === "empleo" || v === "resena";
+export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "eleccion" | "correccion" | "postulacion" | "voto";
+const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "eleccion", "correccion", "postulacion", "voto"];
+export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => TODOS.includes(v);
 
 export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
   const de = nombre ? `"${nombre}"` : "";
@@ -10,6 +11,21 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
   if (que === "empleo") return en
     ? { title: "Your job was not changed", message: `We could not save the change to ${de || "your job"}. Open it and try again.` }
     : { title: "Su empleo sigue como estaba", message: `No pudimos guardar el cambio de ${de || "su empleo"}. Ábralo e inténtelo de nuevo.` };
+  if (que === "propuesta") return en
+    ? { title: "Your proposal was not saved", message: `We could not save your proposal${de ? ` for ${de}` : ""}. The client did not receive it. If the request is still open, try again.` }
+    : { title: "Su propuesta no se guardó", message: `No pudimos guardar su propuesta${de ? ` para ${de}` : ""}. El cliente no la recibió. Si la solicitud sigue abierta, inténtelo de nuevo.` };
+  if (que === "eleccion") return en
+    ? { title: "Your choice was not saved", message: `We could not save who you chose${de ? ` for ${de}` : ""}. The request is still open. Open it and choose again.` }
+    : { title: "Su elección no se guardó", message: `No pudimos guardar a quién eligió${de ? ` para ${de}` : ""}. La solicitud sigue abierta. Ábrala y elija de nuevo.` };
+  if (que === "correccion") return en
+    ? { title: "Your changes were not saved", message: `We could not save the changes to ${de || "your request"}. Open it and try again.` }
+    : { title: "Sus cambios no se guardaron", message: `No pudimos guardar los cambios de ${de || "su solicitud"}. Ábrala e inténtelo de nuevo.` };
+  if (que === "postulacion") return en
+    ? { title: "Your application was not sent", message: `We could not send your application${de ? ` to ${de}` : ""}. If the job is still published, try again.` }
+    : { title: "Su postulación no se envió", message: `No pudimos enviar su postulación${de ? ` a ${de}` : ""}. Si el empleo sigue publicado, inténtelo de nuevo.` };
+  if (que === "voto") return en
+    ? { title: "Your vote was not saved", message: `We could not save what you marked on a review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
+    : { title: "Su voto no se guardó", message: `No pudimos guardar lo que marcó en una reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };
   return en
     ? { title: "Your review was not saved", message: `We could not save your review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su reseña no se guardó", message: `No pudimos guardar su reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };

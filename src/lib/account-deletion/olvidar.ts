@@ -48,6 +48,8 @@ export async function olvidarVotos(userId: string): Promise<() => Promise<void>>
     const d1 = await (await import("@/lib/data-d1/copy")).database(), quien = userId.toLowerCase();
     await d1?.batch([d1.prepare("delete from first_actions where area='votos' and owner=?1").bind(quien), d1.prepare("delete from review_tells where owner=?1").bind(quien)])
       .catch((error) => console.warn("[account-deletion] what it wrote in D1", error instanceof Error ? error.message : error));
+    // Apart: it may not be there yet (0045).
+    await d1?.prepare("delete from refused_votes where owner=?1").bind(quien).run().catch(() => {});
   };
   await dicho();
   return async () => { await otraVez(); await dicho(); };

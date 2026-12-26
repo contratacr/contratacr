@@ -5490,3 +5490,5 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 
 - [ ] El aviso "Su solicitud sigue abierta" abre esa solicitud; "Su empleo sigue como estaba" abre ese empleo en Mis empleos. En inglés salen en inglés.
 - [ ] Cerrar y volver a publicar una solicitud o un empleo, sin fallas: no llega ninguno de esos avisos.
+- [ ] Avisos "Su propuesta no se guardó", "Su elección no se guardó", "Sus cambios no se guardaron", "Su postulación no se envió" y "Su voto no se guardó": se leen completos en el teléfono, en español e inglés, y el enlace abre donde corresponde.
+- [ ] Enviar, elegir, corregir, postularse y votar sin fallas: no llega ninguno de esos avisos.

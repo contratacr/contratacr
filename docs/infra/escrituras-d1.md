@@ -304,4 +304,18 @@ Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: c
 
 ## 12. Cuando Supabase rechaza algo que ya se había confirmado
 
-La persona ya vio "guardado". Si Supabase no lo recibe después, la fila sale de D1 y ella recibe un aviso en la aplicación, una sola vez: qué fue, y un enlace para volver a hacerlo. No dice el motivo ni manda correo. El código es `src/lib/notifications/no-se-guardo.ts`; usa tipos de aviso que ya existen, porque la base solo acepta los de su lista. Avisa por reseñas y por cerrar una solicitud o cerrar o pausar un empleo (`publicaciones-primero-d1.md`, sección 7). Una propuesta, una postulación, una corrección, archivar, un voto o un guardado que se rechacen después todavía no avisan.
+La persona ya vio "guardado". Si Supabase no lo recibe después, la fila sale de D1 y ella recibe un aviso en la aplicación, una sola vez: qué fue, y un enlace para volver a hacerlo. No dice el motivo ni manda correo. El código es `src/lib/notifications/no-se-guardo.ts`; usa tipos de aviso que ya existen, porque la base solo acepta los de su lista. 
+
+| Qué se había confirmado | Quién recibe el aviso | Cuándo no se avisa |
+|---|---|---|
+| Reseña | quien la escribió | ya está como la escribió |
+| Cerrar una solicitud; cerrar o pausar un empleo | quien publicó | cambió de estado, la borró o la volvió a publicar |
+| Enviar o cambiar una propuesta | quien la envió | envió otra después y llegó |
+| Elegir una propuesta | el cliente | la solicitud ya no está abierta, o la volvió a publicar |
+| Corregir una solicitud | el cliente | ya dice lo que escribió, la guardó otra vez o la borró |
+| Postularse a un empleo | quien se postuló | tiene otra postulación en ese empleo |
+| "Me sirvió" y reacciones | quien marcó, un aviso por reseña | lo marcó otra vez y llegó |
+
+Antes de avisar se pregunta en Supabase cómo quedó. Si no contesta, se intenta después. A una cuenta que ya no existe no se le avisa, y nadie más se entera. Archivar y guardar (favoritos y listas) no avisan.
+
+**Los votos** no dejaban nota, y anotar cada uno costaría una escritura más. Se anotan solo los rechazados (`refused_votes`, D1 0045), en el momento del rechazo: uno que llega no cuesta nada. Sin la 0045 todo sigue igual y no se avisa. La tarea del minuto hace una pregunta corta más a D1, y ninguna a Supabase si no hay rechazados.

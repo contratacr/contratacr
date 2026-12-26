@@ -63,7 +63,7 @@ set session_replication_role=replica;insert into dir_places(id,slug,name,vertica
 insert into dir_place_managers(id,place_id,user_id,role,status,granted_by) values('${uid(200)}','${CAFE}','${OWNER}','manager','active','${ADMIN}');set session_replication_role=origin;
 insert into dir_reviews(id,place_id,author_id,author_name_snapshot,rating,comment) values('${R(1)}','${CAFE}','${LUIS}','Persona 02',4,'Muy bueno todo'),('${R(2)}','${CAFE}','${EVA}','Persona 03',3,'Regular');insert into dir_review_helpful_votes(review_id,voter_id,active) values('${R(1)}','${EVA}',true),('${R(1)}','${ANA}',false);
 insert into reviews(id,professional_id,client_id,client_name_snapshot,rating,comment) values('${R(5)}','${PRO}','${LUIS}','Persona 02',5,'Excelente trabajo');`;
-const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0021_professional_review_votes", "0024_favorites_first", "0026_review_votes_first", "0027_saved_lists_first", "0042_sanctions", "0044_reviews_first"];
+const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0021_professional_review_votes", "0024_favorites_first", "0026_review_votes_first", "0027_saved_lists_first", "0042_sanctions", "0044_reviews_first", "0045_refused_votes"];
 const start = async (dir = base.after, files = FILES) => {
   [...SWITCHES, ...SANCTIONS].forEach((k) => delete process.env[k]); Object.assign(s, { down: false, slow: null, asked: [] });
   await s.pg?.close(); s.pg = new PGlite({ loadDataDir: dir }); await s.pg.exec("set timezone='UTC'"); await s.pg.exec(SEED); await s.pg.exec("set role service_role");
@@ -193,6 +193,22 @@ test("a vote that was taken back is active again at once, the last tap wins, and
   lost(); await vote(ANA, 2); lost(); await react(ANA, 2); await admin(`select set_config('dir.review_moderation','on',false);update dir_reviews set moderation_status='hidden',moderation_reason='Prueba' where id='${R(2)}'`); soon(); await drain(); await copyNow(); await same(); assert.equal(await count("dir_review_helpful_votes where voter_id=$1 and active", [ANA]), 0); assert.equal(await count("review_reactions"), 0);
 });
 
+test("a vote or a reaction refused after it was said to be saved: whoever marked it hears it once, nobody else, and one that arrives leaves no note", async () => {
+  const owed = () => sql("select owner,kind,review_id from refused_votes"), minuteOfVotes = () => { globalThis.__d1.sql.exec("update refused_votes set next=0"); return app.minuteOf.runVoteTells(async (q) => app.drainRoute.POST(q), { DATOS_D1: globalThis.__d1, PUSH_WORKER_SECRET: "s" }, {}); };
+  await on(); await vote(ANA, 1); await react(ANA, 1); assert.deepEqual(owed(), []); assert.equal(await minuteOfVotes(), "empty");
+  const hide = (n, v) => admin(`select set_config('dir.review_moderation','on',false);update dir_reviews set moderation_status='${v}',moderation_reason='Prueba' where id='${R(n)}'`);
+  lost(); await vote(ANA, 2); lost(); await react(ANA, 2); await hide(2, "hidden"); soon(); await drain(); assert.deepEqual(owed().map((x) => [x.owner, x.kind, x.review_id]), [[ANA, "place", R(2)]]);
+  await Promise.all([minuteOfVotes(), minuteOfVotes()]); assert.equal(await minuteOfVotes(), "empty"); const told = await notices(); assert.deepEqual(told.map((n) => [n.user_id, n.title]), [[ANA, "Su voto no se guardó"]]); assert.match(told[0].message, /^No pudimos guardar lo que marcó en una reseña de ".+"\. Abra el perfil e inténtelo de nuevo\.$/); assert.ok(!JSON.stringify(told).includes("Prueba"));
+  // The same on the review of a professional.
+  await start(); await on(); lost(); assert.equal((await send(app.react, EVA, { kind: "pro", reviewId: R(5), reaction: "gracias", on: true })).status, 200); await admin(`delete from reviews where id='${R(5)}'`); soon(); await drain(); assert.deepEqual(owed().map((x) => x.kind), ["pro"]); await minuteOfVotes(); assert.deepEqual((await notices()).map((n) => [n.user_id, n.title, n.data.link]), [[EVA, "Su voto no se guardó", "/buscar"]]);
+  // Marked again, and it arrived: nothing to say.
+  await start(); await on(); lost(); await vote(ANA, 2); await hide(2, "hidden"); soon(); await drain(); assert.equal(owed().length, 1); await hide(2, "published"); await copyNow(); assert.equal((await vote(ANA, 2)).status, 200); await minuteOfVotes(); assert.deepEqual([owed(), await notices()], [[], []]);
+  // The account is deleted: its note goes too.
+  await start(); await on(); lost(); await vote(ANA, 2); await hide(2, "hidden"); soon(); await drain(); assert.equal(owed().length, 1); await app.olvidarVotos(ANA); assert.deepEqual(owed(), []);
+  // Without 0045: it is refused as before, and nothing is left waiting.
+  await start(base.after, FILES.slice(0, -1)); await on(); lost(); await vote(ANA, 2); await hide(2, "hidden"); soon(); await drain(); assert.deepEqual(pending(), []); assert.equal(await app.minuteOf.runVoteTells(null, { DATOS_D1: globalThis.__d1, PUSH_WORKER_SECRET: "s" }, {}), "off"); await app.olvidarVotos(ANA);
+});
+
 test("switched off with a queue, in D1 or in the deployment: what was saved arrives, and the next one waits for it", async () => {
   await on(); lost(); await lugar(ANA); lost(); await profesional(ANA); set("scope", "off"); assert.equal((await lugar(ANA, { rating: 1, comment: "Mejor no" })).status, 503, "it waits for its turn"); age(); s.asked.length = 0;
   assert.equal((await lugar(ANA, { rating: 1, comment: "Mejor no" })).status, 200); assert.ok(usual("dir_review_submit")); assert.deepEqual([(await ofPlace(ANA)).comment, (await ofPlace(ANA)).revision, (await ofPro(ANA)).rating], ["Mejor no", 2, 4.5]); soon(); await minute(); await copyNow(); assert.deepEqual(pending(), []);
@@ -207,7 +223,7 @@ test("an account that is deleted leaves nothing in D1, not even what was on its 
 });
 
 test("without 0044 or 905 the votes of professionals go on as before, only the service calls 905, and undoing it works", async () => {
-  for (const [dir, files] of [[base.after, FILES.slice(0, -1)], [base.before, FILES]]) {
+  for (const [dir, files] of [[base.after, FILES.slice(0, -2)], [base.before, FILES]]) {
     await start(dir, files); SWITCHES.forEach((k) => { process.env[k] = "1"; }); for (const a of ["resenas", "votos"]) for (let i = 0; i < 5; i++) { const t = Date.now() + i * 60_000; if ((await app.syncArea(globalThis.__d1, rpc, a, HOST, () => t)).complete) break; }
     fresh(); set("leads", "1"); assert.equal((await app.votes.POST && (await lugar(ANA)).status), 200); assert.equal((await profesional(ANA)).status, 200); assert.equal((await vote(ANA, 1)).status, 200); assert.ok(await ofPlace(ANA));
     const other = await bundle("export * as v from './src/app/api/reviews/votos/route';"); s.asked.length = 0; assert.equal((await send(other.v, EVA, { reviewId: R(5), helpful: true })).status, 200); assert.ok(s.asked.includes("area_apply")); assert.deepEqual(pending(), []);

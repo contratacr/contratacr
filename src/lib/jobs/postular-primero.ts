@@ -5,6 +5,7 @@ import { database, saveFirst } from "@/lib/data-d1/copy";
 import { arg, type Act } from "@/lib/data-d1/first";
 import { fileBucket } from "@/lib/files";
 import { CV_BUCKET } from "@/lib/cv/file-validation";
+import { avisarNoSeGuardo } from "@/lib/notifications/no-se-guardo";
 import { sinSancion } from "@/lib/moderation/sanciones-copia";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { crTodayISO } from "@/lib/time-cr";
@@ -95,6 +96,14 @@ async function contar(admin: Admin, e: Dicho & { applicationId: string; jobId: s
   return r;
 }
 
+/** It was said to be sent, and Supabase does not have it: whoever applied hears it, unless they have another one there. False: not now. */
+async function decirSinPostular(admin: Admin, t: { job_id: string; applicant_id: string; application_id: string }, title: string): Promise<boolean> {
+  const { data, error } = await admin.from("job_applications").select("id").eq("job_id", t.job_id).eq("applicant_id", t.applicant_id).maybeSingle();
+  if (error) return false;
+  if (data) return true;
+  return avisarNoSeGuardo(admin, { que: "postulacion", llave: `postulacion:${t.application_id}`, userId: t.applicant_id, nombre: title || null, link: `/empleos/${t.job_id}`, data: { job_id: t.job_id } });
+}
+
 /** What was saved and could not be finished in its own request (projects/propuestas-minuto.ts). How many were told. */
 export async function contarPostulacionesEnEspera(admin: Admin, ahora = Date.now()): Promise<number> {
   const db = await database();
@@ -116,6 +125,7 @@ export async function contarPostulacionesEnEspera(admin: Admin, ahora = Date.now
       const { data, error } = await admin.from("job_applications").select("id").eq("id", t.application_id).maybeSingle();
       if (error) continue;
       const files = [papers.cv_file_path, papers.letter_file_path].filter((x): x is string => !!x);
+      if (!data && !await decirSinPostular(admin, t, dicho.title)) continue;
       if (!data && files.length) await fileBucket(admin, CV_BUCKET).remove(files);
       await quitar(t.job_id, t.applicant_id, t.application_id);
       continue;

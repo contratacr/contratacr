@@ -112,6 +112,7 @@ export async function deliver(db:D1Database,source:()=>SourceRpc,area:Area,o:{ow
     const a=await (rpc??=source())(apply,{...named(area,[...new Set(group.map(t=>t.table))]),p_writes:group.map(t=>({k:t.k,t:t.table,key:JSON.parse(t.k).slice(1),row:t.row})),p_until:new Date(now+UNTIL_MS).toISOString()}) as Answer;
     if(!Array.isArray(a?.results)||a.results.length!==group.length||!Array.isArray(a.tables)||a.tables.some(t=>!Object.hasOwn(tables,t.t)||!Number.isSafeInteger(t.at)))throw new Error(`${apply} answer`);
     const refused=a.results.filter(r=>!r.ok).map(r=>r.k);
+    await owe(db,area,group.filter(t=>t.row&&refused.includes(t.k)),now);
     if(count((await db.batch(received(db,area,group,refused,a,mark))).at(-1)))again=true;
     out.sent+=group.length-refused.length;out.refused+=refused.length;
    }catch(e){
@@ -124,6 +125,13 @@ export async function deliver(db:D1Database,source:()=>SourceRpc,area:Area,o:{ow
   if(out.failed||!again)return out;
  }
  return out;
+}
+/** Whoever wrote these was told that they were saved (lib/reviews/votos-rechazados.ts). Before they leave the queue: stopped halfway, they are sent and noted again. */
+async function owe(db:D1Database,area:Area,refused:readonly Taken[],now:number):Promise<void>{
+ const {owed={}}=spec(area),notes=refused.filter(t=>Object.hasOwn(owed,t.table)).map(t=>{const k=JSON.parse(t.k) as string[];return {k:t.k,owner:k[1],kind:t.table==='review_reactions'?k[2]:t.table==='pro_review_votes'?'pro':'place',review:k[owed[t.table]!]};});
+ if(!notes.length)return;
+ try{await db.prepare("insert into refused_votes(owner,kind,review_id,k,at,next) select j.value->>'$.owner',j.value->>'$.kind',j.value->>'$.review',j.value->>'$.k',?2,?2 from json_each(?1) j where true on conflict(owner,kind,review_id) do update set k=excluded.k").bind(JSON.stringify(notes),now).run();}
+ catch(e){if(!/no such table/i.test(String(e)))throw e;}// without 0045, as before
 }
 /** Supabase has them: the notes go, unless the key changed meanwhile, and the rows stay as Supabase answered them, with its time. */
 function received(db:D1Database,area:Area,group:readonly Taken[],refused:readonly string[],a:Answer,mark:string):D1Statement[]{

@@ -118,8 +118,24 @@ test("closed, given to another or suspended while it was on its way: it is refus
   await start(); await on(); await send(BETO); s.slow = { before: () => sql(`update proposals set status='accepted';update projects set status='in_progress' where id='${OPEN}'`) }; const late = await send(BETO, OPEN, { price: 9 }); assert.equal(late.status, 409); assert.deepEqual((await rows()).map((r) => [r.price, r.status]), [[5000, "accepted"]]); await same(); assert.deepEqual(told(), [1, 0]);
 });
 
-test("refused while nobody waited: it leaves D1 and nobody is told", async () => {
-  await on(); s.down = true; await send(BETO); s.down = false; await sql(`update projects set status='cancelled' where id='${OPEN}'`); wait(); await minute(); assert.deepEqual([inD1(), tells(), pending(), told()], [[], [], [], [0, 0]]); assert.equal((await rows()).length, 0);
+const mine = () => globalThis.__notices.filter((n) => n[2].startsWith("no-se-guardo:")).map((n) => [n[1], n[2].split(":")[1]]);
+test("a proposal, a correction of it or a choice refused later: whoever did it hears it once, and nobody else", async () => {
+  // A new one: the request was closed or deleted.
+  for (const change of [`update projects set status='cancelled' where id='${OPEN}'`, `delete from projects where id='${OPEN}'`]) { await start(); await on(); s.down = true; await send(BETO); s.down = false; await sql(change); wait(); globalThis.__noNotices = true; await minute(); assert.equal(tells().length, 1); globalThis.__noNotices = false; wait(); await Promise.all([minute(), minute()]); wait(); await minute(); assert.deepEqual(mine(), [[BETO, "propuesta"]]); assert.equal(globalThis.__notices.length, 1); assert.deepEqual(tells(), []); }
+  // Corrected after it was answered: Supabase keeps the one before.
+  await start(); await on(); await send(BETO); s.down = true; await send(BETO, OPEN, { price: 9 }); s.down = false; await sql(`update proposals set status='accepted',updated_at=now();update projects set status='in_progress' where id='${OPEN}'`); wait(); await minute(); assert.deepEqual(mine(), [[BETO, "propuesta"]]); assert.equal((await rows())[0].price, 5000);
+  // Sent again by the usual way, which arrived.
+  await start(); await on(); s.down = true; await send(BETO); s.down = false; await sql(`update projects set status='cancelled' where id='${OPEN}'`); await drain(Date.now() + 1e6); await sql(`update projects set status='open' where id='${OPEN}'`); process.env[WRITE] = "0"; assert.equal((await send(BETO, OPEN, { price: 7 })).status, 200); process.env[WRITE] = "1"; wait(); await minute(); assert.deepEqual([mine(), tells()], [[], []]);
+  // A choice that Supabase does not take: the client. Closed or chosen meanwhile, nothing to say.
+  for (const [change, left] of [["select 1", [[ANA, "elegir"]]], [`update projects set status='cancelled' where id='${OPEN}'`, []]]) {
+    await start(); await on(); const { proposalId } = await send(BETO); s.down = true; assert.equal((await choose(ANA, proposalId)).status, 200); s.down = false; await sql(`${change};create function no() returns trigger language plpgsql as $$begin raise exception 'no' using errcode='42501';end$$;create trigger no before update on projects for each row execute function no()`); wait(); await minute(); wait(); await minute(); assert.deepEqual(mine(), left); assert.deepEqual(tells(), []);
+  }
+  // Accepted, not told yet, and published again: it was not refused.
+  await start(); await on(); const { proposalId } = await send(BETO); globalThis.__noNotices = true; await choose(ANA, proposalId); await sql(`update projects set status='cancelled' where id='${OPEN}'`); assert.equal((await call(ANA, "requests", "PATCH", { id: OPEN, status: "open" })).status, 200); globalThis.__noNotices = false; wait(); await minute(); assert.deepEqual([mine(), tells()], [[], []]);
+});
+
+test("refused while nobody waited: it leaves D1 and only whoever sent it is told", async () => {
+  await on(); s.down = true; await send(BETO); s.down = false; await sql(`update projects set status='cancelled' where id='${OPEN}'`); wait(); await minute(); assert.deepEqual([inD1(), tells(), pending(), told()], [[], [], [], [0, 1]]); assert.equal((await rows()).length, 0);
 });
 
 test("choosing, closing, publishing again and deleting wait for what D1 has of that request", async () => {

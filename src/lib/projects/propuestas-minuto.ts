@@ -11,7 +11,10 @@ export const runApplicationTells = <E extends Env, C>(handleRequest: Handle<E, C
 /** The same for the reviews (docs/infra/votos-d1.md, section 6). */
 export const runReviewTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("review_tells", "resenas", handleRequest, env, ctx, now);
 
-async function runTells<E extends Env, C>(table: "proposal_tells" | "application_tells" | "review_tells", what: "propuestas" | "postulaciones" | "resenas", handleRequest: Handle<E, C>, env: E, ctx: C, now = Date.now()): Promise<"off" | "empty" | "done"> {
+/** The same for the votes that Supabase refused (docs/infra/escrituras-d1.md, section 12). */
+export const runVoteTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("refused_votes", "votos", handleRequest, env, ctx, now);
+
+async function runTells<E extends Env, C>(table: "proposal_tells" | "application_tells" | "review_tells" | "refused_votes", what: "propuestas" | "postulaciones" | "resenas" | "votos", handleRequest: Handle<E, C>, env: E, ctx: C, now = Date.now()): Promise<"off" | "empty" | "done"> {
   if (!env.DATOS_D1) return "off";
   try {
     const { results } = await (env.DATOS_D1 as D1).prepare(`select 1 x from ${table} where next<=?1 limit 1`).bind(now).all();

@@ -102,11 +102,11 @@ export async function contarCierreEnEspera(admin: SupabaseClient, db: Db, t: { i
   return await contarElCierre(admin, db, { ...(JSON.parse(t.data) as Nota), id: t.project_id }, t.id, true) === "si";
 }
 
-/** It is being published again by the person: nobody has to hear about the closing before it. */
+/** It is being published again by the person: nobody has to hear about the closing, or the choice, before it. */
 export async function olvidarCierre(id: string): Promise<void> {
   if (!process.env.REQUESTS_D1_WRITE) return;
   try {
     const db = await database();
-    if (db) await withPromiseTimeout(db.prepare("delete from proposal_tells where project_id=?1 and id like ?2").bind(id.toLowerCase(), `${CIERRE}%`).run(), ESPERA_MS, "write timeout");
+    if (db) await withPromiseTimeout(db.prepare("delete from proposal_tells where project_id=?1 and (id like ?2 or id like 'elegir:%')").bind(id.toLowerCase(), `${CIERRE}%`).run(), ESPERA_MS, "write timeout");
   } catch (error) { console.warn("[projects] note of a closing not removed", error instanceof Error ? error.message.slice(0, 160) : "failed"); }
 }
