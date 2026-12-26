@@ -20,6 +20,16 @@ Menú y Modo sencillo:
 - [ ] En teléfono, Mi negocio › Trabajo con una cita para hoy: "Proyectos de hoy" se ve con la fila nueva (visto en la captura local a 390 px).
 - [ ] Cada vista del centro del negocio se llama como su fila del menú (por ejemplo "Proveedores", no "Proveedores y subcontratistas").
 
+Cómo correr las pruebas Pro en esta Mac sin tocar Cloudflare:
+
+- El servidor de producción local (`next start`) se arranca SIEMPRE desde una carpeta vacía, pasándole la ruta del repo: `cd <carpeta vacía> && node <repo>/node_modules/next/dist/bin/next start <repo> -p 3185 --keepAliveTimeout 75000`. Arrancado dentro del repo, la app pide el contexto de Cloudflare, wrangler lee `wrangler.jsonc` y, con las credenciales de esta Mac, intenta abrir una conexión remota por cada pedido (el registro se llena de "Establishing remote connection..."). Desde la carpeta vacía no encuentra configuración y todo queda local. `next dev` no tiene este problema. Comprobación: `grep -c "Establishing remote connection" server.log` debe dar 0.
+
+Detalles de teléfono (26 dic, segunda ronda):
+
+- [ ] Citas y Pagos a 390 px: las cinco etapas no caben; el borde por donde sigue la fila se desvanece y lleva una flechita. Al deslizar hasta el final la flecha pasa al otro lado. De 640 px en adelante caben todas y no hay flecha.
+- [ ] Clientes: cada dato va en su línea (nombre comercial y grupo; teléfono; correo). No queda un "·" al final de una línea y un correo largo baja de línea en la "@", no a media palabra.
+- [ ] Citas: mientras los recordatorios no existan no aparece el bloque "Recordatorios" (antes decía "Próximamente"). Con recordatorios disponibles sí aparece con su interruptor.
+
 Listas (Clientes, Citas, Solicitudes; también cambian Gastos, Facturación, Pagos y el historial del cliente porque usan la misma fila):
 
 - [ ] Clientes, en teléfono y en computadora: botón ancho "Nuevo cliente" arriba, luego "Activos / Archivados", luego el buscador con lupa. Cada cliente es una fila con círculo de ícono, nombre completo, datos en gris, un solo "..." (Editar, Archivar) y la flecha. Ya no hay lápiz ni "+" redondo.
