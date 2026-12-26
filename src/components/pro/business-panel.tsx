@@ -107,6 +107,7 @@ import { FilaPlegable } from "@/components/ui/fila-plegable";
 import { Input } from "@/components/ui/input";
 import { PistaDeCarril } from "@/components/ui/pista-de-carril";
 import { CampoDeLista } from "./campo-de-lista";
+import { PRODUCT_CLIPPER_OPEN } from "./product-clipper";
 import { Textarea } from "@/components/ui/textarea";
 import { ChevronRight, FileSignature, Repeat } from "lucide-react";
 import { FilaDeRegistro } from "@/components/ui/fila-de-registro";
@@ -875,7 +876,7 @@ export function BusinessPanel({
               renderTrigger={open=><ProSectionActions><CardActionsMenu label={ux("sectionActions")} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={saving?[]:[
                 {label:tr("Importar CSV","Import CSV"),onClick:open},
                 ...(section==="Clientes"?[{label:tr("Organizar clientes (vCard, duplicados, etiquetas)","Organize customers (vCard, duplicates, tags)"),onClick:()=>pushProParams({organizarClientes:"1"})}]:[]),
-                ...(section==="Inventario"?[{label:tr("Administrar categorías","Manage categories"),onClick:()=>pushProParams({organizar:"product_category"})}]:[]),
+                ...(section==="Inventario"?[{label:tr("Agregar desde enlace","Add from link"),onClick:()=>window.dispatchEvent(new Event(PRODUCT_CLIPPER_OPEN))},{label:tr("Administrar categorías","Manage categories"),onClick:()=>pushProParams({organizar:"product_category"})}]:[]),
                 ...(list.length?[{label:tr("Exportar vista · CSV para Excel","Export view · CSV for Excel"),onClick:()=>void exportView()}]:[])
               ]}/></ProSectionActions>}/>
         )}

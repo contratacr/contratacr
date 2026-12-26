@@ -20,6 +20,8 @@ import {useProSearchParams} from './use-pro-search-params';
  * this view with ?clip=<url>: the link is only PREFILLED; nothing is read until the owner presses «Leer enlace».
  */
 type Clip={id:string;url:string;host:string;mode:string;metadata:ClipMetadata;status:string};
+/** Fired by the section's «…» menu to open the panel (see business-panel.tsx). */
+export const PRODUCT_CLIPPER_OPEN='ccr:pro-product-clipper-open';
 export function ProductClipper({onSave,disabled=false}:{onSave:(row:Product)=>Promise<boolean>;disabled?:boolean}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,params=useProSearchParams();
  const [open,setOpen]=useState(false),[url,setUrl]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[clip,setClip]=useState<Clip|null>(null);
@@ -38,6 +40,7 @@ export function ProductClipper({onSave,disabled=false}:{onSave:(row:Product)=>Pr
   }catch{setError(t('No se pudo leer el enlace. Reintente.','Could not read the link. Retry.'));}finally{setBusy(false);}
  }
  const clipParam=params.get('clip');
+ useEffect(()=>{const abrir=()=>{if(!disabled)setOpen(true);};window.addEventListener(PRODUCT_CLIPPER_OPEN,abrir);return()=>window.removeEventListener(PRODUCT_CLIPPER_OPEN,abrir);},[disabled]);
  useEffect(()=>{if(!clipParam||fromExtension.current)return;const timer=setTimeout(()=>{fromExtension.current=true;setOpen(true);setUrl(clipParam);const data=decodeClipData(window.location.hash);if(data){setCaptured({url:clipParam,metadata:data});setSource('bookmarklet');}else setSource('extension');replaceProParams({clip:null});},0);return()=>clearTimeout(timer);
  },[clipParam]);
  useEffect(()=>{if(open&&markRef.current)markRef.current.setAttribute('href',bookmarkletHref(window.location.origin,en?'en':'es',en?'Open a product page (https).':'Abra una página de producto (https).'));},[open,en]);
@@ -52,7 +55,8 @@ export function ProductClipper({onSave,disabled=false}:{onSave:(row:Product)=>Pr
   }finally{setBusy(false);}
  }
  function discard(){if(!clip)return;void fetch('/api/pro/catalog-clipper',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'review',id:clip.id,decision:'discarded',productId:null})}).catch(()=>{});setClip(null);}
- if(!open)return <div className="mb-3 flex flex-wrap items-center gap-2">{notice&&<p role="status" className="text-sm text-[#175b42]">{notice}</p>}<Button type="button" variant="secondary" data-clipper-open disabled={disabled} onClick={()=>setOpen(true)}>{t('Agregar desde enlace','Add from link')}</Button></div>;
+ // Closed, it draws no button of its own: «Agregar desde enlace» is an action of the section's «…» (one main action per screen).
+ if(!open)return notice?<p role="status" className="mb-3 text-sm text-[#175b42]">{notice}</p>:null;
  return <section data-clipper aria-labelledby="clipper-title" className="mb-4 min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 id="clipper-title" className="font-bold">{t('Agregar desde enlace','Add from link')}</h3><Button type="button" variant="ghost" onClick={()=>{setOpen(false);setClip(null);setError('');}}>{t('Cerrar','Close')}</Button></div>
   <p className="text-sm text-[#52627a]">{t('Pegue el enlace de un producto de una tienda en línea. Se leen solo los datos públicos de la página (nombre, precio, imagen) y usted los revisa antes de guardar.','Paste the link of a product from an online store. Only the page\'s public data (name, price, image) is read and you review it before saving.')}</p>

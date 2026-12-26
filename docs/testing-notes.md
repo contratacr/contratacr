@@ -79,6 +79,15 @@ Formularios y detalles de Clientes, Citas y Productos (26 dic, punto 3; `busines
 - [ ] Citas › Disponibilidad pública › horario de un día: "Hora" y "Duración" son desplegables del app; "Quitar horario" quita el horario.
 - [ ] Cita o trabajo abierto: "Más herramientas" se despliega con flecha y adentro siguen "Preparar factura" y las demás acciones.
 - [ ] Mis citas (cuenta cliente, Mi panel): "Recordatorios" se ve y funciona igual que antes.
+
+Pagos, Gastos, Productos, Trabajos y Tareas (26 dic, puntos 4 y 5, primera parte):
+
+- [ ] Facturas y pagos › Pagos: ya no hay dos botones arriba; "Ver clientes y saldos" y "Recibos de pagos" están en el "..." del encabezado. No se repite el título "Pagos recibidos". En "Filtrar por fechas", "Desde" y "Hasta" se eligen con día, mes y año; con la fecha a medias la lista no cambia ni da error, y "Quitar fecha" la limpia.
+- [ ] Solicitudes › filtros: "Recibidas desde" y "Recibidas hasta" igual: solo filtra con la fecha completa.
+- [ ] Gastos: botón ancho "Nuevo gasto" (o "Nuevo proveedor" en esa vista), luego "Gastos / Proveedores" y el buscador. Los tres totales van en UNA tarjeta (en teléfono, un renglón por total con el monto a la derecha, sin partir el número).
+- [ ] Productos y servicios: "Agregar desde enlace" ya no es un botón arriba del principal; está en el "..." del encabezado y abre el mismo panel.
+- [ ] Trabajos y Tareas en teléfono: botón ancho "Crear proyecto" / "Nueva tarea", buscador con el botón de filtros, y cada registro es una tarjeta con círculo de ícono y un solo "...". Una tarea vencida conserva su fondo naranja. En computadora siguen las tablas (ordenar columnas, marcar varias).
+- [ ] Buscadores de todas las listas de Mi negocio: misma caja que los campos del app, lupa a la izquierda y "x" para limpiar cuando hay texto.
 - [ ] Facturas y pagos › Borradores (tanda 4, primera parte): botón ancho "Nuevo borrador" arriba (a la derecha en computadora), "Activos / Archivados" siempre a la vista, buscador con lupa y una línea gris ("Solo borradores: no tienen validez fiscal ni realizan cobros..."). Sin "+" redondo ni botón de filtros. Sin borradores: círculo de ícono, título y los botones "Ver cotizaciones" y "Ver clientes y trabajos" en una fila del mismo ancho. El "..." del encabezado conserva emisor, documentos, recurrentes, pagos y recibos.
 - [ ] Facturas y pagos › Pagos: las etapas (Todos, Con saldo disponible, Totalmente aplicados, Anulados, Sin fecha efectiva) son pestañas que se deslizan; la elegida queda en la dirección. "Filtrar por fechas", "Ver totales" y "Exportar pagos" son filas con flecha que se despliegan; con fechas puestas el filtro llega abierto y al tocar "Quitar fechas" se cierra. En Modo sencillo el título sigue siendo "Facturas y pagos".
 - [ ] En un navegador nuevo, abrir directo `/dashboard/pro?tab=pro_billing` con el Modo sencillo encendido: el título dice "Facturas y pagos".
