@@ -422,9 +422,10 @@ test("every write of these tables in the application goes through writeArea", ()
   const TABLE = new RegExp(`from\\('(${TABLES.join("|")})'\\)\\s*\\.(update|insert|upsert|delete)`), files = readdirSync("src", { recursive: true }).filter((f) => /\.tsx?$/.test(f)); let found = 0;
   for (const f of files) {
     const lines = readFileSync(`src/${f}`, "utf8").split("\n");
-    lines.forEach((l, i) => { if (/^\s*(\/\/|\*)/.test(l) || !(RPC.test(l) || TABLE.test(l))) return; found++; const near = lines.slice(Math.max(0, i - 12), i + 1).join("\n"); assert.ok(/writeArea\(\[?'|writeLed<Result>\('ficha'|await writeMenu\(/.test(near), `${f}:${i + 1}`); });
+    lines.forEach((l, i) => { if (/^\s*(\/\/|\*)/.test(l) || !(RPC.test(l) || TABLE.test(l))) return; found++; const near = lines.slice(Math.max(0, i - 12), i + 1).join("\n"); assert.ok(/writeArea\(\[?'|writeLed<Result>\('ficha'|await writeMenu\(/.test(near) || (f === "lib/directory/place-write.ts" && /(=>|return )change\((input\.placeId|place),/.test(l)), `${f}:${i + 1}`); });
   }
   assert.match(readFileSync("src/lib/directory/menu-write.ts", "utf8"), /export const writeMenu=[^\n]*=>writeLed<Result>\('ficha',place,null,write\);/);
+  assert.match(readFileSync("src/lib/directory/place-write.ts", "utf8"), /async function change\([^\n]*\n const r:[^\n]*=await writeLed<Result>\('ficha',placeId,[^\n]*,write\);/);
   assert.ok(found >= 20, String(found));
 });
 

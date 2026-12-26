@@ -43,7 +43,7 @@ export const TABLES:Record<string,Columns>={
  dir_brands:columns('id:id slug:text name:text website:text description_es:text description_en:text status:text merged_into:id claim_status:text'),
  dir_place_brands:columns('place_id:id brand_id:id'),
  dir_reservation_settings:columns('place_id:id enabled:bool waitlist_enabled:bool party_max:num horizon_days:num min_notice_minutes:num slots:json'),
- dir_events:columns('id:id place_id:id title:text starts_at:id ends_at:id price_text:text description:text status:text moderation_status:text'),
+ dir_events:columns('id:id place_id:id title:text starts_at:id ends_at:id price_text:text description:text status:text moderation_status:text revision:num created_at:id updated_at:id moderation_reason:text'),
  dir_place_offers:columns('id:id place_id:id title:text terms:text starts_on:id ends_on:id on_checkin:bool status:text created_at:id'),
  dir_place_about:columns('place_id:id about:text'),
  dir_place_order_links:columns('place_id:id channel:text value:text'),
@@ -157,8 +157,8 @@ export const TABLES:Record<string,Columns>={
  profile_address_rows:columns('slug:text professional_id:id address:text tail:text'),
  moved_profile_rows:columns('professional_id:id place_id:id legacy_slug:text'),
 };
-/** Columns that the source began to give later (909): until it does, the copy goes on without them, and in D1 they are null. */
-export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:['revision','menu_version'],pro_menu_sections:['revision'],pro_menu_items:['revision','origin']};
+/** Columns that the source began to give later (909, 911): until it does, the copy goes on without them, and in D1 they are null. */
+export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:['revision','menu_version'],pro_menu_sections:['revision'],pro_menu_items:['revision','origin'],dir_events:['revision','created_at','updated_at','moderation_reason']};
 /** The areas that D1 may save first (first.ts): the function that repeats it in Supabase, and what makes a row of each table unique
  * for the person who owns it (the first column). D1 has the same unique index (migration 0024).
  * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent.
@@ -189,8 +189,9 @@ export const LED:Partial<Record<Area,Led>>={
  guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']}},
  // What whoever manages a business writes in Mi negocio: its menu (lib/directory/d1/menu-first.ts), and each other part with its own switch in D1 (place-first.ts). Its queue is by business.
  // Supabase asks again whether that person may.
- ficha:{apply:'area_apply',shared:true,take:50,tables:{pro_menu_settings:['place_id'],pro_menu_sections:['id'],pro_menu_items:['id'],dir_place_offers:['id']},later:['dir_place_offers'],within:{pro_menu_items:['section_id','pro_menu_sections']},
-  carry:{pro_menu_settings:MENU_CHANGE,pro_menu_sections:MENU_CHANGE,pro_menu_items:MENU_CHANGE,dir_place_offers:MENU_CHANGE}},
+ ficha:{apply:'area_apply',shared:true,take:50,tables:{pro_menu_settings:['place_id'],pro_menu_sections:['id'],pro_menu_items:['id'],dir_place_offers:['id'],dir_events:['id']},later:['dir_place_offers','dir_events'],within:{pro_menu_items:['section_id','pro_menu_sections']},
+  carry:{pro_menu_settings:MENU_CHANGE,pro_menu_sections:MENU_CHANGE,pro_menu_items:MENU_CHANGE,dir_place_offers:MENU_CHANGE,
+   dir_events:"select json_object('id',x.id,'actor',x.input->>'$.actor','change',x.input->'$.change') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"}},
 };
 export const areaOf=(table:string)=>(Object.keys(AREAS) as Area[]).find(a=>AREAS[a].tables.includes(table))!;
 /** The area whose switch and queue decide the writes of a table; not always the one that copies it. */

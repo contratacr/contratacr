@@ -68,7 +68,7 @@ async function questions(a:Args){
 /** dir_admin_event_queue */
 async function events(a:Args){
  const filter=filterOf(a.p_filter,['new','hidden','recent']),recent=filter==='recent';
- const rows=await ask('events','select e.*,d.moderation_reason,d.reviewed,d.revision,d.updated_at,p.slug,p.name place_name from dir_events e join dir_event_details d on d._k=e._k join dir_places p on p.id=e.place_id where '
+ const rows=await ask('events','select e.id,e.title,e.starts_at,e.ends_at,e.price_text,e.description,e.status,e.moderation_status,d.moderation_reason,d.reviewed,d.revision,d.updated_at,p.slug,p.name place_name from dir_events e join dir_event_details d on d._k=e._k join dir_places p on p.id=e.place_id where '
   +{new:"d.reviewed=0 and e.moderation_status='published'",hidden:"e.moderation_status='hidden'",recent:'d.updated_at>?2'}[filter]+' order by d.updated_at desc limit ?1',[limitOf(a.p_limit),...(recent?[monthAgo()]:[])]);
  return rows?.map(e=>({id:e.id,title:e.title,startsAt:e.starts_at,endsAt:e.ends_at,priceText:e.price_text,description:e.description,status:e.status,moderationStatus:e.moderation_status,moderationReason:e.moderation_reason,
   revision:e.revision,updatedAt:e.updated_at,slug:e.slug,placeName:e.place_name,reviewed:e.reviewed===1}));
