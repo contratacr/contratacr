@@ -256,6 +256,7 @@ for (const [name, native, hours, prepare, homes] of [
   ["a field written and then emptied (message sent) does not hold it", true, 4, "emptied", 1],
   ["the tapped notification wins", true, 4, "push", 0],
   ["an open dialog stays", true, 4, "dialog", 0],
+  ["the closed menu, hidden in the page, does not hold it", true, 4, "menu", 1],
   ["without signal it stays", true, 4, "offline", 0],
 ] as const) test(`return after hours: ${name}`, async ({ page }) => {
   await harness(page, native);
@@ -265,6 +266,7 @@ for (const [name, native, hours, prepare, homes] of [
   await suspend(page, hours * HOUR, native);
   await page.evaluate((kind) => {
     if (kind === "push") sessionStorage.setItem("ccr:pending-push-url", JSON.stringify({ href: "/mensajes", en: Date.now(), abierto: false }));
+    if (kind === "menu") document.body.insertAdjacentHTML("beforeend", '<div role="dialog" aria-modal="true" style="position:fixed;inset:0;visibility:hidden">Menú</div>');
     if (kind === "dialog") document.body.insertAdjacentHTML("beforeend", '<div role="dialog" aria-modal="true">Abierto</div>');
   }, prepare);
   if (prepare === "offline") await page.context().setOffline(true);
