@@ -21,6 +21,7 @@ import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/pr
 
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { cabeceraDelPanelEnEspera, PANEL_TAB_LABELS as ETIQUETAS_DE_SECCION } from "@/lib/panel-tab-labels";
+import { EstadisticasCargando } from "@/components/dashboard/statistics/statistics-skeleton";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { idiomaDe, prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { suspensionNoticeCopy } from "@/lib/pro/suspension-notice";
@@ -350,7 +351,7 @@ function QuotesSection(props: React.ComponentProps<QuotesModule["QuotesSection"]
   return Loaded ? <Loaded {...props} /> : <QuotesSectionLazy {...props} />;
 }
 const CvBuilder = dynamic(() => reconnectingImport(() => import("@/components/dashboard/cv-builder")).then((m) => m.CvBuilder), { loading: SectionLoading });
-const StatisticsPanel = dynamic(() => reconnectingImport(() => import("@/components/dashboard/statistics/statistics-panel")).then((m) => m.StatisticsPanel), { loading: SectionLoading });
+const StatisticsPanel = dynamic(() => reconnectingImport(() => import("@/components/dashboard/statistics/statistics-panel")).then((m) => m.StatisticsPanel), { loading: EstadisticasCargando });
 const cargarCotizaciones = () => loadQuotesModule().then((m) => m.cargarCotizaciones());
 
 export default function DashboardPage() {
