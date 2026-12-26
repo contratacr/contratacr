@@ -80,5 +80,5 @@ En medicamentos solo se publican precios de venta libre (Decreto 36868-S).
 ## Precios de servicios
 
 Son otra cosa y tienen sus reglas y sus fuentes en `docs/directory/guias-de-precios.md`. Última lectura: 26 de diciembre de 2026
-(ronda 59), 53 servicios y 96 trabajos, 28 con precio típico (ningún sitio pesa más de la mitad). Se volvieron a abrir casi todas las fuentes y se sumaron 34 precios de sitios
+(ronda 59), 53 servicios y 96 trabajos, 50 con precio típico (ninguna zona ni publicación pesa más de la mitad). Se volvieron a abrir casi todas las fuentes y se sumaron 34 precios de sitios
 propios y de anuncios de WellFred y Camarón. No se leyeron el MTSS ni el CFIA, que excluyen a los lectores de IA.

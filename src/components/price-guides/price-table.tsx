@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { VARIES, areaText, dateLabel, examples, noTypicalText, unitLabel, variesALot } from "@/lib/price-guides/format";
+import { VARIES, dateLabel, examples, noTypicalText, unitLabel, variesALot } from "@/lib/price-guides/format";
 import { money, type PriceJob, type PriceSource } from "@/lib/price-guides/guides";
 
 const TAX: Record<PriceSource["tax"], readonly [string, string]> = {
@@ -54,7 +54,7 @@ function RangeBar({ job, en }: { job: PriceJob & { level: "range" }; en: boolean
 
 /**
  * One job. With 5 or more sources: the typical price, its range and the sources folded. Without a typical price: every
- * published one in view or, when most are from one site, how far they go, three of them and the rest folded. `featured` is the first card of the guide; `children` are its buttons.
+ * published one in view or, when most are from one area or author, how far they go, three of them and the rest folded. `featured` is the first card of the guide; `children` are its buttons.
  */
 export function PriceJobCard({ job, en, featured = false, children }: { job: PriceJob; en: boolean; featured?: boolean; children?: ReactNode }) {
   const range = job.level === "range", folded = !range && !!job.why, shown = folded ? examples(job.sources, 3) : job.sources, hidden = job.sources.filter((s) => !shown.includes(s)), Title = featured ? "h2" : "h3";
@@ -66,7 +66,7 @@ export function PriceJobCard({ job, en, featured = false, children }: { job: Pri
           <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? "Typical price" : "Precio típico"}</p>
           <p className="tabular-nums"><span className={`font-extrabold leading-tight ${featured ? "text-[32px] sm:text-[40px]" : "text-[26px]"}`}>{money(job.typical, job.currency, en)}</span> <span className="text-[15px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</span></p>
           <RangeBar job={job} en={en} />
-          {job.total && <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? `Calculated with ${job.count} of ${job.total} sources, so that no site weighs more than half.` : `Calculado con ${job.count} de ${job.total} fuentes, para que ningún sitio pese más de la mitad.`}</p>}
+          {job.total && <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? `Calculated with ${job.count} of ${job.total} sources, so that no area or author weighs more than half.` : `Calculado con ${job.count} de ${job.total} fuentes, para que ninguna zona ni publicación pese más de la mitad.`}</p>}
           {variesALot(job) && <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{VARIES[i(en)]}</p>}
           <details className="mt-2">
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-[14px] font-semibold text-[#007aa0] hover:underline">{en ? `See the ${job.total ?? job.count} sources` : `Ver las ${job.total ?? job.count} fuentes`}</summary>
@@ -78,9 +78,8 @@ export function PriceJobCard({ job, en, featured = false, children }: { job: Pri
           <p className="mb-1 text-[14px] leading-5 text-[#52627a]">{en ? `Published prices, ${unitLabel(job.unit, en)}` : `Precios publicados, ${unitLabel(job.unit, en)}`}</p>
           {folded && <>
             <p className="text-[22px] font-extrabold leading-tight tabular-nums">{amount({ ...job.sources[0], from: undefined, low: Math.min(...job.sources.map((s) => s.low)), high: Math.max(...job.sources.map((s) => s.high ?? s.low)) }, job.currency, en)}</p>
-            <p className="mt-1.5 text-[14px] leading-5 text-[#52627a]">{noTypicalText(job.why, en)}</p>
           </>}
-          {job.area && <p className="mt-1.5 text-[14px] leading-5 text-[#52627a]" data-price-area>{areaText(job.area, en)}</p>}
+          {(folded || job.area) && <p className="mt-1.5 text-[14px] leading-5 text-[#52627a]" data-price-reason>{noTypicalText(job, en)}</p>}
           <Sources job={job} en={en} list={shown} />
           {hidden.length > 0 && <details>
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-[14px] font-semibold text-[#007aa0] hover:underline">{en ? `See the other ${hidden.length} prices` : `Ver los otros ${hidden.length} precios`}</summary>

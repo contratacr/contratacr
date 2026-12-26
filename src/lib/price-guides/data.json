@@ -63,7 +63,7 @@
        "low": 30000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Tarrazú",
+       "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -161,7 +161,7 @@
        "low": 60000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Puntarenas",
+       "zone": "Guanacaste",
        "published": null,
        "readOn": "2026-12-26"
       }
@@ -237,7 +237,7 @@
        "low": 30000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Puntarenas y Pérez Zeledón",
+       "zone": "Puntarenas",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -809,7 +809,7 @@
        "low": 35000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Puntarenas",
+       "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1070,7 +1070,7 @@
        "low": 25000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Puntarenas",
+       "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1143,7 +1143,7 @@
        "type": "anuncio",
        "low": 2000,
        "tax": "no_indica",
-       "zone": "Puntarenas",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1163,7 +1163,7 @@
        "type": "anuncio",
        "low": 2700,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1173,7 +1173,7 @@
        "type": "anuncio",
        "low": 3000,
        "tax": "no_indica",
-       "zone": "Puntarenas",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1183,7 +1183,7 @@
        "type": "anuncio",
        "low": 3000,
        "tax": "no_indica",
-       "zone": "Puntarenas",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1193,7 +1193,7 @@
        "type": "anuncio",
        "low": 3500,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1203,7 +1203,7 @@
        "type": "anuncio",
        "low": 3500,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1213,7 +1213,7 @@
        "type": "anuncio",
        "low": 3800,
        "tax": "no_indica",
-       "zone": "Puntarenas",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1256,7 +1256,7 @@
        "type": "anuncio",
        "low": 5000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1266,7 +1266,7 @@
        "type": "anuncio",
        "low": 5000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1662,7 +1662,7 @@
        "type": "negocio",
        "low": 32000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1716,7 +1716,7 @@
        "type": "negocio",
        "low": 18000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Desamparados",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1726,7 +1726,7 @@
        "type": "negocio",
        "low": 25000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Curridabat",
        "published": null,
        "readOn": "2026-12-26"
       }
@@ -1833,7 +1833,7 @@
        "type": "negocio",
        "low": 8500,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Cartago, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2322,7 +2322,7 @@
        "type": "negocio",
        "low": 30000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": "2026-09-18",
        "readOn": "2026-12-26"
       },
@@ -2332,7 +2332,7 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": "2026-11-26",
        "readOn": "2026-12-26"
       },
@@ -2422,7 +2422,7 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2432,7 +2432,7 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "Curridabat",
+       "zone": "Curridabat, Parrita y Quepos",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2473,7 +2473,7 @@
        "low": 13000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Poás",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2484,7 +2484,7 @@
        "low": 20000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Limón",
+       "zone": "Pococí",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2494,7 +2494,7 @@
        "type": "negocio",
        "low": 20000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2515,7 +2515,7 @@
        "type": "negocio",
        "low": 25000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2525,7 +2525,7 @@
        "type": "negocio",
        "low": 28250,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Desamparados",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2546,13 +2546,15 @@
        "low": 30000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Grecia",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 20000,
+     "typical": 25000,
+     "high": 28500
     }
    ],
    "official": []
@@ -2640,7 +2642,7 @@
      "en": "Men's haircut",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 7,
      "sources": [
       {
        "name": "Visionary Studio",
@@ -2669,7 +2671,7 @@
        "low": 5000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Limón",
+       "zone": "Pococí",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2679,7 +2681,7 @@
        "type": "negocio",
        "low": 7000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2689,7 +2691,7 @@
        "type": "negocio",
        "low": 7000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2709,16 +2711,15 @@
        "type": "negocio",
        "low": 10000,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Alajuela, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "total": 7,
      "level": "range",
      "low": 5000,
-     "typical": 6000,
-     "high": 7400
+     "typical": 7000,
+     "high": 7300
     },
     {
      "id": "corte-mujer",
@@ -2734,7 +2735,7 @@
        "type": "negocio",
        "low": 8000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Santo Domingo",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2744,7 +2745,7 @@
        "type": "negocio",
        "low": 10000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Desamparados",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2754,7 +2755,7 @@
        "type": "negocio",
        "low": 10000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2764,7 +2765,7 @@
        "type": "negocio",
        "low": 15000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Curridabat",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2785,7 +2786,7 @@
        "low": 15000,
        "high": 25000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Santa Ana",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -2795,13 +2796,15 @@
        "type": "negocio",
        "low": 30000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 10000,
+     "typical": 15000,
+     "high": 20000
     }
    ],
    "official": []
@@ -2890,7 +2893,7 @@
       }
      ],
      "level": "reference",
-     "why": "one_site"
+     "why": "one_editor"
     }
    ],
    "official": []
@@ -3732,12 +3735,96 @@
    "service": "odontologia",
    "jobs": [
     {
+     "id": "limpieza-dental",
+     "es": "Limpieza dental",
+     "en": "Dental cleaning",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Especialidades Dentales Sonrisas del Este (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/carolina-babbar-salazar",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Los Odontólogos",
+       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-02-27",
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Admira Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central y Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Navas Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dr. Alberto González, Clínica Bíblica (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/alberto-gonzalez-arrieta",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "range",
+     "low": 35000,
+     "typical": 45000,
+     "high": 50000
+    },
+    {
      "id": "resina-dental",
      "es": "Resina dental (calza)",
      "en": "Dental filling (composite resin)",
      "unit": "unidad",
      "currency": "CRC",
-     "count": 6,
+     "count": 8,
      "sources": [
       {
        "name": "Dra. Laura Ureña (HuliHealth)",
@@ -3745,7 +3832,7 @@
        "type": "negocio",
        "low": 28000,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Alajuela, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -3797,7 +3884,7 @@
        "type": "negocio",
        "low": 40000,
        "tax": "no_indica",
-       "zone": "San José y Alajuela",
+       "zone": "San José, cantón central y Alajuela, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -3823,93 +3910,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "total": 8,
      "level": "range",
-     "low": 35500,
+     "low": 33500,
      "typical": 38500,
-     "high": 42000
-    },
-    {
-     "id": "limpieza-dental",
-     "es": "Limpieza dental",
-     "en": "Dental cleaning",
-     "unit": "visita",
-     "currency": "CRC",
-     "count": 7,
-     "sources": [
-      {
-       "name": "Especialidades Dentales Sonrisas del Este (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/carolina-babbar-salazar",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "Montes de Oca",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Los Odontólogos",
-       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": "2026-02-27",
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Admira Dental (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "Heredia y Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
-       "type": "negocio",
-       "low": 45000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Karen Solano",
-       "url": "https://www.drakarensolano.com/servicios-y-precios",
-       "type": "negocio",
-       "low": 50000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Navas Dental (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
-       "type": "negocio",
-       "low": 50000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dr. Alberto González, Clínica Bíblica (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/alberto-gonzalez-arrieta",
-       "type": "negocio",
-       "low": 50000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference",
-     "why": "one_site"
+     "high": 40500
     },
     {
      "id": "extraccion-dental",
@@ -3945,7 +3949,7 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "Heredia y Escazú",
+       "zone": "Heredia, cantón central y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -3980,8 +3984,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 35000,
+     "typical": 37500,
+     "high": 44000
     },
     {
      "id": "consulta-dental",
@@ -4007,7 +4013,7 @@
        "type": "negocio",
        "low": 25000,
        "tax": "no_indica",
-       "zone": "Curridabat",
+       "zone": "Curridabat y Alvarado",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4017,7 +4023,7 @@
        "type": "negocio",
        "low": 25000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central y Barva",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4027,7 +4033,7 @@
        "type": "negocio",
        "low": 30000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4047,7 +4053,7 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4067,7 +4073,7 @@
        "type": "negocio",
        "low": 40000,
        "tax": "no_indica",
-       "zone": "Escazú",
+       "zone": "Escazú y San Rafael y Belén",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4077,7 +4083,7 @@
        "type": "negocio",
        "low": 40000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4097,7 +4103,7 @@
        "type": "negocio",
        "low": 45000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4107,13 +4113,15 @@
        "type": "negocio",
        "low": 45000,
        "tax": "no_indica",
-       "zone": "Montes de Oca",
+       "zone": "Montes de Oca y Pococí y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 29000,
+     "typical": 35000,
+     "high": 40000
     },
     {
      "id": "blanqueamiento-dental",
@@ -4129,7 +4137,7 @@
        "type": "negocio",
        "low": 85000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Montes de Oca y Escazú y Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4139,7 +4147,7 @@
        "type": "negocio",
        "low": 120000,
        "tax": "no_indica",
-       "zone": "Montes de Oca",
+       "zone": "Montes de Oca y Pococí y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4159,7 +4167,7 @@
        "type": "negocio",
        "low": 145000,
        "tax": "no_indica",
-       "zone": "Heredia y Escazú",
+       "zone": "Heredia, cantón central y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4169,7 +4177,7 @@
        "type": "negocio",
        "low": 150000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4184,8 +4192,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 125000,
+     "typical": 143000,
+     "high": 149000
     },
     {
      "id": "cordal-cirugia",
@@ -4201,7 +4211,7 @@
        "type": "negocio",
        "low": 80000,
        "tax": "no_indica",
-       "zone": "Montes de Oca",
+       "zone": "Montes de Oca y Pococí y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4211,7 +4221,7 @@
        "type": "negocio",
        "low": 90000,
        "tax": "no_indica",
-       "zone": "Heredia y Escazú",
+       "zone": "Heredia, cantón central y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4221,7 +4231,7 @@
        "type": "negocio",
        "low": 100000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central y Barva",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4251,7 +4261,7 @@
        "type": "negocio",
        "low": 110000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Montes de Oca y Escazú y Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4261,7 +4271,7 @@
        "type": "negocio",
        "low": 120000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Tibás",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4271,13 +4281,15 @@
        "type": "negocio",
        "low": 125000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 97500,
+     "typical": 100000,
+     "high": 113000
     },
     {
      "id": "cordal-simple",
@@ -4293,7 +4305,7 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central y Barva",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4313,7 +4325,7 @@
        "type": "negocio",
        "low": 45000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Tibás",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4323,7 +4335,7 @@
        "type": "negocio",
        "low": 50000,
        "tax": "no_indica",
-       "zone": "Montes de Oca",
+       "zone": "Montes de Oca y Pococí y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4333,7 +4345,7 @@
        "type": "negocio",
        "low": 60000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4343,7 +4355,7 @@
        "type": "negocio",
        "low": 65000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4358,8 +4370,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 40000,
+     "typical": 50000,
+     "high": 62500
     },
     {
      "id": "corona-zirconio",
@@ -4375,7 +4389,7 @@
        "type": "negocio",
        "low": 200000,
        "tax": "no_indica",
-       "zone": "Montes de Oca",
+       "zone": "Montes de Oca y Pococí y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4385,7 +4399,7 @@
        "type": "negocio",
        "low": 200000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central y Barva",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4395,7 +4409,7 @@
        "type": "negocio",
        "low": 245000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4420,8 +4434,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 200000,
+     "typical": 245000,
+     "high": 300000
     },
     {
      "id": "nervio-muela",
@@ -4437,7 +4453,7 @@
        "type": "negocio",
        "low": 120000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Montes de Oca y Escazú y Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4447,7 +4463,7 @@
        "type": "negocio",
        "low": 150000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "San José, cantón central y Alajuela, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4457,7 +4473,7 @@
        "type": "negocio",
        "low": 150000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4467,7 +4483,7 @@
        "type": "negocio",
        "low": 150000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Tibás",
        "published": null,
        "readOn": "2026-12-26"
       }
@@ -4696,6 +4712,71 @@
    "service": "podologia",
    "jobs": [
     {
+     "id": "consulta-podologia",
+     "es": "Consulta de podología",
+     "en": "Podiatry consultation",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Dr. Andrés Herrera (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/andres-herrera-montes-de-oca",
+       "type": "negocio",
+       "low": 32500,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Noelia Aguilar (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/noelia-aguilar-quiros_eba493",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Adriana Mora (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/adriana-mora-barrantes_acc8b3",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Vargas Medical Center, en WellFred",
+       "url": "https://app.wellfred.com/categories/health-medical-services/health-practitioners/podiatrist-consultation",
+       "type": "anuncio",
+       "low": 40000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Ivonne Martínez (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/ivonne-martinez-gonzalez",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "San Rafael",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "range",
+     "low": 35000,
+     "typical": 35000,
+     "high": 40000
+    },
+    {
      "id": "una-encarnada",
      "es": "Tratamiento de una uña encarnada (precio inicial)",
      "en": "Ingrown toenail treatment (starting price)",
@@ -4736,69 +4817,6 @@
       }
      ],
      "level": "reference"
-    },
-    {
-     "id": "consulta-podologia",
-     "es": "Consulta de podología",
-     "en": "Podiatry consultation",
-     "unit": "visita",
-     "currency": "CRC",
-     "count": 5,
-     "sources": [
-      {
-       "name": "Dr. Andrés Herrera (HuliHealth)",
-       "url": "https://www.hulihealth.com/es/doctor/andres-herrera-montes-de-oca",
-       "type": "negocio",
-       "low": 32500,
-       "tax": "no_indica",
-       "zone": "Barrio Escalante",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Noelia Aguilar (HuliHealth)",
-       "url": "https://www.hulihealth.com/es/doctor/noelia-aguilar-quiros_eba493",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "Zapote",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Adriana Mora (HuliHealth)",
-       "url": "https://www.hulihealth.com/es/doctor/adriana-mora-barrantes_acc8b3",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "Goicoechea",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Vargas Medical Center, en WellFred",
-       "url": "https://app.wellfred.com/categories/health-medical-services/health-practitioners/podiatrist-consultation",
-       "type": "anuncio",
-       "low": 40000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Ivonne Martínez (HuliHealth)",
-       "url": "https://www.hulihealth.com/es/doctor/ivonne-martinez-gonzalez",
-       "type": "negocio",
-       "low": 45000,
-       "tax": "no_indica",
-       "zone": "San Rafael de Heredia",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference",
-     "why": "one_site"
     }
    ],
    "official": []
@@ -4812,7 +4830,7 @@
      "en": "Deep facial cleansing",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 9,
      "sources": [
       {
        "name": "Clínica Metabólica NutriCambio",
@@ -4905,11 +4923,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "total": 9,
      "level": "range",
-     "low": 21500,
-     "typical": 27500,
-     "high": 35500
+     "low": 20000,
+     "typical": 25000,
+     "high": 30000
     }
    ],
    "official": []
@@ -4918,12 +4935,86 @@
    "service": "depilacion",
    "jobs": [
     {
+     "id": "axilas-cera",
+     "es": "Depilación de axilas con cera",
+     "en": "Underarm waxing",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Vellísimas by Glenda",
+       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Pelcor Centro de Belleza",
+       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "The Beauty Club",
+       "url": "https://agendapro.com/mp/cr/exfoliacion-axilas-heredia",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Best Style",
+       "url": "https://www.salonbeststyle.com/service-page/depilaci%C3%B3n-de-axilas",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "My Spa",
+       "url": "https://myspa-cr.com/depilacion/",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-10",
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Amar Beauty & Coffee",
+       "url": "https://agendapro.com/mp/cr/exfoliacion-axilas-heredia",
+       "type": "negocio",
+       "low": 12500,
+       "tax": "no_indica",
+       "zone": "San Joaquín de Flores",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "range",
+     "low": 5300,
+     "typical": 6500,
+     "high": 11000
+    },
+    {
      "id": "cejas",
      "es": "Depilación o perfilado de cejas",
      "en": "Eyebrow waxing or shaping",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 14,
      "sources": [
       {
        "name": "Krla Salon, con hilo",
@@ -4932,7 +5023,7 @@
        "low": 2500,
        "from": true,
        "tax": "no_indica",
-       "zone": "Limón",
+       "zone": "Pococí",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4943,7 +5034,7 @@
        "low": 3000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Santo Domingo",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -4993,7 +5084,7 @@
        "type": "negocio",
        "low": 6000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Desamparados",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5003,7 +5094,7 @@
        "type": "negocio",
        "low": 6000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5023,7 +5114,7 @@
        "type": "negocio",
        "low": 7000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5033,7 +5124,7 @@
        "type": "negocio",
        "low": 7000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5043,7 +5134,7 @@
        "type": "negocio",
        "low": 7000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Santo Domingo",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5053,7 +5144,7 @@
        "type": "negocio",
        "low": 8000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5068,83 +5159,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "total": 14,
      "level": "range",
-     "low": 3500,
-     "typical": 5500,
-     "high": 6800
-    },
-    {
-     "id": "axilas-cera",
-     "es": "Depilación de axilas con cera",
-     "en": "Underarm waxing",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 6,
-     "sources": [
-      {
-       "name": "Vellísimas by Glenda",
-       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
-       "type": "negocio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "Desamparados",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pelcor Centro de Belleza",
-       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
-       "type": "negocio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "The Beauty Club",
-       "url": "https://agendapro.com/mp/cr/exfoliacion-axilas-heredia",
-       "type": "negocio",
-       "low": 6000,
-       "tax": "no_indica",
-       "zone": "Heredia",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Best Style",
-       "url": "https://www.salonbeststyle.com/service-page/depilaci%C3%B3n-de-axilas",
-       "type": "negocio",
-       "low": 7000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "My Spa",
-       "url": "https://myspa-cr.com/depilacion/",
-       "type": "negocio",
-       "low": 12000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": "2026-04-10",
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Amar Beauty & Coffee",
-       "url": "https://agendapro.com/mp/cr/exfoliacion-axilas-heredia",
-       "type": "negocio",
-       "low": 12500,
-       "tax": "no_indica",
-       "zone": "San Joaquín de Flores",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference",
-     "why": "one_site"
+     "low": 5000,
+     "typical": 6000,
+     "high": 7000
     }
    ],
    "official": []
@@ -5166,7 +5184,7 @@
        "type": "negocio",
        "low": 15000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5186,7 +5204,7 @@
        "type": "negocio",
        "low": 16000,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Alajuela, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5221,40 +5239,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
-    },
-    {
-     "id": "pestanas-volumen",
-     "es": "Extensiones de pestañas, volumen medio",
-     "en": "Lash extensions, medium volume",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 2,
-     "sources": [
-      {
-       "name": "New Concept",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 23000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Heredia",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Muy Frida by Royner Campos",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference"
+     "level": "range",
+     "low": 15500,
+     "typical": 17000,
+     "high": 19500
     },
     {
      "id": "laminado-cejas",
@@ -5270,7 +5258,7 @@
        "type": "negocio",
        "low": 10000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Desamparados",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5280,7 +5268,7 @@
        "type": "negocio",
        "low": 12000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5290,7 +5278,7 @@
        "type": "negocio",
        "low": 13000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5310,7 +5298,7 @@
        "type": "negocio",
        "low": 15000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Curridabat",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5320,7 +5308,7 @@
        "type": "negocio",
        "low": 15000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5335,8 +5323,42 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 12500,
+     "typical": 15000,
+     "high": 15000
+    },
+    {
+     "id": "pestanas-volumen",
+     "es": "Extensiones de pestañas, volumen medio",
+     "en": "Lash extensions, medium volume",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "New Concept",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 23000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Muy Frida by Royner Campos",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
     }
    ],
    "official": []
@@ -5505,7 +5527,7 @@
        "type": "negocio",
        "low": 55000,
        "tax": "no_indica",
-       "zone": "Puntarenas",
+       "zone": "Alajuela, cantón central y Puntarenas, cantón central y San Ramón",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5515,7 +5537,7 @@
        "type": "negocio",
        "low": 57000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Heredia, cantón central y San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5525,7 +5547,7 @@
        "type": "negocio",
        "low": 65000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Escazú y Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5535,7 +5557,7 @@
        "type": "negocio",
        "low": 65000,
        "tax": "no_indica",
-       "zone": "Curridabat",
+       "zone": "Santa Ana y Curridabat",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5545,7 +5567,7 @@
        "type": "negocio",
        "low": 67500,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5555,13 +5577,15 @@
        "type": "negocio",
        "low": 70000,
        "tax": "no_indica",
-       "zone": "Escazú",
+       "zone": "Goicoechea y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 59000,
+     "typical": 65000,
+     "high": 67000
     },
     {
      "id": "consulta-ginecologo",
@@ -5577,7 +5601,7 @@
        "type": "negocio",
        "low": 55000,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Alajuela, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5587,7 +5611,7 @@
        "type": "negocio",
        "low": 60000,
        "tax": "no_indica",
-       "zone": "Barva",
+       "zone": "San José, cantón central y Barva y Tilarán",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5597,7 +5621,7 @@
        "type": "negocio",
        "low": 60000,
        "tax": "no_indica",
-       "zone": "Limón",
+       "zone": "Limón, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5607,7 +5631,7 @@
        "type": "negocio",
        "low": 60000,
        "tax": "no_indica",
-       "zone": "Puerto Viejo",
+       "zone": "Talamanca y San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5617,7 +5641,7 @@
        "type": "negocio",
        "low": 62400,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5627,13 +5651,15 @@
        "type": "negocio",
        "low": 70000,
        "tax": "no_indica",
-       "zone": "Curridabat",
+       "zone": "Curridabat y Cartago, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 60000,
+     "typical": 60000,
+     "high": 62000
     },
     {
      "id": "consulta-oftalmologo",
@@ -5649,7 +5675,7 @@
        "type": "negocio",
        "low": 55000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Liberia",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5659,7 +5685,7 @@
        "type": "negocio",
        "low": 55000,
        "tax": "no_indica",
-       "zone": "Sabana Sur",
+       "zone": "San José, cantón central y Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5669,7 +5695,7 @@
        "type": "negocio",
        "low": 60000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Santa Ana y San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5679,7 +5705,7 @@
        "type": "negocio",
        "low": 60000,
        "tax": "no_indica",
-       "zone": "Limón",
+       "zone": "San José, cantón central y Limón, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5704,8 +5730,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 56500,
+     "typical": 60000,
+     "high": 64000
     },
     {
      "id": "consulta-cardiologo",
@@ -5741,7 +5769,7 @@
        "type": "negocio",
        "low": 70000,
        "tax": "no_indica",
-       "zone": "San Vito",
+       "zone": "Corredores y Coto Brus",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5776,8 +5804,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 66500,
+     "typical": 72000,
+     "high": 75000
     }
    ],
    "official": []
@@ -5799,7 +5829,7 @@
        "type": "negocio",
        "low": 65000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Santa Ana",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5839,7 +5869,7 @@
        "type": "negocio",
        "low": 72800,
        "tax": "no_indica",
-       "zone": "Escazú",
+       "zone": "Escazú y San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5849,13 +5879,15 @@
        "type": "negocio",
        "low": 82000,
        "tax": "no_indica",
-       "zone": "San Joaquín de Flores",
+       "zone": "Flores y Moravia",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 66500,
+     "typical": 70000,
+     "high": 72000
     }
    ],
    "official": []
@@ -5877,7 +5909,7 @@
        "type": "negocio",
        "low": 55000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5887,7 +5919,7 @@
        "type": "negocio",
        "low": 55000,
        "tax": "no_indica",
-       "zone": "Cartago",
+       "zone": "Cartago, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5897,7 +5929,7 @@
        "type": "negocio",
        "low": 60000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5907,7 +5939,7 @@
        "type": "negocio",
        "low": 60000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Santo Domingo",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5927,13 +5959,15 @@
        "type": "negocio",
        "low": 65000,
        "tax": "no_indica",
-       "zone": "Escazú",
+       "zone": "Santa Ana",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 56500,
+     "typical": 60000,
+     "high": 60000
     }
    ],
    "official": []
@@ -5965,7 +5999,7 @@
        "type": "negocio",
        "low": 28000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Tibás",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5975,7 +6009,7 @@
        "type": "negocio",
        "low": 28000,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Alajuela, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5985,7 +6019,7 @@
        "type": "negocio",
        "low": 30000,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Alajuela, cantón central y Grecia",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -5995,7 +6029,7 @@
        "type": "negocio",
        "low": 30000,
        "tax": "no_indica",
-       "zone": "Alajuela",
+       "zone": "Alajuela, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6005,7 +6039,7 @@
        "type": "negocio",
        "low": 30000,
        "tax": "no_indica",
-       "zone": "Escazú",
+       "zone": "San Ramón y Escazú",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6020,8 +6054,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 28000,
+     "typical": 30000,
+     "high": 30000
     }
    ],
    "official": []
@@ -6043,7 +6079,7 @@
        "type": "negocio",
        "low": 20000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6053,7 +6089,7 @@
        "type": "negocio",
        "low": 25000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Belén",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6063,7 +6099,7 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6073,7 +6109,7 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Montes de Oca y Escazú y Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6093,13 +6129,15 @@
        "type": "negocio",
        "low": 35000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Tibás",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_site"
+     "level": "range",
+     "low": 27500,
+     "typical": 35000,
+     "high": 35000
     },
     {
      "id": "frenillos-metalicos",
@@ -6115,7 +6153,7 @@
        "type": "negocio",
        "low": 800000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Montes de Oca y Escazú y Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6125,7 +6163,7 @@
        "type": "negocio",
        "low": 950000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Tibás",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6135,7 +6173,7 @@
        "type": "negocio",
        "low": 1350000,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       }
@@ -6186,12 +6224,98 @@
    "service": "unhas",
    "jobs": [
     {
+     "id": "manicure-sin-gel",
+     "es": "Manicure sin esmaltado en gel",
+     "en": "Manicure without gel polish",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Prittian Nails Salon, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Hairapist Vegan Beauty",
+       "url": "https://agendapro.com/mp/cr/keratina-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "Santa Ana",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa, sin esmaltado o con esmaltado regular",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "high": 14000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Sugar Nail Spa, sin esmaltado o con esmaltado regular",
+       "url": "https://agendapro.com/mp/cr/masaje-relajante-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "high": 14000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Pura Essenza Nails, manicure tradicional",
+       "url": "https://puraessenzanails.com/",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Zapote",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Perfect Dreams, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/masaje-san-jose",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Stella Beauty Studio & Spa, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 15500,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "range",
+     "low": 11000,
+     "typical": 12000,
+     "high": 13000
+    },
+    {
      "id": "pedicure-sin-gel",
      "es": "Pedicure sin esmaltado en gel",
      "en": "Pedicure without gel polish",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 10,
      "sources": [
       {
        "name": "Beauty and Elegance, sin esmaltado",
@@ -6220,7 +6344,7 @@
        "type": "negocio",
        "low": 8000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Curridabat",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6230,7 +6354,7 @@
        "type": "negocio",
        "low": 10000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6240,7 +6364,7 @@
        "type": "negocio",
        "low": 12000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6250,7 +6374,7 @@
        "type": "negocio",
        "low": 12000,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "San José, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6260,7 +6384,7 @@
        "type": "negocio",
        "low": 13500,
        "tax": "no_indica",
-       "zone": "San José",
+       "zone": "Santa Ana",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6270,7 +6394,7 @@
        "type": "negocio",
        "low": 14000,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6281,7 +6405,7 @@
        "low": 15000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Heredia",
+       "zone": "Heredia, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6296,10 +6420,9 @@
        "readOn": "2026-12-26"
       }
      ],
-     "total": 10,
      "level": "range",
-     "low": 9000,
-     "typical": 13000,
+     "low": 8500,
+     "typical": 12000,
      "high": 14000
     },
     {
@@ -6316,7 +6439,7 @@
        "type": "negocio",
        "low": 8500,
        "tax": "no_indica",
-       "zone": "Costa Rica",
+       "zone": "Cartago, cantón central",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6365,90 +6488,6 @@
      "low": 12000,
      "typical": 13000,
      "high": 16000
-    },
-    {
-     "id": "manicure-sin-gel",
-     "es": "Manicure sin esmaltado en gel",
-     "en": "Manicure without gel polish",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 7,
-     "sources": [
-      {
-       "name": "Prittian Nails Salon, sin esmaltado",
-       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
-       "type": "negocio",
-       "low": 6000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Hairapist Vegan Beauty",
-       "url": "https://agendapro.com/mp/cr/keratina-san-jose",
-       "type": "negocio",
-       "low": 10000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Lux Rosé Nails & Spa, sin esmaltado o con esmaltado regular",
-       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
-       "type": "negocio",
-       "low": 10000,
-       "high": 14000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Sugar Nail Spa, sin esmaltado o con esmaltado regular",
-       "url": "https://agendapro.com/mp/cr/masaje-relajante-san-jose",
-       "type": "negocio",
-       "low": 10000,
-       "high": 14000,
-       "tax": "no_indica",
-       "zone": "Curridabat",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pura Essenza Nails, manicure tradicional",
-       "url": "https://puraessenzanails.com/",
-       "type": "negocio",
-       "low": 12000,
-       "tax": "no_indica",
-       "zone": "Zapote",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Perfect Dreams, sin esmaltado",
-       "url": "https://agendapro.com/mp/cr/masaje-san-jose",
-       "type": "negocio",
-       "low": 14000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Stella Beauty Studio & Spa, sin esmaltado",
-       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
-       "type": "negocio",
-       "low": 15500,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference",
-     "why": "one_site"
     }
    ],
    "official": []
@@ -6568,7 +6607,7 @@
       }
      ],
      "level": "reference",
-     "why": "one_site"
+     "why": "one_area"
     }
    ],
    "official": []

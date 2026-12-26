@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildGuides, lightList, checkGuideObservation, observationValue, roundPrice } from './service-prices/guide-rules.mjs';
+import { buildGuides, lightList, checkGuideObservation, observationValue, placeOf, roundPrice, siteOf } from './service-prices/guide-rules.mjs';
 
 const today = '2026-12-23';
 const job = { id: 'visita', service: 'plomeria', unit: 'visita', currency: 'CRC', es: 'Visita', en: 'Visit' };
@@ -80,34 +80,41 @@ test('the assistant says that not every source mentions VAT: it is true of every
   const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
   for (const j of guides.flatMap((g) => g.jobs).filter((j) => j.level === 'range')) assert.ok(j.sources.some((s) => s.tax === 'no_indica'), j.id);
 });
-test('one site never has more than half of what counts: its prices are taken evenly, always the same ones', () => {
-  const de = (n, sitio, extra) => obs(n, { url: `https://app.${sitio}/${n}`, ...extra });
-  // 7 ads of one platform and 3 businesses: 3 and 3, the ads taken from low to high.
-  const list = [10, 11, 12, 13, 14, 15, 16].map((n) => de(n, 'avisos.test')).concat([20, 30, 40].map((n) => obs(n, { url: `https://negocio${n}.test/` })));
-  const job6 = build(list).data.guides[0].jobs[0];
-  assert.deepEqual([job6.level, job6.count, job6.total, job6.sources.length], ['range', 6, 10, 10]);
-  assert.deepEqual([job6.low, job6.typical, job6.high], [13500, 17500, 27500]); // 11 13 15 and 20 30 40
-  assert.deepEqual(build([...list].reverse()).data.guides[0].jobs[0].typical, 17500);
-  // Exactly half: nobody is left out.
-  assert.equal(build([10, 11, 12].map((n) => de(n, 'avisos.test')).concat([20, 30, 40].map((n) => obs(n, { url: `https://negocio${n}.test/` })))).data.guides[0].jobs[0].total, undefined);
-});
-test('one site alone, or one area alone, gives no typical price, and it says why', () => {
-  const uno = build([10, 20, 30, 40, 50, 60].map((n) => obs(n, { zone: 'Osa', url: `https://app.avisos.test/${n}` }))).data.guides[0].jobs[0];
-  assert.deepEqual([uno.level, uno.why, uno.area, uno.count, 'typical' in uno], ['reference', 'one_site', 'Osa', 6, false]);
-  const zona = build([10, 20, 30, 40, 50].map((n) => obs(n, { zone: 'Osa', url: `https://n${n}.test/` }))).data.guides[0].jobs[0];
-  assert.deepEqual([zona.level, zona.why, zona.area], ['reference', 'one_area', 'Osa']);
-  const pais = build([10, 20, 30, 40, 50].map((n) => obs(n, { zone: 'Costa Rica', url: `https://n${n}.test/` }))).data.guides[0].jobs[0];
-  assert.deepEqual([pais.level, pais.area], ['range', undefined]);
-});
-test('in the published guides no typical price leans on one site or one area', async () => {
-  const { siteOf } = await import('./service-prices/guide-rules.mjs');
-  assert.equal(siteOf('https://app.wellfred.com/services/1'), siteOf('https://wellfred.com/x')); assert.notEqual(siteOf('https://a.wixsite.com/x'), siteOf('https://b.wixsite.com/x')); assert.equal(siteOf('https://www.ina.ac.cr/x'), 'ina.ac.cr');
-  const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
-  for (const j of guides.flatMap((g) => g.jobs)) {
-    const sites = Map.groupBy(j.sources, (s) => siteOf(s.url)), zones = new Set(j.sources.map((s) => s.zone));
-    if (j.level === 'range') { assert.ok(sites.size >= 2, j.id); assert.equal(j.area, undefined, j.id); if (!j.total) for (const [site, l] of sites) assert.ok(new Set(l.map((s) => s.name)).size <= Math.ceil(j.count / 2) || l.length === 1, `${j.id}: ${site}`); }
-    if (zones.size === 1 && !zones.has('Costa Rica')) assert.equal(j.area, [...zones][0], j.id);
+test('no canton, no province outside the GAM and no list of a third party has more than half: taken evenly, always the same ones', () => {
+  // 7 prices of one place and 3 of others: 3 and 3, the seven taken from low to high.
+  const lista = (extra) => [10, 11, 12, 13, 14, 15, 16].map((n) => obs(n, extra)).concat([20, 30, 40].map((n) => obs(n)));
+  for (const extra of [{ zone: 'Escazú' }, { zone: 'Guanacaste' }, { sourceType: 'prensa', url: 'https://diario.test/nota' }, { sourceType: 'guia', url: 'https://www.lista.test/precios' }]) {
+    const j = build(lista(extra)).data.guides[0].jobs[0];
+    assert.deepEqual([j.level, j.count, j.total, j.sources.length, j.low, j.typical, j.high], ['range', 6, 10, 10, 13500, 17500, 27500], JSON.stringify(extra)); // 11 13 15 and 20 30 40
+    assert.equal(build(lista(extra).reverse()).data.guides[0].jobs[0].typical, 17500);
   }
-  const ninera = guides.find((g) => g.service === 'cuidado_infantil').jobs[0];
-  assert.deepEqual([ninera.level, ninera.area], ['reference', 'Uvita y Osa']);
+  // Two cantons of one province outside the GAM add up; two of the GAM do not.
+  assert.equal(build([10, 11, 12, 13, 14, 15, 16].map((n) => obs(n, { zone: n % 2 ? 'Liberia' : 'Santa Cruz' })).concat([20, 30, 40].map((n) => obs(n)))).data.guides[0].jobs[0].total, 10);
+  assert.equal(build([10, 11, 12, 13, 14, 15, 16].map((n) => obs(n, { zone: n % 2 ? 'Escazú' : 'Heredia, cantón central' })).concat([20, 30, 40].map((n) => obs(n)))).data.guides[0].jobs[0].total, undefined);
+  // Exactly half: nobody is left out.
+  assert.equal(build([10, 11, 12].map((n) => obs(n, { zone: 'Escazú' })).concat([20, 30, 40].map((n) => obs(n)))).data.guides[0].jobs[0].total, undefined);
+});
+test('on a platform where each business publishes its own price, each one is a source and there is no limit', () => {
+  const j = build([10, 20, 30, 40, 50, 60].map((n) => obs(n, { url: `https://citas.test/${n}` }))).data.guides[0].jobs[0];
+  assert.deepEqual([j.level, j.count, j.total], ['range', 6, undefined]);
+});
+test('a zone that does not say the canton is not a bias, and it is not guessed', () => {
+  for (const zone of ['Costa Rica', 'San José', 'Heredia', 'GAM', 'Escazú y Heredia, cantón central', 'San Isidro']) assert.deepEqual(placeOf(zone), {}, zone);
+  assert.deepEqual(placeOf('Zapote'), placeOf('San José, cantón central')); assert.deepEqual(placeOf('Uvita y Osa'), { canton: 'Osa', province: 'Puntarenas' });
+  assert.deepEqual(placeOf('Corredores y Coto Brus'), { province: 'Puntarenas' });
+});
+test('without 5 left, or all from one area, there is no typical price, and it says why', () => {
+  const uno = (list) => build(list).data.guides[0].jobs[0], cinco = [10, 20, 30, 40, 50];
+  const zona = uno(cinco.map((n) => obs(n, { zone: 'Uvita y Osa' }))); assert.deepEqual([zona.level, zona.why, zona.area, 'typical' in zona], ['reference', 'one_area', 'Uvita y Osa', false]);
+  const nota = uno([10, 20, 30, 40].map((n) => obs(n, { sourceType: 'prensa', url: 'https://diario.test/nota' })).concat(obs(50))); assert.deepEqual([nota.level, nota.why, nota.area], ['reference', 'one_editor', undefined]);
+  assert.equal(uno(cinco.map((n) => obs(n))).level, 'range');
+});
+test('in the published guides no typical price leans on one author or one area', () => {
+  const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8')), de = (id) => guides.flatMap((g) => g.jobs).find((j) => j.id === id);
+  for (const j of guides.flatMap((g) => g.jobs).filter((x) => x.level === 'range' && !x.total)) {
+    const por = (f) => Math.max(0, ...[...Map.groupBy(j.sources.filter(f), f).values()].map((l) => new Set(l.map((s) => s.name)).size));
+    for (const [que, f] of [['canton', (s) => placeOf(s.zone).canton], ['editor', (s) => ['guia', 'prensa'].includes(s.type) && siteOf(s.url)]]) assert.ok(por(f) * 2 <= j.count, `${j.id}: ${que}`);
+  }
+  assert.deepEqual([de('ninera-hora').level, de('ninera-hora').area], ['reference', 'Uvita y Osa']); assert.equal(de('hotel-perro').why, 'one_editor'); assert.equal(de('limpieza-hora').count, 6);
+  for (const id of ['consulta-dermatologo', 'consulta-medico-general', 'consulta-dental', 'corona-zirconio']) assert.equal(de(id).level, 'range', id);
 });

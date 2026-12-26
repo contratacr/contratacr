@@ -5483,8 +5483,8 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Mi hijo se está atragantando", "ya lo botó": no repite los golpes; dice qué vigilar y cuándo llamar al 9-1-1. "Todavía no sale": sigue con los golpes.
 - [ ] "Write a note to my cleaner that..." y "necesito avisarle al señor del jardín que...": un mensaje para esa persona, no una carta de empleo.
 - [ ] "Uno a 15 mil y los otros dos a 20": ₡55.000.
-- [ ] "¿Cuánto cobra una niñera?" y "how much is a babysitter?": de ₡2.500 a ₡6.000 con ejemplos, sin precio típico, y dice que son de Uvita y Osa. Abra la guía de Cuidado infantil: el rango, por qué no hay típico, la zona, 3 precios y "Ver los otros 7 precios".
-- [ ] Guías de Odontología, Médico especialista y Uñas: los trabajos que dependen de un solo sitio salen con rango y sin típico. En Limpieza por hora, bajo la barra dice "Calculado con 6 de 14 fuentes". Revise en celular y en inglés.
+- [ ] "¿Cuánto cobra una niñera?" y "how much is a babysitter?": de ₡2.500 a ₡6.000 con ejemplos, sin precio típico, y dice que todos son de Uvita y Osa. Abra la guía de Cuidado infantil: el rango, por qué no hay típico, la zona, 3 precios y "Ver los otros 7 precios".
+- [ ] Guía de Cuido de mascotas: el hotel para perro sale con rango, sin típico, y dice que la mayoría sale de una misma nota. En Limpieza por hora, bajo la barra dice "Calculado con 6 de 14 fuentes". Odontología y Médico especialista siguen con precio típico. Revise en celular y en inglés.
 - [ ] "¿Cuánto cuesta un corte de pelo?": sale el de hombre y el de mujer.
 - [ ] "¿Cuánto cuesta el mantenimiento de un jardín?": típico ₡20.000 por visita. "¿Y de una computadora?": típico ₡15.000.
 - [ ] "¿Cuánto cobran por chapear un lote?": avisa que no hay precio solo de eso y muestra el del jardín como lo más parecido.
