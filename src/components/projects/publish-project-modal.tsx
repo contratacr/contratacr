@@ -538,7 +538,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
             {/* On phones the arrow goes back one step after the first one: its name says so. */}
             <span className="sr-only sm:hidden">{conPreguntas && !published && pasoActual > 0 ? t("atras") : t("dismiss")}</span>
             <span className="sr-only hidden sm:block">{t("dismiss")}</span>
-            <ArrowLeft aria-hidden className="h-5 w-5 sm:hidden" /><X aria-hidden className="hidden h-5 w-5 sm:block" />
+            <ArrowLeft aria-hidden className="h-6 w-6 stroke-[2.5] sm:hidden" /><X aria-hidden className="hidden h-5 w-5 sm:block" />
           </button>
         </div>
 
@@ -795,8 +795,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
           <div data-publicar-pie className={cn(BARRA_ACCION_BASE, "flex shrink-0 gap-3 sm:justify-end sm:px-6 sm:pb-4", error && !published && "ccr-sin-linea border-t-0")}>
             {!published && conPreguntas && (
               pasoActual > 0
-                ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
-                : <Button type="button" variant="outline" size="lg" onClick={cancelar} className="h-12 flex-1 sm:flex-none sm:px-6">{t("cancel")}</Button>
+                ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
+                : <Button type="button" variant="outline" size="lg" onClick={cancelar} className="h-12 max-sm:hidden sm:flex-none sm:px-6">{t("cancel")}</Button>
             )}
             {!published && !conPreguntas && (
               <Button type="button" variant="outline" size="lg" onClick={editar ? onClose : cancelar} className="hidden sm:inline-flex sm:px-6">

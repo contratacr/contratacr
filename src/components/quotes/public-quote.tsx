@@ -93,7 +93,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
           {quote.notes && (
             <div className="mt-4">
               <p className="text-[12px] font-bold text-[#68778d]">{t("notesHeading")}</p>
-              <p className="mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
+              <p className="ccr-justificado mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
             </div>
           )}
           {fecha && !vencida && <p className="mt-4 text-[13px] text-[#68778d]">{t("validUntil", { date: fecha })}</p>}

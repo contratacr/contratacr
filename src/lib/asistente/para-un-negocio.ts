@@ -88,7 +88,7 @@ function quitar(text:string):string{
    if(!/\p{L}{2}/u.test(antes))continue;
    const suyo=new RegExp(`(?<![\\w])${SUYO} `).test(x[2]!);
    // «Quien le hace la página a una veterinaria»: done to it, with «le». «Cerca a un hotel» is only where.
-   const seLoHacen=/^(?:a|al)$/.test(rel)&&/(?<![\w])les? (?!llev)\w/.test(antes);
+   const seLoHacen=/^(?:a|al)$/.test(rel)&&/(?<![\w])les? (?!llev(?!\w* (?:la |las |los )?(?:contabilidad|conta|cuentas|libros|planillas?|facturacion|impuestos)))\w/.test(antes);
    if(!suyo&&SE_VE.test(antes)||/^(?:a|al|to)$/.test(rel)&&!suyo&&!directo&&!seLoHacen)continue;
    const queda=`${text.slice(0,i)} ${text.slice(fin)}`.replace(/\s+/g,' ').replace(/ ([,.?!])/g,'$1').trim(),q=llano(queda);
    if(!/[a-z]{3}/.test(q.replace(new RegExp(`^${PIDE}`),'')))continue;

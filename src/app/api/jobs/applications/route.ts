@@ -8,7 +8,7 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { scanUpload } from "@/lib/moderation/files";
@@ -17,6 +17,8 @@ import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { despuesDeResponder } from "@/lib/after-response";
+import { seguirEnvio } from "@/lib/direct-chat/objeto";
+import { avisarCambio, copiarCambio } from "@/lib/direct-chat/sin-leer-copia";
 import { avisar, avisarMensaje } from "@/lib/realtime/emitir";
 import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
@@ -60,7 +62,7 @@ function mismoOrigen(req: Request) {
 
 async function usuario() {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   return { supabase, user };
 }
 
@@ -280,6 +282,8 @@ async function enviarTarjeta(db: Admin, { userId, professionalId, professionalPr
   // Una conversación bloqueada no se reabre por una postulación: llega al panel igual.
   if (existente?.status === "blocked") return null;
   const origen = { type: "profile", title: card.jobTitle, at: new Date().toISOString() };
+  // Their unread number is about to change (docs/infra/sin-leer-d1.md); the copy of the minute ends the note.
+  await avisarCambio([userId, professionalProfileId]);
   let conversationId = existente?.id as string | undefined;
   if (!conversationId) {
     const { data: creada, error } = await db.from("direct_conversations").insert({
@@ -295,14 +299,17 @@ async function enviarTarjeta(db: Admin, { userId, professionalId, professionalPr
       client_deleted_at: null, professional_deleted_at: null, updated_at: new Date().toISOString(),
     }).eq("id", conversationId);
   }
-  const { error } = await db.rpc("send_direct_message_atomic", {
+  const texto = `Postulación a "${card.jobTitle}"`.slice(0, 2000), seguir = seguirEnvio(db, { conversationId, senderId: userId, body: texto });
+  const { data: enviado, error } = await db.rpc("send_direct_message_atomic", {
     p_conversation_id: conversationId,
     p_sender_id: userId,
-    p_body: `Postulación a "${card.jobTitle}"`.slice(0, 2000),
+    p_body: texto,
     p_attachment_urls: [],
     p_card: card,
   });
+  seguir?.({ message: Array.isArray(enviado) ? enviado[0] : enviado, error });
   if (error) throw error;
+  despuesDeResponder(copiarCambio(), "jobs-application:copia");
   avisarMensaje({ id: conversationId, client_id: userId, professional_profile_id: professionalProfileId }, userId);
   return conversationId;
 }

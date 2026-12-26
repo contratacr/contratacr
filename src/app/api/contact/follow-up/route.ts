@@ -3,7 +3,7 @@ import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { afterFollowupAnswer } from "@/lib/contact/no-response-server";
 import { personaDelSeguimiento, seguimientoPendiente, seguimientosEnCopia } from "@/lib/contact/seguimientos-copia";
 import { contactosAlDia } from "@/lib/contact/seguimientos-escritura";
@@ -28,11 +28,7 @@ const RESPIRO_MS = DIA_MS;
 // Si la vuelve a cerrar, no se insiste más.
 const RECORDATORIO_RESENA_MS = 2 * DIA_MS;
 
-async function currentUserId() {
-  const supabase = await createClient();
-  const user = await safeGetUser(supabase);
-  return user?.id ?? null;
-}
+const currentPerson = async () => knownPerson(await createClient());
 
 export async function GET(request: NextRequest) {
   const conHuella = tieneCookieDeContacto(request);
@@ -40,7 +36,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = hashContactToken(token);
   // Con la copia (docs/infra/seguimientos-d1.md) la cuenta se revisa en vivo: una cerrada no lee nada.
   const copia = seguimientosEnCopia();
-  const persona = copia ? await personaDelSeguimiento(request) : { userId: await currentUserId() };
+  const persona = copia ? await personaDelSeguimiento(request) : { userId: (await currentPerson())?.id ?? null };
   if (persona instanceof Response) return persona;
   const { userId } = persona;
   // Sin sesión y sin la cookie de haber contactado a alguien no hay nada que buscar: no se consulta la base.
@@ -99,8 +95,8 @@ export async function PATCH(request: NextRequest) {
 
   const token = contactCookieValue(request);
   const tokenHash = hashContactToken(token);
-  const userId = await currentUserId();
-  const cerrada = userId && seguimientosEnCopia() ? await cuentaCerrada(userId, request) : null;
+  const persona = await currentPerson(), userId = persona?.id ?? null;
+  const cerrada = persona && seguimientosEnCopia() ? await cuentaCerrada(persona, request) : null;
   if (cerrada) return cerrada;
   // The answer is written in Supabase, where its effects are: what D1 saved first gets there before it.
   if (!(await contactosAlDia(userId, tokenHash))) return respuestaDeFallo(request, "contact/follow-up", { message: "write pending" }, { status: 503 });

@@ -1,9 +1,10 @@
 import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson, safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { bloquearEnObjeto } from "@/lib/direct-chat/objeto";
 import { avisarBandeja } from "@/lib/realtime/emitir";
 import { writeArea } from "@/lib/data-d1";
 import { formatPersonDisplayName } from "@/lib/display-name";
@@ -25,8 +26,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function GET(req: Request) {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
-  if (!user || (await cuentaCerrada(user.id))) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+  const user = await knownPerson(supabase);
+  if (!user || (await cuentaCerrada(user))) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const { data } = await supabase.from("user_blocks").select("blocked_id, created_at").eq("blocker_id", user.id).order("created_at", { ascending: false });
   const ids = (data ?? []).map((f) => (f as { blocked_id: string }).blocked_id);
   // Los nombres, para la lista de «Usuarios bloqueados» del panel.
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   if (limitado) return limitado;
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user || (await cuentaCerrada(user.id))) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+  if (!user || (await cuentaCerrada(user))) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const body = await req.json().catch(() => ({})) as { profileId?: string; professionalId?: string; slug?: string; projectId?: string; reason?: string };
   const admin = createAdminClient();
   let profileId = typeof body.profileId === "string" && UUID.test(body.profileId) ? body.profileId : null;
@@ -79,6 +80,7 @@ export async function POST(req: Request) {
     return null;
   });
   if (error) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo bloquear.", en: "The user could not be blocked." }) }, { status: 500 });
+  bloquearEnObjeto(admin, user.id, { otra: profileId }, true);
   avisarBandeja([user.id, profileId]);
 
   // Aviso al equipo: un bloqueo es una señal de abuso y se revisa en 24 h.
@@ -104,8 +106,8 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
-  if (!user || (await cuentaCerrada(user.id))) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+  const user = await knownPerson(supabase);
+  if (!user || (await cuentaCerrada(user))) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const id = new URL(req.url).searchParams.get("profileId") ?? "";
   if (!UUID.test(id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Usuario no encontrado.", en: "User not found." }) }, { status: 400 });
   const admin = createAdminClient();
@@ -115,6 +117,7 @@ export async function DELETE(req: Request) {
       .or(`and(client_id.eq.${user.id},professional_profile_id.eq.${id}),and(client_id.eq.${id},professional_profile_id.eq.${user.id})`)
       .eq("status", "blocked").eq("blocked_by", user.id);
   });
+  bloquearEnObjeto(admin, user.id, { otra: id }, false);
   avisarBandeja([user.id, id]);
   return NextResponse.json({ ok: true });
 }

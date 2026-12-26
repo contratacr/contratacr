@@ -2,6 +2,7 @@ import { CookiePreferences } from "@/components/privacy/cookie-preferences";
 import { SmartAppBanner } from "@/components/mobile/smart-app-banner";
 import { smartAppBannerContent, prefersNativeIosAppBanner } from "@/lib/mobile/smart-app-banner";
 import { getSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
+import { barAccount } from "@/lib/session/bar-copy";
 import { clavesGuardadas, favoritosEnCopia } from "@/lib/saved/copia";
 import { SessionMfaGate } from "@/components/auth/session-mfa-gate";
 import { PWA_STARTUP_IMAGES } from "@/lib/pwa-startup";
@@ -27,9 +28,11 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { AttributionCapture } from "@/components/analytics/attribution-capture";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { pageUser } from "@/lib/session/gateway";
+import { sessionCopyOn } from "@/lib/session/session-copy";
 import { hasAuthCookie } from "@/lib/session/cookie";
 import { notificationContext } from "@/lib/notification-link";
+import { leerPrimero } from "@/lib/notifications/primero";
 import { WhatsAppReviewFollowUp } from "@/components/reviews/whatsapp-review-followup";
 import { PushTokenManager } from "@/components/push/push-token-manager";
 import { AppResumeRecovery } from "@/components/util/app-resume-recovery";
@@ -42,6 +45,7 @@ import { ProApiErrorLocalizer } from "@/components/pro/api-error-localizer";
 import { SiteFeaturesProvider } from "@/components/site-features";
 import { noResponseRulesOn } from "@/lib/contact/no-response";
 import { areasParaElNavegador } from "@/lib/realtime/areas-server";
+import { MARCA_DE_REPASO, repasoDeRespaldoEnServidor } from "@/lib/direct-chat/repaso-de-respaldo";
 import { pricesComparable } from "@/lib/directory/price-availability-server";
 import { TapFeedback } from "@/components/layout/tap-feedback";
 import { TransicionDePagina } from "@/components/util/transicion-de-pagina";
@@ -154,7 +158,7 @@ export default async function LocaleLayout({
   // entirely; with one, the check and the navbar seed below are bounded and the browser provider reconciles afterwards.
   const tieneSesion = hasAuthCookie((await cookies()).getAll());
   const supabase = hasSupabaseServerConfig() && tieneSesion ? await createClient() : null;
-  const initialUser = supabase ? await safeGetUser(supabase, 3_000) : null;
+  const initialUser = supabase ? await pageUser(supabase, (await cookies()).getAll(), 3_000) : null;
   const initialMfa = initialUser ? await getSessionMfa() : { userId: null, authenticated: false, isAdmin: false, enrolled: false, required: false };
   let initialAvatarUrl: string | null | undefined;
   // El nombre que va en la barra: si es profesional, el de su negocio. Se pide
@@ -190,22 +194,24 @@ export default async function LocaleLayout({
       // La copia (docs/infra/favoritos-d1.md) no revisa permisos: una cuenta cerrada no lleva guardados. Apagada, atrasada o lenta, contesta la base.
       const leerGuardados = async () => !favoritosEnCopia() ? guardadosDeLaBase() : cerrada ? []
         : await withPromiseTimeout(clavesGuardadas(initialUser.id), 500, "layout-saved-copy-timeout").catch(() => null) ?? guardadosDeLaBase();
-      const [{ data }, { data: unreadNotifications }, { data: professionalRow }, guardados, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
-        supabase
-          .from("profiles")
-          .select("avatar_url")
-          .eq("id", initialUser.id)
-          .maybeSingle(),
-        supabase
-          .from("notifications")
-          .select("type")
-          .eq("user_id", initialUser.id)
-          .eq("read", false),
-        supabase
-          .from("professionals")
-          .select("business_name")
-          .eq("profile_id", initialUser.id)
-          .maybeSingle(),
+      const sinLeer = (db: Pick<typeof supabase, "from">) => db.from("notifications").select("type").eq("user_id", initialUser.id).eq("read", false);
+      // Para quien tiene sus avisos primero en D1 (docs/infra/avisos-primero-d1.md); si no contesta pronto, la base.
+      const leerSinLeer = async () => {
+        const r = await withPromiseTimeout(leerPrimero(initialUser.id, sinLeer), 500, "layout-notices-d1-timeout").catch(() => null);
+        return r && r !== "espera" ? { data: r.data as { type: string }[] } : sinLeer(supabase);
+      };
+      // La foto y el negocio, de su copia (docs/infra/barra-d1.md); si no los tiene o no contesta pronto, la base.
+      const leerBarra = async () => {
+        const copia = cerrada ? null : await withPromiseTimeout(barAccount(initialUser.id), 500, "layout-bar-copy-timeout").catch(() => null);
+        if (copia) return [{ data: { avatar_url: copia.avatar_url } }, { data: copia.professional }] as const;
+        return Promise.all([
+          supabase.from("profiles").select("avatar_url").eq("id", initialUser.id).maybeSingle(),
+          supabase.from("professionals").select("business_name").eq("profile_id", initialUser.id).maybeSingle(),
+        ]);
+      };
+      const [[{ data }, { data: professionalRow }], { data: unreadNotifications }, guardados, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
+        leerBarra(),
+        leerSinLeer(),
         // Lo que esta cuenta tiene guardado, para que los botones de guardar
         // nazcan en su estado de verdad (ver `savedKeys` en use-auth).
         leerGuardados(),
@@ -244,6 +250,10 @@ export default async function LocaleLayout({
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
       <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}) }}>
       {enTiempoReal.length > 0 && <meta name="ccr-tiempo-real" content={enTiempoReal.join(" ")} />}
+      {repasoDeRespaldoEnServidor() && <meta name={MARCA_DE_REPASO} content="1" />}
+      {/* Sessions in D1 (docs/infra/sesion-en-d1.md): closing a session tells the server first. Also without a person:
+          a recovery link or a sign-in without a reload opens the session after this. Off: nothing is written in the page. */}
+      {sessionCopyOn() && <meta name="ccr-sesion-d1" content="1" />}
       <GlobalActionLoading />
       <TapFeedback />
       <TransicionDePagina />

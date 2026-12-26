@@ -39,6 +39,7 @@ import { volvioALaEleccion, EmpezarDocumento, type ComoAbrir, type Inicio } from
 import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import { disenoDe, PLANTILLAS, type Diseno } from "@/lib/cv/diseno";
 import { textoPlano } from "@/lib/cv/texto-rico";
+import { otroResumen } from "@/lib/cv/resumen";
 import { htmlDeTexto, textoDeHtml } from "@/lib/cv/editor-formato";
 import { cn } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
@@ -303,7 +304,7 @@ function TextoConFormato({ etiqueta, valor, alCambiar, en, filas = 4, max = 1000
               if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") { e.preventDefault(); comando("bold"); }
             }}
             style={{ minHeight: `${filas * 1.5 + 1.25}rem` }}
-            className="relative w-full whitespace-pre-wrap break-words px-3.5 py-2.5 text-[15px] leading-6 text-[#162543] outline-none [&_a]:text-[#006f9c] [&_a]:underline [&_b]:font-bold [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-5"
+            className="ccr-justificado relative w-full whitespace-pre-wrap break-words px-3.5 py-2.5 text-[15px] leading-6 text-[#162543] outline-none [&_a]:text-[#006f9c] [&_a]:underline [&_b]:font-bold [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-5"
           />
         </div>
       </div>
@@ -1541,6 +1542,8 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
   const tituloCv = TITULOS[cv.idioma];
   const lleno = cv.habilidades.length >= LIMITES.habilidades;
   const baseDelPerfil = () => {
+    const escrito = otroResumen(cv);
+    if (escrito) return escrito;
     const h = cv.habilidades.slice(0, 3).join(", ");
     return cv.idioma === "en"
       ? `${cv.titular || "[Your role]"}${h ? ` experienced in ${h}` : ""}. [Your main achievement or strength, ideally with a number.] [What you are looking for.]`
@@ -1642,7 +1645,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         <TextoConFormato etiqueta={en ? "Summary" : "Resumen"} en={en} filas={5} max={600} valor={cv.resumen} alCambiar={(resumen) => setCv({ resumen })} />
         <div className="mt-1 flex items-center justify-between gap-2">
           <button type="button" onClick={() => setCv({ resumen: baseDelPerfil() })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
-            <Lightbulb className="h-4 w-4" />{en ? "Start from a template" : "Empezar con una base"}
+            <Lightbulb className="h-4 w-4" />{en ? "Write it for me" : "Escribirlo por mí"}
           </button>
           <span className="text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
         </div>
@@ -1828,7 +1831,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
             </div>
             <AccionesAlPie className="flex-row gap-2 sm:justify-end">
               {/* En el primer paso, «Atrás» vuelve a la lista: lo escrito ya está guardado. */}
-              <Button key="atras" type="button" variant="outline" size="lg" onClick={() => (indice === 0 ? alVolver() : irAlPaso(indice))} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
+              <Button key="atras" type="button" variant="outline" size="lg" onClick={() => (indice === 0 ? alVolver() : irAlPaso(indice))} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
               {enRevision ? botonDescargar : (
                 <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
               )}
@@ -1840,7 +1843,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         {/* Una sola vista previa: a la derecha en la computadora, y en su
             pestaña en el teléfono. */}
         <aside className={cn("min-w-0", vista === "vista" ? "block" : "hidden", "@[980px]:sticky @[980px]:top-24 @[980px]:block @[980px]:max-h-[calc(100dvh-7rem)] @[980px]:overflow-y-auto")}>
-          <VistaPrevia cv={cv} carta={pestana === "carta" ? carta : undefined} en={en} pie={<div className="@[980px]:hidden">{botonDescargar}</div>} />
+          <VistaPrevia cv={cv} carta={pestana === "carta" ? carta : undefined} en={en} pie={<AccionesAlPie className="flex-row @[980px]:hidden">{botonDescargar}</AccionesAlPie>} />
         </aside>
       </div>
     </div>

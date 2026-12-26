@@ -6,7 +6,7 @@ import { guidedRows, loadOwnProposal, loadProjectExtras, loadProposalsForOwner }
 import { personaQueMira } from "@/lib/projects/copia";
 import type { SolicitudVista } from "@/lib/projects/solicitud-view";
 import { getLocale, getTranslations } from "next-intl/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { idsDeMisProyectos } from "@/lib/queries/proyectos-publicos";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: { params: Tramo }): Promise<M
   const { id, locale } = await params;
   if (!hasSupabaseServerConfig()) return {};
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   const resuelto = await personaQueMira(supabase, user?.id).then((quien) => resolverProyecto(id, quien)).catch(() => null);
   if (!resuelto) return {}; // could not read it: no noindex for a passing failure
   const { detalle, proyectos } = resuelto;
@@ -80,7 +80,7 @@ export default async function ProyectoDetallePage({ params, searchParams }: { pa
   const from = (await searchParams)?.from ?? null;
   if (!hasSupabaseServerConfig()) notFound();
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   let quien: string | undefined;
   try { quien = await personaQueMira(supabase, user?.id); } catch (error) { console.error("Could not check the account", error); return <LoadFailedScreen />; }
   // El tablero solo trae los abiertos. Si el proyecto ya se finalizó o se

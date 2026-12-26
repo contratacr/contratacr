@@ -15,9 +15,11 @@ export function moduleDisabledResponse(module:ProModule){
 /** proApiAccess + module gate. Usage: `const a=await proModuleAccess(req,'auto_inventory');if('error' in a)return a.error;` */
 export async function proModuleAccess(req:Request,module:ProModule,adminOnly=false){
  if(!isProModule(module))throw new Error('Unknown Pro module: '+module);
- const access=await proApiAccess(req,adminOnly);
+ const ask:{module:string;has?:boolean}={module};
+ const access=await proApiAccess(req,adminOnly,ask);
  if('error' in access)return access;
- const {data,error}=await access.db.rpc('pro_has_module',{p_owner:access.user.id,p_module:module});
+ // Answered with the account, in the same question (docs/infra/pro-permiso-una-pregunta.md); otherwise asked here, as always.
+ const {data,error}=typeof ask.has==='boolean'?{data:ask.has,error:null}:await access.db.rpc('pro_has_module',{p_owner:access.user.id,p_module:module});
  if(error)return {error:Response.json({error:'No se pudo comprobar el módulo. Intente de nuevo.'},{status:503,headers:noStore})};
  if(data!==true)return {error:moduleDisabledResponse(module)};
  return {...access,module};

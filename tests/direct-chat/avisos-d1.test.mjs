@@ -21,7 +21,7 @@ const STUBS = {
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>globalThis.__session();",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;",
-  "@/lib/realtime/emitir": "export const avisar=(who)=>{globalThis.__told.push(who);};",
+  "@/lib/realtime/emitir": "export const avisarCopiado=(who)=>{globalThis.__told.push(who);};",
   "@/lib/session/own-fetch": "export const ownFetch=async(path)=>{globalThis.__paths.push(path);return {items:[],count:0};};",
 };
 const plugin = { name: "stubs", setup(b) {
@@ -55,7 +55,8 @@ const base = await (async () => {
   const { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
   for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
   await pg.exec(read("supabase/migrations/808_area_copies.sql"));
-  await pg.exec(m823);
+  await pg.exec(m823); // The area also copies role and closed or not of each account (845).
+  await pg.exec(part(read("supabase/migrations/814_queue_contact_copies.sql"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/)); await pg.exec(read("supabase/migrations/845_notices_from_d1.sql"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -105,7 +106,7 @@ const session = () => {
 
 function d1() {
   const sql = new DatabaseSync(":memory:");
-  for (const f of ["0001_areas", "0014_notices"]) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
+  for (const f of ["0001_areas", "0014_notices", "0019_favorites", "0024_favorites_first", "0030_notices_first"]) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),

@@ -60,7 +60,7 @@ function Dibujo({ op }: { op: Op }) {
         <text
           x={op.x} y={op.y} fontFamily={FAMILIA[op.fuente]} fontSize={op.tam} fontWeight={op.negrita ? 700 : 400} fill={color(op.color)}
           // Las letras del navegador miden casi lo mismo que las del PDF; esto lo hace exacto.
-          textLength={op.ancho > 0 ? op.ancho : undefined} lengthAdjust="spacingAndGlyphs" style={{ whiteSpace: "pre" }}
+          textLength={op.ancho > 0 ? op.ancho : undefined} lengthAdjust="spacingAndGlyphs" wordSpacing={op.entre} style={{ whiteSpace: "pre" }}
           textDecoration={op.url ? "underline" : undefined}
         >
           {op.s}

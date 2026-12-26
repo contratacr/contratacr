@@ -100,7 +100,7 @@ export function MarcoDelTelefono({ destino }: { destino?: string }) {
       <div data-quick-nav-floating="" data-marco-busqueda="" data-marco-seccion={seccion ? "" : undefined} aria-hidden
         className="fixed left-4 right-4 top-[calc(env(safe-area-inset-top)+12px)] z-[60] lg:hidden">
         <div data-ccr-menu-row className="ccr-floating-card flex items-center gap-2 rounded-[6px] bg-white py-[3px] pl-1.5 pr-1.5 shadow-md">
-          <span className="grid h-9 w-10 shrink-0 place-items-center text-[#162543]"><ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} /></span>
+          <span className="grid h-9 w-10 shrink-0 place-items-center text-[#162543]"><ArrowLeft className="h-6 w-6" strokeWidth={2.5} /></span>
           <span className="flex min-h-9 min-w-0 flex-1 items-center py-1 pl-1 pr-3 text-[14px] leading-snug text-[#162543]">
             {titulo ? <span className="min-w-0 break-words"><span className="font-extrabold">{titulo}</span><span className="ml-1.5 font-medium text-[#6b7a8f]">{zona}</span></span> : <Skeleton immediate className="h-4 w-40 rounded-full" />}
           </span>

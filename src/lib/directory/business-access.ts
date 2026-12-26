@@ -1,7 +1,7 @@
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {dirFail} from './public-route';
 import {placesOfManagerFromCopy} from './d1/claims';
 
@@ -15,11 +15,12 @@ export type BusinessContext={db:BusinessDb;actor:string};
 
 /** Signed-in, enabled account. Errors answer {error, reason} like the other directory routes. */
 export async function businessContext(req:Request):Promise<{ctx:BusinessContext;error:null}|{ctx:null;error:Response}>{
- const user=await safeGetUser(await createClient());
+ const user=await knownPerson(await createClient());
  if(!user)return {ctx:null,error:dirFail(401,'login','Inicie sesión.')};
  const expected=req.headers.get('x-pro-expected-actor');
  if(expected!==null&&expected!==user.id)return {ctx:null,error:dirFail(403,'account_changed','La cuenta cambió. Recargue la página.')};
- const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
+ const db=createAdminClient();if(user.open)return {ctx:{db,actor:user.id},error:null};// the copy in D1 has just said that the account is open
+ const profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
  if(profile.error)return {ctx:null,error:dirFail(503,'unavailable')};
  if(!profile.data||profile.data.is_disabled)return {ctx:null,error:dirFail(403,'forbidden','Sin acceso.')};
  return {ctx:{db,actor:user.id},error:null};

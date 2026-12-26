@@ -482,7 +482,7 @@ export function SupportTickets({
                 dos. */}
             <header className={`grid min-h-[65px] shrink-0 grid-cols-[40px_minmax(0,1fr)] items-center gap-2 border-b border-[#e5e7eb] bg-white px-3 py-2.5 shadow-[0_8px_22px_-24px_rgba(15,23,42,0.45)] sm:grid-cols-[44px_minmax(0,1fr)] sm:gap-3 sm:px-5`}>
               <button onClick={closeThread} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#162543] transition active:bg-[#eef6fb]" aria-label={t("backToTickets")}>
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
               </button>
               <div className="flex min-w-0 items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#ccecf8] shadow-sm ccr-caja-icono-plana">

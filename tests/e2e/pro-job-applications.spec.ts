@@ -76,11 +76,17 @@ async function cvDocument(account:DisposableAccount,titulo='CV para cajero'){
 }
 const appOf=async(f:Fixture)=>(await db.from('job_applications').select('*').eq('job_id',f.jobId).eq('applicant_id',f.candidate.id).maybeSingle()).data;
 const notices=async(userId:string,type:string)=>((await db.from('notifications').select('title,message,data').eq('user_id',userId).eq('type',type)).data??[]) as Array<{title:string;message:string;data:Record<string,unknown>}>;
+/** «Postularme» goes one thing at a time (2026-12-26): resume, letter, questions, review. */
+const enPaso=(page:Page,id:string)=>expect(page.getByTestId('postular-form')).toHaveAttribute('data-form-paso',id,{timeout:20000});
+const siguiente=async(page:Page,id:string)=>{await page.locator('[data-pasos-siguiente]').click();await enPaso(page,id);};
+const subir=async(page:Page,id:string)=>{await page.locator('[data-pasos-atras], [data-native-back="postular"]').filter({visible:true}).last().click();await enPaso(page,id);};
 async function answerQuestions(page:Page){
  const form=page.getByTestId('postular-form');
+ await siguiente(page,'carta');await siguiente(page,'preguntas');
  await form.locator('[data-campo="pregunta-inicio"]').click();await page.locator('[data-opcion="De inmediato"]').click();
  await form.locator('[data-pregunta="transporte"]').getByRole('button',{name:'Sí',exact:true}).click();
  await form.locator('[data-pregunta="salario"]').getByRole('textbox').fill('450000 colones');
+ await siguiente(page,'revisar');
  await form.getByTestId('postular-nota').fill('Puedo empezar el lunes.');
 }
 
@@ -130,8 +136,7 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
   await expect(page.getByTestId('postular-puesto')).toHaveText(f.title);
   await expect(page.locator(`[data-cv-doc="${cvId}"] input`)).toBeChecked();
   await expect(page.getByTestId('preparar-postulacion')).toBeVisible();
-  await expect(page.getByTestId('postular-revisar-cv')).toContainText('Revisar/actualizar mi CV');
-  await expect(page.getByTestId('postular-escribir-carta')).toContainText('Escribir carta de presentación');
+  await expect(page.getByTestId('postular-revisar-cv')).toContainText('Adaptar mi CV a este empleo');
   // The resume can be seen before sending it, without leaving the page.
   await page.getByTestId('cv-ver').first().click();
   await expect(page.getByTestId('ver-documento').locator('svg').first()).toBeVisible({timeout:20000});
@@ -140,6 +145,8 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
   await answerQuestions(page);
   await expectNoHorizontalOverflow(page);
 
+  // The browser's back goes up one step and nothing is lost.
+  await page.goBack();await enPaso(page,'preguntas');await subir(page,'carta');await subir(page,'cv');
   // WhatsApp: the prefilled text carries the answers, never the candidate's contact data. Nothing is sent.
   let whatsappBody:Record<string,unknown>|null=null;
   await page.route('**/api/contact/whatsapp-link',async route=>{whatsappBody=route.request().postDataJSON();await route.fulfill({json:{href:'about:blank'}});});
@@ -151,7 +158,9 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
   await page.unroute('**/api/contact/whatsapp-link');
   for(const p of page.context().pages())if(p!==page)await p.close();
 
-  await page.getByTestId('carta-ninguna').check();
+  await siguiente(page,'carta');await expect(page.getByTestId('postular-escribir-carta')).toContainText('Escribir una carta');
+  await page.getByTestId('carta-ninguna').check();await siguiente(page,'preguntas');await siguiente(page,'revisar');
+  await expect(page.locator('[data-resumen-fila="inicio"]')).toContainText('De inmediato');
   await page.getByTestId('postular-enviar').click();
   await expect(page.getByTestId('postulacion-enviada')).toBeVisible({timeout:30000});
   await expect(page.getByTestId('postulacion-estado')).toHaveText('Recibida');
@@ -265,7 +274,8 @@ test('candidate without a CV goes to the builder for the CV and the letter and c
  try{
   await signIn(page,baseURL!,f.candidate);
   await expectInstantLoad(page,`/es/empleos/${f.jobId}/postular`);
-  await answerQuestions(page);
+  await page.getByTestId('cv-archivo').setInputFiles({name:'mi-cv.pdf',mimeType:'application/pdf',buffer:PDF});
+  await answerQuestions(page);await subir(page,'preguntas');await subir(page,'carta');await subir(page,'cv');
   // The draft is in the account before leaving.
   await page.getByTestId('postular-crear-cv').click();
   await page.waitForURL(/\/dashboard\/profesional\?tab=cv&postulacion=/,{timeout:30000});
@@ -278,31 +288,32 @@ test('candidate without a CV goes to the builder for the CV and the letter and c
   await page.waitForURL(new RegExp(`/empleos/${f.jobId}/postular`),{timeout:30000});
   // Everything already written is still there, and the new CV is chosen.
   const form=page.getByTestId('postular-form');
-  await expect(form.locator('[data-campo="pregunta-inicio"]')).toHaveText('De inmediato');
-  await expect(form.getByTestId('postular-nota')).toHaveValue('Puedo empezar el lunes.');
+  await enPaso(page,'cv');
   const cvRadio=form.locator('[data-cv-doc] input');
   await expect(cvRadio).toHaveCount(1);await expect(cvRadio).toBeChecked();
   await expect(page.getByTestId('postular-revisar-cv')).toBeVisible();
-
+  await siguiente(page,'carta');
   // Now the letter: the builder opens a new letter for this job and company.
   await page.getByTestId('postular-escribir-carta').click();
   await page.waitForURL(/\/dashboard\/profesional\?tab=carta&postulacion=/,{timeout:30000});
   await expect(page.getByTestId('cv-volver-postulacion-boton').filter({visible:true})).toBeVisible({timeout:30000});
   await page.getByTestId('cv-volver-postulacion-boton').filter({visible:true}).click();
   await page.waitForURL(new RegExp(`/empleos/${f.jobId}/postular`),{timeout:30000});
-  await expect(form.locator('[data-carta-doc] input')).toBeChecked();
-  await expect(form.getByTestId('postular-nota')).toHaveValue('Puedo empezar el lunes.');
+  await enPaso(page,'carta');await expect(form.locator('[data-carta-doc] input')).toBeChecked();
+  await siguiente(page,'preguntas');await expect(form.locator('[data-campo="pregunta-inicio"]')).toHaveText('De inmediato');
   // A reload paints the same filled form in one pass.
   await expectInstantLoad(page,`/es/empleos/${f.jobId}/postular`);
+  await siguiente(page,'carta');await siguiente(page,'preguntas');await siguiente(page,'revisar');
   await expect(page.getByTestId('postular-nota')).toHaveValue('Puedo empezar el lunes.');
   // A letter with [brackets] left to fill in is not sent; the person is told why.
-  await page.getByTestId('postular-enviar').click();
+  await page.getByTestId('postular-enviar').click();await enPaso(page,'carta');
   await expect(page.getByRole('alert').filter({hasText:'[corchetes]'})).toBeVisible({timeout:30000});
   expect(await appOf(f)).toBeFalsy();
   const {data:letter,error:letterError}=await db.from('cv_documents').select('id,datos').eq('user_id',f.candidate.id).eq('tipo','carta').single();
   expect(letterError).toBeNull();
   const filled=JSON.parse(JSON.stringify(letter!.datos),(_k,v)=>typeof v==='string'?v.replace(/\[[^\]]+\]/g,'completado'):v);
   expect((await db.from('cv_documents').update({datos:filled}).eq('id',letter!.id)).error).toBeNull();
+  await siguiente(page,'preguntas');await siguiente(page,'revisar');
   await page.getByTestId('postular-enviar').click();
   await expect(page.getByTestId('postulacion-enviada')).toBeVisible({timeout:30000});
   const app=await appOf(f);

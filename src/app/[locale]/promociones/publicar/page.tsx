@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { getLocale } from "next-intl/server";
 import { OfferFormConBorrador } from "@/components/offers/offer-form-con-borrador";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAllCategories, getCategoryLabel } from "@/lib/data/categories";
@@ -15,7 +15,7 @@ export default async function PublishOfferPage({ searchParams }: { searchParams:
   const fromPanel = params.from === "panel";
   const backHref = fromPanel ? "/dashboard/profesional?mode=offer&tab=offers" : "/promociones";
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   const conBorrador = params.borrador === "1";
   const serviceOptions = getAllCategories().map((category) => ({ value: category.id, label: getCategoryLabel(category.id, locale) }));
   // Sin sesión se puede llenar todo: al publicar se guarda y se pide entrar.

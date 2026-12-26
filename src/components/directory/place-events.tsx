@@ -17,7 +17,7 @@ export function EventCard({event,en,place}:{event:PlaceEvent;en:boolean;place?:{
   <h3 className="break-words text-lg font-bold">{event.title}</h3>
   {place&&<p className="text-sm"><a className={`font-semibold underline underline-offset-2 ${ring}`} href={`${en?'/en':''}/negocios/${place.slug}`}>{place.name}</a>{place.area?` · ${place.area}`:''}</p>}
   {event.priceText&&<p className="text-sm" data-event-price>{event.priceText}</p>}
-  {event.description&&<p className="whitespace-pre-line text-sm text-slate-700">{event.description}</p>}
+  {event.description&&<p className="ccr-justificado whitespace-pre-line text-sm text-slate-700">{event.description}</p>}
  </article>;
 }
 export function PlaceEvents({events,locale}:{events:PlaceEvent[];locale:string}){

@@ -968,7 +968,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               aria-label={lang === "en" ? "Back" : "Atrás"}
               className="ccr-ai-back-action grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#102f5b] transition hover:bg-[#eef7ff] sm:h-10 sm:w-10"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
             </button>
           )}
           <div className={cn("-my-2 -ml-1.5 h-[58px] w-[58px] shrink-0 sm:-my-3 sm:-ml-2 sm:h-[92px] sm:w-[92px]", ventanaDePc && "m-0 h-11 w-11 sm:m-0 sm:h-11 sm:w-11", barraDeIndice && "hidden")}><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={112} height={112} className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(0,99,189,0.18)]" /></div>

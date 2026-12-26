@@ -42,6 +42,23 @@ test('nothing in the canton: the same province, and it says so; nothing at all: 
  const sitio=await pedir('ferretería','Atenas');assert.match(sitio.href,/^\/ferreterias/);
  for(const r of [servicio,sitio])assert.equal(r.items.length,0);
 });
+test('few in the canton: theirs first, then the nearest cantons of the province, up to five and never twice',async()=>{
+ const en=(name,canton)=>({...lugar(name,4,9),address:{adminArea1:'Heredia',adminArea2:canton}}),pedidos=[];
+ const todas=[en('Lejos Sarapiqui','Sarapiquí'),en('Junto Santa Barbara','Santa Bárbara'),en('Propia Barva','Barva'),en('Lejos Dos','Sarapiquí'),en('Centro Heredia','Heredia'),en('Sobra','Sarapiquí')];
+ pon(()=>[],(s,o)=>{pedidos.push([o.province,o.canton]);return o.canton?todas.filter(x=>x.address.adminArea2===o.canton):todas;});
+ const r=await pedir('ferretería','Barva'),orden=r.items.map(i=>i.title);
+ assert.equal(orden[0],'Propia Barva');assert.equal(orden.length,5);assert.equal(new Set(orden).size,5);
+ assert.deepEqual(orden.slice(1,3).sort(),['Centro Heredia','Junto Santa Barbara']);
+ assert.match(r.text,/en Barva y en los cantones más cercanos:$/);assert.match(r.href,/canton=Barva/);
+ assert.ok(pedidos.every(([p])=>p==='Heredia'));
+ // A full canton needs no second search.
+ pedidos.length=0;pon(()=>[],(s,o)=>{pedidos.push(o.canton);return [1,2,3,4,5,6].map(n=>en(`Barva ${n}`,'Barva'));});
+ assert.doesNotMatch((await pedir('ferretería','Barva')).text,/cercanos/);assert.ok(pedidos.length&&pedidos.every(Boolean));
+});
+test('without a zone: search near me and post, as two buttons',async()=>{
+ pon(()=>[perfil('Ana Ficticia',5,9)],()=>[]);
+ const r=await pedir('electricista','');assert.deepEqual(r.followUps.map(x=>x.label),['Buscar cerca de mí','Publicar solicitud']);assert.match(r.followUps[0].text,/ cerca de mí$/);
+});
 test('open now drops what is known to be closed; failing sources do not break the answer',async()=>{
  pon(()=>{throw Error('down');},()=>[lugar('Cerrado Ejemplo',5,50,false),lugar('Abierto Ejemplo',4,5,true)]);
  const r=await pedir('farmacia','Heredia',{abierto_ahora:'sí'});

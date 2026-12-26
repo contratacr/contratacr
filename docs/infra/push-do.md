@@ -15,6 +15,7 @@ Solo cuenta el paso 3. Antes es de Supabase; después, del objeto. No hace falta
 
 | Se corta | Qué pasa |
 |---|---|
+| En 2, el objeto no contesta en 5 segundos | Se le ofrece otra vez enseguida. Si tampoco contesta, la fila vuelve a la cola unos 30 segundos |
 | Entre 2 y 3 | La reserva vence a los 5 minutos y vuelve a salir por donde toque. El objeto pregunta, ve que no es suya y la olvida |
 | En 3, sin saber si se guardó | El objeto pregunta: si la fila está cerrada con `en_objeto`, la envía; si no, espera u olvida |
 | Entre 3 y 4 | El objeto pregunta al minuto y la envía |

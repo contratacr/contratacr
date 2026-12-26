@@ -23,7 +23,7 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
     <section data-form-loading className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8">
       <header className="ccr-tope-seguro sticky top-0 z-20 border-b border-transparent bg-white lg:hidden">
         <div className={CABECERA_FILA_FICHA}>
-          <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></button>
+          <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></button>
           <h1 className={CABECERA_TITULO}>{text}</h1>
         </div>
       </header>

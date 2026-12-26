@@ -96,7 +96,7 @@ export function SearchEntry({ onClose, initialText = "", autoVoice = false }: { 
     <div role="dialog" aria-modal="true" aria-label={t("Buscar", "Search")} data-search-entry className="ccr-tope-seguro fixed inset-0 z-[95] overflow-y-auto overscroll-contain bg-white text-[#162543]"><CandadoDeFondo />
       <form onSubmit={(e) => { e.preventDefault(); go(text); }} className="sticky top-0 z-10 border-b border-[#e5e9ee] bg-white px-3 pb-3 pt-3">
         <div className="flex items-center gap-1">
-          <button type="button" onClick={onClose} aria-label={t("Volver", "Back")} data-search-back className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]"><ArrowLeft className="h-5 w-5" aria-hidden /></button>
+          <button type="button" onClick={onClose} aria-label={t("Volver", "Back")} data-search-back className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]"><ArrowLeft className="h-6 w-6 stroke-[2.5]" aria-hidden /></button>
           <div className="flex min-w-0 flex-1 items-center rounded-full border border-[#d7e1ea] bg-[#f4f7fa] pl-4 pr-1">
             <input ref={input} value={text} onChange={(e) => setText(e.target.value)} type="text" enterKeyHint="search" autoComplete="off" maxLength={100} data-search-input
               aria-label={t("Buscar", "Search")} placeholder={t("¿Qué necesita hoy?", "What do you need today?")} className="h-11 min-w-0 flex-1 bg-transparent text-[16px] font-medium outline-none placeholder:text-[#7a889c]" />

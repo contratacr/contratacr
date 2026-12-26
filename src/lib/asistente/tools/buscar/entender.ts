@@ -1,5 +1,7 @@
 import {getCategoryLabel,normalizeText} from '@/lib/data/categories';
 import {loQueQueda,objetivoDe,type Objetivo} from '@/lib/asistente/objetivo';
+import {noQuiereVirtual} from '@/lib/asistente/a-distancia';
+import {pideDia} from '@/lib/asistente/dias';
 import {pideDetalle} from '@/lib/asistente/para-un-negocio';
 import {allLocationSuggestions,searchLocations,type LocationSuggestion} from '@/lib/data/location-search';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -88,7 +90,16 @@ function aLugar(s:LocationSuggestion):Lugar{
  if(s.type==='province')return {provinciaId:s.id,provincia:s.label,cantonId:null,canton:null,etiqueta:s.label};
  return {provinciaId:s.provinceId,provincia:nombreProvincia(s.provinceId),cantonId:s.id,canton:nombreCanton(s.id),etiqueta:s.label};
 }
-function exacto(frase:string,soloAdministrativo:boolean):LocationSuggestion|null{
+/** The same few words are looked up many times in one message (and in its history). Bounded: it only saves time. */
+const YA_VISTAS=new Map<string,LocationSuggestion|null>();
+function unaVez(k:string,busca:()=>LocationSuggestion|null):LocationSuggestion|null{
+ const ya=YA_VISTAS.get(k);if(ya!==undefined)return ya;
+ const s=busca();
+ if(k.length<=80){if(YA_VISTAS.size>=4000)YA_VISTAS.clear();YA_VISTAS.set(k,s);}
+ return s;
+}
+const exacto=(frase:string,soloAdministrativo:boolean)=>unaVez(`${soloAdministrativo?1:0}${frase}`,()=>buscarExacto(frase,soloAdministrativo));
+function buscarExacto(frase:string,soloAdministrativo:boolean):LocationSuggestion|null{
  const f=fold(frase);if(f.length<3||!soloAdministrativo&&COMUNES.has(f))return null;
  const todos=searchLocations(frase),hits=todos.filter(s=>[s.label,...(s.searchAliases??[])].some(n=>fold(n)===f));
  const pool=soloAdministrativo?hits.filter(s=>s.kind==='province'||s.kind==='canton'):hits;
@@ -114,6 +125,14 @@ const conSuCanton=(l:Lugar):Lugar=>({...l,etiqueta:`${l.etiqueta}, ${l.canton===
 /** The exact name of a place, not a word that looks like one («gracias» is not Grecia). */
 export const esNombreDeLugar=(t:string)=>!!APODOS[fold(t)]||!!POBLADOS[fold(t)]||!!exacto(t,false);
 export type LugarDudoso={/** As it is called: «San Rafael». */nombre:string;/** As it is in the folded text, with its province if it was said. */frase:string;sitios:Lugar[];/** The one it nearly always is. */habitual:Lugar|null};
+/** «Puerto Viejo, Talamanca» was already said in the chat, by either side: that one from there on. Two of them, or none: null. */
+export function yaAclarado(d:LugarDudoso,dicho:readonly string[]):Lugar|null{
+ for(const x of [...dicho].reverse()){
+  const t=fold(x);if(!t.includes(fold(d.nombre)))continue;
+  const l=d.sitios.filter(s=>t.includes(fold(s.etiqueta))||t.includes(`${fold(d.nombre)} de ${fold(s.canton??'')}`)||t.includes(`${fold(d.nombre)} ${fold(s.canton??'')}`));if(l.length===1)return l[0]!;
+ }
+ return null;
+}
 /** «San Rafael» is in twelve cantons: which ones it can be. null = no place, or only one with that name. */
 export function lugarDudoso(text:string):LugarDudoso|null{
  const hit=lugarEnFrase(text)??(fold(text).split(' ').length<=4?lugarEnFrase(`en ${text}`):null);if(!hit)return null;
@@ -137,7 +156,8 @@ function distancia(a:string,b:string){
  return d[a.length]![b.length]!;
 }
 /** Errores de dedo en provincias y cantones («Herdia», «Alajeula», «Perez Seledon»): solo frases de 5+ letras. */
-function parecido(frase:string):LocationSuggestion|null{
+const parecido=(frase:string)=>unaVez(`~${frase}`,()=>buscarParecido(frase));
+function buscarParecido(frase:string):LocationSuggestion|null{
  const f=fold(frase);if(f.replace(/ /g,'').length<5)return null;
  let best:{s:LocationSuggestion;d:number}|null=null;
  for(const s of [...PROVINCIAS,...CANTONES]){
@@ -158,10 +178,12 @@ function porApodo(frase:string):LocationSuggestion|null{
  return suya&&suya.type!=='province'&&!exacto(frase,false)?suya:null;
 }
 
+const CANTONES_ASI=CANTONES.map(c=>[c,fold(c.label)] as const);
 /** «Escazú, San José», «Barva de Heredia»: the canton said right before its province is the place, not the whole province. */
 function conCanton(text:string,provincia:Lugar,frase:string):{lugar:Lugar;frase:string}|null{
  const t=` ${fold(text)} `;
- for(const c of CANTONES)for(const n of [`${fold(c.label)} ${frase}`,`${fold(c.label)} de ${frase}`]){
+ if(!t.includes(` ${frase} `))return null;
+ for(const [c,asi] of CANTONES_ASI)for(const n of [`${asi} ${frase}`,`${asi} de ${frase}`]){
   if(!t.includes(` ${n} `))continue;
   const lugar=aLugar(c);if(lugar.provinciaId===provincia.provinciaId)return {lugar,frase:n};
  }
@@ -335,7 +357,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const precio=/\b(precio|precios|cuanto cuesta|cuanto vale|mas barato|mas barata|price of|how much is|cheapest)\b/.test(p);
  const seccion=objetivo?.pagina?.section;
  const producto=precio&&seccion&&['farmacias','supermercados','pulperias'].includes(seccion)?nucleo(sinLugar,['precio','precios','cuanto','cuesta','vale','barato','barata','price','how','much','cheapest',...fold(`${objetivo!.etiqueta.es} ${objetivo!.etiqueta.en}`).split(' '),'farmacia','supermercado','pharmacy','supermarket','super']):'';
- return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(p,ABIERTO)?'sí':'',modalidad:/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto,...(objetivo?.pagina&&pideDetalle(text)?{detalle:'sí'}:{})},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
+ return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(p,ABIERTO)&&!pideDia(text)?'sí':'',modalidad:!noQuiereVirtual(text)&&/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto,...(objetivo?.pagina&&pideDetalle(text)?{detalle:'sí'}:{})},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
 }
 
 /** Una respuesta corta («Heredia») junto con lo último que pidió la persona. aporta=false: el texto no dice nada que se entienda

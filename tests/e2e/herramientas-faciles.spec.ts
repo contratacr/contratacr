@@ -84,6 +84,7 @@ test.describe("@seeded herramientas más fáciles", () => {
     for (const [tab, manual] of [["cv", "cv-empezar-preguntas"], ["carta", "carta-empezar-plantilla"]] as const) {
       await alEmpezar(page, tab);
       await expect(page.getByTestId(manual)).toBeVisible();
+      await expect(page.getByTestId(`${tab}-empezar-archivo`)).toBeVisible();
       await expect(page.getByTestId("empezar-asistente")).toHaveCount(0);
     }
   });
@@ -129,6 +130,10 @@ test.describe("@seeded herramientas más fáciles", () => {
     await expect(asistente).toHaveAttribute("data-paso", "resumen");
     await page.getByTestId("cv-asistente-resumen-auto").click();
     await expect(page.getByLabel("Resumen")).toHaveValue(/Cajera de prueba fácil/);
+    // Every tap is another wording (2026-12-26).
+    const primera = await page.getByLabel("Resumen").inputValue();
+    await page.getByRole("button", { name: "Otra versión" }).click();
+    await expect(page.getByLabel("Resumen")).not.toHaveValue(primera);
     await page.getByTestId("cv-asistente-terminar").click();
 
     await expect(page.getByTestId("cv-builder")).toBeVisible();
@@ -198,7 +203,7 @@ test.describe("@seeded herramientas más fáciles", () => {
     // Abre en lo que falta (las líneas); el cliente sigue escrito en su paso.
     const editor = page.getByRole("dialog").locator("[data-form-paso]");
     await expect(editor).toHaveAttribute("data-form-paso", "trabajo");
-    await page.getByRole("dialog").locator("[data-pasos-atras]").click();
+    await page.getByRole("dialog").locator('[data-pasos-atras], [data-native-back="modal"]').filter({ visible: true }).last().click();
     await expect(page.getByRole("dialog").getByRole("textbox", { name: "Nombre" })).toHaveValue("Cliente sin terminar");
     await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).first().click();
     await aviso.getByRole("button", { name: "Descartar" }).click();

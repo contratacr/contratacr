@@ -31,7 +31,7 @@ Fecha: 2026-12-22. Conteos leídos del código (`src/`) y de las migraciones, no
 
 | Uso | Cuánto | Pasa a |
 |---|---|---|
-| **Cuentas** (Auth): correo y clave, Google, Apple, códigos por correo, enlace de cuentas, doble factor | 97 `getUser`, 45 usos de administrador de cuentas | Sesiones propias en el Worker (cookie firmada + tabla en D1). Se exportan las claves cifradas (bcrypt) y los factores TOTP: nadie cambia la clave, todos vuelven a entrar una vez |
+| **Cuentas** (Auth): correo y clave, Google, Apple, códigos por correo, enlace de cuentas, doble factor | 97 `getUser`, 45 usos de administrador de cuentas | Sesiones propias en el Worker (cookie firmada + tabla en D1). Se exportan las claves cifradas (bcrypt) y los factores TOTP: nadie cambia la clave ni vuelve a entrar: las sesiones abiertas siguen (ensayado en local, `cuentas-d1.md`) |
 | **RLS**: 179 políticas escritas más las creadas por bucle, y `enforce_session_mfa` en cada llamada | toda la base | Una sola capa de acceso en el servidor que exige persona, permiso y doble factor. Con pruebas de «otra cuenta no puede» antes de mover cada área |
 | **Tiempo real**: 3 canales (avisos, conversaciones, hilo abierto) | 3 archivos (`shared-channel.ts`, `notifications-live.ts`, la bandeja) | Durable Objects con WebSocket en hibernación |
 | **Archivos** (Storage): 15 depósitos o más (chat, soporte, CV, reclamos, fotos, logos, 7 de Pro) | 80 usos | R2 privado; las direcciones firmadas pasan a una ruta del Worker que revisa el permiso |
@@ -53,9 +53,9 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 5 | Catálogo, eventos, correo y auditoría a D1. Código listo y apagado para el catálogo completo, `client_errors`, `email_bajas` y `user_action_audit`: `areas-d1.md`. Los eventos de uso y medición, el estado de los envíos y los costos, también listos y apagados: `actividad-d1.md`. La cola y el cupo de correo se mudan la noche del cambio (ahí se explica) | M | Supabase sigue mandando y completo; variable de lectura por área |
 | 6 | Tiempo real a Durable Objects. Código listo y apagado para mensajes y avisos: `tiempo-real-do.md`. Falta que avisen al instante los avisos que solo escribe SQL (van con el paso 7) | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
 | 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos y promociones (lo público ya tiene copia, apagada: `tableros-d1.md`), reseñas, avisos y chat a D1. Avisos: copia lista y apagada, `avisos-d1.md`. Chat: copia para leer lista y apagada, `chat-d1.md`; escribir sigue en Supabase. Solicitudes y propuestas de cada persona: copia para leer lista y apagada, `solicitudes-d1.md`. Empleos y postulaciones de cada persona: copia para leer lista y apagada, `empleos-d1.md`. Lo que cada persona guarda: copia para leer, `favoritos-d1.md`, y escritura primero en D1, `escrituras-d1.md`, listas y apagadas. Contactos por confirmar: copia para leer, y el contacto nuevo primero en D1, listas y apagadas, `seguimientos-d1.md`. Votos de las reseñas de profesionales: copia para leer y escritura primero en D1, listas y apagadas, `votos-d1.md`. Estadísticas, cotizaciones y soporte: copia para leer lista y apagada, `cuenta-d1.md`. Direcciones antiguas y enlaces con negocios: lista y apagada, `enlaces-d1.md` | L | escritura doble con comparación cada minuto; variable por área |
-| 8 | Pro (camino A o B). Inventario, costos y recomendación, B con un plan gratis mientras no esté abierto: `pro-a-cloudflare.md` | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
+| 8 | Pro (camino A o B). Inventario, costos y recomendación, B con un plan gratis mientras no esté abierto: `pro-a-cloudflare.md`. Cuánto pide cada pantalla y el orden por porciones: `pro-en-supabase.md` | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
 | 8b | Puerta única de sesión y verificación local del token. **Hecho en código**; la verificación local está apagada (sección 7) | S | variable apagada; la puerta, revirtiendo el commit |
-| 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar | L | seguir aceptando la sesión de Supabase durante el ensayo |
+| 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar. **Plan, código para traer y revisar, y ensayo local hechos, sin conectar:** `cuentas-d1.md` | L | seguir aceptando la sesión de Supabase durante el ensayo |
 | 10 | **La noche del cambio:** mantenimiento, última copia, comparar conteos y sumas por tabla, encender, probar, abrir | S | ver abajo |
 
 **Regreso la misma noche:** Supabase queda intacto y sin escrituras nuevas. Mientras el sitio esté en mantenimiento, volver es cambiar las variables y desplegar. Después de abrir, lo escrito en Cloudflare no está en Supabase: por eso la escritura doble (de Cloudflare hacia Supabase) sigue 14 días, y solo al terminar se borra el proyecto.
@@ -110,6 +110,8 @@ Aparte, cada instancia del Worker descarga las llaves públicas cada 10 minutos.
 **Llaves:** el proyecto de test publica una llave ES256. Que esté publicada no prueba que sea la que firma: puede estar en espera. Si en Supabase, "JWT Keys", la llave actual sigue siendo la secreta heredada (HS256), nada falla, pero no se ahorra ninguna llamada; el dueño tendría que rotar para que la ES256 sea la actual. Producción no se revisó.
 
 **Falta pasar por la puerta:** asistente, `ai-assistant`, `buscar` (página y resultados), `contact`, `privacy/choices`, `dashboard/activity`, `categories/suggest` y el regreso de inicio de sesión. Siguen preguntando en vivo.
+
+**El paso siguiente** (2026-12-25, apagado): con lo que un token no dice en D1, ninguna página ni API corriente llama a Supabase para saber quién es, y un cierre se ve en minutos y no en una hora. `sesion-en-d1.md`.
 
 ## 8. Del navegador al servidor (2026-12-23)
 

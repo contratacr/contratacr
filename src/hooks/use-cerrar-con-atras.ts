@@ -38,6 +38,15 @@ export function usePasosConAtras({ camino, activo = true, pagina = false, sigueD
   }, []);
 }
 
+/**
+ * A window that closes AND opens another page. The iPhone keeps a picture of the screen at the moment it is left and shows it
+ * during the back swipe: with the window still open, going back showed its last step before the page (owner 2026-12-26). The
+ * window goes first, the page behind is painted, and then the other one opens.
+ */
+export function cerrarYAbrir(cerrar: () => void, abrir: () => void): () => void {
+  return () => { cerrar(); window.setTimeout(abrir, 60); };
+}
+
 /** Steps 0…`paso`. With `revision`, `paso` was opened with «Editar» from that last step: back returns to it. */
 export function caminoDePasos(paso: number, revision?: number): number[] {
   const hasta = revision ?? paso;

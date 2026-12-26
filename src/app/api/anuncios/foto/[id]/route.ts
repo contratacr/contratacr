@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {listingPhotoFromCopy,type ListingPhotoFiles} from '@/lib/directory/d1/listings';
 import {PHOTO_BUCKET} from '@/lib/directory/photo-pipeline';
 
@@ -26,7 +26,7 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){
  const l=listing.data,isPublic=['published','reserved'].includes(l.status)&&['clear','approved'].includes(l.moderation_status)
   &&(!l.expires_at||new Date(l.expires_at).getTime()>Date.now());
  let owner=false;
- if(!isPublic){const user=await safeGetUser(await createClient());owner=!!user&&user.id===l.seller_profile_id;if(!owner)return none(404);}
+ if(!isPublic){const user=await knownPerson(await createClient());owner=!!user&&user.id===l.seller_profile_id;if(!owner)return none(404);}
  return send(db,media.data as ListingPhotoFiles,size,owner);
 }
 async function send(db:ReturnType<typeof createAdminClient>,files:ListingPhotoFiles,size:'320'|'800'|'1600',owner:boolean){

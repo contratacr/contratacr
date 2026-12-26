@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {createClient} from '@/lib/supabase/server';
 import {proWorkspaceMember,safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from './permission';
 import {readBoundedBody} from './bounded-body';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
 
@@ -25,9 +25,9 @@ export function proDbError(error:{code?:string;hint?:string},conflict:string){
 export async function proActor(req:Request){
  const user=await safeGetUser(await createClient());if(!user)return{error:proFail(401,'Inicie sesión.')} as const;
  const expected=req.headers.get('x-pro-expected-actor');if(expected!==null&&(!z.string().uuid().safeParse(expected).success||expected!==user.id))return{error:proFail(403,'La cuenta cambió.')} as const;
- const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled,role').eq('id',user.id).maybeSingle();
+ const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:proFail(503,'No se pudo comprobar el acceso.')} as const;
- if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await getApiAdmin())return{error:proFail(403,'Sin acceso.')} as const;
+ if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:proFail(403,'Sin acceso.')} as const;
  return{user,db,error:null} as const;
 }
 export async function proBoundedJson(req:Request,limit=16384){

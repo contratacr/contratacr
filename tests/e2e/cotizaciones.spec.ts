@@ -114,7 +114,7 @@ test.describe("@seeded cotizaciones", () => {
     await gotoOK(page, "/dashboard/profesional?tab=quotes&nueva=1");
     const editor = page.getByRole("dialog");
     const paso = editor.locator("[data-form-paso]");
-    const siguiente = editor.locator("[data-pasos-siguiente]"), atras = editor.locator("[data-pasos-atras]");
+    const siguiente = editor.locator("[data-pasos-siguiente]"), atras = editor.locator('[data-pasos-atras], [data-native-back="modal"]').filter({ visible: true }).last(); // on phones, the arrow of the header
     await expect(paso).toHaveAttribute("data-form-paso", "cliente", { timeout: 20_000 });
     await waitForInteractivePage(page);
 

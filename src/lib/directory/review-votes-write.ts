@@ -1,5 +1,6 @@
 import 'server-only';
-import type {SupabaseClient,User} from '@supabase/supabase-js';
+import type {Person} from '@/lib/supabase/get-user';
+import type {SupabaseClient} from '@supabase/supabase-js';
 import {areaWrite,queryArea,writeLed} from '@/lib/data-d1';
 import type {LedChange} from '@/lib/data-d1/first';
 import type {ReviewReaction,ReviewReactionResult} from '@/lib/directory/review-reactions';
@@ -14,7 +15,7 @@ type Result<T>={data?:T|null;error:Failure|null};
 const LIMIT={votes:60,reactions:120} as const;
 
 /** While D1 saves first nobody else looks at the account after this: closed, deleted or without its second factor. */
-export const noPuedeVotar=async(client:SupabaseClient,user:User,req:Request):Promise<Response|null>=>
+export const noPuedeVotar=async(client:SupabaseClient,user:Person,req:Request):Promise<Response|null>=>
  areaWrite('votos')?(await import('@/lib/notifications/copia')).cuentaNoPuedeEscribir(client,user,req):null;
 
 /** How many others voted, when this person may; null: the database decides. `from`: the rows `m` of the others. */

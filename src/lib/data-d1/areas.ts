@@ -1,10 +1,14 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
+ * `also`: other variables that `write` needs in 1.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
-export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareDays:number;own?:true;write?:string;needs?:Area[]}>={
+export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareDays:number;own?:true;write?:string;also?:string[];needs?:Area[]}>={
+ // Whether a session is still open and its account active (docs/infra/sesion-en-d1.md). Read only by src/lib/session/session-copy.ts, never by a page. First, so that a long copy
+ // of another area does not make it old.
+ sesiones:{sync:'SESSIONS_D1_SYNC',read:'SESSIONS_D1_READ',compareDays:1,tables:['session_accounts','session_rows']},
  catalogo:{sync:'CATALOG_D1_SYNC',read:'CATALOG_D1_READ',compareDays:1,tables:['provincias','cantones','categories','category_groups','category_suggestions','service_suggestion_requests','insurers']},
  eventos:{sync:'EVENTS_D1_SYNC',read:'EVENTS_D1_READ',compareDays:1,tables:['client_errors']},
  correo:{sync:'EMAIL_D1_SYNC',read:'EMAIL_D1_READ',compareDays:1,tables:['email_bajas']},
@@ -36,7 +40,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  costos:{sync:'COSTS_D1_SYNC',read:'COSTS_D1_READ',compareDays:7,tables:['admin_cost_services','admin_cost_entries']},
  // The notices of each person (docs/infra/avisos-d1.md). Written only in the database, where the push is born; the queue of the
  // push and the tokens of the phones are not copied.
- avisos:{sync:'NOTICES_D1_SYNC',read:'NOTICES_D1_READ',compareDays:1,own:true,tables:['notifications']},
+ avisos:{sync:'NOTICES_D1_SYNC',read:'NOTICES_D1_READ',write:'NOTICES_D1_WRITE',also:['TIEMPO_REAL_AVISOS'],compareDays:1,own:true,tables:['notifications','account_states']},
  // Direct messages and blocks (docs/infra/chat-d1.md). Written only in the database, where the atomic send and the notice of
  // each message live; attachments and voice notes are files and are not copied.
  chat:{sync:'CHAT_D1_SYNC',read:'CHAT_D1_READ',compareDays:1,own:true,tables:['direct_conversations','direct_messages','user_blocks']},
@@ -61,5 +65,9 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  soporte:{sync:'SUPPORT_D1_SYNC',read:'SUPPORT_D1_READ',compareDays:1,own:true,tables:['support_case_rows','support_message_rows']},
  // Public: the addresses of each professional, also the earlier ones, and which profiles are now a business (docs/infra/enlaces-d1.md).
  enlaces:{sync:'LINKS_D1_SYNC',read:'LINKS_D1_READ',compareDays:7,needs:['resenas'],tables:['profile_address_rows','moved_profile_rows']},
+ // What the bar of every page shows of its own account: photo and professional profile (docs/infra/barra-d1.md). Only src/lib/session/bar-copy.ts reads it.
+ barra:{sync:'BAR_D1_SYNC',read:'BAR_D1_READ',compareDays:1,own:true,tables:['bar_accounts']},
+ // Which professionals have the app, for the button that writes to them (docs/infra/alcance-d1.md). Who is blocked is in `chat`. Only src/lib/direct-chat/reach-copy.ts reads it.
+ alcance:{sync:'REACH_D1_SYNC',read:'REACH_D1_READ',compareDays:1,own:true,needs:['chat'],tables:['app_reach']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

@@ -8,7 +8,7 @@ import { IconBadge } from '@/lib/visuals/icon-badge';
 function Description({ text, english }: { text: string; english: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const long = text.length > 180 || text.split('\n').length > 3;
-  return <div className="mt-2"><p className={`whitespace-pre-line break-words text-sm leading-6 text-[#52627a] ${long && !expanded ? 'line-clamp-3' : ''}`}>{text}</p>{long && <button type="button" className="min-h-11 text-sm font-semibold text-[#0089bb]" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? (english ? 'Show less' : 'Ver menos') : (english ? 'Show more' : 'Ver más')}</button>}</div>;
+  return <div className="mt-2"><p className={`ccr-justificado whitespace-pre-line break-words text-sm leading-6 text-[#52627a] ${long && !expanded ? 'line-clamp-3' : ''}`}>{text}</p>{long && <button type="button" className="min-h-11 text-sm font-semibold text-[#0089bb]" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? (english ? 'Show less' : 'Ver menos') : (english ? 'Show more' : 'Ver más')}</button>}</div>;
 }
 /**
  * CURRÍCULUM (pestaña del perfil público; antes «Experiencia y formación»). Tres bloques con el

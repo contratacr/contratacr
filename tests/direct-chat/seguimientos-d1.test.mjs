@@ -24,7 +24,7 @@ const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>globalThis.__session();",
-  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__who?{id:globalThis.__who.id}:null;",
+  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__who?{id:globalThis.__who.id}:null;export const knownPerson=safeGetUser;",
   "@/lib/analytics/growth-server": "export const recordGrowthConversion=async()=>null;",
   "@/lib/contact/no-response-server": "export const afterFollowupAnswer=async()=>{},contactPaused=async()=>false;",
   "@/lib/after-response": "export const despuesDeResponder=(work)=>{globalThis.__later.push(work);};",

@@ -50,3 +50,25 @@ select status,count(*) from dir_place_media m where origin='user' and status<>'r
 Las tablas y funciones nuevas solo las usa la llave de servicio, y las que borran, solo el propio proceso: se niegan si la cuenta existe. `node --test tests/direct-chat/resto-de-cuenta-eliminada.test.mjs` usa el proceso real de eliminación sobre un Postgres local en memoria: cuenta con todo, con nada, con un negocio compartido, la última persona de un negocio, una parte que falla, reintento, reversa y aplicar dos veces.
 
 **Sin comprobar:** el Postgres alojado, el borrado real en R2 y las pantallas en un navegador.
+
+## 5. Lo que quedaba en Pro (892)
+
+Fecha: 2026-12-26. SQL: `supabase/migrations/892_pro_ends_with_the_account.sql`. No depende de la 819 ni de las copias, y no enciende nada.
+
+De las 614 tablas de Pro, 580 ya se borraban con la cuenta. Las otras 34 no tenían llave hacia ella:
+
+| Tablas | Qué pasa desde la 892 |
+|---|---|
+| 22: recibos e historiales de Resumen, avisos, contratos, horas, cronómetro, archivos del trabajo, etiquetas, papelera, marca de documentos, productos, subcontratistas y edición; los estados y plantillas propios (`pro_owner_extras`), y hasta dónde se leyó una conversación | Se borran con la cuenta, como el resto de Pro |
+| 6 del menú (`pro_menu_*`) | Se quedan: son del negocio, que sigue con quien lo administre. Guardan el identificador de quien hizo el cambio, sin nombre |
+| `pro_audit` | Se queda. Ya soltaba a la persona (`actor` y `subject` pasan a nulo); conserva la acción y el motivo que escribió el equipo |
+| `pro_billing_switch_events`, `pro_billing_switches` | Se quedan: decisiones del equipo sobre el cobro, con el identificador de quien las tomó |
+| `pro_integration_webhook_rejections`, `pro_identity_quota`, `pro_work_journal_migrations` | Se quedan: no nombran a ninguna cuenta; la segunda vence sola |
+
+**Alguien del equipo de otro negocio.** Si elimina su cuenta, ahora también se va lo que era solo suyo allí: su orden de Resumen, sus ajustes de avisos y sus vistas guardadas de tareas. Lo que es registro de la empresa (horas, cronómetro, comentarios y mensajes, con el nombre con que se escribieron) se queda con la empresa. Si ese nombre también debe quitarse es una decisión pendiente del dueño.
+
+Los historiales siguen sin poder cambiarse a mano. Dos reglas que rechazaban todo borrado (`pro_edition_actions` y `pro_work_file_comparison_events`) aceptan ahora solo el de una cuenta que ya no existe.
+
+Al aplicarla borra las filas que quedaron de cuentas ya eliminadas y dice cuántas eran, por tabla. Regreso: `docs/infra/rollback/892_pro_ends_with_the_account.sql`; lo borrado no vuelve.
+
+Prueba: `node --test tests/direct-chat/pro-termina-con-la-cuenta.test.mjs`. Además se corrió el proceso real de eliminación (`finalize_account_deletion`) sobre una base local con todas las migraciones. **Sin comprobar:** cuántas filas huérfanas hay en las bases alojadas.

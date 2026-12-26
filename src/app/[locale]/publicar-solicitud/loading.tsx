@@ -13,7 +13,7 @@ export default function LoadingProject() {
   return (
     <section aria-busy="true" className="ccr-tope-seguro fixed inset-0 z-[100] flex flex-col bg-white sm:inset-auto sm:relative sm:min-h-[60vh]">
       <header className="relative border-b border-[#e5e7eb] bg-white px-14 py-4 text-center">
-        <button type="button" aria-label={t("dismiss")} onClick={() => volverAPantallaAnterior(() => router.push("/"))} className="absolute left-4 top-2 flex h-10 w-10 items-center justify-center"><ArrowLeft className="h-5 w-5" /></button>
+        <button type="button" aria-label={t("dismiss")} onClick={() => volverAPantallaAnterior(() => router.push("/"))} className="absolute left-1.5 top-2 flex h-10 w-10 items-center justify-center"><ArrowLeft className="h-6 w-6 stroke-[2.5]" /></button>
         <h2 className={CABECERA_TITULO}>{t("title")}</h2>
       </header>
       {/* Step 1 of the wizard: progress, the question, the search and the most requested services. */}

@@ -18,6 +18,8 @@ import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { marcarHasta, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal";
 import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { marcarCambioDeChat, rutaDeChat } from "@/lib/direct-chat/copia-cliente";
+import { faltaLaFila, rutaDeRelectura } from "@/lib/direct-chat/relectura-cliente";
+import { repasoDeRespaldo, repasoDeRespaldoEncendido, sinCanales } from "@/lib/direct-chat/repaso-de-respaldo";
 
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
@@ -343,6 +345,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // falta aparte de la lista porque una bloqueada NO está en la lista —se
   // esconde a propósito— y aun así se puede abrir desde la ficha o por enlace.
   const [hiloAbierto, setHiloAbierto] = useState<Conversation | null>(null);
+  /** The conversation whose last answer came without its row (the list has it). */
+  const hiloSinFila = useRef<string | null>(null);
   const bandejasRef = useRef<{ open: Conversation[] | null; archived: Conversation[] | null }>({ open: null, archived: null });
   // La bandeja que se ve AHORA: una respuesta de la otra no puede cambiarla.
   const bandejaVisibleRef = useRef(showArchived);
@@ -837,11 +841,14 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     if (!warm && !quiet && !vacia) setThreadLoading(true);
     if (quiet) marcarCambioDeChat();
     try {
-      const res = await fetchWithSessionRetry(rutaDeChat(`/api/direct-chat?id=${encodeURIComponent(id)}`), { cache: "no-store" });
+      // A quiet read of a conversation whose row is in the list asks only for its messages (docs/infra/mensajes-relectura.md).
+      const enLista = conversationsRef.current.some((item) => item.id === id);
+      const res = await fetchWithSessionRetry(rutaDeRelectura(rutaDeChat(`/api/direct-chat?id=${encodeURIComponent(id)}`), quiet, enLista), { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Error");
       if (!isCurrent()) return;
       if (json.conversation) setHiloAbierto(json.conversation as Conversation);
+      hiloSinFila.current = json.conversation ? null : id;
       // ¿Se muestran los «visto» en este chat? (confirmaciones de lectura).
       vistosVisibles.current = json.vistos !== false;
       const rows = (json.messages ?? []) as DirectMessage[];
@@ -913,6 +920,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     const sinMensajes = !conversationsRef.current.find((item) => item.id === activeId)?.last_message_at;
     queueMicrotask(() => void loadThread(activeId, false, sinMensajes));
   }, [authLoading, user, activeId, loadThread]);
+  // The open conversation left the list (archived or blocked from another device) after a read that did not bring its row: it is asked whole.
+  useEffect(() => {
+    if (pendingList || !faltaLaFila(conversations.map((item) => item.id), activeId, hiloSinFila.current)) return;
+    hiloSinFila.current = null;
+    const id = activeId;
+    if (id) queueMicrotask(() => void loadThread(id, true));
+  }, [conversations, pendingList, activeId, loadThread]);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -1094,6 +1108,21 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       void supabase.removeChannel(channel);
     };
   }, [activeId, canalAbierto, loadConversations, loadThread, user]);
+
+  // Neither channel up (docs/infra/mensajes-repaso-de-respaldo.md, off unless CHAT_FALLBACK_POLL=1): the site's own is off or failing and the
+  // Supabase one above has not joined. Only then, and only with the tab visible, list and thread are read again every 30 s; it stops when
+  // one joins, which reads by itself. An effect of its own: the one above is run alone by direct-chat.spec.ts.
+  const sinTiempoReal = sinCanales(canalAbierto, realtimeState);
+  const repasar = useEffectEvent(() => {
+    void loadConversations(true);
+    if (activeId && activeId !== DRAFT_CONVERSATION_ID) void loadThread(activeId, true);
+  });
+  useEffect(() => {
+    if (!user || !sinTiempoReal || !repasoDeRespaldoEncendido()) return;
+    const repaso = repasoDeRespaldo(repasar);
+    repaso.caido(true);
+    return () => repaso.parar();
+  }, [sinTiempoReal, user]);
 
   // Desbloquear devuelve la conversación a la bandeja y deja que las dos partes
   // se escriban otra vez. El REPORTE no se retira: que dos personas vuelvan a
@@ -1904,7 +1933,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 aria-label={tChat("back")}
                 className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#162543] transition active:bg-[#eef6fb] hover:bg-[#eef9fd]"
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
               </button>
             )}
             <h2 className={cn(CABECERA_TITULO, nativeApp && !showArchived && !vistaBloqueados && "sr-only")}>{vistaBloqueados ? tChat("blocked") : showArchived ? tChat("archived") : tChat("messages")}</h2>
@@ -1997,7 +2026,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       <section className={cn("min-h-0 flex-col", mobileThread ? "flex" : "hidden lg:flex", negocioAbierto && "!hidden")}>
         <header className="ccr-direct-chat-thread-header flex min-h-[65px] shrink-0 items-center gap-2.5 border-b border-[#e5e7eb] bg-white px-3 py-2.5 shadow-[0_8px_22px_-24px_rgba(15,23,42,0.45)] sm:gap-3 sm:px-5 sm:py-3">
           <button type="button" data-native-back="conversations" onClick={closeThread} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full pl-1 pr-1.5 text-[#162543] transition active:bg-[#eef6fb] lg:hidden" aria-label={isEn ? "Back to conversations" : "Volver a conversaciones"}>
-            <ArrowLeft className="h-5 w-5 shrink-0" />
+            <ArrowLeft className="h-6 w-6 stroke-[2.5] shrink-0" />
             <Contador valor={conversacionesSinLeer} />
           </button>
           <button type="button" onClick={openActiveProfile} disabled={!activePerson?.profileHref} className={cn("shrink-0 rounded-full", activePerson?.profileHref && "transition hover:ring-2 hover:ring-[#9fd8ec]")}>

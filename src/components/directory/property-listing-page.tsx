@@ -57,7 +57,7 @@ export function PropertyListingPage({listing,locale,onInterest,onScheduleVisit,s
      <ul className="flex flex-wrap gap-2">{listing.amenities.map(a=><li key={a} className="rounded-full bg-[#f6f9fc] px-3 py-1 text-sm">{AMENITY_LABELS[a]?.[en?'en':'es']??a}</li>)}</ul></section>}
     {listing.description&&<section aria-labelledby="property-description" className="space-y-2">
      <h2 id="property-description" className="text-lg font-bold">{t('Descripción del anunciante','Advertiser description')}</h2>
-     <p className="whitespace-pre-line break-words leading-relaxed">{listing.description}</p></section>}
+     <p className="ccr-justificado whitespace-pre-line break-words leading-relaxed">{listing.description}</p></section>}
     <section aria-labelledby="property-location" className="space-y-2">
      <h2 id="property-location" className="text-lg font-bold">{t('Ubicación','Location')}</h2>
      <LocationLine listing={listing} locale={locale} approximateNote/>

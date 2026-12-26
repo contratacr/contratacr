@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import assert from "node:assert/strict";
 const nativeRequire=createRequire(`${process.cwd()}/tests/e2e/admin-moderation-runtime.spec.ts`);
-const sessionDoor={ safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
+const sessionDoor={ safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user, knownPerson: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
 type Handler=(r:Request)=>Promise<Response>;
 function load(file:string,mocks:Record<string,unknown>,globals:Record<string,unknown>={}){
  const box={exports:{} as Record<string,Handler>};

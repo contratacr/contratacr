@@ -37,7 +37,7 @@ const VACIAS={'/publicar-solicitud':[],'/cotizar':[],'/empleos/publicar':[],'/pr
 const libre=()=>true,TABLERO={q:libre,location:v=>PROVINCES.some(p=>p.name===v||getCantonsByProvince(p.id).some(c=>c.name===v)),categoria:v=>esServicioDelCatalogo(v)};
 const TABLEROS={'/empleos':{...TABLERO,workplace:v=>v in WORKPLACE_TYPES,employment:v=>v in EMPLOYMENT_TYPES,experience:v=>v in EXPERIENCE_LEVELS},'/solicitudes':TABLERO,'/promociones':{...TABLERO,descuento:v=>v==='1'}};
 /** Pages that need nobody signed in and take no filter. */
-const FIJAS=new Set(['/','/servicios','/herramientas','/ayuda','/como-funciona','/privacidad','/registro','/registro/cliente','/login','/olvide-contrasena','/notificaciones','/mensajes','/mis-reservas','/guias-de-precios','/pautas-de-resenas']);
+const FIJAS=new Set(['/','/servicios','/herramientas','/ayuda','/como-funciona','/como-ordenamos','/privacidad','/registro','/registro/cliente','/login','/olvide-contrasena','/notificaciones','/mensajes','/mis-reservas','/guias-de-precios','/pautas-de-resenas','/yo']);
 export const sinIdioma=h=>h.replace(/^\/en(?=\/|\?|$)/,'')||'/';
 
 /** What is wrong with an address, in words; [] = right. `quien`: visitante, cliente, profesional, admin. `suyos`: the businesses the account manages. */

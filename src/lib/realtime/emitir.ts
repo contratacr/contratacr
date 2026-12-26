@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { despuesDeResponder } from "@/lib/after-response";
+import { avisosPrimero, traerAvisos } from "@/lib/notifications/primero";
 import { areaEncendida, areasEncendidas, enlaceTiempoReal } from "./areas-server";
 import type { Senal } from "./senales";
 
@@ -31,8 +32,15 @@ async function enviar(personas: string[], llamar: (objeto: { avisar(s: unknown[]
 
 const unicas = (personas: readonly Persona[]) => [...new Set(personas.filter((p): p is string => !!p))].slice(0, MAX_PERSONAS);
 
-/** Tells these people. Ignores the areas that are off. */
+/** Tells these people. Ignores the areas that are off. A notice that the database wrote by itself reaches D1 before its owner is told, when
+ * that is where they read it (docs/infra/avisos-primero-d1.md); the other signals do not wait for it. */
 export function avisar(personas: Persona | readonly Persona[], ...senales: Senal[]): void {
+  const avisos = avisosPrimero() ? senales.filter((s) => s.tema === "avisos") : [], ids = avisos.length ? unicas(Array.isArray(personas) ? personas : [personas as Persona]) : [];
+  avisarCopiado(personas, ...(avisos.length ? senales.filter((s) => s.tema !== "avisos") : senales));
+  if (ids.length) despuesDeResponder(traerAvisos(ids).then(() => avisarCopiado(ids, ...avisos)), "avisos:traer");
+}
+/** The same when what changed is already where each one reads it. */
+export function avisarCopiado(personas: Persona | readonly Persona[], ...senales: Senal[]): void {
   const areas = areasEncendidas();
   if (!areas.length) return;
   const mias = senales.filter((s) => areas.includes(s.tema)), ids = unicas(Array.isArray(personas) ? personas : [personas as Persona]);
@@ -41,6 +49,8 @@ export function avisar(personas: Persona | readonly Persona[], ...senales: Senal
 
 /** Cuts every open channel of an account that was closed or disabled; it can only come back through the session door. */
 export function cerrarCanales(persona: string): void {
+  // D1 stops being first for a closed account; without this, a minute later.
+  if (avisosPrimero()) despuesDeResponder(traerAvisos([persona]), "avisos:cerrar");
   if (areasEncendidas().length) despuesDeResponder(enviar([persona], (objeto) => objeto.cerrar()), "tiempo-real:cerrar");
 }
 

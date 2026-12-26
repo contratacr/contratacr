@@ -69,7 +69,9 @@ Sus conversaciones, mensajes y bloqueos se borran en Supabase (cascada y migraci
 
 No se mueve ningún dato: Supabase siempre está completo.
 
-## 8. Lo que falta (no empezado)
+## 8. Lo que falta
+
+Empezado solo en sombra y apagado: `mensajes-do.md`.
 
 **Escritura en Cloudflare**, solo cuando avisos, push y cuentas puedan escribirse allí: un Durable Object por conversación ordena los envíos, guarda primero en su almacenamiento y luego en D1; cada envío con una llave del cliente. La noche del cambio: última copia, comparar, escribir en Cloudflare con respaldo a Supabase 14 días. Adjuntos y voz pasan antes por `archivos-r2.md`. Falta decidir cuánto historial guarda el objeto y si la búsqueda en mensajes se hace en D1.
 

@@ -126,6 +126,7 @@ jobs:
       COSTS_D1_READ: ${{ vars.COSTS_D1_READ }}
       NOTICES_D1_SYNC: ${{ vars.NOTICES_D1_SYNC }}
       NOTICES_D1_READ: ${{ vars.NOTICES_D1_READ }}
+      NOTICES_D1_WRITE: ${{ vars.NOTICES_D1_WRITE }}
       CHAT_D1_SYNC: ${{ vars.CHAT_D1_SYNC }}
       CHAT_D1_READ: ${{ vars.CHAT_D1_READ }}
       REQUESTS_D1_SYNC: ${{ vars.REQUESTS_D1_SYNC }}
@@ -141,6 +142,7 @@ jobs:
       REVIEW_VOTES_D1_WRITE: ${{ vars.REVIEW_VOTES_D1_WRITE }}
       SAVED_D1_WRITE: ${{ vars.SAVED_D1_WRITE }}
       USAGE_EVENTS_D1_WRITE: ${{ vars.USAGE_EVENTS_D1_WRITE }}
+      USAGE_SCREENS_D1_WRITE: ${{ vars.USAGE_SCREENS_D1_WRITE }}
       FOLLOWUPS_D1_SYNC: ${{ vars.FOLLOWUPS_D1_SYNC }}
       FOLLOWUPS_D1_READ: ${{ vars.FOLLOWUPS_D1_READ }}
       REVIEW_VOTES_D1_SYNC: ${{ vars.REVIEW_VOTES_D1_SYNC }}
@@ -153,12 +155,30 @@ jobs:
       SUPPORT_D1_READ: ${{ vars.SUPPORT_D1_READ }}
       LINKS_D1_SYNC: ${{ vars.LINKS_D1_SYNC }}
       LINKS_D1_READ: ${{ vars.LINKS_D1_READ }}
+      SESSIONS_D1_SYNC: ${{ vars.SESSIONS_D1_SYNC }}
+      SESSIONS_D1_READ: ${{ vars.SESSIONS_D1_READ }}
+      BAR_D1_SYNC: ${{ vars.BAR_D1_SYNC }}
+      BAR_D1_READ: ${{ vars.BAR_D1_READ }}
+      REACH_D1_SYNC: ${{ vars.REACH_D1_SYNC }}
+      REACH_D1_READ: ${{ vars.REACH_D1_READ }}
+      # The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md), off unless 1.
+      CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
+      # An open conversation is read again without what is not needed (docs/infra/mensajes-relectura.md), off unless 1.
+      CHAT_LEAN_REREAD: ${{ vars.CHAT_LEAN_REREAD }}
+      # The number of unread messages from the copy, of the moment (docs/infra/sin-leer-d1.md), off unless 1.
+      CHAT_UNREAD_D1: ${{ vars.CHAT_UNREAD_D1 }}
+      # The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md), off unless 1.
+      PRO_PERMISSION_ONE_QUESTION: ${{ vars.PRO_PERMISSION_ONE_QUESTION }}
+      # Mensajes open with both realtime channels down reads again every 30 s (docs/infra/mensajes-repaso-de-respaldo.md), off unless 1.
+      CHAT_FALLBACK_POLL: ${{ vars.CHAT_FALLBACK_POLL }}
       # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): one switch per area, off unless 1. Without any of them its
       # Worker is not deployed and scripts/cloudflare/realtime-binding.mjs changes nothing.
       TIEMPO_REAL_AVISOS: ${{ vars.TIEMPO_REAL_AVISOS }}
       TIEMPO_REAL_CHAT: ${{ vars.TIEMPO_REAL_CHAT }}
       # Push queue in Durable Objects (docs/infra/push-do.md), off unless 1.
       PUSH_COLA_DO: ${{ vars.PUSH_COLA_DO }}
+      # Direct messages in Durable Objects, in shadow (docs/infra/mensajes-do.md), off unless 1.
+      MENSAJES_DO: ${{ vars.MENSAJES_DO }}
       # Visit and click counters in Durable Objects (docs/infra/contadores-do.md), off unless 1: write to both, then read.
       COUNTERS_DO_WRITE: ${{ vars.COUNTERS_DO_WRITE }}
       COUNTERS_DO_READ: ${{ vars.COUNTERS_DO_READ }}
@@ -560,6 +580,23 @@ jobs:
           fi
           rm -f "$RUNNER_TEMP/push-secret.json"
 
+      # Direct messages in Durable Objects, in shadow (docs/infra/mensajes-do.md): OFF until the GitHub environment has MENSAJES_DO=1. Before the other three,
+      # which bind to it. If it fails none is bound and nothing changes: Supabase is the one that saves either way.
+      - name: "Direct messages: deploy the Durable Object Worker"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && vars.MENSAJES_DO == '1' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CHAT_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-mensajes' || 'contratacr-mensajes-preview' }}
+        run: |
+          # Deployed only when its code changed: a deploy restarts the objects.
+          tag="v-$(cat cloudflare-worker-mensajes.js wrangler.mensajes.jsonc src/lib/direct-chat/objeto-reglas.ts | sha256sum | cut -c1-16)"
+          live=$(npx wrangler versions list --name "$CHAT_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
+          if [ "$live" = "$tag" ] || npx wrangler deploy -c wrangler.mensajes.jsonc --name "$CHAT_WORKER" --tag "$tag"; then
+            echo "MENSAJES_WORKER=$CHAT_WORKER" >> "$GITHUB_ENV"
+          else
+            echo "::warning::$CHAT_WORKER was not deployed: direct messages stay without their shadow."
+          fi
+
       # The Pro and aux Workers go first, with their secrets, so they are ready before the main Worker forwards to them.
       - name: "Split Workers: deploy the Pro Worker and its secrets"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' }}
@@ -582,6 +619,7 @@ jobs:
           node scripts/cloudflare/counters-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/realtime-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/push-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/messages-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.pro.jsonc
           npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
@@ -608,6 +646,7 @@ jobs:
           node scripts/cloudflare/counters-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/realtime-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/push-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/messages-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.aux.jsonc
           npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
@@ -650,6 +689,7 @@ jobs:
           node scripts/cloudflare/counters-binding.mjs wrangler.jsonc
           node scripts/cloudflare/realtime-binding.mjs wrangler.jsonc
           node scripts/cloudflare/push-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/messages-binding.mjs wrangler.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.jsonc
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/data-d1-binding.mjs wrangler.jsonc; fi
           npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR

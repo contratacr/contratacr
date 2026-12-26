@@ -1,4 +1,5 @@
 import { refreshAreas } from "@/lib/data-d1";
+import { barAccount } from "@/lib/session/bar-copy";
 import { isUuid, ownDbFail, ownDbFailWithCode, ownFail, ownJson, ownReader, ownValues, ownWriter } from "@/lib/session/own-rows";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,10 @@ export async function GET(req: Request) {
   const summary = new URL(req.url).searchParams.get("campos") === "resumen";
   const mio = await ownReader({ sensitive: !summary, req });
   if (mio instanceof Response) return mio;
-  const { db, userId } = mio;
+  const { db, userId, open } = mio;
+  // See /api/me/profile: only for an account that was just confirmed open.
+  const copied = summary && open ? await barAccount(userId) : null;
+  if (copied) return ownJson({ professional: copied.professional });
   const { data, error } = summary
     ? await db.from("professionals").select("id,business_name,verification_status").eq("profile_id", userId).maybeSingle()
     : await db.rpc("get_my_professional").maybeSingle();
@@ -30,7 +34,7 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const mio = await ownWriter(req, "mi-ficha", { maxBytes: 2_097_152 });
+  const mio = await ownWriter(req, "mi-ficha", { maxBytes: 2_097_152, sensitive: true });
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
   if (!isUuid(body.id)) return ownFail(400, "Solicitud inválida.", req);
@@ -38,6 +42,6 @@ export async function PATCH(req: Request) {
   if (values instanceof Response) return values;
   const { data, error } = await db.from("professionals").update(values).eq("profile_id", userId).eq("id", body.id).select("id");
   // The database gives a business a new address when its name changes.
-  if (!error && "business_name" in values) await refreshAreas("enlaces");
+  if (!error && "business_name" in values) await refreshAreas("enlaces", "barra");
   return error ? ownDbFailWithCode(error, req) : ownJson({ rows: data });
 }

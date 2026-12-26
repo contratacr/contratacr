@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
+import { askSupabaseAbout } from "@/lib/session/session-copy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cerrarCanales } from "@/lib/realtime/emitir";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
@@ -50,6 +51,11 @@ export async function POST(req: Request) {
   const update = action === "disable"
     ? { is_disabled: true, disabled_reason: reason, disabled_at: new Date().toISOString() }
     : { is_disabled: false, disabled_reason: null, disabled_at: null };
+
+  // Closing is seen at once on every device, also with the sessions in D1 (docs/infra/sesion-en-d1.md); if that cannot be promised, nothing is done.
+  if (action === "disable" && !await askSupabaseAbout(user.id)) {
+    return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo cerrar la cuenta. Inténtelo de nuevo.", en: "The account could not be closed. Try again." }) }, { status: 503 });
+  }
 
   const { error } = await admin.from("profiles").update(update).eq("id", user.id);
   if (error && /is_disabled|disabled_reason|disabled_at|column|schema cache|PGRST204/i.test(error.message)) {

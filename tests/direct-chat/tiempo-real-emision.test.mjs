@@ -14,14 +14,14 @@ import { build } from "esbuild";
 const ROOT = process.env.TIEMPO_REAL_ROOT || new URL("../..", import.meta.url).pathname, SITE = "https://sitio.test";
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: "https://p.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "s".repeat(40) });
 const file = (path) => [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find((p) => /\.tsx?$/.test(p) && existsSync(p));
-const nothing = ["sendNotificationPush", "drainPushOutbox", "invitarAResenaAhora", "recordServerInteraction", "borrarNotasDeVoz", "hostDelProyecto", "contactAvailability", "requestArrivesInMessages", "projectForProfessional"].map((n) => `export const ${n} = async () => null;`).join("");
+const nothing = ["sendNotificationPush", "drainPushOutbox", "invitarAResenaAhora", "recordServerInteraction", "borrarNotasDeVoz", "hostDelProyecto", "contactAvailability", "copiedAvailability", "requestArrivesInMessages", "projectForProfessional"].map((n) => `export const ${n} = async () => null;`).join("");
 const fakes = {
   "^@opennextjs/cloudflare$": "export const getCloudflareContext = () => ({ env: globalThis.__env, ctx: { waitUntil: (p) => globalThis.__luego.push(p) } });",
   "^server-only$": "", "^react$": "export const cache = (fn) => fn;",
   "^@/lib/supabase/server$": "export const createClient = async () => globalThis.__db;",
   "^@/lib/supabase/admin$": "export const createAdminClient = () => globalThis.__db;",
-  "^@/lib/supabase/get-user$": "export const safeGetUser = async () => globalThis.__persona;",
-  "^@/lib/session/gateway$": "export const livePerson = async () => globalThis.__persona; export const readingPerson = livePerson; export const liveSession = async () => null; export const liveSessionOf = liveSession;",
+  "^@/lib/supabase/get-user$": "export const safeGetUser = async () => globalThis.__persona;export const knownPerson=safeGetUser;",
+  "^@/lib/session/gateway$": "export const livePerson = async () => globalThis.__persona; export const readingPerson = livePerson; export const liveSession = async () => null; export const liveSessionOf = liveSession;export const knownPerson=readingPerson,pageUser=readingPerson,knownSession=async()=>null;",
   "^@/lib/auth/admin$": "export const getApiAdmin = async () => (globalThis.__admin ? globalThis.__persona : null);",
   "^@/lib/rate-limit$": "export const enforceRateLimit = async () => null;",
   "^@/lib/moderation/files$": "export const quarantinedPaths = async () => new Set();",

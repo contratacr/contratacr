@@ -149,7 +149,7 @@ const REGLAS = `REGLAS QUE NO SE ROMPEN:
 1. Usa SOLO los hechos del CV que te paso. No agregues empresas, cargos, fechas, títulos, cursos, certificaciones, herramientas, idiomas ni cifras que no estén escritos ahí. Tampoco le atribuyas resultados que el CV no dice ("reduciendo fallas", "ahorrando costos", "garantizando calidad").
 2. No conviertas un requisito de la oferta en experiencia de la persona. Si la oferta pide algo que el CV no muestra, no lo afirmes: ponlo como pregunta.
 3. Si un logro mejoraría con un dato que falta (cuántos, cuánto, con qué resultado), NO lo inventes: escribe una pregunta corta para la persona.
-4. Reescribe para que se note lo que pide el puesto: verbo de acción al inicio, concreto, una línea por logro, sin relleno ("proactivo", "apasionado", "responsable de").
+4. Reescribe para que se note lo que pide el puesto: verbo de acción al inicio, concreto, una línea por logro, sin relleno ("proactivo", "apasionado", "responsable de", "orientado a resultados", "sólida experiencia", "amplia trayectoria", "destacar", "potenciar", "ganas de aprender"). Tiene que sonar escrito por la propia persona: palabras de todos los días, frases cortas y de distinto largo, sin adornos, sin guiones largos y sin enumerar siempre de tres en tres.
 5. Nunca escribas preguntas dentro de los textos del CV o de la carta: las preguntas van solo donde se piden.
 6. Responde SOLO con el JSON pedido, sin texto antes ni después.`;
 

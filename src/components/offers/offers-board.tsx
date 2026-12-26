@@ -1019,7 +1019,7 @@ function OfferPreview({
           </div>
         </div>
       </div>
-      <p className="mt-6 whitespace-pre-line break-words border-t border-[#eef2f6] pt-6 text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">
+      <p className="ccr-justificado mt-6 whitespace-pre-line break-words border-t border-[#eef2f6] pt-6 text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">
         {offer.description}
       </p>
     </article>

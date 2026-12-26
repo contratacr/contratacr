@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { deleteOwnedMediaAsset } from "@/lib/cloudinary-ownership";
 
 export const runtime = "nodejs";
@@ -10,7 +10,7 @@ export async function DELETE(req: Request) {
   const rateLimited = await enforceRateLimit(req, "delete-owned-media", 30, 60_000);
   if (rateLimited) return rateLimited;
 
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: "Inicie sesión para eliminar archivos." }, { status: 401 });
 
   try {

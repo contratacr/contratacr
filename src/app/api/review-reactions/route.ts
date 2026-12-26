@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
@@ -36,7 +36,7 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'review-reaction',40,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,1024);}catch{return dirFail(400,'invalid');}
  const body=reviewReactionSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const client=await createClient(),user=await safeGetUser(client);
+ const client=await createClient(),user=await knownPerson(client);
  if(!user)return dirFail(401,'reaction_login','Inicie sesión para reaccionar.');
  const perUser=await enforceRateLimitKey(`review-reaction:${user.id}`,200,3_600_000);if(perUser)return perUser;
  const {kind,...own}=body.data,pro=kind==='pro',refused=pro?await noPuedeVotar(client,user,req):null;if(refused)return refused;

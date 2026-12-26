@@ -9,11 +9,12 @@ import { Modal } from "@/components/ui/modal";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { ProgresoDePasos, ResumenDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
 import { withBar } from "@/components/layout/tap-feedback";
-import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { caminoDePasos, cerrarYAbrir, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { agruparMiles } from "@/lib/pricing";
 import { proposalPriceLabel, PROPOSAL_MESSAGE_MAX, START_WHEN, startWhenLabel, type StartWhen } from "@/lib/projects/guided-questions";
+import { anotarPropuesta } from "@/lib/projects/propuestas-enviadas";
 import type { ProposalView } from "@/lib/projects/solicitud-view";
 import { cn } from "@/lib/utils";
 
@@ -166,8 +167,9 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
       llaves.forget(projectId);
       avisarMomentoDeNotificacion("mensaje");
       olvidar();
+      anotarPropuesta(projectId, { price: precio && modo !== "visit" ? Number(precio) : null, priceMax: modo === "range" && maximo ? Number(maximo) : null, needsVisit: modo === "visit", startWhen: cuando || null, message: mensaje.trim() });
       const conversacion = data.conversationId;
-      if (!own && conversacion) { soltar(() => router.push(withBar(`/mensajes?conversation=${encodeURIComponent(conversacion)}`))); return; }
+      if (!own && conversacion) { soltar(cerrarYAbrir(onClose, () => router.push(withBar(`/mensajes?conversation=${encodeURIComponent(conversacion)}`)))); return; }
       onClose();
       router.refresh();
     } catch {
@@ -195,8 +197,8 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
       footer={(
         <div className="flex w-full gap-2 sm:justify-end">
           {paso > 0
-            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={boton} data-propuesta-atras>{t.atras}</Button>
-            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={boton}>{t.cancelar}</Button>}
+            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={cn(boton, "max-sm:hidden")} data-propuesta-atras>{t.atras}</Button>
+            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={cn(boton, "max-sm:hidden")}>{t.cancelar}</Button>}
           {paso === REVISAR
             ? <Button type="button" size="lg" className={boton} loading={enviando} disabled={enviando} onClick={() => void enviar()} data-propuesta-enviar>{enviando ? t.enviando : own ? t.guardar : t.enviar}</Button>
             : <Button type="button" size="lg" className={boton} onClick={avanzar} data-propuesta-siguiente>{t.siguiente}</Button>}

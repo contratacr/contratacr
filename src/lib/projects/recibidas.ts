@@ -12,7 +12,7 @@ export type SolicitudRecibida = {
 };
 
 export type EstadoRecibida = "por_responder" | "enviada" | "elegida" | "no_elegida" | "cerrada";
-/** The same two groups as «Yo pedí ayuda», Empleos and Promociones; the card says what is pending in each one (owner 2026-12-25). */
+/** The same two groups as «Mis solicitudes», Empleos and Promociones; the card says what is pending in each one (owner 2026-12-25). */
 export type EtapaRecibida = "activas" | "cerradas";
 
 /** `propuesta`: the status of this professional's proposal, null without one (or withdrawn). */

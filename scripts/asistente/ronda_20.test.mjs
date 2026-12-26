@@ -46,8 +46,8 @@ test('the title says the place they wrote, with its canton',async()=>{
 });
 test('another area with the same people: said, and the list is not repeated',async()=>{
  const es=await charlaLocal(ruta,['un plomero en La Fortuna','y en San Carlos?','ver más opciones'],'es');
- assert.match(es[1],/San Carlos, la opción que tengo es la misma/);assert.doesNotMatch(es[1],/\n1\. /);assert.match(es[2],/Alajuela/);
- const en=await uno('en','a plumber in La Fortuna','and in San Carlos?');assert.match(en,/the same one I already showed you/);assert.doesNotMatch(en,/\n1\. /);
+ assert.match(es[1],/San Carlos, (?:la opción que tengo es la misma|las primeras opciones son las mismas)/);assert.doesNotMatch(es[1],/\n1\. /);assert.match(es[2],/Alajuela/);
+ const en=await uno('en','a plumber in La Fortuna','and in San Carlos?');assert.match(en,/the same (?:one|ones)?.*already showed you/);assert.doesNotMatch(en,/\n1\. /);
 });
 test('an age, a town or «15 years at this» is never a job, and each pasted job keeps its own dates',async()=>{
  const {repartir}=await lib('lib/asistente/flujos/documentos/cv-reglas.ts'),r=(t,locale='es')=>repartir(t,{},{locale,today:{date:'2026-12-24'}}).datos;

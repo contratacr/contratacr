@@ -257,7 +257,7 @@ for(const en of [false,true])test(`cover letter in the conversation [${en?'en':'
 
 test('a need, its details, and «Publicar una solicitud» opens the form empty',async({page,baseURL},info)=>{
  soloGuia();test.setTimeout(240000);const p=info.project.name;await signIn(page,baseURL!,client);await abrir(page,'/asistente');
- const publicar=page.getByRole('button',{name:'Publicar una solicitud',exact:true});
+ const publicar=page.getByRole('button',{name:'Publicar solicitud',exact:true});
  await di(page,'necesito que alguien me arregle una fuga de agua en la cocina en Atenas');await expect(panel(page)).toContainText(/plomería/i,{timeout:60000});await expect(publicar.last()).toBeVisible({timeout:60000});
  await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(publicar).toHaveCount(2,{timeout:60000});await expect(panel(page)).not.toContainText('en todo Costa Rica');await captura(page,'hilo-lista',p);
  await publicar.last().click();await page.getByRole('button',{name:'Publicar solicitud',exact:true}).last().click({timeout:60000});
