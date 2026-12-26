@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {TakeoffDetail,TakeoffMeasurement,TakeoffPage,TakeoffPlan,TakeoffSendResult} from '../../src/lib/pro/takeoffs';
 
@@ -209,7 +209,7 @@ for(const language of ['es','en'] as const)test(`Plan measurements: plans, scale
   // Length × wall height + waste (typed in the locale's decimal format).
   await viewer.getByRole('button',{name:en?'Length':'Longitud',exact:true}).click();await at(0.1,0.1);await at(0.35,0.1);await at(0.35,0.6);await viewer.getByRole('button',{name:en?'Finish':'Terminar'}).click();
   form=viewer.locator('[data-takeoff-form="measurement"]');await form.locator('[data-takeoff-field="name"]').fill(en?'Kitchen walls':'Paredes cocina');
-  await form.locator('[data-takeoff-field="multiplierMode"]').selectOption('height');await form.locator('[data-takeoff-field="multiplier"]').fill(en?'2.5':'2,5');await form.locator('[data-takeoff-field="waste"]').fill('10');
+  await elegir(form.locator('[data-takeoff-field="multiplierMode"]'),'height');await form.locator('[data-takeoff-field="multiplier"]').fill(en?'2.5':'2,5');await form.locator('[data-takeoff-field="waste"]').fill('10');
   await form.getByRole('button',{name:en?'Save measurement':'Guardar medición'}).click();
   const wallRow=panel.locator('[data-takeoff-measurement][data-takeoff-kind="length"]').first();await expect(wallRow).toContainText(en?'Kitchen walls':'Paredes cocina');
   await expect(wallRow).toContainText(en?'× 2.5 m height':'× 2,5 m de altura');await expect(wallRow).toContainText(en?'+10 % waste':'+10 % de desperdicio');
@@ -222,7 +222,7 @@ for(const language of ['es','en'] as const)test(`Plan measurements: plans, scale
   // Alternative without a pointer: a typed value (exact).
   await panel.locator('[data-takeoff-manual]').click();form=viewer.locator('[data-takeoff-form="measurement"]');
   await form.getByRole('button',{name:en?'Save measurement':'Guardar medición'}).click();await expect(view.locator('[data-takeoff-error]')).toBeVisible();// name and quantity required
-  await form.locator('[data-takeoff-field="name"]').fill(en?'Baseboard':'Zócalo');await form.locator('[data-takeoff-field="kind"]').selectOption('length');await form.locator('[data-takeoff-field="manual"]').fill(en?'7.5':'7,5');
+  await form.locator('[data-takeoff-field="name"]').fill(en?'Baseboard':'Zócalo');await elegir(form.locator('[data-takeoff-field="kind"]'),'length');await form.locator('[data-takeoff-field="manual"]').fill(en?'7.5':'7,5');
   await expect(form.locator('[data-takeoff-preview]')).toContainText(en?'7.5 m':'7,5 m');await form.getByRole('button',{name:en?'Save measurement':'Guardar medición'}).click();
   const typedRow=panel.locator('[data-takeoff-measurement]').filter({hasText:en?'Baseboard':'Zócalo'});await expect(typedRow.locator('[data-takeoff-total]')).toHaveAttribute('data-takeoff-total-milli','7500');
   await expect(typedRow).toContainText(en?'Typed value':'Valor escrito');

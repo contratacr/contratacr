@@ -5476,3 +5476,17 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "¿Tienen oficina?", "is there an iPhone app", "ellos ven mi dirección" (después de una solicitud): contesta del sitio, no busca negocios.
 - [ ] "Me piden plata para el uniforme" (después de un empleo): advierte que no pague y cómo reportarlo.
 - [ ] "Cambiar mi número de teléfono": abre Mi perfil. "Cambiar mi correo": Cuenta y seguridad, sin nombrar Facebook.
+
+## Mi negocio: facturas, avisos, equipo, solicitudes, trabajos y tareas con las piezas del app (2026-12-26, `docs/pro/auditoria-mi-negocio-2026-12-25.md`, sección 13)
+
+Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en español y en inglés.
+
+- [ ] Facturas y pagos: abrir un borrador, cambiar impuesto, moneda y receptor con los desplegables, guardar y volver a abrir: todo sigue igual. Dejar vacío un campo obligatorio dentro de una fila cerrada: la fila se abre y lo muestra.
+- [ ] Cotizaciones: crear, editar y cancelar con cambios sin guardar: pregunta antes de descartar. En teléfono se cierra con la X; en computadora también con "Cancelar".
+- [ ] Avisos: "Sin leer / Todos", los tipos, "..." de un aviso y "Marcar todo como leído"; las preferencias se despliegan y guardan.
+- [ ] Equipo: "Invitar persona", cambiar el rol y retirar a alguien desde "..."; elegir un rol muestra qué puede y qué no.
+- [ ] Solicitudes: crear una, cambiar etapa y canal, importar un archivo con otros títulos de columna, y "Más acciones" (imprimir, eliminar).
+- [ ] Trabajos: "..." para anclar, cambiar responsables y seleccionar; "Ordenar por" nombre, creado y visto; vista de tablero.
+- [ ] Tareas: tocar una tarea abre su ventana con "Completar tarea"; seleccionar dos desde "...", completar, reasignar y exportar a PDF, CSV y Excel desde el "..." de la selección.
+- [ ] Productos: "Orden y datos a la vista" ordena en los dos sentidos y recuerda qué datos mostrar.
+- [ ] Un cliente sin admin ve sus solicitudes de cita como antes.

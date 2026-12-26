@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,origin,headersFor} from './pro-round2-fixture';
 import {resolveReportRange} from '../../src/lib/pro/saved-reports';
 
@@ -37,7 +37,7 @@ for(const language of ['es','en'] as const)test(`Saved reports [${language}]`,as
   await expect(reports.locator('[data-pro-report-tab="vat"]')).toHaveAttribute('aria-selected','true');
   const year=String(new Date().getFullYear());await expect(reports.locator('input[type="date"]').first()).toHaveValue(year+'-01-01');
   await reports.locator('[data-pro-report-tab="jobs"]').click();
-  await bar.locator('[data-saved-report-name]').fill('Trabajos '+id);await bar.locator('[data-saved-report-range]').selectOption('last_30');await bar.locator('[data-saved-report-save]').click();
+  await bar.locator('[data-saved-report-name]').fill('Trabajos '+id);await elegir(bar.locator('[data-saved-report-range]'),'last_30');await bar.locator('[data-saved-report-save]').click();
   await expect(bar.locator('[data-saved-report]')).toHaveCount(3,{timeout:60000});
   await bar.locator('[data-saved-report-delete]').last().click();await expect(bar.locator('[data-saved-report]')).toHaveCount(2,{timeout:60000});
   await expectNoHorizontalOverflow(page);

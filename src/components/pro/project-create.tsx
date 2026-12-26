@@ -1,5 +1,6 @@
 'use client';
 
+import {Input} from '@/components/ui/input';
 import {ProMoreOptions} from './pro-phone-kit';
 import {useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
@@ -15,7 +16,6 @@ import {CatalogSelect} from './catalog-select';
  * (PATCH /api/pro/agenda -> saveAppointment -> pro_patch_core), never a copy. */
 type Draft={client:Client|null;service:string;start:string;end:string;workId:string|null};
 const empty:Draft={client:null,service:'',start:'',end:'',workId:null};
-const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal';
 const storageKey=(account:string)=>'ccr:pro:project-create:v1:'+account;
 function readDraft(account:string):Draft{
  try{const raw=JSON.parse(sessionStorage.getItem(storageKey(account))||'null');if(!raw||typeof raw!=='object')return empty;
@@ -99,10 +99,10 @@ export function ProjectCreateDialog({accountId}:{accountId:string}){
     <Button type="button" variant="secondary" disabled={busy} onClick={()=>navigatePro('pro_clients',{editar:'new'})}>{c.newCustomer}</Button>
     <p className="text-xs text-[#52627a]">{c.newCustomerHint}</p>
    </div>
-   <label className="block text-[13px] font-bold">{c.service}<input name="service" required maxLength={160} disabled={busy} value={draft.service} onChange={event=>update({service:event.target.value})} className={field}/></label>
+   <label className="block text-sm font-medium text-[#374151]">{c.service}<span className="mt-1 block font-normal"><Input name="service" required maxLength={160} disabled={busy} value={draft.service} onChange={event=>update({service:event.target.value})}/></span></label>
    <ProMoreOptions defaultOpen={!!draft.start||!!draft.end}><div className="grid gap-4 sm:grid-cols-2">
-    <label className="block min-w-0 text-[13px] font-bold">{c.start}<input name="start" type="datetime-local" disabled={busy} value={draft.start} onChange={event=>update({start:event.target.value})} className={field}/></label>
-    <label className="block min-w-0 text-[13px] font-bold">{c.end}<input name="end" type="datetime-local" disabled={busy} value={draft.end} onChange={event=>update({end:event.target.value})} className={field}/></label>
+    <label className="block min-w-0 text-sm font-medium text-[#374151]">{c.start}<span className="mt-1 block font-normal"><Input name="start" type="datetime-local" disabled={busy} value={draft.start} onChange={event=>update({start:event.target.value})}/></span></label>
+    <label className="block min-w-0 text-sm font-medium text-[#374151]">{c.end}<span className="mt-1 block font-normal"><Input name="end" type="datetime-local" disabled={busy} value={draft.end} onChange={event=>update({end:event.target.value})}/></span></label>
    </div>
    <p className="text-sm text-[#68778d]">{c.datesHint}</p></ProMoreOptions>
    {error&&<div role="alert" data-project-create-error className="space-y-2 rounded-xl border border-[#f3c2c2] bg-[#fff5f5] p-3"><p className="text-sm text-red-700">{error}</p>{retryable&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>void create()}>{c.retry}</Button>}</div>}

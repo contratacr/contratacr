@@ -1,7 +1,7 @@
 import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Round 6B (2026-11-13): Google / Microsoft connectors in MOCK mode (rows 10 and 72). OAuth with PKCE + state
@@ -48,7 +48,7 @@ for(const language of ['es','en'] as const)test(`Round 6B: email, calendar and D
   await composer.locator('[data-email-field="to"]').fill('Cliente.'+label+'@Example.test');
   await composer.locator('[data-email-field="subject"]').fill(en?'Progress update':'Avance de la obra');
   await composer.locator('[data-email-field="body"]').fill(en?'Hello, attached are the plans and the budget.':'Hola, adjunto los planos y el presupuesto.');
-  await composer.locator('[data-email-field="work"]').selectOption(f.workId);
+  await elegir(composer.locator('[data-email-field="work"]'),f.workId);
   await composer.locator('[data-email-attach]').click();
   const picker=page.locator('[data-file-picker]');await expect(picker).toBeVisible();
   await picker.locator('[data-picker-file="mock-google-planos-cocina"]').check();await picker.locator('[data-picker-file="mock-google-presupuesto-materiales"]').check();

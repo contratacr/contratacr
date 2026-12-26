@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Rows 63/64: library of custom 3D objects (manual + OBJ bounding box), placed in a plan with its own name/height/colour,
@@ -18,13 +18,13 @@ for(const language of ['es','en'] as const)test(`Rows 63/64: object library, cus
   await library.locator('[data-floor-library-field="name"]').fill(t('Mesa de centro','Coffee table'));await library.locator('[data-floor-library-field="w"]').fill('1,2');await library.locator('[data-floor-library-field="d"]').fill('0,6');await library.locator('[data-floor-library-field="h"]').fill('0,45');
   await library.locator('[data-floor-library-add]').click();await expect(library.locator('[data-floor-library-notice]')).toBeVisible({timeout:60000});
   await expect(library.locator(`[data-floor-library-item="${t('Mesa de centro','Coffee table')}"]`)).toContainText('1.2 × 0.6 × 0.45');
-  await library.locator('[data-floor-library-unit]').selectOption('cm');
+  await elegir(library.locator('[data-floor-library-unit]'),'cm');
   await library.locator('[data-floor-library-obj]').setInputFiles({name:'caja.obj',mimeType:'model/obj',buffer:Buffer.from(['v 0 0 0','v 60 0 0','v 60 0 40','v 0 0 40','v 0 80 0','v 60 80 40'].join('\n'))});
   await expect(library.locator('[data-floor-library-field="h"]')).toHaveValue('0.8',{timeout:30000});await library.locator('[data-floor-library-add]').click();
   await expect(library.locator('[data-floor-library-item="caja"]')).toBeVisible({timeout:60000});
   const dup=await page.request.post(origin+'/api/pro/floor-object-library',{headers:h,data:{action:'create',id:crypto.randomUUID(),name:t('Mesa de centro','Coffee table'),w:1,d:1,h:1,source:'manual'}});expect(dup.status()).toBe(409);
   // Place it and save.
-  await plans.locator('[data-floor-tool="object"]').click();await plans.locator('[data-floor-object-kind]').selectOption({label:t('Mesa de centro','Coffee table')});
+  await plans.locator('[data-floor-tool="object"]').click();await elegir(plans.locator('[data-floor-object-kind]'),{label:t('Mesa de centro','Coffee table')});
   await plans.locator('[data-floor-canvas]').click(); // scrolls the canvas into view first: raw page.mouse coordinates miss it when it sits below the fold
   await expect(plans.locator('[data-floor-object="custom"]')).toHaveCount(1);
   await plans.locator('[data-floor-save]').click();await expect(plans.locator('[data-floor-notice]')).toContainText(t('Plano creado','Plan created'),{timeout:60000});

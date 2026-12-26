@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir,accionDeFila} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {HubPage} from '../../src/lib/pro/projects-hub';
 
@@ -78,29 +78,27 @@ for(const language of ['es','en'] as const)test(`Projects hub v3: filters, sort,
   const runtime=collectPageErrors(page);
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_projects`);
   const hub=page.locator('[data-projects-workspace]');await expect(hub).toBeVisible({timeout:60000});
-  const mobile=(page.viewportSize()?.width??1366)<1024,entry=(id:string)=>hub.locator(mobile?`[data-project-card="${id}"]`:`[data-project-row="${id}"]`);
+  const entry=(id:string)=>hub.locator(`[data-project-card="${id}"]`);
   await expect(entry('h-a')).toBeVisible();await expect(entry('h-b')).toBeVisible();await expect(entry('h-c')).toHaveCount(0);
   await hub.locator('[data-projects-status-toggle]').click();
   await expect(hub.locator('[data-projects-status-option]')).toHaveCount(4);await expect(hub.locator('[data-projects-status-option="open"]')).toBeChecked();await expect(hub.locator('[data-projects-status-option="completed"]')).not.toBeChecked();
   await hub.locator('[data-projects-status-option="open"]').uncheck();await hub.locator('[data-projects-status-option="completed"]').check();await hub.locator('[data-projects-status-apply]').click();
   await expect(entry('h-c')).toBeVisible();await expect(entry('h-a')).toHaveCount(0);await expect(hub.locator('[data-projects-status-toggle]')).toContainText(tr('En curso, Terminado','In progress, Completed'));
   await hub.locator('[data-projects-status-toggle]').click();await hub.locator('[data-projects-status-option="open"]').check();await hub.locator('[data-projects-status-apply]').click();await expect(entry('h-a')).toBeVisible();
-  if(!mobile){
-   await hub.locator('[data-projects-sort="name"]').click();await expect(hub.locator('th[aria-sort="ascending"]')).toHaveCount(1);
-   await expect(hub.locator('[data-project-row]').first()).toHaveAttribute('data-project-row','h-a');
-   await hub.locator('[data-projects-sort="name"]').click();await expect(hub.locator('[data-project-row]').first()).toHaveAttribute('data-project-row','h-c');
-   await hub.locator('[data-projects-sort="name"]').click();await expect(hub.locator('th[aria-sort="ascending"],th[aria-sort="descending"]')).toHaveCount(0);
-  }
-  await entry('h-c').locator('[data-project-pin]').click();await expect(entry('h-c').locator('[data-project-pin="on"]')).toBeVisible();
-  await expect(hub.locator(mobile?'[data-project-card]':'[data-project-row]').first()).toHaveAttribute(mobile?'data-project-card':'data-project-row','h-c');
-  await entry('h-c').locator('[data-project-pin]').click();await expect(entry('h-c').locator('[data-project-pin="off"]')).toBeVisible();
-  await entry('h-a').locator('[data-project-select]').check();await expect(hub.locator('[data-projects-selected]')).toContainText(tr('1 seleccionado','1 selected'));
-  await hub.locator('[data-projects-bulk-pin]').click();await expect(entry('h-a').locator('[data-project-pin="on"]')).toBeVisible();await expect(hub.locator('[data-projects-bulk]')).toHaveCount(0);
-  await hub.locator('[data-projects-view="board"]').click();
+  const first=hub.locator('[data-project-card]').first(),sort=hub.locator('[data-projects-sort-select]');
+  await elegir(sort,'name');await expect(first).toHaveAttribute('data-project-card','h-a');
+  await elegir(sort,'created');await expect(hub.locator('[data-project-card]').filter({hasText:tr('Creado: ','Created: ')})).toHaveCount(await hub.locator('[data-project-card]').count());
+  await elegir(sort,'default');await expect(hub.locator('[data-project-card]').filter({hasText:tr('Creado: ','Created: ')})).toHaveCount(0);
+  await accionDeFila(entry('h-c'),tr('Anclar proyecto','Pin project'));await expect(entry('h-c')).toHaveAttribute('data-project-pinned','on');await expect(entry('h-c')).toContainText(tr('Anclado','Pinned'));
+  await expect(first).toHaveAttribute('data-project-card','h-c');
+  await accionDeFila(entry('h-c'),tr('Quitar ancla','Unpin project'));await expect(entry('h-c')).toHaveAttribute('data-project-pinned','off');
+  await accionDeFila(entry('h-a'),tr('Seleccionar proyecto','Select project'));await expect(entry('h-a').locator('[data-project-select]')).toBeChecked();await expect(hub.locator('[data-projects-selected]')).toContainText(tr('1 seleccionado','1 selected'));
+  await hub.locator('[data-projects-bulk-pin]').click();await expect(entry('h-a')).toHaveAttribute('data-project-pinned','on');await expect(hub.locator('[data-projects-bulk]')).toHaveCount(0);
+  await hub.locator('[data-projects-view-toggle]').getByRole('button',{name:tr('Vista de tablero','Board view'),exact:true}).click();
   await expect(hub.locator('[data-projects-column="none"]')).toBeVisible();await expect(hub.locator(`[data-projects-column="${s2}"] [data-project-board-card="h-b"]`)).toBeVisible();
   await hub.locator('[data-projects-customize]').click();await hub.locator('[data-status-new-name]').fill('Revisión final');await hub.locator('[data-status-add]').click();
   await expect(hub.locator('[data-status-row]')).toHaveCount(2,{timeout:30000});
-  await hub.locator('[data-project-move="h-a"]').selectOption({label:'Revisión final'});await expect(hub.locator('[data-projects-column] [data-project-board-card="h-a"]')).toHaveCount(1);
+  await elegir(hub.locator('[data-project-move="h-a"]'),{label:'Revisión final'});await expect(hub.locator('[data-projects-column] [data-project-board-card="h-a"]')).toHaveCount(1);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`projects-hub-${language}.png`),fullPage:true});
   expect(runtime()).toEqual([]);
  }finally{await anonymous?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(other);}

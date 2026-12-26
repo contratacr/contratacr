@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarOpcion} from './helpers';
 const origin='http://127.0.0.1:3185',leadApi='/api/pro/lead-center',logApi='/api/pro/lead-log';
 
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
@@ -80,7 +80,7 @@ for(const language of ['es','en'] as const){
   try{
    await openLeads(page,language);
    // Table view and column chooser.
-   await page.locator('[data-lead-view="table"]').click();
+   await page.locator('[data-lead-view-toggle]').getByRole('button',{name:en?'Table':'Tabla',exact:true}).click();
    const table=page.locator('[data-lead-table-view]');await expect(table).toBeVisible();
    await expect(table.locator('[data-lead-table-row]')).toHaveCount(3);
    await expect(table.getByRole('columnheader',{name:en?'Lead name':'Nombre de la solicitud'})).toBeVisible();
@@ -104,13 +104,13 @@ for(const language of ['es','en'] as const){
    await page.locator('[data-lead-columns-save]').click();
    await expect(table.locator('[data-lead-col="projectType"]').first()).toBeVisible();
    // Notes, calls and tags inside the lead.
-   await page.locator('[data-lead-view="cards"]').click();
+   await page.locator('[data-lead-view-toggle]').getByRole('button',{name:en?'Cards':'Tarjetas',exact:true}).click();
    await page.locator(`[data-pro-lead="${f.paint}"]`).getByRole('button',{name:en?'Open lead':'Abrir solicitud'}).first().click();
    const log=page.locator('[data-lead-log]');await expect(log).toBeVisible({timeout:45000});
    await log.locator('[data-lead-note-input]').fill('Llamar al cliente');
    await log.getByRole('button',{name:en?'Add note':'Agregar nota'}).click();
    await expect(log.locator('[data-lead-log-entry="note"]')).toHaveCount(1);
-   await log.locator('[data-lead-call-outcome]').selectOption('call_later');
+   await elegir(log.locator('[data-lead-call-outcome]'),'call_later');
    await log.getByRole('button',{name:en?'Add call entry':'Agregar registro de llamada'}).click();
    await expect(log.locator('[data-lead-log-entry="call"]')).toHaveCount(1);
    await log.locator('[data-lead-tag-input]').fill('Prioridad');
@@ -123,7 +123,7 @@ for(const language of ['es','en'] as const){
    // Bulk select and bulk archive in the table view.
    // The lead detail is a modal that survives the reload; close it before using the list behind it.
    await page.getByRole('dialog',{name:en?'Lead details':'Detalle de la solicitud'}).getByRole('button',{name:en?'Close':'Cerrar',exact:true}).first().click();await expect(log).toHaveCount(0);
-   await page.locator('[data-lead-view="table"]').click();
+   await page.locator('[data-lead-view-toggle]').getByRole('button',{name:en?'Table':'Tabla',exact:true}).click();
    const bulk=page.locator('[data-lead-table-view]');await expect(bulk.locator('[data-lead-bulk-bar]')).toHaveCount(0);
    const before=await bulk.locator('[data-lead-table-row]').count();
    // Task and Managers columns, pinned columns and bulk assignment.
@@ -136,7 +136,7 @@ for(const language of ['es','en'] as const){
     await page.locator('[data-lead-table-view] [data-lead-pin="client"]').click();await expect(page.locator('[data-lead-table-view] [data-lead-pin="client"]')).toHaveAttribute('aria-pressed','false');
    }
    await bulk.locator(`[data-lead-select="${f.paint}"]`).check();await bulk.locator(`[data-lead-select="${f.roof}"]`).check();
-   await bulk.locator('[data-lead-bulk-assignee]').selectOption(f.owner.id);await bulk.locator('[data-lead-bulk-assign]').click();
+   await elegir(bulk.locator('[data-lead-bulk-assignee]'),f.owner.id);await bulk.locator('[data-lead-bulk-assign]').click();
    await expect(bulk.locator(`[data-lead-table-row="${f.paint}"] [data-lead-col="managers"]`)).not.toHaveText('—',{timeout:45000});
    await expect(bulk.locator('[data-lead-bulk-bar]')).toHaveCount(0);
    await bulk.locator(`[data-lead-select="${f.roof}"]`).check();
@@ -158,12 +158,12 @@ for(const language of ['es','en'] as const){
    await openLeads(page,language);
    const add=page.getByRole('button',{name:en?'Add lead':'Agregar solicitud',exact:true});await expect(add).toBeEnabled({timeout:45000});await add.click();
    const dialog=page.getByRole('dialog',{name:en?'Add lead':'Agregar solicitud',exact:true}),form=dialog.locator('[data-manual-lead-form]'),customer=form.getByLabel(en?'Customer':'Cliente',{exact:true});
-   await expect(customer.locator('option[value="cli-beto"]')).toHaveCount(1,{timeout:45000});
-   await customer.selectOption('cli-ana');
-   await form.locator('summary').filter({hasText:en?'More details':'Más datos'}).click();
+   await esperarOpcion(customer,'cli-beto',{},{timeout:45000});
+   await elegir(customer,'cli-ana');
+   await form.locator('[data-plegable] > button[aria-expanded]').filter({hasText:en?'More details':'Más datos'}).click();
    const address=form.getByLabel(en?'Address (optional)':'Dirección (opcional)',{exact:true}),same=form.locator('[data-lead-same-address]');
    await expect(same).toHaveCount(0);await expect(address).toHaveValue('');
-   await customer.selectOption('cli-beto');
+   await elegir(customer,'cli-beto');
    await expect(same).toBeChecked();await expect(address).toHaveValue('Avenida 2, San Jose');await expect(address).toBeDisabled();
    await same.uncheck();await expect(address).toBeEnabled();await address.fill('Otra calle 5');
    await same.check();await expect(address).toHaveValue('Avenida 2, San Jose');

@@ -1,7 +1,7 @@
 import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 import {simulateMetrics} from '../../src/lib/pro/ad-builder';
 
@@ -31,7 +31,7 @@ for(const language of ['es','en'] as const)test(`Pro 29: ad builder in sandbox w
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_company',empresa:'anuncios'}));
   const adb=page.locator('[data-company-ad-builder]');await expect(adb).toBeVisible({timeout:90000});
   await expect(adb.locator('[data-ad-builder-mode]')).toContainText(t('No se envía nada a Meta ni a Google','Nothing is sent to Meta or Google'));
-  await adb.locator('[data-adb-field="name"]').fill('Cocinas '+label);await adb.locator('[data-adb-field="province"]').selectOption('Heredia');await adb.locator('[data-adb-field="canton"]').fill('Barva');
+  await adb.locator('[data-adb-field="name"]').fill('Cocinas '+label);await elegir(adb.locator('[data-adb-field="province"]'),'Heredia');await adb.locator('[data-adb-field="canton"]').fill('Barva');
   await adb.locator('[data-adb-field="service"]').fill(t('Remodelación de cocinas','Kitchen remodeling'));await adb.locator('[data-adb-field="daily"]').fill('5000');await adb.locator('[data-adb-field="total"]').fill('50000');
   await adb.locator('[data-adb-field="start"]').fill(crDay(-3));await adb.locator('[data-adb-field="end"]').fill(crDay(20));
   await adb.locator('[data-adb-field="headline"]').fill(t('Su cocina nueva','Your new kitchen'));await adb.locator('[data-adb-field="body"]').fill(t('Cotice sin compromiso.','Get a free quote.'));
@@ -39,7 +39,7 @@ for(const language of ['es','en'] as const)test(`Pro 29: ad builder in sandbox w
   const build=adb.locator(`[data-adb-build="Cocinas ${label}"]`);await expect(build).toHaveAttribute('data-adb-status','draft');
   await build.locator('[data-adb-submit]').click();await expect(adb.locator('[data-adb-error]')).toBeVisible({timeout:60000});// no tracking link yet
   await expect(build).toHaveAttribute('data-adb-status','draft');
-  await build.getByRole('button',{name:t('Editar','Edit')}).click();await adb.locator('[data-adb-field="tracking"]').selectOption({index:1});await adb.locator('[data-adb-save]').click();
+  await build.getByRole('button',{name:t('Editar','Edit')}).click();await elegir(adb.locator('[data-adb-field="tracking"]'),{index:1});await adb.locator('[data-adb-save]').click();
   await expect(adb.locator('[data-adb-notice]')).toContainText(t('Borrador guardado','Draft saved'),{timeout:60000});
   await build.locator('[data-adb-submit]').click();await expect(build).toHaveAttribute('data-adb-status','review',{timeout:60000});
   await build.locator('[data-adb-publish]').click();await page.getByRole('button',{name:t('Publicar en sandbox','Publish in sandbox'),exact:true}).last().click();
