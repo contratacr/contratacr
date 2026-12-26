@@ -5495,6 +5495,11 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Con una cuenta suspendida, reseñar a un profesional: dice que la cuenta tiene una restricción temporal y que escriba a soporte, no "No pudimos completar la acción". En inglés, en inglés. Funciona sin encender nada.
 - [ ] Cambiar una reseña de un profesional que el equipo retiró: dice que fue retirada.
 
+## Bloquear y desbloquear en Mensajes (2026-12-26)
+
+- [ ] Una cuenta bloquea a otra desde el chat y la desbloquea: las dos vuelven a escribirse, y en Mi cuenta > Usuarios bloqueados ya no aparece.
+- [ ] Si las dos se bloquearon, la conversación se abre solo cuando las dos quitan su bloqueo.
+
 ## Archivos en R2 (apagado, `docs/infra/archivos-r2.md`)
 
 - [ ] Encendido en test: en Mensajes y en Soporte abrir una foto JPG, una HEIC desde iPhone, un PDF y una nota de voz, en web y en la app. Se ven igual que antes.
