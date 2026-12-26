@@ -53,7 +53,7 @@ import {dosPedidos} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {parteDelPedido,pideGrua,pideTraslado} from '@/lib/asistente/del-pedido';
 import {leerEstado,yaLoHizo} from '@/lib/asistente/ya-lo-hizo';
-import {afinar,avisoGrave,conZona,enPeligro,noEsPeligro,oficioDe,PELIGROS,peligroDicho,sinOficio as soloAviso,solasDePeligro,yaHerido,type Peligro} from '@/lib/asistente/peligro';
+import {afinar,avisoGrave,conZona,enPeligro,graveLeido,noEsPeligro,oficioDe,PELIGROS,peligroDicho,sinOficio as soloAviso,solasDePeligro,yaHerido,type Peligro} from '@/lib/asistente/peligro';
 import {avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import {saludUrgente,sinSolicitud as sinPublicar} from '@/lib/asistente/urgencia';
 import {enOtroTurno,pareceOtra,vuelveA} from '@/lib/asistente/volver';
@@ -239,7 +239,7 @@ const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|wa
 export async function POST(req:Request){
  const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conOpciones(atendida,dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
- const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',grave=!!riesgo&&(PELIGROS as readonly string[]).includes(riesgo)&&yaHerido(dicho.texto),aviso=riesgo?grave?avisoGrave(riesgo as Peligro,dicho.locale):avisoDeSeguridad(riesgo,dicho.locale):temaFijo(dicho.texto)==='emergencia'?fija:'';
+ const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',grave=!!riesgo&&(PELIGROS as readonly string[]).includes(riesgo)&&yaHerido(dicho.texto),aviso=riesgo?grave?avisoGrave(deRegla?riesgo as Peligro:graveLeido(riesgo as Peligro,dicho.texto),dicho.locale):avisoDeSeguridad(riesgo,dicho.locale):temaFijo(dicho.texto)==='emergencia'?fija:'';
  if(!aviso||dicho.avisos.includes(aviso))return r;
  // Somebody is already hurt: 9-1-1 first, with no «if», and no list under it.
  if(grave&&(r.ok||r.status===429||r.status===503))return Response.json({replies:[{kind:'answer',text:aviso}],group:'general'},{headers});
