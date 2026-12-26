@@ -19,10 +19,11 @@ export function useStoredSimpleMode():boolean|null{
 }
 
 let asked:Promise<void>|null=null;
-/** The stored value, and one request per page load for the server's (a business section calls this; Mi panel's header does not). */
-export function useProSimpleModeState():boolean|null{
+/** The stored value, and one request per page load for the server's. `ask` false: only the stored value (Mi panel passes
+ * it outside the business space, so an account without a business never asks). */
+export function useProSimpleModeState(ask=true):boolean|null{
  const stored=useStoredSimpleMode();
- useEffect(()=>{asked??=fetch('/api/pro/field-flow',{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();const body=await response.json() as {simpleMode?:unknown};if(typeof body.simpleMode==='boolean')storeSimpleMode(body.simpleMode);}).catch(()=>{asked=null;unreachable=true;window.dispatchEvent(new Event(SIMPLE_EVENT));});},[]);
+ useEffect(()=>{if(!ask)return;asked??=fetch('/api/pro/field-flow',{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();const body=await response.json() as {simpleMode?:unknown};if(typeof body.simpleMode==='boolean')storeSimpleMode(body.simpleMode);}).catch(()=>{asked=null;unreachable=true;window.dispatchEvent(new Event(SIMPLE_EVENT));});},[ask]);
  return stored;
 }
 /** Saves «Modo sencillo» alone (the WhatsApp texts and the tracking statuses stay as they are). False when it could not be saved. */

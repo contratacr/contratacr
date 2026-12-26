@@ -82,7 +82,7 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   }
 
   // Nada se borra: la dirección de una sección oculta abre su pantalla dentro de Mi panel, con su nombre, sin 404 ni rebote.
-  for(const [query,titulo] of [['tab=pro_hours','Horas'],['tab=pro_files','Archivos'],['tab=pro_payments','Pagos'],['tab=pro_company&empresa=proveedores','Proveedores'],['tab=pro_company&empresa=sitio','Sitio web'],['tab=pro_company&empresa=plantillas','Plantillas'],['tab=pro_tools&grupo=marketing','Marketing'],['tab=pro_tools&grupo=soon','Próximamente']] as const){
+  for(const [query,titulo] of [['tab=pro_hours','Horas'],['tab=pro_files','Archivos'],['tab=pro_payments','Facturas y pagos'],['tab=pro_company&empresa=proveedores','Proveedores'],['tab=pro_company&empresa=sitio','Sitio web'],['tab=pro_company&empresa=plantillas','Plantillas'],['tab=pro_tools&grupo=marketing','Marketing'],['tab=pro_tools&grupo=soon','Próximamente']] as const){
    await gotoOK(page,'/es/dashboard/pro?'+query);
    await expect(page.locator('[data-dashboard-current]'),query).toBeVisible({timeout:60000});
    await expect(proSpaceTitle(page),query).toHaveText(titulo,{timeout:60000});
@@ -104,6 +104,10 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   await expect(entradas(page,'marketing')).toHaveText(['Perfil público','Formulario de contacto','Sitio web','Trabajos realizados','Resultados de marketing'],{timeout:60000});
 
   // Al volver a entrar el modo se conserva (se guardó en el negocio, no solo en este navegador).
+  await page.evaluate(()=>localStorage.removeItem('pro-simple-mode'));
+  // En un navegador que no conoce el modo, una sección abierta por su dirección igual toma su nombre sencillo.
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_billing');
+  await expect(proSpaceTitle(page)).toHaveText('Facturas y pagos',{timeout:60000});
   await page.evaluate(()=>localStorage.removeItem('pro-simple-mode'));
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
   await expect(grupos(page)).toHaveCount(4,{timeout:60000});

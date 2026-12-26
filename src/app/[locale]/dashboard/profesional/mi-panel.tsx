@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import { reconnectingImport } from "@/lib/reconnecting-import";
 import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
 import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
-import {useStoredSimpleMode} from "@/lib/pro/simple-mode-client";
+import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
 import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
@@ -1516,8 +1516,9 @@ export default function DashboardPage() {
   // ContrataCR Pro inside Mi panel (owner 2026-12-12): a business group's screen is titled by the group, a section by its
   // menu entry («Proveedores», «Sitio web»…). Never «ContrataCR Pro» or «Inicio de Pro».
   const proPanelTab = proEnabled && (activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab));
-  // «Modo sencillo»: four entries take the name of what they hold («Facturas y pagos», «Trabajos»…). Read from this browser, no request.
-  const modoSencillo = useStoredSimpleMode() === true;
+  // «Modo sencillo»: four entries take the name of what they hold («Facturas y pagos», «Trabajos»…). Read from this browser;
+  // inside a business screen it also asks the server once, so a section opened by its address on a new device gets its name.
+  const modoSencillo = useProSimpleModeState(proPanelTab) === true;
   // A section that puts its own «+» / «…» in the header gets ONE slot, in the header shown at this width.
   const phoneLayout = useIsProPhone();
   const proHeaderSlot = proPanelTab ? PANEL_PRO_HEADER_SLOTS[activeTab] ?? null : null;

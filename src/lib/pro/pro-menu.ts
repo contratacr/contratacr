@@ -37,8 +37,8 @@ function proMenuCatalog(en:boolean,placeHub:ProPlaceHub|null|undefined,sencillo:
    {key:'agenda',label:l('Citas','Appointments'),tab:'pro_agenda',icon:CalendarDays},
    {key:'quotes',label:l('Cotizaciones','Quotes'),tab:'quotes',icon:FileSignature},
    {key:'billing',label:s('Facturación','Invoice drafts','Facturas y pagos','Invoices and payments'),tab:'pro_billing',icon:ReceiptText},
-   // In «Modo sencillo» payments are the «Pagos» tab of «Facturas y pagos».
-   {key:'payments',label:l('Pagos','Payments'),tab:'pro_payments',icon:Wallet,avanzado:true},
+   // In «Modo sencillo» payments are the «Pagos» tab of «Facturas y pagos», so that screen keeps that name.
+   {key:'payments',label:s('Pagos','Payments','Facturas y pagos','Invoices and payments'),tab:'pro_payments',icon:Wallet,avanzado:true},
    // Customer messages: the «Comentarios» tab of the notification center (the header flyout links there too).
    {key:'messages',label:l('Mensajes','Messages'),tab:'pro_notifications',extra:{pestana:'comments'},icon:MessageSquare,avanzado:true},
   ]},
@@ -112,7 +112,7 @@ export function proCompanyViewTitle(en:boolean,view:string|null,sencillo=false):
 /** The group and entry of the current address (tab + parameters), for the title and «←» of a section. */
 export function proMenuLocate(en:boolean,placeHub:ProPlaceHub|null|undefined,tab:string,params:{get:(key:string)=>string|null},sencillo=false):{group:ProMenuGroup;item:ProMenuItem}|null{
  // «Modo sencillo» first; a section it hides (opened by its address) is found in the whole menu, so it keeps its title and «←».
- for(const groups of sencillo?[proMenuGroups(en,placeHub,true),proMenuCatalog(en,placeHub,false)]:[proMenuCatalog(en,placeHub,false)]){
+ for(const groups of sencillo?[proMenuGroups(en,placeHub,true),proMenuCatalog(en,placeHub,true)]:[proMenuCatalog(en,placeHub,false)]){
   const all=groups.flatMap(group=>group.items);
   for(const group of groups)for(const item of group.items)if(proHubItemActive(item,all,tab,params))return {group,item};
  }

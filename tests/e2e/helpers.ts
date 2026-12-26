@@ -743,3 +743,12 @@ export async function proRecordEdit(card: Locator, name = "Editar") {
   await card.locator('button[aria-haspopup="menu"]').click();
   await card.page().getByRole("menuitem", { name, exact: true }).click();
 }
+
+/** Pagos › the status filter: a group of buttons named «Mostrar pagos» (it was a native select). */
+export const PRO_PAYMENT_FILTERS = {
+  all: ["Todos", "All"], available: ["Con saldo disponible", "Available amount"], applied: ["Totalmente aplicados", "Fully applied"],
+  reversed: ["Anulados", "Reversed"], undated: ["Sin fecha efectiva", "Missing payment date"],
+} as const;
+export function proPaymentFilter(scope: Page | Locator, value: keyof typeof PRO_PAYMENT_FILTERS, en = false) {
+  return scope.getByRole("group", { name: en ? "Show payments" : "Mostrar pagos", exact: true }).getByRole("button", { name: PRO_PAYMENT_FILTERS[value][en ? 1 : 0], exact: true });
+}
