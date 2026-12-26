@@ -3,14 +3,14 @@
 import {QuoteChangeRequests} from "@/components/pro/quote-change-requests";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CopyPlus, Trash2, Undo2 } from "lucide-react";
+import { CheckCircle2, CopyPlus, Trash2, Undo2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { formatFullPersonName } from "@/lib/display-name";
 import { cantidadDeRenglon, conIdioma, desgloseQuote, dineroDeQuote, enDolaresQuote, isQuoteExpired, montoDeRenglon, notaDelTotal, totalDeQuote, numeroCotizacion, type Quote } from "@/lib/quotes";
 import { Button } from "@/components/ui/button";
 import { MenuFicha } from "@/components/ui/menu-ficha";
-import { BotonCompartirCotizacion, BotonDescargarCotizacion, QuoteShare } from "@/components/quotes/quote-share";
+import { BotonCompartirCotizacion, BotonDescargarCotizacion, QuoteShare, useHojaParaCompartir } from "@/components/quotes/quote-share";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 
 const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
@@ -32,7 +32,7 @@ export function Totales({ quote }: { quote: Pick<Quote, "subtotal" | "tax_amount
       <div className={`flex items-baseline justify-between text-[17px] font-extrabold text-[#162543] ${aparte ? "mt-2.5 border-t border-[#e5e7eb] pt-2.5" : ""}`}>
         <span>{t("total")}</span><span>{dineroDeQuote(quote, m.total)}</span>
       </div>
-      {nota && <p className="mt-0.5 text-right text-[12px] font-semibold text-[#68778d]">{nota}</p>}
+      {nota && <p className="mt-0.5 text-right text-[13px] font-semibold text-[#52627a]">{nota}</p>}
     </div>
   );
 }
@@ -55,6 +55,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
   const responseListener=useRef(onResponseStateChange);
   useEffect(()=>{responseListener.current=onResponseStateChange;},[onResponseStateChange]);
   useEffect(()=>{responseListener.current?.({dirty:false,busy:busy||uncertain});return()=>responseListener.current?.({dirty:false,busy:false});},[busy,uncertain]);
+  const conHoja = useHojaParaCompartir();
   const requestQuote=PRO_UI_ENABLED&&!!quote.source_request_id&&!!quote.updated_at;
   const expirada = isQuoteExpired(quote), deEl = conIdioma(quote, locale);
   // La cotización es un documento: no hay nada que "esperar". Solo se avisa
@@ -146,6 +147,16 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
         footerNotice={proActions}
         footerClassName="flex-row flex-wrap items-center gap-2 sm:justify-end">
         <div className="flex flex-col gap-4">
+          {/* Just made: it is ready, and what comes next. */}
+          {recienCreada && (
+            <div role="status" data-testid="cotizacion-lista" className="flex items-start gap-3 rounded-2xl bg-[#ecfdf3] px-4 py-3">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#067647]" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-extrabold text-[#067647]">{t("createdTitle")}</span>
+                <span className="mt-0.5 block text-[14px] leading-5 text-[#1f5c40]">{t(conHoja ? "createdShare" : "createdDownload")}</span>
+              </span>
+            </div>
+          )}
           {/* Para el profesional, primero cómo mandarla: es a lo que viene. */}
           {!recienCreada && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
@@ -153,17 +164,16 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
               {fecha && quote.status === "sent" && <span className="text-[#68778d]">{t("validUntil", { date: fecha })}</span>}
             </div>
           )}
-          {!recienCreada && role === "pro" && (quote.client_name || quote.title) && (
-            <p className="text-[14px] leading-6 text-[#52627a]">
-              {quote.client_name && <span className="font-bold text-[#162543]">{formatFullPersonName(quote.client_name)}</span>}
-              {quote.client_name && quote.title && " · "}
-              {quote.title}
-            </p>
+          {role === "pro" && (quote.client_name || quote.title) && (
+            <div className="min-w-0 break-words text-[14px] leading-6 text-[#52627a]">
+              {quote.client_name && <p className="text-[15px] font-bold text-[#162543]">{formatFullPersonName(quote.client_name)}</p>}
+              {quote.title && <p>{quote.title}</p>}
+            </div>
           )}
           <div className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb]">
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[14px]">
-                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}{" "}<span className="ml-0.5 whitespace-nowrap text-[12px] text-[#68778d]">{cantidadDeRenglon(deEl, it)}</span></span>
+                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}{" "}<span className="ml-0.5 whitespace-nowrap text-[13px] text-[#52627a]">{cantidadDeRenglon(deEl, it)}</span></span>
                 <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(deEl, it) ?? t("itemFree")}</span>
               </div>
             ))}
@@ -173,7 +183,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
               los botones y no se sabía qué era. */}
           {quote.notes && (
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#8fa1b6]">{t("notesHeading")}</p>
+              <p className="text-[13px] font-bold text-[#52627a]">{t("notesHeading")}</p>
               <p className="ccr-justificado mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
             </div>
           )}
