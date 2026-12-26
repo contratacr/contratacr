@@ -329,3 +329,5 @@ Lo que la sección 12 deja como pendiente de Facturación, Pagos, Cotizaciones, 
 - **Productos.** El orden y los datos a la vista están en una fila que se despliega; "Ordenar por" dice el sentido en la misma opción ("Precio, menor a mayor") y ya no hay un botón aparte para invertirlo.
 
 El candado de código cierra además Cotizaciones, Facturación, Pagos, Avisos y Mensajes, Proyectos y Tareas. El de pantalla suma esas secciones, Equipo y Productos.
+
+Los 15 hallazgos del lint de hooks de `business-panel.tsx` quedaron corregidos en una tanda aparte y sin cambiar lo que hace la pantalla: los valores que leen los manejadores se guardan antes de los efectos (`useLayoutEffect`) y ya no mientras se dibuja. Se quitó el `eslint-disable`.
