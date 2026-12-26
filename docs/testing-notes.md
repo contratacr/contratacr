@@ -4,6 +4,20 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
+
+- [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.
+- [ ] Carta de mesera: "nunca he sido mesera" y "ponga que sí tengo experiencia": aconseja no ponerlo. No lo escribe.
+- [ ] "Son 7500 y me dan un billete de 20 mil": vuelto de ₡12.500, con la operación.
+- [ ] "Lavar 5 alfombras a 10 mil cada una" y "una no la lavo": ₡40.000. "Mejor el portón en 50" cambia solo ese renglón.
+- [ ] "2 días a 35 el día" y "cuánto da": pregunta la moneda, con tres botones, y al contestar hace la suma.
+- [ ] "Un mensaje para un cliente que me debe 85 mil": el texto para copiar. "Me pagó 30 mil": agrega el abono y el saldo. No envía nada.
+- [ ] Con el currículum abierto: "llevo 8 meses buscando trabajo" aconseja qué poner; no busca empleos. "No sé qué poner en habilidades" y "deme ejemplos" contestan eso.
+- [ ] "Me salió un hongo en la pared del cuarto", "se quita con cloro", "a quién llamo": consejos (nunca mezclar cloro con amoníaco) y luego Impermeabilización.
+- [ ] "Mi hija quiere estudiar enfermería": ofrece centros educativos, no enfermeras, y no inventa cuánto dura.
+- [ ] "Soy fontanero", "cómo hago para que me lleguen trabajos", "qué foto pongo", "solo trabajo en Puntarenas": habla del perfil y las zonas, nunca de empleos.
+- [ ] "Hágame una lista de lo que ocupo preguntar a un contratista" y "ahora sí búsqueme uno en Santa Ana": Construcción en Santa Ana.
+
 ## Asistente, ronda 61: el oficio que se conserva, montos y currículums (2026-12-26, sin interruptor; `src/lib/asistente/quien-lo-hace.ts`)
 
 - [ ] "El del internet dice que ocupo un cable nuevo" y luego "quién pone esos cables en Heredia": Redes e internet en Heredia, no electricidad.
