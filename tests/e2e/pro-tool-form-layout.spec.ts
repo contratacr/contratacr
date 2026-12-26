@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow} from './helpers';
+import {expectNoHorizontalOverflow,esperarElegido} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 // Read-only UI audit after disposable fixture setup: no form is submitted.
@@ -60,7 +60,7 @@ for(const language of ['es','en'] as const)test(`Pro form controls and layout ac
    if(form.name==='quote')await expect(page).toHaveURL(/[?&]nuevaEstimacion=[0-9a-f-]{36}/);
    if(form.name==='frequent-service'){const create=page.getByRole('button',{name:language==='en'?'New frequent service':'Nuevo servicio frecuente',exact:true});await expect(create).toBeEnabled({timeout:45000});await create.click();}
    const dialog=form.name==='quote'?page.getByRole('dialog',{name:language==='en'?'New private quote':'Nueva cotización privada',exact:true}):page.getByRole('dialog').last();
-   if(form.name==='quote')await expect(dialog.getByLabel(language==='en'?'Customer':'Cliente',{exact:true})).toHaveValue('layout-client');
+   if(form.name==='quote')await esperarElegido(dialog.getByLabel(language==='en'?'Customer':'Cliente',{exact:true}),'layout-client');
    await expect(dialog.locator('input:not([type="hidden"]):visible').first()).toBeVisible();
    if(form.name.endsWith('client')){await expect(dialog.getByRole('combobox',{name:language==='en'?'Country':'País',exact:true})).toBeVisible();}
    if(form.name==='edit-client')await expect(dialog.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Layout customer');

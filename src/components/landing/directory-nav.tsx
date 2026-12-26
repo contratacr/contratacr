@@ -81,7 +81,7 @@ export function useThemes(locale: string): Theme[] {
 /** Footer row of the Categorías menu with the directory on. */
 export function CategoriesMenuFooter({ locale, onNavigate }: { locale: string; onNavigate: () => void }) {
   return (
-    <div className="mt-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-3">
+    <div className="ccr-par-botones mt-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-3">
       <Link href="/categorias" onClick={onNavigate} className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#009FD9] hover:underline">
         <Compass className="h-4 w-4" aria-hidden />{pick(TXT.allCategories, locale)}
       </Link>
@@ -259,7 +259,7 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
           <button type="button" data-quick-nav-back aria-label={floating.back ?? "Volver"}
             onClick={() => volverDeLosResultados(esPantallaDeResultados, () => router.push("/"))}
             className="ccr-boton-tactil grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
-            <ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />
+            <ArrowLeft className="h-6 w-6" strokeWidth={2.5} aria-hidden />
           </button>
         ) : (
           <button type="button" data-quick-nav-menu onClick={(e) => toggleBrandMenu(e.currentTarget)} aria-label={t("menu")}

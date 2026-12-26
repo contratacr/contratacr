@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { JobPostForm } from "@/components/jobs/job-post-form";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { leerBorrador } from "@/lib/borrador-sin-sesion";
+import MarcoDeCarga from "@/app/[locale]/empleos/publicar/loading";
 
 type Inicial = NonNullable<Parameters<typeof JobPostForm>[0]["initialJob"]>;
 
@@ -23,7 +24,8 @@ export function JobPostFormConBorrador({ professionalId, clientEmployer = null, 
     });
     return () => { vivo = false; };
   }, [conBorrador]);
-  if (!listo) return <div className="min-h-dvh bg-white" />;
+  // While the draft is read: the form's own frame (header, card, bottom bar), the same one the route shows, not a blank screen.
+  if (!listo) return <MarcoDeCarga />;
   return (
     <>
       {inicial && (professionalId || clientEmployer) && <AvisoDeBorrador texto={tBorrador("empleo")} />}

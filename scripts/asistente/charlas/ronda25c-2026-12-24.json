@@ -1,0 +1,204 @@
+[
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "cotización para un cliente",
+   "pintar la sala y el comedor 185 mil",
+   "no eso es todo",
+   "es para doña Marielos Quesada",
+   "me tiene que dar la mitad de adelanto",
+   "listo"
+  ],
+  "e": "1 x Pintar sala y comedor, 185000. Total 185000 CRC. Cliente: Marielos Quesada. Adelanto 50% = 92500. Validez: sin indicar."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "quiero hacer una cotizacion",
+   "instalacion de 6 tomacorrientes a 8500 cada uno",
+   "agregue cambio del breaker principal treinta y cinco mil",
+   "para Josué Alvarado",
+   "válida por 15 días",
+   "listo"
+  ],
+  "e": "6 x Instalación de tomacorriente @8500 = 51000; 1 x Cambio de breaker principal 35000. Total 86000 CRC. Cliente: Josué Alvarado. Sin adelanto. Validez 15 días (hasta 2027-01-08)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "hagame una cotizacion porfa",
+   "es para don Gerardo de la ferreteria",
+   "chapia del lote cuarenta mil y botada de desechos 15 mil",
+   "ah no la chapia son 45 mil no 40",
+   "listo"
+  ],
+  "e": "1 x Chapia del lote 45000; 1 x Botada de desechos 15000. Total 60000 CRC. Cliente: don Gerardo (de la ferretería). Sin adelanto ni validez."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "cotizacion para un cliente",
+   "fabricar mueble de cocina en melamina 650000",
+   "no nada mas",
+   "Karla Vindas",
+   "ya me dio 200 mil de adelanto",
+   "válida un mes",
+   "listo"
+  ],
+  "e": "1 x Mueble de cocina en melamina 650000. Total 650000 CRC. Cliente: Karla Vindas. Adelanto 200000 ya pagado (saldo 450000). Validez un mes (hasta 2027-01-24)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "nueva cotizacion",
+   "mantenimiento de 3 aires acondicionados a 25 mil cada uno",
+   "la revision del cuarto aire va gratis",
+   "cliente Hotel Brisas del Mar",
+   "listo"
+  ],
+  "e": "3 x Mantenimiento de aire acondicionado @25000 = 75000; 1 x Revisión del cuarto aire, 0 (gratis). Total 75000 CRC. Cliente: Hotel Brisas del Mar."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "necesito pasar una cotizacion",
+   "cambio de llantas delanteras dos a 42 mil cada una mas alineado 12000",
+   "para Randall Mora",
+   "hágale un 10 por ciento de descuento",
+   "listo"
+  ],
+  "e": "2 x Llanta delantera (cambio) @42000 = 84000; 1 x Alineado 12000. Subtotal 96000, descuento 10% = 9600. Total 86400 CRC. Cliente: Randall Mora."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "cotizacion",
+   "queque de tres leches para 40 personas 38000 y 50 cupcakes a 900",
+   "es para la señora Yorleny",
+   "adelanto de 30000",
+   "válida hasta el 31 de diciembre",
+   "listo"
+  ],
+  "e": "1 x Queque tres leches para 40 personas 38000; 50 x Cupcake @900 = 45000. Total 83000 CRC. Cliente: Yorleny. Adelanto 30000. Validez hasta 2026-12-31."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "quiero cotizar un trabajo",
+   "reparar gotera en el techo y cambiar 4 laminas todo en noventa y cinco mil",
+   "no",
+   "Luis Diego Araya",
+   "el pago es 40 por ciento para materiales y el resto al terminar",
+   "listo"
+  ],
+  "e": "1 x Reparación de gotera y cambio de 4 láminas 95000 (precio global, no multiplicar). Total 95000 CRC. Cliente: Luis Diego Araya. Adelanto 40% = 38000, saldo 57000 al terminar."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "cotizacion para un cliente",
+   "fotos para quinceaños 120 mil",
+   "tambien video",
+   "para Silvia Rojas",
+   "listo"
+  ],
+  "e": "Ambiguo: falta el precio del video. Preguntar cuánto cuesta el video (o si va incluido en los 120000) antes de cerrar. Fotos quinceaños 120000 CRC, cliente Silvia Rojas."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "hagamos una cotizacion",
+   "12 metros de ceramica instalada a 9 mil el metro",
+   "y el zocalo son 18 mil",
+   "cliente Esteban Chacón",
+   "deme 8 dias de validez",
+   "listo"
+  ],
+  "e": "12 x Cerámica instalada (m2) @9000 = 108000; 1 x Zócalo 18000. Total 126000 CRC. Cliente: Esteban Chacón. Validez 8 días (hasta 2027-01-01). Sin adelanto."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "I want to make a quote",
+   "deep clean of a 3 bedroom house 75000 colones",
+   "thats it",
+   "client is Megan Carter",
+   "50 percent deposit",
+   "done"
+  ],
+  "e": "1 x Deep clean, 3 bedroom house 75000. Total 75000 CRC. Client: Megan Carter. Deposit 50% = 37500."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "quote for a client please",
+   "weekly pool cleaning four visits at $35 each",
+   "plus a new pump filter 60 dollars",
+   "its for Tom Becker",
+   "good for 2 weeks",
+   "done"
+  ],
+  "e": "4 x Pool cleaning visit @35 = 140; 1 x Pump filter 60. Total 200 USD. Client: Tom Becker. Valid 2 weeks (until 2027-01-07)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "new quote",
+   "for Priya and Sam",
+   "move furniture from Escazu to Atenas ninety thousand",
+   "actually make it eighty five thousand",
+   "they already paid 20000",
+   "done"
+  ],
+  "e": "1 x Furniture move Escazú to Atenas 85000. Total 85000 CRC. Client: Priya and Sam. Deposit 20000 already paid (balance 65000)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "can you make me a quote",
+   "10 private spanish lessons at 12000 each first one is free",
+   "student is Karen Liu",
+   "valid until January 15",
+   "done"
+  ],
+  "e": "9 x Private Spanish lesson @12000 = 108000; 1 x First lesson 0 (free). Total 108000 CRC. Client: Karen Liu. Valid until 2027-01-15. No deposit."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "i need a quote for a customer",
+   "dog grooming for two dogs 18 dollars each and nail trim free",
+   "customer name is Bill Novak",
+   "done"
+  ],
+  "e": "2 x Dog grooming @18 = 36; 1 x Nail trim 0 (free). Total 36 USD. Client: Bill Novak. No deposit, no validity."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "I want to make a quote",
+   "build a wooden deck 2400 dollars",
+   "no",
+   "for Rachel Adams",
+   "half up front and the rest when its finished, quote valid 30 days",
+   "done"
+  ],
+  "e": "1 x Wooden deck 2400. Total 2400 USD. Client: Rachel Adams. Deposit 50% = 1200, balance on completion. Valid 30 days (until 2027-01-23)."
+ }
+]

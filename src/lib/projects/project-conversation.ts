@@ -1,5 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendDirectMessage } from "@/lib/direct-chat/envio";
+import { avisarCambio, copiarCambio } from "@/lib/direct-chat/sin-leer-copia";
+import { despuesDeResponder } from "@/lib/after-response";
+import { avisarBandeja, avisarMensajePorId } from "@/lib/realtime/emitir";
 
 /**
  * La conversación de /mensajes entre el cliente y UN profesional, con la solicitud como origen (contexts, migración
@@ -23,6 +27,9 @@ export async function ensureProjectConversation(db: Db, input: {
 }): Promise<{ id: string; blocked: boolean } | null> {
   if (input.clientId === input.professionalProfileId) return null;
   const origin = { type: input.proposalId ? "proposal" : "project", projectId: input.projectId, ...(input.proposalId ? { proposalId: input.proposalId } : {}), title: input.title, at: new Date().toISOString() };
+  // Their unread number is about to change (docs/infra/sin-leer-d1.md): one that was deleted on some side comes back with whatever it had, and the
+  // message of postCardMessage follows at once. The note covers both, and the copy of the minute ends it.
+  await avisarCambio([input.clientId, input.professionalProfileId]);
   const { data: open } = await db.from("direct_conversations").select("id, contexts")
     .eq("client_id", input.clientId).eq("professional_id", input.professionalId).eq("status", "open")
     .order("last_message_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
@@ -38,6 +45,7 @@ export async function ensureProjectConversation(db: Db, input: {
       void _a; void _b;
       ({ error } = await db.from("direct_conversations").update(sinBorrado).eq("id", row.id));
     }
+    avisarBandeja([input.clientId, input.professionalProfileId], row.id);
     return { id: row.id, blocked: false };
   }
   const { data: blocked } = await db.from("direct_conversations").select("id")
@@ -54,6 +62,7 @@ export async function ensureProjectConversation(db: Db, input: {
   let { data: inserted, error } = await db.from("direct_conversations").insert({ ...base, contexts: [origin] }).select("id").single();
   if (error) ({ data: inserted, error } = await db.from("direct_conversations").insert(base).select("id").single());
   if (error || !inserted) return null;
+  avisarBandeja([input.clientId, input.professionalProfileId], (inserted as { id: string }).id);
   return { id: (inserted as { id: string }).id, blocked: false };
 }
 
@@ -66,19 +75,20 @@ export async function postCardMessage(db: Db, input: {
   senderId: string;
   body: string;
   card: Record<string, unknown> & { type: string };
+  /** The key of the send: a retry of the same request or proposal leaves one card. */
+  key?: string | null;
+  content?: unknown;
 }): Promise<string | null> {
-  const { data, error } = await db.rpc("send_direct_message_atomic", {
-    p_conversation_id: input.conversationId,
-    p_sender_id: input.senderId,
-    p_body: input.body.slice(0, 2000),
-    // Explícito, como en /api/direct-chat: con solo tres argumentos la llamada es ambigua entre la versión vieja de
-    // tres y la de adjuntos (y la de 660, que suma p_card con valor por omisión).
-    p_attachment_urls: [],
+  const { message, replayed, error } = await sendDirectMessage(db, {
+    conversationId: input.conversationId, senderId: input.senderId, body: input.body.slice(0, 2000), key: input.key, content: input.content,
   });
   if (error) { console.error("[project-conversation] send failed:", error.message); return null; }
-  const message = (Array.isArray(data) ? data[0] : data) as { id?: string } | null;
   if (!message?.id) return null;
+  // Saved by an earlier call, with its card: it stays as the other person already saw it.
+  if (replayed && message.card) return message.id;
   const { error: cardError } = await db.from("direct_messages").update({ card: input.card }).eq("id", message.id);
   if (cardError) console.error("[project-conversation] card not saved (650 pending?):", cardError.message);
+  despuesDeResponder(copiarCambio(), "project-conversation:copia");
+  avisarMensajePorId(db, input.conversationId, input.senderId);
   return message.id;
 }

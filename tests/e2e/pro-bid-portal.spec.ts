@@ -6,7 +6,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Row 53: vendor portal. Single-use random invitation link (only its keyed hash stored), expiry,
@@ -60,7 +60,7 @@ for(const language of ['es','en'] as const)test(`Bid vendor portal: single-use l
   const panel=page.locator('[data-bid-detail="LIC-0001"] [data-bid-portal-links]');await expect(panel).toBeVisible({timeout:60000});
   await expect(panel.getByRole('heading',{name:en?'Vendor portal':'Portal de proveedores'})).toBeVisible();await expect(panel).toContainText(en?'ContrataCR does not send anything.':'ContrataCR no envía nada.');
   const card=panel.locator('[data-bid-portal-vendor="Ferretería Central"]');await expect(card.locator('[data-bid-portal-link-status]')).toHaveAttribute('data-bid-portal-link-status','none');
-  await card.getByLabel(en?'Valid for':'Vigencia').selectOption('7');
+  await elegir(card.getByLabel(en?'Valid for':'Vigencia'),'7');
   const created=page.waitForResponse(response=>new URL(response.url()).pathname===links&&response.request().method()==='POST');
   await card.getByRole('button',{name:en?'Create link':'Crear enlace'}).click();const createdBody=await (await created).json();
   const url=await card.locator('[data-bid-portal-url]').inputValue();const pagePath=`${origin}${en?'/en':''}/licitacion-proveedor`;expect(url).toMatch(new RegExp(`^${pagePath}#acceso=[A-Za-z0-9_-]{43}$`));

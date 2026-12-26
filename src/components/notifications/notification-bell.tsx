@@ -1,5 +1,6 @@
 "use client";
 
+import { Contador } from "@/components/ui/contador";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
@@ -19,6 +20,9 @@ import { NOTIFICATION_BELL_EVENT, frescuraDeAvisos, pedirAvisos, pedirTotalSinLe
 import { avisosRecordados, avisosRecordadosEn, recordarAvisos } from "@/hooks/use-avisos-por-ver";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
 import { useNativeApp } from "@/hooks/use-native-app";
+
+/** Avisos de un mensaje: la fila dice quién escribió además del texto. */
+const DE_UN_CHAT = new Set(["direct_message", "dir_message_received"]);
 
 type Notification = {
   id: string;
@@ -311,7 +315,8 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
         )}
         <span className="min-w-0 flex-1">
           <span className={cn("block text-[13.5px] leading-snug", item.read ? "font-medium text-[#374151]" : "font-semibold text-[#162543]")}>
-            {copy.message || copy.title}
+            {/* De un mensaje, quién escribió y qué dice: el texto solo no lo dice. */}
+            {DE_UN_CHAT.has(item.type) && copy.message ? <><strong className="font-bold">{copy.title}</strong>: {copy.message}</> : copy.message || copy.title}
           </span>
           <span className={cn("mt-0.5 block text-[12px] font-semibold", item.read ? "text-[#94a3b8]" : "text-[#0089bb]")}>
             {formatRelativeOrDate(item.created_at, locale)}
@@ -403,11 +408,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
       >
         <span className="relative inline-flex">
           <Bell className="h-5 w-5" />
-          {unreadCount > 0 && (
-            <span className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
+          <Contador valor={unreadCount} sobreIcono />
         </span>
       </button>
       {menuOpen && (nativeApp && portalHost ? createPortal(menuPanel, portalHost) : menuPanel)}

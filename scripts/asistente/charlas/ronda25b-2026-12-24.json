@@ -1,0 +1,262 @@
+[
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "hacer una cotizacion",
+   "pintar la sala y el comedor ciento ochenta mil",
+   "no eso es todo",
+   "es para doña Marielos Quesada",
+   "piden la mitad de adelanto y vale por quince dias",
+   "listo"
+  ],
+  "e": "1 x Pintar sala y comedor, ₡180.000. Total ₡180.000 CRC. Cliente: Marielos Quesada. Adelanto 50% = ₡90.000. Validez 15 días (hasta 2027-01-08)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "quiero hacer una cotizacion",
+   "instalacion de 6 lamparas led a 8500 cada una",
+   "si otra",
+   "cambiar el breaker principal 35 mil",
+   "no, el cliente es Esteban Rojas",
+   "listo"
+  ],
+  "e": "6 x Instalación de lámpara LED a ₡8.500 = ₡51.000; 1 x Cambio de breaker principal ₡35.000. Total ₡86.000 CRC. Cliente: Esteban Rojas. Sin adelanto ni validez indicados."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "nueva cotizacion",
+   "cambio de techo del corredor 300 mil",
+   "para don Gerardo",
+   "300 mil si y que me deposite 100 mil antes de empezar",
+   "listo"
+  ],
+  "e": "1 x Cambio de techo del corredor ₡300.000. Total ₡300.000 CRC (el 300 mil repetido confirma el monto, no se suma). Cliente: Gerardo. Adelanto ₡100.000."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "hacer cotizacion",
+   "limpieza de tanque septico cuarenta y cinco mil",
+   "agrego otro",
+   "la revision de las cajas de registro va gratis",
+   "es pa Yorleni Vargas",
+   "ya"
+  ],
+  "e": "1 x Limpieza de tanque séptico ₡45.000; 1 x Revisión de cajas de registro ₡0 (gratis). Total ₡45.000 CRC. Cliente: Yorleni Vargas."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "cotizacion porfa",
+   "mueble de cocina en melamina 650 mil",
+   "ay no perdon son 685 mil",
+   "cliente Kattia Solano",
+   "adelanto del 60 por ciento y el resto contra entrega",
+   "done"
+  ],
+  "e": "1 x Mueble de cocina en melamina ₡685.000 (corrige 650.000). Total ₡685.000 CRC. Cliente: Kattia Solano. Adelanto 60% = ₡411.000. Condición de pago: saldo ₡274.000 contra entrega."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "quiero cotizar",
+   "25 metros de ceramica instalada a 9 mil el metro",
+   "otro trabajo seria botar el piso viejo 60 mil",
+   "no mas es para Luis Diego Mora",
+   "le hago un 10 por ciento de descuento",
+   "vale un mes",
+   "listo"
+  ],
+  "e": "25 m x Cerámica instalada a ₡9.000 = ₡225.000; 1 x Demolición de piso viejo ₡60.000. Subtotal ₡285.000, descuento 10% ₡28.500, total ₡256.500 CRC. Cliente: Luis Diego Mora. Validez 1 mes (hasta 2027-01-24)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "hacer una cotización",
+   "mantenimiento de 4 aires acondicionados 25 mil cada uno pero el cuarto va de regalia",
+   "no",
+   "Hotel Las Brisas",
+   "la oferta es valida hasta el 15 de enero",
+   "listo"
+  ],
+  "e": "3 x Mantenimiento de aire acondicionado a ₡25.000 = ₡75.000; 1 x Mantenimiento de aire gratis ₡0. Total ₡75.000 CRC. Cliente: Hotel Las Brisas. Validez hasta 2027-01-15."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "cotizacion",
+   "porton electrico con motor cuatrocientos veinte mil",
+   "si otra cosa pero primero apunte que es para Ronald Chaves",
+   "dos controles extra a 12500",
+   "nada mas",
+   "ya me dio 200 mil de adelanto",
+   "listo"
+  ],
+  "e": "1 x Portón eléctrico con motor ₡420.000; 2 x Control extra a ₡12.500 = ₡25.000. Total ₡445.000 CRC. Cliente: Ronald Chaves. Adelanto ya pagado ₡200.000; saldo ₡245.000."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "hacer cotizacion",
+   "chapia y recoleccion de basura del lote 40",
+   "para la señora Xinia",
+   "listo"
+  ],
+  "e": "Preguntar el precio: el 40 puede ser el número de lote o significar ₡40.000. No cerrar ni inventar un total. Trabajo: Chapia y recolección de basura del lote (40). Cliente: Xinia."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "una cotizacion para mañana",
+   "decoracion de cumpleaños $200 con arco de globos",
+   "no eso nada mas",
+   "Andrea Jiménez",
+   "que aparte la fecha con 50 dolares y la cotizacion dura ocho dias",
+   "listo"
+  ],
+  "e": "1 x Decoración de cumpleaños con arco de globos US$200. Total US$200 (USD). Cliente: Andrea Jiménez. Adelanto US$50. Validez 8 días (hasta 2027-01-01)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "cotizacion",
+   "tres puertas de laurel a noventa y cinco mil cada una instaladas",
+   "barnizado de las tres 45 mil en total",
+   "no, don Álvaro Ureña",
+   "pago 50 al inicio y 50 al terminar",
+   "nota que no incluye llavines",
+   "listo"
+  ],
+  "e": "3 x Puerta de laurel instalada a ₡95.000 = ₡285.000; 1 x Barnizado de las tres puertas ₡45.000. Total ₡330.000 CRC. Cliente: Álvaro Ureña. Adelanto 50% = ₡165.000, saldo ₡165.000 al terminar. Nota: no incluye llavines."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "hacer una cotizacion",
+   "fumigacion de la casa treinta y cinco mil colones",
+   "es para Maureen",
+   "ah no era veintiocho mil porque es casa pequeña",
+   "sin adelanto paga al final por sinpe",
+   "listo"
+  ],
+  "e": "1 x Fumigación de casa ₡28.000 (corrige 35.000). Total ₡28.000 CRC. Cliente: Maureen. Sin adelanto. Condición de pago: al final por SINPE."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "make a quote",
+   "fix the leaking roof over the garage 120 thousand colones",
+   "no thats it",
+   "its for Susan Miller",
+   "half up front and good for two weeks",
+   "done"
+  ],
+  "e": "1 x Fix leaking garage roof ₡120,000. Total ₡120,000 CRC. Client: Susan Miller. Deposit 50% = ₡60,000. Valid 14 days (until 2027-01-07)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "i need to make a quote",
+   "deep cleaning 3 bedroom house $150",
+   "yes add another",
+   "window cleaning 12 windows at 5 dollars each",
+   "client is Mark Jensen",
+   "done"
+  ],
+  "e": "1 x Deep cleaning 3-bedroom house US$150; 12 x Window cleaning at US$5 = US$60. Total US$210 USD. Client: Mark Jensen."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "new quote",
+   "install solar water heater eight hundred fifty dollars",
+   "for the Parkers",
+   "they already paid 300 as a deposit",
+   "valid until January 10",
+   "done"
+  ],
+  "e": "1 x Solar water heater installation US$850. Total US$850 USD. Client: the Parkers. Deposit already paid US$300; balance US$550. Valid until 2027-01-10."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "quote please",
+   "garden maintenance 4 visits at 18000 each",
+   "also tree trimming 25 thousand",
+   "no more its for Linda Ortiz",
+   "give her the first visit free",
+   "done"
+  ],
+  "e": "3 x Garden maintenance visit at ₡18,000 = ₡54,000; 1 x First visit free ₡0; 1 x Tree trimming ₡25,000. Total ₡79,000 CRC. Client: Linda Ortiz."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "make a quote",
+   "rewire the guest house 1200",
+   "client Tom Becker",
+   "30 percent deposit",
+   "done"
+  ],
+  "e": "Ask the currency of 1200 (likely US$ but not stated; ₡1,200 is implausible) before finalizing. 1 x Rewire guest house 1,200. Client: Tom Becker. Deposit 30% (360 if USD)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "create a quote",
+   "paint exterior walls $900",
+   "sorry make that $950",
+   "nothing else, the client is Rachel Kim",
+   "40% to start rest when finished, quote good for 30 days",
+   "done"
+  ],
+  "e": "1 x Paint exterior walls US$950 (corrected from 900). Total US$950 USD. Client: Rachel Kim. Deposit 40% = US$380; balance US$570 on completion. Valid 30 days (until 2027-01-23)."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "i want to do a quote",
+   "replace kitchen faucet forty five thousand colones",
+   "add one more, two bathroom toilets installed at 30 mil each",
+   "thats all for Greg",
+   "10 percent off the total since he is a repeat client",
+   "note parts have 3 month warranty",
+   "done"
+  ],
+  "e": "1 x Replace kitchen faucet ₡45,000; 2 x Toilet installation at ₡30,000 = ₡60,000. Subtotal ₡105,000, 10% discount ₡10,500, total ₡94,500 CRC. Client: Greg. Note: parts have 3-month warranty."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "make a quote",
+   "dog grooming for two dogs 20 thousand each",
+   "its for Emma Walsh",
+   "also flea bath included free",
+   "no deposit, valid for eight days",
+   "done"
+  ],
+  "e": "2 x Dog grooming at ₡20,000 = ₡40,000; 1 x Flea bath ₡0 (free). Total ₡40,000 CRC. Client: Emma Walsh. No deposit. Valid 8 days (until 2027-01-01)."
+ }
+]

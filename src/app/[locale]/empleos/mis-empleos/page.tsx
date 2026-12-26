@@ -7,26 +7,36 @@ import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { getLocale } from "next-intl/server";
 import { JobsManager } from "@/components/jobs/jobs-manager";
 import { type JobPost } from "@/lib/jobs";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
+import { puedeVerSusEmpleos } from "@/lib/jobs/copia";
 import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
+import { ownJobsWithApplications } from "@/lib/marketplace/own-publications-server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
 export const dynamic = "force-dynamic";
 
-export default async function MyJobsPage() {
+export default async function MyJobsPage({ searchParams }: { searchParams: Promise<{ job?: string; postulante?: string }> }) {
   const tSecciones = await getTranslations("sectionTitles");
   const locale = await getLocale();
   const supabase = await createClient();
   const user = await readingPerson(supabase);
-  if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/empleos/mis-empleos`)}`);
+  if (!user) {
+    // El aviso de una postulación abre ESA postulación también después de iniciar sesión.
+    const { job, postulante } = await searchParams;
+    const consulta = new URLSearchParams({ ...(typeof job === "string" ? { job } : {}), ...(typeof postulante === "string" ? { postulante } : {}) }).toString();
+    redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/empleos/mis-empleos${consulta ? `?${consulta}` : ""}`)}`);
+  }
+  // With the copy on (docs/infra/empleos-d1.md) the account is checked live: closed or without its second factor, nothing is read.
+  if (!(await puedeVerSusEmpleos(supabase, user.id).catch(() => false))) return <LoadFailedScreen />;
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   // Una cuenta de cliente también ve y administra sus empleos (migración 775);
   // si todavía no publicó ninguno, la lista sale vacía con el botón de publicar.
   const { data: perfil } = professional ? { data: null } : await supabase.rpc("my_employer_profile").maybeSingle<{ id: string; display_name: string; whatsapp: string | null }>();
   const clientEmployer = perfil ? { displayName: perfil.display_name, whatsapp: perfil.whatsapp ?? "" } : null;
-  const { data } = professional || perfil
-    ? await supabase.from("job_posts").select("*, job_applications(id,status,created_at,cover_letter,note,answers,cv_source,letter_source,conversation_id,profiles(full_name))").eq(professional ? "employer_id" : "employer_profile_id", (professional?.id ?? perfil?.id) as string).order("created_at", { ascending: false })
-    : { data: [] };
+  const data = professional || perfil
+    ? await ownJobsWithApplications(supabase, professional ? { employerId: professional.id } : { employerProfileId: perfil!.id }).catch(() => [])
+    : [];
   // A client employer has no Mensajes with the applicant: their e-mail and phone (the form says they are shared), only of these jobs.
   const contactos = new Map<string, { correo?: string; whatsapp?: string }>();
   if (perfil && data?.length) {

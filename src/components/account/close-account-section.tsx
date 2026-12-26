@@ -160,7 +160,7 @@ export function CloseAccountSection({ initialDisabled = false }: { initialDisabl
               ) : (
                 <div className="mt-3 space-y-2">
                   {deleteError && <p className="text-xs text-red-600">{deleteError}</p>}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="ccr-par-botones flex flex-wrap gap-2">
                     <button onClick={deleteAccount} disabled={deleteBusy} className="rounded-lg bg-[#b91c1c] text-white min-h-11 text-sm font-semibold px-4 py-2 hover:bg-[#991b1b] disabled:opacity-60">
                       {deleteBusy ? t("deleting") : t("confirmDelete")}
                     </button>

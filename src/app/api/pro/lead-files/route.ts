@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -31,7 +32,7 @@ export async function GET(req:Request){
    const q=leadFileDownloadQuerySchema.safeParse(raw);if(!q.success)return proFail(400,'Archivo inválido.');
    const access=await a.db.rpc('pro_request_pipeline_owner',{p_actor:a.user.id});if(access.error)return proFail(403,'Sin acceso.');
    const row=await a.db.from('pro_lead_files').select(cols+',sha256').eq('owner_id',a.user.id).eq('id',q.data.fileId).maybeSingle();if(row.error)throw Error();if(!row.data)return proFail(404,'Archivo no disponible.');
-   const m=row.data as unknown as Row&{sha256:string},file=await a.db.storage.from(bucket).download(m.object_path);
+   const m=row.data as unknown as Row&{sha256:string},file=await fileBucket(a.db, bucket).download(m.object_path);
    if(file.error||!file.data)return proFail(503,'No se pudo abrir el archivo.');
    const bytes=new Uint8Array(await file.data.arrayBuffer());if(bytes.length!==m.size_bytes||digest(bytes)!==m.sha256)return proFail(503,'No se pudo comprobar el archivo.');
    const encoded=encodeURIComponent(m.name).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
@@ -54,7 +55,7 @@ export async function POST(req:Request){
    const row=await a.db.from('pro_lead_files').select('object_path').eq('owner_id',owner).eq('lead_id',input.leadId).eq('id',input.id).maybeSingle();if(row.error)throw Error();
    if(row.data){
     const del=await a.db.from('pro_lead_files').delete().eq('owner_id',owner).eq('id',input.id);if(del.error)throw Error();
-    await a.db.storage.from(bucket).remove([row.data.object_path]);
+    await fileBucket(a.db, bucket).remove([row.data.object_path]);
    }
    return Response.json(view(input.kind,input.leadId,await list(a.db,owner,input.leadId)),{headers});
   }
@@ -67,7 +68,7 @@ export async function POST(req:Request){
    const count=await a.db.from('pro_lead_files').select('id',{count:'exact',head:true}).eq('owner_id',owner).eq('lead_id',meta.leadId);if(count.error)throw Error();if((count.count??0)>=LEAD_FILE_LIMIT)return proFail(429,'Esta solicitud ya tiene el máximo de archivos.');
    let sniffed;try{sniffed=await sniffProDocument(Buffer.from(await file.arrayBuffer()),file.name);}catch(error){return proFail(400,error instanceof ProDocRejected?proDocRejectedMessage(error):'Formato de archivo no admitido.');}
    const name=file.name.replace(/[\u0000-\u001f\u007f/\\]/g,'').trim().slice(0,160)||'archivo',path=`${owner}/${meta.leadId}/${meta.id}`;
-   const stored=await a.db.storage.from(bucket).upload(path,sniffed.bytes,{contentType:sniffed.mimeType,upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
+   const stored=await fileBucket(a.db, bucket).upload(path,sniffed.bytes,{contentType:sniffed.mimeType,upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
    const ins=await a.db.from('pro_lead_files').insert({owner_id:owner,id:meta.id,kind:meta.kind,lead_id:meta.leadId,manual_id:meta.kind==='manual'?meta.leadId:null,request_id:meta.kind==='request'?meta.leadId:null,purpose:meta.purpose,name,mime_type:sniffed.mimeType,size_bytes:sniffed.bytes.length,sha256:digest(sniffed.bytes),object_path:path});
    if(ins.error&&ins.error.code!=='23505')return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
   }

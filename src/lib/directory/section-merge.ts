@@ -1,4 +1,5 @@
-import { normalizeText, rankDirectory, type DirectoryItem, type DirectoryQuery } from "./ranking";
+import { compareByRating } from "../search/ranking";
+import { listingBand, normalizeText, rankDirectory, type DirectoryItem, type DirectoryQuery } from "./ranking";
 import { toRankingItem, type PlaceSearchItem } from "./search-schemas";
 
 // ONE LIST PER SECTION (owner 2026-12-07): a search for a business section ("veterinarias", or the old "Veterinaria"
@@ -93,4 +94,27 @@ export function mergeSectionEntries<P extends LegacyProLike>(
     ...pros.map((pro) => ({ ...legacyProRankItem(pro, point), entry: { kind: "pro" as const, key: `pro:${pro.id}`, pro } })),
   ];
   return rankDirectory(items, query).map((r) => r.item.entry);
+}
+
+/**
+ * ONE list for a service search (owner 2026-12-26: «no hay negocios ni profesionales, es lo mismo todo»): reviewed first,
+ * then the ones with an account (every professional has one; a business, once claimed), then the rest. The professionals
+ * come in pages, so the businesses nobody manages are the end of the whole list (`tail`), and a reviewed or claimed one
+ * takes its place among this page's professionals. `interleave` off (another order, or a late read): all of them last.
+ * A business that is one of the professionals of the search (same phone, or same name in the same canton) is left out.
+ */
+export function mergeServiceBusinesses<P extends LegacyProLike>(page: readonly P[], all: readonly P[], places: readonly PlaceSearchItem[], interleave: boolean) {
+  const phones = new Set(all.flatMap((p) => [phoneKey(p.whatsapp), phoneKey(p.callPhone)]).filter((k): k is string => !!k));
+  const names = new Set(all.map((p) => `${normalizeText(proName(p))}|${normalizeText(p.cantonName)}`));
+  const kept = places.filter((p) => !phones.has(phoneKey(p.phone) ?? "") && !names.has(`${normalizeText(p.name)}|${normalizeText(p.address.adminArea2)}`));
+  const entries: ({ kind: "pro"; pro: P } | { kind: "biz"; item: PlaceSearchItem })[] = page.map((pro) => ({ kind: "pro" as const, pro }));
+  const signals = (e: (typeof entries)[number]) => (e.kind === "pro" ? legacyProRankItem(e.pro) : toRankingItem(e.item));
+  const tail: PlaceSearchItem[] = [];
+  for (const item of kept) {
+    const own = toRankingItem(item), band = listingBand(own);
+    if (!interleave || band === 2) { tail.push(item); continue; }
+    const at = entries.findIndex((e) => { const other = signals(e); return band < listingBand(other) || (band === listingBand(other) && compareByRating(own, other) < 0); });
+    entries.splice(at < 0 ? entries.length : at, 0, { kind: "biz", item });
+  }
+  return { entries, tail, places: kept };
 }

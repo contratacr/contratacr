@@ -7,6 +7,7 @@ import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType, SupabaseClient, User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { askSupabaseAbout } from "@/lib/session/session-copy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isLocalRequest, isProductionSupabaseTarget } from "@/lib/security/write-guard";
 import { isUnsafeProductionSupabaseRuntime } from "@/lib/security/supabase-target";
@@ -226,6 +227,7 @@ export async function GET(request: NextRequest) {
           } catch { /* best-effort — never block the redirect over the email mirror */ }
         }
         if (!hadSessionBeforeVerification) {
+          await askSupabaseAbout(u.id); // it closes every device (docs/infra/sesion-en-d1.md)
           await supabase.auth.signOut();
           return NextResponse.redirect(`${origin}/${lc}/login?emailChanged=1`);
         }

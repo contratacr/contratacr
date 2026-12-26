@@ -38,7 +38,7 @@ export async function seed(ctx){
  const exists=async(table,filters)=>{let q=db.from(table).select('*').limit(1);for(const [k,v] of Object.entries(filters))q=q.eq(k,v);return (await must(`check ${table}`,q))[0]??null;};
  // One RPC; a concurrent revision conflict (40001) rebuilds the input from fresh state and retries.
  const call=async(fn,args,build)=>{for(let i=0;;i++){const extra=build?await build():{};const {data,error}=await db.rpc(fn,{...args,...extra});
-  if(!error)return data;if(error.code==='40001'&&build&&i<4){await new Promise(r=>setTimeout(r,200*(i+1)));continue;}
+  if(!error)return data;if(['40001','PT409'].includes(error.code)&&build&&i<4){await new Promise(r=>setTimeout(r,200*(i+1)));continue;}
   throw new Error(`${fn}: ${error.message}${error.details?` (${error.details})`:''}`);}};
  const tally={created:0,done:0,planned:0,skipped:0};
  const count=(area)=>{ctx.counts[`${S}.${area}`]=(ctx.counts[`${S}.${area}`]||0)+1;};

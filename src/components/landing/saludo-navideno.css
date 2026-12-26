@@ -1,0 +1,20 @@
+/* Christmas greeting (saludo-navideno.tsx, 24 and 25 December 2026). Only transform and opacity move. */
+.ccr-navidad-escena { position: relative; height: 250px; overflow: hidden; background: #0f3b70; contain: strict; width: 100%; }
+@media (max-height: 640px) { .ccr-navidad-escena { height: 190px; } }
+.ccr-navidad-copo { position: absolute; top: -10px; border-radius: 999px; background: #fff; opacity: .9; animation: ccr-navidad-cae linear infinite; }
+.ccr-navidad-titila { animation: ccr-navidad-titila 3s ease-in-out infinite; }
+.ccr-navidad-luz { animation: ccr-navidad-enciende .45s cubic-bezier(.2, 1.4, .4, 1) both, ccr-navidad-parpadeo 2.4s ease-in-out infinite; }
+.ccr-navidad-foco { animation: ccr-navidad-parpadeo 1.8s ease-in-out infinite; }
+.ccr-navidad-estrella { transform-origin: 200px 73px; animation: ccr-navidad-estrella .8s cubic-bezier(.2, 1.5, .4, 1) 1.6s both; }
+.ccr-navidad-resplandor { transform-origin: 200px 70px; animation: ccr-navidad-aparece .9s ease-out 1.8s both, ccr-navidad-late 3.2s ease-in-out 2.7s infinite; }
+.ccr-navidad-fondo { animation: ccr-navidad-aparece .35s ease-out both; }
+.ccr-navidad-tarjeta { animation: ccr-navidad-entra .6s cubic-bezier(.2, 1.15, .4, 1) both; }
+@keyframes ccr-navidad-cae { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(12px, 135px, 0); } to { transform: translate3d(-4px, 270px, 0); } }
+@keyframes ccr-navidad-titila { 50% { opacity: .25; } }
+@keyframes ccr-navidad-enciende { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
+@keyframes ccr-navidad-parpadeo { 50% { opacity: .45; } }
+@keyframes ccr-navidad-estrella { from { opacity: 0; transform: scale(0) rotate(-120deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes ccr-navidad-late { 50% { transform: scale(1.14); } }
+@keyframes ccr-navidad-aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ccr-navidad-entra { from { opacity: 0; transform: translate3d(0, 28px, 0) scale(.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ccr-navidad-escena *, .ccr-navidad-fondo, .ccr-navidad-tarjeta { animation: none !important; } .ccr-navidad-copo { display: none; } }

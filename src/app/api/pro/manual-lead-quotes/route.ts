@@ -1,8 +1,9 @@
+import {writeArea} from '@/lib/data-d1';
 import {z} from 'zod';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {manualLeadQuoteInputSchema,manualLeadQuoteResultSchema,manualLeadQuoteReceiptSchema,manualLeadQuoteContextSchema,manualLeadQuotePageSchema} from '@/lib/pro/manual-lead-quotes';
 import {randomBytes} from 'node:crypto';
@@ -15,9 +16,9 @@ const dbError=(error:{code?:string})=>fail(['40001','54000','23505'].includes(er
 async function actor(req:Request){
  const user=await safeGetUser(await createClient());if(!user)return{error:fail(401,'Inicie sesión.')};
  const expected=req.headers.get('x-pro-expected-actor');if(expected!==null&&(!z.string().uuid().safeParse(expected).success||expected!==user.id))return{error:fail(403,'La cuenta cambió.')};
- const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled,role').eq('id',user.id).maybeSingle();
+ const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:fail(503,'No se pudo comprobar el acceso.')};
- if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await getApiAdmin())return{error:fail(403,'Sin acceso.')};
+ if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};
  return{user,db};
 }
 async function bounded(req:Request){
@@ -46,6 +47,6 @@ export async function POST(req:Request){
  if(req.headers.get('origin')!==`${new URL(req.url).protocol}//${req.headers.get('host')||new URL(req.url).host}`)return fail(403,'Origen no autorizado.');
  try{const a=await actor(req);if(a.error)return a.error;const limit=await enforceRateLimit(req,'manual-lead-quote-'+a.user.id,30,60000);if(limit)return limit;
   let input;try{input=manualLeadQuoteInputSchema.parse(await bounded(req));}catch(error){return fail(error instanceof RangeError?413:400,'Revise la cotización.');}
-  const r=await a.db.rpc('pro_manual_lead_quote_create',{p_actor:a.user.id,p_input:input,p_source:{...writeSourceColumns(req),public_code:directProjectPublicCode(randomBytes(12))}});if(r.error)return dbError(r.error);return Response.json(manualLeadQuoteResultSchema.parse(r.data),{headers});
+  const r=await writeArea('cotizaciones',()=>a.db.rpc('pro_manual_lead_quote_create',{p_actor:a.user.id,p_input:input,p_source:{...writeSourceColumns(req),public_code:directProjectPublicCode(randomBytes(12))}}));if(r.error)return dbError(r.error);return Response.json(manualLeadQuoteResultSchema.parse(r.data),{headers});
  }catch{return fail(503,'No se pudo comprobar la cotización. Reintente la misma operación.');}
 }

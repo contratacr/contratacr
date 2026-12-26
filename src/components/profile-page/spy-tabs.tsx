@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {ScrollRail} from '@/components/ui/scroll-rail';
 import {cn} from '@/lib/utils';
 import {usePildoraDeslizante} from '@/lib/ui/pildora-deslizante';
 import {contenedorQueSeDesplaza,usePegadoAlRas} from '@/lib/ui/pegado-al-ras';
@@ -12,11 +13,11 @@ import './movimiento-perfil.css';
  * active on first paint (the page opens at the top), so nothing changes before the person scrolls.
  * `phoneOnly` tabs (and their sections) exist below lg only, e.g. «Contactar» while computers keep the side card.
  */
-/** Always the full label (owner 2026-12-21: «Información», «Currículum», never «Info»/«CV»): the bar wraps instead. */
+/** Always the full label, never cut with an ellipsis: the bar slides sideways instead (owner 2026-12-24). */
 export type SpyTab={id:string;label:string;phoneOnly?:boolean};
 const OFFSET=64+48+8;
-/** Where a section counts as reached: under the app bar and this bar. The bar wraps (movimiento fase 2: tabs never scroll
- *  sideways), so its real height is read; without the bar measured, the classic 48 px. */
+/** Where a section counts as reached: under the app bar and this bar (its real height is read; without the bar measured,
+ *  the classic 48 px). */
 /** Where the bar sticks, from the top of the screen. In the app `main` scrolls, not the window: the bar sticks to its edge. */
 function topeDe(nav:HTMLElement){
  const caja=contenedorQueSeDesplaza(nav),top=parseFloat(getComputedStyle(nav).top);
@@ -38,6 +39,18 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
  const rail=useRef<HTMLDivElement>(null);
  const nav=useRef<HTMLElement>(null);
  const lock=useRef(false);
+ // The section the person asked for (a tap, or a link such as ?tab=resenas#resenas). If the page ends before it reaches the bar,
+ // it is still the active one until the person scrolls: the last tab was underlined instead (2026-12-24).
+ const pedida=useRef<string|null>(null);
+ useEffect(()=>{
+  const quiere=[new URLSearchParams(window.location.search).get('tab'),decodeURIComponent(window.location.hash.slice(1))];
+  pedida.current=tabs.find(t=>quiere.some(q=>q&&(t.id===q||t.id===`perfil-${q}`)))?.id??null;
+  const soltar=()=>{pedida.current=null;};
+  const tecla=(e:KeyboardEvent)=>{if(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key))soltar();};
+  window.addEventListener('wheel',soltar,{passive:true});window.addEventListener('touchmove',soltar,{passive:true});window.addEventListener('keydown',tecla);
+  return()=>{window.removeEventListener('wheel',soltar);window.removeEventListener('touchmove',soltar);window.removeEventListener('keydown',tecla);};
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only the address the page opened with
+ },[]);
  // Flush under the app bar also when the app scrolls `main` instead of the window (lib/ui/pegado-al-ras.ts).
  usePegadoAlRas(nav);
  // Movimiento fase 2: el subrayado de la pestaña activa se desliza a la nueva.
@@ -52,7 +65,7 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
     if(el.getBoundingClientRect().top-offset<=1)current=tab.id;}
    // At the very bottom the last section may be too short to reach the bar: it counts as reached.
    const caja=contenedorQueSeDesplaza(nav.current);
-   if(caja?caja.scrollTop>0&&caja.clientHeight+caja.scrollTop>=caja.scrollHeight-2:window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){const last=[...tabs].reverse().find(t=>{const el=document.getElementById(t.id);return el&&el.offsetParent!==null;});if(last)current=last.id;}
+   if(caja?caja.scrollTop>0&&caja.clientHeight+caja.scrollTop>=caja.scrollHeight-2:window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){const last=[...tabs].reverse().find(t=>{const el=document.getElementById(t.id);return el&&el.offsetParent!==null;});const objetivo=pedida.current?document.getElementById(pedida.current):null;if(objetivo&&objetivo.offsetParent!==null&&objetivo.getBoundingClientRect().top<window.innerHeight)current=pedida.current!;else if(last)current=last.id;}
    setActive(prev=>prev===current?prev:current);
   };
   const onScroll=()=>{if(!raf)raf=requestAnimationFrame(read);};
@@ -88,23 +101,16 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
    if(nombre&&nombreDe){const name=Array.from(document.querySelectorAll<HTMLElement>(nombreDe)).find(n=>n.offsetParent!==null);
     el.toggleAttribute('data-spy-compacta',pegada&&!!name&&name.getBoundingClientRect().bottom<=top+1);}};
   // Sticky section titles under this bar (B5, business page) stop at its bottom edge: published as a CSS variable,
-  // measured again when the bar's height changes (its tabs wrap).
+  // measured again when the bar's height changes.
   const publish=()=>{const stick=parseFloat(getComputedStyle(el).top);root.style.setProperty('--ccr-tope-titulos',`${(Number.isFinite(stick)?stick:64)+el.offsetHeight}px`);};
   const ro=typeof ResizeObserver==='undefined'?null:new ResizeObserver(publish);ro?.observe(el);
   const on=()=>{if(!raf)raf=requestAnimationFrame(check);};
   check();publish();window.addEventListener('scroll',on,{passive:true,capture:true});window.addEventListener('resize',on);
   return()=>{window.removeEventListener('scroll',on,{capture:true});window.removeEventListener('resize',on);if(raf)cancelAnimationFrame(raf);ro?.disconnect();root.removeAttribute('data-ccr-tabs-pegadas');root.style.removeProperty('--ccr-tope-titulos');};
  },[nombre,nombreDe]);
- // Keep the active tab in view inside the horizontal rail.
- useEffect(()=>{
-  const btn=rail.current?.querySelector<HTMLElement>(`[data-spy-tab="${CSS.escape(active)}"]`);
-  const box=rail.current;if(!btn||!box)return;
-  const left=btn.offsetLeft-16,right=btn.offsetLeft+btn.offsetWidth+16;
-  if(left<box.scrollLeft)box.scrollTo({left,behavior:'smooth'});else if(right>box.scrollLeft+box.clientWidth)box.scrollTo({left:right-box.clientWidth,behavior:'smooth'});
- },[active]);
  const go=(id:string)=>{
   const el=document.getElementById(id);if(!el)return;
-  setActive(id);lock.current=true;window.setTimeout(()=>{lock.current=false;},700);
+  setActive(id);pedida.current=id;lock.current=true;window.setTimeout(()=>{lock.current=false;},700);
   const caja=contenedorQueSeDesplaza(nav.current),mover=el.getBoundingClientRect().top-offsetOf(nav.current)+8;
   (caja??window).scrollTo({top:mover+(caja?caja.scrollTop:window.scrollY),behavior:'smooth'});
  };
@@ -112,19 +118,16 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
  // Look (owner 2026-12-10, «mejorar la estética»): quieter labels, the active one navy with a short rounded underline
  // under the word only, more air between tabs; the rail fades at the right edge when more tabs are hidden.
  return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)]',className)}>
-  {/* Solid white (movimiento 2026-12-16: no backdrop-filter on phones); the tabs wrap, never scroll sideways.
-      QA prod 2026-12-21: on 390–412 px phones the five tabs (Información · Servicios · Fotos · Currículum · Reseñas) left
-      «Reseñas» alone on a second row. Phones use 14 px labels and tighter padding so they fit one row there; only
-      narrower screens (360 px) still wrap, never cut. */}
-  <div ref={rail} className="flex flex-wrap px-1 min-[400px]:px-2 sm:gap-x-1 sm:px-4 lg:px-0">
+  {/* Solid white (movimiento 2026-12-16: no backdrop-filter on phones). One line that slides sideways (owner 2026-12-24;
+      it wrapped into two): the last visible tab is cut with a soft fade, see ScrollRail. */}
+  <ScrollRail carrilRef={rail} conSenal className="flex px-1 sm:gap-x-1 sm:px-4 lg:px-0">
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
-    className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-[clamp(3px,1.3vw,6px)] text-[clamp(12px,3.5vw,14px)] sm:px-3 sm:text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
+    className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-3 text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
      active===tab.id?'font-extrabold text-[#162543]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
-    {/* The bold copy reserves the active width: the bar never re-wraps while the page scrolls (owner 2026-12-22, «Reseñas»
-        jumped to a second row and back). */}
-    <span className="grid"><span aria-hidden="true" className="invisible col-start-1 row-start-1 font-extrabold">{tab.label}</span><span className="col-start-1 row-start-1">{tab.label}</span></span><span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-[clamp(3px,1.3vw,6px)] bottom-0 sm:inset-x-3 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
+    {/* The bold copy reserves the active width: the tabs never shift while the page scrolls (owner 2026-12-22). */}
+    <span className="grid"><span aria-hidden="true" className="invisible col-start-1 row-start-1 font-extrabold">{tab.label}</span><span className="col-start-1 row-start-1">{tab.label}</span></span><span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
    </button>)}
-  </div>
+  </ScrollRail>
   {nombre&&<p aria-hidden="true" data-spy-nombre="" className="ccr-spy-nombre pointer-events-none absolute max-sm:hidden inset-x-0 top-full border-b border-[#e5e9ee] bg-white px-4 py-2 text-[15px] font-extrabold leading-snug text-[#162543] [overflow-wrap:anywhere] sm:px-6 lg:px-3">{nombre}</p>}
  </nav>;
 }

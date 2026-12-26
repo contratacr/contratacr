@@ -1,9 +1,10 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { recordServiceContact } from "@/lib/analytics/growth-server";
 import { formatPersonDisplayName } from "@/lib/display-name";
 import { qualifiesServiceContact } from "@/lib/analytics/growth-contract";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,9 +12,10 @@ import { getWhatsAppLink } from "@/lib/utils";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { contactCookieValue, hashContactToken, setContactCookie } from "@/lib/contact-followup";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
-
-// A los 3 días (eran 5): ver contact/follow-up/route.ts.
-const FOLLOW_UP_DELAY_MS = 3 * 24 * 60 * 60 * 1000;
+import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
+import { contactPaused } from "@/lib/contact/no-response-server";
+import { personaDelSeguimiento } from "@/lib/contact/seguimientos-copia";
+import { contactosMandanEnD1, registrarContacto } from "@/lib/contact/seguimientos-escritura";
 
 type ProfessionalContact = {
   id: string;
@@ -77,7 +79,7 @@ function defaultMessage(locale: string, recipientName?: string | null, contextTi
 
 async function currentUserId() {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   return user?.id ?? null;
 }
 
@@ -116,7 +118,7 @@ export async function POST(req: NextRequest) {
       .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, profiles(full_name)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
       .eq("id", proposalId)
       .maybeSingle();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
 
     const proposalRow = proposal as ProposalContactRow | null;
     const professional = firstRelated(proposalRow?.professionals);
@@ -144,7 +146,7 @@ export async function POST(req: NextRequest) {
       .select("id, profile_id, whatsapp, business_name, profiles(full_name)")
       .eq("id", professionalId)
       .maybeSingle();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
     if (!professional) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
 
     const professionalRow = professional as ProfessionalContact;
@@ -168,6 +170,12 @@ export async function POST(req: NextRequest) {
     phone = empleador.whatsapp ?? null;
     recipientName = empleador.display_name ?? null;
     esNegocio = true;
+  }
+
+  // The contact rests (no-response.ts): a page left open gets the same neutral text. A proposal already received and an
+  // application to a job are not a new client asking for a service: they go on.
+  if (targetProfessionalId && !proposalId && !selfContact && !isProfessionalContactingClient && !body.jobId && intent !== "job" && await contactPaused(targetProfessionalId)) {
+    return NextResponse.json({ error: CONTACT_PAUSED_TEXT[locale], paused: true }, { status: 409 });
   }
 
   // Una vacante o una promoción pueden tener su propio WhatsApp: ese manda
@@ -203,54 +211,15 @@ export async function POST(req: NextRequest) {
   // persona no se le pregunta después si «contrató» al empleador. Eran 277 de
   // 372 seguimientos (8-oct-2026).
   if (targetProfessionalId && qualifiesServiceContact({ jobId: body.jobId,intent,self: selfContact,contactingClient: isProfessionalContactingClient,product: productContact })) {
-    const tokenHash = hashContactToken(token);
-    const recentSince = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    let recentQuery = db
-      .from("whatsapp_contact_followups")
-      .select("id")
-      .eq("professional_id", targetProfessionalId)
-      .eq("contact_method", "whatsapp")
-      .gte("contacted_at", recentSince)
-      .in("status", ["contacted", "hire_intent"])
-      .order("contacted_at", { ascending: false })
-      .limit(1);
-    recentQuery = contextTitle ? recentQuery.eq("service_name", contextTitle) : recentQuery.is("service_name", null);
-    recentQuery = userId
-      ? recentQuery.eq("client_id", userId)
-      : recentQuery.eq("anonymous_token_hash", tokenHash).is("client_id", null);
-    const { data: recent, error: recentError } = await recentQuery.maybeSingle();
-    if (recentError) {
-      console.error("[whatsapp-followup] recent lookup failed:", recentError.message);
-    }
-
-    if (recent?.id) {
-      contactId = recent.id;
-      const { error: updateError } = await db
-        .from("whatsapp_contact_followups")
-        .update({
-          follow_up_at: new Date(Date.now() + FOLLOW_UP_DELAY_MS).toISOString(),
-          status: "contacted",
-          responded_at: null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", recent.id);
-      if (updateError) {
-        console.error("[whatsapp-followup] reschedule failed:", updateError.message);
-      }
-    } else {
-      const { data: inserted, error: insertError } = await db.from("whatsapp_contact_followups").insert({
-        professional_id: targetProfessionalId,
-        client_id: userId,
-        anonymous_token_hash: userId ? null : tokenHash,
-        professional_name: (esNegocio ? recipientName : formatPersonDisplayName(recipientName ?? "")) || (locale === "en" ? "Professional" : "Profesional"),
-        service_name: contextTitle || null,
-        contact_method: "whatsapp",
-        follow_up_at: new Date(Date.now() + FOLLOW_UP_DELAY_MS).toISOString(),
-      }).select("id").single();
-      if (insertError) {
-        console.error("[whatsapp-followup] insert failed:", insertError.message);
-      }
-      contactId = inserted?.id ?? null;
+    // When D1 saves it first (docs/infra/seguimientos-d1.md) an account that may not write leaves no contact; the link is given anyway.
+    const persona = contactosMandanEnD1() ? await personaDelSeguimiento(req, { escribe: true }) : { userId };
+    if (!(persona instanceof Response)) {
+      const { id, error } = await registrarContacto(db, {
+        professionalId: targetProfessionalId, userId: persona.userId, hash: hashContactToken(token), serviceName: contextTitle || null, method: "whatsapp",
+        professionalName: (esNegocio ? recipientName : formatPersonDisplayName(recipientName ?? "")) || (locale === "en" ? "Professional" : "Profesional"),
+      }, { insistir: true });
+      if (error) console.error("[whatsapp-followup] not recorded:", error.message);
+      contactId = id;
     }
   }
 

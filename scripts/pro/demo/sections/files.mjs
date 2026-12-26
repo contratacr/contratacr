@@ -220,7 +220,7 @@ export async function seed(ctx){
  if(!apply){Object.assign(ctx.counts,planned);log(S,'dry run: folders, generated documents, versions, comments, tags, access, trash and client delivery');return;}
  const app=appModules("export {companyFileMutationSchema,canonicalCompanyFileInput,companyFileResultSchema} from './src/lib/pro/company-files';export {organizerInputSchema} from './src/lib/pro/round8';export {canonicalWorkFileName,workFileMutationSchema} from './src/lib/pro/work-files';export {fileVersionMutationSchema} from './src/lib/pro/file-versions';export {companyFileVersionMutationSchema} from './src/lib/pro/company-file-versions';export {companyFileTagsInputSchema} from './src/lib/pro/company-file-tags';export {companyTrashInputSchema} from './src/lib/pro/round9';export {folderAccessMutationSchema} from './src/lib/pro/company-folder-access-schemas';export {verifyStoredObject} from './src/lib/pro/storage-verify';");
  const one=(table,f)=>must(table,f(db.from(table).select('*')).maybeSingle());
- const rpc=async(name,args)=>{for(let i=0;;i++){const {data,error}=await db.rpc(name,args);if(!error)return data;if(error.code==='40001'&&i<3)continue;throw new Error(`${name}: ${error.message}`);}};
+ const rpc=async(name,args)=>{for(let i=0;;i++){const {data,error}=await db.rpc(name,args);if(!error)return data;if(['40001','PT409'].includes(error.code)&&i<3)continue;throw new Error(`${name}: ${error.message}`);}};
  const receipt=(table,col,id)=>one(table,q=>q.eq(col,owner).eq('action_id',id));
  let writes=0;
  const companyMutate=async input=>{const parsed=app.companyFileMutationSchema.parse(input);return rpc('pro_company_files_mutate',{p_actor:owner,p_input:parsed,p_input_hash:sha(app.canonicalCompanyFileInput(parsed))});};

@@ -16,10 +16,13 @@ import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { FiltersColumn } from "@/components/directory/result-chips";
-import { TextoCruzado } from "@/components/search/texto-cruzado";
+import { TituloEnUnaLinea } from "@/components/search/titulo-en-una-linea";
+import { Skeleton } from "@/components/ui/content-loading";
 import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
+import { NOTICE_SHEET_VAR } from "@/lib/privacy/cookie-notice-early";
+import { OPTIONAL_CONSENT_EVENT } from "@/lib/privacy/optional-consent";
 import { regresoPorHistorial, seEstaReponiendo } from "@/lib/volver-por-historial";
 
 interface SearchResultsLayoutProps {
@@ -58,6 +61,8 @@ interface SearchResultsLayoutProps {
   /** En la app, la pestaña «Profesionales» tiene que abrir la BÚSQUEDA —la
    *  barra y la lista—, no el mapa: el mapa queda un gesto más abajo. */
   hojaAbiertaAlInicio?: boolean;
+  /** The count is still on its way (a grey line holds its place). */
+  conteoPendiente?: boolean;
   /** Kept for callers; no longer changes the first position: every results map (professionals and directory sections)
    *  opens at the middle detent, map on the top ~44% (owner 2026-12-09, Yelp app). */
   mapaPrimero?: boolean;
@@ -81,6 +86,8 @@ interface SearchResultsLayoutProps {
 const MAP_PEEK = 0.2;
 const CARD_PEEK = 0.56;
 const FULL = 0.94;
+// With the cookie notice open (phones, cookie-notice-prepaint.ts) the map still keeps at least 30% of the screen.
+const MID_WITH_NOTICE_MAX = 0.7;
 const SSR_SNAP_POINTS = [MAP_PEEK, CARD_PEEK, FULL] as const;
 // A sheet that opens extended is painted at FULL: the transform clamps it to the CSS height (ALTO_EXTENDIDO), so the
 // first paint already equals the measured extended snap.
@@ -91,7 +98,9 @@ const CARD_COMPACT_PX = 42;
 const CARD_SHEET_GAP = 12;
 // El alto de reposo de la hoja, en unidades del navegador: idéntico en el
 // servidor y en el teléfono, así que no hay un segundo pintado que corrija.
-const ALTO_EXTENDIDO = `calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px))`;
+// --ccr-alto-hoja (globals.css): in the app, the screen without the keyboard. The sheet of a typed search was born with the
+// keyboard still going down: small, and it grew when it finished (owner 2026-12-24).
+const ALTO_EXTENDIDO = `calc(var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px))`;
 // Settle without overshoot (an overshoot would slide the sheet under the search card). B9 (movimiento 2026-12-16):
 // 350 ms on the house easing; the floating card follows (movimiento-busqueda.css).
 const SHEET_TRANSITION = "transform .35s var(--ease-ccr, cubic-bezier(.23,1,.32,1))";
@@ -138,7 +147,9 @@ function mobileSheetSnapPoints(): readonly number[] {
     fullPx = Math.min(fullPx, viewportHeight - sheetTop);
   }
   const expanded = Math.max(0.5, Math.min(0.98, fullPx / viewportHeight));
-  const mid = Math.min(CARD_PEEK, expanded - 0.15);
+  // First visit with the cookie notice open: the middle stop rises just enough to keep the first card's button above it.
+  const conAviso = Number.parseFloat(document.documentElement.style.getPropertyValue(NOTICE_SHEET_VAR)) || 0;
+  const mid = Math.min(Math.max(CARD_PEEK, Math.min(MID_WITH_NOTICE_MAX, conAviso / viewportHeight)), expanded - 0.15);
   // Peek: the handle, chips and count above the app's floating bottom bar (none in the browser).
   const barra = document.querySelector<HTMLElement>("nav.ccr-native-bottom-nav")?.offsetHeight ?? 0;
   const cabecera = document.querySelector<HTMLElement>("[data-sheet-header]")?.offsetHeight ?? 110;
@@ -178,8 +189,11 @@ function velocidad(muestras: Muestra[]): number {
 // podía llegar al último profesional. Aquí se publica cuánto quedó fuera para
 // que la zona desplazable se recorte exactamente igual.
 // `h` is the visible fraction of the screen; the formula is the render's own, so a drag and a settled sheet agree.
+const alto = (fraccion: number) => `calc(var(--ccr-alto-hoja, 100dvh) * ${fraccion})`;
 function transformDeHoja(h: number) {
-  return `translate3d(0, max(0px, calc(${ALTO_EXTENDIDO} - ${h * 100}dvh)), 0)`;
+  // The server's middle stop: the same height that mobileSheetSnapPoints measures later, so hydration moves nothing.
+  const visible = h === CARD_PEEK ? `max(${alto(h)}, min(var(${NOTICE_SHEET_VAR}, 0px), ${alto(MID_WITH_NOTICE_MAX)}))` : alto(h);
+  return `translate3d(0, max(0px, calc(${ALTO_EXTENDIDO} - ${visible})), 0)`;
 }
 function colocarHoja(hoja: HTMLElement | null, h: number, avisar = true) {
   if (!hoja) return;
@@ -248,12 +262,13 @@ export function SearchResultsLayout(props: SearchResultsLayoutProps) {
   const late = useLateResults(props.lateKey);
   return <SearchResultsLayoutInner {...props}
     mapData={late?.mapData ?? props.mapData} numbering={late?.numbering ?? props.numbering}
-    countLabel={late ? late.countLabel : props.countLabel} resultsTotal={late ? late.resultsTotal : props.resultsTotal}
+    conteoPendiente={!late && props.conteoPendiente} countLabel={late ? late.countLabel : props.countLabel} resultsTotal={late ? late.resultsTotal : props.resultsTotal}
     sinResultados={late?.sinResultados ?? props.sinResultados} />;
 }
 
-function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
+function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, conteoPendiente, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
   const t = useTranslations("searchLayout");
+  const contando = !!conteoPendiente && !countLabel;
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const primerosResultados = useRef(true);
@@ -282,7 +297,10 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     const zona = listRef.current;
     if (!zona) return;
     const vv = window.visualViewport;
-    const limite = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    let limite = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    // The open cookie notice covers the end of the list too: the last card scrolls above it.
+    const aviso = document.querySelector<HTMLElement>("[data-cookie-banner]");
+    if (aviso?.offsetHeight) limite = Math.min(limite, aviso.getBoundingClientRect().top);
     const fuera = Math.max(0, Math.round(zona.getBoundingClientRect().bottom - limite));
     zona.style.setProperty("--ccr-cola-fuera", `${fuera}px`);
   }, []);
@@ -295,6 +313,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     };
     programar();
     window.addEventListener("ccr:search-sheet-moved", programar);
+    window.addEventListener(OPTIONAL_CONSENT_EVENT, programar);
     window.addEventListener("resize", programar);
     window.visualViewport?.addEventListener("resize", programar);
     // El menú de abajo se auto-esconde al scrollear y el panel BAJA a ocupar su
@@ -308,13 +327,14 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     return () => {
       observador.disconnect();
       window.removeEventListener("ccr:search-sheet-moved", programar);
+      window.removeEventListener(OPTIONAL_CONSENT_EVENT, programar);
       window.removeEventListener("resize", programar);
       window.visualViewport?.removeEventListener("resize", programar);
     };
   }, [medirColaDeLista]);
 
   // The panel opens at the middle detent (Yelp app, owner 2026-12-09): the map keeps the top ~44% and the list starts
-  // below it, also without results (the notice fits there). Only the app's «Profesionales» tab opens extended.
+  // below it, also without results (the notice fits there). Only a link to the list (?vista=lista) opens extended.
   // El valor sale de las props, así que servidor y cliente pintan lo mismo.
   // Coming back through the history inside the app keeps the sheet as it was left (alturaAlVolver).
   const [alturaInicial] = useState<number>(() => alturaAlVolver() ?? (hojaAbiertaAlInicio ? SSR_OPEN : CARD_PEEK));
@@ -335,6 +355,15 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   // sync when rotation or DevTools changes the available height.
   const [currentSnapPoints, setCurrentSnapPoints] = useState<readonly number[]>(SSR_SNAP_POINTS);
   const draggingRef = useRef(false);
+  // Nothing glides until the person touches the screen: in the app the header height changes just after the results arrive and
+  // the correction was animated, so the sheet appeared lower and rose (owner 2026-12-24: it must simply be there).
+  const [tocada, setTocada] = useState(false);
+  useEffect(() => {
+    const alTocar = () => setTocada(true);
+    window.addEventListener("pointerdown", alTocar, { capture: true, once: true });
+    window.addEventListener("keydown", alTocar, { capture: true, once: true });
+    return () => { window.removeEventListener("pointerdown", alTocar, true); window.removeEventListener("keydown", alTocar, true); };
+  }, []);
   const startRef = useRef({ y: 0, h: CARD_PEEK });
   const muestrasRef = useRef<Muestra[]>([]);
   const curRef = useRef<number>(alturaInicial);
@@ -804,7 +833,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
             // Never negative: the sheet only ever moves down from its laid-out place, so it never rises under the
             // floating search card (the settle has no overshoot either).
             transform: transformDeHoja(heightFr),
-            transition: dragging ? "none" : SHEET_TRANSITION,
+            transition: dragging || !tocada ? "none" : SHEET_TRANSITION,
             // Promoted only while the finger moves it (the settle is a plain transform transition).
             willChange: dragging ? "transform" : undefined,
           }}
@@ -840,7 +869,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
                 const current = snapIndex(heightFr, points);
                 setHeightFr(points[(current + 1) % points.length]);
               }}
-              className="flex h-8 touch-none items-start justify-center rounded-t-[20px] pt-2"
+              className="flex h-5 touch-none items-start justify-center rounded-t-[20px] pt-2"
               role="button"
               tabIndex={0}
               aria-label={t("resizePanel")}
@@ -854,11 +883,12 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
               </div>
             )}
             {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
-            {(quickFilters || countLabel) && (
-              <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
-                {countLabel && <p data-results-updating={updating || undefined} className="ccr-lista-viva min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
+            {(quickFilters || countLabel || contando) && (
+              <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
+                {countLabel && <p data-results-updating={updating || undefined} className="ccr-lista-viva min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]"><TituloEnUnaLinea texto={countLabel} /></p>}
                 {countLabel && limpiar && <EnlaceDeFiltro href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</EnlaceDeFiltro>}
-                {quickFilters && <div className={countLabel ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
+                {contando && <div className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
+                {quickFilters && <div className={countLabel || contando ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
             )}
             <div data-sheet-drag-handle aria-hidden="true" className="ccr-search-results-divider" />
@@ -981,7 +1011,7 @@ function HojaDeFiltros({ contenido, limpiar, resultsTotal, locale }: { contenido
           {limpiar
             ? <EnlaceDeFiltro href={limpiar.href} onClick={cerrar} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</EnlaceDeFiltro>
             : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</span>}
-          <button type="button" onClick={cerrar} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
+          <button type="button" onClick={cerrar} data-filters-see data-native-back="filters" className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
             {resultsTotal == null
               ? t("showResults")
               : t("showCount", { count: String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ({ en: "," } as Record<string, string>)[locale] ?? "."), unit: t(resultsTotal === 1 ? "resultOne" : "resultMany") })}

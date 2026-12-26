@@ -6,7 +6,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, Paperclip, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { createClient } from "@/lib/supabase/client";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { LONG_TEXT_MAX_LENGTH, NAME_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
@@ -14,6 +13,8 @@ import { getImageUploadPreparationErrorCode, prepareImageForUpload } from "@/lib
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
+import { readMyProfile } from "@/lib/session/my-account";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 
 // The support ticket form — SINGLE SOURCE OF TRUTH for the fields, validation and
 // submit. Rendered on the public /soporte page (the in-dashboard Soporte section uses
@@ -37,6 +38,8 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [keys] = useState(() => sendKeys("soporte", null));
+  const sendingNow = useRef(false);
   const attachmentsRef = useRef<AttachedFile[]>([]);
   const prefillAppliedRef = useRef(false);
 
@@ -98,12 +101,7 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
         email: f.email.trim() ? f.email : email,
       }));
     };
-    const supabase = createClient();
-    void Promise.resolve(supabase
-      .from("profiles")
-      .select("full_name, email")
-      .eq("id", user.id)
-      .maybeSingle())
+    void readMyProfile(user.id)
       .then(({ data }) => fill(data), () => fill(null));
     return () => { alive = false; };
   }, [user, authLoading]);
@@ -197,6 +195,8 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
       campo?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (sendingNow.current) return;
+    sendingNow.current = true;
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -206,12 +206,15 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
       fd.append("topic", form.topic);
       fd.append("message", form.message);
       fd.append("locale", locale);
+      // Two taps or a retry open one case (docs/infra/envio-una-vez.md). Another text or another file is another case.
+      fd.append("sendKey", keys.take("new", [form.name, form.email, form.topic, form.subject, form.message, attachments.map(({ file }) => [file.name, file.size, file.lastModified])]));
       for (const { file } of attachments) {
         fd.append("attachments", file);
       }
 
       const res = await fetch("/api/contact", { method: "POST", body: fd });
       const data = await res.json();
+      if ((res.ok && data.ok !== false) || res.status === 409) keys.forget("new");
 
       if (!res.ok || data.ok === false) {
         setError(data.error ?? t("errSend"));
@@ -222,6 +225,7 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
     } catch {
       setError(t("errUnexpected"));
     } finally {
+      sendingNow.current = false;
       setSubmitting(false);
     }
   }

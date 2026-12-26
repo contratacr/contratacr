@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { guestAccessEligible, validGuestAccess, GUEST_ACCESS_SECONDS } from "@/lib/support/guest-access";
-import { firmarAdjuntos } from "@/lib/support/adjuntos";
+import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { despuesDeResponder } from "@/lib/after-response";
+import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
+import { replyOnce } from "@/lib/support/envio";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
 
 export const runtime = "nodejs";
@@ -32,7 +34,7 @@ export async function GET(req: NextRequest, ctx: Context) {
   const { data: messages, error } = await access.db.from("support_ticket_messages")
     .select("id, body, sender_role, created_at, attachments").eq("ticket_id", id).order("created_at", { ascending: true });
   if (error) return json({ error: "unavailable" }, 503);
-  return json({ ticket: { subject: access.ticket.subject, status: access.ticket.status }, messages: await firmarAdjuntos(access.db, messages ?? []) });
+  return json({ ticket: { subject: access.ticket.subject, status: access.ticket.status }, messages: await firmarAdjuntos(access.db, messages ?? [], id) });
 }
 
 export async function POST(req: NextRequest, ctx: Context) {
@@ -65,6 +67,20 @@ export async function POST(req: NextRequest, ctx: Context) {
   if (exceedsTrimmedLength(input.body, SUPPORT_MESSAGE_MAX_LENGTH)) return json({ error: "message_too_long" }, 400);
   const body = limitTrimmedText(input.body, SUPPORT_MESSAGE_MAX_LENGTH);
   if (!body) return json({ error: "empty_message" }, 400);
+  const audit = () => despuesDeResponder(auditUserAction(db, req, {
+    actorRole: "guest", action: "support.guest_reply", entityTable: "support_tickets", entityId: id,
+    metadata: { message_length: body.length },
+  }), "support.guest-reply:audit");
+  // With the key of the send, a second tap or a retry is the same message (docs/infra/envio-una-vez.md). The function checks the same ownership.
+  const key = sendKey(input.sendKey);
+  const saved = key ? await replyOnce(db, { side: "guest", email: ticket.email, key, ticketId: id, name: ticket.name, body }) : null;
+  if (saved) {
+    if (saved.error?.code === "P0002") return denied();
+    if (keyOfAnotherMessage(saved.error)) return json({ error: "send-key-reused" }, 409);
+    if (!saved.data) return json({ error: "unavailable" }, 503);
+    if (!saved.data.replayed) audit();
+    return json({ ok: true });
+  }
   // Re-check guest ownership at the write boundary: claimed cases require login.
   const now = new Date().toISOString();
   const { data: updated, error: updateError } = await db.from("support_tickets").update({
@@ -77,9 +93,6 @@ export async function POST(req: NextRequest, ctx: Context) {
     ticket_id: id, sender_role: "user", sender_id: null, sender_name: ticket.name, body,
   });
   if (error) return json({ error: "unavailable" }, 503);
-  despuesDeResponder(auditUserAction(db, req, {
-    actorRole: "guest", action: "support.guest_reply", entityTable: "support_tickets", entityId: id,
-    metadata: { message_length: body.length },
-  }), "support.guest-reply:audit");
+  audit();
   return json({ ok: true });
 }

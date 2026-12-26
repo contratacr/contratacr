@@ -18,9 +18,10 @@ const result = await build({
   define: { 'process.env.NEXT_PUBLIC_SUPABASE_URL': JSON.stringify('https://runtime-test.supabase.co') },
   plugins: [{ name: 'isolated-catalogue-runtime', setup(plugin) {
     plugin.onResolve({ filter: /^(server-only|next\/cache|@opennextjs\/cloudflare)$/ }, args => ({ path: args.path, namespace: 'test' }));
+    plugin.onResolve({ filter: /^@\/lib\/data-d1$/ }, () => ({ path: 'data-d1', namespace: 'test' }));
     plugin.onResolve({ filter: /^\.\/approved-catalog$/ }, () => ({ path: 'builder', namespace: 'test' }));
     plugin.onResolve({ filter: /^@\/lib\/promise-timeout$/ }, () => ({ path: fileURLToPath(new URL('../src/lib/promise-timeout.ts', import.meta.url)) }));
-    plugin.onLoad({ filter: /.*/, namespace: 'test' }, ({ path }) => ({ contents: path === 'server-only' ? ''
+    plugin.onLoad({ filter: /.*/, namespace: 'test' }, ({ path }) => ({ contents: path === 'server-only' ? '' : path === 'data-d1' ? 'export async function refreshAreas() {}'
       : path === 'next/cache' ? 'export const unstable_cache = fn => fn; export function revalidateTag() { throw new Error("R2 binding not used"); }'
       : path === '@opennextjs/cloudflare' ? 'export function getCloudflareContext() { return { env: globalThis.__testEnv }; }'
       : 'export async function buildApprovedCatalog() { globalThis.__builds = (globalThis.__builds ?? 0) + 1; return { categories: [{ id: "example", label: globalThis.__label ?? "Original" }], categoryFlags: [], groups: [] }; }' }));

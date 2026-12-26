@@ -24,7 +24,6 @@ export function useAvisosSinLeer(userId: string | null | undefined) {
   const { data } = useCachedResource<AvisoSinLeer[]>(
     userId ? `avisos-sin-leer:${userId}` : null,
     async () => {
-      // Sin los mensajes del chat, que van en el icono de Mensajes.
       const filas = await leerAvisos<AvisoSinLeer>(userId!, "vista=sin-leer");
       // Si no se pudo, se queda lo que ya se sabía.
       if (!filas) throw new Error("avisos-sin-leer");

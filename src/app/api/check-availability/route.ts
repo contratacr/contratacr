@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { escapeLike, hasPatternStar } from "@/lib/text/escape-like";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Lightweight existence checks for inline, real-time validation of the email
@@ -24,7 +25,9 @@ export async function GET(req: NextRequest) {
       } else {
         // profiles.email is only a mirror. Confirm a matching profile still
         // belongs to an auth user with this email before claiming it is taken.
-        const { data: rows } = await admin.from("profiles").select("id").ilike("email", email);
+        const { data: rows } = await (hasPatternStar(email)
+          ? admin.from("profiles").select("id").eq("email", email.toLowerCase())
+          : admin.from("profiles").select("id").ilike("email", escapeLike(email))).limit(5);
         let taken = false;
 
         for (const row of (rows ?? []) as { id: string }[]) {

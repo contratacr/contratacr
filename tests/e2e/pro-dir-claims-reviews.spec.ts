@@ -44,7 +44,7 @@ for(const language of ['es','en'] as const)test(`F3: claim by the e-mail on the 
   expect((await postJson(context,`/api/lugar/${slug}/reclamo`,{actionId:uid(),claimId:uid(),method:'email_listed',email:'otra@gmail.com'})).status).toBe(400);
   await gotoOK(page,`${prefix}/negocios/${slug}/reclamar`);
   await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
-  await expect(page.locator('[data-claim-step]')).toHaveText(t('Paso 1 de 3','Step 1 of 3'));
+  await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText(t('Paso 1 de 3','Step 1 of 3'));
   const benefits=page.locator('[data-claim-benefits]');
   await expect(benefits.getByRole('heading',{name:t('¿Qué gana al reclamar su negocio?','What do you get by claiming your business?')})).toBeVisible();
   // Restaurant (2026-11-17): benefits tailored to the section — menu, reservations, «Pedir», events.
@@ -67,12 +67,12 @@ for(const language of ['es','en'] as const)test(`F3: claim by the e-mail on the 
   await shot('claim-choices');
   // Free mailbox on the website-domain method: refused, nothing opened.
   await page.getByLabel(t(`Su correo en soda${tag}.cr`,`Your e-mail on soda${tag}.cr`)).fill('duena@gmail.com');
-  await page.getByRole('button',{name:t('Enviar código a este correo','Send code to this e-mail')}).click();
+  await page.getByRole('button',{name:t('Enviar código a este correo','Send code to this email')}).click();
   await expect(page.locator('[data-place-claim-error]')).toContainText(t('no se aceptan Gmail','Gmail, Hotmail and other free mailboxes are not accepted'));
   // Code to the listed e-mail.
-  await page.getByRole('button',{name:t('Enviar código al correo','Send code to the e-mail')}).click();
-  await expect(page.locator(`[data-claim-sent-to="${masked}"]`)).toContainText(t('Enviamos un código al correo','We sent a code to the e-mail'));
-  await expect(page.locator('[data-claim-step]')).toHaveText(t('Paso 2 de 3','Step 2 of 3'));
+  await page.getByRole('button',{name:t('Enviar código al correo','Send code to the email')}).click();
+  await expect(page.locator(`[data-claim-sent-to="${masked}"]`)).toContainText(t('Enviamos un código al correo','We sent a code to the email'));
+  await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText(t('Paso 2 de 3','Step 2 of 3'));
   await expect(page.locator('[data-claim-dev-code]')).toHaveCount(0);
   // A production build never shows the test-mailbox hint (claim-local-echo.ts); a local production build still reads
   // the mock code through the DIR_TEST_MAILBOX loopback route below. Which build runs is read from the server.
@@ -88,7 +88,7 @@ for(const language of ['es','en'] as const)test(`F3: claim by the e-mail on the 
   await expect(page.locator('[data-place-claim-error]')).toContainText(t('Intentos restantes: 4','Attempts left: 4'));
   await page.getByLabel(t('Código de 6 dígitos','6-digit code')).fill(mail.code!);
   await page.getByRole('button',{name:t('Confirmar código','Confirm code')}).click();
-  await expect(page.locator('[data-place-claim-done="done"]')).toBeVisible();await expect(page.locator('[data-claim-step]')).toHaveText(t('Paso 3 de 3','Step 3 of 3'));
+  await expect(page.locator('[data-place-claim-done="done"]')).toBeVisible();await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText(t('Paso 3 de 3','Step 3 of 3'));
   const row=(await db.from('dir_places').select('claim_status,verification_level').eq('slug',slug).single()).data!;
   expect(row).toEqual({claim_status:'claimed',verification_level:'claimed'});
   await gotoOK(page,`${prefix}/negocios/${slug}`);
@@ -178,7 +178,8 @@ for(const language of ['es','en'] as const)test(`F5: reviews with account, and g
   await expect(gform).toContainText(t('¡Gracias por su reseña!','Thanks for your review!'));
   expect(otpSent,'published without a code').toBe(1);
   await g.reload();await openPlaceTab(g,'reviews');
-  await expect(g.locator('[data-place-review]')).toHaveCount(2);
+  // The first person's account was deleted above, and its review went with it: only the guest's is left.
+  await expect(g.locator('[data-place-review]')).toHaveCount(1);
   await expect(g.locator('[data-place-reviews]')).toContainText(t('Sin cuenta, contactó al negocio','No account, contacted the business'));
   await expect(g.locator('[data-place-reviews]')).toContainText('Lucía M.');await expect(g.locator('[data-place-reviews]')).not.toContainText('Lucía Mora');
  }finally{await guest.close();}

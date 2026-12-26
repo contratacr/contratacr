@@ -5,6 +5,7 @@ import { enlaceDeBaja } from "@/lib/email/baja";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
 import { LIFECYCLE_CAMPAIGNS } from "@/lib/email/lifecycle-policy";
 import { FOLLOWUP_CATALOG, FOLLOWUP_ENABLED_KINDS } from "@/lib/email/seguimiento-policy";
@@ -24,16 +25,17 @@ async function readAll<T>(query: (from: number, to: number) => PromiseLike<{ dat
   }
 }
 
-async function campaignState(db: Admin) {
+/** `history`: the panel reads it from the copy; what decides a send reads the database. */
+async function campaignState(db: Admin, sends: Pick<Admin, "from"> = db) {
   const [professionals, history, bajas] = await Promise.all([
     readAll((from, to) => db.from("professionals")
       .select("profile_id,slug,review_count,created_at,profiles!inner(email,full_name,is_disabled)")
       .eq("review_count", 0).eq("is_banned", false).eq("oculto_del_buscador", false)
       .eq("profiles.is_disabled", false).neq("profiles.role", "admin").not("slug", "is", null).order("profile_id").range(from, to)),
-    readAll((from, to) => db.from("admin_campaign_sends")
+    readAll((from, to) => sends.from("admin_campaign_sends")
       .select("email, campana, status, enviado_en, abierto_en, click_en, rebote_en")
       .order("id").range(from, to)),
-    readAll((from, to) => db.from("email_bajas").select("correo").order("correo").range(from, to)),
+    readAll((from, to) => readArea("correo", db).from("email_bajas").select("correo").order("correo").range(from, to)),
   ]);
   const now = Date.now();
   const clients = professionals.flatMap((pro) => {
@@ -121,7 +123,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Esta campaña de correo se retiró; el recordatorio se gestiona dentro de la app." }, { status: 410 });
   }
   try {
-    const state = await campaignState(createAdminClient());
+    const db = createAdminClient();
+    const state = await campaignState(db, readArea("envios", db));
     return NextResponse.json({
       clients: state.clients.length, adminEmail: admin.email, porTanda: POR_TANDA,
       campana: REVIEW_CAMPAIGN.key, enviados: state.enviados, sinConfirmar: state.sinConfirmar,
@@ -173,7 +176,8 @@ export async function POST(request: Request) {
   });
   const replyTo = { email: "soporte@contratacr.com", name: "ContrataCR" };
   if (payload.mode !== "all") {
-    const result = await sendBrevoEmail({ to: admin.email, subject: `[PRUEBA] ${subject}`, html: htmlPara(admin.email, "Isaac"), replyTo, nivel: "masivo" });
+    // Each tap is another e-mail, and it is not a promotion: with those rules (one every 14 days) a second test would wait for two weeks.
+    const result = await sendBrevoEmail({ to: admin.email, eventKey: `campaign-test:${crypto.randomUUID()}`, subject: `[PRUEBA] ${subject}`, html: htmlPara(admin.email, "Isaac"), replyTo, nivel: "normal", purpose: "support", conBaja: true });
     return NextResponse.json({ mode: "test", to: admin.email, ...result });
   }
   if (payload.confirm !== "ENVIAR") return NextResponse.json({ error: "Confirmación requerida." }, { status: 400 });
@@ -189,7 +193,7 @@ export async function POST(request: Request) {
           .eq("review_count", 0).eq("is_banned", false).eq("oculto_del_buscador", false)
           .eq("profiles.is_disabled", false).neq("profiles.role", "admin").eq("profiles.email", client.email)
           .not("slug", "is", null).limit(1),
-          db.from("email_bajas").select("correo").ilike("correo", client.email).limit(1),
+          readArea("correo", db).from("email_bajas").select("correo").ilike("correo", client.email).limit(1),
           db.from("admin_campaign_sends").select("rebote_en").ilike("email", client.email).not("rebote_en", "is", null).limit(1),
         ]);
         if (currentError || bajaError || reboteError) throw currentError ?? bajaError ?? reboteError;

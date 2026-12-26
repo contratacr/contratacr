@@ -20,6 +20,7 @@ import { SaludoNavideno } from "@/components/landing/saludo-navideno";
 import { CheckCircle2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
+import { tarjetaSocial } from "@/lib/seo/imagen-social";
 
 // Señales para buscadores que faltaban en la portada: la dirección canónica,
 // las versiones por idioma (hreflang) y los datos estructurados de la
@@ -28,7 +29,11 @@ import type { Metadata } from "next";
 // de búsqueda del sitio ni la ficha de la empresa.
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "tarjetaSocial" });
+  const social = tarjetaSocial(locale, t("portada.titulo"), t("portada.descripcion"));
   return {
+    openGraph: { ...social.openGraph, url: rutaConIdioma(locale, "/"), locale: t("portada.idioma") },
+    twitter: social.twitter,
     alternates: {
       canonical: rutaConIdioma(locale, "/"),
       languages: { es: "/", en: "/en", "x-default": "/" },

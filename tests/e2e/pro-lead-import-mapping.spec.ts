@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption,esperarElegido,elegir,opcionesDe} from './helpers';
 const origin='http://127.0.0.1:3185',leadApi='/api/pro/lead-center';
 
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
@@ -46,10 +46,10 @@ for(const language of ['es','en'] as const){
    const csv='Cliente;Mail;Teléfono;Trabajo;Notas;Zona\r\nLuisa Mapeo;luisa.map@example.test;8666-1000;Pintura de fachada;Llamar mañana;Heredia\r\nMarco Mapeo;;8666-2000;Cambio de techo;;Alajuela';
    await dialog.locator('input[type="file"]').setInputFiles({name:'clientes.csv',mimeType:'text/csv',buffer:Buffer.from(csv,'utf8')});
    const mapping=dialog.locator('[data-lead-import-mapping]');await expect(mapping).toBeVisible({timeout:45000});
-   await expect(mapping.locator('[data-lead-import-map="0"]')).toHaveValue('name');await expect(mapping.locator('[data-lead-import-map="1"]')).toHaveValue('');
+   await esperarElegido(mapping.locator('[data-lead-import-map="0"]'),'name');await esperarElegido(mapping.locator('[data-lead-import-map="1"]'),'');
    await expect(mapping.locator('[data-lead-import-map-apply]')).toBeDisabled();await expect(mapping.locator('[data-lead-import-map-missing]')).toBeVisible();
-   await mapping.locator('[data-lead-import-map="1"]').selectOption('email');await mapping.locator('[data-lead-import-map="3"]').selectOption('service');
-   await expect(mapping.locator('[data-lead-import-map="0"] option[value="email"]')).toBeDisabled();
+   await elegir(mapping.locator('[data-lead-import-map="1"]'),'email');await elegir(mapping.locator('[data-lead-import-map="3"]'),'service');
+   expect((await opcionesDe(mapping.locator('[data-lead-import-map="0"]'))).find(o=>o.valor==='email')?.activa).toBe(false);
    await expect(mapping.locator('[data-lead-import-map-apply]')).toBeEnabled();await expectNoHorizontalOverflow(page);
    await mapping.locator('[data-lead-import-map-apply]').click();
    await expect(dialog.locator('[data-lead-import-row]')).toHaveCount(2,{timeout:45000});await expect(dialog.locator('[data-lead-import-summary]')).toBeVisible();

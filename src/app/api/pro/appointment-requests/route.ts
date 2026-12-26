@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createClient} from '@/lib/supabase/server';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {hasProAccess} from '@/lib/pro/access';
 import {appointmentMutationSchema,appointmentStatuses} from '@/lib/pro/appointment-requests';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -25,10 +25,10 @@ function dbFailure(error:{code?:string;message?:string}){
 async function actor(){
  const user=await safeGetUser(await createClient());if(!user)return {error:failure(401,'Inicie sesión con su cuenta gratuita para solicitar una cita.')};
  const db=createAdminClient();
- const profile=await db.from('profiles').select('is_disabled,role').eq('id',user.id).maybeSingle();
+ const profile=await proProfile(db,user.id);
  if(profile.error)return {error:failure(503,'No se pudo verificar su cuenta.')};
  if(!profile.data||profile.data.is_disabled)return {error:failure(403,'Su cuenta no tiene acceso.')};
- if(profile.data.role==='admin'&&!await getApiAdmin())return {error:failure(403,'Complete la verificación administrativa.')};
+ if(profile.data.role==='admin'&&!await proAdmin(profile))return {error:failure(403,'Complete la verificación administrativa.')};
  return {db,user};
 }
 async function provider(id:string){

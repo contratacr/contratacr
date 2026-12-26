@@ -1,5 +1,6 @@
 "use client";
 
+import { recheckMySessions } from "@/lib/session/recheck";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { irAlInicio } from "@/lib/ir-al-inicio";
+import { readMyProfile } from "@/lib/session/my-account";
 
 type FormData = { password: string; confirmPassword: string };
 
@@ -161,6 +163,7 @@ export default function ResetPasswordPage() {
       setError(t("error"));
       return;
     }
+    await recheckMySessions(); // it closes the other devices
     const { error: updateError } = await supabase.auth.updateUser({
       password: data.password,
     });
@@ -183,7 +186,7 @@ export default function ResetPasswordPage() {
     // also keeps the reset page out of history.
     let role = (await supabase.auth.getUser()).data.user?.user_metadata?.role as string | undefined;
     if (role !== "professional" && role !== "client") {
-      const { data: prof } = await supabase.rpc("get_my_profile");
+      const { data: prof } = await readMyProfile();
       const p = prof as { role?: string } | null;
       if (p?.role === "professional" || p?.role === "client") role = p.role;
     }

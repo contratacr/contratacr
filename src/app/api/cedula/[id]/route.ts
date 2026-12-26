@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getIdentityVerifier } from "@/lib/verification/identity-verifier";
 import { isValidId } from "@/lib/cedula";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { mensajeDeError } from "@/lib/api-errors";
 
 // Public pre-registration lookup: one identification per request, rate limited.
 // Returns only the name/type, never Hacienda tax status or activities.
@@ -16,7 +17,7 @@ export async function GET(
   const cedula = id.replace(/[\s-]/g, "");
 
   if (!/^[\d\s-]+$/.test(id) || !cedula) {
-    return NextResponse.json({ found: false, error: "Formato inválido" }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ found: false, error: mensajeDeError(req, { es: "Formato inválido", en: "Invalid format" }) }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
   if (!isValidId(cedula)) {
     return NextResponse.json(
@@ -36,7 +37,7 @@ export async function GET(
       {
         found: false,
         unavailable: true,
-        error: "No pudimos verificar la identificación en este momento. Intente nuevamente más tarde.",
+        error: mensajeDeError(req, { es: "No pudimos verificar la identificación en este momento. Intente nuevamente más tarde.", en: "We could not verify the ID right now. Try again later." }),
       },
       { status: 503, headers: { "Cache-Control": "no-store" } }
     );
@@ -57,7 +58,7 @@ export async function GET(
   // Not in the Hacienda (DIMEX/NITE/foreigners, newly issued, stale roll) → manual
   // entry + pendiente de revisión downstream. Never invent a name.
   return NextResponse.json(
-    { found: false, error: "No encontramos esta identificación. Puede solicitar revisión manual desde Verificación." },
+    { found: false, error: mensajeDeError(req, { es: "No encontramos esta identificación. Puede solicitar revisión manual desde Verificación.", en: "We could not find this ID. You can ask for a manual review from Verification." }) },
     { status: 404, headers: { "Cache-Control": "no-store" } }
   );
 }

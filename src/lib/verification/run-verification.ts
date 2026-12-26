@@ -1,3 +1,5 @@
+import { refreshAreas } from "@/lib/data-d1";
+import { saveInteraction } from "@/lib/analytics/event-store";
 import { identityReviewBoundary } from "./review-scope";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { verifiedProfileName } from "@/lib/verification/profile-name";
@@ -71,6 +73,7 @@ export async function runIdentityVerification(
     verification_updated_at: now, is_verified: verified,
   }).eq("id", pro.id).eq("verification_status", pro.verification_status).eq("is_verified", false).select("id").maybeSingle();
   if (updateError || !saved) return "skipped";
+  await refreshAreas("barra", "personas"); // the person looks at the result now (docs/infra/barra-d1.md)
   const { error: profileError } = await admin.from("profiles").update({
     client_identity_status: target, client_identity_verified_at: verified ? now : null, client_identity_provider: provider,
   }).eq("id", pro.profile_id).eq("cedula", cedula);
@@ -81,7 +84,7 @@ export async function runIdentityVerification(
     action: verified ? "auto_verified" : "auto_pending", from_status: pro.verification_status, to_status: target,
     reason: verified ? "Número, tipo y nombre cotejados con Hacienda. No es una validación biométrica." : reason,
   });
-  if (verified) await admin.from("interaction_events").insert({
+  if (verified) await saveInteraction(admin, {
     event_type: "identity_verified", professional_id: pro.id, viewer_user_id: pro.profile_id, visitor_hash: pro.id,
     source: "api", locale: "es", metadata: { metodo: "automatico", proveedor: provider },
   });

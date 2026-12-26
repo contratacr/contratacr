@@ -5,8 +5,8 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { canOffer } from "@/lib/auth/capabilities";
-import { createClient } from "@/lib/supabase/client";
-import { SESSION_KEY_PREFIX, dashboardCacheUpdatedAt, getDashboardCache } from "@/lib/dashboard-prefetch-cache";
+import { capacidadVigente } from "@/lib/account-capability";
+import { readMyProfessionalSummary } from "@/lib/session/my-account";
 
 // A professional-entry link that respects the account's real capability.
 // Clients see the registration action; existing providers see their panel and
@@ -36,9 +36,8 @@ export function SmartRegisterLink({
     let cancelled = false;
     // The header already asked this for the session (landing-navbar.tsx, same five minutes): the home asked again on every
     // return.
-    const claveSesion = `${SESSION_KEY_PREFIX}capacidad-cuenta:${user.id}`;
-    const deLaSesion = getDashboardCache<{ hasProfessionalProfile: boolean; capabilityKnown: boolean }>(claveSesion);
-    if (deLaSesion?.capabilityKnown && Date.now() - dashboardCacheUpdatedAt(claveSesion) < 5 * 60_000) {
+    const deLaSesion = capacidadVigente(user.id);
+    if (deLaSesion) {
       queueMicrotask(() => { if (!cancelled) setCanonicalCapability({ userId: user.id, hasProfessionalProfile: deLaSesion.hasProfessionalProfile, status: "known" }); });
       return () => { cancelled = true; };
     }
@@ -46,11 +45,7 @@ export function SmartRegisterLink({
 
     const loadCapability = async (attempt: number) => {
       try {
-        const { data, error } = await createClient()
-          .from("professionals")
-          .select("id")
-          .eq("profile_id", user.id)
-          .maybeSingle();
+        const { data, error } = await readMyProfessionalSummary(user.id);
         if (cancelled) return;
         if (!error) {
           setCanonicalCapability({

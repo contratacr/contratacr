@@ -1,5 +1,6 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { useSelectorConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useState, useRef, useEffect } from "react";
@@ -219,6 +220,7 @@ export function CategorySearch({
               : "border border-[#e5e7eb] rounded-xl shadow-2xl",
           )}
         >
+          {pantallaChica && <CandadoDeFondo />}
           {pantallaChica && (
             <div className={cn(CABECERA_FILA_FICHA, "shrink-0 border-b border-[#e5e7eb]")}>
               <button
@@ -231,7 +233,7 @@ export function CategorySearch({
                 aria-label={t("back")}
                 className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
               </button>
               <p className={CABECERA_TITULO}>{t("sheetTitle")}</p>
             </div>

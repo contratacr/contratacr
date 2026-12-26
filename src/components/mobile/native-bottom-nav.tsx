@@ -1,4 +1,5 @@
 "use client";
+import { Contador } from "@/components/ui/contador";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { withBar } from "@/components/layout/tap-feedback";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
@@ -454,11 +455,7 @@ export function NativeBottomNav() {
         >
           <span className="relative">
             <MessageSquareText className="h-6 w-6" strokeWidth={trazo(indice === 1)} />
-            {mensajesPorLeer > 0 && (
-              <span className="absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
-                {mensajesPorLeer > 9 ? "9+" : mensajesPorLeer}
-              </span>
-            )}
+            <Contador valor={mensajesPorLeer} sobreIcono />
           </span>
         </Link>
 

@@ -9,13 +9,12 @@ import { CONTACTS_BUDGET_MS, PAINT_BUDGET_MS, SAME_SCREEN_BUDGET_MS, withinBudge
 import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
 import { initialContactAvailability } from "@/lib/direct-chat/availability";
 import { contactosDelMes } from "@/lib/queries/contactos-del-mes";
-import { imagenDeSeccion } from "@/lib/seo/imagen-social";
+import { rutaDeImagenDeBusqueda, tarjetaSocial } from "@/lib/seo/imagen-social";
 import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Fragment, Suspense, type ReactNode } from "react";
 import { getTranslations, getLocale } from "next-intl/server";
-import { categoryWhat, phoneHeadline, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
-import { cookies } from "next/headers";
+import { categoryWhat, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { EnlaceDeFiltro } from "@/components/search/enlace-de-filtro";
@@ -42,7 +41,7 @@ import { cardData, resolveSearchResults, RESULTS_PER_PAGE } from "@/lib/search/q
 import { withServiceFromText } from "@/lib/search/service-from-text";
 import { createClient } from "@/lib/supabase/server";
 import { redactContactEnListado } from "@/lib/contact/redact";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
@@ -51,7 +50,7 @@ import { orLate } from "@/lib/directory/business-mix-core";
 import { loadCategoryBusinessMix, loadNameBusinessMix, loadZoneBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
 import { directorySectionHref, directorySectionLabel, directorySectionQuery, withDirectoryLocation } from "@/lib/search/directory-search";
 import { namedPlace, namedPlaceFilter } from "@/lib/search/named-place";
-import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
+import { mergeSectionEntries, mergeServiceBusinesses, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { kindLabel as placeKindLabel, reviewsOn } from "@/lib/directory/place-verticals";
@@ -163,24 +162,19 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const lugarEscrito = (params.ubicacion ?? "").trim();
   const place = canton && provincia ? `${canton.name}, ${provincia.name}` : provincia?.name ?? (lugarEscrito || "Costa Rica");
   if (!que) {
-    // Sin servicio: la búsqueda general, con su imagen (sin ella Next ponía
-    // /opengraph-image a secas, que no era una imagen).
+    // Sin servicio: la búsqueda general.
     const tg = await getTranslations("search");
-    // La tarjeta propia de la sección: esta página se sirve por una
-    // reescritura (/profesionales → /buscar) y Next no le enchufa el archivo.
     // A place without a service («Profesionales en Alajuela»): the link says the place, not «Costa Rica».
     const conLugar = place !== "Costa Rica";
     const title = conLugar ? tg("metaTitle", { category: tg("title.default"), place }) : tg("metaTitleGeneral");
     const description = conLugar ? tg("metaDesc", { category: tg("title.default").toLocaleLowerCase(locale), place }) : tg("metaDescGeneral");
-    const social = imagenDeSeccion(locale, "/profesionales");
-    const general = { title, description, openGraph: { title, description, ...social.openGraph }, twitter: { title, description, ...social.twitter } };
+    const general = { title, description, ...tarjetaSocial(locale, title, description, rutaDeImagenDeBusqueda({ provincia: provincia?.id, canton: canton?.id })) };
     return indexable ? general : { ...general, robots: { index: false, follow: true } };
   }
   const t = await getTranslations("search");
   const title = t("metaTitle", { category: que, place });
   const description = t("metaDesc", { category: que, place });
-  const social = imagenDeSeccion(locale, "/profesionales");
-  const compartir = { title, description, openGraph: { title, description, ...social.openGraph }, twitter: { title, description, ...social.twitter } };
+  const compartir = { title, description, ...tarjetaSocial(locale, title, description, rutaDeImagenDeBusqueda({ servicio: categoriaValida, provincia: provincia?.id, canton: canton?.id })) };
   if (!indexable) return { ...compartir, robots: { index: false, follow: true } };
   // El canónico es la dirección REAL de esta búsqueda, la misma que arman los enlaces (rutaDeBusqueda), con sus dos
   // idiomas. Apuntaba a /servicios/<oficio>, que desde el 3-oct-2026 responde 308 hacia aquí: un canónico que redirige
@@ -189,9 +183,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 
 /** A business card in the results list (no kind label: the card never says what kind it is, owner 2026-12-09). */
-function BusinessMixCard({ item, extra, locale, rank }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; rank?: number }) {
+function BusinessMixCard({ item, extra, locale, rank, tail }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; rank?: number; /** After the last professional: waits for the list to be complete (globals.css). */ tail?: boolean }) {
   return (
-    <div id={`pro-card-biz-${item.slug}`} data-pro-id={`biz-${item.slug}`} data-business-card="" className="ccr-search-card-slot relative w-full scroll-mt-24 lg:max-w-none lg:rounded-2xl">
+    <div data-list-tail={tail ? "" : undefined} id={`pro-card-biz-${item.slug}`} data-pro-id={`biz-${item.slug}`} data-business-card="" className="ccr-search-card-slot relative w-full scroll-mt-24 lg:max-w-none lg:rounded-2xl">
       <PlaceCard item={item} locale={locale} extra={extra} rank={rank} />
     </div>
   );
@@ -234,7 +228,6 @@ async function Resultados({ searchParams }: SearchPageProps) {
   // La misma señal que usa el armazón raíz para saber que es la app. Se lee
   // aquí, en el servidor, para que la hoja nazca ya extendida: si lo decidiera
   // el navegador después, se vería el mapa un instante y luego el salto.
-  const enLaApp = (await cookies()).get("ccr_platform")?.value === "native";
   const t = await getTranslations("search");
   const tDir = await getTranslations("directoryRoutes");
   const locale = await getLocale();
@@ -262,9 +255,9 @@ async function Resultados({ searchParams }: SearchPageProps) {
   const sortBy: string = resolveSearchSort(params);
 
   // Who is viewing - so we can hide self-service actions on a pro's OWN card.
-  // safeGetUser never throws on a stale session (would otherwise crash this
+  // knownPerson never throws on a stale session (would otherwise crash this
   // public page for returning users with an expired token).
-  const viewerPromise = createClient().then((supabaseViewer) => safeGetUser(supabaseViewer));
+  const viewerPromise = createClient().then((supabaseViewer) => knownPerson(supabaseViewer));
   // The blocked-profiles lookup only needs the viewer, so it runs while the search resolves (it used to wait for it).
   const bloqueadosPromise = viewerPromise.then((v) => perfilesBloqueadosPor(v?.id));
 
@@ -322,10 +315,10 @@ async function Resultados({ searchParams }: SearchPageProps) {
     ...namedFilter,
   };
   const cargarMezcla = (pagina1: boolean) => {
-    // Owner 2026-12-21: professionals and businesses are never mixed in one list. The businesses of the search are ONE
-    // separate «Negocios» block after the professionals (businessBlock below), never interleaved and not in their count:
-    // a service category's related businesses (2026-12-03), or, for free text that names no service and no section
-    // («Delta»), the businesses with that name, or, for a zone without a service or text, a few of its businesses; a business section is one list of places.
+    // Owner 2026-12-26: ONE list, whether the result is a professional or a business (derive below: reviewed, then with an
+    // account, then the rest). Which businesses join it: a service category's related ones (2026-12-03), or, for free text
+    // that names no service and no section («Delta»), the ones with that name, or, for a zone without a service or text, a
+    // few of its businesses; a business section is one list of places.
     const mixLocation = businessLocation;
     const mixSections = sitemapSections().map((s) => s.section as string);
     const serviceCategory = selectedCategory ? getAllCategories().find((c) => c.id === selectedCategory) : undefined;
@@ -460,6 +453,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
       // Phone pin card (owner 2026-12-09): the WhatsApp FLAG only (never the number), a real photo, the zone.
       hasWhatsapp: !!pro.hasWhatsapp || (pro.whatsapp ?? "").replace(/\D/g, "").length > 0,
       canCall: pro.hasCallPhone ?? (!!pro.allowPhoneCall && !!(pro.callPhone || pro.whatsapp)),
+      ...(pro.contactPaused ? { contactPaused: true } : {}),
       serviceIds: pro.professions ?? [],
       photoUrl: pro.casePhotos?.[0] ?? pro.avatarUrl ?? null,
       zone: [pro.cantonName, pro.provinceName].filter(Boolean).join(", ") || undefined,
@@ -568,7 +562,12 @@ async function Resultados({ searchParams }: SearchPageProps) {
   const sectionText = businessSection && written ? written.text : queryText;
   // Everything that depends on the directory's businesses (the section's places, or the businesses mixed into a service):
   // computed once with what is back, and again by the streamed block when they arrive late.
-  const derive = (businessMix: BusinessMix | null, placeResults: PlaceResults | null, mixAsBlock: boolean) => {
+  const derive = (mixRead: BusinessMix | null, placeResults: PlaceResults | null, late: boolean) => {
+    // ONE list (owner 2026-12-26): reviewed first, then the ones with an account, then the rest, whether the result is a
+    // professional or a business. A business that arrives after the paint never pushes the cards on screen: it goes last.
+    const merged = mergeServiceBusinesses(results, orderedResults, mixRead?.items ?? [], !late && sortBy === "rating" && currentPage === 1);
+    const businessMix: BusinessMix | null = !mixRead ? null : mixRead.failed ? mixRead
+      : merged.places.length ? { ...mixRead, items: merged.places, total: mixRead.total - (mixRead.items.length - merged.places.length) } : null;
     // A pin carries the number its card has in the list; if one professional has
     // several pins, every pin repeats that same number.
     const numbering: Record<string, number> = {};
@@ -631,17 +630,16 @@ async function Resultados({ searchParams }: SearchPageProps) {
     // professionals the infinite list adds.
     const sectionOffset = hasSectionList ? sectionEntries.length : 0;
     const mixItems = businessMix?.items ?? [];
-    type PageEntry = { kind: "pro"; pro: (typeof results)[number] } | { kind: "biz"; item: PlaceSearchItem };
-    // Owner 2026-12-21: this page's professionals only. The businesses are their own block after them (businessBlock),
-    // numbered 1..N on their own (their pins carry those numbers; the professionals' pins carry the ContrataCR mark).
-    void mixAsBlock;
-    const pageEntries: PageEntry[] = results.map((pro): PageEntry => ({ kind: "pro", pro }));
-    mixItems.forEach((item, i) => { numbering[`biz-${item.slug}`] = i + 1; });
+    const pageEntries = merged.entries;
     const shownMix = pageEntries.filter((e) => e.kind === "biz").length;
+    // The businesses nobody manages yet: after every professional, numbered after them.
+    const tailItems = merged.tail;
+    const tailOffset = sectionOffset + shownMix + orderedResults.length;
+    tailItems.forEach((item, i) => { numbering[`biz-${item.slug}`] = tailOffset + i + 1; });
     // Professionals not on this page (the infinite list, other pages): after everything this page shows.
     orderedResults.forEach((pro, index) => { numbering[pro.id] = sectionOffset + shownMix + index + 1; });
     sectionEntries.forEach((e, i) => { numbering[e.kind === "place" ? `biz-${e.item.slug}` : e.pro.id] = i + 1; });
-    pageEntries.forEach((e, i) => { if (e.kind === "pro") numbering[e.pro.id] = sectionOffset + resultOffset + i + 1; });
+    pageEntries.forEach((e, i) => { numbering[e.kind === "pro" ? e.pro.id : `biz-${e.item.slug}`] = sectionOffset + resultOffset + i + 1; });
     // The header count is the TOTAL of cards this list shows (owner 2026-12-09), computed here on the server so the first
     // paint already carries it: the section list + the professionals of every page/infinite load (blocked ones excluded,
     // the same total the pagination uses) + the businesses mixed into page 1. Phones with the place list
@@ -649,8 +647,9 @@ async function Resultados({ searchParams }: SearchPageProps) {
     // The section list shows its first places and links to the rest ("Ver los N resultados"): it counts the section's total,
     // except with the price/takeout filters, which are applied after loading (the facet total would overcount).
     const sectionTotal = sectionEntries.length + (placeResults && !placeFilters.nivel?.length && !placeFilters.llevar ? Math.max(0, placeResults.total - placeResults.items.length) : 0);
-    const nameMix = businessMix?.section === "nombre" ? mixItems.length : 0;
-    const listTotal = sectionTotal + orderedResults.length + nameMix;
+    const listTotal = sectionTotal + orderedResults.length + mixItems.length;
+    // For the admin panel's «nobody offers this»: a service's related businesses do not count as someone who offers it.
+    const offerTotal = sectionTotal + orderedResults.length + (businessMix?.section === "nombre" ? mixItems.length : 0);
     // «¿Ofrece este servicio?» card (owner 2026-12-09): pure professional lists, page 1 only; also on computers since the
     // parity audit of 2026-12-11 (place lists already showed it there).
     const showProAddCard = currentPage === 1 && !placeResults && !hasSectionList;
@@ -660,7 +659,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
     const baseWhat: HeadlineWhat = activeCategoryId ? categoryWhat(activeCategoryId, catLabel(activeCategoryId))
       : selectedGroupId ? { kind: "label", label: pageTitle }
         : queryText ? { kind: "query", q: queryText } : { kind: "pros" };
-    const mixedWhat: HeadlineWhat = sectionTotal === 0 && nameMix === 0 ? baseWhat
+    const mixedWhat: HeadlineWhat = sectionTotal === 0 && mixItems.length === 0 ? baseWhat
       : baseWhat.kind === "pros" ? { kind: "results" }
         : baseWhat.kind === "noun" ? { kind: "label", label: pageTitle } : baseWhat;
     const placeWhat: HeadlineWhat | null = placeResults
@@ -671,12 +670,12 @@ async function Resultados({ searchParams }: SearchPageProps) {
       : null;
     const headlineFor = (count: number, what: HeadlineWhat) => resultsHeadline({ count, what, en: enHeadline, area: !!mapBounds, where: mapBounds ? null : areaName });
     const desktopWhat: HeadlineWhat = placeWhat
-      ? (orderedResults.length === 0 && shownMix === 0 ? placeWhat : queryText ? { kind: "query", q: queryText } : { kind: "label", label: placeResults?.label ?? pageTitle })
+      ? (orderedResults.length === 0 && mixItems.length === 0 ? placeWhat : queryText ? { kind: "query", q: queryText } : { kind: "label", label: placeResults?.label ?? pageTitle })
       : mixedWhat;
-    const subtitle = orderedResults.length === 0 && !hasSectionList && businessMix && businessMix.section !== "nombre" ? pageTitle : headlineFor(listTotal, desktopWhat);
-    // Phones (owner 2026-12-23): the card over the map already says what and where; the sheet only counts, always the same way.
-    const phoneCountLabel = placeWhat ? phoneHeadline(sectionTotal, enHeadline) : subtitle === pageTitle ? subtitle : phoneHeadline(listTotal, enHeadline);
-    return { businessMix, placeResults, sectionEntries, hasSectionList, nothingLoaded, placesFailed, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, sectionTotal, listTotal, showProAddCard, subtitle, phoneCountLabel };
+    const subtitle = headlineFor(listTotal, desktopWhat);
+    // Phones and computers say the same sentence (owner 2026-12-24): the bare number looked empty.
+    const phoneCountLabel = placeWhat ? headlineFor(sectionTotal, placeWhat) : subtitle;
+    return { businessMix, placeResults, sectionEntries, hasSectionList, nothingLoaded, placesFailed, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, tailItems, tailOffset, sectionTotal, listTotal, offerTotal, showProAddCard, subtitle, phoneCountLabel };
   };
   type Derived = ReturnType<typeof derive>;
   const filterInitialValues = {
@@ -810,28 +809,34 @@ async function Resultados({ searchParams }: SearchPageProps) {
 
   // The results column (phones: the place list or the cards; computers: the cards). Rendered by the page, or by the
   // streamed block below when the businesses of the search arrive late.
-  // «Negocios» (owner 2026-12-21): the search's businesses as their own block, never among the professionals. A failed or
-  // late read says «No pudimos cargar», never «no hay»; no businesses → no block.
-  const businessBlock = (mix: BusinessMix | null, afterPros: boolean) => !mix ? null : (
-    <section data-businesses-section={mix.section} aria-labelledby="busqueda-negocios" className={afterPros ? "mt-6 border-t-4 border-[#f6f8fb] pt-4 lg:border-t-0" : "pt-2"}>
-      {/* «Negocios»; a service's related section (Veterinarias) is the line under it. */}
-      <h2 id="busqueda-negocios" className="px-4 text-lg font-extrabold text-[#1A2744] lg:px-0">{tDir("businessesLabel")}</h2>
-      {mix.section !== "nombre" && <p data-businesses-section-label className="px-4 text-sm text-[#526277] lg:px-0">{mix.label}</p>}
-      <div className="pb-2" />
-      {mix.failed ? <LoadFailed what="businesses" className="justify-start px-4 py-6 lg:px-0" /> : (
-        <div className="flex flex-col gap-1.5 lg:gap-3">
-          {mix.items.map((item, i) => <BusinessMixCard key={`biz-${item.slug}`} item={item} extra={mix.extras[item.slug] ?? null} locale={locale} rank={i + 1} />)}
-        </div>
-      )}
-      {mix.href && !mix.failed && mix.total > mix.items.length && (
-        <p className="px-4 py-2 lg:px-0">
-          <Link href={mix.href} data-businesses-more className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-[#007fae] hover:underline">
-            {mix.brand ? t("brandAll", { count: mix.total, brand: mix.brand.name }) : mix.section === "nombre" ? t("businessesAll", { count: mix.total }) : t("sectionAll", { section: mix.label })}<ChevronRight aria-hidden className="h-4 w-4" />
-          </Link>
-        </p>
-      )}
-    </section>
-  );
+  // The end of the list (owner 2026-12-26: one list, no «Negocios» heading): the businesses nobody manages yet, numbered
+  // after the professionals, and the way to more of them. A failed or late read says «No pudimos cargar», never «no hay».
+  // Siblings of the other cards, not a wrapper: the bands between cards are drawn on the list's own children.
+  const listTail = (dc: Derived) => {
+    const mix = dc.businessMix;
+    // «¿Ofrece este servicio?» goes after the 5th result; with fewer professionals than that, its place is in here.
+    const addAfter = dc.showProAddCard && dc.pageEntries.length < 5 ? Math.min(5 - dc.pageEntries.length, dc.tailItems.length) : -1;
+    const addCard = <div data-list-tail="" className="ccr-search-card-slot min-w-0"><AddListingCard kind="professional" locale={locale} /></div>;
+    return (
+      <>
+        {addAfter === 0 && addCard}
+        {dc.tailItems.map((item, i) => (
+          <Fragment key={`biz-${item.slug}`}>
+            <BusinessMixCard tail item={item} extra={mix?.extras[item.slug] ?? null} locale={locale} rank={dc.tailOffset + i + 1} />
+            {addAfter === i + 1 && addCard}
+          </Fragment>
+        ))}
+        {mix?.failed && <div data-list-tail="" data-businesses-failed><LoadFailed what="businesses" className="justify-start px-4 py-6 lg:px-0" /></div>}
+        {mix?.href && !mix.failed && mix.total > mix.items.length && (
+          <p data-list-tail="" className="px-4 py-2 lg:px-0">
+            <Link href={mix.href} data-businesses-more className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-[#007fae] hover:underline">
+              {mix.brand ? t("brandAll", { count: mix.total, brand: mix.brand.name }) : mix.section === "nombre" ? t("businessesAll", { count: mix.total }) : t("sectionAll", { section: mix.label })}<ChevronRight aria-hidden className="h-4 w-4" />
+            </Link>
+          </p>
+        )}
+      </>
+    );
+  };
   const renderColumn = (dc: Derived, mixSlot?: ReactNode) => (
           <>
             {/* The section's places did not load but there is something else to list: say it, never just leave them out. */}
@@ -847,7 +852,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
             )}
             {/* Results list */}
             <div className={dc.placeResults ? "hidden min-w-0 lg:block" : "min-w-0"}>
-              {allResults.length === 0 && !dc.hasSectionList && (!dc.businessMix || dc.businessMix.section !== "nombre") ? (
+              {allResults.length === 0 && !dc.hasSectionList && (!dc.businessMix || dc.businessMix.failed || (filtrosQueRecortan && dc.businessMix.section !== "nombre")) ? (
                 // Tres cosas y en este orden: qué pasó, qué hacer, y la salida,
                 // con el MISMO dibujo que el resto del app en su tamaño
                 // compacto. Sobre el mapa el alto es caro: con el mosaico de
@@ -863,7 +868,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
                 )}
                 {/* No professionals but there are businesses (QA 2026-12-23): the businesses ARE the results, first and without
                     any «nothing here» above them. The message stays when there is nothing, or when filters emptied the list. */}
-                {businessBlock(dc.businessMix, false)}
+                {dc.businessMix && <div className="ccr-search-results-list -mx-4 flex w-[calc(100%+2rem)] min-w-0 flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent">{listTail({ ...dc, showProAddCard: false })}</div>}
                 {dc.nothingLoaded ? <LoadFailed what="businesses" className="justify-start py-8" /> : <>
                 {(!dc.businessMix || filtrosQueRecortan) && <SearchEmptyState
                   compact={!!dc.businessMix}
@@ -915,7 +920,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
                           ? <BusinessMixCard item={entry.item} extra={dc.businessMix?.extras[entry.item.slug] ?? null} locale={locale} rank={dc.sectionOffset + resultOffset + i + 1} />
                           : proCard(entry.pro, dc.sectionOffset + resultOffset + i + 1)}
                         {/* Professional search (owner 2026-12-09): «¿Ofrece este servicio?» after the 5th result of page 1. */}
-                        {dc.showProAddCard && i === Math.min(5, dc.pageEntries.length) - 1 && (
+                        {dc.showProAddCard && i === 4 && (
                           <div className="ccr-search-card-slot min-w-0"><AddListingCard kind="professional" locale={locale} /></div>
                         )}
                       </Fragment>
@@ -946,8 +951,8 @@ async function Resultados({ searchParams }: SearchPageProps) {
                       retryLabel={t("pagination.retry")}
                     />
                     </ContactAvailabilityProvider>
-                    {/* The search's businesses: their own block after the professionals (owner 2026-12-21), in time or streamed. */}
-                    {mixSlot ?? businessBlock(dc.businessMix, results.length > 0)}
+                    {/* The same list goes on (owner 2026-12-26), in time or streamed. */}
+                    {mixSlot ?? listTail(dc)}
                     {/* Al final de los resultados: quien no se decidió puede pedir que
                         le escriban (4-oct-2026). Solo en la última página. Va DENTRO
                         de la lista: puesta debajo, subía 332 px en computadora cuando
@@ -1061,7 +1066,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
       source: "search",
       locale,
       categoryId: params.categoria ?? null,
-      metadata: { q: asked.q ?? null, provincia: params.provincia ?? null, canton: params.canton ?? null, sortBy: params.sortBy ?? null, ...(d.listTotal > 0 || !unknown ? { results: d.listTotal } : {}) },
+      metadata: { q: asked.q ?? null, provincia: params.provincia ?? null, canton: params.canton ?? null, sortBy: params.sortBy ?? null, ...(d.offerTotal > 0 || !unknown ? { results: d.offerTotal } : {}) },
     });
   }
   const streamColumn = placesPending || (mixPending && results.length === 0);
@@ -1091,7 +1096,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
       <Streamed promise={mezcla.businessMixPromise} render={(mix) => {
         const dl = derive(mix, null, true);
         return <>
-          {businessBlock(dl.businessMix, results.length > 0)}
+          {listTail(dl)}
           {registrar(dl)}
         </>;
       }} />
@@ -1140,7 +1145,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
             apiKey={MAPS_API_KEY}
             locale={locale}
             numbering={d.numbering}
-            countLabel={streaming ? (appEnglish ? "Searching…" : "Buscando…") : lateCountLabel(d)}
+            countLabel={streaming ? undefined : lateCountLabel(d)} conteoPendiente={streaming}
             lateKey={streaming ? lateKey : undefined}
             limpiar={hayFiltrosDePastilla ? { href: sinFiltrosHref, label: t("filters.clearAll") } : undefined}
             resultsTotal={streaming ? undefined : lateResultsTotal(d)}
@@ -1150,7 +1155,6 @@ async function Resultados({ searchParams }: SearchPageProps) {
             movimiento="busqueda"
             resetKey={`${currentPage}:${paginationParams.toString()}`}
             sinResultados={!streaming && allResults.length === 0 && !d.businessMix && !d.hasSectionList}
-            hojaAbiertaAlInicio={enLaApp}
             // No <Suspense> around the filters: with one they left the first paint and the column popped in after the cards.
             filters={<SearchFilters offered={resolvedSearch.options} initialValues={filterInitialValues} />}
             sidebar={placeSection

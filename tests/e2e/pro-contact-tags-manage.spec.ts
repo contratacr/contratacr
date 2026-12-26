@@ -28,7 +28,7 @@ for(const language of ['es','en'] as const)test(`Contact tag manager: rename, me
   // UI: the tags tab lists tags with counts; rename and delete from there.
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_clients&organizarClientes=1`);
   const organizer=page.locator('[data-contacts-organizer]');await expect(organizer).toBeVisible({timeout:90000});
-  await organizer.getByRole('tab',{name:new RegExp(tr('Etiquetas','Tags'))}).click();
+  await organizer.locator('[data-contacts-tabs]').getByRole('button',{name:tr('Etiquetas','Tags'),exact:true}).click();
   const row=organizer.locator('[data-contacts-tag-row="Premium"]');await expect(row).toContainText('2');
   await row.locator('[data-contacts-tag-rename]').click();await row.locator('[data-contacts-tag-rename-input]').fill('Oro');await row.locator('[data-contacts-tag-rename-save]').click();
   await expect(organizer.locator('[data-contacts-tag-row="Oro"]')).toBeVisible({timeout:60000});await expect(organizer.locator('[data-contacts-notice]')).toContainText(tr('Etiqueta renombrada.','Tag renamed.'));

@@ -5,7 +5,7 @@ import {json,post,estimateInput,login} from './pro-private-estimate-publications
 import {publishState} from './private-estimate-commercial-list-fixture';
 import {regressionAdminClient} from './seed';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,cancelarCotizacion} from './helpers';
 import type {ProjectEstimatesPage} from '../../src/lib/pro/project-planning';
 
 const origin='http://127.0.0.1:3185',api='/api/pro/project-planning';
@@ -94,13 +94,12 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
  const context=page.context(),f=await workFixture(context,browser);
  try{
   const s=await seed(context,f),runtime:string[]=[];onAppPageError(page,message=>runtime.push(message));
-  const mobile=(page.viewportSize()?.width??1366)<1024;
   // 1. Seeded project: Planning group first after Overview, with linked and customer estimates.
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_projects`);
   const hub=page.locator('[data-projects-workspace]');await ready(page,hub,en);
-  const entry=(id:string)=>hub.locator(mobile?`[data-project-card="${id}"]`:`[data-project-row="${id}"]`);
+  const entry=(id:string)=>hub.locator(`[data-project-card="${id}"]`);
   await expect(entry(f.workId)).toBeVisible({timeout:60000});
-  await (mobile?entry(f.workId).getByRole('button',{name:/^(Abrir proyecto|Open project):/}):entry(f.workId).getByRole('button',{name:'Trabajo existente sin programar',exact:true})).click();
+  await entry(f.workId).getByRole('button',{name:en?'Open project':'Abrir proyecto',exact:true}).click();
   await expect.poll(()=>(new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe(f.workId);expect(new URL(page.url()).searchParams.get('volverProyectos')).toContain('tab=pro_projects');
   const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   await expect(nav.locator('[data-job-workspace-group]')).toHaveCount(4);
@@ -124,7 +123,7 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
   await expect.poll(()=>new URL(page.url()).searchParams.get('estimacionPrivada')).toBe(s.projectDraft.id);
   const editor=page.locator('[data-private-estimate-editor]'),form=editor.locator('[data-private-estimate-form]');
   await expect(form.getByLabel(en?'Service or title':'Servicio o título',{exact:true})).toHaveValue('Cotización del proyecto',{timeout:45000});
-  await page.locator('[data-private-estimate-actions]').getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();
+  await cancelarCotizacion(page);
   await expect.poll(()=>jobView(page),{timeout:45000}).toBe('estimates');await expect(planning).toBeVisible();
   // Back: first to the overview, then to Projects.
   for(let i=0;i<3&&new URL(page.url()).searchParams.get('tab')!=='pro_projects';i++){await back(page);await page.waitForTimeout(400);}
@@ -135,7 +134,7 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
   const dialog=page.getByRole('dialog',{name:en?'Create project':'Crear proyecto'});await expect(dialog).toBeVisible();
   await dialog.locator('[data-project-create-submit]').click();await expect(dialog.locator('[data-project-create-error]')).toContainText(en?'Choose a customer.':'Seleccione un cliente.');
   // PagedSelect shows its search only above 7 customers (2026-12-14): pick the customer directly.
-  await dialog.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}).selectOption(f.clientId);
+  await elegir(dialog.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}),f.clientId);
   const name=en?'Terrace remodel':'Remodelación de terraza';
   await dialog.getByLabel(en?'Project or service name':'Nombre del proyecto o servicio',{exact:true}).fill(name);
   await dialog.getByLabel(en?'Start (optional) · Costa Rica time':'Inicio (opcional) · hora de Costa Rica',{exact:true}).fill('2030-03-04T09:00');
@@ -173,7 +172,7 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
   const estimateId=new URL(page.url()).searchParams.get('nuevaEstimacion')!;
   expect(new URL(page.url()).searchParams.get('origenEstimacion')).toBe('work');expect(new URL(page.url()).searchParams.get('idOrigenEstimacion')).toBe(created);
   await expect(form.getByLabel(en?'Service or title':'Servicio o título',{exact:true})).toHaveValue(name,{timeout:45000});
-  await expect(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true})).toHaveValue(f.clientId);await expect(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true})).toBeDisabled();
+  await esperarElegido(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}),f.clientId);await expect(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true})).toBeDisabled();
   const line=form.locator('[data-private-estimate-line]').first();await line.getByLabel(en?'Description':'Descripción',{exact:true}).fill(en?'Deck boards':'Tablas de terraza');await line.getByLabel(en?'Unit price':'Precio unitario',{exact:true}).fill('150000');
   await page.locator('[data-private-estimate-actions]').getByRole('button',{name:en?'Save draft':'Guardar borrador',exact:true}).click();
   await expect(editor).toHaveCount(0,{timeout:45000});

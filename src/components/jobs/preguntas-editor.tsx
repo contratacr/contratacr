@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
 import { MAX_PREGUNTAS, preguntasSugeridas, type PreguntaFiltro, type TipoPregunta } from "@/lib/jobs/postulacion";
 
@@ -60,10 +61,9 @@ export function PreguntasEditor({ value, onChange, en }: { value: PreguntaFiltro
                       placeholder={en ? "Write the question" : "Escriba la pregunta"} aria-label={`${en ? "Question" : "Pregunta"} ${i + 1}`}
                       className="min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm outline-none focus:border-[#009fd9]" />
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                      {esPropia ? tipos.map(([t, label]) => (
-                        <button key={t} type="button" aria-pressed={q.tipo === t} onClick={() => cambiar(q.id, { tipo: t })}
-                          className={cn("min-h-8 rounded-full border px-3 font-semibold", q.tipo === t ? "border-[#009fd9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] text-[#52627a]")}>{label}</button>
-                      )) : (
+                      {esPropia ? (
+                        <SelectMenu className="w-full sm:w-56" campo={`tipo-${q.id}`} value={q.tipo} onChange={(t) => cambiar(q.id, { tipo: t as typeof q.tipo })} options={tipos.map(([value, label]) => ({ value, label }))} />
+                      ) : (
                         <span className="rounded-full bg-[#f1f5f9] px-3 py-1 font-semibold text-[#52627a]">
                           {q.tipo === "si_no" ? (en ? "Yes or no" : "Sí o no") : q.tipo === "texto" ? (en ? "Short text" : "Texto corto") : (q.opciones ?? []).join(" · ")}
                         </span>

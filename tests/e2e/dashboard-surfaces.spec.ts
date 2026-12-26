@@ -1,4 +1,5 @@
 import { expect, test } from "playwright/test";
+import { cleanupDisposableAccount, createDisposableAccount } from "./disposable-account";
 import { expectHealthyPage, expectNoHorizontalOverflow, expectPageShell, expectVisibleText, gotoOK, isMobileProject, loginAs, resetAuth } from "./helpers";
 import { canRunSeededRegression, E2E_USERS, ensureRegressionSeed, type RegressionSeedState, regressionProfessionalWithoutPro } from "./seed";
 
@@ -32,9 +33,10 @@ const professionalTabs = [
 ] as const;
 
 const clientTabs = [
-  { tab: "home&mode=use", marker: /Mis solicitudes|My requests/i },
+  { tab: "home&mode=use", marker: /Solicitudes|Requests/i },
   { tab: "profile&mode=use", marker: /Perfil|Profile/i },
   { tab: "sent_projects", marker: /Mis solicitudes|My requests/i },
+  { tab: "applications", marker: /Mis postulaciones|My applications/i },
   { tab: "connections", marker: /Volver a contratar|Hire again/i },
   { tab: "saved", marker: /Favoritos|Favorites/i },
   { tab: "notifications&mode=use", marker: /Notificaciones|Notifications/i },
@@ -262,9 +264,10 @@ test.describe("@seeded dashboard surfaces", () => {
       await page.getByRole("button", { name: /^Volver(?: al panel)?$|^Back(?: to panel)?$/i }).filter({ visible: true }).first().click();
     }
 
-    const proyectosTab = page.getByTestId("panel-tab-sent_projects").filter({ visible: true });
+    const proyectosTab = page.getByTestId("panel-tab-received_requests").filter({ visible: true });
     await expect(proyectosTab).toHaveCount(1);
     await proyectosTab.click();
+    await page.locator("[data-solicitudes-vistas]").getByRole("button", { name: /^(Mis solicitudes|My requests)$/ }).click();
     await expect(page).toHaveURL(/tab=sent_projects/);
     // En el teléfono el nombre de la sección lo pone la barra de arriba, no el
     // cuerpo: se mira la página entera.
@@ -281,7 +284,7 @@ test.describe("@seeded dashboard surfaces", () => {
     await toolsTab.click();
     await expect(page).toHaveURL(/tab=tools/);
     // One list for everybody (owner 2026-12-12); the groups of Pro are inside «Mi negocio».
-    await page.locator('[data-tools-free] [data-tools-entry="quotes-free"]').click();
+    await page.locator('[data-tools-free] [data-tools-entry="quotes-free"], [data-testid="herramienta-quotes"]').filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/tab=quotes/);
     // En el teléfono el nombre de la sección lo pone la barra de arriba, no el
     // cuerpo: se mira la página entera.
@@ -299,7 +302,10 @@ test.describe("@seeded dashboard surfaces", () => {
     await expect(page.locator("[data-panel-mode-selector], [data-testid='panel-mode-switch']").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-bookings").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-proposals").filter({ visible: true })).toHaveCount(0);
-    await expect(page.getByTestId("panel-tab-sent_projects").filter({ visible: true })).toHaveCount(1);
+    // Lo que piden los clientes y lo que uno pidió son dos pestañas de «Solicitudes»; las postulaciones van dentro de Empleos.
+    await expect(page.getByTestId("panel-tab-received_requests").filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByTestId("panel-tab-sent_projects").filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByTestId("panel-tab-applications").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-chat").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-notifications").filter({ visible: true })).toHaveCount(0);
     if (isMobileProject(testInfo)) {
@@ -358,7 +364,7 @@ test.describe("@seeded dashboard surfaces", () => {
     await page.getByRole("button", { name: /^Gu[ií]as$/i }).filter({ visible: true }).first().click();
     const ventana = page.getByRole("dialog").filter({ visible: true }).first();
     await expect(ventana).toBeVisible();
-    await expect(ventana.getByPlaceholder(/Buscar en las gu[ií]as|Search the guides/i)).toBeVisible();
+    await expect(ventana.getByPlaceholder(/Escriba qu[eé] quiere hacer|Type what you want to do/i)).toBeVisible();
     // La sección sigue ahí atrás, y al cerrar se vuelve a ella sin recargar.
     await expect(page).toHaveURL(new RegExp(`tab=${seccion}`));
     await page.keyboard.press("Escape");
@@ -372,7 +378,7 @@ test.describe("@seeded dashboard surfaces", () => {
     await gotoOK(page, "/dashboard/profesional?tab=guides");
     const ventana = page.getByRole("dialog").filter({ visible: true }).first();
     await expect(ventana).toBeVisible();
-    await expect(ventana.getByPlaceholder(/Buscar en las gu[ií]as|Search the guides/i)).toBeVisible();
+    await expect(ventana.getByPlaceholder(/Escriba qu[eé] quiere hacer|Type what you want to do/i)).toBeVisible();
   });
 
   // Los filtros de Favoritos son por TIPO y se dibujan siempre, con su conteo.
@@ -420,55 +426,36 @@ test.describe("@seeded dashboard surfaces", () => {
     }
   });
 
-  test("guides cover the current client, marketplace, and professional flows in both languages", async ({ page }) => {
+  test("guides open first what a professional wants to do, in both languages", async ({ page }) => {
     test.slow();
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
 
-    const locales = [
-      {
-        locale: "es",
-        guideButton: /^Guías$/i,
-        expected: [/^Solicitudes de clientes$/i, /Favoritos/i, /^Empleos$/i, /^Promociones$/i, /Publicar un empleo/i, /Publicar una promoción/i],
-        expandable: /Encuentre trabajos y env.e propuestas/i,
-        profileGuide: /^Perfil profesional$/i,
-        profileLastStep: /Use Ver mi perfil para ver la versi.n p.blica/i,
-      },
-      {
-        locale: "en",
-        guideButton: /^Guides$/i,
-        expected: [/^Client requests$/i, /Favorites/i, /^Jobs$/i, /^Promotions$/i, /Post a job/i, /Publish a promotion/i],
-        expandable: /Find work and send proposals/i,
-        profileGuide: /^Professional profile$/i,
-        profileLastStep: /Use View my profile to see the public version/i,
-      },
-    ] as const;
-
-    for (const copy of locales) {
+    for (const copy of [
+      { locale: "es", guideButton: /^Guías$/i, first: "Conseguir clientes", proposal: "Enviar una propuesta a un cliente", lastStep: /Le avisamos si el cliente le elige/ },
+      { locale: "en", guideButton: /^Guides$/i, first: "Get clients", proposal: "Send a proposal to a client", lastStep: /We let you know if the client chooses you/ },
+    ] as const) {
       await gotoOK(page, `/${copy.locale}/dashboard/profesional`);
-      const openGuides = page.getByRole("button", { name: copy.guideButton }).filter({ visible: true }).first();
-      await expect(openGuides).toBeVisible();
-      await openGuides.click();
-      // Guías es una ventana sobre el panel, no una sección con dirección propia.
+      await page.getByRole("button", { name: copy.guideButton }).filter({ visible: true }).first().click();
       const guides = page.getByRole("dialog").filter({ visible: true }).first();
-      await expect(guides).toBeVisible();
-
-      for (const title of copy.expected) {
-        await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible();
-      }
-
-      await page.getByRole("button", { name: copy.expandable }).filter({ visible: true }).first().click();
-      await expect(page.getByRole("listitem").filter({ visible: true }).first()).toBeVisible();
-      // Guide rows are looked up inside the Guías window: the panel behind it has its own «Servicios» tab button, which
-      // comes first in the page and sits under the window.
-      await guides.getByRole("button").filter({ has: page.getByText(copy.profileGuide, { exact: true }) }).filter({ visible: true }).first().click();
-      await expect(page.getByText(copy.profileLastStep).filter({ visible: true }).first()).toBeVisible();
+      await expect(guides.getByRole("heading", { level: 3 }).first()).toHaveText(copy.first);
+      await guides.locator('[data-guia-fila="sendProposal"]').click();
+      await expect(guides.getByRole("heading", { name: copy.proposal, exact: true })).toBeVisible();
+      await expect(guides.getByText(copy.lastStep)).toBeVisible();
       await expectHealthyPage(page);
     }
   });
 
   test("professional add-service picker keeps its scroll inside the modal", async ({ page }) => {
     test.slow();
+    // The regression professional already has the five categories allowed: there the button says so instead of opening.
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
+    await gotoOK(page, "/dashboard/profesional?tab=services");
+    await page.getByRole("button", { name: /Agregar categoría|Add category/i }).last().click();
+    await expectVisibleText(page.locator("main"), /Puede tener hasta 5 categorías/, 30_000);
+    const nueva = await createDisposableAccount({ prefix: "picker-scroll", professional: true });
+    try {
+    await resetAuth(page);
+    await loginAs(page, nueva.email, nueva.password);
     await gotoOK(page, "/dashboard/profesional?tab=services");
     // La sección pinta esqueleto hasta que llega su consulta; en el CI tarda.
     // En el teléfono el título de la sección va en la cabecera, fuera de <main>.
@@ -494,10 +481,10 @@ test.describe("@seeded dashboard surfaces", () => {
     expect(contained, "Add-service picker scroll area should stay inside the modal").toBe(true);
 
     await scroll.evaluate((node) => { node.scrollTop = node.scrollHeight; });
-    // The picker's last row is «¿No ve su servicio?» with «Solicitar servicio» / «Request service» (services.suggestCta,
-    // since ea1e88400 / 199673971); «Sugerir servicio» is the label of other screens.
-    await expect(dialog.getByRole("button", { name: /^(Solicitar servicio|Request service)$/i }).first()).toBeVisible();
+    // The picker's last row is «¿No ve su categoría?» with «Sugerir categoría» (servicesEditor.suggestCategory, 2026-12-24).
+    await expect(dialog.getByRole("button", { name: /^(Sugerir categoría|Suggest a category)$/i }).first()).toBeVisible();
     await expectHealthyPage(page);
+    } finally { await cleanupDisposableAccount(nueva); }
   });
 
   test("client mode sections render without broken states", async ({ page }) => {
@@ -577,10 +564,10 @@ test.describe("@seeded dashboard surfaces", () => {
     await loginAs(page, E2E_USERS.client.email, E2E_USERS.client.password);
 
     await gotoOK(page, "/en/dashboard/profesional?tab=saved&mode=use");
-    for (const label of [/^Professionals ?\d*$/i, /^Promotions ?\d*$/i, /^Jobs ?\d*$/i]) {
+    for (const label of [/^Profiles ?\d*$/i, /^Promotions ?\d*$/i, /^Jobs ?\d*$/i]) {
       await expect(page.getByRole("button", { name: label }).filter({ visible: true }).first()).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: /^(?:Profesionales|Promociones|Empleos)/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(?:Perfiles|Profesionales|Promociones|Empleos)/i })).toHaveCount(0);
 
     await gotoOK(page, "/en/dashboard/profesional?tab=connections&mode=use");
     await expect(page.getByPlaceholder(/Search by professional or service/i)).toBeVisible();
@@ -604,7 +591,10 @@ test.describe("@seeded dashboard surfaces", () => {
     await page.waitForTimeout(1500);
     await page.evaluate(() => window.scrollTo(0, 500));
     await page.waitForTimeout(400);
-  
+    // Con pocas publicaciones la página no baja los 500: cuenta desde donde quedó.
+    const inicio = await page.evaluate(() => Math.round(window.scrollY));
+    expect(inicio).toBeGreaterThan(100);
+
     await page.evaluate(() => {
       (window as unknown as { __muestras: number[] }).__muestras = [];
       const muestras = (window as unknown as { __muestras: number[] }).__muestras;
@@ -619,8 +609,8 @@ test.describe("@seeded dashboard surfaces", () => {
     const muestras: number[] = await page.evaluate(() => (window as unknown as { __muestras: number[] }).__muestras);
     // Lo que se mide es el CAMINO, no el destino: con `scroll-behavior: smooth`
     // en el CSS, un reseteo con `behavior: "auto"` se animaba y la sección se
-    // veía subir. Entre 500 y 0 no puede haber pasos intermedios.
-    const intermedios = muestras.filter((alto) => alto > 4 && alto < 496);
+    // veía subir. Entre el inicio y 0 no puede haber pasos intermedios.
+    const intermedios = muestras.filter((alto) => alto > 4 && alto < inicio - 4);
     expect(intermedios, `el salto se vio: ${muestras.join(",")}`).toHaveLength(0);
     expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(4);
   });

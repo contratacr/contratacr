@@ -11,10 +11,10 @@ import { E2E_USERS } from "./seed";
 //
 // La regla, toda junta: fila de 64; primer control de 40×40 a 16 px del borde;
 // el título a 19 (CABECERA_TITULO). Desde el 23-dic-2026 el ☰ o la flecha van primero (caja a 6 px, dibujo a 16) y la
-// marca o el título empiezan a 42 px, en toda pantalla.
+// marca o el título empiezan a 42 px; con flecha, el título va al centro y en una sola línea (24-dic-2026).
 const REGLA = { fila: 64, control: { x: 6, tamano: 40 }, marca: { x: 42, tamano: 32 }, titulo: "19px" };
 
-type Cabecera = { mismaFila: boolean | null; fila: number; control: { x: number; w: number; h: number } | null; marca: { x: number; w: number; h: number } | null; titulo: string | null };
+type Cabecera = { mismaFila: boolean | null; fila: number; control: { x: number; w: number; h: number } | null; marca: { x: number; w: number; h: number } | null; titulo: string | null; desvio: number | null; cortado: boolean; renglones: number | null };
 
 async function medirCabecera(page: import("playwright/test").Page): Promise<Cabecera> {
   await page.waitForTimeout(800);
@@ -29,8 +29,10 @@ async function medirCabecera(page: import("playwright/test").Page): Promise<Cabe
       .find((n) => visible(n) && arriba(n) && n.getBoundingClientRect().x >= 0 && n.getBoundingClientRect().x < 120 && !n.querySelector('img[alt="ContrataCR"]')) ?? null;
     const titulo = Array.from(document.querySelectorAll<HTMLElement>("header h1, header h2, header p[data-ccr-section-title], .ccr-marketplace-sticky h1, div[class*='sticky'] h2"))
       .find((n) => visible(n) && arriba(n)) ?? null;
+    // La flecha puede ir dentro de su lado de la fila (los dos lados se reparten por igual): la fila es la que tiene su alto.
+    const fila = (n: HTMLElement | null) => { let x = n?.parentElement ?? null; while (x && x.getBoundingClientRect().height < 56) x = x.parentElement; return x; };
     // SectionBrand (marca + título) va en su propia caja de 32 px: la fila es la que la contiene.
-    const ancla = marca ? ((marca.closest("[data-ccr-section-brand]") ?? marca.closest("a"))?.parentElement as HTMLElement | null) : (control?.parentElement as HTMLElement | null);
+    const ancla = marca ? ((marca.closest("[data-ccr-section-brand]") ?? marca.closest("a"))?.parentElement as HTMLElement | null) : fila(control);
     const caja = (n: HTMLElement | null) => (n ? { x: Math.round(n.getBoundingClientRect().x), w: Math.round(n.getBoundingClientRect().width), h: Math.round(n.getBoundingClientRect().height) } : null);
     const centroY = (n: HTMLElement) => { const b = n.getBoundingClientRect(); return b.y + b.height / 2; };
     return {
@@ -39,6 +41,9 @@ async function medirCabecera(page: import("playwright/test").Page): Promise<Cabe
       control: caja(control),
       marca: caja(marca),
       titulo: titulo ? getComputedStyle(titulo).fontSize : null,
+      desvio: titulo ? (() => { const r = titulo.getBoundingClientRect(); return Math.round(Math.abs(r.x + r.width / 2 - window.innerWidth / 2)); })() : null,
+      cortado: !!titulo && titulo.scrollWidth > titulo.clientWidth + 1,
+      renglones: titulo ? Math.round(titulo.getBoundingClientRect().height / 24) : null,
     };
   });
 }
@@ -54,6 +59,8 @@ function revisar(nombre: string, c: Cabecera) {
     expect({ x: c.marca.x, w: c.marca.w, h: c.marca.h }, `«${nombre}» dibuja la marca en otro sitio o con otro tamaño`)
       .toEqual({ x: REGLA.marca.x, w: REGLA.marca.tamano, h: REGLA.marca.tamano });
   }
+  if (!c.marca && c.desvio !== null) expect(c.desvio, `«${nombre}» lleva flecha y su título no está al centro`).toBeLessThanOrEqual(c.cortado ? 40 : 2);
+  if (c.renglones !== null) expect(c.renglones, `«${nombre}» parte el título en varios renglones`).toBe(1);
   if (c.titulo) expect(c.titulo, `«${nombre}» escribe el título con otro cuerpo`).toBe(REGLA.titulo);
   // La flecha y el título van en la MISMA fila. Así se vio «Ofrecer mis
   // servicios»: la rejilla sin columnas apilaba la flecha arriba y el título
@@ -82,6 +89,11 @@ test.describe("@seeded cabeceras", () => {
       if (!href) continue;
       await gotoOK(page, href);
       revisar(`ficha ${href}`, await medirCabecera(page));
+      const desvio = await page.evaluate(() => {
+        const h = Array.from(document.querySelectorAll<HTMLElement>("header h1, header p, .ccr-marketplace-sticky h1")).find((n) => n.getClientRects().length && n.getBoundingClientRect().top < 72 && getComputedStyle(n).fontSize === "19px")!;
+        const r = h.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - window.innerWidth / 2);
+      });
+      expect(desvio, `el título de ${href} no está centrado`).toBeLessThanOrEqual(2);
     }
 
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);

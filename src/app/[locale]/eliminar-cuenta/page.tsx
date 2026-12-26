@@ -4,7 +4,7 @@ import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { Link } from "@/i18n/navigation";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
-import { imagenSocial } from "@/lib/seo/imagen-social";
+import { tarjetaSocial } from "@/lib/seo/imagen-social";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
         title: "Eliminar cuenta - ContrataCR",
         description: "Elimine o deshabilite su cuenta de ContrataCR desde Cuenta y seguridad.",
       };
-  return { ...base, ...imagenSocial(locale) };
+  return { ...base, ...tarjetaSocial(locale, base.title, base.description) };
 }
 
 export default async function DeleteAccountPage({

@@ -1,5 +1,5 @@
 import {test,expect,type BrowserContext} from 'playwright/test';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
@@ -56,7 +56,7 @@ for (const language of ['es','en'] as const) {
    await owner.getByRole('button',{name:en?'Create invitation':'Crear invitación',exact:true}).click();
    const invite = owner.locator('[data-team-invite-form]');
    await invite.getByLabel(en?'Email':'Correo',{exact:true}).fill(member.email);
-   await invite.getByLabel(en?'Permission':'Permiso',{exact:true}).selectOption('contributor');
+   await elegir(invite.getByLabel(en?'Permission':'Permiso',{exact:true}),'contributor');
    await invite.getByRole('button',{name:en?'Create code':'Crear código',exact:true}).click();
    const codeField = teamSpace.locator('[data-team-code]').getByLabel(en?'Invitation code':'Código de invitación',{exact:true});
    await expect(codeField).toBeVisible();

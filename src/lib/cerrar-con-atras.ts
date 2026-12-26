@@ -14,6 +14,11 @@ import { onPopstateFirst } from "@/lib/popstate-first";
  * Every entry carries `ccrCapa` = how many of these entries it sits above the page's own one. That number, kept by the
  * browser, is what recognises leftovers: after a reload, or coming back from another page, nobody owns them and they are
  * skipped, so no back ever «does nothing».
+ *
+ * THE IPHONE TAKES TWO STEPS from an entry the page added on its own. WebKit's back (its swipe, Safari's arrow) skips an
+ * entry added more than 10 s after the person's last tap or key, AND the one under it (measured on iOS 26.5, 2026-12-24;
+ * scrolling and the swipe itself do not count as a tap). So there an entry is only added with a recent tap: after a reload
+ * the entries still ahead in the history are walked again, and otherwise ours waits for the next tap.
  */
 export const MARCA_CAPA = "ccrCapa";
 /** Marks that belong to one entry of someone else: never copied to ours. */
@@ -43,9 +48,26 @@ let programado = false;
 let ultima = 0;
 let propia = false;
 const esperan: (() => void)[] = [];
+/** Waiting for the page to be left with nothing open (cuandoNoHayaCapas). */
+const sinCapas: (() => void)[] = [];
 /** Lowest entry of a layer that closed on top of another one that stays open. */
 let sobra: number | null = null;
 let restauracion: ScrollRestoration | null = null;
+/** Our entries still ahead in the history after leaving them behind (a reload, a return from another page). */
+let adelante: { hasta: number; direccion: string } | null = null;
+const TOQUE_VALE_MS = 8_000;
+const pideToque = typeof window !== "undefined" && "GestureEvent" in window;
+let ultimoToque = -Infinity;
+let esperaToque = false;
+if (pideToque) {
+  const anotar = (evento: Event) => {
+    if (!evento.isTrusted || (evento.type === "touchend" && !(navigator as { userActivation?: { isActive: boolean } }).userActivation?.isActive)) return;
+    ultimoToque = performance.now();
+    // After this tap's own handlers: it may be closing the window or leaving the page.
+    if (esperaToque) window.setTimeout(() => { if (esperaToque) { esperaToque = false; programar(); } }, 0);
+  };
+  for (const tipo of ["click", "keydown", "touchend"]) window.addEventListener(tipo, anotar, { capture: true, passive: true });
+}
 /**
  * A layer whose controls rewrite the address while it is open (the «Filtros» sheet): the page's own entry, underneath,
  * still has the address it opened with. On the way out it receives the last one, in the same task and before Next hears
@@ -87,6 +109,7 @@ function terminar() {
   restaurarModo();
   // One at a time: each may place its own entries, and the next one goes on top of them.
   while (esperan.length > 0 && !viaje && !programado) esperan.shift()!();
+  if (capas.length === 0 && !viaje && !programado && profundidad() === 0) for (const avisar of sinCapas.splice(0)) avisar();
 }
 function programar() {
   if (programado) return;
@@ -108,7 +131,7 @@ function ponerSeguida(): boolean {
   if (!pendiente || profundidad() > 0) return false;
   seguida = null;
   const aqui = sinHash(window.location.href);
-  if (!pendiente.ultima || (pendiente.base !== null && pendiente.base !== aqui) || pendiente.ultima.url === aqui) return false;
+  if (!pendiente.ultima || (pendiente.base !== null && pendiente.base !== aqui) || sinHash(pendiente.ultima.url) === aqui) return false;
   window.history.replaceState(pendiente.ultima.estado, "", pendiente.ultima.url);
   return true;
 }
@@ -118,16 +141,17 @@ function empujar() {
   estado[MARCA_CAPA] = profundidad() + 1;
   propia = true;
   try { window.history.pushState(estado, ""); } finally { propia = false; }
+  adelante = null;
   ultima = profundidad();
 }
 
 /** Makes the history match what is open. Runs again after every silent move until there is nothing to change. */
 function ajustar() {
-  if (viaje) return;
+  if (viaje || saleElDocumento) return;
   const capa = capas[capas.length - 1];
   const d = profundidad();
   const quitar = sobra;
-  if (!capa) { sobra = null; if (d > 0) viajar(0); return; }
+  if (!capa) { sobra = null; if (d > 0) { adelante = { hasta: d, direccion: sinHash(window.location.href) }; viajar(0); } return; }
   if (capa.cerrando) return;
   sobra = null;
   if (quitar !== null && capa.i >= 0 && quitar > capa.desde && d >= quitar) { viajar(capa.desde + capa.i); return; }
@@ -142,10 +166,14 @@ function ajustar() {
   // An entry of a layer that already closed is still under the first step of this one.
   if (capa.i < 0 && d >= capa.desde) { viajar(capa.desde - 1); return; }
   if (comun === capa.camino.length) return;
+  const faltan = capa.camino.slice(comun);
+  const sinToque = pideToque && performance.now() - ultimoToque > TOQUE_VALE_MS;
+  if (sinToque && !(adelante && d + faltan.length <= adelante.hasta && adelante.direccion === sinHash(window.location.href))) { esperaToque = true; return; }
   sinRestaurarAltura();
   capa.entradas.length = capa.i + 1;
   if (capa.sigueDireccion && d === 0) seguida = { base: capa.direccion, ultima: null };
-  for (const paso of capa.camino.slice(comun)) { empujar(); capa.entradas.push(paso); capa.i += 1; }
+  if (sinToque) { capa.entradas.push(...faltan); capa.i += faltan.length; viajar(d + faltan.length); return; }
+  for (const paso of faltan) { empujar(); capa.entradas.push(paso); capa.i += 1; }
 }
 
 /** The layer is now on its entry `i`. An edited step (out of sequence) that was left behind stops existing for «adelante». */
@@ -176,12 +204,14 @@ onPopstateFirst((evento) => {
     programar();
     if (d === destino && (repuesta || aqui === direccion)) { evento.stopImmediatePropagation(); return; }
   }
+  if (d === 0) adelante = null;
   if (capas.length === 0) { if (d > 0) programar(); return; }
   if (new URL(capas[0].direccion).pathname !== window.location.pathname) {
     // Another page: it is going away with everything on it, and everyone else must hear it.
     const abiertas = capas;
     capas = [];
-    for (const capa of abiertas.reverse()) { capa.viva = false; capa.alVolver(null); }
+    // A form that IS the page is not told to close: its «close» is leaving the page, and that would be a second step back.
+    for (const capa of abiertas.reverse()) { capa.viva = false; if (!capa.pagina) capa.alVolver(null); }
     if (d > 0) programar();
     restaurarModo();
     return;
@@ -261,11 +291,26 @@ export function hayCapaAbierta(): boolean {
   return capas.length > 0 && capas[capas.length - 1].i >= 0 && !capas[capas.length - 1].pagina;
 }
 
+/**
+ * Runs `luego` once, when nothing here owns an entry any more and the page is back on its own one. For the unsaved-changes
+ * guard: changes made INSIDE an open window could not place its sentinel (the window's entry was on top); it goes in when
+ * the window closes, or back would leave the page without asking. Returns how to stop waiting.
+ */
+export function cuandoNoHayaCapas(luego: () => void): () => void {
+  sinCapas.push(luego);
+  return () => { const i = sinCapas.indexOf(luego); if (i >= 0) sinCapas.splice(i, 1); };
+}
+
 /** An arrow is about to leave the page: every entry of the page leaves first. False when there was none. */
 export function soltarCapas(luego: () => void): boolean {
-  if (typeof window === "undefined" || (profundidad() === 0 && !viaje)) return false;
+  if (typeof window === "undefined") return false;
+  // The page is being left on purpose. Nothing may be put back on top: neither the entry of a form that had just asked
+  // «¿Salir sin guardar?» (it returns 200 ms later), nor the sentinel of the unsaved guard. Either one, added while this
+  // exit was on its way, left the person on the form («Publicar empleo», 2026-12-24).
   for (const capa of capas) capa.viva = false;
   capas = [];
+  sinCapas.length = 0;
+  if (profundidad() === 0 && !viaje) return false;
   esperan.push(luego);
   programar();
   return true;
@@ -281,16 +326,41 @@ export function marcarEntrada(tipo: "push" | "replace", estado: unknown, mismaDi
   const d = profundidad();
   if (tipo === "push" && viaje && !mismaDireccion) viaje.empujada = { estado, url };
   const n = tipo === "replace" ? d : mismaDireccion && d > 0 ? d + 1 : 0;
-  if (tipo === "push") ultima = n;
+  if (tipo === "push") { ultima = n; adelante = null; }
   // Noted once written: it is what the page's own entry must say when the layer goes.
   if (tipo === "replace" && seguida && d > 0) {
     const de = seguida;
-    queueMicrotask(() => { if (seguida === de && profundidad() > 0) de.ultima = { estado: estadoSinMarcas(), url: sinHash(window.location.href) }; });
+    queueMicrotask(() => { if (seguida === de && profundidad() > 0) de.ultima = { estado: estadoSinMarcas(), url: window.location.href }; });
   }
   if (!estado || typeof estado !== "object" || (n === 0 && !(MARCA_CAPA in estado))) return estado;
   const copia: Record<string, unknown> = { ...(estado as Record<string, unknown>) };
   if (n > 0) copia[MARCA_CAPA] = n; else delete copia[MARCA_CAPA];
   return copia;
+}
+
+// A NEW DOCUMENT IS ON ITS WAY (a window that closes and, in the same tap, sends the person to another page with
+// location.assign: «bloquear» → the list, a confirmation → sign-in). A step back in the history cancels a navigation that
+// has not arrived yet, so taking our entry out at that moment left the person where they were. While the document is
+// leaving nothing is moved: the entry stays behind and is skipped like any other leftover when the person comes back. If
+// the page is still here (the «navigation» was a download, or opened another app such as WhatsApp), the history is tidied
+// when the person comes back to it, or after a wait no real navigation lasts.
+// Only where the browser tells (Navigation API); elsewhere such callers release the entry first (`soltar`).
+const ESPERA_DEL_DOCUMENTO = 20_000;
+let saleElDocumento = 0;
+if (typeof window !== "undefined") {
+  const seQuedo = () => { window.clearTimeout(saleElDocumento); saleElDocumento = 0; programar(); };
+  const navegacion = (window as unknown as { navigation?: EventTarget }).navigation;
+  navegacion?.addEventListener?.("navigate", (evento) => {
+    const e = evento as Event & { hashChange?: boolean; navigationType?: string; downloadRequest?: string | null; destination?: { sameDocument?: boolean; url?: string } };
+    if (e.hashChange || e.downloadRequest != null || e.destination?.sameDocument !== false) return;
+    if ((e.navigationType !== "push" && e.navigationType !== "replace") || !/^https?:/i.test(e.destination.url ?? "")) return;
+    window.clearTimeout(saleElDocumento);
+    saleElDocumento = window.setTimeout(seQuedo, ESPERA_DEL_DOCUMENTO);
+  });
+  // Back from the page cache: that navigation is over, and no popstate tells about the entry it left on top.
+  window.addEventListener("pageshow", (evento) => { if (saleElDocumento || (evento as PageTransitionEvent).persisted) seQuedo(); });
+  // Back from the other app the link opened: the page never left.
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (saleElDocumento && document.visibilityState === "visible") seQuedo(); });
 }
 
 // Reloaded with something open: nobody owns those entries any more. They leave before the page draws its own.
@@ -310,6 +380,7 @@ function profundidadAlCargar(): number {
 if (typeof window !== "undefined" && window.history) {
   ultima = profundidadAlCargar();
   if (ultima > 0) {
+    adelante = { hasta: ultima, direccion: sinHash(window.location.href) };
     seguida = { base: null, ultima: { estado: estadoSinMarcas(), url: sinHash(window.location.href) } };
     viajar(0, ultima);
   }

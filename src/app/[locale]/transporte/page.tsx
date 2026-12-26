@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
-import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {rutaDeImagenDeSeccion,tarjetaSocial} from '@/lib/seo/imagen-social';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
@@ -17,7 +17,7 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{lo
  const title=en?'Transport and terminals in Costa Rica':'Transporte y terminales en Costa Rica',description=en?'Bus stations, airports, ferry terminals and car rental in Costa Rica on the map.':'Terminales de buses, aeropuertos, ferris y alquiler de carros de Costa Rica en el mapa.';
  // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
  const filtered=Object.keys(await searchParams).length>0;
- return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description)};
+ return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description,rutaDeImagenDeSeccion('transporte'))};
 }
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  if(!DIR_ENABLED)notFound();

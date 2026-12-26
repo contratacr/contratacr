@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {SLA_TARGET_HOURS} from '@/lib/pro/help-content';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {sendKeys} from '@/lib/direct-chat/llave-de-envio';
 
 /**
  * Row 74: Pro support. Writes a ticket in the platform's own support thread (topic "pro") and reads the thread and
@@ -14,27 +15,30 @@ type Ticket={id:string;caseNumber:number;subject:string;status:string;priority:'
 type Message={id:string;sender_role:'user'|'admin';sender_name:string|null;body:string;created_at:string};
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 export function ProSupport(){
- const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,alive=useRef(true);
+ const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,alive=useRef(true),working=useRef(false);
+ // One key per request or answer: a second tap or a retry is the same one.
+ const [keys]=useState(()=>sendKeys('soporte',null));
  const [tickets,setTickets]=useState<Ticket[]|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [form,setForm]=useState({subject:'',message:'',priority:'normal' as 'normal'|'urgent'}),[openId,setOpenId]=useState<string|null>(null),[thread,setThread]=useState<Message[]|null>(null),[reply,setReply]=useState('');
  const fmt=(iso:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',timeStyle:'short'}).format(new Date(iso));
  const load=useCallback(async()=>{setFailed(false);try{const r=await fetch('/api/pro/company-support',{cache:'no-store'});if(!r.ok)throw Error();const body=await r.json() as {tickets:Ticket[]};if(alive.current)setTickets(body.tickets);}catch{if(alive.current)setFailed(true);}},[]);
  useEffect(()=>{alive.current=true;const timer=setTimeout(()=>void load(),0);return()=>{alive.current=false;clearTimeout(timer);};},[load]);
  async function send(e:FormEvent){
-  e.preventDefault();if(busy)return;setBusy(true);setError('');setNotice('');
-  try{const r=await fetch('/api/pro/company-support',{method:'POST',headers:{'Content-Type':'application/json',Origin:location.origin},body:JSON.stringify(form)});
+  e.preventDefault();if(busy||working.current)return;working.current=true;setBusy(true);setError('');setNotice('');
+  try{const r=await fetch('/api/pro/company-support',{method:'POST',headers:{'Content-Type':'application/json',Origin:location.origin},body:JSON.stringify({...form,sendKey:keys.take('new',[form.subject,form.message,form.priority])})});
+   if(r.ok||r.status===409)keys.forget('new');
    if(!r.ok){const b=await r.json().catch(()=>({})) as {error?:string};throw Error(b.error||'x');}
    setForm({subject:'',message:'',priority:'normal'});setNotice(t('Recibimos su consulta. Le responderemos en esta misma pantalla y por correo.','We received your request. We will answer on this screen and by email.'));await load();
-  }catch(err){setError(err instanceof Error&&err.message!=='x'?err.message:t('No se pudo enviar la consulta. Reintente.','Could not send your request. Retry.'));}finally{setBusy(false);}
+  }catch(err){setError(err instanceof Error&&err.message!=='x'?err.message:t('No se pudo enviar la consulta. Reintente.','Could not send your request. Retry.'));}finally{working.current=false;setBusy(false);}
  }
  async function openThread(id:string){
   if(openId===id){setOpenId(null);return;}setOpenId(id);setThread(null);setReply('');
   try{const r=await fetch('/api/support?id='+encodeURIComponent(id),{cache:'no-store'});if(!r.ok)throw Error();const b=await r.json() as {messages:Message[]};setThread(b.messages);}catch{setThread([]);setError(t('No se pudo abrir la conversación.','Could not open the conversation.'));}
  }
  async function sendReply(id:string){
-  if(busy||!reply.trim())return;setBusy(true);setError('');
-  try{const r=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,body:reply})});if(!r.ok)throw Error();setReply('');setOpenId(null);await openThread(id);await load();}
-  catch{setError(t('No se pudo enviar el mensaje.','Could not send the message.'));}finally{setBusy(false);}
+  if(busy||working.current||!reply.trim())return;working.current=true;setBusy(true);setError('');
+  try{const r=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticketId:id,body:reply,sendKey:keys.take(id,[reply.trim()])})});if(r.ok||r.status===409)keys.forget(id);if(!r.ok)throw Error();setReply('');setOpenId(null);await openThread(id);await load();}
+  catch{setError(t('No se pudo enviar el mensaje.','Could not send the message.'));}finally{working.current=false;setBusy(false);}
  }
  const slaText=(x:Ticket)=>x.sla==='met'?t('Respondido dentro del objetivo','Answered within target'):x.sla==='late'?t('Respondido fuera del objetivo','Answered after target'):x.sla==='overdue'?t('Objetivo de respuesta vencido: lo estamos revisando','Response target passed: we are looking into it'):t('Esperando la primera respuesta','Waiting for the first answer');
  const statusText=(s:string)=>s==='open'?t('Abierta','Open'):s==='in_progress'?t('En proceso','In progress'):s==='resolved'?t('Resuelta','Resolved'):t('Cerrada','Closed');

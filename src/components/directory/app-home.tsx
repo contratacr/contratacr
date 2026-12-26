@@ -1,4 +1,5 @@
 "use client";
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { useEffect, useState } from "react";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { useLocale } from "next-intl";
@@ -101,7 +102,7 @@ export function AppHome({ topPlaces }: { topPlaces: TopPlace[] }) {
             return (
               <li key={x.key} className="min-w-0">
                 <Link href={x.href} data-home-tile={x.key} className="flex flex-col items-center gap-1.5 rounded-xl py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]">
-                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#EBF5FB] text-[#007fae]"><Icon className="h-[22px] w-[22px]" aria-hidden /></span>
+                  <IconoMejorado icon={Icon} tamano="lg" className="h-12 w-12" />
                   <span className="text-center text-[10.5px] font-bold leading-tight tracking-tight">{en ? x.en : x.es}</span>
                 </Link>
               </li>

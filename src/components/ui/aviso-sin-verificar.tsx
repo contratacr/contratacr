@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { readMyProfessionalSummary } from "@/lib/session/my-account";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
 
 /**
@@ -22,8 +22,8 @@ export function AvisoSinVerificar({ professionalId, que }: { professionalId: str
   useEffect(() => {
     if (!professionalId) return;
     let vigente = true;
-    void createClient().from("professionals").select("verification_status").eq("id", professionalId).maybeSingle().then(({ data }) => {
-      if (vigente && data && data.verification_status !== "verified") setSinVerificar(true);
+    void readMyProfessionalSummary().then(({ data }) => {
+      if (vigente && data && data.id === professionalId && data.verification_status !== "verified") setSinVerificar(true);
     });
     return () => { vigente = false; };
   }, [professionalId]);

@@ -36,7 +36,7 @@ Servicios: electricidad (Electricidad), electromecanica (Electromecánica).
 Por qué: El electricista necesita saber si es falla (visita urgente) o instalación (materiales), el tipo de inmueble y si lleva los materiales; se agregó cargador de carro eléctrico.
 
 1. **¿Qué necesita?** (`issue`): Falla, corto o se va la luz · Instalación nueva o ampliar circuitos · Tomacorrientes o apagadores · Lámparas o iluminación · Breakers o tablero · Cargador de carro eléctrico · Otro
-2. **¿Dónde es el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
+2. **¿Dónde necesita el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
 3. **¿Quién pone los materiales?** (`materials`): Tengo los materiales · Que el profesional los traiga · No sé, necesito que me asesoren
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
@@ -102,7 +102,7 @@ Servicios: fumigacion (Fumigación), control_plagas (Control de plagas exterior)
 Por qué: Plaga, tipo de lugar y tamaño (m²) definen químicos y precio de fumigación.
 
 1. **¿Qué plaga?** (`pest`): Cucarachas · Hormigas · Zancudos · Ratas o ratones · Comején · Murciélagos, abejas o avispas · Otra
-2. **¿Dónde es el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
+2. **¿Dónde necesita el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
 3. **¿De qué tamaño es el lugar?** (`size`): Hasta 100 m² · 100 a 300 m² · Más de 300 m² o lote · No sé
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
@@ -113,7 +113,7 @@ Servicios: cerrajeria (Cerrajería).
 Por qué: Cerrajería es urgente: qué necesita, dónde y qué tan urgente.
 
 1. **¿Qué necesita?** (`issue`): Abrir una puerta · Cambiar llavín · Copia de llaves · Llaves de carro · Cerradura digital · Caja fuerte
-2. **¿Dónde es el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
+2. **¿Dónde necesita el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
 3. **¿Qué tan urgente es?** (`when`): Ahora mismo · Hoy · Esta semana · Solo estoy cotizando
 
 ## `ac`
@@ -167,7 +167,7 @@ Servicios: servicio_gas (Servicio de gas).
 Por qué: Gas LPG: recarga de cilindro, fuga o instalación son trabajos y urgencias distintas.
 
 1. **¿Qué necesita?** (`issue`): Recarga o entrega de cilindro · Revisar una fuga u olor a gas · Instalar tubería o cocina de gas · Cambiar regulador o manguera · Otro
-2. **¿Dónde es el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
+2. **¿Dónde necesita el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
 3. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `appliances`
@@ -200,7 +200,7 @@ Por qué: Plantas eléctricas: el precio depende de instalación vs. mantenimien
 
 1. **¿Qué necesita?** (`issue`): Instalar una planta nueva · Mantenimiento preventivo · No arranca o se apaga · Transferencia automática · Otro
 2. **¿Qué tamaño de planta?** (`size`): Portátil · Para una casa completa · Comercial o industrial · No sé
-3. **¿Dónde es el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
+3. **¿Dónde necesita el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `garden`
@@ -253,7 +253,7 @@ Servicios: sistemas_contra_incendio (Sistemas contra incendios).
 Por qué: Sistemas contra incendio: extintores, detección, rociadores o revisión para permisos de Bomberos, según el tipo de inmueble.
 
 1. **¿Qué necesita?** (`issue`): Extintores: compra o recarga · Detectores y alarma de incendio · Rociadores o red de hidrantes · Revisión para permisos de Bomberos · Otro
-2. **¿Dónde es?** (`place`): Casa o condominio · Oficina o local comercial · Bodega o planta industrial · Otro
+2. **¿Dónde lo necesita?** (`place`): Casa o condominio · Oficina o local comercial · Bodega o planta industrial · Otro
 3. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `cleaning`
@@ -263,7 +263,7 @@ Servicios: limpieza (Limpieza del hogar), limpieza_oficinas (Limpieza de oficina
 Por qué: Como Thumbtack: tipo de limpieza, lugar, tamaño (habitaciones u oficina) y frecuencia. La frecuencia cierra el conjunto en vez de «¿para cuándo?» (ya son 4 preguntas y no se puede quitar ninguna existente).
 
 1. **¿Qué tipo de limpieza?** (`type`): General · Profunda · Después de construcción · Por mudanza · Desinfección
-2. **¿Dónde es el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
+2. **¿Dónde necesita el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
 3. **¿De qué tamaño?** (`size`): 1 o 2 habitaciones · 3 habitaciones · 4 o más · Oficina o local pequeño · Oficina o local grande
 4. **¿Cada cuánto?** (`frequency`): Una vez · Cada semana · Cada quince días · Cada mes
 
@@ -275,7 +275,7 @@ Por qué: Lavado de muebles/alfombras se cobra por pieza: qué se lava y cuánta
 
 1. **¿Qué hay que lavar?** (`item`): Sillones o sofá · Colchones · Alfombras o tapetes · Sillas · Interior de carro · Otro
 2. **¿Cuánto es?** (`amount`): 1 o 2 piezas · 3 a 5 piezas · 6 o más piezas · Alfombra de pared a pared
-3. **¿Dónde es el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
+3. **¿Dónde necesita el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `fitness`
@@ -308,7 +308,7 @@ Por qué: Masajes/spa: tipo, cuántas personas y dónde.
 
 1. **¿Qué busca?** (`issue`): Relajación · Terapéutico o descontracturante · Deportivo · Paquete de spa · Otro
 2. **¿Para cuántas personas?** (`people`): 1 · 2 (pareja) · Grupo
-3. **¿Dónde?** (`mode`): En el local · A domicilio · En un hotel o evento
+3. **¿Dónde lo prefiere?** (`mode`): En el local · A domicilio · En un hotel o evento
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `therapy`
@@ -360,7 +360,7 @@ Por qué: Belleza: ocasión (día a día, evento, boda), cuántas personas y sal
 
 1. **¿Para qué ocasión?** (`occasion`): Para el día a día · Evento o fiesta · Boda (novia o cortejo) · Sesión de fotos
 2. **¿Para cuántas personas?** (`people`): 1 · 2 o 3 · 4 o más
-3. **¿Dónde?** (`mode`): En el salón · A domicilio · Me da igual
+3. **¿Dónde lo prefiere?** (`mode`): En el salón · A domicilio · Me da igual
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `tailoring`
@@ -443,7 +443,7 @@ Por qué: Detailing y polarizado: servicio, tamaño del vehículo y si es a domi
 
 1. **¿Qué necesita?** (`issue`): Lavado completo · Limpieza profunda de interior · Pulido y encerado · Tratamiento cerámico · Polarizado · Otro
 2. **¿Qué tipo de vehículo?** (`vehicle`): Carro (sedán o hatchback) · SUV o pickup · Microbús o buseta · Camión · Moto · Otro
-3. **¿Dónde?** (`where`): Lo llevo al local · A domicilio · Me da igual
+3. **¿Dónde lo prefiere?** (`where`): Lo llevo al local · A domicilio · Me da igual
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `tires`
@@ -454,7 +454,7 @@ Por qué: Llantas: servicio, vehículo y si está varado.
 
 1. **¿Qué necesita?** (`issue`): Llantas nuevas · Reparar un ponchazo · Alineado y balanceo · Cambiar llanta por repuesto
 2. **¿Qué tipo de vehículo?** (`vehicle`): Carro (sedán o hatchback) · SUV o pickup · Microbús o buseta · Camión · Moto · Otro
-3. **¿Dónde?** (`where`): Lo llevo al taller · A domicilio · Estoy varado en carretera
+3. **¿Dónde lo prefiere?** (`where`): Lo llevo al taller · A domicilio · Estoy varado en carretera
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `tow`
@@ -486,7 +486,7 @@ Por qué: Cámaras, alarmas, cercas eléctricas y domótica: sistema, nuevo vs. 
 
 1. **¿Qué sistema necesita?** (`system`): Cámaras de seguridad · Alarma · Cerca eléctrica · Control de acceso o portón · Casa inteligente (domótica) · Monitoreo 24/7 · Otro
 2. **¿Qué hay que hacer?** (`work`): Instalar un sistema nuevo · Ampliar el que tengo · Reparar o revisar · Solo el servicio mensual
-3. **¿Dónde es el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
+3. **¿Dónde necesita el trabajo?** (`place`): Casa · Apartamento · Oficina o local comercial · Otro
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `software`
@@ -762,7 +762,7 @@ Por qué: Grooming: servicio, tamaño de la mascota y modalidad (local, domicili
 
 1. **¿Qué servicio necesita?** (`issue`): Baño · Baño y corte · Uñas, oídos o glándulas · Baño medicado o antipulgas
 2. **¿Qué mascota?** (`pet`): Perro pequeño (menos de 10 kg) · Perro mediano (10 a 25 kg) · Perro grande (más de 25 kg) · Gato · Varias mascotas · Otra
-3. **¿Dónde?** (`mode`): Lo llevo al local · A domicilio o unidad móvil · Que lo recojan y lo traigan
+3. **¿Dónde lo prefiere?** (`mode`): Lo llevo al local · A domicilio o unidad móvil · Que lo recojan y lo traigan
 4. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 
 ## `pet_care`
@@ -793,6 +793,6 @@ Servicios: (respaldo para servicios sin conjunto propio).
 Por qué: Respaldo para servicios nuevos o «otro»: tipo de trabajo, lugar y fecha.
 
 1. **¿Qué tipo de trabajo es?** (`type`): Reparación · Instalación o trabajo nuevo · Mantenimiento · Consulta o asesoría · Otro
-2. **¿Dónde es?** (`place`): Casa · Apartamento · Oficina o local comercial · En línea · Otro
+2. **¿Dónde lo necesita?** (`place`): Casa · Apartamento · Oficina o local comercial · En línea · Otro
 3. **¿Para cuándo lo necesita?** (`when`): Hoy · Esta semana · Próximas 2 semanas · Este mes · Sin prisa · Solo estoy cotizando
 

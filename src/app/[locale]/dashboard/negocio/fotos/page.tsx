@@ -1,3 +1,5 @@
+import {logoUrl} from '@/lib/files/logos';
+import {readArea} from '@/lib/data-d1';
 import type {Metadata} from 'next';
 import {businessPage} from '@/lib/directory/business-page';
 import {BusinessNav} from '@/components/directory/business-nav';
@@ -22,15 +24,17 @@ type Logo={id:string;url:string;origin:string};
 const CAT:Record<string,[string,string]>={menu:['Menú','Menu'],food:['Comida y bebida','Food and drinks'],interior:['Interior','Inside'],exterior:['Exterior','Outside'],other:['Otro','Other']};
 export default async function BusinessPhotosRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{lugar?:string}>}){
  const {locale}=await params,{lugar}=await searchParams;
- const {db,places,sections,prefix,en}=await businessPage(locale,'/fotos');
+ const {db,places,sections,prefix,en}=await businessPage(locale,'/fotos',true);
  const t=(es:string,english:string)=>en?english:es;
  const place=places.find(p=>p.slug===lugar)??places[0];
  let rows:Row[]=[],logos:Logo[]=[],failed=false,kind:unknown=undefined;
  if(place){
-  const [r,pl,lg]=await Promise.all([db.from('dir_place_media').select('id,url,origin,category,caption,created_at,sort').eq('place_id',place.id).eq('kind','photo').eq('status','active').in('origin',['owner','user']).order('created_at',{ascending:false}).limit(200),
+  // The place is one that this person manages (businessPage, always live). Its photos may come from their copy (docs/infra/ficha-d1.md).
+  const pdb=readArea('ficha',db);
+  const [r,pl,lg]=await Promise.all([pdb.from('dir_place_media').select('id,url,origin,category,caption,created_at,sort').eq('place_id',place.id).eq('kind','photo').eq('status','active').in('origin',['owner','user']).order('created_at',{ascending:false}).limit(200),
    db.from('dir_places').select('attributes').eq('id',place.id).maybeSingle(),
    // Same order as the public cards: the owner's (sort 0) before an imported one (sort 100).
-   db.from('dir_place_media').select('id,url,origin').eq('place_id',place.id).eq('kind','logo').eq('status','active').order('sort',{ascending:true}).order('created_at',{ascending:false}).limit(3)]);
+   pdb.from('dir_place_media').select('id,url,origin').eq('place_id',place.id).eq('kind','logo').eq('status','active').order('sort',{ascending:true}).order('created_at',{ascending:false}).limit(3)]);
   failed=!!r.error||!!lg.error;rows=(r.data??[]) as Row[];logos=(lg.data??[]) as Logo[];kind=(pl.data?.attributes as Record<string,unknown>|null)?.kind;
  }
  const own=rows.filter(r=>r.origin==='owner'),theirs=rows.filter(r=>r.origin==='user');
@@ -51,7 +55,7 @@ export default async function BusinessPhotosRoute({params,searchParams}:{params:
   </div>
   {!place?<div data-business-no-place><ClaimPlaceNextStep locale={locale} intro={{es:'Primero reclame su negocio. Luego podrá subir y ordenar sus fotos aquí.',en:'First claim your business. Then you can upload and manage its photos here.'}}/></div>:<>
    <BusinessPlaceSwitch locale={locale} places={places} current={place.slug} base={prefix+'/dashboard/negocio/fotos'}/>
-   {!failed&&<BusinessLogoEditor key={'logo-'+place.id} slug={place.slug} name={place.name} vertical={place.vertical} logo={logos[0]?.url??null} ownLogoId={logos[0]?.origin==='owner'?logos[0].id:null} locale={locale}/>}
+   {!failed&&<BusinessLogoEditor key={'logo-'+place.id} slug={place.slug} name={place.name} vertical={place.vertical} logo={logos[0]?logoUrl(logos[0].url):null} ownLogoId={logos[0]?.origin==='owner'?logos[0].id:null} locale={locale}/>}
    <PlacePhotoUpload slug={place.slug} locale={locale} signedIn loginHref={null} isManager vertical={menuSectionOf(place.vertical,kind)??place.vertical}/>
    {failed&&<p role="alert" className="text-sm font-semibold text-red-700">{t('No se pudieron cargar las fotos. Recargue la página.','Could not load the photos. Please reload.')}</p>}
    <section aria-labelledby="business-photos-own" className="space-y-3">

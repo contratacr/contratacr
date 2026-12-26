@@ -51,9 +51,9 @@ test('support, hours and saved things in the words of the person',()=>{
  assert.equal(d('trabajo de lunes a viernes de 7 a 4, cambieme el horario').flujo,'cambiar_horario');
  assert.equal(d('donde quedo lo que guarde').input?.pantalla,'favoritos');
 });
-test('quote: dollars are said and the price asked, «que significa», and a price changed on the summary',async()=>{
+test('quote: dollars are read as dollars, «que significa», and a price changed on the summary',async()=>{
  const c=charla('hacer_cotizacion',pro);await c.abre('quiero hacer una cotización');await c.dice('limpieza profunda $50');
- assert.match(c.ultima.text,/en colones[^]*Cuánto cobra/);await c.dice('25.500');await c.dice('Marcos');await c.dice('que significa eso?');
+ assert.match(c.ultima.text,/Limpieza profunda: \$50/);await c.dice('no');await c.dice('Marcos');await c.dice('que significa eso?');
  assert.match(c.ultima.text,/impuesto de ventas[^]*IVA\?/);
  const q=charla('hacer_cotizacion',pro);
  await q.abre('hagame una cotizacion pa don Beto Salas, pintar 2 cuartos a 35 mil cada uno y el cielo raso en ₡60.000');
@@ -66,7 +66,7 @@ test('resume: all in one message, and «no eso es todo» closes the job',async()
  await c.abre('Hágame el CV: soy Rebeca, trabajé de cajera en Súper Lirio de 2019 a 2022 y de dependiente en Tienda Coral desde 2023, saqué bachillerato en 2018 y sé Excel');
  const {trabajos,estudios,habilidades}=c.estado.datos;
  assert.deepEqual(trabajos.map(x=>[x.puesto,x.lugar,x.fechas]),[['Cajera','Súper Lirio','2019 – 2022'],['Dependiente','Tienda Coral','2023 – Present']]);
- assert.match(estudios[0].estudio,/bachillerato en 2018/);assert.deepEqual(habilidades,['Excel']);
+ assert.deepEqual([estudios[0].estudio,estudios[0].fechas],['Bachillerato','2018']);assert.deepEqual(habilidades,['Excel']);
  const p=charla('hacer_cv',cliente);await p.abre('ocupo un curriculum');await p.dice('de miselanea');await p.dice('limpiaba oficinas en Servicios Lumen del 2018 al 2021');
  assert.match(p.ultima.text,/Qué puesto tenía/);assert.equal(p.estado.datos.trabajos[0].lugar,'Servicios Lumen');
  await p.dice('no eso es todo');assert.equal(p.estado.campo,'estudios');
@@ -116,10 +116,10 @@ test('reserve of round 1: new wording that failed the first time',async()=>{
 test('prices: the published guide of that service, never a figure made up',async()=>{
  const {proposeCall,getTool}=await import(src+'registry.ts');
  const ve=async(t,antes,o)=>{const r=d(t,antes,o);assert.equal(r.tool,'ver_precios',`${t}: ${JSON.stringify(r)}`);return proposeCall({tool:getTool(r.tool),input:r.input},ctx(visitante,o?.pagina==='en'?en:{}));};
- const a=await ve('cuanto cobra un plomero');assert.match(a.text,/Destaqueo de una tubería.*₡25.000 a ₡30.000/);assert.equal(a.href,'/guias-de-precios/plomeria');
+ const a=await ve('cuanto cobra un plomero');assert.match(a.text,/Destaqueo de una tubería.*₡25.000 a ₡35.000/);assert.equal(a.href,'/guias-de-precios/plomeria');
  const b=await ve('y cuanto cobran?',['masajista en Escazú']);assert.equal(b.href,'/guias-de-precios/masajes');assert.match(b.followUps[0].text,/Escazú/);
  const c=await ve('how much does a lawyer cost?',[],{pagina:'en'});assert.match(c.href,/^\/en\/guias/);assert.doesNotMatch(c.text,/[¿¡]|precio/);
  // Without a guide there is no figure, and looking for someone who does not charge much is still a search.
- assert.equal(d('cuanto cobra un cerrajero').tool,'buscar_opciones');busca(d('busco un plomero que no cobre muy caro en Heredia'),/plomer/i,/Heredia/);
+ assert.equal(d('cuanto cobra un carpintero').tool,'buscar_opciones');busca(d('busco un plomero que no cobre muy caro en Heredia'),/plomer/i,/Heredia/);
  assert.equal(d('donde esta la guia de precios').input.pantalla,'precios');
 });

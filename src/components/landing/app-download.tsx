@@ -15,6 +15,7 @@ import { useLocale } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useNativeApp } from "@/hooks/use-native-app";
+import { cn } from "@/lib/utils";
 
 const subscribeClient = () => () => {};
 const DISMISSED_KEY = "ccr:app-download-dismissed-until:v2";
@@ -25,17 +26,18 @@ const ARTE = {
   computadora: "/stores/app-workshop-desktop-inicio-20261223.webp",
 };
 
-export function AppStoreLinks() {
+/** `compacto`: both badges side by side in a small window (the header one), always 40 px high. */
+export function AppStoreLinks({ compacto = false }: { compacto?: boolean } = {}) {
   const native = useNativeApp();
   const en = useLocale() === "en";
   if (native) return null;
   // Google supplies different transparent margins in each localized PNG.
   // Normalize its visible artwork, rather than giving the whole file 70 px.
   const play = en ? { x: 41, y: 41, width: 564, height: 168 } : { x: 0, y: 29, width: 646, height: 192 };
-  return <div className="ccr-solo-web flex flex-wrap items-center justify-center gap-3 sm:justify-start" data-testid="app-store-links">
+  return <div className={cn("ccr-solo-web flex items-center justify-center gap-3", !compacto && "flex-wrap sm:justify-start")} data-testid="app-store-links">
     {(["ios", "android"] as const).map(platform => <a key={platform} href={APP_STORES[platform]} className="inline-flex min-h-12 shrink-0 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#009fd9]" aria-label={`${en ? "Download on" : "Descargar en"} ${platform === "ios" ? "App Store" : "Google Play"}`}>
-      {platform === "ios" ? <Image src={`/stores/app-store-${en ? "en" : "es"}.svg`} width={120} height={40} alt="App Store" data-store-badge="ios" className="h-10 w-auto sm:h-12" /> :
-        <span data-store-badge="android" className="relative block h-10 w-[134.6px] overflow-hidden sm:h-12 sm:w-[161.5px]">
+      {platform === "ios" ? <Image src={`/stores/app-store-${en ? "en" : "es"}.svg`} width={120} height={40} alt="App Store" data-store-badge="ios" className={cn("h-10 w-auto", !compacto && "sm:h-12")} /> :
+        <span data-store-badge="android" className={cn("relative block h-10 w-[134.6px] overflow-hidden", !compacto && "sm:h-12 sm:w-[161.5px]")}>
           <Image src={`/stores/google-play-${en ? "en" : "es"}.png`} width={646} height={250} unoptimized alt="Google Play" className="absolute max-w-none" style={{ width: `${646 / play.width * 100}%`, height: `${250 / play.height * 100}%`, left: `${-play.x / play.width * 100}%`, top: `${-play.y / play.height * 100}%` }} />
         </span>}
     </a>)}
@@ -66,7 +68,7 @@ export function AppDownloadSection() {
       <source media="(max-width: 639px)" srcSet={ARTE.telefono} width={1122} height={1402} />
       <Image src={ARTE.computadora} width={2172} height={724} unoptimized loading="eager" fetchPriority="high" alt={en ? "ContrataCR on a phone in a carpentry workshop" : "ContrataCR en un teléfono dentro de un taller de carpintería"} data-testid="app-download-artwork" className="h-full w-full object-cover object-top sm:object-right" />
     </picture>}
-    {/* Computers: the text beside the QR falls on the lit part of the table; this shade keeps it readable. */}
+    {/* Computers: the text falls on the lit part of the table; this shade keeps it readable. */}
     <div aria-hidden className="absolute inset-0 -z-10 hidden lg:block" style={{ background: "linear-gradient(to right, rgba(24,14,8,0.72) 0%, rgba(24,14,8,0.62) 34%, rgba(24,14,8,0) 60%)" }} />
     <div className="relative mx-auto w-full max-w-7xl px-5 pb-5 pt-8 sm:px-8 sm:py-6 lg:px-14 lg:py-7">
       <div className="mx-auto max-w-md text-center text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.6)] sm:mx-0 sm:max-w-[49%] sm:text-left">
@@ -74,10 +76,6 @@ export function AppDownloadSection() {
         <h2 className="text-[25px] font-extrabold leading-[1.08] tracking-tight md:text-4xl lg:text-[clamp(2rem,2.8vw,2.75rem)]">{en ? "Download the ContrataCR app" : "Descargue la app de ContrataCR"}</h2>
         <p className="mx-auto mb-4 mt-3 max-w-md text-sm leading-relaxed text-white/90 sm:mx-0 sm:mt-4 sm:text-base lg:mb-4 lg:mt-3 lg:text-base">{en ? "Find services and promote your own." : "Busque servicios y dé a conocer los suyos."}</p>
         <AppStoreLinks />
-        <div className="mt-4 hidden items-center gap-4 lg:flex">
-          <Image src="/stores/download-app-qr.svg?v=20261013-store-redirect" width={104} height={104} alt={en ? "Scan to download ContrataCR" : "Escanea para descargar ContrataCR"} className="shrink-0 rounded-lg bg-white" />
-          <div className="max-w-[240px]"><p className="text-sm font-semibold">{en ? "Scan with your phone" : "Escanee con su celular"}</p><p className="mt-2 text-sm leading-relaxed text-white">{en ? "Sign in with your existing account." : "Ingrese con su cuenta de siempre."}</p></div>
-        </div>
       </div>
     </div>
   </section>;

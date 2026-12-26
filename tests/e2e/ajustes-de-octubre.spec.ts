@@ -88,10 +88,11 @@ test.describe("invitación a publicar un proyecto", () => {
     await salir(300);
     await expect(aviso).toHaveCount(0);
     await salir(3_300);
-    await expect(aviso).toContainText("¿No se abrió el chat?");
+    await expect(aviso).toContainText("¿Logró comunicarse?");
     await expect(aviso.locator("[data-whatsapp-de-nuevo]")).toHaveAttribute("href", "https://wa.me/50688888888?text=Hola");
-    expect((await aviso.boundingBox())!.height).toBeLessThanOrEqual(90);
-    expect(await aviso.getByRole("link", { name: "Publicar solicitud", exact: true }).getAttribute("href")).toContain("/publicar-solicitud");
+    // A window: a tap outside does not close it.
+    await page.mouse.click(8, 200);
+    await expect(aviso.getByRole("button", { name: "Publicar solicitud", exact: true })).toBeVisible();
     await aviso.getByRole("button", { name: "Cerrar" }).click();
     await expect(aviso).toHaveCount(0);
   });
@@ -174,7 +175,7 @@ test.describe("reseñas, panel y administración", () => {
       const menu = page.locator("aside nav");
       await expect(menu).toBeVisible({ timeout: 30_000 });
       const grupos = (await menu.locator("p").allTextContents()).map((t) => t.trim());
-      expect(grupos).toEqual(["Principal", "Por atender", "Publicaciones", "Personas", "Catálogo", "Negocio"]);
+      expect(grupos).toEqual(["Principal", "Por atender", "Publicaciones", "Personas", "Catálogo", "Gestión"]);
       // El menú entero, en orden: lo publicado va junto.
       const enlaces = (await menu.getByRole("link").allTextContents()).map((t) => t.replace(/\d+/g, "").trim());
       const desde = enlaces.indexOf("Proyectos");
@@ -225,6 +226,8 @@ test.describe("portada: foto y cinta de marcas", () => {
     await gotoOK(page, "/");
     await waitForInteractivePage(page);
     const juegos = page.locator(".featured-brands-set");
+    // With the directory on, the home shows «Los mejor calificados» in its place (page.tsx).
+    test.skip((await juegos.count()) === 0 && (await page.locator(".ccr-b3").count()) > 0, "The home has no strip of brands with the directory on.");
     await expect(juegos).toHaveCount(4);
     await expect.poll(() => juegos.first().evaluate((j) => j.getAnimations().length), { timeout: 10_000 }).toBe(1);
     const leer = () => page.evaluate(() => {

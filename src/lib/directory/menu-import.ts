@@ -9,7 +9,7 @@ import {MENU_DIETARY_TAGS,MENU_MAX_ITEMS,MENU_MAX_SECTIONS,type MenuDietaryTag,t
 // pro_menu_import_review 'apply' creates DRAFT items → owner publishes with items_publish.
 // No real provider call exists here; wiring a real one must go through pro_ai_begin (consent + monthly cap).
 
-export const MENU_IMPORT_LABEL={es:'Leído con IA desde su foto · revise cada plato y precio antes de publicar',en:'Read by AI from your photo · check every dish and price before publishing'};
+export const MENU_IMPORT_LABEL={es:'Leído por el asistente desde su foto · revise cada plato y precio antes de publicar',en:'Read by the assistant from your photo · check every dish and price before publishing'};
 export const MENU_IMPORT_MOCK_MODEL='mock-menu-v1';
 export const MENU_IMPORT_MAX_BYTES=5*1024*1024;
 export const menuImportImageTypes=['image/jpeg','image/png','image/webp'] as const;

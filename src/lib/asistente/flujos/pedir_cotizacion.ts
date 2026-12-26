@@ -48,22 +48,29 @@ export default definirFlujo({
  // By WhatsApp nothing is saved: the message is prepared again.
  async yaHecho(datos,ctx){
   const p=await ficha(datos);if(!p||!ctx.user)return null;
-  if(!await servidor.recibeEnLaApp(ctx.user.id,p.id,p.profile_id))return this.execute(datos,ctx);
   const r=await servidor.reciente('projects',{client_id:ctx.user.id,target_professional_id:p.id});
+  if(!r&&!await servidor.recibeEnLaApp(ctx.user.id,p.id,p.profile_id))return this.execute(datos,ctx);
   return r?{ok:true,text:l(ctx,`Listo: ${nombreDe(p)} recibió su pedido. La respuesta le llega a Mensajes.`,`Done: ${nombreDe(p)} received your request. The answer will arrive in Messages.`),href:`${prefijo(ctx)}/solicitudes/${String(r.id)}`,ctaLabel:l(ctx,'Ver mi pedido','See my request')}:null;
  },
  async execute(datos,ctx){
   const p=(await ficha(datos))!,servicio=String(datos.servicio),detalle=String(datos.detalle??''),respuestas=respuestasGuiadas(datos),nombre=nombreDe(p);
   const falla=(r:{data:Record<string,unknown>})=>({ok:false as const,error:typeof r.data.error==='string'?r.data.error:l(ctx,'No se pudo enviar. Inténtelo de nuevo.','It could not be sent. Try again.')});
-  if(ctx.user&&await servidor.recibeEnLaApp(ctx.user.id,p.id,p.profile_id)){
+  const porMensajes=async()=>{
    const r=await servidor.ruta(async()=>(await import('@/app/api/projects/route')).POST,'/api/projects',{guided:true,targetProfessionalId:p.id,categoryId:servicio,guidedAnswers:respuestas,description:detalle,photoUrls:datos.fotos??[]},ctx);
    if(!r.ok||typeof r.data.id!=='string')return falla(r);
    return {ok:true,text:l(ctx,`Listo: ${nombre} recibió su pedido. La respuesta le llega a Mensajes.`,`Done: ${nombre} received your request. The answer will arrive in Messages.`),
-    href:typeof r.data.conversationId==='string'?`${prefijo(ctx)}/mensajes?conversation=${encodeURIComponent(r.data.conversationId)}`:`${prefijo(ctx)}/solicitudes/${r.data.id}`,ctaLabel:l(ctx,'Ver la conversación','See the conversation')};
-  }
+    href:typeof r.data.conversationId==='string'?`${prefijo(ctx)}/mensajes?conversation=${encodeURIComponent(r.data.conversationId)}`:`${prefijo(ctx)}/solicitudes/${r.data.id}`,ctaLabel:l(ctx,'Ver la conversación','See the conversation')} as const;
+  };
+  if(ctx.user&&await servidor.recibeEnLaApp(ctx.user.id,p.id,p.profile_id))return porMensajes();
   const etiqueta=getCategoryLabel(servicio,ctx.locale),fotos=Array.isArray(datos.fotos)&&datos.fotos.length;
   const r=await servidor.ruta(async()=>(await import('@/app/api/contact/whatsapp-link/route')).POST,'/api/contact/whatsapp-link',{professionalId:p.id,professionalName:nombre,contextTitle:etiqueta,locale:ctx.locale,
    initialMessage:quoteWhatsAppText({recipientName:nombreDeSaludo(nombre,!!p.business_name),serviceLabel:etiqueta,categoryId:servicio,answers:respuestas,extra:detalle,locale:ctx.locale})},ctx);
+  // No WhatsApp on the profile: it goes to Mensajes, which needs an account.
+  if(!r.ok&&r.status===404){
+   if(ctx.user)return porMensajes();
+   const slug=String(datos.profesional);
+   return {ok:false,error:l(ctx,`${nombre} no tiene WhatsApp en su perfil. Entre a su cuenta y le envío el pedido por Mensajes.`,`${nombre} has no WhatsApp on their profile. Sign in and I will send the request through Messages.`),href:`${prefijo(ctx)}/login?redirect=${encodeURIComponent(`${prefijo(ctx)}/${slug}`)}`,ctaLabel:l(ctx,'Iniciar sesión','Sign in')};
+  }
   if(!r.ok||typeof r.data.href!=='string')return falla(r);
   return {ok:true,text:l(ctx,`El mensaje para ${nombre} está listo. Ábralo en WhatsApp y toque enviar.${fotos?' Las fotos las agrega ahí.':''}`,`The message for ${nombre} is ready. Open it in WhatsApp and tap send.${fotos?' Add the photos there.':''}`),href:r.data.href,ctaLabel:l(ctx,'Abrir WhatsApp','Open WhatsApp')};
  },

@@ -1,3 +1,4 @@
+import { tarjetaSocial } from "@/lib/seo/imagen-social";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
@@ -51,7 +52,7 @@ export async function generateMetadata({ params }: ProfileLayoutProps): Promise<
   const description = cleanDescription(pro.bio) || fallbackDescription;
   const path = `${prefijoDeIdioma(locale)}/profesionales/${pro.slug}`;
   const absoluteUrl = `${APP_URL}${path}`;
-  const imageUrl = `${APP_URL}${path}/opengraph-image`;
+  const social = tarjetaSocial(locale, title, description, `/profesionales/${pro.slug}`);
 
   return {
     title,
@@ -62,18 +63,13 @@ export async function generateMetadata({ params }: ProfileLayoutProps): Promise<
     openGraph: {
       type: "profile",
       siteName: "ContrataCR",
-      title,
-      description,
+      title: social.openGraph.title,
+      description: social.openGraph.description,
       url: absoluteUrl,
       locale: isEn ? "en_US" : "es_CR",
-      images: [{ url: imageUrl, width: 1200, height: 630, alt: title }],
+      images: social.openGraph.images,
     },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [imageUrl],
-    },
+    twitter: social.twitter,
   };
 }
 

@@ -1,5 +1,6 @@
+import { fileBucket } from '@/lib/files';
 import { createClient } from '@/lib/supabase/server';
-import { safeGetUser } from '@/lib/supabase/get-user';
+import { knownPerson } from '@/lib/supabase/get-user';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { quarantinedPaths } from '@/lib/moderation/files';
 import { CV_BUCKET, CV_FILE_MAX } from '@/lib/cv/file-validation';
@@ -20,7 +21,7 @@ export async function context(req: Request, writing: boolean, idDado?: string) {
   if (!uuid.test(id)) return { error: fail('Perfil inválido.', 400) } as const;
   if (writing && (req.headers.get('origin') !== url.origin || req.headers.get('sec-fetch-site') === 'cross-site')) return { error: fail('Solicitud no permitida.', 403) } as const;
   const client = await createClient();
-  const user = await safeGetUser(client);
+  const user = await knownPerson(client);
   if (writing && !user) return { error: fail('Inicie sesión.', 401) } as const;
   const db = createAdminClient();
   const { data: pro, error } = await db.from('professionals').select('id, profile_id, is_banned, oculto_del_buscador, profiles(is_disabled)').eq('id', id).maybeSingle();
@@ -41,7 +42,7 @@ export async function servirCv(req: Request, opciones: { id?: string; descargar?
     if (new URL(req.url).searchParams.get('metadata') === '1') return json({ file: metadata(row) });
     if (!row) return fail('CV no disponible.', 404);
     if ((await quarantinedPaths(db, CV_BUCKET, [row.path])).has(row.path)) return fail('CV no disponible.', 404);
-    const { data, error } = await db.storage.from(CV_BUCKET).download(row.path);
+    const { data, error } = await fileBucket(db, CV_BUCKET).download(row.path);
     if (error || !data || data.size > CV_FILE_MAX) return fail('CV no disponible.', 404);
     // Check again after retrieval: withdrawing or replacing the CV invalidates in-flight reads.
     const latest = await db.from('professional_cv_files').select('version, visible').eq('professional_id', c.id).maybeSingle();

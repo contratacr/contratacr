@@ -182,6 +182,9 @@ html.ccr-native-app { --ccr-app-safe-top: 0px; }
 html.ccr-native-app.ccr-ios-app { --ccr-app-safe-top: env(safe-area-inset-top, 0px); }
 body.ccr-native-app .ccr-app-header { padding-top: var(--ccr-app-safe-top); }
 html.ccr-native-app .ccr-tope-seguro { border-top: var(--ccr-app-safe-top) solid transparent !important; }
+/* The store app that cannot record (before 1.0.14; the server knows it by the user agent, layout.tsx): the microphone the
+   server paints is hidden before the first frame, and hydration then removes it. */
+.ccr-sin-mic [data-voice-button] { display: none; }
 /* A bar that is itself the 64px row: with border-box the clock area was taken OUT of those 64px and the title sat on
    the line (owner 2026-12-22, «Postularme»). The row keeps its 64px under the clock. */
 /* Categorías: its light canvas continues behind the floating tab bar (the app paints every main white; owner 2026-12-22). */
@@ -709,7 +712,6 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
   }
 
   body.ccr-native-app .ccr-mobile-drawer-scroll {
-    padding-bottom: max(env(safe-area-inset-bottom), 0.75rem) !important;
     overscroll-behavior-y: contain;
   }
 
@@ -804,12 +806,17 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
   transform: translateZ(0);
 }
 
+.ccr-native-app { --ccr-alto-hoja: var(--ccr-alto-sin-teclado, 100dvh); }
+
 .ccr-native-app .ccr-search-bottom-sheet {
-  bottom: 0;
+  /* Hung from the top, with the height of the screen without the keyboard: it neither shrinks nor moves while the keyboard of
+     the search that opened it goes away (owner 2026-12-24). */
+  top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
   z-index: 80 !important;
   /* /buscar owns the viewport and does not render the native footer. Preserve
      only the intentional map-control gap above the expanded sheet. */
-  max-height: calc(var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
+  max-height: calc(var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
   overflow: hidden;
   isolation: isolate;
   background: #fff !important;
@@ -820,7 +827,8 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
 
 body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-search-bottom-sheet,
 html.ccr-native-app body.ccr-native-bottom-nav-visible .ccr-search-bottom-sheet {
-  bottom: 0 !important;
+  top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
   padding-bottom: env(safe-area-inset-bottom) !important;
 }
 
@@ -831,10 +839,11 @@ html.ccr-native-app body.ccr-native-app.ccr-native-bottom-nav-visible.ccr-native
      retirarse ella al desplazar quedaba a la vista la tira blanca de debajo
      del panel: la franja fija. Lo que asoma recogido ya sube el alto de la
      barra (mobileSheetSnapPoints) y la lista deja ese alto al final. */
-  bottom: 0 !important;
+  top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
   padding-bottom: 0 !important;
   max-height: calc(
-    var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)
+    var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)
   ) !important;
 }
 
@@ -849,17 +858,21 @@ html[data-keyboard-visible] .ccr-native-bottom-nav {
   display: none !important;
 }
 
-/* Con el teclado abierto no hay franja del sistema abajo, así que el respiro
-   tiene que ponerlo el compositor: con 0.35rem la caja de escribir quedaba
-   pegada a la barra gris del teclado (la de las flechas y el visto), y las dos
-   se leían como una sola pieza. 1rem las separa de forma visible sin comerse
-   pantalla útil. */
+/* THE MESSAGE BOX SITS 8-10 px ABOVE THE KEYBOARD (owner 2026-12-23), the same in the assistant, messages and support.
+   With the keyboard open there is no system strip below, so no safe area is added. Safari draws its own arrows bar on top
+   of the keyboard; since iOS 26 that bar floats, and 10 empty px above it already belong to the bar (measured), so the
+   page adds none. The app hides that bar, and Android and older iPhones have no such margin: there it is 8px. */
+:root { --ccr-aire-teclado: 8px; }
+/* iOS only (-webkit-touch-callout) and version 26 or later (anchor-name). */
+@supports (-webkit-touch-callout: none) and (anchor-name: --a) {
+  html:not(.ccr-native-app) { --ccr-aire-teclado: 0px; }
+}
 html[data-keyboard-open].ccr-native-app .ccr-direct-chat-composer,
 html[data-keyboard-open].ccr-native-app .ccr-support-thread-composer,
 html[data-keyboard-open].ccr-native-app .ccr-ai-composer,
 html[data-keyboard-open] body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-ai-composer,
 html[data-keyboard-open] body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-support-thread-composer {
-  padding-bottom: 1rem !important;
+  padding-bottom: var(--ccr-aire-teclado) !important;
 }
 
 /* Con el asistente abierto, el aviso de cookies espera: tapaba la caja donde se escribe. Vuelve al cerrarlo. */
@@ -915,9 +928,10 @@ body.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-native-search-route) 
 }
 
 html[data-keyboard-visible] body.ccr-native-app.ccr-native-bottom-nav-visible.ccr-native-search-route .ccr-search-bottom-sheet {
-  bottom: 0 !important;
+  top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
   padding-bottom: env(safe-area-inset-bottom) !important;
-  max-height: calc(var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
+  max-height: calc(var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
 }
 
 .ccr-native-app .ccr-search-bottom-sheet::before {
@@ -1254,6 +1268,13 @@ body {
 [data-search-loading] .ccr-skeleton-shimmer::after { animation-delay: 900ms; }
 
 /* A list whose filter, order or text just changed (owner 2026-12-22): its cards stay, dimmed, until the new ones replace them. */
+/* A title of one line that picks its longest version that fits (titulo-en-una-linea.tsx). The empty first item of each layer
+   stays on the visible row; a text wider than the row goes to the next one, which is hidden, and lets the shorter one show. */
+.ccr-una-linea { display: grid; min-width: 0; }
+.ccr-una-linea-capa { grid-area: 1 / 1; display: flex; flex-wrap: wrap; min-width: 0; height: 1lh; overflow: hidden; }
+.ccr-una-linea-capa::before { content: ""; flex: none; width: 0; height: 1lh; }
+.ccr-una-linea-capa > span { flex: 1 0 auto; background: #fff; white-space: nowrap; }
+.ccr-una-linea-capa > [data-texto]::before { content: attr(data-texto); }
 .ccr-lista-viva { transition: opacity 150ms var(--ease-ccr); }
 .ccr-lista-viva[data-results-updating] { opacity: .55; }
 
@@ -1448,9 +1469,9 @@ input::-ms-clear {
 * { scrollbar-color: #94a3b8 transparent; }
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 
-/* Horizontal chip rows (marketplace filters) hint overflow by clipping the last
-   chip at the edge — never with a scrollbar and never with a fade (the owner
-   wants full-colour chips; the cut itself says "there is more"). Older Android
+/* Horizontal chip and tab rows hint overflow by clipping the last option at the
+   edge with a soft fade (ScrollRail / Carril, owner 2026-12-24) — never with a
+   scrollbar. Older Android
    WebViews ignore scrollbar-width once a ::-webkit-scrollbar rule exists, so
    both forms are required. */
 .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
@@ -1529,6 +1550,12 @@ body:has([data-pro-assistant-fab]) [data-asistente-boton] { display: none; }
 html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0; transform: translateY(12px); pointer-events: none; }
 @media (min-width: 1024px) {
   [data-asistente-boton] { bottom: 1.5rem; }
+}
+/* Con una conversación abierta el robot quedaría encima del botón de enviar. Desde 1440 px cabe en el margen, al lado del chat. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  html:has(.ccr-direct-chat-composer, .ccr-support-thread-composer, [data-place-inbox-thread] textarea) [data-asistente-boton] { display: none; }
+  /* Formularios con su botón pegado al pie (Publicar, Enviar, Continuar): el robot queda por encima. */
+  html:has(.ccr-pie-pegado) [data-asistente-boton] { bottom: 6rem; }
 }
 /* Resultados con el mapa al lado: los créditos y el botón «i» del mapa quedan libres debajo. */
 @media (min-width: 1280px) {
@@ -1646,7 +1673,7 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
 
 
   html[data-keyboard-open] .ccr-support-thread-composer {
-    padding-bottom: 1rem !important;
+    padding-bottom: var(--ccr-aire-teclado) !important;
   }
 
   /* EL HILO A PANTALLA COMPLETA, ANCLADO ARRIBA CUANDO NO HAY TECLADO.
@@ -1691,7 +1718,7 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
     /* The thread itself already matches the visual viewport. Adding the full
        keyboard inset here a second time turns the composer into a giant blank
        block and pushes the input away from the keyboard. */
-    padding-bottom: 1rem !important;
+    padding-bottom: var(--ccr-aire-teclado) !important;
   }
 
   .contratacr-chat-thread-open .direct-chat-shell--thread > section,
@@ -2059,9 +2086,9 @@ body.ccr-search-sheet-page {
    card before drawing it (190 px) and the card then jumped to its own (174 to 241). The window of search-results-infinite
    keeps long lists light, with markers of the measured height. */
 
-/* The businesses of a search come after ALL its professionals. While there are more to load, a block below the list held
+/* The businesses nobody manages yet come after ALL the professionals of the same list. While there are more to load, a block below the list held
    the view (scroll anchoring) and the new professionals went in above it, unseen. It appears once the list is complete. */
-[data-search-load-more] ~ [data-businesses-section],
+[data-search-load-more] ~ [data-list-tail],
 [data-search-load-more] ~ [data-business-mix-streaming] {
   display: none;
 }
@@ -2799,12 +2826,15 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
      written by the results sheet while it moves; the card settles with the sheet's own duration and easing. The
      height is a minimum, so a long title wraps and the card grows instead of cutting the text. */
   html:has([data-sheet-start="full"]) [data-quick-nav-floating] { --ccr-card-p: 1; }
-  /* The loading frame's sheet (search-loading-phone.tsx) rests where the real one will: 56 % of the screen, and in the app
-     the professionals open with the sheet up (hojaAbiertaAlInicio in buscar/page.tsx). Same formula as ALTO_EXTENDIDO. */
-  .ccr-marco-hoja { --ccr-marco-alto: calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px));
-    height: var(--ccr-marco-alto); transform: translate3d(0, max(0px, calc(var(--ccr-marco-alto) - 56dvh)), 0); }
-  .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) ~ .ccr-marco-hoja { transform: none; }
-  .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) { --ccr-card-p: 1; }
+  /* The loading frame's sheet (search-loading-phone.tsx) rests where the real one will: 56 % of the screen. Same formula as ALTO_EXTENDIDO. */
+  .ccr-marco-hoja { --ccr-marco-alto: calc(var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px));
+    height: var(--ccr-marco-alto); transform: translate3d(0, max(0px, calc(var(--ccr-marco-alto) - var(--ccr-alto-hoja, 100dvh) * 0.56)), 0); }
+  /* No entrance and one position (owner 2026-12-24, after several tries flickered on the phone): the frame's sheet and the real
+     one stand at the same middle stop from the first frame, on the web and in the app. */
+  /* In the app the header height depends on the route class, which still belongs to the screen left behind while the frame is up:
+     the first search of a session drew a sheet of another height than its results. The frame uses the destination's value. */
+  .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) ~ .ccr-marco-hoja { --ccr-native-header-height: 124px; }
+  .ccr-native-app [data-marco-busqueda][data-marco-seccion] ~ .ccr-marco-hoja { --ccr-native-header-height: 0px; }
   .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); } /* el alto no se anima (reglas 2026-12-16); los íconos sí se funden */
   .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s var(--ease-ccr); }
   .ccr-floating-card .ccr-card-icon-map { opacity: var(--ccr-card-p, 0); transition: opacity .42s var(--ease-ccr); }
@@ -2845,8 +2875,9 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 }
 @media (max-width: 639px) {
  html body .ccr-aviso-cookies {
-  bottom: calc(var(--ccr-aviso-franja, 0px) + var(--ccr-aviso-barra-app, 0px) + var(--ccr-aviso-barra-lugar, 0px));
-  max-height: calc(85dvh - var(--ccr-aviso-franja, 0px) - var(--ccr-aviso-barra-app, 0px) - var(--ccr-aviso-barra-lugar, 0px));
+  /* --ccr-aviso-franja-antes: the strip measured before hydration (cookie-notice-prepaint.ts), so the notice does not jump. */
+  bottom: calc(max(var(--ccr-aviso-franja, 0px), var(--ccr-aviso-franja-antes, 0px)) + var(--ccr-aviso-barra-app, 0px) + var(--ccr-aviso-barra-lugar, 0px));
+  max-height: calc(85dvh - max(var(--ccr-aviso-franja, 0px), var(--ccr-aviso-franja-antes, 0px)) - var(--ccr-aviso-barra-app, 0px) - var(--ccr-aviso-barra-lugar, 0px));
  }
 }
 
@@ -2959,6 +2990,15 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
     width: 100%; justify-content: center; min-height: 48px;
   }
 }
+
+/* TWO BUTTONS, ONE ROW, SAME WIDTH (owner 2026-12-23): on the phone a pair never stacks nor hangs to one side. One or three
+   buttons keep the layout of their container. `ccr-par-siempre`: also on computers (cards of the assistant). */
+@media (max-width: 639px) {
+  .ccr-par-botones:has(> :nth-child(2):last-child) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ccr-par-botones:has(> :nth-child(2):last-child) > :is(button, a, label) { width: 100%; min-height: 44px; justify-content: center; text-align: center; white-space: normal; padding-inline: 8px; }
+}
+.ccr-par-siempre:has(> :nth-child(2):last-child) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ccr-par-siempre:has(> :nth-child(2):last-child) > button { width: 100%; justify-content: center; padding-inline: 8px; }
 
 /* «Filtros» (owner 2026-12-10): in the results line it is the same scale as the count; with filters applied «Limpiar»
    joins that line and the button keeps only its icon and number, so everything fits in one row. */
@@ -3297,4 +3337,20 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 /* The assistant's message box leaves room for the app's bottom bar; a phone browser has no such bar and showed an empty strip. */
 @media (max-width: 1023px) {
  html:not(.ccr-native-app) [data-assistant-form] { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+ /* Keyboard open: the room for the bottom bar and the notice under the box step aside until it closes. The screen itself is
+    not resized: iOS already brings its bottom edge to the keyboard, and resizing it too made the box flash mid-screen. */
+ html[data-keyboard-open] [data-assistant-form] { padding-bottom: var(--ccr-aire-teclado) !important; }
+ html[data-keyboard-open] [data-asistente-aviso] { display: none; }
+}
+/* Phones only: from 640px the floating assistant is a panel that does not follow the keyboard. */
+@media (max-width: 639px) {
+ html[data-keyboard-open] .ccr-ai-composer { padding-bottom: var(--ccr-aire-teclado) !important; }
+}
+
+/* Paragraphs people write or read (descriptions, notes, the summary of a CV): both edges even (owner 2026-12-26). Hyphens keep
+   the gaps between words small on a phone. Not for titles, chats or short texts. */
+.ccr-justificado {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
 }

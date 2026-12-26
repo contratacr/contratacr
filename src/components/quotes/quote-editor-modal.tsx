@@ -14,21 +14,23 @@ import type {Business} from "@/lib/pro/business";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { ListChecks, Loader2, Plus, Trash2, User } from "lucide-react";
+import { CalendarDays, ClipboardCheck, ListChecks, Loader2, Plus, Trash2, User, Wrench } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
 import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
+import { SelectMenu } from "@/components/ui/select-menu";
+import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { caminoAlVolver, caminoHacia, pasoAnterior } from "@/lib/camino-de-pasos";
+import { enEspacioPro } from "@/lib/espacio-pro";
 import { Button } from "@/components/ui/button";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { EtiquetaObligatoria, EtiquetaOpcional } from "@/components/ui/etiqueta-campo";
-import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { cleanId, isValidId } from "@/lib/cedula";
 import { sacudirCampo } from "@/lib/motion/campo";
-import { CotizarConIa } from "@/components/quotes/cotizar-con-ia";
-import type { CotizacionIa } from "@/lib/quote-ai";
 import { Totales } from "@/components/quotes/quote-detail-modal";
-import { quoteTotals, QUOTE_MAX_ITEMS, type Quote, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
+import { idiomaDeQuote, quoteTotals, QUOTE_MAX_ITEMS, type Quote, type QuoteItem, type QuoteLang, type QuoteTaxMode } from "@/lib/quotes";
 import { formatColones } from "@/lib/pricing";
 import { borrarBorrador, guardarBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
@@ -56,11 +58,11 @@ export type BorradorDeCotizacion = {
   cedula: string; clientName: string; clientPhone: string; clientEmail: string; title: string;
   rows: { description: string; quantity: string; unit_price: string }[];
   taxMode: QuoteTaxMode; notes: string; validDays: number;
+  /** Language of the document, apart from the one of the app. */
+  documentLang?: QuoteLang;
 };
 
-export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clientName: clienteConocido, onSent, sinSesion = false, inicial = null, proData, initialProClientId, proRemote=false, restoredQuote=null, onProDraftChange, proNotice, sourceRequestId, sourceManualLeadId, sourceManualLeadRevision, initialClientActionId, initialRequestPending=false, onProCreate, proCreationPending=false, guardarLocal, iaAbierta = false }: {
-  /** Se llegó por "Hacerla con IA": la caja de la IA ya viene abierta. */
-  iaAbierta?: boolean;
+export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clientName: clienteConocido, onSent, sinSesion = false, inicial = null, proData, initialProClientId, proRemote=false, restoredQuote=null, onProDraftChange, proNotice, sourceRequestId, sourceManualLeadId, sourceManualLeadRevision, initialClientActionId, initialRequestPending=false, onProCreate, proCreationPending=false, guardarLocal }: {
   onProCreate?:(input:DirectProjectQuoteInput)=>Promise<Quote|null>;
   proCreationPending?:boolean;
   sourceRequestId?:string;
@@ -117,6 +119,8 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   const [taxMode, setTaxMode] = useState<QuoteTaxMode>(inicial?.taxMode ?? "incluido");
   const [notes, setNotes] = useState(inicial?.notes ?? "");
   const [validDays, setValidDays] = useState(inicial?.validDays ?? 15);
+  // Starts in the language the app is in and only the document changes (owner 2026-12-23): app in Spanish, quote in English.
+  const [documentLang, setDocumentLang] = useState<QuoteLang>(inicial?.documentLang ?? idiomaDeQuote({}, locale));
   // La vigencia se dice como fecha, que es lo que el cliente va a leer.
   const [openedAt] = useState(() => Date.now());
   const validaHasta = new Date(quoteValidUntil(validDays,openedAt)+"T12:00:00-06:00").toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { timeZone:"America/Costa_Rica", day: "numeric", month: "short" });
@@ -138,7 +142,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   // SIN TERMINAR (14-dic-2026): lo que se escribe se guarda en este dispositivo y
   // la lista ofrece "Continuar". Solo después de tocar algo: abrir el editor
   // vacío no borra un borrador que ya estaba.
-  const datosLocales=JSON.stringify({cedula,clientName,clientPhone,clientEmail,title,taxMode,notes,validDays,rows:rows.map(({description,quantity,unit_price})=>({description,quantity,unit_price}))});
+  const datosLocales=JSON.stringify({cedula,clientName,clientPhone,clientEmail,title,taxMode,notes,validDays,documentLang,rows:rows.map(({description,quantity,unit_price})=>({description,quantity,unit_price}))});
   const [datosAlAbrir]=useState(datosLocales);
   useEffect(()=>{
     if(!guardarLocal||!open||createdQuote||datosLocales===datosAlAbrir)return;
@@ -152,31 +156,6 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     return()=>window.clearTimeout(t);
   },[guardarLocal,open,createdQuote,datosLocales,datosAlAbrir]);
 
-
-  // Con IA: llena lo vacío y las líneas; lo que la persona ya escribió no se pisa.
-  const [conIaOcupada, setConIaOcupada] = useState(false);
-  const antesDeIa = useRef<{ clientName: string; clientPhone: string; title: string; notes: string; taxMode: QuoteTaxMode; validDays: number; rows: Row[] } | null>(null);
-  const [llenadaConIa, setLlenadaConIa] = useState(false);
-  function llenarConIa(c: CotizacionIa) {
-    // Un segundo intento parte de lo que había antes del primero, para no repetir líneas.
-    const base = antesDeIa.current ?? { clientName, clientPhone, title, notes, taxMode, validDays, rows };
-    antesDeIa.current = base;
-    const previas = base.rows.filter((r) => r.description.trim() || r.unit_price.trim());
-    setClientName(base.clientName.trim() ? base.clientName : c.clientName);
-    setClientPhone(base.clientPhone.trim() ? base.clientPhone : c.clientPhone && `506${c.clientPhone}`);
-    setTitle(base.title.trim() ? base.title : c.title);
-    setNotes(base.notes.trim() ? base.notes : c.notes);
-    setTaxMode(c.taxMode ?? base.taxMode); setValidDays(c.validDays ?? base.validDays);
-    setRows([...previas, ...c.rows.map((r) => ({ ...nuevaFila(), ...r }))].slice(0, QUOTE_MAX_ITEMS));
-    setLlenadaConIa(true); setError(null);
-  }
-  function deshacerIa() {
-    const b = antesDeIa.current; if (!b) return;
-    setClientName(b.clientName); setClientPhone(b.clientPhone); setTitle(b.title); setNotes(b.notes); setTaxMode(b.taxMode); setValidDays(b.validDays); setRows(b.rows);
-    antesDeIa.current = null; setLlenadaConIa(false);
-    // La caja de la IA vuelve a abrirse con lo que se contó: vive en el primer paso.
-    if (porPasos) irA(1);
-  }
 
   function chooseCustomer(c:Client|undefined){setProClientId(c?.id||'');setArchivedCustomer(!!c?.archived);setKnownIdentification(c?.identification||'');setCedula(c?.identification||'');setClientName(c?.name.slice(0,80)||'');setClientEmail(c?.email||'');setClientPhone(c?.phone||'');}
   function chooseProduct(p:Product|undefined){if(p){setCatalogPriceNotice(!Number.isInteger(p.price*(taxMode==='incluido'?1.13:1)));setRows(previous=>{const row={...nuevaFila(),description:p.name.slice(0,140),quantity:'1',unit_price:String(Math.round(p.price*(taxMode==='incluido'?1.13:1)))};return previous.length===1&&!previous[0].description&&!previous[0].unit_price?[row]:[...previous,row];});}}
@@ -217,6 +196,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   // Dentro de una solicitud el cliente ya se sabe y no se pregunta: se empieza por el trabajo.
   const porPasos = !proForm;
   const pasos: PasoCotizacion[] = suelta ? ["cliente", "trabajo", "condiciones", "revisar"] : ["trabajo", "condiciones", "revisar"];
+  const iconoDePaso = { cliente: User, trabajo: Wrench, condiciones: CalendarDays, revisar: ClipboardCheck };
   const numero = (p: PasoCotizacion) => pasos.indexOf(p) + 1;
   const nombreDePaso: Record<PasoCotizacion, string> = { cliente: t("stepClient"), trabajo: t("stepWork"), condiciones: t("stepTerms"), revisar: suelta ? t("stepReview") : t("stepReviewSend") };
   function buscarFallo(): Fallo | null {
@@ -238,8 +218,11 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     return null;
   }
   // Una cotización que llega escrita (copia, sin terminar o de antes de entrar) abre donde falta algo, o ya en la revisión.
-  const [paso, setPaso] = useState(() => (inicial ? numero(buscarFallo()?.paso ?? "revisar") : 1));
+  // `camino`: the steps from the one the editor opened on to the one on screen (lib/camino-de-pasos.ts).
+  const [camino, setCamino] = useState<number[]>(() => [inicial ? numero(buscarFallo()?.paso ?? "revisar") : 1]);
+  const paso = camino[camino.length - 1];
   const pasoActual = pasos[paso - 1];
+  const pasoSinCompletar = porPasos ? buscarFallo()?.paso : undefined;
   const enRevision = pasoActual === "revisar";
   const [vieneDeRevisar, setVieneDeRevisar] = useState(false);
   const [fallo, setFallo] = useState<(Fallo & { datos: string }) | null>(null);
@@ -250,11 +233,28 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   const pasoPintado = useRef(paso);
   function irA(n: number, desdeRevision = false) {
     setError(null); setFallo(null); setVieneDeRevisar(desdeRevision);
-    setPaso(Math.max(1, Math.min(n, pasos.length)));
+    const destino = Math.max(1, Math.min(n, pasos.length));
+    // «Editar» opens its step on top of the review, to come back to it; any other move follows the path.
+    setCamino((actual) => (desdeRevision ? [...actual, destino] : caminoHacia(actual, destino)));
   }
-  const atras = () => irA(vieneDeRevisar ? pasos.length : paso - 1);
+  const atras = () => irA(vieneDeRevisar ? pasos.length : pasoAnterior(camino) ?? paso - 1);
+  // The browser's back and the phone's gesture go up ONE step, like «Atrás», and from the step the editor opened on they
+  // close it like the X (which asks before losing what was written). Each step is one entry of the history
+  // (lib/cerrar-con-atras.ts). The Pro editor keeps the history model of its space.
+  const conHistorial = open && !proForm && !enEspacioPro();
+  usePasosConAtras({
+    camino: porPasos ? camino.map((n) => n - 1) : [0],
+    activo: conHistorial,
+    sigueDireccion: true,
+    alVolver: (n) => {
+      if (n === null) { closeEditor(); return; }
+      const nuevo = caminoAlVolver(camino, n + 1);
+      setError(null); setFallo(null);
+      setVieneDeRevisar(n + 1 !== pasos.length && pasoAnterior(nuevo) === pasos.length);
+      setCamino(nuevo);
+    },
+  });
   function siguiente() {
-    if (conIaOcupada) return;
     const f = buscarFallo();
     if (f?.paso === pasoActual) { setFallo({ ...f, datos: datosLocales }); return; }
     irA(vieneDeRevisar ? pasos.length : paso + 1);
@@ -328,7 +328,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
         if(stored===false){setError(qc("draftNotSaved"));return;}
         setRequestPending(true);
       }
-      const res = await fetch("/api/quotes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId, ...(sourceRequestId?{sourceRequestId,clientActionId}:{}), ...(proRemote&&projectId?{proProjectContext:true}:{}), clientName, clientPhone, clientEmail, clientCedula: cleanId(cedula), title, items, taxMode, notes, validDays }) });
+      const res = await fetch("/api/quotes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId, ...(sourceRequestId?{sourceRequestId,clientActionId}:{}), ...(proRemote&&projectId?{proProjectContext:true}:{}), clientName, clientPhone, clientEmail, clientCedula: cleanId(cedula), title, items, taxMode, notes, validDays, ...(proForm ? {} : { documentLang }) }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) { if(sourceRequestId&&!requestPending&&[400,404,409,422].includes(res.status)){setRequestPending(false);setClientActionId(crypto.randomUUID());} setError(res.status === 503 ? t("errorUnavailable") : sourceRequestId ? t("errorTitle") : d.error ?? t("errorTitle")); return; }
       if(!d.quote?.id)throw Error();
@@ -347,8 +347,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   }
 
   const campo = "w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] placeholder:text-[#8f9aaa] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]";
-  const rotulo = "mb-2 block text-[13px] font-bold text-[#162543]";
-  const pastilla = (activa: boolean) => `h-10 shrink-0 rounded-full border px-4 text-[13px] font-bold transition-colors ${activa ? "border-[#009FD9] bg-[#eaf7fc] text-[#0089bb]" : "border-[#d7e1ea] bg-white text-[#52627a] hover:bg-[#f6f9fb]"}`;
+  const rotulo = "mb-1.5 block text-sm font-medium text-[#374151]";
   // `shadow-sm`: la MISMA tarjeta que publicar empleo y publicar promoción. Sin
   // ella, las tarjetas de esta ventana eran las únicas planas del app y la
   // ventana parecía de otro producto.
@@ -365,11 +364,12 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     { id: "lineas", label: t("itemsLabel"), value: items.map((it) => `${it.quantity} × ${it.description}: ${formatColones(Math.round(it.quantity * it.unit_price))}`).join("\n") || t("notSpecified"), paso: numero("trabajo") },
     { id: "impuesto", label: t("taxLabel"), value: taxMode === "incluido" ? t("taxIncludedShort") : taxMode === "mas_iva" ? t("taxAddShort") : t("taxExemptShort"), paso: numero("condiciones") },
     { id: "vigencia", label: t("validLabel"), value: `${t("days", { count: validDays })}, ${t("validUntilShort", { date: validaHasta })}`, paso: numero("condiciones") },
+    { id: "idioma", label: t("documentLanguage"), value: documentLang === "en" ? "English" : "Español", paso: numero("condiciones") },
     { id: "nota", label: t("notesLabel"), value: notes.trim() || t("notSpecified"), paso: numero("condiciones") },
   ].filter((f) => f !== null) : [];
 
   return (
-    <ModalComponent className="ccr-ventana-pagina" open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
+    <ModalComponent className="ccr-ventana-pagina" historial={false} open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
       footerNotice={error ? <p role={proForm?"alert":undefined} className="text-sm font-semibold text-red-600">{error}</p> : undefined}
       footerClassName="px-4 sm:flex sm:justify-end sm:gap-3 sm:px-6"
       // Todos los pasos con el mismo alto en computadora: la ventana no crece ni se encoge al avanzar.
@@ -377,11 +377,11 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
       footer={porPasos ? (
         <>
           {paso > 1
-            ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} disabled={sending} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{t("previous")}</Button>
-            : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={closeEditor} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{t("cancel")}</Button>}
+            ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} disabled={sending} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-pasos-atras>{t("previous")}</Button>
+            : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={closeEditor} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-pasos-cancelar>{t("cancel")}</Button>}
           {enRevision
-            ? <Button key="crear" type="button" size="lg" onClick={() => void enviar()} disabled={sending || conIaOcupada} loading={sending} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-pasos-publicar>{sending ? (suelta ? t("creating") : t("sending")) : (suelta ? t("create") : t("send"))}</Button>
-            : <Button key="siguiente" type="button" size="lg" onClick={siguiente} disabled={conIaOcupada} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{t("next")}</Button>}
+            ? <Button key="crear" type="button" size="lg" onClick={() => void enviar()} disabled={sending} loading={sending} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-pasos-publicar>{sending ? (suelta ? t("creating") : t("sending")) : (suelta ? t("create") : t("send"))}</Button>
+            : <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{t("next")}</Button>}
         </>
       ) : (
         <>
@@ -390,7 +390,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
           <Button type="button" variant="outline" size="lg" onClick={closeEditor} disabled={requestBlocked} className="hidden sm:inline-flex sm:px-6">
             {t("cancel")}
           </Button>
-          <Button type="button" size="lg" className="w-full sm:w-auto sm:px-8" onClick={() => void enviar()} disabled={sending || conIaOcupada || !listo} loading={sending}>
+          <Button type="button" size="lg" className="w-full sm:w-auto sm:px-8" onClick={() => void enviar()} disabled={sending || !listo} loading={sending}>
             {sending ? (suelta ? t("creating") : t("sending")) : (sourceRequestId&&requestPending||proCreationPending) ? qc("checkSavedResult") : (suelta ? t("create") : t("send"))}
           </Button>
         </>
@@ -399,17 +399,19 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
       {(sourceRequestId&&requestPending||proCreationPending)&&!sending&&<p role="status" className="text-sm text-[#52627a]">{qc("checkPreviousAttempt")}</p>}
       {archivedCustomer&&<p role="alert" className="text-sm text-red-700">{t("proArchivedCustomer")}</p>}
       <div ref={cuerpo} onKeyDown={alTeclear} data-form-pasos={porPasos ? "cotizacion" : undefined} data-form-paso={porPasos ? pasoActual : undefined}>
+      {porPasos && (
+        <div className="mb-5">
+          {/* Ya viene llena (copia o borrador): cada ícono lleva directo a su paso. */}
+          <ProgresoDePasos paso={paso} pasos={pasos.map((p) => ({ icono: iconoDePaso[p], nombre: nombreDePaso[p] }))} falta={pasoSinCompletar ? numero(pasoSinCompletar) : undefined}
+            onElegir={inicial ? (n) => { if (!createdQuote && !requestPending && !proCreationPending && !sending) irA(n); } : undefined} en={locale === "en"} />
+        </div>
+      )}
       <fieldset disabled={!!createdQuote||requestPending||proCreationPending||sending} className={porPasos ? "flex min-w-0 flex-col gap-5" : "flex min-w-0 flex-col gap-3.5 sm:gap-4"}>
         {porPasos && (
           <>
-            <ProgresoDePasos paso={paso} total={pasos.length} en={locale === "en"} />
-            {/* Ya viene llena (copia, borrador o IA): se puede ir directo a cualquier paso. */}
-            {(!!inicial || llenadaConIa) && <SaltoDePasos nombres={pasos.map((p) => nombreDePaso[p])} actual={paso} onElegir={(n) => irA(n)} en={locale === "en"} />}
             <h3 ref={tituloDelPaso} tabIndex={-1} className={`${TITULO_PASO} outline-none`}>{nombreDePaso[pasoActual]}</h3>
           </>
         )}
-        {/* Montada en todos los pasos para no perder lo que se contó; llena, su aviso acompaña también a los precios. */}
-        {!proForm && suelta && !sinSesion && <div hidden={!(pasoActual === "cliente" || (llenadaConIa && pasoActual === "trabajo"))}><CotizarConIa abiertaAlInicio={iaAbierta} alLlenar={llenarConIa} alDeshacer={deshacerIa} onOcupada={setConIaOcupada} /></div>}
         {/* 1 · Para quién. Desde una cita o un proyecto el cliente ya se sabe:
             se muestra en vez de preguntarse, y la caja no cambia de sitio. */}
         {(!suelta||sourceManualLeadId) && clienteConocido && (!porPasos || pasoActual === "trabajo") && (
@@ -509,11 +511,10 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
                       </label>
                       <label className="block">
                         <span className="mb-1 block text-[11px] font-bold text-[#68778d]">{t("itemPrice")}</span>
-                        <input inputMode="numeric" value={r.unit_price} onChange={(e) => setRow(r.id, { unit_price: proForm ? e.target.value.slice(0,32) : e.target.value.replace(/[^\d]/g, "") })} placeholder="0" data-campo={`precio-${r.id}`} aria-invalid={malo(`precio-${r.id}`) || llenadaConIa && !!r.description.trim() && !r.unit_price.trim() || undefined} className={llenadaConIa && r.description.trim() && !r.unit_price.trim() ? `${campo} border-[#f0b429] bg-[#fffbeb]` : campo} />
+                        <input inputMode="numeric" value={r.unit_price} onChange={(e) => setRow(r.id, { unit_price: proForm ? e.target.value.slice(0,32) : e.target.value.replace(/[^\d]/g, "") })} placeholder="0" data-campo={`precio-${r.id}`} aria-invalid={malo(`precio-${r.id}`) || !!r.description.trim() && !r.unit_price.trim() || undefined} className={r.description.trim() && !r.unit_price.trim() ? `${campo} border-[#f0b429] bg-[#fffbeb]` : campo} />
                       </label>
                     </div>
                     {avisoDe(`descripcion-${r.id}`) ?? avisoDe(`cantidad-${r.id}`) ?? avisoDe(`precio-${r.id}`)}
-                    {llenadaConIa && r.description.trim() && !r.unit_price.trim() && <p className="mt-1.5 text-right text-[12px] font-semibold text-[#93370d]">{t("aiPriceMissing")}</p>}
                     <p className="mt-2 flex items-baseline justify-between text-[13px]">
                       <span className="text-[#68778d]">{t("itemLineTotal")}</span>
                       <span className="font-extrabold text-[#162543]">{formatColones(totalLinea)}</span>
@@ -539,22 +540,28 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
           <GrupoDePaso activo={porPasos} paso={numero("condiciones")} actual={paso}>
           <div className={porPasos ? "grid gap-5 sm:grid-cols-2 sm:gap-4" : "mt-5 grid gap-4 border-t border-[#eef2f6] pt-4 sm:grid-cols-2"}>
             <div>
-              <span className={rotulo}>{t("taxLabel")}</span>
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t("taxLabel")}>
-                <button type="button" aria-pressed={taxMode === "incluido"} onClick={() => setTaxMode("incluido")} className={pastilla(taxMode === "incluido")}>{t("taxIncludedShort")}</button>
-                <button type="button" aria-pressed={taxMode === "mas_iva"} onClick={() => setTaxMode("mas_iva")} className={pastilla(taxMode === "mas_iva")}>{t("taxAddShort")}</button>
-                <button type="button" aria-pressed={taxMode === "exento"} onClick={() => setTaxMode("exento")} className={pastilla(taxMode === "exento")}>{t("taxExemptShort")}</button>
-              </div>
+              <label htmlFor="cotizacion-impuesto" className={rotulo}>{t("taxLabel")}</label>
+              <SelectMenu id="cotizacion-impuesto" campo="impuesto" value={taxMode} onChange={(v) => setTaxMode(v as typeof taxMode)}
+                options={[{ value: "incluido", label: t("taxIncludedShort") }, { value: "mas_iva", label: t("taxAddShort") }, { value: "exento", label: t("taxExemptShort") }]} />
             </div>
             <div>
-              <span className={rotulo}>{t("validLabel")}</span>
-              <div className="flex flex-wrap items-center gap-2">
-                {[7, 15, 30].map((d) => (
-                  <button key={d} type="button" aria-pressed={validDays === d} onClick={() => setValidDays(d)} className={pastilla(validDays === d)}>{t("days", { count: d })}</button>
-                ))}
-                <span className="text-[13px] font-semibold text-[#52627a]">{t("validUntilShort", { date: validaHasta })}</span>
-              </div>
+              <label htmlFor="cotizacion-vigencia" className={rotulo}>{t("validLabel")}</label>
+              <SelectMenu id="cotizacion-vigencia" campo="vigencia" value={String(validDays)} onChange={(v) => setValidDays(Number(v))}
+                options={[7, 15, 30].map((d) => ({ value: String(d), label: t("days", { count: d }) }))} />
+              <span className="mt-1.5 block text-[13px] font-semibold text-[#52627a]">{t("validUntilShort", { date: validaHasta })}</span>
             </div>
+            {!proForm && (
+              <div className="sm:col-span-2">
+                <span id="cotizacion-idioma" className={rotulo}>{t("documentLanguage")}</span>
+                <div role="radiogroup" aria-labelledby="cotizacion-idioma" className="grid grid-cols-2 gap-2">
+                  {([["es", "Español"], ["en", "English"]] as const).map(([id, nombre]) => (
+                    <button key={id} type="button" role="radio" aria-checked={documentLang === id} data-idioma-documento={id} onClick={() => setDocumentLang(id)}
+                      className={`min-h-11 rounded-xl border px-3 text-[14px] font-bold ${documentLang === id ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#162543]"}`}>{nombre}</button>
+                  ))}
+                </div>
+                <span className="mt-1.5 block text-[13px] text-[#52627a]">{t("documentLanguageHint")}</span>
+              </div>
+            )}
           </div>
 
           <label className={porPasos ? "mt-5 block" : "mt-4 block"}>

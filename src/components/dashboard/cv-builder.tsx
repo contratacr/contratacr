@@ -1,20 +1,22 @@
 "use client";
 
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { soloNavegador } from "@/lib/solo-navegador";
 import { withBar } from "@/components/layout/tap-feedback";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ElementType, type ReactNode, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
-import { AlertCircle, ArrowDown, ArrowUp, Bold, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, Lightbulb, Link2, List, Mail, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2, UserRound } from "lucide-react";
+import { AlertCircle, AlignLeft, ArrowDown, ArrowUp, Bold, Briefcase, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, GraduationCap, Lightbulb, Link2, List, ListPlus, Mail, Palette, Pencil, Plus, RefreshCw, RotateCcw, Search, Star, Trash2, User, UserRound } from "lucide-react";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Button } from "@/components/ui/button";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { OptionRows } from "@/components/projects/guided-request-fields";
-import { ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { PanelListSkeleton, Skeleton } from "@/components/ui/content-loading";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { rutaPostular } from "@/lib/jobs/postulacion";
+import { volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { VACANTE_PARA_CURRICULUM } from "@/components/jobs/preparar-curriculum";
 import { alLlegarDesdeUnEmpleo, leerVacanteGuardada, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
 import { Input } from "@/components/ui/input";
@@ -33,16 +35,19 @@ import { FirmaDibujada } from "./cv-firma";
 import { Manija, moverEnLista, useArrastrar } from "./cv-arrastrar";
 import { PanelDiseno } from "./cv-diseno";
 import { AdaptarConIa, CartaConIa, MejorarConIa } from "./cv-ia";
-import { EmpezarDocumento, type ComoAbrir, type Inicio } from "./cv-empezar";
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
+import { volvioALaEleccion, EmpezarDocumento, type ComoAbrir, type Inicio } from "./cv-empezar";
 import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import { disenoDe, PLANTILLAS, type Diseno } from "@/lib/cv/diseno";
 import { textoPlano } from "@/lib/cv/texto-rico";
+import { otroResumen } from "@/lib/cv/resumen";
 import { htmlDeTexto, textoDeHtml } from "@/lib/cv/editor-formato";
 import { cn } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
 import { borrarDeLaNube, elegirCvPublico, esUuid, guardarEnLaNube, leerDeLaNube } from "@/lib/cv/nube";
 import { enlacePerfil } from "@/lib/profile-url";
 import { CERRAR_EDITOR_CV, CV_ABRIR } from "@/components/dashboard/cv-events";
+import { ASISTENTE_GUARDO } from "@/lib/asistente/eventos";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 
 /**
@@ -300,7 +305,7 @@ function TextoConFormato({ etiqueta, valor, alCambiar, en, filas = 4, max = 1000
               if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") { e.preventDefault(); comando("bold"); }
             }}
             style={{ minHeight: `${filas * 1.5 + 1.25}rem` }}
-            className="relative w-full whitespace-pre-wrap break-words px-3.5 py-2.5 text-[15px] leading-6 text-[#162543] outline-none [&_a]:text-[#006f9c] [&_a]:underline [&_b]:font-bold [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-5"
+            className="ccr-justificado relative w-full whitespace-pre-wrap break-words px-3.5 py-2.5 text-[15px] leading-6 text-[#162543] outline-none [&_a]:text-[#006f9c] [&_a]:underline [&_b]:font-bold [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-5"
           />
         </div>
       </div>
@@ -379,7 +384,7 @@ function Entradas({ lista, alCambiar, en, tipo, ia }: { lista: CvEntry[]; alCamb
           </div>
           <Fechas periodo={e.period} en={en} alCambiar={(period) => cambiar(i, { period })} />
           {c.desc && <TextoConFormato etiqueta={c.desc[k]} vinetas={false} en={en} valor={e.description} alCambiar={(description) => cambiar(i, { description })} placeholder={c.ejemplo?.[k]} />}
-          {c.desc && ia && <MejorarConIa tipo="logros" en={en} idioma={ia.idioma} texto={e.description} contexto={[ia.titular, e.title, e.organization].filter((x) => x.trim()).join(" — ")} alElegir={(description) => cambiar(i, { description })} />}
+          {HACERLO_CON_EL_ASISTENTE && c.desc && ia && <MejorarConIa tipo="logros" en={en} idioma={ia.idioma} texto={e.description} contexto={[ia.titular, e.title, e.organization].filter((x) => x.trim()).join(" — ")} alElegir={(description) => cambiar(i, { description })} />}
         </div>
       ))}
       {lista.length < LIMITES.entradas && (
@@ -521,7 +526,7 @@ function EstadoGuardado({ estado, en, className, enLista = false }: { estado: Es
 }
 
 const tituloDe = (d: Documento, en: boolean) => d.tipo === "cv"
-  ? d.borrador.etiqueta?.trim() || d.borrador.cv.titular.trim() || d.borrador.cv.nombre.trim() || (en ? "Resume" : "Currículum")
+  ? d.borrador.etiqueta?.trim() || d.borrador.cv.titular.trim() || d.borrador.cv.nombre.trim() || (en ? "Resume" : "CV")
   : [d.borrador.carta.puesto.trim(), d.borrador.carta.empresa.trim()].filter(Boolean).join(" · ") || (en ? "Letter without a position" : "Carta sin puesto");
 
 /** El PDF de un currículum o carta, entregado al sistema (guardar o compartir). */
@@ -588,7 +593,8 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   // un documento vacío en la cuenta, que además contaba para el límite.
   // Si no hay ninguno, o se llegó desde una vacante, se abre uno nuevo directo.
   // Lo que pidió abrir la lista de Herramientas (se lee una sola vez).
-  const pidioIa = useSearchParams().get("ia") === "1";
+  // Un enlace que pide empezar uno nuevo (el del asistente): la misma pantalla que «Nuevo», no la lista. «ia=1» es el nombre de antes.
+  const llega = useSearchParams(), pideNuevo = llega.get("nuevo") === "1" || llega.get("ia") === "1";
   const [pedidoInicial] = useState<string | null>(() => (typeof window === "undefined" ? null : pedidoDeAbrir()));
   const pedido = useRef<string | null>(pedidoInicial);
   const [estado, setEstado] = useState<{ docs: Documento[]; abierto: string | null; oferta?: OfertaDeEmpleo & { id: string }; auto?: Auto; empezando?: boolean; como?: ComoAbrir & { id: string } }>(() => {
@@ -610,7 +616,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     }
     // 14-dic-2026: sin documentos ya no se abre el editor solo; sale «¿Cómo quiere empezar?».
     if (pedidoInicial && docs.some((d) => d.id === pedidoInicial && d.tipo === tipo)) return { docs, abierto: pedidoInicial };
-    return { docs, abierto: null, empezando: pidioIa };
+    return { docs, abierto: null, empezando: pideNuevo || volvioALaEleccion(tipo) };
   });
   const [borrar, setBorrar] = useState<string | null>(null);
   const [renombrar, setRenombrar] = useState<{ id: string; nombre: string } | null>(null);
@@ -649,6 +655,13 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   };
   const subido = useRef(new Map<string, string>());
   const [reintento, setReintento] = useState(0);
+  // Made in the assistant's window over this section (computer): the account is read again and the list shows the document.
+  const [relectura, setRelectura] = useState(0);
+  useEffect(() => {
+    const releer = () => { setEstado((s) => ({ ...s, empezando: false })); setRelectura((n) => n + 1); };
+    window.addEventListener(ASISTENTE_GUARDO, releer);
+    return () => window.removeEventListener(ASISTENTE_GUARDO, releer);
+  }, []);
   useEffect(() => {
     let vivo = true;
     void leerDeLaNube().then((filas) => {
@@ -715,7 +728,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     });
     return () => { vivo = false; };
     // tipo no cambia mientras el componente vive (es parte de su key).
-  }, [tipo, uid]);
+  }, [tipo, uid, relectura]);
   // Cada cambio se sube un momento después de dejar de escribir.
   const conectada = nube !== "cargando" && nube !== "local";
   useEffect(() => {
@@ -767,6 +780,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   // «¿Cómo quiere empezar?» con documentos ya hechos cuenta como abierto: el «←» del teléfono vuelve a la lista.
   // Las preguntas también, aunque no haya documentos: el «←» retrocede una pregunta.
   const hayAbierto = (!!abierto && !esperandoNube) || (!!estado.empezando && propios.length > 0) || enPreguntas;
+  const aLaPostulacion = useRef<(() => boolean) | null>(null);
   const avisarEditor = useRef(alCambiarEditor);
   useEffect(() => { avisarEditor.current = alCambiarEditor; }, [alCambiarEditor]);
   useEffect(() => {
@@ -775,6 +789,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     // preventDefault: se retrocedió una pregunta y la sección sigue abierta (el panel deja lista la próxima vuelta).
     const cerrar = (e: Event) => {
       if (atrasEnPreguntas.current) { e.preventDefault(); atrasEnPreguntas.current(); return; }
+      if (aLaPostulacion.current?.()) return;
       setEstado(aLaLista);
     };
     window.addEventListener(CERRAR_EDITOR_CV, cerrar);
@@ -819,19 +834,29 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   const router = useRouter();
   const postulacion = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parametros.get("postulacion") ?? "") ? String(parametros.get("postulacion")) : null;
   const [volviendo, setVolviendo] = useState(false);
-  const volverALaPostulacion = async () => {
+  const volverALaPostulacion = async (conAtras = false) => {
     if (!postulacion) return;
     setVolviendo(true);
     guardarDocumentos(uid, estado.docs);
-    const pendientes = estado.docs.filter((d) => subido.current.get(d.id) !== JSON.stringify(d.borrador));
+    const pendientes = estado.docs.filter((d) => subido.current.get(d.id) !== JSON.stringify(d.borrador) && !(conAtras && esIntacto(d, estado.auto)));
     if (pendientes.length && await guardarEnLaNube(pendientes.map((d) => ({ id: d.id, tipo: d.tipo, titulo: tituloDe(d, false), datos: d.borrador })))) {
       for (const d of pendientes) subido.current.set(d.id, JSON.stringify(d.borrador));
     }
+    if (conAtras && volverAlOrigenDelPanel()) return;
     // Una dirección nueva cada vez: la postulación se pide otra vez al
     // servidor (con el CV recién guardado) en vez de salir de la caché del
     // navegador con lo de antes.
     router.push(withBar(`${rutaPostular(postulacion)}?vuelta=${Date.now()}`));
   };
+  // They came from «Postularme» straight into this document: back returns there, not to a list they never saw.
+  useEffect(() => {
+    aLaPostulacion.current = postulacion && estado.abierto && estado.oferta?.id === estado.abierto ? () => {
+      // From the arrow the phone still has the entry of this open document: it goes first, and its answer calls this again.
+      if (window.history.state?.ccrPasoInterno) window.history.back();
+      else if (!volviendo) void volverALaPostulacion(true);
+      return true;
+    } : null;
+  });
   const avisoPostulacion = postulacion ? (
     <div data-testid="cv-volver-postulacion" className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d9e8f2] bg-[#f5fafd] px-4 py-3">
       <p className="min-w-0 flex-1 text-[13px] font-semibold leading-5 text-[#162543]">
@@ -889,7 +914,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
       {/* La misma fila de acciones que Solicitudes, Empleos, Promociones y Cotizaciones: a todo el ancho en el teléfono,
           a la derecha en computadora (2026-12-23). El título ya lo dice la cabecera. */}
       <SectionHeadline subtitulo={tipo === "cv" ? (en ? "One per job type, if you like." : "Puede tener uno para cada tipo de puesto.") : (en ? "One for each job you apply to." : "Una para cada puesto al que se postula.")}>
-        <Button type="button" disabled={lleno} onClick={crear} className="min-h-11 w-full sm:w-auto max-sm:[&>svg]:hidden" data-testid="cv-nuevo"><Plus className="h-4 w-4" />{tipo === "cv" ? (en ? "New resume" : "Nuevo currículum") : (en ? "New letter" : "Nueva carta")}</Button>
+        <Button type="button" disabled={lleno} onClick={crear} className="min-h-11 w-full sm:w-auto max-sm:[&>svg]:hidden" data-testid="cv-nuevo"><Plus className="h-4 w-4" />{tipo === "cv" ? (en ? "New resume" : "Nuevo CV") : (en ? "New letter" : "Nueva carta")}</Button>
       </SectionHeadline>
       <EstadoGuardado estado={nube} en={en} enLista />
       {errorPdf && <p role="alert" className="rounded-xl bg-[#fef3f2] px-3 py-2.5 text-[13px] text-[#912018]">{en ? "The PDF couldn't be created. Try again." : "No se pudo crear el PDF. Pruebe de nuevo."}</p>}
@@ -938,7 +963,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
                   if (nombre) setEstado((s) => ({ ...s, docs: s.docs.map((x) => (x.id === d.id ? { ...x, actualizado: Date.now(), borrador: { ...x.borrador, etiqueta: nombre } } : x)) }));
                   setRenombrar(null);
                 }}>
-                  <input autoFocus value={renombrar.nombre} maxLength={120} onChange={(e) => setRenombrar({ id: d.id, nombre: e.target.value })} aria-label={en ? "Name of the resume" : "Nombre del currículum"} className={cn(campo, "min-w-0 flex-1 basis-52")} />
+                  <input autoFocus value={renombrar.nombre} maxLength={120} onChange={(e) => setRenombrar({ id: d.id, nombre: e.target.value })} aria-label={en ? "Name of the resume" : "Nombre del CV"} className={cn(campo, "min-w-0 flex-1 basis-52")} />
                   <span className="ml-auto flex gap-2">
                   <button type="button" onClick={() => setRenombrar(null)} className="h-11 rounded-full px-3 text-[13px] font-semibold text-[#52627a] hover:bg-[#f2f4f7]">{en ? "Cancel" : "Cancelar"}</button>
                   <button type="submit" disabled={!renombrar.nombre.trim()} className="h-11 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white disabled:opacity-50">{en ? "Save" : "Guardar"}</button>
@@ -980,6 +1005,10 @@ const NOMBRE_PASO: Record<PasoCv | PasoCarta, { es: string; en: string }> = {
   puesto: { es: "Puesto y empresa", en: "Position and company" },
   contenido: { es: "Contenido", en: "Content" },
   diseno: { es: "Idioma y diseño", en: "Language and design" },
+};
+const ICONO_PASO: Record<PasoCv | PasoCarta, ElementType> = {
+  contacto: User, perfil: AlignLeft, experiencia: Briefcase, educacion: GraduationCap, habilidades: Star, extras: ListPlus, diseno: Palette, revisar: ClipboardCheck,
+  puesto: Briefcase, contenido: FileText,
 };
 /** Una línea bajo el título del paso, solo donde ayuda. */
 const AYUDA_PASO: Partial<Record<PasoCv | PasoCarta, { es: string; en: string }>> = {
@@ -1251,7 +1280,7 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
   return (
     <section className={cn("rounded-2xl border p-4", destacado ? "border-[#9fd8ee] bg-[#f1faff]" : "border-[#e5e7eb] bg-white")}>
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e6f6fc] text-[#007fae]"><FileUp className="h-5 w-5" /></span>
+        <IconoMejorado icon={FileUp} className="h-10 w-10" />
         <div className="min-w-0 flex-1">
           <h3 className="text-[15px] font-black text-[#162543]">
             {destacado ? (en ? "You have a CV on your profile" : "Tiene un CV en su perfil") : (en ? "Already have a CV?" : "¿Ya tiene un CV?")}
@@ -1284,7 +1313,7 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
           <label className="text-sm font-semibold text-[#344054]" htmlFor="cv-texto-pegado">{en ? "Your CV text" : "El texto de su CV"}</label>
           <textarea id="cv-texto-pegado" rows={7} maxLength={30000} value={pegado} onChange={(e) => setPegado(e.target.value)} className={campo}
             placeholder={en ? "Copy everything from your CV (Word, Google Docs, LinkedIn…) and paste it here." : "Copie todo su CV (Word, Google Docs, LinkedIn…) y péguelo aquí."} />
-          <div className="flex flex-wrap gap-2">
+          <div className="ccr-par-botones flex flex-wrap gap-2">
             <button type="button" disabled={leyendo || !pegado.trim()} onClick={() => void usarPegado()} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>{en ? "Fill in with this text" : "Llenar con este texto"}</button>
             <button type="button" onClick={() => { setPegando(false); setPegado(""); }} className={cn(pastilla, "text-[#475467] hover:bg-[#f2f4f7]")}>{en ? "Cancel" : "Cancelar"}</button>
           </div>
@@ -1319,7 +1348,7 @@ function RevisarVacante({ cv, en, textoInicial }: { cv: CvDocumento; en: boolean
         {resultado && (
           <div className="grid gap-2" role="status">
             <p className="text-[13px] font-black text-[#162543]">{en ? `${resultado.puntaje}% of the keywords match` : `Coincide el ${resultado.puntaje} % de las palabras clave`}</p>
-            {resultado.estan.length > 0 && <div><p className="text-xs font-semibold text-[#067647]">{en ? "Already in your resume" : "Ya están en su currículum"}</p>{chips(resultado.estan, "bg-[#ecfdf3] text-[#067647]")}</div>}
+            {resultado.estan.length > 0 && <div><p className="text-xs font-semibold text-[#067647]">{en ? "Already in your resume" : "Ya están en su CV"}</p>{chips(resultado.estan, "bg-[#ecfdf3] text-[#067647]")}</div>}
             {resultado.faltan.length > 0 && (
               <div>
                 <p className="text-xs font-semibold text-[#93370d]">{en ? "Not in your resume" : "No aparecen"}</p>
@@ -1489,6 +1518,8 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
 
   const avisar = (texto: string) => { setAviso(texto); window.setTimeout(() => setAviso(""), 2500); };
   const [confirmarRecarga, setConfirmarRecarga] = useState(false);
+  // What the summary said before «Escribirlo por mí», to bring it back; null once they write.
+  const [resumenAnterior, setResumenAnterior] = useState<string | null>(null);
   const recargar = () => { setBorrador(desdeElPerfil(cv.idioma)); setConfirmarRecarga(false); };
   const cambiarIdioma = (idioma: Idioma) => setBorrador((b) => {
     // Solo cambia lo que es de la plantilla; lo que la persona escribió queda.
@@ -1526,6 +1557,8 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
   const tituloCv = TITULOS[cv.idioma];
   const lleno = cv.habilidades.length >= LIMITES.habilidades;
   const baseDelPerfil = () => {
+    const escrito = otroResumen(cv);
+    if (escrito) return escrito;
     const h = cv.habilidades.slice(0, 3).join(", ");
     return cv.idioma === "en"
       ? `${cv.titular || "[Your role]"}${h ? ` experienced in ${h}` : ""}. [Your main achievement or strength, ideally with a number.] [What you are looking for.]`
@@ -1624,14 +1657,17 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     ),
     perfil: (
       <div>
-        <TextoConFormato etiqueta={en ? "Summary" : "Resumen"} en={en} filas={5} max={600} valor={cv.resumen} alCambiar={(resumen) => setCv({ resumen })} />
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <button type="button" onClick={() => setCv({ resumen: baseDelPerfil() })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
-            <Lightbulb className="h-4 w-4" />{en ? "Start from a template" : "Empezar con una base"}
+        <TextoConFormato etiqueta={en ? "Summary" : "Resumen"} en={en} filas={5} max={600} valor={cv.resumen} alCambiar={(resumen) => { setResumenAnterior(null); setCv({ resumen }); }} />
+        <div className="mt-1 flex flex-wrap items-center gap-x-2">
+          <button type="button" onClick={() => { setResumenAnterior((antes) => antes ?? (cv.resumen.trim() ? cv.resumen : null)); setCv({ resumen: baseDelPerfil() }); }} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
+            <Lightbulb className="h-4 w-4" />{en ? "Write it for me" : "Escribirlo por mí"}
           </button>
-          <span className="text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
+          {resumenAnterior !== null && (
+            <button type="button" onClick={() => { setCv({ resumen: resumenAnterior }); setResumenAnterior(null); }} data-testid="cv-resumen-deshacer" className="inline-flex min-h-9 items-center rounded-full px-2 text-[13px] font-semibold text-[#52627a] hover:bg-[#f1f5f8]">{en ? "Back to mine" : "Volver al mío"}</button>
+          )}
+          <span className="ml-auto text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
         </div>
-        <MejorarConIa tipo="resumen" en={en} idioma={cv.idioma} texto={cv.resumen} contexto={cv.titular} alElegir={(resumen) => setCv({ resumen })} />
+        {HACERLO_CON_EL_ASISTENTE && <MejorarConIa tipo="resumen" en={en} idioma={cv.idioma} texto={cv.resumen} contexto={cv.titular} alElegir={(resumen) => setCv({ resumen })} />}
       </div>
     ),
     extras: <MasSecciones cv={cv} setCv={setCv} en={en} />,
@@ -1656,7 +1692,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     ),
     contenido: (
       <>
-      <CartaConIa cv={cv} carta={carta} en={en} ofertaInicial={ofertaInicial} alEscribir={(p) => setCarta(p)} />
+      {HACERLO_CON_EL_ASISTENTE && <CartaConIa cv={cv} carta={carta} en={en} ofertaInicial={ofertaInicial} alEscribir={(p) => setCarta(p)} />}
       <button type="button" onClick={() => setCarta(cartaInicial(cv, { puesto: carta.puesto, empresa: carta.empresa }))} className="inline-flex min-h-10 items-center gap-1.5 justify-self-start rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
         <RotateCcw className="h-4 w-4" />{en ? "Rewrite with this position" : "Rehacer con este puesto"}
       </button>
@@ -1745,7 +1781,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         {pestana === "cv" && pro?.id && <UsarEnMiPerfil professionalId={String(pro.id)} cv={cv} en={en} avisar={avisar} />}
         <p role="status" aria-live="polite" className="min-h-4 text-center text-xs font-semibold text-[#067647]">{aviso}</p>
         <Link href={pestana === "cv" ? "/dashboard/profesional?tab=carta" : "/dashboard/profesional?tab=cv"} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb]">
-          {pestana === "cv" ? (en ? "Next: your cover letter" : "Siguiente: su carta de presentación") : (en ? "See my resume" : "Ver mi currículum")}<ChevronRight className="h-4 w-4" />
+          {pestana === "cv" ? (en ? "Next: your cover letter" : "Siguiente: su carta de presentación") : (en ? "See my resume" : "Ver mi CV")}<ChevronRight className="h-4 w-4" />
         </Link>
       </div>
     </>
@@ -1753,7 +1789,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
 
   const contenido = enRevision ? revision : (pestana === "cv" ? pasoDelCv[pasoCv] : pasoDeLaCarta[pasoCarta]);
   const ayuda = AYUDA_PASO[paso]?.[idiomaApp];
-  const adaptar = pestana === "cv" && (ofertaInicial || paso === "revisar") ? (
+  const adaptar = HACERLO_CON_EL_ASISTENTE && pestana === "cv" && (ofertaInicial || paso === "revisar") ? (
     <AdaptarConIa cv={cv} en={en} puedeCrear={!!alCrearCopia} ofertaInicial={ofertaInicial} alAplicar={(nuevo, como) => {
       if (como.nuevo && alCrearCopia) alCrearCopia({ cv: nuevo, carta, etiqueta: como.nombre });
       else { setCv(nuevo); avisar(en ? "Changes applied." : "Cambios aplicados."); }
@@ -1771,7 +1807,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       )}
       {/* Debajo de lg la barra ya tiene la flecha que vuelve a la lista. */}
       <button type="button" onClick={alVolver} className="hidden min-h-11 items-center gap-1 justify-self-start rounded-full pr-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb] lg:inline-flex" data-testid="cv-volver-lista">
-        <ChevronLeft className="h-4 w-4" />{pestana === "cv" ? (en ? "My resumes" : "Mis currículums") : (en ? "My cover letters" : "Mis cartas")}
+        <ChevronLeft className="h-4 w-4" />{pestana === "cv" ? (en ? "My resumes" : "Mis CV") : (en ? "My cover letters" : "Mis cartas")}
       </button>
       <div role="tablist" aria-label="Editor" className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-[#eef3f7] p-1 @[980px]:hidden">
         {VISTAS.map(([id, Icono, es, eng]) => (
@@ -1796,11 +1832,8 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
           {/* La misma tarjeta de «Publicar empleo»: progreso, título, campos y Atrás / Siguiente. */}
           <div className="flex min-w-0 flex-col gap-5 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm" data-form-pasos={pestana === "cv" ? "curriculum" : "carta"} data-form-paso={indice + 1} data-testid={`cv-paso-${paso}`}>
             <div className="flex flex-col gap-3">
-              <ProgresoDePasos paso={indice + 1} total={pasos.length} en={en} />
-              {conSalto && (
-                <SaltoDePasos en={en} nombres={pasos.map((p) => NOMBRE_PASO[p as PasoCv | PasoCarta][idiomaApp])} actual={indice + 1} onElegir={irAlPaso}
-                  hechos={new Set(pasos.flatMap((p, i) => ((pestana === "cv" ? hechosCv : hechosCarta) as Set<string>).has(p) ? [i + 1] : []))} />
-              )}
+              <ProgresoDePasos en={en} paso={indice + 1} pasos={pasos.map((p) => ({ icono: ICONO_PASO[p as PasoCv | PasoCarta], nombre: NOMBRE_PASO[p as PasoCv | PasoCarta][idiomaApp] }))} onElegir={conSalto ? irAlPaso : undefined}
+                hechos={new Set(pasos.flatMap((p, i) => ((pestana === "cv" ? hechosCv : hechosCarta) as Set<string>).has(p) ? [i + 1] : []))} />
               <div>
                 <h2 ref={tituloDelPaso} tabIndex={-1} className={cn(TITULO_PASO, "outline-none")}>{NOMBRE_PASO[paso][idiomaApp]}</h2>
                 {ayuda && <p className="mt-1 text-[13px] leading-5 text-[#68778d]">{ayuda}</p>}
@@ -1816,7 +1849,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
             </div>
             <AccionesAlPie className="flex-row gap-2 sm:justify-end">
               {/* En el primer paso, «Atrás» vuelve a la lista: lo escrito ya está guardado. */}
-              <Button key="atras" type="button" variant="outline" size="lg" onClick={() => (indice === 0 ? alVolver() : irAlPaso(indice))} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
+              <Button key="atras" type="button" variant="outline" size="lg" onClick={() => (indice === 0 ? alVolver() : irAlPaso(indice))} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
               {enRevision ? botonDescargar : (
                 <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
               )}
@@ -1828,7 +1861,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         {/* Una sola vista previa: a la derecha en la computadora, y en su
             pestaña en el teléfono. */}
         <aside className={cn("min-w-0", vista === "vista" ? "block" : "hidden", "@[980px]:sticky @[980px]:top-24 @[980px]:block @[980px]:max-h-[calc(100dvh-7rem)] @[980px]:overflow-y-auto")}>
-          <VistaPrevia cv={cv} carta={pestana === "carta" ? carta : undefined} en={en} pie={<div className="@[980px]:hidden">{botonDescargar}</div>} />
+          <VistaPrevia cv={cv} carta={pestana === "carta" ? carta : undefined} en={en} pie={<AccionesAlPie className="flex-row @[980px]:hidden">{botonDescargar}</AccionesAlPie>} />
         </aside>
       </div>
     </div>

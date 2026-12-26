@@ -194,7 +194,7 @@ await must('proyectos',db.from('projects').upsert([
  {id:P.dirigida,client_id:ids.cliente,category_id:'electricidad',title:'Cambiar el tablero eléctrico de la casa',
   description:'El tablero es viejo y un breaker se dispara cuando uso la cocina y la lavadora a la vez. Casa de dos plantas en San Pablo de Heredia.',
   provincia_id:'he',canton_id:'he-sp',budget_min:60000,budget_max:150000,timeline:'Este mes',status:'open',contact_mode:'proposals',
-  target_professional_id:proId,allow_direct_contact:true,accepted_professional_id:null,created_at:iso(-3),updated_at:iso(-1),...snap,...origen},
+  target_professional_id:proId,allow_direct_contact:false,accepted_professional_id:null,created_at:iso(-3),updated_at:iso(-1),...snap,...origen},
  {id:P.abierta,client_id:ids.cliente,category_id:'pintura',title:'Pintar la sala y el comedor',
   description:'Sala y comedor juntos, unos 40 m² de pared. Paredes en buen estado, solo hay que preparar y pintar.',
   provincia_id:'he',canton_id:'he-sp',budget_min:80000,budget_max:180000,timeline:'Próximo mes',status:'open',contact_mode:'proposals',

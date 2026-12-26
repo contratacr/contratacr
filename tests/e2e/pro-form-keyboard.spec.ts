@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {expectNoHorizontalOverflow,onAppPageError,esperarElegido,esperarOpcion,opcionesDe} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 // Read-only UI audit after disposable fixture setup: no form is submitted.
@@ -65,8 +65,8 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    if(form.name==='edit-client')await expect(dialog.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Layout customer');
    if(form.name==='edit-product')await expect(dialog.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Layout product');
    // Check final options, not an intermediate loading screenshot.
-   if(form.name==='appointment')await expect(dialog.locator('select option').filter({hasText:'Layout customer'})).toHaveCount(1);
-   if(form.name==='quote'){const customer=dialog.getByLabel(language==='en'?'Customer':'Cliente',{exact:true});await expect(customer).toHaveValue('layout-client');await expect(customer.locator('option').filter({hasText:'Layout customer'})).toHaveCount(1);}
+   if(form.name==='appointment')await expect.poll(async()=>(await opcionesDe(dialog.getByLabel(language==='en'?'Customer':'Cliente',{exact:true}))).filter(o=>o.texto.includes('Layout customer')).length).toBe(1);
+   if(form.name==='quote'){const customer=dialog.getByLabel(language==='en'?'Customer':'Cliente',{exact:true});await esperarElegido(customer,'layout-client');await esperarOpcion(customer,'layout-client',{texto:/Layout customer/});}
    await expect(dialog.getByText(/^(?:Cargando opciones|Loading options)/)).toHaveCount(0);
    await expect.poll(()=>dialog.evaluate(element=>({inside:element.contains(document.activeElement),activeTag:document.activeElement?.tagName,activeName:document.activeElement?.getAttribute('aria-label')})),{message:form.name+' initially owns keyboard focus'}).toMatchObject({inside:true});
    const count=await dialog.evaluate(element=>Array.from(element.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex]')).filter(node=>{
@@ -94,10 +94,10 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    await page.screenshot({path:info.outputPath(form.name+'-'+language+'-loaded.png'),fullPage:false});
    if(form.name==='quote'){
     // The catalog picker of the private quote («Elegir del catálogo» in a line's options) lists the loaded product.
-    await dialog.locator('summary').filter({hasText:language==='en'?'Item options':'Opciones de la línea'}).first().click();
+    await dialog.locator('[data-plegable] > button[aria-expanded]').filter({hasText:language==='en'?'Item options':'Opciones de la línea'}).first().click();
     await dialog.getByRole('button',{name:language==='en'?'Choose from catalog':'Elegir del catálogo',exact:true}).first().click();
     const product=dialog.getByLabel(language==='en'?'Product or service':'Producto o servicio',{exact:true});
-    await expect(product.locator('option').filter({hasText:'Layout product'})).toHaveCount(1);await expect(dialog.getByText(/^(?:Cargando opciones|Loading options)/)).toHaveCount(0);
+    await expect.poll(async()=>(await opcionesDe(product)).filter(o=>o.texto.includes('Layout product')).length).toBe(1);await expect(dialog.getByText(/^(?:Cargando opciones|Loading options)/)).toHaveCount(0);
    }
    if(form.name==='new-client'){
     await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);

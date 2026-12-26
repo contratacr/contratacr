@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { enforceRateLimitKey } from "@/lib/rate-limit";
 import { proBoundedJson } from "@/lib/pro/route-common";
 import type { CvDocumento } from "./documento";
@@ -103,7 +103,7 @@ export async function pedirJsonIa<T>(p: { system: string; user: string }, maxTok
 export const hayIa = async () => (await binding()) !== null;
 
 export async function manejarIaCv(req: Request, accion: AccionIa): Promise<Response> {
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return fallo(401, "sesion");
 
   let crudo: unknown;

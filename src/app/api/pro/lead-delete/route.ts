@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proFail,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {leadDeleteInputSchema} from '@/lib/pro/lead-work';
@@ -22,7 +23,7 @@ export async function POST(req:Request){
   const files=await a.db.from('pro_lead_files').select('object_path').eq('owner_id',owner).eq('lead_id',input.leadId).limit(300);if(files.error)throw Error();
   const del=await a.db.from('pro_lead_center_records').delete().eq('owner_id',owner).eq('kind','manual').eq('id',input.leadId);
   if(del.error)return proFail(del.error.code==='23503'?409:503,del.error.code==='23503'?'Esta oportunidad tiene cotizaciones o trabajos vinculados y no se puede eliminar. Puede archivarla.':'No se pudo eliminar. Reintente.');
-  if(files.data?.length)await a.db.storage.from('pro-lead-files').remove(files.data.map(f=>f.object_path));
+  if(files.data?.length)await fileBucket(a.db, 'pro-lead-files').remove(files.data.map(f=>f.object_path));
   return Response.json({deleted:true,leadId:input.leadId},{headers});
  }catch{return proFail(503,'No se pudo comprobar la eliminación. Reintente.');}
 }

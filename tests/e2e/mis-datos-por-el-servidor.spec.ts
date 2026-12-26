@@ -7,7 +7,7 @@ import { totp } from "./admin-mfa-helper";
 import { gotoOK } from "./helpers";
 import { regressionAdminClient } from "./seed";
 
-// Notifications, favourites, CV documents and the application draft go through our routes and no longer from the browser to the
+// The account, the professional profile, notifications, favourites, CV documents and the application draft go through our routes and no longer from the browser to the
 // database (docs/infra/salida-de-supabase.md, section 8). Real database, two disposable accounts.
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL!, ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 async function entrar(context: BrowserContext, baseURL: string, cuenta: DisposableAccount) {
@@ -62,7 +62,9 @@ test("another account cannot read, change or delete, and forbidden columns do no
     expect(await filas(beto)).toEqual(antes);
 
     expect((await ir("/api/notifications", "PATCH", { ids: [deAna.aviso], title: "cambiado", user_id: beto.id })).status()).toBe(200);
-    expect((await filas(ana)).notifications).toMatchObject([{ id: deAna.aviso, title: "Nuevo proyecto", read: true, user_id: ana.id }]);
+    // With the notices saved first in D1, the database receives it a moment later.
+    const deQuien = ana;
+    await expect.poll(async () => (await filas(deQuien)).notifications?.map((n: Record<string, unknown>) => { const { id, title, read, user_id } = n; return { id, title, read, user_id }; }), { timeout: 90_000 }).toEqual([{ id: deAna.aviso, title: "Nuevo proyecto", read: true, user_id: ana.id }]);
     const nuevo = randomUUID();
     expect((await ir("/api/cv/documento", "PUT", { documentos: [{ id: nuevo, tipo: "cv", titulo: "Nuevo", datos: {}, publico: true, user_id: beto.id }, { id: deAna.cv, tipo: "cv", titulo: "Editado", datos: {} }] })).status()).toBe(200);
     expect((await filas(ana)).cv_documents).toEqual(expect.arrayContaining([expect.objectContaining({ id: nuevo, publico: false }), expect.objectContaining({ id: deAna.cv, titulo: "Editado" })]));
@@ -82,6 +84,42 @@ test("another account cannot read, change or delete, and forbidden columns do no
     for (let i = 0; i < 2; i++) expect((await ir("/api/saved", "POST", { profesionales: [{ id: profesional.id, snapshot: { id: profesional.id } }] })).status()).toBe(200);
     expect((await ir("/api/saved", "DELETE", { profesional: profesional.id })).status()).toBe(200);
     expect(await filas(beto)).toEqual(antes);
+  } finally { await cleanupDisposableAccount(ana); await cleanupDisposableAccount(beto); }
+});
+
+test("own account and professional profile: another account is neither read nor changed", async ({ context, baseURL }) => {
+  test.setTimeout(120_000);
+  let ana: DisposableAccount | undefined, beto: DisposableAccount | undefined;
+  try {
+    ana = await createDisposableAccount({ prefix: "mi-ficha-ana", professional: true });
+    beto = await createDisposableAccount({ prefix: "mi-ficha-beto", professional: true });
+    const api = context.request, ir = (path: string, method = "GET", data?: unknown) => pedir(api, baseURL!, path, method, data);
+    const de = async (cuenta: DisposableAccount) => ({
+      profile: (await db().from("profiles").select("*").eq("id", cuenta.id).single().throwOnError()).data,
+      professional: (await db().from("professionals").select("*").eq("profile_id", cuenta.id).single().throwOnError()).data,
+    });
+    const antes = await de(beto);
+
+    for (const path of ["/api/me/profile", "/api/me/professional"]) expect((await ir(path)).status(), path).toBe(401);
+
+    await entrar(context, baseURL!, ana);
+    expect((await (await ir(`/api/me/profile?id=${beto.id}`)).json()).profile.id).toBe(ana.id);
+    expect((await (await ir(`/api/me/professional?profile_id=${beto.id}`)).json()).professional.id).toBe(ana.professionalId);
+    expect((await (await ir("/api/me/professional", "PATCH", { id: beto.professionalId, values: { bio: "cambiado" } })).json()).rows).toEqual([]);
+    expect((await ir("/api/me/profile", "PATCH", { values: { role: "admin" } })).status()).toBe(403);
+    expect((await ir("/api/me/professional", "PATCH", { id: ana.professionalId, values: { verification_status: "verified" } })).status()).toBe(403);
+
+    expect((await ir("/api/me/profile", "PATCH", { values: { full_name: "Ana Guardada", confirmaciones_de_lectura: false }, id: beto.id })).status()).toBe(200);
+    expect((await ir("/api/me/professional", "PATCH", { id: ana.professionalId, values: { bio: "Guardada por el servidor", business_name: null } })).status()).toBe(200);
+    const despues = await de(ana);
+    expect(despues.profile).toMatchObject({ full_name: "Ana Guardada", confirmaciones_de_lectura: false });
+    expect(despues.professional).toMatchObject({ bio: "Guardada por el servidor" });
+    expect(await de(beto)).toEqual(antes);
+    // «Completar perfil» tells a repeated identity number from any other failure by the database code.
+    const cedula = `1${String(Date.now()).slice(-8)}`;
+    await db().from("profiles").update({ cedula }).eq("id", beto.id).throwOnError();
+    const repetida = await ir("/api/me/profile", "PATCH", { values: { cedula } });
+    expect([repetida.status(), (await repetida.json()).code]).toEqual([409, "23505"]);
   } finally { await cleanupDisposableAccount(ana); await cleanupDisposableAccount(beto); }
 });
 
@@ -108,7 +146,7 @@ test("with the second factor pending nothing is read or written", async ({ conte
 });
 
 test("the screens work through the server and keep what they show when it fails", async ({ page, context, baseURL }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   let cuenta: DisposableAccount | undefined;
   try {
     cuenta = await createDisposableAccount({ prefix: "mis-datos-pantallas" });
@@ -128,6 +166,8 @@ test("the screens work through the server and keep what they show when it fails"
     await expect.poll(async () => (await filas(cuenta!)).notifications?.[0]?.read).toBe(true);
 
     // Favourites: removing fails, the card comes back; then it is removed for good.
+    // The seed goes straight into the database: with the copy on it arrives within the next minute (what the site saves, at once).
+    await expect.poll(async () => (await page.request.get("/api/saved?tipo=items")).text(), { timeout: 100_000, intervals: [2_000] }).toContain("Promoción de prueba");
     falla = true;
     await page.route("**/api/saved", (route) => falla && route.request().method() === "DELETE" ? route.fulfill({ status: 503, contentType: "application/json", body: "{}" }) : route.fallback());
     await gotoOK(page, "/es/dashboard/profesional?tab=saved");
@@ -150,5 +190,29 @@ test("the screens work through the server and keep what they show when it fails"
     expect((await lectura).status()).toBe(200);
 
     expect(vistas).toEqual([]);
+  } finally { await cleanupDisposableAccount(cuenta); }
+});
+
+// Every request to the server checks the session again, so Mi perfil sends the whole professional row at once
+// (it used to be six requests one after another).
+test("saving Mi perfil writes the professional profile with a single request", async ({ page, context, baseURL }) => {
+  test.setTimeout(120_000);
+  let cuenta: DisposableAccount | undefined;
+  try {
+    cuenta = await createDisposableAccount({ prefix: "mis-datos-guardar", professional: true });
+    await entrar(context, baseURL!, cuenta);
+    await gotoOK(page, "/es/dashboard/profesional?tab=profile");
+    const seccion = page.locator("#sec-basic");
+    const bio = seccion.locator("textarea").first();
+    if (!(await bio.isVisible().catch(() => false))) await seccion.locator("button").first().click();
+    const texto = "Descripción guardada en una sola petición desde Mi perfil.";
+    await bio.fill(texto);
+    const escrituras: string[] = [];
+    page.on("request", (r) => { if (r.method() === "PATCH" && new URL(r.url()).pathname === "/api/me/professional") escrituras.push(r.postData() ?? ""); });
+    const guardar = page.getByTestId("profile-save-basic");
+    await guardar.click();
+    await expect(guardar).toBeHidden();
+    expect(escrituras).toHaveLength(1);
+    expect((await db().from("professionals").select("bio").eq("id", cuenta.professionalId!).single().throwOnError()).data).toMatchObject({ bio: texto });
   } finally { await cleanupDisposableAccount(cuenta); }
 });

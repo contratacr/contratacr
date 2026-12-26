@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { FileSignature, ChevronRight } from "lucide-react";
-import { formatColones } from "@/lib/pricing";
-import { isQuoteExpired, type Quote } from "@/lib/quotes";
+import { totalDeQuote, isQuoteExpired, type Quote } from "@/lib/quotes";
 import { actualizarCotizacion, agregarCotizacion, cargarCotizaciones, useCotizaciones } from "@/lib/quotes-store";
 import { QuoteEditorModal } from "@/components/quotes/quote-editor-modal";
 import { QuoteChoiceDetail } from "@/components/pro/quote-choices";
@@ -129,7 +128,7 @@ export function QuoteBlock({ projectId, role, canCreate = false, defaultTitle, p
             <span className="min-w-0 flex-1">
               {/* Una línea: qué pasó y cuánto. El número y la fecha viven adentro. */}
               <span className="block break-words text-[13px] font-extrabold text-[#162543]">
-                {resolvedStatus ?? (isQuoteExpired(conNombre) || conNombre.status === "withdrawn" ? `${t("rowQuote")} · ${estado(conNombre)}` : t("rowSentTitle"))} · {formatColones(conNombre.total)}
+                {resolvedStatus ?? (isQuoteExpired(conNombre) || conNombre.status === "withdrawn" ? `${t("rowQuote")} · ${estado(conNombre)}` : t("rowSentTitle"))} · {totalDeQuote(conNombre)}
               </span>
             </span>
             <span className="shrink-0 text-[13px] font-bold text-[#0089bb]">{t("view")}</span>
@@ -151,7 +150,7 @@ export function QuoteBlock({ projectId, role, canCreate = false, defaultTitle, p
         <button type="button" disabled={checking} aria-busy={checking} onClick={() => void openQuote(conNombre)} className="flex w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-3.5 py-3 text-left transition-colors hover:border-[#bfe3f5] hover:bg-[#f8fcfe]">
           <IconBadge icon={FileSignature} className="h-10 w-10" glyphClassName="h-5 w-5" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-extrabold text-[#162543]">{resolvedStatus ?? (isQuoteExpired(conNombre) || conNombre.status === "withdrawn" ? `${t("blockTitle")} · ${estado(conNombre)}` : role === "client" ? t("rowReceivedTitle") : t("rowSentTitle"))} · {formatColones(conNombre.total)}</span>
+            <span className="block text-[14px] font-extrabold text-[#162543]">{resolvedStatus ?? (isQuoteExpired(conNombre) || conNombre.status === "withdrawn" ? `${t("blockTitle")} · ${estado(conNombre)}` : role === "client" ? t("rowReceivedTitle") : t("rowSentTitle"))} · {totalDeQuote(conNombre)}</span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-[#9aa8ba]" />
         </button>

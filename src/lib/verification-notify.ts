@@ -4,7 +4,7 @@ import { cleanId, detectIdType } from "@/lib/cedula";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { brandedEmailDocument, sendBrevoEmail, type EmailResult } from "@/lib/email/send";
 import { shouldEmailVerificationDecision } from "@/lib/verification/email-policy";
-import { sendNotificationPush } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 
 const PRO_LINK = "/dashboard/profesional?tab=verificacion";
 
@@ -115,7 +115,9 @@ export async function notifyVerificationDecision({
     }
 
     // 1. In-app (always)
-    const notification = {
+    await avisar(admin, {
+      // Every decision writes its own moment on the profile before telling (the e-mail uses the same one).
+      llave: `verificacion:${professionalId}:${kind}:${pro.verification_updated_at ?? crypto.randomUUID()}:${reason?.trim() ?? ""}`,
       user_id: pro.profile_id,
       type,
       title,
@@ -125,13 +127,6 @@ export async function notifyVerificationDecision({
         verification_decision: kind,
         ...(reason?.trim() ? { review_reason: reason.trim() } : {}),
       },
-    };
-    await admin.from("notifications").insert(notification);
-    await sendNotificationPush({
-      userId: notification.user_id as string,
-      title,
-      message,
-      data: notification.data,
     });
 
     // Pending stays in the app. Registration does not email the result.
@@ -160,7 +155,8 @@ export async function notifyAppealReceived(
       .select("id")
       .eq("role", "admin");
 
-    const rows = (admins ?? []).map((a) => ({
+    await avisar(admin, (admins ?? []).map((a) => ({
+      llave: `apelacion:${professionalId}:${appealMessage}`,
       user_id: a.id,
       type: "verification_appeal_received",
       title: "Nueva apelación de verificación",
@@ -170,16 +166,7 @@ export async function notifyAppealReceived(
         provider_name: providerName,
         appeal_message: appealMessage.slice(0, 120),
       },
-    }));
-    if (rows.length > 0) {
-      await admin.from("notifications").insert(rows);
-      await Promise.all(rows.map((row) => sendNotificationPush({
-        userId: row.user_id,
-        title: row.title,
-        message: row.message,
-        data: row.data,
-      })));
-    }
+    })));
 
     // La cola de Verificación y el aviso del panel son suficientes; no duplicar por correo.
   } catch (err) {

@@ -46,6 +46,8 @@ export type ProfessionalCardData = {
   hasWhatsapp?: boolean;
   hasCallPhone?: boolean;
   hasContactEmail?: boolean;
+  /** The contact rests for now (lib/contact/no-response.ts): neither numbers nor buttons. */
+  contactPaused?: boolean;
   provinceName: string;
   cantonName: string;
   ratingAvg: number;
@@ -186,7 +188,9 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
     if (!searchReturnHref) return href;
     const [pathAndQuery, hash = ""] = href.split("#");
     const separator = pathAndQuery.includes("?") ? "&" : "?";
-    return `${pathAndQuery}${separator}from=${encodeURIComponent(searchReturnHref)}${hash ? `#${hash}` : ""}`;
+    // A search typed in words ("electricista") has no service in its address: the profile gets it here, for the quote.
+    const servicio = activeCategory && /[?&]q=/.test(searchReturnHref) ? `&categoria=${encodeURIComponent(activeCategory)}` : "";
+    return `${pathAndQuery}${separator}from=${encodeURIComponent(searchReturnHref)}${servicio}${hash ? `#${hash}` : ""}`;
   };
   const profileHref = appendReturnPath(`/profesionales/${professional.slug}`);
   const reviewsHref = (() => {

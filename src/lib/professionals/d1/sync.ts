@@ -1,5 +1,6 @@
 import type {D1Database,D1Statement} from '../../directory/d1/read';
 import {sourceHost,supabaseRpc,type DirectorySyncEnv,type SourceRpc} from '../../directory/d1/sync';
+import {businessNameOnly} from '../public-name';
 
 // Keeps the copy of the public professional profiles in Cloudflare D1 up to date (docs/infra/profesionales-d1.md). Same design as
 // the directory (directory/d1/sync.ts), in the same D1 database with its own tables. Every minute, and right after a decision
@@ -22,7 +23,8 @@ const suspicious=(gone:number,total:number)=>gone>Math.max(20,total*0.2);
 const strings=(v:unknown):string[]=>Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'):[];
 
 /** The columns of the copy. What the application would drop before answering a visitor is not kept: services that are off
- * leave only their category (it decides which trades are shown), certifications only their number in the card. */
+ * leave only their category (it decides which trades are shown), certifications only their number in the card; a profile
+ * that shows only the business name keeps that name in place of the person's. */
 export function encodeProfile({h,p,x,k}:SourceProfile){
  const {full_name,avatar_url,province,canton,portfolio_items,certifications,cv_profile,social_links,work_hours,coverage_areas,...card}=p;
  const services=Array.isArray(p.services)?(p.services as (Service|null)[]).filter((s):s is Service=>!!s&&typeof s==='object').map(s=>s.active!==false&&(s.category||s.name)?s:{category:s.category,active:false}):p.services;
@@ -30,7 +32,7 @@ export function encodeProfile({h,p,x,k}:SourceProfile){
  const s={...card,services,pricing:priced?null:p.pricing,whatsapp:'',hasWhatsapp:x.hasWhatsapp,hasCallPhone:x.hasCallPhone,followers:x.followers,
   coverage_areas:Array.isArray(coverage_areas)?(coverage_areas as Json[]).map(a=>({level:a?.level??(a?.cantonId?'canton':''),cantonName:a?.cantonName})):null,
   certifications:Array.isArray(certifications)?certifications.map(()=>0):null,
-  profiles:{full_name,avatar_url},provincias:province==null?null:{name:province},cantones:canton==null?null:{name:canton}};
+  profiles:{full_name:businessNameOnly(p)??full_name,avatar_url},provincias:province==null?null:{name:province},cantones:canton==null?null:{name:canton}};
  const d={portfolio_items,certifications,cv_profile,social_links,phone:x.phone,cvFile:x.cvFile,moved:x.moved,reviews:x.reviews,offers:x.offers,jobs:x.jobs};
  const lower=(v:unknown)=>typeof v==='string'?v.toLowerCase():null;
  const tags=([['p',p.professions],['s',Array.isArray(p.services)?(p.services as (Service|null)[]).map(y=>y?.category):[]],['i',p.insurance_networks],['cp',p.coverage_provincias],['sp',k.search_provincias],['sc',k.search_cantones]] as const)
@@ -98,6 +100,18 @@ export async function takeChanges(db:D1Database,rpc:SourceRpc,run:number,late:()
 /** Costa Rica hour, for the daily comparison. */
 const hourCR=(now:number)=>new Date(now-6*3_600_000).getUTCHours();
 
+const comparisonDue=(st:Map<string,string>,now:number)=>now-Number(st.get('walk_done_at')??0)>DAY_MS*0.8&&[2,3,4].includes(hourCR(now));
+
+/** The copy is complete and only waits for changes: the question of the minute (cron/pending.ts) can speak for it. */
+export async function copyReady(db:D1Database,source:string,now:number):Promise<boolean>{
+ const st=new Map((await db.prepare('select k,v from pro_state').all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
+ return st.get('schema')===PRO_SCHEMA&&!!source&&st.get('source')===source&&st.get('complete')==='1'&&st.get('walk_on')!=='1'&&!(Number(st.get('pause_until')??0)>now)&&!comparisonDue(st,now);
+}
+/** Nothing changed until `askedAt`: as at the end of takeChanges. Never earlier than what another run already said. */
+export async function copyQuiet(db:D1Database,askedAt:number):Promise<void>{
+ await db.prepare("update pro_state set v=case k when 'hold' then '0' else ?1 end where(k='fresh_at' and cast(v as integer)<cast(?1 as integer)) or (k='hold' and v<>'0' and cast(v as integer)<cast(?1 as integer))").bind(String(askedAt)).run();
+}
+
 export async function syncProfessionalsCopy(db:D1Database,rpc:SourceRpc,source:string,clock:()=>number=Date.now):Promise<ProfessionalsSyncReport>{
  const report:ProfessionalsSyncReport={ran:false,written:0,removed:0,compared:0,complete:false},begun=clock();
  const read=async()=>new Map((await db.prepare('select k,v from pro_state').all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
@@ -113,7 +127,7 @@ export async function syncProfessionalsCopy(db:D1Database,rpc:SourceRpc,source:s
   if(!st.get('source'))await db.batch(setState(db,{source}));
   const c=await takeChanges(db,rpc,n('walk_run'),late,clock);report.written=c.written;report.removed=c.removed;
   st=await read();const now=clock();
-  if(c.caughtUp&&st.get('walk_on')!=='1'&&(st.get('complete')!=='1'||(now-n('walk_done_at')>DAY_MS*0.8&&[2,3,4].includes(hourCR(now))))){
+  if(c.caughtUp&&st.get('walk_on')!=='1'&&(st.get('complete')!=='1'||comparisonDue(st,now))){
    await db.batch(setState(db,{walk_on:1,walk_run:n('walk_run')+1,walk_cursor:'',walk_from:now}));st=await read();
   }
   while(c.caughtUp&&st.get('walk_on')==='1'&&n('walk_from')<=clock()&&!late()){

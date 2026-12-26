@@ -112,7 +112,7 @@ export function PlacePhotoUpload({slug,locale,signedIn,loginHref,isManager,popov
     <input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)} disabled={busy} className="mt-0.5 h-5 w-5 shrink-0 accent-[#009FD9]"/>
     <span>{t('Confirmo que tomé estas fotos o tengo permiso para publicarlas. No son de Google Maps, redes sociales ni otros sitios.','I confirm I took these photos or have permission to publish them. They are not from Google Maps, social networks or other sites.')}</span>
    </label>
-   <div className="flex flex-wrap gap-2">
+   <div className="ccr-par-botones flex flex-wrap gap-2">
     <button type="button" data-place-photo-submit disabled={busy||files.length===0||!rights||(!!categories&&!category)} onClick={async()=>{setBusy(true);setResult(null);
       const r=await uploadPlacePhotos(slug,files,{caption:caption.trim()||undefined,category:category??undefined,en});setBusy(false);setResult(r);if(!r.errors.length){setFiles([]);setCaption('');setRights(false);}if(r.ok>0)router.refresh();}}
      className={`${btn} bg-[#162543] text-white disabled:opacity-50`}>{busy?t('Subiendo…','Uploading…'):t('Subir fotos','Upload photos')}</button>

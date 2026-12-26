@@ -1,12 +1,13 @@
 import { requestStatisticsAllowed } from "@/lib/privacy/measurement-request";
 import { isNativeAnalyticsRuntime } from "@/lib/analytics/platform";
 import { analyticsActor } from "@/lib/analytics/admin-activity";
+import { excludeTeam, saveScreen, screensInQueue } from "@/lib/analytics/event-store";
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COOKIE_ADMIN_EXCLUDED, peticionAutomatizada } from "@/lib/analytics/trafico-automatizado";
 import { requestAnalyticsPlatform } from "@/lib/analytics/platform";
@@ -27,11 +28,12 @@ export async function POST(req: NextRequest) {
   if (!input.success) return NextResponse.json({ error: "Invalid usage event" }, { status: 400 });
   const sid = req.cookies.get("cc_analytics_sid")?.value || randomUUID();
   const visitor = createHash("sha256").update(sid).digest("hex");
-  const user = await safeGetUser(await createClient());
-  const actor = await analyticsActor(user?.id ?? null);
+  const user = await knownPerson(await createClient());
+  // `open`: D1 has just said that this account is not of the team (get-user.ts). Only asked again while the screens go straight to Supabase, as always.
+  const actor = user?.open && screensInQueue() ? { id: user.id, excluded: false, administrator: false } : await analyticsActor(user?.id ?? null);
   if (actor.excluded) {
     // The database independently verifies the role before archiving a guest session.
-    await createAdminClient().rpc("exclude_admin_analytics", { p_user: actor.id, p_session: input.data.session, p_visitor: visitor });
+    await excludeTeam(createAdminClient(), actor.id!, input.data.session, visitor);
     const response = new NextResponse(null, { status: 204, headers: { "x-analytics-excluded": "1" } });
     // Role is checked on the server; the marker stores no account identity and
     // intentionally survives sign-out so operator browsing is not demand.
@@ -39,11 +41,10 @@ export async function POST(req: NextRequest) {
     return response;
   }
   const runtime = requestAnalyticsPlatform(req).runtime;
-  const { error } = await createAdminClient().rpc("record_app_usage", {
-    p_visitor: visitor, p_user_id: user?.id ?? null, p_session: input.data.session,
-    p_screen: input.data.screen, p_runtime: runtime,
-    p_path: input.data.path, p_tab: input.data.tab ?? null,
-    p_first_use: isNativeAnalyticsRuntime(runtime) && input.data.firstUse === true,
+  const { error } = await saveScreen(createAdminClient(), {
+    visitor, user: user?.id ?? null, session: input.data.session, screen: input.data.screen, runtime,
+    path: input.data.path, tab: input.data.tab ?? null,
+    first: isNativeAnalyticsRuntime(runtime) && input.data.firstUse === true,
   });
   if (error) return NextResponse.json({ error: "Could not record usage" }, { status: 503 });
   const response = new NextResponse(null, { status: 204, headers: { "x-meta-skan-schema": process.env.META_IOS_SKAN_SCHEMA_READY === "true" ? "ready" : "pending" } });

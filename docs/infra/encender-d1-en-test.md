@@ -1,0 +1,166 @@
+# Encender en test todo lo que ya está en D1
+
+Fecha: 2026-12-24. Es la única lista de pasos; los documentos de cada grupo explican qué hace cada uno. Todo está apagado hasta el paso 5. Producción, igual y de noche, con sus propias bases (`contratacr-directorio`, `contratacr-datos`).
+
+**No empezar** si la base de test no está estable.
+
+## 1. Bases de Cloudflare
+
+```
+npx wrangler d1 create contratacr-directorio-test
+npx wrangler d1 create contratacr-datos-test
+```
+
+Poner cada id en `cloudflare/d1/directorio/wrangler.jsonc` y `cloudflare/d1/datos/wrangler.jsonc`, en lugar del de relleno. Si una ya existe, usar esa.
+
+## 2. Tablas de D1
+
+```
+npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudflare/d1/directorio/wrangler.jsonc
+npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
+```
+
+La primera aplica `0001` a `0003`; la segunda, `0001` a `0026`. La `0024`, la `0025` y la `0026` solo con el código que las conoce ya desplegado (`escrituras-d1.md`).
+
+## 3. SQL de Supabase
+
+Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migrations`:
+
+| Número | Trae |
+|---|---|
+| 808 | catálogo, eventos, correo y auditoría |
+| 809 | reseñas |
+| 810 | guardados y listas |
+| 812 | resto de la ficha pública |
+| 813 | datos del negocio, preguntas y visitas, y la pregunta única de cada minuto |
+| 814 | colas del panel, reservas y mensajes al negocio (después de la 813) |
+| 815 | reservas y reportes de una cuenta eliminada (`contactos-d1.md`, sección 7). En `supabase/migrations`; no enciende nada y va después de la 814 |
+| 816 | reclamos y encargados (`reclamos-d1.md`). Va después de la 814 y no depende de la 815 |
+| 817 | reclamos, permisos, reseñas y preguntas de una cuenta eliminada (`reclamos-d1.md`, sección 7). En `supabase/migrations`; no enciende nada y va después de la 815 |
+| 818 | anuncios de vehículos e inmuebles (`anuncios-d1.md`). En `supabase/migrations`; va después de la 814 y no depende de la 815, la 816 ni la 817 |
+| 819 | anuncios, solicitudes de compradores, reportes, fotos y borradores de una cuenta eliminada (`cuenta-eliminada.md`). En `docs/infra/por-aplicar`; no enciende nada, va después de la 817 y del código que la usa |
+| 820 | empleos, promociones y solicitudes que están en su tablero (`tableros-d1.md`). En `docs/infra/por-aplicar`; va después de la 814 y no depende de la 815 a la 819 |
+
+| 821 | las funciones que cuentan visitas contestan cuál ficha o anuncio (`contadores-do.md`). En `docs/infra/por-aplicar`; no enciende nada |
+| 822 | actividad, envíos de correo y costos (`actividad-d1.md`). En `docs/infra/por-aplicar`; va después de la 809 |
+| 823 | avisos de cada persona (`avisos-d1.md`). En `supabase/migrations`; va después de la 808 |
+| 824 | mensajes directos y bloqueos (`chat-d1.md`). En `supabase/migrations`; va después de la 808 |
+| 826 | solicitudes y propuestas (`solicitudes-d1.md`). En `supabase/migrations`; va después de la 809. La 825 y la 827 son de otro tema |
+| 828 | empleos y postulaciones de cada persona (`empleos-d1.md`). En `supabase/migrations`; va después de la 809 |
+| 829 | precios de la ficha y cola de precios (`precios-d1.md`). En `supabase/migrations`; va después de la 814 |
+| 830 | reportes de precios de una cuenta eliminada (`precios-d1.md`, sección 6). En `supabase/migrations`; no enciende nada y va después de la 819 y la 829 |
+| 831 | lo que cada persona guarda (`favoritos-d1.md`). En `supabase/migrations`; va después de la 814 |
+| 832 | contactos por confirmar (`seguimientos-d1.md`). En `supabase/migrations`; va después de la 814 |
+| 833 | votos de las reseñas de profesionales (`votos-d1.md`). En `supabase/migrations`; va después de la 814 |
+| 834 | estadísticas, cotizaciones y soporte de cada cuenta (`cuenta-d1.md`). En `docs/infra/por-aplicar`; va después de la 814, la 822, la 826 y la 828 |
+| 835 | direcciones antiguas y fichas que pasaron a negocio (`enlaces-d1.md`). En `docs/infra/por-aplicar`; va después de la 814 |
+| 836 | repetir en Supabase los favoritos que D1 guardó primero (`escrituras-d1.md`). En `docs/infra/por-aplicar`; va después de la 831 y no enciende nada |
+| 837 | repetir en Supabase los contactos que D1 guardó primero, y la función que comparten las áreas siguientes (`seguimientos-d1.md`, sección 6). En `docs/infra/por-aplicar`; va después de la 832 y no enciende nada |
+| 838 | lo mismo para votos y reacciones (`votos-d1.md`, sección 5). En `docs/infra/por-aplicar`; va después de la 833 y la 837 |
+| 843 | un candado por área para las copias y los envíos (`escrituras-d1.md`, sección 11). En `docs/infra/por-aplicar`; va después de la 842 y no enciende nada |
+| 846 | sesiones abiertas y cuentas activas (`sesion-en-d1.md`), con la 0031 de D1. En `supabase/migrations`; va después de la 814 y la 843. Si el proyecto no deja vigilar las tablas de cuentas se detiene sin cambiar nada |
+| 847 | una sola pregunta por minuto para las tareas programadas (`tareas-con-una-pregunta.md`), con la 0032 de D1. Va después de la 813; no enciende nada |
+| 848 | foto y negocio de la barra (`barra-d1.md`), con la 0033 de D1. Va después de la 813 y sube a 60 el máximo de áreas |
+| 849 | la limpieza de conversiones ya no reescribe las que están limpias (`tareas-con-una-pregunta.md`, sección 8). Sin D1 y sin interruptor |
+| 850 | qué profesional tiene la aplicación (`alcance-d1.md`), con la 0034 de D1. Va después de la 848; sin ella se detiene |
+| 853 | a quién se muestra en la lista de Mensajes (`lista-mensajes-d1.md`), con la 0039 de D1. Va después de la 848; sin ella se detiene |
+| 854 | que Supabase reciba los mensajes que guardó primero su objeto (`mensajes-do.md`, sección 12), con la 0040 de D1. Necesita la 806 y la 840 |
+| 855 | que Supabase reciba las propuestas, y la elección de una, que D1 guardó primero (`solicitudes-d1.md`, sección 12), con la 0041 de D1. Necesita la 826, la 837 y la 843 |
+| 856 | sanciones (`sanciones-d1.md`), con la 0042 de D1. Va después de la 848; sin ella se detiene |
+| 857 | que el sitio dé los avisos de postulaciones y del equipo (`avisos-del-sitio.md`). Sin D1; necesita la 847 y no enciende nada |
+| 858 | que Supabase reciba las postulaciones que D1 guardó primero (`empleos-d1.md`, sección 11), con la 0043 de D1. Necesita la 268, la 775, la 828, la 837 y la 843 |
+| 859 | la regla de las restricciones de cuenta (261) también al enviar o corregir una propuesta y al postularse, para el sitio y para lo que D1 guardó primero. Sin D1 y sin interruptor. Va después de la 855 |
+| 900 | que Supabase reciba los cierres, pausas y archivados propios que D1 guardó primero (`publicaciones-primero-d1.md`, sección 7). Sin D1. Va después de la 859 y, con `REQUESTS_D1_WRITE` o `JOBS_D1_WRITE` en 1, antes de desplegar el código |
+| 901 | que Supabase reciba la corrección de una solicitud que D1 guardó primero (`publicaciones-primero-d1.md`, sección 8). Sin D1. Va después de la 900 y, con `REQUESTS_D1_WRITE` en 1, antes de desplegar el código |
+| 902 | encender o apagar cada grupo de avisos con la llave de servicio (`avisos-del-sitio.md`, sección 4). Sin D1. Va después de la 857 |
+| 903 | que la pregunta del minuto conteste también por las citas y el resumen de Pro (`tareas-con-una-pregunta.md`, sección 9). Va después de la 849 y la 857; no enciende nada |
+| 904 | que un rechazo sin código propio salga de la cola de lo guardado primero en D1 (`escrituras-d1.md`, sección 3). Sin D1, sin interruptor. Va después de la 843 y la 859 |
+
+La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
+
+## 4. Conectar, sin copiar
+
+En el ambiente `test` de GitHub crear `DIRECTORY_D1_DATABASE_ID`, `DIRECTORY_D1_DATABASE_NAME=contratacr-directorio-test` y `DATA_D1_DATABASE_ID`. Desplegar. Nada debe cambiar.
+
+## 5. Copiar, y después leer
+
+Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_READ` en `1`, desplegar y revisar las pantallas (`docs/testing-notes.md`). Las `_SYNC` ya encendidas se quedan encendidas.
+
+| Orden | Copiar | Leer | `--areas=` |
+|---|---|---|---|
+| 1 | `DIRECTORY_D1_SYNC` | `DIRECTORY_D1_READ` | (abajo) |
+| 2 | `PROFESSIONALS_D1_SYNC` | `PROFESSIONALS_D1_READ` | (abajo) |
+| 3 | `CATALOG_D1_SYNC` | `CATALOG_D1_READ` | `catalogo` |
+| 4 | `REVIEWS_D1_SYNC` | `REVIEWS_D1_READ` | `resenas` |
+| 5 | `SAVED_D1_SYNC` | `SAVED_D1_READ` | `guardados` |
+| 6 | `PLACE_D1_SYNC` | `PLACE_D1_READ` | `ficha` |
+| 7 | `BUSINESS_D1_SYNC` | `BUSINESS_D1_READ` | `negocio` |
+| 8 | `QUESTIONS_D1_SYNC` | `QUESTIONS_D1_READ` | `preguntas` |
+| 9 | `QUEUES_D1_SYNC` | `QUEUES_D1_READ` | `colas` |
+| 10 | `CONTACTS_D1_SYNC` | `CONTACTS_D1_READ` | `contactos` |
+| 11 | `CLAIMS_D1_SYNC` | `CLAIMS_D1_READ` | `reclamos` |
+| 12 | `EVENTS_D1_SYNC` | `EVENTS_D1_READ` | `eventos` |
+| 13 | `EMAIL_D1_SYNC` | `EMAIL_D1_READ` | `correo` |
+| 14 | `AUDIT_D1_SYNC` | `AUDIT_D1_READ` | `auditoria` |
+| 15 | `LISTINGS_D1_SYNC` | `LISTINGS_D1_READ` | `anuncios` |
+| 16 | `BOARDS_D1_SYNC` | `BOARDS_D1_READ` | `tableros` |
+| 17 | `COSTS_D1_SYNC` | `COSTS_D1_READ` | `costos` |
+| 18 | `SENDS_D1_SYNC` | `SENDS_D1_READ` | `envios` |
+| 19 | `ACTIVITY_D1_SYNC` | `ACTIVITY_D1_READ` | `actividad` |
+| 20 | `NOTICES_D1_SYNC` | `NOTICES_D1_READ` | `avisos` |
+| 21 | `CHAT_D1_SYNC` | `CHAT_D1_READ` | `chat` |
+| 22 | `REQUESTS_D1_SYNC` | `REQUESTS_D1_READ` | `solicitudes` |
+| 23 | `JOBS_D1_SYNC` | `JOBS_D1_READ` | `empleos` |
+| 24 | `PRICES_D1_SYNC` | `PRICES_D1_READ` | `precios` |
+| 25 | `FAVORITES_D1_SYNC` | `FAVORITES_D1_READ` | `favoritos` |
+| 26 | `FOLLOWUPS_D1_SYNC` | `FOLLOWUPS_D1_READ` | `seguimientos` |
+| 27 | `REVIEW_VOTES_D1_SYNC` | `REVIEW_VOTES_D1_READ` | `votos` (necesita `resenas`) |
+| 28 | `STATS_D1_SYNC` | `STATS_D1_READ` | `estadisticas` (necesita `actividad`, `solicitudes` y `empleos`) |
+| 29 | `QUOTES_D1_SYNC` | `QUOTES_D1_READ` | `cotizaciones` |
+| 30 | `SUPPORT_D1_SYNC` | `SUPPORT_D1_READ` | `soporte` |
+| 31 | `LINKS_D1_SYNC` | `LINKS_D1_READ` | `enlaces` (necesita `resenas`) |
+| 32 | `SESSIONS_D1_SYNC` | `SESSIONS_D1_READ` y `scope`='all' | `sesiones` (`sesion-en-d1.md`, sección 5): de última y sola |
+| 33 | `BAR_D1_SYNC` | `BAR_D1_READ` y `scope`='all' | `barra` (`barra-d1.md`, sección 5): solo con la 848 |
+| 34 | `REACH_D1_SYNC` | `REACH_D1_READ` y `scope`='all' | `alcance` (`alcance-d1.md`, sección 5; necesita `chat`): solo con la 850 |
+| 35 | `PEOPLE_D1_SYNC` | `PEOPLE_D1_READ` y `scope`='all' | `personas` (`lista-mensajes-d1.md`, sección 5; necesita `chat`, `solicitudes` y `CHAT_UNREAD_D1`): solo con la 853 |
+| 36 | `SANCTIONS_D1_SYNC` | `SANCTIONS_D1_READ` y `scope`='all' | `sanciones` (`sanciones-d1.md`, sección 5): solo con la 856, y antes que `REQUESTS_D1_WRITE` |
+
+- Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30 y la 32 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
+- Antes de la 14, limpiar la auditoría de más de 90 días: la primera copia la descarga entera.
+- Para cargar menos la base, no encender dos copias el mismo rato.
+
+**Comparar** las filas 3 a 36. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
+
+```
+npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "select area,k,v from copy_state where k='complete' or k like 'compared_%'"
+node scripts/data-d1/compare.mjs --project=<ref de test> --areas=<área>
+```
+
+El segundo debe terminar en `0 differences`. Pide `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CLOUDFLARE_API_TOKEN`, y solo muestra cantidades. **Si hay diferencias, no encender la lectura.**
+
+Las filas 1 y 2 no tienen comparación fila por fila contra una base alojada. Se revisa que `complete` sea 1:
+
+```
+npx wrangler d1 execute contratacr-directorio-test --remote -c cloudflare/d1/directorio/wrangler.jsonc --command "select k,v from state where k in('complete','fresh_at'); select count(*) from page_todo; select k,v from pro_state where k in('complete','hold')"
+```
+
+`page_todo` debe llegar a 0 y `hold` ser 0.
+
+## 6. Después de encender
+
+Con todo encendido y sin cambios, Supabase recibe **3 preguntas cortas por minuto**: una por todas las áreas de `contratacr-datos-test`, una por el directorio y una por los profesionales. Con `CRON_ONE_QUESTION` es **una sola** para las tres y la cola de avisos (`tareas-con-una-pregunta.md`). Mirar durante un día el consumo de la base y los avisos `[areas-d1]`, `[directorio-d1]` y de profesionales en los registros del Worker. Esa pregunta única admite 60 áreas como máximo con la 848, y 30 sin ella (`area_sync_pending`): con más, ninguna se actualiza.
+
+## 7. Regresar
+
+Supabase siempre está completo: volver no pierde nada.
+
+| Qué | Cómo |
+|---|---|
+| Una lectura, con despliegue | su `_READ` en `0`; dejar `_SYNC` en `1` |
+| Una de las filas 3 a 31, de inmediato | en `contratacr-datos-test`: `update copy_state set v='apagada' where area='<área>' and k='schema'`. Vuelve con `v='1'` |
+| Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
+| Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
+| Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 11 y la 24; apagar `PLACE_D1_SYNC`, la 7, la 9, la 10 y la 11; apagar `BUSINESS_D1_SYNC`, la 9 y la 24; apagar `QUESTIONS_D1_SYNC`, la 9 |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 36 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 904, 903 (sin `more` en `cron_state`), 902, 901 (`solicitudes` sin cola), 900 (`solicitudes` y `empleos` sin cola), 859, 858 (`empleos` sin cola), 857 (sin avisos anotados), 856, 855 (`solicitudes` sin cola), 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
+
+Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.

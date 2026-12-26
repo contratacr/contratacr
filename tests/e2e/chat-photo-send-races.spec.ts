@@ -136,10 +136,12 @@ test('real photo upload is stored and shown without reopening the conversation',
     recipient = await createDisposableAccount({ prefix: 'chat-photo-recipient' });
     const provider = await db.from('professionals').insert({ profile_id: recipient.id, category_id: 'desarrollo_web', slug: 'photo-' + recipient.id, business_name: 'Profesional de prueba', is_banned: false, whatsapp: '' }).select('id').single();
     expect(provider.error).toBeNull();
-    const conversation = await db.from('direct_conversations').insert({ client_id: sender.id, professional_id: provider.data!.id, professional_profile_id: recipient.id, status: 'open' }).select('id').single();
-    expect(conversation.error).toBeNull();
     await loginAs(page, sender.email, sender.password);
-    await gotoOK(page, `/mensajes?conversation=${conversation.data!.id}`);
+    // Opened with a first message, like a person does: a row written straight into the database reaches the list a minute later.
+    const opened = await page.request.post('/api/direct-chat', { headers: { origin: new URL(page.url()).origin }, data: { professionalId: provider.data!.id, message: 'Hola, le mando una foto.' } });
+    expect(opened.status()).toBe(200);
+    const { conversationId } = await opened.json();
+    await gotoOK(page, `/mensajes?conversation=${conversationId}`);
     const file = page.locator('input[type=file]');
     await expect(file).toBeAttached();
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=', 'base64');

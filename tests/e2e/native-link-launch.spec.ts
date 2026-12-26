@@ -35,6 +35,31 @@ for (const newer of [false, true]) test(`cold link waits for destination commit 
   await expect(page.locator('#ccr-app-link-cover')).toBeHidden();
 });
 
+// Owner 2026-12-26: a link whose address the site redirects (an old service id) left the logo on for ever, and it moved up
+// when "Reintentar" appeared. It also has to open when the redirect ends on the screen the app was already on.
+for (const same of [false, true]) test(`a redirected link opens, ${same ? 'on the same screen' : 'on another address'}`, async ({ page }) => {
+  await page.route('**/profesionales/unhas', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><html class="ccr-native-app"><head><style>${APP_LINK_COVER_CSS}</style><script>${APP_LINK_PREPAINT}</script></head><body><div id="root"></div></body></html>` }));
+  await page.goto('/profesionales/unhas');
+  const mocks: Record<string, string> = {
+    '@/hooks/use-native-app': 'export const useNativeApp=()=>true;',
+    '@capacitor/app': 'export const App={addListener:async(_,cb)=>{window.deliver=cb;return{remove:async()=>{}}},getLaunchUrl:async()=>null};',
+    'next/navigation': `import{useSyncExternalStore}from'react';let path=location.pathname;const l=new Set();window.moves=[];window.arrive=(to)=>{path=to;history.replaceState({arrived:Date.now()},'',to);l.forEach(f=>f())};const router={push:p=>window.moves.push(p),replace:p=>window.moves.push(p)};export const useRouter=()=>router;export const usePathname=()=>useSyncExternalStore(cb=>{l.add(cb);return()=>l.delete(cb)},()=>path);`,
+  };
+  const bundle = await build({ stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `import React from 'react';import{createRoot}from'react-dom/client';import{CampaignAppLinks}from'./src/components/mobile/campaign-app-links';import{AppLinkCover}from'./src/components/mobile/app-link-cover';createRoot(document.getElementById('root')).render(<><AppLinkCover/><CampaignAppLinks/></>);` }, bundle: true, write: false, loader: { '.css': 'empty' }, format: 'iife', platform: 'browser', jsx: 'automatic', plugins: [{ name: 'redirected-link', setup(b) {
+    b.onResolve({ filter: /.*/ }, a => a.path in mocks ? { path: a.path, namespace: 'redirected-link' } : undefined);
+    b.onLoad({ filter: /.*/, namespace: 'redirected-link' }, a => ({ contents: mocks[a.path], resolveDir: process.cwd() }));
+  } }] });
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const cover = page.locator('#ccr-app-link-cover');
+  await expect(cover).toBeHidden();
+  await page.evaluate(() => (window as unknown as { deliver: (v: { url: string }) => void }).deliver({ url: 'https://contratacr.com/profesionales/manicura/alajuela/orotina?utm_source=facebook' }));
+  await expect(cover).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(cover, 'covered until the destination arrives').toBeVisible();
+  await page.evaluate(to => (window as unknown as { arrive: (to: string) => void }).arrive(to), same ? '/profesionales/unhas' : '/profesionales/unhas/alajuela/orotina');
+  await expect(cover).toBeHidden();
+});
+
 // Exercise the real MFA gate with a delayed native launch, without credentials
 // or mutations. Only native transport/authentication responses are test doubles.
 test('native launch resolves while MFA blocks protected children', async ({ page }) => {

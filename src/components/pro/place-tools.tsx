@@ -24,7 +24,7 @@ const field='min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 te
 const toCR=(iso:string)=>new Date(new Date(iso).getTime()-6*3600_000).toISOString().slice(0,16);
 const fromCR=(local:string)=>local?new Date(local+':00-06:00').toISOString():'';
 // endpoint/brandEndpoint (2026-11-18): «Mi negocio» without Pro uses /api/negocio/lugar and no brand tools (brandEndpoint null).
-export function PlaceTools({locale,expectedActor,endpoint='/api/pro/place-events',brandEndpoint='/api/pro/brand-info'}:{locale:string;expectedActor:string;endpoint?:string;brandEndpoint?:string|null}){
+export function PlaceTools({locale,expectedActor,endpoint='/api/pro/place-events',brandEndpoint='/api/pro/brand-info',initialPlace}:{locale:string;expectedActor:string;endpoint?:string;brandEndpoint?:string|null;/** Slug of the business to open; one that is not theirs is ignored. */initialPlace?:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const {confirm,dialogNode}=useAppDialog();
  const [places,setPlaces]=useState<Place[]|null>(null),[placeId,setPlaceId]=useState(''),[events,setEvents]=useState<OwnerEvent[]>([]),[order,setOrder]=useState<Order|null>(null);
@@ -34,9 +34,9 @@ export function PlaceTools({locale,expectedActor,endpoint='/api/pro/place-events
  const headers=useCallback((json=false)=>({...(json?{'content-type':'application/json'}:{}),'x-pro-expected-actor':expectedActor}),[expectedActor]);
  useEffect(()=>{let alive=true;
   fetch(endpoint,{cache:'no-store',headers:headers()}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!alive)return;
-   if(!ok){setOff(String(j.reason??'unavailable'));setPlaces([]);return;}const list=(j.places??[]) as Place[];setPlaces(list);if(list[0])setPlaceId(p=>p||list[0]!.id);}).catch(()=>{if(alive){setOff('unavailable');setPlaces([]);}});
+   if(!ok){setOff(String(j.reason??'unavailable'));setPlaces([]);return;}const list=(j.places??[]) as Place[];setPlaces(list);const primero=list.find(p=>p.slug===initialPlace)??list[0];if(primero)setPlaceId(p=>p||primero.id);}).catch(()=>{if(alive){setOff('unavailable');setPlaces([]);}});
   if(brandEndpoint)fetch(brandEndpoint,{cache:'no-store',headers:headers()}).then(r=>r.ok?r.json():{brands:[]}).then(j=>{if(alive)setBrands((j.brands??[]) as Brand[]);}).catch(()=>{});
-  return ()=>{alive=false;};},[headers,nonce,endpoint,brandEndpoint]);
+  return ()=>{alive=false;};},[headers,nonce,endpoint,brandEndpoint,initialPlace]);
  useEffect(()=>{if(!placeId)return;let alive=true;
   fetch(`${endpoint}?placeId=${placeId}`,{cache:'no-store',headers:headers()}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{if(!alive)return;
    if(ok){setEvents((j.events?.items??[]) as OwnerEvent[]);setOrder(j.order as Order);}else setMsg({ok:false,text:featureReasonText(j.reason,en)});}).catch(()=>{if(alive)setMsg({ok:false,text:featureReasonText('unavailable',en)});});

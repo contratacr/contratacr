@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -20,7 +21,7 @@ const query=z.discriminatedUnion('view',[
  z.object({view:z.literal('draft-image'),estimateId:uuid,source:z.enum(proposalSources),fileId:uuid}).strict(),
 ]);
 async function jpeg(db:Awaited<ReturnType<typeof proActor>>['db'],raw:unknown){
- const ref=proposalFileRefSchema.parse(raw);const object=await db!.storage.from(ref.bucket).download(ref.objectPath);if(object.error||!object.data)return proFail(404,'Sin imagen.');
+ const ref=proposalFileRefSchema.parse(raw);const object=await fileBucket(db!, ref.bucket).download(ref.objectPath);if(object.error||!object.data)return proFail(404,'Sin imagen.');
  const bytes=new Uint8Array(await object.data.arrayBuffer());if(bytes.length!==ref.sizeBytes||createHash('sha256').update(bytes).digest('hex')!==ref.sha256)return proFail(404,'La imagen cambió.');
  return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(bytes.length),'Content-Security-Policy':"sandbox; default-src 'none'",'Cross-Origin-Resource-Policy':'same-origin'}});
 }

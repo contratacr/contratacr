@@ -1,9 +1,12 @@
 import { recordServiceContact } from "@/lib/analytics/growth-server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mensajeDeError } from "@/lib/api-errors";
+import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
+import { contactPaused } from "@/lib/contact/no-response-server";
 
 // El teléfono y el correo de un profesional, para quien lo pide desde una ficha.
 //
@@ -17,7 +20,7 @@ export async function GET(req: Request) {
   if (limited) return limited;
   const professionalId = new URL(req.url).searchParams.get("professionalId") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(professionalId)) {
-    return NextResponse.json({ error: "Profesional inválido." }, { status: 400 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional inválido.", en: "Invalid professional." }) }, { status: 400 });
   }
   const db = createAdminClient();
   const { data, error } = await db
@@ -27,7 +30,11 @@ export async function GET(req: Request) {
     .maybeSingle();
   // A banned profile is out of search AND out of reach: no contact reveal.
   if (error || !data || (data as { is_banned?: boolean | null }).is_banned) {
-    return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
+  }
+
+  if (await contactPaused(professionalId)) {
+    return NextResponse.json({ error: mensajeDeError(req, CONTACT_PAUSED_TEXT), paused: true }, { status: 409, headers: { "Cache-Control": "no-store" } });
   }
 
   const row = data as { whatsapp?: string | null; call_phone?: string | null; contact_email?: string | null; allow_phone_call?: boolean | null };
@@ -35,7 +42,7 @@ export async function GET(req: Request) {
   const tel = row.allow_phone_call && digits ? `tel:+${digits.length === 8 ? `506${digits}` : digits}` : null;
   const email = (row.contact_email ?? "").trim() || null;
   const method = new URL(req.url).searchParams.get("method");
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   const available = method === "phone" ? Boolean(tel) : method === "email" ? Boolean(email) : false;
   const metaConversion = available && user?.id !== data.profile_id ? await recordServiceContact(req,professionalId,user?.id) : null;
   return NextResponse.json({ tel, email, metaConversion }, { headers: { "Cache-Control": "no-store" } });

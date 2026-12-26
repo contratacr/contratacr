@@ -7,9 +7,11 @@ import { ArrowLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PIE_VENTANA_BASE } from "@/components/ui/acciones-al-pie";
 import {listaAbierta,manageModalFocus} from "@/lib/modal-focus";
-import { lockBodyScroll } from "@/lib/body-scroll-lock";
+import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
 import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { enEspacioPro } from "@/lib/espacio-pro";
 
 // Shared modal/dialog primitive — the single source of truth for the app's modal
 // chrome (used by "Nuevo servicio", "Agregar profesión", "Publicar proyecto",
@@ -80,6 +82,13 @@ interface ModalProps {
    * titulo se leia como parte de el.
    */
   cabeceraCentrada?: boolean;
+  /**
+   * The window has ONE entry of the history while it is open, so the browser's back and the phone's gesture close it (the
+   * same `onClose` as the X) instead of leaving the page with the window on top. Pass `false` when the caller already owns
+   * the entries of this window (`usePasosConAtras`, `useSelectorConAtras`, a form by steps inside): two owners are two
+   * entries, and back would seem to do nothing once. The Pro space keeps its own history model and never gets one.
+   */
+  historial?: boolean;
 }
 
 /**
@@ -125,10 +134,13 @@ export function Modal({
   hideHeader = false,
   accionCabecera,
   cabeceraCentrada = false,
+  historial = true,
 }: ModalProps) {
   // El <body> no existe al renderizar en el servidor.
   const effectiveManaged=useRef(false);
   const montado = useSyncExternalStore(subscribeMounted, () => true, () => false);
+  // `sigueDireccion`: a close that also rewrites the address (a window opened by `?tab=`) leaves it on the page's own entry.
+  useCerrarConAtras(Boolean(open) && montado && historial && !enEspacioPro(), onClose, { sigueDireccion: true });
   useLayoutEffect(() => {
     if (!open) return;
     // Looked at on the way down: by the time the key reaches `onKey` the list may already have closed itself.
@@ -137,9 +149,10 @@ export function Modal({
     const onKey = (e: KeyboardEvent) => { if (!manageFocus && !effectiveManaged.current && e.key === "Escape" && !conLista) onClose(); };
     document.addEventListener("keydown", antes, true);
     document.addEventListener("keydown", onKey);
-    const releaseBodyScroll = lockBodyScroll();
-    return () => { document.removeEventListener("keydown", antes, true); document.removeEventListener("keydown", onKey); releaseBodyScroll(); };
+    return () => { document.removeEventListener("keydown", antes, true); document.removeEventListener("keydown", onKey); };
   }, [open, onClose, manageFocus]);
+  // On its own: with `onClose` in the effect above (a new function on every render) each render let go of the page for a moment.
+  useCandadoDeFondo(Boolean(open));
 
   // In the app every non-centered modal stretches to the full viewport (see the
   // shell CSS), so the app chrome must not float above it.
@@ -210,10 +223,10 @@ export function Modal({
       )}
     >
       {conFlecha ? (
-        <ArrowLeft className="h-5 w-5" />
+        <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
       ) : fullscreenMobile ? (
         <>
-          <ArrowLeft className="h-5 w-5 sm:hidden" />
+          <ArrowLeft className="h-6 w-6 stroke-[2.5] sm:hidden" />
           <X className="hidden h-5 w-5 sm:block" />
         </>
       ) : (
@@ -289,7 +302,7 @@ export function Modal({
             // grande: una flecha a la derecha se lee como "siguiente".
             conFlecha && "sm:items-center sm:justify-start sm:gap-2",
             hojaMovil && "max-sm:touch-none",
-            fullscreenMobile && "max-sm:min-h-16 max-sm:justify-start max-sm:py-2 max-sm:pl-[42px] max-sm:pr-14",
+            fullscreenMobile && "max-sm:min-h-16 max-sm:py-2",
           )}
         >
           {/* Con flecha, la salida se dibuja ANTES del título en el propio orden
@@ -297,11 +310,11 @@ export function Modal({
               ni siquiera llegó a generarse en el CSS— y una flecha a la derecha
               del título se lee como "siguiente", no como "atrás". */}
           {conFlecha && salida}
-          <div className={cn("min-w-0 px-10 text-center", fullscreenMobile && "max-sm:px-0 max-sm:text-left", !cabeceraCentrada && "sm:px-0 sm:text-left")}>
+          <div className={cn("min-w-0 px-10 text-center", !cabeceraCentrada && "sm:px-0 sm:text-left")}>
             {/* En formularios del teléfono la cabecera es UNA línea —flecha, título y
                 nada más—, para que mida lo mismo en todas las ventanas. El título
                 se recorta con «…». Los avisos centrados permiten varias líneas. El subtítulo aparece de 640 px en adelante. */}
-            <h2 className={cn("leading-tight text-[#162543]", mobilePresentation === "center" ? "whitespace-normal break-words" : "break-words sm:whitespace-normal", mobilePresentation === "center" ? "text-lg font-bold" : CABECERA_TITULO)}>{title}</h2>
+            <h2 className={cn("leading-tight text-[#162543]", mobilePresentation === "center" ? "break-words text-lg font-bold" : CABECERA_TITULO)}>{title}</h2>
             {subtitle && <p className="mt-0.5 hidden text-xs text-[#6b7280] sm:block">{subtitle}</p>}
           </div>
           {/* El «···» se ancla SOLO él a la derecha: envolviéndolo junto a la

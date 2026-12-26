@@ -33,7 +33,8 @@ test.describe("@seeded professional profile", () => {
     const response = await request.get(profileUrl.toString(), { timeout: 30_000 });
 
     expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toContain("image/png");
+    // Despite the name, the shared cards are drawn as JPEG so WhatsApp keeps them light (src/lib/seo/tarjeta.tsx).
+    expect(response.headers()["content-type"]).toMatch(/^image\/(png|jpeg)/);
     expect((await response.body()).byteLength).toBeGreaterThan(10_000);
   });
 

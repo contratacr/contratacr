@@ -1,7 +1,10 @@
 import { readAdminRowsByIds, readAllAdminRows } from "@/lib/admin/read-all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLACE_ACTIVITY_LABELS, PLACE_ACTIVITY_METRICS, type PlaceActivityMetric } from "@/lib/directory/place-activity";
+import { readArea } from "@/lib/data-d1";
+import { claimsSinceFromCopy } from "@/lib/directory/d1/claims";
 import { placeSectionById } from "@/lib/directory/place-verticals";
+import { placeActivitySummary } from "@/lib/counters/server";
 
 // ── Analítica › Negocios (2026-12-21). ──
 // Reads only EXISTING data of the business directory: the per-day aggregate counters of dir_place_activity_daily
@@ -49,19 +52,23 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
     const now = Date.now();
     const from = crDay(now - (days - 1) * DAY), prevFrom = crDay(now - (2 * days - 1) * DAY);
     const sinceIso = new Date(now - days * DAY).toISOString();
-    const places = () => db.from("dir_places").select("id", { count: "exact", head: true });
+    const places = () => readArea("resenas", db).from("dir_places").select("id", { count: "exact", head: true });
 
     const [activity, published, claimed, pendingClaim, hidden, closed, draft, reviews, claims] = await Promise.all([
-      readAllAdminRows<ActivityRow>((a, b) => db.from("dir_place_activity_daily").select("place_id, day, metric, count").gte("day", prevFrom)
-        .order("day").order("place_id").order("metric").range(a, b), { wave: 1 }),
+      placeActivitySummary(prevFrom).then(copied => copied ? { data: copied, error: null }
+        : readAllAdminRows<ActivityRow>((a, b) => db.from("dir_place_activity_daily").select("place_id, day, metric, count").gte("day", prevFrom)
+          .order("day").order("place_id").order("metric").range(a, b), { wave: 1 })),
       places().eq("status", "published"),
       places().eq("claim_status", "claimed"),
       places().in("claim_status", ["claim_pending", "disputed"]),
       places().eq("status", "hidden"),
       places().eq("status", "closed_permanently"),
       places().eq("status", "draft"),
-      db.from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso),
-      db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso),
+      readArea("resenas", db).from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso),
+      (async () => {
+        const copied = await claimsSinceFromCopy(sinceIso);
+        return copied !== null ? { count: copied, error: null } : await db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso);
+      })(),
     ]);
     if (activity.error) throw activity.error;
     for (const r of [published, claimed, pendingClaim, hidden, closed, draft, reviews, claims]) if (r.error) throw r.error;
@@ -85,7 +92,7 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
     const ids = [...perPlace.keys()];
     const placeRows = ids.length
       ? await readAdminRowsByIds<{ id: string; slug: string; name: string; vertical_id: string }>(ids, (batch, a, b) =>
-        db.from("dir_places").select("id, slug, name, vertical_id").in("id", batch).order("id").range(a, b))
+        readArea("resenas", db).from("dir_places").select("id, slug, name, vertical_id").in("id", batch).order("id").range(a, b))
       : { data: [], error: null };
     if (placeRows.error) throw placeRows.error;
     const byId = new Map((placeRows.data ?? []).map(p => [p.id, p]));

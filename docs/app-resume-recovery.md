@@ -11,6 +11,7 @@ Cambio del 22 de octubre de 2026. Compartido por web, PWA y la web remota de Cap
 - Después de al menos un minuto o una reconexión real, adelanta la comprobación del socket Realtime existente; el SDK administra sus reconexiones. Los mensajes y listas vuelven a consultar sin vaciar su contenido ni el editor.
 - Recalcula el viewport/teclado y recupera candados de scroll huérfanos usando el mecanismo existente. No elimina el candado de un diálogo abierto.
 - Solo solicita refresh suave de la ruta cuando está en primer plano, hay conexión y no hay formularios, campos de edición o diálogos. Nunca borra almacenamiento, cierra sesión, envía borradores ni recarga el documento para recuperarse.
+- En la app instalada, si pasaron 3 horas o más abre Inicio (Atrás regresa a la pantalla anterior). No se mueve si hay algo escrito sin enviar, un diálogo, un audio o foto por enviar, un trámite a medias (registro, publicar, postularse, pagos, panel admin), si no hay red o si un aviso o enlace está abriendo otra pantalla. En el navegador nunca se mueve. Vive en `src/lib/mobile/volver-a-inicio.ts`.
 - Limpia timers y cada listener nativo al desmontarse, incluidas las suscripciones que terminan de registrarse después del desmontaje.
 
 ## Validación y límites

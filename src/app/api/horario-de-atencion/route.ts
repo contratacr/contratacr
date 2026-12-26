@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
@@ -27,7 +27,7 @@ const fail = (status: number) => json({
 }, status);
 
 async function actor() {
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return { error: fail(401) } as const;
   const db = createAdminClient();
   const [profile, pro] = await Promise.all([

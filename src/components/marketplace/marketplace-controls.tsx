@@ -1,3 +1,4 @@
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { SEARCH_SHEET_ROW, SEARCH_SHEET_LEADING, SEARCH_SHEET_INPUT } from "@/components/search/search-field-layout";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -11,6 +12,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { readRecentVisits, type RecentVisit, type RecentVisitSurface } from "@/lib/recent-visits";
 import { useToquePropio } from "@/hooks/use-toque-propio";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 
 const MARKETPLACE_CONTROL_COPY = {
   es: {
@@ -230,10 +232,6 @@ export function MarketplaceSearch({
     if (!open) return;
     setRecents(readRecentSearches(recentStorageKey));
     if (visitSurface) setVisitas(readRecentVisits(visitSurface));
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
   }, [open, recentStorageKey]);
 
   // Mount and focus within the opening gesture. A timeout plus blurring the
@@ -293,6 +291,10 @@ export function MarketplaceSearch({
     }
     closeMobileSearch(normalized);
   }
+
+  // The browser's back and the phone's gesture close the sheet, like its arrow, instead of leaving the section. Searching
+  // rewrites the address while it is open: closing keeps the new one (`sigueDireccion`).
+  useCerrarConAtras(open, () => closeMobileSearch(), { sigueDireccion: true });
 
   // Enter always shows the results for the current fields, including empty ones.
   const pistaPrincipal = "search";
@@ -417,9 +419,10 @@ export function MarketplaceSearch({
         <div onMouseDown={(event) => {
           if (event.target instanceof Element && event.target.closest("button")) event.preventDefault();
         }} className="ccr-hoja-buscador ccr-tope-seguro fixed inset-0 z-[1300] flex flex-col bg-white text-[#162543] lg:hidden">
+          <CandadoDeFondo media="(max-width: 1023px)" />
           <div className="shrink-0 space-y-3 px-4 py-4">
             <div className={SEARCH_SHEET_ROW}>
-              <button type="button" onClick={() => closeMobileSearch()} aria-label={copy.back} className={SEARCH_SHEET_LEADING}>
+              <button type="button" onClick={() => closeMobileSearch()} data-native-back="marketplace-search" aria-label={copy.back} className={SEARCH_SHEET_LEADING}>
                 <ChevronRight className="h-6 w-6 rotate-180" />
               </button>
               <input
@@ -630,6 +633,8 @@ export function MarketplaceFilterChip({ label, value, options, onChange }: { lab
   useEffect(() => { setMounted(true); }, []);
   const selectedLabel = options.find(([item]) => item === value)?.[1] ?? label;
   const active = value !== options[0]?.[0];
+  // Back closes the open filter instead of leaving the section; applying it rewrites the address, which stays.
+  useCerrarConAtras(open, () => setOpen(false), { sigueDireccion: true });
 
   useEffect(() => {
     if (!open) return;
@@ -651,7 +656,7 @@ export function MarketplaceFilterChip({ label, value, options, onChange }: { lab
             equis 8 px a la izquierda de la columna de marcas y la cabecera se
             veía desalineada. El `-mr-2` corre la caja, no el tamaño: se sigue
             tocando igual de fácil. */}
-        <button type="button" onClick={() => setOpen(false)} aria-label={copy.close} className="-mr-2 grid h-10 w-10 place-items-center"><X className="h-5 w-5" /></button>
+        <button type="button" onClick={() => setOpen(false)} data-native-back="marketplace-filter" aria-label={copy.close} className="-mr-2 grid h-10 w-10 place-items-center"><X className="h-5 w-5" /></button>
       </div>
       <div className="py-2">
         {options.map(([itemValue, itemLabel]) => (
@@ -692,6 +697,7 @@ export function MarketplaceFilterChip({ label, value, options, onChange }: { lab
               su stacking context y las cards pintaban encima. */}
           {mounted && createPortal(
             <div className="lg:hidden">
+              <CandadoDeFondo media="(max-width: 1023px)" />
               <button type="button" aria-label={copy.closeFilter} onClick={() => setOpen(false)} className="fixed inset-0 z-[1190] bg-[#0f172a]/35" />
               <div className="fixed inset-x-0 bottom-0 z-[1200] rounded-t-2xl bg-white px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
                 {sheetBody}

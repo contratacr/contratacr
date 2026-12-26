@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ScrollRow } from "@/components/landing/scroll-row";
 import { searchProfessionals } from "@/lib/queries/professionals";
+import { isLowered } from "@/lib/contact/no-response";
 import { loadTopPlaces } from "@/components/directory/app-home-data";
 import { outOfTime } from "@/lib/edge-cache/out-of-time";
 import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
@@ -26,7 +27,7 @@ export async function HomeTopRated() {
     ...["restaurantes", "cafes", "farmacias", "supermercados", "belleza", "talleres"].map((s) => loadTopPlaces(s)),
   ]);
   const items = [
-    ...pros.filter((p) => p.reviewCount > 0).map((p) => ({ key: `p:${p.id}`, href: `/profesionales/${p.slug}`, name: nombreVisible(p.fullName, p.businessName), photo: p.avatarUrl ?? null, icon: <CategoryIcon id={p.categoryId} size="xl" />, avg: p.ratingAvg, count: p.reviewCount, sub: [getCategoryLabel(p.categoryId, locale), p.cantonName || p.provinceName].filter(Boolean).join(" · ") })),
+    ...pros.filter((p) => p.reviewCount > 0 && !isLowered(p)).map((p) => ({ key: `p:${p.id}`, href: `/profesionales/${p.slug}`, name: nombreVisible(p.fullName, p.businessName), photo: p.avatarUrl ?? null, icon: <CategoryIcon id={p.categoryId} size="xl" />, avg: p.ratingAvg, count: p.reviewCount, sub: [getCategoryLabel(p.categoryId, locale), p.cantonName || p.provinceName].filter(Boolean).join(" · ") })),
     ...places.flat().map((p) => ({ key: `l:${p.slug}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, icon: <BusinessAvatar name={p.name} verticalId={p.vertical} logo={p.logo} className="h-20 w-20" />, avg: p.average ?? 0, count: p.count, sub: [(DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", p.area].filter(Boolean).join(" · ") })),
   ]
     // Rating weighted by how many reviews back it (a 5.0 with one review must not beat a 4.7 with eighty): the average

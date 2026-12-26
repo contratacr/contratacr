@@ -9,16 +9,9 @@ type NotificationPushInput = {
   data?: unknown;
 };
 
-export type StoredNotificationPush = {
-  user_id?: string | null;
-  title?: string | null;
-  message?: string | null;
-  data?: unknown;
-};
-
 let durableOutboxDetected = false;
 
-export async function hasDurablePushOutbox() {
+async function hasDurablePushOutbox() {
   if (durableOutboxDetected) return true;
   const { error } = await createAdminClient()
     .from("notification_push_outbox")
@@ -38,6 +31,7 @@ export async function hasDurablePushOutbox() {
   throw new Error("push_outbox_detection_failed");
 }
 
+/** Only for src/lib/notifications/avisar.ts, the one door of the notices. */
 export async function sendNotificationPush({ userId, title, message, data }: NotificationPushInput) {
   if (!userId || !title || !message) return;
   // Migration 167 captures the corresponding notification INSERT in the
@@ -56,15 +50,4 @@ export async function sendNotificationPush({ userId, title, message, data }: Not
   } catch (error) {
     console.error("[push] notification delivery failed:", error);
   }
-}
-
-export async function sendNotificationPushRows(rows: StoredNotificationPush[]) {
-  await Promise.all(
-    rows.map((row) => sendNotificationPush({
-      userId: row.user_id,
-      title: row.title,
-      message: row.message,
-      data: row.data,
-    })),
-  );
 }

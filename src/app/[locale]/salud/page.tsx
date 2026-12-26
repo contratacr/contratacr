@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
-import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {rutaDeImagenDeSeccion,tarjetaSocial} from '@/lib/seo/imagen-social';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
@@ -25,7 +25,7 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{lo
  const title=en?'Clinics and practices in Costa Rica':'Clínicas y consultorios en Costa Rica',description=en?'Clinics, practices, laboratories and opticians in Costa Rica with location and hours. No medical advice.':'Clínicas, consultorios, laboratorios y ópticas de Costa Rica con ubicación y horario. Sin consejo médico.';
  // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
  const filtered=Object.keys(sp).length>0;
- return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description)};
+ return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description,rutaDeImagenDeSeccion('salud'))};
 }
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  const sp=await searchParams;

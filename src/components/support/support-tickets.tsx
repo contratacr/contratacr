@@ -22,6 +22,7 @@ import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
 import { Button } from "@/components/ui/button";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { supportTicketRef } from "@/lib/support-ticket";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { AdjuntosDelMensaje, CompositorDeSoporte } from "@/components/support/compositor-de-soporte";
 import { conservarEnlaces, type AdjuntoDeSoporte } from "@/lib/support/adjuntos";
 import { useAppDialog } from "@/hooks/use-app-dialog";
@@ -100,36 +101,6 @@ async function fetchWithSessionRetry(input: string, init?: RequestInit) {
   return fetch(input, init);
 }
 
-// El compositor crece con el texto hasta un tope, como el de Mensajes.
-// En escritorio el hilo no puede estirar la página: su alto tiene que ser el
-// espacio que de verdad queda debajo de donde arranca (la cabecera del panel, la
-// tarjeta de perfil y el navbar varían por sección y por rol, así que una resta
-// fija siempre se queda corta o se pasa).
-function useAltoDisponible(ref: { current: HTMLDivElement | null }, activo: boolean) {
-  const [alto, setAlto] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const medir = () => {
-      const el = ref.current;
-      if (!activo || !el || window.innerWidth < 1024) {
-        setAlto(null);
-        return;
-      }
-      const arriba = el.getBoundingClientRect().top;
-      const disponible = Math.round(window.innerHeight - arriba - 40);
-      setAlto(Math.max(360, Math.min(720, disponible)));
-    };
-    medir();
-    window.addEventListener("resize", medir);
-    const t = window.setTimeout(medir, 120);
-    return () => {
-      window.removeEventListener("resize", medir);
-      window.clearTimeout(t);
-    };
-  }, [ref, activo]);
-  return alto;
-}
-
-
 export function SupportTickets({
   initialTicketId,
   initialNewSupport,
@@ -193,11 +164,6 @@ export function SupportTickets({
   const [showModal, setShowModal] = useState(false);
   const [showNewTicketPage, setShowNewTicketPage] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
-  // La separacion entre la cabecera, la charla y el campo de escribir sale de
-  // aqui: sombra solo cuando hay conversacion por encima o por debajo. `openId`
-  // como clave porque el hilo se monta despues de esta pantalla.
-  const threadRef = useRef<HTMLDivElement | null>(null);
-  const altoHilo = useAltoDisponible(threadRef, !!openId);
 
   const keepLatestMessageVisible = useCallback((behavior: ScrollBehavior = "auto") => {
     const container = messagesRef.current;
@@ -361,7 +327,7 @@ export function SupportTickets({
     });
   }, [initialNewSupport]);
 
-  async function sendReply(texto: string, adjuntos: AdjuntoDeSoporte[]): Promise<boolean> {
+  async function sendReply(texto: string, adjuntos: AdjuntoDeSoporte[], llave: string): Promise<boolean | "otra-llave"> {
     if ((!texto && !adjuntos.length) || !openId) return false;
     // El mensaje aparece de una vez, como en Mensajes: la burbuja se pinta
     // antes de la ida y vuelta y luego se reemplaza por la fila guardada. Si
@@ -380,7 +346,7 @@ export function SupportTickets({
     const res = await fetch("/api/support", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticketId: openId, body: texto, attachments: adjuntos.map((a) => ({ path: a.path, name: a.name, type: a.type, size: a.size })) }),
+      body: JSON.stringify({ ticketId: openId, body: texto, sendKey: llave, attachments: adjuntos.map((a) => ({ path: a.path, name: a.name, type: a.type, size: a.size })) }),
     }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     setSending(false);
@@ -400,20 +366,26 @@ export function SupportTickets({
     }
     setMessages((previos) => previos.filter((m) => m.id !== idProvisional));
     void showMessage({ title: errorTitle, description: t("sendError"), tone: "danger" });
-    return false;
+    return res?.status === 409 ? "otra-llave" : false;
   }
 
 
+  const [actionKeys] = useState(() => sendKeys("soporte", null));
+  const actionBusy = useRef(false);
   async function ticketAction(action: "confirm" | "reopen") {
-    if (!openId) return;
+    if (!openId || actionBusy.current) return;
+    actionBusy.current = true;
     setSending(true);
+    // Reopening leaves a message: two taps or a retry are the same one. Once it is done, reopening again later is another.
     const res = await fetch("/api/support", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticketId: openId, action }),
-    });
+      body: JSON.stringify({ ticketId: openId, action, sendKey: actionKeys.take(openId, [action]) }),
+    }).catch(() => null);
+    actionBusy.current = false;
     setSending(false);
-    if (res.ok) void openTicket(openId, { silencioso: true });
+    if (res?.ok || res?.status === 409) actionKeys.forget(openId);
+    if (res?.ok) void openTicket(openId, { silencioso: true });
     else void showMessage({ title: errorTitle, description: t("actionError"), tone: "danger" });
   }
 
@@ -485,20 +457,16 @@ export function SupportTickets({
           estirar la página. Misma forma que usa Mensajes. Las reglas de la app
           nativa son más específicas y siguen mandando allí. */}
       <div
-        ref={threadRef}
-        style={altoHilo ? { height: altoHilo } : undefined}
-        // EN COMPUTADORA EL ALTO SIGUE AL CONTENIDO. Eran 720 px fijos, asi
-        // que un caso de un solo mensaje dejaba media pantalla en blanco
-        // debajo. Ahora crece con la conversacion y se detiene donde estaba:
-        // corto se ve corto, largo se desplaza. En el telefono no cambia —un
-        // chat ahi ocupa la pantalla entera—.
+        // COMPUTADORA (dueño 2026-12-24): el hilo ocupa la tarjeta hasta el pie y la tarjeta mide lo que el menú de la
+        // izquierda; los mensajes se desplazan adentro y el campo queda abajo. Antes medía lo que su contenido y dejaba la
+        // mitad de la tarjeta en blanco debajo del campo. En el teléfono no cambia: un chat ahí ocupa la pantalla entera.
         // EL CHAT LLENA LA TARJETA. Estaba 20 px adentro por cada lado —el
         // relleno de la seccion— y con el lienzo tenido quedaba una caja de
         // 814 px flotando dentro de una de 864: el blanco de los costados se
         // leia como una franja, y una charla encajonada no parece un chat.
         // Los margenes negativos anulan ese relleno en computadora; el borde
         // inferior redondeado es el de la propia tarjeta.
-        className="ccr-support-thread flex h-[calc(100dvh-153px)] min-h-[360px] flex-col lg:-mx-5 lg:-mb-5 lg:h-auto lg:min-h-96 lg:max-h-[45rem] lg:overflow-hidden lg:rounded-b-2xl"
+        className="ccr-support-thread flex h-[calc(100dvh-153px)] min-h-[360px] flex-col lg:-mx-6 lg:-mb-6 lg:-mt-5 lg:h-auto lg:min-h-[32rem] lg:flex-[1_1_0px] lg:overflow-hidden lg:rounded-b-[22px]"
       >
         {!ticket ? (
           <SupportThreadSkeleton />
@@ -514,7 +482,7 @@ export function SupportTickets({
                 dos. */}
             <header className={`grid min-h-[65px] shrink-0 grid-cols-[40px_minmax(0,1fr)] items-center gap-2 border-b border-[#e5e7eb] bg-white px-3 py-2.5 shadow-[0_8px_22px_-24px_rgba(15,23,42,0.45)] sm:grid-cols-[44px_minmax(0,1fr)] sm:gap-3 sm:px-5`}>
               <button onClick={closeThread} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#162543] transition active:bg-[#eef6fb]" aria-label={t("backToTickets")}>
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
               </button>
               <div className="flex min-w-0 items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#ccecf8] shadow-sm ccr-caja-icono-plana">
@@ -579,7 +547,7 @@ export function SupportTickets({
             {ticket.status === "resolved" && !ticket.user_confirmed && (
               <div className="shrink-0 border-t border-[#e5e7eb] bg-[#f0fdf4] px-4 py-3">
                 <p className="text-sm font-medium text-[#166534] mb-2">{t("resolvedAsk")}</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="ccr-par-botones flex flex-wrap gap-2">
                   <button onClick={() => ticketAction("confirm")} disabled={sending} className="inline-flex items-center gap-1.5 rounded-lg bg-[#16a34a] text-white text-sm font-medium px-3 py-1.5 hover:bg-[#15803d] disabled:opacity-50">
                     {t("yesResolved")}
                   </button>

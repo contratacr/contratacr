@@ -1,9 +1,10 @@
 import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
-import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {rutaDeImagenDeSeccion,tarjetaSocial} from '@/lib/seo/imagen-social';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {readPlace} from '@/lib/directory/d1/place';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {EventCard} from '@/components/directory/place-events';
@@ -26,7 +27,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
  const {locale}=await params,en=locale==='en',path='/eventos';
  const title=en?'Local events in Costa Rica':'Eventos locales en Costa Rica';
  const description=en?'Events published by businesses on ContrataCR: music, markets, workshops and more, by date and province.':'Eventos que publican los negocios en ContrataCR: música, ferias, talleres y más, por fecha y provincia.';
- return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),robots:{index:false,follow:true},...tarjetaSocial(locale,title,description)};
+ return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),robots:{index:false,follow:true},...tarjetaSocial(locale,title,description,rutaDeImagenDeSeccion('eventos'))};
 }
 export default async function EventsRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SP>}){
  if(!DIR_ENABLED)notFound();
@@ -35,7 +36,7 @@ export default async function EventsRoute({params,searchParams}:{params:Promise<
  const validFrom=from&&/^\d{4}-\d{2}-\d{2}$/.test(from)&&!Number.isNaN(Date.parse(from))?from:null;
  const validProvince=province&&PROVINCES.includes(province)?province:null;
  const validSection=section&&PLACE_SECTIONS.some(s=>s.id===section)?section:null;
- const r=await createAdminClient().rpc('dir_events_public',{p_from:validFrom,p_province:validProvince,p_vertical:validSection,p_limit:30,p_offset:(page-1)*30});
+ const r=await readPlace(createAdminClient()).rpc('dir_events_public',{p_from:validFrom,p_province:validProvince,p_vertical:validSection,p_limit:30,p_offset:(page-1)*30});
  const data=r.error?null:r.data as PublicEventsPage;
  // Only what has events (owner 2026-12-22): the provinces come with the answer; the sections, from the events when they are all here.
  const provinces=PROVINCES.filter(p=>p===validProvince||!data||data.provinces.includes(p));

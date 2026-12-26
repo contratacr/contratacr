@@ -80,7 +80,9 @@ test.describe("@seeded currículum sin documentos basura", () => {
     // «Nuevo» lleva a «¿Cómo quiere empezar?» (14-dic-2026); sin documentos ya está ahí.
     if (await lista.isVisible()) await page.getByTestId("cv-nuevo").click();
     await page.getByTestId("cv-empezar-preguntas").click();
-    await page.getByTestId("cv-asistente").getByRole("button", { name: "Atrás", exact: true }).click();
+    // On a phone the questions have one button; the arrow of the header is their «Atrás».
+    const atras = page.getByTestId("cv-asistente").getByRole("button", { name: "Atrás", exact: true });
+    await ((page.viewportSize()?.width ?? 0) < 640 ? volver : atras).click();
     await expect(lista.or(empezar)).toBeVisible();
     await page.waitForTimeout(4_000);
     expect(subidas, "abrir y cerrar sin escribir no sube documentos").toEqual([]);
@@ -159,8 +161,11 @@ test.describe("@seeded cotizaciones: copia, nombres completos y WhatsApp con nom
       await expect(editor.locator('[data-resumen-fila="cliente"]')).toContainText("Cliente de la copia");
       await editor.getByRole("button", { name: "Trabajo y precios" }).click();
       await expect(page.getByRole("textbox", { name: "Descripción" }).nth(1)).toHaveValue("Tomacorriente doble");
-      await editor.getByRole("button", { name: "Revisar y crear" }).click();
-      await page.getByRole("button", { name: "Crear cotización" }).last().click();
+      await editor.locator("[data-pasos-siguiente]").click();
+      // From an opened step it goes on through the conditions to the review.
+      const crear = page.getByRole("button", { name: "Crear cotización" }).last();
+      if (!(await crear.isVisible())) await editor.locator("[data-pasos-siguiente]").click();
+      await crear.click();
       await expect(page.getByRole("dialog").getByRole("button", { name: /Descargar PDF/ })).toBeVisible({ timeout: 20_000 });
 
       const lista = await apiJson<{ quotes: Quote[] }>(page, "/api/quotes");

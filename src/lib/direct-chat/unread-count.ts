@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withPromiseTimeout } from "@/lib/promise-timeout";
+import { sinLeerDeLaCopia } from "./sin-leer-copia";
 
 type ConversationUnread = {
   id?: string;
@@ -21,7 +23,9 @@ export function sumarMensajesSinLeer(conversations: readonly ConversationUnread[
  * `null` si no se pudo saber: el navegador lo pregunta entonces como siempre.
  */
 export async function contarMensajesDirectosSinLeer(db: SupabaseClient, userId: string): Promise<number | null> {
-  const filas = await conversacionesSinLeer(db, userId);
+  // From its copy in D1 (docs/infra/sin-leer-d1.md); off, or if it does not answer soon, from the database.
+  const copiadas = await withPromiseTimeout(sinLeerDeLaCopia(userId), 300, "layout-unread-copy-timeout").catch(() => null);
+  const filas = copiadas?.filas ?? await conversacionesSinLeer(db, userId);
   return filas && sumarMensajesSinLeer(filas, userId);
 }
 

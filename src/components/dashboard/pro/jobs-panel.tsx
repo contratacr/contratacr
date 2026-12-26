@@ -5,7 +5,6 @@ import { formatFullPersonName } from "@/lib/display-name";
 import { useEffect } from "react";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { JobsManager, type ManagedJob } from "@/components/jobs/jobs-manager";
-import { createClient } from "@/lib/supabase/client";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { PanelListSkeleton } from "@/components/ui/content-loading";
 
@@ -31,11 +30,12 @@ export function JobsPanel({ professionalId, onCount }: { professionalId: string;
 }
 
 async function cargarEmpleos(professionalId: string): Promise<ManagedJob[]> {
-  const { data } = await createClient()
-    .from("job_posts")
-    .select("*, job_applications(id,status,created_at,cover_letter,note,answers,cv_source,letter_source,conversation_id,profiles(full_name))")
-    .eq("employer_id", professionalId)
-    .order("created_at", { ascending: false });
+  // By the server (GET /api/jobs/posts?mine=1): the browser session reads named columns only, and the number of each
+  // job is added there for its owner. Same rows and same order as before.
+  void professionalId;
+  const res = await fetch("/api/jobs/posts?mine=1", { cache: "no-store" }).catch(() => null);
+  // A failed read shows the list empty, as the direct query did.
+  const { jobs: data } = (res?.ok ? await res.json().catch(() => ({})) : {}) as { jobs?: Array<Record<string, unknown>> };
   return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
     ...row,
     title: repairVisibleText(String(row.title ?? "")),

@@ -153,10 +153,12 @@ async function assertKeyboardSafeComposer(page: Page, composerSelector: string, 
   expect(geometry!.composerBottom, JSON.stringify(geometry)).toBeLessThanOrEqual(501);
   // Measure against the keyboard edge, not just the composer: an extended
   // native shell used to consume its own padding below the visible viewport.
-  expect(500 - geometry!.fieldBottom, JSON.stringify(geometry)).toBeGreaterThanOrEqual(16);
+  // The box sits 8 px above the keyboard (owner 2026-12-23): neither touching it nor leaving an empty strip.
+  expect(500 - geometry!.fieldBottom, JSON.stringify(geometry)).toBeGreaterThanOrEqual(7);
+  expect(500 - geometry!.fieldBottom, JSON.stringify(geometry)).toBeLessThanOrEqual(14);
   if (composerSelector === ".ccr-direct-chat-composer") {
-    expect(geometry!.composerBottom - geometry!.fieldBottom, JSON.stringify(geometry)).toBeGreaterThanOrEqual(16);
-    expect(geometry!.composerBottom - geometry!.fieldBottom).toBeLessThan(40);
+    expect(geometry!.composerBottom - geometry!.fieldBottom, JSON.stringify(geometry)).toBeGreaterThanOrEqual(7);
+    expect(geometry!.composerBottom - geometry!.fieldBottom).toBeLessThanOrEqual(14);
   }
 
   await page.evaluate(() => {

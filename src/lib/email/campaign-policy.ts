@@ -35,8 +35,14 @@ export type CampaignHistory = {
   abierto_en?: string | null; click_en?: string | null; rebote_en?: string | null;
 };
 export function normalizeCampaignEmail(email: string) { return email.trim().toLowerCase(); }
+/**
+ * Accounts of the team never receive campaigns. The rule is the role of the account (`admin`); a deployment may list more
+ * addresses in CAMPAIGN_INTERNAL_EMAILS (comma separated), so that no personal address lives in the source.
+ */
 export function isInternalCampaignRecipient(email: string, role?: string | null) {
-  return role === "admin" || normalizeCampaignEmail(email) === "isaacsanchezmonge@gmail.com";
+  if (role === "admin") return true;
+  const listed = (process.env.CAMPAIGN_INTERNAL_EMAILS ?? "").split(",").map(normalizeCampaignEmail).filter(Boolean);
+  return listed.includes(normalizeCampaignEmail(email));
 }
 
 export function eligibleCampaignRecipients<T extends { email: string }>(

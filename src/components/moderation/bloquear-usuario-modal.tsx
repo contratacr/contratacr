@@ -1,6 +1,8 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useState } from "react";
+import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Ban, X } from "lucide-react";
@@ -28,6 +30,9 @@ export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, 
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Back closes the window instead of leaving the page with it open. After the block the screen may move to another page
+  // (a board goes back to its list): the entry of this window leaves first, or that step back would cancel the move.
+  const soltar = usePasosConAtras({ camino: [0], alVolver: () => onClose() });
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -55,7 +60,7 @@ export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, 
     // Tarjeta centrada y flotante (6-oct-2026): un diálogo corto —texto y dos
     // botones— se lee mejor en el centro que como hoja pegada abajo; la hoja
     // queda para formularios con teclado y listas de acciones.
-    <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4" onClick={onClose}><CandadoDeFondo />
       <div className="app-centered-modal relative max-h-[calc(var(--app-visual-viewport-height)-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="bloquear-titulo">
         <div className="flex items-center justify-between border-b border-[#e5e7eb] px-6 pb-4 pt-6">
           <div className="flex items-center gap-2.5">
@@ -68,7 +73,7 @@ export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, 
           <div className="flex flex-col items-center gap-3 px-6 py-7 text-center">
             <SuccessIcon size={56} />
             <p className="text-sm text-[#6b7280]">{t("listoTexto")}</p>
-            <Button size="lg" className="mt-2 w-full" onClick={() => { onBloqueado?.(); onClose(); }}>{t("ok")}</Button>
+            <Button size="lg" className="mt-2 w-full" onClick={() => soltar(() => { onBloqueado?.(); onClose(); })}>{t("ok")}</Button>
           </div>
         ) : (
           <div className="flex flex-col gap-4 px-6 py-5">

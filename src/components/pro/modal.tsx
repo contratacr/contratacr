@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 /** Local Pro opt-in: keep the shared modal design with usable touch targets. */
 export function ProModal({ className, ...props }: ComponentProps<typeof Modal>) {
   const t = useTranslations("ProRouteCopy");
-  return <Modal {...props} closeLabel={props.closeLabel === undefined ? t("closeDialog") : props.closeLabel} manageFocus ariaLabel={props.ariaLabel??(typeof props.title==='string'?props.title:undefined)}
+  // Pro keeps its own history model (lib/espacio-pro.ts): no entry of the shared one unless a caller asks for it.
+  return <Modal {...props} historial={props.historial ?? false} closeLabel={props.closeLabel === undefined ? t("closeDialog") : props.closeLabel} manageFocus ariaLabel={props.ariaLabel??(typeof props.title==='string'?props.title:undefined)}
     // A visually hidden control (`sr-only` is position:absolute) used to take the
     // dialog itself as its containing block: it escaped the scrolling body, made
     // the overflow-hidden dialog taller than the screen, and focusing it (file

@@ -1,5 +1,5 @@
 import { expect, test } from "playwright/test";
-import { gotoOK, loginAs, resetAuth, waitForInteractivePage } from "./helpers";
+import { gotoOK, loginAs, waitForInteractivePage } from "./helpers";
 import { canRunSeededRegression, E2E_USERS } from "./seed";
 
 // Sugerir el servicio por lo que escribieron (7-oct-2026): una línea de un toque
@@ -90,23 +90,5 @@ test.describe("sugerencia de servicio al publicar", () => {
     expect(Math.abs(medidas.anchoEspejo - medidas.anchoEscrito)).toBeLessThan(1.5);
   });
 
-  test("la descripción del proyecto sugiere el servicio y con un toque queda elegido", async ({ page }) => {
-    await resetAuth(page);
-    await gotoOK(page, "/publicar-solicitud");
-    await page.locator("#publish-project-title").waitFor({ timeout: 30_000 });
-    await waitForInteractivePage(page);
-
-    await page.getByPlaceholder("Ej.: Necesito reparar una moto que no enciende.").fill("Necesito una app móvil para muestreos de campo");
-    const sugerencia = page.locator("[data-sugerencia-servicio]");
-    await expect(sugerencia).toContainText(/¿Es de .*app/i);
-    await sugerencia.getByRole("button", { name: "Usar" }).click();
-    await expect(sugerencia).toHaveCount(0);
-    await expect(page.getByText(/profesional(?:es)? de este servicio recibir/)).toBeVisible({ timeout: 15_000 });
-    const selector = page.getByPlaceholder(/Buscar servicio/);
-    await page.waitForTimeout(500);
-    await expect(selector).toBeHidden();
-    await page.getByRole("button", { name: "Quitar servicio" }).filter({ visible: true }).first().click();
-    await page.waitForTimeout(500);
-    await expect(selector).toBeHidden();
-  });
+  // A request starts by choosing the service (steps, 2026-12): nothing to suggest from its description there.
 });

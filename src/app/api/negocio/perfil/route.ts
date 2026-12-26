@@ -1,7 +1,10 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {writeArea} from '@/lib/data-d1';
+import {readBusiness} from '@/lib/directory/d1/business';
+import {renewDirectoryPlace} from '@/lib/directory/d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
-import {businessContext,businessPlaces} from '@/lib/directory/business-access';
+import {businessContext,shownPlaces} from '@/lib/directory/business-access';
 import {overlappingWeekday} from '@/lib/directory/hours-overlap';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -34,17 +37,17 @@ export async function GET(req:Request){
  const limited=await enforceRateLimit(req,'dir-business-profile-read',60,60_000);if(limited)return limited;
  const c=await businessContext(req);if(c.error)return c.error;const {db,actor}=c.ctx;
  const placeId=new URL(req.url).searchParams.get('placeId');
- if(!placeId)return dirOk({places:await businessPlaces(db,actor)});
+ if(!placeId)return dirOk({places:await shownPlaces(db,actor)});
  if(!uuid.safeParse(placeId).success)return dirFail(400,'invalid');
  if(new URL(req.url).searchParams.get('parte')==='atributos'){
-  const a=await db.rpc('dir_owner_place_attributes_read',{p_actor:actor,p_member:null,p_place:placeId});
+  const a=await readBusiness(db).rpc('dir_owner_place_attributes_read',{p_actor:actor,p_member:null,p_place:placeId});
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
  if(new URL(req.url).searchParams.get('parte')==='descripcion'){
   const a=await db.rpc('dir_owner_place_about_read',{p_actor:actor,p_member:null,p_place:placeId});
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
- const r=await db.rpc('dir_owner_place_read',{p_actor:actor,p_member:null,p_place:placeId});
+ const r=await readBusiness(db).rpc('dir_owner_place_read',{p_actor:actor,p_member:null,p_place:placeId});
  return r.error?dirDbError(r.error):dirOk(r.data);
 }
 export async function POST(req:Request){
@@ -56,17 +59,19 @@ export async function POST(req:Request){
  const attrs=attributesSchema.safeParse(raw);
  if(attrs.success){
   const {action:_a,...input}=attrs.data;void _a;
-  const a=await db.rpc('dir_owner_place_attributes_write',{p_actor:actor,p_member:null,p_input:input});
+  const a=await writeArea('negocio',()=>db.rpc('dir_owner_place_attributes_write',{p_actor:actor,p_member:null,p_input:input}));
+  if(!a.error)await renewDirectoryPlace(input.placeId);
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
  const about=aboutSchema.safeParse(raw);
  if(about.success){
   const {action:_action,...input}=about.data;void _action;
-  const a=await db.rpc('dir_owner_place_about_write',{p_actor:actor,p_member:null,p_input:input});
+  const a=await writeArea('ficha',()=>db.rpc('dir_owner_place_about_write',{p_actor:actor,p_member:null,p_input:input}));
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
  const body=ownerPlaceSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  if(body.data.action==='hours'&&overlappingWeekday(body.data.hours)!==null)return dirFail(400,'hours_overlap','Hay franjas del mismo día que se enciman.');
- const r=await db.rpc('dir_owner_place_update',{p_actor:actor,p_member:null,p_input:JSON.parse(JSON.stringify(body.data))});
+ const r=await writeArea('negocio',()=>db.rpc('dir_owner_place_update',{p_actor:actor,p_member:null,p_input:JSON.parse(JSON.stringify(body.data))}));
+ if(!r.error)await renewDirectoryPlace(body.data.placeId);
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

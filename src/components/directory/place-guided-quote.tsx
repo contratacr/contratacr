@@ -29,7 +29,7 @@ export function PlaceGuidedQuote({slug,href,locale,className,children}:{slug:str
  const ready=missingGuidedAnswers(null,answers).length===0;
  return <>
   <a href={href} className={className} data-place-contact="whatsapp" data-place-guided-quote onClick={e=>{if(!number)return;e.preventDefault();setOpen(true);}}>{children}</a>
-  {open&&<Modal open onClose={()=>setOpen(false)} title={en?'Get a quote':'Cotizar'} subtitle={en?'A few questions so they can quote you on WhatsApp.':'Unas preguntas para que le coticen por WhatsApp.'} size="lg" mobilePresentation="fullscreen"
+  {open&&<Modal open historial={false} onClose={()=>setOpen(false)} title={en?'Get a quote':'Cotizar'} subtitle={en?'A few questions so they can quote you on WhatsApp.':'Unas preguntas para que le coticen por WhatsApp.'} size="lg" mobilePresentation="fullscreen"
    footer={<div className="flex w-full justify-end">{ready
     ?<a href={finalHref} target="_blank" rel="noopener noreferrer" data-place-quote-whatsapp onClick={()=>{record();setOpen(false);}} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-8 text-base font-bold text-white hover:bg-[#1ebe5a] sm:w-auto"><WhatsAppLogo/>{en?'Continue on WhatsApp':'Seguir en WhatsApp'}</a>
     :<button type="button" data-place-quote-whatsapp onClick={()=>setMissing(missingGuidedAnswers(null,answers))} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-8 text-base font-bold text-white sm:w-auto"><WhatsAppLogo/>{en?'Continue on WhatsApp':'Seguir en WhatsApp'}</button>}</div>}>

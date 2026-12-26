@@ -162,7 +162,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
             onClick={() => setCv({ diseno: { ...delCv } })}
             className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#162543] hover:bg-[#f6f9fb] disabled:opacity-60 sm:w-fit"
           >
-            {igualAlCv ? <><Check className="h-4 w-4 text-[#067647]" />{t("Hace juego con su currículum", "Matches your resume")}</> : t("Usar el diseño de mi currículum", "Use my resume's design")}
+            {igualAlCv ? <><Check className="h-4 w-4 text-[#067647]" />{t("Hace juego con su CV", "Matches your resume")}</> : t("Usar el diseño de mi CV", "Use my resume's design")}
           </button>
         )}
         <Plantillas cv={cv} carta={carta} d={d} en={en} alElegir={(id) => setCv({ diseno: aplicarPlantilla(id) })} />

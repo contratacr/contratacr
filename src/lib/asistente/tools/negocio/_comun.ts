@@ -43,7 +43,8 @@ function montoDe(m:RegExpExecArray):number|null{
 }
 /** «cuarenta y cinco mil» → «45 mil»; «medio millón» → «0.5 millon»; «un millón» → «1 millon». */
 function sumaPalabras(text:string){
- return text.replace(new RegExp(`\\b(${PALABRA_RE})\\s+y\\s+(${PALABRA_RE})\\b`,'gi'),(all,a:string,b:string)=>{
+ // «Veintidós», «veintiún», «veintitrés».
+ return text.replace(/(?<!\p{L})veinti(un[oa]?|[uú]n|d[oó]s|tr[eé]s|cuatro|cinco|s[eé]is|siete|ocho|nueve)(?!\p{L})/giu,(_,u:string)=>{const f=fold(u);return String(20+(f.startsWith('un')?1:PALABRAS[f]!));}).replace(new RegExp(`\\b(${PALABRA_RE})\\s+y\\s+(${PALABRA_RE})\\b`,'gi'),(all,a:string,b:string)=>{
   const x=PALABRAS[fold(a)],y=PALABRAS[fold(b)];
   return x!==undefined&&y!==undefined&&x>=20&&x%10===0&&y<10&&y>=1?String(x+y):all;
  }).replace(/\bmill[oó]n\s+y\s+medio\b/gi,'1.5 millones');
@@ -62,7 +63,8 @@ export function parseMonto(raw:string|null|undefined):number|null{
  const bare=t.replace(/^₡\s*/,'');if(!/^\d/.test(bare))return null;
  const n=numeroCR(bare);return n!==null&&n>=1?Math.round(n):null;
 }
-export function colones(value:number){return '₡'+Math.round(value).toLocaleString('es-CR').replace(/ | /g,' ');}
+/** Como en el documento y en el resto de la app: ₡45.000, y ₡45,000 en un texto en inglés. */
+export function colones(value:number,en=false){return '₡'+String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g,en?',':'.');}
 
 // ------------------------------------------------------------------ renglones de cotización
 export type Renglon={description:string;quantity:number;unit_price:number};
@@ -73,7 +75,7 @@ const quitarNombre=(text:string,cliente:string)=>{
  return text.replace(new RegExp(`\\s*\\b(?:a|para|de|donde|con)\\s+(?:don\\s+|doña\\s+|dona\\s+)?${escaped}\\b`,'gi'),' ').replace(new RegExp(`\\b${escaped}\\b`,'gi'),' ');
 };
 const limpiar=(t:string)=>{
- const s=t.replace(/\b(?:cada\s+un[oa]|c\/u|por\s+unidad)\b/gi,' ').replace(/^[\s,.;:y+-]+|[\s,.;:+-]+$/g,'').replace(/^(?:y|e|mas|más|aparte|ademas|además)\s+/i,'').replace(/\s+(?:a|en|por|de)$/i,'').replace(/\s{2,}/g,' ').trim();
+ const s=t.replace(/\b(?:cada\s+un[oa]|c\/u|por\s+unidad)\b/gi,' ').replace(/^(?:[\s,.;:+-]|y(?!\p{L}))+|[\s,.;:+-]+$/gu,'').replace(/^(?:y|e|mas|más|aparte|ademas|además)\s+/i,'').replace(/\s+(?:a|en|por|de)$/i,'').replace(/\s{2,}/g,' ').trim();
  return s?s.charAt(0).toUpperCase()+s.slice(1):'';
 };
 /**
@@ -92,14 +94,14 @@ export function parseRenglones(detalle:string,opts:{cliente?:string;montoTotal?:
   const after=afterMatch?afterMatch[0]:'';
   cursor=a.end+(CADA.test(after)?after.length:0);
   const perUnit=CADA.test(after)||CADA.test(before.slice(-25));
-  before=before.replace(/\b(?:cada\s+un[oa]\s+)?(?:a|en|por|de)\s*$/i,'').replace(CADA,' ');
-  const qty=new RegExp(`\\b(${NUM})\\s+(?!mil\\b|millon|colones)([a-záéíóúñ]{3,})`,'i').exec(before);
+  before=before.replace(/(?<!\p{L})(?:cada\s+un[oa]\s+)?(?:a|en|por|de)\s*$/iu,'').replace(CADA,' ');
+  const qty=new RegExp(`\\b(${NUM})\\s+(?!mil\\b|millon|colones)([a-záéíóúñ]{3,}|ac\\b|tv\\b)`,'i').exec(before);
   let quantity=1;
   if(perUnit&&qty){const q=numeroCR(qty[1]!);if(q!==null&&q>0&&q<=9999)quantity=Math.round(q*100)/100;}
   let description=limpiar(before);
   if(perUnit&&qty&&quantity!==1)description=limpiar(before.replace(qty[0]!,qty[2]!));
   // «135 mil por los 3 cuartos»: el trabajo viene después del monto (y es el total, no se divide).
-  if(!description&&after&&!CADA.test(after)){description=limpiar(after.replace(/^\s*(?:por|para|de)\s+(?:el|la|los|las)?\s*/i,''));cursor=a.end+after.length;}
+  if(!description&&after&&!CADA.test(after)){description=limpiar(after.replace(/^\s*(?:por|para|de)\s+(?:(?:el|la|los|las)\s+)?/i,''));cursor=a.end+after.length;}
   if(!description)description=out.length?'Otro trabajo':'Trabajo';
   if(a.value>222_222_222)continue;
   out.push({description:description.slice(0,500),quantity,unit_price:Math.round(a.value)});

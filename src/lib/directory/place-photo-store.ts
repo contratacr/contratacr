@@ -91,3 +91,8 @@ export async function placePhotoStoreOf(supabase:SupabaseBucketLike,name:unknown
  const bucket=r2===undefined?await placePhotosR2Binding():r2;
  return bucket?createR2PlacePhotoStore(bucket,projectHost()):null;
 }
+/** Deletes objects of photos recorded as 'r2' (missing ones are fine). Throws where there is no R2 binding. */
+export async function removePlacePhotosFromR2(paths:string[]):Promise<void>{
+ const bucket=await placePhotosR2Binding();if(!bucket)throw Error('Place photos cleanup needs the R2 binding');
+ const store=createR2PlacePhotoStore(bucket,projectHost());for(let i=0;i<paths.length;i+=100)await store.remove(paths.slice(i,i+100));
+}

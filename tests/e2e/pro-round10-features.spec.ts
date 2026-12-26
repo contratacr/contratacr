@@ -2,7 +2,7 @@ import {test,expect,type Page,type BrowserContext} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,openLeadOption} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,openLeadOption,elegir,esperarElegido} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -39,7 +39,7 @@ for(const language of ['es','en'] as const)test(`Round 10: customers import, boa
   const csv=`Nombre completo;Correo;Celular;Etiquetas\nDiana ${id};diana.${id}@example.test;7000-${String(Math.floor(Math.random()*9000)+1000)};VIP, Cocina\nCopia;CLIENTE.${id}@example.test;;\n;sin-nombre@example.test;;\n`;
   await organizer.locator('[data-contacts-file]').setInputFiles({name:'clientes.csv',mimeType:'text/csv',buffer:Buffer.from(csv,'utf8')});
   // Fix 13 (walkthrough C4): «Nombre completo» is now recognized as the name column.
-  await expect(organizer.locator('[data-contacts-map="0"]')).toHaveValue('name',{timeout:30000});await expect(organizer.locator('[data-contacts-map="1"]')).toHaveValue('email');await expect(organizer.locator('[data-contacts-map="2"]')).toHaveValue('phone');await expect(organizer.locator('[data-contacts-map="3"]')).toHaveValue('tags');
+  await esperarElegido(organizer.locator('[data-contacts-map="0"]'),'name',{timeout:30000});await esperarElegido(organizer.locator('[data-contacts-map="1"]'),'email');await esperarElegido(organizer.locator('[data-contacts-map="2"]'),'phone');await esperarElegido(organizer.locator('[data-contacts-map="3"]'),'tags');
   await organizer.locator('[data-contacts-review]').click();
   await expect(organizer.locator('[data-contacts-counts]')).toHaveAttribute('data-contacts-counts','1/1/0/1',{timeout:60000});
   await expect(organizer.locator('[data-contacts-row="duplicate"]')).toContainText('Cliente ronda '+id);
@@ -52,7 +52,7 @@ for(const language of ['es','en'] as const)test(`Round 10: customers import, boa
   const dupId='r10-dup-'+id;const rev=(await f.db.from('pro_workspace_core').select('revision').eq('user_id',owner).single()).data!.revision as number;
   expect((await f.db.rpc('pro_mutate_catalog',{p_user:owner,p_kind:'clients',p_rows:[{id:dupId,name:'Cliente R. '+id,email:'cliente.'+id+'@example.test',phone:'8888-1234',notes:'Prefiere WhatsApp',archived:false}],p_revision:rev,p_movements:[],p_importing:true})).error).toBeNull();
   await page.reload();await expect(organizer).toBeVisible({timeout:90000});
-  await organizer.getByRole('tab',{name:new RegExp(tr('Duplicados','Duplicates'))}).click();
+  await organizer.locator('[data-contacts-tabs]').getByRole('button',{name:new RegExp(tr('Duplicados','Duplicates'))}).click();
   const group=organizer.locator('[data-contacts-group="email"]').filter({hasText:'Cliente R. '+id});await expect(group).toBeVisible({timeout:60000});
   await group.locator(`[data-contacts-merge="${dupId}"]`).click();await page.getByRole('button',{name:tr('Combinar','Merge'),exact:true}).click();
   await expect(organizer.locator('[data-contacts-notice]')).toContainText(tr('Clientes combinados.','Customers merged.'),{timeout:60000});
@@ -71,7 +71,7 @@ for(const language of ['es','en'] as const)test(`Round 10: customers import, boa
   // A customer with account movements is never archived; refusing to archive it is enforced by the server (400 + reason).
   const refuse=await page.request.post('/api/pro/client-contacts',{headers:{Origin:origin},data:{action:'merge',actionId:crypto.randomUUID(),revision:rev2+2,keepId:created[0].id,mergeId:f.clientId}});expect(refuse.status()).toBe(400);const refused=await refuse.json();expect(refused.reason).toBe('merge_records');expect(refused.blockers.some((x:{kind:string;reason?:string})=>x.kind==='work'&&x.reason==='entries')).toBe(true);
   // (3) Tags and export (CSV for Excel, filtered by tag).
-  await organizer.getByRole('tab',{name:tr('Etiquetas y exportar','Tags and export')}).click();
+  await organizer.locator('[data-contacts-tabs]').getByRole('button',{name:tr('Etiquetas','Tags'),exact:true}).click();
   await organizer.locator('[data-contacts-export-tag]').fill('vip');const download=page.waitForEvent('download',{timeout:60000}).catch(()=>null);await organizer.locator('[data-contacts-export]').click();
   await expect(organizer.locator('[data-contacts-notice]')).toContainText(tr('Exportación lista: 1 cliente.','Export ready: 1 customer.'),{timeout:60000});await download;
   const exported=await page.request.get('/api/pro/client-contacts?'+new URLSearchParams({view:'export',tag:'VIP'}));expect(exported.status()).toBe(200);expect((await exported.json()).items.map((c:{name:string})=>c.name)).toEqual(['Diana '+id]);
@@ -85,7 +85,7 @@ for(const language of ['es','en'] as const)test(`Round 10: customers import, boa
   await expect(board.locator('[data-lead-board-column="new"]').locator(`[data-lead-board-card="${leadA}"]`)).toBeVisible();await expect(cardA).toContainText(/2[.,]500[.,]000/);
   await cardA.locator('[data-lead-board-handle]').focus();await page.keyboard.press('ArrowRight');
   await expect(board.locator('[data-lead-board-column="followed_up"]').locator(`[data-lead-board-card="${leadA}"]`)).toBeVisible({timeout:60000});
-  await board.locator(`[data-lead-board-move="${leadA}"]`).selectOption('estimate_sent');
+  await elegir(board.locator(`[data-lead-board-move="${leadA}"]`),'estimate_sent');
   await expect(board.locator('[data-lead-board-column="estimate_sent"]').locator(`[data-lead-board-card="${leadA}"]`)).toBeVisible({timeout:60000});
   expect((await f.db.from('pro_lead_center_records').select('stage_id,revision').eq('id',leadA).single()).data).toEqual({stage_id:'estimate_sent',revision:3});
   expect((await f.db.from('pro_lead_center_history').select('action').eq('id',leadA)).data!.filter(r=>r.action==='set_stage')).toHaveLength(2);
@@ -96,7 +96,7 @@ for(const language of ['es','en'] as const)test(`Round 10: customers import, boa
    await expect(target.locator(`[data-lead-board-card="${leadB}"]`)).toBeVisible({timeout:60000});
   }
   await board.locator(`[data-lead-board-mark="${leadB}"]`).click();const dialog=page.locator('[data-lead-outcome-dialog]');await expect(dialog).toBeVisible();
-  await dialog.locator('[data-lead-outcome-reason]').selectOption('competitor');await page.locator('[data-lead-outcome-save]').click();
+  await elegir(dialog.locator('[data-lead-outcome-reason]'),'competitor');await page.locator('[data-lead-outcome-save]').click();
   await expect(board.locator(`[data-lead-board-card="${leadB}"] [data-lead-board-outcome="lost"]`)).toContainText(tr('Eligió otro negocio','Chose another company'),{timeout:60000});
   await expectNoHorizontalOverflow(page);await shot(page,`r10-board-${language}`,project);
   await board.locator('[data-lead-board-hide-lost]').check();await expect(board.locator(`[data-lead-board-card="${leadB}"]`)).toHaveCount(0,{timeout:60000});
@@ -129,9 +129,9 @@ for(const language of ['es','en'] as const)test(`Round 10: schedule dependencies
   await expect(links.locator('[data-schedule-critical-item]')).toHaveCount(3,{timeout:90000});
   await page.locator('[data-schedule-mode="gantt"]').first().click();// phones open the list view first
   await expect(page.locator(`[data-schedule-bar="${t3}"]`).first()).toHaveAttribute('data-schedule-critical','true',{timeout:60000});
-  const rule=links.locator(`[data-schedule-rule="${t3}:${t2}"]`);await rule.locator('[data-schedule-rule-kind]').selectOption('ss');await rule.locator('[data-schedule-rule-lag]').fill('1');await rule.locator('[data-schedule-rule-save]').click();
+  const rule=links.locator(`[data-schedule-rule="${t3}:${t2}"]`);await elegir(rule.locator('[data-schedule-rule-kind]'),'ss');await rule.locator('[data-schedule-rule-lag]').fill('1');await rule.locator('[data-schedule-rule-save]').click();
   await expect(links.locator('[data-schedule-links-notice]')).toContainText(tr('Dependencia guardada.','Dependency saved.'),{timeout:60000});
-  await links.locator('[data-schedule-shift-task]').selectOption(t1);await links.locator('[data-schedule-shift-start]').fill(addDays(today,2));
+  await elegir(links.locator('[data-schedule-shift-task]'),t1);await links.locator('[data-schedule-shift-start]').fill(addDays(today,2));
   await expect(links.locator('[data-schedule-shift-end]')).toHaveValue(addDays(today,4));await links.locator('[data-schedule-shift-preview]').click();
   await expect(links.locator('[data-schedule-shift-change]')).toHaveCount(2,{timeout:60000});await expect(links.locator(`[data-schedule-shift-change="${t2}"]`)).toBeVisible();
   await expectNoHorizontalOverflow(page);await shot(page,`r10-schedule-preview-${language}`,project);
@@ -164,14 +164,14 @@ for(const language of ['es','en'] as const)test(`Round 10: schedule dependencies
   expect((await notif.json()).items.some((n:{event:string;link:{cita?:string}})=>n.event==='daily_log_missing'&&n.link.cita===f.workId)).toBe(true);
   // (4) Task templates: starter → save; duplicate; apply with assignee mapping.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_tasks`,en);await page.locator('[data-task-templates-trigger]').click();
-  await page.locator('[data-task-template-starter]').selectOption('paint');await expect(page.getByLabel(tr('Nombre','Name'),{exact:true})).toHaveValue(tr('Pintura interior','Interior painting'));
+  await elegir(page.locator('[data-task-template-starter]'),'paint');await expect(page.getByLabel(tr('Nombre','Name'),{exact:true})).toHaveValue(tr('Pintura interior','Interior painting'));
   await page.getByRole('button',{name:tr('Guardar plantilla','Save template'),exact:true}).click();
   const tpl=page.locator('[data-task-templates-catalogue]');await expect(tpl).toContainText(tr('Pintura interior','Interior painting'),{timeout:60000});
   const saved=(await f.db.from('pro_task_templates').select('id,name').eq('owner_id',owner)).data!;expect(saved).toHaveLength(1);
   await tpl.getByRole('button',{name:tr('Aplicar a trabajo','Apply to job'),exact:true}).first().click();
   await page.locator(`[data-task-template-job="${f.workId}"]`).getByRole('button',{name:tr('Usar este proyecto','Use this job'),exact:true}).click({timeout:60000});
   await page.getByRole('button',{name:tr('Vista previa','Preview'),exact:true}).click();
-  const map=page.locator(`[data-task-template-map="${tr('Pintor','Painter')}"]`);await expect(map).toBeVisible({timeout:60000});await map.selectOption('');
+  const map=page.locator(`[data-task-template-map="${tr('Pintor','Painter')}"]`);await expect(map).toBeVisible({timeout:60000});await elegir(map,'');
   await shot(page,`r10-template-mapping-${language}`,project);
   await page.getByRole('button',{name:tr('Aplicar plantilla','Apply template'),exact:true}).first().click();await page.getByRole('button',{name:tr('Aplicar plantilla','Apply template'),exact:true}).last().click();
   await expect(page.getByText(tr('Se agregaron las tareas al proyecto con los responsables elegidos.','Tasks added to the job with the chosen assignees.'))).toBeVisible({timeout:60000});
@@ -216,7 +216,7 @@ for(const language of ['es','en'] as const)test(`Round 10: selections tracking, 
   await optCost.locator('[data-selection-cost-input]').fill('35000');await optCost.locator('[data-selection-cost-save]').click();
   await expect(track.locator(`[data-selection-option-cost="${o1}"] [data-selection-margin]`)).toContainText('30',{timeout:60000});
   for(const item of [i1,i2])await track.locator(`[data-selection-track-item="${item}"]`).getByRole('checkbox').check();
-  await track.locator('[data-selection-bulk-status]').selectOption('ordered');await track.locator('[data-selection-bulk-apply]').click();
+  await elegir(track.locator('[data-selection-bulk-status]'),'ordered');await track.locator('[data-selection-bulk-apply]').click();
   await expect(track.locator(`[data-selection-track-item="${i2}"] [data-selection-track-status="ordered"]`)).toBeVisible({timeout:60000});
   await expectNoHorizontalOverflow(page);await shot(page,`r10-selection-tracking-${language}`,project);
   const tracking=(await f.db.from('pro_work_selection_tracking').select('item_id,status,ordered_on').eq('owner_id',owner)).data!;expect(tracking.filter(r=>r.status==='ordered'&&r.ordered_on===crToday())).toHaveLength(2);

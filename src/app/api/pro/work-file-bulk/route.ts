@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
@@ -24,7 +25,7 @@ export async function POST(req:Request){
   if(r.error)return proDbError(r.error,'Los archivos cambiaron. Recargue.');
   const paths=z.object({objectPaths:z.array(z.string().regex(PRO_DOC_PATH)).max(100).optional()}).passthrough().parse(r.data).objectPaths??[];
   const own=paths.filter(path=>path.startsWith(a.user.id+'/'));
-  if(own.length)await a.db.storage.from('pro-work-files').remove(own).catch(()=>null);
+  if(own.length)await fileBucket(a.db, 'pro-work-files').remove(own).catch(()=>null);
   return Response.json(bulkResultSchema.parse(r.data),{headers});
  }catch{return proFail(503,'No se pudo comprobar el cambio. Reintente: no se duplicará.');}
 }

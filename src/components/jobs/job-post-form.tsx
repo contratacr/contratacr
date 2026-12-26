@@ -7,14 +7,14 @@ import { flushSync } from "react-dom";
 
 import { rutaEmpleo } from "@/lib/marketplace-url";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { AvisoSinVerificar } from "@/components/ui/aviso-sin-verificar";
 import { PhoneInput, isPhoneComplete } from "@/components/ui/phone-input";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
+import { usePasosDeFormulario } from "@/hooks/use-pasos-de-formulario";
 import { cn } from "@/lib/utils";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Award, Briefcase, Clock, ClipboardCheck, FileText, MapPin, MessageCircleQuestion, Plus, Trash2, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PreguntasEditor } from "@/components/jobs/preguntas-editor";
@@ -50,6 +50,7 @@ import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows } from "@/components/projects/guided-request-fields";
 import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
+import { readMyProfessional } from "@/lib/session/my-account";
 
 type FieldErrors = Partial<Record<"title" | "service" | "location" | "description" | "responsibilities" | "requirements" | "salary" | "openings" | "deadline" | "whatsapp" | "employerName", string>>;
 
@@ -57,6 +58,7 @@ type FieldErrors = Partial<Record<"title" | "service" | "location" | "descriptio
 // solicitud». Producción sigue con el formulario de una sola página. Cada campo con error sabe en qué paso vive:
 // al publicar, la vista vuelve a ese paso.
 const PASO_REVISAR = 8;
+const ICONOS_DE_PASO = [Briefcase, Clock, Award, MapPin, Wallet, FileText, MessageCircleQuestion, ClipboardCheck];
 const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, location: 4, description: 6, responsibilities: 6, requirements: 6, salary: 5, openings: 5, deadline: 5, whatsapp: 8, employerName: 8 };
 /** Un paso visible: sus campos uno debajo del otro. */
 const GRUPO = "flex flex-col gap-5";
@@ -454,7 +456,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
   useEffect(() => {
     if (initialJob?.contact_whatsapp || !professionalId) return;
     let vivo = true;
-    void createClient().rpc("get_my_professional").maybeSingle().then(({ data }) => {
+    void readMyProfessional().then(({ data }) => {
       const guardado = String((data as { whatsapp?: string | null } | null)?.whatsapp ?? "").trim();
       if (vivo && guardado) queueMicrotask(() => setWhatsapp(guardado));
     });
@@ -483,7 +485,15 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
   // Pasos: con el directorio encendido (test), el mismo criterio de «Publicar solicitud». Editar un empleo, o volver
   // con un borrador guardado antes de entrar, abre en el resumen: solo falta revisar y tocar el botón.
   const porPasos = useSiteFeatures().directorySections.length > 0;
-  const [paso, setPaso] = useState(initialJob ? PASO_REVISAR : 1);
+  // Each step is one entry of the history: the browser's back and the phone's gesture go up one step, like «Atrás», and
+  // from the step the form opened on they leave it (asking first when something was written).
+  const { paso, anterior, ponerPaso: setPaso, salir, soltar } = usePasosDeFormulario({
+    inicio: initialJob ? PASO_REVISAR : 1,
+    irA: (n) => irA(n),
+    cerrarVentana: presentation === "modal" ? (onCancel ?? (() => {})) : undefined,
+    reemplazar: () => router.replace(backHref),
+  });
+  const atras = () => irA(anterior ?? paso - 1);
   const [resumen, setResumen] = useState<ResumenDeCampos>(() => ({
     title: initialJob?.title ?? "",
     description: initialJob?.description ?? "",
@@ -655,8 +665,10 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
       }
       setConCambios(false);
       const returnToPanel = backHref.includes("/dashboard/profesional");
-      router.replace(withBar(`${rutaEmpleo({ id: data.id, title })}${returnToPanel ? "?from=panel" : ""}`));
-      router.refresh();
+      // The entries of the steps leave first: replacing the one on top would leave the form underneath, and «atrás» from
+      // what was just published would open it again.
+      const destino = withBar(`${rutaEmpleo({ id: data.id, title })}${returnToPanel ? "?from=panel" : ""}`);
+      soltar(() => { router.replace(destino); router.refresh(); });
     } catch (submitError) {
       const message = submitError instanceof Error ? submitError.message : "";
       // Se muestra el mensaje del servidor solo cuando VIENE marcado como tal.
@@ -709,7 +721,10 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
     <main className={presentation === "modal" ? "bg-white text-[#162543]" : "min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8"}>
       <header ref={cabeceraRef} className={presentation === "modal" ? "hidden" : cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200 lg:hidden", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
         <div className={CABECERA_FILA_FICHA}>
-          <Link href={backHref} data-native-back="job-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></Link>
+          {/* On a later step the phone's arrow (and the app's back, which taps it) goes up one step; on the first it leaves. */}
+          {porPasos && anterior !== null
+            ? <button type="button" onClick={atras} data-native-back="job-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></button>
+            : <Link href={backHref} data-native-back="job-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></Link>}
           <h1 className={CABECERA_TITULO}>{editing ? copy.editJob : copy.publishJob}</h1>
         </div>
       </header>
@@ -726,7 +741,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
           <div className={cn("rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm", porPasos && "flex flex-col gap-5")} data-form-pasos={porPasos ? "empleo" : undefined} data-form-paso={porPasos ? paso : undefined}>
           {porPasos && (
             <div className="flex flex-col gap-3">
-              <ProgresoDePasos paso={paso} total={PASO_REVISAR} en={locale === "en"} />
+              <ProgresoDePasos paso={paso} pasos={ICONOS_DE_PASO.map((icono, i) => ({ icono, nombre: copy.pasos[i] }))} en={locale === "en"} />
               <div>
                 <p id="empleo-paso-titulo" className={TITULO_PASO}>{paso === PASO_REVISAR && editing ? copy.revisarYGuardar : copy.pasos[paso - 1]}</p>
                 {paso === 5 && <p className="mt-1 text-[13px] text-[#68778d]">{copy.optionalInformation}</p>}
@@ -877,12 +892,8 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
           {!porPasos && <div className="my-6 pt-6"><h2 className="font-bold">{copy.salaryAndValidity}</h2><p className="mt-1 text-xs text-[#68778d]">{copy.optionalInformation}</p></div>}
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <p className="text-sm font-medium text-[#374151]" id="salary-type-label">{copy.salaryType}</p>
-              <div role="group" aria-labelledby="salary-type-label" className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl sm:grid-cols-4 bg-[#f1f5f9] p-1">
-                {(["fixed", "range", "from", "upto"] as const).map((mode) => (
-                  <button key={mode} type="button" data-salary-mode={mode} aria-pressed={salaryMode === mode} onClick={() => { setSalaryMode(mode); setConCambios(true); }} className={cn("min-h-10 rounded-lg px-3 text-sm font-semibold transition-colors", salaryMode === mode ? "bg-white text-[#162543] shadow-sm" : "text-[#68778d]")}>{mode === "fixed" ? copy.salaryFixed : mode === "range" ? copy.salaryRangeOption : mode === "from" ? copy.salaryFromOption : copy.salaryUpToOption}</button>
-                ))}
-              </div>
+              <SelectMenu id="salary-mode" campo="salary-mode" label={copy.salaryType} value={salaryMode} onChange={(mode) => { setSalaryMode(mode as typeof salaryMode); setConCambios(true); }}
+                options={[{ value: "fixed", label: copy.salaryFixed }, { value: "range", label: copy.salaryRangeOption }, { value: "from", label: copy.salaryFromOption }, { value: "upto", label: copy.salaryUpToOption }]} />
             </div>
             <label className="text-sm font-medium text-[#374151]">{salaryMode === "fixed" ? copy.salaryAmount : salaryMode === "upto" ? copy.salaryUpTo : copy.salaryFrom} <span className="font-normal text-[#68778d]">({copy.optional})</span><input name="salary_min" inputMode="numeric" maxLength={String(MAX_MONEY_AMOUNT).length} defaultValue={initialJob?.salary_min ?? initialJob?.salary_max ?? ""} placeholder={salaryMode === "fixed" ? "500000" : salaryMode === "upto" ? "650000" : "450000"} className={FIELD_CLASS} />{salaryMode !== "range" ? <FieldError>{fieldErrors.salary}</FieldError> : null}</label>
             {salaryMode === "range" ? (
@@ -932,8 +943,8 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
               // llega al resumen lo vería ya como «enviar» y publicaría sin revisar.
               <div className="flex w-full gap-2 sm:justify-end">
                 {paso > 1
-                  ? <Button key="atras" type="button" variant="outline" size="lg" onClick={() => irA(paso - 1)} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{copy.atras}</Button>
-                  : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={() => { if (presentation === "modal" && onCancel) onCancel(); else router.push(backHref); }} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{copy.cancel}</Button>}
+                  ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} className={cn("h-12 flex-1 sm:flex-none sm:px-6", presentation !== "modal" && "max-sm:hidden")} data-pasos-atras>{copy.atras}</Button>
+                  : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={salir} className={cn("h-12 flex-1 sm:flex-none sm:px-6", presentation !== "modal" && "max-sm:hidden")} data-pasos-cancelar>{copy.cancel}</Button>}
                 {paso < PASO_REVISAR
                   ? <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{copy.siguiente}</Button>
                   : <Button key="publicar" type="submit" size="lg" loading={saving} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-publicar>{editing ? copy.saveChanges : copy.publishJob}</Button>}

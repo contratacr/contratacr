@@ -1,8 +1,9 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {createHash} from 'node:crypto';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {dailyLogFilesPageSchema} from '@/lib/pro/daily-log-files';
@@ -14,9 +15,9 @@ const dbError=(error:{code?:string})=>fail(['40001','54000','23505'].includes(er
 async function actor(req:Request){
  const user=await safeGetUser(await createClient());if(!user)return{error:fail(401,'Inicie sesión.')};
  const expected=req.headers.get('x-pro-expected-actor');if(expected!==null&&(!z.string().uuid().safeParse(expected).success||expected!==user.id))return{error:fail(403,'La cuenta cambió.')};
- const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled,role').eq('id',user.id).maybeSingle();
+ const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:fail(503,'No se pudo comprobar el acceso.')};
- if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await getApiAdmin())return{error:fail(403,'Sin acceso.')};
+ if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};
  return{user,db};
 }
 async function bounded(req:Request){
@@ -52,7 +53,7 @@ export async function POST(req:Request){
   if(JSON.stringify(attempt.input)!==JSON.stringify(input)||file.ownerId!==a.user.id||reservation.objectPath!==a.user.id+'/'+input.fileId+(file.mimeType==='application/pdf'?'.pdf':'.jpg'))return fail(503,'No se pudo comprobar la reserva.');if(attempt.result)return responseFor(attempt);
   let reason:'missing_object'|'mismatch'|'unavailable'|null=null;
   try{
-   const object=await a.db.storage.from('pro-daily-log-files').download(reservation.objectPath);
+   const object=await fileBucket(a.db, 'pro-daily-log-files').download(reservation.objectPath);
    if(object.error||!object.data){const code=String(object.error?.statusCode??'');reason=code==='404'||code==='400'&&/not found|does not exist/i.test(object.error?.message??'')?'missing_object':'unavailable';}
    else if(object.data.size!==file.sizeBytes)reason='mismatch';
    else{const bytes=new Uint8Array(await object.data.arrayBuffer());if(createHash('sha256').update(bytes).digest('hex')!==file.sha256)reason='mismatch';}

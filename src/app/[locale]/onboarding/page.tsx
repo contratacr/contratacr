@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isSigningOut } from "@/lib/auth/sign-out";
 import { CabeceraDeTramite } from "@/components/layout/focused-header";
 import { PanelSkeleton } from "@/components/ui/section-skeletons";
+import { readMyProfessionalSummary, readMyProfile } from "@/lib/session/my-account";
 
 export default function OnboardingPage() {
   const { user, avatarUrl, loading: authLoading } = useAuth();
@@ -43,7 +44,7 @@ export default function OnboardingPage() {
   // users see the cards.
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { if (!isSigningOut()) router.push("/login"); return; }
+    if (!user) { if (!isSigningOut()) router.replace("/login"); return; }
     if (completing.current) return;
     // /auth/callback already established that this is a brand-new account when it
     // sent the person here with ?new=1: no need for another round trip before the
@@ -62,7 +63,7 @@ export default function OnboardingPage() {
       const supabase = createClient();
       {
         try {
-          const { data: prof } = await supabase.rpc("get_my_profile");
+          const { data: prof } = await readMyProfile(user.id);
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const p = prof as any;
           if (p) {
@@ -73,18 +74,14 @@ export default function OnboardingPage() {
       }
       if (role === "professional" || user.user_metadata?.intended_role === "professional" || user.user_metadata?.is_provider === true) {
         try {
-          const { data: proRow } = await supabase
-            .from("professionals")
-            .select("id")
-            .eq("profile_id", user.id)
-            .maybeSingle();
+          const { data: proRow } = await readMyProfessionalSummary(user.id);
           hasProfessionalProfile = !!proRow;
         } catch { /* let the normal flow continue */ }
       }
       if (cancelled) return;
       if (done) {
         if ((role === "professional" || user.user_metadata?.intended_role === "professional") && !hasProfessionalProfile) {
-          window.location.assign(withBar(`${prefijoDeIdioma(locale)}/registro/profesional`));
+          window.location.replace(withBar(`${prefijoDeIdioma(locale)}/registro/profesional`));
           return;
         }
         // Heal the metadata flag (best-effort) so the proxy stops sending this account
@@ -97,7 +94,8 @@ export default function OnboardingPage() {
         // Directo al panel único: /dashboard/cliente solo redirige (otra carga
         // de documento y un salto más en JS) y la cuenta existente miraba el
         // lienzo en blanco todo ese tiempo. Misma pestaña que elige esa ruta.
-        window.location.assign(withBar(`${prefijoDeIdioma(locale)}/dashboard/profesional${role === "professional" ? "" : "?tab=sent_projects"}`));
+        // replace (as below): this screen only forwards an existing account; «atrás» must not land on it again.
+        window.location.replace(withBar(`${prefijoDeIdioma(locale)}/dashboard/profesional${role === "professional" ? "" : "?tab=sent_projects"}`));
         return;
       }
       const pendingPath = pendingRegistrationPath(user.user_metadata);
@@ -128,29 +126,10 @@ export default function OnboardingPage() {
     } catch (err) {
       console.error("[onboarding] updateUser failed:", err);
     }
-    try {
-      await supabase.from("profiles").upsert(
-        {
-          id: user.id,
-          email: user.email ?? "",
-          full_name:
-            providerDisplayName(user.user_metadata, user.email),
-          avatar_url:
-            (user.user_metadata?.avatar_url as string) ??
-            (user.user_metadata?.picture as string) ??
-            null,
-          role: role === "professional" ? "client" : role,
-          onboarding_completed: false,
-        },
-        { onConflict: "id" }
-      );
-    } catch (err) {
-      console.error("[onboarding] profile upsert failed:", err);
-    }
 
     // Google and Apple verify identity, not a contact number. Both roles finish
     // the existing registration form before the account is marked complete.
-    window.location.assign(withBar(role === "professional" ? `${prefijoDeIdioma(locale)}/registro/profesional`
+    window.location.replace(withBar(role === "professional" ? `${prefijoDeIdioma(locale)}/registro/profesional`
       : `${prefijoDeIdioma(locale)}/registro/cliente`));
   }
 

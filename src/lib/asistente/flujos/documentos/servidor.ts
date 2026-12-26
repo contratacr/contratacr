@@ -70,8 +70,8 @@ export const servidorDeDocumentos = {
     const r = await servidor.ruta(async () => (await import("@/app/api/quotes/route")).POST as never, "/api/quotes", body, ctx);
     const q = r.data.quote as import("@/lib/quotes").Quote | undefined;
     if (!r.ok || !q?.id) return typeof r.data.error === "string" && r.status < 500 && r.status >= 400 ? { ok: false, error: r.data.error } : NO_GUARDADO(ctx);
-    const { nombreArchivoCotizacion, numeroCotizacion } = await import("@/lib/quotes");
-    return { ok: true, id: q.id, numero: numeroCotizacion(q), archivo: `${nombreArchivoCotizacion(q, q.professional_full_name || q.professional_name || "", ctx.locale === "en")}.pdf` };
+    const { idiomaDeQuote, nombreArchivoCotizacion, numeroCotizacion } = await import("@/lib/quotes");
+    return { ok: true, id: q.id, numero: numeroCotizacion(q), archivo: `${nombreArchivoCotizacion(q, q.professional_full_name || q.professional_name || "", idiomaDeQuote(q, ctx.locale) === "en")}.pdf` };
   },
 
   /** Un currículum o una carta en Mi panel (cv_documents, solo de la cuenta: RLS y el filtro por user_id). */
@@ -91,6 +91,8 @@ export const servidorDeDocumentos = {
     // Si lo cambió en Mi panel, no se le pasa por encima.
     const antes = previo.data.datos as { cv?: unknown; carta?: unknown; asistente?: string };
     if (previo.data.tipo !== o.tipo || antes.asistente !== huella({ cv: antes.cv, carta: antes.carta })) return { ok: false, error: di(ctx, "Este documento ya se cambió en Mi panel. Ábralo ahí para no perder esos cambios.", "This document was already changed in My panel. Open it there so those changes are not lost."), href: `${di(ctx, "", "/en")}/dashboard/profesional?tab=${o.tipo}` };
+    // Una postulación que va en camino lleva el documento como estaba al enviarla.
+    if (!await (await import("@/lib/jobs/asentar")).asentarPostulacionesDe(user.id)) return NO_GUARDADO(ctx);
     const { data, error } = await db.from("cv_documents").update({ titulo: o.titulo.slice(0, 120), datos }).eq("id", o.id).eq("user_id", user.id).select("id").maybeSingle();
     return error || !data ? NO_GUARDADO(ctx) : { ok: true };
   },

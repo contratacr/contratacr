@@ -10,8 +10,7 @@ import {inventoryWriteInputSchema} from "@/lib/pro/inventory-write-recovery";
 import {proPhone} from '@/lib/pro/phone';
 import {clientWriteInputSchema} from "@/lib/pro/client-write-recovery";
 import {ProRecordCard} from "./record-card";
-import {ProPhoneFilters} from "./pro-phone-filters";
-import {ProAddLabel,PRO_ADD_BUTTON,ProMoreOptions,ProQuickContact,useIsSmallPhone} from "./pro-phone-kit";
+import {ProMoreOptions,ProQuickContact,useIsSmallPhone} from "./pro-phone-kit";
 import {ProSectionActions} from "./section-actions";
 import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath,proMayLeave} from "@/lib/pro/navigation";
 import {proJobRoutePath} from "@/lib/pro/job-route";
@@ -80,7 +79,7 @@ import { ContactsOrganizerDialog } from "./round10-sales";
 import { ClientContactExtras } from "./client-contact-extras";
 import { AgendaCalendar } from "./agenda-calendar";
 import { proMoney } from "@/lib/pro/money";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale,useTranslations } from "next-intl";
 import {usePathname} from "next/navigation";
 import {useProSearchParams} from "./use-pro-search-params";
@@ -99,6 +98,16 @@ import {
 } from "@/components/ui/content-loading";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
+import { FilaPlegable } from "@/components/ui/fila-plegable";
+import { Input } from "@/components/ui/input";
+import { PistaDeCarril } from "@/components/ui/pista-de-carril";
+import { CampoDeLista } from "./campo-de-lista";
+import { PRODUCT_CLIPPER_OPEN } from "./product-clipper";
+import { Textarea } from "@/components/ui/textarea";
+import { ChevronRight, FileSignature, Repeat } from "lucide-react";
+import { FilaDeRegistro } from "@/components/ui/fila-de-registro";
+import { TOOLS_ROW } from "@/lib/pro/tools-catalog";
+import { rowIconTono } from "@/lib/visuals/row-icon";
 import {
   CardActionsMenu,
   type CardAction,
@@ -116,8 +125,26 @@ import type { Quote } from "@/lib/quotes";
 import { exportWork } from "@/lib/pro/workspace";
 import { SocialPanel } from "./social-panel";
 import { businessCsv, downloadFile } from "./exports";
-const field =
-  "mt-1 block min-h-11 w-full min-w-0 max-w-full box-border rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] focus:outline-none focus:ring-2 focus:ring-[#009FD9]";
+/** One text field of the record forms: the label above and the shared `Input` (it was a native input with a class of its own). */
+function CampoDeTexto({ name, label, type, required, defaultValue }: { name: string; label: string; type: string; required: boolean; defaultValue: string }) {
+  return (
+    <label className="block text-[13px] font-bold">
+      {label}{required&&<span aria-hidden className="text-red-500"> *</span>}
+      <span className="mt-1 block"><Input
+        name={name}
+        aria-label={label}
+        type={type}
+        required={required}
+        maxLength={type==="text"?({address:500,tradeName:160,group:80,category:80,unit:30,cabys:13} as Record<string,number>)[name]??160:undefined}
+        inputMode={type==="number"?"decimal":undefined}
+        min={type === "number" ? 0 : undefined}
+        step={type === "number" ? "0.001" : undefined}
+        defaultValue={defaultValue}
+        className={"text-[15px]"+(type==="datetime-local"?" appearance-none":"")}
+      /></span>
+    </label>
+  );
+}
 type Section = "Agenda" | "Clientes" | "Inventario" | "Redes";
 /** Round 2: a short readable code for new items instead of 12 hex characters. With the whole
  * catalog loaded it is the next number of that prefix (P-0001, S-0001…); a paged catalog only
@@ -176,12 +203,14 @@ export function BusinessPanel({
   const writeBlocked=clientBlocked||inventoryBlocked;
   const inventoryBody=inventoryRecovery?.attempt?.body;
   const inventoryInput=useMemo(()=>inventoryBody?inventoryWriteInputSchema.parse(JSON.parse(inventoryBody)):null,[inventoryBody]);
-  const inventoryRef=useRef(inventoryRecovery);inventoryRef.current=inventoryRecovery;
+  const inventoryRef=useRef(inventoryRecovery);
   const [inventoryDone,setInventoryDone]=useState<'form'|'movement'|null>(null);
   const recoveryBody=clientRecovery?.attempt?.body;
   const recoveryInput=useMemo(()=>recoveryBody?clientWriteInputSchema.parse(JSON.parse(recoveryBody)):null,[recoveryBody]);
-  const recoveryRef=useRef(clientRecovery);recoveryRef.current=clientRecovery;
-  const blockedRef=useRef(writeBlocked);blockedRef.current=writeBlocked;
+  const recoveryRef=useRef(clientRecovery);
+  const blockedRef=useRef(writeBlocked);
+  // The latest values for handlers and effects: written before any effect of this render runs, never while rendering.
+  useLayoutEffect(()=>{inventoryRef.current=inventoryRecovery;recoveryRef.current=clientRecovery;blockedRef.current=writeBlocked;});
   const [localSearch, setLocalSearch] = useState(""), [localFilter, setLocalFilter] = useState("all");
   const search=catalog?.search??localSearch, filter=catalog?.filter??localFilter;
   const setSearch=catalog?.setSearch??setLocalSearch, setFilter=catalog?.setFilter??setLocalFilter;
@@ -198,6 +227,7 @@ export function BusinessPanel({
   const [acceptedEstimateState,setAcceptedEstimateState]=useState({dirty:false,busy:false}),[filesState,setFilesState]=useState({dirty:false,busy:false}),[updatesState,setUpdatesState]=useState({dirty:false,busy:false}),[taskState,setTaskState]=useState({dirty:false,busy:false}),[deliveryState,setDeliveryState]=useState({dirty:false,busy:false}),[changeState,setChangeState]=useState({dirty:false,busy:false}),[nestedWarning,setNestedWarning]=useState(false),[rescheduleState,setRescheduleState]=useState({dirty:false,busy:false}),[clientViewState,setClientViewState]=useState({dirty:false,busy:false});
   const [operationsBlocked,setOperationsBlocked]=useState(false),[allowancesState,setAllowancesState]=useState({dirty:false,busy:false}),[selectionsState,setSelectionsState]=useState({dirty:false,busy:false}),[moodBoardsState,setMoodBoardsState]=useState({dirty:false,busy:false}),[takeoffsState,setTakeoffsState]=useState({dirty:false,busy:false}),[ordersState,setOrdersState]=useState({dirty:false,busy:false}),[creditsState,setCreditsState]=useState({dirty:false,busy:false}),[scheduleState,setScheduleState]=useState({dirty:false,busy:false}),[timeState,setTimeState]=useState({dirty:false,busy:false}),[notesState,setNotesState]=useState({dirty:false,busy:false}),[detailsState,setDetailsState]=useState({dirty:false,busy:false}),[bidsState,setBidsState]=useState({dirty:false,busy:false}),[contractsState,setContractsState]=useState({dirty:false,busy:false});
   const baseNestedBlocked=operationsBlocked||filesState.dirty||filesState.busy||updatesState.dirty||updatesState.busy||taskState.dirty||taskState.busy||deliveryState.dirty||deliveryState.busy||changeState.dirty||changeState.busy||rescheduleState.dirty||rescheduleState.busy||clientViewState.dirty||clientViewState.busy||allowancesState.dirty||allowancesState.busy||selectionsState.dirty||selectionsState.busy||moodBoardsState.dirty||moodBoardsState.busy||takeoffsState.dirty||takeoffsState.busy||ordersState.dirty||ordersState.busy||creditsState.dirty||creditsState.busy||scheduleState.dirty||scheduleState.busy||timeState.dirty||timeState.busy||notesState.dirty||notesState.busy||detailsState.dirty||detailsState.busy||bidsState.dirty||bidsState.busy||contractsState.dirty||contractsState.busy;
+  const [formError,setFormError]=useState("");
   const nestedBlocked=baseNestedBlocked||acceptedEstimateState.busy;
   const warnNested=useCallback(()=>setNestedWarning(true),[]);
   useProChildGuard(nestedBlocked||finishing||writeBlocked,writeBlocked?()=>setFormError(tr("Compruebe el guardado antes de salir.","Check the saved result before leaving.")):warnNested);
@@ -212,8 +242,7 @@ export function BusinessPanel({
     [selectedQuote, setSelectedQuote] = useState(
       params.get("cotizacion") || "",
     );
-  const [formError, setFormError] = useState(""),
-    [quotes, setQuotes] = useState<Quote[]>([]),
+  const [quotes, setQuotes] = useState<Quote[]>([]),
     [quoteError, setQuoteError] = useState("");
   const [visible, setVisible] = useState(20);
   const [sortKey,setSortKey]=useState<'default'|'name'|'cost'|'price'|'stock'>('default'),[sortDir,setSortDir]=useState<'asc'|'desc'>('asc');
@@ -231,7 +260,7 @@ export function BusinessPanel({
     return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh);};
   },[section,saving,editing]);
   const dataRef=useRef(data);useEffect(()=>{dataRef.current=data;},[data]);
-  const detailLoader=useRef(catalog?.detail??agenda?.detail);detailLoader.current=catalog?.detail??agenda?.detail;
+  const detailLoader=useRef(catalog?.detail??agenda?.detail);useLayoutEffect(()=>{detailLoader.current=catalog?.detail??agenda?.detail;});
   const detailParam=section==="Clientes"?"cliente":section==="Inventario"?"producto":"cita";
   async function openDetail(id:string,push=true){
     if(push&&new URL(currentCanonicalProPath(),window.location.origin).searchParams.get(detailParam)!==id){pushProParams({[detailParam]:id,editar:null,movimiento:null});return;}
@@ -273,13 +302,15 @@ export function BusinessPanel({
     // Round 9: from the job's own route this leaves the job document for the jobs list.
     pushProPath(canonical.pathname+'?'+next);
   }
-  const openDetailRef=useRef(openDetail);openDetailRef.current=openDetail;
-  useEffect(()=>{
+  // The address decides which record is open. It runs as an effect of `params`, always with this render's functions.
+  const followAddress=()=>{
     const id=params.get(detailParam);
     if(params.get("editar")||params.get("nueva")==="1"||params.get("movimiento")){setDetail(null);return;}
-    if(id)void openDetailRef.current(id,false);
+    if(id)void openDetail(id,false);
     else{detailRequest.current++;setDetail(null);setDetailBusy(false);setDetailFailed(false);}
-  },[params,detailParam]);
+  };
+  const followAddressRef=useRef(followAddress);useLayoutEffect(()=>{followAddressRef.current=followAddress;});
+  useEffect(()=>{followAddressRef.current();},[params,detailParam]);
   const key = `ccr:pro:form:${accountId}:${section}`;
   const autoClientFields=useRef<Record<string,string>>({});
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -347,7 +378,9 @@ export function BusinessPanel({
     }
     void prepare();return()=>{alive=false;};
   },[editPath,ready,key,params,editRetry,section,recoveryInput,inventoryInput]);
-  useEffect(()=>{if(inventoryInput?.inventoryWriteMode==='movement'){setStock(inventoryInput.rows[0].id);return;}const id=params.get("movimiento");stockDirty.current=false;setStock(id);if(id)void detailLoader.current?.(id);},[params,inventoryInput]);
+  const followMovement=()=>{if(inventoryInput?.inventoryWriteMode==='movement'){setStock(inventoryInput.rows[0].id);return;}const id=params.get("movimiento");stockDirty.current=false;setStock(id);if(id)void detailLoader.current?.(id);};
+  const followMovementRef=useRef(followMovement);useLayoutEffect(()=>{followMovementRef.current=followMovement;});
+  useEffect(()=>{followMovementRef.current();},[params,inventoryInput]);
   useEffect(() => {
     if(error||catalog?.loading||agenda?.loading)return;
     const node = sentinel.current;
@@ -394,7 +427,7 @@ export function BusinessPanel({
         sessionStorage.setItem(key, JSON.stringify({ ...stored, phone }));
     } catch {}
   }, [phone, editing, key, accountId,writeBlocked]);
-  useEffect(() => {
+  const suggestService=()=>{
     if (editing === "new")
       setService(
         (current) =>
@@ -403,7 +436,9 @@ export function BusinessPanel({
           data.quotes.find((q) => q.id === params.get("anterior"))?.title ||
           "",
       );
-  }, [editing, selectedQuote, quotes, data.quotes, params]);
+  };
+  const suggestServiceRef=useRef(suggestService);useLayoutEffect(()=>{suggestServiceRef.current=suggestService;});
+  useEffect(()=>{suggestServiceRef.current();},[editing, selectedQuote, quotes, data.quotes, params]);
   const navigate = navigatePro;
   // «Abrir cliente existente»: the identification itself is the only typed
   // input (lookup autofill excluded), so there is nothing manual to discard.
@@ -446,10 +481,10 @@ export function BusinessPanel({
     if(!preserveDraft)sessionStorage.removeItem(key);
     setFormError("");
   }
-  const closeCompletedInventory=useRef(()=>{});closeCompletedInventory.current=()=>{if(inventoryDone==='movement')closeStock();else closeEdit(true);};
-  useEffect(()=>{if(inventoryDone&&!inventoryBlocked){closeCompletedInventory.current();setInventoryDone(null);}},[inventoryDone,inventoryBlocked]);
-  const closeCompletedClient=useRef(()=>{});closeCompletedClient.current=()=>closeEdit(true);
-  useEffect(()=>{if(clientDone&&!clientBlocked){closeCompletedClient.current();setClientDone(false);}},[clientDone,clientBlocked]);
+  const closeCompletedInventory=useRef(()=>{});useLayoutEffect(()=>{closeCompletedInventory.current=()=>{if(inventoryDone==='movement')closeStock();else closeEdit(true);setInventoryDone(null);};});
+  useEffect(()=>{if(inventoryDone&&!inventoryBlocked)closeCompletedInventory.current();},[inventoryDone,inventoryBlocked]);
+  const closeCompletedClient=useRef(()=>{});useLayoutEffect(()=>{closeCompletedClient.current=()=>{closeEdit(true);setClientDone(false);};});
+  useEffect(()=>{if(clientDone&&!clientBlocked)closeCompletedClient.current();},[clientDone,clientBlocked]);
   useEffect(()=>{
     if(!editing&&!stock)return;
     const before=(event:Event)=>{
@@ -482,12 +517,12 @@ export function BusinessPanel({
     }
     close();
   }
-  flushPendingClose.current=()=>{
+  useLayoutEffect(()=>{flushPendingClose.current=()=>{
     const kind=pendingClose.current;if(!kind||saving||submitLock.current)return;
     pendingClose.current=null;
     if(blockedRef.current||(kind==='stock'?!stock:!editing))return;
     void requestFormClose(kind==='stock'?closeStock:closeEdit,kind==='stock'?stockDirty.current:formDirty.current);
-  };
+  };});
   // Runs after the save's own effects (clientDone/inventoryDone close the editor and clear the request first).
   useEffect(()=>{if(!saving)flushPendingClose.current();},[saving,editing,stock,closeCheck]);
   function changeOrganization(name:"group"|"category",value:string){
@@ -594,25 +629,8 @@ export function BusinessPanel({
     label: string,
     type = "text",
     required = true,
-  ) => (
-    <label className="block text-[13px] font-bold">
-      {label}{required&&<span aria-hidden className="text-red-500"> *</span>}
-      <input
-        name={name}
-        aria-label={label}
-        type={type}
-        required={required}
-        maxLength={type==="text"?({address:500,tradeName:160,group:80,category:80,unit:30,cabys:13}[name]??160):undefined}
-        inputMode={type==="number"?"decimal":undefined}
-        min={type === "number" ? 0 : undefined}
-        step={type === "number" ? "0.001" : undefined}
-        defaultValue={
-          type === "datetime-local" ? (/Z$|[+-]\d{2}:\d{2}$/.test(value(name))?agendaWallTime(value(name)):value(name).slice(0,16)) : value(name)
-        }
-        className={field+(type==="datetime-local"?" appearance-none":"")}
-      />
-    </label>
-  );
+  ) => <CampoDeTexto name={name} label={label} type={type} required={required}
+    defaultValue={type === "datetime-local" ? (/Z$|[+-]\d{2}:\d{2}$/.test(value(name))?agendaWallTime(value(name)):value(name).slice(0,16)) : value(name)} />;
   const dateField=(name:string,label:string,required:boolean)=><CrDateTimeField key={name+"-"+editing} name={name} label={label} required={required} defaultValue={/Z$|[+-]\d{2}:\d{2}$/.test(value(name))?agendaWallTime(value(name)):value(name).slice(0,16)} onCommit={()=>{const form=document.getElementById('pro-business-form');if(form instanceof HTMLFormElement)persist(form);}}/>;
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -821,7 +839,7 @@ export function BusinessPanel({
                   }
   }
   if (section === "Redes") return <SocialPanel server />;
-  const clientIdentificationField = <ClientIdentification initialValue={value("identification")} autoLookup={editing==="new"&&!clientBlocked} disabled={saving||writeBlocked} className={field} onPrefill={prefillClient} onIdentificationChange={clearClientAutofill} onExisting={id=>openEdit(id,true)}/>;
+  const clientIdentificationField = <ClientIdentification initialValue={value("identification")} autoLookup={editing==="new"&&!clientBlocked} disabled={saving||writeBlocked} onPrefill={prefillClient} onIdentificationChange={clearClientAutofill} onExisting={id=>openEdit(id,true)}/>;
   return (
     <div data-business-panel="" className="space-y-4">
       {journeyDialog}
@@ -845,7 +863,7 @@ export function BusinessPanel({
         }
       >
         <div data-pro-actions="" className="w-full">
-        {!(smallPhone&&section==="Clientes")&&<Button
+        {<Button
           size="crear"
           disabled={!ready || saving}
           className="w-full"
@@ -861,7 +879,7 @@ export function BusinessPanel({
               renderTrigger={open=><ProSectionActions><CardActionsMenu label={ux("sectionActions")} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={saving?[]:[
                 {label:tr("Importar CSV","Import CSV"),onClick:open},
                 ...(section==="Clientes"?[{label:tr("Organizar clientes (vCard, duplicados, etiquetas)","Organize customers (vCard, duplicates, tags)"),onClick:()=>pushProParams({organizarClientes:"1"})}]:[]),
-                ...(section==="Inventario"?[{label:tr("Administrar categorías","Manage categories"),onClick:()=>pushProParams({organizar:"product_category"})}]:[]),
+                ...(section==="Inventario"?[{label:tr("Agregar desde enlace","Add from link"),onClick:()=>window.dispatchEvent(new Event(PRODUCT_CLIPPER_OPEN))},{label:tr("Administrar categorías","Manage categories"),onClick:()=>pushProParams({organizar:"product_category"})}]:[]),
                 ...(list.length?[{label:tr("Exportar vista · CSV para Excel","Export view · CSV for Excel"),onClick:()=>void exportView()}]:[])
               ]}/></ProSectionActions>}/>
         )}
@@ -901,17 +919,8 @@ export function BusinessPanel({
             </>}
           </>}
           {section !== "Agenda" && <>
-          {smallPhone&&section==="Clientes"?<ProPhoneFilters active={filter==="all"?0:1} leading={<ProSearchField label={tr("Buscar registros", "Search records")} placeholder={section==="Clientes"?tr("Buscar cliente","Search customers"):tr("Producto, servicio o código","Product, service or code")} value={search} onChange={value=>{setSearch(value);setVisible(20);}}/>} trailing={<Button disabled={!ready||saving} className={PRO_ADD_BUTTON} onClick={()=>openEdit("new")}><ProAddLabel>{createLabel}</ProAddLabel></Button>}><StatusFilterTabs
-            tabs={Object.keys(labels).map((id) => ({ id }))}
-            value={filter}
-            onChange={(v) => {
-              setFilter(v);
-              setVisible(20);
-            }}
-            labelFor={(id) => labels[id as keyof typeof labels] || id}
-            variant="pills"
-            limpiable={false}
-          /></ProPhoneFilters>:<>{section==="Inventario"?<div className="space-y-2"><label className="block text-[13px] font-bold text-[#162543]">{ux("showProducts")}<select aria-label={ux("showProducts")} value={filter} onChange={event=>{setFilter(event.target.value);setVisible(20);}} className={field}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>{filter==="low"&&<p className="text-sm text-[#68778d]">{ux("replenishHint")}</p>}{proSpace&&<div data-catalog-sort className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><label className="block text-[13px] font-bold text-[#162543]">{tr("Ordenar por","Sort by")}<select aria-label={tr("Ordenar por","Sort by")} value={sortKey} onChange={event=>{setSortKey(event.target.value as typeof sortKey);setVisible(20);}} className={field}><option value="default">{tr("Orden original","Default order")}</option><option value="name">{tr("Nombre","Name")}</option><option value="cost">{tr("Costo","Cost")}</option><option value="price">{tr("Precio","Price")}</option><option value="stock">{tr("Existencias","Stock")}</option></select></label><button type="button" data-catalog-sort-dir disabled={sortKey==="default"} aria-label={tr("Invertir orden","Reverse order")} aria-pressed={sortDir==="desc"} onClick={()=>setSortDir(d=>d==="asc"?"desc":"asc")} className="min-h-11 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm font-semibold text-[#162543] disabled:opacity-50">{sortDir==="asc"?tr("Ascendente","Ascending"):tr("Descendente","Descending")}</button></div>}{proSpace&&<CatalogColumnsPicker columns={catalogColumns} onChange={setCatalogColumns}/>}</div>:<StatusFilterTabs
+          {/* One list bar at every width (contrato visual, section 3): the main action above, then the filter and the search. */}
+          {<>{section==="Inventario"?<div className="space-y-2"><div role="group" aria-label={ux("showProducts")} data-catalog-filter={filter}><PistaDeCarril><StatusFilterTabs tabs={Object.keys(labels).map(id=>({id}))} value={filter} onChange={value=>{setFilter(value);setVisible(20);}} labelFor={id=>labels[id as keyof typeof labels]||id} limpiable={false}/></PistaDeCarril></div>{filter==="low"&&<p className="text-sm text-[#68778d]">{ux("replenishHint")}</p>}{proSpace&&<FilaPlegable montada titulo={tr("Orden y datos a la vista","Order and visible details")} atributos={{"data-catalog-view-options":""}}><div className="space-y-4"><div data-catalog-sort><CampoDeLista campo="catalog-sort" label={tr("Ordenar por","Sort by")} value={sortKey==="default"?"default":`${sortKey}:${sortDir}`} onChange={value=>{const [key,dir]=value.split(":");setSortKey(key as typeof sortKey);setSortDir(dir==="desc"?"desc":"asc");setVisible(20);}} options={[{value:"default",label:tr("Orden original","Default order")},{value:"name:asc",label:tr("Nombre (A a Z)","Name (A to Z)")},{value:"name:desc",label:tr("Nombre (Z a A)","Name (Z to A)")},{value:"price:asc",label:tr("Precio (menor a mayor)","Price (low to high)")},{value:"price:desc",label:tr("Precio (mayor a menor)","Price (high to low)")},{value:"cost:asc",label:tr("Costo (menor a mayor)","Cost (low to high)")},{value:"cost:desc",label:tr("Costo (mayor a menor)","Cost (high to low)")},{value:"stock:asc",label:tr("Existencias (menos primero)","Stock (lowest first)")},{value:"stock:desc",label:tr("Existencias (más primero)","Stock (highest first)")}]}/></div><CatalogColumnsPicker columns={catalogColumns} onChange={setCatalogColumns}/></div></FilaPlegable>}</div>:<StatusFilterTabs
             tabs={Object.keys(labels).map((id) => ({ id }))}
             value={filter}
             onChange={(v) => {
@@ -955,8 +964,10 @@ export function BusinessPanel({
                 const title =
                   c?.name ||
                   (p ? [p.name,p.sku].filter(Boolean).join(" · ") : `${w?.client} · ${w?.service}`);
-                const subtitle = c
-                  ? [c.tradeName, c.group, proPhone(c.phone), c.email].filter(Boolean).join(" · ")
+                // A customer: one datum per line (trade name and group, phone, e-mail), so no «·» hangs at the end of a line; a
+                // long e-mail breaks at the «@», never in the middle of a word.
+                const subtitle: ReactNode = c
+                  ? <>{[c.tradeName, c.group].filter(Boolean).length>0&&<span className="block">{[c.tradeName, c.group].filter(Boolean).join(" · ")}</span>}{c.phone&&<span className="block">{proPhone(c.phone)}</span>}{c.email&&<span className="block">{c.email.split("@")[0]}<wbr/>{c.email.includes("@")?"@"+c.email.split("@").slice(1).join("@"):""}</span>}</>
                   : p
                     ? proSpace
                       ? [p.itemType==="service"?tr("Servicio","Service"):catalogColumns.includes("stock")?`${p.stock} ${p.unit||tr("unidades", "units")}`:"",
@@ -1035,6 +1046,8 @@ export function BusinessPanel({
 
         </>
       )}
+      {/* «Servicios frecuentes» live inside «Productos y servicios» (audit 2026-12-25, section 5): one row that opens them. */}
+      {section==="Inventario"&&ready&&<button type="button" data-catalog-frequent-services onClick={()=>navigate("quotes",{plantillaServicios:"1"})} className={TOOLS_ROW}><span aria-hidden className={rowIconTono("hielo")}><Repeat/></span><span className="min-w-0 flex-1 break-words">{tr("Servicios frecuentes","Frequent services")}<span className="mt-0.5 block text-[13px] font-normal leading-5 text-[#52627a]">{tr("Lo que cotiza seguido, listo para agregar a una cotización.","What you quote often, ready to add to a quote.")}</span></span><ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#b6c4d4]"/></button>}
       </>}
       {detail && !params.get("fiscalCliente") && (
         <ProFormFooterProvider scope={{actorId:accountId,workId:appointment?.id??detail,view:params.get("vistaTrabajo")??"summary"}} enabled={!!appointment&&params.get("vistaTrabajo")==="updates"&&!filesState.dirty&&!filesState.busy}>
@@ -1100,7 +1113,7 @@ export function BusinessPanel({
                   </Button>
                 </div>
               )}
-              {catalog && <><ClientAccountStatement key={"statement:"+customer.id} clientId={customer.id}/><details data-client-fiscal-options className="rounded-xl border border-[#d7e1ea] p-3"><summary className="cursor-pointer text-sm font-semibold">{simple("invoiceOptional")}</summary><div className="mt-3"><Button type="button" variant="secondary" onClick={()=>pushProParams({fiscalCliente:customer.id})}>{tr("Datos para facturas","Invoice details")}</Button></div></details></>}
+              {catalog && <><ClientAccountStatement key={"statement:"+customer.id} clientId={customer.id}/><FilaPlegable montada titulo={simple("invoiceOptional")} atributos={{"data-client-fiscal-options":""}}><div className="mt-3"><Button type="button" variant="secondary" onClick={()=>pushProParams({fiscalCliente:customer.id})}>{tr("Datos para facturas","Invoice details")}</Button></div></FilaPlegable></>}
               {catalog && proSpace && !customer.archived && <ClientWorkAccess key={"access:"+customer.id} clientId={customer.id}/>}
               {catalog && <ClientPending key={"pending:"+customer.id} clientId={customer.id} onRequest={id=>navigate("pro_agenda",{citaSolicitud:id})} onWork={id=>navigate("pro_agenda",{cita:id})} onQuote={(id,legacy)=>navigate("quotes",{cotizacion:id,volverCliente:currentProPath(),...(legacy?{legacy:"1"}:{})})}/>}
               {/* B6 (2026-11-12) + Ronda 4B: «Trabajos y saldos» is visible while the account-scoped
@@ -1111,24 +1124,12 @@ export function BusinessPanel({
               {catalog ? <ClientHistory key={customer.id} clientId={customer.id} onWork={id=>navigate("pro_agenda",{cita:id})} onQuote={(id,legacy)=>navigate("quotes",{cotizacion:id,volverCliente:currentProPath(),...(legacy?{legacy:"1"}:{})})}/> : <>
               <h3 className="font-bold">{tr("Cotizaciones", "Quotes")}</h3>
               {clientQuotes(customer.id).map((q) => (
-                <button
-                  key={q.id}
-                  className="block w-full rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[15px] text-[#162543]"
-                  onClick={() => navigate("quotes", { cotizacion: q.id })}
-                >
-                  {q.title} · {money(q.total)}
-                </button>
+                <FilaDeRegistro key={q.id} icono={FileSignature} titulo={q.title} dato={money(q.total)} onClick={() => navigate("quotes", { cotizacion: q.id })} />
               ))}
               {data.quotes
                 .filter((q) => q.clientId === customer.id)
                 .map((q) => (
-                  <button
-                    key={q.id}
-                    className="block w-full rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[15px] text-[#162543]"
-                    onClick={() => navigate("quotes", { cotizacion: q.id })}
-                  >
-                    {q.title}
-                  </button>
+                  <FilaDeRegistro key={q.id} icono={FileSignature} titulo={q.title} onClick={() => navigate("quotes", { cotizacion: q.id })} />
                 ))}
               {!clientQuotes(customer.id).length &&
                 !data.quotes.some((q) => q.clientId === customer.id) && (
@@ -1140,14 +1141,9 @@ export function BusinessPanel({
               {data.work
                 .filter((w) => w.clientId === customer.id)
                 .map((w) => (
-                  <button
-                    type="button" key={w.id} data-client-work={w.id} disabled={nestedBlocked}
-                    aria-label={tr("Abrir proyecto","Open job")+": "+w.service}
-                    onClick={()=>{if(!nestedBlocked)navigate("pro_agenda",{cita:w.id});}}
-                    className="block w-full rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[15px] text-[#52627a] hover:bg-[#f7fafc] disabled:opacity-50"
-                  >
-                    {w.service} · {date(w.start)} · {proSpace?<WorkPhaseText workId={w.id} fallback={workStatus(w)}/>:workStatus(w)}
-                  </button>
+                  <FilaDeRegistro key={w.id} icono={CalendarDays} atributos={{"data-client-work":w.id}} disabled={nestedBlocked}
+                    nombreAccesible={tr("Abrir proyecto","Open job")+": "+w.service} titulo={w.service} detalle={<>{date(w.start)} · {proSpace?<WorkPhaseText workId={w.id} fallback={workStatus(w)}/>:workStatus(w)}</>}
+                    onClick={()=>{if(!nestedBlocked)navigate("pro_agenda",{cita:w.id});}} />
                 ))}
               {!data.work.some((w) => w.clientId === customer.id) && (
                 <p className="text-sm text-[#68778d]">
@@ -1175,7 +1171,7 @@ export function BusinessPanel({
               {proSpace&&<CatalogItemSpecs key={"specs:"+product.id} productId={product.id}/>}
               {proSpace&&<CatalogItemPricing key={"pricing:"+product.id} productId={product.id}/>}
               {proSpace&&<CatalogItemKind key={"kind:"+product.id} productId={product.id}/>}
-              {product.cabys&&<details className="rounded-2xl border border-[#e5e7eb] p-4" data-product-detail-fiscal-reference><summary className="cursor-pointer font-bold text-[#162543]">{tr("Referencia fiscal","Tax reference")}</summary><p className="mt-4 break-words text-sm text-[#52627a]">{tr("Código CABYS","CABYS code")}: {product.cabys}</p></details>}
+              {product.cabys&&<FilaPlegable montada titulo={tr("Referencia fiscal","Tax reference")} atributos={{"data-product-detail-fiscal-reference":""}}><p className="mt-4 break-words text-sm text-[#52627a]">{tr("Código CABYS","CABYS code")}: {product.cabys}</p></FilaPlegable>}
               {!product.archived && product.itemType!=="service" && (
                 <Button
                   onClick={() => {
@@ -1241,8 +1237,8 @@ export function BusinessPanel({
                 </Button>
               )}
               </div>
-              {agenda&&<details data-job-tools className="rounded-xl border border-[#d7e1ea] p-3"><summary className="cursor-pointer text-sm font-semibold">{simple("moreJobTools")}</summary><div className="mt-3 flex flex-wrap gap-2"><InvoiceDraftAction kind="work" sourceId={appointment.id} secondary={false} disabled={nestedBlocked||appointment.cancelled}/>
-              {agenda&&<Button variant="secondary" disabled={nestedBlocked} onClick={()=>pushProParams({vistaTrabajo:"costs"})}>{tr("Ver costos y resultado","View costs and result")}</Button>}</div></details>}
+              {agenda&&<FilaPlegable montada titulo={simple("moreJobTools")} atributos={{"data-job-tools":""}}><div className="mt-3 flex flex-wrap gap-2"><InvoiceDraftAction kind="work" sourceId={appointment.id} secondary={false} disabled={nestedBlocked||appointment.cancelled}/>
+              {agenda&&<Button variant="secondary" disabled={nestedBlocked} onClick={()=>pushProParams({vistaTrabajo:"costs"})}>{tr("Ver costos y resultado","View costs and result")}</Button>}</div></FilaPlegable>}
               {agenda&&accountId&&<WorkAcceptedEstimate key={accountId+":"+appointment.id} actor={accountId} workId={appointment.id} blocked={baseNestedBlocked||saving||finishing||!!editing} onStateChange={setAcceptedEstimateState}/>}
               {agenda&&appointment.bookingClientId&&/^[0-9a-f-]{36}$/i.test(appointment.id)&&<AppointmentReschedule key={"reschedule:"+appointment.id} requestId={appointment.id} optional readOnly={appointment.cancelled||appointment.stage==="completed"} onStateChange={setRescheduleState}/>}
               </>} costs={agenda&&accountId&&appointment.clientId?<ClientOperations key={"work-account:"+appointment.id} accountId={accountId} clientId={appointment.clientId} embeddedWorkId={appointment.id} archived={false} onBlockedChange={setOperationsBlocked} onChanged={reload} onQuote={(id,legacy)=>navigate("quotes",{cotizacion:id,volverCliente:currentProPath(),...(legacy?{legacy:"1"}:{})})}/>:null}
@@ -1311,23 +1307,23 @@ export function BusinessPanel({
                 />
                 <ProMoreOptions>
                 {smallPhone&&clientIdentificationField}
-                <details className="rounded-2xl border border-[#e5e7eb] p-4"><summary className="cursor-pointer font-bold text-[#162543]">{tr("Datos del negocio (opcionales)","Business details (optional)")}</summary><div className="mt-4 grid gap-4">{input("tradeName",tr("Nombre comercial","Trading name"),"text",false)}<OrganizationSelect kind="client_group" name="group" value={value("group")} label={tr("Grupo de clientes","Customer group")} disabled={saving} onChange={next=>changeOrganization("group",next)}/>{input("address",tr("Dirección","Address"),"text",false)}</div></details>
+                <FilaPlegable montada titulo={tr("Datos del negocio (opcionales)","Business details (optional)")}><div className="mt-4 grid gap-4">{input("tradeName",tr("Nombre comercial","Trading name"),"text",false)}<OrganizationSelect kind="client_group" name="group" value={value("group")} label={tr("Grupo de clientes","Customer group")} disabled={saving} onChange={next=>changeOrganization("group",next)}/>{input("address",tr("Dirección","Address"),"text",false)}</div></FilaPlegable>
                 <label className="block text-[13px] font-bold">
                   {tr("Notas", "Notes")}
-                  <textarea
+                  <span className="mt-1 block"><Textarea
                     name="notes"
                     aria-label={tr("Notas","Notes")}
                     defaultValue={value("notes")}
                     maxLength={2000}
-                    className={field}
-                  />
+                    className="text-[15px]"
+                  /></span>
                 </label>
                 </ProMoreOptions>
               </>
             )}
             {section === "Inventario" && (
               <>
-                {editing==="new"?<label className="block text-[13px] font-bold">{tr("Tipo de registro","Item type")}<select name="itemType" aria-label={tr("Tipo de registro","Item type")} value={catalogItemType} onChange={e=>setCatalogItemType(e.target.value as "product"|"service")} className={field}><option value="product">{tr("Producto","Product")}</option><option value="service">{tr("Servicio","Service")}</option></select></label>:<p className="text-sm text-[#68778d]">{catalogItemType==="service"?tr("Servicio · sin control de existencias","Service · no stock tracking"):tr("Producto · con control de existencias","Product · stock tracking")}</p>}
+                {editing==="new"?<div role="group" aria-label={tr("Tipo de registro","Item type")} className="space-y-1"><p className="text-[13px] font-bold">{tr("Tipo de registro","Item type")}</p><StatusFilterTabs tabs={[{id:"product"},{id:"service"}]} value={catalogItemType} onChange={value=>setCatalogItemType(value as "product"|"service")} labelFor={id=>id==="service"?tr("Servicio","Service"):tr("Producto","Product")} variant="pills" limpiable={false}/><input type="hidden" name="itemType" value={catalogItemType}/></div>:<p className="text-sm text-[#68778d]">{catalogItemType==="service"?tr("Servicio · sin control de existencias","Service · no stock tracking"):tr("Producto · con control de existencias","Product · stock tracking")}</p>}
                 {input("name", tr("Nombre", "Name"))}
                 {input(
                   "price",
@@ -1343,50 +1339,27 @@ export function BusinessPanel({
                   )}
                 {catalogItemType!=="service"&&input("minimum", tr("Mínimo", "Minimum"), "number", false)}
                 {input("cost", tr("Costo unitario ₡", "Unit cost ₡"), "number", false)}
-                <details className="rounded-2xl border border-[#e5e7eb] p-4"><summary className="cursor-pointer font-bold text-[#162543]">{tr("Datos del catálogo (opcionales)","Catalog details (optional)")}</summary><div className="mt-4 grid gap-4">{input("sku",tr("Código","Code"),"text",false)}<OrganizationSelect kind="product_category" name="category" value={value("category")} label={tr("Categoría","Category")} disabled={saving} onChange={next=>changeOrganization("category",next)}/>{input("unit",tr("Unidad de medida","Unit of measure"),"text",false)}</div></details><details className="rounded-2xl border border-[#e5e7eb] p-4" data-product-fiscal-reference><summary className="cursor-pointer font-bold text-[#162543]">{tr("Referencia fiscal (opcional)","Tax reference (optional)")}</summary><div className="mt-4">{input("cabys",tr("Código CABYS","CABYS code"),"text",false)}</div><p className="mt-3 text-xs text-[#68778d]">{tr("CABYS se guarda como referencia; no valida la clasificación ni emite una factura.","CABYS is saved for reference; this does not validate the classification or issue an invoice.")}</p></details>
+                <FilaPlegable montada titulo={tr("Datos del catálogo (opcionales)","Catalog details (optional)")}><div className="mt-4 grid gap-4">{input("sku",tr("Código","Code"),"text",false)}<OrganizationSelect kind="product_category" name="category" value={value("category")} label={tr("Categoría","Category")} disabled={saving} onChange={next=>changeOrganization("category",next)}/>{input("unit",tr("Unidad de medida","Unit of measure"),"text",false)}</div></FilaPlegable><FilaPlegable montada titulo={tr("Referencia fiscal (opcional)","Tax reference (optional)")} atributos={{"data-product-fiscal-reference":""}}><div className="mt-4">{input("cabys",tr("Código CABYS","CABYS code"),"text",false)}</div><p className="mt-3 text-xs text-[#68778d]">{tr("CABYS se guarda como referencia; no valida la clasificación ni emite una factura.","CABYS is saved for reference; this does not validate the classification or issue an invoice.")}</p></FilaPlegable>
               </>
             )}
             {section === "Agenda" && (
               <>
                 {agenda?<CatalogSelect kind="clients" label={tr("Cliente","Customer")} name="clientId" required value={clientId} selected={data.clients.find(c=>c.id===clientId)} onRows={agenda.clients} onChange={c=>{setClientId(c?.id||"");setSelectedQuote("");setLegacyQuote("");}}/>:<>
-                <label className="block text-[13px] font-bold">
-                  {tr("Cliente", "Customer")}
-                  <select
-                    aria-label={tr("Cliente", "Customer")}
-                    name="clientId"
-                    value={clientId}
-                    required
-                    onChange={(e) => {
-                      setClientId(e.target.value);
-                      setSelectedQuote("");
-                      setLegacyQuote("");
-                    }}
-                    className={field}
-                  >
-                    <option value="">
-                      {tr("Seleccione un cliente", "Choose a customer")}
-                    </option>
-                    {data.clients
-                      .filter((c) => !c.archived || c.id === row?.clientId)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                <CampoDeLista name="clientId" campo="appointment-client" label={tr("Cliente", "Customer")} value={clientId} placeholder={tr("Seleccione un cliente", "Choose a customer")}
+                  onChange={(value) => { setClientId(value); setSelectedQuote(""); setLegacyQuote(""); }}
+                  options={data.clients.filter((c) => !c.archived || c.id === row?.clientId).map((c) => ({ value: c.id, label: c.name }))} />
                 </>}
                 <label className="block text-[13px] font-bold">
                   {tr("Proyecto", "Work")}
-                  <input
+                  <span className="mt-1 block"><Input
                     name="service"
                     required
                     maxLength={160}
                     placeholder={tr("Ej.: Pintura de fachada","E.g. Exterior painting")}
                     value={service}
                     onChange={(e) => setService(e.target.value)}
-                    className={field}
-                  />
+                    className="text-[15px]"
+                  /></span>
                 </label>
                 {dateField("start",tr("Inicio · Costa Rica", "Start · Costa Rica"),!allowEmptyWorkDates)}
                 {dateField("end",tr("Final · Costa Rica", "End · Costa Rica"),!allowEmptyWorkDates)}
@@ -1400,46 +1373,9 @@ export function BusinessPanel({
                   value={selectedQuote}
                 />
                 {agenda?<AppointmentQuoteSelect clientId={clientId} value={selectedQuote?"quote:"+selectedQuote:legacyQuote} onRows={rows=>{for(const row of rows)if(!row.legacy)agenda.quote({...row,id:row.id.replace(/^quote:/,"")});const chosen=rows.find(r=>r.id===(selectedQuote?"quote:"+selectedQuote:legacyQuote));if(chosen&&editing==="new")setService(current=>current||chosen.title);}} onChange={q=>{setSelectedQuote(q&&!q.legacy?q.id.replace(/^quote:/,""):"");setLegacyQuote(q?.legacy?q.id:"");if(q&&!service)setService(q.title);}}/>:<>
-                <label className="block text-[13px] font-bold">
-                  {tr(
-                    "Cotización aceptada (opcional)",
-                    "Accepted quote (optional)",
-                  )}
-                  <select
-                    aria-label={tr(
-                      "Cotización aceptada (opcional)",
-                      "Accepted quote (optional)",
-                    )}
-                    value={
-                      selectedQuote ? "quote:" + selectedQuote : legacyQuote
-                    }
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setSelectedQuote(
-                        value.startsWith("quote:") ? value.slice(6) : "",
-                      );
-                      setLegacyQuote(value.startsWith("quote:") ? "" : value);
-                    }}
-                    className={field}
-                  >
-                    <option value="">{tr("Sin cotización", "No quote")}</option>
-                    {quoteOptions.map((q) => (
-                      <option key={q.id} value={"quote:" + q.id}>
-                        {q.title}
-                      </option>
-                    ))}
-                    {data.quotes
-                      .filter(
-                        (q) =>
-                          q.status === "accepted" && q.clientId === clientId,
-                      )
-                      .map((q) => (
-                        <option key={q.id} value={q.id}>
-                          {q.title}
-                        </option>
-                      ))}
-                  </select>
-                </label>                </>}
+                <CampoDeLista campo="appointment-quote" label={tr("Cotización aceptada (opcional)", "Accepted quote (optional)")} value={selectedQuote ? "quote:" + selectedQuote : legacyQuote}
+                  onChange={(value) => { setSelectedQuote(value.startsWith("quote:") ? value.slice(6) : ""); setLegacyQuote(value.startsWith("quote:") ? "" : value); }}
+                  options={[{ value: "", label: tr("Sin cotización", "No quote") }, ...quoteOptions.map((q) => ({ value: "quote:" + q.id, label: q.title ?? "" })), ...data.quotes.filter((q) => q.status === "accepted" && q.clientId === clientId).map((q) => ({ value: q.id, label: q.title }))]} />                </>}
                 </ProMoreOptions>
 
               </>
@@ -1491,33 +1427,23 @@ export function BusinessPanel({
           >
             {inventoryBlocked&&<p data-inventory-write-recovery role="status">{saving?tr("Guardando…","Saving…"):tr("Compruebe el guardado antes de continuar.","Check the saved result before continuing.")}</p>}
             <fieldset disabled={saving||inventoryBlocked} className="space-y-4">
-            <label className="block font-bold">
-              {tr("Tipo de movimiento", "Movement type")}
-              <select
-                aria-label={tr("Tipo de movimiento", "Movement type")}
-                name="kind"
-                defaultValue={(inventoryInput?.movements[0]?.delta??0)<0?"out":"in"}
-                className={field}
-              >
-                <option value="in">{tr("Entrada", "Stock in")}</option>
-                <option value="out">{tr("Salida", "Stock out")}</option>
-              </select>
-            </label>
+            <CampoDeLista name="kind" campo="movement-kind" label={tr("Tipo de movimiento", "Movement type")} defaultValue={(inventoryInput?.movements[0]?.delta??0)<0?"out":"in"}
+              options={[{ value: "in", label: tr("Entrada", "Stock in") }, { value: "out", label: tr("Salida", "Stock out") }]} />
             <label className="block font-bold">
               {tr("Cantidad", "Quantity")}
-              <input
+<span className="mt-1 block">              <Input
                 name="quantity"
                 defaultValue={inventoryInput?.movements[0]?Math.abs(inventoryInput.movements[0].delta):undefined}
                 type="number"
                 min="0.001"
                 step="0.001"
                 required
-                className={field}
-              />
+                className="text-[15px]"
+              /></span>
             </label>
             <label className="block font-bold">
               {tr("Motivo del movimiento", "Movement reason")}
-              <input name="reason" defaultValue={inventoryInput?.movements[0]?.reason} required maxLength={160} className={field} />
+              <span className="mt-1 block"><Input name="reason" defaultValue={inventoryInput?.movements[0]?.reason} required maxLength={160} className="text-[15px]" /></span>
             </label>
             </fieldset>
           </form>

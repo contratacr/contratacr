@@ -5,7 +5,15 @@ const TIPOS = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", 
 // iPhone pedirlo cierra la app. Desde la 1.0.14 la app agrega «ContrataCRMic/1» a su user agent: solo ahí se ofrece. Mismo criterio que isNativeAppRuntime (use-native-app.ts), sin importar Capacitor.
 export const esAppNativa = () => typeof window !== "undefined" && (Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) || document.documentElement.classList.contains("ccr-native-app"));
 
-const appSinMicrofono = () => esAppNativa() && !/\bContrataCRMic\/\d/.test(navigator.userAgent);
+const CON_MICROFONO = /\bContrataCRMic\/\d/;
+const appSinMicrofono = () => esAppNativa() && !CON_MICROFONO.test(navigator.userAgent);
+/** The same rule read from the request, for the server: it marks <html> so the microphone is in the first paint or is not there at all. */
+export const appSinMicrofonoSegun = (esApp: boolean, userAgent: string | null | undefined) => esApp && !CON_MICROFONO.test(userAgent ?? "");
+
+/** One microphone set-up for dictation and voice notes: a single channel is all speech needs (plain values are preferences, never a reason to fail). */
+export const AUDIO_DE_VOZ = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } as const satisfies MediaTrackConstraints;
+/** People tap "stop" while the last syllable is still sounding: the recorder keeps listening this long after the tap. */
+export const COLA_MS = 200;
 
 /** null = this browser cannot record; "" = it records with its own default type. */
 export function tipoDeGrabacion(): string | null {

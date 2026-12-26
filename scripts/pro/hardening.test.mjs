@@ -62,7 +62,8 @@ test('store failure: fail closed (503) for public/token buckets, fail open for t
   }
  }finally{console.error=restore;reply={data:{allowed:true,retryAfter:0},error:null};}
  assert.equal(RL.rateLimitFailsOpen('analytics'),true);assert.equal(RL.rateLimitFailsOpen('dir-review'),false);
- assert.equal(RL.rateLimitFailsOpen('project-invitation-ip'),false);assert.equal(RL.rateLimitFailsOpen('ai-11111111-1111-4111-8111-111111111111'),true);
+ assert.equal(RL.rateLimitFailsOpen('project-invitation-ip'),false);
+ for(const b of ['offers','quotes','job-posts','direct-chat','dir-message-send','dir-messages-reply'])assert.equal(RL.rateLimitFailsOpen(b+'-11111111-1111-4111-8111-111111111111'),false,b);assert.equal(RL.rateLimitFailsOpen('ai-11111111-1111-4111-8111-111111111111'),true);
 });
 
 test('missing limiter secret fails closed instead of storing unkeyed digests',async()=>{

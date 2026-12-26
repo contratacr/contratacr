@@ -106,7 +106,8 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
       const role = data.user?.user_metadata?.role as string | undefined;
       const isProfessional = role === "professional";
       writeStoredMode(isProfessional ? "offer" : "use");
-      router.push(withBar(isProfessional ? "/dashboard/profesional?mode=offer" : "/dashboard/profesional?mode=use"));
+      // replace: the code screen is done; «atrás» from the panel must not show it again.
+      router.replace(withBar(isProfessional ? "/dashboard/profesional?mode=offer" : "/dashboard/profesional?mode=use"));
     }
   }
 

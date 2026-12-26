@@ -1,6 +1,8 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useState } from "react";
+import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X, Flag, AlertCircle, ShieldAlert } from "lucide-react";
@@ -58,7 +60,13 @@ export function ReportProfileModal({ professionalName, professionalSlug, targetT
 
   // Al cerrar el «Reporte enviado», si además bloqueó, la pantalla reacciona
   // (la ficha pasa a «Bloqueaste a este usuario»; un tablero vuelve atrás).
-  const cerrar = () => { if (bloqueado) bloqueo?.onBloqueado?.(); onClose(); };
+  // Back closes the window instead of leaving the page with it open. After a block the screen may move to another page
+  // (a board goes back to its list): the entry of this window leaves first, or that step back would cancel the move.
+  const soltar = usePasosConAtras({ camino: [0], alVolver: () => cerrar() });
+  function cerrar() {
+    if (!bloqueado) { onClose(); return; }
+    soltar(() => { bloqueo?.onBloqueado?.(); onClose(); });
+  }
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", handler);
@@ -114,7 +122,7 @@ export function ReportProfileModal({ professionalName, professionalSlug, targetT
   if (sent) {
     // Enviado: tarjeta centrada (6-oct-2026). El aviso corto no es una hoja.
     return createPortal(
-      <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4" onClick={cerrar}>
+      <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4" onClick={cerrar}><CandadoDeFondo />
         <div className="app-centered-modal relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reporte-enviado-titulo">
           <SuccessIcon size={56} className="mx-auto" />
           <p id="reporte-enviado-titulo" className="mt-4 text-lg font-semibold text-[#162543]">{t("sentTitle")}</p>
@@ -132,7 +140,7 @@ export function ReportProfileModal({ professionalName, professionalSlug, targetT
   }
 
   return createPortal(
-    <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[1500] flex items-end justify-center bg-black/50 sm:items-center sm:px-4" onClick={cerrar}>
+    <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[1500] flex items-end justify-center bg-black/50 sm:items-center sm:px-4" onClick={cerrar}><CandadoDeFondo />
       <div
         className="app-bottom-sheet app-sheet-compact relative max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white shadow-2xl sm:max-w-[440px] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}

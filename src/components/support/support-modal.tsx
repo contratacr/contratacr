@@ -34,7 +34,7 @@ export function SupportModal({ onClose, onSubmitted }: { onClose: () => void; on
   useCerrarConAtras(true, onClose);
 
   return (
-    <Modal onClose={onClose} title={t("headerTitle")} subtitle={t("headerSubtitle")} size="lg" closeLabel={t("close")} mobilePresentation="fullscreen" bodyClassName="bg-white py-5 sm:pb-0">
+    <Modal historial={false} onClose={onClose} title={t("headerTitle")} subtitle={t("headerSubtitle")} size="lg" closeLabel={t("close")} mobilePresentation="fullscreen" bodyClassName="bg-white py-5 sm:pb-0">
       {doneEmail === null ? (
         <SupportForm onCancel={onClose} onSuccess={(email) => (onSubmitted ? onSubmitted(email) : setDoneEmail(email))} />
       ) : (

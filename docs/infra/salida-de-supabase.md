@@ -1,6 +1,6 @@
 # Salir de Supabase: qué queda y en qué orden
 
-Fecha: 2026-12-22. Conteos leídos del código (`src/`) y de las migraciones, no de la base: el número real de tablas y funciones vivas hay que sacarlo de test antes de empezar. El directorio de negocios se mueve aparte (`directorio-d1.md`).
+Fecha: 2026-12-22. Conteos leídos del código (`src/`) y de las migraciones, no de la base: el número real de tablas y funciones vivas hay que sacarlo de test antes de empezar. El directorio de negocios se mueve aparte (`directorio-d1.md`). Lo que falta por pantalla, y lo que sigue, está en `lo-que-queda-en-supabase.md`.
 
 ## 1. Lo que hay que saber primero
 
@@ -24,14 +24,14 @@ Fecha: 2026-12-22. Conteos leídos del código (`src/`) y de las migraciones, no
 | Solicitudes, cotizaciones, empleos | `projects`, `proposals`, `quotes`, `job_*`, `whatsapp_contact_followups` | 94 / 48 | cliente, profesional, panel | D1 |
 | Soporte, reportes, moderación | `support_*`, `reports`, `moderation_*`, `provider_*`, `trabajos_reportados` | 60 / 39 | persona afectada, panel | D1 |
 | Correo y medición | `email_*`, `growth_*`, `interaction_events`, `app_journey_events`, `client_errors`, `admin_*`, `user_action_audit`, `price_*` | resto | servidor y cron | D1; eventos a Analytics Engine |
-| Directorio | 26 tablas `dir_*` en código (74 en migraciones) | 119 / 5 | público, dueños, panel | D1 (lectura en curso) |
+| Directorio | 26 tablas `dir_*` en código (74 en migraciones) | 119 / 5 | público, dueños, panel | D1 (lectura en curso; inventario en `resenas-d1.md`, sección 7) |
 | Pro | 39 tablas `pro_*` en código (614 en migraciones) | 118 / 36 | equipo de cada negocio | A o B |
 
 ## 3. Lo que no son tablas
 
 | Uso | Cuánto | Pasa a |
 |---|---|---|
-| **Cuentas** (Auth): correo y clave, Google, Apple, códigos por correo, enlace de cuentas, doble factor | 97 `getUser`, 45 usos de administrador de cuentas | Sesiones propias en el Worker (cookie firmada + tabla en D1). Se exportan las claves cifradas (bcrypt) y los factores TOTP: nadie cambia la clave, todos vuelven a entrar una vez |
+| **Cuentas** (Auth): correo y clave, Google, Apple, códigos por correo, enlace de cuentas, doble factor | 97 `getUser`, 45 usos de administrador de cuentas | Sesiones propias en el Worker (cookie firmada + tabla en D1). Se exportan las claves cifradas (bcrypt) y los factores TOTP: nadie cambia la clave ni vuelve a entrar: las sesiones abiertas siguen (ensayado en local, `cuentas-d1.md`) |
 | **RLS**: 179 políticas escritas más las creadas por bucle, y `enforce_session_mfa` en cada llamada | toda la base | Una sola capa de acceso en el servidor que exige persona, permiso y doble factor. Con pruebas de «otra cuenta no puede» antes de mover cada área |
 | **Tiempo real**: 3 canales (avisos, conversaciones, hilo abierto) | 3 archivos (`shared-channel.ts`, `notifications-live.ts`, la bandeja) | Durable Objects con WebSocket en hibernación |
 | **Archivos** (Storage): 15 depósitos o más (chat, soporte, CV, reclamos, fotos, logos, 7 de Pro) | 80 usos | R2 privado; las direcciones firmadas pasan a una ruta del Worker que revisa el permiso |
@@ -47,15 +47,15 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 |---|---|---|---|
 | 0 | Respaldo completo (`pg_dump` y archivos) y ensayo de restaurarlo | S | — |
 | 1 | Límites de uso a Durable Objects. Listo en código, apagado: `docs/pro/rate-limits.md`, "Durable Objects" | S | variable apagada: vuelve la función SQL; los contadores duran minutos |
-| 2 | Terminar el directorio en D1, también sus escrituras | L | `DIRECTORY_D1_READ=0` |
-| 3 | Archivos a R2: se copia, se escribe en los dos, se lee de R2 con respaldo en Supabase | M | leer otra vez de Supabase; siguen los dos al día |
-| 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor). **Hecho en código:** avisos, favoritos, currículums y borrador de postulación (sección 8). Faltan perfiles y profesionales | M | revertir el commit; no se movieron datos |
-| 5 | Catálogo, eventos, correo y auditoría a D1 | M | escritura doble; variable de lectura a Supabase |
-| 6 | Tiempo real a Durable Objects | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
-| 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos, reseñas, avisos y chat a D1 | L | escritura doble con comparación cada minuto; variable por área |
-| 8 | Pro (camino A o B) | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
+| 2 | Terminar el directorio en D1, también sus escrituras. **Código listo y apagado:** búsqueda y ficha sin sesión (`directorio-d1.md`) y, con su escritura doble, las reseñas (`resenas-d1.md`), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas y visitas (`preguntas-d1.md`), las colas del panel (`colas-d1.md`), las reservas y mensajes al negocio (`contactos-d1.md`) los reclamos y encargados (`reclamos-d1.md`), los anuncios públicos (`anuncios-d1.md`) y los precios de la ficha con su cola (`precios-d1.md`). Se enciende con `encender-d1-en-test.md`. Lo que falta, en orden, está en la sección 7 de `resenas-d1.md`; y los contadores de visitas (`contadores-do.md`, apagados) | L | `DIRECTORY_D1_READ=0`; reseñas, `REVIEWS_D1_READ=0`; guardados, `SAVED_D1_READ=0`; ficha, `PLACE_D1_READ=0`; negocio, `BUSINESS_D1_READ=0`; preguntas, `QUESTIONS_D1_READ=0`; colas, `QUEUES_D1_READ=0`; reservas y mensajes, `CONTACTS_D1_READ=0`; reclamos, `CLAIMS_D1_READ=0`; anuncios, `LISTINGS_D1_READ=0`; precios, `PRICES_D1_READ=0` |
+| 3 | Archivos a R2: se copia, se escribe en los dos, se lee de R2 con respaldo en Supabase. Código listo y apagado: `archivos-r2.md` | M | leer otra vez de Supabase; siguen los dos al día |
+| 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor). **Hecho en código:** avisos, favoritos, currículums, borrador de postulación, cuentas y fichas profesionales (sección 8) | M | revertir el commit; no se movieron datos |
+| 5 | Catálogo, eventos, correo y auditoría a D1. Código listo y apagado para el catálogo completo, `client_errors`, `email_bajas` y `user_action_audit`: `areas-d1.md`. Los eventos de uso y medición, el estado de los envíos y los costos, también listos y apagados: `actividad-d1.md`. La cola y el cupo de correo se mudan la noche del cambio (ahí se explica) | M | Supabase sigue mandando y completo; variable de lectura por área |
+| 6 | Tiempo real a Durable Objects. Código listo y apagado para mensajes y avisos: `tiempo-real-do.md`. Falta que avisen al instante los avisos que solo escribe SQL (van con el paso 7) | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
+| 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos y promociones (lo público ya tiene copia, apagada: `tableros-d1.md`), reseñas, avisos y chat a D1. Avisos: copia lista y apagada, `avisos-d1.md`. Chat: copia para leer lista y apagada, `chat-d1.md`; escribir sigue en Supabase. Solicitudes y propuestas de cada persona: copia para leer lista y apagada, `solicitudes-d1.md`. Empleos y postulaciones de cada persona: copia para leer lista y apagada, `empleos-d1.md`. Lo que cada persona guarda: copia para leer, `favoritos-d1.md`, y escritura primero en D1, `escrituras-d1.md`, listas y apagadas. Contactos por confirmar: copia para leer, y el contacto nuevo primero en D1, listas y apagadas, `seguimientos-d1.md`. Votos de las reseñas de profesionales: copia para leer y escritura primero en D1, listas y apagadas, `votos-d1.md`. Estadísticas, cotizaciones y soporte: copia para leer lista y apagada, `cuenta-d1.md`. Direcciones antiguas y enlaces con negocios: lista y apagada, `enlaces-d1.md` | L | escritura doble con comparación cada minuto; variable por área |
+| 8 | Pro (camino A o B). Inventario, costos y recomendación, B con un plan gratis mientras no esté abierto: `pro-a-cloudflare.md`. Cuánto pide cada pantalla y el orden por porciones: `pro-en-supabase.md` | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
 | 8b | Puerta única de sesión y verificación local del token. **Hecho en código**; la verificación local está apagada (sección 7) | S | variable apagada; la puerta, revirtiendo el commit |
-| 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar | L | seguir aceptando la sesión de Supabase durante el ensayo |
+| 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar. **Plan, código para traer y revisar, y ensayo local hechos, sin conectar:** `cuentas-d1.md` | L | seguir aceptando la sesión de Supabase durante el ensayo |
 | 10 | **La noche del cambio:** mantenimiento, última copia, comparar conteos y sumas por tabla, encender, probar, abrir | S | ver abajo |
 
 **Regreso la misma noche:** Supabase queda intacto y sin escrituras nuevas. Mientras el sitio esté en mantenimiento, volver es cambiar las variables y desplegar. Después de abrir, lo escrito en Cloudflare no está en Supabase: por eso la escritura doble (de Cloudflare hacia Supabase) sigue 14 días, y solo al terminar se borra el proyecto.
@@ -69,7 +69,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 
 ## 6. Límites de Cloudflare que hay que confirmar antes
 
-D1: 10 GB por base en el plan pagado y una sola escritura a la vez por base; conviene una base por área. El precio y los límites de Durable Objects están en `docs/pro/rate-limits.md`; los de Queues, Analytics Engine y Hyperdrive no se verificaron para este documento.
+D1: 10 GB por base en el plan pagado (5 GB incluidos en total; lo demás se cobra) y una sola escritura a la vez por base; conviene una base por área. El precio y los límites de Durable Objects están en `docs/pro/rate-limits.md`; los de Hyperdrive, en `pro-a-cloudflare.md`; los de Queues y Analytics Engine no se verificaron.
 
 ## 7. Puerta de sesión (2026-12-23)
 
@@ -111,6 +111,8 @@ Aparte, cada instancia del Worker descarga las llaves públicas cada 10 minutos.
 
 **Falta pasar por la puerta:** asistente, `ai-assistant`, `buscar` (página y resultados), `contact`, `privacy/choices`, `dashboard/activity`, `categories/suggest` y el regreso de inicio de sesión. Siguen preguntando en vivo.
 
+**El paso siguiente** (2026-12-25, apagado): con lo que un token no dice en D1, ninguna página ni API corriente llama a Supabase para saber quién es, y un cierre se ve en minutos y no en una hora. `sesion-en-d1.md`.
+
 ## 8. Del navegador al servidor (2026-12-23)
 
 El navegador ya no consulta estas tablas. Pide a una ruta, y la ruta saca a la persona de la sesión (`src/lib/session/own-rows.ts`). Del lado del navegador, `ownFetch` (`src/lib/session/own-fetch.ts`) contesta `null` si algo falla y la pantalla se queda como estaba.
@@ -135,4 +137,18 @@ El navegador ya no consulta estas tablas. Pide a una ruta, y la ruta saca a la p
 
 **Regreso:** revertir el commit. RLS, permisos y la función siguen iguales, así que una página abierta con la versión anterior sigue funcionando.
 
-**Queda directo en el navegador:** 44 operaciones de tabla y 18 llamadas a `get_my_profile` y `get_my_professional`. Tablas: `professionals` (23), `profiles` (14), `job_posts` (2), `professional_offers` (2), `insurers` (2) y `proposals` (1). También el tiempo real (`src/lib/supabase/shared-channel.ts`).
+### Cuentas y fichas (2026-12-24)
+
+| Dato | Ruta | Lo que permite la base al navegador | Lo que permite la ruta |
+|---|---|---|---|
+| Fila propia de `profiles` | `/api/me/profile` GET, PATCH | leer la propia (`get_my_profile`); cambiar `full_name`, `avatar_url`, `phone`, `cedula`, `confirmaciones_de_lectura` (la cédula, una sola vez) | lo mismo; la foto sola con `?campos=avatar` |
+| Fila propia de `professionals` | `/api/me/professional` GET, PATCH | leer la propia (`get_my_professional`); cambiar el contenido de la ficha (migración 780) | cambiar solo las columnas que editan las pantallas, todas dentro de las de la 780; `?campos=resumen` da `id`, `business_name`, `verification_status` |
+| Foto junto a cada aviso | `/api/me/actor-photos` POST | columnas públicas de `profiles` y `professionals`; las propuestas que la base deja ver | devuelve solo direcciones de foto |
+| Estado actual de los profesionales guardados | `/api/saved?tipo=profesionales` | columnas públicas | `business_name`, `videoconsulta`, `coverage_country` |
+| Promociones y empleos de una ficha | `/api/professionals/<slug>?publicaciones=1` | las publicadas | lo mismo (`publicacionesDelProfesional`) |
+
+El navegador ya no escribe ni lee ninguna tabla directo. Queda el tiempo real (`src/lib/supabase/shared-channel.ts` y la bandeja), hasta encender el paso 6, y las cuentas (Auth), paso 9.
+
+Al pasar `profiles` y `professionals` a D1, la ruta tiene que poner lo que hoy pone la base: la cédula una sola vez, el nombre oficial de una cuenta verificada, la cédula sin repetir, la moderación de textos (`enforce_moderation_write`) y la lista de columnas.
+
+La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`).

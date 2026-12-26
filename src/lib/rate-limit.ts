@@ -24,6 +24,8 @@
 //     UUID ('<route>-<uuid>', the Pro dashboard routes): the caller already passed
 //     session + Pro entitlement checks, and the same database outage fails the route
 //     itself. The full per-route table is in docs/pro/rate-limits.md.
+//     Exception: the per-account buckets in CLOSED_USER_BUCKETS (publishing a job or a
+//     promotion, quotes, messages) fail closed.
 //
 // Tests: only under `next dev` (NODE_ENV=development) a request may send
 // `x-ccr-rate-limit-namespace` to use its own buckets (re-runs do not inherit the
@@ -55,6 +57,9 @@ const SQL_FALLBACK_BUCKETS = new Set([
   "horario-de-atencion-read",
 ]);
 const USER_BUCKET = /-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Per-account buckets of routes that publish or send something other people receive. Their limit is the only brake on
+// volume, so a store failure answers 503 like any other write instead of letting the request through.
+const CLOSED_USER_BUCKETS = /^(offers|quotes|job-posts|direct-chat|dir-message-send|dir-messages-reply)-/;
 const NAMESPACE_HEADER = "x-ccr-rate-limit-namespace";
 
 type Verdict = { ok: boolean; retryAfter: number; unavailable?: boolean };
@@ -80,7 +85,7 @@ async function digest(text: string): Promise<string | null> {
 
 /** Pure helper (exported for tests): true when a store failure lets the request continue. */
 export function rateLimitFailsOpen(bucket: string): boolean {
-  return FAIL_OPEN_BUCKETS.has(bucket) || USER_BUCKET.test(bucket);
+  return FAIL_OPEN_BUCKETS.has(bucket) || (USER_BUCKET.test(bucket) && !CLOSED_USER_BUCKETS.test(bucket));
 }
 
 /** Pure helper (exported for tests): true when a Durable Object failure goes on to the SQL counter. */
@@ -165,7 +170,8 @@ export async function enforceRateLimit(
 
 /** Same limit with an explicit key chosen by the caller (for example a digest of a
  *  session cookie), independent of any client-controlled header. Always fails closed. */
-export async function enforceRateLimitKey(key: string, limit: number, windowMs: number): Promise<Response | null> {
+export async function enforceRateLimitKey(key: string, limit: number, windowMs: number, req?: Request): Promise<Response | null> {
   const verdict = await take(`key:${key}`, limit, windowMs, SQL_FALLBACK_BUCKETS.has(key.split(":", 1)[0]!));
-  return answer(verdict, false);
+  // `req` only chooses the language of the message; it is never part of the key.
+  return answer(verdict, false, !!req && idiomaDeLaPeticion(req) === "en");
 }

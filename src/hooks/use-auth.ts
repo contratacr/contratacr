@@ -6,10 +6,12 @@ import type { User } from "@supabase/supabase-js";
 import { createClient, hasSupabaseBrowserConfig } from "@/lib/supabase/client";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { isSigningOut } from "@/lib/auth/sign-out";
+import { sembrarCapacidad } from "@/lib/account-capability";
 import { clearDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { clearConversationsCache } from "@/lib/direct-chat/conversations-cache";
 import { clearProBrowserStorage, sweepProBrowserStorage } from "@/lib/pro/browser-storage-cleanup";
 import { headerHasSessionCookie } from "@/lib/session/cookie";
+import { readMyAvatar } from "@/lib/session/my-account";
 
 // Resolve once the image is decoded (or fails / times out — never hangs). Used to keep
 // the avatar skeleton up until the photo can paint INSTANTLY, so the navbar never shows
@@ -132,6 +134,7 @@ function useAuthState(
   initialAccountName: string | null | undefined = undefined,
   initialHasProfessionalProfile: boolean | null | undefined = undefined,
   initialSavedKeys: readonly string[] = SIN_GUARDADOS,
+  fotoDelServidor: { id: string; avatar_url: string | null } | null = null,
 ): AuthState {
   // `null` from the server means the request is explicitly anonymous. Only
   // consult the browser cache when no server value was provided at all; using
@@ -174,7 +177,8 @@ function useAuthState(
   // conocido sin volver a suscribirse en cada render.
   const usuarioConocidoRef = useRef(initialResolvedUser);
 
-  async function syncAvatar(u: User) {
+  /** `delServidor`: the photo the server has just read to paint this page; only the first check of the document has it. */
+  async function syncAvatar(u: User, delServidor?: { avatar_url: string | null } | null) {
     // The SOCIAL photo (Google/Facebook) lives in user_metadata.avatar_url / picture.
     // It must NOT be the seed: for a quick-login account it would paint for ~1s and then
     // get replaced by the app's own profiles.avatar_url — the visible social→app FLASH.
@@ -203,13 +207,9 @@ function useAuthState(
     // Reconcile with the canonical profile record (Cloudinary uploads) — authoritative —
     // and refresh the cache so the next load is instant. The social photo is used ONLY if
     // there is no app photo. After this we know the true state, so ready flips true.
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("profiles")
-      .select("avatar_url")
-      .eq("id", u.id)
-      .single();
-    const finalUrl = (data?.avatar_url as string | undefined) || social || null;
+    const { data, error } = delServidor ? { data: delServidor, error: null } : await readMyAvatar(u.id);
+    // A failed read says nothing about the photo: the one already on screen stays.
+    const finalUrl = (error ? cached : (data?.avatar_url as string | undefined)) || social || null;
     // On a FIRST login (no cache seed yet), hold the skeleton until the image is decoded,
     // so the navbar paints the photo directly — never an initials/empty circle during the
     // image download. Warm reloads (cache already shown + image in HTTP cache) skip this.
@@ -279,7 +279,7 @@ function useAuthState(
         usuarioConocidoRef.current = u;
         setUser(u);
         cacheUser(u);
-        if (u) syncAvatar(u);
+        if (u) syncAvatar(u, fotoDelServidor?.id === u.id ? fotoDelServidor : null);
         else setAvatarReady(true); // logged out → nothing to load, render immediately
       })
       .catch(() => {
@@ -457,8 +457,18 @@ function useAuthState(
   };
 }
 
-export function AuthProvider({ children, initialUser, initialAvatarUrl, initialAccountName, initialNotificationUnread, initialHasProfessionalProfile, initialSavedKeys, initialDirectMessageUnread }: { children: ReactNode; initialUser?: User | null; initialAvatarUrl?: string | null; initialAccountName?: string | null; initialNotificationUnread?: { offer: number; use: number; neutral: number }; initialHasProfessionalProfile?: boolean | null; initialSavedKeys?: readonly string[]; initialDirectMessageUnread?: number | null }) {
-  const state = useAuthState(initialUser, initialAvatarUrl, initialNotificationUnread, initialAccountName, initialHasProfessionalProfile, initialSavedKeys);
+// False once the first provider of this document is on screen: a later one (another language) may come from a page prefetched minutes ago.
+let documentoNuevo = true;
+
+export function AuthProvider({ children, initialUser, initialAvatarUrl, initialAccountName, initialNotificationUnread, initialHasProfessionalProfile, initialSavedKeys, initialDirectMessageUnread, initialAccountRead, initialIsAdmin }: { children: ReactNode; initialUser?: User | null; initialAvatarUrl?: string | null; initialAccountName?: string | null; initialNotificationUnread?: { offer: number; use: number; neutral: number }; initialHasProfessionalProfile?: boolean | null; initialSavedKeys?: readonly string[]; initialDirectMessageUnread?: number | null; /** The server read the photo and the business of this account without a failure. */ initialAccountRead?: boolean; initialIsAdmin?: boolean }) {
+  // What the server has just read is not asked again by the browser: neither the photo nor what the header needs. Before the effects run.
+  const [fotoDelServidor] = useState(() => {
+    if (typeof window === "undefined" || !documentoNuevo || !initialUser || !initialAccountRead) return null;
+    sembrarCapacidad({ userId: initialUser.id, role: initialIsAdmin ? "admin" : null, hasProfessionalProfile: !!initialHasProfessionalProfile, capabilityKnown: true, businessName: initialAccountName ?? "" });
+    return { id: initialUser.id, avatar_url: initialAvatarUrl ?? null };
+  });
+  useEffect(() => { documentoNuevo = false; }, []);
+  const state = useAuthState(initialUser, initialAvatarUrl, initialNotificationUnread, initialAccountName, initialHasProfessionalProfile, initialSavedKeys, fotoDelServidor);
   const value: AuthState = { ...state, directMessageUnread: initialDirectMessageUnread ?? null };
   return createElement(AuthContext.Provider, { value }, children);
 }

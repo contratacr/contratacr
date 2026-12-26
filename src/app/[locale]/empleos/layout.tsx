@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const en = locale === "en";
   return metadatosDePantalla({
     locale,
-    tarjetaPropia: true,
+    imagen: "/empleos",
     ruta: "/empleos",
     titulo: en ? 'Jobs and vacancies | ContrataCR' : 'Empleos y vacantes | ContrataCR',
     descripcion: en ? 'Browse job openings in Costa Rica and contact the person who posted them on WhatsApp.' : 'Explore vacantes en Costa Rica y contacte por WhatsApp a quien las publica.',

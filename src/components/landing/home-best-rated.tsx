@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ScrollRow } from "@/components/landing/scroll-row";
 import { searchProfessionals } from "@/lib/queries/professionals";
+import { isLowered } from "@/lib/contact/no-response";
 import { loadTopPlaces } from "@/components/directory/app-home-data";
 import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { outOfTime } from "@/lib/edge-cache/out-of-time";
@@ -55,7 +56,7 @@ async function computeRows(locale: string): Promise<Rows> {
     Promise.race([ranked, outOfTime<ProfessionalCardData[]>(ranked, [], 2500, "home-best-rated")]).catch(() => [] as ProfessionalCardData[]),
     ...SECTIONS.map((s) => loadTopPlaces(s)),
   ]);
-  const proItems: Item[] = pros.flatMap((p) => p.avatarUrl && p.reviewCount > 0
+  const proItems: Item[] = pros.flatMap((p) => p.avatarUrl && p.reviewCount > 0 && !isLowered(p)
     ? [{ key: `p:${p.id}`, kind: "pro" as const, group: `c:${p.categoryId}`, href: `/profesionales/${p.slug}`, name: nombreVisible(p.fullName, p.businessName), photo: p.avatarUrl, avg: p.ratingAvg, count: p.reviewCount, category: getCategoryLabel(p.categoryId, locale), area: p.cantonName || p.provinceName }]
     : []);
   const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0

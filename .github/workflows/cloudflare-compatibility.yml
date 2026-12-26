@@ -84,9 +84,120 @@ jobs:
       # Public professional profiles, in the same database (docs/infra/profesionales-d1.md): their own switches.
       PROFESSIONALS_D1_SYNC: ${{ vars.PROFESSIONALS_D1_SYNC }}
       PROFESSIONALS_D1_READ: ${{ vars.PROFESSIONALS_D1_READ }}
+      # Private R2 bucket of the site's files (docs/infra/archivos-r2.md). Without it files-r2-binding.mjs changes nothing;
+      # what is copied and read is decided by the FILES_R2_WRITE and FILES_R2_READ secrets of each Worker.
+      FILES_R2_BUCKET: ${{ vars.FILES_R2_BUCKET }}
+      # Private copy of the catalogue, events, e-mail and audit in Cloudflare D1 (docs/infra/areas-d1.md): variables of each
+      # GitHub Environment. Without the id scripts/cloudflare/data-d1-binding.mjs changes nothing; each area has its switches.
+      DATA_D1_DATABASE_ID: ${{ vars.DATA_D1_DATABASE_ID }}
+      CATALOG_D1_SYNC: ${{ vars.CATALOG_D1_SYNC }}
+      CATALOG_D1_READ: ${{ vars.CATALOG_D1_READ }}
+      EVENTS_D1_SYNC: ${{ vars.EVENTS_D1_SYNC }}
+      EVENTS_D1_READ: ${{ vars.EVENTS_D1_READ }}
+      EMAIL_D1_SYNC: ${{ vars.EMAIL_D1_SYNC }}
+      EMAIL_D1_READ: ${{ vars.EMAIL_D1_READ }}
+      AUDIT_D1_SYNC: ${{ vars.AUDIT_D1_SYNC }}
+      AUDIT_D1_READ: ${{ vars.AUDIT_D1_READ }}
+      REVIEWS_D1_SYNC: ${{ vars.REVIEWS_D1_SYNC }}
+      REVIEWS_D1_READ: ${{ vars.REVIEWS_D1_READ }}
+      SAVED_D1_SYNC: ${{ vars.SAVED_D1_SYNC }}
+      SAVED_D1_READ: ${{ vars.SAVED_D1_READ }}
+      PLACE_D1_SYNC: ${{ vars.PLACE_D1_SYNC }}
+      PLACE_D1_READ: ${{ vars.PLACE_D1_READ }}
+      BUSINESS_D1_SYNC: ${{ vars.BUSINESS_D1_SYNC }}
+      BUSINESS_D1_READ: ${{ vars.BUSINESS_D1_READ }}
+      QUESTIONS_D1_SYNC: ${{ vars.QUESTIONS_D1_SYNC }}
+      QUESTIONS_D1_READ: ${{ vars.QUESTIONS_D1_READ }}
+      QUEUES_D1_SYNC: ${{ vars.QUEUES_D1_SYNC }}
+      QUEUES_D1_READ: ${{ vars.QUEUES_D1_READ }}
+      CONTACTS_D1_SYNC: ${{ vars.CONTACTS_D1_SYNC }}
+      CONTACTS_D1_READ: ${{ vars.CONTACTS_D1_READ }}
+      CLAIMS_D1_SYNC: ${{ vars.CLAIMS_D1_SYNC }}
+      CLAIMS_D1_READ: ${{ vars.CLAIMS_D1_READ }}
+      LISTINGS_D1_SYNC: ${{ vars.LISTINGS_D1_SYNC }}
+      LISTINGS_D1_READ: ${{ vars.LISTINGS_D1_READ }}
+      BOARDS_D1_SYNC: ${{ vars.BOARDS_D1_SYNC }}
+      BOARDS_D1_READ: ${{ vars.BOARDS_D1_READ }}
+      ACTIVITY_D1_SYNC: ${{ vars.ACTIVITY_D1_SYNC }}
+      ACTIVITY_D1_READ: ${{ vars.ACTIVITY_D1_READ }}
+      SENDS_D1_SYNC: ${{ vars.SENDS_D1_SYNC }}
+      SENDS_D1_READ: ${{ vars.SENDS_D1_READ }}
+      COSTS_D1_SYNC: ${{ vars.COSTS_D1_SYNC }}
+      COSTS_D1_READ: ${{ vars.COSTS_D1_READ }}
+      NOTICES_D1_SYNC: ${{ vars.NOTICES_D1_SYNC }}
+      NOTICES_D1_READ: ${{ vars.NOTICES_D1_READ }}
+      NOTICES_D1_WRITE: ${{ vars.NOTICES_D1_WRITE }}
+      CHAT_D1_SYNC: ${{ vars.CHAT_D1_SYNC }}
+      CHAT_D1_READ: ${{ vars.CHAT_D1_READ }}
+      REQUESTS_D1_SYNC: ${{ vars.REQUESTS_D1_SYNC }}
+      REQUESTS_D1_READ: ${{ vars.REQUESTS_D1_READ }}
+      REQUESTS_D1_WRITE: ${{ vars.REQUESTS_D1_WRITE }}
+      JOBS_D1_WRITE: ${{ vars.JOBS_D1_WRITE }}
+      JOBS_D1_SYNC: ${{ vars.JOBS_D1_SYNC }}
+      JOBS_D1_READ: ${{ vars.JOBS_D1_READ }}
+      PRICES_D1_SYNC: ${{ vars.PRICES_D1_SYNC }}
+      PRICES_D1_READ: ${{ vars.PRICES_D1_READ }}
+      FAVORITES_D1_SYNC: ${{ vars.FAVORITES_D1_SYNC }}
+      FAVORITES_D1_READ: ${{ vars.FAVORITES_D1_READ }}
+      FAVORITES_D1_WRITE: ${{ vars.FAVORITES_D1_WRITE }}
+      FOLLOWUPS_D1_WRITE: ${{ vars.FOLLOWUPS_D1_WRITE }}
+      REVIEW_VOTES_D1_WRITE: ${{ vars.REVIEW_VOTES_D1_WRITE }}
+      SAVED_D1_WRITE: ${{ vars.SAVED_D1_WRITE }}
+      USAGE_EVENTS_D1_WRITE: ${{ vars.USAGE_EVENTS_D1_WRITE }}
+      USAGE_SCREENS_D1_WRITE: ${{ vars.USAGE_SCREENS_D1_WRITE }}
+      FOLLOWUPS_D1_SYNC: ${{ vars.FOLLOWUPS_D1_SYNC }}
+      FOLLOWUPS_D1_READ: ${{ vars.FOLLOWUPS_D1_READ }}
+      REVIEW_VOTES_D1_SYNC: ${{ vars.REVIEW_VOTES_D1_SYNC }}
+      REVIEW_VOTES_D1_READ: ${{ vars.REVIEW_VOTES_D1_READ }}
+      STATS_D1_SYNC: ${{ vars.STATS_D1_SYNC }}
+      STATS_D1_READ: ${{ vars.STATS_D1_READ }}
+      QUOTES_D1_SYNC: ${{ vars.QUOTES_D1_SYNC }}
+      QUOTES_D1_READ: ${{ vars.QUOTES_D1_READ }}
+      SUPPORT_D1_SYNC: ${{ vars.SUPPORT_D1_SYNC }}
+      SUPPORT_D1_READ: ${{ vars.SUPPORT_D1_READ }}
+      LINKS_D1_SYNC: ${{ vars.LINKS_D1_SYNC }}
+      LINKS_D1_READ: ${{ vars.LINKS_D1_READ }}
+      SESSIONS_D1_SYNC: ${{ vars.SESSIONS_D1_SYNC }}
+      SESSIONS_D1_READ: ${{ vars.SESSIONS_D1_READ }}
+      BAR_D1_SYNC: ${{ vars.BAR_D1_SYNC }}
+      BAR_D1_READ: ${{ vars.BAR_D1_READ }}
+      REACH_D1_SYNC: ${{ vars.REACH_D1_SYNC }}
+      REACH_D1_READ: ${{ vars.REACH_D1_READ }}
+      PEOPLE_D1_SYNC: ${{ vars.PEOPLE_D1_SYNC }}
+      PEOPLE_D1_READ: ${{ vars.PEOPLE_D1_READ }}
+      SANCTIONS_D1_SYNC: ${{ vars.SANCTIONS_D1_SYNC }}
+      SANCTIONS_D1_READ: ${{ vars.SANCTIONS_D1_READ }}
+      NOTICES_FROM_SITE: ${{ vars.NOTICES_FROM_SITE }}
+      # The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md), off unless 1.
+      CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
+      # An open conversation is read again without what is not needed (docs/infra/mensajes-relectura.md), off unless 1.
+      CHAT_LEAN_REREAD: ${{ vars.CHAT_LEAN_REREAD }}
+      # The number of unread messages from the copy, of the moment (docs/infra/sin-leer-d1.md), off unless 1.
+      CHAT_UNREAD_D1: ${{ vars.CHAT_UNREAD_D1 }}
+      # The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md), off unless 1.
+      PRO_PERMISSION_ONE_QUESTION: ${{ vars.PRO_PERMISSION_ONE_QUESTION }}
+      # Mensajes open with both realtime channels down reads again every 30 s (docs/infra/mensajes-repaso-de-respaldo.md), off unless 1.
+      CHAT_FALLBACK_POLL: ${{ vars.CHAT_FALLBACK_POLL }}
+      # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): one switch per area, off unless 1. Without any of them its
+      # Worker is not deployed and scripts/cloudflare/realtime-binding.mjs changes nothing.
+      TIEMPO_REAL_AVISOS: ${{ vars.TIEMPO_REAL_AVISOS }}
+      TIEMPO_REAL_CHAT: ${{ vars.TIEMPO_REAL_CHAT }}
+      # Push queue in Durable Objects (docs/infra/push-do.md), off unless 1.
+      PUSH_COLA_DO: ${{ vars.PUSH_COLA_DO }}
+      # Direct messages in Durable Objects, in shadow (docs/infra/mensajes-do.md), off unless 1.
+      MENSAJES_DO: ${{ vars.MENSAJES_DO }}
+      # And an open conversation is read again from its object (the same document, section 11), off unless 1. It needs MENSAJES_DO.
+      MENSAJES_DO_READ: ${{ vars.MENSAJES_DO_READ }}
+      # And a text message is saved first in it (section 12), off unless 1. Back to 0 only with `message_outbox` empty.
+      MENSAJES_DO_WRITE: ${{ vars.MENSAJES_DO_WRITE }}
+      # Visit and click counters in Durable Objects (docs/infra/contadores-do.md), off unless 1: write to both, then read.
+      COUNTERS_DO_WRITE: ${{ vars.COUNTERS_DO_WRITE }}
+      COUNTERS_DO_READ: ${{ vars.COUNTERS_DO_READ }}
       # The assistant's directory answers have their own switch per GitHub Environment (they read the D1 copy, never a new
       # search in the database); without it they follow the listings.
       ASSISTANT_TOOLS_VAR: ${{ vars.DIR_ASSISTANT_TOOLS_ENABLED }}
+      # Professionals that several clients say did not reply (src/lib/contact/no-response.ts): only with the value 1.
+      NO_RESPONSE_RULES: ${{ vars.NO_RESPONSE_RULES }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -419,18 +530,82 @@ jobs:
       # RATE_LIMIT_DO=on. Before the other three, which bind to it with scripts/cloudflare/rate-limit-binding.mjs. If it fails
       # none of them is bound and all keep counting in Postgres, never half and half.
       - name: "Rate limits: deploy the Durable Object Worker"
-        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && vars.RATE_LIMIT_DO == 'on' }}
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && (vars.RATE_LIMIT_DO == 'on' || vars.COUNTERS_DO_WRITE == '1') }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           LIMITES_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-limites' || 'contratacr-limites-preview' }}
+          RATE_LIMIT_DO: ${{ vars.RATE_LIMIT_DO }}
         run: |
           # Deployed only when its code changed: a deploy restarts the objects and cuts the calls in flight.
           tag="v-$(cat cloudflare-worker-limites.js wrangler.limites.jsonc | sha256sum | cut -c1-16)"
           live=$(npx wrangler versions list --name "$LIMITES_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
           if [ "$live" = "$tag" ] || npx wrangler deploy -c wrangler.limites.jsonc --name "$LIMITES_WORKER" --tag "$tag"; then
-            echo "RATE_LIMIT_DO_WORKER=$LIMITES_WORKER" >> "$GITHUB_ENV"
+            # The same Worker holds two things, each with its own switch (docs/infra/contadores-do.md).
+            if [ "$RATE_LIMIT_DO" = "on" ]; then echo "RATE_LIMIT_DO_WORKER=$LIMITES_WORKER" >> "$GITHUB_ENV"; fi
+            if [ "$COUNTERS_DO_WRITE" = "1" ]; then echo "COUNTERS_WORKER=$LIMITES_WORKER" >> "$GITHUB_ENV"; fi
           else
-            echo "::warning::$LIMITES_WORKER was not deployed: rate limits stay in Postgres."
+            echo "::warning::$LIMITES_WORKER was not deployed: rate limits and visit counters stay in Postgres."
+          fi
+
+      # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): OFF until the GitHub environment has TIEMPO_REAL_AVISOS=1 or
+      # TIEMPO_REAL_CHAT=1. Before the other three, which bind to it. If it fails none is bound and Supabase Realtime stays.
+      - name: "Realtime: deploy the Durable Object Worker"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && (vars.TIEMPO_REAL_AVISOS == '1' || vars.TIEMPO_REAL_CHAT == '1') }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CANAL_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-tiempo-real' || 'contratacr-tiempo-real-preview' }}
+        run: |
+          # Deployed only when its code changed: a deploy disconnects every open channel.
+          tag="v-$(cat cloudflare-worker-tiempo-real.js wrangler.tiempo-real.jsonc src/lib/realtime/senales.ts | sha256sum | cut -c1-16)"
+          live=$(npx wrangler versions list --name "$CANAL_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
+          if [ "$live" = "$tag" ] || npx wrangler deploy -c wrangler.tiempo-real.jsonc --name "$CANAL_WORKER" --tag "$tag"; then
+            echo "TIEMPO_REAL_WORKER=$CANAL_WORKER" >> "$GITHUB_ENV"
+          else
+            echo "::warning::$CANAL_WORKER was not deployed: realtime stays in Supabase."
+          fi
+
+      # Push queue in Durable Objects (docs/infra/push-do.md): OFF until the GitHub environment has PUSH_COLA_DO=1. Before the
+      # other three, which bind to it. If it fails none is bound and the queue of Supabase goes on.
+      - name: "Push queue: deploy the Durable Object Worker"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && vars.PUSH_COLA_DO == '1' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          COLA_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-push' || 'contratacr-push-preview' }}
+          SITIO_WORKER: ${{ env.EFFECTIVE_WORKER_NAME }}
+          SITIO_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+        run: |
+          # Deployed only when its code changed: a deploy restarts the objects, and a push being sent at that moment stays in doubt.
+          tag="v-$(cat cloudflare-worker-push.js wrangler.push.jsonc src/lib/push/cola-reglas.ts scripts/cloudflare/push-binding.mjs | sha256sum | cut -c1-16)"
+          live=$(npx wrangler versions list --name "$COLA_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
+          # Its only secret, the one with which the queue is emptied today. The site accepts either name.
+          umask 077
+          node -e '
+            const fs = require("fs"), all = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/worker-secrets.json`, "utf8"));
+            const secret = all.PUSH_WORKER_SECRET || all.CRON_SECRET;
+            if (secret) fs.writeFileSync(`${process.env.RUNNER_TEMP}/push-secret.json`, JSON.stringify({ PUSH_WORKER_SECRET: secret }));
+          '
+          if [ -f "$RUNNER_TEMP/push-secret.json" ] && { [ "$live" = "$tag" ] || { node scripts/cloudflare/push-binding.mjs wrangler.push.jsonc && npx wrangler deploy -c wrangler.push.jsonc --name "$COLA_WORKER" --tag "$tag" --secrets-file "$RUNNER_TEMP/push-secret.json"; }; }; then
+            echo "PUSH_COLA_WORKER=$COLA_WORKER" >> "$GITHUB_ENV"
+          else
+            echo "::warning::$COLA_WORKER was not deployed: the push queue stays in Supabase."
+          fi
+          rm -f "$RUNNER_TEMP/push-secret.json"
+
+      # Direct messages in Durable Objects, in shadow (docs/infra/mensajes-do.md): OFF until the GitHub environment has MENSAJES_DO=1. Before the other three,
+      # which bind to it. If it fails none is bound and nothing changes: Supabase is the one that saves either way.
+      - name: "Direct messages: deploy the Durable Object Worker"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && vars.MENSAJES_DO == '1' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CHAT_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-mensajes' || 'contratacr-mensajes-preview' }}
+        run: |
+          # Deployed only when its code changed: a deploy restarts the objects.
+          tag="v-$(cat cloudflare-worker-mensajes.js wrangler.mensajes.jsonc src/lib/direct-chat/objeto-reglas.ts | sha256sum | cut -c1-16)"
+          live=$(npx wrangler versions list --name "$CHAT_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
+          if [ "$live" = "$tag" ] || npx wrangler deploy -c wrangler.mensajes.jsonc --name "$CHAT_WORKER" --tag "$tag"; then
+            echo "MENSAJES_WORKER=$CHAT_WORKER" >> "$GITHUB_ENV"
+          else
+            echo "::warning::$CHAT_WORKER was not deployed: direct messages stay without their shadow."
           fi
 
       # The Pro and aux Workers go first, with their secrets, so they are ready before the main Worker forwards to them.
@@ -452,7 +627,13 @@ jobs:
           fi
           node scripts/cloudflare/directory-d1-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.pro.jsonc
-          npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
+          node scripts/cloudflare/counters-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/realtime-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/push-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/messages-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/files-r2-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/data-d1-binding.mjs wrangler.pro.jsonc
+          bash scripts/cloudflare/con-reintento.sh npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_PRO_WORKER_NAME"
 
       - name: "Split Workers: deploy the aux Worker and its secrets"
@@ -473,7 +654,13 @@ jobs:
           fi
           node scripts/cloudflare/directory-d1-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.aux.jsonc
-          npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
+          node scripts/cloudflare/counters-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/realtime-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/push-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/messages-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/files-r2-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/data-d1-binding.mjs wrangler.aux.jsonc
+          bash scripts/cloudflare/con-reintento.sh npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_AUX_WORKER_NAME"
 
       # Live counter (docs/infra/prod-worker-split.md, "Contador en vivo"): OFF until the GitHub environment has the variable EN_VIVO=on. Its own
@@ -510,7 +697,13 @@ jobs:
         run: |
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/directory-d1-binding.mjs wrangler.jsonc; fi
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.jsonc
-          npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
+          node scripts/cloudflare/counters-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/realtime-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/push-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/messages-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/files-r2-binding.mjs wrangler.jsonc
+          if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/data-d1-binding.mjs wrangler.jsonc; fi
+          bash scripts/cloudflare/con-reintento.sh npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
 
       - name: Sync Worker runtime secrets
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && ((env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && env.EFFECTIVE_WORKER_NAME == 'contratacr') || (env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview')) }}
@@ -523,7 +716,7 @@ jobs:
           # desplegar deja la última versión en línea y el segundo intento pasa.
           if ! npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_WORKER_NAME"; then
             echo "Los secretos no entraron; se vuelve a desplegar la última versión y se reintenta."
-            npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
+            bash scripts/cloudflare/con-reintento.sh npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
             npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_WORKER_NAME"
           fi
 
@@ -562,7 +755,7 @@ jobs:
         run: node scripts/ci/verify-live-place-pages.mjs https://test.contratacr.com
 
       # Which Worker answers each path on test (Server-Timing names "main", "pro" or "aux"), the Pro build files under /_pro
-      # and a social image from the aux Worker (the main build only has a 404 stub for it). Fails the run when a path lands
+      # and a social image from the Pro Worker (the main build only has a 404 stub for it). Fails the run when a path lands
       # on the wrong Worker.
       - name: "Split Workers (test): smoke the three Workers"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' }}
@@ -597,11 +790,11 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://test.contratacr.com/_pro/$asset")
           echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
           og=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" "https://test.contratacr.com/opengraph-image")
-          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the aux Worker"; fail=1; }
+          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the Pro Worker"; fail=1; }
           exit $fail
 
       # Production, main branch only (docs/infra/prod-worker-split.md): after the deploy, the live site still answers, a Pro
-      # build file is served under /_pro (main -> Pro binding) and the home social image is a PNG (main -> aux binding).
+      # build file is served under /_pro (main -> Pro binding) and the home social image is a PNG (main -> Pro binding).
       # Production has no Server-Timing header, so this checks what each Worker serves instead of its name. Read-only.
       - name: "Split Workers (production): live check of the three Workers"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' }}
@@ -619,7 +812,7 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://contratacr.com/_pro/$asset")
           echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
           og=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" -H @"$RUNNER_TEMP/bypass-header" "https://contratacr.com/opengraph-image")
-          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the aux Worker"; fail=1; }
+          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the Pro Worker"; fail=1; }
           if [ "$fail" = 1 ]; then echo "::error::Rollback: docs/infra/prod-worker-split.md, section Rollback."; fi
           exit $fail
 

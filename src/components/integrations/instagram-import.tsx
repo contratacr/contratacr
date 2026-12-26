@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {Check,Loader2} from 'lucide-react';
 import {InstagramIcon} from '@/components/icons/social-icons';
 import {Modal} from '@/components/ui/modal';
+import {Skeleton} from '@/components/ui/content-loading';
 import {makePlaceVariants} from '@/lib/client-image-variants';
 import {INSTAGRAM_IMPORT_MAX} from '@/lib/integrations/instagram/types';
 
@@ -122,7 +123,10 @@ export function InstagramImportButton({target,slug,locale,max=INSTAGRAM_IMPORT_M
   {open&&<Modal className="z-[130]" onClose={()=>setOpen(false)} title={t('Importar desde Instagram','Import from Instagram')} closeLabel={t('Cerrar','Close')} mobilePresentation="sheet" size="lg"
    footer={footer} bodyClassName="bg-white px-4 py-4">
    <div data-instagram-import-sheet data-phase={phase} className="space-y-4 text-[#162543]">
-    {phase==='loading'&&<p className="flex items-center gap-2 text-sm text-slate-700"><Loader2 aria-hidden className="h-4 w-4 animate-spin"/>{t('Cargando…','Loading…')}</p>}
+    {/* The photo grid's own shape while the account answers (no spinner, no "Cargando…" on screen). */}
+    {phase==='loading'&&<div role="status" aria-busy="true" className="space-y-3"><span className="sr-only">{t('Cargando…','Loading…')}</span>
+     <Skeleton className="h-5 w-40 rounded-full"/>
+     <div className="grid grid-cols-3 gap-2">{[0,1,2,3,4,5].map(n=><Skeleton key={n} className="aspect-square w-full rounded-xl"/>)}</div></div>}
     {phase==='error'&&<p role="alert" className="text-sm font-semibold text-red-800">{problem}</p>}
     {phase==='connect'&&<div className="space-y-3" data-instagram-connect>
      <p className="text-base font-semibold">{t('Conectar su cuenta de Instagram (Empresa o Creador)','Connect your Instagram account (Business or Creator)')}</p>

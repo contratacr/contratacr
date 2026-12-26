@@ -1,11 +1,12 @@
 "use client";
 
+import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
+import { cuandoNoHayaCapas, hayCapaAbierta } from "@/lib/cerrar-con-atras";
 import { CAPA_CONFIRMACION } from "@/lib/capas";
 
 declare global {
@@ -58,6 +59,7 @@ export function UnsavedChangesGuard({
 }) {
   const t = useTranslations("unsavedGuard");
   const [open, setOpen] = useState(false);
+  useCandadoDeFondo(open);
   const [saving, setSaving] = useState(false);
   const [presentedValidationError, setPresentedValidationError] = useState<string | null>(null);
   const pendingAnchor = useRef<HTMLAnchorElement | null>(null);
@@ -143,12 +145,16 @@ export function UnsavedChangesGuard({
     // dispara el diálogo; si la persona decide salir, se retrocede de verdad
     // (dos entradas: el centinela repuesto y la pantalla).
     // Una ventana abierta con su propia entrada (cerrar-con-atras.ts) ya atiende «atrás» y pregunta por su cuenta.
-    const conCapa = hayCapaAbierta();
-    const centinela = { ...(window.history.state ?? {}), ccrUnsavedGuard: true };
-    if (!conCapa && !window.history.state?.ccrUnsavedGuard) window.history.pushState(centinela, "", window.location.href);
+    // Changes made inside such a window (a photo chosen in a picker) leave the page dirty when it closes: the sentinel goes
+    // in at that moment. Before, the guard stayed off for good and back left the page without asking.
+    let conCapa = hayCapaAbierta();
+    const centinela = () => ({ ...(window.history.state ?? {}), ccrUnsavedGuard: true });
+    const ponerCentinela = () => { if (!window.history.state?.ccrUnsavedGuard) window.history.pushState(centinela(), "", window.location.href); };
+    const dejarDeEsperar = conCapa ? cuandoNoHayaCapas(() => { conCapa = false; ponerCentinela(); }) : () => {};
+    if (!conCapa) ponerCentinela();
     function onPopState() {
       if (conCapa || bypass.current || navigationBypassActive()) return;
-      window.history.pushState(centinela, "", window.location.href);
+      window.history.pushState(centinela(), "", window.location.href);
       pendingAnchor.current = null;
       pendingAction.current = () => window.history.go(-2);
       claimDialog();
@@ -161,6 +167,7 @@ export function UnsavedChangesGuard({
     window.addEventListener("ccr:unsaved-dialog-claimed", onDialogClaimed);
     document.addEventListener("click", onClickCapture, true);
     return () => {
+      dejarDeEsperar();
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("ccr:confirm-unsaved-action", onConfirmUnsavedAction);

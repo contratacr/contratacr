@@ -1,10 +1,10 @@
 import {z} from 'zod';
 import {defineTool,params} from '@/lib/asistente/define';
 import {allowsAuth} from '@/lib/asistente/permiso';
-import {temaFijo} from '@/lib/asistente/limites';
+import {cuentaUnDespido,soloCortesia,temaFijo} from '@/lib/asistente/limites';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
-import {cantonesDe,extraerValor,fold,formaValida,leerOpcion,leerOpciones,leerValor,mostrarValor,noEntendi,partesDeZona} from '@/lib/asistente/flujos/leer';
+import {cantonesDe,extraerValor,fold,formaValida,leerOpcion,leerOpciones,leerValor,mostrarValor,noEntendi,noEntendiEsto,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {Accion,FlujoAbierto} from '@/lib/asistente/interpretar';
 import type {Campo,Datos,Fila,Flujo,Hecho,Opcion,Texto2,Valor} from '@/lib/asistente/flujos/tipos';
@@ -24,9 +24,11 @@ export type Interpretar=(texto:string,abierto:FlujoAbierto)=>Promise<Accion|null
 export type RespuestaDirecta={campo:string;valor:string[]};
 
 const di=(ctx:Pick<ToolContext,'locale'>,t:Texto2)=>t[ctx.locale];
-const SI=/^(?:si|claro|correcto|ok|dale|yes|yep|sure|y)(?: (?:si|claro|por favor|porfa|please|agregar|agregue|quiero|otr[oa]|mas|add|one|more|another|senor|gracias))*$/,NO=/^(?:no|ninguna?|nada mas|solo es[eoa]s?|(?:just|only) (?:that|this) one|eso es todo|eso nada mas|ya no|ya esta|ya estuvo|ya|listo|asi esta bien|nope|none|that is all|that ?s all|no more|done)(?: (?:eso|es|todo|nada|mas|gracias|solo|ya|esta|asi|bien|that|s|is|all|thanks|more|hay|tengo|tuve|solo es[eoa]s?|solo (?:tuve|tengo) es[eoa]s?|solo uno|ese es el unico|fue el unico|ningun[oa]? ?(?:otr[oa]|mas)|he tenido (?:otr[oa]|mas)|(?:just|only) (?:that|this) one|only one|just one))*$/;
-const CANCELAR=/^(cancelar|cancele|cancelelo|cancelar todo|salir|olvidelo|dejelo asi|ya no quiero|no quiero seguir|(?:ya no )?mejor (?:lo|la) dejo(?: asi| ahi| para despues)?|ya no (?:lo |la )?(?:ocupo|necesito|publico|publique)|(?:actually )?(?:dont|do not) post it|cancel|cancel it|stop|quit|exit|never mind|nevermind|forget it|(?:mejor (?:no )?)?(?:despues|luego|mas tarde|otro dia|manana) (?:lo|la) (?:hago|sigo|termino|veo)|mejor (?:no )?(?:despues|luego|mas tarde|otro dia)|maybe later|i ?ll (?:do|finish) it later|i (?:dont|do not) want (?:to continue|it anymore|this anymore))(?: (?:muchas )?gracias| thanks| thank you| por favor| please)?$/;
-const LUEGO=/^(?:(?:mejor|bueno|ok|gracias|better) )*(?:(?:despues|luego|mas tarde|otro dia|manana|al rato) (?:lo |la )?(?:termino|sigo|continuo|seguimos|completo)|(?:lo |la )?(?:termino|sigo|continuo|completo) (?:despues|luego|mas tarde|otro dia|manana|al rato)|i ?ll (?:finish|continue) (?:it )?later)(?: (?:gracias|thanks))?$/;
+const SI=/^(?:si|claro|correcto|ok|dale|yes|yep|sure|y)(?: (?:si|claro|por favor|porfa|please|agregar|agregue|quiero|otr[oa]|mas|add|one|more|another|senor|gracias))*$/,NO=/^(?:no|ninguna?|nada mas|solo es[eoa]s?|(?:just|only) (?:that|this) one|eso es todo|eso nada mas|ya no|ya esta|ya estuvo|ya|listo|asi esta bien|nope|none|that is all|that ?s all|no more|done)(?: (?:eso|es|todo|nada|mas|muchas gracias|mil gracias|gracias|solo|ya|esta|asi|bien|that|s|is|all|thanks|more|hay|tengo|tuve|solo es[eoa]s?|solo (?:tuve|tengo) es[eoa]s?|solo uno|ese es el unico|fue el unico|ningun[oa]? ?(?:otr[oa]|mas)|he tenido (?:otr[oa]|mas)|(?:just|only) (?:that|this) one|only one|just one))*$/;
+const CANCELAR=/^(cancelar|cancele|cancelelo|cancelar todo|salir|olvidelo|dejelo asi|ya no quiero|no quiero seguir|(?:actually )?(?:mejor|better) (?:no|not)|(?:ya no )?mejor (?:lo|la) dejo(?: asi| ahi| para despues)?|ya no (?:lo |la )?(?:ocupo|necesito|publico|publique)|(?:actually )?(?:dont|do not) post it|cancel|cancel it|stop|quit|exit|never mind|nevermind|forget it|(?:mejor (?:no )?)?(?:despues|luego|mas tarde|otro dia|manana) (?:lo|la) (?:hago|sigo|termino|veo)|mejor (?:no )?(?:despues|luego|mas tarde|otro dia)|maybe later|i ?ll (?:do|finish) it later|i (?:dont|do not) want (?:to continue|it anymore|this anymore))(?: (?:muchas )?gracias| thanks| thank you| por favor| please)?$/;
+const LUEGO=/^(?:(?:mejor|bueno|ok|gracias|better|ahora no|ahorita no|no puedo ahora) )*(?:(?:despues|luego|mas tarde|otro dia|manana|al rato) (?:lo |la )?(?:termino|sigo|continuo|seguimos|completo)|(?:lo |la )?(?:termino|sigo|continuo|completo) (?:despues|luego|mas tarde|otro dia|manana|al rato)|(?:not now |maybe )?i ?ll (?:finish|continue|do) (?:it |this )?(?:later|tomorrow))(?: (?:gracias|thanks))?$/;
+/** Words that can call a document off. A bare «no», the answer to «¿agrega otro?», is not one: the model took it for one and the quote was lost. */
+const PIDE_SALIR=/\b(?:ya no|no (?:lo |la )?(?:quiero|ocupo|necesito|voy|haga\w*|siga)|dej\w*|cancel\w*|olvid\w*|borr\w*|elimin\w*|descart\w*|anul\w*|salir|despues|luego|otro dia|mejor no|dont|do not|stop|forget|never ?mind|later|quit|scrap|drop|discard|delete)\b/;
 /** «Ya no, mejor déjelo así», «no, olvídelo», «ok cancel that»: the way out with other words around it. */
 const YA_NO=/^(?:(?:no|ya|gracias|thanks|mejor|bueno|ok|sabe que|ay|es que|pensandolo bien|actually|sorry|perdon|disculpe|you know what) )*(?:(?:dejelo|dejemoslo|dejela|dejemosla|olvidelo|olvidemoslo|olvidese|cancelelo|cancele|cancelar|cancel|forget)(?: (?:it|that|this|eso|todo|asi|ahi|no mas|nomas|por ahora|for now|about|la solicitud|el curriculum|la carta|la cotizacion|la publicacion))*|(?:ya no|no) (?:lo |la )?(?:quiero|ocupo|necesito)(?: (?:nada|hacerl[oa]|seguir|publicar(?:l[oa])?|la solicitud|continuar))?)(?: (?:gracias|por favor|porfa|thanks|please))*$/;
 /** The person calls it off in their own words, with a reason before or after: «ya consiguió mi hermano, cancele», «olvídelo, ya lo arreglé». */
@@ -46,23 +48,50 @@ export const loDeja=(texto:string,opcional=false):boolean=>{const t=fold(texto);
 /** What comes after leaving, when it asks for something else; null when it only gives the reason. */
 export function dejaYPregunta(texto:string):string|null{
  const m=/^\s*([^.;!?]{2,60}?)\s*[,.;!]+\s*(?:y |pero |and |but )?([\s\S]{6,})$/u.exec(texto);if(!m||!loDeja(m[1]!))return null;
- const t=fold(m[2]!);return /\?\s*$/.test(m[2]!)||/^(?:hay|busco|ocupo|necesito|quiero|donde|quien|cuanto|como|cual|que|tienen|digame|muestreme|mejor busque|is there|are there|do you|i need|looking for|find|where|who|how|what|which|show me)\b/.test(t)?m[2]!.trim():null;
+ const t=fold(m[2]!);return /\?\s*$/.test(m[2]!)||/^(?:yo )?(?:hay|busco|ocupo|necesito|quiero|donde|quien|cuanto|como|cual|que|tienen|digame|muestreme|mejor busque|is there|are there|do you|i need|looking for|find|where|who|how|what|which|show me)\b/.test(t)?m[2]!.trim():null;
+}
+/** «Actually just looking for a babysitter for one night in Tamarindo», in the middle of a vacancy: the need, to look for it. */
+export function mejorBusca(texto:string,locale:'es'|'en'):string|null{
+ const m=/^(?:(?:actually|sorry|no|wait|mejor|perdon|en realidad|pensandolo bien|solo|just|never ?mind|im|i m|i am|ya) )+(?=(?:looking for|i need|i want|need|busco|ocupo|necesito|quiero) )/.exec(fold(texto));
+ if(!m||/\b(?:contrat\w*|hir(?:e|ing)|emplead\w*|employees?|vacante|vacancy|tiempo completo|medio tiempo|full time|part time|salario|salary|al mes|per month|experiencia|experience)\b/.test(fold(texto))||certezaDe(texto,locale)!=='segura')return null;
+ return fold(texto).slice(m[0].length);
 }
 /** «No sé», where an answer was asked: not a name nor a value. */
-const NO_SABE=/^(?:(?:pues|ay|la verdad|bueno|mmm|es que|todavia|aun|eso|well|honestly) )*(?:no (?:lo |la )?se(?: (?:todavia|aun|la verdad|eso|bien|cual))?|ni idea|no tengo idea|no estoy segur[oa]|no sabria(?: decirle)?|no (?:lo )?recuerdo(?: (?:bien|exactamente|(?:de )?(?:el|la|los|las) \w+))?|no me acuerdo(?: (?:bien|exactamente|(?:de|del) (?:(?:el|la|los|las) )?\w+))?|no idea|i (?:dont|don t|do not) (?:really )?know(?: yet)?|not sure(?: yet)?|idk|i (?:dont|don t) remember)(?: (?:todavia|aun|gracias))?$/;
+const NO_SABE=/^(?:(?:pues|ay|la verdad|bueno|mmm|es que|todavia|aun|eso|well|honestly) )*(?:no (?:lo |la )?se(?: (?:todavia|aun|la verdad|eso|bien|cual))?|ni idea|no tengo idea|no estoy segur[oa]|no sabria(?: decirle)?|no (?:lo )?recuerdo(?: (?:bien|exactamente|(?:de )?(?:el|la|los|las) \w+))?|no me acuerdo(?: (?:bien|exactamente|(?:de|del) (?:(?:el|la|los|las) )?\w+))?|no idea|i (?:dont|don t|do not) (?:really )?know(?: yet)?|not sure(?: yet)?|idk|i (?:dont|don t|cant|can t) (?:remember|recall)(?: (?:the |what |which )?\w+)?)(?: (?:todavia|aun|gracias))?$/;
 /** Openings that are seldom the answer to an open question: another fact, an order, a doubt. */
 const SOSPECHA=/^(?:(?:y|pero|no|bueno|ok|espere|perdon|ah|and|but|wait|oh) )*(?:me llamo|mi nombre|soy|vivo|tengo|no|ya|mejor|quit\w*|elimin\w*|borr\w*|pong\w*|agreg\w*|anad\w*|cambi\w*|corrij\w*|sin|mas|menos|ocupo|busco|necesito|si|ok|listo|perdon|i m|im|i am|my name|i live|i have|i need|add|remove|change|dont|put|make|shorter|longer|actually|instead)\b/;
 /** An order about what is already there. */
 const ES_ORDEN=/^(?:(?:y|no|mejor|por favor|porfa|ah|please|and|tambien|also) )*(?:quit|elimin|borr|saqu|pong|agreg|anad|sum|cambi|corrij|hag|mas |menos |sin |con |remov|delet|add|put|change|make|shorter|longer|without|with )\w*/;
+/** «Ya le dije», «ya lo puse arriba»: it is somewhere above. With the answer after it, the answer counts. */
+const YA_DIJE=/^\s*(?:(?:pero|eso|si|sí|no|ay|but)[\s,]+)*(?:(?:eso\s+)?ya\s+(?:se\s+)?(?:lo\s+|la\s+|le\s+|les\s+|los\s+|las\s+)*(?:dije|di|puse|mencion[eé]|escrib[ií]|contest[eé]|respond[ií]|hab[ií]a\s+dicho)|(?:i\s+)?(?:already|just)\s+(?:told|said|gave|wrote|answered|mentioned))(?![\p{L}])(?:\s+(?:eso|esto|antes|arriba|todo|you|that|it|this|before|above|so|en\s+el\s+(?:primer\s+)?mensaje|al\s+(?:principio|inicio)))*[\s,.:;!]*/iu;
+const NO_LO_VEO:Texto2={es:'Disculpe, no encuentro ese dato en lo que me escribió.',en:'Sorry, I cannot find that in what you wrote.'},OTRA_VEZ:Texto2={es:'Disculpe, todavía me falta ese dato.',en:'Sorry, I am still missing that.'};
+/** A part of a row the person has nothing for. */
+const SIN_DATO=(t:string)=>NO_SABE.test(t)||OMITIR.test(t)||SIN_ESO.test(t)||/^(?:no|nada|ningun[oa]?|nop|nope|none|n a|prefiero no decir\w*|no (?:lo |la )?(?:pongo|ponga)|dejel[oa] (?:sin eso|en blanco)|leave it (?:out|blank))$/.test(t);
+/** The row being asked for one of its parts. */
+function parteAbierta(c:Campo|null,e:EstadoDeFlujo,ctx:ToolContext):{x:Campo;fila:Fila}|null{
+ if(c?.tipo!=='grupo'||e.cual||!e.fila||!Object.keys(e.fila).length)return null;
+ const fila=e.fila,x=(c.campos??[]).find(y=>aplica(y,fila,ctx)&&fila[y.clave]===undefined);
+ return x?{x,fila}:null;
+}
+const conFila=(c:Campo,e:EstadoDeFlujo,datos:Datos,fila:Fila):Datos=>{const l=(datos[c.clave] as Fila[]|undefined)??[];return {...datos,[c.clave]:e.indice!==undefined&&l[e.indice]?l.map((y,n)=>n===e.indice?fila:y):[...l,fila]};};
+/** What the rows still miss stays empty: the person has finished. */
+async function cerrarFilas(campos:readonly Campo[],datos:Datos,ctx:ToolContext):Promise<Datos>{
+ const d={...datos};
+ for(const c of campos){const l=c.tipo==='grupo'?d[c.clave] as Fila[]|undefined:undefined;if(!l?.some(y=>validarFila(c,y,ctx)))continue;
+  const nuevas:Fila[]=[];
+  for(const y of l){const z:Fila={...y};for(const x of c.campos??[])if(aplica(x,z,ctx)&&z[x.clave]===undefined&&await x.leer?.('omitir',ctx,z)==='-')z[x.clave]='-';nuevas.push(z);}
+  d[c.clave]=nuevas;}
+ return d;
+}
 const VECES=2;
 const OMITIR=/^(omitir|omitala|omitalo|saltar|sin eso|no tengo|no aplica|ninguno|ninguna|no por ahora|skip|skip it|none|not now|i dont have one|i don t have one)$/;
 /** The same said with its name: «no tengo el anuncio», «I don't have the ad», «nunca he trabajado». Only where a question can be skipped. */
-const SIN_ESO=/^(?:(?:no|aun no|todavia no) (?:lo |la |los |las )?tengo(?: \w+){0,3}|i (?:dont|don t|do not) have(?: \w+){0,3}|mejor no|(?:no|nunca) (?:he )?(?:trabajado|trabaje|estudiado|estudie)|i (?:have )?never worked)$/;
+const SIN_ESO=/^(?:(?:no|aun no|todavia no) (?:lo |la |los |las )?tengo(?: \w+){0,3}|i (?:dont|don t|do not) have(?: \w+){0,3}|mejor no|(?:no|nunca) (?:he )?(?:trabajado|trabaje|estudiado|estudie)|i (?:have )?never worked(?: before)?|(?:i (?:have|ve got) )?no (?:work |job |previous )?experience(?: yet)?|sin experiencia)$/;
 /** «No, eso es todo» in the middle of a row: the row stays as it is and there are no more. */
 /** «Enséñeme cómo va», «ya hágalo así»: the document with what there is, without the optional questions left. */
 const VERLO=/^(?:(?:ok|bueno|ya|si|y|a ver|please|and|so|well|can you|can i|puede|puedo|podria|quiero|me) )*(?:(?:ensene|muestre|deje|dejeme|let me|show)(?:me|melo|mela|lo|la)?|verl[oa]|ver|see|hagal[oa]|termine(?:l[oa])?|finish|asi dejel[oa]|dejel[oa] asi)(?: (?:me|it|lo|la|ver|see|como|how|va|quedando|quedo|quedaria|esta|it|is|looks?|going|ya|now|asi|el|the|my|mi|curriculum|cv|resume|carta|letter|documento|document|que|lleva|hasta|ahora|so|far|por|favor|please|like|that|this|de|una|vez))*$/;
 const TERMINA=/^(?:no )?(?:eso es todo|nada mas|solo eso|asi esta bien|that ?s all|that is all|nothing else|no more)$/;
-const NO_ENTIENDE=/^(?:no (?:le )?entiendo|no entendi|(?:y )?que (?:significa|quiere decir|es)(?: eso| esto)?|what does (?:that|this|it) mean|what is that|i (?:dont|don t|do not) (?:get it|understand))(?: (?:eso|esto|la pregunta|that|this))?$|^(?:y )?(?:que (?:me recomienda\w*|me aconseja\w*|le pongo|pongo|puedo poner|debo poner|deberia poner)|what (?:should|do|can) i (?:put|write|say))\b.{0,20}$/;
+const NO_ENTIENDE=/^(?:no se que (?:poner|decir|escribir)|i (?:dont|don t|do not) know what to (?:put|say|write)|no (?:le )?entiendo|no entendi|(?:y )?que (?:significa|quiere decir|es)(?: eso| esto)?|what does (?:that|this|it) mean|what is that|i (?:dont|don t|do not) (?:get it|understand))(?: (?:eso|esto|la pregunta|that|this))?$|^(?:y )?(?:que (?:me recomienda\w*|me aconseja\w*|le pongo|pongo|puedo poner|debo poner|deberia poner)|what (?:should|do|can) i (?:put|write|say))\b.{0,20}$/;
 /** Back to what was being done: the same question again. */
 const VOLVER=/^(?:(?:ok|bueno|listo|ahora si|now) )*(?:sigamos|seguimos|sigo|continuemos|continuar|volvamos|volver|volviendo|back to|lets continue|let s continue|continue)\b.{0,40}$/;
 /** Another need said in the middle of an open answer: «espere, antes busque un dentista en Liberia». A person who looks for a job is
@@ -72,9 +101,16 @@ function esOtraNecesidad(texto:string,t:string,datos:Datos,ctx:ToolContext):bool
  if(datos.servicio!==undefined||!PIDE_BUSCAR.test(t)||/\b(?:trabajo|empleo|puesto|brete|job|work|position)\b/.test(t)||!objetivoDe(texto,ctx.locale))return false;
  return ANTES_DE.test(t)||/^(?:busco|busque(?:me)?|donde|find|where)\b/.test(t)&&!!lugarEnFrase(texto);
 }
+/** «Hay trabajos de cocinera en Heredia», in the middle of a résumé: a search, never the job they had. */
+const HAY_TRABAJO=/^(?:(?:y|pero|ah|and|but|ok) )*(?:(?:hay|habra|is there|are there|any) (?:(?:algun\w*|any|un) )?|(?:busque(?:me)?|find(?: me)?|show me|muestreme|ensename|enseneme) (?:(?:unos|algunos|some) )?)(?:[a-z]+ ){0,2}(?:trabajos?|empleos?|vacantes?|bretes?|jobs?|work|openings?|vacanc(?:y|ies))\b/;
 const CAMBIAR=/^(?:quiero |deseo |i want to |please )?(?:cambiar|cambie|corregir|corrija|editar|modificar|change|edit|fix)\b ?(?:algo|something|la respuesta|the answer)?(?: ?(.*))?$/;
+/** «Espere, se me quema el arroz», «sorry, my phone is ringing»: the person stops for a moment and answers nothing. */
+const UN_MOMENTO=/^(?:(?:ay|uy|ok|no|perdon|disculpe|sorry|oh) )*(?:espere(?:me|se)?|aguante|(?:deme )?un (?:momento|momentito|segundo|minuto|toque)|ya (?:vuelvo|vengo|regreso)|hold on|(?:give me )?(?:one|a) (?:second|moment|minute|sec)|just a (?:second|sec|minute|moment)|wait|be right back|brb)\b ?/,LO_INTERRUMPE=/^(?:(?:ay|uy|perdon|disculpe|sorry|oh|que) )*(?:(?:es )?que )?(?:(?:mi|el|la|un|una|my|the|a) )?(?:\w+ ){0,3}(?:(?:me|nos) (?:esta|estan) (?:llamando|hablando|buscando)|se (?:me )?(?:esta )?(?:quem|cay|reg|derram)\w*|(?:is|are) (?:ringing|barking|crying|calling|burning|knocking))\b/;
+/** «Ya volví», «ok back»: the same question again. */
+const AQUI_ESTOY=/^(?:(?:ok|listo|bueno|ay|perdon|disculpe|sorry|alright|now) )*(?:ya (?:volvi|regrese|llegue|estoy(?: aqui| de vuelta)?)|(?:i ?m )?back(?: now)?|aqui estoy|de vuelta|volvi)(?: (?:gracias|thanks))?$/;
+const interrumpe=(texto:string,t:string,documento:boolean)=>{const m=UN_MOMENTO.exec(t),resto=m?t.slice(m[0].length):t;return !/\?\s*$/.test(texto)&&t.split(' ').length<=14&&(!!m&&(!resto||/^(?:por favor|porfa|please|gracias)$/.test(resto))||(!!m||documento)&&LO_INTERRUMPE.test(resto));};
 const CORRIGE=/^(?:no,? |wait,? |espere,? |oops,? perdon,? |mejor |en realidad |disculpe,? |sorry,? |actually,? )/;
-const PREGUNTA=/^(¿|(que(?! (?:tenga|sea|sepa|pueda|este|hable|viva|maneje|trabaje|venga|traiga|incluya|lleve|cocine|cuide|limpie|no)n?\b)|cual|cuales|como|cuando|cuanto|cuanta|cuantos|por que|para que|quien|donde|se puede|puedo|es gratis|hay que|tengo que|what|which|how|when|why|who|where|can i|do i|is it|does|should i)\b)/;
+const PREGUNTA=/^(¿|(?:(?:wait|hold on|hey|espere|una pregunta) )*(que(?! (?:tenga|sea|sepa|pueda|este|hable|viva|maneje|trabaje|venga|traiga|incluya|lleve|cocine|cuide|limpie|no)n?\b)|cual|cuales|como|cuando|cuanto|cuanta|cuantos|por que|para que|quien|donde|se puede|puedo|es gratis|hay que|tengo que|what|which|how|when|why|who|where|can i|do i|is it|does|should i)\b)/;
 
 const camposDe=async(f:Flujo,datos:Datos,ctx:ToolContext)=>typeof f.campos==='function'?f.campos(datos,ctx):f.campos;
 const opcionesDe=async(c:Campo,datos:Datos,ctx:ToolContext):Promise<readonly Opcion[]>=>typeof c.opciones==='function'?c.opciones(datos,ctx):c.opciones??[];
@@ -86,7 +122,7 @@ export const estadoVacio=(id:string):EstadoDeFlujo=>({id,datos:{},campo:null,omi
 const huella=(d:Datos,sin:readonly string[])=>JSON.stringify(Object.keys(d).filter(k=>!sin.includes(k)).sort().map(k=>[k,d[k]]));
 /** Shape of what the browser sends back; its content is checked field by field in `limpiar`. */
 const valor=z.union([z.string().max(5000),z.array(z.string().max(2000)).max(40),z.array(z.record(z.string().max(40),z.string().max(5000))).max(40)]);
-export const esquemaDeEstado=z.object({id:z.string().regex(/^[a-z][a-z0-9_]{2,40}$/),datos:z.record(z.string().max(60),valor),campo:z.string().max(60).nullable().default(null),omitidos:z.array(z.string().max(60)).max(60).default([]),fila:z.record(z.string().max(40),z.string().max(5000)).nullable().optional(),otra:z.boolean().optional(),cual:z.boolean().optional(),veces:z.record(z.string().max(130),z.number().int().min(0).max(20)).optional(),despues:z.array(z.string().max(60)).max(60).optional(),pausa:z.boolean().optional(),idioma:z.enum(['es','en']).optional().catch(undefined),indice:z.number().int().min(0).max(100).optional(),clave:z.string().max(60).optional(),hecho:z.boolean().optional(),preparado:z.object({huella:z.string().max(30000),claves:z.array(z.string().max(60)).max(20)}).optional()});
+export const esquemaDeEstado=z.object({id:z.string().regex(/^[a-z][a-z0-9_]{2,40}$/),datos:z.record(z.string().max(60),valor),campo:z.string().max(60).nullable().default(null),omitidos:z.array(z.string().max(60)).max(60).default([]),fila:z.record(z.string().max(40),z.string().max(5000)).nullable().optional(),otra:z.boolean().optional(),cual:z.boolean().optional(),veces:z.record(z.string().max(130),z.number().int().min(0).max(20)).optional(),despues:z.array(z.string().max(60)).max(60).optional(),pausa:z.boolean().optional(),idioma:z.enum(['es','en']).optional().catch(undefined),indice:z.number().int().min(0).max(100).optional(),clave:z.string().max(60).optional(),hecho:z.boolean().optional(),preparado:z.object({huella:z.string().max(30000),claves:z.array(z.string().max(60)).max(20)}).optional(),anterior:z.record(z.string().max(60),valor).optional().catch(undefined)});
 
 function validarFila(c:Campo,fila:Fila,ctx:ToolContext):Campo|null{
  for(const x of c.campos??[]){
@@ -169,7 +205,7 @@ function elegirFila(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,i:number,ctx:Too
 }
 
 /** `antes` says that the answer was not understood: it does not go with the next question. */
-const esDuda=(c:Campo,antes:string,ctx:ToolContext)=>[noEntendi(c),...(c.campos??[]).map(noEntendi)].some(x=>antes===di(ctx,x))||/^(?:No hay problema|No problem|No veo eso|I do not see)/.test(antes);
+const esDuda=(c:Campo,antes:string,ctx:ToolContext)=>[noEntendi(c),...(c.campos??[]).map(noEntendi)].some(x=>antes===di(ctx,x))||/^(?:No hay problema|No problem|No veo eso|I do not see|Disculpe, |Sorry, )/.test(antes);
 const enFrase=(t:string)=>/^\p{Lu}{2}/u.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1);
 const SALTAR:Texto2={es:'Omitir',en:'Skip'};
 /** `intento`: the person did answer and `antes` says what to correct: that text goes alone the second time. */
@@ -198,14 +234,17 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
    for(const o of cantonesDe(zona.provinciaId))chip(o);
   }else if(actual.tipo==='zona'&&!opciones.length)for(const p of ['San José','Alajuela','Cartago','Heredia','Guanacaste','Puntarenas','Limón'])chip({es:p,en:p});
   else for(const o of opciones.slice(0,24))chip(o);
-  for(const s of actual.sugerencias??[])chip(s);
+  for(const s of typeof actual.sugerencias==='function'?actual.sugerencias(fila??datos):actual.sugerencias??[])chip(s);
   if(actual.obligatorio===false)chips.push({label:di(ctx,actual.saltar??SALTAR),text:di(ctx,actual.saltar??SALTAR)});
  }
  // Never the same question more than twice: without it if it can be, at the end, or waiting for the person.
  const filasHay=((c.tipo==='grupo'?datos[c.clave]:undefined) as Fila[]|undefined)??[];
- const cual=otra?`${c.clave}+${filasHay.length}`:actual!==c?`${c.clave}.${actual.clave}.${indice??filasHay.length}`:c.tipo==='zona'&&partesDeZona(datos[c.clave])?`${c.clave}:canton`:c.clave,van=e.veces?.[cual]??0;
- if(intento&&antes&&van>=VECES&&van<VECES+2)texto='';
- else if(van>=VECES&&!e.cual){
+ const cual=otra?`${c.clave}+${filasHay.length}`:actual!==c?`${c.clave}.${actual.clave}.${indice??filasHay.length}${fila&&Object.keys(fila).length&&actual===c.campos?.[0]?'+':''}`:c.tipo==='zona'&&partesDeZona(datos[c.clave])?`${c.clave}:canton`:c.clave,van=e.veces?.[cual]??0;
+ if(van===1&&actual!==c&&fila&&f.entero&&!antes)antes=di(ctx,OTRA_VEZ);
+ // In a document read whole, what has a safe reading of its own is asked once: the summary shows it to be changed.
+ const tope=f.entero&&ctx.ia&&c.tipo==='opcion'&&c.porDefecto?1:VECES;
+ if(intento&&antes&&van>=tope&&van<tope+2&&tope===VECES)texto='';
+ else if(van>=tope&&!e.cual){
   const base:EstadoDeFlujo={...e,datos,campo:null,fila:null,otra:undefined,indice:undefined},nota=antes&&!esDuda(c,antes,ctx)?`${antes.split('\n')[0]} `:'';
   // A part of a row that can stay empty («¿qué hacía ahí?») is left empty.
   if(actual!==c&&fila){
@@ -214,6 +253,7 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
     const llena:Fila={...fila,[actual.clave]:vacio};
     // Not one row told: there is none, and «¿tuvo otro?» makes no sense.
     if(c.obligatorio===false&&!filasHay.length&&Object.values(llena).every(x=>!x||x==='-'))return seguir(f,{...base,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx,nota.trim());
+    if(f.entero&&ctx.ia)return seguir(f,{...base,datos:conFila(c,{...e,indice},datos,llena)},ctx,nota.trim());
     return indice===undefined?pregunta(f,c,{...e,fila:llena},datos,ctx,nota.trim()):pregunta(f,c,{...e,fila:null,indice:undefined,otra:true},{...datos,[c.clave]:filasHay.map((y,n)=>n===indice?llena:y)},ctx,nota.trim());
    }
   }
@@ -252,7 +292,7 @@ async function resumen(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlu
  }
  fields.push(...(await f.review?.(datos,ctx)??[]));
  const estado:EstadoDeFlujo={id:f.id,datos,campo:null,omitidos:e.omitidos,clave:e.clave??crypto.randomUUID(),preparado:e.preparado};
- return {kind:'confirm',card:{tool:f.id,title:di(ctx,f.titulo),fields,input:{datos,omitidos:e.omitidos,clave:estado.clave},confirmLabel:di(ctx,typeof f.confirmar==='function'?f.confirmar(datos,ctx):f.confirmar),flujo:estado,trabajando:di(ctx,f.trabajando??LEYENDO),...(!allowsAuth(f.auth,ctx.user)&&!ctx.user?{pideSesion:true}:{})}};
+ return {kind:'confirm',card:{tool:f.id,title:di(ctx,f.titulo),fields,input:{datos,omitidos:e.omitidos,clave:estado.clave},confirmLabel:di(ctx,typeof f.confirmar==='function'?f.confirmar(datos,ctx):f.confirmar),flujo:estado,trabajando:di(ctx,f.trabajando??LEYENDO),...(f.chipsDeResumen?{chips:f.chipsDeResumen(datos,ctx).map(x=>({label:di(ctx,x),text:di(ctx,x)}))}:{}),...(!allowsAuth(f.auth,ctx.user)&&!ctx.user?{pideSesion:true}:{})}};
 }
 
 /** The next question or the summary, from a state. */
@@ -311,11 +351,120 @@ async function tomarDelModelo(campos:readonly Campo[],datos:Datos,texto:string,c
 }
 
 /** Starts a flow with the first message: every fact in it is taken, and only what is missing is asked. */
+/** «Así déjelo», «sí, así está bien»: with something already told, the document is done, not thrown away. */
+const ASI_QUEDA=/^(?:(?:ok|okay|ya|bueno|listo|si|perfecto|gracias|excelente|yes|great) )*(?:asi (?:mismo )?(?:dejel[oa]|dejemosl[oa]|dejalo|esta bien|queda bien|nomas)|dejel[oa] asi|leave it (?:like that|as it is|as is)|(?:it )?looks good)(?: (?:nomas|no mas|nada mas|entonces|then|gracias|muchas gracias|por favor|porfa|thanks|please))*$/;
+const conAlgo=(f:Flujo,datos:Datos)=>Object.keys(datos).some(k=>k!==f.documento?.campo&&!['dichos','charla','base'].includes(k));
+/** Closing words with nothing new in them. */
+const CIERRA=/^(?:(?:ok|okay|ya|bueno|listo|lista|si|perfecto|gracias|muchas gracias|dele|dale|hagal[oa]|mande|mandel[oa]|confirmo|confirmar|esta bien|asi esta bien|eso es todo|ya esta|nada mas|excelente|yes|done|good|great|thanks|thank you|thats it|that s it|thats all|that s all|confirm|finish it|looks good|asi|y|and|es todo|ya eso es todo|asi dejel[oa]|dejel[oa] asi|(?:me )?l[oa] (?:manda|hace)|terminel[oa]|hagamel[oa]|creel[oa]|muy amable|por favor|porfa|please|entonces|finish|finished|all finished|perfect|send it|create it|make it|all set|nothing else|that is (?:it|all)|thats? ?s? everything|asi queda bien|queda bien|asi quedo bien|quedo bien|(?:(?:con )?eso )?seria(?: todo)?|no nada mas|solo eso|con eso|excelente trabajo|ya estuvo|cheers|danke|mae|alright|so much|a lot|(?:send|use) (?:that|this)(?: one)?|(?:mande|use) (?:esa|esta|ese|este)|thats? ?s? the one|va|ahora|now|fin|correct[oa]?|termine|senora?|(?:asi )?nomas|(?:pongal[oa]|dejel[oa]|hagal[oa]) asi|entonces sin eso|that ?s all i have|that is all i have|no (?:more|mas) (?:questions|preguntas)|fine|yep|yeah) ?)+$/;
+/** «Ahora sí, lo voy a imprimir mañana», «sweet, that's me done»: said with other words, and with nothing to add. */
+const SE_DESPIDE=/\b(?:l[oa] (?:voy a|vamos a) (?:imprimir|mandar|enviar|llevar|dejar|presentar|usar|entregar)|(?:ya |ahora )(?:(?:se|me) )?l[oa] (?:imprimo|mando|envio|llevo|presento)|(?:that ?s|thats) me done|i ?m (?:all )?done|i ?(?:ll| will|m going to) (?:print|send|use) (?:it|this)|(?:i ?ll|i will) start applying|(?:looks|sounds) (?:right|good|great|perfect|fine)|quedo (?:muy |super )?(?:bien|bonit[oa]|perfect[oa]|excelente))\b/;
+const TODAVIA=/\b(?:pero|falta|agreg\w*|pong\w*|quit\w*|cambi\w*|corrij\w*|tambien|menos|excepto|solo que|but|add|except|change|remove|missing|also|instead|not|dont|don t|no)\b/;
+const cierraYa=(t:string)=>CIERRA.test(t)||soloCortesia(t,true)||t.split(' ').length<=14&&!/\d/.test(t)&&SE_DESPIDE.test(t)&&!TODAVIA.test(t);
+/** «Sin IVA, eso es todo»: facts, and at the end that it is ready. A plain «gracias» after a fact is only manners. */
+const TERMINA_ASI=/(?:^|[.,;!\n]|\by\b|\band\b)\s*(?:(?:y|and|ok|ya|bueno)\s+)*(?:(?:ya )?(?:con )?eso (?:es|ser[ií]a) todo|es todo|nada m[aá]s|as[ií] d[eé]jel[oa]|(?:y )?as[ií] est[aá] (?:bien|perfecto)|that(?:['’]?s| is) (?:it|all|everything)|nothing else)(?:[,. ]+(?:muchas )?(?:gracias|thanks|thank you|please|por favor))?[.! ]*$/i;
+/** Said about the document, never the value of a field: «va, así está, gracias», «please change the year». */
+const ES_AVISO=/\b(?:gracias|thanks|thank you|cheers)\b|^(?:(?:please|por favor|porfa|can you|could you|puede|mejor|no) )*(?:change|fix|remove|delete|leave|cambi\w*|corrij\w*|quit\w*|borr\w*|pong\w*)\b/;
+/** The document read whole (Flujo.entero). null = it could not be read that way. */
+async function porEntero(f:Flujo,e:EstadoDeFlujo,datos:Datos,c:Campo|null,texto:string,ctx:ToolContext,inicio=false):Promise<ToolResult|'otra'|'cancelar'|null>{
+ const parte=parteAbierta(c,e,ctx),deFuera=datos;
+ // A row half told without the model goes with the rest.
+ if(parte&&!((datos[c!.clave] as Fila[]|undefined)??[])[e.indice??-1]){datos=conFila(c!,{...e,indice:undefined},datos,parte.fila);e={...e,indice:(datos[c!.clave] as Fila[]).length-1};}
+ const t=fold(texto),cualFila=parte?nombreDeFila(c!,parte.fila,datos,ctx):'';
+ const pide=parte?`${cualFila?`${cualFila}: `:''}${preguntaDe(parte.x,parte.fila,ctx)}`:c?preguntaDe(c,datos,ctx):'',limpio={campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,pausa:undefined} as const;
+ const apunta=(d:Datos)=>f.apunta?f.apunta(texto,d,pide):d;
+ // A closed question answered with one of its options needs no model.
+ const porLeer=!!datos.sin_leer,cierra=!!c&&!porLeer&&(cierraYa(t)||!!parte&&TERMINA.test(t)),faltaEsto=async(d=f.pide&&parte?conFila(c!,e,datos,parte.fila):datos)=>seguir(f,{...e,datos:f.pide?await cerrarFilas(await camposDe(f,d,ctx),d,ctx):f.alCerrar?.(d,ctx)??d,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,omitidos:[...new Set([...e.omitidos,...f.pide??[]])]},ctx,f.pide?'':di(ctx,{es:'Ya casi está lista.',en:'Almost done.'}));
+ // «That's all» is not «all together», and «ya, gracias» is not «ya lo incluyen».
+ if(cierra&&(/\b(?:es todo|nada mas|thats? (?:s )?all)\b/.test(t)||/^(?:(?:ok|bueno|listo) )*ya\b/.test(t)))return faltaEsto();
+ // «No» to something optional: it has none.
+ if(c&&!porLeer&&f.pide?.includes(c.clave)&&/^(?:(?:no|nop|ningun[oa]?|nada|omitir|skip|none|nope|no tengo|no gracias|asi esta bien) ?)+$/.test(t.replace(/[^a-z ]/g,'')))return seguir(f,{...e,datos,campo:null,fila:null,otra:undefined,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx);
+ if(c&&!porLeer&&f.pide){
+  // The part of a row that was asked: nothing for it, or an answer with one reading.
+  if(parte){
+   const fila=SIN_DATO(t)&&await parte.x.leer?.('omitir',ctx,parte.fila)==='-'?{...parte.fila,[parte.x.clave]:'-'}:YA_DIJE.test(texto)?null:c.seguro?.(texto,parte.fila,ctx);
+   if(fila)return seguir(f,{...e,...limpio,datos:apunta(conFila(c,e,datos,fila))},ctx);
+  }else if(f.pide.includes(c.clave)&&c.tipo!=='grupo'&&NO_SABE.test(t))return seguir(f,{...e,...limpio,datos,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx);
+  if(c.sinModelo){
+   const x=c.desvio?.(texto,ctx,datos)?.datos??(['telefono','correo'].includes(c.tipo)&&t.split(' ').length<=8?(v=>v===null?null:{[c.clave]:v})(leerValor(c,texto,ctx,[])):null);
+   if(x)return seguir(f,{...e,...limpio,datos:apunta({...datos,...x})},ctx);
+  }
+ }
+ let elegido=false;
+ if(c?.tipo==='opcion'&&t.split(' ').length<=6){
+  const v=c.leer?await c.leer(texto,ctx,datos):leerValor(c,texto,ctx,await opcionesDe(c,datos,ctx));
+  if(v!==null&&!await problemaDe(c,v,datos,ctx)){
+   datos[c.clave]=v;elegido=true;
+   // Something said before is still to be read: now, not after the document is out.
+   if(!porLeer)return seguir(f,{...e,datos,campo:null},ctx);
+  }
+ }
+ if(cierra)return faltaEsto();
+ // «Ah, necesito un plomero en Heredia», in the middle of the document: it is searched and the question stays; it is never read as the client.
+ if(!inicio&&buscaAparte(texto,t,ctx))return 'otra';
+ const r=await f.entero!(texto,{datos,pregunta:pide},ctx).catch(()=>null);
+ if(!r)return null;
+ if(r.sinLeer){const suya=c?deFuera[c.clave]:undefined;Object.assign(deFuera,r.datos);if(parte&&c){if(suya)deFuera[c.clave]=suya;else delete deFuera[c.clave];}return elegido?seguir(f,{...e,datos,campo:null},ctx):null;}
+ // The message that asks for the document is never about something else.
+ if(inicio&&(r.otra||r.cancelar))return seguir(f,{...e,datos:r.datos,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined},ctx);
+ // «Doña Ana Lucía Brenes, en Curridabat» calls nothing off, whatever the model says: the way out needs their words.
+ if(r.cancelar)return ASI_QUEDA.test(t)||NO_HAY_MAS.test(t)||!PIDE_SALIR.test(t)?seguir(f,{...e,datos:r.datos,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined},ctx):'cancelar';
+ if(r.otra)return 'otra';
+ for(const k of f.deReglas??[])delete r.datos[k];
+ if(!inicio&&TERMINA_ASI.test(texto)&&!r.aviso&&!r.datos.por_aclarar)return faltaEsto(r.datos);
+ const campos=await camposDe(f,r.datos,ctx),omitidos=[...new Set([...e.omitidos,...campos.filter(x=>x.obligatorio===false&&!(x.conSesion&&!ctx.user)&&r.datos[x.clave]===undefined&&(!c&&!inicio||x.clave===c?.clave||!f.pide?.includes(x.clave))).map(x=>x.clave)])];
+ if(c&&parte){
+  // The row is there and that part is still empty: with nothing else noted, their words are the answer.
+  const l=(r.datos[c.clave] as Fila[]|undefined)??[],i=e.indice??l.length-1,suya=l[i],mudo=(d:Datos)=>JSON.stringify({...d,charla:undefined,dichos:undefined,resumen:undefined,base:undefined});
+  const antes=conFila(c,e,datos,parte.fila);
+  if(suya&&suya[parte.x.clave]===undefined&&mudo(antes)===mudo(r.datos)){
+   if(YA_DIJE.test(texto)&&texto.replace(YA_DIJE,'').trim().length<3)return pregunta(f,c,{...e,fila:null,indice:undefined},r.datos,ctx,di(ctx,NO_LO_VEO));
+   const entera=c.filaEntera?.(texto.replace(YA_DIJE,''),suya,ctx),v=entera||parte.x.clave==='fechas'||PREGUNTA.test(t)||SOSPECHA.test(t)||ES_AVISO.test(t)||SI.test(t)||t.split(' ').length>30?null:await parte.x.leer?.(texto,ctx,suya);
+   const con=entera??(typeof v==='string'&&v&&!parte.x.validar?.(v,suya,ctx)?{...suya,[parte.x.clave]:v}:null);
+   if(con)r.datos={...r.datos,[c.clave]:l.map((y,n)=>n===i?con:y)};
+  }
+ }
+ const nuevo=Object.keys({...datos,...r.datos}).some(k=>!['charla','dichos'].includes(k)&&JSON.stringify(datos[k])!==JSON.stringify(r.datos[k]));
+ const leidos=r.datos;
+ // They were asked for one part of a row they had told, and told something else instead: it is not asked again.
+ if(nuevo&&c&&parte&&e.indice!==undefined&&((deFuera[c.clave] as Fila[]|undefined)??[])[e.indice]){
+  const l=(r.datos[c.clave] as Fila[]|undefined)??[],suya=l[e.indice];
+  if(suya&&suya[parte.x.clave]===undefined&&await parte.x.leer?.('omitir',ctx,suya)==='-')r.datos={...r.datos,[c.clave]:l.map((y,n)=>n===e.indice?{...y,[parte.x.clave]:'-'}:y)};
+ }
+ return seguir(f,{...e,...(nuevo?{veces:Object.fromEntries(Object.entries(e.veces??{}).filter(([k])=>k.includes('.')))}:{}),datos:r.datos,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,pausa:undefined,omitidos},ctx,r.aviso?di(ctx,r.aviso):c?await anotado(campos,datos,Object.fromEntries(Object.entries(leidos).filter(([k])=>!['carta','resumen','base','por_aclarar','aclaracion'].includes(k))),ctx):'');
+}
+const buscaAparte=(texto:string,t:string,ctx:ToolContext)=>!/\d/.test(t)&&t.split(' ').length<=18&&/^(?:(?:ah+|oh|oiga|oye|ay|uy|espere|perdon|y|wait|oh wait|hey|also|and|by the way)\W+)*(?:ocupo|necesito|busco|busqueme|buscame|i need|im looking for|looking for|find me|can you (?:search|find|look)(?: for| me)?|search (?:for|me))\s+(?:a |an |un |una )/.test(t)&&!/\b(?:trabajo|empleo|puesto|brete|job|work|position|cotizacion|proforma|presupuesto|quote|estimate|carta|letter|curriculum|resume)\b/.test(t)&&((pide:string)=>certezaDe(pide,ctx.locale)==='segura'||!!lugarEnFrase(pide)&&!!objetivoDe(pide,ctx.locale))(texto.replace(/^.*?\b(?:ocupo|necesito|busco|b[uú]squeme|need|looking for|find me|search for|find|look for)\s+/i,''));
+/** After a reading that took too long, the rest of the message goes without the model: nobody waits twice. */
+const LENTO_MS=6000;
+const SIN_LEER=(ctx:ToolContext)=>di(ctx,{es:'Lo tengo anotado; lo leo con su próximo mensaje.',en:'I have it noted; I will read it with your next message.'});
+
+/** «Go back»: nothing to keep. */
+const ATRAS=/^(?:(?:ok|no|por favor|please|quiero|can i|can we|let me|lets) )*(?:volver atras|atras|ir atras|(?:devolver|regresar)(?:me)?(?: atras)?|devuelvase|go back|back|previous(?: question)?|(?:la )?pregunta anterior|undo|deshacer)$/;
+/** What the rules of the document read by themselves when the model did not answer (`reglas`). */
+async function porReglas(f:Flujo,campos:readonly Campo[],datos:Datos,c:Campo|null,e:EstadoDeFlujo,texto:string,ctx:ToolContext,inicio=false):Promise<ToolResult|null>{
+ if(!f.reglas||/\?\s*$/.test(texto))return null;
+ if(!inicio&&ATRAS.test(fold(texto))){
+  const que=di(ctx,{es:'Dígame qué dato quiere cambiar y cómo debe quedar, por ejemplo: "el teléfono es 8888 1234". Si no, seguimos.',en:'Tell me what to change and what it should say, for example: "the phone is 8888 1234". Otherwise, we go on.'});
+  return c?pregunta(f,c,{...e,veces:undefined},datos,ctx,que):cambiar(f,campos,datos,e,'',ctx);
+ }
+ const fila=e.fila&&Object.keys(e.fila).length?e.fila:null,r=await f.reglas(texto,datos,ctx,{clave:c?.clave??null,fila,indice:e.indice,otra:!!e.otra,inicio});if(!r)return null;
+ const limpio={campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,pausa:undefined} as const,omitidos=[...new Set([...(r.reabre?e.omitidos.filter(k=>k!==r.reabre):e.omitidos),...r.omite??[]])];
+ const lugar=r.sigue==='igual'&&c&&(fila||e.otra)?{campo:c.clave}:r.sigue&&r.sigue!=='igual'?{...limpio,campo:r.sigue.otra,otra:true}:limpio;
+ const antes=[await anotado(campos,datos,r.datos,ctx),r.aviso?di(ctx,r.aviso):''].filter(Boolean).join('\n');
+ return seguir(f,{...e,...lugar,datos:r.datos,omitidos,...(r.reabre?{veces:Object.fromEntries(Object.entries(e.veces??{}).filter(([k])=>k!==r.reabre))}:r.aviso&&r.datos===datos?{veces:undefined}:{})},ctx,inicio&&!r.aviso?'':antes);
+}
+
 export async function iniciar(f:Flujo,texto:string,ctx:ToolContext,o:{datos?:Datos;extraer?:ExtraerConModelo}={}):Promise<ToolResult>{
  const e=estadoVacio(f.id);
  const {campos,datos}=await limpiar(f,{...e,datos:o.datos??{}},ctx);
+ const ya=f.directa?.(texto,datos,ctx,{campo:'',hecho:false});if(ya){Object.assign(datos,ya.datos);if(ya.texto)texto=ya.texto;}
+ if(f.entero&&ctx.ia){
+  const t0=Date.now(),r=await porEntero(f,e,datos,null,texto,ctx,true);if(r&&r!=='otra'&&r!=='cancelar')return r;
+  const suyo=await porReglas(f,campos,datos,null,e,texto,ctx,true);if(suyo)return suyo;
+  if(!r&&datos.sin_leer&&f.soloEntero?.(texto,datos))return seguir(f,{...e,datos},ctx,SIN_LEER(ctx));
+  if(!r&&Date.now()-t0>LENTO_MS){ctx={...ctx,ia:undefined};o={...o,extraer:undefined};}
+ }
  // A first message that already says it (a pasted résumé, the lines of a quote) is read whole.
- if(f.lector&&ctx.ia&&(f.lectorPara?f.lectorPara(texto,'',{}):texto.trim().split(/\s+/).length>9||fold(texto).replace(f.empieza,' ').trim().split(/\s+/).filter(w=>w.length>2).length>=3)){const r=await leerAbierta(f,campos,{},null,e,texto,'',ctx);if(r&&r!=='otra')return r;}
+ if(f.lector&&ctx.ia&&(f.lectorPara?f.lectorPara(texto,'',{}):texto.trim().split(/\s+/).length>9||fold(texto).replace(f.empieza,' ').trim().split(/\s+/).filter(w=>w.length>2).length>=3)){const r=await leerAbierta(f,campos,{},null,e,texto,'',ctx);if(r&&r!=='otra'&&!(r.kind==='question'&&!r.text))return r;}
  await tomarHechos(campos,datos,texto,ctx,null);
  const conDatos=await camposDe(f,datos,ctx);
  await tomarHechos(conDatos,datos,texto,ctx,null);
@@ -364,7 +513,9 @@ async function anotado(campos:readonly Campo[],antes:Datos,ahora:Datos,ctx:ToolC
  }else if(c.tipo==='lista'){const de=((antes[c.clave] as string[]|undefined)??[]).map(fold);v.push(...((ahora[c.clave] as string[]|undefined)??[]).filter(x=>!de.includes(fold(x))));}
  else if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=((c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))||(c.tipo==='opcion'?`${di(ctx,c.etiqueta)}: ${enFrase(mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))}`:'')).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
  if(!v.length&&fuera.length)return `${di(ctx,{es:'Quité',en:'Removed'})}: ${fuera.join(', ')}.`;
- return v.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${v.join(', ')}.`:'';
+ // «Pistero, Pistero, Gasolinera…»: the position and the job that starts with it.
+ const claros=[...new Set(v)].filter((x,i,l)=>!x.startsWith('(')&&!l.some((y,k)=>k!==i&&fold(y).startsWith(`${fold(x)} `)&&/^,/.test(y.slice(x.length))));
+ return claros.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${claros.join(', ')}.`:'';
 }
 
 function pausar(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,text:string,opciones:readonly Opcion[]=[]):ToolResult{
@@ -422,11 +573,29 @@ async function leerAbierta(f:Flujo,campos:readonly Campo[],datos:Datos,c:Campo|n
  if(c?.tipo==='grupo'&&!r.listo&&!r.avanza&&nuevos[c.clave]!==undefined&&!c.sigue?.(nuevos[c.clave] as Fila[])&&(cambiadas.includes(c.clave)&&(!e.otra||((nuevos[c.clave] as Fila[]|undefined)??[]).length!==filas.length)||!cambiadas.some(k=>['grupo','lista'].includes(campos.find(x=>x.clave===k)?.tipo??''))&&!nada.length))return pregunta(f,c,{...base,campo:c.clave,otra:true},nuevos,ctx,dicho);
  return seguir(f,base,ctx,dicho);
 }
+type OpcionesDeTurno={respuesta?:RespuestaDirecta;extraer?:ExtraerConModelo;interpretar?:Interpretar;sinEntero?:boolean;sinDirecta?:boolean};
+/** «Déjelo como estaba», «go back to what it was», «put it back»: undoes the last change. */
+const DESHACER=/^(?:(?:no|ay|mejor|siempre|pensandolo bien|en realidad|perdon|disculpe|sorry|actually|wait|ok|bueno|please|por favor|can you|can we|lets|quiero que) )*(?:(?:dej|pong|vuelv|devuelv|regres|qued)\w*(?: (?:lo|la|todo|eso|a|dejarl[oa]|ponerl[oa]))* (?:(?:tal )?como|a como|a lo que|al que) (?:estaba|era|lo tenia|decia|iba)n?|(?:go|put|change|set|leave|take|bring|make|keep)(?: (?:it|that|everything))?(?: back)?(?: (?:to|like))?(?: (?:what|how|the way|as))? (?:it|that) was|(?:put|change|set|turn) (?:it|that) back|undo(?: (?:it|that|this|the last (?:change|one|thing)))?|revert(?: (?:it|that))?|desha(?:ga|cer)\w*(?: (?:lo|eso|(?:el )?ultimo(?: cambio)?))?)(?: (?:antes|before|primero|originally|por favor|please|gracias|thanks))*$/;
 /** One turn: the message of the person on top of the state the browser kept. */
-export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolContext,o:{respuesta?:RespuestaDirecta;extraer?:ExtraerConModelo;interpretar?:Interpretar}={}):Promise<Turno>{
+export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolContext,o:OpcionesDeTurno={}):Promise<Turno>{
+ const {anterior,...sin}=previo,vista=!previo.campo&&!previo.pausa,t=fold(texto);
+ // «No, mejor déjelo como estaba»: the document goes back to what it was before the last change.
+ const vuelve=vista&&!!anterior&&!!f.documento&&(DESHACER.test(t)||ATRAS.test(t)),r:Turno=vuelve||!vista&&!!anterior&&!!f.documento&&!previo.pausa&&DESHACER.test(t)?{via:'flujo',result:await seguir(f,{...sin,...(sin.hecho?{hecho:undefined,clave:crypto.randomUUID()}:{}),datos:anterior as Datos,preparado:undefined},ctx,di(ctx,{es:'Listo, quedó como estaba.',en:'Done, it is back to how it was.'}))}:await turnoSolo(f,sin,texto,ctx,o);
+ const queda=!vuelve&&f.conserva&&r.via==='flujo'?r.result.kind==='confirm'?r.result.card.flujo:r.result.kind==='question'?r.result.flujo?.estado:undefined:undefined;
+ const repuesto=queda?f.conserva!(sin.datos,queda.datos,texto):null;
+ // Something this turn lost is put back, and the flow asks again with it.
+ if(queda&&repuesto&&r.via==='flujo')r.result=await seguir(f,{...sin,...queda,datos:repuesto,campo:null,preparado:undefined,veces:{...queda.veces,pendiente:0}},ctx);
+ if(!f.documento||r.via!=='flujo')return r;
+ const nuevo=r.result.kind==='confirm'?r.result.card.flujo:r.result.kind==='question'?r.result.flujo?.estado:undefined;if(!nuevo)return r;
+ const de=vista&&Object.keys(sin.datos).length&&JSON.stringify(sin.datos)!==JSON.stringify(nuevo.datos)?sin.datos:vista&&nuevo.campo&&!anterior?sin.datos:anterior;
+ // It travels with every message: a very long one is not carried twice.
+ if(de&&JSON.stringify(de).length<15000)nuevo.anterior=de;
+ return r;
+}
+async function turnoSolo(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolContext,o:OpcionesDeTurno={}):Promise<Turno>{
  const enPausa=!!previo.pausa,e:EstadoDeFlujo={...previo,fila:previo.fila??null,pausa:undefined};
  const {campos,datos}=await limpiar(f,e,ctx);
- const t=fold(texto),c=campos.find(x=>x.clave===e.campo)??null;
+ const c=campos.find(x=>x.clave===e.campo)??null;let t=fold(texto);
  const listo=(result:ToolResult):Turno=>({via:'flujo',result});
  const avanzar=async(cambio:Partial<EstadoDeFlujo>,antes='')=>listo(await seguir(f,{...e,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,...cambio},ctx,antes));
 
@@ -435,6 +604,18 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   if(!a)return avanzar({datos});
   const mal=await problemaDe(a,o.respuesta.valor,datos,ctx);
   return mal?listo(await pregunta(f,a,e,datos,ctx,di(ctx,mal))):avanzar({datos:{...datos,[a.clave]:o.respuesta.valor}});
+ }
+ if(c&&t&&!e.hecho&&(interrumpe(texto,t,!!f.documento)||AQUI_ESTOY.test(t)||t==='ya'&&!e.otra&&(!!e.fila&&Object.keys(e.fila).length>0||c.tipo==='texto'&&c.obligatorio!==false)))
+  return listo(await pregunta(f,c,{...e,veces:undefined},datos,ctx,AQUI_ESTOY.test(t)||t==='ya'?'':di(ctx,{es:'Con gusto, aquí le espero.',en:'No rush, I will wait here.'})));
+ // The language of the document, or a value corrected on the summary: at any moment, and the question that was open stays.
+ const ya=t&&!o.sinDirecta?f.directa?.(texto,datos,ctx,{campo:e.hecho?null:c?.clave??null,hecho:!!e.hecho}):null;
+ if(ya&&ya.texto===undefined){
+  const antes=ya.aviso?di(ctx,ya.aviso):'';
+  return listo(await seguir(f,{...e,...(e.hecho?{hecho:undefined,clave:crypto.randomUUID()}:{}),datos:ya.datos},ctx,antes));
+ }
+ if(ya){
+  for(const k of Object.keys(datos))if(!(k in ya.datos))delete datos[k];
+  Object.assign(datos,ya.datos);previo={...previo,datos:{...datos}};texto=ya.texto!;t=fold(texto);o={...o,sinDirecta:true};
  }
  // Already done: only a change to that same record stays in the flow; anything else is a new message.
  if(e.hecho){
@@ -452,26 +633,43 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  // «Hacer mi currículum» once more, with it half done: it goes on where it was.
  if(c&&f.lector&&!f.lectorPara&&t.split(' ').length<=6&&f.empieza.test(t))return listo(await pregunta(f,c,{...e,veces:undefined},datos,ctx,Object.keys(datos).some(k=>!f.documento||k!==f.documento.campo)?di(ctx,{es:'Seguimos donde quedamos, con lo que ya me dijo.',en:'We continue where we left off, with what you already told me.'}):''));
  const cancelado=():Turno=>({via:'cancelado',result:{kind:'answer',text:di(ctx,{es:'Listo, lo dejamos ahí. No se guardó nada.',en:'Done, we stop here. Nothing was saved.'})}});
- if(loDeja(texto,!!c&&(c.obligatorio===false||!!e.otra))&&!(c?.tipo==='fecha'&&OTRO_DIA.test(t))&&!(c&&LUEGO.test(t)&&Object.keys(datos).length>1))return cancelado();
+ const queda=!!f.documento&&(ASI_QUEDA.test(t)||soloCortesia(texto,true)&&!/\b(?:all|todo|mas)\b/.test(t))&&conAlgo(f,datos);
+ if(!queda&&loDeja(texto,!!c&&(c.obligatorio===false||!!e.otra))&&!(c?.tipo==='fecha'&&OTRO_DIA.test(t))&&!(c&&LUEGO.test(t)&&Object.keys(datos).length>1))return cancelado();
  // «Después lo termino»: it stays noted, not thrown away.
  if(c&&LUEGO.test(t)&&Object.keys(datos).length>1)return listo(pausar(f,c,{...e,datos},datos,ctx,di(ctx,{es:'De acuerdo, lo dejo en pausa con lo que ya me dijo. Cuando quiera terminarlo, escriba "sigamos". No se ha publicado nada.',en:'All right, I keep what you told me. To finish it, type "continue". Nothing has been published.'})));
  // «Omitir» with the summary in view has nothing to skip: it is not one more job.
  if(f.documento&&!c&&!enPausa&&(VERLO.test(t)||/^(?:omitir|omitala|omitalo|saltar|skip|skip it|not now|no por ahora)$/.test(t)))return avanzar({datos});
- if(f.documento&&c&&c.obligatorio===false&&!enPausa&&VERLO.test(t)){
-  const quedan=campos.filter(x=>x.obligatorio===false&&!x.generado&&!x.callado&&(datos[x.clave]===undefined||x===c)).map(x=>x.clave);
+ if(f.documento&&c&&c.obligatorio===false&&!enPausa&&(VERLO.test(t)||queda)){
+  const quedan=campos.filter(x=>x.obligatorio===false&&!x.generado&&!x.callado&&!(x.conSesion&&!ctx.user)&&(datos[x.clave]===undefined||x===c)).map(x=>x.clave);
   // What the open job still lacks stays empty.
   const llena=(y:Fila):Fila=>({...Object.fromEntries((c.campos??[]).filter(x=>aplica(x,y,ctx)&&y[x.clave]===undefined).map(x=>[x.clave,'-'])),...y});
   const filas=((c.tipo==='grupo'?datos[c.clave]:undefined) as Fila[]|undefined)??[],suya=e.fila&&Object.keys(e.fila).length?e.fila:null,i=suya&&e.indice!==undefined&&filas[e.indice]?e.indice:-1;
   const todas=(i<0&&suya?[...filas,suya]:filas.map((y,n)=>n===i?suya!:y)).map(llena);
-  return avanzar({datos:todas.length?{...datos,[c.clave]:todas}:datos,omitidos:[...new Set([...e.omitidos,...quedan])]});
+  return avanzar({datos:await cerrarFilas(campos,todas.length?{...datos,[c.clave]:todas}:datos,ctx),omitidos:[...new Set([...e.omitidos,...quedan])]});
  }
  const repetir=async()=>c?pregunta(f,c,e,datos,ctx):seguir(f,{...e,datos},ctx);
  // Emergencies, other people's data, instructions: the fixed answers win also in the middle of a flow.
- if(temaFijo(texto))return {via:'duda',pregunta:await repetir()};
+ // In a document, a dismissal that is only told is part of what they are telling.
+ if(temaFijo(texto)&&!(f.documento&&temaFijo(texto)==='limite-legal'&&cuentaUnDespido(texto)))return {via:'duda',pregunta:await repetir()};
  // «¿Cuánto cuesta esto?»: the flow has the answer.
- if(PREGUNTA.test(t)&&!enPausa){const suyo=await f.siempre?.(texto,datos,ctx,c?.clave??'');if(suyo?.aviso&&suyo.datos===datos&&c)return listo(await pregunta(f,c,e,datos,ctx,di(ctx,suyo.aviso)));}
+ if((PREGUNTA.test(t)||/\?\s*$/.test(texto))&&(!enPausa||!c)){const suyo=await f.siempre?.(texto,datos,ctx,c?.clave??'');if(suyo?.aviso&&suyo.datos===datos)return listo(c?await pregunta(f,c,e,datos,ctx,di(ctx,suyo.aviso)):{kind:'question',text:`${di(ctx,suyo.aviso)} ${di(ctx,{es:'Su resumen sigue arriba: confírmelo cuando quiera o dígame qué cambiar.',en:'Your summary is still above: confirm it whenever you want, or tell me what to change.'})}`,flujo:{estado:{...e,datos,campo:null},trabajando:di(ctx,LEYENDO)}});}
 
- if(VOLVER.test(t)){if(enPausa)e.veces=undefined;return listo(await repetir());}
+ // Back from something else: the question that was open is asked as if it were the first time.
+ if(VOLVER.test(t)){e.veces=undefined;return listo(await repetir());}
+ if(f.entero&&ctx.ia&&!o.sinEntero){
+  if(!c&&cierraYa(t)&&!datos.sin_leer)return listo(await seguir(f,{...e,datos},ctx));
+  const t0=Date.now(),r=await porEntero(f,e,datos,c,texto,ctx);
+  if(r==='cancelar')return cancelado();
+  if(r==='otra')return {via:'duda',pregunta:await repetir()};
+  if(r)return listo(r);
+  const suyo=await porReglas(f,campos,datos,c,e,texto,ctx);if(suyo)return listo(suyo);
+  if(datos.sin_leer&&f.soloEntero?.(texto,datos))return listo(await seguir(f,{...e,datos},ctx,SIN_LEER(ctx)));
+  // Not read: the rest of the engine takes it, and what it does not understand stays noted for the next reading.
+  const lento=Date.now()-t0>LENTO_MS,otro=await turno(f,{...previo,datos},texto,lento?{...ctx,ia:undefined}:ctx,{...o,sinEntero:true,...(lento?{extraer:undefined,interpretar:undefined}:{})});
+  if(otro.via==='flujo'||otro.via==='cancelado'||!datos.sin_leer||/\?\s*$/.test(texto)||PREGUNTA.test(t)||esOtraNecesidad(texto,t,datos,ctx))return otro;
+  return listo(await seguir(f,{...e,datos},ctx));
+ }
+ if(f.reglas&&!ctx.ia&&!o.sinEntero&&!enPausa){const suyo=await porReglas(f,campos,datos,c,e,texto,ctx);if(suyo)return listo(suyo);}
  // Waiting: only a clear answer to a closed question goes on; the rest of the chat is free.
  if(enPausa&&f.lector&&!PREGUNTA.test(t)&&!(c&&esOtraNecesidad(texto,t,datos,ctx))){
   const r=await leerAbierta(f,campos,datos,c,e,texto,t,ctx);
@@ -495,8 +693,16 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
    return nuevos?avanzar({datos:nuevos,veces:undefined},await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO)):{via:'libre'};
   }
  }
+ // «Ya le dije»: without the model there is no second reading of what was said; with the answer after it, that is the answer.
+ if(c&&YA_DIJE.test(texto)&&!e.otra){
+  const resto=texto.replace(YA_DIJE,'').trim();
+  if(resto.length>=3&&resto!==texto.trim())return turno(f,previo,resto,ctx,{...o,sinEntero:true});
+  if(resto.length<3)return listo(await pregunta(f,c,e,datos,ctx,di(ctx,NO_LO_VEO)));
+ }
  if(c&&NO_ENTIENDE.test(t))return listo(await pregunta(f,c,e,datos,ctx,c.ayuda?di(ctx,c.ayuda):''));
- if(c&&(c.tipo==='texto'||c.tipo==='grupo')&&esOtraNecesidad(texto,t,datos,ctx))return {via:'duda',pregunta:await repetir()};
+ // «¿Dónde compro llavines en Heredia?» in the middle of a quote: a question, never one more line.
+ if(c&&(c.tipo==='texto'||c.tipo==='grupo')&&/^(?:y |and )?(?:donde|where)\b.*\b(?:compr\w*|venden?|consig\w*|encuentro|hay|buy|get|find|sells?)\b/.test(t))return {via:'duda',pregunta:await repetir()};
+ if(c&&(c.tipo==='texto'||c.tipo==='grupo')&&(esOtraNecesidad(texto,t,datos,ctx)||HAY_TRABAJO.test(t)||/\?\s*$/.test(texto)&&t.split(' ').length>2&&/^(?:y |pero |and |but )?(?:hay|tienen|existe\w*|is there|are there|do you|does|did|will|is it|are you)\b/.test(t))){e.veces=undefined;return {via:'duda',pregunta:await repetir()};}
  const conModelo=await leerAbierta(f,campos,datos,c,e,texto,t,ctx);
  if(conModelo==='otra')return {via:'duda',pregunta:await repetir()};
  if(conModelo)return listo(conModelo);
@@ -589,7 +795,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  };
  if(!c){
   // «Listo», «eso es todo» with the summary ready: the summary.
-  if(t!=='no'&&(NO.test(t)||SI.test(t)))return listo(await seguir(f,{...e,datos},ctx));
+  if(t!=='no'&&(NO.test(t)||SI.test(t)||CIERRA.test(t)))return listo(await seguir(f,{...e,datos},ctx));
   if(/^no$/.test(t)){const r=await cambiar(f,campos,datos,e,'',ctx);if(r)return listo(r);}
   const corregidos=PREGUNTA.test(t)?null:await f.corregir?.(texto,datos,ctx);
   if(corregidos)return avanzar({datos:corregidos});
@@ -614,7 +820,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  if(NO_SABE.test(t))return noSabe(c);
  // «Mejor quite las canoas» where they were never noted: it is not the answer.
  if(c.tipo==='opcion'&&/^(?:(?:no|y|mejor|por favor|please) )*(?:quit|elimin|borr|saqu|remov|delet)/.test(t)&&!await f.corregir?.(texto,datos,ctx))return listo(await pregunta(f,c,e,datos,ctx,di(ctx,NO_ESTA)));
- if(OMITIR.test(t)||c.saltar&&[c.saltar.es,c.saltar.en].some(x=>fold(x)===t)||(c.obligatorio===false&&(/^(no|nada)$/.test(t)||NO.test(t)||TERMINA.test(t)||c.tipo!=='opcion'&&SIN_ESO.test(t)))){
+ if(OMITIR.test(t)||c.saltar&&[c.saltar.es,c.saltar.en].some(x=>fold(x)===t)||(c.obligatorio===false&&(/^(no|nada)$/.test(t)||NO.test(t)||TERMINA.test(t)||c.tipo==='texto'&&CIERRA.test(t)||c.tipo!=='opcion'&&SIN_ESO.test(t)))){
   if(c.obligatorio!==false)return listo(await pregunta(f,c,e,datos,ctx,di(ctx,{es:'Este dato hace falta para continuar.',en:'This is needed to continue.'})));
   const sin={...datos};delete sin[c.clave];
   return avanzar({datos:sin,omitidos:[...new Set([...e.omitidos,c.clave])]});
@@ -629,7 +835,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   return listo(await seguir(f,{...e,datos:con,campo:null,omitidos},ctx,await anotado(campos,datos,con,ctx)));
  }
  // «Sí» to an open question says nothing yet.
- if(c.tipo==='texto'&&SI.test(t))return listo(await pregunta(f,c,e,datos,ctx));
+ if(c.tipo==='texto'&&(SI.test(t)||c.obligatorio!==false&&CIERRA.test(t)))return listo(await pregunta(f,c,e,datos,ctx));
  // The canton after the province: «Central» only means something inside it.
  const zona=c.tipo==='zona'?partesDeZona(datos[c.clave]):null;
  const v=(zona&&!zona.cantonId?leerOpcion(texto,cantonesDe(zona.provinciaId)):null)??(c.leer?await c.leer(texto,ctx,datos):leerValor(c,texto,ctx,opciones));
@@ -657,7 +863,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const abierta=largo&&(Object.keys(con).length===Object.keys(datos).length||/^[a-z]+(?:ar|er|ir)\b/.test(t))?campos.find(x=>x!==c&&x.tipo==='texto'&&(x.min??0)>=20&&x.obligatorio!==false&&con[x.clave]===undefined&&aplica(x,con,ctx)):undefined;
   if(abierta&&!await problemaDe(abierta,texto.trim(),con,ctx))con[abierta.clave]=texto.trim();
   const dijo=await anotado(campos,datos,con,ctx),suelto=!dijo&&!duda&&palabras>=3&&!SOSPECHA.test(t)?conNota(f,con,texto):null;
-  return listo(await pregunta(f,c,{...e},suelto??con,ctx,dijo||di(ctx,suelto?ANOTADO:!duda&&c.tipo==='texto'&&c.min&&texto.trim().length<c.min?CORTO:noEntendi(c))));
+  return listo(await pregunta(f,c,{...e},suelto??con,ctx,dijo||di(ctx,suelto?ANOTADO:!duda&&c.tipo==='texto'&&c.min&&texto.trim().length<c.min?CORTO:noEntendiEsto(c,texto))));
  }
  const mal=await problemaDe(c,v,datos,ctx);
  if(mal){
@@ -753,12 +959,12 @@ async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:st
  const cambiada=async(nuevas:Fila[])=>listo(await seguir(f,{...e,datos:{...datos,[c.clave]:filas.flatMap((y,n)=>n===e.indice?nuevas:[y])},campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined},ctx));
  if(e.otra){
   if(NO_SABE.test(t))return listo(await pregunta(f,c,e,datos,ctx,di(ctx,{es:'No hay problema, así queda.',en:'No problem, we leave it like that.'})));
-  if(NO.test(t)||OMITIR.test(t))return listo(await seguir(f,{...e,datos,campo:null,fila:null,otra:undefined},ctx));
+  if(NO.test(t)||OMITIR.test(t)||!SI.test(t)&&CIERRA.test(t))return listo(await seguir(f,{...e,datos,campo:null,fila:null,otra:undefined},ctx));
   if(SI.test(t))return listo(await pregunta(f,c,{...e,fila:{},otra:undefined},datos,ctx));
  }
- const entera=e.fila&&Object.keys(e.fila).length&&!vieja?c.filaEntera?.(texto,e.fila)??null:null;
+ const entera=e.fila&&Object.keys(e.fila).length&&!vieja&&!SIN_DATO(t)&&!TERMINA.test(t)&&!SI.test(t)?c.filaEntera?.(texto,e.fila,ctx)??null:null;
  // Whole rows at once, when the flow knows how to read them.
- const varias=entera?[entera]:e.fila&&Object.keys(e.fila).length?null:await c.leer?.(texto,ctx,datos);
+ const varias=entera?[entera]:e.fila&&Object.keys(e.fila).length||TERMINA.test(t)?null:await c.leer?.(texto,ctx,datos);
  if(Array.isArray(varias)&&varias.length){
   const nuevas=(varias as Fila[]).filter(x=>x&&typeof x==='object').slice(0,(c.max??40)-filas.length);
   if(vieja)return cambiada(nuevas);

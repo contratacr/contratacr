@@ -1,8 +1,9 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {writeArea} from '@/lib/data-d1';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {reviewVoteDbError,reviewVoteSchema} from '@/lib/directory/review-votes';
@@ -19,10 +20,10 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  let raw:unknown;try{raw=await proBoundedJson(req,1024);}catch{return dirFail(400,'invalid');}
  const body=reviewVoteSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const user=await safeGetUser(await createClient());
+ const user=await knownPerson(await createClient());
  if(!user)return dirFail(401,'vote_login','Inicie sesión para votar.');
  const perUser=await enforceRateLimitKey(`review-vote:${user.id}`,120,3_600_000);if(perUser)return perUser;
- const result=await createAdminClient().rpc('dir_review_helpful_vote',{p_actor:user.id,p_slug:slug,p_review_id:body.data.reviewId,p_helpful:body.data.helpful});
+ const result=await writeArea('resenas',()=>createAdminClient().rpc('dir_review_helpful_vote',{p_actor:user.id,p_slug:slug,p_review_id:body.data.reviewId,p_helpful:body.data.helpful}));
  if(result.error)return reviewVoteDbError(result.error);
  return dirOk(result.data);
 }

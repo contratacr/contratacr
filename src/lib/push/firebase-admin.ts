@@ -183,14 +183,26 @@ function isStringMap(value: unknown) {
     || (!!value && typeof value === "object" && Object.values(value as WireObject).every((entry) => typeof entry === "string"));
 }
 
+/** The iPhone part the app sends (payload.ts) with the SDK's wire names; anything else is refused instead of guessed. */
+function wireApns({ payload, fcmOptions, ...rest }: WireObject): WireObject {
+  const { aps, ...custom } = (payload ?? {}) as { aps?: WireObject } & WireObject;
+  const { sound, threadId, mutableContent, ...unknown } = aps ?? {};
+  const { imageUrl, ...options } = (fcmOptions ?? {}) as WireObject;
+  if ([rest, custom, unknown, options].some((part) => Object.keys(part).length > 0)) throw new Error("unsupported apns field");
+  return {
+    payload: { aps: { ...(sound !== undefined ? { sound } : {}), ...(threadId !== undefined ? { "thread-id": threadId } : {}), ...(mutableContent ? { "mutable-content": 1 } : {}) } },
+    ...(imageUrl !== undefined ? { fcm_options: { image: imageUrl } } : {}),
+  };
+}
+
 /** The SDK's validateMessage + wire names for one token message. Throws an `invalid-payload` reason on a bad message. */
 function wireMessage(base: Omit<MulticastMessage, "tokens">, token: string): WireObject {
   const { android, data, notification, ...rest } = base as Omit<MulticastMessage, "tokens"> & WireObject;
   if (!isStringMap(data)) throw new Error("data must only contain string values");
-  if (rest.webpush !== undefined || rest.apns !== undefined || rest.fcmOptions !== undefined) {
-    throw new Error("webpush, apns and fcmOptions are not supported by this sender");
-  }
-  const message: WireObject = { ...rest, token };
+  const { apns, ...others } = rest;
+  if (others.webpush !== undefined || others.fcmOptions !== undefined) throw new Error("webpush and fcmOptions are not supported by this sender");
+  const message: WireObject = { ...others, token };
+  if (apns !== undefined) message.apns = wireApns(apns as WireObject);
   if (data !== undefined) message.data = data;
   if (notification !== undefined) message.notification = renamed(notification as WireObject, { imageUrl: "image" });
   if (android !== undefined) {

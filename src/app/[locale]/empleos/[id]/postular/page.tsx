@@ -1,14 +1,16 @@
 import { crTodayISO } from "@/lib/time-cr";
+import { asentarPostulacionesDe } from "@/lib/jobs/asentar";
 import { duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claveDeTramo, rutaEmpleo } from "@/lib/marketplace-url";
 import { getProfessionalDisplayName } from "@/lib/display-name";
+import { publicationContacts } from "@/lib/marketplace/publication-contact-server";
 import { contactFlagsFor } from "@/lib/contact-flags";
 import { enlacePerfil } from "@/lib/profile-url";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
@@ -34,12 +36,13 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   const jobId = claveDeTramo(tramo).id;
   if (!jobId) notFound();
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   const ruta = `${prefijoDeIdioma(locale)}/empleos/${jobId}/postular`;
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(ruta)}`);
 
+  await asentarPostulacionesDe(user.id);
   const embedCliente = await embedEmpleadorCliente();
-  const camposDelEmpleo = `id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, contact_whatsapp, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, profiles(full_name))${embedCliente}` as "*";
+  const camposDelEmpleo = `id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, profiles(full_name))${embedCliente}` as "*";
   const [{ data: visible }, { data: docs }, { data: borrador }, { data: enviada }] = await Promise.all([
     supabase.from("job_posts")
       .select(camposDelEmpleo)
@@ -64,7 +67,8 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
 
   const nombreEmpleador = repairVisibleText((empleador ? getProfessionalDisplayName(empleador.profiles?.full_name || "", empleador.business_name || undefined).primaryDesktop : empleadorCliente?.display_name) || "");
   const banderas = empleador?.id ? await contactFlagsFor([empleador.id]) : {};
-  const tieneWhatsApp = !!String(job.contact_whatsapp ?? "").trim() || !!(empleador?.id && banderas[empleador.id]?.hasWhatsapp);
+  // Only whether the job has its own number: the number itself comes from /api/contact/whatsapp-link.
+  const tieneWhatsApp = (await publicationContacts("job_posts", [String(job.id)])).has(String(job.id)) || !!(empleador?.id && banderas[empleador.id]?.hasWhatsapp);
 
   // El CV público de quien se postula (contratacr.com/<perfil>/cv), si tiene uno.
   // Solo el enlace: nunca cédula, teléfono ni correo en el texto de WhatsApp.

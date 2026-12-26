@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import {notFound,redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {isClientProjectId} from '@/lib/pro/client-project-route';
 import {ClientProjectPage} from '@/components/pro/client-project-page';
@@ -21,7 +21,7 @@ export default async function ClientProject({params}:{params:Promise<{locale:str
  const {locale,id}=await params,prefix=prefijoDeIdioma(locale);
  let requestId:string;try{requestId=decodeURIComponent(id);}catch{notFound();}
  if(!isClientProjectId(requestId))notFound();
- const user=await safeGetUser(await createClient());
+ const user=await knownPerson(await createClient());
  if(!user)redirect(prefix+'/login?redirect='+encodeURIComponent(prefix+'/dashboard/mi-proyecto/'+requestId));
  const db=createAdminClient();
  const profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();

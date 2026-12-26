@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { OPEN_PRIVACY_SETTINGS, acceptUndecidedOptionalConsent, readOptionalConsent, saveOptionalConsent, subscribeOptionalConsent, syncAdvertisingCookie, syncAnalyticsCookie } from "@/lib/privacy/optional-consent";
+import { clearCookieNoticeRoom, takeEarlyCookieAnswer } from "@/lib/privacy/cookie-notice-early";
 
 /** The Capacitor shell marks the document; same signals as use-native-app, without its heavy imports. */
 function isNativeAppRuntime() {
@@ -32,7 +33,10 @@ export function CookiePreferences() {
   const settingsOpen = useRef(false);
   const banner = useRef<HTMLElement>(null);
   const [reserve, setReserve] = useState(0);
-  const showBanner = needsChoice && !settings;
+  // The server sends the notice too (state "pending"), hidden: the script in the root layout shows it before the first
+  // paint to whoever has not answered (cookie-notice-prepaint.ts). `ready` = this component's buttons already work.
+  const [ready, setReady] = useState(false);
+  const showBanner = (state === "pending" || needsChoice) && !settings;
   // THE NOTICE NEVER HIDES THE PAGE (Isaac, 2026-11-30). While it is open, the end of the page gets an empty
   // block as tall as the space the notice takes from the bottom of the screen, so the footer and the last
   // items can still be scrolled above it and tapped. The block sits after all content (fixed bars and the
@@ -42,7 +46,7 @@ export function CookiePreferences() {
     if (!showBanner || !el) return;
     // Only on phones, where the notice spans the whole width. From 640 px it is a small floating card in a corner: a
     // reserved block there left a white band across the page (owner 2026-12-11).
-    const measure = () => setReserve(window.matchMedia("(min-width: 640px)").matches ? 0 : Math.max(0, Math.ceil(window.innerHeight - el.getBoundingClientRect().top)));
+    const measure = () => setReserve(window.matchMedia("(min-width: 640px)").matches ? 0 : el.offsetHeight === 0 ? 0 : Math.max(0, Math.ceil(window.innerHeight - el.getBoundingClientRect().top)));
     const frame = requestAnimationFrame(measure);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(el);
@@ -79,6 +83,7 @@ export function CookiePreferences() {
     else dialog.current?.close();
   }, [settings]);
   function save(stats: boolean, ads: boolean) {
+    takeEarlyCookieAnswer();
     try {
       saveOptionalConsent("analytics", stats ? "accepted" : "declined");
       saveOptionalConsent("advertising", ads ? "accepted" : "declined");
@@ -88,6 +93,7 @@ export function CookiePreferences() {
   // "Continuar" is an explicit acceptance of what is still undecided; a refusal that is
   // still valid is kept (the person can change it from the settings).
   function continueToSite() {
+    takeEarlyCookieAnswer();
     try {
       for (const purpose of ["analytics", "advertising"] as const) {
         if (readOptionalConsent(purpose) !== "declined") saveOptionalConsent(purpose, "accepted", "click");
@@ -100,6 +106,18 @@ export function CookiePreferences() {
   // web and in the native app, and the notice goes away. Before, in the app the X did nothing and the notice
   // covered half of every screen. The choice can be changed later from the privacy settings.
   function closeNotice() { save(false, false); }
+  // A tap on the notice before React answered: the same button, once. In a timer, so everything that listens to the
+  // choice (account receipt, measurement) is already mounted; until then the notice stays as the script left it.
+  const answers = useRef({ continue: continueToSite, close: closeNotice });
+  useEffect(() => {
+    const early = takeEarlyCookieAnswer();
+    window.setTimeout(() => {
+      if (early) answers.current[early]();
+      setReady(true);
+    }, 0);
+  }, []);
+  const firstPath = useRef(pathname);
+  useEffect(() => { if (pathname !== firstPath.current) clearCookieNoticeRoom(); }, [pathname]);
   const noticeIntro = en
     ? "ContrataCR uses cookies and pixels to improve the experience and analyze performance and traffic. We also use pixels to share information about use of the site with third parties, including social media, advertising and analytics partners. By browsing our site, you agree to that use and to that information being shared with those partners."
     : "ContrataCR usa cookies y píxeles para mejorar la experiencia y analizar el rendimiento y el tráfico. También usa píxeles para compartir información sobre el uso del sitio con terceros, incluidos socios de redes sociales, publicidad y analítica. Al navegar por nuestro sitio, usted acepta ese uso y que se comparta la información con esos socios.";
@@ -114,8 +132,8 @@ export function CookiePreferences() {
     { key: "advertising", title: en ? "Marketing" : "Marketing", value: advertising, change: setAdvertising, description: en ? "Campaign measurement with Meta using events and technical identifiers. No private messages, documents or contact details. Advertising identifiers are not anonymous; processing may take place abroad. This permission is separate from promotional emails and operating system permissions." : "Medición de campañas con Meta mediante eventos e identificadores técnicos. Sin mensajes privados, documentos ni datos de contacto. Los identificadores publicitarios no son anónimos y puede haber tratamiento internacional. Este permiso es independiente de los correos promocionales y los permisos del sistema operativo." },
   ];
   return <>
-    {showBanner && reserve > 0 && createPortal(<div aria-hidden="true" data-cookie-banner-reserve className="shrink-0" style={{ height: reserve, order: 2147483647 }} />, document.body)}
-    {showBanner && <section ref={banner} role="region" aria-labelledby="cookie-title" data-cookie-banner className="ccr-aviso-cookies fixed inset-x-0 bottom-0 z-[130] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[24px] border border-b-0 border-[#dce6ec] bg-white px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 text-[#162543] shadow-[0_-8px_40px_rgba(22,37,67,0.12)] sm:bottom-6 sm:left-6 sm:right-auto sm:w-[400px] sm:rounded-[24px] sm:border-b sm:p-5 sm:shadow-2xl">
+    {needsChoice && showBanner && reserve > 0 && createPortal(<div aria-hidden="true" data-cookie-banner-reserve className="shrink-0" style={{ height: reserve, order: 2147483647 }} />, document.body)}
+    {showBanner && <section ref={banner} role="region" aria-labelledby="cookie-title" data-cookie-banner data-antes={ready ? undefined : ""} data-nosnippet className="ccr-aviso-cookies fixed inset-x-0 bottom-0 z-[130] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[24px] border border-b-0 border-[#dce6ec] bg-white px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 text-[#162543] shadow-[0_-8px_40px_rgba(22,37,67,0.12)] sm:bottom-6 sm:left-6 sm:right-auto sm:w-[400px] sm:rounded-[24px] sm:border-b sm:p-5 sm:shadow-2xl">
       <button type="button" data-cookie-close aria-label={en ? "Close" : "Cerrar"} onClick={closeNotice} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full text-[#162543] transition-colors hover:bg-[#f3fbfe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"><X className="h-5 w-5" aria-hidden="true" /></button>
       <h2 id="cookie-title" className="mb-0.5 pr-8 text-[14px] font-extrabold leading-[1.2] tracking-tight min-[360px]:text-[17px] min-[360px]:tracking-normal sm:mb-1 sm:text-lg sm:leading-[1.2]">{en ? "Cookies and tracking pixels" : "Cookies y píxeles de seguimiento"}</h2>
       <p className="mb-1 text-[12.5px] leading-[1.2] text-[#526176] sm:mb-2.5 sm:text-sm sm:leading-[1.3]">{noticeIntro}{" "}<Link href="/privacidad#cookies" className="font-semibold text-[#162543] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#009fd9]">{en ? "Cookie Policy and Privacy Notice" : "Política de cookies y Aviso de privacidad"}</Link>.</p>

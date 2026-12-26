@@ -9,7 +9,7 @@ import ts from "typescript";
 type RuntimeValue = any;
 
 const requireNode = createRequire(`${process.cwd()}/tests/e2e/hacienda-verification-runtime.spec.ts`);
-const sessionDoor = { safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
+const sessionDoor = { safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user, knownPerson: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
 function load(file: string, mocks: Record<string, unknown> = {}, globals: Record<string, unknown> = {}) {
   const auth=mocks["@/lib/auth/admin"] as {getApiAdmin?:()=>Promise<unknown>}|undefined;
   if(auth?.getApiAdmin && !mocks["@/lib/moderation/admin"])mocks["@/lib/moderation/admin"]={getIdentityAdmin:auth.getApiAdmin,getModerationAdmin:auth.getApiAdmin,getSupportAdmin:auth.getApiAdmin};
@@ -228,7 +228,7 @@ test("retrying an existing document submission enters manual review without dupl
   const mod = load("src/app/api/verification/documents/route.ts", {
     "@/lib/supabase/server": { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) } }) },
     "@/lib/supabase/admin": { createAdminClient: () => state.db }, "@/lib/rate-limit": { enforceRateLimit: () => null },
-    "@/lib/cedula": cedula, "@/lib/upload-validation": {}, "@/lib/support/adjuntos": {}, "@/lib/verification/documents": documents,
+    "@/lib/cedula": cedula, "@/lib/upload-validation": {}, "@/lib/files": {}, "@/lib/support/adjuntos": {}, "@/lib/verification/documents": documents,
   });
   const response = await mod.POST(new Request("https://contratacr.test/api/verification/documents", { method: "POST" }));
   expect(response.status).toBe(200); expect((await response.json()).ticketId).toBe(ticketId);

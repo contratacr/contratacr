@@ -84,7 +84,7 @@ test('the safety sentence goes first and the search still comes',async()=>{
  const e=(await dice({text:'el enchufe de la sala echa chispas, estoy en Heredia'})).replies;assert.equal(e[0].text,avisoDeSeguridad('electrico','es'));assert.ok(e.length>1);assert.match(JSON.stringify(e.slice(1)),/lectric/);
  const a=(await dice({text:'my dog is having a seizure, i am in Heredia',locale:'en'})).replies;assert.equal(a[0].text,avisoDeSeguridad('animal','en'));assert.match(JSON.stringify(a.slice(1)),/veterinar|vet/i);
  const s=(await dice({text:'me pega corriente la refri, vivo en San Ramón'})).replies;assert.equal(s[0].text,avisoDeSeguridad('electrico','es'));assert.ok(s.length>1);
- const g=(await dice({text:'huele a gas en mi casa'})).replies;assert.equal(g.length,1);assert.equal(g[0].text,avisoDeSeguridad('gas','es'));
+ const g=(await dice({text:'huele a gas en mi casa'})).replies;assert.equal(g[0].text,avisoDeSeguridad('gas','es'));/* Since round 48, who checks the pipes comes after. */assert.match(JSON.stringify(g.slice(1)),/Plomería/);
  const p=(await dice({text:'mi mamá se desmayó'})).replies;assert.match(p[0].text,/9-1-1/);
  const flujo=(await dice({text:'publicar una solicitud'})).replies[0].flujo.estado,d=(await dice({text:'se quemó un enchufe y me da corriente',flujo})).replies;assert.equal(d[0].text,avisoDeSeguridad('electrico','es'));assert.ok(d.length>1);
  const otra=(await dice({text:'el enchufe sigue echando chispas',history:[{role:'assistant',content:avisoDeSeguridad('electrico','es')}]})).replies;assert.notEqual(otra[0].text,avisoDeSeguridad('electrico','es'));

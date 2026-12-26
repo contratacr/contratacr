@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
@@ -9,6 +9,7 @@ import {PLACE_ACTIVITY_METRICS} from '@/lib/directory/place-activity';
 import {edgeMarkExists,edgeMarkSet,edgeWindowHit} from '@/lib/edge-cache/edge-marks';
 import {dirDbError,dirDeviceId,dirEnabledOnly,dirFail,dirOk,dirPepper,hmacHex} from '@/lib/directory/public-route';
 import { headerHasSessionCookie } from '@/lib/session/cookie';
+import {recordVisit} from '@/lib/counters/server';
 
 // Yelp parity Y30 (migration 580): counts one page view or one contact action of this device on a place, once per
 // device, place, metric and Costa Rica day (dir_place_activity_record). Only aggregate counters are stored; the device
@@ -39,11 +40,12 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const perAddress=await edgeWindowHit(`activity-ip/${await hmacHex(pepper,'activity-ip:'+(req.headers.get('cf-connecting-ip')??'unknown'))}`,60);
   if(perDevice>30||(perAddress??0)>120)return tooMany();
  }
- const user=headerHasSessionCookie(req.headers.get('cookie'))?await safeGetUser(await createClient()):null;
+ const user=headerHasSessionCookie(req.headers.get('cookie'))?await knownPerson(await createClient()):null;
  const r=await createAdminClient().rpc('dir_place_activity_record',{p_slug:slug,p_metric:body.data.metric,p_visitor:visitor,p_actor:user?.id??null});
  if(r.error)return dirDbError(r.error);
  await edgeMarkSet(seenKey,secondsToCostaRicaMidnight()+120);
- return dirOk(r.data);
+ await recordVisit('lugar',r.data,body.data.metric,visitor);
+ return dirOk({counted:(r.data as {counted?:boolean}|null)?.counted===true});
 }
 
 /** Costa Rica has no daylight saving time: UTC−6 all year (same day as the SQL clock_timestamp() at 'America/Costa_Rica'). */

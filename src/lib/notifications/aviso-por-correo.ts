@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { usersWithFreshPush } from "@/lib/direct-chat/outside-app-notify";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
@@ -41,7 +42,7 @@ export type AvisoPorCorreo = {
   /** «Te llega porque ofreces Electricidad en ContrataCR.» */
   porQue: string;
   /** Etiqueta para Brevo (aperturas y clics por tipo de aviso). */
-  campana: "aviso-proyecto" | "aviso-empleo" | "aviso-cotizacion" | "aviso-propuesta" | "aviso-elegido" | "aviso-postulacion";
+  campana: "aviso-proyecto" | "aviso-empleo" | "aviso-cotizacion" | "aviso-propuesta" | "aviso-elegido" | "aviso-postulacion" | "aviso-contacto";
 };
 
 function primerNombre(nombre: string | null | undefined) {
@@ -63,11 +64,13 @@ function cuerpoDeAviso(aviso: AvisoPorCorreo, nombre: string, baja: string) {
 
 /**
  * El mismo aviso, solo a quien NO puede recibirlo en el teléfono: sin la app, con las notificaciones apagadas o sin
- * abrirla hace un mes. Para lo que alguien está esperando (una cotización, una propuesta, una postulación).
+ * abrirla en los últimos días. Una cotización pedida a una persona y una postulación van siempre por correo (avisarPorCorreo).
  */
+/** A month was too long: the token stays "active" on a phone nobody looks at, and the notice was never read (2026-12-26). */
+const DIAS_CON_LA_APP = 3;
 export async function avisarPorCorreoSinApp(aviso: AvisoPorCorreo): Promise<number> {
   try {
-    const conApp = await usersWithFreshPush(createAdminClient(), aviso.destinatarios);
+    const conApp = await usersWithFreshPush(createAdminClient(), aviso.destinatarios, DIAS_CON_LA_APP);
     return await avisarPorCorreo({ ...aviso, destinatarios: aviso.destinatarios.filter((id) => !conApp.has(id)) });
   } catch (err) {
     console.error("[aviso-por-correo]", err);
@@ -91,7 +94,7 @@ export async function avisarPorCorreo(aviso: AvisoPorCorreo): Promise<number> {
       .map((p) => ({ correo: normalizarCorreo(p.email!), nombre: primerNombre(p.full_name) }));
     if (!candidatos.length) return 0;
 
-    const { data: bajas, error: bajasError } = await db.from("email_bajas").select("correo").in("correo", candidatos.map((c) => c.correo));
+    const { data: bajas, error: bajasError } = await readArea("correo", db).from("email_bajas").select("correo").in("correo", candidatos.map((c) => c.correo));
     if (bajasError) throw bajasError;
     const fuera = new Set((bajas ?? []).map((b) => normalizarCorreo(b.correo)));
     const lista = candidatos.filter((c) => !fuera.has(c.correo));

@@ -2,13 +2,13 @@ import {z} from 'zod';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createClient} from '@/lib/supabase/server';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 const headers={'Cache-Control':'no-store, private'};
 const input=z.object({enabled:z.boolean(),revision:z.number().int().nonnegative(),actionId:z.string().uuid()}).strict();
 const fail=(status:number)=>Response.json({error:status===409?'La configuración cambió. Actualice antes de guardar.':'No se pudo consultar o guardar la disponibilidad.'},{status,headers});
-async function access(){const user=await safeGetUser(await createClient());if(!user)return {error:fail(401)};const db=createAdminClient(),profile=await db.from('profiles').select('role,is_disabled').eq('id',user.id).maybeSingle();if(profile.error)return {error:fail(503)};if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await getApiAdmin())return {error:fail(403)};return {user,db};}
+async function access(){const user=await safeGetUser(await createClient());if(!user)return {error:fail(401)};const db=createAdminClient(),profile=await proProfile(db,user.id);if(profile.error)return {error:fail(503)};if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return {error:fail(403)};return {user,db};}
 async function run(req:Request,write:boolean){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers});
  if(write&&req.headers.get('origin')!==`${new URL(req.url).protocol}//${req.headers.get('host')||new URL(req.url).host}`)return fail(403);

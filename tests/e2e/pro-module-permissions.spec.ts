@@ -43,7 +43,7 @@ test('module permissions SQL gate: deny only, per role and custom role, CAS and 
   const id1=crypto.randomUUID(),input={action:'save',actionId:id1,revision:0,denies:{manager:{finance:['edit','export','edit']}}};
   const saved=await db.rpc('pro_module_permissions_mutate',{p_actor:owner.id,p_owner:owner.id,p_input:input});expect(saved.error).toBeNull();expect(saved.data).toMatchObject({revision:1,denies:{manager:{finance:['edit','export']}},replayed:false});
   const replay=await db.rpc('pro_module_permissions_mutate',{p_actor:owner.id,p_owner:owner.id,p_input:input});expect(replay.data).toMatchObject({revision:1,replayed:true});
-  const stale=await db.rpc('pro_module_permissions_mutate',{p_actor:owner.id,p_owner:owner.id,p_input:{...input,actionId:crypto.randomUUID()}});expect(stale.error?.code).toBe('40001');
+  const stale=await db.rpc('pro_module_permissions_mutate',{p_actor:owner.id,p_owner:owner.id,p_input:{...input,actionId:crypto.randomUUID()}});expect(stale.error?.code).toMatch(/^(40001|PT409)$/);
   expect((await db.rpc('pro_module_permissions_mutate',{p_actor:owner.id,p_owner:owner.id,p_input:{action:'save',actionId:crypto.randomUUID(),revision:1,denies:{manager:{work:['view']}}}})).error?.code).toBe('22023');
   expect((await db.rpc('pro_module_permissions_mutate',{p_actor:owner.id,p_owner:owner.id,p_input:{action:'save',actionId:crypto.randomUUID(),revision:1,denies:{ghost:{finance:['edit']}}}})).error?.code).toBe('22023');
   // The gate now refuses finance edits and exports for the manager, but not views or other modules.

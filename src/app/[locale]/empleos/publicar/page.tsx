@@ -1,5 +1,5 @@
 import { JobPostFormConBorrador } from "@/components/jobs/job-post-form-con-borrador";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -12,7 +12,7 @@ export default async function PublishJobPage({ searchParams }: { searchParams: P
   const backHrefDe = (cliente: boolean) => (fromPanel ? (cliente ? "/empleos/mis-empleos" : "/dashboard/profesional?mode=offer&tab=jobs") : "/empleos");
   const backHref = backHrefDe(false);
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   // Sin sesión se puede llenar todo: al publicar se guarda y se pide entrar.
   if (!user) return <JobPostFormConBorrador professionalId={null} backHref={backHref} conBorrador={false} />;
   // Con la llave del servidor y el id ya verificado de la sesión: recién

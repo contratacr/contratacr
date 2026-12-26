@@ -10,7 +10,9 @@ export type OptionalChoice = "accepted" | "declined" | "unknown";
 export type OptionalChoiceSource = "click" | "close" | "implicit";
 const WITHDRAWAL_KEY = "contratacr:advertising-withdrawal-pending";
 let withdrawalInFlight: Promise<void> | null = null;
-const MAX_AGE = 180 * 86400;
+/** Seconds a choice is valid. */
+export const OPTIONAL_CONSENT_MAX_AGE = 180 * 86400;
+const MAX_AGE = OPTIONAL_CONSENT_MAX_AGE;
 export function consentKey(purpose: OptionalPurpose) { return `contratacr:consent:${purpose}:v1`; }
 
 export function readOptionalConsent(purpose: OptionalPurpose): OptionalChoice {

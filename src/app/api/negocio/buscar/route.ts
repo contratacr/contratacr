@@ -1,8 +1,10 @@
+import {logoUrl} from '@/lib/files/logos';
 import { verticalName } from "@/lib/directory/section-name";
 import {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {dirDbError,dirEnabledOnly,dirOk} from '@/lib/directory/public-route';
 import {DIR_HEALTH_ENABLED,HEALTH_PUBLIC_KINDS} from '@/lib/directory/feature-flags';
+import {lookupFromCopy} from '@/lib/directory/d1/business';
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 import {getCantonById,getProvinceById} from '@/lib/data/cr-geography';
 
@@ -34,17 +36,23 @@ export async function GET(req:Request){
   if(withCanton&&cantonName)query=query.eq('admin_area_2',cantonName);
   return query.order('name').limit(limit);
  };
- let r=await run(true);
- if(!r.error&&cantonName&&!r.data?.length)r=await run(false);
- if(r.error)return dirDbError(r.error);
- const rows=(r.data??[]) as Row[];
+ // The copy first (docs/infra/negocio-d1.md; off by default, and then it is null): the same places in the same order.
+ const copied=async(c?:string)=>lookupFromCopy({words,province,canton:c,healthKinds:DIR_HEALTH_ENABLED?null:HEALTH_PUBLIC_KINDS,limit});
+ let rows=await copied(cantonName);
+ if(rows&&!rows.length&&cantonName)rows=await copied();
+ if(!rows){
+  let r=await run(true);
+  if(!r.error&&cantonName&&!r.data?.length)r=await run(false);
+  if(r.error)return dirDbError(r.error);
+  rows=(r.data??[]) as Row[];
+ }
  const photos=new Map<string,{url:string;kind:'logo'|'photo'}>();
  if(rows.length&&sp.get('fotos')==='1'){
   const m=await createAdminClient().from('dir_place_media').select('place_id,kind,url,origin,sort').in('place_id',rows.map(p=>p.id)).eq('status','active')
    .or('kind.eq.logo,origin.in.(owner,user)').order('sort',{ascending:true});
   // Logos first, then photos; the first one per place wins. A failed lookup only leaves the section avatar.
   const media=((m.data??[]) as {place_id:string;kind:string;url:string}[]).sort((a,b)=>(a.kind==='logo'?0:1)-(b.kind==='logo'?0:1));
-  for(const x of media)if(!photos.has(x.place_id))photos.set(x.place_id,{url:x.url,kind:x.kind==='logo'?'logo':'photo'});
+  for(const x of media)if(!photos.has(x.place_id))photos.set(x.place_id,{url:logoUrl(x.url),kind:x.kind==='logo'?'logo':'photo'});
  }
  const en=sp.get('locale')==='en';
  return dirOk({items:rows.map(p=>{const s=PLACE_SECTIONS.find(x=>x.id===p.vertical_id),optica=!DIR_HEALTH_ENABLED&&p.vertical_id==='health';return {slug:p.slug,name:p.name,

@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { ajustarCampo } from "@/lib/ui/ajustar-campo";
 import { abrirArchivos, CAMPO_SOBRE_EL_BOTON } from "@/lib/ui/abrir-archivos";
 import { FileText, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
 import { getImageUploadPreparationErrorCode, prepareImageForUpload } from "@/lib/client-image-upload";
+import { EnlaceDeAdjunto } from "@/components/support/enlace-de-adjunto";
 import { MAX_ADJUNTOS_SOPORTE, type AdjuntoDeSoporte } from "@/lib/support/adjuntos";
 import { SUPPORT_MESSAGE_MAX_LENGTH } from "@/lib/text-limits";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -36,8 +39,11 @@ export function CompositorDeSoporte({
   ticketId: string;
   placeholder: string;
   className?: string;
-  /** Devuelve false si el envío falló: el texto y los archivos vuelven al campo. */
-  onEnviar: (texto: string, adjuntos: AdjuntoDeSoporte[]) => Promise<boolean>;
+  /**
+   * Devuelve false si el envío falló: el texto y los archivos vuelven al campo. `llave` es la de este mensaje: dos toques o un
+   * reintento usan la misma y queda uno solo (docs/infra/envio-una-vez.md). "otra-llave": el siguiente intento lleva otra.
+   */
+  onEnviar: (texto: string, adjuntos: AdjuntoDeSoporte[], llave: string) => Promise<boolean | "otra-llave">;
 }) {
   const en = useLocale() === "en";
   const [texto, setTexto] = useState("");
@@ -45,6 +51,8 @@ export function CompositorDeSoporte({
   const [enviando, setEnviando] = useState(false);
   const [preparando, setPreparando] = useState(false);
   const [error, setError] = useState("");
+  const [llaves] = useState(() => sendKeys("soporte", null));
+  const enCurso = useRef(false);
   const contadorId = useId();
   const archivoRef = useRef<HTMLInputElement | null>(null);
   const campoRef = useRef<HTMLTextAreaElement | null>(null);
@@ -52,12 +60,8 @@ export function CompositorDeSoporte({
   useEffect(() => { elegidosRef.current = elegidos; }, [elegidos]);
   useEffect(() => () => elegidosRef.current.forEach((e) => e.vista && URL.revokeObjectURL(e.vista)), []);
 
-  function ajustarAlto(el: HTMLTextAreaElement | null) {
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
-    el.style.overflowY = el.scrollHeight > 144 ? "auto" : "hidden";
-  }
+  const ajustarAlto = (el: HTMLTextAreaElement | null) =>
+    ajustarCampo(el, el?.closest(".ccr-support-thread")?.querySelector<HTMLElement>(".ccr-support-thread-messages"));
 
   async function agregar(files: FileList | null) {
     setError("");
@@ -101,7 +105,12 @@ export function CompositorDeSoporte({
 
   async function enviar() {
     const limpio = texto.trim();
-    if (enviando || preparando || (!limpio && !elegidos.length)) return;
+    if (enCurso.current || enviando || preparando || (!limpio && !elegidos.length)) return;
+    enCurso.current = true;
+    try { await mandar(limpio); } finally { enCurso.current = false; }
+  }
+
+  async function mandar(limpio: string) {
     setEnviando(true);
     setError("");
     const subidos: AdjuntoDeSoporte[] = [];
@@ -119,12 +128,14 @@ export function CompositorDeSoporte({
       subidos.push(json.attachment);
     }
     const guardados = elegidos;
+    const llave = llaves.take(ticketId, [limpio, guardados.map((e) => e.id)]);
     setTexto("");
     setElegidos([]);
     requestAnimationFrame(() => ajustarAlto(campoRef.current));
-    const ok = await onEnviar(limpio, subidos);
+    const ok = await onEnviar(limpio, subidos, llave);
     setEnviando(false);
-    if (ok) guardados.forEach((e) => e.vista && URL.revokeObjectURL(e.vista));
+    if (ok) llaves.forget(ticketId);
+    if (ok === true) guardados.forEach((e) => e.vista && URL.revokeObjectURL(e.vista));
     else { setTexto(limpio); setElegidos(guardados); }
   }
 
@@ -176,7 +187,7 @@ export function CompositorDeSoporte({
           value={texto}
           maxLength={SUPPORT_MESSAGE_MAX_LENGTH}
           aria-describedby={cercaDelLimite ? contadorId : undefined}
-          onChange={(e) => { setTexto(e.target.value); ajustarAlto(e.currentTarget); }}
+          onChange={(e) => { setTexto(e.target.value); if (!e.target.value && !elegidos.length) llaves.forget(ticketId); ajustarAlto(e.currentTarget); }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void enviar(); }
           }}
@@ -204,18 +215,18 @@ export function AdjuntosDelMensaje({ adjuntos, propio }: { adjuntos?: AdjuntoDeS
     <div className="mb-1.5 flex flex-wrap gap-1.5">
       {adjuntos.map((a) => (
         esImagen(a) && a.url ? (
-          <a key={a.path} href={a.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl">
+          <EnlaceDeAdjunto key={a.path} adjunto={a} className="block overflow-hidden rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element -- enlace firmado de un bucket privado */}
             <img src={a.url} alt={a.name} className="h-40 w-40 max-w-full object-cover" />
-          </a>
+          </EnlaceDeAdjunto>
         ) : (
-          <a key={a.path} href={a.url ?? undefined} target="_blank" rel="noopener noreferrer" className={`flex max-w-full items-center gap-2 rounded-xl px-3 py-2 ${propio ? "bg-white/15 text-white" : "bg-white text-[#162543]"}`}>
+          <EnlaceDeAdjunto key={a.path} adjunto={a} className={`flex max-w-full items-center gap-2 rounded-xl px-3 py-2 ${propio ? "bg-white/15 text-white" : "bg-white text-[#162543]"}`}>
             <FileText className="h-5 w-5 shrink-0" />
             <span className="min-w-0">
               <span className="block break-words text-[13px] font-bold">{a.name}</span>
               <span className={`block text-[11px] ${propio ? "text-white/70" : "text-[#6b7a90]"}`}>{tamano(a.size)}</span>
             </span>
-          </a>
+          </EnlaceDeAdjunto>
         )
       ))}
     </div>

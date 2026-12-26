@@ -22,9 +22,10 @@ async function chat(modelo={},vacios=[]){
 }
 
 test('«hay otros?» never repeats, and says when there are no more',async()=>{
- const c=await chat(),a=await c.di('ocupo un electricista en san pedro'),b=await c.di('ya vi esos, hay otros?');
+ // A trade with more people in the province than the five of the first list.
+ const c=await chat(),a=await c.di('ocupo un cerrajero en san pedro'),b=await c.di('ya vi esos, hay otros?');
  assert.ok(a.titulos.length&&b.titulos.length);assert.equal(b.titulos.filter(x=>a.titulos.includes(x)).length,0);
- const d=await c.di('ninguno me sirve');assert.equal(d.titulos.length,0);assert.match(d.text,/no hay más opciones de electricidad/);
+ const d=await c.di('ninguno me sirve');assert.equal(d.titulos.length,0);assert.match(d.text,/no hay más opciones de cerrajería/);
 });
 test('the second, the first and the best of the list',async()=>{
  const c=await chat(),a=await c.di('donde puedo comer rico en heredia');
@@ -35,8 +36,8 @@ test('the second, the first and the best of the list',async()=>{
 });
 test('the service and the area stay until one of them changes',async()=>{
  const c=await chat();await c.di('ocupo un electricista en barva');
- assert.match((await c.di('mejor un pintor')).text,/^Pintura en Barva/);assert.match((await c.di('y en curridabat?')).text,/^Pintura en Curridabat/);
- assert.match((await c.di('mas cerca')).text,/Cerca de dónde/);assert.match((await c.di('en zapote')).text,/^Pintura en Zapote/m);
+ assert.match((await c.di('mejor un pintor')).text,/^Pintura en Barva/);assert.match((await c.di('y en curridabat?')).text,/pintura en Curridabat/i);
+ assert.match((await c.di('mas cerca')).text,/Cerca de dónde/);assert.match((await c.di('en zapote')).text,/pintura en Zapote[^]*las mismas que ya le mostré/i);
 });
 test('without a model, a loose word does not start another search',async()=>{
  const c=await chat();await c.di('se me rompio un tubo en aserri');
@@ -146,14 +147,14 @@ test('two needs, the first about a parent',async()=>{
 test('back to the first need, a loose date, and a guess that keeps the area',async()=>{
  let c=await chat({'y lo del zacate?':{accion:'buscar',servicio:'jardinero'}});await c.di('ocupo cortar el zacate y tambien arreglar un porton electrico en santa ana');await c.di('primero el porton');
  assert.match((await c.di('y lo del zacate?')).text,/[Jj]ardiner/);
- c=await chat();await c.di('we need a wedding photographer in tamarindo');assert.match((await c.di('in march')).text,/in a request/);
+ c=await chat();await c.di('we need a wedding photographer in tamarindo');assert.match((await c.di('in march')).text,/list stays the same[\s\S]*Tamarindo[\s\S]*in march/);
  c=await chat();let r=await c.di('kiero acer una fiesta de 15 años en alajuela q me recomienda');
  if(r.kind==='question'){r=await c.di('musica');assert.match(r.text,/Alajuela/);}
 });
 test('from the test site: rain is the roof, and «they» is not the first of the list',async()=>{
  assert.match((await (await chat()).di('es que se me esta metiendo el agua cuando llueve')).text,/[Tt]echos/);
  const c=await chat({'do they speak english?':{accion:'detalle_de_uno',numero:'1',tema:'otro'}}),a=await c.di('i need a painter in san jose');assert.ok(a.titulos.length>1);
- const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/Noted/);
+ const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/I do not know if they speak that language[\s\S]*Do you speak English/);
 });
 test('a corrected quantity is never lost, even without a model',async()=>{
  const c=await chat();await c.di('quiero hacer una cotizacion para Hotel Mar Azul, limpiar 12 cuartos a 8 mil cada uno');
@@ -183,7 +184,7 @@ test('requests: the date changed for a month, one more thing to do, and finishin
 });
 test('résumé: with whom they worked is not the position',async()=>{
  const c=await chat();await c.di('hacer mi cv');await c.di('ayudante de construccion');
- const r=await c.di('trabaje con mi tio en Perez Zeledon del 2019 al 2022 pegando block');assert.match(r.text,/puesto/);assert.doesNotMatch(JSON.stringify(r.datos),/mi tio/i);
+ const r=await c.di('trabaje con mi tio en Perez Zeledon del 2019 al 2022 pegando block');assert.match(r.text,/puesto/);assert.doesNotMatch(JSON.stringify({...r.datos,charla:undefined}),/mi tio/i);
 });
 test('«primero lo de mi papá» goes back to that need',async()=>{
  const c=await chat();await c.di('necesito alguien que cuide a mi papa en moravia');await c.di('ocupo limpieza de casa');

@@ -4,20 +4,23 @@ import {ConnectedQuotes} from "@/components/pro/connected-quotes";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { leerBorrador } from "@/lib/borrador-sin-sesion";
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Plus, FileSignature, Sparkles } from "lucide-react";
+import { ChevronRight, Plus, FileSignature, PenLine, Sparkles } from "lucide-react";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 import { Button } from "@/components/ui/button";
-import { formatColones } from "@/lib/pricing";
-import { isQuoteExpired, type Quote } from "@/lib/quotes";
+import { Modal } from "@/components/ui/modal";
+import { OpcionDeInicio } from "@/components/ui/opcion-de-inicio";
+import { totalDeQuote, isQuoteExpired, type Quote } from "@/lib/quotes";
 import { volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { QuoteEditorModal, type BorradorDeCotizacion } from "@/components/quotes/quote-editor-modal";
 import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { PanelEmptyState, PanelListSkeleton } from "@/components/ui/content-loading";
 import { COTIZACION_ABRIR } from "@/components/dashboard/cv-events";
+import { ASISTENTE_GUARDO } from "@/lib/asistente/eventos";
 import { useAuth } from "@/hooks/use-auth";
 
 const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
@@ -34,14 +37,19 @@ function borradorDesde(q: Quote): BorradorDeCotizacion {
   return {
     cedula: q.client_cedula ?? "", clientName: q.client_name ?? "", clientPhone: q.client_phone ?? "", clientEmail: q.client_email ?? "", title: q.title ?? "",
     rows: q.items.map((it) => ({ description: it.description, quantity: String(it.quantity), unit_price: String(it.unit_price) })),
-    taxMode: q.tax_mode, notes: q.notes ?? "", // La vigencia se elige entre 7, 15 y 30 días: se toma la más cercana.
+    documentLang: q.items.find((it) => it.lang)?.lang, taxMode: q.tax_mode, notes: q.notes ?? "", // La vigencia se elige entre 7, 15 y 30 días: se toma la más cercana.
     validDays: [7, 15, 30].reduce((a, b) => (Math.abs(b - dias) < Math.abs(a - dias) ? b : a), 15),
   };
 }
 
+/** Whether the assistant makes quotes in the chat (ASISTENTE_COTIZACIONES, answered with the list). While it does not, that
+ *  choice would only bring the person back here: «Nueva cotización» opens the editor at once. */
+let hazloConElAsistente = false;
+
 export async function cargarCotizaciones(): Promise<Quote[]> {
   const r = await fetch("/api/quotes");
   const d = await r.json();
+  hazloConElAsistente = d.conAsistente === true;
   const filas = Array.isArray(d.quotes) ? d.quotes : [];
   // Un renglón mal formado (items que no es lista) no puede romper la sección.
   return filas.map((q: Quote) => ({ ...q, items: Array.isArray(q.items) ? q.items : [] }));
@@ -56,7 +64,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // pinta de una vez y la red lo confirma por detrás. Antes cada entrada a
   // Cotizaciones arrancaba en cero y enseñaba el esqueleto aunque se hubiera
   // salido un segundo antes.
-  const { data: quotesCargadas, loading, setData: setQuotes } = useCachedResource<Quote[]>(
+  const { data: quotesCargadas, loading, setData: setQuotes, refresh: releerCotizaciones } = useCachedResource<Quote[]>(
     // Por el id, que no cambia. `proName` es el nombre para mostrar y llega
     // vacío o distinto mientras el perfil termina de cargar: con él en la clave,
     // la caché se invalidaba sola y la sección volvía a enseñar el esqueleto.
@@ -65,15 +73,22 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
     [],
   );
   const quotes: Quote[] | null = loading ? null : quotesCargadas;
+  // Made in the assistant's window over this list (computer): the new quote shows up without reloading.
+  useEffect(() => {
+    const releer = () => void releerCotizaciones();
+    window.addEventListener(ASISTENTE_GUARDO, releer);
+    return () => window.removeEventListener(ASISTENTE_GUARDO, releer);
+  }, [releerCotizaciones]);
   // `?nueva=1` (viene de /cotizar) abre el editor; con `&borrador=1`, lleno con
   // lo que se escribió antes de entrar.
   const searchParams = useSearchParams();
   const [editor, setEditor] = useState(() => searchParams.get("nueva") === "1" && searchParams.get("borrador") !== "1");
   // Opened by a link (a request, «Crear»): closing the editor returns to that screen, not to this list.
   const abiertoPorEnlace = useRef(editor || searchParams.get("nueva") === "1");
-  // `&ia=1` (el asistente, "Hacerla con IA"): el editor abre con la caja de la IA lista.
-  const [conIa, setConIa] = useState(() => searchParams.get("ia") === "1");
-  const abrirEditor = (ia: boolean) => { setConIa(ia); setEditor(true); };
+  // «Nueva cotización» asks first how to make it (owner 2026-12-23). It stays under the editor: back from the editor returns
+  // here, and a created quote closes both. Links, «Continuar» and «Duplicar» go straight to the editor.
+  const [eligiendo, setEligiendo] = useState(false);
+  const nueva = () => (HACERLO_CON_EL_ASISTENTE && hazloConElAsistente ? setEligiendo(true) : setEditor(true));
   const [inicial, setInicial] = useState<BorradorDeCotizacion | null>(null);
   // La copia de una cotización enviada abre el editor lleno, sin el aviso de borrador.
   const [esCopia, setEsCopia] = useState(false);
@@ -149,10 +164,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           fila que en el resto del panel. */}
       <SectionHeadline subtitulo={tSub("quotes")}>
         {puedeCrear && (quotes?.length ?? 0) > 0 && (
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-            <Button type="button" variant="outline" onClick={() => abrirEditor(true)} className="h-auto min-h-11 w-full whitespace-normal px-3 text-center leading-tight sm:w-auto sm:px-5" data-testid="cotizacion-con-ia"><Sparkles className="h-4 w-4 text-[#009FD9]" />{t("aiCta")}</Button>
-            <Button type="button" onClick={() => abrirEditor(false)} className="h-auto min-h-11 w-full whitespace-normal px-3 text-center leading-tight sm:w-auto sm:px-5 max-sm:[&>svg]:hidden"><Plus className="h-4 w-4" />{t("new")}</Button>
-          </div>
+          <Button type="button" onClick={nueva} data-testid="cotizacion-nueva" className="h-auto min-h-11 w-full whitespace-normal px-5 text-center leading-tight sm:w-auto"><Plus className="h-4 w-4" />{t("new")}</Button>
         )}
       </SectionHeadline>
 
@@ -164,7 +176,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           </span>
           <span className="flex gap-2">
             <button type="button" onClick={descartarPendiente} className="min-h-10 rounded-full px-3 text-[13px] font-bold text-[#8a5a00] hover:bg-white">{t("pendingDiscard")}</button>
-            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); abrirEditor(false); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
+            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
           </span>
         </div>
       )}
@@ -183,10 +195,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           title={t("emptyTitle")}
           description={t("emptyBody")}
           action={puedeCrear ? (
-            <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
-              <Button type="button" size="crear" onClick={() => abrirEditor(false)}>{t("emptyCta")}</Button>
-              <Button type="button" size="crear" variant="outline" onClick={() => abrirEditor(true)} data-testid="cotizacion-con-ia"><Sparkles className="h-4 w-4 text-[#009FD9]" />{t("aiCta")}</Button>
-            </div>
+            <Button type="button" size="crear" onClick={nueva} data-testid="cotizacion-nueva">{t("new")}</Button>
           ) : undefined}
         />
       ) : (
@@ -204,7 +213,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
                     {etiqueta(q) && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${m.pastilla}`}>{etiqueta(q)}</span>}
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{formatColones(q.total)}</span>
+                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDeQuote(q)}</span>
                     <span className="mt-0.5 block whitespace-nowrap text-[12px] text-[#68778d]">{new Date(q.created_at).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "short" })}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#9aa8ba] transition-transform group-hover:translate-x-0.5" />
@@ -216,15 +225,26 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
         </>
       )}
 
+      {eligiendo && (
+        <Modal open onClose={() => setEligiendo(false)} title={t("new")} closeLabel={t("close")} size="md" mobilePresentation="sheet-compact">
+          <div className="grid gap-3" data-testid="cotizacion-como">
+            <p className="text-[15px] font-bold text-[#162543]">{t("howTitle")}</p>
+            <OpcionDeInicio testid="cotizacion-con-ia" icono={Sparkles} etiqueta={t("howEasiest")} titulo={t("aiCta")} texto={t("howAiHint")} href={`/asistente?q=${encodeURIComponent(t("aiRequest"))}&desde=cotizaciones`}
+              /* Computer: the assistant opens in its corner window (lanzador.tsx) and this choice leaves the way. */
+              onClick={() => { if (window.matchMedia("(min-width: 1024px)").matches) setEligiendo(false); }} />
+            <OpcionDeInicio testid="cotizacion-manual" icono={PenLine} titulo={t("howManual")} texto={t("howManualHint")} onClick={() => setEditor(true)} />
+          </div>
+        </Modal>
+      )}
       {editor && (
         <>
         {inicial && !esCopia && <AvisoDeBorrador texto={tBorrador("cotizacion")} />}
-        <QuoteEditorModal open iaAbierta={conIa} inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
+        <QuoteEditorModal open inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEligiendo(false); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
         </>
       )}
       {detalle && (
         <QuoteDetailModal quote={detalle.quote} role="pro" open proName={proName} proSlug={proSlug} recienCreada={detalle.recien} onClose={() => setDetalle(null)}
-          onDuplicar={(q) => { setDetalle(null); setInicial(borradorDesde(q)); setEsCopia(true); abrirEditor(false); }}
+          onDuplicar={(q) => { setDetalle(null); setInicial(borradorDesde(q)); setEsCopia(true); setEditor(true); }}
           onChanged={(q) => { setQuotes((prev) => (prev ?? []).filter((x) => !(x.id === q.id && q.deleted_at)).map((x) => (x.id === q.id ? { ...x, ...q } : x))); setDetalle(null); }} />
       )}
     </div>

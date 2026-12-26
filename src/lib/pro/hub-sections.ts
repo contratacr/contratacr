@@ -31,9 +31,8 @@ export function proHubGroups(en:boolean,taskCenter:boolean,placeHub?:ProPlaceHub
   {key:'work',label:l('Proyectos y trabajo','Projects and work'),items:[
    ...(taskCenter?[{key:'projects',label:l('Proyectos','Projects'),tab:'pro_projects'},{key:'tasks',label:l('Tareas','Tasks'),tab:'pro_tasks'},
     // Round 9: «Horas» (hours of every job) next to Tasks in the independent Pro space.
-    {key:'hours',label:l('Horas','Timesheets'),tab:'pro_hours'},
-    // Asistente (2026-12-11): own page /dashboard/pro/asistente (components/pro/assistant, api/pro/assistant).
-    {key:'assistant',label:l('Asistente','Assistant'),tab:'',href:(en?'/en':'')+'/dashboard/pro/asistente'}]:[]),
+    // The old «Asistente» entry is gone (audit 2026-12-25): the one assistant opens from the first row of «Mi negocio».
+    {key:'hours',label:l('Horas','Timesheets'),tab:'pro_hours'}]:[]),
    {key:'preparation',label:l('Preparar visitas','Visit preparation'),tab:'pro_tools',extra:{prepararVisita:'1'},preparation:true},
   ]},
   {key:'money',label:l('Finanzas','Finances'),items:[
@@ -51,7 +50,7 @@ export function proHubGroups(en:boolean,taskCenter:boolean,placeHub?:ProPlaceHub
    {key:'catalog',label:l('Productos y servicios','Products and services'),tab:'pro_inventory'},
    {key:'services',label:l('Servicios frecuentes','Frequent services'),tab:'quotes',extra:{plantillaServicios:'1'}},
    // Gaps round (2026-11-17): the workspace edition (Servicios, Autos, Restaurantes, Comercio), free during the launch.
-   ...(taskCenter?[{key:'editions',label:l('Edición de Pro','Pro edition'),tab:'pro_editions'}]:[]),
+   ...(taskCenter?[{key:'editions',label:l('Modo sencillo y módulos','Simple mode and modules'),tab:'pro_editions'}]:[]),
   ]},
   ...(directory.length?[{key:'directory' as const,label:l('Mi negocio en el directorio','My business in the directory'),items:directory}]:[]),
  ];

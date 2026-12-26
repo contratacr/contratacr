@@ -1,6 +1,8 @@
 import { MOBILE_APP_CAMPAIGN } from "./mobile-app-campaign";
 import type { CampaignHistory } from "./campaign-policy";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { noResponseRulesOn } from "@/lib/contact/no-response";
+import { readArea } from "@/lib/data-d1";
 import { lifecycleCandidate, type LifecycleAccount, type LifecycleProfessional } from "./lifecycle-policy";
 
 /** Deferred emails are evaluated again immediately before dispatch. Completing
@@ -15,7 +17,7 @@ export async function queuedCampaignEligible(email: string, campaign: string): P
   const [pro,history,bajas,projects,auth,mobile] = await Promise.all([
     db.from("professionals").select("*").eq("profile_id",userId).maybeSingle(),
     db.from("admin_campaign_sends").select("profile_id,email,campana,status,enviado_en,rebote_en").eq("profile_id",userId).neq("campana",campaign),
-    db.from("email_bajas").select("correo").ilike("correo",email),
+    readArea("correo", db).from("email_bajas").select("correo").ilike("correo",email),
     db.from("projects").select("id").eq("client_id",userId).limit(1),
     db.auth.admin.getUserById(userId),
     campaign === "descargar-app-2026" ? db.rpc("has_used_mobile_app",{p_user_id:userId}) : Promise.resolve({data:false,error:null}),
@@ -36,6 +38,11 @@ export async function queuedActivityEligible(eventKey: string): Promise<boolean 
   if (kind === "aviso-proyecto" || kind === "aviso-empleo") {
     const { data, error } = await db.from(kind === "aviso-proyecto" ? "projects" : "job_posts").select("status").eq("id",id).maybeSingle();
     return error ? null : data?.status === (kind === "aviso-proyecto" ? "open" : "published");
+  }
+  if (kind === "aviso-contacto") {
+    // Sent later from the queue: not if the client hired, or the professional said «Sigo activo» meanwhile.
+    try { return noResponseRulesOn() && (await (await import("@/lib/contact/no-response-server")).reporterCounts(db, [id], 1)).has(id); }
+    catch { return null; }
   }
   if (kind === "chat") {
     const [conversation,message] = await Promise.all([

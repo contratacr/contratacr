@@ -77,6 +77,9 @@ test('place photos: owner publishes, customer pending → staff approves → vis
    await gotoOK(a,`/negocios/${slug}`);await expect(a.locator('[data-place-photo-thumb]')).toHaveCount(1);
    // 1df672a1f (2026-11-26) dropped the photo hero/strip: the header shows the approved photo as the round avatar only.
    await expect(a.locator('[data-place-header] [data-place-avatar="photo"]')).toHaveCount(1);await expect(a.locator('[data-place-strip-thumb]')).toHaveCount(0);
+   // 2026-12-24: tapping it opens that photo large, when it is on screen (with a cover it is hidden).
+   const avatar=a.getByRole('button',{name:'Ver la foto en grande',exact:true}).filter({visible:true});
+   if(await avatar.count()){await expect(a.locator('[data-place-gallery][data-ready]')).toBeVisible();await avatar.click();const grande=a.getByRole('dialog');await expect(grande.locator('[data-visor-cerrar]')).toBeVisible();await a.keyboard.press('Escape');await expect(grande).toHaveCount(0);}
 
    // Staff approve (the admin queue lists it as pending) → visible.
    const queue=(await db.rpc('dir_admin_photo_queue',{p_filter:'pending',p_limit:200})).data as {id:string;slug:string}[];

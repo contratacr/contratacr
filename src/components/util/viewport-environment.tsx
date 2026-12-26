@@ -150,6 +150,8 @@ export function ViewportEnvironment() {
       if (!cerrando && !tecladoAbierto && !hayCampoEnfocado) altoAntesDelTeclado = height;
 
       root.style.setProperty("--app-visual-viewport-height", `${height}px`);
+      // The tallest the screen has been in this position: what must not shrink with the keyboard uses it (the results sheet).
+      root.style.setProperty("--ccr-alto-sin-teclado", `${Math.max(altoSinTeclado, height)}px`);
       root.style.setProperty("--app-visual-viewport-width", `${width}px`);
       root.style.setProperty("--app-visual-viewport-top", `${top}px`);
       root.style.setProperty("--app-visual-viewport-left", `${left}px`);

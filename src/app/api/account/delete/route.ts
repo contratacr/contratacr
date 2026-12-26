@@ -2,7 +2,9 @@ import { mensajeDeError } from "@/lib/api-errors";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
+import { askSupabaseAbout } from "@/lib/session/session-copy";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cerrarCanales } from "@/lib/realtime/emitir";
 import { processAccountDeletion } from "@/lib/account-deletion/process";
 
 function isTransientDeletionError(error: unknown) {
@@ -25,6 +27,11 @@ export async function POST(req: Request) {
   const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
+  // From here on no device is recognised without asking (docs/infra/sesion-en-d1.md); if that cannot be promised, nothing is done.
+  if (!await askSupabaseAbout(user.id)) {
+    return NextResponse.json({ error: mensajeDeError(req, { es: "La eliminación no está disponible en este momento. Inténtelo de nuevo.", en: "Deletion is not available right now. Try again." }) }, { status: 503 });
+  }
+
   const { data: requestId, error: requestError } = await supabase.rpc("request_my_account_deletion");
   if (requestError || !requestId) {
     console.error("[account-delete] Request failed", {
@@ -43,6 +50,7 @@ export async function POST(req: Request) {
   // If cleanup needs a retry, prevent new sessions while the account remains
   // hidden. The finalizer removes this Auth user once its own assets are gone.
   const { error: banError } = await admin.auth.admin.updateUserById(user.id, { ban_duration: "876000h" });
+  cerrarCanales(user.id);
   if (banError) {
     console.error("[account-delete] Could not block new sessions before cleanup", {
       requestId,

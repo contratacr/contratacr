@@ -1,5 +1,6 @@
 "use client";
-import { CABECERA_BOTON, CABECERA_GLIFO } from "@/components/layout/cabecera";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
+import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import { ArrowLeft, Briefcase, ChevronRight, FileText, Megaphone } from "lucide-react";
@@ -26,9 +27,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
     if (variant !== "sheet") return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose?.(); };
     document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
+    return () => { document.removeEventListener("keydown", onKey); };
   }, [variant, onClose]);
 
   const menu = menuGroups(directorySections as readonly string[], locale);
@@ -63,7 +62,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
             <ArrowLeft className={CABECERA_GLIFO} aria-hidden />
           </Link>
         )}
-        <h1 className="text-[19px] font-extrabold leading-6">{t("Más categorías", "More categories")}</h1>
+        <h1 className={CABECERA_TITULO}>{t("Más categorías", "More categories")}</h1>
       </header>
       <div className="mx-auto w-full max-w-xl flex-1 space-y-5 px-4 pb-28 pt-4">
         {groups.map((g) => (
@@ -89,5 +88,5 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
   );
 
   if (variant === "page") return <main>{body}</main>;
-  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]">{body}</div>;
+  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]"><CandadoDeFondo />{body}</div>;
 }

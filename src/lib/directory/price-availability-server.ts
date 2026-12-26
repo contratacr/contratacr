@@ -4,6 +4,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {publicValue} from '@/lib/edge-cache/public-rpc';
 import {SECTION_LAST_GOOD} from './read-deadline';
 import {DIR_ENABLED} from './feature-flags';
+import {pricedInTwoPlaces,pricedPlacesFromCopy} from './d1/prices';
 
 // Price UI appears by itself only where there is data (owner 2026-12-10). Both checks are cached 10 minutes and answer
 // «no» on any problem, so a failure only hides an entry point.
@@ -21,11 +22,14 @@ async function guarded<T>(read:()=>Promise<T>,fallback:T):Promise<T>{
 }
 
 const comparable=cleanCache(async():Promise<boolean>=>{
- // Short bound: the layout waits for this answer, so a slow database only hides the links.
- const {data,error}=await createAdminClient({timeoutMs:1500}).rpc('public_price_overview',{p_vertical:null,p_category:null,p_limit:1});
- if(error){console.error('[precios] availability failed',(error as {code?:string}).code);throw new Error('public_price_overview');}
- // Products come ordered by number of stores: there is something to compare once the first one has two.
- if(((data as {items?:{offers:number}[]}|null)?.items?.[0]?.offers??0)>=2)return true;
+ // The copy of the prices (docs/infra/precios-d1.md) knows when no product is in two places: then this first question is not asked.
+ if(await pricedInTwoPlaces()!==false){
+  // Short bound: the layout waits for this answer, so a slow database only hides the links.
+  const {data,error}=await createAdminClient({timeoutMs:1500}).rpc('public_price_overview',{p_vertical:null,p_category:null,p_limit:1});
+  if(error){console.error('[precios] availability failed',(error as {code?:string}).code);throw new Error('public_price_overview');}
+  // Products come ordered by number of stores: there is something to compare once the first one has two.
+  if(((data as {items?:{offers:number}[]}|null)?.items?.[0]?.offers??0)>=2)return true;
+ }
  // Or a catalogued product priced today by two online stores (price_offers_current: one row per item × store).
  // Answered by the database (migration 797); up to 1000 rows came here for this yes or no. Without the function, as before.
  const quick=await createAdminClient({timeoutMs:1500}).rpc('price_offers_comparable');
@@ -49,6 +53,7 @@ export async function pricesComparable():Promise<boolean>{
 }
 
 const pricedPlaces=cleanCache(async(vertical:string):Promise<number>=>{
+ const copied=await pricedPlacesFromCopy(vertical,MIN_PRICED_PLACES);if(copied!==null)return copied;
  // Only «are there at least MIN_PRICED_PLACES» matters (migration 797). Without the function, the rows as before.
  const quick=await createAdminClient({timeoutMs:1500}).rpc('price_places_count',{p_vertical:vertical,p_enough:MIN_PRICED_PLACES});
  if(!quick.error)return Number(quick.data)||0;

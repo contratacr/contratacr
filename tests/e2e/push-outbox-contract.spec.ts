@@ -132,7 +132,7 @@ test.describe("@contract push outbox safety contracts", () => {
     expect(payload.notification?.title).toHaveLength(72);
     expect(payload.notification?.body?.length).toBeLessThanOrEqual(112);
     expect(payload.data).toEqual({
-      url: "/dashboard/profesional?tab=notifications&project=project-contract",
+      url: "/notificaciones",
       notificationId: "notification-contract",
     });
     expect(payload.android?.collapseKey).toBe("notification-contract");
@@ -144,6 +144,7 @@ test.describe("@contract push outbox safety contracts", () => {
   test("push destinations stay app-relative", () => {
     expect(notificationPushUrl({ link: "https://attacker.invalid/path" })).toBe("/notificaciones");
     expect(notificationPushUrl({ link: "//attacker.invalid/path" })).toBe("/notificaciones");
+    expect(notificationPushUrl({ link: "/dashboard/profesional?tab=sent_projects", project_id: "project-contract" })).toBe("/dashboard/profesional?tab=sent_projects&project=project-contract");
     expect(notificationPushUrl(null)).toBe("/notificaciones");
   });
 

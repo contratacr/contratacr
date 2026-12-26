@@ -3,14 +3,13 @@
 import { soloNavegador } from "@/lib/solo-navegador";
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Loader2 } from "lucide-react";
 import { useSiteFeatures } from "@/components/site-features";
 import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { llevaBotonDelAsistente } from "@/lib/asistente/donde-se-muestra";
-import { ASISTENTE_CERRADO, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
+import { abrirVentanaDelAsistente, ASISTENTE_CERRADO, esLaPantallaDelAsistente, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
 import { cn } from "@/lib/utils";
 
 type Ventana = ComponentType<{ abrirAlMontar?: boolean }>;
@@ -36,7 +35,6 @@ function Lanzador() {
   // La ruta /api/asistente solo atiende la web donde está el directorio (DIR_ENABLED): sin él, un robot que no responde.
   const atiendeLaWeb = useSiteFeatures().directorySections.length > 0;
   const pathname = usePathname();
-  const seccion = useSearchParams().get("tab");
   const t = useTranslations("header");
   const [Ventana, setVentana] = useState<Ventana | null>(null);
   const [pedida, setPedida] = useState(false);
@@ -67,6 +65,23 @@ function Lanzador() {
     };
   }, [Ventana, atiendeLaWeb, cargar, nativeApp]);
 
+  // COMPUTADORA: todo enlace a /asistente («Hacerlo con el asistente», las guías) abre la ventana de la esquina sin salir de la
+  // página, con su pregunta ya enviada (dueño 2026-12-24). En el teléfono y con «abrir en otra pestaña» sigue siendo la pantalla.
+  useEffect(() => {
+    if (nativeApp || !atiendeLaWeb || esLaPantallaDelAsistente(pathname)) return;
+    const alTocar = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !window.matchMedia("(min-width: 1024px)").matches) return;
+      const enlace = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
+      if (!enlace || enlace.target === "_blank" || enlace.origin !== window.location.origin || !esLaPantallaDelAsistente(enlace.pathname)) return;
+      event.preventDefault();
+      const parametros = new URLSearchParams(enlace.search);
+      const texto = parametros.get("q")?.trim();
+      abrirVentanaDelAsistente(texto ? { texto, desde: parametros.get("desde") } : null);
+    };
+    document.addEventListener("click", alTocar, true);
+    return () => document.removeEventListener("click", alTocar, true);
+  }, [atiendeLaWeb, nativeApp, pathname]);
+
   useEffect(() => {
     const alCambiar = (event: Event) => setAbierta(Boolean((event as CustomEvent<{ open?: boolean }>).detail?.open));
     const alCerrar = () => { devolverFoco.current = true; };
@@ -91,7 +106,7 @@ function Lanzador() {
   if (abierta && rutaUsada !== pathname) setRutaUsada(pathname);
   const [antesAbierta, setAntesAbierta] = useState(false);
   if (antesAbierta !== abierta) { setAntesAbierta(abierta); if (!abierta) setApartado(false); }
-  const vaAqui = llevaBotonDelAsistente(pathname, seccion);
+  const vaAqui = llevaBotonDelAsistente(pathname);
   const conBoton = !nativeApp && atiendeLaWeb && (vaAqui || rutaUsada === pathname);
   return (
     <>

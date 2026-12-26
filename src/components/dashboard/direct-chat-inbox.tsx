@@ -1,22 +1,33 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
+import { Contador } from "@/components/ui/contador";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 import { flushSync } from "react-dom";
 import { withBar } from "@/components/layout/tap-feedback";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { ChatProjectCard, isProjectChatCard } from "@/components/projects/chat-project-card";
 
 import { useImageSwipeDismiss } from "@/hooks/use-image-swipe-dismiss";
+import { ajustarCampo } from "@/lib/ui/ajustar-campo";
 import { TEXTO_MENSAJE_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { messageMenuTop } from "@/lib/direct-chat/image-interactions";
 import { groupMessageDays, messageDayLabel, messageTime } from "@/lib/direct-chat/message-dates";
 import { reconcileThreadMessages, confirmThreadMessage } from "@/lib/direct-chat/thread-messages";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
+import { marcarHasta, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
+import { marcarCambioDeChat, rutaDeChat } from "@/lib/direct-chat/copia-cliente";
+import { faltaLaFila, rutaDeRelectura } from "@/lib/direct-chat/relectura-cliente";
+import { repasoDeRespaldo, repasoDeRespaldoEncendido, sinCanales } from "@/lib/direct-chat/repaso-de-respaldo";
 
+import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
+import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
 import { sinPrefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/display-name";
 import { downloadChatAttachment } from "@/lib/chat-download";
@@ -53,6 +64,7 @@ import { vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { vistaPreviaDeMensaje } from "@/lib/direct-chat/vista-previa";
 import { BusinessAvatar } from "@/components/directory/business-avatar";
 import { PlaceThreadView } from "@/components/directory/place-threads";
+import { VISOR_BOTON } from "@/lib/ui/visor";
 import type { PlaceInboxThread } from "@/lib/directory/place-messages";
 
 type Person = { id?: string; full_name?: string | null; avatar_url?: string | null };
@@ -79,7 +91,7 @@ type Conversation = {
   context?: { type: "project" | "proposal" | "profile"; title?: string | null; status?: string | null; proposal_status?: string | null };
 };
 type DirectAttachment = { path?: string; name: string; type: string; size: number; url?: string | null };
-type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; card?: Record<string, unknown> | null; message_type?: string | null; voice_duration_ms?: number | null; voice_src?: string };
+type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; envio?: string | null; card?: Record<string, unknown> | null; message_type?: string | null; voice_duration_ms?: number | null; voice_src?: string };
 type SelectedAttachment = { id: string; file: File; previewUrl?: string };
 type PendingDraft = {
   professionalId?: string;
@@ -98,14 +110,6 @@ function timeLabel(value?: string | null, locale = "es") {
   const today = new Date();
   if (date.toDateString() === today.toDateString()) return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date);
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(date);
-}
-
-function resizeMessageTextarea(textarea: HTMLTextAreaElement | null) {
-  if (!textarea) return;
-  textarea.style.height = "auto";
-  const nextHeight = Math.min(textarea.scrollHeight, 144);
-  textarea.style.height = `${nextHeight}px`;
-  textarea.style.overflowY = textarea.scrollHeight > 144 ? "auto" : "hidden";
 }
 
 // El marco de una foto del chat no depende de la foto: lo decide cuántas venían
@@ -234,6 +238,8 @@ function findExistingDraftConversation(rows: Conversation[], payload: PendingDra
 // A session refresh can race these calls right after the app resumes; one
 // retry after refreshing turns a spurious "No autorizado" into a normal load.
 async function fetchWithSessionRetry(input: string, init?: RequestInit) {
+  // Something of this person changes: the next reads ask the database (lib/direct-chat/copia-cliente.ts).
+  if (init?.method && init.method !== "GET") marcarCambioDeChat();
   const res = await fetch(input, init);
   if (res.status !== 401) return res;
   try { await createClient().auth.refreshSession(); } catch { /* the retry answers */ }
@@ -276,7 +282,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const canalAbierto = useNotLongHidden();
+  const aLaVista = useNotLongHidden();
   const nativeApp = useNativeApp();
   const userId = user?.id ?? null;
   const initialPendingDraft = useMemo(() => buildPendingDraft(searchParams, user?.id, isEn), [isEn, searchParams, user?.id]);
@@ -339,6 +345,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // falta aparte de la lista porque una bloqueada NO está en la lista —se
   // esconde a propósito— y aun así se puede abrir desde la ficha o por enlace.
   const [hiloAbierto, setHiloAbierto] = useState<Conversation | null>(null);
+  /** The conversation whose last answer came without its row (the list has it). */
+  const hiloSinFila = useRef<string | null>(null);
   const bandejasRef = useRef<{ open: Conversation[] | null; archived: Conversation[] | null }>({ open: null, archived: null });
   // La bandeja que se ve AHORA: una respuesta de la otra no puede cambiarla.
   const bandejaVisibleRef = useRef(showArchived);
@@ -437,7 +445,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       if (!campo) return;
       campo.focus();
       campo.setSelectionRange(campo.value.length, campo.value.length);
-      resizeMessageTextarea(campo);
+      ajustarCampo(campo, scrollRef.current);
     });
   }
 
@@ -534,6 +542,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     const raw = rutaInternaSegura(searchParams.get("back"));
     return raw ? sinPrefijoDeIdioma(raw) : "";
   })());
+  const [abiertaConRegreso] = useState(() => !!rutaInternaSegura(searchParams.get("back")));
   // Con una conversación de negocio abierta, el que se desplaza es su panel.
   const negocioScrollRef = useRef<HTMLElement | null>(null);
   useContainedTouchScroll(scrollRef, mobileThread && !negocioAbierto);
@@ -727,8 +736,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setLoading(true);
     }
     setError("");
+    // A quiet reload follows a signal, a resume or the safety poll: it asks the database, and so do the next ones.
+    if (quiet) marcarCambioDeChat();
     try {
-      const res = await fetchWithSessionRetry(`/api/direct-chat${showArchived ? "?status=archived" : ""}`, { cache: "no-store" });
+      const res = await fetchWithSessionRetry(rutaDeChat(`/api/direct-chat${showArchived ? "?status=archived" : ""}`), { cache: "no-store" });
       const json = await res.json();
       if (!isCurrent()) return;
       if (!res.ok) throw new Error(json.error || "Error");
@@ -749,12 +760,26 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       const existingDraftConversation = findExistingDraftConversation(rows, pendingDraftPayload);
       setConversations(rows);
       if (existingDraftConversation) {
+        const existente = existingDraftConversation.id;
+        const texto = (userId ? readStoredPendingDraft(userId)?.text : "") || pendingDraftPayload?.draftMessage || "";
+        // The kept draft becomes the draft of the chat that already exists. Left in storage, it was brought back on every
+        // load and dropped again by the next one: the list jumped and reloaded without end.
+        if (userId) {
+          writeStoredPendingDraft(userId, null);
+          const guardados = readStoredDrafts(userId);
+          delete guardados[DRAFT_CONVERSATION_ID];
+          if (texto && !guardados[existente]) guardados[existente] = texto;
+          writeStoredDrafts(userId, guardados);
+          setStoredDrafts(guardados);
+        }
         setPendingDraft(null);
         setPendingDraftPayload(null);
-        const texto = pendingDraftPayload?.draftMessage || "";
-        setDraft((current) => current || texto);
-        setActiveId(existingDraftConversation.id);
-        sincronizarUrl(`conversation=${existingDraftConversation.id}${texto ? `&draftMessage=${encodeURIComponent(texto)}` : ""}`);
+        // Only a draft that was open moves the person to that chat; one that was just in the list opens nothing.
+        if (activeThreadRef.current === DRAFT_CONVERSATION_ID) {
+          setDraft((current) => current || texto);
+          setActiveId(existente);
+          sincronizarUrl(`conversation=${existente}${texto ? `&draftMessage=${encodeURIComponent(texto)}` : ""}`);
+        } else setActiveId((current) => current || (negocioAbiertoRef.current ? null : conversacionAlLado(rows[0]?.id)));
       } else {
         // En computadora la conversación se ve al lado de la lista y se abre la
         // primera. En el teléfono NO: ahí solo se ve la lista, y abrirla por
@@ -792,7 +817,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setListaFallida(true);
       setError(err instanceof Error ? err.message : isEn ? "Could not load messages." : "No se pudieron cargar los mensajes.");
     } finally { if (isCurrent()) setLoading(false); }
-  }, [inboxCacheKey, isEn, pendingDraft, pendingDraftPayload, showArchived, user?.id]);
+  }, [inboxCacheKey, isEn, pendingDraft, pendingDraftPayload, showArchived, user?.id, userId]);
 
   const loadThread = useCallback(async (id: string, quiet = false, vacia = false) => {
     if (id === DRAFT_CONVERSATION_ID) {
@@ -814,12 +839,16 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setMessages(warm ?? []);
     }
     if (!warm && !quiet && !vacia) setThreadLoading(true);
+    if (quiet) marcarCambioDeChat();
     try {
-      const res = await fetchWithSessionRetry(`/api/direct-chat?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+      // A quiet read of a conversation whose row is in the list asks only for its messages (docs/infra/mensajes-relectura.md).
+      const enLista = conversationsRef.current.some((item) => item.id === id);
+      const res = await fetchWithSessionRetry(rutaDeRelectura(rutaDeChat(`/api/direct-chat?id=${encodeURIComponent(id)}`), quiet, enLista), { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Error");
       if (!isCurrent()) return;
       if (json.conversation) setHiloAbierto(json.conversation as Conversation);
+      hiloSinFila.current = json.conversation ? null : id;
       // ¿Se muestran los «visto» en este chat? (confirmaciones de lectura).
       vistosVisibles.current = json.vistos !== false;
       const rows = (json.messages ?? []) as DirectMessage[];
@@ -891,6 +920,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     const sinMensajes = !conversationsRef.current.find((item) => item.id === activeId)?.last_message_at;
     queueMicrotask(() => void loadThread(activeId, false, sinMensajes));
   }, [authLoading, user, activeId, loadThread]);
+  // The open conversation left the list (archived or blocked from another device) after a read that did not bring its row: it is asked whole.
+  useEffect(() => {
+    if (pendingList || !faltaLaFila(conversations.map((item) => item.id), activeId, hiloSinFila.current)) return;
+    hiloSinFila.current = null;
+    const id = activeId;
+    if (id) queueMicrotask(() => void loadThread(id, true));
+  }, [conversations, pendingList, activeId, loadThread]);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -958,9 +994,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: "instant" });
     }, 120);
   }, [mobileThread]);
-  useEffect(() => {
-    resizeMessageTextarea(textareaRef.current);
-    const frame = window.requestAnimationFrame(() => resizeMessageTextarea(textareaRef.current));
+  useLayoutEffect(() => {
+    ajustarCampo(textareaRef.current, scrollRef.current);
+    const frame = window.requestAnimationFrame(() => ajustarCampo(textareaRef.current, scrollRef.current));
     return () => window.cancelAnimationFrame(frame);
   }, [draft]);
   useEffect(() => {
@@ -971,6 +1007,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       if (attachment.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
     });
   }, []);
+  // Site's own WebSocket (docs/infra/tiempo-real-do.md). Off, or while it does not work, the Supabase channel below runs as always.
+  const porCanalPropio = useMensajesPorCanal({
+    userId, hilo: activeId && activeId !== DRAFT_CONVERSATION_ID ? activeId : null,
+    leerLista: () => void loadConversations(true), leerHilo: (id) => void loadThread(id, true),
+    alMarcar: (hasta, leidos) => setMessages((actuales) => marcarHasta(actuales, userId, hasta, leidos && vistosVisibles.current)),
+  });
+  const canalAbierto = aLaVista && !porCanalPropio;
   useEffect(() => {
     // Dos minutos con la pestaña oculta: el canal se cierra; al volver se abre y al unirse vuelve a pedir la lista y el hilo.
     if (!user || !canalAbierto) return;
@@ -1066,6 +1109,21 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     };
   }, [activeId, canalAbierto, loadConversations, loadThread, user]);
 
+  // Neither channel up (docs/infra/mensajes-repaso-de-respaldo.md, off unless CHAT_FALLBACK_POLL=1): the site's own is off or failing and the
+  // Supabase one above has not joined. Only then, and only with the tab visible, list and thread are read again every 30 s; it stops when
+  // one joins, which reads by itself. An effect of its own: the one above is run alone by direct-chat.spec.ts.
+  const sinTiempoReal = sinCanales(canalAbierto, realtimeState);
+  const repasar = useEffectEvent(() => {
+    void loadConversations(true);
+    if (activeId && activeId !== DRAFT_CONVERSATION_ID) void loadThread(activeId, true);
+  });
+  useEffect(() => {
+    if (!user || !sinTiempoReal || !repasoDeRespaldoEncendido()) return;
+    const repaso = repasoDeRespaldo(repasar);
+    repaso.caido(true);
+    return () => repaso.parar();
+  }, [sinTiempoReal, user]);
+
   // Desbloquear devuelve la conversación a la bandeja y deja que las dos partes
   // se escriban otra vez. El REPORTE no se retira: que dos personas vuelvan a
   // hablar no borra lo que pasó, y moderación decide por su lado.
@@ -1152,6 +1210,28 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     sincronizarUrl("", false);
   }
 
+  // UN AVISO TOCADO CON MENSAJES YA ABIERTO cambia la dirección sin volver a montar la bandeja: se abre esa conversación.
+  // Se compara con la dirección de verdad: la del enrutador llega un instante después de cada cambio hecho aquí.
+  const pedidaPorDireccion = searchParams.get("conversation"), negocioPorDireccion = directorio ? searchParams.get("conversacion") : null;
+  const abrirDesdeDireccion = useEffectEvent(() => {
+    const actual = new URLSearchParams(window.location.search);
+    const chat = actual.get("conversation"), negocio = directorio ? actual.get("conversacion") : null;
+    if (chat && (chat !== activeId || !mobileThread) && chat === pedidaPorDireccion) {
+      if (editando) cancelarEdicion();
+      if (showArchived && actual.get("chatStatus") !== "archived") updateArchiveView(false, chat);
+      else if (!conversations.some((item) => item.id === chat)) void loadConversations();
+      setNegocioAbierto(null); setActiveId(chat); setMobileThread(true); setDesdeLaLista(false); setError("");
+    } else if (negocio && negocio !== negocioAbierto && negocio === negocioPorDireccion) {
+      if (editando) cancelarEdicion();
+      setActiveId(null); setNegocioAbierto(negocio); setMobileThread(true); setDesdeLaLista(false); setError("");
+    }
+  });
+  const primeraDireccion = useRef(true);
+  useEffect(() => {
+    if (primeraDireccion.current) { primeraDireccion.current = false; return; }
+    if (pedidaPorDireccion || negocioPorDireccion) queueMicrotask(() => abrirDesdeDireccion());
+  }, [pedidaPorDireccion, negocioPorDireccion]);
+
   function openActiveProfile() {
     if (!activePerson?.profileHref) return;
     const path = window.location.pathname.replace(/^\/(?:es|en)(?=\/|$)/u, "") || "/";
@@ -1167,6 +1247,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     // Opened from outside (a profile, request or project): back goes THERE.
     if (backHrefRef.current) {
       const target = backHrefRef.current;
+      // A step back when that screen is the one behind: a new entry left the chat in the history, and the next back opened it.
+      if (volverSiEsLaAnterior(target)) return;
       backHrefRef.current = "";
       router.push(withBar(target));
       return;
@@ -1183,9 +1265,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     sincronizarUrl(showArchived ? "chatStatus=archived" : "", false);
   }
 
-  // «Atrás» (deslizar en el navegador del teléfono) desde una conversación abierta en la lista vuelve a la lista, como la
-  // flecha. Abierta desde fuera (un aviso, un perfil), vuelve a donde se estaba.
-  useCerrarConAtras(mobileThread && desdeLaLista && telefono, closeThread, { sigueDireccion: true });
+  // «Atrás» (deslizar en el navegador del teléfono) desde una conversación abierta vuelve a la lista, como la flecha. Solo
+  // con `back=` (un perfil, una solicitud) vuelve allá. It used to need the tap on the list: opened by a notice or a link,
+  // back from a profile or after the iPhone reloaded the page, one swipe left Mensajes altogether, two screens.
+  useCerrarConAtras(mobileThread && (desdeLaLista || !abiertaConRegreso) && telefono, closeThread, { sigueDireccion: true });
 
   async function addAttachments(files: FileList | null) {
     setAttachmentError("");
@@ -1271,6 +1354,20 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     setSelectedAttachments([]);
   }
 
+  // The key of each send (docs/infra/envio-una-vez.md). A note of voice keeps its own while it is in the preview.
+  const llavesRef = useRef<{ de: string; llaves: ReturnType<typeof sendKeys> } | null>(null);
+  const llavesDeEnvio = () => {
+    const de = userId ?? "";
+    if (llavesRef.current?.de !== de) llavesRef.current = { de, llaves: sendKeys(de, typeof window === "undefined" ? null : window.localStorage) };
+    return llavesRef.current.llaves;
+  };
+  /** The professional, also before the conversation exists: a first message that was cut keeps its key once it does. */
+  const destinoDelEnvio = () => {
+    const profesional = activeId === DRAFT_CONVERSATION_ID ? pendingDraftPayload?.professionalId : active?.professional_profile_id !== userId ? active?.professional_id : null;
+    return profesional ? `pro:${profesional}` : activeId ?? "";
+  };
+  const llavesDeVoz = useRef(new WeakMap<Blob, string>());
+
   async function uploadSelectedAttachments(conversationId: string) {
     const uploaded: DirectAttachment[] = [];
     for (const attachment of selectedAttachments) {
@@ -1291,6 +1388,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     const conversacion = activeId;
     const optimisticId = `pending-${crypto.randomUUID()}`;
     const voiceSrc = URL.createObjectURL(audio);
+    const llave = llavesDeVoz.current.get(audio) ?? crypto.randomUUID();
+    llavesDeVoz.current.set(audio, llave);
     setError("");
     setMessages((current) => [...current, { id: optimisticId, sender_id: user?.id || "", body: vistaPreviaVoz(durationMs, isEn), message_type: "voz", voice_duration_ms: durationMs, voice_src: voiceSrc, created_at: new Date().toISOString() }]);
     try {
@@ -1311,7 +1410,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       const up = await fetchWithSessionRetry("/api/direct-chat/voz", { method: "POST", body: form });
       const upJson = await up.json().catch(() => ({}));
       if (!up.ok || !upJson.voice) throw new Error(upJson.error || tVoz("sendError"));
-      const res = await fetchWithSessionRetry("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: targetConversationId, voice: upJson.voice }) });
+      const res = await fetchWithSessionRetry("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: targetConversationId, voice: upJson.voice, sendKey: llave }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || tVoz("sendError"));
       avisarMomentoDeNotificacion("mensaje");
@@ -1341,7 +1440,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     if (editando) { void guardarEdicion(); return; }
     if (!activeId || sending || (!draft.trim() && !selectedAttachments.length)) return;
     const body = draft.trim(); const optimisticId = `pending-${crypto.randomUUID()}`;
-    const citado = respondiendoA;
+    const citado = respondiendoA, conQuien = destinoDelEnvio();
     const optimisticAttachments = selectedAttachments.map((attachment) => ({
       name: attachment.file.name,
       type: attachment.file.type,
@@ -1368,17 +1467,23 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         targetConversationId = openJson.conversationId;
       }
       const attachmentUrls = selectedAttachments.length ? await uploadSelectedAttachments(targetConversationId) : [];
+      const llave = llavesDeEnvio().take(conQuien, [body, selectedAttachments.map((item) => item.id)]);
       const payload = activeId === DRAFT_CONVERSATION_ID && !selectedAttachments.length
         ? {
+          sendKey: llave,
           professionalId: pendingDraftPayload?.professionalId,
           projectId: pendingDraftPayload?.projectId,
           contextTitle: pendingDraftPayload?.contextTitle,
           message: body,
         }
-        : { conversationId: targetConversationId, message: body, attachmentUrls, ...(citado ? { replyToId: citado } : {}) };
+        : { conversationId: targetConversationId, message: body, attachmentUrls, sendKey: llave, ...(citado ? { replyToId: citado } : {}) };
       const res = await fetchWithSessionRetry("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Error");
+      if (!res.ok) {
+        if (res.status === 409) llavesDeEnvio().forget(conQuien);
+        throw new Error(json.error || "Error");
+      }
+      llavesDeEnvio().forget(conQuien);
       avisarMomentoDeNotificacion("mensaje");
       clearSelectedAttachments();
       if (userId) {
@@ -1537,7 +1642,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // a pantalla completa: esta hoja mide lo que miden sus opciones y se apoya en
   // el borde de abajo, como la de WhatsApp.
   const hojaDeAcciones = filaDeLaHoja && (
-    <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[200] flex items-end justify-center" role="dialog" aria-modal="true">
+    <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[200] flex items-end justify-center" role="dialog" aria-modal="true"><CandadoDeFondo />
       <div className="absolute inset-0 bg-[#071426]/45" onClick={() => { setHojaDeFila(null); setConfirmaEliminar(null); }} />
       <div className="app-bottom-sheet app-sheet-compact relative z-10 w-full max-w-md rounded-t-[22px] bg-white pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-18px_48px_-24px_rgba(15,23,42,0.55)]">
         {/* Se cierra con la X o arrastrando la hoja hacia abajo, como en
@@ -1643,7 +1748,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         <button type="button" onClick={() => updateArchiveView(true)} className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#008fc4] hover:underline">
           {tChat("viewArchived")}
           {/* Cuántas hay, con la misma pastilla que la fila "Archivados" de la lista. */}
-          {archivedCount > 0 && <span data-testid="chat-archived-count" className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e8eef4] px-1.5 text-[10px] font-extrabold text-[#526277]">{archivedCount > 99 ? "99+" : archivedCount}</span>}
+          <Contador valor={archivedCount} tono="neutro" data-testid="chat-archived-count" />
         </button>
       )}
     />
@@ -1660,7 +1765,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const filaDeChat = (item: Conversation) => { const person = personFor(item); const unread = user?.id === item.client_id ? item.client_unread_count : item.professional_unread_count; const fila = (
             <button type="button" onClick={() => { if (filaAbierta) { setFilaAbierta(null); setConfirmaEliminar(null); return; } selectConversation(item.id); }} className={cn("flex w-full gap-3 bg-white p-4 text-left transition hover:bg-[#f7fafc]", item.id === activeId && "lg:bg-[#f2f9fd] lg:shadow-[inset_3px_0_0_#009FD9]")}>
               <Avatar className="h-11 w-11"><AvatarImage src={person.avatar ?? undefined} /><AvatarFallback className="font-bold">{getInitials(person.name)}</AvatarFallback></Avatar>
-              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message === TEXTO_MENSAJE_ELIMINADO ? tChat("messageDeleted") : (item.last_message && vistaPreviaDeMensaje(item.last_message, isEn)) || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
+              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message === TEXTO_MENSAJE_ELIMINADO ? tChat("messageDeleted") : (item.last_message && vistaPreviaDeMensaje(item.last_message, isEn)) || tChat("started")}</span><Contador valor={unread ?? 0} /></span></span>
             </button>);
             if (item.id === DRAFT_CONVERSATION_ID) return <div key={item.id} className="ccr-fila-chat relative">{fila}<SeparadorDeChat /></div>;
             const desktopActions = [
@@ -1763,7 +1868,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             <span className="mt-0.5 block break-words text-[11px] font-semibold text-[#52627a]">{sobre}{h.subject ? `: ${h.subject}` : ""}</span>
             <span className="mt-1 flex items-center gap-2">
               <span className="min-w-0 flex-1 break-words text-xs text-[#6b7a90]">{h.last ? `${h.last.sender === h.side ? `${tChat("you")}: ` : ""}${h.last.body}` : ""}</span>
-              {h.unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white"><span aria-hidden>1</span><span className="sr-only">{tChat("unreadSr")}</span></span>}
+              {h.unread && <><Contador valor={1} aria-hidden /><span className="sr-only">{tChat("unreadSr")}</span></>}
             </span>
           </span>
         </button>
@@ -1784,19 +1889,30 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const otherHasApp = active
     ? (activePerson?.role === "professional" ? conversacionAbierta?.professional_has_app : conversacionAbierta?.client_has_app)
     : undefined;
-  // Last resort after a full day without an answer from a professional who is
-  // not in the app: let the client continue on WhatsApp instead of losing them.
-  const whatsappEscape = (() => {
-    if (!conversacionAbierta || !user?.id || activePerson?.role !== "professional" || otherHasApp || !conversacionAbierta.professional_whatsapp) return null;
-    const last = messages[messages.length - 1];
-    if (!last || last.sender_id !== user.id) return null;
-    if (currentTime - new Date(last.created_at).getTime() < 24 * 60 * 60 * 1000) return null;
+  // FOLLOW UP ON WHATSAPP (owner 2026-12-23): requests and messages arrive here for every professional, with or without the
+  // app, and the client can always continue on WhatsApp from the header of the conversation.
+  const whatsappSeguimiento = (() => {
+    if (!conversacionAbierta || !user?.id || activePerson?.role !== "professional" || conversacionAbierta.status === "blocked" || !conversacionAbierta.professional_whatsapp) return null;
     const digits = conversacionAbierta.professional_whatsapp.replace(/\D/g, "");
-    const number = digits.length === 8 ? `506${digits}` : digits;
-    const text = isEn
-      ? "Hi, I wrote to you on ContrataCR and wanted to follow up."
-      : "Hola, le escribí por ContrataCR y quería dar seguimiento.";
-    return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+    if (digits.length < 8) return null;
+    const last = messages[messages.length - 1];
+    const sinRespuesta = !!last && last.sender_id === user.id;
+    const pidioCotizacion = sinRespuesta && !messages.some((m) => m.sender_id !== user.id) && messages.some((m) => m.card?.type === "quote_request");
+    const text = pidioCotizacion
+      ? tChat("whatsappRequestText")
+      : tChat("whatsappFollowText");
+    return {
+      href: `https://wa.me/${digits.length === 8 ? `506${digits}` : digits}?text=${encodeURIComponent(text)}`,
+      // The strip above the composer: right after a request, or after a full day without an answer.
+      aviso: pidioCotizacion ? "solicitud" as const : sinRespuesta && !otherHasApp && currentTime - new Date(last.created_at).getTime() >= 24 * 60 * 60 * 1000 ? "un-dia" as const : null,
+      // Same record as every WhatsApp button (the "¿Cómo le fue?" question later). The link opens by itself, without waiting.
+      registrar: () => {
+        void fetch("/api/contact/whatsapp-link", {
+          method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ professionalId: conversacionAbierta.professional_id, contextTitle: conversacionAbierta.context?.title ?? undefined, initialMessage: text, locale }),
+        }).then((r) => (r.ok ? r.json() : null)).then((data) => { if (data?.metaConversion) trackMetaConversion(data.metaConversion); }).catch(() => {});
+      },
+    };
   })();
   return (
     <div data-realtime={realtimeState} className={cn(
@@ -1817,7 +1933,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 aria-label={tChat("back")}
                 className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#162543] transition active:bg-[#eef6fb] hover:bg-[#eef9fd]"
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
               </button>
             )}
             <h2 className={cn(CABECERA_TITULO, nativeApp && !showArchived && !vistaBloqueados && "sr-only")}>{vistaBloqueados ? tChat("blocked") : showArchived ? tChat("archived") : tChat("messages")}</h2>
@@ -1865,7 +1981,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 <Flag className="h-[18px] w-[18px]" />
               </span>
               <strong className="min-w-0 flex-1 text-sm text-[#162543]">{tChat("blocked")}</strong>
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e8eef4] px-1.5 text-[10px] font-extrabold text-[#526277]">{bloqueadas.length > 99 ? "99+" : bloqueadas.length}</span>
+              <Contador valor={bloqueadas.length} tono="neutro" />
               <SeparadorDeChat />
             </button>
           )}
@@ -1878,7 +1994,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 <Archive className="h-[18px] w-[18px]" />
               </span>
               <strong className="min-w-0 flex-1 text-sm text-[#162543]">{tChat("archived")}</strong>
-              {archivedCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e8eef4] px-1.5 text-[10px] font-extrabold text-[#526277]">{archivedCount > 99 ? "99+" : archivedCount}</span>}
+              <Contador valor={archivedCount} tono="neutro" />
               <SeparadorDeChat />
             </button>
           )}
@@ -1910,10 +2026,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       <section className={cn("min-h-0 flex-col", mobileThread ? "flex" : "hidden lg:flex", negocioAbierto && "!hidden")}>
         <header className="ccr-direct-chat-thread-header flex min-h-[65px] shrink-0 items-center gap-2.5 border-b border-[#e5e7eb] bg-white px-3 py-2.5 shadow-[0_8px_22px_-24px_rgba(15,23,42,0.45)] sm:gap-3 sm:px-5 sm:py-3">
           <button type="button" data-native-back="conversations" onClick={closeThread} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full pl-1 pr-1.5 text-[#162543] transition active:bg-[#eef6fb] lg:hidden" aria-label={isEn ? "Back to conversations" : "Volver a conversaciones"}>
-            <ArrowLeft className="h-5 w-5 shrink-0" />
-            {conversacionesSinLeer > 0 && (
-              <span className="text-[13px] font-extrabold tabular-nums text-[#009FD9]">{conversacionesSinLeer > 99 ? "99+" : conversacionesSinLeer}</span>
-            )}
+            <ArrowLeft className="h-6 w-6 stroke-[2.5] shrink-0" />
+            <Contador valor={conversacionesSinLeer} />
           </button>
           <button type="button" onClick={openActiveProfile} disabled={!activePerson?.profileHref} className={cn("shrink-0 rounded-full", activePerson?.profileHref && "transition hover:ring-2 hover:ring-[#9fd8ec]")}>
             <Avatar className="h-9 w-9 sm:h-10 sm:w-10"><AvatarImage src={activePerson?.avatar ?? undefined} /><AvatarFallback className="text-sm font-bold">{getInitials(activePersonName)}</AvatarFallback></Avatar>
@@ -1921,7 +2035,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
           <div className="min-w-0 flex-1">
             {activePerson?.profileHref ? (
               <button type="button" onClick={openActiveProfile} className={cn(CABECERA_TITULO, "flex !min-h-0 max-w-full items-center gap-0.5 text-left transition hover:text-[#009FD9]")}>
-                <span className="min-w-0 break-words">{activePerson.name}</span>
+                <span className="min-w-0 truncate">{activePerson.name}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#8ea0b5]" />
               </button>
             ) : (
@@ -1929,7 +2043,12 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             )}
 
           </div>
-
+          {whatsappSeguimiento && (
+            <a href={whatsappSeguimiento.href} onClick={whatsappSeguimiento.registrar} target="_blank" rel="noopener noreferrer" data-chat-whatsapp
+              aria-label={tChat("whatsappFollow")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#1a9e4b] transition hover:bg-[#eefaf2]">
+              <WhatsAppLogo className="h-6 w-6" />
+            </a>
+          )}
         </header>
         {/* Orígenes del hilo: la conversación es de la persona y cada solicitud,
             proyecto o propuesta se va anclando aquí. Se muestra el más reciente
@@ -1971,7 +2090,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               </div>
               {group.messages.map((message) => {
             const mine = message.sender_id === user?.id;
-            const uploading = message.id.startsWith("pending-");
+            const uploading = message.id.startsWith("pending-") || !!message.envio;
             // Con fotos, la burbuja toma de una vez su ancho máximo. Si no, se
             // encoge mientras la imagen viaja y se abre de golpe al llegar.
             const fotos = message.attachment_urls?.filter(isImageAttachment).length ?? 0;
@@ -2098,6 +2217,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   </>}
                   <time dateTime={message.created_at} data-message-time className={cn("mt-1 block text-right text-[10px]", mine && !message.deleted_at ? "text-white/75" : "text-[#8996a8]")}>
                     {message.edited_at && !message.deleted_at && <span className="mr-1">{tChat("edited")} ·</span>}
+                    {message.envio === "rechazado" && <span className="mr-1 font-bold text-white">{tChat("notSent")} ·</span>}
                     {messageTime(message.created_at, locale)}
                   </time>
                 </div>
@@ -2111,8 +2231,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               checks de color no se entendían sobre la burbuja azul. */}
           {(() => {
             const ultimo = messages[messages.length - 1];
-            if (!ultimo || ultimo.sender_id !== user?.id || ultimo.deleted_at) return null;
-            const texto = ultimo.id.startsWith("pending-")
+            if (!ultimo || ultimo.sender_id !== user?.id || ultimo.deleted_at || ultimo.envio === "rechazado") return null;
+            const texto = ultimo.id.startsWith("pending-") || ultimo.envio
               ? tChat("sending")
               : ultimo.read_at
                 ? tChat("seenAt", { hora: timeLabel(ultimo.read_at, locale) })
@@ -2120,11 +2240,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             return <p className="-mt-1 pr-1 text-right text-[11px] font-semibold text-[#8996a8]" aria-live="polite">{texto}</p>;
           })()}
         </div>
-        {nativeApp && whatsappEscape && (
-          <div className="border-t border-[#e5e7eb] bg-[#fffbeb] px-4 py-2.5 text-xs font-semibold text-[#8a6d1f]">
-            <p>{isEn ? "No reply in the app for over a day." : "Más de un día sin respuesta en la app."}</p>
-            <a href={whatsappEscape} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#25D366] px-3 text-[13px] font-extrabold text-white">
-              {isEn ? "Continue on WhatsApp" : "Continuar por WhatsApp"}
+        {whatsappSeguimiento?.aviso && (
+          <div data-seguir-whatsapp={whatsappSeguimiento.aviso} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[#e5e7eb] bg-white px-4 py-2.5 text-[13px] text-[#52627a] sm:px-6">
+            <p className="min-w-0 flex-1 basis-44">{whatsappSeguimiento.aviso === "solicitud"
+              ? tChat("whatsappAfterRequest")
+              : tChat("whatsappNoReply")}</p>
+            <a href={whatsappSeguimiento.href} onClick={whatsappSeguimiento.registrar} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[13px] font-bold text-white">
+              <WhatsAppLogo className="h-4 w-4" />{tChat("whatsappFollow")}
             </a>
           </div>
         )}
@@ -2213,8 +2335,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 </span>
               </div>
             )}
+            {/* The row stays mounted while a voice note is recorded or reviewed: the bar is painted over it (chat-voz), so
+                nothing changes height and the messages above do not move. */}
             <div className="relative flex items-center gap-2">
-            {!vozActiva && <>
             <input
               ref={fileInputRef}
               type="file"
@@ -2251,9 +2374,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               rows={1}
               value={draft}
               onChange={(e) => {
+                // Covered by the voice bar: what a keyboard left open types is not taken.
+                if (vozActiva) return;
+                if (!e.target.value) llavesDeEnvio().forget(destinoDelEnvio());
                 setDraft(e.target.value.slice(0, 2000));
-                resizeMessageTextarea(e.currentTarget);
-                keepComposerVisible();
               }}
               onFocus={keepComposerVisible}
               onKeyDown={(e) => {
@@ -2265,7 +2389,6 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               placeholder={isEn ? "Write a message" : "Escriba un mensaje"}
               className="max-h-36 min-h-12 min-w-0 flex-1 resize-none overflow-hidden rounded-[20px] border border-[#d8e5ee] px-4 py-2.5 text-[15px] leading-6 outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
-            </>}
             {grabacionDisponible && (vozActiva || (!editando && !draft.trim() && !selectedAttachments.length)) ? (
               <NotaDeVozComposer key={activeId ?? "sin-chat"} disabled={sending || preparingAttachments} onSend={enviarNotaDeVoz} onError={setError} onActiveChange={setVozActiva} />
             ) : (
@@ -2283,7 +2406,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         )}
       </section>
       {reportOpen && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[1000] grid place-items-center bg-[#0f172a]/55 p-4" role="dialog" aria-modal="true" aria-labelledby="chat-report-title">
+        <div className="fixed inset-0 z-[1000] grid place-items-center bg-[#0f172a]/55 p-4" role="dialog" aria-modal="true" aria-labelledby="chat-report-title"><CandadoDeFondo />
           <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div><h2 id="chat-report-title" className={CABECERA_TITULO}>{tChat("reportTitle")}</h2><p className="mt-1 text-sm leading-5 text-[#64748b]">{tChat("reportIntro")}</p></div>
@@ -2302,7 +2425,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             <button
               type="button"
               onClick={() => setImagePreview(null)}
-              className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-white/10"
+              data-visor-cerrar=""
+              className={VISOR_BOTON}
               aria-label={isEn ? "Close image" : "Cerrar imagen"}
             >
               <X className="h-6 w-6" />
@@ -2316,7 +2440,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 type="button"
                 disabled={downloadingFile}
                 onClick={() => void downloadAttachment(imagePreview)}
-                className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-white/10"
+                className={VISOR_BOTON}
                 aria-label={isEn ? "Download image" : "Descargar imagen"}
               >
                 {downloadingFile ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
@@ -2342,7 +2466,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         // copia exacta en su mismo lugar— y el menú sale pegado a él, debajo y
         // del lado de la burbuja; si abajo no cabe, arriba. Siempre en el mismo
         // sitio respecto al mensaje, nunca donde cayó el dedo.
-        <div className="fixed inset-0 z-[1100]" role="presentation">
+        <div className="fixed inset-0 z-[1100]" role="presentation"><CandadoDeFondo />
           <div className="absolute inset-0 bg-[#071426]/40" onClick={() => setMenuMensaje(null)} />
           <div
             aria-hidden
@@ -2400,7 +2524,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
 
       {mensajeEliminable && createPortal(
         // Tarjeta centrada (6-oct-2026): dos botones no necesitan una hoja.
-        <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={tChat("deleteMessageTitle")}>
+        <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={tChat("deleteMessageTitle")}><CandadoDeFondo />
           <div className="absolute inset-0 bg-[#071426]/45" onClick={() => setMensajeAEliminar(null)} />
           <div className="app-centered-modal relative z-10 w-full max-w-sm overflow-hidden rounded-2xl bg-white pb-2 pt-2 shadow-2xl">
             <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-2">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { Briefcase, BriefcaseBusiness, ClipboardList, ImagePlus, FileSignature, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -9,7 +10,7 @@ import { useSearchParams } from "next/navigation";
 import { useLinkStatus } from "next/link";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
-import { lockBodyScroll } from "@/lib/body-scroll-lock";
+import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 
 /**
  * LO QUE ABRE EL «+» DEL MENÚ DE ABAJO, como el «Crear» de Facebook: tres
@@ -23,14 +24,16 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
   const searchParams = useSearchParams();
   const arrastre = useRef<{ y: number } | null>(null);
   const hojaRef = useRef<HTMLDivElement | null>(null);
+  // The phone's back closes the sheet instead of leaving the screen with it open.
+  useCerrarConAtras(abierta, onCerrar);
 
   useEffect(() => {
     if (!abierta) return;
-    const soltar = lockBodyScroll();
     const alTeclado = (event: KeyboardEvent) => { if (event.key === "Escape") onCerrar(); };
     window.addEventListener("keydown", alTeclado);
-    return () => { soltar(); window.removeEventListener("keydown", alTeclado); };
+    return () => { window.removeEventListener("keydown", alTeclado); };
   }, [abierta, onCerrar]);
+  useCandadoDeFondo(abierta);
 
   if (!abierta || typeof document === "undefined") return null;
 

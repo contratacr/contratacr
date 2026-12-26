@@ -8,6 +8,7 @@ import { OffersManager } from "@/components/offers/offers-manager";
 import { type ProfessionalOffer } from "@/lib/offers";
 import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
+import { ownOffers } from "@/lib/marketplace/own-publications-server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +22,9 @@ export default async function MyOffersPage() {
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/promociones/mis-promociones`)}`);
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   if (!professional) redirect(`${prefijoDeIdioma(locale)}/promociones`);
-  const { data } = await supabase.from("professional_offers").select("*").eq("professional_id", professional.id).order("created_at", { ascending: false });
-  const offers = ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+  // Each promotion with its own WhatsApp, for the owner's editor (own-publications-server.ts).
+  const data = await ownOffers(supabase, professional.id).catch(() => []);
+  const offers = (data as Array<Record<string, unknown>>).map((row) => ({
     ...row,
     title: repairVisibleText(String(row.title ?? "")),
     description: repairVisibleText(String(row.description ?? "")),

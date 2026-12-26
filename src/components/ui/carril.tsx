@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { useActivaALaVista } from "@/hooks/use-activa-a-la-vista";
 import { useDesvanecidoDeCarril } from "@/hooks/use-desvanecido-de-carril";
 
 /**
@@ -14,21 +15,24 @@ import { useDesvanecidoDeCarril } from "@/hooks/use-desvanecido-de-carril";
  * meter el carril entero cambiaría la caja; esto solo añade lo que falta.
  *
  * El degradado se MIDE antes de pintarse: si todo cabe, no sale; si se llega
- * al final, se va. Nunca promete algo que no hay.
+ * al final, se va. Nunca promete algo que no hay. La opción activa se trae a la
+ * vista, igual que en `ScrollRail`.
  */
 export function Carril({
   className,
   children,
   role,
   ariaLabel,
+  ...datos
 }: {
   className?: string;
   children: ReactNode;
   role?: string;
   ariaLabel?: string;
-}) {
+} & Record<`data-${string}`, string | boolean | undefined>) {
   const ref = useRef<HTMLDivElement | null>(null);
   const { mascara } = useDesvanecidoDeCarril(ref);
+  useActivaALaVista(ref);
   return (
     <div
       ref={ref}
@@ -37,6 +41,7 @@ export function Carril({
       style={{ maskImage: mascara, WebkitMaskImage: mascara }}
       data-ccr-degradado={mascara ? "" : undefined}
       className={className}
+      {...datos}
     >
       {children}
     </div>

@@ -10,11 +10,17 @@ import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
  * Multivertical V7 (migration 599): "Guardar" on a listing. Signed out, it sends the person to log in and back here.
  * Saved listings appear in Mi panel › Guardados; the seller only sees how many people saved it, never who.
  */
+type Estado={saved:boolean;signedIn:boolean};
+// Signed-in answers only: signed out, the next visit asks again (the person may have logged in meanwhile).
+const conocidos=new Map<string,Estado>();
 export function ListingSaveButton({code,locale,path}:{code:string;locale:string;path:string}){
  const t=tr(locale),router=useRouter();
- const [state,setState]=useState<{saved:boolean;signedIn:boolean}|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
- useEffect(()=>{let alive=true;fetch(`/api/anuncios/${encodeURIComponent(code)}/guardar`,{cache:'no-store'}).then(r=>r.ok?r.json():null)
-  .then(j=>{if(alive&&j)setState({saved:j.saved===true,signedIn:j.signedIn===true});}).catch(()=>{});return()=>{alive=false;};},[code]);
+ // Once per session and listing (2026-12-23): coming back to a listing paints "Guardado" from the first frame instead of
+ // asking again and flipping the button after the paint. The person's own taps keep the remembered answer current.
+ const [state,setEstado]=useState<Estado|null>(()=>conocidos.get(code)??null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const setState=(next:Estado)=>{conocidos.set(code,next);setEstado(next);};
+ useEffect(()=>{if(conocidos.has(code))return;let alive=true;fetch(`/api/anuncios/${encodeURIComponent(code)}/guardar`,{cache:'no-store'}).then(r=>r.ok?r.json():null)
+  .then(j=>{if(!j)return;const next={saved:j.saved===true,signedIn:j.signedIn===true};if(next.signedIn)conocidos.set(code,next);if(alive)setEstado(next);}).catch(()=>{});return()=>{alive=false;};},[code]);
  async function toggle(){
   if(busy)return;
   if(state&&!state.signedIn){router.push(withBar(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(path)}`));return;}

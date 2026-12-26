@@ -1,4 +1,4 @@
-import { imagenSocial } from "@/lib/seo/imagen-social";
+import { tarjetaSocial } from "@/lib/seo/imagen-social";
 import type { Metadata } from "next";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 
@@ -31,29 +31,24 @@ export function metadatosDePantalla({
   ruta,
   titulo,
   descripcion,
-  tarjetaPropia = false,
+  imagen,
 }: {
   locale: string;
   ruta: string;
   titulo: string;
   descripcion: string;
-  /**
-   * La pantalla dibuja su propia tarjeta (tiene `opengraph-image.tsx` al
-   * lado). Si aquí se pusiera la genérica, ganaría la genérica: `openGraph`
-   * explícito manda sobre el archivo. Con esto se deja el hueco para que Next
-   * enchufe la de la pantalla.
-   */
-  tarjetaPropia?: boolean;
+  /** La ruta que dibuja su imagen al compartir (tiene `opengraph-image.tsx`). Sin esto sale la general. */
+  imagen?: string;
 }): Metadata {
   const alternates = alternativasDeIdioma(locale, ruta);
   const url = rutaConIdioma(locale, ruta || "/");
-  // Con su imagen: estos dos objetos REEMPLAZAN a los del layout, no se mezclan.
-  const social = tarjetaPropia ? { openGraph: {}, twitter: { card: "summary_large_image" as const } } : imagenSocial(locale);
+  // Completos y con su imagen: estos dos objetos REEMPLAZAN a los del layout, no se mezclan.
+  const social = tarjetaSocial(locale, titulo, descripcion, imagen);
   return {
     title: titulo,
     description: descripcion,
     alternates,
-    openGraph: { title: titulo, description: descripcion, url, type: "website", siteName: "ContrataCR", ...social.openGraph },
-    twitter: { title: titulo, description: descripcion, ...social.twitter },
+    openGraph: { ...social.openGraph, url },
+    twitter: social.twitter,
   };
 }

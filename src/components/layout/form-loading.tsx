@@ -19,10 +19,11 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
   const text = en ? titleEn : title;
   const volver = () => volverAPantallaAnterior(() => router.push(fallback));
   return (
-    <section aria-busy="true" data-form-loading className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8">
+    // Only the card is "busy": the header above it is the real one, already final (it is not part of what loads).
+    <section data-form-loading className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8">
       <header className="ccr-tope-seguro sticky top-0 z-20 border-b border-transparent bg-white lg:hidden">
         <div className={CABECERA_FILA_FICHA}>
-          <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></button>
+          <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></button>
           <h1 className={CABECERA_TITULO}>{text}</h1>
         </div>
       </header>
@@ -31,10 +32,10 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
           <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[#162543] hover:bg-white"><ArrowLeft className="h-5 w-5" /></button>
           <div className="min-w-0"><p className="break-words text-2xl font-bold">{text}</p><p className="break-words text-sm text-[#65758c]">{en ? subtitleEn : subtitle}</p></div>
         </div>
-        <div data-form-loading-card className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm" aria-hidden="true">
-          <div className="ccr-delayed-loading">
+        <div data-form-loading-card aria-busy="true" className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
+          <div>
             <Skeleton immediate className="my-1 h-3 w-20 rounded-full" />
-            <Skeleton immediate className="mt-2 h-1.5 w-full rounded-full" />
+            <div className="mt-3 flex justify-around">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} immediate className="h-8 w-8 rounded-full" />)}</div>
             <Skeleton immediate className="mt-4 h-5 w-44 max-w-full rounded-full" />
             <Skeleton immediate className="mt-7 h-3 w-16 rounded-full" />
             <Skeleton immediate className="mt-2 h-11 w-full rounded-xl" />
@@ -43,7 +44,7 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
           </div>
         </div>
         <div aria-hidden="true" className={cn(BARRA_ACCION_FIJA, "z-20 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 sm:-mx-6 sm:sticky sm:bottom-0 sm:mt-5 sm:flex sm:justify-end sm:px-6 sm:pb-4")}>
-          <div className="ccr-delayed-loading flex w-full gap-2 sm:justify-end">
+          <div className="flex w-full gap-2 sm:justify-end">
             <Skeleton immediate className="h-12 flex-1 rounded-full sm:w-28 sm:flex-none" />
             <Skeleton immediate className="h-12 flex-1 rounded-full sm:w-32 sm:flex-none" />
           </div>

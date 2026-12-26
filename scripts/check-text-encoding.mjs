@@ -33,7 +33,7 @@ const REQUIRED_DYNAMIC_MESSAGE_PATHS = [
   ...["sent_projects", "saved", "connections"]
     .map((key) => `proPanel.subtitles.${key}`),
 ];
-const GUIDE_SOURCE_FILE = path.normalize("src/app/[locale]/dashboard/profesional/mi-panel.tsx");
+const GUIDE_SOURCE_FILE = path.normalize("src/lib/guias.ts");
 const GUIDE_ROUTE_ROOT = path.normalize("src/app/[locale]");
 
 function checkGuideContracts(failures) {
@@ -41,13 +41,13 @@ function checkGuideContracts(failures) {
   // panel's guide routes are not there; the guides are checked by the main and unsplit builds.
   if (process.env.NEXT_PUBLIC_CCR_WORKER === "pro" || process.env.NEXT_PUBLIC_CCR_WORKER === "aux") return;
   const archivo = fs.readFileSync(GUIDE_SOURCE_FILE, "utf8");
-  // Solo el bloque GUIDE_ITEMS. Buscando en el archivo entero, cualquier otra
+  // Solo el bloque GUIAS_DEL_PANEL. Buscando en el archivo entero, cualquier otra
   // lista de `{ id: "..." }` enganchaba con el `stepCount` de la primera guía y
   // se inventaba una guía que no existe.
-  const inicio = archivo.indexOf("const GUIDE_ITEMS");
-  const fin = inicio === -1 ? -1 : archivo.indexOf("] as GuideItem[])", inicio);
+  const inicio = archivo.indexOf("const GUIAS_DEL_PANEL");
+  const fin = inicio === -1 ? -1 : archivo.indexOf("] as const satisfies readonly Guia[]", inicio);
   if (inicio === -1 || fin === -1) {
-    failures.push(`${GUIDE_SOURCE_FILE}:1: No se pudo validar GUIDE_ITEMS.`);
+    failures.push(`${GUIDE_SOURCE_FILE}:1: No se pudo validar GUIAS_DEL_PANEL.`);
     return;
   }
   const source = archivo.slice(inicio, fin);
@@ -55,7 +55,7 @@ function checkGuideContracts(failures) {
   const guides = [...source.matchAll(guidePattern)];
 
   if (guides.length === 0) {
-    failures.push(`${GUIDE_SOURCE_FILE}:1: No se pudo validar GUIDE_ITEMS.`);
+    failures.push(`${GUIDE_SOURCE_FILE}:1: No se pudo validar GUIAS_DEL_PANEL.`);
     return;
   }
 
@@ -64,7 +64,7 @@ function checkGuideContracts(failures) {
     const stepCount = Number(rawStepCount);
     for (const [locale, catalog] of Object.entries(MESSAGE_CATALOGS)) {
       const basePath = `proPanel.guides.items.${id}`;
-      for (const field of ["title", "body", "cta"]) {
+      for (const field of ["title", "short", "body", "words", "cta"]) {
         if (typeof messageValue(catalog, `${basePath}.${field}`) !== "string") {
           failures.push(`${GUIDE_SOURCE_FILE}:1: La guia "${id}" no tiene ${field} en ${locale}.`);
         }
@@ -74,6 +74,10 @@ function checkGuideContracts(failures) {
         failures.push(
           `${GUIDE_SOURCE_FILE}:1: La guia "${id}" declara ${stepCount} pasos, pero ${locale} contiene ${Array.isArray(steps) ? steps.length : 0}.`,
         );
+      }
+      for (let paso = 1; paso <= stepCount; paso += 1) {
+        const imagen = path.join("public", "guias", locale, `${id}-${paso}.webp`);
+        if (!fs.existsSync(imagen)) failures.push(`${GUIDE_SOURCE_FILE}:1: Falta la imagen ${imagen} (scripts/guias/capturar-guias.mjs).`);
       }
     }
 

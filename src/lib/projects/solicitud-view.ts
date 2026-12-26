@@ -33,10 +33,13 @@ export type SolicitudVista = {
   proposals?: ProposalView[];
   own?: ProposalView | null;
   chosenProfessionalId: string | null;
+  /** This professional cannot answer it (asked to someone else, or their account is suspended): the form is not offered. */
+  sinPermiso?: boolean;
   /** Abrir el formulario de propuesta al llegar (?propuesta=1, desde la tarjeta de /mensajes). */
   openForm?: boolean;
 };
 
-/** Whether the professional looking at the request can still send or change a proposal: open, and theirs not answered yet. */
-export const recibePropuesta = (vista: Pick<SolicitudVista, "status" | "own">): boolean =>
-  vista.status === "open" && (!vista.own || vista.own.status === "pending");
+/** Whether the professional looking at the request can still send or change a proposal: open, theirs to answer, and not answered
+ *  yet. The same conditions POST /api/projects/proposals checks. */
+export const recibePropuesta = (vista: Pick<SolicitudVista, "status" | "own" | "sinPermiso">): boolean =>
+  vista.status === "open" && !vista.sinPermiso && (!vista.own || vista.own.status === "pending");

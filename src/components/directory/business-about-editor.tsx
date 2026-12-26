@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {Skeleton} from '@/components/ui/content-loading';
 import {useBusinessDirty} from './business-unsaved';
 
 /**
@@ -38,9 +39,12 @@ export function BusinessAboutEditor({locale,expectedActor,placeId}:{locale:strin
  return <form onSubmit={save} data-business-about-form data-ready={revision!==null||undefined} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
   <h2 className="text-lg font-bold">{t('Sobre el negocio','About the business')}</h2>
   <label htmlFor="business-about" className="block text-sm text-slate-700">{t('Cuente qué ofrece, desde cuándo y qué lo distingue. Aparece en "Información" de su ficha.','Tell what you offer, since when and what sets you apart. It shows under "Information" on your page.')}</label>
-  <textarea id="business-about" value={text} onChange={e=>setText(e.target.value)} maxLength={1500} rows={6} disabled={revision===null}
-   className={`w-full rounded-xl border border-slate-300 bg-white p-3 text-base text-[#162543] ${ring}`}/>
-  <p className="text-xs text-[#52627a]">{text.length} / 1500</p>
+  {/* While the saved text is on its way: a skeleton with the box's own size (6 lines of 24 px, its padding and border), not
+      an empty box that fills in later; the counter keeps its line. A failed load shows the box with the notice below. */}
+  {revision===null&&!msg?<Skeleton className="h-[170px] w-full rounded-xl"/>
+  :<textarea id="business-about" value={text} onChange={e=>setText(e.target.value)} maxLength={1500} rows={6} disabled={revision===null}
+   className={`block h-[170px] w-full rounded-xl border border-slate-300 bg-white p-3 text-base text-[#162543] ${ring}`}/>}
+  <p className={`text-xs text-[#52627a] ${revision===null&&!msg?'invisible':''}`}>{text.length} / 1500</p>
   {msg&&<p role={msg.ok?'status':'alert'} data-business-about-msg={msg.ok?'ok':'error'} className={`text-sm font-semibold ${msg.ok?'text-emerald-700':'text-red-700'}`}>{msg.text}</p>}
   <button type="submit" disabled={busy||revision===null} className={primary}>{t('Guardar descripción','Save description')}</button>
  </form>;

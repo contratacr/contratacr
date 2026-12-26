@@ -42,7 +42,7 @@ export function ExpandableText({
     <div className={className}>
       <p
         ref={ref}
-        className="whitespace-pre-line text-[13px] leading-relaxed text-[#374151] [overflow-wrap:anywhere]"
+        className="ccr-justificado whitespace-pre-line text-[13px] leading-relaxed text-[#374151] [overflow-wrap:anywhere]"
         style={
           expanded
             ? undefined

@@ -51,7 +51,7 @@ test("server aggregation reads no message bodies or ad payloads and fails closed
  const moduleBox={exports:{} as {getAdminMeasurement:(period:"week"|"all")=>Promise<MeasurementReport>}};
  const paging=await import("../../src/lib/admin/read-all-rows");
  const crypto=await import("node:crypto");
- runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:moduleBox,exports:moduleBox.exports,require:(name:string)=>({"server-only":{},"node:crypto":crypto,"@/lib/supabase/admin":{createAdminClient:()=>db},"@/lib/privacy/legal-version":{privacyChoiceVersion:()=>"2026-10-29"},"./read-all-rows":paging,"@/lib/analytics/measurement-report":{summarizeOperationalContacts,summarizeConsentReceipts,summarizeContactCampaigns}})[name],Date:class extends Date {static now(){return now;}},Set,Promise});
+ runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:moduleBox,exports:moduleBox.exports,require:(name:string)=>({"server-only":{},"node:crypto":crypto,"@/lib/data-d1":{readArea:(_area:string,source:unknown)=>source},"@/lib/supabase/admin":{createAdminClient:()=>db},"@/lib/privacy/legal-version":{privacyChoiceVersion:()=>"2026-10-29"},"./read-all-rows":paging,"@/lib/analytics/measurement-report":{summarizeOperationalContacts,summarizeConsentReceipts,summarizeContactCampaigns}})[name],Date:class extends Date {static now(){return now;}},Set,Promise});
  const result=await moduleBox.exports.getAdminMeasurement("all");
  expect(result.operations?.conversations).toBe(1);
  for(const query of queries) expect(query.columns).not.toMatch(/\b(body|last_message|payload|email|phone|full_name)\b/);

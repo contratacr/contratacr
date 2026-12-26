@@ -10,6 +10,9 @@ const headers = { "Cache-Control": "no-store, private" };
 const MODELO = "@cf/openai/whisper-large-v3-turbo";
 /** Many phones share one address (mobile networks): wide per address, and a total per day for the whole app. */
 const POR_MINUTO = 30, POR_DIA = 600, TOPE_DIARIO = 1500;
+// Compared on 2026-12-23 with short synthetic clips (docs/testing-notes.md): this model writes what it hears, letter by
+// letter, and neither the guide phrase nor a wider beam changes one word. `vad_filter` stays: without it, two seconds of
+// room noise came back as "Gracias.". Deepgram Nova-3 costs ten times more per minute and also misspelled a clip.
 const GUIA = { es: "Hola, necesito un plomero en Alajuela, cerca de Heredia.", en: "Hi, I need a plumber in Alajuela, near Heredia." };
 
 type Ai = { run(model: string, input: Record<string, unknown>): Promise<unknown> };

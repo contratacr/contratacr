@@ -1,5 +1,4 @@
 "use client";
-import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { PromotionHistory } from "@/components/pro/promotion-history";
 
@@ -20,7 +19,7 @@ import { effectiveOfferStatus, formatOfferPrice, type ProfessionalOffer } from "
 import { etiquetaServicioDeOferta } from "@/lib/offers-display";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { PanelEmptyState } from "@/components/ui/content-loading";
+import { PanelEmptyState, PanelFilterEmpty } from "@/components/ui/content-loading";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { OfferForm } from "@/components/offers/offer-form";
 import type { SelectMenuOption } from "@/components/ui/select-menu";
@@ -40,7 +39,7 @@ const OFFERS_MANAGER_COPY = {
     edit: "Editar",
     more: "Más opciones",
     close: "Cerrar promoción", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar esta promoción?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar", removeError: "No se pudo eliminar", priceRequired: "Falta el precio", priceRequiredHelp: "Agregue el precio de la promoción y después vuelva a publicarla.",
-    emptyTitle: "Todavía no ha publicado promociones",
+    sinActivas: "No tiene promociones activas", sinCerradas: "No tiene promociones inactivas", emptyTitle: "Todavía no ha publicado promociones",
     emptyBody: "Cree una promoción para impulsar sus ventas.",
     publishTitle: "Publicar promoción",
     publishSubtitle: "Publique una promoción clara y fácil de comparar.",
@@ -56,7 +55,7 @@ const OFFERS_MANAGER_COPY = {
     edit: "Edit",
     more: "More options",
     close: "Close promotion", republish: "Publish again", remove: "Delete", removeTitle: "Delete this promotion?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel", removeError: "Could not delete", priceRequired: "The price is missing", priceRequiredHelp: "Add the promotion's price, then publish it again.",
-    emptyTitle: "You have not published any promotions yet",
+    sinActivas: "You have no active promotions", sinCerradas: "You have no inactive promotions", emptyTitle: "You have not published any promotions yet",
     emptyBody: "Create a promotion to help grow your sales.",
     publishTitle: "Publish promotion",
     publishSubtitle: "Publish a clear promotion that is easy to compare.",
@@ -80,7 +79,6 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
   const [openId, setOpenId] = useState<string | null>(() => searchParams.get("offer"));
   const [publishOpen, setPublishOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState<ProfessionalOffer | null>(null);
-  useCerrarConAtras(publishOpen || !!editingOffer, () => { setPublishOpen(false); setEditingOffer(null); });
 
 
   // La etapa (Activos/Inactivos) viaja en la dirección para que «Ver» abra la
@@ -245,7 +243,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
                 </button>
                 {isOpen && (
                   <div className="px-4 pb-5 pt-3 sm:px-5">
-                    {offer.description && <p className="mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{offer.description}</p>}
+                    {offer.description && <p className="ccr-justificado mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{offer.description}</p>}
                     {PRO_UI_ENABLED && <PromotionHistory key={offer.id} contentType="offer" contentId={offer.id}/>}
                                         {/* EDITAR ES LA ACCIÓN DE ESTA FILA, y va en azul lleno:
                         «Ver» solo mira, el «···» guarda lo de cambiar de estado,
@@ -283,6 +281,9 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
               </article>
             );
           })}
+          {offers.length > 0 && visibles.length === 0 && (
+            <PanelFilterEmpty icon={BadgePercent} title={etapa === "cerradas" ? copy.sinCerradas : copy.sinActivas} />
+          )}
           {offers.length === 0 && (
             // El MISMO vacío del resto del app, ya no una copia a mano.
             <PanelEmptyState
@@ -299,12 +300,12 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
         </div>
       </div>
       {publishOpen && professionalId && (
-        <Modal onClose={() => setPublishOpen(false)} title={copy.publishTitle} size="lg" bodyClassName="bg-white px-0 py-0">
+        <Modal historial={false} onClose={() => setPublishOpen(false)} title={copy.publishTitle} size="lg" bodyClassName="bg-white px-0 py-0">
           <OfferForm onCancel={() => setPublishOpen(false)} professionalId={professionalId} serviceOptions={serviceOptions} presentation="modal" backHref={backHref} onSaved={(id, title) => { setPublishOpen(false); onRefresh?.(); router.push(`${rutaPromocion({ id, title })}?from=panel`); }} />
         </Modal>
       )}
       {editingOffer && professionalId && (
-        <Modal onClose={() => setEditingOffer(null)} title={copy.editTitle} size="lg" bodyClassName="bg-white px-0 py-0">
+        <Modal historial={false} onClose={() => setEditingOffer(null)} title={copy.editTitle} size="lg" bodyClassName="bg-white px-0 py-0">
           <OfferForm onCancel={() => setEditingOffer(null)} key={editingOffer.id} professionalId={professionalId} serviceOptions={serviceOptions} initialOffer={editingOffer} presentation="modal" backHref={backHref} onSaved={() => { setEditingOffer(null); onRefresh?.(); router.refresh(); }} />
         </Modal>
       )}

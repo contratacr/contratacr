@@ -5,6 +5,9 @@ import { VolverAPublicar } from "@/components/marketplace/volver-a-publicar";
 import { PromotionHistory } from "@/components/pro/promotion-history";
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 import { getProfessionalDisplayName } from "@/lib/display-name";
+import { OFFER_COLUMNS } from "@/lib/marketplace/publication-columns";
+import { publicationFromCopy } from "@/lib/marketplace/d1/boards";
+import { publicationContacts } from "@/lib/marketplace/publication-contact-server";
 import { ProfilePhotoPreview } from "@/components/ui/profile-photo-preview";
 import { notFound } from "next/navigation";
 import { contentIsHeld } from "@/lib/moderation/visibility";
@@ -32,8 +35,9 @@ import {
 } from "@/lib/offers";
 import { marketplaceLocale, offerTypeLabel } from "@/lib/marketplace-copy";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { contactFlagsFor, profesionalesBloqueados } from "@/lib/contact-flags";
+import { responseStanding } from "@/lib/contact/no-response-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
@@ -107,7 +111,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const base = supabase
     .from("professional_offers")
     .select("id, status, valid_until, title, description");
-  const { data, error } = porPrefijo
+  const copia = await publicationFromCopy("promociones", id);
+  const { data, error } = copia ? { data: copia.row, error: null } : porPrefijo
     ? await (() => {
         const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
         return base.gte("id", desde).lte("id", hasta).limit(1).maybeSingle();
@@ -126,7 +131,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   // Con el enlace corto `clave.id` venía vacío y la canónica salía
   // «/promociones/undefined». Se arma con el id de la fila encontrada, en la
   // forma que se lee y se comparte (título + 8).
-  return metadatosDePantalla({ locale: idioma, ruta: `/promociones/${tramoFicha(fila.title ?? "", (data as { id: string }).id)}`, titulo, descripcion, tarjetaPropia: true });
+  const ruta = `/promociones/${tramoFicha(fila.title ?? "", (data as { id: string }).id)}`;
+  return metadatosDePantalla({ locale: idioma, ruta, titulo, descripcion, imagen: ruta });
 }
 
 export default async function OfferDetailPage({ params, searchParams }: { params: Promise<{ id: string; locale: string }>; searchParams?: Promise<{ from?: string }> }) {
@@ -138,7 +144,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   const from = (await searchParams)?.from;
   const backHref = safeMarketplaceReturnHref(from, "/promociones");
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   // Las columnas de contacto no se leen aquí: `contact_email` está negado por
   // columna para el invitado y tumbaría la consulta entera. Las banderas salen
   // de contactFlagsFor y el dato, de /api/contact/reveal al tocar el botón.
@@ -151,8 +157,12 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   if (!clave.id && !clave.prefijo) notFound();
   const consulta = supabase
     .from("professional_offers")
-    .select(`*, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
-  const { data: publicada, error: offerError } = clave.id
+    .select(`${OFFER_COLUMNS}, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
+  // On its board now, from its copy (docs/infra/tableros-d1.md); anything else is decided by the database, as always.
+  const copia = await publicationFromCopy("promociones", id);
+  // Same as below: which account it is, only for a session.
+  if (copia && !user) delete (copia.row.professionals as { profile_id?: string }).profile_id;
+  const { data: publicada, error: offerError } = copia ? { data: copia.row as unknown as Record<string, never>, error: null } : clave.id
     ? await consulta.eq("id", clave.id).maybeSingle()
     : await (() => {
         const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
@@ -171,7 +181,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
     const admin = createAdminClient();
     const consultaAdmin = admin
       .from("professional_offers")
-      .select(`*, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
+      .select(`${OFFER_COLUMNS}, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
     const { data: cerrada, error: errorDeCerrada } = clave.id
       ? await consultaAdmin.eq("id", clave.id).maybeSingle()
       : await (() => {
@@ -183,7 +193,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   // undefined = could not read it (null = there is no such promotion).
   if (ofertaVisible === undefined) return <LoadFailedScreen />;
   if (!ofertaVisible) notFound();
-  const retenida = await contentIsHeld("offer",ofertaVisible.id).catch(() => undefined);
+  const retenida = copia ? false : await contentIsHeld("offer",ofertaVisible.id).catch(() => undefined);
   if (retenida === undefined) return <LoadFailedScreen />;
   if (retenida) notFound();
   const offerOwnerProfileId = (ofertaVisible.professionals as { profile_id?: string | null } | null)?.profile_id ?? null;
@@ -200,8 +210,9 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   const idProfesional = String((ofertaVisible as { professional_id?: string }).professional_id ?? "");
   // La ficha de una cuenta bloqueada no se abre: su dueño tampoco sale en la
   // búsqueda y no hay a quién escribirle.
-  if ((await profesionalesBloqueados([idProfesional])).has(idProfesional)) notFound();
-  const banderas = (await contactFlagsFor([idProfesional]))[String((ofertaVisible as { professional_id?: string }).professional_id ?? "")] ?? { hasWhatsapp: false, allowPhoneCall: false, hasEmail: false };
+  if (!copia && (await profesionalesBloqueados([idProfesional])).has(idProfesional)) notFound();
+  const banderas = copia ? { hasWhatsapp: copia.contact.whatsapp, allowPhoneCall: copia.contact.calls } : (await contactFlagsFor([idProfesional]))[String((ofertaVisible as { professional_id?: string }).professional_id ?? "")] ?? { hasWhatsapp: false, allowPhoneCall: false, hasEmail: false };
+  const enPausa = (await responseStanding()).get(idProfesional) === "paused";
   const offer = {
     ...ofertaVisible,
     title: repairVisibleText(ofertaVisible.title),
@@ -214,10 +225,13 @@ export default async function OfferDetailPage({ params, searchParams }: { params
     professional_avatar_url: professional?.profiles?.avatar_url ?? null,
     professional_verified: professional?.verification_status === "verified",
     // Solo banderas: el número y el correo se piden al tocar el botón.
-    professional_has_whatsapp: !!banderas.hasWhatsapp,
-    professional_allow_phone_call: !!banderas.allowPhoneCall,
+    professional_has_whatsapp: !enPausa && !!banderas.hasWhatsapp,
+    professional_allow_phone_call: !enPausa && !!banderas.allowPhoneCall,
+    ...(enPausa ? { professional_contact_paused: true } : {}),
   } as ProfessionalOffer;
   const isOwner = !!user && professional?.profile_id === user.id;
+  // The promotion's own WhatsApp only travels to its owner, who edits it from here (publication-contact-server.ts).
+  if (isOwner) offer.contact_whatsapp = (await publicationContacts("professional_offers", [offer.id])).get(offer.id) ?? null;
   const before = formatOfferBeforePrice(offer, locale);
   const filasDeDatos: Array<[string, string]> = ([
     [copy.rowType, offerTypeLabel(offer.offer_type, locale)] as [string, string],
@@ -256,7 +270,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
       <header className="ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-30 border-b border-[#e5e7eb] bg-white lg:hidden">
         <div className={CABECERA_FILA_FICHA}>
           <Link href={backHref} data-native-back="offer-detail" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
-            <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
+            <ArrowLeft className={CABECERA_GLIFO} />
           </Link>
           <h1 className={CABECERA_TITULO}>{copy.title}</h1>
           {/* Guardar y compartir viven juntos DENTRO del «...»: son acciones
@@ -374,7 +388,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
             </dl>
             <section className="mt-7 pb-6">
               <h3 className="text-lg font-bold">{copy.details}</h3>
-              <p className="mt-3 whitespace-pre-line break-words pr-1 text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">
+              <p className="ccr-justificado mt-3 whitespace-pre-line break-words pr-1 text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">
                 {offer.description}
               </p>
               {PRO_PUBLIC_ENABLED && isOwner && <PromotionHistory key={offer.id} contentType="offer" contentId={offer.id}/>}

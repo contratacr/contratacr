@@ -4,6 +4,7 @@ import { installNativeEdgeBackGesture, visibleNativeBackControl } from "@/lib/mo
 import { syncAnalyticsPlatform } from "@/lib/analytics/platform-client";
 
 import { useEffect, useLayoutEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { estaAbriendoEnSuLugar } from "@/lib/ir-al-inicio";
 import { seEstaReponiendo } from "@/lib/volver-por-historial";
 import { usePathname } from "next/navigation";
@@ -35,8 +36,10 @@ function isNativeFullscreenPath(pathname: string) {
 function dismissTopMostNativeOverlay() {
   // Screens that render their own in-app back control keep owning the gesture,
   // so back returns to the list instead of leaving the screen behind.
-  const inAppBack = document.querySelector<HTMLElement>("[data-native-back]");
-  if (inAppBack && inAppBack.getBoundingClientRect().width > 0) {
+  // The one on top: the first in the document may be a closed menu's (it stays mounted, invisible) or the arrow of the
+  // screen behind an open window, and tapping that one left the window open or left the screen.
+  const inAppBack = visibleNativeBackControl("[data-native-back]");
+  if (inAppBack) {
     inAppBack.click();
     return true;
   }
@@ -102,7 +105,10 @@ export function MobileAppBridge() {
   useEffect(() => {
     // Only in the app. A phone browser already goes back with its own edge swipe: with ours on top, one swipe sometimes
     // went back twice (Mi panel -> my profile -> swipe landed on the home page; owner 2026-12-23).
-    if (!nativeApp) return;
+    // `nativeApp` can come from the `ccr_platform` cookie alone (measured 2026-12-24: a browser that kept it ran both
+    // gestures on one swipe, the chat closed AND the page went back). Only the app's own bridge proves there is no other.
+    const puente = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    if (!nativeApp || !(Capacitor.isNativePlatform() || puente?.isNativePlatform?.())) return;
     return installNativeEdgeBackGesture((control) => control.click());
   }, [nativeApp]);
 
@@ -276,6 +282,8 @@ export function MobileAppBridge() {
       // A screen that is coming back goes to where it was left (RouteScrollReset), and one opened at a part of itself stays
       // there: this showed its top for one frame.
       if (seEstaReponiendo() || estaAbriendoEnSuLugar()) return;
+      // So does a link to a part of the page (#…): the router has just taken it there.
+      if (window.location.hash && document.getElementById(decodeURIComponent(window.location.hash.slice(1)))) return;
       document.querySelector<HTMLElement>("main:not(.ccr-page-route-loading)")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     });

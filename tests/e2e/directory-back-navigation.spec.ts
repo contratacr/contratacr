@@ -46,12 +46,12 @@ async function openSection(page:Page){
  if(res.status()>=400){test.skip(true,'restaurantes no está activa en este entorno');return null;}
  await gotoOK(page,SECTION);
  await hydrated(page);
- const card=page.locator('a[href*="/negocios/"]').filter({visible:true}).first();
+ const card=page.locator('a[href*="/negocios/"]:not(.ccr-pin)').filter({visible:true}).first();
  if(!(await card.count())){test.skip(true,'sin lugares');return null;}
  return card;
 }
 async function tapCard(page:Page){
- const card=page.locator('a[href*="/negocios/"]').filter({visible:true}).first();
+ const card=page.locator('a[href*="/negocios/"]:not(.ccr-pin)').filter({visible:true}).first();
  await card.click();
  await page.waitForURL(onPlace,{timeout:45_000});
  await expect(back(page)).toBeVisible({timeout:20_000});
@@ -80,7 +80,8 @@ test.describe('salir de la ficha de negocio',()=>{
   await tapCard(page);
   const before=await page.evaluate(()=>history.length);
   const avatar=page.locator('a[href="#resenas"], a[href="#fotos"]').filter({visible:true}).first();
-  if(await avatar.count()){await avatar.click();await page.waitForTimeout(300);}
+  // On phones this link is only for screen readers (1 px): it is activated, not tapped.
+  if(await avatar.count()){await avatar.evaluate(a=>(a as HTMLElement).click());await page.waitForTimeout(300);}
   expect(await page.evaluate(()=>history.length),'un anclaje de la página no crea entrada').toBe(before);
   await page.evaluate(()=>{location.hash='horario';});// an old pushed anchor (shared link, older build): still skipped
   if(await openLocationTab(page))for(const how of ['arrow','esc','back'] as const)await bigMapOpenClose(page,how);
@@ -93,14 +94,16 @@ test.describe('salir de la ficha de negocio',()=>{
   if(!(await openSection(page)))return;
   await tapCard(page);
   const avatar=page.locator('a[href="#resenas"], a[href="#fotos"]').filter({visible:true}).first();
-  if(await avatar.count()){await avatar.click();await page.waitForTimeout(300);}
+  // On phones this link is only for screen readers (1 px): it is activated, not tapped.
+  if(await avatar.count()){await avatar.evaluate(a=>(a as HTMLElement).click());await page.waitForTimeout(300);}
   // The big map closed with its arrow leaves no entry behind either.
   if(await openLocationTab(page))await bigMapOpenClose(page,'arrow');
   await page.goBack({waitUntil:'commit'}).catch(()=>{});
   await expectPath(page,p=>p===SECTION);
  });
 
- test('abierta directo, «Volver» lleva a la portada',async({page})=>{
+ // Owner 2026-12-10: the bar says «Volver a resultados», so opened directly it goes to the list of its category.
+ test('abierta directo, «Volver a resultados» lleva a la lista',async({page})=>{
   test.setTimeout(180_000);
   const card=await openSection(page);
   if(!card)return;
@@ -110,7 +113,7 @@ test.describe('salir de la ficha de negocio',()=>{
   await expect(back(fresh)).toBeVisible({timeout:20_000});
   await hydrated(fresh);
   await back(fresh).click();
-  await expectPath(fresh,p=>p==='/'||p==='/en',90_000);
+  await expectPath(fresh,p=>p===SECTION,90_000);
   await fresh.close();
  });
 

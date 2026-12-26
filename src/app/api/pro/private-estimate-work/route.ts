@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {
   privateEstimateWorkInputSchema, privateEstimateWorkContextSchema,
@@ -36,9 +36,9 @@ async function actor(req:Request,writing=false){
   if(!user)return{error:fail(401,'unauthenticated','Inicie sesión.')};
   const expected=req.headers.get('x-pro-expected-actor');
   if((writing||expected!==null)&&(!id.safeParse(expected).success||expected!==user.id))return{error:fail(403,'forbidden','La cuenta cambió.')};
-  const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled,role').eq('id',user.id).maybeSingle();
+  const db=createAdminClient(),profile=await proProfile(db,user.id);
   if(profile.error)return{error:fail(503,'unavailable','No se pudo comprobar el acceso.')};
-  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await getApiAdmin())return{error:fail(403,'forbidden','Sin acceso.')};
+  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'forbidden','Sin acceso.')};
   return{user,db};
 }
 function validResult(input:PrivateEstimateWorkInput,result:PrivateEstimateWorkResult,owner:string){

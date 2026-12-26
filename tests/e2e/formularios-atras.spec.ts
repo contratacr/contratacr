@@ -47,7 +47,10 @@ test('Solicitar cotización: un paso por atrás y ninguna entrada de más al cer
       await page.locator('[data-cotizacion-siguiente]').click(); await paso(k + 1);
     }
   };
-  await boton.click(); await paso(1); await hasta(3);
+  await boton.click(); await paso(1);
+  // Coming from the search of a service, the service is not asked again (owner, 2026-12-24).
+  await expect(form.locator('[data-cotizacion-servicios]')).toHaveCount(0);
+  await hasta(3);
   await page.locator(enTelefono(page) ? '[data-native-back="modal"]' : '[data-cotizacion-atras]').click(); await paso(2);
   await expect(form.locator('[aria-checked=true]')).toHaveCount(1);
   await hasta(3);
@@ -121,6 +124,81 @@ test('/cotizar: salir sin guardar vuelve a la página anterior y no deja el form
   await atras(page); await expect.poll(() => ruta(page)).toBe('/empleos');
 });
 
+// QA 2026-12-23: en el editor de cotización «atrás» salía de la página desde cualquier paso. Ahora cada paso es una entrada.
+test('/cotizar: atrás sube un paso; desde el primero pregunta y sale en un solo paso', async ({ page }) => {
+  // WebKit skips an entry added without a tap (cerrar-con-atras.ts), and here nothing is tapped before.
+  test.skip(test.info().project.name.startsWith('webkit'), 'On iPhone the entry waits for the first tap.');
+  await empezar(page);
+  await ir(page, '/solicitudes');
+  await ir(page, '/cotizar');
+  const ventana = page.getByRole('dialog').first();
+  const paso = ventana.locator('[data-form-paso]');
+  await expect(paso).toHaveAttribute('data-form-paso', 'cliente', { timeout: 20_000 });
+  await expect.poll(() => profundidad(page)).toBe(1);
+  await ventana.locator('input[aria-required]').filter({ visible: true }).first().fill('Ana Prueba');
+  await ventana.locator('[data-pasos-siguiente]').click();
+  await expect(paso).toHaveAttribute('data-form-paso', 'trabajo'); await expect.poll(() => profundidad(page)).toBe(2);
+  // Chrome left the steps with no height after the first one.
+  await expect(ventana.locator('[data-pasos-texto]')).toBeVisible();
+  await atras(page);
+  await expect(paso).toHaveAttribute('data-form-paso', 'cliente'); expect(ruta(page)).toBe('/cotizar');
+  await expect(ventana.locator('input[aria-required]').filter({ visible: true }).first()).toHaveValue('Ana Prueba');
+  // «adelante» vuelve al paso que se dejó.
+  await adelante(page); await expect(paso).toHaveAttribute('data-form-paso', 'trabajo');
+  // On a phone the arrow of the header is the form's own «Atrás».
+  await ((page.viewportSize()?.width ?? 0) < 640 ? ventana.getByRole('button', { name: 'Cerrar' }) : ventana.locator('[data-pasos-atras]')).click();
+  await expect(paso).toHaveAttribute('data-form-paso', 'cliente'); await expect.poll(() => profundidad(page)).toBe(1);
+  // Desde el primer paso, con algo escrito: pregunta. «Seguir editando» deja todo como estaba.
+  await atras(page); await page.getByRole('button', { name: 'Seguir editando' }).click();
+  await expect(paso).toHaveAttribute('data-form-paso', 'cliente'); expect(ruta(page)).toBe('/cotizar');
+  await expect.poll(() => profundidad(page)).toBe(1);
+  await atras(page); await page.getByRole('button', { name: 'Salir sin guardar' }).click();
+  await expect.poll(() => ruta(page)).toBe('/solicitudes');
+  // Un solo paso: no sigue de largo hasta la pantalla de antes.
+  await page.waitForTimeout(800); expect(ruta(page)).toBe('/solicitudes');
+  await atras(page); await expect.poll(() => ruta(page)).toBe('/empleos');
+});
+
+// QA 2026-12-23: «Publicar promoción» y «Publicar empleo» son páginas por pasos y «atrás» salía de ellas desde cualquier paso;
+// «Cancelar» abría la lista como pantalla nueva y «atrás» volvía al formulario cerrado.
+for (const publicar of ['/promociones/publicar', '/empleos/publicar']) {
+  test(`${publicar}: atrás desde el primer paso sale en un solo paso y «Cancelar» no deja el formulario detrás`, async ({ page }) => {
+    await empezar(page);
+    await ir(page, '/solicitudes');
+    await ir(page, publicar);
+    const form = page.locator('main form').filter({ visible: true }).first();
+    await form.waitFor();
+    // El formulario tiene su propia entrada encima de la de la página: es la que le deja preguntar antes de salir.
+    await expect.poll(() => profundidad(page)).toBe(1);
+    await atras(page);
+    await expect.poll(() => ruta(page)).toBe('/solicitudes');
+    await page.waitForTimeout(800); expect(ruta(page)).toBe('/solicitudes');
+    await expect.poll(() => profundidad(page)).toBe(0);
+
+    // Con algo escrito pregunta antes de salir; «Seguir editando» conserva lo escrito y la entrada.
+    await ir(page, publicar); await form.waitFor(); await expect.poll(() => profundidad(page)).toBe(1);
+    const campo = form.locator('input[name="title"]').filter({ visible: true }).first();
+    await campo.fill('Prueba de atrás');
+    await atras(page); await page.getByRole('button', { name: 'Seguir editando' }).click();
+    await expect(campo).toHaveValue('Prueba de atrás'); expect(ruta(page)).toBe(publicar);
+    await expect.poll(() => profundidad(page)).toBe(1);
+    await atras(page); await page.getByRole('button', { name: 'Salir sin guardar' }).click();
+    await expect.poll(() => ruta(page)).toBe('/solicitudes');
+    await page.waitForTimeout(800); expect(ruta(page)).toBe('/solicitudes');
+
+    // «Cancelar» (formulario por pasos): vuelve a la pantalla de la que se vino y no queda detrás.
+    await ir(page, publicar); await form.waitFor(); await expect.poll(() => profundidad(page)).toBe(1);
+    const cancelar = page.locator('[data-pasos-cancelar]').filter({ visible: true });
+    if (await cancelar.count()) {
+      await cancelar.first().click();
+      await expect.poll(() => ruta(page)).toBe('/solicitudes');
+      await page.waitForTimeout(800); expect(ruta(page)).toBe('/solicitudes');
+    } else await atras(page);
+    await expect.poll(() => ruta(page)).toBe('/solicitudes');
+    await atras(page); await expect.poll(() => ruta(page)).toBe('/empleos');
+  });
+}
+
 test.describe('con sesión', () => {
   test.skip(!canRunSeededRegression(), 'Requiere datos de regresión aislados.');
 
@@ -182,4 +260,37 @@ test.describe('con sesión', () => {
       await cleanupDisposableAccount(cuenta);
     }
   });
+});
+
+test('Enviar propuesta: un paso por atrás, editar vuelve a la revisión y lo escrito se conserva', async ({ page }) => {
+  test.skip(!canRunSeededRegression(), 'Necesita la base de pruebas.');
+  const db = regressionAdminClient();
+  const client = await createDisposableAccount({ prefix: 'atras-cliente' });
+  const pro = await createDisposableAccount({ prefix: 'atras-pro', professional: true });
+  let id = '';
+  try {
+    // A disposable professional is created suspended, and a suspended account cannot send proposals.
+    await db.from('professionals').update({ is_banned: false }).eq('id', pro.professionalId!).throwOnError();
+    id = (await db.from('projects').insert({ client_id: client.id, title: 'Reparar una fuga', description: 'Una fuga en el baño.', category_id: 'plomeria', status: 'open', contact_mode: 'proposals', allow_direct_contact: true }).select('id').single().throwOnError()).data!.id;
+    await loginAs(page, pro.email, pro.password);
+    await empezar(page);
+    await ir(page, `/solicitudes/${id}`);
+    const abrir = page.locator('[data-enviar-propuesta]').filter({ visible: true });
+    const form = page.locator('[data-proposal-form]');
+    const paso = (n: number) => expect(form).toHaveAttribute('data-propuesta-paso', String(n));
+    const siguiente = page.locator('[data-propuesta-siguiente]');
+    await abrir.click(); await paso(1);
+    await form.locator('input[name="price"]').fill('25000'); await siguiente.click(); await paso(2);
+    await form.locator('[data-campo="start-when"]').click(); await page.locator('[data-opcion="today"]').click(); await siguiente.click(); await paso(3);
+    await form.locator('textarea[name="message"]').fill('Puedo ir hoy.'); await siguiente.click(); await paso(4);
+    await form.locator('[data-resumen-editar="precio"]').click(); await paso(1); await atras(page); await paso(4);
+    await atras(page); await paso(3); await atras(page); await paso(2);
+    await page.keyboard.press('Escape'); await expect(form).toHaveCount(0); await expect.poll(() => profundidad(page)).toBe(0);
+    await abrir.click(); await paso(2); await atras(page); await paso(1);
+    await expect(form.locator('input[name="price"]')).toHaveValue(/25/);
+    await atras(page); await expect(form).toHaveCount(0); expect(ruta(page)).toMatch(new RegExp(`/solicitudes/.*${id}`));
+  } finally {
+    if (id) await db.from('projects').delete().eq('id', id);
+    await cleanupDisposableAccount(pro); await cleanupDisposableAccount(client);
+  }
 });

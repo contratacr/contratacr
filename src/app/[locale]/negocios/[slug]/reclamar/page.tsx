@@ -1,3 +1,4 @@
+import {logoUrl} from '@/lib/files/logos';
 import type {Metadata} from 'next';
 import {notFound,redirect} from 'next/navigation';
 import {ChevronLeft,MapPin} from 'lucide-react';
@@ -12,6 +13,9 @@ import {PlaceClaim} from '@/components/directory/place-claim';
 import {BIZ,ring} from '@/components/directory/biz-ui';
 import {PlaceSectionAvatar} from '@/components/directory/place-section-avatar';
 import {placeSlugSchema} from '@/lib/directory/schemas';
+import {readArea} from '@/lib/data-d1';
+import {readBusiness} from '@/lib/directory/d1/business';
+import {claimToFinish} from '@/lib/directory/open-claims';
 import {DIR_CLAIM_SMS_ENABLED,healthKindPublic,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import type {ClaimOptions} from '@/lib/directory/claim-schemas';
 import type {PublicPlace} from '@/lib/directory/types';
@@ -27,7 +31,7 @@ import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 export const dynamic='force-dynamic';
 async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
- const result=await createAdminClient().rpc('dir_place_public',{p_slug:slug});
+ const result=await readBusiness(createAdminClient()).rpc('dir_place_public',{p_slug:slug});
  if(result.error||!result.data)return null;
  const place=result.data as PublicPlace;
  return place.vertical?.id==='health'&&!healthKindPublic(place.attributes?.kind)?null:place;
@@ -42,8 +46,10 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
  const {locale,slug}=await params,place=await load(slug);if(!place)notFound();
  const en=locale==='en',prefix=en?'/en':'',db=createAdminClient(),t=(es:string,english:string)=>en?english:es;
  const back=`${prefix}/negocios/${slug}`;
- const [claim,user]=await Promise.all([db.from('dir_places').select('claim_status').eq('slug',slug).maybeSingle(),createClient().then(safeGetUser)]);
- if(place.status!=='published'||claim.data?.claim_status!=='unclaimed')redirect(back);
+ const [claim,user]=await Promise.all([readArea('resenas',db).from('dir_places').select('claim_status').eq('slug',slug).maybeSingle(),createClient().then(safeGetUser)]);
+ // The person who left the code half way comes back to that step (the button in «Mi negocio»); nobody else sees that there is a claim.
+ const pending=user&&place.status==='published'&&claim.data?.claim_status==='claim_pending'?await claimToFinish(db,user.id,slug):null;
+ if(place.status!=='published'||claim.data?.claim_status!=='unclaimed'&&!pending)redirect(back);
  if(!user)redirect(`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/negocios/${slug}/reclamar`)}`);
  const options=await db.rpc('dir_claim_options',{p_slug:slug});
  const o=!options.error&&options.data?options.data as ClaimOptions:null;
@@ -55,10 +61,10 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
  return <DirectoryShell section={{title:barTitle}}><SectionHeaderTitle title={barTitle} fallbackHref={`/negocios/${slug}`} volverSiempreA tambienEnLaWeb/><main id="contenido" data-place-claim-page={slug} className="mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-4 text-[#162543] sm:px-6 lg:pt-8">
   <a href={back} data-place-claim-back className={`min-h-11 items-center gap-1 text-sm font-semibold text-[#007fae] hover:underline max-lg:hidden lg:inline-flex ${ring}`}><ChevronLeft aria-hidden="true" className="h-4 w-4"/>{t('Volver a la ficha','Back to the listing')}</a>
   <header className={cn(BIZ.card,'flex items-center gap-3 p-4 sm:gap-5 sm:p-6')}>
-   <PlaceSectionAvatar verticalId={place.vertical.id} name={place.name} logo={place.media?.find(m=>m.kind==='logo')?.url}/>
+   <PlaceSectionAvatar verticalId={place.vertical.id} name={place.name} logo={logoUrl(place.media?.find(m=>m.kind==='logo')?.url??'')||undefined}/>
    <div className="min-w-0 flex-1"><ProfileIdentityName name={t(`Reclamar "${place.name}"`,`Claim "${place.name}"`)}/>
     {area&&<p className="mt-1.5 flex items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/>{area}</p>}</div>
   </header>
-  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED}/>
+  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED} pending={pending}/>
  </main></DirectoryShell>;
 }

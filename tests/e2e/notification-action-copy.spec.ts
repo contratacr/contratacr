@@ -17,7 +17,8 @@ for (const locale of ["es", "en"]) {
     ]) expect(notificationActionLabel({ type, data: { link } }, undefined, locale)).toBe(locale === "es" ? es : en);
     expect(notificationActionLabel({ type: "suggestion_rejected" }, undefined, locale)).toBeNull();
     expect(notificationActionLabel({ type: "unknown_legacy" }, undefined, locale)).toBeNull();
-    expect(notificationActionLabel({ type: "direct_message" }, undefined, locale)).toBeNull();
+    // An old message notice without its conversation still opens the inbox.
+    expect(notificationActionHref({ type: "direct_message" }, undefined, locale)).toContain("/mensajes");
   });
 }
 

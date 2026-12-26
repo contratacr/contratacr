@@ -14,7 +14,7 @@ registerHooks({resolve(spec,ctx,next){
  if(spec.startsWith('@/'))url=src+spec.slice(2);
  else if(spec.startsWith('.')&&ctx.parentURL?.startsWith(src))url=new URL(spec,ctx.parentURL).href;
  if(!url)return next(spec,ctx);
- if(!/\.[a-z]+$/i.test(url))for(const ext of ['.ts','.tsx'])if(existsSync(fileURLToPath(url+ext)))return next(url+ext,ctx);
+ if(!/\.[a-z]+$/i.test(url))for(const ext of ['.ts','.tsx','/index.ts'])if(existsSync(fileURLToPath(url+ext)))return next(url+ext,ctx);
  return next(url,ctx);
 }});
 const {toolsFor,getTool,proposeCall,applyConfirmed,parseCalls}=await import(src+'lib/asistente/registry.ts');

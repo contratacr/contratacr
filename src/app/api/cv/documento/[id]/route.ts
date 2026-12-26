@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { nombreDeArchivo, type Carta, type CvDocumento } from "@/lib/cv/documento";
 import { normalizarCv } from "@/lib/cv/normalizar";
 
@@ -21,7 +21,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   if (!UUID.test(id)) return fail(404);
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) return fail(401);
   const { data: fila, error } = await supabase.from("cv_documents").select("tipo, datos").eq("id", id).eq("user_id", user.id).maybeSingle();
   if (error) return fail(503);

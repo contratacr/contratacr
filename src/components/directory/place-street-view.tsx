@@ -1,5 +1,7 @@
 'use client';
+import {VISOR_BOTON} from '@/lib/ui/visor';
 import {useEffect,useRef,useState} from 'react';
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import {X} from 'lucide-react';
 import {streetViewLabel,type StreetView} from '@/lib/directory/street-view';
@@ -53,11 +55,13 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
  const [open,setOpen]=useState(false);
  useDarkStatusBar(open);
  const trigger=useRef<HTMLButtonElement>(null),closeBtn=useRef<HTMLButtonElement>(null);
+ // Back closes the viewer instead of leaving the page with it open.
+ useCerrarConAtras(open,()=>setOpen(false));
  useEffect(()=>{
   if(!open)return;closeBtn.current?.focus();const back=trigger.current;
   const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};
-  document.addEventListener('keydown',onKey);const prev=document.body.style.overflow;document.body.style.overflow='hidden';
-  return()=>{document.removeEventListener('keydown',onKey);document.body.style.overflow=prev;back?.focus();};
+  document.addEventListener('keydown',onKey);
+  return()=>{document.removeEventListener('keydown',onKey);back?.focus();};
  },[open]);
  const when=monthYear(view.capturedAt,en);
  const alt=t(`Vista de la calle cerca de ${placeName} (Mapillary)`,`Street view near ${placeName} (Mapillary)`);
@@ -78,7 +82,7 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
    onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="flex items-center justify-between gap-2 p-3">
     <p className="text-sm font-semibold">{streetViewLabel(en)}</p>
-    <button ref={closeBtn} type="button" onClick={()=>setOpen(false)} aria-label={t('Cerrar (Esc)','Close (Esc)')} className={`grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 ${ring}`}><X aria-hidden className="h-5 w-5"/></button>
+    <button ref={closeBtn} type="button" onClick={()=>setOpen(false)} aria-label={t('Cerrar (Esc)','Close (Esc)')} data-visor-cerrar="" className={VISOR_BOTON}><X aria-hidden className="h-6 w-6"/></button>
    </div>
    <div className="flex min-h-0 flex-1 items-center justify-center px-2" onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
     {/* eslint-disable-next-line @next/next/no-img-element -- same-origin redirect to Mapillary's CDN (CC BY-SA 4.0) */}

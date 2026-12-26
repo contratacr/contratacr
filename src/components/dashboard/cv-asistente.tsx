@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Check, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { AlignLeft, Briefcase, Check, GraduationCap, Phone, Plus, Sparkles, Star, Trash2, User, Wrench, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { ProgresoDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
 import { serializeCvDates, formatCvDates } from "@/lib/cv/dates";
 import { LIMITES, type CvDocumento } from "@/lib/cv/documento";
 import type { CvEntry } from "@/lib/cv/model";
+import { otroResumen, resumenesPosibles } from "@/lib/cv/resumen";
 import { MejorarConIa } from "./cv-ia";
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 
 /**
  * EL CURRÍCULUM POR PREGUNTAS (14-dic-2026). Una pregunta por pantalla, con lo
@@ -16,7 +19,7 @@ import { MejorarConIa } from "./cv-ia";
  * tiene que contestar. Al terminar se abre la vista previa, lista para
  * descargar; el editor completo sigue ahí para ajustar lo que quiera.
  *
- * Nada se guarda hasta tocar «Ver mi currículum»: salir a medio camino no deja
+ * Nada se guarda hasta tocar «Ver mi CV»: salir a medio camino no deja
  * un documento vacío en la cuenta.
  */
 
@@ -26,6 +29,7 @@ const etiqueta = "text-[14px] font-semibold text-[#344054]";
 
 type Paso = "nombre" | "oficio" | "contacto" | "experiencia" | "estudios" | "habilidades" | "resumen";
 const PASOS: Paso[] = ["nombre", "oficio", "contacto", "experiencia", "estudios", "habilidades", "resumen"];
+const ICONO: Record<Paso, typeof User> = { nombre: User, oficio: Wrench, contacto: Phone, experiencia: Briefcase, estudios: GraduationCap, habilidades: Star, resumen: AlignLeft };
 
 const PREGUNTA: Record<Paso, { es: string; en: string; ayuda: { es: string; en: string } }> = {
   nombre: { es: "¿Cuál es su nombre completo?", en: "What is your full name?", ayuda: { es: "Así aparecerá arriba en su currículum.", en: "This is how it will appear at the top of your resume." } },
@@ -106,7 +110,7 @@ function NuevaEntrada({ tipo, en, alAgregar, alCancelar, mostrarCancelar }: { ti
           <textarea className={campo} rows={4} maxLength={1000} value={tareas} onChange={(e) => setTareas(e.target.value)} placeholder={en ? "Served customers\nHandled the cash register\nRestocked shelves" : "Atención al cliente\nManejo de caja\nAcomodo de mercadería"} />
         </label>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="ccr-par-botones flex flex-wrap justify-end gap-2">
         {mostrarCancelar && <button type="button" onClick={alCancelar} className={cn(pastilla, "text-[#475467] hover:bg-white")}>{en ? "Cancel" : "Cancelar"}</button>}
         <button type="button" disabled={!listo} onClick={agregar} className={cn(pastilla, "bg-[#162543] text-white hover:bg-[#0f1b33]")} data-testid={`cv-asistente-agregar-${tipo}`}>
           <Check className="h-4 w-4" aria-hidden />{en ? "Add" : "Agregar"}
@@ -114,19 +118,6 @@ function NuevaEntrada({ tipo, en, alAgregar, alCancelar, mostrarCancelar }: { ti
       </div>
     </div>
   );
-}
-
-/** Un resumen armado solo con lo que la persona contestó: nada inventado. */
-export function resumenDeLasRespuestas(cv: CvDocumento): string {
-  const en = cv.idioma === "en";
-  const oficio = cv.titular.trim();
-  const exp = cv.experiencia.filter((e) => e.title.trim());
-  const habilidades = cv.habilidades.slice(0, 3);
-  const partes: string[] = [];
-  if (oficio) partes.push(en ? `${oficio}${exp.length ? ` with experience as ${exp.slice(0, 2).map((e) => e.title.trim()).join(" and ")}` : ""}.` : `${oficio}${exp.length ? ` con experiencia como ${exp.slice(0, 2).map((e) => e.title.trim()).join(" y ")}` : ""}.`);
-  if (habilidades.length) partes.push(en ? `Skilled in ${habilidades.join(", ")}.` : `Con habilidades en ${habilidades.join(", ")}.`);
-  partes.push(en ? "Responsible, punctual and eager to keep learning." : "Responsable, puntual y con ganas de seguir aprendiendo.");
-  return partes.join(" ");
 }
 
 export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
@@ -154,6 +145,17 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
     atrasRef.current = retroceder;
     return () => { atrasRef.current = null; };
   });
+
+  // Each tap is another wording; what the person had written comes back when the wordings run out.
+  const propio = useRef("");
+  const opcionesDeResumen = useMemo(() => resumenesPosibles(cv), [cv]);
+  const yaEscrito = opcionesDeResumen.includes(cv.resumen.trim());
+  const escribirResumen = () => {
+    if (!yaEscrito) propio.current = cv.resumen;
+    const ultima = yaEscrito && cv.resumen.trim() === opcionesDeResumen[opcionesDeResumen.length - 1];
+    const siguiente = ultima && propio.current.trim() ? propio.current : otroResumen(cv);
+    if (siguiente !== null) set({ resumen: siguiente });
+  };
 
   const sugeridas = useMemo(() => cv.sugeridas.filter((s) => !cv.habilidades.includes(s)), [cv.sugeridas, cv.habilidades]);
   const alternarHabilidad = (h: string) => set(cv.habilidades.includes(h)
@@ -217,12 +219,12 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
     ),
     resumen: (
       <div className="grid gap-2">
-        <textarea className={campo} rows={5} maxLength={600} value={cv.resumen} onChange={(e) => set({ resumen: e.target.value })} aria-label={en ? "Summary" : "Resumen"} placeholder={en ? "e.g. Cashier with 3 years of experience in supermarkets…" : "Ej.: Cajera con 3 años de experiencia en supermercados…"} />
+        <textarea className={cn(campo, "ccr-justificado")} rows={7} maxLength={600} value={cv.resumen} onChange={(e) => set({ resumen: e.target.value })} aria-label={en ? "Summary" : "Resumen"} placeholder={en ? "e.g. Cashier with 3 years of experience in supermarkets…" : "Ej.: Cajera con 3 años de experiencia en supermercados…"} />
         <div className="flex flex-wrap items-start gap-2">
-          <button type="button" onClick={() => set({ resumen: resumenDeLasRespuestas(cv) })} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[14px] font-semibold text-[#162543] hover:border-[#009FD9]" data-testid="cv-asistente-resumen-auto">
-            <Sparkles className="h-4 w-4 text-[#009FD9]" aria-hidden />{en ? "Write it for me" : "Escribirlo por mí"}
+          <button type="button" disabled={!opcionesDeResumen.length} onClick={escribirResumen} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[14px] font-semibold text-[#162543] hover:border-[#009FD9] disabled:opacity-50" data-testid="cv-asistente-resumen-auto">
+            <Sparkles className="h-4 w-4 text-[#009FD9]" aria-hidden />{yaEscrito && opcionesDeResumen.length > 1 ? (en ? "Another version" : "Otra versión") : (en ? "Write it for me" : "Escribirlo por mí")}
           </button>
-          <MejorarConIa texto={cv.resumen} tipo="resumen" idioma={cv.idioma} contexto={[cv.titular, ...cv.experiencia.map((e) => `${e.title} ${e.organization} ${e.description}`), cv.habilidades.join(", ")].join("\n")} en={en} alElegir={(t) => set({ resumen: t })} />
+          {HACERLO_CON_EL_ASISTENTE && <MejorarConIa texto={cv.resumen} tipo="resumen" idioma={cv.idioma} contexto={[cv.titular, ...cv.experiencia.map((e) => `${e.title} ${e.organization} ${e.description}`), cv.habilidades.join(", ")].join("\n")} en={en} alElegir={(t) => set({ resumen: t })} />}
         </div>
       </div>
     ),
@@ -230,7 +232,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
 
   return (
     <div ref={arriba} className="mx-auto grid w-full max-w-xl scroll-mt-24 gap-5" data-testid="cv-asistente" data-paso={paso}>
-      <ProgresoDePasos paso={i + 1} total={PASOS.length} en={en} />
+      <ProgresoDePasos paso={i + 1} pasos={PASOS.map((p) => ({ icono: ICONO[p], nombre: PREGUNTA[p][en ? "en" : "es"] }))} en={en} />
       <div className="grid gap-1">
         <h2 className={TITULO_PASO}>{PREGUNTA[paso][en ? "en" : "es"]}</h2>
         <p className="text-[14px] leading-5 text-[#667085]">{PREGUNTA[paso].ayuda[en ? "en" : "es"]}</p>
@@ -249,14 +251,15 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
             )}
         </div>
       ) : cuerpo[paso]}
-      <div className="sticky bottom-0 -mx-1 flex gap-3 border-t border-[#eef2f6] bg-white px-1 py-3 sm:justify-end">
-        <Button key="atras" type="button" variant="outline" size="lg" onClick={retroceder} className="h-12 flex-1 sm:flex-none sm:px-6">{en ? "Back" : "Atrás"}</Button>
+      <AccionesAlPie className="flex-row gap-3 sm:justify-end sm:border-t sm:border-[#eef2f6] sm:py-3">
+        {/* On phones the header arrow is this same step back. */}
+        <Button key="atras" type="button" variant="outline" size="lg" onClick={retroceder} className="h-12 max-sm:hidden sm:flex-none sm:px-6">{en ? "Back" : "Atrás"}</Button>
         {ultimo
-          ? <Button key="terminar" type="button" size="lg" onClick={() => alTerminar(cv)} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-testid="cv-asistente-terminar">{en ? "See my resume" : "Ver mi currículum"}</Button>
+          ? <Button key="terminar" type="button" size="lg" onClick={() => alTerminar(cv)} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-testid="cv-asistente-terminar">{en ? "See my resume" : "Ver mi CV"}</Button>
           : (paso === "experiencia" || paso === "estudios") && entradas.length === 0
             ? <Button key="saltar" type="button" variant="secondary" size="lg" onClick={() => ir(PASOS[i + 1])} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid="cv-asistente-saltar">{en ? "Skip" : "Saltar"}</Button>
             : <Button key="siguiente" type="button" size="lg" disabled={!puedeSeguir} onClick={() => ir(PASOS[i + 1])} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid="cv-asistente-siguiente">{en ? "Next" : "Siguiente"}</Button>}
-      </div>
+      </AccionesAlPie>
     </div>
   );
 }

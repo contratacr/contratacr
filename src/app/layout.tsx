@@ -9,11 +9,13 @@ import { RegistrationRecovery } from "@/components/auth/registration-recovery";
 import type { Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
+import { appSinMicrofonoSegun } from "@/lib/voz/grabador";
 import { NativeDebugLogger } from "@/components/mobile/native-debug-logger";
 import { CatalogoDelServidor } from "@/components/util/catalogo-del-servidor";
 import { NATIVE_ONBOARDING_COMPLETED_KEY } from "@/lib/mobile-onboarding";
 import { catalogoParaElCliente } from "@/lib/data/server-category-catalog";
 import { EARLY_MENU_TAP_SCRIPT } from "@/lib/early-menu-tap";
+import { COOKIE_NOTICE_PREPAINT, COOKIE_NOTICE_PREPAINT_CSS } from "@/lib/privacy/cookie-notice-prepaint";
 import { DIRECCIONES_DE_SERVICIO } from "@/lib/data/category-slug";
 import { elegirOficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 import { getSupplyCounts, MIN_SUPPLY_FOR_LANDING } from "@/lib/queries/supply";
@@ -92,8 +94,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // El idioma lo pone el middleware en la petición (`x-ccr-locale`). Con la
   // cookie no bastaba: un buscador llega sin cookies y habría leído toda la
   // versión en inglés marcada como española.
-  const idioma = (await headers()).get("x-ccr-locale") === "en" ? "en" : "es";
-  const clasesNativas = esApp ? " ccr-native-app ccr-native-bottom-nav-visible" : "";
+  const cabeceras = await headers();
+  const idioma = cabeceras.get("x-ccr-locale") === "en" ? "en" : "es";
+  // The microphone is painted by the server. The store app that cannot record (before 1.0.14) is known here too, by its
+  // user agent: marked on <html>, the button never shows there, not even before hydration.
+  const clasesNativas = esApp ? ` ccr-native-app ccr-native-bottom-nav-visible${appSinMicrofonoSegun(true, cabeceras.get("user-agent")) ? " ccr-sin-mic" : ""}` : "";
   // Con tope de 3 s y caché de 20 s por instancia: casi siempre es gratis, y si
   // la base tarda, la página sale igual (sin catálogo, como antes).
   // Las dos consultas EN PARALELO y la de oferta con tope corto. Iban en
@@ -436,6 +441,9 @@ body:has(.ccr-error-screen) .ccr-navbar-spacer{display:none}
         <style dangerouslySetInnerHTML={{ __html: APP_LINK_COVER_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: APP_LINK_PREPAINT }} />
         <script dangerouslySetInnerHTML={{ __html: EARLY_MENU_TAP_SCRIPT }} />
+        {/* After the script that marks the native app: the cookie notice from the first frame, web only. */}
+        <style dangerouslySetInnerHTML={{ __html: COOKIE_NOTICE_PREPAINT_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: COOKIE_NOTICE_PREPAINT }} />
         {/* Movimiento fase 2 (2026-12-16): en una carga completa con transición (tarjeta de resultado → ficha por un
             <a> simple), el destino de la foto recibe su nombre antes del primer cuadro. Ver src/lib/motion/transiciones.ts. */}
         <script

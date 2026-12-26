@@ -1,12 +1,16 @@
+import { areaWrite, settleArea, writeArea } from "@/lib/data-d1";
+import { contarCierre, type Cierre } from "@/lib/projects/contar-cierre";
 import { projectIdentity } from "@/lib/projects/project-identity";
 import { projectRecipients } from "@/lib/projects/project-recipients-server";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { verifiedProfileName } from "@/lib/verification/profile-name";
 import { NextRequest, NextResponse, after } from "next/server";
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson, safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { acceptsRequests, directorySectionFor } from "@/lib/data/accepts-requests";
 import { getCategoryLabel, isHealthCategory, OTHER_CATEGORY } from "@/lib/data/categories";
 import { getProvinceById, getCantonById } from "@/lib/data/cr-geography";
@@ -19,15 +23,20 @@ import { NAME_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
-import { hasDurablePushOutbox, sendNotificationPush, sendNotificationPushRows } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
+import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
-import { avisarPorCorreo, avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
-import { rutaProyecto } from "@/lib/marketplace-url";
+import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
+import { avisarSolicitudAProfesionales, correoDeCotizacion } from "@/lib/projects/aviso-de-solicitud";
+import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
+import { contactPaused } from "@/lib/contact/no-response-server";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { cleanGuidedAnswers, describeGuidedAnswers, missingGuidedAnswers, titleFromAnswers } from "@/lib/projects/guided-questions";
 import { cleanRequestPhotoUrls } from "@/lib/projects/request-photos";
+import { sendKey } from "@/lib/direct-chat/envio";
 import { ensureProjectConversation, postCardMessage } from "@/lib/projects/project-conversation";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { cuentaQueNoLeeSolicitudes, lectorDeSolicitudes, solicitudesEnCopia } from "@/lib/projects/copia";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { PROJECT_TITLE_MAX_LENGTH, deriveTitle, limitarSinCortarPalabras } from "@/lib/projects/titulo-solicitud";
 
@@ -68,7 +77,7 @@ async function enrichProjects(
   const catIds = [...new Set(rows.map((r) => r.category_id).filter(Boolean))];
   const catMap: Record<string, { name: string }> = {};
   if (catIds.length > 0) {
-    const { data: cats } = await admin.from("categories").select("id, name").in("id", catIds);
+    const { data: cats } = await readArea("catalogo", admin).from("categories").select("id, name").in("id", catIds);
     for (const c of cats ?? []) catMap[c.id] = { name: c.name };
   }
 
@@ -128,7 +137,7 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = await createClient();
-    const user = await safeGetUser(supabase);
+    const user = await safeGetUser(supabase); // with the e-mail and the name
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
     const uid = user.id;
@@ -325,18 +334,18 @@ export async function POST(req: NextRequest) {
       sinPermiso,
     ];
     const insertar = (fila: Record<string, unknown>) => supabase.from("projects").insert(fila).select("id, created_at").single();
-    let { data, error } = await insertar(intentos[0]);
+    let { data, error } = await writeArea(["tableros", "solicitudes"], () => insertar(intentos[0]));
     let intentoUsado = 0;
     for (const [indice, fila] of intentos.slice(1).entries()) {
       if (!error) break;
       console.error("[POST /api/projects] intento fallido", error.message);
-      ({ data, error } = await insertar(fila));
+      ({ data, error } = await writeArea(["tableros", "solicitudes"], () => insertar(fila)));
       intentoUsado = indice + 1;
     }
 
     if (error) {
       console.error("[POST /api/projects] Supabase error:", error.message, error.details);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return respuestaDeFallo(req, "projects", error);
     }
     const projectId = data?.id;
     if (!projectId) {
@@ -384,60 +393,10 @@ export async function POST(req: NextRequest) {
     // must never drive matching. An "Otro" project therefore notifies no one.
     if (categoryId && categoryId !== OTHER_CATEGORY.id) {
       try {
-        const recipients = await projectRecipients(categoryId,uid,provinciaId,cantonId);
-
-        notifiedCount = recipients.length;
-        if (recipients.length > 0) {
-          const label = getCategoryLabel(categoryId);
-          const rows = recipients.map((profileId) => ({
-            user_id: profileId,
-            type: "new_project",
-            title: "Nueva solicitud",
-            // «Respóndele y, si le interesa, te escribe» contaba el flujo de las
-            // PROPUESTAS: el profesional respondia y esperaba que el cliente lo
-            // eligiera. Hoy le escribe directo por WhatsApp desde el tablero.
-            // (Y «publico» iba sin tilde: el push muestra este texto tal cual.)
-            message: conPropuestas
-              ? `Un cliente publicó "${finalTitle}" en ${label}. Envíele su propuesta desde la solicitud.`
-              : `Un cliente publicó "${finalTitle}" en ${label}. Escríbale por WhatsApp si le interesa.`,
-            data: {
-              ...(conPropuestas ? { contact_mode: "proposals" } : {}),
-              link: "/solicitudes",
-              project_id: projectId,
-              project_created_at: projectCreatedAt,
-              project_title: finalTitle,
-              category_id: categoryId,
-            },
-          }));
-          await admin.from("notifications").insert(rows);
-          // Y por correo, después de responderle al cliente: casi ningún
-          // profesional tiene push (ver lib/notifications/aviso-por-correo.ts).
-          const zona = [...new Set([getCantonById(cantonId ?? "")?.name, getProvinceById(provinciaId ?? "")?.name].filter(Boolean))].join(", ");
-          after(() => avisarPorCorreo({
-            destinatarios: recipients, eventId: projectId,
-            asunto: `Nueva solicitud de ${label}${zona ? ` en ${zona}` : ""}`,
-            titular: `Un cliente publicó una solicitud de ${label}${zona ? ` en ${zona}` : ""}: "${finalTitle}".`,
-            parrafos: [
-              ...(conPropuestas ? describeGuidedAnswers(categoryId, guidedAnswers, "es").map((fila) => `${fila.label} ${fila.value}`) : []),
-              ...(cleanDescription ? [cleanDescription.length > 280 ? `${cleanDescription.slice(0, 277).trimEnd()}…` : cleanDescription] : []),
-              conPropuestas
-                ? "Si le interesa, ábrala y envíe su propuesta con precio y cuándo puede empezar. El cliente compara y elige."
-                : "Si le interesa, ábralo y escríbale por WhatsApp. Responder rápido es lo que más pesa para que le elijan.",
-            ],
-            boton: { texto: "Ver la solicitud", ruta: rutaProyecto({ id: projectId, title: finalTitle }) },
-            porQue: `Le llega porque ofrece ${label} en ContrataCR.`,
-            campana: "aviso-proyecto",
-          }));
-          // Con la migración 167 el INSERT de arriba ya cayó en el outbox durable y
-          // el push sale de ahí: no hay que llamar N veces a un envío que devuelve
-          // sin hacer nada. Solo sin outbox se manda en línea, uno por profesional.
-          if (!(await hasDurablePushOutbox())) await Promise.all(rows.map((row) => sendNotificationPush({
-            userId: row.user_id,
-            title: row.title,
-            message: row.message,
-            data: row.data,
-          })));
-        }
+        notifiedCount = await avisarSolicitudAProfesionales(admin, {
+          projectId, categoryId, ownerId: uid, provinciaId, cantonId, title: finalTitle, createdAt: projectCreatedAt,
+          conPropuestas, guidedAnswers, description: cleanDescription,
+        });
       } catch (notifyErr) {
         console.error("[POST /api/projects] notify pros failed:", notifyErr);
       }
@@ -468,7 +427,7 @@ async function crearSolicitudDirecta(
   const limited = await enforceRateLimit(req, "solicitud-directa", 10, 3_600_000);
   if (limited) return limited;
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await safeGetUser(supabase); // with the e-mail
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para pedir la cotización.", en: "Sign in to request the quote." }) }, { status: 401 });
   const admin = createAdminClient();
   const professionalId = String(body.targetProfessionalId);
@@ -477,6 +436,7 @@ async function crearSolicitudDirecta(
   const proRow = pro as { id: string; profile_id: string; is_banned?: boolean | null; business_name?: string | null } | null;
   if (!proRow || proRow.is_banned) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
   if (proRow.profile_id === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede pedirse una cotización a usted mismo.", en: "You cannot request a quote from yourself." }) }, { status: 409 });
+  if (await contactPaused(proRow.id)) return NextResponse.json({ error: mensajeDeError(req, CONTACT_PAUSED_TEXT), paused: true }, { status: 409 });
 
   const { data: perfil } = await admin.from("profiles").select("full_name, email, phone, client_identity_status").eq("id", user.id).maybeSingle();
   const p = perfil as { full_name?: string | null; email?: string | null; phone?: string | null; client_identity_status?: string | null } | null;
@@ -485,7 +445,10 @@ async function crearSolicitudDirecta(
   const provinciaId = typeof body.provinciaId === "string" && body.provinciaId ? body.provinciaId : null;
   const cantonId = typeof body.cantonId === "string" && body.cantonId ? body.cantonId : null;
   const photos = cleanRequestPhotoUrls(body.photoUrls, user.id);
+  // The key of the send is also the id of the request: two taps or a retry leave one request and one card.
+  const key = sendKey(body.sendKey);
   const fila = {
+    ...(key ? { id: key } : {}),
     client_id: user.id,
     category_id: categoryId,
     title,
@@ -504,13 +467,20 @@ async function crearSolicitudDirecta(
     client_phone_snapshot: p?.phone || null,
     ...writeSourceColumns(req),
   };
-  const { data, error } = await admin.from("projects").insert(fila).select("id").single();
+  let { data, error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").insert(fila).select("id").single());
+  let repetida = false;
+  if (key && error?.code === "23505") {
+    // Only one's own, for the same professional and with the same words.
+    const { data: guardada } = await admin.from("projects").select("id, description").eq("id", key).eq("client_id", user.id)
+      .eq("target_professional_id", proRow.id).eq("category_id", categoryId).maybeSingle();
+    if (guardada && ((guardada as { description?: string | null }).description ?? "") === description) { data = guardada as typeof data; error = null; repetida = true; }
+  }
   if (error || !data) {
     console.error("[POST /api/projects] solicitud directa:", error?.message);
     return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la solicitud. Intente de nuevo.", en: "The request could not be sent. Try again." }) }, { status: 500 });
   }
   const projectId = (data as { id: string }).id;
-  await auditUserAction(admin, req, {
+  if (!repetida) await auditUserAction(admin, req, {
     actorUserId: user.id, actorRole: "client", action: "project.create_direct", entityTable: "projects", entityId: projectId, entityOwnerUserId: user.id,
     afterData: { title, category_id: categoryId, target_professional_id: proRow.id, status: "open" },
   });
@@ -529,20 +499,22 @@ async function crearSolicitudDirecta(
       conversationId: conversation.id,
       senderId: user.id,
       body: texto,
+      key,
+      content: ["quote_request", projectId],
       card: { type: "quote_request", projectId, categoryId, answers: guidedAnswers, photos, zone: zona || null, extra: description || null },
     });
-    after(() => avisarPorCorreoSinApp({
-      destinatarios: [proRow.profile_id], eventId: projectId,
-      asunto: `Le piden una cotización de ${label}${zona ? ` en ${zona}` : ""}`,
-      titular: `Un cliente le pidió una cotización de ${label}${zona ? ` en ${zona}` : ""}.`,
-      parrafos: [...filas.map((f) => `${f.label} ${f.value}`), ...(description ? [description] : []), "Ábrala para responderle con su precio y cuándo puede empezar."],
-      boton: { texto: "Ver la solicitud", ruta: `/mensajes?conversation=${encodeURIComponent(conversation.id)}` },
-      porQue: `Le llega porque ofrece ${label} en ContrataCR.`,
-      campana: "aviso-cotizacion",
-    }));
+    // Someone asked this person for a price: always by e-mail too. A phone that opened the app weeks ago stayed silent (2026-12-26).
+    after(() => avisarPorCorreo(correoDeCotizacion({ projectId, professionalProfileId: proRow.profile_id, conversationId: conversation.id, label, zona, respuestas: filas, description })));
   }
   return NextResponse.json({ id: projectId, success: true, conversationId: conversation && !conversation.blocked ? conversation.id : null, direct: true });
 }
+
+/** What the feed of open requests shows a professional: the public brief (the columns of migration 175) and how to answer it. */
+const FEED_FIELDS = new Set([
+  "id", "client_id", "category_id", "title", "description", "provincia_id", "canton_id", "budget_min", "budget_max", "timeline",
+  "photo_urls", "status", "created_at", "updated_at", "client_identity_status", "for_someone_else", "beneficiary_is_minor",
+  "allow_direct_contact", "allow_phone_contact", "contact_mode", "guided_answers", "target_professional_id", "profiles",
+]);
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -550,7 +522,7 @@ export async function GET(req: NextRequest) {
   const categoryId = searchParams.get("category");
 
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   // Público: quien llena el formulario sin sesión también lo ve.
   // Cuántos profesionales recibirían el aviso (el formulario lo muestra al
   // elegir el servicio). La MISMA regla que el POST de arriba.
@@ -566,18 +538,23 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   if (role === "client") {
+    const negada = await cuentaQueNoLeeSolicitudes(req);
+    if (negada) return negada;
     // Use the admin client (scoped to this client's id) so a freshly created
     // project always shows up immediately, regardless of RLS read timing.
     const admin = createAdminClient();
-    const { data, error } = await admin
+    const leer = (db: ReturnType<typeof lectorDeSolicitudes>) => db
       .from("projects")
       .select("*")
       .eq("client_id", user.id)
       .order("created_at", { ascending: false });
+    let { data, error } = await leer(lectorDeSolicitudes());
+    // Closing one for inactivity is a write: that is decided with the rows of the database, never with the copy.
+    if (solicitudesEnCopia() && (data ?? []).some(sinMovimiento)) ({ data, error } = await leer(admin));
 
     if (error) {
       console.error("[GET /api/projects] client error:", error.message);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return respuestaDeFallo(req, "projects", error);
     }
     const confirmed = await autoCloseStale(admin, data ?? []);
     return NextResponse.json({ projects: await enrichProjects(confirmed.filter((project) => !project.archived_by_client)) });
@@ -636,31 +613,31 @@ export async function GET(req: NextRequest) {
   const data = (respuesta.data ?? []).filter((row: Record<string, unknown>) => !row.target_professional_id || row.target_professional_id === (proRow as { id?: string } | null)?.id);
   if (error) {
     console.error("[GET /api/projects] pro error:", error.message);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return respuestaDeFallo(req, "projects", error);
   }
   // A professional browsing open projects gets the brief, never the client's
   // contact details or the beneficiary's identity: those are shared through
   // the proposal and chat flows once the client chooses to engage.
-  const briefs = (data ?? []).map((row) => {
-    const {
-      client_name_snapshot: _name, client_email_snapshot: _email, client_phone_snapshot: _phone,
-      beneficiary_name: _beneficiary, beneficiary_dob: _dob,
-      created_source_host: _host, created_app_environment: _env, created_supabase_project_ref: _ref,
-      ...brief
-    } = row as Record<string, unknown>;
-    void _name; void _email; void _phone; void _beneficiary; void _dob; void _host; void _env; void _ref;
-    return brief;
-  });
+  // Only the listed fields leave: a column added to the table later stays out until it is added here.
+  const briefs = (data ?? []).map((row) => Object.fromEntries(
+    Object.entries(row as Record<string, unknown>).filter(([key]) => FEED_FIELDS.has(key)),
+  ));
   return NextResponse.json({ projects: await enrichProjects(briefs) });
 }
 
+const esperaDeSolicitud = (req: NextRequest) => NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar en este momento. Inténtelo de nuevo.", en: "It could not be saved right now. Please try again." }) }, { status: 503 });
+
+const sinMovimiento = (r: { status?: string; updated_at?: string | null; created_at?: string }) => r.status === "open" && new Date(r.updated_at ?? r.created_at ?? "").getTime() < Date.now() - AUTO_CLOSE_DAYS * 86_400_000;
+
 // Abiertas sin actividad por AUTO_CLOSE_DAYS → canceladas (el cliente puede volver
-// a publicar). Solo las filas que cambian aquí reciben el aviso, así no se repite.
+// a publicar). La llave del aviso lleva su último movimiento: dos lecturas a la vez
+// avisan una vez, y si la vuelve a publicar y se cierra otra vez, se le avisa otra vez.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   const cutoff = Date.now() - AUTO_CLOSE_DAYS * 24 * 60 * 60 * 1000;
-  const quietas = rows.filter((r) => r.status === "open" && new Date(r.updated_at ?? r.created_at).getTime() < cutoff);
+  const quietas = rows.filter(sinMovimiento);
   if (quietas.length === 0) return rows;
+  if (!(await settleArea("solicitudes", quietas.map((r) => String(r.id))))) return rows;
   // A proposal that arrived in that time is activity too. If it cannot be read, nothing is closed.
   const { data: recientes, error: errorRecientes } = await admin.from("proposals").select("project_id")
     .in("project_id", quietas.map((s) => s.id)).gte("created_at", new Date(cutoff).toISOString());
@@ -669,8 +646,9 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   const stale = quietas.filter((r) => !conPropuesta.has(r.id));
   if (stale.length === 0) return rows;
   const now = new Date().toISOString();
-  await admin.from("projects").update({ status: "cancelled", updated_at: now }).in("id", stale.map((s) => s.id));
+  await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ status: "cancelled", updated_at: now }).in("id", stale.map((s) => s.id)));
   const notifications = stale.map((r) => ({
+    llave: `solicitud:${r.id}:sin-movimiento:${r.updated_at ?? r.created_at}`,
     user_id: r.client_id,
     type: "project_cancelled",
     title: "Cerramos su solicitud por inactividad",
@@ -678,8 +656,7 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
     data: { link: "/dashboard/profesional?tab=sent_projects", project_id: r.id, project_title: r.title, project_action: "auto_closed" },
   }));
   try {
-    await admin.from("notifications").insert(notifications);
-    await sendNotificationPushRows(notifications);
+    await avisar(admin, notifications);
   } catch (e) {
     console.error("[autoCloseStale] notify failed:", e);
   }
@@ -687,29 +664,29 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   return rows;
 }
 
-/** The client closed the request: whoever sent a proposal, or was asked directly, stops waiting. Never throws. */
+/** The client closed the request by the usual way: whoever sent a proposal, or was asked directly, stops waiting. Never throws. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function avisarCierreDeSolicitud(admin: any, id: string, title: string) {
+async function avisarCierreDeSolicitud(admin: any, cierre: Cierre, puede: () => Promise<boolean>) {
   try {
     const [{ data: propuestas }, { data: solicitud }] = await Promise.all([
-      admin.from("proposals").select("professional_id").eq("project_id", id).in("status", ["pending", "accepted"]),
-      admin.from("projects").select("target_professional_id").eq("id", id).maybeSingle(),
+      admin.from("proposals").select("professional_id").eq("project_id", cierre.id).in("status", ["pending", "accepted"]),
+      admin.from("projects").select("target_professional_id").eq("id", cierre.id).maybeSingle(),
     ]);
-    const ids = [...new Set([...(propuestas ?? []).map((p: { professional_id: string }) => p.professional_id), solicitud?.target_professional_id].filter(Boolean))];
-    if (!ids.length) return;
-    const { data: pros } = await admin.from("professionals").select("profile_id").in("id", ids);
-    const filas = ((pros ?? []) as { profile_id: string | null }[]).filter((p) => p.profile_id).map((p) => ({
-      user_id: p.profile_id!, type: "project_cancelled", title: "El cliente cerró la solicitud",
-      message: `El cliente canceló la solicitud "${title}". Ya no está activa.`,
-      data: { link: `/solicitudes/${id}`, project_id: id, project_title: title },
-    }));
-    if (!filas.length) return;
-    await admin.from("notifications").insert(filas);
-    await sendNotificationPushRows(filas);
+    await contarCierre(admin, cierre, [...(propuestas ?? []).map((p: { professional_id: string }) => p.professional_id), solicitud?.target_professional_id], puede);
   } catch (e) {
     console.error("[avisarCierreDeSolicitud]", e);
   }
 }
+
+type Vista = { status: string; title: string };
+const anotarArchivada = (req: NextRequest, admin: ReturnType<typeof createAdminClient>, id: string, uid: string, antes: Vista) => auditUserAction(admin, req, {
+  actorUserId: uid, actorRole: "client", action: "project.archive", entityTable: "projects", entityId: id, entityOwnerUserId: uid,
+  beforeData: { status: antes.status, archived_by_client: false, title: antes.title }, afterData: { status: antes.status, archived_by_client: true, title: antes.title },
+});
+const anotarEstado = (req: NextRequest, admin: ReturnType<typeof createAdminClient>, id: string, uid: string, antes: Vista, status: string) => auditUserAction(admin, req, {
+  actorUserId: uid, actorRole: "client", action: status === "open" ? "project.reopen" : "project.cancel", entityTable: "projects", entityId: id, entityOwnerUserId: uid,
+  beforeData: { status: antes.status, title: antes.title }, afterData: { status, title: antes.title },
+});
 
 // Project status transitions:
 //  - client: cancel/reopen their listing, confirm completion (action="confirm")
@@ -721,7 +698,7 @@ export async function PATCH(req: NextRequest) {
   if (!id) return NextResponse.json({ error: mensajeDeError(req, { es: "Datos inválidos", en: "Invalid data." }) }, { status: 400 });
 
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   const uid = user.id;
@@ -738,18 +715,20 @@ export async function PATCH(req: NextRequest) {
   // la descripción, igual que al publicar, para que no se quede contando otra
   // cosa.
   if (action === "edit") {
-    const { data: project } = await admin
+    const primero = areaWrite("solicitudes") ? await import("@/lib/projects/editar-primero") : null, vista = await primero?.paraEditar(String(id), uid) ?? null;
+    const leer = async () => (await admin
       .from("projects")
       .select("client_id, status, title, description, category_id, provincia_id, canton_id")
       .eq("id", id)
-      .maybeSingle();
+      .maybeSingle()).data;
+    let project = vista ?? await leer();
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
 
     const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : "";
     if (!categoryId) return NextResponse.json({ error: mensajeDeError(req, { es: "Elija el servicio que necesita.", en: "Choose the service you need." }) }, { status: 400 });
     // Una solicitud guiada (650) ya dice qué hay que hacer con sus respuestas: ahí la descripción es "algo más".
-    const { data: modo } = await admin.from("projects").select("contact_mode").eq("id", id).maybeSingle();
+    const { data: modo } = vista ? { data: vista } : await admin.from("projects").select("contact_mode").eq("id", id).maybeSingle();
     const guiada = (modo as { contact_mode?: string } | null)?.contact_mode === "proposals";
     if (!description && !guiada) return NextResponse.json({ error: mensajeDeError(req, { es: "Cuéntenos qué hay que hacer.", en: "Tell us what needs doing." }) }, { status: 400 });
 
@@ -761,10 +740,18 @@ export async function PATCH(req: NextRequest) {
       title: description ? deriveTitle(getCategoryLabel(categoryId), description) : project.title,
       provincia_id: provinciaId,
       canton_id: cantonId,
-      updated_at: new Date().toISOString(),
     };
-    const { error } = await admin.from("projects").update(cambios).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    const updated_at = new Date().toISOString();
+    if (!vista || !await primero!.editarPrimero(String(id), uid, vista, cambios)) {
+      if (vista) {
+        // The database decides: whose it is, and what it said, as it is there.
+        project = await leer();
+        if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
+        if (!description) cambios.title = project.title;
+      }
+      const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ ...cambios, updated_at }).eq("id", id));
+      if (error) return respuestaDeFallo(req, "projects", error);
+    }
     await auditUserAction(admin, req, {
       actorUserId: uid,
       actorRole: "client",
@@ -773,7 +760,7 @@ export async function PATCH(req: NextRequest) {
       entityId: id,
       entityOwnerUserId: project.client_id,
       beforeData: { title: project.title, description: project.description, category_id: project.category_id, provincia_id: project.provincia_id, canton_id: project.canton_id },
-      afterData: cambios,
+      afterData: { ...cambios, updated_at },
     });
     return NextResponse.json({ success: true });
   }
@@ -790,8 +777,8 @@ export async function PATCH(req: NextRequest) {
     if (project.status !== "open") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo una solicitud abierta sale al tablero.", en: "Only an open request can show on the board." }) }, { status: 409 });
     // Asked privately to one professional: it is never shown to everybody.
     if (project.target_professional_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud es privada para un solo profesional.", en: "This request is private, for one professional only." }) }, { status: 409 });
-    const { error } = await admin.from("projects").update({ allow_direct_contact: true }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ allow_direct_contact: true }).eq("id", id));
+    if (error) return respuestaDeFallo(req, "projects", error);
     await auditUserAction(admin, req, {
       actorUserId: uid,
       actorRole: "client",
@@ -806,21 +793,19 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (action === "archive") {
+    const archivada = areaWrite("solicitudes") ? await (await import("@/lib/projects/cerrar-primero")).cerrarPrimero(admin, { id: String(id), userId: uid, que: "archivar", puede: async () => false }) : null;
+    if (archivada) {
+      await anotarArchivada(req, admin, String(id), uid, archivada);
+      return NextResponse.json({ success: true });
+    }
+    // Closed a moment ago in D1, and still on its way: it is closed there before it is looked at. If D1 does not say, the database decides alone.
+    if (!(await settleArea("solicitudes", [String(id)], true))) return esperaDeSolicitud(req);
     const { data: project } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
     if (project.status !== "cancelled") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede archivar solicitudes canceladas.", en: "You can only archive closed requests." }) }, { status: 409 });
-    const { error } = await admin.from("projects").update({ archived_by_client: true }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    await auditUserAction(admin, req, {
-      actorUserId: uid,
-      actorRole: "client",
-      action: "project.archive",
-      entityTable: "projects",
-      entityId: id,
-      entityOwnerUserId: project.client_id,
-      beforeData: { status: project.status, archived_by_client: false, title: project.title },
-      afterData: { status: project.status, archived_by_client: true, title: project.title },
-    });
+    const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ archived_by_client: true }).eq("id", id));
+    if (error) return respuestaDeFallo(req, "projects", error);
+    await anotarArchivada(req, admin, id, uid, project);
     return NextResponse.json({ success: true });
   }
 
@@ -840,9 +825,22 @@ export async function PATCH(req: NextRequest) {
   if (!allowed.includes(status)) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Estado inválido", en: "Invalid status." }) }, { status: 400 });
   }
+  // Counted once, by whichever way it is closed.
+  let cabe: Promise<boolean> | undefined;
+  const puede = () => (cabe ??= puedeVolverAAvisar(uid, `solicitud-cerrada:${id}`));
+  if (status === "cancelled" && areaWrite("solicitudes")) {
+    const cerrada = await (await import("@/lib/projects/cerrar-primero")).cerrarPrimero(admin, { id: String(id), userId: uid, que: "cerrar", puede });
+    if (cerrada) {
+      await anotarEstado(req, admin, String(id), uid, cerrada, status);
+      return NextResponse.json({ success: true });
+    }
+  }
+  // What D1 saved first for this request is in the database before it is looked at. Closing goes on in any case: a proposal that arrives later is refused there (855).
+  const alDia = await settleArea("solicitudes", [String(id)]);
+  if (!alDia && status === "open") return esperaDeSolicitud(req);
   // Authorize against the row, then persist with the service-role client (an
   // RLS-bound update could silently affect 0 rows, like the bookings bug).
-  const { data: ownRow } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
+  const { data: ownRow } = await admin.from("projects").select("client_id, status, title, updated_at").eq("id", id).maybeSingle();
   if (!ownRow || ownRow.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
   // CERRADO ES CERRADO, venga de donde venga. Antes solo se podia volver a
   // publicar un proyecto «cancelado»: los «completed» de la epoca de las
@@ -854,31 +852,20 @@ export async function PATCH(req: NextRequest) {
   }
   if (status === "open") {
     // The proposals it already had stay, waiting for an answer again: closing and publishing again lost them without warning.
-    await admin.from("proposals").update({ status: "pending" }).eq("project_id", id).in("status", ["accepted", "declined"]);
+    await writeArea("solicitudes", () => admin.from("proposals").update({ status: "pending" }).eq("project_id", id).in("status", ["accepted", "declined"]));
   }
-  const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
+  // An edit that is still on its way lands only on the revision it saw (901): this closing leaves it as it is, so that the words are not lost.
+  const patch: Record<string, unknown> = { status, ...(alDia ? { updated_at: new Date().toISOString() } : {}) };
   if (status === "open") {
     patch.accepted_professional_id = null;
     patch.work_done_at = null;
     patch.completed_at = null;
     patch.archived_by_client = false;
   }
-  const { error } = await admin
-    .from("projects")
-    .update(patch)
-    .eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  await auditUserAction(admin, req, {
-    actorUserId: uid,
-    actorRole: "client",
-    action: status === "open" ? "project.reopen" : "project.cancel",
-    entityTable: "projects",
-    entityId: id,
-    entityOwnerUserId: ownRow.client_id,
-    beforeData: { status: ownRow.status, title: ownRow.title },
-    afterData: { status, title: ownRow.title },
-  });
-  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, id, String(ownRow.title ?? ""));
+  const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update(patch).eq("id", id));
+  if (error) return respuestaDeFallo(req, "projects", error);
+  await anotarEstado(req, admin, id, uid, ownRow, status);
+  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, { id, title: String(ownRow.title ?? ""), revision: String(ownRow.updated_at ?? "") }, puede);
   return NextResponse.json({ success: true });
 }
 
@@ -889,10 +876,11 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: mensajeDeError(req, { es: "Falta el id", en: "The id is missing." }) }, { status: 400 });
 
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   const admin = createAdminClient();
+  if (!(await settleArea("solicitudes", [id]))) return esperaDeSolicitud(req);
   // Authorize against the row, then delete with the service-role client — the
   // RLS-bound delete could silently affect 0 rows (same class as the bookings bug).
   const { data: ownRow } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
@@ -907,9 +895,9 @@ export async function DELETE(req: NextRequest) {
 
   // Las propuestas historicas se van con el proyecto (por si la FK no fuera
   // ON DELETE CASCADE).
-  await admin.from("proposals").delete().eq("project_id", id);
-  const { error } = await admin.from("projects").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  await writeArea("solicitudes", () => admin.from("proposals").delete().eq("project_id", id));
+  const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").delete().eq("id", id));
+  if (error) return respuestaDeFallo(req, "projects", error);
   await auditUserAction(admin, req, {
     actorUserId: user.id,
     actorRole: "client",

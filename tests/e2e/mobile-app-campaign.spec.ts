@@ -70,6 +70,7 @@ function workerHarness(usedBeforeSend: boolean, lookupFails=false) {
  };
  const mocks:Record<string,unknown>={
   "@/lib/nombres":names,
+  "@/lib/data-d1":{readArea:(_area:string,db:unknown)=>db,refreshAreas:async()=>{}},
   './mobile-app-campaign':{MOBILE_APP_CAMPAIGN},'./lifecycle-policy':policy,'./campaign-policy':{},
   './campaign-delivery':{deliverCampaignOnce:async(_db:unknown,_key:string,_email:string,send:()=>Promise<{ok:boolean}>)=>(await send()).ok?'sent':'skipped'},
   './send':{brandedEmailDocument:()=>'',sendBrevoEmail:async()=>{providerCalls++;return {ok:true,status:'sent'};}},

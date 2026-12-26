@@ -12,6 +12,7 @@ async function buildClean(): Promise<{ catalog: ApprovedCatalog; clean: boolean 
   return { catalog, clean: (requestStore()?.failCount ?? 0) === before };
 }
 import { withPromiseTimeout } from "@/lib/promise-timeout";
+import { refreshAreas } from "@/lib/data-d1";
 
 // Only public catalogue data. Separate projects even when they share an R2 bucket.
 // No module-scoped promises: Workers must not await another request's I/O.
@@ -122,6 +123,7 @@ export async function getApprovedCatalog({ refresh = false } = {}): Promise<Appr
 }
 
 export async function refreshApprovedCatalog(): Promise<void> {
+  await refreshAreas("catalogo"); // the D1 copy first: the new snapshot may be built from it
   try {
     await withPromiseTimeout(getApprovedCatalog({ refresh: true }), 5000, "catalog-refresh-timeout");
   } catch (error) {

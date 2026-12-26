@@ -24,7 +24,7 @@ import { isUnsafeLocalProductionWrite, unsafeLocalProductionWriteResponse } from
 import { PromiseTimeoutError, withPromiseTimeout } from "./lib/promise-timeout";
 import { boundedSupabaseFetch } from "./lib/supabase/bounded-fetch";
 import { hasAuthCookie as hayCookieDeSesion, isAuthCookie } from "./lib/session/cookie";
-import { readingSessionIsValid } from "./lib/session/local-person";
+import { pageSessionIsValid } from "./lib/session/local-person";
 
 const handleI18n = createIntlMiddleware(routing);
 
@@ -259,7 +259,8 @@ export async function middleware(request: NextRequest) {
   // profesional llamado «opengraph-image» y devolvía una página, no la imagen.
   // Facebook y WhatsApp quedaban sin vista previa en la portada, la búsqueda y
   // cada página que usa la imagen general. La imagen se sirve donde está.
-  if (/\/opengraph-image\/?$/i.test(pathname) && /^\/es\//i.test(pathname)) {
+  // En inglés, las de /en/buscar/… y /en/categorias/… (24-dic-2026): esas rutas saltan a /profesionales y /servicios, su imagen no.
+  if (/\/opengraph-image\/?$/i.test(pathname) && /^\/(?:es\/|en\/(?:buscar|categorias)\/)/i.test(pathname)) {
     return conCabecerasDeSeguridad(NextResponse.next());
   }
   // La imagen general SIN idioma (6-oct-2026): nueve páginas con metadatos
@@ -602,8 +603,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // SESSION_LOCAL_VERIFY=1 (off by default, docs/infra/salida-de-supabase.md): on a public reading page, a token that is
-  // valid beyond doubt and not about to expire needs nothing else here. Everything else, renewals included, goes on below.
-  if (!needsAuthGate && await readingSessionIsValid(withoutLocale, request.cookies.getAll())) return response;
+  // valid beyond doubt and not about to expire needs nothing else here. With the sessions in D1 (docs/infra/sesion-en-d1.md, also off)
+  // that is any page but the sensitive ones, for a session that is still open. Everything else, renewals included, goes on below.
+  if (await pageSessionIsValid(withoutLocale, request.cookies.getAll(), needsAuthGate)) return response;
 
   const supabase = createServerClient(
     supabaseUrl,

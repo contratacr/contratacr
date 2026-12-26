@@ -1,4 +1,5 @@
 "use client";
+import { Contador } from "@/components/ui/contador";
 import { MessageSquareText } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -15,11 +16,7 @@ export function NavMessagesIcon() {
       className="relative grid h-10 w-10 place-items-center rounded-xl text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]">
       <span className="relative inline-flex">
         <MessageSquareText className="h-5 w-5" />
-        {unread > 0 && (
-          <span className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
+        <Contador valor={unread} sobreIcono />
       </span>
     </Link>
   );

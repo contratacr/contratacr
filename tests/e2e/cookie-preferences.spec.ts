@@ -3,6 +3,7 @@ import { build } from 'esbuild';
 import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
 import { readFileSync } from 'node:fs';
+import { COOKIE_NOTICE_PREPAINT, COOKIE_NOTICE_PREPAINT_CSS } from '../../src/lib/privacy/cookie-notice-prepaint';
 
 let script: string, css: string;
 test.beforeAll(async () => {
@@ -189,4 +190,74 @@ test('cookie notice title keeps one line on a 320 px phone', async ({ page }) =>
  expect((await page.locator('#cookie-title').boundingBox())!.height).toBeLessThan(24);
  await expect(banner).toContainText('Al navegar por nuestro sitio, usted acepta');
  await expect(banner.getByRole('link',{name:'Política de cookies y Aviso de privacidad',exact:true})).toBeVisible();
+});
+
+// THE NOTICE FROM THE FIRST FRAME (2026-12-23). The server sends it hidden and the inline script of the root layout shows it
+// before React to whoever has not answered. Here: the server's HTML, the real script, and hydration only when the test asks.
+let serverHtml: string, hydrateScript: string;
+test.beforeAll(async () => {
+ const bundle=async(contents:string)=>(await build({stdin:{contents,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,jsx:'automatic',format:'iife',globalName:'harness',platform:'browser',tsconfig:'tsconfig.json',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'framework-boundaries',setup(b){
+  b.onResolve({filter:/^(next-intl|@\/i18n\/navigation|next\/navigation)$/},args=>({path:args.path,namespace:'boundary'}));
+  b.onLoad({filter:/.*/,namespace:'boundary'},args=>({contents:args.path==='next-intl'?`export const useLocale=()=>'es';`:args.path==='next/navigation'?`export const usePathname=()=>null;`:`import React from 'react'; export const Link=({children,...props})=>React.createElement('a',props,children);`,resolveDir:process.cwd()}));
+ }}]})).outputFiles[0].text;
+ const component=`import {CookiePreferences} from './src/components/privacy/cookie-preferences';`;
+ const server=await bundle(`${component} import {renderToString} from 'react-dom/server.browser'; export const html=renderToString(<CookiePreferences/>);`);
+ serverHtml=new Function('TextEncoder','MessageChannel',`${server};return harness.html;`)(TextEncoder,MessageChannel) as string;
+ hydrateScript=await bundle(`${component} import {hydrateRoot} from 'react-dom/client'; hydrateRoot(document.getElementById('root'),<CookiePreferences/>);`);
+});
+async function openServerPage(page:import('playwright/test').Page,options:{native?:boolean;answered?:boolean;body?:string}={}){
+ await page.setViewportSize({width:375,height:667});
+ if(options.answered) await page.addInitScript(()=>{for(const p of ['analytics','advertising'])localStorage.setItem(`contratacr:consent:${p}:v1`,JSON.stringify({version:'2026-10-29',choice:'declined',at:new Date().toISOString()}));});
+ await page.route('**/api/privacy/**',r=>r.fulfill({status:200,json:{ok:true}}));
+ await page.route('**/cookie-harness',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:`<!doctype html><html lang="es"${options.native?' class="ccr-native-app"':''}><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><style>${COOKIE_NOTICE_PREPAINT_CSS}</style><script>${COOKIE_NOTICE_PREPAINT}</script></head><body><div id="root">${serverHtml}</div>${options.body??''}</body></html>`}));
+ await page.goto('http://localhost/cookie-harness');
+}
+test('the notice is painted before React and does not move when React answers',async({page})=>{
+ await openServerPage(page);
+ const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
+ const before=await banner.boundingBox();
+ expect(await choicesOf(page)).toEqual([null,null]);
+ await page.addScriptTag({content:hydrateScript});
+ await expect(banner).not.toHaveAttribute('data-antes');
+ await expect(banner).toBeVisible();
+ expect(await banner.boundingBox()).toEqual(before);
+ expect(await choicesOf(page)).toEqual([null,null]);
+});
+for(const [button,choice] of [['Cerrar','declined'],['Continuar','accepted']] as const) test(`a tap on ${button} before React hides the notice at once and is saved once React answers`,async({page})=>{
+ await openServerPage(page);
+ const banner=page.locator('[data-cookie-banner]');
+ await banner.getByRole('button',{name:button,exact:true}).click();
+ await expect(banner).toBeHidden();
+ // Nothing is accepted without the component. A full reload before React: still answered, no second notice.
+ expect(await choicesOf(page)).toEqual([null,null]);
+ await page.reload();
+ await expect(banner).toBeHidden();
+ await page.addScriptTag({content:hydrateScript});
+ await expect(banner).toHaveCount(0);
+ const saved=await choicesOf(page);
+ expect(saved.map(c=>c.choice)).toEqual([choice,choice]);
+ expect(saved.map(c=>c.source)).toEqual(['click','click']);
+});
+test('whoever already answered never sees the notice, not even before React',async({page})=>{
+ await openServerPage(page,{answered:true});
+ const banner=page.locator('[data-cookie-banner]');
+ await expect(banner).toBeHidden();
+ await page.addScriptTag({content:hydrateScript});
+ await expect(banner).toHaveCount(0);
+});
+test('native app: the notice waits for React, as before',async({page})=>{
+ await openServerPage(page,{native:true});
+ const banner=page.locator('[data-cookie-banner]');
+ await expect(banner).toBeHidden();
+ await page.addScriptTag({content:hydrateScript});
+ await expect(banner).toBeVisible();
+});
+test('phones: the notice makes room for the first result and for a fixed contact strip before React',async({page})=>{
+ await openServerPage(page,{body:`<div class="ccr-search-bottom-sheet" style="position:fixed;left:0;right:0;bottom:0;height:600px;transform:translate3d(0,max(0px,calc(600px - max(56dvh,min(var(--ccr-hoja-con-aviso,0px),70dvh)))),0)"><div class="ccr-search-card-slot" style="height:250px"></div><div class="ccr-search-card-slot" style="height:250px"></div></div>`});
+ const notice=(await page.locator('[data-cookie-banner]').boundingBox())!,card=(await page.locator('.ccr-search-card-slot').first().boundingBox())!;
+ expect(card.y+card.height).toBeLessThanOrEqual(notice.y+1);
+ await page.unroute('**/cookie-harness');
+ await openServerPage(page,{body:'<div class="ccr-barra-fija" style="position:fixed;left:0;right:0;bottom:0;height:90px"></div>'});
+ const above=(await page.locator('[data-cookie-banner]').boundingBox())!;
+ expect(above.y+above.height).toBeLessThanOrEqual(667-90+1);
 });

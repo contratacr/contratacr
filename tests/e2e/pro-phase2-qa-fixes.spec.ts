@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarTextoElegido,esperarElegido} from './helpers';
 import {proMoney} from '../../src/lib/pro/money';
 import {inputCents} from '../../src/lib/pro/client-operations';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
@@ -141,7 +141,7 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · project default VA
   await header.getByRole('button',{name:en?'Project details':'Detalles del proyecto',exact:true}).click();
   const details=workspace.locator('[data-project-details]');await expect(details.locator('[data-project-details-form]')).toBeVisible({timeout:60000});
   const vat=details.getByLabel(en?'Default IVA':'IVA predeterminado');await expect(vat).toHaveValue('08');
-  await expect(vat.locator('option:checked')).toHaveText(en?'08 · General rate 13%':'08 · Tarifa general 13 %');
+  await esperarTextoElegido(vat,en?'08 · General rate 13%':'08 · Tarifa general 13 %');
   const budget=details.getByLabel(en?'Planned budget (₡, optional)':'Presupuesto previsto (₡, opcional)',{exact:true});
   await budget.fill(en?'250,000,000':'250.000.000');await details.getByRole('button',{name:en?'Save details':'Guardar detalles'}).click();
   await expect(details.getByText(en?'Details saved.':'Detalles guardados.',{exact:true})).toBeVisible();
@@ -175,8 +175,8 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · project default VA
    // The detail editor is an accordion (one line open at a time): open this line first.
    const toggle=line.locator('button[aria-expanded]').first();if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();await expect(toggle).toHaveAttribute('aria-expanded','true');
    await line.getByText('Descuento, impuestos y CABYS',{exact:true}).click();
-   await expect(line.getByLabel('Tratamiento de IVA',{exact:true})).toHaveValue('vat');
-   const rate=line.getByLabel('Tarifa de IVA',{exact:true});await expect(rate).toHaveValue('08');await expect(rate.locator('option:checked')).toHaveText('Tarifa general 13 % · 08');
+   await esperarElegido(line.getByLabel('Tratamiento de IVA',{exact:true}),'vat');
+   const rate=line.getByLabel('Tarifa de IVA',{exact:true});await esperarElegido(rate,'08');await esperarTextoElegido(rate,'Tarifa general 13 % · 08');
   }
   await invoicePage.screenshot({path:info.outputPath('invoice-project-vat-es.png'),fullPage:true});
  }finally{await cleanupDisposableAccount(owner);}

@@ -1,3 +1,4 @@
+import {elegir} from './helpers';
 import {test,expect} from 'playwright/test';
 import {build} from 'esbuild';
 import {emptyBusiness,saveClient,saveProduct,moveStock,saveQuote,saveAppointment,quoteTotal} from '../../src/lib/pro/business';
@@ -30,11 +31,11 @@ test('local workspace keeps clients in the session and links agenda and quotatio
  await expect(page.getByRole('heading',{name:'Cliente de prueba'})).toBeVisible();
  // The local preview keeps records in memory only (reload clears them, see the banner), so the flow continues in the same session.
  await page.getByRole('button',{name:'Agenda',exact:true}).click();await page.getByRole('button',{name:'Nueva cita',exact:true}).click();
- await page.getByLabel('Cliente',{exact:true}).selectOption({label:'Cliente de prueba'});await page.getByLabel('Proyecto',{exact:true}).fill('Reparación');
+ await elegir(page.getByLabel('Cliente',{exact:true}),{label:'Cliente de prueba'});await page.getByLabel('Proyecto',{exact:true}).fill('Reparación');
  await page.getByLabel('Inicio · Costa Rica').fill('2026-11-01T09:00');await page.getByLabel('Final · Costa Rica').fill('2026-11-01T10:00');await page.getByRole('button',{name:'Guardar',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Cliente de prueba · Reparación'})).toBeVisible();
  await page.getByRole('button',{name:'Cotizaciones',exact:true}).click();await page.getByRole('button',{name:'Nueva cotización',exact:true}).click();
- await page.getByLabel('Cliente',{exact:true}).selectOption({label:'Cliente de prueba'});await page.getByLabel('Título',{exact:true}).fill('Reparación');await page.getByLabel('Válida hasta').fill('2026-11-30');await page.getByLabel('Descripción',{exact:true}).fill('Servicio');await page.getByLabel('Precio ₡',{exact:true}).fill('1000');await page.getByRole('button',{name:'Guardar',exact:true}).click();
+ await elegir(page.getByLabel('Cliente',{exact:true}),{label:'Cliente de prueba'});await page.getByLabel('Título',{exact:true}).fill('Reparación');await page.getByLabel('Válida hasta').fill('2026-11-30');await page.getByLabel('Descripción',{exact:true}).fill('Servicio');await page.getByLabel('Precio ₡',{exact:true}).fill('1000');await page.getByRole('button',{name:'Guardar',exact:true}).click();
  await page.getByRole('button',{name:'Registrar aceptación'}).click();await expect(page.getByText(/Aceptada/)).toBeVisible();
  await page.getByRole('button',{name:'Inventario',exact:true}).click();await page.getByRole('button',{name:'Nuevo producto',exact:true}).click();
  // The local preview retains its legacy Product label; account-backed Pro has its own form coverage.

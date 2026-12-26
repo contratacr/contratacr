@@ -128,7 +128,8 @@ for(const language of ['es','en'] as const)test(`messages and quote requests bet
   await gotoOK(cp,`${prefix}${linkC}`);
   await expect(cp).toHaveURL(new RegExp(`/mensajes\\?conversacion=${threadId}$`));
   await expect(cp.locator(`[data-place-inbox-thread] [data-place-thread="${threadId}"]`)).toBeVisible({timeout:30000});
-  await noticeFor(db,ownerA.id,'dir_message_received',2);
+  // One notice per conversation (migration 806): the new message replaces the one already read.
+  await noticeFor(db,ownerA.id,'dir_message_received',1);
 
   // Private message to the author of a review, once until they answer.
   const rv=await postJson(cc,`/api/lugar/${a}/resenas`,{actionId:uid(),rating:3,comment:t('La comida bien, la atención lenta.','Food was fine, service was slow.')});

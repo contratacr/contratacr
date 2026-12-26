@@ -2,12 +2,14 @@ import {z} from 'zod';
 import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {guestReviewDbInputSchema,reviewCursorSchema,reviewSubmitSchema} from '@/lib/directory/review-schemas';
 import {renewDirectoryPage} from '@/lib/directory/d1';
+import {readReviews} from '@/lib/directory/d1/reviews';
+import {writeArea} from '@/lib/data-d1';
 import {notifyReviewReceived} from '@/lib/directory/owner-notices';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {reviewsOn} from '@/lib/directory/place-verticals';
@@ -32,14 +34,14 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
   const rawOffset=query.get('cursor');let offset:unknown=null;
   if(rawOffset){try{offset=z.object({offset:z.number().int().min(0).max(10000)}).strict().parse(JSON.parse(atob(rawOffset.replace(/-/g,'+').replace(/_/g,'/'))));}catch{return dirFail(400,'invalid');}}
   const user=await readingPerson(await createClient());
-  const sorted=await createAdminClient().rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:sort.data,p_after:offset,p_actor:user?.id??null});
+  const sorted=await readReviews(createAdminClient()).rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:sort.data,p_after:offset,p_actor:user?.id??null});
   if(sorted.error)return dirDbError(sorted.error);
   if(!sorted.data)return dirFail(404,'not_found');
   return dirOk(sorted.data);
  }
  const raw=query.get('cursor');let after:unknown=null;
  if(raw){try{after=reviewCursorSchema.parse(JSON.parse(atob(raw.replace(/-/g,'+').replace(/_/g,'/'))));}catch{return dirFail(400,'invalid');}}
- const result=await createAdminClient().rpc('dir_place_reviews_public',{p_slug:slug,p_after:after});
+ const result=await readReviews(createAdminClient()).rpc('dir_place_reviews_public',{p_slug:slug,p_after:after});
  if(result.error)return dirDbError(result.error);
  if(!result.data)return dirFail(404,'not_found');
  return dirOk(result.data);
@@ -57,7 +59,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const target=await db.from('dir_places').select('vertical_id,attributes').eq('slug',slug).maybeSingle();
  if(target.error)return dirDbError(target.error);
  if(target.data&&!reviewsOn(target.data.vertical_id as string,(target.data.attributes as Record<string,unknown>|null)?.kind))return dirFail(403,'reviews_off','Este lugar no recibe reseñas.');
- const user=await safeGetUser(await createClient());
+ const user=await knownPerson(await createClient());
  if(user){
   const [mine,profile]=await Promise.all([db.rpc('dir_review_mine',{p_actor:user.id,p_slug:slug}),db.from('profiles').select('full_name').eq('id',user.id).maybeSingle()]);
   if(mine.error)return dirDbError(mine.error);
@@ -65,7 +67,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const parsed=reviewSubmitSchema(locale).safeParse({actionId:body.data.actionId,reviewId:own?.reviewId??crypto.randomUUID(),slug,revision:own?.revision??0,
    rating:body.data.rating,comment:body.data.comment,authorName:(profile.data?.full_name as string|null)?.trim()||(await getTranslations({locale,namespace:'directoryRoutes'}))('reviewAuthorFallback')});
   if(!parsed.success)return Response.json({error:parsed.error.issues[0]?.message??'Revise la reseña.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
-  const result=await db.rpc('dir_review_submit',{p_actor:user.id,p_input:parsed.data});
+  const result=await writeArea('resenas',()=>db.rpc('dir_review_submit',{p_actor:user.id,p_input:parsed.data}));
   if(result.error)return dirDbError(result.error);
   await renewDirectoryPage(slug);
   await notifyReviewReceived(db,(result.data as {reviewId:string}).reviewId);
@@ -79,7 +81,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const guest=guestReviewDbInputSchema.safeParse({actionId:body.data.actionId,reviewId:crypto.randomUUID(),slug,revision:0,rating:text.data.rating,comment:text.data.comment,
   authorName:body.data.authorName??'',contactId,visitorHash:await hmacHex(pepper,'device:'+device)});
  if(!guest.success)return dirFail(400,guest.error.issues[0]?.path[0]==='authorName'?'name_required':'invalid');
- const result=await db.rpc('dir_review_submit',{p_actor:null,p_input:guest.data});
+ const result=await writeArea('resenas',()=>db.rpc('dir_review_submit',{p_actor:null,p_input:guest.data}));
  if(result.error)return dirDbError(result.error);
  await renewDirectoryPage(slug);
  await notifyReviewReceived(db,(result.data as {reviewId:string}).reviewId);

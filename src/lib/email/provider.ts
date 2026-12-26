@@ -105,8 +105,10 @@ export class BrevoEmailProvider implements EmailProvider{
  private readonly sendFn:BrevoSend;
  constructor(mode:'sandbox'|'live',sendFn?:BrevoSend){this.mode=mode;this.sendFn=sendFn??defaultBrevoSend;}
  async send(mail:OutgoingEmail):Promise<ProviderResult>{
+  // Only the claim code is an account e-mail. The rest are notices: they leave free the last 40 of the day, kept for passwords and support.
+  const code=mail.tags?.kind==='claim_code';
   const r=await this.sendFn({to:mail.to,subject:mail.subject,html:mail.html,eventKey:mail.idempotencyKey,
-   purpose:mail.tags?.kind==='claim_code'?'security':'activity',nivel:'critico',campana:mail.tags?.kind,sandbox:this.mode==='sandbox'});
+   purpose:code?'security':'activity',nivel:code?'critico':'normal',campana:mail.tags?.kind,sandbox:this.mode==='sandbox'});
   if(r.ok)return {ok:true,status:'sent'};
   if(r.status==='queued'||r.status==='uncertain')return {ok:true,status:'recorded'};
   return {ok:false,status:'failed',retryable:false};

@@ -30,6 +30,36 @@ test("the frame and the results share the card, the sheet and the filters button
   expect(antes.filtros?.[2]).toBe(despues.filtros?.[2]);
 });
 
+// Owner 2026-12-23: in the app, the first search of a session drew the loading sheet with another height than its results.
+test("in the app the loading sheet and the results have the same height, from any screen", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "ccr_platform", value: "native", url: baseURL! }]);
+  await page.addInitScript(() => {
+    localStorage.setItem("ccr:native-first-run-onboarding:v12", "1");
+    (window as unknown as { Capacitor: unknown }).Capacitor = { isNativePlatform: () => true, getPlatform: () => "ios", platform: "ios", Plugins: {}, isPluginAvailable: () => false };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/servicios"); await waitForInteractivePage(page);
+  await page.route("**/*", async (r) => { if (r.request().headers()["rsc"]) await new Promise((z) => setTimeout(z, 1200)); await r.continue().catch(() => {}); });
+  // Every frame from the tap: the sheet and its «Filtros» button never move (2026-12-24: only the end was measured, and the
+  // sheet appeared 124 px lower with a blank band inside).
+  await page.evaluate(() => {
+    const w = window as unknown as { __hoja: string[] }; w.__hoja = [];
+    const mirar = () => {
+      const hoja = [...document.querySelectorAll(".ccr-search-bottom-sheet")].find((x) => x.getClientRects().length)?.getBoundingClientRect();
+      const filtros = [...document.querySelectorAll('.ccr-search-bottom-sheet [data-chip="filters"]')].find((x) => x.getClientRects().length)?.getBoundingClientRect();
+      const linea = hoja && filtros ? [hoja.top, hoja.height, filtros.top].map(Math.round).join() : "";
+      if (linea && linea !== w.__hoja.at(-1)) w.__hoja.push(linea);
+      requestAnimationFrame(mirar);
+    };
+    mirar();
+    [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => /^\/profesionales\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))!.click();
+  });
+  await expect(page.locator("[data-search-pending]")).toBeVisible();
+  await expect(page.locator("[data-search-pending]")).toHaveCount(0, { timeout: 15_000 });
+  await page.waitForTimeout(1_000);
+  expect(await page.evaluate(() => (window as unknown as { __hoja: string[] }).__hoja)).toHaveLength(1);
+});
+
 // Owner 2026-12-23: «el contenedor se hace más pequeño». The skeleton cards have the place and width of the real ones and are never
 // taller than the first; the cards keep their height from their first frame; the order filter is there from the tap.
 for (const [nombre, ancho, alto] of [["computer", 1440, 900], ["phone", 390, 844]] as const) {

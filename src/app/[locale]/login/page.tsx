@@ -73,6 +73,8 @@ function meaningfulRedirect(raw: string | null): string | null {
   if (pathname.startsWith("/profesionales/") && params.get("pendingReview") === "1") return raw;
   // Appointment drafts return through the existing professional route.
   if (/^\/profesionales\/[a-z0-9][a-z0-9-]*$/.test(pathname) && params.get("pendingAppointment") === "1") return raw;
+  // Un aviso de empleo (postulante o su postulación) vuelve a esa pantalla después de iniciar sesión.
+  if (pathname === "/empleos/mis-empleos" || /^\/empleos\/[^/]+\/postular$/.test(pathname)) return raw;
   // Quien quiso escribirle al cliente de un proyecto vuelve a ese proyecto.
   if (/^\/solicitudes\/[^/]+$/.test(pathname)) return raw;
   // Reclamar un negocio: entra una sola vez y vuelve directo al paso de verificación de ese negocio.
@@ -221,8 +223,8 @@ export default function LoginPage() {
     // había forma de llegar a su propio panel sin terminarlo.
     if (redirect && redirect !== "projects") {
       const dest = /^\/(es|en)(\/|$)/.test(redirect) ? redirect : rutaConIdioma(locale, redirect);
-      if (directoryOn) window.location.replace(withBar(withPostLoginActivity(dest)));
-      else window.location.assign(withBar(withPostLoginActivity(dest)));
+      // Replaces the sign-in screen in the history: «atrás» from where the person lands must not show it again.
+      window.location.replace(withBar(withPostLoginActivity(dest)));
       return;
     }
 
@@ -233,7 +235,7 @@ export default function LoginPage() {
         // lista, y conserva de dónde venía para la flecha de atrás.
         ? `/dashboard/profesional?tab=sent_projects&openPublish=1${desde === "proyectos" ? "&returnTo=/solicitudes" : ""}`
         : "/dashboard/profesional";
-    window.location.assign(withBar(withPostLoginActivity(rutaConIdioma(locale, dest))));
+    window.location.replace(withBar(withPostLoginActivity(rutaConIdioma(locale, dest))));
   }
 
   async function onSubmit(data: FormData) {

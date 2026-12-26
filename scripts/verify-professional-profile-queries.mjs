@@ -3,6 +3,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import ts from 'typescript';
+import * as publicName from '../src/lib/professionals/public-name.ts';
 
 const source = ts.transpileModule(readFileSync(new URL('../src/lib/queries/professionals.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -60,6 +61,10 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/data/server-category-catalog') return { catalogoAntesDeBuscar: async () => {} };
       if (name === '@/lib/work-hours') return { parseWorkHours: () => null };
       if (name === '@/lib/professionals/d1') return { profileCopy: async () => null, searchCopy: async () => null };
+      if (name === '@/lib/professionals/enlaces-copia') return { copiedAddress: async () => null };
+      // Nobody is lowered or paused here (the rule has its own tests): the budget is the one of the profile.
+      if (name === '@/lib/contact/no-response') return { applyStanding: list => list, withoutContact: profile => profile };
+      if (name === '@/lib/contact/no-response-server') return { responseStanding: async () => new Map() };
       if (name === 'next/cache') return { unstable_cache: memo };
       // cleanCache (edge-cache/clean-cache.ts) is unstable_cache that refuses values computed during a Supabase failure of
       // the request; outside a request there is no store, so it is exactly the memo.
@@ -71,11 +76,12 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/supabase/bounded-fetch') return { markDegradedRender: () => {} };
       if (name === '@/lib/supabase/server') return { createPublicClient: async () => publicClient, createClient: async () => sessionClient };
       if (name === '@/lib/supabase/admin') return { createAdminClient: () => ({ from: table => from(table, 'server') }) };
-      if (name === '@/lib/supabase/get-user') return { safeGetUser: async () => signedIn ? { id: 'viewer' } : null };
+      if (name === '@/lib/supabase/get-user') return { knownPerson: async () => signedIn ? { id: 'viewer' } : null };
       if (name === '@/lib/data/categories') return { getCategoryLabel: id => id, supportsVideoConsultCategory: () => false };
       if (name === '@/lib/data/cr-geography') return { getProvinceById: id => ({ name: id }), PROVINCES: [] };
       if (name === '@/lib/pricing') return { deriveDisplayPricing: () => ({ type: 'quote' }) };
       if (name === '@/lib/text/repair-visible-text') return { repairVisibleText: value => value };
+      if (name === '@/lib/professionals/public-name') return publicName;
       if (name === '@/lib/cloudinary') return { cldThumb: value => value };
       if (name === '@/lib/r2-image-url') return { r2Thumb: value => value };
       if (name === '@/lib/promise-timeout') return { withPromiseTimeout: p => p };

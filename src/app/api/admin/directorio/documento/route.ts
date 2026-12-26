@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {getApiAdmin} from '@/lib/auth/admin';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {dirFail} from '@/lib/directory/public-route';
@@ -14,7 +15,7 @@ export async function GET(req:Request){
  const db=createAdminClient();
  const row=await db.from('dir_claim_uploads').select('mime').eq('path',path).maybeSingle();
  if(row.error)return dirFail(503,'unavailable');if(!row.data)return dirFail(404,'not_found');
- const file=await db.storage.from('dir-claim-documents').download(path);
+ const file=await fileBucket(db, 'dir-claim-documents').download(path);
  if(file.error||!file.data)return dirFail(404,'not_found');
  return new Response(file.data,{headers:{'Content-Type':row.data.mime as string,'Content-Disposition':'inline','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff',
   'Content-Security-Policy':"default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",'Referrer-Policy':'no-referrer'}});

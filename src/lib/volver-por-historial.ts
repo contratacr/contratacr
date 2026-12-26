@@ -322,6 +322,18 @@ export function hayPantallaAnterior(): boolean {
   return pila.length >= 2 && pila[pila.length - 1] === claveDeRuta();
 }
 
+/**
+ * The address (path and query, as `claveDeRuta`) of the in-app entry right behind this one, or null when it is unknown or
+ * this entry was opened from outside. For a screen whose arrow goes "up": when the upper screen IS the entry behind, the
+ * arrow is a step back (so the browser's Back does not return to the screen just left); otherwise it takes its place.
+ */
+export function rutaDeLaEntradaAnterior(): string | null {
+  if (typeof window === "undefined" || window.history.length < 2) return null;
+  const n = nDeEstaEntrada();
+  if (n === null || n < 1) return null;
+  return leerRutasPorN()[n - 1] ?? null;
+}
+
 /** The header arrow everywhere: the previous in-app screen by the history, else `alternativa` (opened directly). */
 export function volverAPantallaAnterior(alternativa: () => void): void {
   if (hayPantallaAnterior()) volverHastaSalir();

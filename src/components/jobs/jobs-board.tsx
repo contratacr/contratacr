@@ -14,6 +14,7 @@ import { BOARD_COLUMNS, BoardFilters, BoardFiltersColumn, categoryGroup, dateGro
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { ProfilePhotoPreview } from "@/components/ui/profile-photo-preview";
 
 import { formatPersonDisplayName } from "@/lib/display-name";
@@ -28,7 +29,6 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, BriefcaseBusiness, Building2, Menu } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
-import { PrepararCurriculum } from "@/components/jobs/preparar-curriculum";
 import { CandidatoProvider, useCandidato, type Candidato } from "@/components/jobs/candidato-context";
 import { rutaPostular } from "@/lib/jobs/postulacion";
 import { recordRecentVisit } from "@/lib/recent-visits";
@@ -39,7 +39,6 @@ import { ScrollRail } from "@/components/ui/scroll-rail";
 import { Modal } from "@/components/ui/modal";
 import { JobPostForm } from "@/components/jobs/job-post-form";
 import { SaveItemButton } from "@/components/saved/save-item-button";
-import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { MenuEmpleo } from "@/components/jobs/menu-empleo";
 import { enlaceEmpleo, idCoincide, rutaEmpleo } from "@/lib/marketplace-url";
@@ -610,7 +609,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
       </div>
     </div>}
     {publishOpen && currentProfessionalId && (
-      <Modal onClose={() => setPublishOpen(false)} title={copy.publishJob} size="lg" bodyClassName="bg-white px-0 py-0">
+      <Modal historial={false} onClose={() => setPublishOpen(false)} title={copy.publishJob} size="lg" bodyClassName="bg-white px-0 py-0">
         <JobPostForm
           onCancel={() => setPublishOpen(false)}
           professionalId={currentProfessionalId}
@@ -626,7 +625,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
       </Modal>
     )}
     {editingJob && currentProfessionalId && (
-      <Modal onClose={() => setEditingJob(null)} title={copy.editJob} size="lg" bodyClassName="bg-white px-0 py-0">
+      <Modal historial={false} onClose={() => setEditingJob(null)} title={copy.editJob} size="lg" bodyClassName="bg-white px-0 py-0">
         <JobPostForm
           onCancel={() => setEditingJob(null)}
           professionalId={currentProfessionalId}
@@ -780,10 +779,8 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
       </AccionesAlPie>
     ))}
     <dl className={`grid gap-3 border-[#e5e7eb] text-sm sm:grid-cols-2 ${!mobile && !hideActions ? "mt-0 border-b pb-5 pt-5" : "mt-6 border-y py-5"}`}>{detailRows.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs font-bold uppercase tracking-wide text-[#7a899d]">{label}</dt><dd className="mt-0.5 break-words font-bold text-[#162543] [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
-    <section className="mt-7"><h3 className="text-lg font-bold">{copy.about}</h3><p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{job.description}</p>{PRO_UI_ENABLED && isOwner && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}</section>
+    <section className="mt-7"><h3 className="text-lg font-bold">{copy.about}</h3><p className="ccr-justificado mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{job.description}</p>{PRO_UI_ENABLED && isOwner && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}</section>
     {[ [copy.responsibilities, job.responsibilities], [copy.requirements, job.requirements], [copy.benefits, job.benefits] ].map(([title, items]) => Array.isArray(items) && items.length > 0 ? <section key={String(title)} className="mt-7"><h3 className="text-lg font-bold">{String(title)}</h3><ol className="mt-3 space-y-2.5 text-sm text-[#43536b]">{items.map((item, index) => <li key={`${title}-${item}-${index}`} className="flex min-w-0 gap-3"><span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#eef7fb] text-[11px] font-extrabold leading-none text-[#008fc3]">{index + 1}</span><span className="min-w-0 break-words [overflow-wrap:anywhere]">{item}</span></li>)}</ol></section> : null)}
-    {/* Al final (dueño, 22-dic-2026): primero se lee el empleo; preparar el CV y la carta es lo que sigue. */}
-    {!isOwner && <PrepararCurriculum job={job} className="mt-8 mb-5" />}
   </article>;
 }
 
@@ -797,10 +794,7 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
 // Ni el número ni el correo están en la página: se piden al tocar.
 function JobContactActions({ job, isOwner, userId, soloContacto = false, escritorio = false }: { job: JobPost; isOwner: boolean; userId: string | null; soloContacto?: boolean; escritorio?: boolean }) {
   const locale = marketplaceLocale(useLocale());
-  const nativeApp = useNativeApp();
-  const copy = JOBS_COPY[locale];
-  const nombre = job.employer_name || copy.professionalFallback;
-  const showPrimary = nativeApp || !!job.employer_has_whatsapp;
+  // UNA SOLA ACCIÓN PRINCIPAL: «Postularme» (dueño 2026-12-24). Escribirle a quien publica vive DENTRO de «Postularme».
   if (isOwner) return null;
 
   // En la franja pegada al fondo los botones miden 48 px, lo mismo que
@@ -813,60 +807,23 @@ function JobContactActions({ job, isOwner, userId, soloContacto = false, escrito
   const alto = soloContacto || escritorio ? "h-12" : "h-11";
   const letra = soloContacto || escritorio ? "text-base font-semibold" : "text-sm font-bold";
   const secundario = `w-full ${alto} ${letra} rounded-full border border-[#d7e1ea] bg-white px-3 text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb]`;
-  const escribir = showPrimary && (
-    <DirectChatLauncher
-      professionalId={job.employer_id}
-      professionalName={nombre}
-      contextTitle={job.title}
-      contextKind="empleo"
-      analyticsSource="jobs"
-      intent="job"
-      jobId={job.id}
-      tone="outline"
-      className={`${alto} ${letra} w-full rounded-full`}
-    />
-  );
-  // En la FICHA la franja de abajo lleva SOLO lo que contacta: escribir y
-  // llamar, uno a cada lado. Guardar no contacta a nadie —es una acción sobre
-  // la publicación— y vive arriba, junto al «...», igual que en la ficha del
-  // profesional. Mezclados, la franja tenía tres botones y el que de verdad
-  // importa quedaba del mismo tamaño que el de archivar para después.
   if (escritorio) {
-    // En computadora: WhatsApp y Guardar, cada uno a su ancho, en la fila de
-    // acciones. «Llamar» no va aquí: desde una computadora no se llama —el
-    // enlace abre, en el mejor caso, una aplicación que casi nadie tiene
-    // configurada—, y guardar para después sí es lo que se hace cuando se
-    // revisan varias vacantes.
+    // En computadora: «Postularme» y Guardar, cada uno a su ancho, en la fila de acciones.
     return (
       <>
         <PostularmeBoton job={job} className="h-12 w-auto min-w-[9.5rem] px-6 text-base font-semibold" />
-        {showPrimary && (
-          <DirectChatLauncher
-            professionalId={job.employer_id}
-            professionalName={nombre}
-            contextTitle={job.title}
-            contextKind="empleo"
-            analyticsSource="jobs"
-            intent="job"
-            jobId={job.id}
-            tone="outline"
-            className="h-12 w-auto min-w-[9.5rem] rounded-full px-6 text-base font-semibold"
-          />
-        )}
         <SaveItemButton grande className="w-auto px-6" itemType="job" itemId={job.id} snapshot={jobSaveSnapshot(job, locale)} userId={userId} />
       </>
     );
   }
   if (soloContacto) {
-    // Escribir a la izquierda, llamar a la derecha: dos acciones, un renglón.
     return (
-      <div className={cn("grid w-full gap-2", showPrimary ? "grid-cols-2" : "grid-cols-1")}><PostularmeBoton job={job} className={`${alto} ${letra} w-full px-3`} />{escribir}</div>
+      <PostularmeBoton job={job} className={`${alto} ${letra} w-full px-3`} />
     );
   }
   return (
     <div className="w-full space-y-2">
       <PostularmeBoton job={job} className={`${alto} ${letra} w-full px-3`} />
-      {escribir}
       {/* Fuera de la ficha —en la lista— la acción que funciona se lleva la
           línea entera y lo secundario comparte la de abajo. */}
       <div className="grid grid-cols-1 gap-2">
@@ -896,5 +853,5 @@ function EmployerAvatar({ job, size = "default" }: { job: JobPost; size?: "defau
   const locale = marketplaceLocale(useLocale());
   const dimensions = size === "large" ? "h-14 w-14" : "h-11 w-11 sm:h-12 sm:w-12";
   if (job.employer_avatar_url) return <ProfilePhotoPreview src={job.employer_avatar_url} name={job.employer_name || JOBS_COPY[locale].professionalFallback} className={dimensions} />;
-  return <span className={`grid ${dimensions} shrink-0 place-items-center rounded-full bg-[#eaf7fc] text-[#009fd9]`}><Building2 className={size === "large" ? "h-6 w-6" : "h-5 w-5"} /></span>;
+  return <IconoMejorado icon={Building2} tamano={size === "large" ? "xl" : "lg"} className={dimensions} />;
 }

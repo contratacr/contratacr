@@ -10,7 +10,7 @@ import { peticionAutomatizada } from "../../src/lib/analytics/trafico-automatiza
 import * as measurement from "../../src/lib/privacy/measurement-request";
 import * as minimal from "../../src/lib/analytics/meta-minimal";
 const requireNode=createRequire(`${process.cwd()}/tests/e2e/meta-growth-runtime.spec.ts`);
-const sessionDoor={ safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
+const sessionDoor={ safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user, knownPerson: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
 function load<T>(file: string, mocks: Record<string,unknown>, globals: Record<string,unknown>={}) {
  const source=readFileSync(`${process.cwd()}/${file}`,"utf8");
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
@@ -223,5 +223,5 @@ test("follow-up records a hire only on the client's explicit confirmation", asyn
  const route=load<typeof import("../../src/app/api/client/connections/route")>("src/app/api/client/connections/route.ts",{
  "next/server":{NextResponse},"@/lib/supabase/admin":{createAdminClient:()=>db},"@/lib/supabase/server":{createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:"client"}}})}})},"@/lib/display-name":{getProfessionalDisplayName:(name:string)=>({primaryDesktop:name})},"@/lib/data/categories":{getCategoryLabel:()=>null},"@/lib/text/repair-visible-text":{repairVisibleText:(s:string)=>s}
  });
- const result=await (await route.GET()).json();expect(result.connections).toHaveLength(1);expect(result.connections[0]).toMatchObject({professionalId:"pro",source:"contact",count:1});
+ const result=await (await route.GET(new Request("https://contratacr.com/api/client/connections"))).json();expect(result.connections).toHaveLength(1);expect(result.connections[0]).toMatchObject({professionalId:"pro",source:"contact",count:1});
  });

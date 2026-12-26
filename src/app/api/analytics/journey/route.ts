@@ -2,6 +2,7 @@ import { requestStatisticsAllowed } from "@/lib/privacy/measurement-request";
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { analyticsActor } from "@/lib/analytics/admin-activity";
+import { saveJourney } from "@/lib/analytics/event-store";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
@@ -27,10 +28,10 @@ export async function POST(req: NextRequest) {
   const sid = req.cookies.get("cc_analytics_sid")?.value || randomUUID();
   const visitor = createHash("sha256").update(sid).digest("hex");
   const runtime = requestAnalyticsPlatform(req).runtime;
-  const { error } = await createAdminClient().from("app_journey_events").upsert(events.map((event: NonNullable<ReturnType<typeof cleanJourney>>) => ({
+  const { error } = await saveJourney(createAdminClient(), events.map((event: NonNullable<ReturnType<typeof cleanJourney>>) => ({
     event_id: event.id, action: event.action, target: event.target, section: event.section, value: event.value,
     viewer_user_id: actor.id, visitor_hash: visitor, runtime,
-  })), { onConflict: "event_id", ignoreDuplicates: true });
+  })));
   if (error) return new NextResponse(null, { status: 503 });
   const response = new NextResponse(null, { status: 204 });
   if (!req.cookies.has("cc_analytics_sid")) response.cookies.set("cc_analytics_sid", sid, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 31536000 });

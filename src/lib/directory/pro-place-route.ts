@@ -2,6 +2,7 @@ import 'server-only';
 import {proActor} from '@/lib/pro/route-common';
 import {proWorkspaceMember} from '@/lib/pro/workspace-user';
 import {dirFail} from './public-route';
+import {placesOfManagerFromCopy} from './d1/claims';
 import type {createAdminClient} from '@/lib/supabase/admin';
 
 // LOCAL PRO ONLY (place features round, 2026-11-17): shared context of the Pro routes that manage a CLAIMED place
@@ -18,8 +19,11 @@ export async function proPlaceContext(req:Request):Promise<{ctx:ProPlaceContext;
  return {ctx:{db:a.db,actor:a.user.id,member:m&&m.ownerId===a.user.id?m.memberId:null},error:null};
 }
 export type ManagedPlace={id:string;slug:string;name:string;vertical:string};
-/** Claimed places the effective account actively manages (optionally only some sections), by name. */
+/** Claimed places the effective account actively manages (optionally only some sections), by name. Only to show them (docs/infra/reclamos-d1.md):
+ * every tool checks the person and their role again in the database. */
 export async function managedPlaces(db:ProPlaceContext['db'],actor:string,verticals?:readonly string[]):Promise<ManagedPlace[]>{
+ const copied=await placesOfManagerFromCopy(actor);
+ if(copied)return copied.filter(p=>!verticals||verticals.includes(p.vertical)).map(p=>({id:p.id,slug:p.slug,name:p.name,vertical:p.vertical})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
  const m=await db.from('dir_place_managers').select('place_id').eq('user_id',actor).eq('status','active');
  const ids=(m.data??[]).map(r=>r.place_id as string);if(!ids.length)return [];
  const rows=(await db.from('dir_places').select('id,slug,name,vertical_id,claim_status').in('id',ids)).data??[];

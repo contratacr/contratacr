@@ -7,6 +7,7 @@ import { ShieldCheck, AlertCircle, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
 import { headerHasAuthCookie } from "@/lib/session/cookie";
+import { recheckMySessions } from "@/lib/session/recheck";
 
 async function waitForAuthCookie(maxMs = 2000): Promise<void> {
   const hasAuthCookie = () =>
@@ -57,6 +58,7 @@ export function AdminLogin() {
       return;
     }
     if (!access.isAdmin) {
+      await recheckMySessions(); // it closes the other devices
       await supabase.auth.signOut();
       setLoading(false);
       setError("Esta cuenta no tiene acceso de administrador.");
