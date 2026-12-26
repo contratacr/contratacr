@@ -51,7 +51,7 @@ Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía un
 | Cerrar una solicitud con una propuesta / archivarla | 6 / 3 | **3** / **1** | `REQUESTS_D1_WRITE`, `publicaciones-primero-d1.md`, sección 7 |
 | Corregir una solicitud | 4 | **1** | lo mismo, sección 8 |
 | Cerrar o pausar un empleo | 4 | 4 | `JOBS_D1_WRITE`; no baja, deja de perderse si Supabase falla |
-| Reseñar un negocio / a un profesional | 9 / 8 | 9 / 8 | `REVIEW_VOTES_D1_WRITE` y `scope`, `votos-d1.md`, sección 6; tampoco baja |
+| Reseñar un negocio / a un profesional | 10 / 8 | 10 / 8 | `REVIEW_VOTES_D1_WRITE` y `scope`, `votos-d1.md`, sección 6; tampoco baja |
 | "Me sirvió" o reacción en un negocio | 2 | 3 | lo mismo; se agrega revisar la cuenta |
 | Registrarse como profesional | unas 10 | igual | una vez por persona; cuentas |
 | Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | igual | sin las de cada herramienta |
@@ -165,10 +165,10 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Qué | Interruptor | En test |
 |---|---|---|
 | Favoritos | `FAVORITES_D1_WRITE` | encendido |
-| Enviar y elegir propuestas; cerrar, archivar y corregir una solicitud | `REQUESTS_D1_WRITE` | encendido. Cerrar necesita la 900 y corregir la 901, aplicándose el 26 |
-| Postularse; cerrar y pausar un empleo | `JOBS_D1_WRITE` | en 1 con el despliegue del 26. Cerrar necesita la 900 |
+| Enviar y elegir propuestas; cerrar, archivar y corregir una solicitud | `REQUESTS_D1_WRITE` | encendido, con la 900 y la 901 aplicadas |
+| Postularse; cerrar y pausar un empleo | `JOBS_D1_WRITE` | encendido, con la 900 aplicada |
 | Votos y reacciones en reseñas de profesionales | `REVIEW_VOTES_D1_WRITE` | sin confirmar |
-| Reseñas con cuenta; votos y reacciones en negocios | la misma, y `scope` de `votos` en D1 | apagado: faltan la 905 y la 0044 |
+| Reseñas con cuenta; votos y reacciones en negocios | la misma, y `scope` de `votos` en D1 | apagado: faltan la 905, la 0044 y la 0045 |
 | Listas de negocios sin compartir | `SAVED_D1_WRITE` | sin confirmar |
 | Contacto nuevo | `FOLLOWUPS_D1_WRITE` | sin confirmar |
 | Avisos, por persona | `NOTICES_D1_WRITE` | sin confirmar |
@@ -204,6 +204,8 @@ Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, 
 
 ## Qué falta para poder apagarlo, en orden
 
+La lista corta, sin cuentas ni Pro: `salida-de-supabase.md`, sección 10. El ensayo local de la noche del cambio: sección 9.
+
 Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias, L = semanas con revisión. Cada paso necesita el anterior, salvo donde dice.
 
 | # | Paso | Tamaño | Estado |
@@ -212,13 +214,13 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 | 2 | **Archivos a R2** (`archivos-r2.md`). No depende de los demás | S | Código listo y apagado |
 | 3 | **Cuentas:** entrar, claves, sesiones, rol y cierre de cuenta. Hay que separar `profiles`, que lleva cuenta y perfil en la misma fila | L | Plan y ensayo local (`cuentas-d1.md`); va en su propia rama |
 | 4 | **Sanciones y retenciones en D1** (`enforce_moderation_write`, 261). Sin esto no se puede publicar ni editar sin preguntar a Supabase | S | **Hecho y encendido en test** (`sanciones-d1.md`). Producción, sin revisar |
-| 5 | **Avisos que nacen por disparador** (postulaciones, 660 y 775, y los demás), a la puerta de avisos. **Y las colas** de correo y teléfono | M | La puerta y la cola de avisos al teléfono, listas y apagadas. Los de postulaciones y del equipo los da el sitio con la 857, apagada (`avisos-del-sitio.md`); los de mensajes van con los mensajes. El correo, sin empezar |
+| 5 | **Avisos que nacen por disparador** (postulaciones, 660 y 775, y los demás), a la puerta de avisos. **Y las colas** de correo y teléfono | M | La puerta y la cola de avisos al teléfono, listas y apagadas. Los de postulaciones y del equipo los da el sitio con la 857, encendidos en test (`avisos-del-sitio.md`); los de mensajes van con los mensajes. El correo, sin empezar |
 | 6 | **Escrituras, por grupos.** Orden: publicar, editar y cerrar lo propio; mensajes completos (fotos, voz, editar, borrar, leído, bloquear); reseñas; directorio (dueños, reclamos, reservas); cotizaciones y soporte | L | **Hecho:** cerrar y corregir lo propio, y reseñas con cuenta. **Falta:** publicar (con las cuentas), mensajes completos, reseñas sin cuenta y respuestas del dueño, directorio, cotizaciones y soporte. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas, y unas 240 escrituras son directas |
 | 7 | **Lecturas sin copia,** cada una junto con su escritura: mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, anuncios propios, vehículos de la versión anterior, comparador, reportes | M | Sin empezar. Los grandes son el comparador y los anuncios propios |
 | 8 | **El panel del equipo,** que lee y escribe las mismas tablas | M | Las colas tienen copia; el resto, no |
 | 9 | **Pro:** por Hyperdrive a otro Postgres o por módulos (`pro-a-cloudflare.md`) | L o M | Va en su propia rama. Puede quedarse de último |
 | 10 | **Voltear la dirección:** hoy todo termina en Supabase. Falta que D1 mande siempre, no solo con la copia al día, y que cada `apply_*` pase a ser un respaldo | M | Sin empezar |
-| 11 | **Respaldo ensayado, la noche del cambio y 14 días de escritura doble.** Después, cerrar el proyecto | S | Sin empezar |
+| 11 | **Respaldo ensayado, la noche del cambio y 14 días de escritura doble.** Después, cerrar el proyecto | S | Ensayado en local, ida y regreso; falta con tamaños de verdad |
 
 - **Cuándo baja la carga:** con los pasos 1 y 3. Los demás no quitan consultas que se repitan; quitan la dependencia.
 - **Cuándo se puede apagar:** al terminar el 11. Antes, cualquier paso se puede dejar encendido por su cuenta y se regresa solo.

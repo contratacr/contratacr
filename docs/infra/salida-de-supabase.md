@@ -216,3 +216,21 @@ Se puso además un error a propósito en una fila: la comparación lo encontró 
 "En parte" es a propósito casi siempre: la copia no lleva datos de contacto ni privados. Esas columnas necesitan un lugar antes de apagar Supabase.
 
 **No ensayado:** archivos, claves y formas de entrar, el Worker y las pantallas de verdad, tráfico durante el cambio, y tamaños y tiempos alojados. Del buscador se comparó la cantidad; su contenido lo comparan `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
+
+## 10. Lo que falta para apagar Supabase, sin contar cuentas ni Pro
+
+En orden. Publicar solicitudes, empleos y promociones no está en la lista: se muda con las cuentas, porque los datos de contacto no van a D1.
+
+| # | Qué | Tamaño |
+|---|---|---|
+| 1 | **Encender lo construido** y medirlo: 905 y 906 en Supabase, 0044 y 0045 en D1, `scope` de `votos`; lo que quede de `encender-d1-en-test.md`; después, producción | S |
+| 2 | **Archivos a R2** (`archivos-r2.md`): encender. No depende de los demás | S |
+| 3 | **Mensajes completos:** fotos, voz, editar, borrar, leído y bloquear. Después, soporte y cotizaciones | L |
+| 4 | **Escrituras del directorio:** dueños, reclamos, reservas, anuncios propios, reseñas sin cuenta y respuestas del dueño. Es el grupo con más tablas a medias, y necesita decidir dónde viven sus datos de contacto | L |
+| 5 | **Comparador de precios:** no tiene copia propia; 9 tablas | M |
+| 6 | **Colas:** correo y su cupo, avisos al teléfono, y los avisos que todavía nacen en la base | M |
+| 7 | **Panel del equipo:** moderar, sancionar, reportes y retenciones | M |
+| 8 | **Que D1 mande sola:** hoy, si su copia se atrasa, decide Supabase, y toda escritura termina allá. Hay que quitar esa salida por área y dejar a Supabase de respaldo | M |
+| 9 | **Repetir el ensayo con tamaños y tiempos alojados, la noche del cambio y 14 días de escritura doble** | S |
+
+Del 3 al 7 pueden avanzar a la vez. El 8 necesita todos los anteriores **y las cuentas**; el 9, además, que Pro esté mudado o conectado a otro Postgres. El 1 no quita dependencia: confirma que lo demás se puede construir encima.
