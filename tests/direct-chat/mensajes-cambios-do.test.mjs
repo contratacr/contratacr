@@ -10,7 +10,7 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { ANA, BETO, C1, C2, CARLA, HOST, STUBS, bundle, call, client, count, many, on as copyOn, part, pg, read, send, settle, uid } from "./_chat.mjs";
 
 STUBS["@/lib/realtime/emitir"] = "const say=(k)=>(...a)=>{globalThis.__signals.push([k,...a]);};export const avisar=say('avisar'),avisarBandeja=say('bandeja'),avisarHilo=say('hilo'),avisarMensaje=say('mensaje'),avisarMensajePorId=say('mensaje');";
-STUBS["@/lib/files"] = "export const fileBucket=(d,b)=>({remove:async(p)=>{globalThis.__removed.push(...p);return {};},createSignedUrl:async(p)=>({data:{signedUrl:`signed:${p}`}})});";
+STUBS["@/lib/files"] = "export const fileBucket=(d,b)=>({remove:async(p)=>{if(globalThis.__noRemove)return {error:{message:'no'}};globalThis.__removed.push(...p);return {};},createSignedUrl:async(p)=>({data:{signedUrl:`signed:${p}`}})});";
 const codigo = (await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `import worker, { Conversacion as Base } from "./cloudflare-worker-mensajes.js";
   export class Conversacion extends Base {
     ahora() { return Date.now() + (this.adelanto ?? 0); }
@@ -245,6 +245,20 @@ test("photos and voice: the same key is one message with the files of the first 
   assert.equal((await abre(ANA)).messages.at(-2).voice_key, undefined);
   // The account is deleted while it waits: its audio goes with the object, or the deletion is tried again.
   const r2 = globalThis.__r2; globalThis.__r2 = undefined; await assert.rejects(mod.olvidarMensajes(ANA)); globalThis.__r2 = r2; await mod.olvidarMensajes(ANA); assert.ok(globalThis.__voces.includes(voz(53))); assert.deepEqual(await de().filas(), []); assert.equal(espera(), 0);
+});
+
+test("photos of a message that is not delivered: they go when Supabase says so, never before, and with the account that is deleted", async () => {
+  encender(); const de1 = (quien, n) => `${C1}/${quien}/${n}.png`;
+  // Refused by a block. One that Supabase already has keeps them, though the object still believes that it waits.
+  base = "perdida"; const { message } = await foto(BETO, "guardada"); await settle(); base = "caida"; await foto(BETO, "rechazada"); assert.equal((await bloquea(ANA)).status, 200); await settle(); assert.deepEqual(globalThis.__removed, [], "Supabase has not said yet that it does not have it");
+  base = null; await minuto(); assert.deepEqual(globalThis.__removed, [de1(BETO, "rechazada")]); assert.equal((await mensaje(message.id)).a.length, 1);
+  // Whoever wrote it still sees that it was not sent, without a photo that is not there; the other one, nothing.
+  const visto = (await abre(BETO)).messages.at(-1); assert.deepEqual([visto.envio, visto.attachment_urls], ["rechazado", []]); assert.ok(!(await abre(ANA)).messages.some((m) => m.envio));
+  // Two people with something waiting, and one deletes the account: neither will arrive.
+  assert.equal((await desbloquea(ANA)).status, 200); globalThis.__removed = []; base = "caida"; await foto(ANA, "a"); await foto(BETO, "b"); await nota(ANA, 71);
+  globalThis.__noRemove = true; await assert.rejects(mod.olvidarMensajes(ANA, globalThis.__db), /Storage/); assert.ok((await de().filas()).length, "tried again later"); globalThis.__noRemove = false;
+  globalThis.__removed = []; await mod.olvidarMensajes(ANA, globalThis.__db); assert.ok([de1(ANA, "a"), de1(BETO, "b")].every((p) => globalThis.__removed.includes(p))); assert.ok(!globalThis.__removed.includes(de1(BETO, "guardada"))); assert.ok(globalThis.__voces.includes(voz(71))); assert.deepEqual(await de().filas(), []);
+  assert.equal((read("src/lib/account-deletion/process.ts").match(/olvidarMensajes\(request\.user_id, db\)/g) ?? []).length, 2);
 });
 
 test("the copies in D1: what was deleted or edited is not read there, and the numbers are the ones of Supabase", async () => {

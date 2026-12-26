@@ -30,7 +30,7 @@ export type ObjetoDeConversacion = {
   entregado(de: { conversacion: string; resultados: Entrega[] }): Promise<{ quedan: number; rechazados: number }>;
   mios(de: { conversacion: string; persona: string }): Promise<EnEspera[]>;
   cambios(de: { conversacion: string; persona: string }): Promise<CambioEnEspera[]>;
-  audios(de: { conversacion: string }): Promise<string[]>;
+  audios(de: { conversacion: string; fotos?: true }): Promise<string[]>;
 };
 
 /** What is not a message and waits in the same queue (section 13). */

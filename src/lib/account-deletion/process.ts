@@ -114,7 +114,7 @@ export async function processAccountDeletion(requestId: string) {
     const olvidarOtraVez = request.user_id ? await olvidarGuardados(db, request.user_id) : async () => {};
     const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id), await olvidarAvisos(request.user_id), await olvidarPropuestas(db, request.user_id), await olvidarPostulaciones(db, request.user_id)] : [];
     if (request.user_id) await forgetWaitingEvents(request.user_id);
-    if (request.user_id) await olvidarMensajes(request.user_id);
+    if (request.user_id) await olvidarMensajes(request.user_id, db);
 
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
@@ -127,7 +127,7 @@ export async function processAccountDeletion(requestId: string) {
     if (request.user_id) await forgetWaitingEvents(request.user_id);
     if (request.user_id) await olvidarPush(request.user_id);
     // The other person may have written while the account was being deleted.
-    if (request.user_id) await olvidarMensajes(request.user_id).catch((error) => console.error("[account-deletion] conversations", error instanceof Error ? error.message : error));
+    if (request.user_id) await olvidarMensajes(request.user_id, db).catch((error) => console.error("[account-deletion] conversations", error instanceof Error ? error.message : error));
     await refreshAreas(); // the D1 copies forget the account now, not in the next minute
     if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties, requestId);
     return { status: "completed" as const };

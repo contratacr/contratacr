@@ -281,7 +281,7 @@ Pedidos por acción, contados en local (`MEDIR=1 node --test --test-name-pattern
 4. **Un cambio cuenta una vez.** Supabase guarda la hora del último cambio aplicado de cada conversación (`direct_conversation_queue`): una cola repetida o tardía no deshace lo que vino después.
 5. **Los 15 minutos** se cuentan hasta que la persona lo pidió, no hasta que llegó.
 6. **Leído** vale hasta el último mensaje que la persona recibió. Lo que llegó después sigue nuevo.
-7. **Los archivos** de un mensaje eliminado se borran cuando Supabase también lo tiene eliminado. El audio de una nota rechazada se borra cuando Supabase confirma el rechazo, no al bloquear.
+7. **Los archivos** de un mensaje eliminado se borran cuando Supabase también lo tiene eliminado. Los de un mensaje rechazado (fotos, archivos y audio) se borran cuando Supabase confirma el rechazo, no al bloquear; quien lo escribió ve "No se envió", sin la foto. Al eliminar una cuenta se borran también los de lo que esperaba en sus conversaciones, de las dos personas: ya no va a llegar. Si no se pueden borrar, la eliminación se reintenta. El Worker de mensajes se publica antes que el sitio; al revés, solo se borran los audios.
 8. **Una cuenta restringida** ya no detiene la conversación: su mensaje se rechaza y lo de la otra persona sigue. Con la 854 sola, la cola se quedaba esperando; por eso la 907 va antes de encender `write`.
 9. **Comparación:** cada cosa entregada se compara con lo que esperaba; lo distinto se anota en `message_shadow` (`dif_entrega`) y `message_shadow_differences` (`entrega`), sin texto ni persona. Con la sombra encendida, los cambios también se comparan ahí.
 
@@ -312,6 +312,7 @@ Para quitar la 907: las dos en `off`, la cola en 0 y `docs/infra/rollback/907_co
 - Las rutas leen la conversación y el mensaje en Supabase antes de aceptar: con Supabase caído del todo se rechaza como hoy.
 - Mientras un cambio espera, la lista de conversaciones y el aviso muestran lo de antes. Un archivo eliminado cuya dirección ya se tenía abre hasta que Supabase tenga la eliminación.
 - Una nota de voz en espera no se puede reproducir después de recargar.
+- Las fotos se suben antes de enviar el mensaje. Si la ruta lo rechaza en ese momento, sin pasar por la cola, o si nunca se envía, quedan en el almacenamiento, como hoy.
 - Si alguien quita una conversación y la otra persona escribe mientras todo espera, vuelve a aparecer cuando Supabase lo tenga; si escribe quien la quitó, al momento.
 - Un cambio rechazado al llegar deja todo como estaba, sin avisar. Solo pasa si alguien bloqueó mientras tanto.
 - "Recibido" (dos rayas) desde la lista sigue directo: si falla, se marca la siguiente vez.

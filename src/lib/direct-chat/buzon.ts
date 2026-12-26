@@ -123,14 +123,15 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
 
 const SIN_TAPAR: readonly string[] = ["mensaje", "leido", "marcar"];
 
-/** The files of what was deleted for everyone, and the audio of a voice note that will never be delivered. */
+/** The files of what was deleted for everyone, and those of a message that will never be delivered: Supabase has just said that it does not have it. */
 async function quitarArchivos(db: Db, mensajes: EnEspera[], resultados: Resultado[]): Promise<void> {
   const rutas: string[] = [], voces: (string | null | undefined)[] = [];
   for (const r of resultados) {
     const m = mensajes.find((x) => x.id === r.id);
     if (!m?.datos || !(m.tipo === "eliminar" ? !r.rechazo : m.tipo === "mensaje" && r.rechazo)) continue;
     const datos = JSON.parse(m.datos);
-    if (m.tipo === "eliminar") { rutas.push(...((datos as DatosDelCambio).rutas ?? [])); voces.push((datos as DatosDelCambio).voz); } else voces.push((datos as Lleva).voz?.key);
+    if (m.tipo === "eliminar") { rutas.push(...((datos as DatosDelCambio).rutas ?? [])); voces.push((datos as DatosDelCambio).voz); }
+    else { const { archivos = [], voz } = datos as Lleva; rutas.push(...archivos.map((a) => a.path)); voces.push(voz?.key); }
   }
   if (rutas.length) await fileBucket(db, CHAT_BUCKET).remove(rutas);
   await borrarNotasDeVoz(voces);
@@ -292,7 +293,7 @@ export async function loQueEspera(db: Db, conversacion: string, persona: string)
     if (!nota) return nada;
     const [mios, cambios] = await withPromiseTimeout(Promise.all([e.objeto.mios({ conversacion, persona }), nota.waits ? e.objeto.cambios({ conversacion, persona }) : []]), OBJETO_MS, "queue timeout");
     if (nota.waits && nota.next <= Date.now()) despuesDeResponder(vaciar(db, conversacion), "mensajes-do:vaciar");
-    return { mios: mios.map((m) => ({ ...comoFila(conversacion, m, m.rechazo ? "rechazado" : "espera"), voice_key: undefined })), cambios };
+    return { mios: mios.map((m) => ({ ...comoFila(conversacion, m, m.rechazo ? "rechazado" : "espera"), voice_key: undefined, /* They are not there any more. */ ...(m.rechazo ? { attachment_urls: [] } : {}) })), cambios };
   } catch (error) {
     if (!/no such table/i.test(motivo(error))) aviso("not read", error);
     return nada;

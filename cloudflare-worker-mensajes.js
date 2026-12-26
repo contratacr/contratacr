@@ -285,10 +285,10 @@ export class Conversacion extends DurableObject {
     await this.antesDe(this.ahora() + GUARDA_MS);
     return { id, creado: new Date(creado).toISOString(), cola: cola() };
   }
-  /** All of them, for an account that is deleted: no row of Supabase says where the audio of one that never arrived is. */
-  audios({ conversacion }) {
+  /** All of them, for an account that is deleted: no row of Supabase says where the audio of one that never arrived is. `fotos`: the photos and files instead. */
+  audios({ conversacion, fotos = false }) {
     this.esta(conversacion);
-    return this.tieneBuzon() ? this.sql("select datos from buzon where tipo = 'mensaje' and datos is not null").toArray().map((f) => JSON.parse(f.datos).voz?.key).filter(Boolean) : [];
+    return this.tieneBuzon() ? this.sql("select datos from buzon where tipo = 'mensaje' and datos is not null").toArray().map((f) => JSON.parse(f.datos)).flatMap((d) => (fotos ? (d.archivos ?? []).map((a) => a.path) : [d.voz?.key])).filter(Boolean) : [];
   }
   enEspera(donde, ...valores) {
     return this.sql(`select id, persona, llave, pedido, texto, responde, creado, rechazo, tipo, datos from buzon where ${donde}`, ...valores).toArray().map((m) => ({ ...m, creado: new Date(m.creado).toISOString() }));

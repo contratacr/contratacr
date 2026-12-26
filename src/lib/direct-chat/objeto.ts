@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { despuesDeResponder } from "@/lib/after-response";
+import { CHAT_BUCKET } from "@/lib/files/access";
 import { bucketDeVoz } from "./voz-r2";
 import { GUARDA_MS, type Diferencia, type Falla, type ObjetoDeConversacion, type Visto } from "./objeto-reglas";
 
@@ -170,7 +171,7 @@ const tieneBuzones = async (d1: D1) => (await conTope(d1.prepare("select 1 x fro
  * An account that is deleted: the objects of its conversations and what D1 keeps of them. Also with the shadow off, while there is something of it. Throws if
  * it could not be done: the deletion is tried again. Without the binding the objects empty themselves in a week.
  */
-export async function olvidarMensajes(persona: string): Promise<void> {
+export async function olvidarMensajes(persona: string, db: Db): Promise<void> {
   const { MENSAJES, DATOS_D1: d1 } = await entorno();
   if (!d1) return;
   const { results } = await conTope(d1.prepare("select conversation_id id from message_objects where client_id=?1 or professional_profile_id=?1").bind(persona).all<{ id: string }>())
@@ -179,6 +180,9 @@ export async function olvidarMensajes(persona: string): Promise<void> {
     if (MENSAJES) {
       const objeto = MENSAJES.get(MENSAJES.idFromName(id)), audios = await conTope(objeto.audios({ conversacion: id }));
       if (audios.length) { const bucket = await bucketDeVoz(); if (!bucket) throw new Error("Voice notes cleanup needs the R2 binding"); await conTope(bucket.delete(audios)); }
+      // The photos too. An object of before says the audios again, which are not files of the chat.
+      const fotos = (await conTope(objeto.audios({ conversacion: id, fotos: true }))).filter((ruta) => ruta.startsWith(`${id}/`));
+      if (fotos.length) { const { error } = await conTope((await import("@/lib/files")).fileBucket(db, CHAT_BUCKET).remove(fotos, { strict: true })); if (error) throw new Error(`Storage ${CHAT_BUCKET}: ${error.message}`); }
       await conTope(objeto.borrar());
     }
     await conTope(d1.batch(["message_objects", "message_shadow_differences", ...(await tieneBuzones(d1) ? ["message_outbox"] : [])].map((t) => d1.prepare(`delete from ${t} where conversation_id=?1`).bind(id))));
