@@ -70,7 +70,7 @@ const PREGUNTAS:[Pregunta,RegExp][]=[
  ['ya_reviso',/\b(?:ya (?:lo |la |me )?(?:revis\w*|busque|mire|vi\b|fije)|(?:already|i) (?:checked|looked)|tampoco|(?:not|isnt) there either|nada (?:tampoco|todavia))\b/],
  ['que_hago',/\b(?:(?:me |nos )?(?:pueden|podrian) (?:ustedes )?(?:ayudar\w*|hacer algo)|anything (?:that )?you(?: guys)? can do|(?:can|could) you(?: guys)? (?:help|do)|que (?:hago|hacemos|puedo hacer|se puede hacer|sigue)|y (?:ahora|entonces)$|what (?:do|can|should) (?:i|we)(?: do)?|now what|what now)\b/],
  ['dura',/\b(?:(?:cuanto|cuando|how long|how soon|when)\b.{0,34}\b(?:dura\w*|tard\w*|tiempo|takes?|until|till|aparec\w*|aparez\w*|sal(?:e|go|en|dra|ir)\b|ve(?:r|n|rse|rlo|rla)?\b|list[oa]\b|publica\w*|appear\w*|shows?|see|live|public|visible|published|up)|(?:sale|aparece) (?:de una vez|de inmediato|hoy mismo)|right away|immediately)\b/],
- ['no_aparece',/\b(?:no (?:l[oa] |me |se |l[oa]s )*(?:encuentr|hall|aparec|sal[eg]|ve[oa]?\b)\w*|(?:cant|cannot|dont|didnt|couldnt) (?:find|see)|(?:isnt|not|doesnt|didnt) (?:there|showing|show|appear\w*)|donde (?:esta|quedo|se ve)|where (?:is|did) (?:it|my)|where (?:can|do) i (?:see|find) (?:it|them|that|my)\b|donde (?:l[oa]s? )(?:veo|puedo ver|reviso))\b/],
+ ['no_aparece',/\b(?:no (?:l[oa] |me |se |l[oa]s )*(?:encuentr|hall|aparec|sal[eg]|ve[oa]?\b)\w*|(?:cant|cannot|dont|didnt|couldnt) (?:find|see)|(?:isnt|not|doesnt|didnt) (?:there|showing|show|appear\w*)|donde (?:esta|quedo|se ve)|where (?:is|did) (?:it|my)|where (?:can|do) i (?:see|find) (?:it|them|that|my)\b|donde (?:l[oa]s? )(?:veo|puedo ver|reviso|encuentro|hallo|busco))\b/],
  ['usa_mio',/\b(?:us\w*|puso|tiene|sale\w*|has|is using) (?:mis? |my |our )(?:propias? )?(?:fotos?|nombre|logo|photos?|pictures?|name|work|trabajos?)\b/],
  ['denuncia',/\b(?:denunci\w*|file a report|report it)\b/],
  ['mover',/\b(?:move|mover\w*|pasar(?:la|lo)|cambiar(?:la|lo) de)\b/],
@@ -148,6 +148,10 @@ function deLaRonda51(t:string,n:number,o:{dichos:readonly string[];lista:boolean
   if(/\b(?:empresa|empleador\w*|patron\w*|jefe|ellos|company|employer|they)\b/.test(t)&&/\b(?:se dan? cuenta|se entera\w*|sabe\w*|(?:le|les) (?:avisan|llega|dicen)|notif\w*|find out|knows?|notified|told|notice\w*|ve[n]?\b|see)\b/.test(t))return 'postulacion_retirada';
   if(/\b(?:otra ve[zs]|de nuevo|again|volver a|re ?apply|otro puesto|another (?:job|position|opening))\b/.test(t)&&/\b(?:aplic\w*|postul\w*|appl\w*|puesto|job|position|opening)\b/.test(t))return 'postulacion_otra';
  }
+ // An application they already took back, told as a fact.
+ if(n<=9&&/^(?:(?:ya|yo|i|i already|ive) )*(?:retire|quite|cancele|withdrew|have withdrawn|cancell?ed|pulled)\b.{0,16}\b(?:postulacion|aplicacion|solicitud de empleo|application)\b/.test(t))return 'postulacion_retirada';
+ // Closing the account, and the reviews: the ones they wrote, or the ones their profile got.
+ if(n<=16&&/\b(?:cuenta|account)\b/.test(t)&&/\b(?:borr\w*|elimin\w*|cierr\w*|cerr\w*|delet\w*|clos\w*|remov\w*)\b/.test(t)&&/\b(?:resenas?|opiniones|calificaciones|comentarios|reviews?|ratings?)\b/.test(t))return /\b(?:me (?:dej|pus|escrib|hic)\w*|(?:de|en|a) mi (?:negocio|perfil|local)|left (?:for )?me|on my (?:profile|business|page)|i (?:got|received))\b/.test(t)?'resenas_mias':'resenas_al_borrar';
  // The review they wrote: taking it down, or changing it.
  if(n<=12&&/\b(?:mi|my) (?:propia |own )?(?:resena|review|opinion|calificacion|comentario)\b/.test(t)&&!/\b(?:perfil|negocio|profile|business|me (?:dej|pus|escrib)\w*|left me|about me|clientes?|customers?|falsa|fake)\b/.test(t)){
   if(/\b(?:borr\w*|elimin\w*|quit\w*|delet\w*|remov\w*|take (?:it )?down)\b/.test(t))return 'resena_borrar';

@@ -63,6 +63,10 @@ test('somebody already hurt: every answer of that danger goes without an «if»'
  assert.ok(yaHerido('quedó toda mareada en el baño','inhalado'));assert.ok(!yaHerido('quedó toda mareada en el baño'));
  // A child in a tank is a closed space, with a rope or without.
  r=await turnos(['my son fell into the septic tank hole in the yard and isnt answering','should i go down with a rope'],'en');assert.ok(r[0].startsWith('Call 9-1-1 now. Do not go in'),r[0]);assert.ok(r[1].startsWith('Do not go down or in'),r[1]);
+ // Read after the reserve: far from the name, «no se mueve» still counts; a heater in a closed room is the air, not «something else».
+ assert.ok(yaHerido('mi hermano tocó un cable pelado de la lavadora y cayó al piso, no se mueve'));
+ r=await turnos(['the heater was on all night with the windows closed, my daughter wont wake up properly and i feel sick','should we just open the windows'],'en');assert.ok(r[0].startsWith('Call 9-1-1 now. Go out to fresh air'),r[0]);assert.ok(r[1].startsWith('Opening is not enough'),r[1]);
+ assert.equal(peligroDe('my water heater wont turn on, who can fix it'),null);
  // What was swallowed keeps its own.
  r=await turnos(['mi hijo se tomó un trago de cloro','¿le doy leche?']);assert.ok(r[1].startsWith('No le dé nada ni le provoque el vómito'),r[1]);
 });
@@ -112,6 +116,10 @@ test('of the site: what the reserve of round 50 still got wrong',async()=>{
  r=await turnos(['can i delete my review'],'en');assert.equal(r[0].split(' | ')[0],texto('resena_borrar','en'));
  r=await turnos(['me llegó un código al correo pero dice q es inválido']);assert.equal(r[0].split(' | ')[0],texto('codigo_invalido'));
  r=await turnos(['do you check licenses'],'en');assert.equal(r[0].split(' | ')[0],texto('revisamos','en'));
+ r=await turnos(['no quiero q se vea mi correo en el perfil','y la direccion de mi casa?','y el telefono como lo quito']);assert.equal(r[1].split(' | ')[0],texto('direccion_publica'));assert.equal(r[2].split(' | ')[0],texto('quitar_telefono'));
+ r=await turnos(['retiré mi postulación a un trabajo','la empresa se entera?','puedo aplicar otra ves']);assert.equal(r[1].split(' | ')[0],texto('postulacion_retirada'));assert.equal(r[2].split(' | ')[0],texto('postulacion_otra'));
+ r=await turnos(['si borro mi cuenta q pasa con las reseñas q yo puse']);assert.equal(r[0].split(' | ')[0],texto('resenas_al_borrar'));
+ r=await turnos(['si cierro mi cuenta las opiniones q me dejaron se borran?']);assert.equal(r[0].split(' | ')[0],texto('resenas_mias'));
  // The phone of the first one of a list is still of the list.
  r=await turnos(['ocupo un electricista en Heredia','¿y el teléfono del primero?']);assert.ok(r[1].split(' | ')[0]!==texto('quitar_telefono'),r[1]);
  for(const k of ['plan_pago','que_ayuda','solicitud_propuestas','postulacion_retirada','direccion_publica'])for(const l of ['es','en']){const x=lo(k,l,Q).text;assert.ok(x.length<330,`${k} ${x.length}`);assert.ok(!/[«»“”]/.test(x),k);}

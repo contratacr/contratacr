@@ -381,7 +381,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const delCorreo=temaFijo(crudo)?null:quienVeMiCorreo(crudo,{dichos,lista:!!m?.items.length&&!temaAbierto(dichos)});
    if(delCorreo)return Response.json({replies:[lo(delCorreo,locale,quien)],group:'general'},{headers});
    const mejor=temaFijo(String(raw.text??''))&&!/\bc[oó]digo|\bcode\b/i.test(String(raw.text??''))?null:mejorTema(String(raw.text??''),{dichos,antes:anteriores,memoria:m,quien,ctx,path:contextoDeApertura(raw.context).path});
-   const abierto=mejor||temaFijo(String(raw.text??''))?null:delTemaAbierto(String(raw.text??''),{dichos,lista:!!m?.items.length&&!temaAbierto(dichos),l:locale});
+   /* «¿Y la dirección de mi casa?» is theirs, not somebody's private data. */const loMio=temaFijo(crudo)==='privado'&&/\b(?:mi|mis|my)\b/i.test(crudo);
+   const abierto=mejor||temaFijo(String(raw.text??''))&&!loMio?null:delTemaAbierto(String(raw.text??''),{dichos,lista:!!m?.items.length&&!temaAbierto(dichos),l:locale});
    const propio=mejor||abierto?null:loSuyo(String(raw.text??''),{dichos,memoria:m,quien,l:locale});
    const suyo=mejor??(abierto?lo(abierto,locale,quien):null)??(propio&&tocaRespuesta(propio,String(raw.text??''),anteriores,true)?propio:null)??siSinPregunta(String(raw.text??''),dichos,m,locale);
    if(suyo)return Response.json({replies:[suyo],group:'general'},{headers});
