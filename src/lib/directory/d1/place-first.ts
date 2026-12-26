@@ -12,7 +12,7 @@ import {ACTIVE_MANAGER,answer,uuid} from './private-copy';
 
 /** dir_tool_authorize (282) for whoever acts as themselves: an active manager of a claimed business. */
 const MANAGES=(place:string,actor:string)=>`exists(select 1 from dir_places p where p.id=${place} and p.status<>'removed' and p.claim_status='claimed' and ${ACTIVE_MANAGER('p.id',actor)})`;
-type Part='offers'|'events';
+type Part='offers'|'events'|'about';
 const ON=(part:Part)=>`exists(select 1 from copy_state s where s.area='ficha' and s.k='${part}' and s.v='1')`;
 const WALK="(select cast(v as integer) from copy_state where area='ficha' and k='walk_run')";
 const time=(ms:number)=>value('id',new Date(ms).toISOString(),'time');
@@ -67,6 +67,17 @@ export function eventAct(actor:string,c:EventWrite,now=Date.now()):Act|null{
   answer:`select json_object('id',e.id,'title',e.title,'startsAt',e.starts_at,'endsAt',e.ends_at,'priceText',e.price_text,'description',e.description,'status',e.status,'moderationStatus',e.moderation_status,'revision',e.revision,'updatedAt',e.updated_at) from dir_events e where e.id=${EVENT}`};
 }
 
+export type AboutWrite={placeId:string;revision:number;about:string};
+/** dir_owner_place_about_write (581). Without a text the row stays, empty, until the database has taken it away: it says who did it. The same text again is answered by the database. */
+export function aboutAct(actor:string,c:AboutWrite):Act|null{
+ const about=c.about.replace(/^ +| +$/g,'');if(about&&!noLink(about))return null;
+ const next=about?c.revision+1:0,SEEN="(select a.revision from dir_place_about a where a.place_id=?1 and a.about<>'')";
+ return {act:crypto.randomUUID(),input:JSON.stringify({actor:actor.toLowerCase(),action:'about'}),keys:["json_array('dir_place_about',?1)"],args:{actor:actor.toLowerCase(),about,revision:c.revision,next},
+  when:`${ON('about')} and ${MANAGES('?1',arg('actor'))} and not exists(select 1 from dir_place_about a where a.place_id=?1 and a.revision is null) and coalesce(${SEEN},0)=${arg('revision')}${about?'':` and ${arg('revision')}>0`}`,
+  steps:[done=>`insert into dir_place_about(_k,_h,_at,_seen,place_id,about,revision) select json_array(?1),'',0,${WALK},?1,${arg('about')},${arg('next')} where ${done} on conflict(_k) do update set _h='',about=excluded.about,revision=excluded.revision`],
+  answer:`select json_object('revision',${arg('next')},'replayed',json('false'))`};
+}
+
 type Row=Record<string,unknown>;
 /** The rows of `sql` (`?1` the business, `?2` the person) for whoever manages it. null: ask the database. */
 async function ofMine(actor:string,placeId:string,part:Part,sql:string):Promise<Row[]|null>{
@@ -89,6 +100,12 @@ export async function eventsOf(actor:string,placeId:string):Promise<unknown|null
  const order=(a:unknown,b:unknown)=>String(a)<String(b)?-1:String(a)>String(b)?1:0;
  return {placeId:p.id,slug:p.slug,name:p.name,allowed:p.vertical_id!=='banking',items:rows.sort((a,b)=>order(b.starts_at,a.starts_at)||order(a.id,b.id)).map(e=>({id:e.id,title:e.title,startsAt:e.starts_at,endsAt:e.ends_at,priceText:e.price_text,
   description:e.description,status:e.status,moderationStatus:e.moderation_status,moderationReason:e.moderation_reason,revision:e.revision,updatedAt:e.updated_at}))};
+}
+/** dir_owner_place_about_read (581). */
+export async function aboutOf(actor:string,placeId:string):Promise<unknown|null>{
+ // Every column: before 0050 one that is not there would fail, and with it the rest of the copy for a while.
+ const rows=await ofMine(actor,placeId,'about','select a.* from dir_place_about a where a.place_id=?1'),a=rows?.[0];
+ return !rows||(a&&a.revision==null)?null:a?.about?{about:a.about,revision:a.revision}:{about:null,revision:0};
 }
 /** Of which business an event is, here. undefined: not known. */
 export async function placeOfEvent(eventId:string):Promise<string|undefined>{

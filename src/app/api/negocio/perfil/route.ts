@@ -5,6 +5,7 @@ import {readBusiness} from '@/lib/directory/d1/business';
 import {renewDirectoryPlace} from '@/lib/directory/d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {businessContext,shownPlaces} from '@/lib/directory/business-access';
+import {readAbout,writeAbout} from '@/lib/directory/place-write';
 import {overlappingWeekday} from '@/lib/directory/hours-overlap';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -44,7 +45,7 @@ export async function GET(req:Request){
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
  if(new URL(req.url).searchParams.get('parte')==='descripcion'){
-  const a=await db.rpc('dir_owner_place_about_read',{p_actor:actor,p_member:null,p_place:placeId});
+  const a=await readAbout(db,actor,placeId!);
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
  const r=await readBusiness(db).rpc('dir_owner_place_read',{p_actor:actor,p_member:null,p_place:placeId});
@@ -66,7 +67,7 @@ export async function POST(req:Request){
  const about=aboutSchema.safeParse(raw);
  if(about.success){
   const {action:_action,...input}=about.data;void _action;
-  const a=await writeArea('ficha',()=>db.rpc('dir_owner_place_about_write',{p_actor:actor,p_member:null,p_input:input}));
+  const a=await writeAbout(db,actor,input);
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
  const body=ownerPlaceSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');

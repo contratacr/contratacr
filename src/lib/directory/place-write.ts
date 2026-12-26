@@ -3,7 +3,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import {areaWrite,settleArea,writeLed} from '@/lib/data-d1';
 import {AREAS} from '@/lib/data-d1/areas';
 import type {Act} from '@/lib/data-d1/first';
-import type {EventWrite,OfferWrite} from './d1/place-first';
+import type {AboutWrite,EventWrite,OfferWrite} from './d1/place-first';
 
 // What whoever manages a business writes about it in Mi negocio (docs/infra/lo-del-dueno-primero-d1.md). With PLACE_D1_WRITE off (the default) the functions of the database
 // save and read it, as always. On, and with the switch of that part in D1, D1 does it first when its recent copy says that it is allowed; the rest goes to those functions. What
@@ -31,3 +31,6 @@ export async function writeEvent(db:SupabaseClient,actor:string,input:EventWrite
 const eventsInDatabase=(db:SupabaseClient,actor:string,member:string|null,placeId:string)=>db.rpc('dir_events_owner_list',{p_actor:actor,p_member:member,p_place:placeId});
 export const readEvents=(db:SupabaseClient,actor:string,placeId:string)=>own(placeId,m=>m.eventsOf(actor,placeId),()=>eventsInDatabase(db,actor,null,placeId));
 export const readEventsInPro=(db:SupabaseClient,actor:string,member:string|null,placeId:string)=>own(placeId,null,()=>eventsInDatabase(db,actor,member,placeId));
+
+export const writeAbout=(db:SupabaseClient,actor:string,input:AboutWrite&{actionId:string})=>change(input.placeId,m=>m.aboutAct(actor,input),()=>db.rpc('dir_owner_place_about_write',{p_actor:actor,p_member:null,p_input:input}));
+export const readAbout=(db:SupabaseClient,actor:string,placeId:string)=>own(placeId,m=>m.aboutOf(actor,placeId),()=>db.rpc('dir_owner_place_about_read',{p_actor:actor,p_member:null,p_place:placeId}));
