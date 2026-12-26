@@ -55,7 +55,7 @@ const STUBS = {
   "@/lib/direct-chat/cuenta-cerrada": "export const cuentaCerrada=async()=>false;",
   "@/lib/direct-chat/copia": "export const bandejaDeLaCopia=async()=>null,copiaPedida=()=>false,cuentaQueNoLee=async()=>null,hiloDeLaCopia=async()=>null;",
   "@/lib/direct-chat/voz-r2": "export const borrarNotasDeVoz=async()=>{},hostDelProyecto=()=>'x';",
-  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),requestArrivesInMessages=async()=>false;",
+  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),copiedAvailability=async()=>null,requestArrivesInMessages=async()=>false;",
   "@/lib/direct-chat/outside-app-notify": "export const usersWithFreshPush=async()=>new Set(),notifyRecipientOutsideApp=async()=>{};",
   "@/lib/files": "export const fileBucket=()=>({});", "@/lib/files/access": "export const CHAT_BUCKET='x',attachmentUrl=()=>'';",
   "@/lib/moderation/files": "export const quarantinedPaths=async()=>new Set();",

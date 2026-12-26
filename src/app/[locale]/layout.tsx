@@ -45,6 +45,7 @@ import { ProApiErrorLocalizer } from "@/components/pro/api-error-localizer";
 import { SiteFeaturesProvider } from "@/components/site-features";
 import { noResponseRulesOn } from "@/lib/contact/no-response";
 import { areasParaElNavegador } from "@/lib/realtime/areas-server";
+import { MARCA_DE_REPASO, repasoDeRespaldoEnServidor } from "@/lib/direct-chat/repaso-de-respaldo";
 import { pricesComparable } from "@/lib/directory/price-availability-server";
 import { TapFeedback } from "@/components/layout/tap-feedback";
 import { TransicionDePagina } from "@/components/util/transicion-de-pagina";
@@ -249,6 +250,7 @@ export default async function LocaleLayout({
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
       <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}) }}>
       {enTiempoReal.length > 0 && <meta name="ccr-tiempo-real" content={enTiempoReal.join(" ")} />}
+      {repasoDeRespaldoEnServidor() && <meta name={MARCA_DE_REPASO} content="1" />}
       {/* Sessions in D1 (docs/infra/sesion-en-d1.md): closing a session tells the server first. Also without a person:
           a recovery link or a sign-in without a reload opens the session after this. Off: nothing is written in the page. */}
       {sessionCopyOn() && <meta name="ccr-sesion-d1" content="1" />}

@@ -1,27 +1,48 @@
 # Lo que el sitio todavía pide a Supabase
 
-Fecha: 2026-12-25. Contado en el código, no en la base ni en el tráfico: dice **qué se pide y en qué pantalla**, no cuántas veces al día. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro, los scripts y el panel del equipo.
+Fecha: 2026-12-25. Contado en el código, no en la base ni en el tráfico: dice **qué se pide, en qué pantalla y cada cuánto lo repite el código**, no el tráfico real. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro (contado aparte en `pro-en-supabase.md`), los scripts y el panel del equipo.
 
 Fuera de esas partes hay 1 026 llamadas a tablas o funciones por su nombre (`.from("…")` y `.rpc("…")`), 243 de ellas escrituras directas sobre una tabla. Una llamada que ya tiene copia sigue escrita en el código, porque Supabase es la fuente y el respaldo.
 
 **Copia:** Sí = se lee de D1 con el área encendida. A propósito no = decide un permiso o tiene que ser del momento. No = le falta.
 
-## Los diez primeros
+## Lo que queda, por peso
 
-Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden manda para los siguientes pasos.
+Con **todo** lo construido encendido: copias, sesiones, barra, avisos primero en D1, mensajes y avisos al momento por Durable Objects, límites, eventos en grupo y tareas con una pregunta. "Por hora" es una hora de esa pantalla visible, por persona. Es lectura del código: el orden cambia si el tráfico real es otro.
 
-| # | Qué | Tabla o función | Dónde se pide | Copia |
+| # | Qué sigue pidiendo | Cuándo | Consultas | Qué hacer |
 |---|---|---|---|---|
-| 1 | Lo que cada persona tiene guardado | `saved_items`, `saved_professionals` | **toda** página con sesión (2 consultas), Favoritos, Mi panel, asistente | Lista y apagada: `favoritos-d1.md` |
-| 2 | Foto y nombre propios en la barra | `profiles`, `professionals`, `get_my_profile` | toda página con sesión (2 consultas) y el navegador, cada 5 min | La foto y el negocio, lista y apagada: `barra` (`barra-d1.md`). La cuenta completa, no: lleva cédula y teléfono |
-| 3 | Número de avisos y de mensajes sin leer | `notifications`, `direct_conversations` | toda página con sesión (2 consultas) | Avisos: con `NOTICES_D1_WRITE`, apagado (`avisos-primero-d1.md`). Mensajes: a propósito no, es del momento (`chat-d1.md`) |
-| 4 | Contactos por confirmar | `whatsapp_contact_followups` | el navegador con sesión, a lo sumo cada minuto; Mis contactos | Lista y apagada: `seguimientos-d1.md` |
-| 5 | Si el comparador tiene precios | `public_price_overview`, `price_offers_comparable` | toda página, guardado 10 min | Parte: con `PRICES_D1_READ` se ahorra la primera consulta si ningún producto está en dos lugares. La segunda necesita `price_offers_current` y `price_catalog`, que no se copian |
-| 6 | Cuántos profesionales hay por oficio y provincia | `professionals` | portada, páginas de oficio, mapa del sitio; guardado 1 h | Sí, con `PROFESSIONALS_D1_READ` |
-| 7 | Negocios por su nombre, y si la sección tiene precios | `dir_places`, `dir_place_brands`, `dir_brands`, `price_places_count` | buscador | Sí, `negocio` y `precios` |
-| 8 | Votos y reacciones de las reseñas; teléfonos para quien tiene sesión | `review_helpful_state`, `review_reaction_counts`, `professionals` | ficha profesional | Votos y reacciones: listas y apagadas, `votos-d1.md`. Teléfonos: a propósito no |
-| 9 | Ficha y perfil propios | `get_my_professional`, `get_my_profile` | Mi panel, al abrir y al volver a la pestaña | No. Va con cuentas |
-| 10 | Actividad de la cuenta, cotizaciones y soporte | `get_account_activity`, `quotes`, `support_tickets`, `support_ticket_messages` | Mi panel | Lista y apagada: `cuenta-d1.md`. No la cédula, los archivos ni las revisiones de identidad |
+| 1 | Tareas programadas | siempre, sin visitas | 2 408 al día | Es el piso (`tareas-con-una-pregunta.md`) |
+| 2 | **Mensajes o WhatsApp en el botón** (`?conApp=`) | cada minuto con un botón de escribir en pantalla: resultados, ficha, empleos, promociones; más 2 o 3 al abrirla | unas 170 por hora | **Construido y apagado:** `alcance-d1.md`. Queda en 0 |
+| 3 | Mensajes abiertos: permiso, nombre y foto de la otra persona, leídos | cada 2 minutos la lista y la conversación | 390 a 480 por hora, vuelto a contar con las escrituras; muy pocas personas a la vez | **Construido y apagado:** `mensajes-relectura.md`. Queda en 240 a 300; el repaso y el permiso se quedan |
+| 4 | Mensajes directos sin leer | toda pantalla con sesión: 1 al cargar completa y cada 2 o 3 minutos (cada 30 s sin el canal al momento). Con algo sin leer, además una escritura cada vez para marcar «recibido» | unas 24 por hora | Lo siguiente. Hoy se deja a propósito: tiene que ser del momento |
+| 5 | Cuenta completa para la barra (`get_my_profile`) | cada 5 minutos de navegar | 2 cada vez | Cuentas. La barra solo usa el rol: bastaría pedir eso |
+| 6 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 2 cada vez | Cuentas |
+| 7 | Ficha y perfil propios por adelantado | una vez por pestaña y cada vez que se abre Mi panel | 4 cada vez | Cuentas |
+| 8 | Medición de uso (`record_app_usage`) | cada pantalla, solo quien aceptó estadísticas, también sin sesión | 1, y 1 más si toca un perfil | No entra en los eventos en grupo. Se puede sumar a esa cola |
+| 9 | Comparador con precios o no | guardado 10 minutos para todos | hasta 288 al día | Pesa poco |
+| 10 | Escribir de verdad | mensajes, publicaciones, cuentas | tabla de abajo | Es la mudanza (`salida-de-supabase.md`, sección 4) |
+
+Sin sesión y sin medición, una visita pide casi 0. Una visita de diez minutos con sesión, la mitad viendo profesionales, pide unas 35: cerca de 18 son del punto 2.
+
+**Por acción,** sin contar la sesión:
+
+| Acción | Consultas | Nota |
+|---|---|---|
+| Página sin sesión, buscar, abrir un negocio | 0 | más la medición, si la aceptó |
+| Carga completa de una página con sesión | 5, o 9 si es la primera de la pestaña | 1 del punto 4, 2 del 5, 2 del 6 y, la primera vez, 4 del 7 |
+| Buscar con sesión | 2 | 0 con `alcance`. Los siguientes 20 resultados confirman además la sesión en Supabase |
+| Abrir la ficha de un profesional con sesión | 4 | 1 con `alcance`: los teléfonos, a propósito |
+| Abrir Mensajes / una conversación | 4 / 9 a 10 | |
+| Mandar un mensaje | 6 | |
+| Publicar un empleo o una promoción | 3 a 5 | `publicaciones-primero-d1.md` |
+| Publicar una solicitud / cerrarla | 4 / 7 | |
+| Enviar una propuesta / elegirla / postularse | 6 / 9 / 11 | |
+| Registrarse como profesional | unas 10 | una vez por persona; cuentas |
+| Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | sin las de cada herramienta |
+| Contratacr Pro | 4 a 5 por lectura, 6 a 7 por escritura | solo el equipo hoy; pantalla por pantalla en `pro-en-supabase.md` |
+
+**Conclusión:** fuera de cuentas, después del punto 2 solo el 4 y el 8 se repiten. El resto son acciones sueltas, y copiar más lecturas ya no cambia la cuenta: lo que sigue es la noche de la mudanza.
 
 ## Lecturas por pantalla
 
@@ -30,10 +51,10 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | Qué | Tabla o función | Copia |
 |---|---|---|
 | Oficios, provincias, cantones | catálogo | Sí, `catalogo` |
-| Persona, rol, cuenta cerrada, doble factor | `profiles` y cuentas | A propósito no |
+| Persona, rol, cuenta cerrada, doble factor | `profiles` y cuentas | Lista y apagada, `sesiones` (`sesion-en-d1.md`); nunca para el equipo, la cuenta y sus claves, pagos ni Pro |
 | Guardados | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
 | Foto y negocio propios | `profiles`, `professionals` | Lista y apagada, `barra` (`barra-d1.md`) |
-| Avisos sin leer en el armazón | `notifications` | A propósito no |
+| Avisos sin leer en el armazón | `notifications` | Con `NOTICES_D1_WRITE`, apagado (`avisos-primero-d1.md`) |
 | Lista de avisos de la campana | `notifications` | Sí, `avisos` |
 | Mensajes directos sin leer | `direct_conversations` | A propósito no |
 | Mensajes sin leer con negocios | `dir_place_threads_list` | Sí, `contactos` |
@@ -69,7 +90,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | Seguidores | `professional_follows` | No |
 | Teléfonos para quien tiene sesión | `professionals` | A propósito no: datos de contacto |
 | "Me sirvió" y reacciones | `review_helpful_state`, `review_reaction_counts` | Lista y apagada, `votos` |
-| Si recibe mensajes al momento | `user_push_tokens` | No |
+| Si recibe mensajes en la aplicación | `user_push_tokens`, `direct_conversations` | Lista y apagada, `alcance` (`alcance-d1.md`) |
 | Currículum público | `cv_documents`, `professional_cv_files` | No; es un documento |
 
 ### Ficha de negocio
@@ -143,7 +164,7 @@ Mudar las escrituras es la noche del cambio (`salida-de-supabase.md`, sección 4
 
 ## Por qué los guardados primero
 
-Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, no deciden ningún permiso y no llevan datos de contacto. Las otras cuatro son la foto y el negocio, que después se agregaron en `barra-d1.md`, y dos números que tienen que ser del momento.
+Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, no deciden ningún permiso y no llevan datos de contacto. Las otras cuatro son la foto y el negocio, que después se agregaron en `barra-d1.md`, y dos números, de los que el de avisos ya tiene camino (`avisos-primero-d1.md`).
 
 ## Cómo se volvió a contar
 
@@ -157,7 +178,7 @@ Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase
 
 | # | Qué falta | Tamaño | Estado |
 |---|---|---|---|
-| 1 | Aplicar, encender y comparar en test las 31 áreas, el directorio y los profesionales; después, en producción | M | Código listo. Nada probado con una base alojada |
+| 1 | Aplicar, encender y comparar en test las 32 áreas, el directorio y los profesionales; después, en producción | M | Código listo. Nada probado con una base alojada |
 | 2 | Lecturas que aún no tienen copia: seguidores, mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, mis vehículos y propiedades, vehículos de la versión anterior, comparador de precios, reportes | M | Sin empezar. Dos son grandes: comparador y anuncios propios |
 | 3 | **Escrituras:** que D1 mande. Cada regla que hoy pone la base (permisos por fila, disparadores, bloqueos, topes, mensajes que se envían una sola vez) pasa al servidor, con sus pruebas | L | Sin empezar. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas; unas 240 escrituras son directas |
 | 4 | Colas de correos y avisos al teléfono, y las limpiezas programadas | M | Sin empezar |
@@ -168,5 +189,5 @@ Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase
 
 - **Lo que cambia pronto:** solo el punto 1. Quita lecturas y tráfico de salida; no quita Supabase.
 - **Lo que no se sabe:** cuánto baja el uso real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el punto 1.
-- **Lo que no conviene:** seguir sumando copias pequeñas. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 31 (`area_sync_pending`); y lo que queda del punto 2 pesa poco, salvo el comparador.
+- **Lo que no conviene:** seguir sumando copias pequeñas. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 32 (`area_sync_pending`); y lo que queda del punto 2 pesa poco, salvo el comparador.
 - **Lo siguiente:** el punto 1. Después, ver las escrituras de favoritos funcionando en test (`escrituras-d1.md`), encender las de contactos y votos, y con lo medido ahí decidir la siguiente área.

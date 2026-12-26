@@ -30,7 +30,7 @@ export const STUBS = {
   "@/lib/push/notify": "export const sendNotificationPush=async()=>{globalThis.__pushes=(globalThis.__pushes??0)+1;};", "@/lib/push/worker": "export const drainPushOutbox=async()=>{};",
   "@/lib/notifications/invitar-ahora": "export const invitarAResenaAhora=async()=>{};",
   "@/lib/analytics/server-interactions": "export const recordServerInteraction=async(a,b,x)=>{globalThis.__counted?.push(x.id);};",
-  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),requestArrivesInMessages=async()=>false;",
+  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),copiedAvailability=async()=>null,requestArrivesInMessages=async()=>false;",
   "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>null;",
   "@/lib/files": "export const fileBucket=()=>({remove:async()=>({}),createSignedUrl:async(p)=>({data:{signedUrl:`signed:${p}`}})});",
   "@/lib/files/access": "export const CHAT_BUCKET='direct-message-attachments',attachmentUrl=(b,p)=>`/file/${p}`;",
@@ -99,12 +99,12 @@ export function client(who) {
   const from = (table) => {
     const where = [], args = [], order = []; let cols = "*", o = {}, max = null, single = false, change = null, added = null, upsert = false, removal = false;
     const bind = (v) => { args.push(v !== null && typeof v === "object" && !Array.isArray(v) ? JSON.stringify(v) : v); return `$${args.length}`; };
-    const condition = (name, op, v, c = name.replace(/->>(\w+)$/, "->>'$1'")) => (op === "is" && v === "null" ? `t.${c} is null` : op === "not.is" ? `t.${c} is not null` : op === "cs" ? `t.${c} @> ${bind(v.replace(/[{}]/g, "").split(","))}` : `t.${c} ${{ eq: "=", neq: "<>" }[op]} ${bind(v)}`);
+    const condition = (name, op, v, c = name.replace(/->>(\w+)$/, "->>'$1'")) => (op === "is" && v === "null" ? `t.${c} is null` : op === "not.is" ? `t.${c} is not null` : op === "cs" ? `t.${c} @> ${bind(v.replace(/[{}]/g, "").split(","))}` : `t.${c} ${{ eq: "=", neq: "<>", gte: ">=" }[op]} ${bind(v)}`);
     // The `or` of PostgREST as the routes write it: and(a.eq.x,b.is.null),c.eq.y
     const either = (text) => text.split(/,(?![^(]*\))/).map((piece) => { const all = /^and\((.*)\)$/.exec(piece); return "(" + (all ? all[1].split(",") : [piece]).map((x) => { const [c, op, ...v] = x.split("."); return op === "not" ? condition(c, "not.is") : condition(c, op, v.join(".")); }).join(" and ") + ")"; }).join(" or ");
     const add = (c, op, v) => { where.push(condition(c, op, v)); return q; };
     const q = {
-      select(c = "*", options = {}) { cols = c; o = options; return q; }, eq: (c, v) => add(c, "eq", v), neq: (c, v) => add(c, "neq", v), is: (c) => add(c, "is", "null"),
+      select(c = "*", options = {}) { cols = c; o = options; return q; }, eq: (c, v) => add(c, "eq", v), neq: (c, v) => add(c, "neq", v), gte: (c, v) => add(c, "gte", v), abortSignal: () => q, is: (c) => add(c, "is", "null"),
       not(c, op, v) { if (op === "is") return add(c, "not.is"); where.push(`not (${condition(c, op, v)})`); return q; },
       in(c, v) { where.push(`t.${c}::text = any(${bind(v)}::text[])`); return q; }, or(text) { where.push(`(${either(text)})`); return q; },
       contains(c, v) { where.push(`t.${c} @> ${bind(v)}::jsonb`); return q; },

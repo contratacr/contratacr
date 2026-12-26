@@ -4,13 +4,13 @@ import {z} from 'zod';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createClient} from '@/lib/supabase/server';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {quoteChoiceMutationSchema} from '@/lib/pro/quote-choices';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 const headers={'Cache-Control':'no-store, private'};
 const fail=(status:number,error:string)=>Response.json({error},{status,headers});
 function dbError(error:{code?:string}){return fail(error.code==='42501'?403:error.code==='P0002'?404:error.code==='40001'||error.code==='23514'?409:error.code==='22023'||error.code==='22P02'?400:503,'No se pudo completar. Revise la cotización y actualice antes de continuar.');}
-async function actor(){const user=await safeGetUser(await createClient());if(!user)return {error:fail(401,'Inicie sesión.')};const db=createAdminClient(),p=await db.from('profiles').select('role,is_disabled').eq('id',user.id).maybeSingle();if(p.error)return {error:fail(503,'No se pudo verificar la cuenta.')};if(!p.data||p.data.is_disabled||p.data.role==='admin'&&!await getApiAdmin())return {error:fail(403,'Sin acceso.')};return {user,db};}
+async function actor(){const user=await safeGetUser(await createClient());if(!user)return {error:fail(401,'Inicie sesión.')};const db=createAdminClient(),p=await proProfile(db,user.id);if(p.error)return {error:fail(503,'No se pudo verificar la cuenta.')};if(!p.data||p.data.is_disabled||p.data.role==='admin'&&!await proAdmin(p))return {error:fail(403,'Sin acceso.')};return {user,db};}
 export async function GET(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers});
  try{const access=await actor();if(access.error)return access.error;const params=new URL(req.url).searchParams;

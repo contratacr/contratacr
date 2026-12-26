@@ -158,8 +158,16 @@ jobs:
       SESSIONS_D1_READ: ${{ vars.SESSIONS_D1_READ }}
       BAR_D1_SYNC: ${{ vars.BAR_D1_SYNC }}
       BAR_D1_READ: ${{ vars.BAR_D1_READ }}
+      REACH_D1_SYNC: ${{ vars.REACH_D1_SYNC }}
+      REACH_D1_READ: ${{ vars.REACH_D1_READ }}
       # The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md), off unless 1.
       CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
+      # An open conversation is read again without what is not needed (docs/infra/mensajes-relectura.md), off unless 1.
+      CHAT_LEAN_REREAD: ${{ vars.CHAT_LEAN_REREAD }}
+      # The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md), off unless 1.
+      PRO_PERMISSION_ONE_QUESTION: ${{ vars.PRO_PERMISSION_ONE_QUESTION }}
+      # Mensajes open with both realtime channels down reads again every 30 s (docs/infra/mensajes-repaso-de-respaldo.md), off unless 1.
+      CHAT_FALLBACK_POLL: ${{ vars.CHAT_FALLBACK_POLL }}
       # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): one switch per area, off unless 1. Without any of them its
       # Worker is not deployed and scripts/cloudflare/realtime-binding.mjs changes nothing.
       TIEMPO_REAL_AVISOS: ${{ vars.TIEMPO_REAL_AVISOS }}

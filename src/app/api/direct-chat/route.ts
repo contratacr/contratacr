@@ -3,7 +3,7 @@ import { fileBucket } from "@/lib/files";
 import { attachmentUrl, CHAT_BUCKET as ATTACHMENT_BUCKET } from "@/lib/files/access";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
-import { contactAvailability, requestArrivesInMessages } from "@/lib/direct-chat/availability";
+import { contactAvailability, copiedAvailability, requestArrivesInMessages } from "@/lib/direct-chat/availability";
 import { nombreVisible } from "@/lib/display-name";
 import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { borrarNotasDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
@@ -24,6 +24,7 @@ import { keyOfAnotherMessage, sendDirectMessage, sendKey, surelyNotSaved } from 
 import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
 import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
 import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
+import { porMarcar, relecturaCorta, sinFila, visibles as losVisibles } from "@/lib/direct-chat/relectura";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { quarantinedPaths } from "@/lib/moderation/files";
@@ -121,11 +122,19 @@ function normalizeAttachments(value: unknown, conversationId: string, senderId: 
   });
 }
 
-async function signMessageAttachments(db: ReturnType<typeof createAdminClient>, rows: DirectMessageRow[]) {
-  return Promise.all(rows.map(async (row) => {
-    const refs = normalizeAttachments(row.attachment_urls, row.conversation_id, row.sender_id);
+/** `deUnaVez` (relectura.ts): the files held back are asked once for the whole conversation, not once per message. Same answer. */
+async function signMessageAttachments(db: ReturnType<typeof createAdminClient>, rows: DirectMessageRow[], deUnaVez = false) {
+  const porFila = rows.map((row) => normalizeAttachments(row.attachment_urls, row.conversation_id, row.sender_id));
+  let retenidos: Set<string> | null = null;
+  if (deUnaVez) {
+    const rutas = [...new Set(porFila.flat().map((a) => a.path))];
+    retenidos = new Set();
+    for (let i = 0; i < rutas.length; i += 100) for (const ruta of await quarantinedPaths(db, ATTACHMENT_BUCKET, rutas.slice(i, i + 100))) retenidos.add(ruta);
+  }
+  return Promise.all(rows.map(async (row, i) => {
+    const refs = porFila[i]!;
     if (!refs.length) return { ...row, attachment_urls: [] };
-    const quarantined = await quarantinedPaths(db,ATTACHMENT_BUCKET,refs.map(a=>a.path));
+    const quarantined = retenidos ?? await quarantinedPaths(db,ATTACHMENT_BUCKET,refs.map(a=>a.path));
     const signed = await Promise.all(refs.map(async (attachment) => {
       if(quarantined.has(attachment.path)) return { ...attachment,url:null };
       const own = attachmentUrl(ATTACHMENT_BUCKET, attachment.path);
@@ -243,6 +252,8 @@ export async function GET(req: Request) {
   const conApp = searchParams.get("conApp");
   if (conApp) {
     const ids = [...new Set(conApp.split(",").map((v) => v.trim()).filter(Boolean))].slice(0, 60);
+    const copiado = await copiedAvailability(user.id, ids);
+    if (copiado) return NextResponse.json({ conApp: copiado }, { headers: { "Cache-Control": "private, no-store" } });
     const { data: filas, error } = await db.from("professionals").select("id, profile_id").in("id", ids);
     try {
       if (error) throw error;
@@ -268,9 +279,12 @@ export async function GET(req: Request) {
   const porCopia = copiaPedida(searchParams);
   const id = searchParams.get("id");
   if (id) {
+    // Asked beside the first read, so it adds no wait; it is only looked at after the permission below (docs/infra/mensajes-relectura.md).
+    const cortaPedida = relecturaCorta();
     const { data } = await db.from("direct_conversations")
       .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
       .eq("id", id).maybeSingle();
+    const corta = await cortaPedida;
     const conversation = data as ConversationRow | null;
     const deletedForParticipant = conversation && (conversation.client_id === user.id
       ? conversation.client_deleted_at
@@ -278,25 +292,28 @@ export async function GET(req: Request) {
     if (deletedForParticipant) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
     if (!conversation || !participant(conversation, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
     const otraParte = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
+    // The browser has this row in its list and asks only for the messages: the names and the notices of the row are not asked again.
+    const conFila = !(corta && sinFila(searchParams));
+    const fila = async () => (conFila ? (await enrichConversations(db, [conversation]))[0] : undefined);
     // The history from the copy: only when opening it would mark nothing, so this answer writes nothing (chat-d1.md).
     if (porCopia) {
       const { marcoVisto, veoVistos } = await confirmaciones(db, user.id, otraParte);
       const copiados = await hiloDeLaCopia(conversation, user.id, marcoVisto, veoVistos);
       if (copiados) {
-        const [enriched] = await enrichConversations(db, [conversation]);
+        const enriched = await fila();
         const visibles = (copiados as unknown as DirectMessageRow[]).map((m) => (!veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m));
-        return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, visibles), vistos: veoVistos });
+        return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, visibles, corta), vistos: veoVistos });
       }
     }
     // reply_to_id (migración 228): sin la columna se piden los mensajes sin
     // cita, en vez de dejar el chat entero sin cargar.
     const COLUMNAS = "id, conversation_id, sender_id, body, attachment_urls, read_at, delivered_at, created_at, edited_at, deleted_at";
-    const pedirMensajes = (columnas: string) => db.from("direct_messages")
-      .select(columnas)
-      .eq("conversation_id", id)
-      // Lo que esta persona eliminó «para mí» no le vuelve a llegar.
-      .not("hidden_for", "cs", `{${user.id}}`)
-      .order("created_at", { ascending: true });
+    const pedirMensajes = (columnas: string) => {
+      // Lo que esta persona eliminó «para mí» no le vuelve a llegar. `corta`: they are read too, only to know what is left to mark, and
+      // taken out below; who hid each one never leaves the server.
+      const consulta = db.from("direct_messages").select(corta ? `${columnas}, hidden_for` : columnas).eq("conversation_id", id);
+      return (corta ? consulta : consulta.not("hidden_for", "cs", `{${user.id}}`)).order("created_at", { ascending: true });
+    };
     // card (migración 660): las tarjetas de postulación y de cotización. Sin la
     // columna se piden los mensajes sin tarjeta.
     // Notas de voz (migración 776): sin las columnas, el chat carga como antes.
@@ -305,10 +322,14 @@ export async function GET(req: Request) {
     if (error && /card/.test(error.message)) ({ data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id`));
     if (error && /reply_to_id/.test(error.message)) ({ data: messages, error } = await pedirMensajes(COLUMNAS));
     if (error) return respuestaDeFallo(req, "direct-chat", error);
+    // An update that would change no row is not sent: it is decided with every message of the conversation, also the hidden ones.
+    const sinLeer = conversation.client_id === user.id ? conversation.client_unread_count : conversation.professional_unread_count;
+    const falta = corta ? porMarcar((messages ?? []) as unknown as Record<string, unknown>[], user.id, sinLeer) : { leer: true, recibir: true, contar: true };
+    if (corta) messages = losVisibles((messages ?? []) as unknown as Record<string, unknown>[], user.id) as unknown as typeof messages;
     const { marcoVisto, veoVistos } = await confirmaciones(db, user.id, otraParte);
     const readAt = new Date().toISOString();
     const [{ error: readError }, , { error: unreadError }] = await Promise.all([
-      marcoVisto
+      marcoVisto && falta.leer
         ? db.from("direct_messages")
           .update({ read_at: readAt })
           .eq("conversation_id", id)
@@ -317,14 +338,18 @@ export async function GET(req: Request) {
         : Promise.resolve({ error: null }),
       // Visto implica recibido: si nunca pasó por «recibido» (quien lee desde
       // un aviso sin haber abierto antes la app), se marca a la vez.
-      db.from("direct_messages")
-        .update({ delivered_at: readAt })
-        .eq("conversation_id", id)
-        .neq("sender_id", user.id)
-        .is("delivered_at", null),
-      db.from("direct_conversations").update(conversation.client_id === user.id
-        ? { client_unread_count: 0 }
-        : { professional_unread_count: 0 }).eq("id", id),
+      falta.recibir
+        ? db.from("direct_messages")
+          .update({ delivered_at: readAt })
+          .eq("conversation_id", id)
+          .neq("sender_id", user.id)
+          .is("delivered_at", null)
+        : Promise.resolve({ error: null }),
+      falta.contar
+        ? db.from("direct_conversations").update(conversation.client_id === user.id
+          ? { client_unread_count: 0 }
+          : { professional_unread_count: 0 }).eq("id", id)
+        : Promise.resolve({ error: null }),
     ]);
     if (readError || unreadError) {
       return respuestaDeFallo(req, "direct-chat", readError ?? unreadError);
@@ -335,11 +360,11 @@ export async function GET(req: Request) {
     if (visto || nuevos.some((m) => !m.delivered_at)) avisar(otraParte, { tema: "chat", que: visto ? "visto" : "recibido", c: id, a: Date.parse(readAt) });
     if (Number(conversation.client_id === user.id ? conversation.client_unread_count : conversation.professional_unread_count) > 0) avisarBandeja(user.id, id);
     compararConObjeto(conversation, user.id, (messages ?? []) as unknown as Record<string, unknown>[]);
-    const [enriched] = await enrichConversations(db, [conversation]);
+    const enriched = await fila();
     const visibles = ((messages ?? []) as unknown as DirectMessageRow[]).map((m) => (
       !veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m
     ));
-    return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, visibles), vistos: veoVistos });
+    return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, visibles, corta), vistos: veoVistos });
   }
   // El globo de Mensajes: una lectura. Marca «recibido» igual que la lista, porque la app de esta persona ya se enteró.
   if (searchParams.get("conteo")) {
