@@ -7,6 +7,7 @@ import { PromotionHistory } from "@/components/pro/promotion-history";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { QuoteBlock } from "@/components/quotes/quote-block";
 import { noInsistirArriba } from "@/lib/ir-al-inicio";
+import { regresoPorHistorial } from "@/lib/volver-por-historial";
 import { cargarCotizaciones } from "@/lib/quotes-store";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -125,7 +126,10 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
     params.set("etapa", projectFilter);
     return encodeURIComponent(`${pathname}?${params.toString()}`);
   })();
-  const [expandedProject, setExpandedProject] = useState<string | null>(null);
+  // Back from the request opened from this list: RouteScrollReset puts the list at its height, with that card already open.
+  // Opening it later, or sliding to the card of `?project=` again, moved the list a second time.
+  const [abiertoAlVolver] = useState(() => (regresoPorHistorial() ? searchParams.get("project") : null));
+  const [expandedProject, setExpandedProject] = useState<string | null>(abiertoAlVolver);
   const [showPublish, setShowPublish] = useState(false);
   // null = todavía no se sabe cuántos proyectos con profesionales hay: sin saberlo no se escribe «no tiene solicitudes».
   const [linkedProjects, setLinkedProjects] = useState<number | null>(null);
@@ -204,7 +208,7 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
       targetProjectHandledRef.current = true;
       setProjectFilter(proyectoPublicacionBucket(project.status));
       setExpandedProject(projectId);
-      scrollTimer = window.setTimeout(() => { noInsistirArriba(); return document.getElementById(`project-${projectId}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 80);
+      if (projectId !== abiertoAlVolver) scrollTimer = window.setTimeout(() => { noInsistirArriba(); return document.getElementById(`project-${projectId}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }, 80);
     }, 0);
     return () => { window.clearTimeout(id); if (scrollTimer !== undefined) window.clearTimeout(scrollTimer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
