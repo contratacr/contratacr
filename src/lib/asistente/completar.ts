@@ -1,7 +1,7 @@
 import {pideFactura,temaDeCuenta} from '@/lib/asistente/limites';
 import {noEraEso} from '@/lib/asistente/correccion';
 import {objetivoDe} from '@/lib/asistente/objetivo';
-import {conLugar,esNombreDeLugar,lugarDe,lugarDudoso,lugarEnFrase,planBusqueda,type LugarDudoso} from '@/lib/asistente/tools/buscar/entender';
+import {conLugar,esNombreDeLugar,lugarDe,lugarDudoso,lugarEnFrase,planBusqueda,yaAclarado,type LugarDudoso} from '@/lib/asistente/tools/buscar/entender';
 
 /**
  * A message that only means something after the one before, written in full: «Poás» after «un plomero en San Pedro», «y también el correo»
@@ -68,9 +68,9 @@ export function completar(text:string,antes:readonly string[],idioma:'es'|'en'):
 /** The whole conversation, the last messages read with the ones before. */
 export const completarTodos=(mensajes:readonly string[],idioma:'es'|'en'):string[]=>mensajes.reduce<string[]>((l,m,i)=>[...l,i<mensajes.length-6?m:completar(m,l,idioma)],[]);
 /** The place has to be asked: its name is in several cantons and nothing says which. `cerca`: where the last search was. */
-export function lugarPorPreguntar(text:string,idioma:'es'|'en',cerca?:string,/** As it was written. */escrito=text):{texto:string}|LugarDudoso|null{
+export function lugarPorPreguntar(text:string,idioma:'es'|'en',cerca?:string,/** As it was written. */escrito=text,/** What was said on both sides: which of them it is was already settled. */dicho:readonly string[]=[]):{texto:string}|LugarDudoso|null{
  const d=lugarDudoso(text);if(!d)return null;
  const zona=cerca?lugarDe(cerca):null,suyo=zona?.cantonId?d.sitios.find(l=>l.cantonId===zona.cantonId):null;
- if(suyo)return {texto:conLugar(text,d.frase,suyo.etiqueta)};
+ const ya=suyo??yaAclarado(d,dicho);if(ya)return {texto:conLugar(text,d.frase,ya.etiqueta)};
  return d.habitual&&(!lugarSolo(escrito,idioma)||/\b(?:en|por|de|in|near|around|at)\b/i.test(escrito))?null:d;
 }

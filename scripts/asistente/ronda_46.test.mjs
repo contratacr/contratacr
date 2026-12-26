@@ -14,6 +14,17 @@ const {flujoDe}=await import(src+'flujos/registro.ts'),{vaALaHerramienta}=await 
 const turnos=async(textos,l='es')=>(await charla(ruta,textos,l)).map(x=>x.texto);
 
 const NO_LE_TOCA={
+ 'lo:negocio_viejo':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:negocio_ubicacion':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:negocio_lugar':['quién repara lavadoras','ocupo uno para mañana','how much for a haircut'],
+ 'lo:negocio_traspaso':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:cv_corregir':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:postulacion_otra':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:mensaje_visto':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:mensaje_sin_respuesta':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:foto_cuantas':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:foto_quitar':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
+ 'lo:precio_visita':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
  'lo:solicitud_fotos':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
  'lo:negocio_fotos':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],
  'lo:negocio_cambio':['quién repara lavadoras','ocupo uno en Tibás','how much is a haircut'],

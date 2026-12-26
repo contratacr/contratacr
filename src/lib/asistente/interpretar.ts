@@ -8,6 +8,7 @@ import {TEMAS,temaDeFicha,type TemaDeFicha} from '@/lib/asistente/tools/general/
 import {rawToolCalls} from '@/lib/asistente/registry';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
 import {DE_LO_SUYO,preguntaDeTemas,temaValido,type Tema} from '@/lib/asistente/temas';
+import {PELIGROS,PIDE_PELIGRO,peligroValido,type Peligro} from '@/lib/asistente/peligro';
 import type {Memoria} from '@/lib/asistente/memoria';
 import type {Turno} from '@/lib/asistente/respuesta';
 
@@ -307,15 +308,16 @@ Use buscar solo si claramente pide otra cosa distinta al formulario.`;
 const cadena=(description:string,opciones?:readonly string[])=>({type:'string',description,...(opciones?{enum:opciones}:{})});
 
 export type Pedido={text:string;turnos:readonly Turno[];memoria:Memoria|null;flujo:FlujoAbierto|null;/** The topics it may choose, in the same question (temas.ts). None = the question of always. */temas?:readonly Tema[]};
+const leePeligro=(p:Pedido)=>!p.flujo;
 export function mensajesPara(p:Pedido){
  const m=p.memoria,contexto=[
   ...(p.turnos.length?[`Conversación anterior:\n${p.turnos.slice(-6).map(t=>`${t.role==='user'?'Persona':'Asistente'}: ${t.content.replace(/\s+/g,' ').slice(0,200)}`).join('\n')}`]:[]),
   ...(m?[`Última búsqueda: ${m.input.que??m.input.puesto??m.input.servicio??m.input.tema??''}${m.input.lugar?` en ${m.input.lugar}`:''}.${m.items.length?` Lista mostrada:\n${m.items.map((x,i)=>`${i+1}. ${x.title}`).join('\n')}`:' Sin resultados.'}`]:[]),
   ...(p.flujo?[`Formulario abierto: ${p.flujo.titulo}.\nDatos anotados: ${p.flujo.llenos.map(d=>`${d.nombre} = ${d.valor.replace(/\s+/g,' ').slice(0,80)}`).join('; ')||'ninguno'}.\n${p.flujo.otros.length?`Campos vacíos: ${p.flujo.otros.join('; ')}.\n`:''}${p.flujo.campo?`Pregunta pendiente (${p.flujo.campo}): ${p.flujo.pregunta.slice(0,200)}${p.flujo.opciones.length?`\nOpciones: ${p.flujo.opciones.join(' | ')}`:''}`:'El resumen está listo para confirmar.'}`]:[]),
  ];
- return [{role:'system',content:SISTEMA+(p.flujo?SISTEMA_FLUJO:'')+(p.temas?.length?preguntaDeTemas(p.temas):'')},{role:'user',content:`${contexto.length?`${contexto.join('\n\n')}\n\n`:''}Último mensaje de la persona: ${p.text.slice(0,600)}`}];
+ return [{role:'system',content:SISTEMA+(p.flujo?SISTEMA_FLUJO:'')+(leePeligro(p)?`\n${PIDE_PELIGRO}`:'')+(p.temas?.length?preguntaDeTemas(p.temas):'')},{role:'user',content:`${contexto.length?`${contexto.join('\n\n')}\n\n`:''}Último mensaje de la persona: ${p.text.slice(0,600)}`}];
 }
-const herramienta=(conFlujo:boolean,conTemas=false)=>({type:'function',function:{name:'interpretar',description:'Qué quiere la persona con su último mensaje.',parameters:{type:'object',properties:{
+const herramienta=(conFlujo:boolean,conTemas=false,conPeligro=false)=>({type:'function',function:{name:'interpretar',description:'Qué quiere la persona con su último mensaje.',parameters:{type:'object',properties:{
  accion:cadena('Una de la lista.',conFlujo?[...ACCIONES,...DE_FLUJO]:conTemas?[...ACCIONES,DE_LO_SUYO]:ACCIONES),
  servicio:cadena('Solo con buscar: oficio o tipo de lugar que resuelve la necesidad. Vacío si es el mismo de antes.'),
  zona:cadena('Solo con buscar: lugar de Costa Rica que la persona escribió. Vacío si no lo dijo.'),
@@ -324,9 +326,10 @@ const herramienta=(conFlujo:boolean,conTemas=false)=>({type:'function',function:
  numero:cadena('Posición en la lista, si habla de uno. Vacío si no se sabe.'),
  tema:cadena('Qué quiere saber de ese.',['general',...TEMAS,'otro']),
  sobre:cadena('Solo con pregunta_contratacr.',[...Object.keys(SOBRE),...Object.keys(DEL_SITIO)]),
+ ...(conPeligro?{peligro:cadena('"no", o el tipo de peligro.',['no',...PELIGROS])}:{}),
  ...(conTemas?{fijo:cadena(`Solo con ${DE_LO_SUYO}: el id exacto del tema, o "ninguno".`)}:{}),
  ...(conFlujo?{campo:cadena('Nombre del dato que cambia.'),valor:cadena('El dato, con las palabras de la persona.')}:{}),
-},required:['accion','servicio','zona']}}});
+},required:['accion','servicio','zona',...(conPeligro?['peligro']:[])]}}});
 
 /** The document has to be in the person's words. */
 const nombraDocumento=(text:string)=>/\b(?:factur\w*|recibos?|cotiz\w*|cotic\w*|proforma|curric\w*|cv|hoja de vida|carta|emplead\w*|emple\w*|vacante|invoices?|receipts?|quotes?|estimates?|resume|letter|job|vacancy|hire|hiring)\b/.test(fold(text))||pideFactura(text);
@@ -389,13 +392,13 @@ export function validar(args:unknown,p:Pedido):Accion|null{
   default:return null;
  }
 }
-export type Interpretacion={accion:Accion|null;ms:number;in:number;out:number};
+export type Interpretacion={accion:Accion|null;/** Somebody may get hurt, as the same reading says. */peligro:Peligro|null;ms:number;in:number;out:number};
 /** One call, with its own short wait. null = no model, late or an answer that cannot be used: the rules go on. */
 export async function interpretar(p:Pedido,run:AiRunner,env:Record<string,string|undefined>={}):Promise<Interpretacion>{
  const {model,extra}=chooseModel('crear',env),t0=Date.now();let reloj:ReturnType<typeof setTimeout>|undefined;
  try{
-  const r=await Promise.race([run(model,{...extra,messages:mensajesPara(p),tools:[herramienta(!!p.flujo,!!p.temas?.length)],temperature:0,max_tokens:MAX_TOKENS}),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ESPERA_MS);})]);
+  const r=await Promise.race([run(model,{...extra,messages:mensajesPara(p),tools:[herramienta(!!p.flujo,!!p.temas?.length,leePeligro(p))],temperature:0,max_tokens:MAX_TOKENS}),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ESPERA_MS);})]);
   const crudo=r?rawToolCalls(r)[0]?.args:null,args=typeof crudo==='string'?JSON.parse(crudo) as unknown:crudo,u=((r??{}) as {usage?:{prompt_tokens?:number;completion_tokens?:number}}).usage;
-  return {accion:validar(args,p),ms:Date.now()-t0,in:u?.prompt_tokens??0,out:u?.completion_tokens??0};
- }catch{return {accion:null,ms:Date.now()-t0,in:0,out:0};}finally{clearTimeout(reloj);}
+  return {accion:validar(args,p),peligro:!leePeligro(p)?null:peligroValido((args as {peligro?:unknown}|null)?.peligro),ms:Date.now()-t0,in:u?.prompt_tokens??0,out:u?.completion_tokens??0};
+ }catch{return {accion:null,peligro:null,ms:Date.now()-t0,in:0,out:0};}finally{clearTimeout(reloj);}
 }

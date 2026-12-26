@@ -125,6 +125,14 @@ const conSuCanton=(l:Lugar):Lugar=>({...l,etiqueta:`${l.etiqueta}, ${l.canton===
 /** The exact name of a place, not a word that looks like one («gracias» is not Grecia). */
 export const esNombreDeLugar=(t:string)=>!!APODOS[fold(t)]||!!POBLADOS[fold(t)]||!!exacto(t,false);
 export type LugarDudoso={/** As it is called: «San Rafael». */nombre:string;/** As it is in the folded text, with its province if it was said. */frase:string;sitios:Lugar[];/** The one it nearly always is. */habitual:Lugar|null};
+/** «Puerto Viejo, Talamanca» was already said in the chat, by either side: that one from there on. Two of them, or none: null. */
+export function yaAclarado(d:LugarDudoso,dicho:readonly string[]):Lugar|null{
+ for(const x of [...dicho].reverse()){
+  const t=fold(x);if(!t.includes(fold(d.nombre)))continue;
+  const l=d.sitios.filter(s=>t.includes(fold(s.etiqueta))||t.includes(`${fold(d.nombre)} de ${fold(s.canton??'')}`)||t.includes(`${fold(d.nombre)} ${fold(s.canton??'')}`));if(l.length===1)return l[0]!;
+ }
+ return null;
+}
 /** «San Rafael» is in twelve cantons: which ones it can be. null = no place, or only one with that name. */
 export function lugarDudoso(text:string):LugarDudoso|null{
  const hit=lugarEnFrase(text)??(fold(text).split(' ').length<=4?lugarEnFrase(`en ${text}`):null);if(!hit)return null;

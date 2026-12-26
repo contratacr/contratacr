@@ -4,6 +4,7 @@ import type {Accion} from '@/lib/asistente/interpretar';
 import type {Memoria} from '@/lib/asistente/memoria';
 import {certezaDe,objetivoDe,palabrasDe,raizDe} from '@/lib/asistente/objetivo';
 import {pidePrecio} from '@/lib/asistente/limites';
+import {leerEstado} from '@/lib/asistente/ya-lo-hizo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
 /**
@@ -73,16 +74,24 @@ export function evidenciaDe(cat:string,text:string,l:'es'|'en'):Evidencia{
  if(!dice.length)return null;
  return dice.some(w=>v.has(raizDe(w)))?'suya':DEL_SITIO.test(fold(text))?null:'algo';
 }
+/** Who works with computers, sites and accounts: what the site itself is made of. */
+const TECNOLOGIA=/^(?:ti|servicios de ti|consultoria ti|soporte tecnico|desarrollo (?:web|de apps.*|de software)|programacion|ciberseguridad|redes e internet|redes informaticas|diseno web|licencias de software|reparacion de (?:computadoras|celulares)|marketing digital|redes sociales)$/;
+const TRATA_DEL_SITIO=(x:string)=>DEL_SITIO.test(fold(x))||(e=>!!e&&e.estado!=='quiere')(leerEstado(x));
+/** The post office, not somebody's email. */
+const OFICINA_DE_CORREOS=/\b(?:correos|oficina|sucursal|paquetes?|cartas?|encomiendas?|estampillas?|apartado|casillero|post office|post|mail (?:a|my|this)|package|parcel|letter|stamps?)\b/;
+/** With their account, their page or anything of the site in the talk, that trade needs to be asked for by its word: «ya lo guardé dos veces» is about the page. */
+const dejaTecnologia=(cat:string,text:string,antes:readonly string[],l:'es'|'en',abierto=false)=>!TECNOLOGIA.test(fold(cat))||!abierto&&![...antes.slice(-4),text].some(TRATA_DEL_SITIO)||(PIDE.test(fold(text))||SE_CONTRATA.test(fold(text)))&&evidenciaDe(cat,text,l)==='suya'||antes.slice(-4).some(x=>SE_CONTRATA.test(fold(x))&&evidenciaDe(cat,x,l)==='suya');
 /** Whether this message, or the need the chat comes with, names it. A message that names nothing («en Heredia», «quién lo hace») is about the last one that did. */
 export function nombraEso(que:string,text:string,antes:readonly string[],l:'es'|'en'):boolean{
- const cat=nombreDe(que);if(evidenciaDe(cat,text,l))return true;
+ const cat=nombreDe(que);if(!dejaTecnologia(cat,text,antes,l)||fold(cat)==='correos'&&!OFICINA_DE_CORREOS.test([text,...antes.slice(-2)].map(fold).join(' ')))return false;
+ if(evidenciaDe(cat,text,l))return true;
  if(DEL_SITIO.test(fold(text)))return false;
  // «Just find me one in Santa Ana»: the one of before, though something of the site was said in between.
  if(PIDE.test(fold(text))&&antes.slice(-4).some(x=>evidenciaDe(cat,x,l)))return true;
  const suya=antes.slice(-4).findLast(x=>loNombrado(x).length>0||DEL_SITIO.test(fold(x)));
  return !!suya&&evidenciaDe(cat,suya,l)!==null;
 }
-const nombraTrasElSitio=(que:string,text:string,antes:readonly string[],l:'es'|'en')=>evidenciaDe(nombreDe(que),text,l)==='suya'||PIDE.test(fold(text))&&nombraEso(que,text,antes,l);
+const nombraTrasElSitio=(que:string,text:string,antes:readonly string[],l:'es'|'en')=>dejaTecnologia(nombreDe(que),text,antes,l,true)&&(evidenciaDe(nombreDe(que),text,l)==='suya'||PIDE.test(fold(text))&&nombraEso(que,text,antes,l));
 /** They ask for somebody or for something more. */
 const PIDE=/\b(?:busc(?:o|amos|ando|a|ame|ueme)|ocup(?:o|amos|aria)|necesit(?:o|amos|aria)|quier(?:o|emos)|quisiera|tambien|ademas|aparte|de paso|otra cosa|(?:mejor|entonces|ahora|digo) (?:un[oa]?|el|la|alguien)|hay (?:un|una|algun|alguna|alguien|quien)|quien(?:es)?|alguien|donde|need|want|looking for|find|also|as well|another thing|instead|forget|who|anyone|someone|somebody|where|what about|how about|is there|are there)\b/;
 const PIDE_ALGO=/\b(?:comprar|busco|ocupo|necesito|(?:un )?lugar (?:para|donde)|quien (?:me )?\w+|buy|looking for|i need|a place (?:to|for)|someone to|(?:o|or) (?:al menos|por lo menos|at least))\b/;

@@ -29,14 +29,14 @@ test('the danger goes first, once, and the list, the service and the place stay'
  assert.match(r[0],/^Antes que nada: no lo toque.*9-1-1[\s\S]*Electricidad/);assert.match(r[1],/^Electricidad en Heredia/);assert.match(r[2],/^No lo use ni lo toque/);assert.match(r[3],/^Electricidad en Heredia/);
  r=await turnos(['water is dripping through my ceiling light','we are in Heredia','should i turn the power off'],'en');
  assert.match(r[0],/^First of all: do not touch/);assert.match(r[2],/^Yes, cut the power at the breakers if you can get there without stepping in water/);
- r=await turnos(['huele a gas en mi cocina','ya cerré el cilindro']);assert.match(r[0],/^Antes que nada: no encienda ni apague/);assert.match(r[1],/^Bien\. Quédense afuera/);
+ r=await turnos(['huele a gas en mi cocina','ya cerré el cilindro']);assert.match(r[0],/^Antes que nada: salgan todos del lugar, sin encender ni apagar/);assert.match(r[1],/^Bien\. Quédense afuera/);
  r=await turnos(['mi chiquito se tomo cloro','esta bien, no llora','lo hago vomitar?']);for(const x of r)assert.match(x,/9-1-1/);
  for(const t of ['me corte la mano y no para la sangre','se golpeo la cabeza y esta vomitando'])assert.match((await turnos([t]))[0],/^Esto puede ser una emergencia/,t);
  assert.match((await turnos(['me queme con aceite']))[0],/hospitales[\s\S]*9-1-1/);
 });
 test('safety texts: only 9-1-1, short, with "usted"',()=>{
  for(const l of ['es','en'])for(const x of solasDePeligro(l)){assert.ok(x.length<330,x);assert.doesNotMatch(x,/[«»“”]|\b(?:tú|debes|puedes|llama al)\b/,x);assert.doesNotMatch(x.replace(/9-1-1/g,''),/\d{3}/,x);}
- assert.match(avisoDeSeguridad('gas','es'),/salga del lugar/);
+ assert.match(avisoDeSeguridad('gas','es'),/salgan todos del lugar/);
 });
 test('what was done, wanted or failed is read in one place',()=>{
  for(const [t,cosa,estado] of [['ya mande mi curriculum a un empleo','postulacion','hecho'],['puse mi negocio la semana pasada','negocio','hecho'],['subi un empleo para mi soda','empleo','hecho'],["can't sign in with google",'acceso','fallo'],['no me deja subir las fotos de mi perfil','foto','fallo'],['mande propuesta a un cliente','propuesta','hecho']])

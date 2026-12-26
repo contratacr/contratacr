@@ -65,6 +65,11 @@ export function sinPrecio(pregunta:string,trabajos:readonly {es:string;en:string
  const palabras=pregunta.match(/[\p{L}\p{N}]+/gu)??[],n=plana.split(' ').length,k=palabras.findIndex((_,x)=>normalizeText(palabras.slice(x,x+n).join(' '))===plana);
  return k<0?plana:palabras.slice(k,k+n).join(' ').toLowerCase();
 }
+/** The job of that guide that is only going to look («visita de diagnóstico», «revisión a domicilio», «consulta»), when it has one. */
+export function trabajoDeVisita(servicio:string,locale:'es'|'en'):string|null{
+ const id=categoriaDe(servicio,locale)?.id??servicio,guia=(resumen as unknown as Record<string,Guia>)[canonicalServiceId(EN_OTRA_GUIA[id]?.[0]??id)];if(!guia||EN_OTRA_GUIA[id])return null;
+ return [...guia.ranges,...guia.others].find(j=>/^(?:visita de|revision a domicilio|consulta|primera consulta)\b/.test(normalizeText(j.es)))?.es??null;
+}
 export default defineTool({
  name:'ver_precios',
  group:'buscar',
