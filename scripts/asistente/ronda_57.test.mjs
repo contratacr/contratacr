@@ -40,6 +40,14 @@ test('a sum is right or is not given',async()=>{
  const x=await ultimo(['sumeme esto: vendi 3 mesas a 20 mil cada una y 40 mil por dos sillas']);assert.doesNotMatch(x,/140[. ]?000/);
  const y=await ultimo(['cuanto es 4 cuartos a 25 mil cada uno']);assert.match(y,/100[.,\s]?000/);
 });
+test('after a sum they are still telling the quote: a name is not a place',()=>van([
+ ['es',['hacer una cotización','son 4 llantas a 55 mil cada una','Raúl Pérez'],/directamente en la herramienta/,/Zeled[oó]n|Llantas y aros/],
+ ['es',['hacer una cotización','son 4 llantas a 55 mil cada una','adelanto de cien mil colones para pedirlas','Marta Solano'],/directamente en la herramienta/],
+]));
+test('back to the resume by its name: the tool, not «that is all I know»',()=>van([
+ ['es',['Hacer mi currículum','ocupo un electricista en cartago','sigamos con el curriculum'],/herramienta Curr[ií]culum/],
+ ['en',['make my resume','actually how do i find a plumber first','in Grecia','ok back to the resume'],/Resume tool/],
+]));
 test('every checked answer exists, is short and is written as the rest',()=>{
  assert.equal(new Set(V.VERIFICADAS.map(v=>v.id)).size,V.VERIFICADAS.length);
  for(const v of V.VERIFICADAS)for(const l of ['es','en']){const x=E.textoVerificado(v.id,l,{sesion:false,profesional:false});assert.ok(x?.texto,`${v.id} ${l}`);assert.ok(x.texto.length<=390,`${v.id} ${l} ${x.texto.length}`);assert.ok(!/[«»“”]/.test(x.texto),v.id);if(l==='es')assert.doesNotMatch(x.texto,/\b(?:tu|tus|vos|tienes|puedes|podés|tenés|haz|abre tu)\b/i,v.id);}

@@ -230,16 +230,23 @@ async function conOpciones(r:Response,dicho:Dicho):Promise<Response>{
 }
 /** Round 57: an answer that says nothing of what was asked (the same card again, the category of a loose word, «I did not get that») is read once more
  *  against the closed list of checked answers (elegir-respuesta.ts). Danger and health never go through here. */
+const BOTON_ESCRITO=/^(?:.* (?:cerca de mi|near me)|que necesito para registrarlo|what do i need to register it|y si mi negocio ya aparece|what if my business is already listed)$/;
+const NOMBRA_DOCUMENTO=/\b(?:curriculum|cv|hoja de vida|carta|resume|cover letter)\b/;
+const PIDE_LA_HERRAMIENTA=/^(?:\S+ ){0,2}(?:como (?:hago|creo|empiezo|abro)|hacer|quiero hacer|ocupo hacer|abrir|how do i (?:make|create|start|open)|make|open) (?:(?:el|la|un|una|mi|my|a|the) )?(?:curriculum|cv|carta|resume|cover letter|letter|cotizacion|quote)\W*$/;
 async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
  const turnos=dicho.turnos,texto=dicho.texto.trim();
  if(!dicho.publico||!r.ok||!turnos||texto.length<4||texto.length>400||process.env.ASISTENTE_ELEGIR?.trim()==='off')return r;
  if(dicho.peligro||riesgoDe(texto,dicho.antes)||saludUrgente(texto,dicho.antes,dicho.locale)||temaFijo(texto)==='emergencia'||yaHerido(texto)||turnos.slice(-6).some(t=>t.role==='assistant'&&t.content.includes('9-1-1')))return r;
+ // A button says what it does: it is not a question to look for in the list.
+ if(BOTON_ESCRITO.test(fold(texto).replace(/[^a-z0-9ñ ]+/g,'').trim()))return r;
  const cuerpo=await r.json() as {replies?:AsistenteReply[]},igual=()=>Response.json(cuerpo,{headers}),x=cuerpo.replies?.[0];
  if(!x||cuerpo.replies!.length!==1||!('text' in x)||!x.text||x.kind!=='answer'&&x.kind!=='question')return igual();
  const l=dicho.locale,dichos=turnos.filter(t=>t.role==='assistant').map(t=>t.content),asunto=asuntoDe('',dicho.antes,dichos),ultimo=dichos.at(-1)??'',lista='items' in x&&!!x.items?.length||'busqueda' in x&&!!x.busqueda;
  const abierto=!!asunto||esVerificada(ultimo)||!/:$/.test(ultimo.trim().split('\n')[0]!)&&/ContrataCR|soporte|support|Cotizaciones|Quotes|rese[nñ]a|\breview\b|\b(?:su|mi|la) cuenta\b|\b(?:your|my|the) account\b/i.test(ultimo);
- const flojo=esFlojo({text:x.text,lista},{texto,dichos,abierto,fichas:textosDeFicha(l)}),regla=porRegla(texto,asunto);if(!flojo&&!regla)return igual();
+ const flojo=esFlojo({text:x.text,lista},{texto,dichos,abierto,fichas:textosDeFicha(l)}),deRegla=porRegla(texto,asunto),/* Their own screen of photos is better than how it is done. */regla=deRegla==='per_casos'&&!flojo&&'href' in x&&/\/dashboard\//.test(x.href??'')?null:deRegla;if(!flojo&&!regla)return igual();
  const ficha=textosDeFicha(l).some(f=>x.text!.startsWith(f));
+ // They ask for the tool itself, by its name: its card is the answer, also the second time.
+ if(ficha&&!regla&&PIDE_LA_HERRAMIENTA.test(fold(texto)))return igual();
  const run=regla?null:await modeloDeFlujo(req)(),id=regla??(run?await elegirRespuesta({text:texto,turnos,...(flojo==='repite'&&!ficha?{propuesta:x.text}:{})},run,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION}):null),documento=asunto==='cv'||asunto==='carta'?asunto:null;if(id===IGUAL)return igual();
  const v=id?textoVerificado(id,l,{sesion:!!dicho.sesion,profesional:!!dicho.profesional,asunto}):null,ya=!!v&&dichos.slice(-6).some(d=>d.trim().slice(0,380)===v.texto.trim().slice(0,380));
  const da=(text:string,ruta:string|null,ir:string|null)=>Response.json({replies:[{kind:'answer',text,...(ruta&&ir?{href:/^https?:/.test(ruta)?ruta:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir}:{})}],group:'general'},{headers});
@@ -248,7 +255,7 @@ async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Respons
  const deLaPalabra=flojo==='suelta'&&!!run&&(/^(?:y|and|pero|but) (?:si|que pasa si|if|what if) /.test(fold(texto))||!!documento&&/curr[ií]culum|resume|cover letter|carta/i.test(x.text)&&!/curr|\bcv\b|hoja de vida|resume|letter|carta/i.test(texto));
  const pregunta=/\?\s*$/.test(texto)||/^(?:(?:y|and|pero|but) )?(?:que|como|cuando|cuant|donde|cual|puedo|se puede|what|how|when|where|which|can|do|does|is|should)\b/.test(fold(texto));
  // The card of the tool is no answer to a question about what goes in it.
- if(!(flojo==='repite'&&ficha)&&!deLaPalabra&&!(flojo==='ficha'&&!!run&&pregunta))return igual();
+ if(!(flojo==='repite'&&ficha&&!!documento&&!NOMBRA_DOCUMENTO.test(fold(texto)))&&!deLaPalabra&&!(flojo==='ficha'&&!!run&&pregunta))return igual();
  const otra=enVezDeRepetir({documento:!!documento,pregunta,l});
  return dichos.slice(-6).some(d=>d.trim()===otra)?igual():da(otra,documento?null:'/soporte',documento?null:l==='en'?'Go to support':'Ir a soporte');
 }
