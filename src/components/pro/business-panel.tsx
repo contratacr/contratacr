@@ -1,9 +1,4 @@
 "use client";
-/* eslint-disable react-hooks/refs, react-hooks/set-state-in-effect, react-hooks/immutability --
-   PENDING (2026-12-26): these 15 findings are older than this change. The hooks lint never analysed BusinessPanel: it gave
-   up on a local helper called `input` that rendered a native input tag. Once that field moved to the shared `Input` (visual
-   contract of Mi negocio) the lint started reading the component and reported refs written during render and state set
-   inside effects. They need their own careful pass with the write-recovery specs; nothing in them changed here. */
 import {CatalogItemExtras} from './catalog-item-extras';
 import {CatalogItemSpecs} from './catalog-item-specs';
 import {CatalogItemPricing} from './catalog-item-pricing';
@@ -84,7 +79,7 @@ import { ContactsOrganizerDialog } from "./round10-sales";
 import { ClientContactExtras } from "./client-contact-extras";
 import { AgendaCalendar } from "./agenda-calendar";
 import { proMoney } from "@/lib/pro/money";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale,useTranslations } from "next-intl";
 import {usePathname} from "next/navigation";
 import {useProSearchParams} from "./use-pro-search-params";
@@ -208,12 +203,14 @@ export function BusinessPanel({
   const writeBlocked=clientBlocked||inventoryBlocked;
   const inventoryBody=inventoryRecovery?.attempt?.body;
   const inventoryInput=useMemo(()=>inventoryBody?inventoryWriteInputSchema.parse(JSON.parse(inventoryBody)):null,[inventoryBody]);
-  const inventoryRef=useRef(inventoryRecovery);inventoryRef.current=inventoryRecovery;
+  const inventoryRef=useRef(inventoryRecovery);
   const [inventoryDone,setInventoryDone]=useState<'form'|'movement'|null>(null);
   const recoveryBody=clientRecovery?.attempt?.body;
   const recoveryInput=useMemo(()=>recoveryBody?clientWriteInputSchema.parse(JSON.parse(recoveryBody)):null,[recoveryBody]);
-  const recoveryRef=useRef(clientRecovery);recoveryRef.current=clientRecovery;
-  const blockedRef=useRef(writeBlocked);blockedRef.current=writeBlocked;
+  const recoveryRef=useRef(clientRecovery);
+  const blockedRef=useRef(writeBlocked);
+  // The latest values for handlers and effects: written before any effect of this render runs, never while rendering.
+  useLayoutEffect(()=>{inventoryRef.current=inventoryRecovery;recoveryRef.current=clientRecovery;blockedRef.current=writeBlocked;});
   const [localSearch, setLocalSearch] = useState(""), [localFilter, setLocalFilter] = useState("all");
   const search=catalog?.search??localSearch, filter=catalog?.filter??localFilter;
   const setSearch=catalog?.setSearch??setLocalSearch, setFilter=catalog?.setFilter??setLocalFilter;
@@ -230,6 +227,7 @@ export function BusinessPanel({
   const [acceptedEstimateState,setAcceptedEstimateState]=useState({dirty:false,busy:false}),[filesState,setFilesState]=useState({dirty:false,busy:false}),[updatesState,setUpdatesState]=useState({dirty:false,busy:false}),[taskState,setTaskState]=useState({dirty:false,busy:false}),[deliveryState,setDeliveryState]=useState({dirty:false,busy:false}),[changeState,setChangeState]=useState({dirty:false,busy:false}),[nestedWarning,setNestedWarning]=useState(false),[rescheduleState,setRescheduleState]=useState({dirty:false,busy:false}),[clientViewState,setClientViewState]=useState({dirty:false,busy:false});
   const [operationsBlocked,setOperationsBlocked]=useState(false),[allowancesState,setAllowancesState]=useState({dirty:false,busy:false}),[selectionsState,setSelectionsState]=useState({dirty:false,busy:false}),[moodBoardsState,setMoodBoardsState]=useState({dirty:false,busy:false}),[takeoffsState,setTakeoffsState]=useState({dirty:false,busy:false}),[ordersState,setOrdersState]=useState({dirty:false,busy:false}),[creditsState,setCreditsState]=useState({dirty:false,busy:false}),[scheduleState,setScheduleState]=useState({dirty:false,busy:false}),[timeState,setTimeState]=useState({dirty:false,busy:false}),[notesState,setNotesState]=useState({dirty:false,busy:false}),[detailsState,setDetailsState]=useState({dirty:false,busy:false}),[bidsState,setBidsState]=useState({dirty:false,busy:false}),[contractsState,setContractsState]=useState({dirty:false,busy:false});
   const baseNestedBlocked=operationsBlocked||filesState.dirty||filesState.busy||updatesState.dirty||updatesState.busy||taskState.dirty||taskState.busy||deliveryState.dirty||deliveryState.busy||changeState.dirty||changeState.busy||rescheduleState.dirty||rescheduleState.busy||clientViewState.dirty||clientViewState.busy||allowancesState.dirty||allowancesState.busy||selectionsState.dirty||selectionsState.busy||moodBoardsState.dirty||moodBoardsState.busy||takeoffsState.dirty||takeoffsState.busy||ordersState.dirty||ordersState.busy||creditsState.dirty||creditsState.busy||scheduleState.dirty||scheduleState.busy||timeState.dirty||timeState.busy||notesState.dirty||notesState.busy||detailsState.dirty||detailsState.busy||bidsState.dirty||bidsState.busy||contractsState.dirty||contractsState.busy;
+  const [formError,setFormError]=useState("");
   const nestedBlocked=baseNestedBlocked||acceptedEstimateState.busy;
   const warnNested=useCallback(()=>setNestedWarning(true),[]);
   useProChildGuard(nestedBlocked||finishing||writeBlocked,writeBlocked?()=>setFormError(tr("Compruebe el guardado antes de salir.","Check the saved result before leaving.")):warnNested);
@@ -244,8 +242,7 @@ export function BusinessPanel({
     [selectedQuote, setSelectedQuote] = useState(
       params.get("cotizacion") || "",
     );
-  const [formError, setFormError] = useState(""),
-    [quotes, setQuotes] = useState<Quote[]>([]),
+  const [quotes, setQuotes] = useState<Quote[]>([]),
     [quoteError, setQuoteError] = useState("");
   const [visible, setVisible] = useState(20);
   const [sortKey,setSortKey]=useState<'default'|'name'|'cost'|'price'|'stock'>('default'),[sortDir,setSortDir]=useState<'asc'|'desc'>('asc');
@@ -263,7 +260,7 @@ export function BusinessPanel({
     return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh);};
   },[section,saving,editing]);
   const dataRef=useRef(data);useEffect(()=>{dataRef.current=data;},[data]);
-  const detailLoader=useRef(catalog?.detail??agenda?.detail);detailLoader.current=catalog?.detail??agenda?.detail;
+  const detailLoader=useRef(catalog?.detail??agenda?.detail);useLayoutEffect(()=>{detailLoader.current=catalog?.detail??agenda?.detail;});
   const detailParam=section==="Clientes"?"cliente":section==="Inventario"?"producto":"cita";
   async function openDetail(id:string,push=true){
     if(push&&new URL(currentCanonicalProPath(),window.location.origin).searchParams.get(detailParam)!==id){pushProParams({[detailParam]:id,editar:null,movimiento:null});return;}
@@ -305,13 +302,15 @@ export function BusinessPanel({
     // Round 9: from the job's own route this leaves the job document for the jobs list.
     pushProPath(canonical.pathname+'?'+next);
   }
-  const openDetailRef=useRef(openDetail);openDetailRef.current=openDetail;
-  useEffect(()=>{
+  // The address decides which record is open. It runs as an effect of `params`, always with this render's functions.
+  const followAddress=()=>{
     const id=params.get(detailParam);
     if(params.get("editar")||params.get("nueva")==="1"||params.get("movimiento")){setDetail(null);return;}
-    if(id)void openDetailRef.current(id,false);
+    if(id)void openDetail(id,false);
     else{detailRequest.current++;setDetail(null);setDetailBusy(false);setDetailFailed(false);}
-  },[params,detailParam]);
+  };
+  const followAddressRef=useRef(followAddress);useLayoutEffect(()=>{followAddressRef.current=followAddress;});
+  useEffect(()=>{followAddressRef.current();},[params,detailParam]);
   const key = `ccr:pro:form:${accountId}:${section}`;
   const autoClientFields=useRef<Record<string,string>>({});
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -379,7 +378,9 @@ export function BusinessPanel({
     }
     void prepare();return()=>{alive=false;};
   },[editPath,ready,key,params,editRetry,section,recoveryInput,inventoryInput]);
-  useEffect(()=>{if(inventoryInput?.inventoryWriteMode==='movement'){setStock(inventoryInput.rows[0].id);return;}const id=params.get("movimiento");stockDirty.current=false;setStock(id);if(id)void detailLoader.current?.(id);},[params,inventoryInput]);
+  const followMovement=()=>{if(inventoryInput?.inventoryWriteMode==='movement'){setStock(inventoryInput.rows[0].id);return;}const id=params.get("movimiento");stockDirty.current=false;setStock(id);if(id)void detailLoader.current?.(id);};
+  const followMovementRef=useRef(followMovement);useLayoutEffect(()=>{followMovementRef.current=followMovement;});
+  useEffect(()=>{followMovementRef.current();},[params,inventoryInput]);
   useEffect(() => {
     if(error||catalog?.loading||agenda?.loading)return;
     const node = sentinel.current;
@@ -426,7 +427,7 @@ export function BusinessPanel({
         sessionStorage.setItem(key, JSON.stringify({ ...stored, phone }));
     } catch {}
   }, [phone, editing, key, accountId,writeBlocked]);
-  useEffect(() => {
+  const suggestService=()=>{
     if (editing === "new")
       setService(
         (current) =>
@@ -435,7 +436,9 @@ export function BusinessPanel({
           data.quotes.find((q) => q.id === params.get("anterior"))?.title ||
           "",
       );
-  }, [editing, selectedQuote, quotes, data.quotes, params]);
+  };
+  const suggestServiceRef=useRef(suggestService);useLayoutEffect(()=>{suggestServiceRef.current=suggestService;});
+  useEffect(()=>{suggestServiceRef.current();},[editing, selectedQuote, quotes, data.quotes, params]);
   const navigate = navigatePro;
   // «Abrir cliente existente»: the identification itself is the only typed
   // input (lookup autofill excluded), so there is nothing manual to discard.
@@ -478,10 +481,10 @@ export function BusinessPanel({
     if(!preserveDraft)sessionStorage.removeItem(key);
     setFormError("");
   }
-  const closeCompletedInventory=useRef(()=>{});closeCompletedInventory.current=()=>{if(inventoryDone==='movement')closeStock();else closeEdit(true);};
-  useEffect(()=>{if(inventoryDone&&!inventoryBlocked){closeCompletedInventory.current();setInventoryDone(null);}},[inventoryDone,inventoryBlocked]);
-  const closeCompletedClient=useRef(()=>{});closeCompletedClient.current=()=>closeEdit(true);
-  useEffect(()=>{if(clientDone&&!clientBlocked){closeCompletedClient.current();setClientDone(false);}},[clientDone,clientBlocked]);
+  const closeCompletedInventory=useRef(()=>{});useLayoutEffect(()=>{closeCompletedInventory.current=()=>{if(inventoryDone==='movement')closeStock();else closeEdit(true);setInventoryDone(null);};});
+  useEffect(()=>{if(inventoryDone&&!inventoryBlocked)closeCompletedInventory.current();},[inventoryDone,inventoryBlocked]);
+  const closeCompletedClient=useRef(()=>{});useLayoutEffect(()=>{closeCompletedClient.current=()=>{closeEdit(true);setClientDone(false);};});
+  useEffect(()=>{if(clientDone&&!clientBlocked)closeCompletedClient.current();},[clientDone,clientBlocked]);
   useEffect(()=>{
     if(!editing&&!stock)return;
     const before=(event:Event)=>{
@@ -514,12 +517,12 @@ export function BusinessPanel({
     }
     close();
   }
-  flushPendingClose.current=()=>{
+  useLayoutEffect(()=>{flushPendingClose.current=()=>{
     const kind=pendingClose.current;if(!kind||saving||submitLock.current)return;
     pendingClose.current=null;
     if(blockedRef.current||(kind==='stock'?!stock:!editing))return;
     void requestFormClose(kind==='stock'?closeStock:closeEdit,kind==='stock'?stockDirty.current:formDirty.current);
-  };
+  };});
   // Runs after the save's own effects (clientDone/inventoryDone close the editor and clear the request first).
   useEffect(()=>{if(!saving)flushPendingClose.current();},[saving,editing,stock,closeCheck]);
   function changeOrganization(name:"group"|"category",value:string){

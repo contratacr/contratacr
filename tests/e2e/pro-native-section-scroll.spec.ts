@@ -44,6 +44,7 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
    await expect(link).toBeVisible();
    await page.evaluate(()=>{window.dispatchEvent(new Event('touchmove'));window.scrollTo({top:750,behavior:'instant'});document.querySelector('main')?.scrollTo({top:750,behavior:'instant'});});
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeGreaterThan(0);
+   const heightLeft=await page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0));
    // Activate while scrolled; pointer click would first scroll the link into view.
    await link.dispatchEvent('click');
    // ContrataCR Pro opens the independent space (/dashboard/pro, own header): its
@@ -54,7 +55,10 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,window.document.querySelector('main')?.scrollTop??0))).toBeLessThanOrEqual(1);
    if(tab==='pro_tools')await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();else if(independent)await proSpaceBack(page,language==='en');else{await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();}
    await expect(page).toHaveURL(nested?PRO_SPACE_HOME_URL:/tab=home(?:&|$)/);
-   await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeLessThanOrEqual(1);
+   // Mi panel's list comes back at the height it was left at (owner 2026-12-23); the business home starts at the top.
+   const height=()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0));
+   if(nested)await expect.poll(height).toBeLessThanOrEqual(1);
+   else await expect.poll(async()=>Math.abs(await height()-heightLeft)).toBeLessThanOrEqual(2);
   }
   await page.screenshot({path:testInfo.outputPath('panel-after-return-'+language+'.png')});
   expect((await db.from('pro_workspaces').select('document,revision').eq('user_id',owner.id).single().throwOnError()).data).toEqual({document:workspaceDocument,revision:1});

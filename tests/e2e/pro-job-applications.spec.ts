@@ -80,6 +80,8 @@ const notices=async(userId:string,type:string)=>((await db.from('notifications')
 const enPaso=(page:Page,id:string)=>expect(page.getByTestId('postular-form')).toHaveAttribute('data-form-paso',id,{timeout:20000});
 const siguiente=async(page:Page,id:string)=>{await page.locator('[data-pasos-siguiente]').click();await enPaso(page,id);};
 const subir=async(page:Page,id:string)=>{await page.locator('[data-pasos-atras], [data-native-back="postular"]').filter({visible:true}).last().click();await enPaso(page,id);};
+/** The page ignores a tap on «Enviar» in the first 0.6 s of the review, so a double tap on «Siguiente» does not send. */
+const enviar=async(page:Page)=>{await page.waitForTimeout(700);await page.getByTestId('postular-enviar').click();};
 async function answerQuestions(page:Page){
  const form=page.getByTestId('postular-form');
  await siguiente(page,'carta');await siguiente(page,'preguntas');
@@ -161,7 +163,7 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
   await siguiente(page,'carta');await expect(page.getByTestId('postular-escribir-carta')).toContainText('Escribir una carta');
   await page.getByTestId('carta-ninguna').check();await siguiente(page,'preguntas');await siguiente(page,'revisar');
   await expect(page.locator('[data-resumen-fila="inicio"]')).toContainText('De inmediato');
-  await page.getByTestId('postular-enviar').click();
+  await enviar(page);
   await expect(page.getByTestId('postulacion-enviada')).toBeVisible({timeout:30000});
   await expect(page.getByTestId('postulacion-estado')).toHaveText('Recibida');
   const app=await appOf(f);
@@ -228,7 +230,7 @@ test('candidate applies with an uploaded file; RLS keeps the application private
   await expect(page.getByTestId('ver-documento').locator('canvas')).toHaveCount(1,{timeout:20000});
   await page.getByRole('button',{name:'Cerrar'}).filter({visible:true}).first().click();
   await answerQuestions(page);
-  await page.getByTestId('postular-enviar').click();
+  await enviar(page);
   await expect(page.getByTestId('postulacion-enviada')).toBeVisible({timeout:30000});
   const app=await appOf(f);
   expect(app).toMatchObject({cv_source:'upload',cv_file_mime:'application/pdf'});
@@ -303,10 +305,11 @@ test('candidate without a CV goes to the builder for the CV and the letter and c
   await siguiente(page,'preguntas');await expect(form.locator('[data-campo="pregunta-inicio"]')).toHaveText('De inmediato');
   // A reload paints the same filled form in one pass.
   await expectInstantLoad(page,`/es/empleos/${f.jobId}/postular`);
-  await siguiente(page,'carta');await siguiente(page,'preguntas');await siguiente(page,'revisar');
+  // Coming from the letter it opens on the letter, also after a reload.
+  await enPaso(page,'carta');await siguiente(page,'preguntas');await siguiente(page,'revisar');
   await expect(page.getByTestId('postular-nota')).toHaveValue('Puedo empezar el lunes.');
   // A letter with [brackets] left to fill in is not sent; the person is told why.
-  await page.getByTestId('postular-enviar').click();await enPaso(page,'carta');
+  await enviar(page);await enPaso(page,'carta');
   await expect(page.getByRole('alert').filter({hasText:'[corchetes]'})).toBeVisible({timeout:30000});
   expect(await appOf(f)).toBeFalsy();
   const {data:letter,error:letterError}=await db.from('cv_documents').select('id,datos').eq('user_id',f.candidate.id).eq('tipo','carta').single();
@@ -314,7 +317,7 @@ test('candidate without a CV goes to the builder for the CV and the letter and c
   const filled=JSON.parse(JSON.stringify(letter!.datos),(_k,v)=>typeof v==='string'?v.replace(/\[[^\]]+\]/g,'completado'):v);
   expect((await db.from('cv_documents').update({datos:filled}).eq('id',letter!.id)).error).toBeNull();
   await siguiente(page,'preguntas');await siguiente(page,'revisar');
-  await page.getByTestId('postular-enviar').click();
+  await enviar(page);
   await expect(page.getByTestId('postulacion-enviada')).toBeVisible({timeout:30000});
   const app=await appOf(f);
   expect(app).toMatchObject({cv_source:'builder',letter_source:'builder'});
