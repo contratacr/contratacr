@@ -57,6 +57,8 @@ export function comprobar(accion:Accion|null,text:string,m:Memoria|null,antes:re
  if(lista&&t.split(' ').length<=9&&!PIDE_OTROS.test(t)&&(!accion||accion.a==='mas')&&/^(?:(?:ok|yes|si|please|por favor|entonces|then) )*(?:find|get|show|busqueme|busque|consigame|deme|muestreme) (?:me )?(?:one|un[oa]?)\b/.test(t)&&/\b(?:same (?:area|place|zone)|there|misma zona|mismo lugar|ahi)\b/.test(t)&&!certezaDe(text))return {a:'buscar',servicio:'',lugar:'',repite:true};
  // «¿Quién la hace?», «who builds them»: those of the list.
  if(lista&&t.split(' ').length<=4&&/^(?:(?:y|and|entonces|ok) )*(?:quien(?:es)? (?:l[oa]s? )(?:hace[n]?|arregla[n]?|instala[n]?|construye[n]?|repara[n]?)|who (?:does|do|builds?|makes?|fixes|installs?) (?:it|that|them|those|this))$/.test(t))return {a:'buscar',servicio:'',lugar:'',repite:true};
+ // «Que admita perros», about the places on screen: what only they can say.
+ if(lista&&t.split(' ').length<=7&&/^(?:(?:pero|y|and|but) )*(?:que|q|that) (?:admit\w*|acept\w*|permit\w*|dej\w*|accepts?|allows?|takes?)\b/.test(t)&&(!accion||!accion.a.startsWith('pregunta')))return {a:'pregunta_a_todos'};
  const consejo=m?.tool==='buscar_opciones'&&(!accion||['fija','pregunta_a_todos','dato','sin_categoria','no_claro','otra_cosa','detalle','mas'].includes(accion.a)||accion.a==='buscar'&&!accion.lugar)&&!!objetivoDe(m.input.que??'','es')?.servicio?pideConsejo(text,m.input.que):null;
  if(consejo)return {a:'consejo',cual:consejo};
  if(!accion)return null;

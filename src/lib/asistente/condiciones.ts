@@ -77,6 +77,8 @@ function delViaje(text:string,que:string,lista:string,locale:'es'|'en'):string{
  const y=/\d/.test(text)?{es:', y lo demás que me contó',en:', and the rest of what you told me'}[locale]:'',en=(x:string)=>!!x&&lista.split(':')[0]!.includes(` ${x.split(',')[0]}`);
  // Which of the two the list is of.
  if(en(llega))return sale&&!en(sale)?{es:`Esta lista es de donde termina el viaje; al escribirles, dígales que sale de ${sale}${y}.`,en:`This list is for where the trip ends; when you write to them, say that it starts in ${sale}${y}.`}[locale]:'';
+ // No area yet: the list is of the whole country.
+ if(!sale||!en(sale))return {es:`Al escribirles, dígales que el viaje es hasta ${llega}${y}.`,en:`When you write to them, say that the trip is to ${llega}${y}.`}[locale];
  return {es:`Al escribirles, dígales que el viaje es hasta ${llega}${y}: esta lista es por el lugar de salida.`,en:`When you write to them, say that the trip is to ${llega}${y}: this list is by the starting point.`}[locale];
 }
 /** Only of places: who works at one's home does it by trade. */

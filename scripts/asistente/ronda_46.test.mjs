@@ -10,6 +10,7 @@ const ruta=await rutaLocal({guiada:true,ia:async(_,x)=>{if(!elige||x.tools)throw
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);console.warn=console.error=()=>{};
 const {charla}=await import('./_varios-turnos.mjs'),src=new URL('../../src/lib/asistente/',import.meta.url).href;
 const {CLAVES_FIJAS,CON_DETECTOR,toca,clavesDe,codigoPedido,pideConsejo,pideEmpleos,pideOficio,preguntaSiEsBueno}=await import(src+'toca.ts'),{temaFijo,respuestaFija}=await import(src+'limites.ts'),{cabe}=await import(src+'cabe.ts'),{comprobar}=await import(src+'comprobar.ts');
+const {flujoDe}=await import(src+'flujos/registro.ts'),{vaALaHerramienta}=await import(src+'a-la-herramienta.ts');
 const turnos=async(textos,l='es')=>(await charla(ruta,textos,l)).map(x=>x.texto);
 
 const NO_LE_TOCA={
@@ -121,6 +122,12 @@ const NO_LE_TOCA={
  'doc:gratis':['es bueno el primero','en Heredia','can I clean it myself'],
  'doc:cuenta':['es bueno el primero','en Heredia','can I clean it myself'],
  'doc:abrir':['donde veo trabajos','quién lo hace','where are the jobs'],
+ 'guia:crear_solicitud':['me salio que mi solicitud expiro','donde veo las propuestas que me mandaron','como se si ya vieron mi solicitud'],
+ 'guia:hacer_cv':['no quiero que mi jefe vea mi curriculum','quien ve mi curriculum','is my resume private'],
+ 'lo:salir':['cuánto cobran','en Heredia','can I clean it myself'],
+ 'lo:otra_cuenta':['cuánto cobran','en Heredia','can I clean it myself'],
+ 'lo:resena_borrar':['cuánto cobran','en Heredia','can I clean it myself'],
+ 'lo:cv_privado':['cuánto cobran','en Heredia','can I clean it myself'],
  'copia:yaLoHizo':['do you do background checks','cuánto cobran','me piden un código'],
 };
 test('every fixed answer has its line, and does not leave for three questions that are not its own',()=>{
@@ -170,9 +177,22 @@ test('the same question said another way',async()=>{
   ['es',['el pintor me dejo botado el trabajo y le di la mitad','q hago'],/"Reportar"/],['es',['puedo pagar con tarjeta'],/^El pago lo acuerda/],['en',['can I pay in dollars'],/^You agree the payment/],['en',['do they speak english'],/^Yes/],
   ['es',['mi negocio sale con el horario malo'],/corrija el horario/],['es',['mi negocio sale con el horario malo','no soy el dueño pero quiero avisar'],/Sugerir un cambio/],['es',['ocupo pasar mi cuenta a mi nuevo telefono'],/no depende del teléfono/],
   ['es',['alguien de la pagina me pidio plata por sinpe para activar mi cuenta'],/estafa/],['es',['alguien de la pagina me pidio plata por sinpe para activar mi cuenta','se la mande ayer'],/OIJ/],['en',['I got an email with a code but I never asked for one'],/^Do not share it/],
+  ['es',['me salio q mi solicitud expiro','por q'],/30 días sin movimiento/],['es',['como se si ya vieron mi solicitud'],/^Está en Mis solicitudes/],['es',['donde veo las propuestas q me mandaron','como escojo una'],/Elegir a este profesional/],['es',['donde veo las propuestas q me mandaron','como escojo una','y a los otros q les digo'],/^No hace falta/],
+  ['es',['puedo publicar un trabajo de medio tiempo para mi soda','cuanto cuesta'],/es gratis/],['es',['no quiero q mi jefe vea mi curriculum'],/"Mostrar en mi perfil"/],['es',['un profesional me trato muy mal'],/"Reportar"/],['es',['un profesional me trato muy mal','donde lo digo','el se da cuenta?'],/confidencial/],
+  ['en',['how do I delete a review I wrote'],/no option to delete it/],['en',['how do I delete a review I wrote','can they see it was me'],/not anonymous/],['es',['quiero cambiar el correo de mi cuenta','y mi numero'],/^Su nombre, su foto/],['es',['hotel en Monteverde','q admita perros'],/no lo dicen|directamente/],
+  ['es',['puedo publicar un trabajo de medio tiempo para mi soda','cuanto cuesta','cuanto dura publicado'],/^Ese dato no lo tengo/],
+  ['en',['how do I log out'],/tap "Log out"/],['es',['como cierro sesion'],/"Salir"/],['es',['me aparecen dos cuentas'],/^No elimine ninguna/],['es',['el electricista me dice q le pague antes de venir','es normal?'],/^Eso lo acuerda directamente/],['en',['he wants me to pay before he comes'],/^You agree that directly/],
+  ['es',['la solicitud la ve cualquiera?'],/^Les avisamos/],['es',['cuanto cuesta anunciarme aqui'],/es gratis/],['es',['como borro mi cuenta'],/Eliminar cuenta/],
   ['es',['es seguro meter mi cedula ahi'],/nunca se publica/],['es',['ocupo una niñera en Curridabat','revisan quien es'],/^No comprobamos/]])
   {const v=(await turnos(textos,l)).at(-1);assert.match(v,x,`${textos.join(' / ')} => ${v}`);}
- for(const [t,x] of [['restaurante donde pueda pagar con tarjeta en Heredia',/^El pago/],['se me fue la clave de la caja fuerte',/le enviamos un enlace/]])assert.doesNotMatch((await turnos([t]))[0],x,t);
+ for(const [t,x] of [['puedo poner fotos',/Volver a publicar/],['restaurante donde pueda pagar con tarjeta en Heredia',/^El pago/],['se me fue la clave de la caja fuerte',/le enviamos un enlace/]])assert.doesNotMatch((await turnos([t]))[0],x,t);
+});
+test('each tool that is opened empty: three questions that are not to open it',()=>{
+ const NO={hacer_cotizacion:['busco un pintor','quien ve mi cotizacion','is it expensive'],hacer_cv:['donde veo trabajos','busco un plomero','is my resume private'],hacer_carta:['cambiar mi contraseña','un restaurante a la carta','the menu'],pedir_cotizacion:['quien ve mi telefono','es bueno el primero','can I clean it myself'],
+  publicar_empleo:['busco empleo de mesero','donde veo trabajos','any jobs in Atenas'],publicar_promocion:['donde veo promociones','promociones en Heredia','any deals'],postularme:['ocupo un plomero','es bueno el primero','can I clean it myself'],enviar_propuesta:['donde veo las propuestas que me mandaron','es bueno el primero','how do I choose a proposal'],
+  cambiar_precio:['cuanto cobra un pintor','es caro','is it expensive'],agregar_servicio:['busco servicio de limpieza','es bueno el primero','can I clean it myself'],cambiar_horario:['a que hora abren','esta abierto','are they open sunday'],cambiar_zonas:['en Heredia','otra zona','near Uvita'],favorito:['es bueno el primero','en Heredia','with vegan options'],
+  caso_soporte:['soporte para televisor','en Heredia','can I clean it myself'],redactar_resena:['tiene buenas reseñas','cual tiene mejor nota','do they have reviews'],configurar_perfil:['ver el perfil del primero','en Heredia','can I clean it myself']};
+ const mal=[];for(const [id,frases] of Object.entries(NO)){assert.ok(vaALaHerramienta(id),id);for(const f of frases)if(flujoDe(f)?.id===id&&toca(`guia:${id}`,f))mal.push(`${id}: ${f}`);}assert.deepEqual(mal,[]);
 });
 test('openings, and work that no category does',async()=>{
  for(const [t,x] of [['donde veo trabajos de bodega','bodega'],['despues donde veo trabajos de mesero','mesero'],['donde ver vacantes de chofer','chofer'],['donde salen los trabajos',''],['vacantes','']])assert.equal(pideEmpleos(t),x,t);

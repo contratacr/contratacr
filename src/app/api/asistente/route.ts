@@ -497,7 +497,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const vacantes=contexto==='publico'&&!enFlujo&&!forzado&&decision&&!(decision.via==='herramienta'&&decision.tool==='buscar_empleos')?(z=>pideEmpleos(z?text.replace(new RegExp(`\\s*(?:en|in)?\\s*${z.frase.replace(/[^\p{L}\p{N} ]/gu,'.')}`,'iu'),''):text))(lugarEnFrase(text)):null;
   if(decision&&vacantes!=null)decision={idioma:decision.idioma,via:'herramienta',tool:'buscar_empleos',input:{puesto:vacantes||'empleo',lugar:lugarEnFrase(text)?.lugar.etiqueta??''},confianza:'alta',plan:null};
  // A fixed answer of the rules that is not of this question: the message is read instead.
-  if(decision?.via==='fija'&&!decision.producto&&!toca(`fija:${decision.tema}`,text,completos))decision={idioma:decision.idioma,via:'pregunta',lugar:null};
+  if(decision?.via==='fija'&&!decision.producto&&!toca(`fija:${decision.tema}`,text,completos)||decision?.via==='flujo'&&!toca(`guia:${decision.flujo}`,text))decision={idioma:decision.idioma,via:'pregunta',lugar:null};
   // «Me arrepentí de lo que publiqué»: posted already, never the form to post another. What else it asks for is read alone.
   const publicado=decision?.via==='flujo'&&decision.flujo==='crear_solicitud'&&!enFlujo&&!forzado?sinLoPublicado(text):null;
   if(publicado!==null){
