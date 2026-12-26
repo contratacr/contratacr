@@ -606,6 +606,9 @@ export default function DashboardPage() {
   // perfil profesional tiene Inicio?»). Se abre la primera sección de verdad.
   const defaultTab: Tab = mode === "offer" ? "received_requests" : "sent_projects";
   const activeTab: Tab = allowedRequestedTab ?? (preferMobileMenuDefault ? "home" : defaultTab);
+  // Until the account's record answers, a professional looks like a client: the default section must not be written into the
+  // address yet, or it stays on what they asked for instead of «Solicitudes de clientes» (2026-12-25).
+  const cuentaSinSaber = !esProfesional && (loading || proLoadError);
   useEffect(() => {
     if (reviewShareLinkHandled.current || searchParams.get("share") !== "reviews" || !pro?.slug || mode !== "offer") return;
     reviewShareLinkHandled.current = true;
@@ -753,24 +756,24 @@ export default function DashboardPage() {
       const frame = requestAnimationFrame(() => setMobilePanelOpen(false));
       return () => cancelAnimationFrame(frame);
     }
-    if (!proAccessReady) return;
+    if (!proAccessReady || cuentaSinSaber) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", defaultTab);
     const qs = params.toString();
     // scroll: false on purpose: the default tab written into the address (replace), not a new screen.
     if(proEnabled)replaceProPath(`${window.location.pathname}?${qs}`);else router.replace(`/dashboard/profesional?${qs}`, { scroll: false });
-  }, [defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled]);
+  }, [defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled, cuentaSinSaber]);
 
   useEffect(() => {
     if (requestedTab || activeTab !== "home") return;
     if (typeof window === "undefined" || window.innerWidth < 1024) return;
-    if (!proAccessReady) return;
+    if (!proAccessReady || cuentaSinSaber) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", defaultTab);
     const qs = params.toString();
     // scroll: false on purpose: the default tab written into the address (replace), not a new screen.
     if(proEnabled)replaceProPath(`${window.location.pathname}?${qs}`);else router.replace(`/dashboard/profesional?${qs}`, { scroll: false });
-  }, [activeTab, defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled]);
+  }, [activeTab, defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled, cuentaSinSaber]);
 
   // Suppress the login-redirect while signing out (from the navbar menu) straight
   // to main, no /login flash. Logout lives only in the navbar profile menu now.

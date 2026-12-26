@@ -4,6 +4,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi panel en computadora abre en las solicitudes de clientes (2026-12-25)
+
+- [ ] Computadora, cuenta profesional recién iniciada: abrir «Mi panel» (`?tab=home` y sin sección): queda en «Solicitudes de clientes», no en lo que esa persona pidió. Una cuenta de cliente queda en sus solicitudes. Prueba: `pro-home-summary.spec.ts` en computadora.
+
 ## Avisos por una sola puerta (2026-12-25, sin variables; `docs/infra/puerta-de-avisos.md`)
 
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
