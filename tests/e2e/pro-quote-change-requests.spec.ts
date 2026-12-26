@@ -46,7 +46,14 @@ for(const language of ['es','en'] as const)test(`Pro quote change requests prese
    * closes the quote (it is not in the address); reopen it from the same project before refreshing. */
   if(!await changes.isVisible())await customerPage.locator('#project-'+project.id).getByRole('button',{name:new RegExp(copy.received)}).click({timeout:60000});
   await changes.getByRole('button',{name:copy.refresh,exact:true}).click();await changes.getByRole('button',{name:copy.request,exact:true}).click();await editor.getByLabel(copy.field,{exact:true}).fill('Cambiar el horario');await editor.getByRole('button',{name:copy.save,exact:true}).click();await expect(editor).toHaveCount(0);await changes.getByRole('button',{name:copy.withdraw,exact:true}).click();await customerPage.getByRole('dialog').last().getByRole('button',{name:copy.withdraw,exact:true}).click();await expect.poll(async()=>(await read()).pending).toBe(false);expect((await read()).events.map((e:{action:string})=>e.action)).toEqual(['cancel','request','respond','request']);
-  const quoteModal=customerPage.getByRole('dialog').filter({has:customerPage.getByRole('button',{name:copy.accept,exact:true})});await quoteModal.getByRole('button',{name:copy.accept,exact:true}).click();await customerPage.getByRole('dialog').filter({has:customerPage.getByRole('heading',{name:copy.confirm,exact:true})}).getByRole('button',{name:copy.accept,exact:true}).click();await expect.poll(async()=>(await db.from('quotes').select('status').eq('id',quoteId).single().throwOnError()).data!.status).toBe('accepted');
+  // The answer is saved before the page has it. Until it arrives the quote is still open; then it closes and its history entry leaves
+  // with a step back, which cancels a navigation the browser itself started meanwhile (page.goto: net::ERR_ABORTED). The app holds
+  // that step for its own links (cerrar-con-atras.ts, «navigate»); an address opened from outside is not announced to it.
+  async function answerFinished(){
+   await expect(customerPage.getByRole('dialog').filter({has:customerPage.getByRole('button',{name:copy.accept,exact:true})})).toHaveCount(0);
+   await expect.poll(()=>customerPage.evaluate(()=>(window.history.state as {ccrCapa?:number}|null)?.ccrCapa??0)).toBe(0);
+  }
+  const quoteModal=customerPage.getByRole('dialog').filter({has:customerPage.getByRole('button',{name:copy.accept,exact:true})});await quoteModal.getByRole('button',{name:copy.accept,exact:true}).click();await customerPage.getByRole('dialog').filter({has:customerPage.getByRole('heading',{name:copy.confirm,exact:true})}).getByRole('button',{name:copy.accept,exact:true}).click();await expect.poll(async()=>(await db.from('quotes').select('status').eq('id',quoteId).single().throwOnError()).data!.status).toBe('accepted');await answerFinished();
   const history=await read();expect(history.canWrite).toBe(false);expect(history.events[3].snapshot).toMatchObject({total:10000,status:'sent',items:originalQuote!.items});expect((await customer.request.post(api,{headers,data:{...input,actionId:crypto.randomUUID(),revision:history.revision,fingerprint:history.fingerprint}})).status()).toBe(409);
   async function reopenProjectQuote(id:string,quote:string,accepted:boolean){
    // Enter through the visible project header; this test covers quote history,
@@ -71,7 +78,7 @@ for(const language of ['es','en'] as const)test(`Pro quote change requests prese
   await expect(changes.getByRole('button',{name:copy.request,exact:true})).toBeVisible();expect((await read(customer,emptyQuoteId)).events).toEqual([]);
   await customerPage.getByRole('dialog').filter({has:customerPage.getByRole('button',{name:copy.accept,exact:true})}).getByRole('button',{name:copy.accept,exact:true}).click();
   await customerPage.getByRole('dialog').filter({has:customerPage.getByRole('heading',{name:copy.confirm,exact:true})}).getByRole('button',{name:copy.accept,exact:true}).click();
-  await expect.poll(async()=>(await db.from('quotes').select('status').eq('id',emptyQuoteId).single().throwOnError()).data!.status).toBe('accepted');
+  await expect.poll(async()=>(await db.from('quotes').select('status').eq('id',emptyQuoteId).single().throwOnError()).data!.status).toBe('accepted');await answerFinished();
   await reopenProjectQuote(emptyProject.id,emptyQuoteId,true);
   const emptyHistory=await read(customer,emptyQuoteId);expect(emptyHistory).toMatchObject({canWrite:false,pending:false,events:[]});
   const emptyDialog=customerPage.getByRole('dialog');await expect(emptyDialog.getByRole('heading',{name:language==='en'?'Quote No. 0003':'Cotización N.º 0003',exact:true})).toBeVisible();await expect(emptyDialog.getByText(language==='en'?'Accepted':'Aceptada',{exact:true})).toBeVisible();await expect(emptyDialog).toContainText('Instalación de dos tomas');await expect(changes).toHaveCount(0);
