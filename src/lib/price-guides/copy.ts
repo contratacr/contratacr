@@ -419,6 +419,15 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
       ["Si es en el consultorio, a domicilio o virtual.", "Whether it is at the office, at your home or online."],
     ],
   },
+  cuidado_infantil: {
+    question: ["¿Cuánto cobra una niñera en Costa Rica?", "How much does a babysitter cost in Costa Rica?"],
+    factors: [
+      ["La zona y la distancia que tiene que viajar.", "The area and how far the person has to travel."],
+      ["La cantidad y la edad de los niños.", "The number and the age of the children."],
+      ["El horario: de noche y en fines de semana suele costar más.", "The schedule: nights and weekends usually cost more."],
+      ["Si también cocina, limpia o ayuda con las tareas.", "Whether the person also cooks, cleans or helps with homework."],
+    ],
+  },
   unhas: {
     question: ["¿Cuánto cuestan el manicure y el pedicure en Costa Rica?", "How much do a manicure and a pedicure cost in Costa Rica?"],
     factors: [

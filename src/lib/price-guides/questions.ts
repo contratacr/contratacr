@@ -1,4 +1,4 @@
-import { money, unitLabel } from "./format";
+import { money, noTypicalText, unitLabel } from "./format";
 import type { PriceGuide, PriceJob, PriceSource } from "./guides";
 
 export type GuideQuestion = { q: string; a: string };
@@ -11,10 +11,10 @@ function costAnswer(job: PriceJob, en: boolean): string {
     : `El precio típico es ${money(job.typical, job.currency, en)} ${unit}, según ${job.count} fuentes. La mitad de los precios está entre ${money(job.low, job.currency, en)} y ${money(job.high, job.currency, en)}.`;
   const values = [...job.sources].sort((a, b) => middle(a) - middle(b));
   const low = Math.min(...values.map((s) => s.low)), high = Math.max(...values.map((s) => s.high ?? s.low));
-  if (low === high) return en ? `The ${job.count} sources we found publish ${money(low, job.currency, en)} ${unit}.` : `Las ${job.count} fuentes que encontramos publican ${money(low, job.currency, en)} ${unit}.`;
+  if (low === high) return en ? `The ${job.count} sources we found publish ${money(low, job.currency, en)} ${unit}.${job.area ? ` ${noTypicalText(job, en)}` : ""}` : `Las ${job.count} fuentes que encontramos publican ${money(low, job.currency, en)} ${unit}.${job.area ? ` ${noTypicalText(job, en)}` : ""}`;
   return en
-    ? `The ${job.count} sources we found publish prices from ${money(low, job.currency, en)} to ${money(high, job.currency, en)} ${unit}. They are too few to give a typical price.`
-    : `Las ${job.count} fuentes que encontramos publican precios de ${money(low, job.currency, en)} a ${money(high, job.currency, en)} ${unit}. Son muy pocas para dar un precio típico.`;
+    ? `The ${job.count} sources we found publish prices from ${money(low, job.currency, en)} to ${money(high, job.currency, en)} ${unit}. ${noTypicalText(job, en)}`
+    : `Las ${job.count} fuentes que encontramos publican precios de ${money(low, job.currency, en)} a ${money(high, job.currency, en)} ${unit}. ${noTypicalText(job, en)}`;
 }
 
 /** Common questions of a guide. Every answer is computed from the guide's own sources: nothing is written by hand per service. */

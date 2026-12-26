@@ -116,7 +116,7 @@ test('reserve of round 1: new wording that failed the first time',async()=>{
 test('prices: the published guide of that service, never a figure made up',async()=>{
  const {proposeCall,getTool}=await import(src+'registry.ts');
  const ve=async(t,antes,o)=>{const r=d(t,antes,o);assert.equal(r.tool,'ver_precios',`${t}: ${JSON.stringify(r)}`);return proposeCall({tool:getTool(r.tool),input:r.input},ctx(visitante,o?.pagina==='en'?en:{}));};
- const a=await ve('cuanto cobra un plomero');assert.match(a.text,/Destaqueo de una tubería.*₡25.000 a ₡42.500/);assert.equal(a.href,'/guias-de-precios/plomeria');
+ const a=await ve('cuanto cobra un plomero');assert.match(a.text,/Destaqueo de una tubería.*₡25.000 a ₡35.000/);assert.equal(a.href,'/guias-de-precios/plomeria');
  const b=await ve('y cuanto cobran?',['masajista en Escazú']);assert.equal(b.href,'/guias-de-precios/masajes');assert.match(b.followUps[0].text,/Escazú/);
  const c=await ve('how much does a lawyer cost?',[],{pagina:'en'});assert.match(c.href,/^\/en\/guias/);assert.doesNotMatch(c.text,/[¿¡]|precio/);
  // Without a guide there is no figure, and looking for someone who does not charge much is still a search.
