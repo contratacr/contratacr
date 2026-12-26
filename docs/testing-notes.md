@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Guías de precios, ronda 63: 114 precios nuevos y cuatro trabajos (2026-12-26, sin interruptor; `src/lib/price-guides/data.json`)
+
+- [ ] /guias-de-precios/psicologia: "Sesión de terapia de pareja", típico ₡45.000, 12 fuentes. Abrir dos enlaces y comparar el monto.
+- [ ] /guias-de-precios/unhas: "Extensión de uñas Gel X" con típico, "Uñas acrílicas" con 4 precios y sin típico, esmaltado en gel con 22 fuentes. Igual que en /guias-de-precios/belleza.
+- [ ] /guias-de-precios/pestanas: las clásicas con típico; las de volumen, 4 precios.
+- [ ] /guias-de-precios/odontologia, nervio de una muela: bajo, típico y alto son ₡150.000. La barra se ve bien y la pregunta frecuente dice "La mayoría publica ese monto o uno muy parecido". También en inglés.
+- [ ] Asistente: "cuánto cuestan las uñas gel x", "cuánto cuesta hacer una sociedad", "cuánto cobran por hora de tutoría": cada una da su trabajo.
+- [ ] Asistente: "mi vecino pone música a todo volumen" nombra el Ministerio de Salud, sin el Área Rectora. "Mi hija quiere estudiar enfermería" y "no podemos pagar": la UCR como ejemplo y CONAPE. Con el currículum abierto, "no me acuerdo de las fechas" no menciona la Caja.
+
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
 
 - [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.

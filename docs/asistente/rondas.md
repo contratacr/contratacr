@@ -1049,7 +1049,23 @@ Corregido después de medir, con la mitad guardada ya a la vista (no cuenta en e
 - Conversaciones: `ronda62-2026-12-26`. Ya se vieron todas: no sirven para volver a medir.
 - Sin medir: con el modelo encendido y con un lector ciego. Que la denuncia por ruido va al Ministerio de Salud y que CONAPE da préstamos y no becas se confirmó hoy en resultados de búsqueda, sin abrir las páginas. Las becas de las universidades públicas y preguntar en la Caja por los años cotizados no se confirmaron.
 
+## Ronda 63 (2026-12-26): guías de precios, siete trabajos más con típico, y tres datos sin confirmar
+
+Tocaba la de guías de precios (la anterior fue la 59). Sin llamar al modelo: 0 neuronas; el total del día sigue en unas 58.050 de 60.000. No hubo conversaciones nuevas, mitad guardada ni nota: esta ronda no dice si el asistente conversa mejor o peor.
+
+1. 114 precios nuevos, leídos de 15:56 a 16:12, con su enlace. Trabajos con típico: de 50 a 57. Nuevos: terapia de pareja, pestañas clásicas, Gel X y uñas acrílicas (esta sin típico). Detalle y lo descartado en `docs/directory/guias-de-precios.md`.
+2. Que se encuentren (`ver_precios.ts`, `objetivo.ts`): "uñas gel x" daba manicure sin gel, y "hacer una sociedad", "una tutoría" y "por hora de tutoría" decían que no había precio.
+3. Cuando el bajo y el alto son el mismo monto, ya no dice que la mitad está "entre esos montos" (asistente y preguntas de la guía).
+4. Datos que la 62 dejó sin confirmar, con la página abierta esta vez:
+   - Ruido: el Ministerio de Salud recibe el reclamo (La Nación, 18 de enero de 2026, entrevista a una abogada). Que sea en el Área Rectora no lo dice: se quitó.
+   - CONAPE da préstamos para estudiar: confirmado (Delfino, noviembre de 2025, y La República).
+   - Becas: solo se leyó la de la UCR (becas.ucr.ac.cr). El texto ya no habla de todas las universidades públicas.
+   - Preguntar en la Caja por los años cotizados: ninguna página leída lo dice; se quitó.
+- Pruebas: `ronda_63.test.mjs`. Se cambiaron tres respuestas esperadas (dos de la 19 y una de la 43) porque nervio de una muela y constituir una sociedad ahora sí tienen típico.
+- Las fallas de conversación de la 62 no se tocaron: van en la 64.
+
 ## Abierto
+- De la ronda 63: "cuánto cuesta el gelx", pegado, no se entiende. "Extensiones de pestañas" da las clásicas y no menciona las de volumen. Las guías nuevas no se vieron en pantalla.
 - De la ronda 62:
    - "Un contratista me conviene o cada uno por aparte" ofrece dos categorías y no contesta. "Quién me ayuda", con mudanzas en pantalla, da el texto general.
    - "Make it 4 days", sin haber dicho la moneda, no se entiende. "Devolvieron 1", con dos renglones, manda a Cotizaciones sin preguntar cuál.
@@ -1106,7 +1122,7 @@ Corregido después de medir, con la mitad guardada ya a la vista (no cuenta en e
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Guías de precios: once trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
+- Guías de precios: doce trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
 - Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
 - Currículum sin modelo: "con mi hermano, 3 años" se rechaza, y "PWC del 2016 al 2020 auditora junior" junta el lugar con el puesto.
 - Cotización sin modelo: con un cambio sin aplicar a la vista, "waive the rush fee" y "valid one month" tampoco se aplican; lo dice y no se puede confirmar. "Déjelos en mil quinientos" con varios trabajos pide el nombre del trabajo.
