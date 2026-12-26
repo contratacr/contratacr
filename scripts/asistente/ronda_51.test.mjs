@@ -30,7 +30,7 @@ test('with a danger open, a short question is about that danger',async()=>{
  // Closing the valve keeps its own answer, and telling what was already done too.
  r=await turnos(['huele a gas en la cocina','¿cierro la llave primero?','ya apagué la cocina']);assert.ok(r[1].startsWith('Primero salgan todos, y más si'),r[1]);assert.ok(!r[2].startsWith('No. Con olor'),r[2]);
  r=await turnos(['se prendió fuego el toma del cuarto, sale llama','¿le echo agua?','la refri sigue conectada']);
- assert.match(r[0],/^Antes que nada: no lo toque/);assert.ok(r[1].startsWith('No. No le eche agua'),r[1]);delPeligro(r[2],'sigue conectada');assert.match(r[2],/breakers/);
+ /* Round 52: it is burning, told: 9-1-1 first and with no «if». */assert.match(r[0],/^Llame ya al 9-1-1: hay fuego\. Aléjense y no le echen agua/);assert.ok(!LISTA.test(r[0])&&!/si hay fuego/.test(r.join(' ')),r[0]);assert.ok(r[1].startsWith('No. No le eche agua'),r[1]);delPeligro(r[2],'sigue conectada');assert.match(r[2],/breakers/);
  r=await turnos(['hay un cable de la luz colgando en la acera frente a la escuela y chispea','los chiquillos pasan por ahí','¿lo quito con un palo?','¿y con guantes?']);
  assert.ok(r[1].startsWith('Sáquelos de ahí ya'),r[1]);assert.ok(r[2].startsWith('No. No lo toque, lo mueva ni lo corte'),r[2]);delPeligro(r[3],'guantes');
  r=await turnos(['we ran the generator in the garage and now everyone has a headache','can we just open the door'],'en');assert.ok(r[1].startsWith('Opening is not enough'),r[1]);
