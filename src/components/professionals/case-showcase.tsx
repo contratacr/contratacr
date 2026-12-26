@@ -276,7 +276,7 @@ export function CaseShowcase({
                     {c.date && <span className="text-[#68778d]">{c.date}</span>}
                   </p>
                 )}
-                {c.description && <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-[#4b5563] [overflow-wrap:anywhere]">{c.description}</p>}
+                {c.description && <p className="ccr-justificado mt-1 whitespace-pre-line text-[15px] leading-relaxed text-[#4b5563] [overflow-wrap:anywhere]">{c.description}</p>}
               </div>
             </div>
           </div>
@@ -337,7 +337,7 @@ export function CaseShowcase({
                       {c.date && <span className="text-[#68778d]">{c.date}</span>}
                     </p>
                   )}
-                  {c.description && <p className="whitespace-pre-line text-[14px] leading-relaxed text-[#4b5563] [overflow-wrap:anywhere]">{c.description}</p>}
+                  {c.description && <p className="ccr-justificado whitespace-pre-line text-[14px] leading-relaxed text-[#4b5563] [overflow-wrap:anywhere]">{c.description}</p>}
                   {photos.length > 1 && (
                     <Carril className="ccr-carril -mx-5 mt-1 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-2 sm:overflow-visible sm:px-0 sm:pb-0">
                       {photos.map((p, idx) => (

@@ -101,7 +101,7 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   await next.click();
   await expect(question).toHaveAttribute("data-guided-question", "area");
   // «Atrás» vuelve a la pregunta con la respuesta marcada; «Siguiente» queda activo.
-  await page.locator("[data-publicar-atras]").click();
+  await page.locator('[data-publicar-atras], [data-native-back="publish-project"]').filter({ visible: true }).last().click();
   await expect(question).toHaveAttribute("data-guided-question", "issue");
   await expect(question.locator('[data-guided-option="leak"]')).toHaveAttribute("aria-checked", "true");
   await expect(next).toBeEnabled();

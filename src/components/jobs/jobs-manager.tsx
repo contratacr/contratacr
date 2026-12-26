@@ -238,7 +238,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                 </button>
                 {isOpen && (
                   <div className="px-4 pb-5 pt-3 sm:px-5">
-                    {job.description && <p className="mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{job.description}</p>}
+                    {job.description && <p className="ccr-justificado mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{job.description}</p>}
                     {job.status === "closed" && !!(job as { review_note?: string | null }).review_note && <p data-job-review-note className="mb-4 break-words rounded-xl bg-[#fff7ed] px-3.5 py-3 text-sm text-[#7c2d12]"><strong>{tCliente("notPublishedReason")}:</strong> {(job as { review_note?: string | null }).review_note}</p>}
                     {PRO_UI_ENABLED && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}
                     {/* POSTULANTES (30-nov-2026): la postulación con CV, carta,

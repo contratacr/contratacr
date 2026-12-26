@@ -231,7 +231,7 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
                 </div>
                 <p className="mt-3 break-words text-xl font-extrabold text-[#007fae]" data-propuesta-precio>{proposalPriceLabel({ price: p.price, price_max: p.priceMax, needs_visit: p.needsVisit }, locale)}</p>
                 {p.startWhen && <p className="mt-1 break-words text-sm text-[#43536b]"><span className="font-semibold text-[#162543]">{t.empieza}: </span>{startWhenLabel(p.startWhen, locale)}</p>}
-                <p className="mt-2 whitespace-pre-line break-words text-sm leading-6 text-[#43536b]">{p.message}</p>
+                <p className="ccr-justificado mt-2 whitespace-pre-line break-words text-sm leading-6 text-[#43536b]">{p.message}</p>
                 {p.workPhotos.length > 0 && (
                   <div className="mt-3">
                     <p className="text-xs font-bold text-[#7a899d]">{t.trabajos}</p>
@@ -352,7 +352,7 @@ function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy;
         <h3 className="text-lg font-bold text-[#162543]">{t.suPropuesta}</h3>
         <p className="mt-2 break-words text-xl font-extrabold text-[#007fae]">{proposalPriceLabel({ price: own.price, price_max: own.priceMax, needs_visit: own.needsVisit }, locale)}</p>
         {own.startWhen && <p className="mt-1 text-sm text-[#43536b]"><span className="font-semibold text-[#162543]">{t.empieza}: </span>{startWhenLabel(own.startWhen, locale)}</p>}
-        <p className="mt-2 whitespace-pre-line break-words text-sm text-[#43536b]">{own.message}</p>
+        <p className="ccr-justificado mt-2 whitespace-pre-line break-words text-sm text-[#43536b]">{own.message}</p>
         <p className="mt-3 text-xs text-[#68778d]">{t.esperando}</p>
       </div>
     );

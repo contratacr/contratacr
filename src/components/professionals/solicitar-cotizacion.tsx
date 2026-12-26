@@ -312,8 +312,8 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       footer={(
         <div className="flex w-full gap-2 sm:justify-end">
           {paso > 0
-            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={BOTON} data-cotizacion-atras>{t.atras}</Button>
-            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={BOTON}>{t.cancelar}</Button>}
+            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={cn(BOTON, "max-sm:hidden")} data-cotizacion-atras>{t.atras}</Button>
+            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={cn(BOTON, "max-sm:hidden")}>{t.cancelar}</Button>}
           {esFinal
             ? <Button type="button" size="lg" className={BOTON} loading={enviando} disabled={enviando || porMensajes === null} onClick={() => void enviar()} data-cotizacion-enviar={porMensajes === null ? "" : porMensajes ? "mensajes" : "whatsapp"}>{enviando ? t.enviando : porMensajes === false ? t.whatsapp : t.enviar}</Button>
             : <Button type="button" size="lg" className={BOTON} disabled={!respondido} onClick={avanzar} data-cotizacion-siguiente>{t.siguiente}</Button>}

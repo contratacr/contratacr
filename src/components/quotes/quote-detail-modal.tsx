@@ -174,7 +174,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
           {quote.notes && (
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#8fa1b6]">{t("notesHeading")}</p>
-              <p className="mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
+              <p className="ccr-justificado mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
             </div>
           )}
           {PRO_UI_ENABLED&&<fieldset disabled={busy||uncertain}><QuoteChangeRequests key={quote.id} quoteId={quote.id}/></fieldset>}

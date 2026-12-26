@@ -1904,7 +1904,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 aria-label={tChat("back")}
                 className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#162543] transition active:bg-[#eef6fb] hover:bg-[#eef9fd]"
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
               </button>
             )}
             <h2 className={cn(CABECERA_TITULO, nativeApp && !showArchived && !vistaBloqueados && "sr-only")}>{vistaBloqueados ? tChat("blocked") : showArchived ? tChat("archived") : tChat("messages")}</h2>
@@ -1997,7 +1997,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       <section className={cn("min-h-0 flex-col", mobileThread ? "flex" : "hidden lg:flex", negocioAbierto && "!hidden")}>
         <header className="ccr-direct-chat-thread-header flex min-h-[65px] shrink-0 items-center gap-2.5 border-b border-[#e5e7eb] bg-white px-3 py-2.5 shadow-[0_8px_22px_-24px_rgba(15,23,42,0.45)] sm:gap-3 sm:px-5 sm:py-3">
           <button type="button" data-native-back="conversations" onClick={closeThread} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full pl-1 pr-1.5 text-[#162543] transition active:bg-[#eef6fb] lg:hidden" aria-label={isEn ? "Back to conversations" : "Volver a conversaciones"}>
-            <ArrowLeft className="h-5 w-5 shrink-0" />
+            <ArrowLeft className="h-6 w-6 stroke-[2.5] shrink-0" />
             <Contador valor={conversacionesSinLeer} />
           </button>
           <button type="button" onClick={openActiveProfile} disabled={!activePerson?.profileHref} className={cn("shrink-0 rounded-full", activePerson?.profileHref && "transition hover:ring-2 hover:ring-[#9fd8ec]")}>

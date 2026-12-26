@@ -195,8 +195,8 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
       footer={(
         <div className="flex w-full gap-2 sm:justify-end">
           {paso > 0
-            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={boton} data-propuesta-atras>{t.atras}</Button>
-            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={boton}>{t.cancelar}</Button>}
+            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={cn(boton, "max-sm:hidden")} data-propuesta-atras>{t.atras}</Button>
+            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={cn(boton, "max-sm:hidden")}>{t.cancelar}</Button>}
           {paso === REVISAR
             ? <Button type="button" size="lg" className={boton} loading={enviando} disabled={enviando} onClick={() => void enviar()} data-propuesta-enviar>{enviando ? t.enviando : own ? t.guardar : t.enviar}</Button>
             : <Button type="button" size="lg" className={boton} onClick={avanzar} data-propuesta-siguiente>{t.siguiente}</Button>}

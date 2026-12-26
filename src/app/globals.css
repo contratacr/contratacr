@@ -3348,3 +3348,10 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
  html[data-keyboard-open] .ccr-ai-composer { padding-bottom: var(--ccr-aire-teclado) !important; }
 }
 
+/* Paragraphs people write or read (descriptions, notes, the summary of a CV): both edges even (owner 2026-12-26). Hyphens keep
+   the gaps between words small on a phone. Not for titles, chats or short texts. */
+.ccr-justificado {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}

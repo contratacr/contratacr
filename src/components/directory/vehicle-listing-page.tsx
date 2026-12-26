@@ -62,7 +62,7 @@ export function VehicleListingPage({listing,locale,onInterest,onScheduleTestDriv
     <SpecList id="vehicle-specs" title={t('Características','Key specs')} specs={specs}/>
     {listing.description&&<section aria-labelledby="vehicle-description" className="space-y-2">
      <h2 id="vehicle-description" className="text-lg font-bold">{t('Descripción del vendedor','Seller description')}</h2>
-     <p className="whitespace-pre-line break-words leading-relaxed">{listing.description}</p></section>}
+     <p className="ccr-justificado whitespace-pre-line break-words leading-relaxed">{listing.description}</p></section>}
     <SpecList id="vehicle-papers" title={t('Documentos y condiciones','Papers and terms')} specs={papers}/>
     <p className="text-sm text-slate-700">{t('Marchamo, RTV e impuestos son declaraciones del vendedor: ContrataCR no los verifica. Confírmelos en el Registro Nacional y el INS antes de pagar.','Road tax, inspection and taxes are seller declarations that ContrataCR does not verify. Confirm them with the National Registry and INS before paying.')}</p>
    </div>

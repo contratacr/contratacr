@@ -640,8 +640,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
         <div className={CABECERA_FILA_FICHA}>
           {/* On a later step the phone's arrow (and the app's back, which taps it) goes up one step; on the first it leaves. */}
           {porPasos && anterior !== null
-            ? <button type="button" onClick={atras} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></button>
-            : <Link href={backHref} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></Link>}
+            ? <button type="button" onClick={atras} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></button>
+            : <Link href={backHref} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></Link>}
           <h1 className={CABECERA_TITULO}>{editing ? copy.editTitle : copy.publishTitle}</h1>
         </div>
       </header>
@@ -925,8 +925,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
               // llega al resumen lo vería ya como «enviar» y publicaría sin revisar.
               <div className="flex w-full gap-2 sm:justify-end">
                 {paso > 1
-                  ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{copy.atras}</Button>
-                  : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={salir} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{copy.cancel}</Button>}
+                  ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} className={cn("h-12 flex-1 sm:flex-none sm:px-6", presentation !== "modal" && "max-sm:hidden")} data-pasos-atras>{copy.atras}</Button>
+                  : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={salir} className={cn("h-12 flex-1 sm:flex-none sm:px-6", presentation !== "modal" && "max-sm:hidden")} data-pasos-cancelar>{copy.cancel}</Button>}
                 {paso < PASO_REVISAR
                   ? <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{copy.siguiente}</Button>
                   : <Button key="publicar" type="submit" size="lg" loading={saving} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-publicar>{editing ? copy.save : copy.publish}</Button>}

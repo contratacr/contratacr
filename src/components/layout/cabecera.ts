@@ -15,7 +15,7 @@ export const CABECERA_FILA = "flex min-h-16 items-center gap-2 px-4";
 // Toda pantalla o ventana con flecha (o equis) lo lleva al CENTRO. Las conversaciones, con la foto o el dibujo de quien
 // habla, siguen como en cualquier chat: foto y nombre a la izquierda.
 export const CABECERA_FILA_FICHA = "relative flex min-h-16 items-center justify-center px-14 text-center";
-// El control absoluto de esas filas: el dibujo de 20 px queda a 16 px del borde, igual que el ☰.
+// El control absoluto de esas filas: caja a 6 px, igual que el ☰; la punta de la flecha se ve a 19 px.
 export const CABECERA_BOTON_FICHA = "absolute left-1.5 top-1/2 -translate-y-1/2";
 
 export const CABECERA_BOTON =
@@ -25,9 +25,9 @@ export const CABECERA_BOTON =
 // pantalla. No se achica la letra ni se parte en renglones en ninguna cabecera.
 export const CABECERA_TITULO = "min-w-0 truncate text-[19px] font-extrabold leading-6 text-[#162543]";
 
-// El dibujo dentro del botón: 20 px. Con 24 o 28 la flecha pesaba más que el
-// título al que acompaña.
-export const CABECERA_GLIFO = "h-5 w-5";
+// El dibujo dentro del botón: 24 px y trazo de 2,5 (dueño 2026-12-26). Con 20 px y trazo fino, personas de más de 50 años no
+// notaban la flecha. Mismo color del título.
+export const CABECERA_GLIFO = "h-6 w-6 stroke-[2.5]";
 
 // Las columnas de la cabecera «flecha · título · acciones»: los lados se reparten por igual, así que el título queda al
 // centro de la pantalla; si es largo, se corta antes de tocar las acciones. Como objeto de estilo y no como clase: ver la

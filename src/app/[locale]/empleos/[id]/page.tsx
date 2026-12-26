@@ -192,7 +192,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
           page. Desktop has no back arrow at all (the browser's is next to the address). */}
       <header className={cn(CABECERA_FILA_FICHA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
         <Link href={volverHref} data-native-back="closed-job" aria-label={volverTexto} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
-          <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
+          <ArrowLeft className={CABECERA_GLIFO} />
         </Link>
         <p data-closed-job-title className={CABECERA_TITULO}>{tituloBarra}</p>
       </header>
@@ -213,7 +213,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
             {/* En computadora el aviso vive en la tarjeta de la derecha, donde
                 iría el salario: repetido en las dos se leía como un error. */}
             {reactivar ? <div className="mt-5 lg:hidden">{reactivar}</div> : <p className="mt-5 rounded-lg border border-[#e5e7eb] bg-white p-4 text-sm font-bold lg:hidden">{t("unavailable")}</p>}
-            {esDelDueno && cerrado.description && <p className="mt-6 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{cerrado.description}</p>}
+            {esDelDueno && cerrado.description && <p className="ccr-justificado mt-6 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{cerrado.description}</p>}
           </article>
           <aside className="hidden h-fit w-80 shrink-0 rounded-lg border border-[#e5e7eb] bg-white p-5 lg:block">
             <p className="text-xs font-bold uppercase tracking-wide text-[#7a899d]">{t("heading")}</p>

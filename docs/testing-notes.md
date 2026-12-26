@@ -4733,8 +4733,8 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 
 ## Mi panel: Solicitudes como Empleos (2026-12-24)
 
-- Con una cuenta que ofrece servicios: el menú tiene una sola fila "Solicitudes" con las pestañas "Me piden trabajo" y "Yo pedí ayuda". La fila queda marcada en las dos.
-- "Mis solicitudes" desde la pantalla pública de Solicitudes abre la pestaña "Yo pedí ayuda". Lo ya publicado y las propuestas enviadas siguen ahí: no cambió ningún dato. Atrás sale de la sección en un solo paso.
+- Con una cuenta que ofrece servicios: el menú tiene una sola fila "Solicitudes" con las pestañas "De clientes" y "Mis solicitudes". La fila queda marcada en las dos.
+- "Mis solicitudes" desde la pantalla pública de Solicitudes abre la pestaña "Mis solicitudes". Lo ya publicado y las propuestas enviadas siguen ahí: no cambió ningún dato. Atrás sale de la sección en un solo paso.
 - Con una cuenta que solo contrata: sigue la fila "Mis solicitudes", sin pestañas.
 
 ## Perfil y ficha profesional por el servidor (2026-12-24)
@@ -4808,8 +4808,8 @@ Todo apagado: nada debe verse distinto. Con `NOTICES_D1_READ=1` en test (`docs/i
 
 ## Filtros de Solicitudes (2026-12-25)
 
-- "Me piden trabajo" y "Yo pedí ayuda" filtran igual: Activas e Inactivas, los mismos nombres que Promociones (Empleos dice Activos e Inactivos).
-- En "Me piden trabajo", lo que falta por responder sale primero y cada tarjeta dice su estado.
+- "De clientes" y "Mis solicitudes" filtran igual: Activas e Inactivas, los mismos nombres que Promociones (Empleos dice Activos e Inactivos).
+- En "De clientes", lo que falta por responder sale primero y cada tarjeta dice su estado.
 
 ## Profesionales que no responden: correo, orden y pausa (2026-12-25)
 
@@ -4990,3 +4990,14 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 
 - [ ] Desde la tarjeta de una solicitud en Mensajes, enviar la propuesta: vuelve al chat y la propuesta sale como tarjeta.
 - [ ] "Solicitar cotización" desde un perfil, "Publicar empleo" y "Publicar promoción": al terminar abren lo enviado o publicado, y "atrás" no reabre el formulario.
+
+### Volver a Mi panel, herramientas y textos (2026-12-26)
+
+- [ ] Teléfono: bajar un poco en Mi panel, abrir el perfil propio y volver con la flecha. La lista queda donde estaba, sin subir ni bajar sola.
+- [ ] CV, carta, cotización, publicar solicitud, empleo o promoción, solicitar cotización y enviar propuesta, en el teléfono: un solo botón fijo abajo, a todo el ancho, y sin el menú de abajo. La flecha de la cabecera retrocede un paso. En computadora siguen los dos botones.
+- [ ] Vista previa del CV y de la carta en el teléfono: "Descargar PDF" queda fijo abajo.
+- [ ] CV, último paso: "Escribirlo por mí" y luego "Otra versión": cada toque cambia la redacción, solo con datos que la persona dio. Si había escrito algo, vuelve al terminar las versiones.
+- [ ] CV y carta sin documentos: "Crear" e "Importar" en los dos, y "O pegue el texto". Importar una carta en PDF o Word: su texto queda repartido en las partes, sin el saludo ni la despedida.
+- [ ] Los párrafos de perfiles, empleos, promociones, solicitudes, cotizaciones, CV y carta salen justificados, también en el PDF, sin huecos grandes entre palabras.
+- [ ] La flecha de volver se ve más grande y gruesa (24 px) en todas las cabeceras del teléfono y del color del título.
+- [ ] Solicitudes, cuenta que ofrece servicios: las pestañas dicen "De clientes" y "Mis solicitudes".

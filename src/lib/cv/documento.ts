@@ -345,6 +345,21 @@ export function ajustarAVacante(cv: CvDocumento, vacante: string): CvDocumento {
   });
   return { ...cv, experiencia, habilidades: elegidas, sugeridas: unicas(todas).filter((h) => !elegidas.some((e) => plano(e) === plano(h))) };
 }
+/** A skill inside a sentence: «Atención al cliente» goes in lower case; a single word may be a name («Playwright», «Excel»). */
+export function habilidadEnFrase(h: string): string {
+  const x = h.trim();
+  if (/\s/.test(x)) return aMediaFrase(x);
+  return /(?:ción|sión|dad|aje|ería|eza|miento|ura|és|ismo)$|^(?:ventas|inventarios?|cocina|costura|compras|caja|redacción|liderazgo|español|alemán)$/i.test(x) ? aMediaFrase(x) : x;
+}
+
+/** "a, b y c", as a person writes it. */
+export function enLista(partes: string[], idioma: Idioma): string {
+  if (partes.length < 2) return partes[0] ?? "";
+  const ultima = partes[partes.length - 1];
+  const union = idioma === "en" ? "and" : /^h?i(?![aeiouáéíóú])/i.test(ultima) ? "e" : "y";
+  return `${partes.slice(0, -1).join(", ")} ${union} ${ultima}`;
+}
+
 export function cartaInicial(cv: CvDocumento, vacante: { puesto?: string; empresa?: string } = {}): Carta {
   const en = cv.idioma === "en";
   const puesto = vacante.puesto?.trim() || cv.titular;
@@ -359,15 +374,15 @@ export function cartaInicial(cv: CvDocumento, vacante: { puesto?: string; empres
       : `Les escribo para postularme al puesto de ${puesto || "[puesto]"}${empresa ? ` en ${empresa}` : ""}.`,
     porQueEncajo: logro
       ? (en
-        ? `In my role as ${logro.title}${logro.organization ? (porCuentaPropia(logro.organization) ? " (self-employed)" : ` at ${logro.organization}`) : ""}, I [main achievement, ideally with a number]. ${cv.habilidades.slice(0, 3).length ? `My strengths include ${cv.habilidades.slice(0, 3).join(", ")}.` : ""}`
-        : `Como ${aMediaFrase(logro.title)}${logro.organization ? (porCuentaPropia(logro.organization) ? " por cuenta propia" : ` en ${logro.organization}`) : ""}, [su logro principal, idealmente con un número]. ${cv.habilidades.slice(0, 3).length ? `Mis fortalezas incluyen ${cv.habilidades.slice(0, 3).map(aMediaFrase).join(", ")}.` : ""}`).trim()
+        ? `In my role as ${logro.title}${logro.organization ? (porCuentaPropia(logro.organization) ? " (self-employed)" : ` at ${logro.organization}`) : ""}, I [main achievement, ideally with a number]. ${cv.habilidades.slice(0, 3).length ? `I also have experience with ${enLista(cv.habilidades.slice(0, 3), "en")}.` : ""}`
+        : `Como ${aMediaFrase(logro.title)}${logro.organization ? (porCuentaPropia(logro.organization) ? " por cuenta propia" : ` en ${logro.organization}`) : ""}, [su logro principal, idealmente con un número]. ${cv.habilidades.slice(0, 3).length ? `También tengo experiencia en ${enLista(cv.habilidades.slice(0, 3).map(habilidadEnFrase), "es")}.` : ""}`).trim()
       : (en ? "[Two or three achievements that show you can do this job, ideally with numbers.]" : "[Dos o tres logros que muestren que puede hacer este trabajo, idealmente con números.]"),
     porQueLaEmpresa: en
       ? `[Why this company: something specific about what they do and how you would contribute.]`
       : `[Por qué esta empresa: algo concreto de lo que hacen y cómo aportaría.]`,
     cierre: en
-      ? "I would welcome the chance to talk about how I can help your team. Thank you for your time."
-      : "Me encantaría conversar sobre cómo puedo aportar a su equipo. Muchas gracias por su tiempo.",
+      ? "I am available for an interview whenever it suits you. Thank you for your time."
+      : "Puedo asistir a una entrevista cuando les quede bien. Gracias por su tiempo.",
   };
 }
 
@@ -471,9 +486,9 @@ export function cvComoTexto(cv: CvDocumento): string {
 }
 
 /** «Por cuenta propia», «Independiente», «Freelance»: no es el nombre de una empresa. */
-const porCuentaPropia = (org: string) => /^(por cuenta propia|cuenta propia|independiente|freelance|aut[oó]nomo|self[- ]employed)$/i.test(org.trim());
+export const porCuentaPropia = (org: string) => /^(por cuenta propia|cuenta propia|independiente|freelance|aut[oó]nomo|self[- ]employed)$/i.test(org.trim());
 /** «Electricista» → «electricista» a media frase; siglas y nombres propios («INA», «AutoCAD») quedan igual. */
-const aMediaFrase = (t: string) => {
+export const aMediaFrase = (t: string) => {
   const x = t.trim();
   return /^\p{Lu}\p{Ll}/u.test(x) && !/\p{Lu}/u.test(x.slice(1)) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
 };

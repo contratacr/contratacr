@@ -223,10 +223,10 @@ export function Modal({
       )}
     >
       {conFlecha ? (
-        <ArrowLeft className="h-5 w-5" />
+        <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
       ) : fullscreenMobile ? (
         <>
-          <ArrowLeft className="h-5 w-5 sm:hidden" />
+          <ArrowLeft className="h-6 w-6 stroke-[2.5] sm:hidden" />
           <X className="hidden h-5 w-5 sm:block" />
         </>
       ) : (

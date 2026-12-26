@@ -61,7 +61,7 @@ import { PersistentScrollIndicator } from "@/components/ui/persistent-scroll-ind
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { nuevaEleccion, valorTrasEleccion, type Eleccion } from "@/lib/search/eleccion-de-sugerencia";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
-import { CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
 import { namedPlaceTyping, type NamedPlace } from "@/lib/search/named-place";
@@ -1975,7 +1975,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       className="ccr-boton-tactil -ml-2.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
                       aria-label={t("back")}
                     >
-                      <ArrowLeft className="h-5 w-5" />
+                      <ArrowLeft className={CABECERA_GLIFO} />
                     </button></span>
                     {/* Con flecha, el título va al centro (cabecera.ts): los dos lados de la fila se reparten por igual. */}
                     <p data-ccr-section-title="" className={cn(CABECERA_TITULO, "text-center")}>{sectionTitle}</p>

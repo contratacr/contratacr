@@ -1117,12 +1117,18 @@ export default function DashboardPage() {
   // Con `useLayoutEffect` la sección ya nace arriba.
   // The section a fresh document opens on already starts at the top (see documentoRecienAbierto).
   const primeraSeccion = useRef(true);
+  // The panel mounted again because the person came back to it (from their public profile): RouteScrollReset puts it back at its
+  // height. Going to the top here too made both pull for almost a second: the screen went up and then down (owner 2026-12-26).
+  const seccionRepuesta = useRef<Tab | null>(null);
   useLayoutEffect(() => {
     const primera = primeraSeccion.current;
     primeraSeccion.current = false;
     const vuelveAlMenu = !primera && activeTab === "home" && alturaDelMenu.current > 0 && (flechaAlMenu.current || regresoPorHistorial());
     reponiendoMenu.current = vuelveAlMenu;
     if (primera && documentoRecienAbierto()) return;
+    if (primera && regresoPorHistorial()) seccionRepuesta.current = activeTab;
+    if (seccionRepuesta.current === activeTab && regresoPorHistorial()) return;
+    seccionRepuesta.current = null;
     if (seccionArribaEnComputadora()) return;
     if (!vuelveAlMenu) { iniciarSeccionArriba(); return; }
     noInsistirArriba();
@@ -1134,7 +1140,7 @@ export default function DashboardPage() {
   useEffect(() => {
     // El contenido llega después de la primera pintura: si la página crece, el
     // navegador puede restaurar el desplazamiento anterior.
-    const tardio = window.setTimeout(() => { scrollDashboardToPageTop(); reponiendoMenu.current = false; }, 160);
+    const tardio = window.setTimeout(() => { if (seccionRepuesta.current !== activeTab) scrollDashboardToPageTop(); reponiendoMenu.current = false; }, 160);
     return () => window.clearTimeout(tardio);
   }, [activeTab, mode, scrollDashboardToPageTop]);
 
@@ -2307,7 +2313,7 @@ export default function DashboardPage() {
                                 group → «Mi negocio». Its own screen is a row of the side menu. */}
                             {proPanelTab && !(activeTab === "pro_tools" && !searchParams.get("grupo")) && (
                               <button type="button" data-panel-desktop-back aria-label={t("backToPanel")} onClick={() => requestUnsavedAction(volverDeSeccion)} className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50">
-                                <ArrowLeft className="h-5 w-5" />
+                                <ArrowLeft className={CABECERA_GLIFO} />
                               </button>
                             )}
                             <h2 data-panel-section-title className={CABECERA_TITULO}>{proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>

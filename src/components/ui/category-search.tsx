@@ -233,7 +233,7 @@ export function CategorySearch({
                 aria-label={t("back")}
                 className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
               </button>
               <p className={CABECERA_TITULO}>{t("sheetTitle")}</p>
             </div>

@@ -270,7 +270,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
       <header className="ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-30 border-b border-[#e5e7eb] bg-white lg:hidden">
         <div className={CABECERA_FILA_FICHA}>
           <Link href={backHref} data-native-back="offer-detail" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
-            <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
+            <ArrowLeft className={CABECERA_GLIFO} />
           </Link>
           <h1 className={CABECERA_TITULO}>{copy.title}</h1>
           {/* Guardar y compartir viven juntos DENTRO del «...»: son acciones
@@ -388,7 +388,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
             </dl>
             <section className="mt-7 pb-6">
               <h3 className="text-lg font-bold">{copy.details}</h3>
-              <p className="mt-3 whitespace-pre-line break-words pr-1 text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">
+              <p className="ccr-justificado mt-3 whitespace-pre-line break-words pr-1 text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">
                 {offer.description}
               </p>
               {PRO_PUBLIC_ENABLED && isOwner && <PromotionHistory key={offer.id} contentType="offer" contentId={offer.id}/>}

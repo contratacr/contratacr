@@ -368,7 +368,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                   className={cn(CABECERA_BOTON, "-ml-2.5 justify-self-start")}
                   aria-label={locale === "en" ? "Back to categories" : "Volver a categorías"}
                 >
-                  <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
+                  <ArrowLeft className={CABECERA_GLIFO} />
                 </button>
                 <h1
                   data-group-title

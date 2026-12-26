@@ -377,8 +377,8 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
       footer={porPasos ? (
         <>
           {paso > 1
-            ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} disabled={sending} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{t("previous")}</Button>
-            : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={closeEditor} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{t("cancel")}</Button>}
+            ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} disabled={sending} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-pasos-atras>{t("previous")}</Button>
+            : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={closeEditor} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-pasos-cancelar>{t("cancel")}</Button>}
           {enRevision
             ? <Button key="crear" type="button" size="lg" onClick={() => void enviar()} disabled={sending} loading={sending} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-pasos-publicar>{sending ? (suelta ? t("creating") : t("sending")) : (suelta ? t("create") : t("send"))}</Button>
             : <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{t("next")}</Button>}

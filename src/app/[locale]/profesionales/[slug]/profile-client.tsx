@@ -1526,7 +1526,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                       {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
                                       {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
                                     </p>}
-                                    {description && <p lang="es" className="mt-1 hyphens-auto text-left text-sm sm:text-justify leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
+                                    {description && <p lang="es" className="ccr-justificado mt-1 text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
                                     {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
                                       <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
                                       <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>
@@ -1911,7 +1911,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
           // caracteres, a 512 px quedaba una columna larga y angosta.
           size="lg"
         >
-          <p className="whitespace-pre-line text-[15px] leading-7 text-[#374151] [overflow-wrap:anywhere]">
+          <p className="ccr-justificado whitespace-pre-line text-[15px] leading-7 text-[#374151] [overflow-wrap:anywhere]">
             {serviceDescriptionOpen.description}
           </p>
         </Modal>

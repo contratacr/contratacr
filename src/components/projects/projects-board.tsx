@@ -712,7 +712,7 @@ export function ProjectsBoard({
               aria-label={copy.volver}
               className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
             >
-              <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
+              <ArrowLeft className={CABECERA_GLIFO} />
             </Link>
             <h1 className={CABECERA_TITULO}>{copy.ficha}</h1>
             {/* Guardar y compartir juntos dentro del «...», igual que en
@@ -1017,7 +1017,7 @@ export function ProjectsBoard({
                           medía 110 caracteres y el ojo se pierde al saltar de
                           renglón; LinkedIn e Indeed usan entre 90 y 100. La
                           tarjeta se queda grande y el párrafo se lee. */}
-                      <p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{ficha.description}</p>
+                      <p className="ccr-justificado mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{ficha.description}</p>
                       {solicitud && solicitud.projectId === ficha.id && <SolicitudPropuestas vista={solicitud} parte="propuestas" />}
                       {ficha.allow_direct_contact&&ficha.contact_mode!=="proposals"&&!misProyectos.includes(ficha.id)&&<ProjectQuoteAction projectId={ficha.id}/>}
                       {PRO_UI_ENABLED && misProyectos.includes(ficha.id) && <PromotionHistory key={ficha.id} contentType="project" contentId={ficha.id}/>}
