@@ -2,7 +2,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { avisar } from "@/lib/notifications/avisar";
 
 type Admin = ReturnType<typeof createAdminClient>;
-export const ONCE_NOTIFICATION_TYPES = ["resena_google", "invita_proyecto", "completa_perfil", "pide_resenas", "agrega_precio"] as const;
+export { ONCE_NOTIFICATION_TYPES } from "./once-types";
 export type OnceNotificationType = "resena_google" | "invita_proyecto" | "completa_perfil" | "pide_resenas" | "agrega_precio";
 export type OnceReceipt = { user_id: string; type: OnceNotificationType; status: "sent" | "historical_unknown"; sent_at: string | null };
 

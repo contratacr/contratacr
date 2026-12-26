@@ -1,0 +1,95 @@
+import type { AvisoConId } from "@/lib/notifications/avisar";
+import { database, guarded, refreshCopies, refusedText, resting, sendNow, settleFirst } from "@/lib/data-d1/copy";
+import { leading } from "@/lib/data-d1/first";
+import { translate, type AreaAnswer, type Call } from "@/lib/data-d1/read";
+import { sourceHost } from "@/lib/directory/d1/sync";
+import { ONCE_NOTIFICATION_TYPES } from "@/lib/notifications/once-types";
+import { withPromiseTimeout } from "@/lib/promise-timeout";
+
+// D1 saves the notices of a person first and Supabase receives them after (docs/infra/avisos-primero-d1.md). Loaded only with NOTICES_D1_WRITE on.
+//  · Whose turn it is comes out of ONE condition (`manda`), looked at in the same transaction that reads or writes: the area leads and its copy
+//    is complete and recent (first.ts), the person is chosen, active and not an administrator. Whoever has something still to send stays in D1.
+//  · A notice is (person, id, hour). What SQL writes by itself arrives with the copy, and its later version is another key: neither covers the other.
+//  · Every change can also be made in Supabase without harm: read only goes forward, and an id enters once. So when D1 is not the one, or
+//    does not answer, the database is written as always, after what this person had pending.
+const AREA = "avisos", ESPERA_MS = 2_500;
+const pendiente = (p: string) => `exists(select 1 from pending_writes w where w.area='avisos' and w.owner=${p})`;
+/** Chosen, active and not of the team. Its notices of the panel are never here: they are only for administrators (257). */
+const elegida = (p: string) => `(exists(select 1 from account_states a where a.id=${p} and a.is_disabled=0 and a.role is not 'admin') and (${pendiente(p)} or case (select v from copy_state where area='avisos' and k='scope')`
+  + ` when 'all' then not exists(select 1 from notice_people x where x.user_id=${p} and x.first=0) when 'chosen' then exists(select 1 from notice_people x where x.user_id=${p} and x.first=1) else 0 end))`;
+const manda = (p: string, s: string, ahora: number) => `(${leading(AREA, ahora)("'avisos'", s)} and ${elegida(p)})`;
+const origen = () => sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL);
+const fallo = (que: string, e: unknown) => console.warn("[avisos-d1]", que, e instanceof Error ? e.message.slice(0, 160) : "failed");
+/** Before the database is read or written: what this person had pending is there. False: it is still on its way. D1 not answering is not a reason to wait. */
+const asentar = (persona: string) => withPromiseTimeout(settleFirst(AREA, persona, true), 2 * ESPERA_MS, "settle timeout").catch(() => false);
+
+/** The answer to a read of the notices of `persona`; `null`: ask the database; `espera`: what this person did has not reached it yet. */
+export async function leer(persona: string, calls: readonly Call[]): Promise<AreaAnswer | null | "espera"> {
+  persona = persona.toLowerCase();
+  let queda = false;
+  const respuesta = await guarded(AREA, "first", async (db, o) => {
+    const q = translate("notifications", calls);
+    const [turno, filas] = await db.batch<Record<string, unknown>>([
+      db.prepare(`select ${manda("?1", "?2", Date.now())} manda,${pendiente("?1")} queda`).bind(persona, o.source), db.prepare(q.sql).bind(...q.args)]);
+    const { manda: es, queda: hay } = turno!.results[0]!;
+    if (es && !o.apart) return q.answer(filas!.results);
+    queda = !!hay;
+    return null;
+  });
+  return respuesta ?? (queda && !await asentar(persona) ? "espera" : null);
+}
+
+/** Marks as read or deletes. True: it is in D1 and on its way. `base`: write in the database. `espera`: neither now. */
+export async function cambiar(persona: string, que: "leer" | "borrar", cuales: { ids?: string[]; caso?: string }): Promise<true | "base" | "espera"> {
+  const db = await database();
+  if (!db || resting(AREA)) return "base";
+  persona = persona.toLowerCase();
+  const ahora = Date.now(), n = crypto.randomUUID(), turno = manda("?1", "?2", ahora);
+  const suyos = `t.user_id=?1 and (?3 is null or t.id in(select value from json_each(?3))) and (?4 is null or (t.type='support_reply' and json_extract(t.data,'$.ticketId')=?4))${que === "leer" ? " and t.read=0" : ""} and ${turno}`;
+  const valores = [persona, origen(), cuales.ids ? JSON.stringify(cuales.ids.map((id) => id.toLowerCase())) : null, cuales.caso ?? null] as const;
+  try {
+    const [antes] = await withPromiseTimeout(db.batch<Record<string, unknown>>([
+      db.prepare(`select ${turno} manda,${pendiente("?1")} queda`).bind(valores[0], valores[1]),
+      // The note goes first, and the change only over what was noted.
+      db.prepare(`insert into pending_writes(area,k,owner,n,at) select 'avisos',json_array('notifications',t.user_id,t.id,t.created_at),?1,?5,?6 from notifications t where ${suyos} on conflict(area,k) do update set n=excluded.n,next_at=0,tries=0`).bind(...valores, n, ahora),
+      db.prepare(que === "leer" ? `update notifications as t set read=1,_h='' where ${suyos}` : `delete from notifications as t where ${suyos}`).bind(...valores),
+    ]), ESPERA_MS, "write timeout");
+    const { manda: es, queda } = antes!.results[0]!;
+    if (es) { await sendNow(db, AREA, persona); return true; }
+    return !queda || await asentar(persona) ? "base" : "espera";
+  } catch (e) { fallo("not saved", e); return "base"; }
+}
+
+/** Saves the new notices of whoever has theirs in D1. `resto`: those of everybody else, for the database. All or none of the first ones. */
+export async function guardar(filas: AvisoConId[]): Promise<{ nuevos: AvisoConId[]; resto: AvisoConId[]; personas: string[] }> {
+  const db = await database(), todas = { nuevos: [], resto: filas, personas: [] };
+  // The database keeps the receipt of the ones that are given once in a life (236), and answers its own error to what it refuses.
+  const aptas = filas.filter((f) => !(ONCE_NOTIFICATION_TYPES as readonly string[]).includes(f.type) && !refusedText(f));
+  if (!db || !aptas.length || resting(AREA)) return todas;
+  const ahora = Date.now(), n = crypto.randomUUID(), created_at = new Date(ahora).toISOString().replace(/\.?0*Z$/, "+00:00");
+  const texto = JSON.stringify(aptas.map((f) => ({ ...f, id: f.id.toLowerCase(), user_id: f.user_id.toLowerCase(), created_at: f.created_at ?? created_at, _k: JSON.stringify([f.id.toLowerCase()]) })));
+  const de = (c: string) => `json_extract(j.value,'$.${c}')`, nota = `json_array('notifications',${de("user_id")},${de("id")},${de("created_at")})`;
+  try {
+    const [quienes, , , entraron] = await withPromiseTimeout(db.batch<{ id: string }>([
+      db.prepare(`select u.id from (select distinct ${de("user_id")} id from json_each(?1) j) u where ${manda("u.id", "?2", ahora)}`).bind(texto, origen()),
+      db.prepare(`insert into pending_writes(area,k,owner,n,at) select 'avisos',${nota},${de("user_id")},?3,?4 from json_each(?1) j where not exists(select 1 from notifications t where t._k=${de("_k")}) and ${manda(de("user_id"), "?2", ahora)} on conflict(area,k) do nothing`).bind(texto, origen(), n, ahora),
+      db.prepare(`insert into notifications(_k,_h,_at,_seen,id,user_id,type,title,message,data,read,created_at) select ${de("_k")},'',0,(select cast(v as integer) from copy_state where area='avisos' and k='walk_run'),${["id", "user_id", "type", "title", "message"].map(de)},nullif(j.value->'$.data','null'),coalesce(${de("read")},0),${de("created_at")}`
+        + ` from json_each(?1) j where exists(select 1 from pending_writes w where w.area='avisos' and w.k=${nota} and w.n=?2) on conflict(_k) do nothing`).bind(texto, n),
+      db.prepare("select json_extract(k,'$[2]') id from pending_writes where area='avisos' and n=?1").bind(n),
+    ]), ESPERA_MS, "write timeout");
+    const suyas = new Set(quienes!.results.map((r) => r.id)), nuevas = new Set(entraron!.results.map((r) => r.id)), enD1 = new Set(aptas.filter((f) => suyas.has(f.user_id.toLowerCase())));
+    if (nuevas.size) await sendNow(db, AREA);
+    const nuevos = [...enD1].filter((f) => nuevas.has(f.id.toLowerCase()));
+    return { nuevos, resto: filas.filter((f) => !enD1.has(f)), personas: [...new Set(nuevos.map((f) => f.user_id))] };
+  } catch (e) { fallo("new ones left to the database", e); return todas; }
+}
+
+/** The database wrote notices of these people by itself: if one of them has theirs in D1, they are copied now. Never throws. */
+export async function traer(personas: readonly string[]): Promise<void> {
+  try {
+    const db = await database();
+    if (!db || !personas.length) return;
+    const { results } = await withPromiseTimeout(db.prepare(`select 1 x from json_each(?1) j where ${elegida("j.value")} limit 1`).bind(JSON.stringify(personas.map((p) => p.toLowerCase()))).all(), ESPERA_MS, "read timeout");
+    if (results.length) await refreshCopies([AREA]);
+  } catch (e) { fallo("left to the next minute", e); }
+}

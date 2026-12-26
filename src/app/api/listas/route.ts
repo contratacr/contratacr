@@ -1,6 +1,6 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
@@ -29,7 +29,7 @@ export async function POST(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
  const limited=await enforceRateLimit(req,'dir-lists',30,60_000);if(limited)return limited;
- const client=await createClient(),user=await safeGetUser(client);if(!user)return dirFail(401,'login','Inicie sesión.');
+ const client=await createClient(),user=await knownPerson(client);if(!user)return dirFail(401,'login','Inicie sesión.');
  let raw:unknown;try{raw=await proBoundedJson(req,2048);}catch{return dirFail(400,'invalid');}
  const body=savedListMutationSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  const refused=await noPuedeCambiarListas(client,user,req);if(refused)return refused;

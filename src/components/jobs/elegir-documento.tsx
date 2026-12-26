@@ -47,7 +47,7 @@ export function ElegirDocumento({ tipo, documentos, valor, alElegir, archivo, al
 
   return (
     <>
-      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2" role="radiogroup" aria-label={nombre}>
+      <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2 empty:hidden" role="radiogroup" aria-label={nombre}>
         {archivo && (
           <div className={fila(valor === "archivo")}>
             <label className={etiqueta}>
@@ -83,7 +83,7 @@ export function ElegirDocumento({ tipo, documentos, valor, alElegir, archivo, al
           </div>
         )}
       </div>
-      <label className="mt-3 flex min-h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-dashed border-[#8fc7e0] bg-[#f8fcfe] px-4 py-2.5 text-center transition-colors focus-within:ring-2 focus-within:ring-[#009fd9]/40 hover:bg-[#eef8fd]">
+      <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-dashed border-[#8fc7e0] bg-[#f8fcfe] px-4 py-2.5 text-center transition-colors focus-within:ring-2 focus-within:ring-[#009fd9]/40 hover:bg-[#eef8fd]">
         <input type="file" className="sr-only" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-testid={`${tipo}-archivo`}
           onChange={(e) => { subir(e.target.files?.[0]); e.target.value = ""; }} />
         <Upload className="h-5 w-5 shrink-0 text-[#007fae]" aria-hidden />

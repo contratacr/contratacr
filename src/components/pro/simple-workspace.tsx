@@ -3,7 +3,9 @@ import {OpenOrdersCard} from './field-flow';
 import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {ProHubNav} from './management-shell';
 import {ProGroupRows,ProGroupSections} from './pro-panel-nav';
-import {proMenuGroups} from '@/lib/pro/pro-menu';
+import {proMenuGroups,proMenuGroupScreen} from '@/lib/pro/pro-menu';
+import {useProSimpleModeState} from '@/lib/pro/simple-mode-client';
+import {SimpleModeSwitch} from './simple-mode-switch';
 import {LeadFollowupSummary} from './lead-followup-summary';
 import {Modal} from '@/components/ui/modal';
 import {useProSearchParams} from './use-pro-search-params';
@@ -17,6 +19,8 @@ import {crTodayISO} from '@/lib/time-cr';
 import type {AppointmentRequest} from '@/lib/pro/appointment-requests';
 import {businessSchema,type Business} from '@/lib/pro/business';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
+import {CalendarDays} from 'lucide-react';
 
 export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  const en=useLocale()==='en',params=useProSearchParams();
@@ -27,13 +31,17 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  // /dashboard/pro route the history traversal used by closeProStep can commit before the
  // popstate guard restores the entry, which discarded unsaved visit settings.
  const closePreparation=()=>{const params=new URLSearchParams(window.location.search);params.delete('prepararVisita');if(!window.dispatchEvent(new CustomEvent(PRO_BEFORE_PATH_CHANGE,{cancelable:true,detail:{path:window.location.pathname+'?'+params}})))return;closeProStep('prepararVisita');};
- const groups=proMenuGroups(en,placeHub),group=taskCenter?groups.find(entry=>entry.key===params.get('grupo')):undefined;
+ // «Modo sencillo» (audit 2026-12-25): the menu of the mode. Not known yet (first visit of this browser): the shape of the
+ // list waits once, so a new business never sees the whole menu shrink.
+ const simple=useProSimpleModeState();
+ const groups=proMenuGroups(en,placeHub,simple===true),group=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined;
  // Each group screen carries the summary that belongs to it (owner 2026-12-11: Inicio shows only the big groups):
  // today's work in Trabajo, the follow-ups in Clientes y ventas, the first steps in Ayuda.
  const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:group?.key==='help'?<ProGettingStarted/>:undefined;
  return <section data-pro-tools className="flex flex-col gap-6">
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
-   :group?<ProGroupSections group={group} top={top}/>:<ProGroupRows groups={groups}/>}
+   :simple===null?<PanelListSkeleton rows={4}/>
+   :group?<ProGroupSections group={group} top={top} before={group.key==='settings'?<SimpleModeSwitch/>:undefined}/>:<ProGroupRows groups={groups}/>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
  </section>;
 }
@@ -50,7 +58,7 @@ export function ProDay(){
  return <section data-pro-day hidden={!error&&!rows?.length&&pending!==true&&pending!=="error"} className="space-y-4">
   <ProRequestsPending onState={setPending}/>
   {!!rows?.length&&<h2 className="text-[17px] font-extrabold text-[#162543]">{t('today')}</h2>}
-  {error?<div role="alert"><p>{t('failed')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<PanelListSkeleton compacto rows={2} />:rows.length===0?null:<div className="divide-y divide-[#eef2f6] sm:rounded-xl sm:border sm:border-[#d7e1ea] sm:bg-white sm:px-3">{rows.slice(0,5).map(row=><button key={row.id} type="button" onClick={()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})} className="block min-h-11 w-full py-3 text-left"><span className="block font-semibold">{row.service}</span><span className="block text-sm text-[#52627a]">{row.client} · {time(row.start)} · {t(row.cancelled?'cancelled':row.stage==='completed'?'completed':'scheduled')}</span></button>)}</div>}
+  {error?<div role="alert"><p>{t('failed')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<PanelListSkeleton compacto rows={2} />:rows.length===0?null:<div data-pro-day-rows className="space-y-2">{rows.slice(0,5).map(row=><FilaDeRegistro key={row.id} icono={CalendarDays} titulo={row.service} detalle={<>{row.client} · {t(row.cancelled?'cancelled':row.stage==='completed'?'completed':'scheduled')}</>} subdato={time(row.start)} onClick={()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})}/>)}</div>}
   {(more||(rows?.length??0)>5)&&<p className="text-sm">{t('more')}</p>}
   {!!rows?.length&&<Button type="button" variant="secondary" onClick={()=>navigatePro('pro_agenda',{dia:day})}>{t('allWork')}</Button>}
  </section>;

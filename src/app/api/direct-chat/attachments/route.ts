@@ -5,7 +5,7 @@ import { respuestaDeFallo } from "@/lib/api-failure";
 import { scanUpload } from "@/lib/moderation/files";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { DOC_KINDS, IMAGE_KINDS, MIME_FOR, rechazoEnIngles, validateUpload } from "@/lib/upload-validation";
@@ -43,8 +43,8 @@ export async function POST(req: Request) {
   if (rl) return rl;
 
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
-  if (!user || (await cuentaCerrada(user.id))) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para adjuntar archivos.", en: "Sign in to attach files." }) }, { status: 401 });
+  const user = await knownPerson(supabase);
+  if (!user || (await cuentaCerrada(user))) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para adjuntar archivos.", en: "Sign in to attach files." }) }, { status: 401 });
 
   const formData = await req.formData().catch(() => null);
   const file = formData?.get("file") as File | null;

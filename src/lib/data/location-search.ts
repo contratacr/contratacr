@@ -73,6 +73,11 @@ for (const item of [...ALL_LOCATIONS, ...DISTRICT_LOCATIONS]) {
   }
 }
 
+// Every name as it is compared, once: normalizing the whole country on each lookup was most of the time of an answer.
+const NOMBRES: readonly (readonly [LocationSuggestion, readonly string[]])[] = [...SEARCH_LOCATIONS.values()].map(
+  (item) => [item, [item.label, ...(item.searchAliases ?? [])].map(normalizeText)] as const,
+);
+
 export function allLocationSuggestions(): LocationSuggestion[] {
   return ALL_LOCATIONS;
 }
@@ -86,8 +91,7 @@ export function searchLocations(query: string, limit = SEARCH_LOCATIONS.size): L
   const scored: { item: LocationSuggestion; score: number }[] = [];
   // Los distritos van después: primero lo que la persona probablemente quiso
   // decir (una provincia o un cantón) y solo entonces el barrio del mismo nombre.
-  for (const item of SEARCH_LOCATIONS.values()) {
-    const names = [item.label, ...(item.searchAliases ?? [])].map(normalizeText);
+  for (const [item, names] of NOMBRES) {
     let score: number;
     if (names.includes(q)) score = 0;
     else if (names.some((name) => name.startsWith(q))) score = 1;

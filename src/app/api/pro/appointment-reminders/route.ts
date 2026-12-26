@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getApiAdmin } from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { PRO_ENABLED } from '@/lib/pro/enabled';
 
@@ -62,9 +62,9 @@ async function run(req: Request, write: boolean) {
     const user = await safeGetUser(await createClient());
     if (!user) return fail(401, 'sign_in_required');
     const db = createAdminClient();
-    const profile = await db.from('profiles').select('role,is_disabled').eq('id', user.id).maybeSingle();
+    const profile = await proProfile(db,user.id);
     if (profile.error) return fail(503, 'unavailable');
-    if (!profile.data || profile.data.is_disabled || (profile.data.role === 'admin' && !await getApiAdmin())) {
+    if (!profile.data || profile.data.is_disabled || (profile.data.role === 'admin' && !await proAdmin(profile))) {
       return fail(403, 'access_denied');
     }
     const limited = await enforceRateLimit(req, `appointment-reminders-${user.id}`, 60, 60_000);

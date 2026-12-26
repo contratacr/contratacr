@@ -95,18 +95,26 @@ const hourCR=(now:number)=>new Date(now-6*3_600_000).getUTCHours();
 
 const comparisonDue=(st:Map<string,string>,area:Area,now:number)=>now-Number(st.get('walk_done_at')??0)>DAY_MS*(AREAS[area].compareDays-0.2)&&[2,3,4].includes(hourCR(now));
 
+/** The areas whose copy is complete and only waits for changes. `compare`: one whose comparison is due is not. */
+export async function readyAreas(db:D1Database,areas:readonly Area[],source:string,now:number,compare=true):Promise<Area[]>{
+ if(!areas.length)return [];
+ const state=new Map<string,Map<string,string>>();
+ for(const r of (await db.prepare(`select area,k,v from copy_state where area in ${IDS}`).bind(JSON.stringify(areas)).all<{area:string;k:string;v:string}>()).results){if(!state.has(r.area))state.set(r.area,new Map());state.get(r.area)!.set(r.k,r.v);}
+ return areas.filter(a=>{const st=state.get(a);return !!st&&st.get('schema')===COPY_SCHEMA&&!!source&&st.get('source')===source&&st.get('complete')==='1'&&st.get('walk_on')!=='1'&&!(Number(st.get('pause_until')??0)>now)&&!(compare&&comparisonDue(st,a,now));});
+}
+/** Nothing changed in these until `askedAt`: as at the end of takeAreaChanges. Never earlier than what another run already said. */
+export async function markQuiet(db:D1Database,quiet:readonly Area[],askedAt:number):Promise<void>{
+ if(quiet.length)await db.prepare(`update copy_state set v=case k when 'hold' then '0' else ?1 end where area in(select value from json_each(?2)) and((k='fresh_at' and cast(v as integer)<cast(?1 as integer)) or (k='hold' and v<>'0' and cast(v as integer)<cast(?1 as integer)))`).bind(String(askedAt),JSON.stringify(quiet)).run();
+}
 /** One small question for several areas (migration 813): those where nothing changed are marked as up to date and returned; each of the
  * others needs its own. `compare`: an area whose comparison is due is one of those. Throws when the source does not answer. */
 export async function quietAreas(db:D1Database,rpc:SourceRpc,areas:readonly Area[],source:string,clock:()=>number=Date.now,compare=true):Promise<Area[]>{
- const now=clock(),state=new Map<string,Map<string,string>>();
- for(const r of (await db.prepare(`select area,k,v from copy_state where area in ${IDS}`).bind(JSON.stringify(areas)).all<{area:string;k:string;v:string}>()).results){if(!state.has(r.area))state.set(r.area,new Map());state.get(r.area)!.set(r.k,r.v);}
- const ready=areas.filter(a=>{const st=state.get(a);return !!st&&st.get('schema')===COPY_SCHEMA&&!!source&&st.get('source')===source&&st.get('complete')==='1'&&st.get('walk_on')!=='1'&&!(Number(st.get('pause_until')??0)>now)&&!(compare&&comparisonDue(st,a,now));});
+ const ready=await readyAreas(db,areas,source,clock(),compare);
  if(!ready.length)return [];
  const askedAt=clock(),pending=await rpc('area_sync_pending',{p_areas:ready});
  if(!Array.isArray(pending))throw new Error('area_sync_pending answer');
  const quiet=ready.filter(a=>!pending.includes(a));
- // As at the end of takeAreaChanges. Never earlier than what another run already said.
- if(quiet.length)await db.prepare(`update copy_state set v=case k when 'hold' then '0' else ?1 end where area in(select value from json_each(?2)) and((k='fresh_at' and cast(v as integer)<cast(?1 as integer)) or (k='hold' and v<>'0' and cast(v as integer)<cast(?1 as integer)))`).bind(String(askedAt),JSON.stringify(quiet)).run();
+ await markQuiet(db,quiet,askedAt);
  return quiet;
 }
 /** The database does not have migration 813 yet: every area is asked for on its own, as before. */
@@ -168,16 +176,19 @@ export async function syncArea(db:D1Database,rpc:SourceRpc,area:Area,source:stri
  return report;
 }
 
-/** Cron entry (cloudflare-worker.js). Does nothing without the database and the variable of some area. */
-export async function runAreaCopySync(env:AreaSyncEnv):Promise<void>{
+export const areasOn=(env:Record<string,unknown>)=>AREA_NAMES.filter(a=>env[AREAS[a].sync]==='1');
+/** Cron entry (cloudflare-worker.js). Does nothing without the database and the variable of some area. `known`: the areas that the question of
+ * the minute (cron/pending.ts) already found up to date; without it, it asks. */
+export async function runAreaCopySync(env:AreaSyncEnv,known?:readonly Area[]):Promise<void>{
  if(!env.DATOS_D1||!env.SUPABASE_SERVICE_ROLE_KEY)return;
- const areas=AREA_NAMES.filter(a=>env[AREAS[a].sync]==='1'),rpc=supabaseRpc(env),source=sourceHost(env.NEXT_PUBLIC_SUPABASE_URL);
+ const areas=areasOn(env),rpc=supabaseRpc(env),source=sourceHost(env.NEXT_PUBLIC_SUPABASE_URL);
  // First what D1 saved and the database does not have, also with every switch off: nothing that was saved is left behind.
- await drainFirst(env.DATOS_D1,rpc,source,env);
- await drainEvents(env.DATOS_D1,rpc,source,env);
+ const sent=await drainFirst(env.DATOS_D1,rpc,source,env)+await drainEvents(env.DATOS_D1,rpc,source,env);
  if(!areas.length)return;
- let quiet:Area[]=[];
- try{quiet=await quietAreas(env.DATOS_D1,rpc,areas,source);}
+ // What was just sent changed the database after that question.
+ if(sent)known=undefined;
+ let quiet:readonly Area[]=known??[];
+ if(!known)try{quiet=await quietAreas(env.DATOS_D1,rpc,areas,source);}
  // A source that does not answer is not asked again, area by area: the next minute tries.
  catch(e){if(!withoutPending(e)){console.error('[areas-d1] sync stopped',e instanceof Error?e.message.slice(0,120):'failed');return;}}
  for(const area of areas)if(!quiet.includes(area))await syncArea(env.DATOS_D1,rpc,area,source).catch(()=>{});

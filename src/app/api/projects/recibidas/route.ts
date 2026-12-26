@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getCantonById, getProvinceById } from "@/lib/data/cr-geography";
 import { cuentaQueNoLeeSolicitudes, lectorDeSolicitudes, solicitudesEnCopia } from "@/lib/projects/copia";
@@ -21,7 +21,7 @@ const zona = (f: Fila) => [nombre(f.cantones) || (f.canton_id ? getCantonById(f.
 export async function GET(req: Request) {
   const limitado = await enforceRateLimit(req, "solicitudes-recibidas", 60, 60_000);
   if (limitado) return limitado;
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return json({ error: "Inicie sesión." }, 401);
   const negada = await cuentaQueNoLeeSolicitudes(req);
   if (negada) return negada;

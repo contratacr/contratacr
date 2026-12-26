@@ -1,3 +1,4 @@
+import { refreshAreas } from "@/lib/data-d1";
 import { saveInteraction } from "@/lib/analytics/event-store";
 import { identityReviewBoundary } from "./review-scope";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
@@ -72,6 +73,7 @@ export async function runIdentityVerification(
     verification_updated_at: now, is_verified: verified,
   }).eq("id", pro.id).eq("verification_status", pro.verification_status).eq("is_verified", false).select("id").maybeSingle();
   if (updateError || !saved) return "skipped";
+  await refreshAreas("barra"); // the person looks at the result now (docs/infra/barra-d1.md)
   const { error: profileError } = await admin.from("profiles").update({
     client_identity_status: target, client_identity_verified_at: verified ? now : null, client_identity_provider: provider,
   }).eq("id", pro.profile_id).eq("cedula", cedula);

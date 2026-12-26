@@ -119,7 +119,7 @@ test('what goes in the moving truck is not searched',async()=>{
 });
 test('after a list: how they want it, what only the pro can say, and what was not to their taste',async()=>{
  const [,a]=await charla([['house cleaning in Jacó',null],['no not a company, just one person we can trust',null]],'en');assert.doesNotMatch(texto(a),/already showed|same province/);
- const [,b]=await charla([['arreglar la lavadora en Heredia',null],['vale la pena arreglarla o mejor compro otra',null]]);assert.doesNotMatch(todo(b),/abogado|institución/);assert.match(texto(b),/no lo dicen/);
+ const [,b]=await charla([['arreglar la lavadora en Heredia',null],['vale la pena arreglarla o mejor compro otra',null]]);assert.doesNotMatch(todo(b),/abogado|institución/);assert.match(texto(b),/Pídale el precio de arreglarlo/);
  const [,c]=await charla([['un bar en Escalante',null],['muy fresa eso, algo mas tranquilo por la california',null]]);assert.doesNotMatch(texto(c),/quiere el teléfono/);
 });
 test('jobs, and then only a place: still jobs',async()=>{

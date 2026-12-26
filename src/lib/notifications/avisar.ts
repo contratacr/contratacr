@@ -1,9 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { avisosPrimero } from "./primero";
 
 /**
  * THE ONE DOOR OF THE NOTICES (docs/infra/puerta-de-avisos.md). Every notice the server gives goes through here: the row in
- * `notifications` and its push. Today both live in Supabase, and the push leaves from the queue the row fills (167). What
- * is behind this file can change once, for all of them. A notice given anywhere else fails tests/direct-chat/puerta-de-avisos.test.mjs.
+ * `notifications` and its push. Both live in Supabase, and the push leaves from the queue the row fills (167). With
+ * NOTICES_D1_WRITE, whoever has their notices in D1 gets the row there first and Supabase receives it after (primero-d1.ts).
+ * A notice given anywhere else fails tests/direct-chat/puerta-de-avisos.test.mjs.
  *
  * It decides nothing about people: who is told, and with what words, is the business of whoever calls, after its own checks.
  */
@@ -17,6 +19,7 @@ export type AvisoConLlave = Aviso & {
   id?: string;
 };
 
+export type AvisoConId = Aviso & { id: string; created_at?: string };
 type Db = Pick<SupabaseClient, "from">;
 export type ErrorDeAviso = { message: string; code?: string };
 
@@ -28,19 +31,31 @@ export async function idDeAviso(texto: string): Promise<string> {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
 }
 
-/** Saves the notices and sends their push. The ones already given are left alone and send nothing. All in one write: all or none. */
+/** Saves the notices and sends their push. The ones already given are left alone and send nothing. All in one write: all or none. With
+ * people on both sides (D1 first), the write of each side: `nuevos` says who already has theirs even when the other one failed. */
 export async function avisar(db: Db, avisos: AvisoConLlave | AvisoConLlave[]): Promise<{ nuevos: Aviso[]; error: ErrorDeAviso | null }> {
-  const filas = await Promise.all([avisos].flat().map(async ({ llave, id, ...aviso }) => ({ id: id ?? await idDeAviso(`${llave}:${aviso.user_id}`), ...aviso })));
+  let filas: AvisoConId[] = await Promise.all([avisos].flat().map(async ({ llave, id, ...aviso }) => ({ id: id ?? await idDeAviso(`${llave}:${aviso.user_id}`), ...aviso })));
   if (!filas.length) return { nuevos: [], error: null };
   // Always in the same order: two calls with the same people wait for each other instead of getting stuck.
   filas.sort((a, b) => a.user_id.localeCompare(b.user_id) || a.id.localeCompare(b.id));
+  const guardados: Aviso[] = [];
+  if (avisosPrimero()) {
+    // The same hour in both places: if D1 took too long to answer, the row the database gets is the same notice.
+    const created_at = new Date().toISOString().replace(/\.?0*Z$/, "+00:00");
+    const { guardar } = await import("./primero-d1");
+    const { nuevos, resto, personas } = await guardar(filas.map((fila) => ({ ...fila, created_at })));
+    if (personas.length) (await import("@/lib/realtime/emitir")).avisarCopiado(personas, { tema: "avisos", que: "nuevo" });
+    guardados.push(...nuevos);
+    if (!resto.length) return { nuevos: guardados, error: null };
+    filas = resto;
+  }
   const { data, error } = await db.from("notifications")
     .upsert(filas.length === 1 ? filas[0] : filas, { onConflict: "id", ignoreDuplicates: true }).select("id");
-  if (error) return { nuevos: [], error };
+  if (error) return { nuevos: guardados, error };
   const entraron = new Set((data ?? []).map((fila) => fila.id as string));
   const nuevos = filas.filter((fila) => entraron.has(fila.id));
   await empujar(nuevos);
-  return { nuevos, error: null };
+  return { nuevos: [...guardados, ...nuevos], error: null };
 }
 
 /** The push of a notice that the database saved by itself, in the same transaction as what happened (a message, an answer of support). */

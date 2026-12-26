@@ -13,6 +13,10 @@ import { businessSchema,emptyBusiness,type Business,type Client } from '@/lib/pr
 import {agendaDay} from '@/lib/pro/agenda-time';
 import { crTodayISO } from '@/lib/time-cr';
 import type { ProQuoteRow } from '@/lib/pro/panel-queries';
+import {CalendarClock} from 'lucide-react';
+import {ExpandToggle} from '@/components/dashboard/expand-toggle';
+import {TOOLS_ROW} from '@/lib/pro/tools-catalog';
+import {rowIconTono} from '@/lib/visuals/row-icon';
 export type AgendaControls={mode:'day'|'upcoming';search:string;setMode:(mode:'day'|'upcoming')=>void;setSearch:(value:string)=>void;day:string;month:string;marks:string[];ids:string[];detail:(id:string)=>Promise<Business['work'][number]|false>;loading:boolean;hasMore:boolean;setDay:(day:string)=>void;setMonth:(month:string)=>void;more:()=>void;clients:(rows:Client[])=>void;quote:(row:ProQuoteRow|undefined)=>void;exportRows:()=>Promise<Business>};
 const validDay=(value:string|null)=>value&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:crTodayISO();
 export function AgendaWorkspace(){
@@ -23,6 +27,7 @@ export function AgendaWorkspace(){
  const mode=params.get('vista')==='upcoming'?'upcoming':'day',search=params.get('q')||'';
  const [accountId,setAccountId]=useState(''),[ready,setReady]=useState(false),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[cursor,setCursor]=useState<string|null>(null);
  const [ids,setIds]=useState<string[]>([]);const contextWork=useRef<Business['work']>([]);
+ const [availabilityOpen,setAvailabilityOpen]=useState(false);
  const contextVersion=useRef<{id:string;revision:number}|null>(null),detailSequence=useRef(0);
  useEffect(()=>()=>{detailSequence.current++;},[]);
  const revision=useRef(0),sequence=useRef(0),busy=useRef(false),lock=useRef(false);
@@ -61,5 +66,16 @@ export function AgendaWorkspace(){
  }catch(e){setError((e as Error).message);return false;}finally{lock.current=false;setSaving(false);}
  }
  async function exportRows(){const result=emptyBusiness();let after='',expected:number|undefined;do{const r=await fetch(query(after),{cache:'no-store'}),b=await r.json();if(!r.ok)throw Error(b.error);if(expected!==undefined&&expected!==b.revision)throw Error('Los datos cambiaron.');expected=b.revision;result.work.push(...businessSchema.shape.work.parse(b.work));after=b.nextCursor||'';}while(after);return result;}
- return <div data-pro-workspace="" className="space-y-6"><div hidden={!!params.get("cita")||!!params.get("nueva")||!!params.get("editar")} inert={!!params.get("cita")||!!params.get("nueva")||!!params.get("editar")}><AppointmentPreferences prominent/><AppointmentInbox ready={ready}/><details data-availability-secondary className="mt-5 rounded-2xl border border-[#d7e1ea] p-4"><summary className="min-h-11 cursor-pointer font-semibold">{en?"Public availability":"Disponibilidad pública"}</summary><AgendaCalendar preferences={false} data={data} commit={commit} saving={saving} loading={loading} day={day} onDay={value=>replaceProParams({dia:value,mes:value.slice(0,7)})}/></details><AppointmentReminderPreference/></div><BusinessPanel dialogsOnly section="Agenda" accountId={accountId} data={data} ready={ready} error={error} saving={saving||loading} commit={commit} reload={()=>{if(!lock.current)void load();}} agenda={{mode,search,setMode:value=>{if(value===mode)return;invalidate();replaceProParams({vista:value==='day'?null:value});setIds([]);setCursor(null);setLoading(true);},setSearch:value=>{if(value===search)return;invalidate();replaceProParams({q:value});setIds([]);setCursor(null);setLoading(true);},day,month,marks,ids,detail,loading,hasMore:!!cursor,setDay:value=>{if(!value||value===day)return;invalidate();replaceProParams({dia:value,mes:value.slice(0,7)});setCursor(null);setLoading(true);},setMonth:value=>{if(value===month)return;invalidate();replaceProParams({mes:value});},more:()=>{if(cursor)void load(cursor);},clients:rows=>setData(old=>({...old,clients:[...old.clients.filter(c=>!rows.some(r=>r.id===c.id)),...rows]})),quote:row=>{if(row)setData(old=>({...old,quoteLinks:row.legacy?old.quoteLinks:[...old.quoteLinks.filter(l=>l.quoteId!==row.id),{quoteId:row.id,clientId:row.clientId!}]}));},exportRows}}/></div>;
+ return <div data-pro-workspace="" className="space-y-6"><div hidden={!!params.get("cita")||!!params.get("nueva")||!!params.get("editar")} inert={!!params.get("cita")||!!params.get("nueva")||!!params.get("editar")}><AppointmentInbox ready={ready}/>
+  {/* The list comes first (contrato visual, section 3). What is set once lives below it, under its own title: receiving
+      requests, the public availability (a row that unfolds, not a native fold) and the reminders. */}
+  <section data-appointment-settings aria-label={en?"Appointment settings":"Configuración de citas"} className="mt-8 space-y-2">
+   <h3 className="text-[17px] font-extrabold text-[#162543]">{en?"Appointment settings":"Configuración de citas"}</h3>
+   <AppointmentPreferences prominent/>
+   <div data-availability-secondary data-open={availabilityOpen?"":undefined} className="space-y-3">
+    <button type="button" data-availability-toggle aria-expanded={availabilityOpen} onClick={()=>setAvailabilityOpen(open=>!open)} className={TOOLS_ROW+" group"}><span aria-hidden className={rowIconTono("hielo")}><CalendarClock/></span><span className="min-w-0 flex-1 break-words">{en?"Public availability":"Disponibilidad pública"}</span><ExpandToggle open={availabilityOpen} className="mt-0"/></button>
+    {availabilityOpen&&<div className="rounded-2xl border border-[#e5e7eb] bg-white p-4"><AgendaCalendar preferences={false} data={data} commit={commit} saving={saving} loading={loading} day={day} onDay={value=>replaceProParams({dia:value,mes:value.slice(0,7)})}/></div>}
+   </div>
+   <AppointmentReminderPreference plana/>
+  </section></div><BusinessPanel dialogsOnly section="Agenda" accountId={accountId} data={data} ready={ready} error={error} saving={saving||loading} commit={commit} reload={()=>{if(!lock.current)void load();}} agenda={{mode,search,setMode:value=>{if(value===mode)return;invalidate();replaceProParams({vista:value==='day'?null:value});setIds([]);setCursor(null);setLoading(true);},setSearch:value=>{if(value===search)return;invalidate();replaceProParams({q:value});setIds([]);setCursor(null);setLoading(true);},day,month,marks,ids,detail,loading,hasMore:!!cursor,setDay:value=>{if(!value||value===day)return;invalidate();replaceProParams({dia:value,mes:value.slice(0,7)});setCursor(null);setLoading(true);},setMonth:value=>{if(value===month)return;invalidate();replaceProParams({mes:value});},more:()=>{if(cursor)void load(cursor);},clients:rows=>setData(old=>({...old,clients:[...old.clients.filter(c=>!rows.some(r=>r.id===c.id)),...rows]})),quote:row=>{if(row)setData(old=>({...old,quoteLinks:row.legacy?old.quoteLinks:[...old.quoteLinks.filter(l=>l.quoteId!==row.id),{quoteId:row.id,clientId:row.clientId!}]}));},exportRows}}/></div>;
 }

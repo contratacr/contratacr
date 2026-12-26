@@ -1,6 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { anunciarCambio } from "./hilo-objeto";
+import { seguirEnvio } from "./objeto";
 
 /**
  * The only way the application saves a direct message (docs/infra/envio-una-vez.md). With the key the device gave to the send,
@@ -21,16 +23,33 @@ const notThereYet = (error: SendError) => /send_direct_message_once/.test(error.
 export const surelyNotSaved = (error: SendError) => /^(PGRST\d+|[0-9A-Z]{5})$/.test(error.code ?? "");
 export const keyOfAnotherMessage = (error: SendError | null) => error?.hint === "send_key_reused";
 
-export async function sendDirectMessage(db: Db, input: {
+type SendInput = {
   conversationId: string; senderId: string; body: string; key?: string | null;
   attachments?: Attachment[]; voice?: { key: string; durationMs: number } | null;
   /** What tells this message from another one, when it is not its text (a card). */
   content?: unknown;
-}): Promise<{ message: SentMessage | null; replayed: boolean; error: SendError | null }> {
+};
+type Sent = { message: SentMessage | null; replayed: boolean; error: SendError | null };
+
+export async function sendDirectMessage(db: Db, input: SendInput): Promise<Sent> {
+  const content = input.key ? digest(input) : undefined;
+  // The object of the conversation gets the same send (docs/infra/mensajes-do.md). Off, nothing; on, nobody waits for it.
+  const seen = seguirEnvio(db, { ...input, pedido: content, files: input.attachments, voiceMs: input.voice?.durationMs });
+  // And what it keeps to be read again stops being given before this is saved.
+  const done = await anunciarCambio(input.conversationId);
+  try {
+    const sent = await save(db, input, content);
+    seen?.(sent);
+    return sent;
+  } finally { done(); }
+}
+
+/** A retry uploads its files again: the same file has another path, so the path does not count. */
+const digest = (input: SendInput) => createHash("sha256").update(JSON.stringify(input.content ?? [input.body.trim(), (input.attachments ?? []).map((f) => [f.name, f.type, f.size]), input.voice?.durationMs ?? null])).digest("hex");
+
+async function save(db: Db, input: SendInput, content?: string): Promise<Sent> {
   const files = input.attachments ?? [], voice = input.voice ?? null;
   if (input.key) {
-    // A retry uploads its files again: the same file has another path, so the path does not count.
-    const content = createHash("sha256").update(JSON.stringify(input.content ?? [input.body.trim(), files.map((f) => [f.name, f.type, f.size]), voice?.durationMs ?? null])).digest("hex");
     const { data, error } = await db.rpc("send_direct_message_once", {
       p_conversation_id: input.conversationId, p_sender_id: input.senderId, p_send_key: input.key, p_content: content,
       p_body: input.body, p_attachment_urls: files, p_voice_key: voice?.key ?? null, p_voice_duration_ms: voice?.durationMs ?? null,

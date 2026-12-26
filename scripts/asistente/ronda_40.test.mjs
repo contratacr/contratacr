@@ -34,11 +34,11 @@ const PRECIOS=[
  ['masajes','drenaje-linfatico','cuánto cuesta un drenaje linfático','how much is a lymphatic drainage massage'],
  ['musica','musica-mes','cuánto cobran por clases de música','how much are piano lessons?'],
 ];
-test('each new price is said without the model: the typical one, or how many there are and no amount',async()=>{
+test('each new price is said without the model: the typical one, or each published one',async()=>{
  for(const [s,id,es,en] of PRECIOS)for(const [l,q] of [['es',es],['en',en]])if(q){
   const j=trabajo(s,id),{text,href}=await texto(q,l);assert.ok(text.includes(j[l]),`${q}: ${text}`);assert.match(href,/guias-de-precios/,q);
   if(j.level==='range')assert.ok(text.includes(money(j.typical,j.currency,l==='en'))&&text.includes(`(${j.count} `),`${q}: ${text}`);
-  else{assert.ok(text.includes(String(j.count)),`${q}: ${text}`);assert.doesNotMatch(text,/[₡$]\d/,q);}
+  else{assert.ok(text.includes(String(j.count)),`${q}: ${text}`);/* Since round 53 each published price is said, and only those: never an average nor another figure. */const dichos=[...text.matchAll(/[₡$]\d[\d.,]*\d/g)].map(x=>x[0]),suyos=new Set(j.sources.flatMap(x=>[x.low,x.high]).filter(Boolean).map(n=>money(n,j.currency,l==='en')));assert.ok(dichos.length&&dichos.every(x=>suyos.has(x)),`${q}: ${text}`);assert.doesNotMatch(text,/el típico es|the typical price is/,q);}
  }
 });
 test('what has no price is never answered with a neighbour',async()=>{

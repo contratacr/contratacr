@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
@@ -40,7 +40,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const perAddress=await edgeWindowHit(`activity-ip/${await hmacHex(pepper,'activity-ip:'+(req.headers.get('cf-connecting-ip')??'unknown'))}`,60);
   if(perDevice>30||(perAddress??0)>120)return tooMany();
  }
- const user=headerHasSessionCookie(req.headers.get('cookie'))?await safeGetUser(await createClient()):null;
+ const user=headerHasSessionCookie(req.headers.get('cookie'))?await knownPerson(await createClient()):null;
  const r=await createAdminClient().rpc('dir_place_activity_record',{p_slug:slug,p_metric:body.data.metric,p_visitor:visitor,p_actor:user?.id??null});
  if(r.error)return dirDbError(r.error);
  await edgeMarkSet(seenKey,secondsToCostaRicaMidnight()+120);

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { copiedProfile, getProfessionalBySlug } from "@/lib/queries/professionals";
 import { publicacionesDelProfesional, publicacionesVigentes } from "@/lib/queries/publicaciones-del-profesional";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { redactContact } from "@/lib/contact/redact";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export async function GET(
     );
   }
   // Phone numbers and email travel only to signed-in viewers.
-  const viewer = await createClient().then((supabase) => safeGetUser(supabase)).catch(() => null);
+  const viewer = await createClient().then((supabase) => knownPerson(supabase)).catch(() => null);
   // The profile page asks for the offers and jobs too (?publicaciones=1): a visitor without an account gets them from the copy,
   // when it is on; otherwise they are read from the database. Somebody signed in still sees their own at once.
   const asked = req.nextUrl.searchParams.get("publicaciones") === "1";

@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { reconnectingImport } from "@/lib/reconnecting-import";
 import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
 import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
+import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
 import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
@@ -1523,11 +1524,14 @@ export default function DashboardPage() {
   // ContrataCR Pro inside Mi panel (owner 2026-12-12): a business group's screen is titled by the group, a section by its
   // menu entry («Proveedores», «Sitio web»…). Never «ContrataCR Pro» or «Inicio de Pro».
   const proPanelTab = proEnabled && (activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab));
+  // «Modo sencillo»: four entries take the name of what they hold («Facturas y pagos», «Trabajos»…). Read from this browser;
+  // inside a business screen it also asks the server once, so a section opened by its address on a new device gets its name.
+  const modoSencillo = useProSimpleModeState(proPanelTab) === true;
   // A section that puts its own «+» / «…» in the header gets ONE slot, in the header shown at this width.
   const phoneLayout = useIsProPhone();
   const proHeaderSlot = proPanelTab ? PANEL_PRO_HEADER_SLOTS[activeTab] ?? null : null;
   // The title does not wait for the Pro access check: «Categorías» never shows as «Negocio» while it loads.
-  const proPanelTitle = activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab) ? panelProTitle(locale === "en", null, activeTab, searchParams) : null;
+  const proPanelTitle = activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab) ? panelProTitle(locale === "en", null, activeTab, searchParams, modoSencillo) : null;
   const mobileSectionHeaderTitle = activeTab === "home"
     ? t("panelHeading")
     : (supportThreadTitle ?? mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab)));
@@ -1541,7 +1545,7 @@ export default function DashboardPage() {
   // where the person is: the name comes from the address alone (the section allowed for this account is not known yet),
   // and only the body below it is a skeleton. The same bar stays mounted when the content arrives.
   const hiloDeSoporteEnEspera = requestedTab === "soporte" && !!searchParams.get("ticket");
-  const cabeceraEnEspera = cabeceraDelPanelEnEspera(searchParams, locale === "en", (key) => (t.has(key) ? t(key) : null), requestedTab ?? "home", (tab) => (tab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(tab) ? panelProTitle(locale === "en", null, tab, searchParams) : null));
+  const cabeceraEnEspera = cabeceraDelPanelEnEspera(searchParams, locale === "en", (key) => (t.has(key) ? t(key) : null), requestedTab ?? "home", (tab) => (tab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(tab) ? panelProTitle(locale === "en", null, tab, searchParams, modoSencillo) : null));
   const tituloDeBarra = panelCargando ? cabeceraEnEspera.title : mobileSectionHeaderTitle;
   const barraEnRaiz = panelCargando ? cabeceraEnEspera.raiz : activeTab === "home";
   const sectionBackRef = useRef<(() => void) | null>(null);
@@ -1852,7 +1856,7 @@ export default function DashboardPage() {
       if (toolsScreen && searchParams.get("grupo")) { proUp(null); return; }
       if (toolsScreen) { if (!backPro()) { replaceProPath(`${window.location.pathname}?tab=home`); scrollDashboardToPageTop(); } return; }
       // A view without its own menu entry (old addresses such as ?empresa=contactos) still goes up to «Negocio», never past the hub.
-      const group = panelProGroup(locale === "en", null, activeTab, searchParams) ?? (activeTab === "pro_tools" ? null : "business");
+      const group = panelProGroup(locale === "en", null, activeTab, searchParams, modoSencillo) ?? (activeTab === "pro_tools" ? null : "business");
       // An editor with unsaved changes keeps the screen (it shows its own notice), as any other move.
       if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(group ? { tab: "pro_tools", grupo: group } : { tab: "home" })}`)) return;
       // A step open inside the section (a customer, a quote, a filter…) closes first.
@@ -1861,6 +1865,14 @@ export default function DashboardPage() {
       if (group) { proUp(group); return; }
     }
     if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","statistics","services","photos"].includes(activeTab))&&backPro())return;
+    // «Estadísticas» is also an entry of «Mi negocio» › Negocio: inside the business space (/dashboard/pro) its «←» goes
+    // up to that group, as every other business section, also when it was opened by its address (audit 2026-12-25).
+    // Not gated on the Pro access check: an early tap, before it answers, used to land on the panel list.
+    if (activeTab === "statistics" && /\/dashboard\/pro$/.test(window.location.pathname)) {
+      if (!proMayLeave(`${window.location.pathname}?tab=pro_tools&grupo=business`)) return;
+      proUp("business");
+      return;
+    }
     const volverA = externalReturnTo ?? returnToRef.current;
     if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "applications" || activeTab === "received_requests" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
       router.push(withBar(volverA));

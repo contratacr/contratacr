@@ -1,3 +1,4 @@
+import {siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {VARIOS,cortesia,pidePrecio,seQueja,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
@@ -48,7 +49,7 @@ const PRODUCTO=[
  /\b(diferencia|difference)\b.{0,30}\b(solicitud|vacante|oferta de empleo|publicar|request|job post(ing)?|vacancy|listing)\b/,
  // «Who can leave reviews, anyone?»
  /\b(quien|quienes|cualquiera|who|anyone|anybody)\b.{0,20}\b(dej\w*|escrib\w*|pon\w*|leave|write|post)\b.{0,12}\b(resenas?|reviews?)\b(?! de (libros?|peliculas?))/,
- /\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
+ /^(?!.*\b(?:busco|ocupo|necesito|i need|looking for) (?:a |an |un |una )?(?!reportar|report|ayuda|help|denunciar)\w{4,}.*\b(?:me estaf\w*|estafa|scam\w*)).*\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
  /\b(profesional|professional|pro|persona|someone|they|perfil|profile)s? .{0,12}\b(legit|legitimate|trustworthy|de confianza|confiables?)\b/,
  /\b(como|how|quiero|puedo) .{0,14}\b(verific\w*|verify|verified)\b/,/\b(mis|my) (mensajes|chats|messages|conversaciones|conversations)\b/,
  // What happens with what the person writes, and what it costs to be here.
@@ -95,7 +96,7 @@ const SIN_GUIA=/\b(tatua\w*|tattoos?|piercings?|keratina?|alisad\w*|cejas|eyebro
 /** The services whose guide is about those very words. */
 const CON_ESA_GUIA=new Set(['pestanas','depilacion','entrenamiento_personal']);
 const PALABRAS_DE_PRECIO=['cuanto','como','esta','estan','cuesta','cuestan','cobra','cobran','cobraran','sale','vale','seria','costaria','que','precio','me','how','much','does','it','cost','is','would','be','do','they','charge','will','what','expensive','a','lot','muy','tan','caro','cara','caros','caras','son','es'];
-const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
+const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:me )?(?:traba|cae|cierra|pega))|\b(?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve)|se (?:me |nos )?(?:traba|cae|cierra|pega|cayo|trabo|pego|cerro)) (?:la|esta) (?:pagina|app|aplicacion|plataforma)(?! (?:web|de)\b)/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
 /** Asking the price of a service, not looking for who does it. */
 const PRECIO_DE=/\b(cuanto (?:me |nos |le )?(?:pued[ae]n?|podrian?) (?:llegar a )?(?:cobrar|costar|salir)|cuanto (me |nos |le )?(cobran?|clavan?|piden?|cuesta|cuestan|sale|saldria|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what (do|does|would) .{2,40} charge|what does .{2,40} cost|(cost|price|prices) (of|for|to)|fees|hourly rate|going rate|honorarios|tarifas?|(?:me|nos) (?:cobro|cobraron|cobran|quieren cobrar|quiso cobrar) (?:como )?\d)/;
@@ -182,7 +183,7 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
   const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?esPrecio?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??'',trabajo:plan.objetivo?text.slice(0,200):''},confianza:'alta',plan:null};
   // «¿Y cuánto me sale?» about a service without a guide: said plainly, never an amount.
-  if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:''},confianza:'alta',plan:null};
+  if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:siNombraTrabajo(servicio,text.slice(0,200))},confianza:'alta',plan:null};
   // A price asked with a service that has no guide: who does it, after saying there is no published price.
   if(esPrecio&&servicio&&plan.objetivo&&!plan.objetivo.pagina)plan.input.sin_precio='sí';
  }

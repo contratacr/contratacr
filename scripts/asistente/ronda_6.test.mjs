@@ -43,11 +43,11 @@ test('a price without a guide is said plainly, with who does it; with a guide, t
  for(const l of ['cuanto me cobran por pintar un cuarto','en|what are the fees for a notary'])assert.equal(di(l).tool,'ver_precios',l);
  const r=await verPrecios.propose({servicio:'carpinteria',lugar:'',trabajo:''},ctx());assert.match(r.text,/no tengo un precio publicado de carpintería/i);assert.doesNotMatch(r.text,/₡|\d/);assert.ok(!r.href);
 });
-test('a job with few published prices: how many there are, never an amount',async()=>{
- const trabajo=(id,level,count)=>({es:id,en:id,unit:'trabajo',currency:'CRC',level,count,low:1000,high:2000,sources:[{readOn:'2026-12-24'}]});
+test('a job with few published prices: each one as it is, never a typical one',async()=>{
+ const trabajo=(id,level,count)=>({es:id,en:id,unit:'trabajo',currency:'CRC',level,count,low:1000,high:2000,sources:[{readOn:'2026-12-24',low:2000,from:true},{readOn:'2026-12-24',low:1000,high:3000}]});
  const {x}=summarize({guides:[{service:'x',official:[],jobs:[trabajo('a','range',6),trabajo('b','reference',3)]}]});
- assert.deepEqual(x.others,[{es:'b',en:'b',count:3}]);assert.equal(x.ranges.length,1);
- const r=await verPrecios.propose({servicio:'plomeria',lugar:'',trabajo:'cuánto vale vaciar el tanque séptico'},ctx());assert.match(r.text,/tanque séptico/);assert.match(r.text,/precios publicados/);assert.doesNotMatch(r.text,/₡/);assert.match(r.href,/guias-de-precios\/plomeria/);
+ assert.deepEqual(x.others,[{es:'b',en:'b',unit:'trabajo',currency:'CRC',count:3,prices:[{low:1000,high:3000},{low:2000,from:true}]}]);assert.equal(x.ranges.length,1);
+ const r=await verPrecios.propose({servicio:'plomeria',lugar:'',trabajo:'cuánto vale vaciar el tanque séptico'},ctx());assert.match(r.text,/tanque séptico/);assert.match(r.text,/precios publicados/);assert.match(r.text,/₡\d/);assert.match(r.text,/Son pocos para hablar de un precio típico/);assert.doesNotMatch(r.text,/el típico es/);assert.match(r.href,/guias-de-precios\/plomeria/);
  const jobs=[{es:'Limpieza de un tanque séptico',en:'Septic tank cleaning'},{es:'Destaqueo de una tubería',en:'Unclogging a pipe'}];
  assert.deepEqual(trabajosNombrados('vaciar el tanque séptico',jobs,'Plomería Plumbing'),[jobs[0]]);assert.deepEqual(trabajosNombrados('cuánto cobra un plomero',jobs,'Plomería Plumbing'),[]);
 });

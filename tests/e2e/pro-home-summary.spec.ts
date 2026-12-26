@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,proGoToSection} from './helpers';
+import {gotoOK,proGoToSection,proAppointmentFilter} from './helpers';
 
 for(const language of ['es','en'] as const)test(`home omits summary even with work and keeps agenda accessible [${language}]`,async({page,baseURL},testInfo)=>{
  test.setTimeout(150000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
@@ -29,7 +29,7 @@ for(const language of ['es','en'] as const)test(`home omits summary even with wo
   expect(reads).toEqual([]);
   await page.screenshot({path:testInfo.outputPath('home-without-summary-'+language+'.png')});
   await proGoToSection(page,'pro_agenda',language==='en'?'Appointments':'Citas',{en:language==='en'});
-  await page.getByRole('combobox',{name:language==='en'?'Show appointments':'Mostrar citas'}).selectOption('confirmed');await expect(page.getByRole('button',{name:/Servicio de hoy/}).and(page.locator('button:not([aria-haspopup])'))).toBeVisible();
+  await proAppointmentFilter(page,'confirmed',language==='en').click();await expect(page.getByRole('button',{name:/Servicio de hoy/}).and(page.locator('button:not([aria-haspopup])'))).toBeVisible();
   await gotoOK(page,home);await expect(page.locator('[data-dashboard-identity-card]')).toBeVisible();await expect(page.locator('[data-pro-day]')).toHaveCount(0);
   expect((await db.from('pro_workspaces').select('document,revision').eq('user_id',owner.id).single().throwOnError()).data).toEqual({document,revision:1});
   expect((await db.from('notifications').select('id').eq('user_id',owner.id).throwOnError()).data).toEqual([]);

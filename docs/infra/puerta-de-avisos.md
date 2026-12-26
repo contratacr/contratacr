@@ -59,9 +59,11 @@ No se tocaron. La última versión de cada función:
 
 **Ya no avisan:** seguir a un profesional, actividad publicada y propuesta recibida. Sus funciones quedan, pero la 210 quitó los disparadores. **Aparte:** `pro_notifications` es la lista interna de Pro; no usa esta tabla ni manda push.
 
+**La 845** no avisa: guarda en Supabase el aviso que la puerta ya guardó en D1 (`avisos-primero-d1.md`). Con ese modo, los de esta tabla siguen naciendo en SQL y llegan a D1 con su mismo `id`.
+
 ## 4. Que nadie la rodee
 
-`tests/direct-chat/puerta-de-avisos.test.mjs` falla si otra parte de `src` agrega filas a `notifications`, manda un push o escribe en la cola, y si una migración nueva avisa desde SQL. Leer, marcar y borrar siguen permitidos. Las excepciones están en la prueba, con su motivo: los archivos de `src/lib/push`, el conteo de Salud y las migraciones de la sección 3.
+`tests/direct-chat/puerta-de-avisos.test.mjs` falla si otra parte de `src` agrega filas a `notifications`, manda un push o escribe en la cola, y si una migración nueva avisa desde SQL. Leer, marcar y borrar siguen permitidos. Las excepciones están en la prueba, con su motivo: los archivos de `src/lib/push`, el conteo de Salud las migraciones de la sección 3 y `primero-d1.ts`, que guarda en D1 detrás de la puerta.
 
 La misma prueba compara los 32 casos con lo que guardaba, encolaba y mandaba por correo el código de antes (`_avisos-de-antes.json`, escrito corriendo estos casos sobre `4bc2d5b2`).
 

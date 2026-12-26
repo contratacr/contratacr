@@ -4,7 +4,7 @@ import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claveDeTramo, rutaEmpleo } from "@/lib/marketplace-url";
@@ -35,7 +35,7 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   const jobId = claveDeTramo(tramo).id;
   if (!jobId) notFound();
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   const ruta = `${prefijoDeIdioma(locale)}/empleos/${jobId}/postular`;
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(ruta)}`);
 

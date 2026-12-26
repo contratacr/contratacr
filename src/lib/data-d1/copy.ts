@@ -11,7 +11,7 @@ import {actInD1,deliver,forget,saveInD1,settle,withoutPendingTable,type ActAnswe
 const MAX_AGE_MS=10*60_000,READ_TIMEOUT_MS=2_500,REST_MS=30_000,REFRESH_MS=4_000;
 const restUntil=new Map<Area,number>();
 
-async function database():Promise<D1Database|null>{
+export async function database():Promise<D1Database|null>{
  try{
   const {getCloudflareContext}=await import('@opennextjs/cloudflare');
   return (getCloudflareContext().env as {DATOS_D1?:D1Database}).DATOS_D1??null;
@@ -30,8 +30,10 @@ async function wroteApart(area:Area,set=false):Promise<boolean>{
  }catch{return false;/* outside a request */}
 }
 
-async function guarded<T>(area:Area,what:string,read:(db:D1Database,o:AreaOptions)=>Promise<T|null>,shared=false):Promise<T|null>{
- if(Date.now()<(restUntil.get(area)??0))return null;
+/** D1 failed a moment ago for this area: nobody waits for it now. */
+export const resting=(area:Area)=>Date.now()<(restUntil.get(area)??0);
+export async function guarded<T>(area:Area,what:string,read:(db:D1Database,o:AreaOptions)=>Promise<T|null>,shared=false):Promise<T|null>{
+ if(resting(area))return null;
  const db=await database();if(!db)return null;
  const apart=!shared&&await wroteApart(area);if(apart&&!AREAS[area].write)return null;
  try{return await withPromiseTimeout(read(db,{apart,source:sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),maxAgeMs:MAX_AGE_MS}),READ_TIMEOUT_MS,'area copy: read timeout');}
@@ -91,21 +93,27 @@ export async function refreshCopies(wanted:readonly Area[],also:readonly Area[]=
  return (await Promise.all([...wanted.map(refresh),others()])).flat().every(Boolean);
 }
 
+/** Whether it has a zero character or half of a pair: Supabase refuses it (22P05, 22P02) and D1 would not. */
+export const refusedText=(x:unknown)=>/(?:^|[^\\])(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(JSON.stringify(x));
+/** Now, without making the person wait; what is not sent now, the cron sends. Without `owner`, whatever is due. */
+export async function sendNow(db:D1Database,area:Area,owner?:string):Promise<void>{
+ const sending=deliver(db,sourceRpc,area,{owner}).then(()=>{},e=>{console.error('[areas-d1] left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');});
+ try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');getCloudflareContext().ctx.waitUntil(sending);}catch{await sending;}
+}
+
 /** See writeLed (index.ts). An object: it is in D1 and will reach the database. 'database': D1 is not the one that knows. 'failed': D1
  * did not confirm it, and nothing is written elsewhere: the database would be left ahead of the one that knows. */
 export async function saveFirst(area:Area,owner:string,change:LedChange):Promise<{id?:string}|ActAnswer|'database'|'failed'>{
  const db=await database();if(!db)return 'database';
- // A zero character or half of a pair: Supabase refuses it (22P05, 22P02) and D1 would not. It answers its own error.
- if(!('del' in change)&&/(?:^|[^\\])(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(JSON.stringify(change)))return 'database';
+ // The database answers its own error.
+ if(!('del' in change)&&refusedText(change))return 'database';
  let saved:boolean|string|ActAnswer;const source=sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL);
  try{saved=await withPromiseTimeout<boolean|string|ActAnswer>('act' in change?actInD1(db,area,source,owner,change):saveInD1(db,area,source,owner,change),REFRESH_MS,'area copy: write timeout');if(!saved)return 'database';}
  catch(e){
   if(withoutPendingTable(e))return 'database';
   console.error('[areas-d1] not saved',area,e instanceof Error?e.message.slice(0,160):'failed');return 'failed';
  }
- // Now, without making the person wait; what is not sent now, the cron sends.
- const sending=deliver(db,sourceRpc,area,{owner}).then(()=>{},e=>{console.error('[areas-d1] left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');});
- try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');getCloudflareContext().ctx.waitUntil(sending);}catch{await sending;}
+ await sendNow(db,area,owner);
  return typeof saved==='string'?{id:saved}:saved===true?{}:saved;
 }
 /** Before a write to the database: what this person saved first in D1 is there already. When D1 does not answer, something of theirs may be
