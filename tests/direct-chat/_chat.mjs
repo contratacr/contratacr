@@ -123,7 +123,7 @@ export function client(who) {
           const plain = joined ? (cols.startsWith("*") ? "*" : null) : cols;
           const rows = (await many(`select to_jsonb(t) j from public.${table} t${w()}${order.length ? ` order by ${order}` : ""}${max === null ? "" : ` limit ${max}`}`, args)).map((r) => r.j);
           const person = async (id) => (await many("select to_jsonb(p) j from (select full_name,avatar_url from profiles where id=$1) p", [id]))[0]?.j ?? null;
-          const professional = async (id) => { const p = (await many("select to_jsonb(p) j from professionals p where id=$1", [id]))[0]?.j; return p ? { id: p.id, slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, whatsapp: p.whatsapp, profiles: await person(p.profile_id) } : null; };
+          const professional = async (id) => { const p = (await many("select to_jsonb(p) j from professionals p where id=$1", [id]))[0]?.j; return p ? { id: p.id, profile_id: p.profile_id, slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, whatsapp: p.whatsapp, profiles: await person(p.profile_id) } : null; };
           let data = rows;
           if (table === "professionals" && cols.includes("profiles(")) data = await Promise.all(rows.map((r) => professional(r.id)));
           else if (joined) data = await Promise.all(rows.map(async (r) => ({ ...r, professionals: await professional(r.professional_id) })));

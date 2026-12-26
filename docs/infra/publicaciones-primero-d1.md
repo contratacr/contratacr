@@ -45,3 +45,16 @@ Topes por hora y por día: en las rutas, ya fuera de la base (`docs/pro/rate-lim
 ## 4. Cuándo sí
 
 Con las cuentas y los avisos en Cloudflare. Orden: cerrar, pausar y archivar lo propio; publicar y editar lo propio, con las sanciones ya en D1; propuestas y postulaciones al final, con los mensajes. Los estados que solo avanzan, con `Act` y `first_actions`, nunca "gana el último".
+
+## 5. Primer tramo, ya pensado (2026-12-26)
+
+Revisado otra vez: la decisión no cambia, porque las condiciones de la sección 4 no se cumplen todavía (las sesiones y los avisos están escritos y apagados). No hay código de esto. Lo que haría el primer tramo, para no volver a pensarlo:
+
+1. **Solo tres cambios, que quitan de la vista y no publican nada:** archivar una solicitud cancelada, cancelar una abierta, y pausar o cerrar un empleo o una promoción publicados. Volver a publicar, editar y eliminar siguen en Supabase.
+2. **Antes, las sanciones en D1:** una copia de quién tiene sanción vigente y qué contenido está retenido (`moderation_restrictions`, `moderation_holds`), sin motivos. Si la copia no está completa y reciente, decide Supabase.
+3. **En D1, un `Act`** con la condición: es de esta persona, está en el estado de partida, sin sanción y sin retención. En la misma transacción sale de la copia del tablero.
+4. **En Supabase, `apply_projects`, `apply_job_posts` y `apply_professional_offers`** para `area_apply` (837): solo aceptan esos cambios, y solo si `updated_at` es el que tenía la persona. Así, algo reabierto mientras tanto no se vuelve a cerrar, y las otras escrituras no tienen que esperar la cola.
+5. **Lo que acompaña:** al cancelar una solicitud o cerrar un empleo se avisa a otras personas; sale después de guardar, con el mismo identificador de hoy. `area_apply` borra solo las notas de su tabla: las del tablero y de la ficha profesional quedan, y la copia las recoge.
+6. **Mis promociones no tienen copia propia** (`own_offer_rows` lleva título y fecha): hay que copiarlas antes, o dejar las promociones fuera del primer tramo.
+
+**Ganancia:** de 5 a 3 llamadas por acción, una a tres veces en la vida de una publicación. Es un paso de la mudanza, no un alivio de carga. Las reseñas de profesionales siguen el mismo orden que publicar y editar: llevan sanciones, moderación y el promedio de la ficha.

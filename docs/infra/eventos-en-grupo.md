@@ -59,10 +59,39 @@ Límites leídos el 2026-12-25: https://developers.cloudflare.com/d1/platform/pr
 
 - El panel y Estadísticas van uno o dos minutos atrás, más otro minuto si se leen de su copia.
 - Si alguien pasa a administrador con eventos en la cola, no se guardan en el archivo privado de excluidos: simplemente no entran.
-- `record_app_usage` y `growth_conversion_events` no cambian.
+- `record_app_usage` entra aparte, con su propia variable: sección 8. `growth_conversion_events` no cambia.
 
 ## 7. Pruebas
 
 `node --test tests/direct-chat/eventos-en-grupo.test.mjs`: la 841 con las reglas reales de las tablas en un Postgres en memoria, la tabla real de D1 en SQLite y las dos rutas, apagado y encendido.
 
 **Sin comprobar:** la 841 en la base alojada, la D1 real, cuántos eventos entran en la hora más cargada, lo que ya gasta la cuenta en D1 y las pantallas en un navegador.
+
+## 8. Las pantallas vistas (`record_app_usage`)
+
+Fecha: 2026-12-26. Punto 8 de `lo-que-queda-en-supabase.md`. **Apagado** (`USAGE_SCREENS_D1_WRITE`) y nada aplicado.
+
+Cada cambio de pantalla de quien aceptó las estadísticas hacía un pedido a Supabase, y otro para saber el rol si tenía sesión. Encendido, la pantalla espera en `screen_queue` (D1) y sale en grupo cada minuto, de a 500, con el mismo envío de los eventos.
+
+| Por pantalla vista | Antes | Encendido |
+|---|---|---|
+| Sin sesión | 1 | 0 |
+| Con sesión | 2, sin contar la sesión | 0 con las sesiones en D1; 1 sin ellas |
+| Todas juntas | una por pantalla | como mucho 1 grupo por minuto cada 500 |
+
+- **Mismos números.** La 852 llama a `record_app_usage` tal cual está, así que sus reglas no se copian en ningún lado; después pone la hora de la visita en las filas que se agregaron. Una prueba compara las filas de las dos formas.
+- **No cuenta dos veces:** sesión, pantalla, entrada y primer uso ya llevan llave propia.
+- **El equipo no se cuenta.** Cuando alguien del equipo entra, sale de la cola lo que vio antes como visitante en esa sesión. Si justo iba en camino, se quita al llegar. Lo que salió de la cola no queda en el archivo privado de excluidos.
+- **Cola aparte,** no la de los eventos: un Worker anterior no sabría enviar una pantalla y dejaría todo detenido.
+- **Cuenta eliminada:** sale de la cola junto con sus eventos.
+- **D1:** 2 filas escritas por pantalla (entra y sale). Falta sumarlo a la cuenta de la sección 3: el volumen de pantallas no se consultó.
+
+**Encender**, con los eventos ya encendidos y `ready` en `1`:
+
+1. Supabase: 852. D1: `0036_screen_queue.sql`. Publicar el código. En cualquier orden.
+2. `USAGE_SCREENS_D1_WRITE=1` y publicar. En uno o dos minutos, `select v from event_state where k='screens'` es `1`.
+3. `select count(*),min(at) from screen_queue` debe volver a cero cada minuto.
+
+**Regresar al instante, sin publicar:** `update event_state set v='off' where k='screens'`. Lo que esperaba sale en el minuto siguiente. Apagar los eventos (`ready` en `off`) apaga también las pantallas. Con la variable: en `0`, sin borrarla mientras quede algo en la cola. La reversa de la 852, con la cola vacía.
+
+`node --test tests/direct-chat/pantallas-en-grupo.test.mjs`: 12 pruebas. Se cambiaron 28 condiciones una por una y todas hacen fallar una prueba. **Sin comprobar:** la base y la D1 alojadas, el volumen real y el panel en un navegador.

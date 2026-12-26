@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendDirectMessage } from "@/lib/direct-chat/envio";
+import { avisarCambio, copiarCambio } from "@/lib/direct-chat/sin-leer-copia";
+import { despuesDeResponder } from "@/lib/after-response";
 import { avisarBandeja, avisarMensajePorId } from "@/lib/realtime/emitir";
 
 /**
@@ -25,6 +27,9 @@ export async function ensureProjectConversation(db: Db, input: {
 }): Promise<{ id: string; blocked: boolean } | null> {
   if (input.clientId === input.professionalProfileId) return null;
   const origin = { type: input.proposalId ? "proposal" : "project", projectId: input.projectId, ...(input.proposalId ? { proposalId: input.proposalId } : {}), title: input.title, at: new Date().toISOString() };
+  // Their unread number is about to change (docs/infra/sin-leer-d1.md): one that was deleted on some side comes back with whatever it had, and the
+  // message of postCardMessage follows at once. The note covers both, and the copy of the minute ends it.
+  await avisarCambio([input.clientId, input.professionalProfileId]);
   const { data: open } = await db.from("direct_conversations").select("id, contexts")
     .eq("client_id", input.clientId).eq("professional_id", input.professionalId).eq("status", "open")
     .order("last_message_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
@@ -83,6 +88,7 @@ export async function postCardMessage(db: Db, input: {
   if (replayed && message.card) return message.id;
   const { error: cardError } = await db.from("direct_messages").update({ card: input.card }).eq("id", message.id);
   if (cardError) console.error("[project-conversation] card not saved (650 pending?):", cardError.message);
+  despuesDeResponder(copiarCambio(), "project-conversation:copia");
   avisarMensajePorId(db, input.conversationId, input.senderId);
   return message.id;
 }

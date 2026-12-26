@@ -25,6 +25,7 @@ import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
 import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
 import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
 import { porMarcar, relecturaCorta, sinFila, visibles as losVisibles } from "@/lib/direct-chat/relectura";
+import { avisarCambio, cambioHecho, sinLeerDeLaCopia, type Aviso } from "@/lib/direct-chat/sin-leer-copia";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { quarantinedPaths } from "@/lib/moderation/files";
@@ -95,7 +96,8 @@ async function confirmaciones(db: ReturnType<typeof createAdminClient>, userId: 
 }
 
 // The copy in D1 learns of a send right after the answer; it never delays nor fails it (docs/infra/chat-d1.md).
-const copiarChat = () => despuesDeResponder(refreshAreas("chat"), "direct-chat:copia");
+// `aviso`: who had been told that their unread number was about to change (docs/infra/sin-leer-d1.md).
+const copiarChat = (aviso: Aviso = null) => despuesDeResponder(aviso ? cambioHecho(aviso, true) : refreshAreas("chat"), "direct-chat:copia");
 
 async function currentUser() {
   const supabase = await createClient();
@@ -327,6 +329,8 @@ export async function GET(req: Request) {
     const falta = corta ? porMarcar((messages ?? []) as unknown as Record<string, unknown>[], user.id, sinLeer) : { leer: true, recibir: true, contar: true };
     if (corta) messages = losVisibles((messages ?? []) as unknown as Record<string, unknown>[], user.id) as unknown as typeof messages;
     const { marcoVisto, veoVistos } = await confirmaciones(db, user.id, otraParte);
+    // Its number is about to become 0. The copy of the minute takes it: until then the database answers this person.
+    const aviso = falta.contar && Number(sinLeer ?? 0) !== 0 ? await avisarCambio([user.id]) : null;
     const readAt = new Date().toISOString();
     const [{ error: readError }, , { error: unreadError }] = await Promise.all([
       marcoVisto && falta.leer
@@ -351,6 +355,7 @@ export async function GET(req: Request) {
           : { professional_unread_count: 0 }).eq("id", id)
         : Promise.resolve({ error: null }),
     ]);
+    if (aviso) despuesDeResponder(cambioHecho(aviso, false), "direct-chat:copia");
     if (readError || unreadError) {
       return respuestaDeFallo(req, "direct-chat", readError ?? unreadError);
     }
@@ -368,6 +373,12 @@ export async function GET(req: Request) {
   }
   // El globo de Mensajes: una lectura. Marca «recibido» igual que la lista, porque la app de esta persona ya se enteró.
   if (searchParams.get("conteo")) {
+    // From the copy, only while it is as good as the database for this person; it also knows whether anything is left to mark.
+    const copiadas = await sinLeerDeLaCopia(user.id);
+    if (copiadas) {
+      marcarRecibidos(db, user.id, copiadas.sinRecibir);
+      return NextResponse.json({ unread: sumarMensajesSinLeer(copiadas.filas, user.id) }, { headers: { "Cache-Control": "private, no-store" } });
+    }
     const filas = await conversacionesSinLeer(db, user.id);
     if (!filas) return NextResponse.json({ error: "unread-unavailable" }, { status: 503 });
     marcarRecibidos(db, user.id, filas.flatMap((c) => (c.id ? [c.id] : [])));
@@ -454,6 +465,7 @@ export async function POST(req: Request) {
   const db = createAdminClient();
   let conversation: ConversationRow | null = null;
   let conversationCreated = false;
+  let aviso: Aviso = null;
 
   if (conversationId) {
     const { data } = await db.from("direct_conversations").select("*").eq("id", conversationId).maybeSingle();
@@ -496,6 +508,8 @@ export async function POST(req: Request) {
       .limit(1)
       .maybeSingle();
     conversation = existing as ConversationRow | null;
+    // One that was deleted on some side comes back with whatever it had unread.
+    if (conversation) aviso = await avisarCambio([clientId, professionalProfileId]);
     if (conversation && contextTitle && !resolvedProjectId) {
       let { error: subjectError } = await db.from("direct_conversations")
         .update({
@@ -613,7 +627,7 @@ export async function POST(req: Request) {
   // Opening the composer is not permission to deliver a suggested greeting.
   if (openConversation) {
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversation.id);
-    copiarChat();
+    copiarChat(aviso);
     return NextResponse.json({ ok: true, conversationId: conversation.id, created: conversationCreated });
   }
   // Nota de voz: ya subida por /api/direct-chat/voz (aux) con una llave de ESTA conversación. El texto del mensaje es
@@ -629,6 +643,7 @@ export async function POST(req: Request) {
   if (hasRawAttachments && !voice && !attachmentUrls.length) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudieron validar los adjuntos.", en: "The attachments could not be validated." }) }, { status: 400 });
   }
+  aviso ??= await avisarCambio([conversation.client_id, conversation.professional_profile_id]);
   // The key of the send (docs/infra/envio-una-vez.md): a second call with it gets the message of the first one.
   const { message: msg, replayed, error: msgError } = await sendDirectMessage(db, {
     conversationId: conversation.id, senderId: user.id, body: messageToSend, key: sendKey(body.sendKey), attachments: attachmentUrls, voice,
@@ -658,7 +673,7 @@ export async function POST(req: Request) {
     }
   }
   avisarMensaje(conversation, user.id);
-  copiarChat();
+  copiarChat(aviso);
   // El mensaje interno es un CANAL DE CONTACTO más, como WhatsApp o la
   // llamada, y no se medía: el chat solo existe en la app, así que sin esto
   // no había forma de saber si la app sirve para algo. Solo el primero de la
@@ -859,9 +874,11 @@ export async function PATCH(req: Request) {
   const now = new Date().toISOString();
   if (leido !== null) {
     const campo = conversation.client_id === user.id ? "client_unread_count" : "professional_unread_count";
+    const aviso = await avisarCambio([user.id]);
     const { error: errorDeLectura } = await db.from("direct_conversations")
       .update({ [campo]: leido ? 0 : 1, updated_at: now })
       .eq("id", conversationId);
+    if (aviso) despuesDeResponder(cambioHecho(aviso, false), "direct-chat:copia");
     if (errorDeLectura) return respuestaDeFallo(req, "direct-chat", errorDeLectura);
     avisarBandeja(user.id, conversationId);
     return NextResponse.json({ ok: true, read: leido });
