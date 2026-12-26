@@ -282,7 +282,7 @@ test("without 826 or its tables of D1 nothing changes; it can be undone and appl
   const objects = async () => (await many("select (select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid where t.tgname like 'area_sync_note%' and c.relname in('projects','proposals'))::int t,(select count(*) from area_sync_tables where area='solicitudes')::int a"))[0], undo = readFileSync(UNDO826, "utf8");
   assert.deepEqual(await objects(), { t: 6, a: 2 }); for (let i = 0; i < 2; i++) { await admin(undo); assert.deepEqual(await objects(), { t: 0, a: 0 }); } await admin(`update projects set title='Sin copia' where id='${uid(101)}'`); await admin(readFileSync(SQL826, "utf8")); assert.deepEqual(await objects(), { t: 6, a: 2 });
   process.env.REQUESTS_D1_SYNC = process.env.REQUESTS_D1_READ = "1"; await start(base.before); await run().catch(() => {}); assert.equal((await mine(ANA)).projects.length, 4);
-  await start(base.after); globalThis.__d1 = d1(FILES.filter((f) => !f.startsWith("0016"))); await run().catch(() => {}); assert.equal((await mine(ANA)).projects.length, 4); assert.equal((await call(ANA, "requests", "PATCH", { body: { id: uid(102), status: "cancelled" } })).status, 200);
+  await start(base.after); globalThis.__d1 = d1(FILES.filter((f) => !/^(0016|0041)/.test(f))); await run().catch(() => {}); assert.equal((await mine(ANA)).projects.length, 4); assert.equal((await call(ANA, "requests", "PATCH", { body: { id: uid(102), status: "cancelled" } })).status, 200);
 });
 
 test("only these files read the copy, every write of the site passes through it, and the deploy carries its switches", () => {

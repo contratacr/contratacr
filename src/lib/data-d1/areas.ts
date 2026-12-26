@@ -45,7 +45,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // each message live; attachments and voice notes are files and are not copied.
  chat:{sync:'CHAT_D1_SYNC',read:'CHAT_D1_READ',compareDays:1,own:true,tables:['direct_conversations','direct_messages','user_blocks']},
  // What clients asked for, in any state, and the proposals to it (docs/infra/solicitudes-d1.md). What is on the board is `tableros`.
- solicitudes:{sync:'REQUESTS_D1_SYNC',read:'REQUESTS_D1_READ',compareDays:1,own:true,tables:['projects','proposals']},
+ solicitudes:{sync:'REQUESTS_D1_SYNC',read:'REQUESTS_D1_READ',write:'REQUESTS_D1_WRITE',compareDays:1,own:true,tables:['projects','proposals']},
  // The jobs that each person published, in any state, and the applications to them (docs/infra/empleos-d1.md). What is on the board is
  // `tableros`. Résumés, letters, numbers and the e-mail or phone of an applicant, never.
  empleos:{sync:'JOBS_D1_SYNC',read:'JOBS_D1_READ',compareDays:1,own:true,tables:['job_posts','job_applications']},

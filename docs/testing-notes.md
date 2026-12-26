@@ -4,6 +4,18 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Propuestas primero en D1 (2026-12-26, apagado; `REQUESTS_D1_WRITE`, `docs/infra/solicitudes-d1.md`, sección 12)
+
+Con un cliente y dos profesionales, cada uno en su navegador:
+
+- [ ] Apagado: enviar, corregir y elegir una propuesta, igual que antes.
+- [ ] Encendido: enviar una propuesta. El cliente la ve en la solicitud y en Mensajes una sola vez. Corregir el precio: sigue siendo una.
+- [ ] Encendido: elegir una. Se abre la conversación y el WhatsApp del elegido; a él le llega "Le eligieron" y al otro "Solicitud cerrada", una vez cada uno.
+- [ ] Encendido: doble toque en Enviar y en Elegir no repite nada.
+- [ ] Encendido: cancelar o eliminar la solicitud justo después de recibir una propuesta. No queda ninguna suelta.
+- [ ] Reabrir la solicitud y elegir otra vez a la misma persona: le vuelve a llegar el aviso.
+- [ ] Regresar desde D1 (`schema` en `apagada`): lo siguiente sale por el camino de antes, al momento.
+
 ## Postularme: ir a escribir la carta y volver (2026-12-26)
 
 - [ ] Teléfono y computadora: adjuntar un CV en PDF, tocar para escribir la carta y volver con el gesto, con la flecha de arriba y con "Volver a mi postulación". Se llega directo a la postulación, sin pasar por "¿Cómo quiere hacer su carta?", con el PDF todavía adjunto y las respuestas puestas.

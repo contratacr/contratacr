@@ -98488,19 +98488,19 @@
           "title": "\"volver a la lista y abrir uno nuevo sin escribir no sube nada\""
         },
         {
-          "line": 89,
+          "line": 91,
           "title": "\"con un currículum en la cuenta y ninguno aquí, se ve la lista\""
         },
         {
-          "line": 140,
+          "line": 142,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 142,
+          "line": 144,
           "title": "\"«Duplicar y editar» crea otra cotización con las mismas líneas\""
         },
         {
-          "line": 180,
+          "line": 182,
           "title": "\"el nombre largo del cliente se lee completo y el WhatsApp tiene nombre\""
         }
       ]
