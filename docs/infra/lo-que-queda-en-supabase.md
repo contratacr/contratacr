@@ -1,6 +1,6 @@
 # Lo que el sitio todavía pide a Supabase
 
-Fecha: 2026-12-25. Contado en el código, no en la base ni en el tráfico: dice **qué se pide, en qué pantalla y cada cuánto lo repite el código**, no el tráfico real. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro (contado aparte en `pro-en-supabase.md`), los scripts y el panel del equipo.
+Fecha: 2026-12-25; puntos 4 y 8 al 2026-12-26. Contado en el código, no en la base ni en el tráfico: dice **qué se pide, en qué pantalla y cada cuánto lo repite el código**, no el tráfico real. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro (contado aparte en `pro-en-supabase.md`), los scripts y el panel del equipo.
 
 Fuera de esas partes hay 1 026 llamadas a tablas o funciones por su nombre (`.from("…")` y `.rpc("…")`), 243 de ellas escrituras directas sobre una tabla. Una llamada que ya tiene copia sigue escrita en el código, porque Supabase es la fuente y el respaldo.
 
@@ -15,22 +15,22 @@ Con **todo** lo construido encendido: copias, sesiones, barra, avisos primero en
 | 1 | Tareas programadas | siempre, sin visitas | 2 408 al día | Es el piso (`tareas-con-una-pregunta.md`) |
 | 2 | **Mensajes o WhatsApp en el botón** (`?conApp=`) | cada minuto con un botón de escribir en pantalla: resultados, ficha, empleos, promociones; más 2 o 3 al abrirla | unas 170 por hora | **Construido y apagado:** `alcance-d1.md`. Queda en 0 |
 | 3 | Mensajes abiertos: permiso, nombre y foto de la otra persona, leídos | cada 2 minutos la lista y la conversación | 390 a 480 por hora, vuelto a contar con las escrituras; muy pocas personas a la vez | **Construido y apagado:** `mensajes-relectura.md`. Queda en 240 a 300; el repaso y el permiso se quedan |
-| 4 | Mensajes directos sin leer | toda pantalla con sesión: 1 al cargar completa y cada 2 o 3 minutos (cada 30 s sin el canal al momento). Con algo sin leer, además una escritura cada vez para marcar «recibido» | unas 24 por hora | Lo siguiente. Hoy se deja a propósito: tiene que ser del momento |
+| 4 | Mensajes directos sin leer | toda pantalla con sesión: 1 al cargar completa y cada 2 o 3 minutos (cada 30 s sin el canal al momento). Con algo sin leer, además una escritura cada vez para marcar «recibido» | 24 por hora, 48 con algo sin leer | **Construido y apagado:** `sin-leer-d1.md`. Queda en 0 y sigue siendo del momento |
 | 5 | Cuenta completa para la barra (`get_my_profile`) | cada 5 minutos de navegar | 2 cada vez | Cuentas. La barra solo usa el rol: bastaría pedir eso |
 | 6 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 2 cada vez | Cuentas |
 | 7 | Ficha y perfil propios por adelantado | una vez por pestaña y cada vez que se abre Mi panel | 4 cada vez | Cuentas |
-| 8 | Medición de uso (`record_app_usage`) | cada pantalla, solo quien aceptó estadísticas, también sin sesión | 1, y 1 más si toca un perfil | No entra en los eventos en grupo. Se puede sumar a esa cola |
+| 8 | Medición de uso (`record_app_usage`) | cada pantalla, solo quien aceptó estadísticas, también sin sesión | 1, y 1 más con sesión, por el rol | **Construido y apagado:** `eventos-en-grupo.md`, sección 8. Queda en 0; en total, un grupo por minuto |
 | 9 | Comparador con precios o no | guardado 10 minutos para todos | hasta 288 al día | Pesa poco |
 | 10 | Escribir de verdad | mensajes, publicaciones, cuentas | tabla de abajo | Es la mudanza (`salida-de-supabase.md`, sección 4) |
 
-Sin sesión y sin medición, una visita pide casi 0. Una visita de diez minutos con sesión, la mitad viendo profesionales, pide unas 35: cerca de 18 son del punto 2.
+Sin sesión y sin medición, una visita pide casi 0. Una visita de diez minutos con sesión, la mitad viendo profesionales, pide unas 35: cerca de 18 son del punto 2 y 4 o 5 del 4. Con los dos encendidos quedan unas 12, casi todas de cuentas (5, 6 y 7).
 
 **Por acción,** sin contar la sesión:
 
 | Acción | Consultas | Nota |
 |---|---|---|
 | Página sin sesión, buscar, abrir un negocio | 0 | más la medición, si la aceptó |
-| Carga completa de una página con sesión | 5, o 9 si es la primera de la pestaña | 1 del punto 4, 2 del 5, 2 del 6 y, la primera vez, 4 del 7 |
+| Carga completa de una página con sesión | 5, o 9 si es la primera de la pestaña | 1 del punto 4, 2 del 5, 2 del 6 y, la primera vez, 4 del 7. Con el 4 encendido: 4 u 8, todas de cuentas |
 | Buscar con sesión | 2 | 0 con `alcance`. Los siguientes 20 resultados confirman además la sesión en Supabase |
 | Abrir la ficha de un profesional con sesión | 4 | 1 con `alcance`: los teléfonos, a propósito |
 | Abrir Mensajes / una conversación | 4 / 9 a 10 | |
@@ -42,7 +42,7 @@ Sin sesión y sin medición, una visita pide casi 0. Una visita de diez minutos 
 | Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | sin las de cada herramienta |
 | Contratacr Pro | 4 a 5 por lectura, 6 a 7 por escritura | solo el equipo hoy; pantalla por pantalla en `pro-en-supabase.md` |
 
-**Conclusión:** fuera de cuentas, después del punto 2 solo el 4 y el 8 se repiten. El resto son acciones sueltas, y copiar más lecturas ya no cambia la cuenta: lo que sigue es la noche de la mudanza.
+**Conclusión:** con los puntos 2, 3, 4 y 8 encendidos, fuera de cuentas nada se repite solo salvo la conversación abierta (punto 3) y las tareas programadas (1). El resto son acciones sueltas: lo que sigue es la mudanza de las escrituras, y su orden está en `publicaciones-primero-d1.md`.
 
 ## Lecturas por pantalla
 
@@ -56,7 +56,7 @@ Sin sesión y sin medición, una visita pide casi 0. Una visita de diez minutos 
 | Foto y negocio propios | `profiles`, `professionals` | Lista y apagada, `barra` (`barra-d1.md`) |
 | Avisos sin leer en el armazón | `notifications` | Con `NOTICES_D1_WRITE`, apagado (`avisos-primero-d1.md`) |
 | Lista de avisos de la campana | `notifications` | Sí, `avisos` |
-| Mensajes directos sin leer | `direct_conversations` | A propósito no |
+| Mensajes directos sin leer | `direct_conversations` | Lista y apagada, `chat` con `CHAT_UNREAD_D1` (`sin-leer-d1.md`) |
 | Mensajes sin leer con negocios | `dir_place_threads_list` | Sí, `contactos` |
 | Contactos por confirmar | `whatsapp_contact_followups` | Lista y apagada, `seguimientos` |
 | Comparador encendido o no | `public_price_overview`, `price_offers_comparable` | Parte, `precios` |
@@ -150,7 +150,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 |---|---|---|
 | Mensajes | `send_direct_message_atomic`, `direct_conversations`, `direct_messages` | Sí |
 | Avisos | `notifications` | Sí |
-| Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros. Entran primero en D1 y llegan en grupo con `USAGE_EVENTS_D1_WRITE` (`eventos-en-grupo.md`) |
+| Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros. Los tres entran primero en D1 y llegan en grupo con `USAGE_EVENTS_D1_WRITE` y, el último, `USAGE_SCREENS_D1_WRITE` (`eventos-en-grupo.md`) |
 | Vistas y contactos de negocios | `dir_place_activity_record`, `dir_place_contact_record`, `dir_listing_activity_record` | Contadores aparte, `contadores-do.md` |
 | Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos`. Primero en D1 con `FAVORITES_D1_WRITE` |
 | Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos`. El contacto nuevo, primero en D1 con `FOLLOWUPS_D1_WRITE`; contestar, en Supabase |

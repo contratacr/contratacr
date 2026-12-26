@@ -165,6 +165,8 @@ jobs:
       CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
       # An open conversation is read again without what is not needed (docs/infra/mensajes-relectura.md), off unless 1.
       CHAT_LEAN_REREAD: ${{ vars.CHAT_LEAN_REREAD }}
+      # The number of unread messages from the copy, of the moment (docs/infra/sin-leer-d1.md), off unless 1.
+      CHAT_UNREAD_D1: ${{ vars.CHAT_UNREAD_D1 }}
       # The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md), off unless 1.
       PRO_PERMISSION_ONE_QUESTION: ${{ vars.PRO_PERMISSION_ONE_QUESTION }}
       # Mensajes open with both realtime channels down reads again every 30 s (docs/infra/mensajes-repaso-de-respaldo.md), off unless 1.

@@ -15,6 +15,8 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   .concat([["CRON_ONE_QUESTION", process.env.CRON_ONE_QUESTION === "1" ? "1" : "0"]])
   // An open conversation is read again without what is not needed (docs/infra/mensajes-relectura.md).
   .concat([["CHAT_LEAN_REREAD", process.env.CHAT_LEAN_REREAD === "1" ? "1" : "0"]])
+  // The number of unread messages from the copy of the chat, of the moment (docs/infra/sin-leer-d1.md).
+  .concat([["CHAT_UNREAD_D1", process.env.CHAT_UNREAD_D1 === "1" ? "1" : "0"]])
   // The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md).
   .concat([["PRO_PERMISSION_ONE_QUESTION", process.env.PRO_PERMISSION_ONE_QUESTION === "1" ? "1" : "0"]])
   // Mensajes open with both realtime channels down reads again on a clock (docs/infra/mensajes-repaso-de-respaldo.md).

@@ -18,6 +18,7 @@ import { drainPushOutbox } from "@/lib/push/worker";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { despuesDeResponder } from "@/lib/after-response";
 import { seguirEnvio } from "@/lib/direct-chat/objeto";
+import { avisarCambio, copiarCambio } from "@/lib/direct-chat/sin-leer-copia";
 import { avisar, avisarMensaje } from "@/lib/realtime/emitir";
 import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
@@ -281,6 +282,8 @@ async function enviarTarjeta(db: Admin, { userId, professionalId, professionalPr
   // Una conversación bloqueada no se reabre por una postulación: llega al panel igual.
   if (existente?.status === "blocked") return null;
   const origen = { type: "profile", title: card.jobTitle, at: new Date().toISOString() };
+  // Their unread number is about to change (docs/infra/sin-leer-d1.md); the copy of the minute ends the note.
+  await avisarCambio([userId, professionalProfileId]);
   let conversationId = existente?.id as string | undefined;
   if (!conversationId) {
     const { data: creada, error } = await db.from("direct_conversations").insert({
@@ -306,6 +309,7 @@ async function enviarTarjeta(db: Admin, { userId, professionalId, professionalPr
   });
   seguir?.({ message: Array.isArray(enviado) ? enviado[0] : enviado, error });
   if (error) throw error;
+  despuesDeResponder(copiarCambio(), "jobs-application:copia");
   avisarMensaje({ id: conversationId, client_id: userId, professional_profile_id: professionalProfileId }, userId);
   return conversationId;
 }
