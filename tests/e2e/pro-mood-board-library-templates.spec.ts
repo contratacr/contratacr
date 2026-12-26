@@ -7,7 +7,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {moodTemplateElements} from '../../src/lib/pro/round12';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Row 61, panel UI: a new board started from a built-in template (Cocina), «Guardar esta página como plantilla» in the
@@ -56,7 +56,7 @@ for(const language of ['es','en'] as const)test(`Idea boards panel: built-in and
   const kitchen=moodTemplateElements('kitchen',en).length;expect(kitchen).toBeGreaterThan(3);
   await boards.getByRole('button',{name:en?'New board':'Nuevo tablero'}).click();
   const form=boards.locator('[data-mood-board-form]');await form.locator('[data-mood-field="name"]').fill(en?'Kitchen ideas':'Ideas de cocina');
-  await form.locator('[data-mood-field="template"]').selectOption('kitchen');
+  await elegir(form.locator('[data-mood-field="template"]'),'kitchen');
   await form.getByRole('button',{name:en?'Create board':'Crear tablero'}).click();
   const editor=page.locator('[data-mood-board-editor]');await expect(editor).toBeVisible({timeout:60000});
   const canvas=editor.locator('[data-mood-canvas="editor"]'),items=canvas.locator('[data-mood-element]');

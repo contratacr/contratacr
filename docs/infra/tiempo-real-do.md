@@ -37,7 +37,7 @@ Un Durable Object **por persona** con las conexiones de todas sus pestañas, y u
 | Regla | Dónde está | Prueba (`tests/direct-chat/`) |
 |---|---|---|
 | Otra página web no puede abrirlo | `puerta.ts` y la ruta: `Origin` exacto | `tiempo-real-do`: "a page of another site…" |
-| Sesión viva, cuenta activa y doble factor, **antes** de aceptar | ruta: `liveSession`; middleware: `enforceApiMfa` | "without a live session…" |
+| Sesión viva, cuenta activa y doble factor, **antes** de aceptar | ruta: `knownSession` (con las sesiones en D1, un "sí" claro no se pregunta otra vez: `cuenta-sin-repetir.md`); middleware: `enforceApiMfa` | "without a live session…" |
 | Solo el canal propio: la persona sale de la sesión, no hay parámetro | ruta y `puerta.ts` | "asking for another person's channel…" |
 | De una conversación solo se enteran sus dos personas, que salen de la fila escrita | `emitir.ts` | "a third account hears nothing…"; `tiempo-real-emision`: "somebody who is not in the conversation…" |
 | El navegador no emite: lo que mande corta su canal | objeto, `webSocketMessage` | "a browser cannot speak…" |

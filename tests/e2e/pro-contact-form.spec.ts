@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption,elegir} from './helpers';
 const origin='http://127.0.0.1:3185',leadApi='/api/pro/lead-center',formApi='/api/pro/contact-form',publicApi='/api/pro/contact-form-public';
 
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
@@ -104,7 +104,7 @@ for(const language of ['es','en'] as const){
    await builder.locator('[data-contact-show="address"]').check();
    await builder.locator('[data-contact-add-question]').click();
    await builder.locator('[data-contact-question-label]').fill(en?'Kind of work':'Tipo de trabajo');
-   await builder.locator('[data-contact-question-type]').selectOption('single');
+   await elegir(builder.locator('[data-contact-question-type]'),'single');
    await builder.locator('[data-contact-question-options]').fill('Pintura\nTechos');
    await builder.locator('[data-contact-confirmation]').fill(en?'Thanks, we will call you.':'Gracias, lo llamamos.');
    await builder.locator('[data-contact-mode="preview"]').click();

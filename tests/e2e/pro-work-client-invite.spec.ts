@@ -144,7 +144,7 @@ test('Quote accepted with a code: the customer opts in and joins the job created
   // Customer: uses the code and accepts in the UI, then is offered to join the job.
   const clientPage=await client.context.newPage();const clientErrors=collectPageErrors(clientPage);
   await gotoOK(clientPage,'/es/dashboard/cotizaciones');
-  const surface=clientPage.locator('[data-estimate-publications]'),claim=surface.locator('[data-estimate-claim-form]');await surface.locator('[data-estimate-claim-details] summary').click();
+  const surface=clientPage.locator('[data-estimate-publications]'),claim=surface.locator('[data-estimate-claim-form]');await surface.locator('[data-estimate-claim-details] button[aria-expanded]').first().click();
   await claim.getByLabel('Código de acceso',{exact:true}).fill(code);await claim.getByRole('button',{name:'Usar código',exact:true}).click();
   await clientPage.getByRole('dialog').last().getByRole('button',{name:'Usar código',exact:true}).click();
   const detail=surface.locator('[data-estimate-publication-detail]');

@@ -171,6 +171,8 @@ export default async function LocaleLayout({
   // profesional»: con un `false` inventado pintaría «Ofrecer mis servicios» a
   // quien sí tiene ficha, y tendría que quitarlo después.
   let initialHasProfessionalProfile: boolean | null = null;
+  // The photo and the business were read without a failure: the browser does not ask for them again (use-auth.ts).
+  let initialAccountRead = false;
   const initialSavedKeys: string[] = [];
   // Mensajes sin leer (chat directo + conversaciones con negocios cuando el directorio está encendido), para que el
   // globo de Mensajes salga ya con su número y no aparezca medio segundo después («Carga una vez por sesión, sin
@@ -203,13 +205,13 @@ export default async function LocaleLayout({
       // La foto y el negocio, de su copia (docs/infra/barra-d1.md); si no los tiene o no contesta pronto, la base.
       const leerBarra = async () => {
         const copia = cerrada ? null : await withPromiseTimeout(barAccount(initialUser.id), 500, "layout-bar-copy-timeout").catch(() => null);
-        if (copia) return [{ data: { avatar_url: copia.avatar_url } }, { data: copia.professional }] as const;
+        if (copia) return [{ data: { avatar_url: copia.avatar_url }, error: null }, { data: copia.professional, error: null }] as const;
         return Promise.all([
           supabase.from("profiles").select("avatar_url").eq("id", initialUser.id).maybeSingle(),
           supabase.from("professionals").select("business_name").eq("profile_id", initialUser.id).maybeSingle(),
         ]);
       };
-      const [[{ data }, { data: professionalRow }], { data: unreadNotifications }, guardados, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
+      const [[{ data, error: fotoError }, { data: professionalRow, error: fichaError }], { data: unreadNotifications }, guardados, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
         leerBarra(),
         leerSinLeer(),
         // Lo que esta cuenta tiene guardado, para que los botones de guardar
@@ -224,6 +226,8 @@ export default async function LocaleLayout({
       initialAvatarUrl = (data?.avatar_url as string | null | undefined) ?? null;
       initialAccountName = String((professionalRow as { business_name?: string } | null)?.business_name ?? "").trim() || null;
       initialHasProfessionalProfile = !!professionalRow;
+      // Every account has its row: without it the session could not read yet, and that is not an answer.
+      initialAccountRead = !fotoError && !fichaError && !!data;
       initialSavedKeys.push(...guardados);
       for (const notification of unreadNotifications ?? []) {
         const context = notificationContext(notification.type as string);
@@ -261,7 +265,7 @@ export default async function LocaleLayout({
       <GlobalDataRefresh />
       <RouteScrollReset />
       <EnlacesSinRecarga />
-      <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys} initialDirectMessageUnread={initialDirectMessageUnread}>
+      <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys} initialDirectMessageUnread={initialDirectMessageUnread} initialAccountRead={initialAccountRead} initialIsAdmin={initialMfa.isAdmin}>
         <DocumentLocale locale={locale} />
         <ProApiErrorLocalizer locale={locale} />
         <OptionalChoiceRecorder />

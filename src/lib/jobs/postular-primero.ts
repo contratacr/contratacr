@@ -9,6 +9,7 @@ import { sinSancion } from "@/lib/moderation/sanciones-copia";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { crTodayISO } from "@/lib/time-cr";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { CIERRE, contarCierreEnEspera } from "./cerrar-primero";
 import { contarPostulacion } from "./contar-postulacion";
 import type { RespuestaFiltro } from "./postulacion";
 
@@ -105,6 +106,10 @@ export async function contarPostulacionesEnEspera(admin: Admin, ahora = Date.now
     // Taken by one at a time, and tried again later each time, up to half an hour.
     const mia = await db.prepare("update application_tells set tries=tries+1,next=?3+min(1800000,60000*(1<<min(tries,5))) where job_id=?1 and applicant_id=?2 and application_id=?4 and next<=?3").bind(t.job_id, t.applicant_id, ahora, t.application_id).run() as { meta?: { changes?: number } };
     if (!mia.meta?.changes || !await settleArea(AREA, [t.job_id])) continue;
+    if (t.applicant_id === CIERRE) {
+      if (await contarCierreEnEspera(admin, db, t)) contadas++;
+      continue;
+    }
     const fila = (await leer(COMO_ESTA, t.job_id, t.applicant_id))[0]!, { papers, ...dicho } = JSON.parse(t.data) as Dicho & { papers: Papeles };
     if (fila.id !== t.application_id) {
       // Refused: what was uploaded for it goes too. Only when the database says that it does not have it: D1 may be the one that forgot.

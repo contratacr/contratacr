@@ -2,7 +2,7 @@ import {test,expect,type Page,type BrowserContext} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,openLeadOption} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,openLeadOption,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {newCompanyInviteCode} from '../../src/lib/pro/team-roles';
@@ -69,7 +69,7 @@ for(const language of ['es','en'] as const)test(`Sales pipeline: stage colour/pr
   await page.keyboard.press('Escape');await expect(style).toBeHidden();
 
   // ---- Move A through the existing writer: forecast and stage history follow ----
-  await board.locator(`[data-lead-board-move="${leadA}"]`).selectOption('estimate_sent');
+  await elegir(board.locator(`[data-lead-board-move="${leadA}"]`),'estimate_sent');
   await expect(board.locator('[data-lead-board-column="estimate_sent"]').locator(`[data-lead-board-card="${leadA}"]`)).toBeVisible({timeout:60000});
   await expect(board.locator('[data-lead-board-forecast="estimate_sent"]')).toContainText(/2[.,]000[.,]000/,{timeout:60000});
   await expect(board.locator('[data-lead-board-forecast="estimate_sent"]')).toContainText(en?'80%':'80 %');

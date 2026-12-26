@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,PRO_SPACE_HOME_URL,proSpaceUrl,proSpaceBack,proOpenFromHome} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,PRO_SPACE_HOME_URL,proSpaceUrl,proSpaceBack,proOpenFromHome,elegir,esperarElegido} from './helpers';
 
 for(const language of ['es','en'] as const)test(`Tools uses profile menu rows and keeps preparation edits and back paths [${language}]`,async({page,baseURL},testInfo)=>{
  test.skip((page.viewportSize()?.width ?? 1366)>=1024,'Mobile header contract; desktop brand covered separately.');
@@ -43,16 +43,16 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   const dialog=page.getByRole('dialog',{name:preparation,exact:true}),back=dialog.getByRole('button',{name:language==='en'?'Back':'Volver',exact:true});
   await expect(dialog).toBeVisible();await expect(page).toHaveURL(/prepararVisita=1/);
   const spacing=dialog.getByLabel(language==='en'?'Time between visits':'Tiempo entre visitas',{exact:true});
-  await expect(spacing).toBeEnabled();const original=await spacing.inputValue();const other=original==='30'?'45':'30';await spacing.selectOption(other);
+  await expect(spacing).toBeEnabled();const original=await spacing.inputValue();const other=original==='30'?'45':'30';await elegir(spacing,other);
   // N1: the browser back button is guarded too (it keeps the dialog, the edit and the step URL, and warns).
-  await expect(dialog.getByRole('alert')).toHaveCount(0);await page.goBack();await expect(dialog).toBeVisible();await expect(page).toHaveURL(/prepararVisita=1/);await expect(spacing).toHaveValue(other);
+  await expect(dialog.getByRole('alert')).toHaveCount(0);await page.goBack();await expect(dialog).toBeVisible();await expect(page).toHaveURL(/prepararVisita=1/);await esperarElegido(spacing,other);
   await expect(dialog.getByRole('alert')).toContainText(language==='en'?'Save or cancel settings':'Guarde o cancele');await page.screenshot({path:testInfo.outputPath('visit-preparation-browser-back-'+language+'.png')});
-  await back.click();await expect(dialog).toBeVisible();await expect(spacing).toHaveValue(other);
+  await back.click();await expect(dialog).toBeVisible();await esperarElegido(spacing,other);
   await expect(dialog.getByRole('alert')).toContainText(language==='en'?'Save or cancel settings':'Guarde o cancele');
-  await dialog.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await expect(spacing).toHaveValue(original);
+  await dialog.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await esperarElegido(spacing,original);
   await back.click();await expect(dialog).toHaveCount(0);await expect(page).not.toHaveURL(/prepararVisita/);
-  await page.goForward();await expect(dialog).toBeVisible();await expect(spacing).toHaveValue(original);
-  await page.reload();await expect(dialog).toBeVisible();await expect(spacing).toHaveValue(original);await back.click();await expect(dialog).toHaveCount(0);
+  await page.goForward();await expect(dialog).toBeVisible();await esperarElegido(spacing,original);
+  await page.reload();await expect(dialog).toBeVisible();await esperarElegido(spacing,original);await back.click();await expect(dialog).toHaveCount(0);
   for(const [label,tab] of [[language==='en'?'Customers':'Clientes','pro_clients'],[language==='en'?'Statistics':'Estadísticas','statistics'],[language==='en'?'Quotes':'Cotizaciones','quotes'],[language==='en'?'Products and services':'Productos y servicios','pro_inventory'],[language==='en'?'Expenses':'Gastos','pro_expenses'],[language==='en'?'Payments':'Pagos','pro_payments']]) {
    await proOpenFromHome(page,label,{en:language==='en'});await expect(page).toHaveURL(proSpaceUrl(tab));if(tab==='pro_payments'){const totals=page.locator('[data-pro-sales-workspace] [data-plegable]').filter({has:page.getByText(language==='en'?'View totals':'Ver totales',{exact:true})});await expect(totals).toBeVisible();await expect(totals).not.toHaveAttribute('data-open');await totals.locator(':scope > button').click();await expect(totals).toHaveAttribute('data-open','');}
    await proSpaceBack(page,language==='en');await expect(tools).toBeVisible();

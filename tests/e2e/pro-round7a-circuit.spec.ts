@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir,esperarTextoElegido,esperarElegido} from './helpers';
 import {ownerFixture,local,login,headersFor,origin,isMobile,type Owner} from './pro-round2-fixture';
 import {proMoney} from '../../src/lib/pro/money';
 import {estimateInput,json as estimateJson,post as estimatePost} from './pro-private-estimate-publications-fixture';
@@ -64,8 +64,8 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
   const share=owner.locator('[data-estimate-share-form]');
   const recipient=share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true});
-  await expect(recipient).toHaveValue(requestId,{timeout:60000});
-  await expect(recipient.locator('option:checked')).toHaveText((en?'Linked customer account: ':'Cuenta vinculada al proyecto: ')+'Clienta R7A '+id+(en?' (no code)':' (sin código)'));
+  await esperarElegido(recipient,requestId,{timeout:60000});
+  await esperarTextoElegido(recipient,(en?'Linked customer account: ':'Cuenta vinculada al proyecto: ')+'Clienta R7A '+id+(en?' (no code)':' (sin código)'));
   await expect(share.locator('[data-estimate-share-linked]')).toContainText(en?'No code is needed.':'No hace falta código.');
   await expect(share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true})).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await share.scrollIntoViewIfNeeded();await shot(page,`r7a-share-linked-${language}`,project);
@@ -120,7 +120,7 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await quoteRow.locator('[data-project-estimate-contract]').click();
   const create=page.locator('[data-contract-create]');await expect(create).toBeVisible({timeout:90000});
   await expect(create.locator('[data-contract-field="estimate"]')).toHaveValue(estimate.id);
-  await create.locator('[data-contract-field="template"]').selectOption('starter:renovation');
+  await elegir(create.locator('[data-contract-field="template"]'),'starter:renovation');
   await expect(create.locator('[data-contract-starter-help]')).toBeVisible();
   await expectNoHorizontalOverflow(page);await create.scrollIntoViewIfNeeded();await shot(page,`r7a-contract-starter-${language}`,project);
   await create.getByRole('button',{name:en?'Create contract':'Crear contrato',exact:true}).click();

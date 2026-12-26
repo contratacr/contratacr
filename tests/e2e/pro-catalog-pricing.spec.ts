@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,esperarElegido,elegir} from './helpers';
 import {ownerFixture,local,origin} from './pro-round2-fixture';
 
 // Area D (price book): cost type, suggested retail price (MSRP), product link and favorite of a catalog item.
@@ -26,9 +26,9 @@ for(const language of ['es','en'] as const)test(`Catalog item pricing [${languag
   const anonymous=await page.context().browser()!.newContext({baseURL:origin});const denied=await anonymous.request.post(origin+'/api/pro/catalog-pricing',{headers:{Origin:origin},data:{productId,revision:1,...base}});expect(denied.status()).toBe(401);await anonymous.close();
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_inventory&producto=${productId}`);
   const panel=page.locator('[data-catalog-pricing]');await expect(panel).toBeVisible({timeout:90000});
-  await expect(panel.locator('[data-pricing-field="costType"]')).toHaveValue('material_labor');
+  await esperarElegido(panel.locator('[data-pricing-field="costType"]'),'material_labor');
   await expect(panel.locator('[data-pricing-field="favorite"]')).toBeChecked();
-  await panel.locator('[data-pricing-field="costType"]').selectOption('labor');await panel.locator('[data-pricing-field="msrp"]').fill('52000');
+  await elegir(panel.locator('[data-pricing-field="costType"]'),'labor');await panel.locator('[data-pricing-field="msrp"]').fill('52000');
   await panel.locator('[data-pricing-save]').click();
   await expect(panel.locator('[data-pricing-saved]')).toContainText(tr('Datos guardados.','Details saved.'),{timeout:60000});
   await panel.locator('[data-pricing-field="url"]').fill('ftp://x');await panel.locator('[data-pricing-save]').click();

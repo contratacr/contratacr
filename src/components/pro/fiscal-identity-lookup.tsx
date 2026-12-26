@@ -1,5 +1,6 @@
 'use client';
 
+import {FilaPlegable} from '@/components/ui/fila-plegable';
 import {useEffect, useRef, useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -67,7 +68,7 @@ export function FiscalIdentityLookup({value, onChange}: {
   return <div className="space-y-2">
     {supported && <Button type="button" variant="secondary" className="min-h-11 max-w-full whitespace-normal" disabled={!valid || current?.status === 'loading'} onClick={() => void lookup()}>{current?.status === 'loading' ? t('loading') : t('lookup')}</Button>}
     <p className="text-xs text-[#68778d]">{supported ? t('hint') : t('foreign')}</p>
-    {supported&&<details className="text-xs text-[#68778d]"><summary className="min-h-8 cursor-pointer font-semibold">{t('privacyTitle')}</summary><p className="mt-2">{t('privacyNotice')}</p><Link href="/privacidad" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block underline">{t('privacyLink')}</Link></details>}
+    {supported&&<FilaPlegable montada titulo={t('privacyTitle')}><p className="mt-2">{t('privacyNotice')}</p><Link href="/privacidad" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block underline">{t('privacyLink')}</Link></FilaPlegable>}
     {current && current.status !== 'found' && <p role="status" className="text-sm text-[#52627a]">{t(current.status)}</p>}
     {current?.status === 'found' && current.match && <div role="status" className="space-y-2 rounded-xl border border-[#d7e1ea] bg-[#f3f8fb] p-3">
       <p className="text-sm font-semibold">{t('result')}</p>

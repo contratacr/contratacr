@@ -1,5 +1,5 @@
 "use client";
-import { guardarCapacidad, leerCapacidadGuardada, type CapacidadGuardada } from "@/lib/account-capability";
+import { capacidadVigente as capacidadReciente, leerCapacidadGuardada, recordarCapacidad } from "@/lib/account-capability";
 import { withBar } from "@/components/layout/tap-feedback";
 import { SEARCH_SHEET_ROW, SEARCH_SHEET_LEADING, SEARCH_SHEET_INPUT } from "@/components/search/search-field-layout";
 
@@ -42,7 +42,6 @@ import { SupportLink } from "@/components/support/support-link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
 import { prefetchDashboardBootstrap } from "@/lib/dashboard-bootstrap-cache";
-import { SESSION_KEY_PREFIX, dashboardCacheUpdatedAt, getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import "./menu-movimiento.css";
 import { prefetchConversations } from "@/lib/direct-chat/conversations-cache";
 import { marcarPrecargada, precargarUnaVez } from "@/lib/precargar-una-vez";
@@ -73,7 +72,7 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 import { rowIconTono, ROW_ICON_SM } from "@/lib/visuals/row-icon";
 import { type TonoIcono } from "@/lib/iconos-tonos";
-import { readMyProfessionalSummary, readMyProfile } from "@/lib/session/my-account";
+import { readMyBar } from "@/lib/session/my-account";
 
 /* --- La marca (el cuadrito «CR») ---
  *
@@ -853,7 +852,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // apareciendo solo —que es lo que se ve como parpadeo—. El servidor ya
   // consulta `professionals` en el layout para sacar el nombre del negocio, así
   // que la respuesta viaja con la página y la barra nace correcta. La consulta
-  // de abajo sigue, para corregir el papel (admin) y si algo cambió.
+  // de abajo solo sale pasados cinco minutos, por si algo cambió.
   const [accountCapability, setAccountCapability] = useState<{
     userId: string;
     role: string | null;
@@ -1094,49 +1093,26 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     if (guardada) queueMicrotask(() => { if (!cancelled) setAccountCapability(guardada); });
 
     // La barra se vuelve a montar con cada pantalla: la consulta va una vez por
-    // sesión (cinco minutos de vigencia) y no en cada cambio de pantalla
-    // («Carga una vez por sesión», docs/diseno/reglas.md §12.1).
-    const claveSesion = `${SESSION_KEY_PREFIX}capacidad-cuenta:${user.id}`;
-    const deLaSesion = getDashboardCache<CapacidadGuardada>(claveSesion);
-    if (deLaSesion && Date.now() - dashboardCacheUpdatedAt(claveSesion) < 5 * 60_000) {
+    // sesión (cinco minutos de vigencia) y no en cada cambio de pantalla. Al
+    // abrir la página ya la trae el servidor (AuthProvider la siembra).
+    const deLaSesion = capacidadReciente(user.id);
+    if (deLaSesion) {
       queueMicrotask(() => { if (!cancelled) setAccountCapability(deLaSesion); });
       return () => { cancelled = true; };
     }
 
     const loadAccountCapability = async () => {
-      try {
-        const [profileResult, professionalResult] = await Promise.all([
-          readMyProfile(user.id),
-          readMyProfessionalSummary(user.id),
-        ]);
-        if (!cancelled) {
-          const businessName = String(professionalResult.data?.business_name || "").trim();
-          const capacidad = {
-            userId: user.id,
-            role: (profileResult.data as { role?: string } | null)?.role ?? null,
-            hasProfessionalProfile: !!professionalResult.data,
-            capabilityKnown: !professionalResult.error,
-            businessName,
-          };
-          setAccountCapability(capacidad);
-          // Solo se guarda lo que se supo de verdad: un error no debe quedar
-          // recordado como «no ofrece servicios».
-          if (capacidad.capabilityKnown) {
-            guardarCapacidad(capacidad);
-            setDashboardCache(claveSesion, capacidad);
-          }
-        }
-      } catch {
-        if (!cancelled) {
-          setAccountCapability({
-            userId: user.id,
-            role: null,
-            hasProfessionalProfile: false,
-            capabilityKnown: false,
-            businessName: "",
-          });
-        }
+      // Solo el papel y el resumen de la ficha: la cuenta entera lleva cédula y teléfono.
+      const { data, error } = await readMyBar(user.id);
+      if (cancelled) return;
+      if (error || !data) {
+        // Lo que ya se sabía de esta cuenta se queda: un fallo de red no cambia la barra.
+        setAccountCapability((antes) => antes?.userId === user.id ? antes : { userId: user.id, role: null, hasProfessionalProfile: false, capabilityKnown: false, businessName: "" });
+        return;
       }
+      const capacidad = { userId: user.id, role: data.role, hasProfessionalProfile: !!data.professional, capabilityKnown: true, businessName: String(data.professional?.business_name || "").trim() };
+      setAccountCapability(capacidad);
+      recordarCapacidad(capacidad);
     };
     void loadAccountCapability();
 

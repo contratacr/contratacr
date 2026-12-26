@@ -29,7 +29,8 @@ const { outputFiles } = await build({
     export { safeGetUser } from "@/lib/supabase/get-user"; export * from "@/lib/session/gateway"; export * from "@/lib/auth/session-mfa"; export { enforceApiMfa } from "@/lib/auth/api-mfa";
     export { createClient } from "@/lib/supabase/server"; export { middleware } from "@/middleware"; export { resetSupabaseBreaker } from "@/lib/supabase/bounded-fetch"; export { resetSessionKeys } from "@/lib/session/local-verify";
     export * from "@/lib/session/session-copy"; export { syncArea } from "@/lib/data-d1/sync"; export { AREAS, AREA_NAMES, TABLES } from "@/lib/data-d1/tables"; export { ownReader } from "@/lib/session/own-rows"; export { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
-    export * as disable from "@/app/api/account/disable/route"; export * as recheck from "@/app/api/auth/session-recheck/route";` },
+    export * as disable from "@/app/api/account/disable/route"; export * as recheck from "@/app/api/auth/session-recheck/route";
+    export * as ficha from "@/app/api/me/professional/route"; export * as cuenta from "@/app/api/me/profile/route"; export * as canal from "@/app/api/tiempo-real/route";` },
   bundle: true, write: false, format: "cjs", platform: "node", logLevel: "error", external: ["next/server"],
   plugins: [{ name: "app", setup(b) {
     b.onResolve({ filter: /.*/ }, ({ path }) => Object.hasOwn(FAKE, path) ? { path, namespace: "fake" } : /server-category-catalog$/.test(path) ? { path: "catalog", namespace: "fake" } : /i18n\/routing$/.test(path) ? { path: "routing", namespace: "fake" } : path.startsWith("@/") ? { path: join(process.cwd(), file(join("src", path.slice(2)))) } : undefined);
@@ -99,8 +100,15 @@ globalThis.fetch = async (input, init) => {
     const c = await accepted(bearer); if (!c) return json({ message: "JWT" }, 401);
     return json(c.aal === "aal2" || (!(await factorsOf(c.sub)).some((f) => f.status === "verified") && (await one("select role from profiles where id=$1", [c.sub]))?.role !== "admin"));
   }
+  // The professional rows, without row security on purpose: only the filter of the route keeps one from another.
+  if (path === "rest:professionals") return json(PROS.filter((p) => p.profile_id === url.searchParams.get("profile_id")?.slice(3)).map(({ id, business_name, verification_status }) => ({ id, business_name, verification_status })));
+  if (path === "rest:rpc/get_my_profile" || path === "rest:rpc/get_my_professional") {
+    const c = await accepted(bearer); if (!c) return json({ message: "JWT" }, 401);
+    return json(path.endsWith("profile") ? await one("select id,full_name,phone,role from profiles where id=$1", [c.sub]) : PROS.filter((p) => p.profile_id === c.sub));
+  }
   return json([]);
 };
+const PROS = [{ id: uid(80), profile_id: BETO, business_name: "Taller Beto", verification_status: "verified", whatsapp: "8888-0001" }];
 const asked = () => calls.filter((c) => !c.includes("jwks"));
 const session = (access, exp = claimsOf(access).exp) => ({ access_token: access, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: exp, user: { id: claimsOf(access).sub, email: "suyo@example.test", user_metadata: { full_name: "De Su Navegador" } } });
 const cookiesFor = (access, exp) => { const value = `base64-${b64(session(access, exp))}`, half = Math.ceil(value.length / 2); return [{ name: "sb-proyecto-auth-token.0", value: value.slice(0, half) }, { name: "sb-proyecto-auth-token.1", value: value.slice(half) }]; };
@@ -322,4 +330,47 @@ test("846 goes back whole, twice, and does not go in without the right to watch"
 });
 test("the database of the Worker is found where the adapter leaves it", () => {
   const adapter = read("node_modules/@opennextjs/cloudflare/dist/api/cloudflare-context.js"); assert.match(adapter, /Symbol\.for\("__cloudflare-context__"\)/); assert.match(read("src/lib/session/session-copy.ts"), /Symbol\.for\("__cloudflare-context__"\)/);
+});
+
+// ── What the bar, the channel and the panel ask on every load with a session ──
+/** One call of the browser to a route, as it happens: the second factor of the middleware and then the route. */
+async function api(path, handler) {
+  calls.length = 0; const gate = await app.enforceApiMfa(request(path)); if (gate) return { status: gate.status, n: asked().length };
+  const r = await handler(new Request(`${SITE}${path}`, { headers: { origin: SITE, "sec-fetch-site": "same-origin" } })); return { status: r.status, body: await r.json(), n: asked().length };
+}
+const BAR = "/api/me/professional?campos=barra", bar = () => api(BAR, app.ficha.GET), both = () => api("/api/me/professional?campos=cuenta", app.ficha.GET);
+const channel = async () => { process.env.TIEMPO_REAL_CHAT = "1"; globalThis[Symbol.for("__cloudflare-context__")].env.TIEMPO_REAL = {}; try { return await api("/api/tiempo-real", app.canal.GET); } finally { delete process.env.TIEMPO_REAL_CHAT; } };
+/** The copy of the bar (0033), complete and with Beto in it. */
+function barCopy() {
+  db.sql.exec(read("cloudflare/d1/datos/migrations/0033_bar.sql"));
+  const put = db.sql.prepare("insert into copy_state(area,k,v) values('barra',?,?) on conflict(area,k) do update set v=excluded.v"); for (const [k, v] of Object.entries({ source: HOST, complete: "1", hold: "0", fresh_at: String(Date.now()), scope: "all" })) put.run(k, v);
+  db.sql.prepare("insert into bar_accounts(_k,_h,_at,_seen,id,avatar_url,professional_id,business_name,verification_status,whole) values(?1,'',1,1,?1,null,?2,'Taller Beto','verified',1)").run(BETO, uid(80)); process.env.BAR_D1_SYNC = process.env.BAR_D1_READ = "1";
+}
+test("the bar, the channel and the panel: what each asks, off and on", async () => {
+  signIn(await token({ sub: BETO, session_id: S.beto })); const count = {}, old = async () => (await api("/api/me/profile", app.cuenta.GET)).n + (await api("/api/me/professional?campos=resumen", app.ficha.GET)).n, singles = async () => (await api("/api/me/profile", app.cuenta.GET)).n + (await api("/api/me/professional", app.ficha.GET)).n;
+  const right = { role: "professional", professional: { id: uid(80), business_name: "Taller Beto", verification_status: "verified" } };
+  for (const mode of ["off", "sessions", "sessions and bar"]) {
+    if (mode === "sessions") await on(); if (mode === "sessions and bar") barCopy();
+    const b = await bar(), c = await channel(), p = await both(); assert.deepEqual([b.status, c.status, p.status], [200, 200, 200], mode); assert.deepEqual(b.body, right, mode); assert.equal(c.body.persona, BETO);
+    assert.deepEqual([p.body.profile.id, p.body.professional.profile_id], [BETO, BETO]);
+    for (const [name, n] of Object.entries({ "the bar, before": await old(), "the bar": b.n, "the channel": c.n, "the panel, before": await singles(), "the panel": p.n })) (count[name] ??= []).push(n);
+  }
+  delete process.env.BAR_D1_SYNC; delete process.env.BAR_D1_READ;
+  if (process.env.SESSION_COUNT) console.log(count);
+  assert.deepEqual(count, { "the bar, before": [6, 3, 2], "the bar": [4, 1, 0], "the channel": [3, 0, 0], "the panel, before": [6, 4, 4], "the panel": [4, 3, 3] });
+});
+test("the bar and the channel: another account, a closed one, a missing second factor and the team", async () => {
+  await on(); barCopy();
+  // Whoever the address names, it is the person of the session.
+  const r = await api(`${BAR}&id=${BETO}&userId=${BETO}`, app.ficha.GET); assert.deepEqual(r.body, { role: "client", professional: null }); assert.equal((await channel()).body.persona, ANA);
+  assert.doesNotMatch(JSON.stringify((await bar()).body), /8888|Ana Prueba|correo/);
+  signIn(await token({ sub: BETO, session_id: S.ana })); assert.notEqual((await bar()).status, 200); assert.notEqual((await channel()).status, 200);
+  signIn(null); assert.deepEqual([(await bar()).status, (await both()).status, (await channel()).status], [401, 401, 401]);
+  signIn(await token({ sub: CLOSED, session_id: S.closed })); assert.equal((await channel()).status, 403); assert.ok(asked().includes("rest:profiles"));
+  await run("insert into auth.mfa_factors values($1,$2,'totp','verified','x')", [uid(501), ANA]); await minute(); signIn(await token());
+  assert.deepEqual([(await bar()).status, (await both()).status, (await channel()).status], [403, 403, 403]); const inside = await app.canal.GET(new Request(`${SITE}/api/tiempo-real`, { headers: { origin: SITE } })); assert.notEqual(inside.status, 200);
+  signIn(await token({ sub: TEAM, session_id: S.team, aal: "aal2" })); const team = await bar(); assert.equal(team.body.role, "admin"); assert.ok(asked().includes("auth:user") && asked().includes("rest:profiles"), "the team, always live");
+  // Blocked by the site a second ago: neither of them waits for the copy.
+  signIn(await token({ sub: BETO, session_id: S.beto })); assert.equal((await channel()).n, 0); await app.askSupabaseAbout(BETO); await run("update auth.users set banned_until=now()+interval '1 day' where id=$1", [BETO]); assert.notEqual((await channel()).status, 200); assert.notEqual((await bar()).status, 200);
+  delete process.env.BAR_D1_SYNC; delete process.env.BAR_D1_READ;
 });

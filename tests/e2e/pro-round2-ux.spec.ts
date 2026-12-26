@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import sharp from 'sharp';
 import {randomBytes} from 'node:crypto';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,login,shot,headersFor,origin} from './pro-round2-fixture';
 import {estimateInput,json as estimateJson,post as estimatePost} from './pro-private-estimate-publications-fixture';
 
@@ -25,7 +25,7 @@ for(const language of ['es','en'] as const)test(`Round 2 job: modal stays put, p
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'takeoffs'}));
   const view=page.locator('[data-takeoffs]');await expect(view.locator('[data-takeoffs-empty]')).toBeVisible({timeout:90000});
   await view.locator('[data-takeoff-from-files]').click();
-  await view.locator('[data-takeoff-job-file]').selectOption({label:'plano-cocina.jpg'});
+  await elegir(view.locator('[data-takeoff-job-file]'),{label:'plano-cocina.jpg'});
   await expect(view.locator('[data-takeoff-plan]').first()).toContainText('plano-cocina',{timeout:60000});
   const viewer=view.locator('[data-takeoff-viewer]');await expect(viewer).toBeVisible();
   const plans=await page.request.get(origin+'/api/pro/takeoffs?'+new URLSearchParams({workId:f.workId}),{headers:{'X-Pro-Expected-Actor':f.owner.id}});expect((await plans.json()).plans[0].fileId).toBe(fileId);
@@ -102,7 +102,7 @@ for(const language of ['es','en'] as const)test(`Round 2 quotes: 13 % VAT and di
   await page.getByRole('button',{name:en?'New quote':'Nueva cotización',exact:true}).first().click({timeout:90000});
   const editor=page.getByRole('dialog').last(),line=editor.locator('[data-private-estimate-line]').first();
   await expect(line.locator('[data-private-estimate-line-summary]')).toHaveText(en?'VAT 13%':'IVA 13 %');
-  await line.locator('summary').click();await expect(line.getByLabel(en?'Tax (%)':'Impuesto (%)',{exact:true})).toHaveValue('13');
+  await line.locator('[data-plegable] > button[aria-expanded]').click();await expect(line.getByLabel(en?'Tax (%)':'Impuesto (%)',{exact:true})).toHaveValue('13');
   await editor.getByRole('button',{name:en?'Add item':'Agregar línea'}).click();await expect(editor.locator('[data-private-estimate-line]')).toHaveCount(2);
   const all=editor.locator('[data-private-estimate-discount-all]');await all.getByLabel(en?'Discount for all items (%)':'Descuento para todas las líneas (%)').fill('150');await all.getByRole('button',{name:en?'Apply to all items':'Aplicar a todas'}).click();
   await expect(all.getByRole('alert')).toBeVisible();
@@ -137,7 +137,7 @@ for(const language of ['es','en'] as const)test(`Round 2 quotes: 13 % VAT and di
   const context=await browser.newContext({baseURL:origin});
   try{
    await login(context,customer);const client=await context.newPage();await gotoOK(client,`/${language}/dashboard/cotizaciones`);
-   await client.locator('[data-estimate-claim-details] summary').click();const claim=client.locator('[data-estimate-claim-form]');await claim.getByLabel(en?'Access code':'Código de acceso',{exact:true}).fill(replaced.replace(/-/g,' ').toLowerCase(),{timeout:90000});
+   await client.locator('[data-estimate-claim-details] button[aria-expanded]').first().click();const claim=client.locator('[data-estimate-claim-form]');await claim.getByLabel(en?'Access code':'Código de acceso',{exact:true}).fill(replaced.replace(/-/g,' ').toLowerCase(),{timeout:90000});
    await claim.getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();await client.getByRole('dialog').last().getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();
    await expect(client.locator('[data-estimate-publication-detail]')).toBeVisible({timeout:60000});
   }finally{await context.close();}

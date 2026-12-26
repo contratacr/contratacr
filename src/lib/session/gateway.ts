@@ -89,10 +89,10 @@ export async function knownPerson(supabase: SupabaseClient, timeoutMs?: number):
 }
 
 /** Person, role and level: from D1, or live. A "yes" of D1 is never an administrator, a closed account or a missing second factor. */
-export async function knownSession(supabase: SupabaseClient): Promise<(Omit<LiveSession, "user"> & { user: { id: string } }) | null> {
+export async function knownSession(supabase: SupabaseClient): Promise<(Omit<LiveSession, "user"> & { user: { id: string }; /** As in Person. */ open?: true }) | null> {
   const known = await inCopy(supabase);
   if (!known) return liveSession(supabase);
-  return { user: { id: known.id }, role: known.state.role, disabled: false, missing: false, enrolled: known.state.enrolled, level: known.state.enrolled ? known.claims.aal : "aal1" };
+  return { user: { id: known.id }, open: true, role: known.state.role, disabled: false, missing: false, enrolled: known.state.enrolled, level: known.state.enrolled ? known.claims.aal : "aal1" };
 }
 
 /**

@@ -1,6 +1,6 @@
 import {test,expect,type BrowserContext} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {crTodayISO} from '../../src/lib/time-cr';
@@ -47,9 +47,9 @@ for(const language of ['es','en'] as const)test(`Collaborator task center: one l
   await expect(memberPage.locator('body')).not.toContainText('OWNER_ONLY_DETAILS');
   await center.locator('[data-collab-mine]').uncheck();
   await expect(center.locator(`[data-collab-task="${ids.other}"]`)).toBeVisible();await expect(center.locator(`[data-collab-task="${ids.late}"]`)).toBeVisible();
-  await center.locator('[data-collab-timing]').selectOption('overdue');
+  await elegir(center.locator('[data-collab-timing]'),'overdue');
   await expect(center.locator('[data-collab-task]')).toHaveCount(1);await expect(center.locator(`[data-collab-task="${ids.late}"]`)).toContainText(tr('Atrasada','Overdue'));
-  await center.locator('[data-collab-timing]').selectOption('all');
+  await elegir(center.locator('[data-collab-timing]'),'all');
   await center.locator('[data-collab-search]').fill('COLLAB_OTHER');
   await expect(center.locator('[data-collab-task]')).toHaveCount(1);await expect(center.locator(`[data-collab-task="${ids.other}"]`)).toBeVisible();
   await expectNoHorizontalOverflow(memberPage);

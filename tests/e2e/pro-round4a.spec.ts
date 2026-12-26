@@ -3,6 +3,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {rowButton} from './pro-quote-row-phone';
 import {ownerFixture,local,login,headersFor,origin,isMobile,type Owner} from './pro-round2-fixture';
 import {estimateInput,json as estimateJson,post as estimatePost} from './pro-private-estimate-publications-fixture';
 import {mkdirSync} from 'node:fs';
@@ -196,7 +197,7 @@ for(const language of ['es','en'] as const)test(`Round 4A: quote lines with inte
   expect(stored[0].content.unitCostCents).toBe(1500000);expect(stored[0].content.group).toBe('Baño principal');expect(stored[2].content.group).toBe('Pasillo');expect('unitCostCents' in stored[1].content).toBe(false);
   // Owner preview (= what the customer would see): totals per line and per section, never the cost.
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
-  const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);await row.getByRole('button',{name:en?'View draft':'Ver borrador',exact:true}).click({timeout:90000});
+  const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);await (await rowButton(row,en?'View draft':'Ver borrador')).click({timeout:90000});
   const dialog=page.getByRole('dialog').last();
   await expect(dialog.locator('[data-private-estimate-preview-line-total]').first()).toContainText(en?'₡226,000':'₡226.000',{timeout:60000});
   await expect(dialog.locator('[data-private-estimate-preview-group]').first()).toHaveText('Baño principal');

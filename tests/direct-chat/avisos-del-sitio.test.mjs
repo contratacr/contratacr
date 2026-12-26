@@ -99,8 +99,8 @@ test("the variable in 0: the minute goes on with what is noted; never set, nobod
   await live("postulaciones"); await admin(`update job_applications set status='hired' where id='${uid(201)}'`); await due(); for (const never of [undefined, ""]) { if (never === undefined) delete process.env[SITE]; else process.env[SITE] = never; asked.length = 0; assert.equal(await minute(), "off"); assert.deepEqual(asked, []); }
   process.env[SITE] = "0"; assert.equal(await minute(), "done"); assert.equal(await count("notifications"), 1); assert.deepEqual(await dues(), []); assert.equal(await minute(), "empty");
   // The deployment says which of the three it is.
-  const dir = mkdtempSync(join(tmpdir(), "avisos-")), says = (v) => { const f = join(dir, "w.json"); writeFileSync(f, '{"d1_databases": [], "vars": {}}'); execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, DATA_D1_DATABASE_ID: uid(5).replace("00000005", "abcdef01"), ...(v !== undefined && { [SITE]: v }) } }); return /"NOTICES_FROM_SITE": "(.*?)"/.exec(readFileSync(f, "utf8"))[1]; };
-  assert.deepEqual([undefined, "", "0", "1"].map(says), ["", "", "0", "1"]); rmSync(dir, { recursive: true });
+  const dir = mkdtempSync(join(tmpdir(), "avisos-")), says = (v) => { const f = join(dir, "w.json"); writeFileSync(f, '{"d1_databases": [], "vars": {}}'); execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, DATA_D1_DATABASE_ID: uid(5).replace("00000005", "abcdef01"), ...(v !== undefined && { [SITE]: v }) } }); return /"NOTICES_FROM_SITE": "(.*?)"/.exec(readFileSync(f, "utf8"))?.[1]; };
+  assert.deepEqual([undefined, "", "0", "1"].map(says), [undefined, undefined, "0", "1"], "never set is not written"); rmSync(dir, { recursive: true });
 });
 
 test("nobody else reads or takes what is to be told, and the fact is not saved without its note", async () => {
@@ -119,6 +119,14 @@ test("the minute asks only when there is something", async () => {
   const ask = async (env) => { let r; for (let i = 0; i < 3 && !r; i++) r = await app.askMinute(env, false); return r; }; assert.equal("notices" in (await ask(envQ)), false); assert.equal((await ask({ ...envQ, [SITE]: "1" })).notices, false); await admin("delete from notice_dues"); assert.equal((await ask({ ...envQ, [SITE]: "1" })).notices, true); assert.equal((await ask({ ...envQ, [SITE]: "0" })).notices, true); assert.equal("notices" in (await ask({ ...envQ, [SITE]: "" })), false); globalThis.fetch = fetch; assert.deepEqual([...new Set(queues.map(String))], ["", "notices"]);
   assert.equal(await minute(), "off"); process.env[SITE] = "1"; asked.length = 0; assert.equal(await minute(true), "empty"); assert.deepEqual(asked, []); await assert.rejects(app.runSiteNotices(async () => new Response("", { status: 500 }), process.env, {})); delete process.env.PUSH_WORKER_SECRET; await assert.rejects(minute(), /not_configured/);
   const w = readFileSync("cloudflare-worker.js", "utf8"); assert.match(w, /runSiteNotices\(handler\.fetch, env, ctx, quiet\?\.notices\)/); assert.match(w, /noticed === "done" \|\| digest/); assert.match(w, /noticed === "done" \? undefined : quiet\?\.areas/); assert.match(readFileSync("scripts/cloudflare/data-d1-binding.mjs", "utf8"), /NOTICES_FROM_SITE/); assert.match(readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8"), /NOTICES_FROM_SITE: \$\{\{ vars\.NOTICES_FROM_SITE \}\}/);
+});
+
+test("902: only the service turns a group on or off, and only one that exists; undone, each stays as it was", async () => {
+  await begin(); await pg.exec(`reset role;${migration("902")}`); const now = () => admin("select 1").then(() => many("select grp,live from notice_sites order by grp")), as = (role) => pg.exec(`reset role;set role ${role}`), turn = (g, v) => many("select notice_site_set($1,$2) j", [g, v]);
+  for (const role of ["anon", "authenticated"]) { await as(role); await assert.rejects(turn("equipo", true), /permission denied/, role); } await as("service_role"); await assert.rejects(many("update notice_sites set live=true"), /permission denied/);
+  assert.deepEqual((await turn("postulaciones", true))[0].j, { group: "postulaciones", live: true }); assert.deepEqual(await now(), [{ grp: "equipo", live: false }, { grp: "postulaciones", live: true }]);
+  await as("service_role"); for (const [g, v] of [["otro", true], [null, true], ["equipo", null]]) await assert.rejects(turn(g, v), /Unknown group|Invalid switch/); assert.equal((await turn("postulaciones", false))[0].j.live, false); await turn("equipo", true);
+  await pg.exec(`reset role;${readFileSync("docs/infra/rollback/902_notice_site_switch.sql", "utf8")}`); assert.deepEqual(await many("select grp from notice_sites where live"), [{ grp: "equipo" }]); await assert.rejects(turn("equipo", false), /does not exist/);
 });
 
 test("the queries of a change of state, and undoing 857", async () => {

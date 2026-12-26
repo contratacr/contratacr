@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {ClientSelections,SelectionArea,SelectionDetail,SelectionItem} from '../../src/lib/pro/selections';
 
@@ -200,7 +200,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   const itemForm=view.locator('[data-selection-form="item"]');
   await itemForm.getByRole('button',{name:en?'Save item':'Guardar artículo'}).click();await expect(itemForm).toBeVisible();// required name
   await itemForm.locator('[data-selection-field="itemName"]').fill(en?'Sink faucet':'Grifería del lavamanos');await itemForm.locator('[data-selection-field="due"]').fill(yesterday);
-  await itemForm.locator('[data-selection-field="notes"]').fill('UI_NOTA_INTERNA');await itemForm.locator('[data-selection-field="allowance"]').selectOption(uiAllowance);
+  await itemForm.locator('[data-selection-field="notes"]').fill('UI_NOTA_INTERNA');await elegir(itemForm.locator('[data-selection-field="allowance"]'),uiAllowance);
   await itemForm.getByRole('button',{name:en?'Save item':'Guardar artículo'}).click();
   const card=view.locator('[data-selection-item]').first();await expect(card.locator('[data-selection-state]')).toHaveAttribute('data-selection-state','no_options');
   await expect(card.locator('[data-selection-overdue]')).toBeVisible();await expect(card.locator('[data-selection-allowance]')).toContainText(en?'Faucet allowance':'Grifería prevista');
@@ -214,7 +214,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   await optionForm.getByRole('button',{name:en?'Save option':'Guardar opción'}).click();
   await expect(view.locator('[data-selection-error]')).toContainText('https://');
   await optionForm.locator('[data-selection-field="url"]').fill('');await expect(optionForm.locator(`[data-selection-field="image"] option[value="${uiPhoto}"]`)).toHaveCount(1);
-  await optionForm.locator('[data-selection-field="image"]').selectOption(uiPhoto);await expect(optionForm.locator('[data-selection-image-preview]')).toBeVisible();
+  await elegir(optionForm.locator('[data-selection-field="image"]'),uiPhoto);await expect(optionForm.locator('[data-selection-image-preview]')).toBeVisible();
   await optionForm.locator('[data-selection-field="clientNotes"]').fill(en?'Matches the mirror frame':'Combina con el marco del espejo');
   await optionForm.getByRole('button',{name:en?'Save option':'Guardar opción'}).click();
   await expect(card.locator('[data-selection-option]')).toHaveCount(1);
@@ -242,8 +242,8 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   const rowSel=mobile?'[data-tracker-card]':'[data-tracker-row]';
   await expect(tracker.locator(rowSel)).toHaveCount(1);await expect(tracker.locator(rowSel).first()).toContainText(en?'Waiting for customer':'Pendiente del cliente');
   await expect(tracker.locator(`${rowSel} [data-tracker-overdue]`)).toBeVisible();
-  await tracker.locator('[data-tracker-filter="state"]').selectOption('approved');await expect(tracker.locator('[data-tracker-empty]')).toBeVisible();
-  await tracker.locator('[data-tracker-filter="state"]').selectOption('all');await tracker.locator('[data-tracker-filter="overdue"]').check();await expect(tracker.locator(rowSel)).toHaveCount(1);
+  await elegir(tracker.locator('[data-tracker-filter="state"]'),'approved');await expect(tracker.locator('[data-tracker-empty]')).toBeVisible();
+  await elegir(tracker.locator('[data-tracker-filter="state"]'),'all');await tracker.locator('[data-tracker-filter="overdue"]').check();await expect(tracker.locator(rowSel)).toHaveCount(1);
   await tracker.locator(rowSel).first().scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`selections-tracker-${suffix}.png`),fullPage:true});
   // Reload keeps everything.
   await page.reload();await expect(page.locator('[data-selection-item] [data-selection-state]')).toHaveAttribute('data-selection-state','pending_client',{timeout:60000});

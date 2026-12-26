@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Row 40: contratos por proyecto (templates, clause library, merge fields, immutable shared version
@@ -165,10 +165,10 @@ for(const language of ['es','en'] as const)test(`Contracts: templates, merge fie
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`contracts-empty-${suffix}.png`),fullPage:true});
   const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true});
   await section.getByRole('button',{name:en?'New contract':'Nuevo contrato'}).click();await expect(overview).toBeEnabled();// untouched form is not dirty
-  const form=section.locator('[data-contract-create]');await form.locator('[data-contract-field="template"]').selectOption({label:`${en?'Remodeling':'Remodelación'} (${en?'2 clauses':'2 cláusulas'})`});
+  const form=section.locator('[data-contract-create]');await elegir(form.locator('[data-contract-field="template"]'),{label:`${en?'Remodeling':'Remodelación'} (${en?'2 clauses':'2 cláusulas'})`});
   await expect(overview).toBeDisabled();// dirty form blocks the job menu
   await expect(form.locator('[data-contract-field="deposit"]')).toHaveValue('30');
-  await form.locator('[data-contract-field="estimate"]').selectOption(uiEstimateId);
+  await elegir(form.locator('[data-contract-field="estimate"]'),uiEstimateId);
   await form.getByRole('button',{name:en?'Create contract':'Crear contrato'}).click();
   const editor=page.locator('[data-contract-editor="CTR-0003"]');await expect(editor).toBeVisible({timeout:60000});await expect(overview).toBeEnabled();
   await expect(editor.locator('[data-contract-clause]')).toHaveCount(2);
@@ -176,13 +176,13 @@ for(const language of ['es','en'] as const)test(`Contracts: templates, merge fie
   await editor.locator('[data-contract-clause="2"]').getByRole('button',{name:en?'Edit':'Editar',exact:true}).click();
   const clauseForm=editor.locator('[data-contract-clause-form]');await clauseForm.locator('[data-contract-field="clause-body"]').fill(en?'Payment on delivery. ':'Pago contra entrega. ');
   await expect(overview).toBeDisabled();
-  await clauseForm.locator('[data-contract-field="insert-field"]').selectOption('cliente.nombre');
+  await elegir(clauseForm.locator('[data-contract-field="insert-field"]'),'cliente.nombre');
   await expect(clauseForm.locator('[data-contract-field="clause-body"]')).toHaveValue(en?'Payment on delivery. {{cliente.nombre}}':'Pago contra entrega. {{cliente.nombre}}');
   // Round 2: a field goes where the cursor is, not at the end.
   const body=clauseForm.locator('[data-contract-field="clause-body"]'),cut=(en?'Payment ':'Pago ').length;
   // Round 7B: WebKit may move the caret to the end after focus() on its next frame; place it again once focus settled.
   await body.evaluate(async(node,at)=>{const area=node as HTMLTextAreaElement;area.focus();await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,50)));area.setSelectionRange(at,at);},cut);await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowLeft');// the caret, as a user leaves it
-  await clauseForm.locator('[data-contract-field="insert-field"]').selectOption('proyecto.nombre');
+  await elegir(clauseForm.locator('[data-contract-field="insert-field"]'),'proyecto.nombre');
   await expect(body).toHaveValue(en?'Payment {{proyecto.nombre}}on delivery. {{cliente.nombre}}':'Pago {{proyecto.nombre}}contra entrega. {{cliente.nombre}}');
   await body.fill(en?'Payment on delivery. {{cliente.nombre}}':'Pago contra entrega. {{cliente.nombre}}');
   await clauseForm.getByRole('button',{name:en?'Save clause':'Guardar cláusula'}).click();await expect(clauseForm).toHaveCount(0);await expect(overview).toBeEnabled();
