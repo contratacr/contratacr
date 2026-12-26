@@ -6,7 +6,7 @@ import {
   Church, MapPinned, Truck, Martini, Palette, Radio, Trophy,
   // Subcategories of Tiendas and Restaurantes (taxonomy study 2026-12-09, rollout step 1; lib/directory/place-subcategories.ts).
   ChefHat, CookingPot, Croissant, Drumstick, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Lamp, Library, Pizza, Shirt,
-  ShoppingBasket, Smartphone, Sandwich, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
+  Plane, ShoppingBasket, Smartphone, Sandwich, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
 } from "lucide-react";
 import { categoryImageUrl } from "@/lib/data/category-images";
 import { getCategoryGroupId } from "@/lib/data/categories";
@@ -90,6 +90,9 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "centros-comerciales": { photo: "1567958451986-2de427a4a0be", icon: Building2 },
   "mercados-y-carnicerias": { photo: "1757609907613-57c5ad21f12a", icon: Beef },
   "mercados-y-carnicerias:butcher": { photo: "1601642263169-e6159cd2320e", icon: Beef },
+  // The photos of the two pages that mix several types show these ones: a farmers market, a beach trip (2026-12-26).
+  "mercados-y-carnicerias:market": { photo: "1757609907613-57c5ad21f12a", icon: ShoppingBasket },
+  "tours:travel_agency": { photo: "1519046904884-53103b34b206", icon: Plane },
   tramites: { photo: "1758518730162-09a142505bfd", icon: FileText },
   educacion: { photo: "1761208662734-fb46f1398551", icon: BookOpen }, // own photo (owner 2026-12-17: not the Tutorías photo next to it); also the service group Educación
   transporte: { photo: "1557223562-6c77ef16210f", icon: Bus },
