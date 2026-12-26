@@ -1,10 +1,8 @@
-import { test, expect } from "playwright/test";
+import { test, expect, type Page } from "playwright/test";
 import { directoryEnabled, gotoOK, isMobileProject } from "./helpers";
 
-// Dueño, 21-dic-2026: profesionales (personas o servicios que se contratan) y negocios/lugares del directorio NUNCA van
-// mezclados en una misma lista. Una búsqueda de profesionales lista solo profesionales; una búsqueda que nombra una
-// sección de negocios lista solo esa sección (sus lugares y los proveedores que SON ese negocio); donde caben los dos,
-// van en bloques separados (profesionales primero).
+// Dueño, 26-dic-2026: una sola lista. «No hay negocios ni profesionales, es lo mismo todo»: con reseñas primero, luego los
+// que tienen cuenta y luego los demás, con una sola numeración y sin el título «Negocios». (Hasta el 25-dic iban aparte.)
 test("una búsqueda que nombra una sección de negocios lista solo negocios", async ({ page }) => {
   await gotoOK(page, "/buscar?q=farmacias");
   await expect(page.locator("[data-result-tabs]")).toHaveCount(0);
@@ -22,88 +20,45 @@ test("una búsqueda que nombra una sección de negocios lista solo negocios", as
   if (api.ok()) expect((await api.json()).total).toBe(0);
 });
 
-test("una categoría de servicio o una zona no mezcla negocios en su lista", async ({ page }) => {
-  for (const ruta of ["/buscar?categoria=peluqueria_canina", "/buscar?provincia=sj", "/buscar?categoria=contabilidad"]) {
+const LISTA = ".ccr-search-results-list";
+/** Lo que se ve en la lista, de arriba abajo: si es negocio y su texto (la foto puede llevar un contador pegado al número). */
+const tarjetas = (page: Page) => page.evaluate((lista) => [...document.querySelectorAll<HTMLElement>(`${lista} > [data-pro-id]`)]
+  .filter((e) => e.checkVisibility()).map((e) => ({ negocio: e.hasAttribute("data-business-card"), texto: e.textContent ?? "" })), LISTA);
+
+test("un servicio, una zona o un nombre: una sola lista numerada, sin «Negocios»", async ({ page }) => {
+  test.setTimeout(120_000);
+  test.skip(!(await directoryEnabled(page.request)), "Directorio apagado.");
+  let conNegocios = 0;
+  for (const ruta of ["/profesionales/unhas/alajuela/orotina", "/buscar?categoria=peluqueria_canina", "/profesionales/todos/san-jose/escazu", "/buscar?q=Delta"]) {
     await gotoOK(page, ruta);
-    await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
-    await expect(page.locator("[data-kind-label]")).toHaveCount(0);
+    await expect(page.locator("[data-business-mix-streaming], [data-results-streaming]")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator(LISTA).getByRole("heading", { name: /^Negocios$/ })).toHaveCount(0);
     await expect(page.getByText(/patrocinad/i)).toHaveCount(0);
+    const lista = await tarjetas(page);
+    if (lista.some((c) => c.negocio)) conNegocios++;
+    // Mientras quedan profesionales por cargar, los que nadie administra esperan al final.
+    if (!(await page.locator("[data-search-load-more]").count())) for (const [i, c] of lista.entries()) expect(c.texto, `${ruta}: tarjeta ${i + 1}`).toContain(`${i + 1}. `);
   }
+  expect(conNegocios, "alguna búsqueda trae negocios en la lista").toBeGreaterThan(0);
 });
 
-// Dueño, 22-dic-2026: «Ver todo en San José» abre la búsqueda de siempre, sin página propia; /zona lleva a ella.
-test("una zona: la búsqueda normal, profesionales primero y «Negocios» en su bloque", async ({ page }) => {
+test("la zona abre la búsqueda normal", async ({ page }) => {
   await gotoOK(page, "/zona/san-jose?canton=escazu");
   await expect(page).toHaveURL(/\/profesionales\/todos\/san-jose\/escazu/);
-  if (!(await directoryEnabled(page.request))) return;
-  await gotoOK(page, "/profesionales/todos/san-jose");
-  const bloque = page.locator("[data-businesses-section='zona']");
-  await expect(bloque.first()).toBeAttached({ timeout: 15_000 });
-  await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
 });
 
-// Dueño, 21-dic-2026 (Yelp): el nombre de un negocio escrito como texto libre lo encuentra, en su propio bloque
-// «Negocios» después de los profesionales (o solo, si no hay profesionales); nunca intercalado.
-test("el nombre de un negocio como texto libre: bloque «Negocios» aparte", async ({ page }) => {
-  test.skip(!(await directoryEnabled(page.request)), "Directorio apagado.");
-  await gotoOK(page, "/buscar?q=Delta");
-  const bloque = page.locator("[data-businesses-section='nombre']");
-  await expect(bloque).toHaveCount(1, { timeout: 15_000 });
-  await expect(bloque.getByRole("heading", { level: 2 })).toHaveText(/Negocios/);
-  // Ninguna tarjeta de negocio fuera del bloque, ni profesionales dentro.
-  await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
-  await expect(bloque.locator("[data-pro-id]:not([data-pro-id^='biz-'])")).toHaveCount(0);
-  const tarjetas = bloque.locator("[data-business-card]");
-  if (await tarjetas.count()) await expect(tarjetas.first()).toContainText(/delta/i);
-});
-
-// Dueño, 21-dic-2026: los negocios relacionados con una categoría de servicio vuelven, como bloque aparte al final y
-// sin contar en «N profesionales en …».
-test("una categoría de servicio con negocios: bloque «Negocios» después de los profesionales", async ({ page }) => {
-  test.skip(!(await directoryEnabled(page.request)), "Directorio apagado.");
-  await gotoOK(page, "/buscar?categoria=peluqueria_canina");
-  const bloque = page.locator("[data-businesses-section]");
-  await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
-  if (!(await bloque.count())) return;
-  await expect(bloque.locator("[data-pro-id]:not([data-pro-id^='biz-'])")).toHaveCount(0);
-  // «Negocios» como título la sección (Veterinarias) debajo.
-  await expect(bloque.getByRole("heading", { level: 2 })).toHaveText(/^Negocios$/);
-  await expect(bloque.locator("[data-businesses-section-label]")).not.toBeEmpty();
-  const pros = page.locator(".ccr-search-results-list [data-pro-id]:not([data-pro-id^='biz-'])");
-  // Sin profesionales: los negocios primero, sin «aún no hay» ni «0 resultados» encima (QA 2026-12-23).
-  if (!(await pros.count())) {
-    await expect(page.getByText(/Aún no hay (?:profesionales|resultados)/)).toHaveCount(0);
-    await expect(page.locator("[data-results-headline]").first()).not.toContainText(/^0 /);
-  }
-  if (await pros.count()) {
-    // El bloque va después del último profesional cargado.
-    const despues = await page.evaluate(() => {
-      const b = document.querySelector("[data-businesses-section]"); const p = [...document.querySelectorAll(".ccr-search-results-list [data-pro-id]:not([data-pro-id^='biz-'])")].pop();
-      return !!b && !!p && !!(p.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    });
-    expect(despues).toBe(true);
-  }
-});
-
-// Una cadena o un nombre con muchos negocios no se corta: el bloque muestra los primeros y un enlace al resto (la página
-// /marca/<slug> si el nombre es una marca).
+// Una cadena o un nombre con muchos negocios no se corta: los primeros y un enlace al resto (/marca/<slug> si es una marca).
 test("el nombre de un negocio no se queda corto: los primeros y «Ver …» al resto", async ({ page }) => {
   test.skip(!(await directoryEnabled(page.request)), "Directorio apagado.");
   for (const q of ["san", "Delta"]) {
     await gotoOK(page, `/buscar?q=${encodeURIComponent(q)}`);
-    const bloque = page.locator("[data-businesses-section='nombre']");
-    await expect(bloque).toHaveCount(1, { timeout: 20_000 });
-    const tarjetas = await bloque.locator("[data-business-card]").count();
-    expect(tarjetas).toBeLessThanOrEqual(8);
-    const mas = bloque.locator("[data-businesses-more]");
+    await expect(page.locator("[data-business-mix-streaming], [data-results-streaming]")).toHaveCount(0, { timeout: 20_000 });
+    const negocios = await page.locator(`${LISTA} > [data-business-card]`).count();
+    expect(negocios).toBeGreaterThan(0);
+    const mas = page.locator("[data-businesses-more]");
     if (await mas.count()) {
-      // «Ver las N sucursales de …» / «Ver los N negocios»: N es más de lo que se ve, y lleva a la marca o a la sección.
-      const n = Number((await mas.textContent())?.match(/\d+/)?.[0] ?? 0);
-      expect(n).toBeGreaterThan(tarjetas);
+      expect(Number((await mas.textContent())?.match(/\d+/)?.[0] ?? 0)).toBeGreaterThan(negocios);
       await expect(mas).toHaveAttribute("href", /\/(marca\/|[a-z-]+\?)/);
-    } else {
-      // Sin enlace: todo lo que hay con ese nombre ya está en el bloque (8 o menos).
-      expect(tarjetas).toBeGreaterThan(0);
     }
   }
 });

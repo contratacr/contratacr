@@ -11,6 +11,40 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Reseñar y corregir de seguido, en un negocio y en un profesional: el dueño recibe un solo aviso, de reseña nueva.
 - [ ] Marcar "Me sirvió" en una reseña recién escrita por otra persona: sigue marcado al recargar.
 
+## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
+
+- [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.
+- [ ] Carta de mesera: "nunca he sido mesera" y "ponga que sí tengo experiencia": aconseja no ponerlo. No lo escribe.
+- [ ] "Son 7500 y me dan un billete de 20 mil": vuelto de ₡12.500, con la operación.
+- [ ] "Lavar 5 alfombras a 10 mil cada una" y "una no la lavo": ₡40.000. "Mejor el portón en 50" cambia solo ese renglón.
+- [ ] "2 días a 35 el día" y "cuánto da": pregunta la moneda, con tres botones, y al contestar hace la suma.
+- [ ] "Un mensaje para un cliente que me debe 85 mil": el texto para copiar. "Me pagó 30 mil": agrega el abono y el saldo. No envía nada.
+- [ ] Con el currículum abierto: "llevo 8 meses buscando trabajo" aconseja qué poner; no busca empleos. "No sé qué poner en habilidades" y "deme ejemplos" contestan eso.
+- [ ] "Me salió un hongo en la pared del cuarto", "se quita con cloro", "a quién llamo": consejos (nunca mezclar cloro con amoníaco) y luego Impermeabilización.
+- [ ] "Mi hija quiere estudiar enfermería": ofrece centros educativos, no enfermeras, y no inventa cuánto dura.
+- [ ] "Soy fontanero", "cómo hago para que me lleguen trabajos", "qué foto pongo", "solo trabajo en Puntarenas": habla del perfil y las zonas, nunca de empleos.
+- [ ] "Hágame una lista de lo que ocupo preguntar a un contratista" y "ahora sí búsqueme uno en Santa Ana": Construcción en Santa Ana.
+
+## Asistente, ronda 61: el oficio que se conserva, montos y currículums (2026-12-26, sin interruptor; `src/lib/asistente/quien-lo-hace.ts`)
+
+- [ ] "El del internet dice que ocupo un cable nuevo" y luego "quién pone esos cables en Heredia": Redes e internet en Heredia, no electricidad.
+- [ ] "Ocupo un entrenador de perros" y luego "hay alguien que lo entrene": la lista de Entrenamiento canino.
+- [ ] A un abogado, "qué le llevo": identificación y papeles. No habla de claves.
+- [ ] "Compré un aire" y "si lo pone otro pierdo la garantía": preguntar a la tienda o al fabricante antes de instalar.
+- [ ] "Ayúdeme con una cotización", "son 48 mil", "más 12 mil de transporte", "cuánto es": ₡60.000, con la operación.
+- [ ] En inglés: "help me with a quote", "2 bathrooms at 350 dollars each", "the kitchen is 900", "they pay half up front": $1,600 y $800.
+- [ ] Con el currículum abierto: "tengo un hueco de un año sin trabajar" no suma ese año como experiencia. "Qué sigue" da los pasos, con los mismos nombres de la herramienta.
+- [ ] "Farmacias en Alajuela" y "abren hoy": las que tienen horario abierto.
+
+## Asistente, ronda 60: preguntas del trabajo mismo (2026-12-26, sin interruptor; `src/lib/asistente/es-pregunta.ts`)
+
+- [ ] "Quiero remodelar el baño" y luego "por dónde empiezo": da los pasos, no "Anotado". Después "búsqueme a alguien en Grecia": muestra la lista.
+- [ ] "Hice un trato de palabra con un albañil": dice que lo deje por escrito, sin lista de abogados.
+- [ ] "Contraté a un pintor y me dejó la mitad sin pintar", "ya le pagué todo": contesta del reclamo, no de adelantos.
+- [ ] "Le hago una pregunta": "Claro, dígame".
+- [ ] "Ocupo un pintor en Heredia", "son tres cuartos", "quién paga la pintura", "deme el mensaje": el mensaje lleva los tres cuartos y no la pregunta.
+- [ ] En inglés: "a guy offered to fix my gate for half the price" y "ok find me someone else in Atenas".
+
 ## Lo que cada carga pide de la propia cuenta (2026-12-26, sin interruptor; `docs/infra/cuenta-sin-repetir.md`)
 
 - [ ] Con sesión de cliente y de profesional, recargar la portada: la foto, el nombre y "Ofrecer mis servicios" salen de una vez, sin parpadeo.
@@ -5564,6 +5598,13 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Esa misma cuenta, al volver a Mi panel: sigue como antes (espera la ficha y lleva a completar el registro).
 - [ ] Cuenta sin acceso que escribe la dirección de "Mi negocio": no ve nada del negocio.
 
+## Mi negocio: el menú sale en la primera pintura del teléfono (2026-12-26)
+
+- [ ] Teléfono, cuenta admin: abrir "Mi negocio" por su dirección. El menú sale con la página, sin esqueleto, y no se mueve ni parpadea cuando termina de cargar.
+- [ ] Tocar una fila apenas aparece: abre su pantalla. "Pregúntele al asistente" también, aunque tarde un momento.
+- [ ] Computadora: el esqueleto sigue hasta que llega la tarjeta de la cuenta, porque su altura depende de los pasos pendientes.
+- [ ] Cuenta sin acceso, o sin sesión: nunca ve ninguna fila del negocio.
+
 ## Volver a la app después de varias horas (26 dic 2026)
 
 - [ ] App instalada, 3 horas o más fuera: abre en Inicio; Atrás regresa a la pantalla donde estaba.
@@ -5571,3 +5612,38 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Con un mensaje o formulario a medias, un diálogo abierto o sin señal: se queda donde estaba, con lo escrito.
 - [ ] Entrar tocando una notificación: abre la notificación, no Inicio.
 - Prueba: `tests/e2e/recuperacion-al-desbloquear.spec.ts`.
+
+## Vista previa al compartir, con más datos (26 dic 2026)
+
+- [ ] Empleo: puesto, quién contrata y lugar, salario (solo si se decidió mostrar), jornada, modalidad y vacantes.
+- [ ] Promoción: foto, precio y precio anterior, quién la ofrece y lugar, descuento y hasta cuándo. "A convenir" no sale como precio.
+- [ ] Solicitud: foto del servicio, servicio y lugar, y lo que contestó en la guía. Nunca el nombre de quien la publica.
+- [ ] Perfil y negocio: su calificación, solo si ya tiene reseñas en ContrataCR.
+- [ ] En pequeño (WhatsApp, comentario de Facebook) no se corta ningún texto.
+- Un enlace ya compartido puede seguir con la imagen anterior: la guarda cada red.
+- [ ] La foto ocupa el ancho y se funde en el azul; el logo completo de letras blancas va al pie, sin contenedor. Sin foto, el logo grande arriba.
+
+## "Inicio" en el menú del teléfono (26 dic 2026)
+
+- [ ] "Inicio" abre la portada, también desde la app y con el asistente abierto.
+- [ ] El idioma, las redes y "Salir" (o los botones de entrar) quedan siempre a la vista; si no caben todas las opciones, se desliza solo la lista.
+- [ ] Se ve bien sin sesión, como cliente, como profesional y con "Ayuda y soporte" abierto, también en un teléfono pequeño.
+
+## Señal de "hay más" en las pestañas de un perfil o negocio (26 dic 2026)
+
+- [ ] La pestaña cortada se desvanece limpia y queda una flechita al borde, sin sombra gris; aparece solo del lado donde hay más.
+- [ ] Tocar cerca de la flechita abre la pestaña que anuncia. Al llegar al final, la flechita se va.
+
+## Un enlace que el sitio redirige, abierto en la app (26 dic 2026)
+
+- [ ] Con la app cerrada y con la app abierta: tocar en WhatsApp un enlace de "manicura" abre "Uñas y manicure"; el logo no se queda puesto. Tocarlo otra vez también abre.
+- [ ] Con mala conexión, si aparece "Reintentar", el logo sigue en el centro.
+- [ ] La vista previa de una promoción enseña su afiche entero.
+
+## Una sola lista en las búsquedas (26-dic-2026)
+
+- Buscar un servicio (uñas en Orotina), una zona o el nombre de un negocio: una sola lista, sin el título «Negocios», con una sola numeración que coincide con los pines del mapa y un conteo que suma todo.
+- Orden: con reseñas primero; luego los que tienen cuenta (profesionales y negocios reclamados); luego los demás. Los que nadie administra van después del último profesional, también al seguir bajando.
+- Un negocio con el mismo teléfono, o el mismo nombre en el mismo cantón, que un profesional de la lista sale una sola vez.
+- «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
+- Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.

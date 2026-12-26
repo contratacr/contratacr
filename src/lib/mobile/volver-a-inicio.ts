@@ -38,11 +38,18 @@ function quedaAlgoEscrito() {
   });
 }
 
+/** The closed side menu stays in the page as a dialog, hidden: only an open one counts. */
+function aLaVista(ventana: Element) {
+  const caja = ventana.getBoundingClientRect();
+  return caja.width > 0 && caja.height > 0 && caja.right > 0 && caja.left < window.innerWidth && getComputedStyle(ventana).visibility !== "hidden";
+}
+
 /** True when nothing would be lost and no notification or link is opening another screen. */
 export function puedeVolverAInicio(): boolean {
   const actual = sinPrefijoDeIdioma(location.pathname);
   if (actual === "/" || TAREA.test(actual)) return false;
   if ((window as Window & { __ccrAppLinkPending?: string }).__ccrAppLinkPending || destinoPendiente(sessionStorage)) return false;
-  if (document.querySelector('[role="dialog"][aria-modal="true"], audio[src^="blob:"], img[src^="blob:"]')) return false;
+  if ([...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some(aLaVista)) return false;
+  if (document.querySelector('audio[src^="blob:"], img[src^="blob:"]')) return false;
   return !quedaAlgoEscrito();
 }

@@ -20,15 +20,17 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
   };
   watchRender(page);
   const pendingReads = new Set<Request>();
-  let followUpResponses=0,requiredFollowUpResponses=0;
-  page.on('response', response=>{if(new URL(response.url()).pathname==='/api/contact/follow-up'&&response.request().method()==='GET')followUpResponses++;});
-  page.on('request', request=>{const origin=new URL(request.url()).origin;if(request.isNavigationRequest()&&request.frame()===page.mainFrame()&&origin===new URL(baseURL!).origin)requiredFollowUpResponses=followUpResponses+1;if(['fetch','xhr'].includes(request.resourceType())&&[new URL(baseURL!).origin,process.env.NEXT_PUBLIC_SUPABASE_URL].includes(origin))pendingReads.add(request);});
+  let followUpResponses=0,requiredFollowUpResponses=0,reviewReads=0,requiredReviewReads=0;
+  page.on('response', response=>{if(new URL(response.url()).pathname==='/api/contact/follow-up'&&response.request().method()==='GET')followUpResponses++;if(response.url().includes('/api/notifications?vista=resena'))reviewReads++;});
+  page.on('request', request=>{const origin=new URL(request.url()).origin;if(request.isNavigationRequest()&&request.frame()===page.mainFrame()&&origin===new URL(baseURL!).origin){requiredFollowUpResponses=followUpResponses+1;requiredReviewReads=reviewReads+1;}if(['fetch','xhr'].includes(request.resourceType())&&[new URL(baseURL!).origin,process.env.NEXT_PUBLIC_SUPABASE_URL].includes(origin))pendingReads.add(request);});
   page.on('requestfinished', request=>pendingReads.delete(request));
   page.on('requestfailed', request=>pendingReads.delete(request));
   const finishReads=async()=>{try{
     // The optional review prompt starts its GET four seconds after a document loads.
     // A momentarily empty request set must not let the next full navigation cancel it.
     await expect.poll(()=>followUpResponses).toBeGreaterThanOrEqual(requiredFollowUpResponses);
+    // The Google review invitation reads its notice five seconds after the document loads.
+    await expect.poll(()=>reviewReads,{timeout:15000}).toBeGreaterThanOrEqual(requiredReviewReads);
     await expect.poll(()=>pendingReads.size).toBe(0);}catch(error){await testInfo.attach('pending-local-requests',{body:Buffer.from(JSON.stringify(await Promise.all([...pendingReads].map(async request=>({path:new URL(request.url()).pathname,method:request.method(),type:request.resourceType(),status:(await request.response())?.status(),failure:request.failure()?.errorText}))))),contentType:'application/json'});throw error;}};
   async function login(context: BrowserContext, actor: DisposableAccount) {
     const auth = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {cookies:{getAll:()=>[], setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:baseURL!,sameSite:'Lax' as const})))}});

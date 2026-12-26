@@ -30,7 +30,7 @@ import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarS
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
-import { lazy, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
+import { lazy, useContext, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
@@ -98,7 +98,7 @@ import { useAvisosSinLeer } from "@/hooks/use-avisos-sin-leer";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
-import { PanelSkeletonBody } from "@/components/ui/section-skeletons";
+import { PanelBodyReady, PanelSkeletonBody } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
 import { EsqueletoQueSale, PildoraDelMenu, useSalidaDeEsqueleto } from "@/components/dashboard/movimiento-panel";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
@@ -1660,7 +1660,9 @@ export default function DashboardPage() {
   }, [tituloDeBarra, barraEnRaiz, barraEnPaso]);
 
   // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
-  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
+  // With the real rows already on screen (PanelBodyReady) there is no skeleton to fade.
+  const cuerpoListo = useContext(PanelBodyReady);
+  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando && !(cuerpoListo && preferMobileMenuDefault));
   // La forma sale solo de la URL: la preferencia del teléfono no existe en el servidor y romper la hidratación rehacía
   // toda la página.
   const cuerpoEnEspera = <PanelSkeletonBody seccion={!cabeceraEnEspera.raiz} tab={requestedTab} />;
@@ -2384,7 +2386,7 @@ export default function DashboardPage() {
                         {/* A section opened from the list swaps this area on a tap: its skeleton shows at once, never a
                             blank area first (skeleton-continuity.tsx). */}
                         <EsqueletosSinEspera>
-                        <Suspense fallback={<SectionLoading />}>
+                        <Suspense fallback={cuerpoListo ?? <SectionLoading />}>
                         {TABS_WITH_SUBTITLE.has(activeTab) && (
                           <SectionHeadline subtitulo={t(`subtitles.${activeTab}`)} className="mb-4" />
                         )}

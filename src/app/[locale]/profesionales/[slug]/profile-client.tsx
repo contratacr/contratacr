@@ -1359,7 +1359,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 <div ref={barraPestanasRef} data-profile-tabs="" className={directoryOn
                   ? "sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:mx-0 [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)]"
                   : "sticky top-16 z-20 rounded-t-2xl border-b border-[#e5e7eb] bg-white [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)] lg:static lg:rounded-t-2xl"}>
-                  <ScrollRail role="tablist" aria-label={t("profileSections")} sombra={!directoryOn} className="flex">
+                  <ScrollRail role="tablist" aria-label={t("profileSections")} conSenal={!directoryOn} className="flex">
                     {TABS.map(tab => (
                       <button
                         key={tab.id}
