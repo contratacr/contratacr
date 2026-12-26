@@ -957,7 +957,8 @@ export default function DashboardPage() {
     if (warm) {
       profileOnItsWayRef.current = user.id;
       const sequence = proFetchSequenceRef.current;
-      void warm.then((rows) => {
+      // Same limit as asking for it here: a request left hanging by the network must not hold the panel.
+      void withPromiseTimeout(warm, 8_000, "dashboard-warm-timeout").catch(() => null).then((rows) => {
         // Failed, a provider without a record yet, or something newer was asked meanwhile: as always.
         if (!rows || (!rows.pro && canOffer(user)) || sequence !== proFetchSequenceRef.current) {
           void fetchPro();
