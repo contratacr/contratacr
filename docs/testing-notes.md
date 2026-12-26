@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Parpadeos al cambiar de pantalla (2026-12-26, sin variables; `docs/infra/parpadeos-2026-12-26.md`)
+
+- [ ] iPhone: desde una ventana que abre otra página (guías del panel, "no logré contactar", guardar en lista → Ver mis listas, un aviso), deslizar hacia atrás: se ve la pantalla de antes, nunca la ventana.
+- [ ] App: Guías de precios, tocar un trabajo popular: abre la guía en ese trabajo y ahí se queda.
+- [ ] Publicar una solicitud desde su página, "Ver mi solicitud" y atrás: no vuelve el formulario vacío.
+- [ ] Mi panel → Estadísticas recién abierta la app: un solo esqueleto. Publicar solicitud, empleo y promoción: sin pantalla en blanco.
+- [ ] Un aviso que abre Mis solicitudes en una tarjeta: llega a ella; ver la solicitud y volver no mueve la lista.
+
 ## Mi panel en computadora abre en las solicitudes de clientes (2026-12-25)
 
 - [ ] Computadora, cuenta profesional recién iniciada: abrir «Mi panel» (`?tab=home` y sin sección): queda en «Solicitudes de clientes», no en lo que esa persona pidió. Una cuenta de cliente queda en sus solicitudes. Prueba: `pro-home-summary.spec.ts` en computadora.
