@@ -9,7 +9,7 @@ if (!id) { console.log("data D1 copy: not configured"); process.exit(0); }
 if (!file || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) || id.startsWith("00000000-")) { console.error("data D1 copy: invalid file or id"); process.exit(1); }
 const name = target === "production" ? "contratacr-datos" : "contratacr-datos-test";
 // Each one is on only when its variable is 1.
-const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES", "STATS", "QUOTES", "SUPPORT", "LINKS", "SESSIONS", "BAR"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`])
+const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES", "STATS", "QUOTES", "SUPPORT", "LINKS", "SESSIONS", "BAR", "REACH"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`])
   .map((key) => [key, process.env[key] === "1" ? "1" : "0"])
   // The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md).
   .concat([["CRON_ONE_QUESTION", process.env.CRON_ONE_QUESTION === "1" ? "1" : "0"]])

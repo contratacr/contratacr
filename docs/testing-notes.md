@@ -25,6 +25,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Apagar desde D1: todo sigue igual.
 - [ ] Conversiones (849, sin interruptor): publicar una promoción con la medición aceptada. Se registra una vez, como antes.
 
+## Mensajes o WhatsApp en el botón, desde D1 (2026-12-25, apagado; `REACH_D1_*`, `docs/infra/alcance-d1.md`)
+
+- [ ] Encendido: en resultados, ficha, empleos y promociones, el botón es el mismo que antes, con un profesional que usa la aplicación y con uno que no.
+- [ ] Encendido: un profesional entra a la aplicación por primera vez. En unos dos minutos su botón pasa a Mensajes.
+- [ ] Encendido: bloquear a un profesional y volver a su ficha. El botón lleva a Mensajes, nunca a WhatsApp. Desbloquearlo: vuelve a como estaba.
+- [ ] Encendido: con otra cuenta en el mismo navegador, ese bloqueo no se nota.
+- [ ] Apagar desde D1: todo sigue igual.
+
 ## Foto y negocio de la barra desde D1 (2026-12-25, apagado; `BAR_D1_*`, `docs/infra/barra-d1.md`)
 
 - [ ] Encendido: la barra sale con la misma foto y el mismo nombre que antes, en una cuenta con ficha y en una sin ficha, sin parpadeo.

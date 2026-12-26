@@ -53,7 +53,7 @@ export const servidor={
  },
  /** Whether a professional answers in the app (the same check as «Solicitar cotización»); in doubt, no: WhatsApp. */
  async recibeEnLaApp(viewerId:string,professionalId:string,profileId:string):Promise<boolean>{
-  try{const {contactAvailability}=await import('@/lib/direct-chat/availability');return (await contactAvailability(viewerId,[{id:professionalId,profileId}]))[professionalId]===true;}catch{return false;}
+  try{const {contactAvailability}=await import('@/lib/direct-chat/availability');return (await contactAvailability(viewerId,[{id:professionalId,profileId}],true))[professionalId]===true;}catch{return false;}
  },
  /** The newest record of today with these values, for a «Confirmar» whose answer was lost. RLS and the owner column keep it own. */
  async reciente(tabla:string,valores:Record<string,string>,columnas='id'):Promise<Record<string,unknown>|null>{
