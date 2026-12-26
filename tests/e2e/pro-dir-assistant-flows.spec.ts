@@ -14,6 +14,8 @@ const db=regressionAdminClient();
 // Every test asks a lot from one address: its own count of requests, as each person has on their phone.
 test.beforeEach(async({page})=>{await page.setExtraHTTPHeaders({'x-ccr-rate-limit-namespace':`flujos-${crypto.randomUUID().slice(0,16)}`});});
 let client:DisposableAccount,pro:DisposableAccount;let slug='';
+/** Its own name each time: searches are kept five minutes, and after a failure the accounts are made again. */
+const NEGOCIO=`Tubos Flujo ${crypto.randomUUID().replace(/[^a-f]/g,'').padEnd(5,'f').slice(0,5).toUpperCase()}`;
 const shots=process.env.FLOW_SHOTS_DIR;
 
 async function signIn(page:Page,baseURL:string,a:DisposableAccount){
@@ -49,7 +51,7 @@ test.beforeAll(async()=>{
  client=await createDisposableAccount({prefix:'flujo-cliente'});
  await db.from('profiles').update({phone:'+50670009988',cedula:`1${String(Date.now()).slice(-8)}`,client_identity_status:'verified'}).eq('id',client.id).throwOnError();
  pro=await createDisposableAccount({prefix:'flujo-pro',professional:true,publicDiscoverable:true,categoryId:'plomeria'});
- await db.from('professionals').update({business_name:'Tubos Flujo',category_id:'plomeria',professions:['plomeria'],provincia_id:'al',canton_id:'al-al',oculto_del_buscador:false}) .eq('id',pro.professionalId!).throwOnError();
+ await db.from('professionals').update({business_name:NEGOCIO,category_id:'plomeria',professions:['plomeria'],provincia_id:'al',canton_id:'al-al',oculto_del_buscador:false}) .eq('id',pro.professionalId!).throwOnError();
  // The database writes the address again from the business name.
  slug=(await db.from('professionals').select('slug').eq('id',pro.professionalId!).single().throwOnError()).data!.slug;
 });
@@ -100,7 +102,7 @@ test(`quote from a professional, from their profile and without an account [${L}
  soloConFlujos();
  test.setTimeout(240000);await abrir(page,`${en?'/en':''}/profesionales/${slug}`);
  await di(page,t('Quiero una cotización para arreglar una fuga en el baño, para hoy','I want a quote to fix a leak in the bathroom today'));
- await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await captura(page,'cotizacion-resumen-'+L,info.project.name);
+ await expect(tarjeta(page)).toContainText(NEGOCIO,{timeout:60000});await captura(page,'cotizacion-resumen-'+L,info.project.name);
  await tarjeta(page).locator('[data-asistente-confirmar]').click();
  const enlace=panel(page).getByRole('link',{name:t('Abrir WhatsApp','Open WhatsApp')});await expect(enlace).toBeVisible({timeout:60000});await captura(page,'cotizacion-lista-'+L,info.project.name);
  expect(decodeURIComponent((await enlace.getAttribute('href'))!)).toMatch(en?/leak/i:/fuga/i);await expect(enlace).toHaveAttribute('target','_blank');
@@ -225,9 +227,9 @@ test('proposal for a request, and favorites from the page that is open',async({p
  const mias=async()=>(await db.from('proposals').select('price, price_max, message').eq('project_id',s!.id).throwOnError()).data!;expect(await mias()).toHaveLength(0);
  await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,1);expect(await mias()).toEqual([expect.objectContaining({price:40000,price_max:60000})]);await captura(page,'propuesta-lista',p);
  await page.context().clearCookies();await page.evaluate(()=>{sessionStorage.clear();});await signIn(page,baseURL!,client);await abrir(page,`/profesionales/${slug}`);
- await di(page,'Guardar en favoritos');await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await captura(page,'favorito-resumen',p);await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,1);
+ await di(page,'Guardar en favoritos');await expect(tarjeta(page)).toContainText(NEGOCIO,{timeout:60000});await captura(page,'favorito-resumen',p);await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,1);
  const guardados=async()=>(await db.from('saved_professionals').select('professional_id').eq('client_id',client.id).throwOnError()).data!;expect(await guardados()).toEqual([{professional_id:pro.professionalId}]);
- await di(page,'Quitar de favoritos');await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,2);expect(await guardados()).toHaveLength(0);
+ await di(page,'Quitar de favoritos');await expect(tarjeta(page)).toContainText(NEGOCIO,{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,2);expect(await guardados()).toHaveLength(0);
 });
 
 test('quote from a profile delivered in Messages',async({page,baseURL},info)=>{
@@ -236,9 +238,9 @@ test('quote from a profile delivered in Messages',async({page,baseURL},info)=>{
  try{
   await signIn(page,baseURL!,client);await abrir(page,`/profesionales/${slug}`);
   await di(page,'Quiero una cotización de plomería para arreglar una fuga en el baño, para hoy');await expect(panel(page)).toContainText('fotos',{timeout:60000});await chip(page,'Omitir');
-  await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();
+  await expect(tarjeta(page)).toContainText(NEGOCIO,{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();
   const enlace=panel(page).getByRole('button',{name:'Ver la conversación'});await expect(enlace).toBeVisible({timeout:90000});await captura(page,'cotizacion-mensajes',info.project.name);
-  await enlace.click();await page.waitForURL(/mensajes\?conversation=/,{timeout:60000});await expect(page.locator('body')).toContainText('Tubos Flujo',{timeout:60000});await page.waitForTimeout(1500);await captura(page,'cotizacion-conversacion',info.project.name);
+  await enlace.click();await page.waitForURL(/mensajes\?conversation=/,{timeout:60000});await expect(page.locator('body')).toContainText(NEGOCIO,{timeout:60000});await page.waitForTimeout(1500);await captura(page,'cotizacion-conversacion',info.project.name);
  }finally{await db.from('user_push_tokens').delete().eq('user_id',pro.id);}
 });
 
@@ -257,10 +259,11 @@ for(const en of [false,true])test(`cover letter in the conversation [${en?'en':'
 
 test('a need, its details, and «Publicar una solicitud» opens the form empty',async({page,baseURL},info)=>{
  soloGuia();test.setTimeout(240000);const p=info.project.name;await signIn(page,baseURL!,client);await abrir(page,'/asistente');
- const publicar=page.getByRole('button',{name:'Publicar solicitud',exact:true});
+ // Only the last message keeps its buttons: under the list it is «Publicar solicitud», and under the detail «Publicar una solicitud», once.
+ const publicar=panel(page).getByRole('button',{name:'Publicar solicitud',exact:true}),conDetalle=panel(page).getByRole('button',{name:'Publicar una solicitud',exact:true});
  await di(page,'necesito que alguien me arregle una fuga de agua en la cocina en Atenas');await expect(panel(page)).toContainText(/plomería/i,{timeout:60000});await expect(publicar.last()).toBeVisible({timeout:60000});
- await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(publicar).toHaveCount(2,{timeout:60000});await expect(panel(page)).not.toContainText('en todo Costa Rica');await captura(page,'hilo-lista',p);
- await publicar.last().click();await page.getByRole('button',{name:'Publicar solicitud',exact:true}).last().click({timeout:60000});
+ await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(conDetalle).toHaveCount(1,{timeout:60000});await expect(publicar).toHaveCount(0);await expect(panel(page).getByRole('button',{name:'¿Cómo lo contacto?',exact:true})).toHaveCount(1);await expect(panel(page)).toContainText('debajo del fregadero');await expect(panel(page)).not.toContainText('en todo Costa Rica');await captura(page,'hilo-lista',p);
+ await conDetalle.click();await publicar.last().click({timeout:60000});
  await expect(page).toHaveURL(/\/publicar-solicitud$/,{timeout:60000});await expect(page.locator('body')).not.toContainText('debajo del fregadero');
 });
 
@@ -315,12 +318,12 @@ test('Mi perfil saves the areas with the same library as the assistant',async({p
 });
 
 for(const en of [false,true])test(`prepared conversations: the examples of each screen, tapped to a result and back [${en?'en':'es'}]`,async({page,baseURL},info)=>{
- test.setTimeout(300000);
+ test.setTimeout(660000);
  const p=en?'/en':'',ejemplo=(n:string)=>page.locator('[data-asistente-starters]').last().getByRole('button',{name:n,exact:true}),dice=(r:RegExp)=>expect(panel(page)).toContainText(r,{timeout:60000});
  // No step may fail.
  const fallas:string[]=[];page.on('response',async r=>{if(r.url().endsWith('/api/asistente')&&r.status()>=400)fallas.push(`${r.status()}`);});
  // Searches are kept five minutes: wait until this one knows the new account.
- await expect.poll(async()=>(await page.request.post('/api/asistente',{headers:{origin:new URL(baseURL!).origin},data:{action:'propose',text:en?'plumber in Alajuela':'plomero en Alajuela',locale:en?'en':'es',platform:'web',history:[]}})).text(),{timeout:90000,intervals:[2000]}).toContain('Tubos Flujo');
+ await expect.poll(async()=>(await page.request.post('/api/asistente',{headers:{origin:new URL(baseURL!).origin},data:{action:'propose',text:en?'plumber in Alajuela':'plomero en Alajuela',locale:en?'en':'es',platform:'web',history:[]}})).text(),{timeout:360000,intervals:[2000,5000,10000]}).toContain(NEGOCIO);
  await abrir(page,`${p}/asistente`);
  await expect(page.locator('[data-asistente-starters]').last().getByRole('button')).toHaveCount(4);
  await captura(page,`guiada-inicio-${en?'en':'es'}`,info.project.name);
@@ -328,10 +331,10 @@ for(const en of [false,true])test(`prepared conversations: the examples of each 
  await expect(async()=>{const b=ejemplo(en?'Find a professional':'Encontrar un profesional');if(await b.isVisible())await b.click({timeout:2000});await expect(b).toHaveCount(0,{timeout:2000});}).toPass({timeout:60000});
  await dice(en?/What do you need\?/:/¿Qué necesita\?/);await chip(page,en?'Plumbing':'Plomería');
  await dice(en?/Where\?/:/¿En qué lugar\?/);await expect(page.locator('[data-asistente-chips]').last()).toContainText(en?'Use my location':'Usar mi ubicación');await captura(page,`guiada-zona-${en?'en':'es'}`,info.project.name);await chip(page,'Alajuela');
- await dice(/Tubos Flujo/);await captura(page,`guiada-resultado-${en?'en':'es'}`,info.project.name);
+ await dice(new RegExp(NEGOCIO));await captura(page,`guiada-resultado-${en?'en':'es'}`,info.project.name);
  // Opening the result and coming back: the conversation is still there.
- await panel(page).getByRole('link',{name:/Tubos Flujo/}).first().click();await expect(page).toHaveURL(new RegExp(`/${slug}$`),{timeout:60000});
- await page.goBack();await dice(/Tubos Flujo/);
+ await panel(page).getByRole('link',{name:new RegExp(NEGOCIO)}).first().click();await expect(page).toHaveURL(new RegExp(`/${slug}$`),{timeout:60000});
+ await page.goBack();await dice(new RegExp(NEGOCIO));
  expect(fallas).toEqual([]);
 });
 test('prepared conversations: the same examples on every page, and a profile answers about itself only while it is open',async({page},info)=>{
@@ -341,8 +344,8 @@ test('prepared conversations: the same examples on every page, and a profile ans
  await ejemplos().getByRole('button',{name:'Buscar empleo',exact:true}).click();await expect(panel(page)).toContainText('¿Qué trabajo busca?',{timeout:60000});
  await page.evaluate(()=>sessionStorage.clear());
  await abrir(page,`/profesionales/${slug}`);await expect(ejemplos().getByRole('button')).toHaveText(['Encontrar un profesional','Dónde comer','Publicar una solicitud','Buscar empleo']);
- const pregunta=async()=>{const caja=panel(page).getByRole('textbox').last();await caja.fill('¿Qué servicios ofrece?');await caja.press('Enter');};
- await pregunta();await expect(panel(page)).toContainText(/Tubos Flujo ofrece: Plomería/,{timeout:60000});
+ const pregunta=()=>di(page,'¿Qué servicios ofrece?');
+ await pregunta();await expect(panel(page)).toContainText(`${NEGOCIO} ofrece: Plomería`,{timeout:60000});
  await captura(page,'guiada-perfil',info.project.name);
  // The search of a service has the same shape of address: no profile is assumed there.
  await abrir(page,'/profesionales/plomeria');await pregunta();await expect(panel(page)).toContainText('¿De cuál negocio o profesional?',{timeout:60000});
