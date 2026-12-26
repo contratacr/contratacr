@@ -3,6 +3,7 @@ import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { recoverBodyScrollLock } from "@/lib/body-scroll-lock";
 import { createClient } from "@/lib/supabase/client";
+import { AUSENCIA_LARGA_MS, puedeVolverAInicio, vigilarLoEscrito } from "@/lib/mobile/volver-a-inicio";
 
 const LONG_SLEEP_MS = 60_000;
 const WAKE_THROTTLE_MS = 2_000;
@@ -11,7 +12,7 @@ const WAKE_THROTTLE_MS = 2_000;
  * Never reload the document, replace auth storage or remount a form to recover.
  * A failed network request is not evidence that the user has signed out.
  */
-export function installAppResumeRecovery(refreshRoute: () => void): () => void {
+export function installAppResumeRecovery(refreshRoute: () => void, openHome?: () => void): () => void {
   let stopped = false;
   let hiddenSince: number | null = null;
   let lastWake = -Infinity;
@@ -21,6 +22,7 @@ export function installAppResumeRecovery(refreshRoute: () => void): () => void {
   let refreshTimer: number | undefined;
   let nativeTimer: number | undefined;
   let nativeForeground = false;
+  let homeTimer: number | undefined;
   const nativeHandles: PluginListenerHandle[] = [];
 
   const suspend = () => {
@@ -29,6 +31,7 @@ export function installAppResumeRecovery(refreshRoute: () => void): () => void {
     window.clearTimeout(refreshTimer);
     refreshTimer = undefined;
     window.clearTimeout(nativeTimer);
+    window.clearTimeout(homeTimer);
   };
   const visible = () => document.visibilityState !== "hidden" || nativeForeground;
   const scheduleRefresh = () => {
@@ -70,6 +73,13 @@ export function installAppResumeRecovery(refreshRoute: () => void): () => void {
         }
       } catch { /* Cached content and drafts remain usable without a network. */ }
     }
+    // Only the installed app, after hours away. The short wait lets the notification or link that opened it go first.
+    if (openHome && slept >= AUSENCIA_LARGA_MS && navigator.onLine && Capacitor.isNativePlatform()) {
+      const leftAt = location.href;
+      homeTimer = window.setTimeout(() => {
+        if (!stopped && visible() && location.href === leftAt && puedeVolverAInicio()) openHome();
+      }, 200);
+    }
     scheduleRefresh();
   };
   const onVisibility = () => document.visibilityState === "hidden" ? suspend() : wake();
@@ -93,6 +103,7 @@ export function installAppResumeRecovery(refreshRoute: () => void): () => void {
   window.addEventListener("online", onOnline);
   window.addEventListener("pointerdown", onTouch, { capture: true, passive: true });
 
+  const stopWatching = openHome && Capacitor.isNativePlatform() ? vigilarLoEscrito() : undefined;
   if (Capacitor.isNativePlatform()) {
     const retain = (pending: Promise<PluginListenerHandle>) => {
       void pending.then(handle => {
@@ -111,6 +122,8 @@ export function installAppResumeRecovery(refreshRoute: () => void): () => void {
 
   return () => {
     stopped = true;
+    stopWatching?.();
+    window.clearTimeout(homeTimer);
     window.clearTimeout(refreshTimer);
     window.clearTimeout(nativeTimer);
     document.removeEventListener("visibilitychange", onVisibility);

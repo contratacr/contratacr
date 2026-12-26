@@ -5515,3 +5515,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Cuenta admin sin perfil público, primera visita en ese navegador: "Mi negocio" abre con la primera respuesta del servidor, sin los casi 3 segundos de esqueleto de antes. Recargar y entrar por una sección directa: igual.
 - [ ] Esa misma cuenta, al volver a Mi panel: sigue como antes (espera la ficha y lleva a completar el registro).
 - [ ] Cuenta sin acceso que escribe la dirección de "Mi negocio": no ve nada del negocio.
+
+## Volver a la app después de varias horas (26 dic 2026)
+
+- [ ] App instalada, 3 horas o más fuera: abre en Inicio; Atrás regresa a la pantalla donde estaba.
+- [ ] Menos de 3 horas: sigue en la misma pantalla. En el navegador siempre sigue en la misma pantalla.
+- [ ] Con un mensaje o formulario a medias, un diálogo abierto o sin señal: se queda donde estaba, con lo escrito.
+- [ ] Entrar tocando una notificación: abre la notificación, no Inicio.
+- Prueba: `tests/e2e/recuperacion-al-desbloquear.spec.ts`.
