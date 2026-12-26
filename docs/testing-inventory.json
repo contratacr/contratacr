@@ -101173,15 +101173,15 @@
       "file": "tests/e2e/pro-access-no-profile.spec.ts",
       "cases": [
         {
-          "line": 28,
+          "line": 29,
           "title": "'With access and no public profile, Mi negocio opens with the first answer about the record'"
         },
         {
-          "line": 42,
+          "line": 44,
           "title": "'The menu preference is asked for together with the access and shows nothing before the access is confirmed'"
         },
         {
-          "line": 55,
+          "line": 57,
           "title": "'Without access and without a public profile, Mi negocio never opens and the account goes to finish its registration'"
         }
       ]

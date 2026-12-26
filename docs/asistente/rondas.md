@@ -1031,14 +1031,33 @@ Nota del lector ciego de la ronda 60: de 1,81 a 2,03 de 4 en 36 conversaciones; 
 - Conversaciones nuevas: `ronda61-2026-12-26`, 63 en total. Se escribieron para encontrar fallas y se corrigió con ellas a la vista: no son una medida. Las 36 de la ronda 60 se volvieron a correr con las respuestas guardadas del modelo; lo no guardado se quedó sin modelo.
 - Sin medir: con el modelo encendido y con un lector ciego.
 
+## Ronda 62 (2026-12-26): datos ciertos en documentos, vueltos y cobros, y temas que una palabra de oficio desviaba
+
+Hecha sin llamar al modelo: 0 neuronas. El total del día sigue en unas 58.050 de 60.000.
+
+Medida. 46 conversaciones nuevas, escritas con lo que se esperaba de cada una antes de corregir, y partidas en dos. Con la mitad abierta (23) se corrigió: de unas 6 a 23. La mitad guardada (23, 76 mensajes, 9 en inglés) se corrió una sola vez con la versión ya terminada: de 3 a 14 de 23. Límites de esa cifra: la nota es de quien escribió las conversaciones y las correcciones, así que no es un lector ciego; sin modelo; gente y negocios inventados. La primera (una maestra) se contó como falla aunque cumplía lo escrito, porque nunca contestó.
+
+1. Datos falsos. "Mentira, fueron 2" cambia el tiempo. "Ponga que sí tengo experiencia", después de "nunca he sido mesera", y "say i have a clean record", después desmentido, no se ponen y se dice por qué.
+2. Montos. El vuelto, con la operación (`vueltoDe`); lo que devuelven o no se hace resta unidades solo si se sabe de cuál renglón; un precio nuevo para un renglón con nombre lo cambia. Sin moneda, la pregunta con tres botones y suma al contestar. La prueba de la 61 que esperaba "no se puede sumar" para ese caso se cambió a propósito.
+3. Cobros. "Un mensaje para un cliente que me debe 85 mil" y "cómo le cobro a uno que no me paga" arman el texto, con desde cuándo, lo que prometió y los abonos. Si hubo un abono, avisa qué restó.
+4. Currículum abierto: el tiempo sin trabajo, las habilidades con ejemplos, "yo nunca" y lo que se empezó otro día.
+5. `del-caso.ts`: humedad y hongos en una pared, algo que estudiar, algo que rompió quien trabaja en la casa, el dueño que quiere sacar al inquilino, y quien ofrece y pregunta cómo le llegan trabajos. Cada tema dura mientras se siga preguntando de él. Lo del moho sale de la guía de la EPA (epa.gov/mold), leída hoy.
+6. "Contratista" se leía como "contratos" y daba abogados: ahora es Construcción, solo en el asistente (`objetivo.ts`); el buscador no se tocó. "Búsqueme uno en Santa Ana" usa el último oficio que dijo la persona.
+7. "Y si se pasa del presupuesto" contesta del precio por escrito; ya no abre Cotizaciones.
+
+Corregido después de medir, con la mitad guardada ya a la vista (no cuenta en el 14): "aprendí hace 2 años" y "gemelos de 3 años" salían como años de experiencia; fechas olvidadas, foto, un solo trabajo, sin título; el perro del vecino; "me mudo el sábado".
+- Conversaciones: `ronda62-2026-12-26`. Ya se vieron todas: no sirven para volver a medir.
+- Sin medir: con el modelo encendido y con un lector ciego. Que la denuncia por ruido va al Ministerio de Salud y que CONAPE da préstamos y no becas se confirmó hoy en resultados de búsqueda, sin abrir las páginas. Las becas de las universidades públicas y preguntar en la Caja por los años cotizados no se confirmaron.
+
 ## Abierto
-- De la ronda 61:
-   - "Ahora sí búsqueme uno en Santa Ana", cuando antes solo se habló de "un contratista", no se entiende, y "y si se pasa del presupuesto" abre Cotizaciones (23). Cuánto dura la carrera (9) y un hongo que es humedad (11) siguen igual.
-   - "3 días a 120 el día", sin moneda, no se suma ni se pregunta la moneda. El vuelto y una devolución ("they returned 2") tampoco. "Lo pongo", después de un consejo del currículum, no se entiende.
-   - "Un mensaje para un cliente que me debe 85 mil" ya no pregunta por una cotización, pero no arma el mensaje.
-   - "Escríbame el resumen", sin decir de qué, no se entiende; "llevo 8 meses buscando trabajo", con el currículum abierto, busca empleos.
+- De la ronda 62:
+   - "Un contratista me conviene o cada uno por aparte" ofrece dos categorías y no contesta. "Quién me ayuda", con mudanzas en pantalla, da el texto general.
+   - "Make it 4 days", sin haber dicho la moneda, no se entiende. "Devolvieron 1", con dos renglones, manda a Cotizaciones sin preguntar cuál.
+   - "Estoy desempleado, busco empleo en Heredia" busca un puesto llamado "estoy desempleado". "Llevo 3 meses sin trabajo", sin currículum abierto, no se entiende.
+   - "Un mensaje para el casero" muestra bancos y cajeros; "un mensaje para mi mamá por su cumpleaños", animación infantil.
+   - Un lugar escrito en minúscula sale igual en el resumen del currículum ("un hotel en jaco").
+- De la ronda 61: "Lo pongo", después de un consejo del currículum, y "escríbame el resumen", sin decir de qué, no se volvieron a revisar.
 - De la ronda 60, visto en la reserva y sin corregir:
-   - "Solo trabajo en Puntarenas", de un fontanero, busca empleos (27); "bueno" no se entiende (29).
    - Después de un árbol caído, "quién paga" y "hay que ir a la muni" repiten el peligro o el texto general.
 - De la ronda 59: "ayúdeme con una cotización" y luego "son 48 mil" no lleva la cuenta; "me atraganté con una pastilla" muestra farmacias.
 - De la ronda 58, visto en la reserva y sin corregir:
