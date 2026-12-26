@@ -86,6 +86,7 @@ test('a way of speaking is no emergency',async()=>{
  for(const [t,l] of frases){const [x]=await turnos([t],l);assert.ok(!/9-1-1|emergenc|hospital/i.test(x),`${t} → ${x.slice(0,90)}`);assert.equal(peligroDe(t),null,t);assert.equal(saludUrgente(t,[],l),false,t);}
  // The real ones stay.
  for(const t of ['le dio un infarto a mi papá','mi hijo se está ahogando','my dad is having a heart attack'])assert.equal(temaFijo(t),'emergencia',t);
+ assert.equal(saludUrgente('el cielo raso del cuarto de mi abuela está hinchado y gotea',[],'es'),false);
  assert.equal(saludUrgente('me corté la mano y no para la sangre',[],'es'),true);assert.equal(saludUrgente('tengo el tobillo hinchado',[],'es'),true);
 });
 test('a price is of the job they told, or it is said that there is none',async()=>{
