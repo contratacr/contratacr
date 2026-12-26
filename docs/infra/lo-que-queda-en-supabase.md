@@ -201,4 +201,4 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 - **Cuándo se puede apagar:** al terminar el 11. Antes, cualquier paso se puede dejar encendido por su cuenta y se regresa solo.
 - **Lo que no se sabe:** el tráfico real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el paso 1.
 - **Lo que no conviene:** más copias pequeñas de lectura. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 34, y lo que queda del paso 7 pesa poco.
-- **Lo siguiente sin esperar a cuentas:** publicar, editar y cerrar lo propio (`publicaciones-primero-d1.md`), empezando por las solicitudes.
+- **Lo siguiente sin esperar a cuentas:** publicar y editar lo propio (`publicaciones-primero-d1.md`). Cerrar, pausar y archivar ya están, apagados.

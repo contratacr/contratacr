@@ -70,6 +70,8 @@ export async function olvidarPostulaciones(db: SupabaseClient, userId: string): 
       { table: "job_applications", column: "job_id", values: ids(pros.data), of: ["job_posts", "employer_id"] },
       { table: "job_applications", column: "job_id", values: ids(employers.data), of: ["job_posts", "employer_profile_id"] },
       { table: "job_applications", column: "applicant_id", values: [userId] },
+      { table: "job_posts", column: "employer_id", values: ids(pros.data) },
+      { table: "job_posts", column: "employer_profile_id", values: ids(employers.data) },
     ];
   });
   if (process.env.JOBS_D1_SYNC !== "1") return otraVez;

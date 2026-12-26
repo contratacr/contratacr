@@ -247,10 +247,10 @@ test("D1 does not answer: nobody is chosen; and an old, held or foreign copy goe
   await start(); await on(); const { proposalId: other } = await send(CARLA); set("fresh_at", Date.now() - 601_000); s.asked.length = 0; assert.equal((await choose(ANA, other)).status, 200); assert.ok(!s.asked.includes("area_apply")); assert.equal((await status()).pro, P_CARLA);
 });
 
-test("what D1 says of a request, other than a choice, changes nothing in Supabase", async () => {
+test("what D1 says of a request, other than a choice or closing it (cerrar-primero-d1), changes nothing in Supabase", async () => {
   await on(); await send(BETO); const mine = (x) => ({ id: OPEN, client_id: ANA, status: "in_progress", accepted_professional_id: P_BETO, updated_at: "2026-12-26T10:00:00+00:00", title: "Otro", ...x });
   const apply = async (row, id = OPEN) => (await rpc("area_apply", { p_tables: ["projects", T], p_writes: [{ k: "a", t: "projects", key: [id], row }], p_until: new Date(Date.now() + 9000).toISOString() })).results[0].ok, before = JSON.stringify(await many("select * from projects order by id"));
-  for (const row of [null, mine({ status: "cancelled" }), mine({ status: "open" }), mine({ client_id: LUIS }), mine({ accepted_professional_id: P_CARLA }), mine({ accepted_professional_id: null })]) { assert.equal(await apply(row), true); assert.equal(JSON.stringify(await many("select * from projects order by id")), before); }
+  for (const row of [null, mine({ status: "cancelled", client_id: LUIS }), mine({ status: "open" }), mine({ client_id: LUIS }), mine({ accepted_professional_id: P_CARLA }), mine({ accepted_professional_id: null })]) { assert.equal(await apply(row), true); assert.equal(JSON.stringify(await many("select * from projects order by id")), before); }
   assert.equal(await apply(mine(), uid(99)), false);
   // One that was no longer waiting is left as it was.
   await send(CARLA); await sql(`update proposals set status='declined' where professional_id='${P_CARLA}'`); const old = async () => JSON.stringify(await many(`select * from proposals where professional_id='${P_CARLA}'`)), was = await old(); assert.equal(await apply(mine()), true); assert.equal(await old(), was); assert.deepEqual((await rows()).map((r) => r.status).sort(), ["accepted", "declined"]);

@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Cerrar, pausar y archivar lo propio, primero en D1 (2026-12-26, apagado; `REQUESTS_D1_WRITE` y `JOBS_D1_WRITE`, `docs/infra/publicaciones-primero-d1.md`, sección 7)
+
+- [ ] Apagado y encendido: cerrar una solicitud con dos propuestas. Sale del tablero al momento, y cada profesional recibe un aviso. Archivarla: ya no aparece en la lista.
+- [ ] Encendido: volver a publicarla y cerrarla otra vez. Funciona, y avisa otra vez.
+- [ ] Encendido: pausar un empleo, publicarlo y cerrarlo. Quien se postuló recibe un aviso solo al cerrarlo.
+- [ ] Encendido: lo mismo con un empleo de un cliente.
+- [ ] Con otra cuenta no se puede cerrar ni archivar.
+
 ## Cuentas con restricción temporal (2026-12-26, sin interruptor; `src/lib/moderation/restriccion.ts`, SQL 859)
 
 Con una cuenta de prueba restringida por el equipo:

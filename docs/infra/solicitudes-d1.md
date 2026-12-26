@@ -91,12 +91,12 @@ Consultas a Supabase, contadas al correr las rutas reales. Sin la sesión.
 
 | Acción | Hoy | Encendido | Lo que queda |
 |---|---|---|---|
-| Enviar o corregir una propuesta | 6 | **2** | la ficha del profesional (suspendido o no, al momento) y el envío a Supabase |
+| Enviar o corregir una propuesta | 7 | **3** | la ficha del profesional, si tiene una restricción (las dos al momento) y el envío a Supabase |
 | Elegirla | 8 | **3** | el envío, traer de vuelta las propuestas y a quién avisar |
 
 Aparte, igual en los dos casos: la tarjeta en Mensajes o abrir la conversación, y una más al elegir con el tablero copiado (`tableros`).
 
-Siguen por el camino de hoy: publicar, editar, cancelar, reabrir y eliminar la solicitud, y retirar o rechazar. **Postularse a un empleo no está:** `publicaciones-primero-d1.md`, sección 6.
+Cancelar y archivar la solicitud, con la misma variable: `publicaciones-primero-d1.md`, sección 7. Siguen por el camino de hoy: publicar, editar, reabrir y eliminar la solicitud, y retirar o rechazar. **Postularse a un empleo no está:** `publicaciones-primero-d1.md`, sección 6.
 
 ### Quién manda
 
@@ -109,7 +109,7 @@ Siguen por el camino de hoy: publicar, editar, cancelar, reabrir y eliminar la s
 | La cola es por solicitud, no por persona | Elegir, cancelar, reabrir o eliminar espera antes las propuestas que estén en camino. Si no llegan: 503 y no cambia nada |
 | Restricciones y sanciones (261) | La ruta lo mira antes de enviar o corregir, con cualquier interruptor, y Supabase otra vez al guardar (859). Lo que rechazan tampoco se elige. Con `sanciones-d1.md` encendido, además, D1 no acepta nada de una cuenta o solicitud con una sanción |
 
-`apply_projects` solo acepta una elección. Ningún otro cambio de una solicitud entra por ahí, aunque D1 lo diga.
+`apply_projects` solo acepta una elección y, desde la 900, que su cliente la cierre o la archive. Ningún otro cambio de una solicitud entra por ahí, aunque D1 lo diga.
 
 ### Si algo falla
 
