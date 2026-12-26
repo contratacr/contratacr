@@ -348,7 +348,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   }
   // Somebody is hurt and there is no danger left around them (herida.ts): 9-1-1, what to do meanwhile, and each question has its own answer.
   if(contexto==='publico'&&!enFlujo){
-   const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),certera:()=>dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',l:locale});
+   const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),/* «In Quepos»: where they are, not something they look for. */certera:()=>!lugarSolo(dicho.texto,locale)&&dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',l:locale});
    if(h){console.log('[asistente] propose',JSON.stringify({path:'herida',abre:h.abre}));return Response.json({replies:[{kind:'answer',text:h.texto,...(h.leve?{followUps:[{label:locale==='es'?'Ver hospitales y clínicas':'See hospitals and clinics',text:locale==='es'?'hospitales':'hospitals'}]}:{})}],group:'general'},{headers});}
   }
   // What was lost of the request (del-pedido.ts): the tow truck, the ride from the airport, who can come today, another one of the list.

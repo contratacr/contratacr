@@ -39,6 +39,12 @@ test('a line on a car, gas on all night, and what is burning',async()=>{
  r=await turnos(['a power line fell on my car and im inside','can i open the door'],'en');assert.match(r[0],/^Call 9-1-1 now\. Stay inside/);assert.match(r[1],/^No\. Do not open the door/);
  r=await turnos(['dejamos el calentador de gas prendido toda la noche y nos duele la cabeza','¿abro las ventanas?','¿salimos?']);assert.match(r[0],/^Salgan todos ya al aire libre/);assert.match(r[1],/^No basta con abrir/);assert.match(r[2],/^Sí, salgan todos ya/);
  for(const t of ['busco casa de alquiler con cocina de gas','quién llena el tanque de gas para la parrilla toda la noche','dejé el carbón prendido toda la noche en el patio','busco calentador de gas en Cartago','la batería del carro tiene los cables sueltos y estoy adentro'])assert.ok(!['monoxido','cable'].includes(peligroDe(t)),t);
+ // Seen when the reserve was read: the place alone, how far, going back for the pet, and «se electrocutó» with nothing else.
+ r=await turnos(['a live wire fell on our car and my wife is still inside','how far should i stay'],'en');assert.match(r[1],/^More than 10 meters/);
+ r=await turnos(['dejamos la planta prendida en la cochera cerrada toda la noche y mi esposa no se levanta bien','me devuelvo por el perro?']);assert.match(r[0],/^Llame ya al 9-1-1/);assert.match(r[1],/^No\. No vuelva a entrar/);
+ r=await turnos(['my neighbor touched a wire on the roof and got electrocuted','in tamarindo','power is off now'],'en');assert.match(r[0],/^Call 9-1-1 now\. Do not touch the person/);assert.match(r[2],/^Good\./);
+ r=await turnos(['my mom slipped on the stairs and hit her head, her neck hurts a lot','in quepos'],'en');assert.match(r[1],/^If you have not called 9-1-1 yet, call now\. Leave them/);
+ r=await turnos(['un muchacho se cayó del andamio y le sale mucha sangre de la pierna']);assert.match(r[0],/Presione firme/);
  // A leak keeps its own warning about the sparks.
  assert.equal(peligroDe('the gas stove leaks and i feel dizzy'),'gas');
  r=await turnos(['la extensión agarró fuego','¿le echo agua?','¿y ahora?','ya se apagó']);assert.match(r[0],/^Llame ya al 9-1-1: hay fuego/);assert.match(r[1],/^No\. No le eche agua/);for(const x of r)assert.ok(!/a la persona|si hay fuego/i.test(x),x);assert.match(r[3],/^Bien\. Manténganse lejos/);

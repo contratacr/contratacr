@@ -10,6 +10,20 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
 
+## Asistente: qué hacer mientras llega la ayuda, y preguntas del sitio (2026-12-26, ronda 52, sin variables; `docs/asistente/rondas.md`)
+
+- [ ] "Mi suegro se cayó de la escalera y no puede moverse": empieza con "Llame ya al 9-1-1" y dice no moverlo. Después, "¿lo siento?", "¿le doy agua?", "le quito el casco", "ya llamé" y "¿cuánto duran?" tienen respuestas distintas, sin lista ni botones.
+- [ ] "Mi hijo se cortó y no para de sangrar": presionar; "¿le amarro algo arriba?" y "el trapo está empapado" se contestan. "Me quemé con aceite": agua fría, cuándo llamar al 9-1-1 y el botón "Ver hospitales y clínicas".
+- [ ] "Se cayó un cable sobre el carro y estoy adentro": quedarse adentro; "¿me bajo?", "¿y si sale humo?" y "¿a qué distancia?". Con otra persona adentro, "¿lo saco?" dice que no.
+- [ ] "Dejamos el calentador de gas prendido toda la noche y nos duele la cabeza": salir al aire libre; "¿abro las ventanas?" (no basta) y "¿vuelvo por el gato?" (no).
+- [ ] "Se prendió fuego el toma": 9-1-1 sin "si hay fuego" y sin lista. "El toma echa humo": 9-1-1 y electricistas. "La refri me da toques" sigue mostrando lista.
+- [ ] No son urgencias: "me caí de la moto la semana pasada, busco fisioterapia", "mi hijo no se despierta temprano", "se me ahogó el carro", "busco casa con cocina de gas".
+- [ ] "No me llega el código" y "¿pido otro?", "¿cuánto espero?": comparar con la pantalla el botón "Reenviar código" y la cuenta regresiva.
+- [ ] "Hay un perfil que usa el nombre de mi primo", "¿les avisan que fui yo?", "¿cuánto duran en quitarlo?": comparar los motivos con la ventana de Reportar.
+- [ ] "¿Dónde veo las reseñas que he puesto?" abre `/yo`, sección "Mis reseñas". "Quiero cambiar mi reseña" nombra "Editar su reseña" y "Actualizar reseña". Al cerrar la cuenta: las que escribió, las que le dejaron y las de su negocio.
+- [ ] "Mi número sale en mi perfil y no lo quiero ahí", "¿y donde vivo también sale?": comparar con un perfil que tenga un lugar donde recibe clientes.
+- [ ] "Busco pintor" y "¿cuánto cobran la mano de obra?": habla de pintura, nunca de construir una casa. "¿Cuánto vale la mano de obra?" sola pregunta de qué trabajo.
+
 ## Asistente: con un peligro abierto, las preguntas cortas son de ese peligro (2026-12-26, ronda 51, sin variables; `docs/asistente/rondas.md`)
 
 - [ ] "Huele a gas durísimo en el apartamento de abajo": después, "¿toco el timbre?", "¿prendo la luz?" y "¿llamo desde aquí adentro?" contestan que no; "¿abro las ventanas?", que primero salgan. Ninguna muestra lista, ficha ni "anotado". "¿Quién revisa el gas?" muestra Instalación de redes de GLP (plomería solo si esa categoría no existe).
