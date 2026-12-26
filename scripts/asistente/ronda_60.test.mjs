@@ -6,7 +6,8 @@ process.env.NEXT_PUBLIC_DIR_ENABLED='true';process.env.DIR_ENABLED='true';proces
 const {rutaLocal}=await import('./_ruta-local.mjs');
 let elige=null;const src=new URL('../../src/lib/asistente/',import.meta.url).href;
 const {VERIFICADAS}=await import(src+'respuestas-verificadas.ts'),{esPregunta,cuentaAlgo}=await import(src+'es-pregunta.ts');
-const ruta=await rutaLocal({guiada:true,ia:async(_m,i)=>{if(!elige||!(i.messages?.[0]?.content??'').startsWith('En Costa Rica alguien'))throw new Error('no model in this test');return {response:JSON.stringify({n:elige==='nada'?0:VERIFICADAS.filter(v=>v.id.startsWith('tra_')).findIndex(v=>v.id===elige)+1})};}});
+const ruta=await rutaLocal({guiada:true,ia:async(_m,i)=>{if(!elige||!(i.messages?.[0]?.content??'').startsWith('En Costa Rica alguien'))throw new Error('no model in this test');return {response:JSON.stringify({n:elige==='nada'?0:DEL_TRABAJO.findIndex(v=>v.id===elige)+1})};}});
+const {DEL_TRABAJO}=await import(src+'elegir-respuesta.ts');
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);console.warn=console.error=()=>{};
 const {charla}=await import('./_varios-turnos.mjs');
 const van=async casos=>{for(const [l,t,re,no] of casos){const x=(await charla(ruta,t,l)).at(-1).texto;assert.match(x,re,t.join(' | '));if(no)assert.doesNotMatch(x,no,t.join(' | '));}};
@@ -35,6 +36,10 @@ test('the checked answers of the work are chosen in the middle of a search',asyn
  ]){elige=id;await van([[l,t,re]]);}
  // None of them: what there was stays.
  elige='nada';await van([['es',['no me gusto lo que me hicieron en el pelo'],/No le entendí/]]);elige=null;
+});
+test('who was already let down keeps the answer of the claim',async()=>{
+ elige='sit_plata';await van([['es',['contrate a un pintor y me dejo la mitad sin pintar','ya le pague todo'],/Reclámele por escrito/],['en',['i hired a painter off this site and he ghosted me','he has my deposit'],/Claim it in writing/]]);
+ elige=null;await van([['es',['contrate a un pintor y me dejo la mitad sin pintar','ya le pague todo','que puedo hacer'],/./,/no adelante plata/]]);
 });
 test('after one of them, the search goes on',async()=>{
  elige='tra_empezar';const r=await charla(ruta,['quiero remodelar el baño','por donde empiezo','ahora busqueme a alguien en grecia'],'es');elige=null;

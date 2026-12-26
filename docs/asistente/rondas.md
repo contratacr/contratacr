@@ -1003,7 +1003,25 @@ Datos del sitio, leídos en el código y no en el navegador: botones "Reenviar c
 6. Ninguna zona ni publicación de un tercero pesa más de la mitad en un precio típico (regla en `guide-rules.mjs`, con prueba). Quedan 50 trabajos con típico; niñera y hotel para perro no lo tienen por esa regla, y limpieza por hora cuenta 6 de 14 fuentes. Sin típico, el asistente dice de cuánto a cuánto van, tres ejemplos, por qué, y la zona cuando todos son de una. De paso: "sacarse una cordal" dice montos.
 - Nada de esta ronda usó el modelo: 0 neuronas. El total del día sigue en unas 44.700 de 60.000. No hubo reserva nueva ni lector ciego: lo de los puntos 1 a 4 se probó con `ronda_59.test.mjs` y conversaciones propias.
 
+## Ronda 60 (2026-12-26): preguntas del trabajo mismo, y quien cuenta algo sin pedir a nadie
+
+1. La causa. Casi nadie escribe el signo de pregunta. "Por dónde empiezo", "quién paga" o "me la puede explicar", dichos después de una lista, se tomaban como un detalle ("Anotado..., ¿en qué provincia?") o se buscaba la categoría de una palabra suelta. Lo mismo con lo que alguien cuenta sin pedir a nadie ("hice un trato de palabra con un albañil"), que recibía una lista de profesionales.
+2. `es-pregunta.ts`, nuevo: reconoce una pregunta sin signos y un relato sin pedido, y los distingue de un detalle ("que no use cloro", "puede ser en la tarde"). Una pregunta ya no se anota ni entra en el mensaje para copiar.
+3. 27 respuestas nuevas del trabajo mismo (`tra_` en `respuestas-verificadas.ts`): por dónde empezar, si tiene arreglo, fuga de agua, permiso, recibo, adelanto, trato de palabra, oferta muy barata, menor de edad y otras. Son consejos generales; donde depende del caso, lo dicen. Doce tienen un segundo texto para cuando se vuelve a preguntar. Se eligen con una lista corta aparte de la del sitio, que cuesta menos neuronas, y solo si la respuesta que había no decía nada del tema.
+   - Trabajo de menores: 15 años cumplidos, 6 horas por día y 36 por semana, sin horario de noche. Sale de un resumen de búsqueda sobre la Ley 7739 (artículos 78 y 95); no se abrió el texto de la ley. Los demás textos no citan una fuente.
+4. El hilo: "find me someone else in Atenas" busca lo mismo ahí; "en la playa" después de hablar de una boda no abre playas; "quién me ayuda con eso" señala la lista; "empleos así" no busca un puesto llamado "así".
+- Reserva `ronda60-2026-12-26` (36 conversaciones, 197 mensajes, 10 en inglés), hash `1bd55121…` guardado antes del código, escrita por el mismo agente. Al leerla con la primera versión salieron cinco respuestas peores que antes (casos 2, 4, 6, 7 y 17): la lista corta no tenía el reclamo de quien ya pagó, y se elegía lo más parecido. Se corrigió y se midió dos veces más. Por eso los casos 2, 3, 4, 6, 7, 10, 16, 17, 25 y 36 ya no son una medida limpia.
+- Resultado en la reserva: cambian 17 de 36 conversaciones. "No le entendí" y parecidos: de 7 a 5. "Anotado": de 25 a 21. Ningún mensaje de más de 4,5 segundos. El ciego está en `asistente-medicion/r60/lector/casos.txt`; falta la nota del lector.
+- Neuronas: 13.350 (antes 5.208; después 1.455, 379 y 342; pruebas 5.966). Total del día: unas 58.050 de 60.000.
+- La prueba e2e `pro-dir-assistant-flows` se puso al día (nombre de los botones, campo de escribir, nombre propio por corrida). No se corrió aquí.
+
 ## Abierto
+- De la ronda 60, visto en la reserva y sin corregir:
+   - "What should I bring to them", a un abogado, contesta de cambiar de profesional (4); "qué le tengo que tener listo" al electricista contesta qué comprobantes guardar (25).
+   - "Hay alguien que lo entrene" repite el mensaje para copiar en vez de la lista (5), y "quién pone esos cables en Heredia" ya no encuentra la categoría (20). Las dos salían bien antes.
+   - Un hongo en la pared se queda en limpieza del hogar aunque después diga que es humedad (11). "Y cuántas manos", de pintura, contesta de materiales (22).
+   - Fuera de lo que se tocó: "quiere rebaja", de un cliente, busca promociones (26); "solo trabajo en Puntarenas", de un fontanero, busca empleos (27); "bueno" no se entiende (29); el aguinaldo no se contesta (34).
+   - Después de un árbol caído, "quién paga" y "hay que ir a la muni" repiten el peligro o el texto general.
 - De la ronda 59: "ayúdeme con una cotización" y luego "son 48 mil" no lleva la cuenta; "me atraganté con una pastilla" muestra farmacias.
 - De la ronda 58, visto en la reserva y sin corregir:
    - Cuentas: dividir un pago entre dos con un material aparte (10); "uno de 20 porciones a 18 mil y uno de 40 en 32 mil" (16); metros por precio del metro (19). No da una suma mala: dice que no puede, o contesta otra cosa.

@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 60: preguntas del trabajo mismo (2026-12-26, sin interruptor; `src/lib/asistente/es-pregunta.ts`)
+
+- [ ] "Quiero remodelar el baño" y luego "por dónde empiezo": da los pasos, no "Anotado". Después "búsqueme a alguien en Grecia": muestra la lista.
+- [ ] "Hice un trato de palabra con un albañil": dice que lo deje por escrito, sin lista de abogados.
+- [ ] "Contraté a un pintor y me dejó la mitad sin pintar", "ya le pagué todo": contesta del reclamo, no de adelantos.
+- [ ] "Le hago una pregunta": "Claro, dígame".
+- [ ] "Ocupo un pintor en Heredia", "son tres cuartos", "quién paga la pintura", "deme el mensaje": el mensaje lleva los tres cuartos y no la pregunta.
+- [ ] En inglés: "a guy offered to fix my gate for half the price" y "ok find me someone else in Atenas".
+
 ## Lo que cada carga pide de la propia cuenta (2026-12-26, sin interruptor; `docs/infra/cuenta-sin-repetir.md`)
 
 - [ ] Con sesión de cliente y de profesional, recargar la portada: la foto, el nombre y "Ofrecer mis servicios" salen de una vez, sin parpadeo.
