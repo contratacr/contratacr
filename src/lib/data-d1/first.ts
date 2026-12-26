@@ -1,6 +1,7 @@
 import type {D1Database,D1Statement} from '../directory/d1/read';
 import type {SourceRpc} from '../directory/d1/sync';
 import {COPY_SCHEMA,notPending,removeStatements,storeStatements,type TableAnswer} from './sync';
+import {PromiseTimeoutError,withPromiseTimeout} from '../promise-timeout';
 import {AREAS,LED,TABLES,areaOf,decodeRow,type Area} from './tables';
 
 // Areas that D1 saves first (docs/infra/escrituras-d1.md). A write leaves the row and a note of its key in one transaction of D1;
@@ -24,7 +25,7 @@ export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
 /** Rows whose `column` has one of `values`; with `of`, the identifier of a row of that table whose column has one of them. First the rows that depend on others. */
 export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
-const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
+const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As one call to Supabase (copy.ts) and a little more. */SETTLE_MS=5_000,ASK_MS=1_500,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
 export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/no such (table|column).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
 /** area_apply (837) serves several areas: it is told the tables. */
@@ -142,13 +143,17 @@ function received(db:D1Database,area:Area,group:readonly Taken[],refused:readonl
 }
 
 const pause=(ms:number)=>new Promise(r=>setTimeout(r,ms));
-/** Whether nothing of this person is left to send, after sending it. For a write that goes to Supabase first. */
-export async function settle(db:D1Database,source:()=>SourceRpc,area:Area,owner:string):Promise<boolean>{
+/** Whether nothing of this person is left to send, after sending it. For a write that goes to Supabase first: whoever asked waits for it, so it takes `limit`
+ * at most. Throws if D1 does not say in time whether there is something; false if there is and it was not sent. */
+export async function settle(db:D1Database,source:()=>SourceRpc,area:Area,owner:string,limit=SETTLE_MS):Promise<boolean>{
+ const end=Date.now()+limit,within=<T>(work:PromiseLike<T>,most=limit)=>withPromiseTimeout(work,Math.max(1,Math.min(most,end-Date.now())),'area copy: settle timeout');
  for(let i=0;i<4;i++){
-  const {results}=await db.prepare('select 1 x from pending_writes where owner=?1 and area=?2 limit 1').bind(owner.toLowerCase(),area).all();
+  const {results}=await within(db.prepare('select 1 x from pending_writes where owner=?1 and area=?2 limit 1').bind(owner.toLowerCase(),area).all(),ASK_MS);
   if(!results.length)return true;
   if(i)await pause(400);// someone is sending it
-  if((await deliver(db,source,area,{owner,force:true})).failed)return false;
+  // Out of time, what is being sent goes on: its lease covers it.
+  const r=await within(deliver(db,source,area,{owner,force:true})).catch(e=>{if(e instanceof PromiseTimeoutError)return {failed:true};throw e;});
+  if(r.failed)return false;
  }
  return false;
 }
@@ -182,7 +187,7 @@ export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:R
    if(now.n&&now.oldest!==null&&clock()-now.oldest>LATE_MS)console.error('[areas-d1] writes waiting for more than an hour',area,now.n);
   }
   const {sync,read,write,also=[],needs=[]}=AREAS[area],wanted=now.schema===COPY_SCHEMA&&[sync,read,write!,...also,...needs.map(a=>AREAS[a].sync)].every(k=>env[k]==='1');// `schema`: the immediate switch
-  if(now.leads!==null&&spec(area).within)await db.prepare('delete from first_actions where at<?1').bind(clock()-DAY_MS).run();
+  if(now.leads!==null&&spec(area).within)await db.prepare('delete from first_actions where at<?1 and not exists(select 1 from pending_writes w where w.n=first_actions.n)').bind(clock()-DAY_MS).run();
   if(wanted&&now.leads==='0'){
    // Supabase must be able to receive them (836 to 839), and the copy must have everything: complete, recent and with no write halfway.
    await rpc(spec(area).apply,{...named(area),p_writes:[],p_until:new Date(clock()+UNTIL_MS).toISOString()});

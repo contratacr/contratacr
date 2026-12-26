@@ -21,6 +21,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Encendido: pausar un empleo, publicarlo y cerrarlo. Quien se postuló recibe un aviso solo al cerrarlo.
 - [ ] Encendido: lo mismo con un empleo de un cliente.
 - [ ] Encendido: corregir el servicio, el texto y la zona de una solicitud abierta. Se ve igual al recargar y en el tablero; cerrarla después conserva el texto nuevo.
+- [ ] Encendido, con dos pestañas: volver a publicar una solicitud cerrada en una y, en la otra sin recargar, corregirla o archivarla. Sigue publicada.
 - [ ] Con otra cuenta no se puede cerrar, archivar ni corregir.
 
 ## Cuentas con restricción temporal (2026-12-26, sin interruptor; `src/lib/moderation/restriccion.ts`, SQL 859)

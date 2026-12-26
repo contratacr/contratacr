@@ -45,12 +45,12 @@ test("another account neither closes nor archives, also while it is on its way",
   s.down = true; assert.equal((await close(ANA)).status, 200); for (const who of [LUIS, BETO, null]) assert.notEqual((await archive(who)).status, 200); assert.deepEqual(here(), { status: "cancelled", a: false });
 });
 
-test("Supabase does not answer: it is closed here, whoever waited hears it when it is there, and archiving goes with it", async () => {
+test("Supabase does not answer: it is closed here, whoever waited hears it when it is there, and archiving waits for it", async () => {
   await on(); await send(BETO); globalThis.__notices.length = 0; s.down = true; assert.equal((await close(ANA)).status, 200); assert.equal(here().status, "cancelled"); assert.equal((await inSource()).status, "open"); assert.deepEqual(globalThis.__notices, []);
-  assert.equal((await archive(ANA)).status, 200); assert.equal(pending().length, 1); assert.equal(tells().length, 1); wait(); await minute(); assert.equal(tells().length, 1);
+  assert.equal((await archive(ANA)).status, 503); assert.deepEqual(here(), { status: "cancelled", a: false }); assert.equal(pending().length, 1); assert.equal(tells().length, 1); wait(); await minute(); assert.equal(tells().length, 1);
   // Nobody sends a proposal to it meanwhile, nor publishes it again ahead of it.
   assert.notEqual((await send(CARLA)).status, 200); assert.equal((await open(ANA)).status, 503); assert.equal((await call(ANA, "requests", "DELETE", null, `?id=${OPEN}`)).status, 503);
-  s.down = false; wait(); await Promise.all([minute(), minute()]); assert.deepEqual(await inSource(), { status: "cancelled", a: true }); assert.deepEqual(globalThis.__notices.map((n) => [n[0], n[1]]), [["project_cancelled", BETO]]); await same();
+  s.down = false; wait(); await Promise.all([minute(), minute()]); assert.deepEqual(await inSource(), { status: "cancelled", a: false }); assert.deepEqual(globalThis.__notices.map((n) => [n[0], n[1]]), [["project_cancelled", BETO]]); await same(); assert.deepEqual(await first(() => archive(ANA)), [200, true]); assert.deepEqual(await inSource(), { status: "cancelled", a: true }); await same();
 });
 
 test("twice at once and a repeat: closed once, told once, counted once", async () => {
@@ -97,11 +97,14 @@ test("beyond the limit it closes, and nobody is told; the notice that fails is g
 });
 
 test("900 by itself: only its client, only out of sight, and the choice as before", async () => {
-  await on(); const row = (id, client_id, x) => ({ id, client_id, status: "cancelled", updated_at: "2026-12-26T10:00:00+00:00", archived_by_client: false, ...x }), apply = async (id, client, x) => (await rpc("area_apply", { p_tables: ["projects"], p_writes: [{ k: "a", t: "projects", key: [id], row: row(id, client, x) }], p_until: new Date(Date.now() + 9000).toISOString() })).results[0].ok;
-  await apply(OPEN, LUIS); assert.equal((await inSource()).status, "open"); await apply(CLOSED, LUIS, { archived_by_client: true }); assert.equal((await inSource(CLOSED)).a, false);
+  await on(); const row = (id, client_id, x) => ({ id, client_id, status: "cancelled", updated_at: "2026-12-26T10:00:00+00:00", archived_by_client: false, ...x }), apply = async (id, client, x) => (await rpc("area_apply", { p_tables: ["projects"], p_writes: [{ k: "a", t: "projects", key: [id], row: row(id, client, x) }], p_until: new Date(Date.now() + 9000).toISOString() })).results[0].ok, seen = (await many(`select updated_at::text u from projects where id='${CLOSED}'`))[0].u.replace(" ", "t");
+  await apply(OPEN, LUIS); assert.equal((await inSource()).status, "open"); await apply(CLOSED, LUIS, { archived_by_client: true, carried: { act: "archivar", seen: seen } }); assert.equal((await inSource(CLOSED)).a, false);
   for (const status of ["open", "completed"]) { await apply(CLOSED, ANA, { status, archived_by_client: true }); assert.deepEqual(await inSource(CLOSED), { status: "cancelled", a: false }); } await apply(OPEN, ANA, { status: "open", archived_by_client: true }); await apply(OPEN, ANA, { status: "completed" }); assert.deepEqual(await inSource(), { status: "open", a: false }); await apply(OPEN, ANA, { status: "in_progress", accepted_professional_id: P_CARLA }); assert.equal((await inSource()).status, "open");
   await sql(`update projects set status='completed' where id='${OF_BETO}'`); await apply(OF_BETO, BETO); assert.equal((await inSource(OF_BETO)).status, "completed"); assert.equal(await apply(uid(99), ANA), false);
-  await apply(OPEN, ANA, { archived_by_client: true }); assert.deepEqual(await inSource(), { status: "cancelled", a: true });
+  // A closing takes only that, an edit nothing of the state, and archiving only what they saw.
+  await apply(OPEN, ANA, { carried: { act: "editar" } }); await apply(OPEN, ANA, { archived_by_client: true, carried: { act: "archivar", seen } }); assert.deepEqual(await inSource(), { status: "open", a: false });
+  await apply(OPEN, ANA, { archived_by_client: true, carried: { act: "cerrar" } }); assert.deepEqual(await inSource(), { status: "cancelled", a: false });
+  for (const old of ["2020-01-01t00:00:00+00:00", "", null, "null"]) { await apply(CLOSED, ANA, { archived_by_client: true, carried: { act: "archivar", seen: old } }); assert.equal((await inSource(CLOSED)).a, false, String(old)); } await apply(CLOSED, ANA, { archived_by_client: true, carried: { act: "archivar", seen } }); assert.deepEqual(await inSource(CLOSED), { status: "cancelled", a: true });
   for (const f of ["apply_projects", "apply_job_posts"]) for (const role of ["anon", "authenticated"]) { await s.pg.exec(`reset role;set role ${role}`); await assert.rejects(many(`select ${f}('["${OPEN}"]','{}')`), /permission denied/); } await s.pg.exec("reset role");
   await s.pg.exec(read("docs/infra/rollback/900_closing_from_d1.sql")); assert.ok(migration("855").includes((await many("select prosrc from pg_proc where proname='apply_projects'"))[0].prosrc)); assert.equal((await many("select count(*)::int n from pg_proc where proname='apply_job_posts'"))[0].n, 0);
   // Without 900, closing goes the usual way.
@@ -113,4 +116,36 @@ test("going back, and an account that is deleted: nothing is lost and nothing co
   await start(); await on(); s.down = true; await close(ANA); s.down = false; process.env[WRITE] = "0"; age(); assert.equal((await archive(ANA)).status, 200); assert.deepEqual(await inSource(), { status: "cancelled", a: true });
   await start(); await on(); await send(BETO); globalThis.__notices.length = 0; s.down = true; await close(ANA); s.down = false; age(); const again = await app.olvidarPropuestas(globalThis.__db, ANA); assert.deepEqual(pending(), []); await sql(`delete from profiles where id='${ANA}'`); await sync(); await again(); wait(); await minute(); assert.deepEqual([tells(), globalThis.__notices, inD1()], [[], [], []]);
   await start(); await close(ANA); await archive(ANA); assert.equal(globalThis.__d1.queries, 0);
+});
+
+// From the review of the 26th: another tab publishes the request again while this one is on its way to Supabase.
+async function meanwhile(id, other) {
+  let reached, release, armed = true, o; const at = new Promise((r) => (reached = r)), gate = new Promise((r) => (release = r)), db = globalThis.__db;
+  globalThis.__db = new Proxy(db, { get: (t, k) => k !== "from" ? (typeof t[k] === "function" ? t[k].bind(t) : t[k]) : (table) => {
+    const real = t.from(table); if (!armed || table !== "projects") return real; armed = false;
+    const wrap = (q) => new Proxy({}, { get: (_, n) => n === "then" ? (ok, bad) => (async () => { s.slow = { before: async () => { reached(); await gate; } }; o = other(); await Promise.race([at, o]); return q; })().then(ok, bad) : (...a) => wrap(q[n](...a)) });
+    return wrap(real);
+  } });
+  const r = await open(ANA, id); globalThis.__db = db; release(); return [r.status, (await o).status];
+}
+test("published again from another tab: neither an edit nor archiving closes it", async () => {
+  await on(); assert.deepEqual(await meanwhile(CLOSED, () => change(ANA, CLOSED, { action: "edit", categoryId: "electricidad", description: "Texto nuevo" })), [200, 200]); assert.deepEqual(await inSource(CLOSED), { status: "open", a: false }); assert.equal((await many(`select description d from projects where id='${CLOSED}'`))[0].d, "Texto nuevo"); wait(); await minute(); await same(); assert.deepEqual(here(CLOSED), { status: "open", a: false });
+  await start(); await on(); assert.deepEqual(await meanwhile(CLOSED, () => archive(ANA, CLOSED)), [200, 409]); assert.deepEqual(await inSource(CLOSED), { status: "open", a: false }); await same(); assert.deepEqual(here(CLOSED), { status: "open", a: false });
+});
+
+test("a refusal without a code of its own does not wait for ever: the usual answer, and nothing left in the queue", async () => {
+  await on(); await sql("create or replace function no() returns trigger language plpgsql as $$begin raise exception 'no';end$$;create trigger no before update on projects for each row execute function no()"); assert.equal((await close(ANA)).status, 500); assert.deepEqual(pending(), []); assert.deepEqual(here(), { status: "open", a: false }); assert.deepEqual(tells(), []);
+  // Accepted here with Supabase down, and refused when it arrives.
+  await start(); await on(); s.down = true; assert.equal((await close(ANA)).status, 200); s.down = false; await sql("create or replace function no() returns trigger language plpgsql as $$begin raise exception 'no';end$$;create trigger no before update on projects for each row execute function no()"); wait(); await minute(); assert.deepEqual(pending(), []); assert.deepEqual(here(), { status: "open", a: false });
+});
+
+test("what waits longer than a day still says what it was", async () => {
+  await on(); s.down = true; await close(ANA); const day = Date.now() + 25 * 3_600_000; await drain(day); globalThis.__d1.sql.exec("update pending_writes set lease=0,next_at=0"); await drain(day); s.down = false; assert.equal(globalThis.__d1.sql.prepare("select count(*) n from first_actions where owner=?").get(OPEN).n, 1); globalThis.__d1.sql.exec("update pending_writes set lease=0,next_at=0"); await drain(Date.now() + 1); assert.equal((await inSource()).status, "cancelled");
+});
+
+test("D1 or Supabase slow: archiving waits a few seconds at most, and goes on when D1 does not say", { timeout: 40_000 }, async () => {
+  const { prepare } = globalThis.__d1, never = { bind: () => never, all: () => new Promise(() => {}), run: () => new Promise(() => {}), first: () => new Promise(() => {}) };
+  await on({ write: false }); const d = globalThis.__d1, real = d.prepare; assert.ok(prepare); d.prepare = (q) => (/^select 1 x from pending_writes/.test(q) ? never : real.call(d, q)); let t = performance.now(); assert.equal((await archive(ANA, CLOSED)).status, 200); assert.ok(performance.now() - t < 4_000); d.prepare = real; assert.equal((await inSource(CLOSED)).a, true);
+  await start(); await on(); let calls = 0; const db = { ...globalThis.__d1, prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ x: 1 }] }) }) }), batch: () => { calls++; return new Promise(() => {}); } }; t = performance.now(); assert.equal(await app.first.settle(db, () => async () => null, "solicitudes", OPEN, 300), false); assert.ok(performance.now() - t < 1_000); assert.equal(calls, 1);
+  await assert.rejects(app.first.settle({ prepare: () => never }, () => async () => null, "solicitudes", OPEN, 300), /settle timeout/);
 });

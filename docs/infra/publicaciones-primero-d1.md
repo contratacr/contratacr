@@ -89,10 +89,13 @@ Además, una más con el tablero copiado en las solicitudes, y el aviso, igual q
 - **Los avisos** salen cuando Supabase ya lo tiene, una vez, con el identificador de hoy. Lo que se corta queda en `proposal_tells` o `application_tells` (con `cerrar` en lugar de la persona) y lo termina la tarea del minuto. El tope por día se cuenta una vez, y pasado el tope se cierra igual, sin avisar.
 - **Lo que Supabase no acepta** vuelve a como estaba y la persona recibe la respuesta de siempre.
 - **Cuenta eliminada:** sus solicitudes y empleos salen de D1 y de la cola.
+- **Cada nota dice qué hizo la persona** (`carried`: cerrar, archivar, editar) y qué versión vio. Supabase toma solo eso, no el resto de la fila. Archivar exige que nadie la haya cambiado: si se volvió a publicar desde otra pestaña, sigue publicada.
+- **Archivar espera** a lo que venga en camino de esa solicitud. Si Supabase no contesta, se pide intentar de nuevo. Si es D1 la que no contesta, archiva Supabase como hoy; la espera total es de 5 segundos como máximo.
+- **Un "no" de la base sin código propio** (P0001) también la deja como estaba; antes se reintentaba sin fin. Falta lo mismo en las propuestas (`apply_proposals`, 859).
 
 ### Encender
 
-Con cada área ya guardando primero (`solicitudes-d1.md`, sección 12; `empleos-d1.md`, sección 11): SQL 900, después de la 855, la 858 y la 859. **Si `JOBS_D1_WRITE` ya está en 1, aplicar la 900 antes de desplegar este código;** sin ella, las postulaciones esperan en D1. En las solicitudes el orden no importa.
+Con cada área ya guardando primero (`solicitudes-d1.md`, sección 12; `empleos-d1.md`, sección 11): SQL 900, después de la 855, la 858 y la 859. **Si `REQUESTS_D1_WRITE` o `JOBS_D1_WRITE` ya están en 1, aplicar la 900 y la 901 antes de desplegar este código.** Sin ellas, un cierre guardado en D1 se deshace sin avisar en las solicitudes, y las postulaciones esperan en D1. En test, `REQUESTS_D1_WRITE` ya está en 1.
 
 ### Regresar
 
@@ -109,7 +112,9 @@ Fecha: 2026-12-26. **Apagado**, con `REQUESTS_D1_WRITE`, y nada aplicado. SQL 90
 - **Si D1 no confirma, o hay algo en camino,** se guarda en Supabase como hoy. Lo que D1 tuviera es más viejo y Supabase lo deja fuera.
 - **Lo que Supabase no acepta** vuelve a como estaba, con la respuesta de siempre.
 
-Encender: la 901 antes de poner `REQUESTS_D1_WRITE` en 1 o, si ya está en 1, antes de desplegar este código. Sin ella nada se pierde: D1 nota que Supabase no tomó el cambio y la ruta lo guarda por el camino de hoy; pero, si Supabase no contestaba en ese momento, la edición se descarta al llegar. Regresar: el interruptor de siempre; la reversa de la 901 va antes que la de la 900, con la variable en 0 y sin cola.
+- **Nunca cambia el estado ni a quién se eligió.** Si la solicitud se cierra o se vuelve a publicar mientras la corrección va en camino, quedan las dos cosas. Para eso, un cierre que no pudo esperar la corrección no cambia la fecha de la solicitud.
+
+Encender: la 901, junto con la 900, antes de poner `REQUESTS_D1_WRITE` en 1 o, si ya está en 1, antes de desplegar este código. Sin ella, una corrección guardada mientras Supabase no contestaba se descarta al llegar. Regresar: el interruptor de siempre; la reversa de la 901 va antes que la de la 900, con la variable en 0 y sin cola.
 
 Pruebas: `editar-primero-d1.test.mjs` (12). Sin comprobar: lo mismo que en la sección 7.
 

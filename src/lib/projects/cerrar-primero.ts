@@ -36,8 +36,8 @@ export async function cerrarPrimero(admin: SupabaseClient, { id, userId, que, pu
     const r = await saveFirst(AREA, id, {
       act, input: act, wait: true,
       args: { tell: act.toLowerCase(), user: userId, visto: vista.updated_at ?? null, de: vista.status, at: momento(ahora), ms: ahora, next: ahora + MINUTO, data: { title, revision } },
-      // With something else of this request on its way to Supabase, closing waits for it, by the usual way. Archiving goes with it.
-      when: `exists(select 1 from projects j where j.id=?1 and j.client_id=${arg("user")} and j.status=${arg("de")} and j.updated_at is ${arg("visto")})${cierra ? ` and not exists(select 1 from pending_writes w where w.owner=?1 and w.area='${AREA}')` : ""}${sinSancion(arg("user"), { tipo: "project", id: "?1" }, ahora)}`,
+      // With something else of this request on its way to Supabase, this waits for it, by the usual way: one note says one thing.
+      when: `exists(select 1 from projects j where j.id=?1 and j.client_id=${arg("user")} and j.status=${arg("de")} and j.updated_at is ${arg("visto")}) and not exists(select 1 from pending_writes w where w.owner=?1 and w.area='${AREA}')${sinSancion(arg("user"), { tipo: "project", id: "?1" }, ahora)}`,
       keys: ["json_array('projects',?1)"],
       steps: [
         ...(avisa ? [(done: string) => `insert into proposal_tells(id,project_id,professional_id,data,at,next) select ${arg("tell")},?1,'',${arg("data")},${arg("ms")},${arg("next")} where ${done} on conflict(id) do nothing`] : []),

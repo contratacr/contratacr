@@ -798,8 +798,8 @@ export async function PATCH(req: NextRequest) {
       await anotarArchivada(req, admin, String(id), uid, archivada);
       return NextResponse.json({ success: true });
     }
-    // Closed a moment ago in D1, and still on its way: it is closed there before it is looked at.
-    if (!(await settleArea("solicitudes", [String(id)]))) return esperaDeSolicitud(req);
+    // Closed a moment ago in D1, and still on its way: it is closed there before it is looked at. If D1 does not say, the database decides alone.
+    if (!(await settleArea("solicitudes", [String(id)], true))) return esperaDeSolicitud(req);
     const { data: project } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
     if (project.status !== "cancelled") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede archivar solicitudes canceladas.", en: "You can only archive closed requests." }) }, { status: 409 });
@@ -836,7 +836,8 @@ export async function PATCH(req: NextRequest) {
     }
   }
   // What D1 saved first for this request is in the database before it is looked at. Closing goes on in any case: a proposal that arrives later is refused there (855).
-  if (!(await settleArea("solicitudes", [String(id)], status === "open" ? undefined : true)) && status === "open") return esperaDeSolicitud(req);
+  const alDia = await settleArea("solicitudes", [String(id)]);
+  if (!alDia && status === "open") return esperaDeSolicitud(req);
   // Authorize against the row, then persist with the service-role client (an
   // RLS-bound update could silently affect 0 rows, like the bookings bug).
   const { data: ownRow } = await admin.from("projects").select("client_id, status, title, updated_at").eq("id", id).maybeSingle();
@@ -853,7 +854,8 @@ export async function PATCH(req: NextRequest) {
     // The proposals it already had stay, waiting for an answer again: closing and publishing again lost them without warning.
     await writeArea("solicitudes", () => admin.from("proposals").update({ status: "pending" }).eq("project_id", id).in("status", ["accepted", "declined"]));
   }
-  const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
+  // An edit that is still on its way lands only on the revision it saw (901): this closing leaves it as it is, so that the words are not lost.
+  const patch: Record<string, unknown> = { status, ...(alDia ? { updated_at: new Date().toISOString() } : {}) };
   if (status === "open") {
     patch.accepted_professional_id = null;
     patch.work_done_at = null;

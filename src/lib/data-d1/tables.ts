@@ -175,8 +175,8 @@ export const LED:Partial<Record<Area,Led>>={
  // Only sending or correcting a proposal, choosing one (lib/projects/propuesta-primero.ts), closing or archiving a request (cerrar-primero.ts), and correcting it (editar-primero.ts). Its queue is by request, not by person: whoever closes one or chooses
  // waits for all of its proposals.
  solicitudes:{apply:'area_apply',shared:true,tables:{projects:['id'],proposals:['project_id','professional_id']},
-  // That what goes is an edit (editar-primero.ts): only then are the words of the request taken.
-  carry:{projects:"select json_object('edit',json('true')) from proposal_tells x where x.id='editar:'||t.id and json_extract(x.data,'$.at')=t.updated_at"}},
+  // What the person did, and the revision they saw (`cerrar:<id>:<revision>`): Supabase takes only that from the row.
+  carry:{projects:"select json_object('act',substr(x.id,1,instr(x.id,':')-1),'seen',substr(x.id,instr(x.id,':')+38)) from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"}},
  // Only applying (lib/jobs/postular-primero.ts), and pausing or closing a job (cerrar-primero.ts). Its queue is by job: whoever closes one waits for its applications. The documents are named apart, never copied.
  empleos:{apply:'area_apply',shared:true,tables:{job_posts:['id'],job_applications:['job_id','applicant_id']},carry:{job_applications:"select json_object('papers',json_extract(x.data,'$.papers')) from application_tells x where x.job_id=t.job_id and x.applicant_id=t.applicant_id"}},
  // The lists of businesses that are not shared. Sharing, and saving a vehicle or a property, are written in Supabase (docs/infra/guardados-d1.md, section 7).

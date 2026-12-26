@@ -39,6 +39,8 @@ test("Supabase does not answer: it is saved here and arrives once; closed or edi
   // Edited again while the first one waits: the usual way, and the old one does not come back.
   await start(); await on(); s.down = true; await edit(ANA); assert.equal((await edit(ANA, OPEN, { description: "La última" })).status, 200); s.down = false; wait(); await minute(); assert.equal((await source()).description, "La última"); await same();
   await start(); await on(); s.down = true; await edit(ANA); s.down = false; age(); assert.equal((await close(ANA)).status, 200); assert.deepEqual([(await source()).status, (await source()).category_id], ["cancelled", "electricidad"]); wait(); await minute(); await same();
+  // Closed at once, while nobody else may send the edit yet: it arrives after the closing, and neither is lost.
+  await start(); await on(); s.down = true; await edit(ANA); s.down = false; assert.equal((await close(ANA)).status, 200); assert.equal(pending().length, 1); assert.equal((await source()).status, "cancelled"); wait(); await minute(); assert.deepEqual([(await source()).status, (await source()).category_id], ["cancelled", "electricidad"]); await same();
 });
 
 test("two at once: one text stays whole, the same on both sides", async () => {
@@ -77,7 +79,7 @@ test("any doubt goes the usual way", async () => {
 
 test("901 by itself, and undoing it", async () => {
   await on(); const row = (x) => ({ id: OPEN, client_id: ANA, status: "open", category_id: "z", title: "z", description: "z", provincia_id: null, canton_id: null, updated_at: new Date(Date.now() + 1000).toISOString(), ...x }), apply = async (x) => { await rpc("area_apply", { p_tables: ["projects"], p_writes: [{ k: "a", t: "projects", key: [OPEN], row: row(x) }], p_until: new Date(Date.now() + 9000).toISOString() }); return (await source()).title; }, was = (await source()).title;
-  for (const x of [{}, { carried: null }, { carried: { edit: false } }, { carried: { edit: true }, client_id: LUIS }, { carried: { edit: true }, updated_at: "2020-01-01T00:00:00Z" }]) assert.equal(await apply(x), was, JSON.stringify(x)); assert.equal(await apply({ carried: { edit: true } }), "z");
+  for (const x of [{}, { carried: null }, { carried: { act: "cerrar" } }, { carried: { act: "editar" }, client_id: LUIS }, { carried: { act: "editar" }, updated_at: "2020-01-01T00:00:00Z" }]) assert.equal(await apply(x), was, JSON.stringify(x)); assert.equal(await apply({ carried: { act: "editar" }, status: "cancelled", archived_by_client: true }), "z"); assert.equal((await source()).status, "open", "never the state");
   await s.pg.exec("reset role"); await s.pg.exec(read("docs/infra/rollback/901_edited_requests_from_d1.sql")); assert.ok(migration("900").includes((await many("select prosrc from pg_proc where proname='apply_projects'"))[0].prosrc)); await s.pg.exec("set role service_role"); assert.deepEqual(await first(() => edit(ANA)), [200, true]); assert.equal((await source()).category_id, "electricidad");
 });
 
