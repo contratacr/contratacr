@@ -2,6 +2,7 @@ import { writeArea } from "@/lib/data-d1";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { marcarSancion } from "@/lib/moderation/sanciones-copia";
 import { moderationAccess, privateHeaders as headers } from "@/lib/moderation/admin";
 import { revalidatePath } from "next/cache";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -23,7 +24,9 @@ export async function POST(req: Request) {
   const parsed = action.safeParse(await req.json().catch(()=>null));
   if(!parsed.success) return NextResponse.json({error:"Indique contenido, acción y motivo (5–1000 caracteres)."},{status:400,headers});
   const p=parsed.data;
-  const {data,error}=await writeArea(["tableros", "solicitudes", "empleos"], () => access.db.rpc("moderate_content",{p_kind:p.kind,p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:p.report,p_days:p.days}));
+  // On: nothing saved first in D1 is accepted for them from here on (docs/infra/sanciones-d1.md).
+  if(p.action!=="warn"&&!await marcarSancion(createAdminClient(),p.kind,p.id)) return NextResponse.json({error:"No se guardó la decisión. Intente de nuevo."},{status:503,headers});
+  const {data,error}=await writeArea(["tableros", "solicitudes", "empleos", "sanciones"], () => access.db.rpc("moderate_content",{p_kind:p.kind,p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:p.report,p_days:p.days}));
   if(error) return NextResponse.json({error:"No se pudo guardar la decisión y su auditoría. Revise el contenido y los permisos."},{status:409,headers});
   if(p.action==="hide"||p.action==="warn"||p.action==="restrict") await avisarSancion(p,(data as {auditId?:string}|null)?.auditId);
   if(p.kind === "professional" || p.kind === "review") await invalidateProfessionalCache();

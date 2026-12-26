@@ -153,11 +153,11 @@ test("the latest 50, in the same order as Supabase", async () => {
 test("every place that changes a conversation says it first, or is already hidden from the copy until it is copied", () => {
   const files = []; const walk = (d) => { for (const f of readdirSync(d)) { const p = `${d}/${f}`; if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(f)) files.push(p); } }; walk("src");
   const writers = files.filter((f) => { const s = readFileSync(f, "utf8"); return /from\("direct_conversations"\)\s*\.(update|insert|upsert|delete)\(|rpc\("send_direct/.test(s); }).sort();
-  assert.deepEqual(writers, ["src/app/api/block/route.ts", "src/app/api/direct-chat/mensaje/route.ts", "src/app/api/direct-chat/route.ts", "src/app/api/jobs/applications/route.ts", "src/lib/direct-chat/envio.ts", "src/lib/projects/project-conversation.ts"], "a new place must call avisarCambio (docs/infra/sin-leer-d1.md)");
+  assert.deepEqual(writers, ["src/app/api/block/route.ts", "src/app/api/direct-chat/mensaje/route.ts", "src/app/api/direct-chat/route.ts", "src/lib/direct-chat/envio.ts", "src/lib/jobs/contar-postulacion.ts", "src/lib/projects/project-conversation.ts"], "a new place must call avisarCambio (docs/infra/sin-leer-d1.md)");
   for (const f of writers.slice(0, 2)) assert.match(readFileSync(f, "utf8"), /writeArea\((\["chat"|"chat")/);
-  for (const f of [writers[2], writers[3], writers[5]]) assert.match(readFileSync(f, "utf8"), /avisarCambio\(/);
+  for (const f of [writers[2], writers[4], writers[5]]) assert.match(readFileSync(f, "utf8"), /avisarCambio\(/);
   assert.deepEqual(files.filter((f) => /\bsendDirectMessage\(/.test(readFileSync(f, "utf8"))).sort(), ["src/app/api/direct-chat/route.ts", "src/lib/direct-chat/envio.ts", "src/lib/projects/project-conversation.ts"]);
-  const apply = readFileSync(writers[3], "utf8"); assert.ok(apply.indexOf("await avisarCambio(") < apply.indexOf('db.rpc("send_direct_message_atomic"') && apply.indexOf("await avisarCambio(") < apply.indexOf('await db.from("direct_conversations").update('));
+  const apply = readFileSync(writers[4], "utf8"); assert.ok(apply.indexOf("await avisarCambio(") < apply.indexOf('db.rpc("send_direct_message_atomic"') && apply.indexOf("await avisarCambio(") < apply.indexOf('await db.from("direct_conversations").update('));
   assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /CHAT_UNREAD_D1: \$\{\{ vars\.CHAT_UNREAD_D1 \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"CHAT_UNREAD_D1"/);
 });
 void SOURCE;

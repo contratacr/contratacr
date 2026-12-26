@@ -9,7 +9,7 @@ import { HOST, bundler, client, d1, migration, part, read, uid } from "./_d1-pri
 const ANA = uid(1), LUIS = uid(2), RITA = uid(3), PRO = uid(80), PRO2 = uid(81);
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `https://${HOST}`, NEXT_PUBLIC_APP_URL: "https://site.test" });
 console.error = console.warn = () => {};
-const app = await bundler({ "@/lib/session/gateway": "const p=async()=>globalThis.__person;export const knownPerson=p,readingPerson=p,livePerson=p;" })(`export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';
+const app = await bundler({ "@/lib/session/gateway": "const p=async()=>globalThis.__person;export const knownPerson=p,readingPerson=p,livePerson=p;export const knownSession=async()=>{const x=await p();return x&&{user:{id:x.id},role:'client',...(x.open?{open:true}:{})}};" })(`export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';
  export * as cuenta from './src/app/api/me/profile/route';export * as ficha from './src/app/api/me/professional/route';export {barAccount} from './src/lib/session/bar-copy';`);
 
 const SCHEMA = async (pg) => {
@@ -63,6 +63,12 @@ test("each person reads only their own, whatever the request says", async () => 
   await on(); as(ANA); const r = await app.cuenta.GET(new Request(`https://site.test/api/me/profile?campos=avatar&id=${LUIS}&userId=${LUIS}`)); assert.deepEqual(await r.json(), { profile: { avatar_url: "https://foto/ana" } }); assert.equal((await get("ficha", "resumen")).professional, null);
   as(LUIS); assert.equal((await get("ficha", "resumen")).professional.id, PRO); as(null); assert.deepEqual((await both()).map((x) => x.status), [401, 401]); assert.deepEqual(s.asked, []);
   assert.equal(await app.barAccount(`${ANA}' or '1'='1`), null);
+});
+
+test("the bar in one question: the same business as before, from the copy or from the database, and only the own", async () => {
+  const ask = async () => { const out = []; for (const id of [ANA, LUIS, RITA]) { as(id); const r = await get("ficha", `barra&id=${LUIS}`); assert.deepEqual(r.professional, (await get("ficha", "resumen")).professional); assert.equal(r.role, "client"); out.push(r); } return out; }, before = await ask();
+  assert.equal(before[1].professional.id, PRO); assert.equal(before[0].professional, null); await on(); assert.deepEqual(await ask(), before); assert.deepEqual(s.asked, []);
+  as(LUIS, false); assert.deepEqual(await get("ficha", "barra"), before[1]); assert.deepEqual(s.asked, ["db:professionals"], "not confirmed in D1: the database"); as(null); assert.equal((await get("ficha", "barra")).status, 401);
 });
 
 test("an account that was not confirmed open and with its second factor is asked about in the database", async () => {

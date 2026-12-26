@@ -113,6 +113,8 @@ export const TABLES:Record<string,Columns>={
  bar_accounts:columns('id:id avatar_url:text professional_id:id business_name:text verification_status:text whole:bool'),
  app_reach:columns('id:id seen_on:date'),
  chat_people:columns('id:id full_name:text avatar_url:text professional_id:id slug:text business_name:text public_business_name_only:bool whatsapp:text seen_on:date whole:bool'),
+ sanctioned_accounts:columns('id:id until:id banned:bool'),
+ held_content:columns('kind:text id:id'),
  // Private: direct messages. Who may read them is decided by the route (lib/direct-chat/copia.ts). voice_key and the paths in
  // attachment_urls only name a file; no file is copied.
  direct_conversations:columns(`id:id client_id:id professional_id:id professional_profile_id:id booking_id:id project_id:id proposal_id:id subject:text status:text last_message:text last_message_at:id
@@ -160,7 +162,7 @@ export const TABLES:Record<string,Columns>={
  * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent.
  * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
-export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>};
+export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>};
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
@@ -170,6 +172,13 @@ export const LED:Partial<Record<Area,Led>>={
   keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction']}},
  // The notices of the people D1 is first for (lib/notifications/primero-d1.ts). The hour is in the key: a chat with another message is another notice (806).
  avisos:{apply:'area_apply',shared:true,take:50,born:true,tables:{notifications:['user_id','id','created_at']}},
+ // Only sending or correcting a proposal, choosing one (lib/projects/propuesta-primero.ts), closing or archiving a request (cerrar-primero.ts), and correcting it (editar-primero.ts). Its queue is by request, not by person: whoever closes one or chooses
+ // waits for all of its proposals.
+ solicitudes:{apply:'area_apply',shared:true,tables:{projects:['id'],proposals:['project_id','professional_id']},
+  // What the person did, and the revision they saw (`cerrar:<id>:<revision>`): Supabase takes only that from the row.
+  carry:{projects:"select json_object('act',substr(x.id,1,instr(x.id,':')-1),'seen',substr(x.id,instr(x.id,':')+38)) from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"}},
+ // Only applying (lib/jobs/postular-primero.ts), and pausing or closing a job (cerrar-primero.ts). Its queue is by job: whoever closes one waits for its applications. The documents are named apart, never copied.
+ empleos:{apply:'area_apply',shared:true,tables:{job_posts:['id'],job_applications:['job_id','applicant_id']},carry:{job_applications:"select json_object('papers',json_extract(x.data,'$.papers')) from application_tells x where x.job_id=t.job_id and x.applicant_id=t.applicant_id"}},
  // The lists of businesses that are not shared. Sharing, and saving a vehicle or a property, are written in Supabase (docs/infra/guardados-d1.md, section 7).
  guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']}},
 };

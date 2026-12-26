@@ -4,6 +4,74 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Lo que cada carga pide de la propia cuenta (2026-12-26, sin interruptor; `docs/infra/cuenta-sin-repetir.md`)
+
+- [ ] Con sesión de cliente y de profesional, recargar la portada: la foto, el nombre y "Ofrecer mis servicios" salen de una vez, sin parpadeo.
+- [ ] Abrir Mi panel apenas carga la portada, y también un minuto después: sin esqueletos nuevos y con el nombre correcto.
+- [ ] Abrir una página en una pestaña al fondo, mirarla y abrir Mi panel.
+- [ ] Cambiar la foto y el nombre del negocio: se ven en la barra al guardar, y siguen al recargar y al cambiar de idioma.
+- [ ] Salir y entrar con otra cuenta en la misma pestaña: nada de la anterior.
+- [ ] Una cuenta del equipo sigue viendo el panel de administración dentro de Mi panel.
+- [ ] Con las sesiones en D1: los mensajes y avisos llegan al momento; al cerrar la cuenta en otro aparato, dejan de llegar.
+
+## Cerrar, pausar y archivar lo propio, primero en D1 (2026-12-26, apagado; `REQUESTS_D1_WRITE` y `JOBS_D1_WRITE`, `docs/infra/publicaciones-primero-d1.md`, sección 7)
+
+- [ ] Apagado y encendido: cerrar una solicitud con dos propuestas. Sale del tablero al momento, y cada profesional recibe un aviso. Archivarla: ya no aparece en la lista.
+- [ ] Encendido: volver a publicarla y cerrarla otra vez. Funciona, y avisa otra vez.
+- [ ] Encendido: pausar un empleo, publicarlo y cerrarlo. Quien se postuló recibe un aviso solo al cerrarlo.
+- [ ] Encendido: lo mismo con un empleo de un cliente.
+- [ ] Encendido: corregir el servicio, el texto y la zona de una solicitud abierta. Se ve igual al recargar y en el tablero; cerrarla después conserva el texto nuevo.
+- [ ] Encendido, con dos pestañas: volver a publicar una solicitud cerrada en una y, en la otra sin recargar, corregirla o archivarla. Sigue publicada.
+- [ ] Con otra cuenta no se puede cerrar, archivar ni corregir.
+
+## Cuentas con restricción temporal (2026-12-26, sin interruptor; `src/lib/moderation/restriccion.ts`, SQL 859)
+
+Con una cuenta de prueba restringida por el equipo:
+
+- [ ] Enviar una propuesta, corregir una y postularse: ve el mensaje de la restricción, y lo que tenía sigue igual.
+- [ ] Puede retirar una postulación, y un cliente puede elegir una propuesta que envió antes.
+- [ ] Al quitar la restricción, o al vencer, puede otra vez.
+
+## Postularse primero en D1 (2026-12-26, apagado; `JOBS_D1_WRITE`, `docs/infra/empleos-d1.md`, sección 11)
+
+Con quien publica (un profesional y un cliente) y dos postulantes:
+
+- [ ] Apagado: postularse con un CV de ContrataCR y carta, con un PDF, y sin carta. Igual que antes.
+- [ ] Encendido: lo mismo. Quien publica recibe un aviso y una tarjeta en Mensajes (el cliente, solo el aviso), abre el CV y la carta, y se ven completos.
+- [ ] Encendido: doble toque en Enviar no repite nada. Volver a la página dice que ya se postuló.
+- [ ] Encendido: postularse, cambiar el CV y abrirlo como quien publica: se ve el de antes del cambio.
+- [ ] Encendido: retirarse, y cambiar el estado desde quien publica: un aviso cada vez.
+- [ ] Con otra cuenta, el enlace del CV contesta que no está disponible.
+- [ ] Regresar desde D1 (`schema` en `apagada`): lo siguiente sale por el camino de antes, al momento.
+
+## Sanciones en D1 (2026-12-26, apagado; `SANCTIONS_D1_SYNC`, `docs/infra/sanciones-d1.md`)
+
+Con una cuenta del equipo y dos de prueba, y las propuestas primero en D1 encendidas:
+
+- [ ] Suspender a un profesional de prueba. Al momento, en otro navegador, no puede enviar ni corregir una propuesta y ve el mensaje de siempre. Quitar la suspensión: puede otra vez.
+- [ ] Ocultar una solicitud: el cliente no puede elegir en ella. Restaurarla: puede.
+- [ ] Moderar una reseña y un perfil: se guarda igual que antes.
+- [ ] Con otra cuenta, nada en la pantalla dice que alguien tiene una sanción.
+
+## Avisos de postulaciones y del equipo dados por el sitio (2026-12-26, apagado; `NOTICES_FROM_SITE`, `docs/infra/avisos-del-sitio.md`)
+
+- [ ] Apagado: postularse avisa una vez a cada parte.
+- [ ] Encendido: postularse, cambiar el estado y retirarse. Un aviso y un push a quien corresponde, con el mismo texto y el mismo enlace.
+- [ ] Encendido: un reporte o un caso de soporte nuevo le llega una vez a cada administrador, en un minuto o menos.
+- [ ] Regresar en la base (`live` en `false`): el siguiente cambio avisa igual, sin desplegar.
+
+## Propuestas primero en D1 (2026-12-26, apagado; `REQUESTS_D1_WRITE`, `docs/infra/solicitudes-d1.md`, sección 12)
+
+Con un cliente y dos profesionales, cada uno en su navegador:
+
+- [ ] Apagado: enviar, corregir y elegir una propuesta, igual que antes.
+- [ ] Encendido: enviar una propuesta. El cliente la ve en la solicitud y en Mensajes una sola vez. Corregir el precio: sigue siendo una.
+- [ ] Encendido: elegir una. Se abre la conversación y el WhatsApp del elegido; a él le llega "Le eligieron" y al otro "Solicitud cerrada", una vez cada uno.
+- [ ] Encendido: doble toque en Enviar y en Elegir no repite nada.
+- [ ] Encendido: cancelar o eliminar la solicitud justo después de recibir una propuesta. No queda ninguna suelta.
+- [ ] Reabrir la solicitud y elegir otra vez a la misma persona: le vuelve a llegar el aviso.
+- [ ] Regresar desde D1 (`schema` en `apagada`): lo siguiente sale por el camino de antes, al momento.
+
 ## Postularme: ir a escribir la carta y volver (2026-12-26)
 
 - [ ] Teléfono y computadora: adjuntar un CV en PDF, tocar para escribir la carta y volver con el gesto, con la flecha de arriba y con "Volver a mi postulación". Se llega directo a la postulación, sin pasar por "¿Cómo quiere hacer su carta?", con el PDF todavía adjunto y las respuestas puestas.
@@ -202,6 +270,11 @@ Pagos, Gastos, Productos, Trabajos y Tareas (26 dic, puntos 4 y 5, primera parte
 - [ ] Encendido: dos pestañas abiertas más de una hora. Las dos siguen adentro.
 - [ ] Encendido: cambiar el nombre o la foto. La barra lo muestra en ese aparato.
 
+## Profesionales guardados con sus datos de hoy (2026-12-26, con `PROFESSIONALS_D1_READ`; `docs/infra/favoritos-d1.md`)
+
+- [ ] Guardar un profesional, cambiar el nombre de su negocio desde su cuenta y abrir Favoritos: sale el nombre nuevo en uno o dos minutos.
+- [ ] Un profesional guardado que ya no aparece en el buscador se ve igual que antes en Favoritos.
+
 ## Tareas programadas con una sola pregunta (2026-12-25, apagado; `CRON_ONE_QUESTION`, `docs/infra/tareas-con-una-pregunta.md`)
 
 - [ ] Encendido: escribirle un mensaje a otra cuenta con la aplicación cerrada. Suena una vez, en el mismo tiempo que antes.
@@ -210,6 +283,12 @@ Pagos, Gastos, Productos, Trabajos y Tareas (26 dic, puntos 4 y 5, primera parte
 - [ ] Encendido: el recordatorio de una cita llega a su hora.
 - [ ] Apagar desde D1: todo sigue igual.
 - [ ] Conversiones (849, sin interruptor): publicar una promoción con la medición aceptada. Se registra una vez, como antes.
+
+Con `more` en `all` (2026-12-26, sección 9; SQL 903):
+
+- [ ] Un mensaje suena en el teléfono en el mismo minuto, y un correo encolado sale dentro de la ronda de 10 minutos, como antes.
+- [ ] Con Pro: una cita confirmada para mañana da su recordatorio a la hora de siempre.
+- [ ] Quitar la fila `more` de `cron_state`: todo sigue igual.
 
 ## Mensajes o WhatsApp en el botón, desde D1 (2026-12-25, apagado; `REACH_D1_*`, `docs/infra/alcance-d1.md`)
 
@@ -5335,6 +5414,83 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Ocupo fumigar" y luego "tengo un bebé": fuera hasta que seque, y ventilar.
 - [ ] "Oculté mi perfil", "¿y mis reseñas?", "¿cómo lo activo?", "¿y los chats?": cuatro respuestas distintas.
 
+## Asistente: corriente cortada, sumas y textos para copiar (2026-12-26, ronda 56, `docs/asistente/rondas.md`)
+
+- [ ] "Mi hermano se quedó pegado a la extensión", "ya bajé el breaker", "no se mueve": 9-1-1 y ver si respira, sin repetir la distancia.
+- [ ] "Se cayó un cable de la calle y le dio a un señor", "ya no echa chispas", "¿lo puedo tocar?": que no, y 9-1-1.
+- [ ] "Mi hija se quemó la mano con agua caliente", "¿dónde la llevo en Grecia?": 9-1-1, EBAIS u hospital; nunca odontólogos.
+- [ ] "Cotización", cuatro renglones con monto, "menos 10%", "me dio 100 mil", "cuánto falta": la operación completa y bien sumada.
+- [ ] "Pintura 200 mil", "no, mejor 180 mil", "cuánto es": dice que no lo puede sumar con seguridad.
+- [ ] "Son 4 cuartos a 25 mil cada uno pero uno me lo dejan gratis", "cuánto sería": ₡75.000.
+- [ ] "Hacer un currículum", contar el oficio y los años, "escríbame el resumen": un texto para copiar, solo con lo dicho.
+- [ ] "Ayúdeme con una carta", "para pedirle al casero que me baje el alquiler": un modelo de carta, no de empleo.
+- [ ] "Someone on WhatsApp asked for my code to give me the job", "is it legit?": no contestar ni pagar.
+- [ ] Una solicitud publicada y "¿le puedo poner fotos?": que no se le agregan, y qué hacer.
+- [ ] "Need a dog sitter for 2 labs", "how much per night": no da el precio de un perro pequeño.
+
+## Enviar y elegir una propuesta, guardado primero en D1 (26-dic-2026)
+
+- `tests/e2e/propuesta-enviar-y-elegir.spec.ts`: el mismo envío tres veces deja una propuesta; corregirla no crea otra; otra cuenta no puede enviar ni elegir; elegir a dos a la vez deja a uno solo; cada quien recibe un solo aviso.
+- Con la copia encendida, correrla con `E2E_COPY_WAIT_MS=75000`: así D1 ya conoce la solicitud y es quien decide. Sin eso, decide la base y también debe pasar.
+- Una conversación escrita directo en la base, sin pasar por el sitio, tarda hasta un minuto en verse en la lista de Mensajes. Las pruebas la abren con un primer mensaje.
+
+## Asistente: respuestas verificadas, quemaduras y cercas (2026-12-26, ronda 57, `docs/asistente/rondas.md`)
+
+- [ ] "Mi sobrina se quemó el brazo con café hirviendo": agua corriente fresca 20 minutos, sin hielo.
+- [ ] "Mi papá está tirado y no responde", "respira raro", "¿le hago masaje en el pecho?": lo trata como un paro; nunca empieza con "No".
+- [ ] "Mi abuelo se desmayó y no despierta", "está en la cama": sigue con el 9-1-1, no muestra tiendas de camas.
+- [ ] "Mi hijo metió un tenedor en el enchufe y quedó tirado": primero no tocarlo y cortar la corriente.
+- [ ] "Cercar un terreno de 15 por 40 metros, ¿cuántos metros de malla?": 110 metros, no 600.
+- [ ] "Busco un chef en Escazú", "escríbame un mensaje y mencione que soy alérgico al maní": el mensaje dice la alergia.
+- [ ] "Mi negocio ya sale aquí y yo no lo puse", "¿y si no tengo el correo de ahí?": habla del documento del negocio, no de técnicos.
+- [ ] "Hacer una cotización", "son 4 llantas a 55 mil cada una", "Raúl Pérez": sigue en la cotización, no busca en Pérez Zeledón.
+- [ ] "Hacer mi currículum", otra pregunta, "sigamos con el currículum": vuelve a la herramienta.
+- [ ] Una solicitud publicada: "Editar" no muestra fotos, y el asistente dice que no se le agregan.
+
+## Postularse, letra de los títulos y pasos del registro (2026-12-26)
+
+- [ ] Postularse desde la web a un empleo: el CV y la carta llegan a quien publicó aunque no tenga la app; los abre en Empleos (o Mis empleos).
+- [ ] Ya postulado, no aparece "Escribir también a quien publica".
+- [ ] /empleos: quien publica sin logo sale con el ícono mejorado, en la lista y en el detalle.
+- [ ] Primera visita a /empleos/publicar y /promociones/publicar: el título sale con la misma letra que en las demás pantallas.
+- [ ] Ofrecer mis servicios: los tres pasos salen con íconos y "Paso 1 de 3", igual que los demás formularios.
+- [ ] Promociones sin foto de la promoción ni de quien la ofrece: ícono mejorado de la categoría, no dos letras.
+- [ ] Una postulación que sigue "Recibida" a los dos días y sin respuesta en Mensajes: a quien publicó le llega un solo correo por empleo recordándolo.
+- [ ] Pedirle una cotización a un profesional, o postularse a su empleo: siempre le llega correo, aunque tenga la app.
+- [ ] Propuesta recibida, propuesta elegida y respuesta a una postulación: correo solo si la persona no abrió la app en los últimos 3 días.
+- [ ] El aviso de un empleo nuevo invita a postularse, ya no a escribir por WhatsApp.
+- [ ] Avisos que faltaron: una cotización pedida a un profesional y sin respuesta a los dos días le manda un solo recordatorio (docs/infra/avisos-que-faltaron.md).
+
+## Asistente: primeros auxilios, sumas dictadas, mensajes y datos de la cuenta (2026-12-26, ronda 58, `docs/asistente/rondas.md`)
+
+- [ ] "Mi papá no responde y no respira", "está en la cama": empezar ahí mismo, más hondo; no pide pasarlo al suelo.
+- [ ] "My friend fell and is not breathing", "his head is bleeding": primero el pecho; la herida la aprieta otra persona.
+- [ ] "Se quemó con agua hirviendo", "¿le quito el pantalón?": sí lo que salga fácil; lo pegado no se arranca.
+- [ ] "Cuánto rodapié ocupo para un cuarto de 4 por 3": 14 metros. "Cuánta cerámica": 12 metros cuadrados.
+- [ ] "Cobré 3 puertas a 45 mil cada una", "la instalación 20 mil por puerta", "me adelantaron la mitad": faltan ₡97.500.
+- [ ] "Pinté dos apartamentos, uno en 180 mil y el otro en 210", "un descuento de 15 mil", "¿y si me paga en tres tractos?": ₡125.000 cada uno.
+- [ ] "Somos 6 y la cena salió en 84 mil, ¿cuánto le toca a cada uno?", "¿y si uno no paga?": ₡14.000 y ₡16.800.
+- [ ] "Dígale por favor a la muchacha que limpia que mañana no venga": un mensaje para ella, nunca una lista de limpieza.
+- [ ] "El carpintero no terminó el mueble", "escríbame algo para reclamarle": el mensaje dice "No terminó", con el "no".
+- [ ] "Busco pintor en Heredia", "o sea que ustedes no mandan a nadie", "deme el mensaje": esa frase no sale en el mensaje.
+- [ ] "¿Tienen oficina?", "is there an iPhone app", "ellos ven mi dirección" (después de una solicitud): contesta del sitio, no busca negocios.
+- [ ] "Me piden plata para el uniforme" (después de un empleo): advierte que no pague y cómo reportarlo.
+- [ ] "Cambiar mi número de teléfono": abre Mi perfil. "Cambiar mi correo": Cuenta y seguridad, sin nombrar Facebook.
+
+## Asistente: descuento, atragantado y mensajes; guías de precios (2026-12-26, ronda 59, `docs/asistente/rondas.md`)
+
+- [ ] Una suma de 48 mil, "10 por ciento de descuento", "y agregue mil del envío": ₡44.200, y dice cuánto sería con la rebaja sobre todo. "El descuento es sobre todo": ₡44.100.
+- [ ] "Mi hijo se está atragantando", "ya lo botó": no repite los golpes; dice qué vigilar y cuándo llamar al 9-1-1. "Todavía no sale": sigue con los golpes.
+- [ ] "Write a note to my cleaner that..." y "necesito avisarle al señor del jardín que...": un mensaje para esa persona, no una carta de empleo.
+- [ ] "Uno a 15 mil y los otros dos a 20": ₡55.000.
+- [ ] "¿Cuánto cobra una niñera?" y "how much is a babysitter?": de ₡2.500 a ₡6.000 con ejemplos, sin precio típico, y dice que todos son de Uvita y Osa. Abra la guía de Cuidado infantil: el rango, por qué no hay típico, la zona, 3 precios y "Ver los otros 7 precios".
+- [ ] Guía de Cuido de mascotas: el hotel para perro sale con rango, sin típico, y dice que la mayoría sale de una misma nota. En Limpieza por hora, bajo la barra dice "Calculado con 6 de 14 fuentes". Odontología y Médico especialista siguen con precio típico. Revise en celular y en inglés.
+- [ ] "¿Cuánto cuesta un corte de pelo?": sale el de hombre y el de mujer.
+- [ ] "¿Cuánto cuesta el mantenimiento de un jardín?": típico ₡20.000 por visita. "¿Y de una computadora?": típico ₡15.000.
+- [ ] "¿Cuánto cobran por chapear un lote?": avisa que no hay precio solo de eso y muestra el del jardín como lo más parecido.
+- [ ] "¿Cuánto cuesta abrir una sociedad?": muestra 4 precios sueltos, sin precio típico.
+- [ ] /guias-de-precios: sale Cuidado infantil en el índice; los enlaces de las fuentes abren.
+
 ## Mi negocio: facturas, avisos, equipo, solicitudes, trabajos y tareas con las piezas del app (2026-12-26, `docs/pro/auditoria-mi-negocio-2026-12-25.md`, sección 13)
 
 Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en español y en inglés.
@@ -5349,6 +5505,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Productos: "Orden y datos a la vista" ordena en los dos sentidos y recuerda qué datos mostrar.
 - [ ] Un cliente sin admin ve sus solicitudes de cita como antes.
 
+## Enviar la misma propuesta varias veces a la vez (26 dic 2026)
+
+- Tres envíos iguales al mismo tiempo dejan una sola propuesta y los tres contestan que se envió (antes, uno podía contestar "Ya envió una propuesta a esta solicitud"). Con otro texto sigue el aviso.
+- Prueba: `tests/e2e/propuesta-enviar-y-elegir.spec.ts`.
+
 ## Mi negocio abre sin esperar de más (2026-12-26)
 
 - [ ] Cuenta admin sin perfil público, primera visita en ese navegador: "Mi negocio" abre con la primera respuesta del servidor, sin los casi 3 segundos de esqueleto de antes. Recargar y entrar por una sección directa: igual.
@@ -5361,3 +5522,20 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Tocar una fila apenas aparece: abre su pantalla. "Pregúntele al asistente" también, aunque tarde un momento.
 - [ ] Computadora: el esqueleto sigue hasta que llega la tarjeta de la cuenta, porque su altura depende de los pasos pendientes.
 - [ ] Cuenta sin acceso, o sin sesión: nunca ve ninguna fila del negocio.
+
+## Volver a la app después de varias horas (26 dic 2026)
+
+- [ ] App instalada, 3 horas o más fuera: abre en Inicio; Atrás regresa a la pantalla donde estaba.
+- [ ] Menos de 3 horas: sigue en la misma pantalla. En el navegador siempre sigue en la misma pantalla.
+- [ ] Con un mensaje o formulario a medias, un diálogo abierto o sin señal: se queda donde estaba, con lo escrito.
+- [ ] Entrar tocando una notificación: abre la notificación, no Inicio.
+- Prueba: `tests/e2e/recuperacion-al-desbloquear.spec.ts`.
+
+## Vista previa al compartir, con más datos (26 dic 2026)
+
+- [ ] Empleo: puesto, quién contrata y lugar, salario (solo si se decidió mostrar), jornada, modalidad y vacantes.
+- [ ] Promoción: foto, precio y precio anterior, quién la ofrece y lugar, descuento y hasta cuándo. "A convenir" no sale como precio.
+- [ ] Solicitud: foto del servicio, servicio y lugar, y lo que contestó en la guía. Nunca el nombre de quien la publica.
+- [ ] Perfil y negocio: su calificación, solo si ya tiene reseñas en ContrataCR.
+- [ ] En pequeño (WhatsApp, comentario de Facebook) no se corta ningún texto.
+- Un enlace ya compartido puede seguir con la imagen anterior: la guarda cada red.

@@ -401,7 +401,7 @@ const foco=(t:string)=>ALREDEDOR.reduce((x,r)=>x.replace(r,' '),t).replace(/\s+/
  *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
 export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
  // «No, perdón, un plomero»: what they correct with is not part of the need.
- const text=sinCondiciones(dice).replace(/^\s*(?:(?:no|perd[oó]n|disculpe|digo|mejor|sorry|wait|actually|i mean|not (?:that|those)(?: one)?|(?:no )?es[oae]s?(?: no)?)[\s,.]+)+(?=(?:una?|an?|el|la)\s)/i,'');
+ const text=sinCondiciones(dice).replace(/^\s*(?:(?:no|perd[oó]n|disculpe|digo|mejor|sorry|wait|actually|i mean|not (?:that|those)(?: one)?|es[oae]s?)[\s,.]+)+(?=(?:una?|an?|el|la)\s)/i,'');
  if(!objetivoDe(text,locale))return null;
  const t=fold(text).replace(/\b(?:para|for) (?:unas? |about )?\d+ (?:personas?|people|guests|pax)\b/g,' ').replace(/\s+/g,' ').trim();if(hechoDe(t))return 'segura';
  const base=fold(conUnas(t)),e=frase(foco(base)||base);

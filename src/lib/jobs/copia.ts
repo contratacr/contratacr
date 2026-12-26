@@ -25,6 +25,8 @@ export async function puedeVerSusEmpleos(supabase: SupabaseClient, userId: strin
   return !empleosEnCopia() || cuentaPuedeLeerCopias(supabase, userId);
 }
 
+/** An application that D1 saved first reaches whoever publishes when the database has it, with its documents. */
+const EN_CAMINO = () => process.env.JOBS_D1_WRITE ? " and not exists(select 1 from pending_writes w where w.area='empleos' and w.k=json_array('job_applications',a.job_id,a.applicant_id))" : "";
 const APPLICATION = ["id", "status", "created_at", "note", "answers", "cv_source", "letter_source", "conversation_id"] as const;
 
 /** Rows by id, a hundred at a time (they travel in the address). Throws when one read fails. */
@@ -50,7 +52,7 @@ export async function empleosDeLaCopia(supabase: SupabaseClient, owner: Employer
   const wanted = columns.split(",").map((c) => c.trim());
   const rows = await queryArea("empleos", "own jobs", [
     { sql: `select ${wanted.join(",")} from job_posts where ${column}=?1 order by created_at desc`, args: [id] },
-    { sql: `select ${APPLICATION.map((c) => `a.${c}`).join(",")},a.job_id,a.applicant_id from job_applications a join job_posts j on j.id=a.job_id where j.${column}=?1 order by a.created_at desc`, args: [id] },
+    { sql: `select ${APPLICATION.map((c) => `a.${c}`).join(",")},a.job_id,a.applicant_id from job_applications a join job_posts j on j.id=a.job_id where j.${column}=?1${EN_CAMINO()} order by a.created_at desc`, args: [id] },
   ]);
   if (!rows) return null;
   const { decodeRow } = await import("@/lib/data-d1/tables"), [jobs, applications] = rows;

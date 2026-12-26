@@ -42,6 +42,10 @@ const base = await (async () => {
    create function dir_sync_places(p_slugs text[]) returns jsonb language sql as $$ select '{"places":[],"sectionNames":[]}'::jsonb $$;`);
   await pg.exec("grant all on all tables in schema public to service_role;grant all on all sequences in schema public to service_role;grant execute on function area_sync_pending(text[]) to service_role;");
   await pg.exec(migration("847") + migration("849"));
+  // What 857 and 903 add. Of Pro, only what the question looks at: a reminder is due for fifteen minutes (772), and the hours of the digest (402).
+  await pg.exec(`create table notice_dues(next_at timestamptz);create table cita(at timestamptz);create function pro_appointment_reminder_due(p_as_of timestamptz,p_request uuid default null,p_recipient uuid default null) returns table(due_at timestamptz) language sql stable as $$ select at from cita where at<=p_as_of and p_as_of<at+interval '15 minutes' $$;
+   create table pro_notification_schedule(owner_id uuid,person_id uuid,digest_frequency text,digest_hour integer,digest_weekday integer);grant all on notice_dues,cita,pro_notification_schedule to service_role;`);
+  await pg.exec(migration("903"));
   await pg.exec(`insert into profiles(id,email) values('${ANA}','ana@correo.cr');insert into user_push_tokens(id,user_id,token,platform,transport,is_active) values('${PHONE}','${ANA}','token-inventado-de-ana','android','fcm',true);`);
   const dump = await pg.dumpDataDir("none"); await pg.close(); return dump;
 })();
@@ -60,6 +64,8 @@ const database = () => {
 const minute = (at = realNow() + offset) => app.worker.scheduled({ scheduledTime: at }, env, { waitUntil() {} });
 /** A minute of the day in which neither the digest nor the reminders look (they do at 5 past, and every five). */
 const QUIET_MINUTE = Date.UTC(2026, 11, 26, 2, 2);
+/** The reminders look every five minutes, the digest at five past: four in the afternoon in UTC is ten in the morning here. */
+const BOTH = Date.UTC(2026, 11, 26, 16, 5), REMINDERS = Date.UTC(2026, 11, 26, 16, 10);
 const call = (route, secret = SECRET) => app[route](new Request(`https://contratacr.com/api/internal/${route}/drain`, { method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" }, body: "{}" }));
 const during = async (work) => { s.asked.length = 0; await work(); return s.asked.map((x) => x.replace(/^db:/, "")); };
 const state = { datos: (area, k) => s.datos.sql.prepare("select v from copy_state where area=? and k=?").get(area, k)?.v, of: (t, k) => s.dir.sql.prepare(`select v from ${t} where k=?`).get(k)?.v };
@@ -86,7 +92,7 @@ beforeEach(async () => {
     NEXT_INC_CACHE_R2_BUCKET: { get: async (k) => (s.r2.has(k) ? { json: async () => JSON.parse(s.r2.get(k)) } : null), put: async (k, v) => { s.r2.set(k, v); } }, ...Object.fromEntries(COPIES.map((k) => [k, "1"])) };
   process.env.CRON_ONE_QUESTION = "1"; globalThis.__d1 = s.datos; globalThis.__db = database();
   globalThis.__phone = async (m) => { const responses = m.tokens.map(() => s.phone()); if (responses[0].success) s.rung.push(m.data?.notification_id ?? m.notification?.title); return { responses }; };
-  globalThis.__site = async (r) => { const p = new URL(r.url).pathname; if (p.includes("/push/")) return app.push(r); s.asked.push(p.includes("digest") ? "pro_notification_digest_tick" : "pro_appointment_reminders_run"); await s.tick?.(); return Response.json({ ok: true }); };
+  globalThis.__site = async (r) => { const p = new URL(r.url).pathname; for (const x of ["push", "email", "meta"]) if (p.includes(`/${x}/`)) return app[x](r); s.asked.push(p.includes("digest") ? "pro_notification_digest_tick" : "pro_appointment_reminders_run"); await s.tick?.(); return Response.json({ ok: true }); };
   const site = client(s, "cron", null);
   globalThis.fetch = async (url, o) => {
     const name = String(url).split("/").at(-1).split("?")[0];
@@ -296,6 +302,59 @@ test("undoing 847 leaves every job as before", async () => {
   assert.equal((await many("select count(*)::int n from pg_proc where proname='cron_pending'"))[0].n, 0); await s.pg.exec(migration("847"));
 });
 
+test("`more`: the jobs of the calendar run only with something to do, and their notices still leave in that minute", async () => {
+  // Without it, as before.
+  assert.deepEqual((await during(() => minute(BOTH))).sort(), ["claim_notification_push_outbox", "cron_pending", "pro_appointment_reminders_run", "pro_notification_digest_tick"]);
+  cron("more", "all"); assert.deepEqual(await during(() => minute(BOTH)), ["cron_pending"]); assert.deepEqual(await during(() => minute(REMINDERS)), ["cron_pending"]);
+  await s.pg.exec("insert into cita values(now()-interval '14 minutes')"); s.tick = () => notice(30); const asked = await during(() => minute(REMINDERS)); assert.ok(asked.includes("pro_appointment_reminders_run")); assert.equal(s.rung.length, 1, "in the same minute"); s.tick = null;
+  // In a minute that is not theirs, nobody asks about them.
+  assert.deepEqual(await during(() => minute(QUIET_MINUTE)), ["cron_pending"]);
+  const here = "(clock_timestamp() at time zone 'America/Costa_Rica')"; await s.pg.exec("delete from cita");
+  for (const [f, h, d, yes] of [["daily", 0, 0, true], ["off", 0, 0, false], ["daily", 1, 0, false], ["weekly", 0, 0, true], ["weekly", 0, 1, false]]) {
+    await s.pg.exec(`delete from pro_notification_schedule;insert into pro_notification_schedule select null,null,'${f}',mod(extract(hour from ${here})::int+${h},24),mod(extract(isodow from ${here})::int-1+${d},7)+1`);
+    assert.equal((await during(() => minute(BOTH))).includes("pro_notification_digest_tick"), yes, `${f} ${h} ${d}`);
+  }
+  // Due in a few seconds, gone in a few seconds, and what cannot be known.
+  const ask = async () => (await many("select cron_pending(p_queues=>'{reminders,digest}') j"))[0].j; for (const [at, yes] of [["now()+interval '8 seconds'", true], ["now()+interval '1 minute'", false], ["now()-interval '895 seconds'", true], ["now()-interval '901 seconds'", false]]) { await s.pg.exec(`delete from cita;insert into cita values(${at})`); assert.equal((await ask()).reminders, yes, at); }
+  await s.pg.exec("drop function pro_appointment_reminder_due(timestamptz,uuid,uuid);drop table pro_notification_schedule"); assert.deepEqual(await ask(), { reminders: true, digest: true });
+});
+
+/** Queued a while ago: the route reads the real clock, which `offset` does not move. */
+const mailed = (key) => mail(key, `update email_deliveries set available_at=now()-interval '3 hours' where event_key='${key}'`);
+test("`more`: the rounds of GitHub ask nothing after a quiet minute, and what arrives later does not wait for the next one", async () => {
+  const round = async () => { for (const r of ["push", "email", "meta"]) assert.equal((await call(r)).status, 200, r); }; cron("whole:push", realNow());
+  assert.deepEqual((await during(round)).sort(), ["claim_notification_push_outbox", "cron_pending", "cron_pending"], "without it, as before");
+  cron("more", "all"); assert.equal((await during(round)).length, 3, "no minute has said anything yet"); await minute(QUIET_MINUTE); assert.deepEqual(await during(round), []);
+  // Just after that answer: the push as always, with its minute; the e-mail and the conversion, with the same one, and once.
+  await notice(31); await mailed("late"); await conversion("late"); assert.deepEqual(await during(round), []); assert.deepEqual([s.rung.length, s.mails.length, s.sold.length], [0, 0, 0]);
+  offset += 60_000; await minute(QUIET_MINUTE); assert.deepEqual([s.rung.length, s.mails.length, s.sold.length], [1, 1, 1]);
+  // From then on they wait for their round, as always: the minute does not take over the work of the rounds.
+  await mailed("next"); offset += 60_000; await minute(QUIET_MINUTE); assert.equal(s.mails.length, 1); await round(); assert.deepEqual(s.mails, ["late", "next"]);
+  // Two minutes at once: once.
+  await minute(QUIET_MINUTE); await round(); await mailed("both"); await Promise.all([minute(QUIET_MINUTE), minute(QUIET_MINUTE)]); assert.deepEqual(s.mails, ["late", "next", "both"]);
+});
+
+test("`more`: with the minute stopped, the second way does everything; and once an hour, always", async () => {
+  cron("more", "all"); for (const t of ["push", "email", "meta"]) cron(`whole:${t}`, realNow()); await minute(QUIET_MINUTE); await notice(32); await mailed("stopped");
+  offset = 89_000; await call("push"); assert.equal(s.rung.length, 0); offset = 91_000; await call("push"); await call("email"); assert.deepEqual([s.rung.length, s.mails.length], [1, 1]);
+  // The minute says no by mistake for a whole hour.
+  s.broken = (x) => (x === "cron_pending" ? Response.json({ push: false, email: false, meta: false, reminders: false, digest: false, areas: [], professionals: false, directory: false }) : null); cron("whole:minute", realNow() + 50 * 60_000); offset = 54 * 60_000; await minute(QUIET_MINUTE); await notice(33); await mailed("hour"); await call("push"); await call("email"); assert.deepEqual([s.rung.length, s.mails.length], [1, 1]);
+  offset = 56 * 60_000; await minute(QUIET_MINUTE); await call("push"); await call("email"); assert.deepEqual([s.rung.length, s.mails.length], [2, 2]); s.broken = () => null;
+  // A late round that fails is not lost; and a Worker that does not send the pushes never answers for them.
+  await minute(QUIET_MINUTE); await call("email"); await mailed("fails"); const site = globalThis.__site; globalThis.__site = async (r) => (r.url.includes("/email/") ? new Response("", { status: 500 }) : site(r)); await minute(QUIET_MINUTE); globalThis.__site = site; assert.equal(s.mails.length, 2); await call("email"); assert.equal(s.mails.at(-1), "fails");
+  s.datos.sql.exec("delete from cron_state where k='calm'"); env.NEXT_PUBLIC_APP_URL = "https://test.contratacr.com"; await minute(QUIET_MINUTE); assert.equal(s.datos.sql.prepare("select count(*) n from cron_state where k='calm'").get().n, 0);
+});
+
+test("`more`: nothing is skipped with an answer that is not clear, without its SQL, or for whoever has no secret", async () => {
+  cron("more", "all"); cron("whole:push", realNow()); for (const bad of ["no", "{}", '{"at":"x","no":["push"]}', `{"at":${realNow() + 1e9},"no":["push"]}`]) { cron("calm", bad); assert.ok((await during(() => call("push"))).includes("claim_notification_push_outbox"), bad); }
+  await minute(QUIET_MINUTE); for (const r of ["push", "email", "meta"]) assert.equal((await call(r, "otro")).status, 401);
+  // Going back in D1, at once.
+  s.datos.sql.exec("delete from cron_state where k='more'"); assert.ok((await during(() => call("push"))).includes("claim_notification_push_outbox")); cron("more", "all"); cron("scope", "off"); assert.ok((await during(() => call("push"))).includes("claim_notification_push_outbox")); cron("scope", "all");
+  await s.pg.exec(read("docs/infra/rollback/903_cron_question_calendar.sql")); await notice(34); const asked = await during(() => minute(BOTH)); for (const x of ["pro_appointment_reminders_run", "pro_notification_digest_tick", ...ALWAYS]) assert.ok(asked.includes(x), x); assert.equal(s.rung.length, 1);
+  assert.ok(migration("857").includes((await many("select prosrc from pg_proc where proname='cron_pending'"))[0].prosrc)); cron("more", "off"); assert.deepEqual(await during(() => minute(QUIET_MINUTE)), ["cron_pending"]);
+  for (const role of ["anon", "authenticated"]) { await s.pg.exec(migration("903")); await s.pg.exec(`set role ${role}`); await assert.rejects(many("select cron_pending(p_queues=>'{reminders}')"), /permission denied for function cron_pending/); await s.pg.exec("reset role"); }
+});
+
 /** Every request to Supabase of the scheduled jobs in `minutes`, with nobody using the site. */
 const quietDay = async (minutes, value) => {
   env.CRON_ONE_QUESTION = process.env.CRON_ONE_QUESTION = value; const start = Date.UTC(2026, 11, 26, 6), total = {}; offset = start - realNow(); for (const t of ["state", "pro_state"]) s.dir.sql.prepare(`update ${t} set v=? where k in('walk_done_at','fresh_at')`).run(String(start - 21 * 3_600_000)); s.datos.sql.prepare("update copy_state set v=? where k in('walk_done_at','fresh_at')").run(String(start - 21 * 3_600_000));
@@ -305,6 +364,7 @@ const quietDay = async (minutes, value) => {
 };
 test("an hour without anybody costs less than a third", { timeout: 600_000 }, async () => {
   const minutes = process.env.COUNT ? 1440 : 60, before = await quietDay(minutes, "0"); for (const t of ["minute", "email", "meta"]) cron(`whole:${t}`, 0); const now = await quietDay(minutes, "1");
-  if (process.env.COUNT) process.stderr.write(`${JSON.stringify({ before, now }, null, 1)}\n`);
-  assert.ok(now.all < before.all / 3, `${before.all} -> ${now.all}`);
+  for (const t of ["minute", "email", "meta", "push"]) cron(`whole:${t}`, 0); cron("more", "all"); const least = await quietDay(minutes, "1");
+  if (process.env.COUNT) process.stderr.write(`${JSON.stringify({ before, now, least }, null, 1)}\n`);
+  assert.ok(now.all < before.all / 3, `${before.all} -> ${now.all}`); assert.ok(least.all < now.all - 15, `${now.all} -> ${least.all}`);
 });

@@ -69,7 +69,7 @@ Límites leídos el 2026-12-25: https://developers.cloudflare.com/d1/platform/pr
 
 ## 8. Las pantallas vistas (`record_app_usage`)
 
-Fecha: 2026-12-26. Punto 8 de `lo-que-queda-en-supabase.md`. **Apagado** (`USAGE_SCREENS_D1_WRITE`) y nada aplicado.
+Fecha: 2026-12-26. Un punto de `lo-que-queda-en-supabase.md`. **Apagado** (`USAGE_SCREENS_D1_WRITE`) y nada aplicado.
 
 Cada cambio de pantalla de quien aceptó las estadísticas hacía un pedido a Supabase, y otro para saber el rol si tenía sesión. Encendido, la pantalla espera en `screen_queue` (D1) y sale en grupo cada minuto, de a 500, con el mismo envío de los eventos.
 

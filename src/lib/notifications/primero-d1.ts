@@ -49,13 +49,17 @@ export async function cambiar(persona: string, que: "leer" | "borrar", cuales: {
   const valores = [persona, origen(), cuales.ids ? JSON.stringify(cuales.ids.map((id) => id.toLowerCase())) : null, cuales.caso ?? null] as const;
   try {
     const [antes] = await withPromiseTimeout(db.batch<Record<string, unknown>>([
-      db.prepare(`select ${turno} manda,${pendiente("?1")} queda`).bind(valores[0], valores[1]),
+      db.prepare(`select ${turno} manda,${pendiente("?1")} queda,(select count(distinct value) from json_each(?3)) pedidos,(select count(*) from notifications t where t.user_id=?1 and t.id in(select value from json_each(?3))) hay`).bind(valores[0], valores[1], valores[2]),
       // The note goes first, and the change only over what was noted.
       db.prepare(`insert into pending_writes(area,k,owner,n,at) select 'avisos',json_array('notifications',t.user_id,t.id,t.created_at),?1,?5,?6 from notifications t where ${suyos} on conflict(area,k) do update set n=excluded.n,next_at=0,tries=0`).bind(...valores, n, ahora),
       db.prepare(que === "leer" ? `update notifications as t set read=1,_h='' where ${suyos}` : `delete from notifications as t where ${suyos}`).bind(...valores),
     ]), ESPERA_MS, "write timeout");
-    const { manda: es, queda } = antes!.results[0]!;
-    if (es) { await sendNow(db, AREA, persona); return true; }
+    const { manda: es, queda, pedidos, hay } = antes!.results[0]!;
+    if (es) {
+      await sendNow(db, AREA, persona);
+      // One that SQL wrote a moment ago is not here yet: the database changes it, after what was just saved, and the copy receives it.
+      return Number(hay) >= Number(pedidos) ? true : await asentar(persona) ? "base" : "espera";
+    }
     return !queda || await asentar(persona) ? "base" : "espera";
   } catch (e) { fallo("not saved", e); return "base"; }
 }

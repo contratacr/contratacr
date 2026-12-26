@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
+import { idiomaDeRuta, prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter } from "next/navigation";
 import { installAppResumeRecovery } from "@/lib/app-resume-recovery";
 import { vigilarLaBarra } from "@/lib/mobile/barra-que-responde";
@@ -43,7 +43,10 @@ export function AppResumeRecovery() {
       return;
     }
 
-    const soltarRegreso = installAppResumeRecovery(() => router.refresh());
+    const soltarRegreso = installAppResumeRecovery(
+      () => router.refresh(),
+      () => router.push(rutaConIdioma(idiomaDeRuta(window.location.pathname), "/")),
+    );
     const soltarBarra = vigilarLaBarra();
     return () => { soltarRegreso(); soltarBarra(); };
   }, [router]);

@@ -38,10 +38,13 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
   if (!pro) return tarjetaDePantalla(locale, "profesionales");
   const servicio = pro.professions?.[0] ?? pro.categoryId;
   const t = await getTranslations({ locale, namespace: "tarjetaSocial.pantallas" });
+  const tc = await getTranslations({ locale, namespace: "tarjetaSocial" });
+  const resenas = (v: { rating: string; count: number }) => tc("resenas", v);
   return dibujarTarjeta({
     titulo: nombreVisible(pro.fullName, pro.businessName, "perfil"),
     detalle: [servicio ? getCategoryLabel(servicio, locale) : t("profesionales.titulo"), pro.cantonName ?? pro.provinceName].filter(Boolean).join(" · "),
     foto: await fotoDelPerfil(pro.avatarUrl),
     tipoDeFoto: "retrato",
+    datos: [pro.reviewCount > 0 && pro.ratingAvg > 0 ? resenas({ rating: pro.ratingAvg.toFixed(1), count: pro.reviewCount }) : null],
   });
 }

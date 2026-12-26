@@ -1,6 +1,6 @@
 # Mensajes abiertos: volver a leer sin lo que sobra
 
-Fecha: 2026-12-25. Punto 3 de `lo-que-queda-en-supabase.md`. **Apagado por defecto**, y nada aplicado en test ni en producción. No entra en la unión del 2026-12-26. Sin SQL en Supabase; una migración de D1 (`0035`).
+Fecha: 2026-12-25. Un punto de `lo-que-queda-en-supabase.md`. **Apagado por defecto**, y nada aplicado en test ni en producción. No entra en la unión del 2026-12-26. Sin SQL en Supabase; una migración de D1 (`0035`).
 
 ## 1. Por qué pide tanto
 
@@ -100,7 +100,7 @@ Con números, para decidir después. Ninguno es parte de este cambio.
 | Qué | Consultas | Por qué no |
 |---|---|---|
 | La lista en cada repaso (**construido y apagado** el 2026-12-26: `lista-mensajes-d1.md`) | 4 a 5 cada 2 minutos | nombre, foto y estado de la solicitud pueden cambiar sin que cambie la conversación: dejar de pedirlos cambia lo que se ve |
-| Con algo sin leer, la lista manda una escritura de «recibido» cada vez, aunque ya esté marcado | 1 | es el punto 4 de `lo-que-queda-en-supabase.md` |
+| Con algo sin leer, la lista manda una escritura de «recibido» cada vez, aunque ya esté marcado | 1 | es un punto de `lo-que-queda-en-supabase.md` |
 | Al leer un mensaje nuevo, el servidor le avisa a la misma persona que su lista cambió, y la pestaña que leyó la vuelve a pedir | 4 a 5 por mensaje recibido | el aviso es para sus otras pestañas y aparatos; la señal no dice de cuál salió |
 | Al enviar, la pestaña que envió vuelve a pedir la lista | 4 a 5 por mensaje enviado | igual |
 | **Con el canal del sitio y el de Supabase caídos a la vez, Mensajes abierto no tiene reloj.** El globo se confirma cada 30 s, pero la lista y la conversación abiertas solo se leen al volver a la pestaña o al reconectar | – | es así hoy y este cambio no lo mueve. **Construido y apagado** el 2026-12-26: `mensajes-repaso-de-respaldo.md` |

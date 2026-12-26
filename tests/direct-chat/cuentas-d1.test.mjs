@@ -112,8 +112,10 @@ test("a blocked or deleted account is nobody from that moment, in every way in",
 test("two at once: one password change, one use of a code, and a sign-in with the old password does not survive the change", async () => {
   await ready(); const [a, b] = [await enter("ana@x.invalid", "a"), await enter("ana@x.invalid", "a")];
   assert.deepEqual((await Promise.all([app.passSecondFactor(db, keys, a, await code(), T), app.passSecondFactor(db, keys, b, await code(), T)])).sort(), [false, true]); assert.equal(await app.passSecondFactor(db, keys, b, await code(T - 30_000), T), false, "nor an earlier one"); assert.equal(await app.passSecondFactor(db, keys, b, await code(T + 30_000), T), true); assert.equal((await who(b)).aal, "aal2");
-  const checked = await app.byPassword(db, "ana@x.invalid", "a", matches); assert.deepEqual((await Promise.all([app.changePassword(db, keys, a, HASH("a"), HASH("y")), app.changePassword(db, keys, b, HASH("a"), HASH("z"))])).sort(), [false, true]);
-  assert.equal(await app.openSession(db, keys, checked.person, "password", { was: checked.was }), null); assert.deepEqual([!!(await who(a)), !!(await who(b))], [true, false]); for (const t of ["tres", "ana2"]) assert.equal(await app.adopt(db, keys, t), null); assert.equal(await enter("ana@x.invalid", "a"), "invalid_credentials"); assert.ok(await who(await enter("ana@x.invalid", "y"))); assert.ok(await app.adopt(db, keys, "luis"));
+  const checked = await app.byPassword(db, "ana@x.invalid", "a", matches); const changed = await Promise.all([app.changePassword(db, keys, a, HASH("a"), HASH("y")), app.changePassword(db, keys, b, HASH("a"), HASH("z"))]); assert.deepEqual([...changed].sort(), [false, true]);
+  // Either of the two may arrive first: the one that did keeps its session and its password, and the other keeps neither.
+  const [won, lost] = changed[0] ? ["y", "z"] : ["z", "y"];
+  assert.equal(await app.openSession(db, keys, checked.person, "password", { was: checked.was }), null); assert.deepEqual([!!(await who(a)), !!(await who(b))], changed); for (const t of ["tres", "ana2"]) assert.equal(await app.adopt(db, keys, t), null); assert.equal(await enter("ana@x.invalid", "a"), "invalid_credentials"); assert.ok(await who(await enter("ana@x.invalid", won))); assert.equal(await enter("ana@x.invalid", lost), "invalid_credentials"); assert.ok(await app.adopt(db, keys, "luis"));
 });
 
 test("without its second factor an account that lost it is not aal2, and the pass for Supabase is not made while it is missing", async () => {

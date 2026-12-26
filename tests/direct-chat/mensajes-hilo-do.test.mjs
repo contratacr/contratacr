@@ -234,11 +234,11 @@ test("beside the shadow: each one empties itself in its time and neither takes t
 test("every place that writes a message or a conversation tells it first; the deploy carries the switch", () => {
   const files = []; const walk = (d) => { for (const f of readdirSync(d)) { const p = `${d}/${f}`; if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(f)) files.push(p); } }; walk("src");
   const escriben = files.filter((f) => /from\("direct_(conversations|messages)"\)\s*\.(update|insert|upsert|delete)\(|rpc\("send_direct/.test(read(f))).sort();
-  assert.deepEqual(escriben, ["src/app/api/block/route.ts", "src/app/api/direct-chat/mensaje/route.ts", "src/app/api/direct-chat/route.ts", "src/app/api/jobs/applications/route.ts", "src/lib/direct-chat/envio.ts", "src/lib/direct-chat/voz-r2.ts", "src/lib/projects/project-conversation.ts"], "a new place must use cambiandoHilo (docs/infra/mensajes-do.md, section 11)");
+  assert.deepEqual(escriben, ["src/app/api/block/route.ts", "src/app/api/direct-chat/mensaje/route.ts", "src/app/api/direct-chat/route.ts", "src/lib/direct-chat/envio.ts", "src/lib/direct-chat/voz-r2.ts", "src/lib/jobs/contar-postulacion.ts", "src/lib/projects/project-conversation.ts"], "a new place must use cambiandoHilo (docs/infra/mensajes-do.md, section 11)");
   // voz-r2 only forgets where the audio of a deleted account was, which nobody is given;
   // project-conversation only brings back a deleted one, which the object never gives; its message goes through envio.ts.
-  for (const f of escriben.slice(0, 5)) assert.match(read(f), /await (cambiandoHilo(sDe)?|anunciarCambio)\(/, f);
-  assert.match(read("src/app/api/jobs/applications/route.ts"), /cambiandoHilo\(conversationId, \(\) => db\.rpc\("send_direct_message_atomic"/);
+  for (const f of escriben.filter((x) => !/voz-r2|project-conversation/.test(x))) assert.match(read(f), /await (cambiandoHilo(sDe)?|anunciarCambio)\(/, f);
+  assert.match(read("src/lib/jobs/contar-postulacion.ts"), /cambiandoHilo\(conversationId, \(\) => db\.rpc\("send_direct_message_atomic"/);
   assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /MENSAJES_DO_READ: \$\{\{ vars\.MENSAJES_DO_READ \}\}/);
   const dir = mkdtempSync(join(tmpdir(), "hilo-")); for (const [v, hay] of [["1", true], ["0", false], ["", false]]) { const f = join(dir, `w${v}.jsonc`); copyFileSync("wrangler.jsonc", f); execFileSync("node", ["scripts/cloudflare/messages-binding.mjs", f], { env: { PATH: process.env.PATH, MENSAJES_WORKER: "contratacr-mensajes", MENSAJES_DO_READ: v }, stdio: "ignore" }); assert.equal(read(f).includes('"MENSAJES_DO_READ": "1"'), hay); assert.ok(read(f).includes('"MENSAJES_DO": "1"')); }
 });

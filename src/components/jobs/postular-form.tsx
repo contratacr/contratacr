@@ -70,7 +70,7 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
           <p className="break-words text-xl font-extrabold leading-tight" data-testid="postular-puesto">{job.title}</p>
         </div>
         {enviada
-          ? <Enviada job={job} enviada={enviada} en={en} enlaceCvPublico={enlaceCvPublico} alCambiar={() => router.refresh()} />
+          ? <Enviada enviada={enviada} en={en} alCambiar={() => router.refresh()} />
           : <Formulario job={job} preguntas={preguntas} documentos={documentos} borrador={borrador} en={en} enlaceCvPublico={enlaceCvPublico} subirUnPasoRef={subirUnPasoRef} volver={volver} alEnviar={() => router.refresh()} />}
       </div>
     </main>
@@ -376,9 +376,8 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
   );
 }
 
-function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo; enviada: PostulacionEnviada; en: boolean; enlaceCvPublico: string | null; alCambiar: () => void }) {
+function Enviada({ enviada, en, alCambiar }: { enviada: PostulacionEnviada; en: boolean; alCambiar: () => void }) {
   const { dialogNode, confirm, showMessage } = useAppDialog();
-  const nativeApp = useNativeApp();
   const [retirando, setRetirando] = useState(false);
   const retirada = enviada.status === "withdrawn";
   async function retirar() {
@@ -414,15 +413,6 @@ function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo
         </section>
       )}
       {!retirada && enviada.note && <section className={TARJETA}><h2 className="font-bold">{en ? "Your note" : "Su nota"}</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm text-[#43536b]">{enviada.note}</p></section>}
-      {!retirada && (nativeApp || job.hasWhatsApp) && (
-        <section className={TARJETA}>
-          <p className="text-sm font-bold">{en ? "Also write to the employer" : "Escribir también a quien publica"}</p>
-          <div className="mt-3 max-w-xs">
-            <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id}
-              initialMessage={textoDeWhatsApp({ en, saludo: job.employerName, puesto: job.title, respuestas: enviada.answers, nota: enviada.note, enlaceCv: enlaceCvPublico })} tone="outline" className="h-11 w-full rounded-full text-sm font-bold" />
-          </div>
-        </section>
-      )}
       {!retirada && (
         <button type="button" onClick={() => void retirar()} disabled={retirando} data-testid="postulacion-retirar" className="inline-flex min-h-11 items-center rounded-full px-2 text-sm font-bold text-[#b42318] hover:bg-red-50 disabled:opacity-60">
           {en ? "Withdraw my application" : "Retirar mi postulación"}

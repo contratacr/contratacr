@@ -96,9 +96,10 @@ export async function refreshCopies(wanted:readonly Area[],also:readonly Area[]=
 /** Whether it has a zero character or half of a pair: Supabase refuses it (22P05, 22P02) and D1 would not. */
 export const refusedText=(x:unknown)=>/(?:^|[^\\])(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(JSON.stringify(x));
 /** Now, without making the person wait; what is not sent now, the cron sends. Without `owner`, whatever is due. */
-export async function sendNow(db:D1Database,area:Area,owner?:string):Promise<void>{
+export async function sendNow(db:D1Database,area:Area,owner?:string,wait?:true):Promise<void>{
  const sending=deliver(db,sourceRpc,area,{owner}).then(()=>{},e=>{console.error('[areas-d1] left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');});
- try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');getCloudflareContext().ctx.waitUntil(sending);}catch{await sending;}
+ try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');getCloudflareContext().ctx.waitUntil(sending);if(!wait)return;}catch{/* no Worker */}
+ await sending;
 }
 
 /** See writeLed (index.ts). An object: it is in D1 and will reach the database. 'database': D1 is not the one that knows. 'failed': D1
@@ -113,7 +114,7 @@ export async function saveFirst(area:Area,owner:string,change:LedChange):Promise
   if(withoutPendingTable(e))return 'database';
   console.error('[areas-d1] not saved',area,e instanceof Error?e.message.slice(0,160):'failed');return 'failed';
  }
- await sendNow(db,area,owner);
+ await sendNow(db,area,owner,'act' in change?change.wait:undefined);
  return typeof saved==='string'?{id:saved}:saved===true?{}:saved;
 }
 /** Before a write to the database: what this person saved first in D1 is there already. When D1 does not answer, something of theirs may be

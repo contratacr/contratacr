@@ -205,6 +205,18 @@ test("each notice has one row in the queue of the phone, however many times it i
   assert.equal(await one("select count(*) n from notification_push_outbox where status='suppressed'"), 1);
 });
 
+test("a notice that SQL wrote a moment ago is marked or deleted too, although D1 does not know it yet", async () => {
+  await start(); await on();
+  const nuevo = async (title) => (await many("insert into notifications(user_id,type,title,message) values($1,'new_job',$2,'M') returning id", [ANA, title]))[0].id;
+  const a = await nuevo("Uno"), b = await nuevo("Dos");
+  for (const [m, id] of [["PATCH", a], ["DELETE", b]]) assert.equal(await send(ANA, m, { ids: [id] }), 200);
+  await later(); await minute();
+  assert.deepEqual((await many("select id,read from notifications where id=any($1)", [[a, b]])), [{ id: a, read: true }]); await same("and the copy agrees");
+  // Of somebody else, nothing.
+  const c = await nuevo("Tres"); await send(LUIS, "PATCH", { ids: [c] }); await send(LUIS, "DELETE", { ids: [c] });
+  assert.deepEqual((await many("select read from notifications where id=$1", [c])), [{ read: false }]);
+});
+
 test("Supabase does not answer: the person sees and marks theirs, and it arrives later once", async () => {
   await on(); s.down = true; assert.equal((await give(ANA, "a")).nuevos.length, 1); assert.equal(await unread(ANA), 4); assert.equal(await send(ANA, "PATCH", { todas: true }), 200); assert.equal(await unread(ANA), 0);
   assert.equal(await one("select count(*) n from notification_push_outbox"), 0); assert.ok(!logged.join().includes(ANA), "nobody is named in the logs");

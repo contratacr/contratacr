@@ -50,7 +50,7 @@ export function client(s, who, source) {
           if (kind === "insert") return { data: (await many(`insert into public.${table}(${names}) values(${names.map((_, i) => `$${i + 1}`)}) returning id`, Object.values(values)))[0], error: null };
           if (kind === "delete") { await many(`delete from public.${table} t${w}`, args); return { data: null, error: null }; }
           if (kind === "upsert") { const all = [values].flat(), set = [...new Set(all.flatMap((r) => Object.keys(r)))]; return { data: await many(`insert into public.${table}(${set}) select ${set} from jsonb_populate_recordset(null::public.${table},$1) on conflict(id) do nothing returning id`, [JSON.stringify(all)]), error: null }; }
-          if (kind === "update") return { data: await many(`update public.${table} t set ${names.map((n, i) => `${n}=$${args.length + i + 1}`)}${w} returning id`, [...args, ...Object.values(values)]), error: null };
+          if (kind === "update") return { data: await many(`update public.${table} t set ${names.map((n, i) => `${n}=$${args.length + i + 1}`)}${w} returning ${cols === "*" ? "id" : cols}`, [...args, ...Object.values(values)]), error: null };
           const count = o.count ? Number((await many(`select count(*) n from public.${table} t${w}`, args))[0].n) : null;
           if (o.head) return { data: null, count, error: null };
           const embed = /profiles\(([^)]*)\)/.exec(cols), object = (list, a) => `jsonb_build_object(${list.split(",").map((c) => c.trim()).filter(Boolean).map((c) => `'${c}',${a}.${c}`).join(",")})`;

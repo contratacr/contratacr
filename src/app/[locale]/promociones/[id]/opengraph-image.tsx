@@ -4,37 +4,44 @@ import { claveDeTramo, rangoDePrefijo } from "@/lib/marketplace-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { publicationFromCopy } from "@/lib/marketplace/d1/boards";
 import { getTranslations } from "next-intl/server";
+import { idiomaDe } from "@/lib/prefijo-de-idioma";
+import { formatOfferBeforePrice, formatOfferPrice, offerDiscountPercent, type ProfessionalOffer } from "@/lib/offers";
+import { quienPublica } from "@/lib/seo/quien-publica";
 
 export const size = OG_TAMANO;
 export const contentType = OG_TIPO;
 export const alt = "ContrataCR";
 export const revalidate = 3600;
 
-type Fila = { id: string; title?: string | null; service_label?: string | null; location_label?: string | null; image_urls?: string[] | null; price_now?: number | null; price_before?: number | null; currency?: string | null };
+type Fila = ProfessionalOffer & Record<string, unknown>;
+const COLUMNAS = "id, title, service_label, location_label, image_urls, price_now, price_before, price_unit, currency, valid_until, professionals!professional_offers_professional_id_fkey(business_name,profiles(full_name))";
 
 async function cargar(tramo: string): Promise<Fila | null> {
   const clave = claveDeTramo(tramo);
   if (!clave.id && !clave.prefijo) return null;
   const copia = await publicationFromCopy("promociones", tramo, { shared: true });
-  if (copia) return copia.row as Fila;
-  let consulta = createAdminClient().from("professional_offers").select("id, title, service_label, location_label, image_urls, price_now, price_before, currency").eq("status", "published");
+  if (copia) return copia.row as unknown as Fila;
+  let consulta = createAdminClient().from("professional_offers").select(COLUMNAS).eq("status", "published");
   if (clave.id) consulta = consulta.eq("id", clave.id);
   else { const { desde, hasta } = rangoDePrefijo(clave.prefijo!); consulta = consulta.gte("id", desde).lte("id", hasta); }
   const { data } = await consulta.limit(1).maybeSingle();
-  return (data as Fila | null) ?? null;
+  return (data as unknown as Fila | null) ?? null;
 }
 
 export default async function Image({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: "tarjetaSocial" });
   const fila = await cargar(id);
-  const dinero = (n?: number | null) => (n ? `${fila?.currency === "USD" ? "$" : "₡"}${Math.round(n).toLocaleString("es-CR").replace(/\s/g, ".")}` : null);
+  // "A convenir" no va como precio; el descuento y la fecha, solo si de verdad los hay.
+  const antes = fila ? formatOfferBeforePrice(fila, locale) : null, descuento = fila ? offerDiscountPercent(fila) : null;
+  const vence = fila?.valid_until ? new Intl.DateTimeFormat(`${idiomaDe(locale)}-${idiomaDe(locale) === "en" ? "US" : "CR"}`, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${fila.valid_until.slice(0, 10)}T12:00:00Z`)) : null;
   return dibujarTarjeta({
     etiqueta: t("promocion"),
     titulo: fila?.title ?? t("promocionNoDisponible"),
-    detalle: fila ? [fila.service_label, fila.location_label].filter(Boolean).join(" · ") : null,
+    detalle: fila ? [quienPublica(fila) ?? fila.service_label, fila.location_label].filter(Boolean).join(" · ") : null,
     foto: await fotoDeTarjeta(fila?.image_urls?.[0]),
-    precio: dinero(fila?.price_now),
-    precioAntes: fila?.price_before && fila.price_before > (fila.price_now ?? 0) ? dinero(fila.price_before) : null,
+    precio: fila?.price_now && !/^(A convenir|Price negotiable)$/.test(formatOfferPrice(fila, locale)) ? formatOfferPrice(fila, locale) : null,
+    precioAntes: descuento ? antes : null,
+    datos: [descuento ? t("descuento", { n: descuento }) : null, vence ? t("vence", { fecha: vence }) : null],
   });
 }
