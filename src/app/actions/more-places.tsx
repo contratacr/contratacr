@@ -7,7 +7,7 @@ import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { PlaceCard } from "@/components/directory/place-card";
 import { sectionRatingSort } from "@/lib/directory/place-verticals";
 import { placeMapPoints } from "@/lib/directory/place-map-points";
-import { activeSubcategory } from "@/lib/directory/place-subcategories";
+import { activeSubcategory, pinVisual } from "@/lib/directory/place-subcategories";
 import type { PlacesMapPoint } from "@/components/maps/places-map";
 
 /**
@@ -29,5 +29,5 @@ export async function morePlaces(section: string, values: Record<string, string>
     </li>
   ));
   // Their pins too (2026-11-27): the results map adds them without moving the camera (ccr:places-map-add).
-  return { items, next, count: places.length, points: placeMapPoints(places, locale, startRank, true, activeSubcategory(section, page.values), extras) };
+  return { items, next, count: places.length, points: placeMapPoints(places, locale, startRank, true, pinVisual(section, page.values, activeSubcategory(section, page.values)), extras) };
 }

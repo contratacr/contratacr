@@ -34,7 +34,7 @@ export function PlaceTiles({ sections, totals, locale, className, leading }: { s
         // Owner 2026-11-26: «Cafés y bares» shows as two tiles, Cafeterías and Bares (same section, filtered by kind).
         if (parte) {
           const cafe = parte === "cafeterias";
-          const href = cafe ? "/cafes?kind=cafe,coffee_shop,bakery,ice_cream" : "/cafes?kind=bar,pub";
+          const href = cafe ? "/cafes?kind=cafe" : "/cafes?kind=bar";
           const label = cafe ? (en ? "Coffee shops" : "Cafeterías") : (en ? "Bars" : "Bares");
           return (
             <li key={key}>

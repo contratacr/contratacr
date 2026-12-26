@@ -1,6 +1,6 @@
 import {
-  Beef, Beer, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer,
-  Hotel, House, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
+  Bean, Beef, Beer, BookA, Cake, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer,
+  Hotel, House, IceCreamCone, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
   Store, Utensils, Wrench, Scissors, Glasses, ScrollText,
   // Headings of the category tree without a production service group (lib/directory/category-tree.ts).
   Church, MapPinned, Truck, Martini, Palette, Radio, Trophy,
@@ -34,7 +34,13 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   cafes: { photo: "1595475038705-1af15f928681", icon: Coffee },
   "cafes:cafeterias": { photo: "1595475038705-1af15f928681", icon: Coffee },
   "cafes:bares": { photo: "1681412330003-2ce8e52f4aa8", icon: Beer }, // the Bartending photo
-  "cafes:postres": { photo: null, icon: Croissant } /* «Panaderías y postres» */,
+  "cafes:postres": { photo: null, icon: Croissant } /* «Panaderías y postres», old addresses only */,
+  // One icon per type (owner 2026-12-26): the pins of /cafes?kind=…, the same glyphs as the rows of the category tree.
+  "cafes:bakery": { photo: null, icon: Croissant },
+  "cafes:pastry": { photo: null, icon: Cake },
+  "cafes:ice_cream": { photo: null, icon: IceCreamCone },
+  "cafes:pub": { photo: null, icon: Beer },
+  "cafes:coffee_shop": { photo: null, icon: Bean },
   // Restaurant types (?cuisine= / ?soda=1). Photos of the home tabs (2026-12-22); the rest are icon only.
   "restaurantes:sodas": { photo: null, icon: ChefHat },
   "restaurantes:pizza": { photo: "1513104890138-7c749659a591", icon: Pizza },
@@ -71,10 +77,13 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   tiendas: { photo: "1441984904996-e0b6ba687e04", icon: ShoppingBag },
   // Store categories (?kind=, existing attributes.kind values).
   "tiendas:moda": { photo: null, icon: Shirt }, // same label as the service group «Moda» → its icon
-  "tiendas:tecnologia": { photo: "1511707171634-5f897ff02aa9", icon: Smartphone },
+  "tiendas:clothes": { photo: null, icon: Shirt },
+  "tiendas:mobile_phone": { photo: "1511707171634-5f897ff02aa9", icon: Smartphone },
+  "tiendas:tecnologia": { photo: null, icon: Smartphone },
   "tiendas:hogar": { photo: null, icon: Lamp }, // 2026-12-11: the sofa is the service «Muebles», the next row
   "tiendas:deportes": { photo: null, icon: Volleyball },
-  "tiendas:libros": { photo: "1507842217343-583bb7270b66", icon: Library },
+  "tiendas:books": { photo: "1507842217343-583bb7270b66", icon: BookA },
+  "tiendas:libros": { photo: null, icon: Library },
   "tiendas:regalos": { photo: null, icon: Gift },
   "tiendas:floristerias": { photo: "1487530811176-3780de880c2d", icon: Flower },
   "tiendas:departamentos": { photo: null, icon: ShoppingBasket },

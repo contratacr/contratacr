@@ -47,8 +47,8 @@ for(const language of ['es','en'] as const)test(`new sections: listings, type ch
   // «Filtros» button); no «Tipo» chip menu next to the title and no «Filtros» pill any more.
   await expect(page.locator('[data-chip-menu="kind"], [data-dir-filters-button]').filter({visible:true})).toHaveCount(0);
   const panel=await filtersPanel(page,phone);
-  // Tiendas groups its types by the rows of the category tree («Moda» = clothes, shoes…): found by its address.
-  await expect(panel.locator(s.section==='tiendas'?`[data-filter-group="kind"] a[href*="kind="][href*="${kind.value}"]`:`[data-filter-group="kind"] [data-chip="kind-${kind.value}"]`)).toHaveCount(1);
+  // 2026-12-26: every type is its own option in every section, Tiendas too.
+  await expect(panel.locator(`[data-filter-group="kind"] [data-chip="kind-${kind.value}"]`)).toHaveCount(1);
   expect(await page.locator('[data-search-item]').count(),`${s.section} lists imported places`).toBeGreaterThan(0);
   // 2026-12-12: phones show the kind in the tags line under the name, computers as a pill in the card's bottom row (one
   // of the two is hidden), so only the shown one is read.
@@ -102,8 +102,8 @@ for(const language of ['es','en'] as const)test(`cafés moved out of restaurants
  await gotoOK(page,`${prefix}/restaurantes?q=${encodeURIComponent(cafe!.name as string)}`);
  await expect(page.locator(`[data-search-item="p:${cafe!.slug}"]`)).toHaveCount(0);
  await gotoOK(page,`${prefix}/negocios/${cafe!.slug}`);
- // The breadcrumb is desktop-only (hidden below sm since 2026-11-21); its link still names the new section on every width.
- await expect(page.locator(`nav[aria-label="${en?'Breadcrumb':'Ruta de navegación'}"] a`,{hasText:en?'Coffee shops, bakeries and bars':'Cafeterías, panaderías y bares'})).toHaveAttribute('href',`${prefix}/cafes`);
+ // The breadcrumb is desktop-only (hidden below sm since 2026-11-21); its link still names its category on every width (2026-12-26: Cafeterías, not the whole section).
+ await expect(page.locator(`nav[aria-label="${en?'Breadcrumb':'Ruta de navegación'}"] a`,{hasText:en?'Coffee shops':'Cafeterías'})).toHaveAttribute('href',`${prefix}/cafes?kind=cafe`);
 
  // Banks: map points only.
  await seedPlace(db,{slug:`e2e-banco-${tag}`,vertical:'banking',name:`E2E Banco ${tag}`,adminArea1:'Heredia',attributes:{kind:'bank',atm:true}});

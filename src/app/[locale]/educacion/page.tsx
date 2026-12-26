@@ -1,6 +1,5 @@
 import type {Metadata} from 'next';
-import {rutaDeImagenDeSeccion,tarjetaSocial} from '@/lib/seo/imagen-social';
-import {alternativasDeIdioma} from '@/lib/seo/alternates';
+import {sectionMetadata} from '@/lib/seo/section-metadata';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
 import type {SearchPageParams} from '@/lib/directory/search-server';
@@ -13,11 +12,9 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 export const dynamic='force-dynamic';
 export async function generateMetadata({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};
- const {locale}=await params,en=locale==='en',path='/educacion';
+ const {locale}=await params,en=locale==='en';
  const title=en?'Schools and universities in Costa Rica':'Centros educativos en Costa Rica',description=en?'Universities, schools, kindergartens and language and driving schools in Costa Rica on the map.':'Universidades, colegios, escuelas, kínder y escuelas de idiomas y de manejo de Costa Rica en el mapa.';
- // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
- const filtered=Object.keys(await searchParams).length>0;
- return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description,rutaDeImagenDeSeccion('educacion'))};
+ return sectionMetadata('educacion',locale,await searchParams,title,description);
 }
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  if(!DIR_ENABLED)notFound();

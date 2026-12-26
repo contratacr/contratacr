@@ -11,7 +11,7 @@ import { businessIdsForView, isBusinessServiceId, LEGACY_BUSINESS_CATEGORIES } f
 import { verticalName } from "../../src/lib/directory/section-name";
 import { DIRECTORY_SECTION_LABELS, suggestDirectoryPlaces } from "../../src/lib/search/directory-search";
 import { PLACE_SECTIONS } from "../../src/lib/directory/place-verticals";
-import { categoryMenu, type MenuHeading, DUPLICATE_SERVICE_IDS, headingRows, placeRowLabel, placeRowsOn, mergedRowOfService, placeViewLabel, SECTION_LABELS, servicesOfView, TREE_GROUP_IDS, TREE_VIEWS, treeGroup, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeServicePlace } from "../../src/lib/directory/group-tree";
+import { categoryMenu, type MenuHeading, DUPLICATE_SERVICE_IDS, headingRows, isMixedSection, isWholeSection, placeRowLabel, placeRowsOn, mergedRowOfService, placeViewLabel, SECTION_LABELS, servicesOfView, TREE_GROUP_IDS, TREE_VIEWS, treeGroup, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeServicePlace } from "../../src/lib/directory/group-tree";
 
 // The category tree (owner 2026-12-22; src/lib/directory/category-tree.ts): Yelp's 21 headings with businesses and services
 // together. No browser: every service id (code catalogue + the admin categories of the database), place section, place
@@ -62,15 +62,15 @@ test("every live service id has its place exactly once; duplicates resolve to th
 });
 
 test("every section, place subcategory and kind has its place; every address resolves and is listed once", () => {
-  const whole = ROWS.filter((r) => r.section && !r.link && !r.kind && !r.cuisine).map((r) => r.section!);
-  // /cafes is three categories: its whole page is not one.
-  once("section", SECTIONS.filter((s) => s !== "cafes"), whole);
-  once("subcategory", [...PLACE_SUBCATEGORIES.map((s) => s.key), ...Object.keys(TREE_VIEWS)], ROWS.flatMap((r) => (r.link ? [r.link] : [])));
+  const whole = ROWS.filter(isWholeSection).map((r) => r.section!);
+  // A section of several categories (/cafes, /bancos) is not one: its types are the rows (owner 2026-12-26).
+  once("section", SECTIONS.filter((s) => !isMixedSection(s)), whole);
+  once("subcategory", [...PLACE_SUBCATEGORIES.filter((s) => !s.old).map((s) => s.key), ...Object.keys(TREE_VIEWS)], ROWS.flatMap((r) => (r.link ? [r.link] : [])));
   for (const s of PLACE_SECTIONS) for (const kind of s.kinds as readonly { value: string }[]) {
-    const listed = ROWS.some((r) => r.section === s.section && (r.kind === kind.value || (r.link && (viewOf(treeLinkHref(r.link)!).filters.kind ?? "").split(",").includes(kind.value))));
+    const listed = ROWS.some((r) => r.section === s.section && (r.kind?.split(",").includes(kind.value) || (r.link && (viewOf(treeLinkHref(r.link)!).filters.kind ?? "").split(",").includes(kind.value))));
     expect(listed, `${s.section}?kind=${kind.value}`).toBe(!(KINDS_NOT_LISTED[s.section] ?? []).includes(kind.value));
   }
-  for (const r of ROWS) if (r.kind) expect(PLACE_SECTIONS.find((s) => s.section === r.section)!.kinds.some((x: { value: string }) => x.value === r.kind), r.key).toBe(true);
+  for (const r of ROWS) for (const kind of r.kind?.split(",") ?? []) expect(PLACE_SECTIONS.find((s) => s.section === r.section)!.kinds.some((x: { value: string }) => x.value === kind), r.key).toBe(true);
   const hrefs = placeRowsOn(SECTIONS).map((r) => r.href);
   expect(new Set(hrefs).size).toBe(hrefs.length);
   expect(new Set(ROWS.map((r) => r.key)).size).toBe(ROWS.length);
@@ -110,7 +110,9 @@ test("a merged row keeps every service reachable: its page lists the professiona
     const off = categoryMenu(CATALOGUE, SECTIONS.filter((s) => s !== section)).flatMap((h) => h.rows);
     if (CATALOGUE.some((c) => c.id === id)) expect(off.filter((x) => x.type === "service" && x.service === id), id).toHaveLength(1);
   }
-  expect(servicesOfView("talleres", {})).toEqual(["mecanica"]);
+  // «Ver todo» has the professionals of every category of the section.
+  expect(servicesOfView("talleres", {})).toEqual(["mecanica", "venta_repuestos_automotris", "cambio_llantas", "mecanica_de_motos"]);
+  expect(servicesOfView("talleres", { kind: "repair" })).toEqual(["mecanica"]);
   expect(servicesOfView("talleres", { kind: "tyres" })).toEqual(["cambio_llantas"]);
   expect(servicesOfView("talleres", { kind: "tyres,parts" })).toEqual([]);
   expect(servicesOfView("restaurantes", {})).toEqual([]);
@@ -125,7 +127,7 @@ test("a child takes its parent's level when the parent is hidden", () => {
 
 test("Yelp parents: a sample of each kind", () => {
   const headingOf = (key: string) => CATEGORY_TREE.find((h) => headingRows(h).some((r) => r.key === key))?.id;
-  for (const [key, heading] of Object.entries({ "p-gasolineras": "automotriz", "p-farmacias": "salud", plomeria: "hogar", hojalateria: "automotriz", "p-restaurantes:mexicana": "restaurantes", "p-supermercados": "comer", "p-cafes:bares": "vida-nocturna", "p-ferreterias": "comercios", reparacion_electrodomesticos: "servicios-locales", legal: "profesional", "p-bancos": "dinero", "p-hospedaje": "turismo", "p-gimnasios": "vida-activa", "p-tours-museum": "arte", "p-tramites": "servicios-publicos" })) expect(headingOf(key), key).toBe(heading);
+  for (const [key, heading] of Object.entries({ "p-gasolineras": "automotriz", "p-farmacias": "salud", plomeria: "hogar", hojalateria: "automotriz", "p-restaurantes:mexicana": "restaurantes", "p-supermercados": "comer", "p-cafes:bares": "vida-nocturna", "p-ferreterias-hardware": "comercios", reparacion_electrodomesticos: "servicios-locales", legal: "profesional", "p-bancos-bank": "dinero", "p-hospedaje": "turismo", "p-gimnasios-gym": "vida-activa", "p-tours-museum": "arte", "p-tramites": "servicios-publicos" })) expect(headingOf(key), key).toBe(heading);
 });
 
 test("an admin category outside the tree is never lost: the heading of its database group", () => {
@@ -173,7 +175,7 @@ test("the drawn menu, the page titles and the suggestions use the same names and
   expect(new Set(drawn.map((g) => g.Icon)).size, "one icon per heading").toBe(20);
   expect(placeViewLabel("atracciones", { kind: "beach" })?.es).toBe("Playas");
   expect(placeViewLabel("tiendas", {})).toBeNull();
-  expect(placeViewLabel("atracciones", { kind: "beach,cave" })).toBeNull();
+  expect(placeViewLabel("atracciones", { kind: "beach,cave" })?.es).toBe("Playas y cuevas");
   for (const [text, href] of [["playas", "/atracciones?kind=beach"], ["pizza", "/restaurantes?cuisine=pizza"], ["ópticas", "/salud?kind=optician"], ["floristerías", "/tiendas?kind=florist"]]) expect(suggestDirectoryPlaces(text, PUBLIC_SECTIONS, "es").map((x) => x.href), text).toContain(href);
 });
 

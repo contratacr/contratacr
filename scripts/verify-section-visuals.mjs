@@ -76,6 +76,9 @@ const { DIRECTORY_SECTION_LABELS } = await jiti.import(path.join(root, "src/lib/
 const VARIANT_LABELS = { "cafes:cafeterias": "Cafeterías", "cafes:bares": "Bares", "cafes:postres": "Postres", "hospedaje:hoteles": "Hoteles", "hospedaje:por-dias": "Casas y apartamentos por días" };
 // Subcategories of Tiendas / Restaurantes / Cafés (taxonomy step 1): their own Spanish label, unless listed above.
 for (const x of (await jiti.import(path.join(root, "src/lib/directory/place-subcategories.ts"))).PLACE_SUBCATEGORIES) VARIANT_LABELS[x.key] ??= x.es;
+// The types of a section (cafes:bakery → Panaderías): the name of their row in the category tree.
+const gt = await jiti.import(path.join(root, "src/lib/directory/group-tree.ts"));
+for (const s of gt.TREE_SECTIONS) for (const x of gt.sectionTypes(s)) VARIANT_LABELS[`${s}:${x.key}`] ??= x.label.es;
 const norm = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const glyph = (icon) => icon?.displayName ?? icon?.render?.displayName ?? icon?.name ?? String(icon);
 const photoId = (url) => url?.match(/photo-([0-9a-f-]+)/)?.[1] ?? null;

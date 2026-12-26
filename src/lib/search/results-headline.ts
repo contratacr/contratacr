@@ -1,3 +1,5 @@
+import { placeViewLabel, placeViewNoun } from "@/lib/directory/group-tree";
+
 /**
  * The one-line results heading (owner 2026-12-11), on computers and phones: count + what + where in one short sentence.
  *   «287 profesionales en Costa Rica» · «6.646 restaurantes en Costa Rica» · «12 electricistas en Alajuela»
@@ -13,18 +15,18 @@ const n = (es1: string, es: string, en1: string, en: string): Bi => ({ es: { one
 /** Place sections (DIRECTORY_SECTION_LABELS): the noun for one and for several places of the section. */
 export const SECTION_NOUNS: Readonly<Record<string, Bi>> = {
   restaurantes: n("restaurante", "restaurantes", "restaurant", "restaurants"),
-  cafes: n("café o bar", "cafés y bares", "café or bar", "cafés and bars"),
+  cafes: n("cafetería, panadería o bar", "cafeterías, panaderías y bares", "coffee shop, bakery or bar", "coffee shops, bakeries and bars"),
   supermercados: n("supermercado", "supermercados", "supermarket", "supermarkets"),
-  pulperias: n("pulpería", "pulperías", "corner store", "corner stores"),
+  pulperias: n("pulpería o minisúper", "pulperías y minisúper", "corner store or mini-market", "corner stores and mini-markets"),
   farmacias: n("farmacia", "farmacias", "pharmacy", "pharmacies"),
-  ferreterias: n("ferretería", "ferreterías", "hardware store", "hardware stores"),
+  ferreterias: n("ferretería o tienda de pinturas", "ferreterías y tiendas de pinturas", "hardware or paint store", "hardware and paint stores"),
   gasolineras: n("gasolinera", "gasolineras", "fuel station", "fuel stations"),
-  talleres: n("taller", "talleres", "auto repair shop", "auto repair shops"),
+  talleres: n("taller o tienda de repuestos", "talleres y tiendas de repuestos", "auto repair or parts store", "auto repair and parts stores"),
   hospedaje: n("hospedaje", "hospedajes", "place to stay", "places to stay"),
-  tours: n("tour", "tours", "tour", "tours"),
+  tours: n("tour o museo", "tours y museos", "tour or museum", "tours and museums"),
   belleza: n("salón o barbería", "salones y barberías", "salon or barber", "salons and barbers"),
-  gimnasios: n("gimnasio", "gimnasios", "gym", "gyms"),
-  veterinarias: n("veterinaria", "veterinarias", "vet or pet shop", "vets and pet shops"),
+  gimnasios: n("gimnasio o centro deportivo", "gimnasios y centros deportivos", "gym or sports center", "gyms and sports centers"),
+  veterinarias: n("veterinaria o tienda de mascotas", "veterinarias y tiendas de mascotas", "vet or pet shop", "vets and pet shops"),
   salud: n("establecimiento de salud", "establecimientos de salud", "health facility", "health facilities"),
   bancos: n("banco o cajero", "bancos y cajeros", "bank or ATM", "banks and ATMs"),
   parqueos: n("parqueo", "parqueos", "parking lot", "parking lots"),
@@ -135,8 +137,14 @@ export function categoryWhat(id: string, label: string): HeadlineWhat {
   return noun ? { kind: "noun", noun } : { kind: "label", label };
 }
 
-/** What the count of a place section is: its noun when known, else its name. */
-export function sectionWhat(section: string, label: string): HeadlineWhat {
+/** What the count of a place section is: its noun when known, else its name. With a type chosen (`values`), the noun or the name
+ * of that category («12 panaderías en Atenas»), never the one of the whole section. */
+export function sectionWhat(section: string, label: string, values?: Record<string, string | undefined>, en = false): HeadlineWhat {
+  const view = values ? placeViewLabel(section, values) : null;
+  if (view) {
+    const own = placeViewNoun(section, values!);
+    return own ? { kind: "noun", noun: own } : { kind: "label", label: en ? view.en : view.es };
+  }
   const noun = SECTION_NOUNS[section];
   return noun ? { kind: "noun", noun } : { kind: "label", label };
 }

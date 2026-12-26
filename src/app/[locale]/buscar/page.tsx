@@ -1,5 +1,5 @@
 import { PriceGuideLink } from "@/components/price-guides/price-guide-link";
-import { verticalName } from "@/lib/directory/section-name";
+import { placeTypeName, placeViewLabel } from "@/lib/directory/group-tree";
 import { resolveSearchSort } from "@/lib/search/sort";
 import {DirectoryQuickNav} from '@/components/landing/directory-nav';
 import { nearbyContext, nearbyRank } from "@/lib/search/nearby";
@@ -49,11 +49,11 @@ import { despuesDeResponder } from "@/lib/after-response";
 import { orLate } from "@/lib/directory/business-mix-core";
 import { loadCategoryBusinessMix, loadNameBusinessMix, loadZoneBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
 import { directorySectionHref, directorySectionLabel, directorySectionQuery, withDirectoryLocation } from "@/lib/search/directory-search";
-import { namedPlace, namedPlaceFilter } from "@/lib/search/named-place";
+import { namedPlace, namedPlaceFilter, namedPlaceInside } from "@/lib/search/named-place";
 import { mergeSectionEntries, mergeServiceBusinesses, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
-import { kindLabel as placeKindLabel, reviewsOn } from "@/lib/directory/place-verticals";
+import { reviewsOn } from "@/lib/directory/place-verticals";
 import { placeCardPhoto, placePrimaryAction } from "@/lib/directory/place-map-points";
 import { PlaceCard } from "@/components/directory/place-card";
 import type { PlaceSearchItem } from "@/lib/directory/search-schemas";
@@ -304,6 +304,8 @@ async function Resultados({ searchParams }: SearchPageProps) {
   const named = businessSection && !selectedCategory ? namedPlace(businessText ?? "", directorySectionIds) : null;
   const namedFilter = named ? namedPlaceFilter(named) : {};
   const placeText = Object.keys(namedFilter).length ? "" : businessText;
+  // «panadería artesanal»: only bakeries, and the rest of the text is looked for among them (owner 2026-12-26).
+  const inside = businessSection && !selectedCategory && !named && businessText ? namedPlaceInside(businessText, businessSection, directorySectionIds) : null;
   const placeFilters: PlaceFilters = {
     abierto: params.abierto === "1" || params.mod === "open",
     nivel: (params.nivel ?? "").split(",").map(Number).filter((n) => n >= 1 && n <= 4),
@@ -313,7 +315,10 @@ async function Resultados({ searchParams }: SearchPageProps) {
     // Taxonomy 2026-12-09: «Hotel», «Pizzería»… list only their subcategory of the section.
     ...(sectionFilterForCategory(params.categoria) ?? {}),
     ...namedFilter,
+    ...(inside ? namedPlaceFilter(inside) : {}),
   };
+  const placeView = { kind: placeFilters.kind, cuisine: placeFilters.cuisine, soda: placeFilters.soda, q: placeFilters.q };
+  const placeViewName = businessSection ? placeViewLabel(businessSection, placeView)?.[appEnglish ? "en" : "es"] ?? null : null;
   const cargarMezcla = (pagina1: boolean) => {
     // Owner 2026-12-26: ONE list, whether the result is a professional or a business (derive below: reviewed, then with an
     // account, then the rest). Which businesses join it: a service category's related ones (2026-12-03), or, for free text
@@ -595,7 +600,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
     // Sin resultados ni empresas cargadas (falló o tardó la consulta) pero la búsqueda nombra una sección: el camino sigue abierto.
     const fallbackMatch = !businessMix && !hasSectionList ? matchedBusinessSections(params.q, sitemapSections().map((s) => s.section), locale)[0] : undefined;
     const sectionFallback = fallbackMatch
-      ? { section: fallbackMatch.section, label: fallbackMatch.label, href: named ? withDirectoryLocation(named.href, businessLocation) : directorySectionHref(fallbackMatch.section, (businessText ?? "").trim(), businessLocation) }
+      ? { section: fallbackMatch.section, label: placeViewName ?? fallbackMatch.label, href: named ? withDirectoryLocation(named.href, businessLocation) : directorySectionHref(fallbackMatch.section, (businessText ?? "").trim(), businessLocation) }
       : null;
     const mapData: MapProfessional[] = [...mapDataPros];
     const mappedPlaces = [...(businessMix?.items ?? []), ...sectionEntries.flatMap((e) => (e.kind === "place" ? [e.item] : []))];
@@ -612,7 +617,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
           lat: item.location.lat, lng: item.location.lng,
           kind: "business", href: rutaConIdioma(locale, `/negocios/${item.slug}`),
           // Pin label + phone pin card: category, «distance • zone», open now; claimed/verified → the navy star pin.
-          categoryLabel: [verticalName(item.vertical.id, appEnglish, item.vertical.nameEs), placeKindLabel(item.vertical.id, item.attributes?.kind, appEnglish)].filter(Boolean).join(" · "),
+          categoryLabel: placeTypeName(item.vertical.id, item.attributes?.kind, appEnglish, item.vertical.nameEs, item.name),
           zone: [km != null && Number.isFinite(km) ? `${km < 1 ? Math.round(km * 1000) + " m" : km.toLocaleString(appEnglish ? "en-US" : "es-CR", { maximumFractionDigits: 1 }) + " km"}` : "", zone].filter(Boolean).join(" • ") || undefined,
           featured: ["claimed", "verified", "license_verified"].includes(item.verificationLevel),
           openLabel: item.openNow === true ? (appEnglish ? "Open now" : "Abierto ahora") : item.openNow === false ? (appEnglish ? "Closed now" : "Cerrado ahora") : undefined,
@@ -665,8 +670,8 @@ async function Resultados({ searchParams }: SearchPageProps) {
     const placeWhat: HeadlineWhat | null = placeResults
       ? (activeCategoryId && baseWhat.kind === "noun" ? baseWhat
         // Free text that is not just the section's own name («pizza») keeps the person's words.
-        : queryText && !activeCategoryId && normalizeText(sectionText) !== normalizeText(placeResults.label ?? "") ? { kind: "query", q: sectionText }
-          : sectionWhat(placeResults.section, placeResults.label ?? pageTitle))
+        : queryText && !named && !activeCategoryId && normalizeText(sectionText) !== normalizeText(placeResults.label ?? "") ? { kind: "query", q: sectionText }
+          : sectionWhat(placeResults.section, placeResults.label ?? pageTitle, placeView, locale === "en"))
       : null;
     const headlineFor = (count: number, what: HeadlineWhat) => resultsHeadline({ count, what, en: enHeadline, area: !!mapBounds, where: mapBounds ? null : areaName });
     const desktopWhat: HeadlineWhat = placeWhat

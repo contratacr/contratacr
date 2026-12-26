@@ -4,6 +4,20 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Cada categoría por separado (2026-12-26, dentro del directorio; `src/lib/directory/category-tree.ts`)
+
+Regla del dueño: quien busca panaderías ve solo panaderías. Una fila es un solo tipo de negocio. Las páginas que juntan varios (`/cafes`, `/bancos`, `/talleres`...) siguen abriendo, pero ninguna búsqueda de una sola cosa lleva ahí.
+
+- [ ] Escribir "cafetería", "panaderías", "bar", "heladeria", "pastelería", "bakery" y "panadería en Atenas": abre solo eso. El nombre es el mismo en el encabezado, el conteo ("12 panaderías en Atenas"), la pestaña, la etiqueta de cada tarjeta y "Tipo".
+- [ ] "Barbería": solo barberías (por el nombre del negocio). Las cuentas de "Peluquería y barbería" que mencionan barbería también salen.
+- [ ] "Cajeros", "carnicería", "pescadería", "museos", "llantera", "repuestos", "tienda de mascotas", "joyería", "relojería", "bicicletas" y "aeropuerto": cada una abre su categoría.
+- [ ] Filtro "Tipo" de `/cafes`, `/tiendas` y `/talleres`: una opción por tipo, y "Todos los tipos" vuelve a la página completa.
+- [ ] Direcciones viejas: `/cafes`, `/cafes?kind=bakery,pastry,ice_cream`, `/tiendas?kind=clothes,shoes` abren con lo que pedían.
+- [ ] Menú de categorías, portada, pie y asistente ("cajeros en Limón"): el mismo nombre individual.
+- [ ] La cuenta de un profesional de "Carnicerías y verdulerías" sale en Carnicerías; la de "Papelerías y librerías", en Papelerías.
+
+Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 2026-12-14): baños y cerámica 3, spas 2, pilates 1, hospedaje de mascotas 3, atracciones dentro de Tours 4, otros de salud 4. "Tours" no tiene lugares cargados todavía.
+
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
 
 - [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.

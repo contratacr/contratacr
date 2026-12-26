@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
+import { placeTypeName } from "@/lib/directory/group-tree";
 import { fotoDeNegocio } from "@/lib/directory/foto-de-tarjeta";
 import { DIR_ENABLED, healthKindPublic } from "@/lib/directory/feature-flags";
-import { verticalName } from "@/lib/directory/section-name";
 import type { PublicPlace } from "@/lib/directory/types";
 import { placeSlugSchema } from "@/lib/directory/schemas";
 import { publicRpc } from "@/lib/edge-cache/public-rpc";
@@ -28,7 +28,7 @@ async function dibujar(locale: string, slug: string) {
   const t = await getTranslations({ locale, namespace: "tarjetaSocial" }), { average, count } = place.rating;
   return dibujarTarjeta({
     titulo: place.name,
-    detalle: [verticalName(place.vertical.id, locale === "en", place.vertical.nameEs), place.address.locality ?? place.address.adminArea1].filter(Boolean).join(" · "),
+    detalle: [placeTypeName(place.vertical.id, place.attributes?.kind, locale === "en", place.vertical.nameEs, place.name), place.address.locality ?? place.address.adminArea1].filter(Boolean).join(" · "),
     datos: [average && count > 0 ? t("resenas", { rating: average.toFixed(1), count }) : null],
     ...(await fotoDeNegocio(place.media, locale)),
   });

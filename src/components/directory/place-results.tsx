@@ -1,6 +1,7 @@
 import {Link} from '@/i18n/navigation';
 import { LoadFailed } from '@/components/error/load-failed';
 import {Fragment,type ReactNode} from 'react';
+import {placeViewName} from '@/lib/directory/group-tree';
 import {directorySectionHref,directorySectionLabel,type DirectoryLocation} from '@/lib/search/directory-search';
 import {loadDirectorySearch,sectionValues} from '@/lib/directory/search-server';
 import {fullListHref} from '@/lib/directory/full-list-link';
@@ -21,7 +22,7 @@ import {AddListingCard} from '@/components/search/add-listing-card';
  * loaded page (honest: only the places loaded are filtered). Sponsored sections do not exist in the data, so none is drawn.
  */
 // kind/cuisine (taxonomy 2026-12-09): a service category that is one subcategory of the section (hotel, pizzería) lists only it.
-export type PlaceFilters={abierto?:boolean;nivel?:number[];llevar?:boolean;orden?:'relevance'|'rating'|'distance'|'reviews';kind?:string;cuisine?:string};
+export type PlaceFilters={abierto?:boolean;nivel?:number[];llevar?:boolean;orden?:'relevance'|'rating'|'distance'|'reviews';kind?:string;cuisine?:string;soda?:string;/** The word of a category by name (Barberías), not typed text. */q?:string};
 export type PlaceResults={section:string;label:string;sectionHref:string;items:PlaceSearchItem[];extras:Record<string,CardExtra>;total:number;/** What the page behind `sectionHref` counts (its places and its accounts); null: not known, the link says no number. */fullTotal:number|null;failed:boolean;/** What the chips may offer (offeredBy). */offered?:PlaceOffered};
 /** The chips that change this list: price level and takeout narrow the loaded page, so they are counted on it. */
 export type PlaceOffered={openNow:boolean;takeout:boolean;levels:number[];reviews:boolean};
@@ -33,17 +34,19 @@ export function placeIntent(q:string|undefined,sections:readonly string[],locale
 
 /** Places of `section` (the business section the search is about, query-core businessSectionForSearch), filtered by the chips. */
 export async function loadPlaceResults(q:string|undefined,section:string,locale:string,location:DirectoryLocation,f:PlaceFilters):Promise<PlaceResults|null>{
- const match={section,label:directorySectionLabel(section,locale)};
+ const match={section,label:placeViewName(section,{kind:f.kind,cuisine:f.cuisine,soda:f.soda,q:f.q},locale)??directorySectionLabel(section,locale)};
  const text=(q??'').trim();
  const params=Object.fromEntries(new URLSearchParams(directorySectionHref(match.section,text,location).split('?')[1]??'')) as Record<string,string>;
  params.limit=String(LIMIT);
  if(f.abierto)params.openNow='1';
  if(f.kind)params.kind=f.kind;
  if(f.cuisine)params.cuisine=f.cuisine;
+ if(f.soda)params.soda=f.soda;
+ if(f.q)params.q=f.q;
  const hasPoint=!!params.lat&&!!params.lng;
  if(f.orden==='rating')params.sort='best_rated';
  else if(f.orden==='distance'&&hasPoint)params.sort='distance';
- const sectionHref=fullListHref(match.section,text,location,{openNow:params.openNow,kind:f.kind,cuisine:f.cuisine,sort:params.sort==='distance'?'distance':undefined,priceLevel:f.nivel?.length?f.nivel.join(','):undefined});
+ const sectionHref=fullListHref(match.section,text,location,{openNow:params.openNow,kind:f.kind,cuisine:f.cuisine,soda:f.soda,q:f.q,sort:params.sort==='distance'?'distance':undefined,priceLevel:f.nivel?.length?f.nivel.join(','):undefined});
  const page=await loadDirectorySearch(match.section as SearchVertical,params).catch(()=>null);
  if(!page||!page.ok)return {section:match.section,label:match.label,sectionHref,items:[],extras:{},total:0,fullTotal:null,failed:true};
  let items=page.result.items.filter((i):i is PlaceSearchItem=>i.kind==='place');
