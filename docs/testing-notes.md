@@ -20,6 +20,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Reseñar y corregir de seguido, en un negocio y en un profesional: el dueño recibe un solo aviso, de reseña nueva.
 - [ ] Marcar "Me sirvió" en una reseña recién escrita por otra persona: sigue marcado al recargar.
 
+## 26 dic: foto retirada por el equipo
+- Al retirar una foto desde administración, también desaparece del caso de éxito en el perfil público. El caso conserva su texto y sus otras fotos.
+- Al restaurarla, vuelve como un caso aparte, porque no se guarda en cuál estaba.
+- Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
+- En administración se listan solo las primeras cinco fotos del profesional.
+
 ## Guías de precios, ronda 63: 114 precios nuevos y cuatro trabajos (2026-12-26, sin interruptor; `src/lib/price-guides/data.json`)
 
 - [ ] /guias-de-precios/psicologia: "Sesión de terapia de pareja", típico ₡45.000, 12 fuentes. Abrir dos enlaces y comparar el monto.
