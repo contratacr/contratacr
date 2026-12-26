@@ -91,7 +91,7 @@ Además, una más con el tablero copiado en las solicitudes, y el aviso, igual q
 - **Cuenta eliminada:** sus solicitudes y empleos salen de D1 y de la cola.
 - **Cada nota dice qué hizo la persona** (`carried`: cerrar, archivar, editar) y qué versión vio. Supabase toma solo eso, no el resto de la fila. Archivar exige que nadie la haya cambiado: si se volvió a publicar desde otra pestaña, sigue publicada.
 - **Archivar espera** a lo que venga en camino de esa solicitud. Si Supabase no contesta, se pide intentar de nuevo. Si es D1 la que no contesta, archiva Supabase como hoy; la espera total es de 5 segundos como máximo.
-- **Un "no" de la base sin código propio** (P0001) también la deja como estaba; antes se reintentaba sin fin. Falta lo mismo en las propuestas (`apply_proposals`, 859).
+- **Un "no" de la base sin código propio** (P0001) también la deja como estaba; antes se reintentaba sin fin. Para las propuestas, las postulaciones y lo demás que D1 guarda primero, lo mismo llega con la 904.
 
 ### Encender
 
