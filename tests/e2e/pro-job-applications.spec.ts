@@ -136,7 +136,7 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
   await expect(page.getByTestId('postular-puesto')).toHaveText(f.title);
   await expect(page.locator(`[data-cv-doc="${cvId}"] input`)).toBeChecked();
   await expect(page.getByTestId('preparar-postulacion')).toBeVisible();
-  await expect(page.getByTestId('postular-revisar-cv')).toContainText('Adaptar mi CV a este empleo');
+  await expect(page.getByTestId('postular-revisar-cv')).toContainText('Revisar mi CV');
   // The resume can be seen before sending it, without leaving the page.
   await page.getByTestId('cv-ver').first().click();
   await expect(page.getByTestId('ver-documento').locator('svg').first()).toBeVisible({timeout:20000});
