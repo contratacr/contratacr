@@ -1,8 +1,9 @@
 "use client";
 
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 import { soloNavegador } from "@/lib/solo-navegador";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ClipboardPaste, FileUp, Loader2, PenLine, Sparkles } from "lucide-react";
+import { ClipboardPaste, FileUp, PenLine, Sparkles } from "lucide-react";
 import { OpcionDeInicio } from "@/components/ui/opcion-de-inicio";
 import { cn } from "@/lib/utils";
 import { cartaInicial, sumarDesdeArchivo, type Carta, type CvDocumento } from "@/lib/cv/documento";
@@ -21,9 +22,8 @@ export function volvioALaEleccion(tipo: string): boolean {
 }
 
 /**
- * «¿CÓMO QUIERE HACERLO?» (2026-12-23). Dos caminos y nada más: con el asistente (pregunta en el chat, por
- * escrito o hablando, entrega el PDF y guarda el documento aquí) o por su cuenta, paso a paso. Eran cuatro
- * opciones y una caja aparte de «Hacerlo con IA». Subir el CV que ya se tiene queda como enlace pequeño.
+ * «¿CÓMO QUIERE HACERLO?» (2026-12-26). The same two ways in the resume and in the letter: create a new one, or import the one
+ * they have (a file, or its text pasted). «Por mi cuenta» made no sense once the assistant's way was hidden.
  * Volver es siempre la flecha de la cabecera: debajo no hay «Salir» ni «Cancelar».
  */
 
@@ -64,16 +64,26 @@ export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef
     if (!agregadas) { setError(en ? "We couldn't find jobs, studies or skills in it. Try answering the questions instead." : "No encontramos trabajos, estudios ni habilidades ahí. Pruebe mejor contestando las preguntas."); return; }
     alCrear({ cv, carta: cartaInicial(cv) }, { paso: "contacto", aviso: en ? `We added ${agregadas} item${agregadas === 1 ? "" : "s"} from your file. Check each step.` : `Agregamos ${agregadas} dato${agregadas === 1 ? "" : "s"} de su archivo. Revise cada paso.` });
   };
+  /** The letter they already have: its text goes to the parts of ours; the heading comes from the most recent resume. */
+  const conCarta = async (texto: string) => {
+    const { cartaDesdeTexto } = await import("@/lib/cv/carta-desde-texto");
+    const partes = cartaDesdeTexto(texto);
+    if (partes === "corta") { setError(en ? "We couldn't find the text of a letter in it. Try pasting the text." : "No encontramos el texto de una carta ahí. Pruebe pegando el texto."); return; }
+    if (partes === "larga") { setError(en ? "The letter is too long. Paste only the paragraphs you want to keep." : "La carta es muy larga. Pegue solo los párrafos que quiere conservar."); return; }
+    alCrear({ cv: cvCarta, carta: { ...cartaInicial(cvCarta), ...partes } }, { paso: "puesto", aviso: en ? "We added the text of your letter. Check each step." : "Agregamos el texto de su carta. Revise cada paso." });
+  };
   const subir = async (f: File) => {
     setError(""); setLeyendo(0);
     try {
-      const { leerArchivoDeCv } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
-      conLeido(await leerArchivoDeCv(f, en, (p) => setLeyendo(Math.round(p * 100))));
+      const { leerArchivoDeCv, textoDelArchivo } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
+      if (tipo === "carta") await conCarta(await textoDelArchivo(f, en, (p) => setLeyendo(Math.round(p * 100))));
+      else conLeido(await leerArchivoDeCv(f, en, (p) => setLeyendo(Math.round(p * 100))));
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : (en ? "We couldn't read it." : "No pudimos leerlo."));
     } finally { setLeyendo(null); }
   };
   const usarPegado = async () => {
+    if (tipo === "carta") { setError(""); await conCarta(pegado); return; }
     if (pegado.trim().length < 40) { setError(en ? "Paste a bit more of your CV: at least a few lines." : "Pegue un poco más de su CV: al menos unas líneas."); return; }
     setError("");
     const { reviewCv } = await import("@/lib/cv/model");
@@ -87,39 +97,36 @@ export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef
   const alAsistente = `/asistente?q=${encodeURIComponent(PEDIDO_AL_ASISTENTE[tipo][en ? "en" : "es"])}&desde=${tipo === "cv" ? "curriculum" : "carta"}`;
   return (
     <div className="mx-auto grid w-full min-w-0 max-w-xl gap-4 lg:mx-0" data-testid="cv-empezar" data-tipo={tipo}>
-      <h2 className="text-lg font-black text-[#162543]">{tipo === "cv" ? (en ? "How would you like to make your resume?" : "¿Cómo quiere hacer su currículum?") : (en ? "How would you like to make your letter?" : "¿Cómo quiere hacer su carta?")}</h2>
+      <h2 className="text-lg font-black text-[#162543]">{tipo === "cv" ? (en ? "How would you like to make your resume?" : "¿Cómo quiere hacer su CV?") : (en ? "How would you like to make your letter?" : "¿Cómo quiere hacer su carta?")}</h2>
       <div className="grid gap-3">
-        <OpcionDeInicio etiqueta={en ? "Easiest" : "Más fácil"} testid="empezar-asistente" icono={Sparkles} href={alAsistente} onClick={() => recordarEleccion(tipo)}
-          titulo={en ? "With the assistant" : tipo === "cv" ? "Hacerlo con el asistente" : "Hacerla con el asistente"}
-          texto={en ? "It asks the questions, you type or speak, and you get the PDF." : "Le pregunta, usted escribe o habla, y recibe el PDF."} />
+        {HACERLO_CON_EL_ASISTENTE && (
+          <OpcionDeInicio etiqueta={en ? "Easiest" : "Más fácil"} testid="empezar-asistente" icono={Sparkles} href={alAsistente} onClick={() => recordarEleccion(tipo)}
+            titulo={en ? "With the assistant" : tipo === "cv" ? "Hacerlo con el asistente" : "Hacerla con el asistente"}
+            texto={en ? "It asks the questions, you type or speak, and you get the PDF." : "Le pregunta, usted escribe o habla, y recibe el PDF."} />
+        )}
+        {/* The resume and the letter offer the same two ways, as in the best known builders: a new one, or the one they have. */}
         {tipo === "cv"
           ? <OpcionDeInicio testid="cv-empezar-preguntas" icono={PenLine} onClick={() => setPreguntas(true)}
-              titulo={en ? "On my own" : "Llenarlo por mi cuenta"}
+              titulo={en ? "Create a new one" : "Crear uno nuevo"}
               texto={en ? "One question at a time. What your profile says is already filled in." : "Una pregunta a la vez. Lo que ya dice su perfil viene escrito."} />
           : <OpcionDeInicio testid="carta-empezar-plantilla" icono={PenLine} onClick={() => alCrear({ cv: cvCarta, carta: cartaInicial(cvCarta) }, { paso: "puesto", intacto: true })}
-              titulo={en ? "On my own" : "Escribirla por mi cuenta"}
+              titulo={en ? "Create a new one" : "Crear una nueva"}
               texto={en ? "Step by step, with the usual parts of a letter ready." : "Paso a paso, con las partes de una carta ya listas."} />}
+        <OpcionDeInicio testid={`${tipo}-empezar-archivo`} icono={FileUp} onClick={() => { if (leyendo === null) archivo.current?.click(); }}
+          titulo={leyendo !== null ? `${en ? "Reading" : "Leyendo"}${leyendo ? ` ${leyendo}%` : "..."}` : tipo === "cv" ? (en ? "Import my resume" : "Importar mi CV") : (en ? "Import my letter" : "Importar mi carta")}
+          texto={en ? "PDF, Word or a photo. We fill in the new one and you review it." : tipo === "cv" ? "PDF, Word o una foto. Llenamos el nuevo y usted lo revisa." : "PDF, Word o una foto. Llenamos la nueva y usted la revisa."} />
       </div>
-      {tipo === "cv" && (
-        <div className="grid gap-2">
-          <p className="text-[14px] font-semibold text-[#344054]">{en ? "Already have a resume?" : "¿Ya tiene un currículum?"}</p>
-          <div className="ccr-par-botones flex flex-wrap gap-2">
-            <button type="button" disabled={leyendo !== null} onClick={() => archivo.current?.click()} data-testid="cv-empezar-archivo" className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f8fafc]")}>
-              {leyendo !== null ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="h-4 w-4" aria-hidden />}
-              {leyendo !== null ? `${en ? "Reading" : "Leyendo"}${leyendo ? ` ${leyendo}%` : "..."}` : (en ? "Upload it" : "Subirlo")}
-            </button>
-            {!pegando && <button type="button" onClick={() => { setPegando(true); setError(""); }} data-testid="cv-empezar-pegar" className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f8fafc]")}><ClipboardPaste className="h-4 w-4" aria-hidden />{en ? "Paste the text" : "Pegar el texto"}</button>}
-          </div>
-          <p className="text-[13px] leading-5 text-[#667085]">{en ? "PDF, Word or a photo. We fill in the new one and you review it." : "PDF, Word o una foto. Llenamos el nuevo y usted lo revisa."}</p>
-          {pegando && (
-            <div className="grid gap-2">
-              <textarea rows={6} maxLength={30000} value={pegado} onChange={(e) => setPegado(e.target.value)} className={campo} aria-label={en ? "Your resume text" : "El texto de su currículum"} placeholder={en ? "Copy everything from your resume and paste it here." : "Copie todo su currículum y péguelo aquí."} />
-              <button type="button" disabled={!pegado.trim()} onClick={() => void usarPegado()} className={cn(pastilla, "justify-self-start bg-[#009FD9] text-white hover:bg-[#0089bb]")}>{en ? "Use this text" : "Usar este texto"}</button>
-            </div>
+      <div className="grid gap-2">
+        {!pegando
+          ? <button type="button" disabled={leyendo !== null} onClick={() => { setPegando(true); setError(""); }} data-testid={`${tipo}-empezar-pegar`} className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full px-1 text-[14px] font-semibold text-[#007fae] hover:underline disabled:opacity-60"><ClipboardPaste className="h-4 w-4" aria-hidden />{en ? "Or paste the text" : "O pegue el texto"}</button>
+          : (
+            <>
+              <textarea autoFocus rows={8} maxLength={30000} value={pegado} onChange={(e) => setPegado(e.target.value)} className={campo} aria-label={tipo === "cv" ? (en ? "Your resume text" : "El texto de su CV") : (en ? "Your letter text" : "El texto de su carta")} placeholder={en ? "Copy everything and paste it here." : "Copie todo y péguelo aquí."} />
+              <button type="button" disabled={!pegado.trim()} onClick={() => void usarPegado()} className={cn(pastilla, "min-h-12 w-full bg-[#009FD9] text-white hover:bg-[#0089bb] sm:w-auto sm:justify-self-start")}>{en ? "Use this text" : "Usar este texto"}</button>
+            </>
           )}
-          <input ref={archivo} hidden type="file" accept={ACEPTA_CV} aria-label={en ? "Choose resume file" : "Elegir archivo del currículum"} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void subir(f); }} />
-        </div>
-      )}
+        <input ref={archivo} hidden type="file" accept={ACEPTA_CV} aria-label={tipo === "cv" ? (en ? "Choose resume file" : "Elegir archivo del CV") : (en ? "Choose letter file" : "Elegir archivo de la carta")} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void subir(f); }} />
+      </div>
       {error && <p role="alert" className="rounded-xl bg-[#fef3f2] px-3 py-2.5 text-[13px] font-semibold text-[#b42318]">{error}</p>}
     </div>
   );

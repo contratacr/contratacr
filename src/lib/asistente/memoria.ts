@@ -31,7 +31,10 @@ export function fichaDeEnlace(href:string):{tipo:'negocio'|'profesional';slug:st
  const m=/^\/(?:en\/)?(negocios|profesionales)\/([a-z0-9][a-z0-9-]{1,120})$/.exec(href);
  return m?{tipo:m[1]==='negocios'?'negocio':'profesional',slug:m[2]!}:null;
 }
-export const conBusqueda=<T extends ToolResult>(r:T,b:Busqueda):T=>r.kind==='answer'?{...r,busqueda:b}:r;
+/** An answer that nobody does that is not a list: the next message is not about its category (cabe.ts). */
+const SIN_LISTA=new WeakSet<object>();
+export const sinLista=<T extends object>(r:T):T=>{SIN_LISTA.add(r);return r;};
+export const conBusqueda=<T extends ToolResult>(r:T,b:Busqueda):T=>r.kind==='answer'&&!SIN_LISTA.has(r)?{...r,busqueda:b}:r;
 /** With a request open and no list yet, its service and its place are what «¿cuánto me sale?» is about. */
 export function memoriaDelFlujo(e:{datos:Record<string,unknown>}|undefined,locale:'es'|'en'):Memoria|null{
  const s=e?.datos.servicio;if(typeof s!=='string'||!s)return null;

@@ -1,6 +1,6 @@
 import {test,expect,type Page} from 'playwright/test';
 import {readFileSync} from 'node:fs';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,elegir,esperarElegido} from './helpers';
 import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {openPlaceTab,dirDb,hideSeededPlaces,label,postJson,seedPlace,uid} from './pro-dir-fixture';
@@ -19,14 +19,14 @@ const EXTRAS=/export const REVIEW_EXTRAS = true\b/.test(readFileSync('src/compon
 const order=(page:Page)=>page.locator('[data-review-list] [data-review-helpful]').evaluateAll(els=>els.map(e=>e.getAttribute('data-review-helpful')??''));
 const button=(page:Page,id:string)=>page.locator(`[data-review-list] [data-review-helpful="${id}"]`);
 async function sortBy(page:Page,value:'recientes'|'mejor'|'peor'|'utiles',expected:string[]){
- await page.locator('[data-review-sort] select').selectOption(value);
+ await elegir(page.locator('[data-review-sort] select'),value);
  await expect.poll(()=>order(page),{timeout:20000}).toEqual(expected);
 }
 async function expectSortLabels(page:Page,en:boolean){
  const t=(es:string,english:string)=>en?english:es;
  await expect(page.locator('[data-review-sort]')).toContainText(t('Ordenar reseñas','Sort reviews'));
  await expect(page.locator('[data-review-sort] option')).toHaveText(en?['Most recent','Highest rated','Lowest rated','Most helpful']:['Más recientes','Mejor calificadas','Peor calificadas','Más útiles']);
- await expect(page.locator('[data-review-sort] select')).toHaveValue('recientes');
+ await esperarElegido(page.locator('[data-review-sort] select'),'recientes');
 }
 const randomIp=()=>`10.${Math.floor(Math.random()*250)}.${Math.floor(Math.random()*250)}.${Math.floor(Math.random()*250)}`;
 

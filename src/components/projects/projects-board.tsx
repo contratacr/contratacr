@@ -1,4 +1,5 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { LoadFailed } from "@/components/error/load-failed";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
@@ -46,13 +47,14 @@ import { MenuProyecto } from "@/components/projects/menu-proyecto";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { SaveItemButton } from "@/components/saved/save-item-button";
-import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FINAL, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
 import { categoryIcon } from "@/lib/visuals/section-visuals";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
+import { useVistaConPropuesta } from "@/lib/projects/propuestas-enviadas";
 import { recibePropuesta, type SolicitudVista } from "@/lib/projects/solicitud-view";
 
 const COPY = {
@@ -183,7 +185,7 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
   // Ícono de Proyectos, para qué hace falta la cuenta, entrar o crear la
   // cuenta profesional, y la X para salir. Al entrar vuelve a este proyecto.
   const ventanaCuenta = pideCuenta && typeof document !== "undefined" ? createPortal(
-    <div className="fixed inset-0 z-[1400] flex items-center justify-center bg-[#071426]/45 px-5" role="dialog" aria-modal="true" aria-labelledby="pide-cuenta-titulo" onClick={() => setPideCuenta(false)}>
+    <div className="fixed inset-0 z-[1400] flex items-center justify-center bg-[#071426]/45 px-5" role="dialog" aria-modal="true" aria-labelledby="pide-cuenta-titulo" onClick={() => setPideCuenta(false)}><CandadoDeFondo />
       <div className="relative w-full max-w-sm rounded-[28px] bg-white px-6 pb-6 pt-8 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => setPideCuenta(false)} aria-label={copy.cerrar} className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-[#526277] hover:bg-[#f1f5f9]">
           <X className="h-5 w-5" />
@@ -423,7 +425,7 @@ export function ProjectsBoard({
   detalle = null,
   volverA = null,
   misProyectos = [],
-  solicitud = null,
+  solicitud: solicitudDelServidor = null,
 }: {
   proyectos: ProyectoPublico[];
   initialFeed?: FeedPage<ProyectoPublico>;
@@ -438,6 +440,7 @@ export function ProjectsBoard({
   /** Solicitud con propuestas (650): respuestas, fotos y propuestas, resueltas en el servidor. */
   solicitud?: SolicitudVista | null;
 }) {
+  const solicitud = useVistaConPropuesta(solicitudDelServidor);
   // Directory on (test), phones: brand ▾ and this screen's search share the first row, like the home header.
   const siteFeatures = useSiteFeatures();
   const dirHeader = PHONE_DIRECTORY_HEADER && siteFeatures.directorySections.length > 0;
@@ -702,7 +705,7 @@ export function ProjectsBoard({
             derecha, guardar. «Volver a proyectos» era un enlace suelto dentro
             del contenido, que es donde nadie busca cómo salir. */}
         {detalle ? (
-          <div className={CABECERA_FILA_FINAL}>
+          <div className={CABECERA_FILA_FICHA}>
             <Link
               // Desde el panel, la flecha devuelve a la lista exacta de donde
               // se vino (pestaña y etapa); sin origen, al tablero.
@@ -711,7 +714,7 @@ export function ProjectsBoard({
               aria-label={copy.volver}
               className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
             >
-              <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
+              <ArrowLeft className={CABECERA_GLIFO} />
             </Link>
             <h1 className={CABECERA_TITULO}>{copy.ficha}</h1>
             {/* Guardar y compartir juntos dentro del «...», igual que en
@@ -1016,7 +1019,7 @@ export function ProjectsBoard({
                           medía 110 caracteres y el ojo se pierde al saltar de
                           renglón; LinkedIn e Indeed usan entre 90 y 100. La
                           tarjeta se queda grande y el párrafo se lee. */}
-                      <p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{ficha.description}</p>
+                      <p className="ccr-justificado mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{ficha.description}</p>
                       {solicitud && solicitud.projectId === ficha.id && <SolicitudPropuestas vista={solicitud} parte="propuestas" />}
                       {ficha.allow_direct_contact&&ficha.contact_mode!=="proposals"&&!misProyectos.includes(ficha.id)&&<ProjectQuoteAction projectId={ficha.id}/>}
                       {PRO_UI_ENABLED && misProyectos.includes(ficha.id) && <PromotionHistory key={ficha.id} contentType="project" contentId={ficha.id}/>}

@@ -31,7 +31,26 @@ export async function deliverRecordedEmail(input: RecordedEmail): Promise<EmailR
     p_professional: input.professionalId ?? null, p_sequence: input.verificationSequence ?? null,
   });
   if (error || !id) return { ok: false, status: "skipped", detail: "No se pudo reservar el envío o ya no corresponde" };
-  return processEmailDelivery(id);
+  let result = await processEmailDelivery(id);
+  if (input.purpose !== "security" && input.purpose !== "support") return result;
+  for (const wait of TURN_MS) {
+    if (result.status !== "queued" || !(await waitsForAnother(db, id))) break;
+    await new Promise((go) => setTimeout(go, wait));
+    result = await processEmailDelivery(id);
+  }
+  return result;
+}
+
+/** One e-mail at a time per person: while another is going out, the database puts this one off for two minutes and the next round (10 more).
+ * What somebody is waiting for (a password, a code, support) asks again in a moment instead. */
+const TURN_MS = [500, 1000, 2000, 3000];
+
+/** True if that is why it did not go out, and then it may be asked for again. Only one never tried and put off without a reason written: the quota
+ * writes its own and a retry has an attempt. The hour says nothing about who sends it: `claim_email_delivery` still gives it to one only. */
+async function waitsForAnother(db: ReturnType<typeof createAdminClient>, id: string) {
+  const { data } = await db.from("email_deliveries").update({ available_at: new Date(Date.now() - 60_000).toISOString() })
+    .eq("id", id).eq("status", "queued").eq("attempts", 0).is("last_error", null).gt("available_at", new Date().toISOString()).select("id");
+  return !!data?.length;
 }
 
 /** Only explicit non-acceptance is retryable. A lost response is held for the

@@ -61,12 +61,13 @@ export async function probeDatabase(env: OutageEnv, doFetch: typeof fetch = fetc
   return false;
 }
 
-/** Cron de cada minuto. Devuelve si el sitio debe seguir cerrado (los demás trabajos del minuto se saltan). */
-export async function runOutageWatch(env: OutageEnv, doFetch: typeof fetch = fetch, now: () => number = Date.now): Promise<boolean> {
+/** Cron de cada minuto. Devuelve si el sitio debe seguir cerrado (los demás trabajos del minuto se saltan). `answered`: la base
+ *  ya contestó en este minuto (src/lib/cron/pending.ts) y no hace falta probarla; que no lo haya hecho no es una caída. */
+export async function runOutageWatch(env: OutageEnv, doFetch: typeof fetch = fetch, now: () => number = Date.now, answered = false): Promise<boolean> {
   const key = stateKey(env);
   if (!key || !env.SUPABASE_SERVICE_ROLE_KEY || !env.NEXT_INC_CACHE_R2_BUCKET) return false;
   const previous = (await readState(env).catch(() => null)) ?? OUTAGE_INITIAL;
-  const next = nextOutageState(previous, await probeDatabase(env, doFetch), now());
+  const next = nextOutageState(previous, answered || await probeDatabase(env, doFetch), now());
   // Sano y sin cambios: no se escribe nada (una escritura por minuto solo mientras algo anda mal).
   if (next.down || previous.down || next.fails !== previous.fails) await env.NEXT_INC_CACHE_R2_BUCKET.put(key, JSON.stringify(next));
   if (next.down !== previous.down) console.warn(next.down ? "[caida] la base no responde: página de mantenimiento activada" : "[caida] la base volvió: sitio abierto");

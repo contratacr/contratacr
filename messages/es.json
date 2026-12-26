@@ -24,23 +24,29 @@
     "send": "Enviar"
   },
   "panelStatistics": {
+    "proposals": "Propuestas",
+    "reviewsTotal": "Reseñas en total",
+    "proposalsAccepted": "Propuestas aceptadas",
+    "proposalsSent": "Propuestas enviadas",
+    "conversations": "Conversaciones nuevas en Mensajes",
+    "requestsReceived": "Solicitudes de cotización recibidas",
+    "inApp": "En ContrataCR",
     "viewProject": "Ver solicitud",
     "viewJob": "Ver empleo",
     "viewOffer": "Ver promoción",
     "loading": "Cargando estadísticas…",
     "loadError": "No pudimos cargar las estadísticas. Inténtelo de nuevo más tarde.",
-    "empty": "Cuando publique una solicitud, aquí verá sus visitas y contactos.",
-    "noteWithoutCalls": "Los clics no confirman mensajes enviados.",
-    "profileNoteWithoutCalls": "Los clics en WhatsApp no confirman mensajes enviados.",
-    "profileNote": "Los clics no confirman mensajes enviados ni llamadas realizadas.",
+    "empty": "Cuando publique una solicitud, aquí verá sus visitas y las propuestas que reciba.",
+    "profileNoteWithoutCalls": "Un toque es cuando alguien abre su WhatsApp desde ContrataCR. Las propuestas aceptadas son de las que envió en este período.",
+    "profileNote": "Un toque es cuando alguien abre su WhatsApp o su teléfono desde ContrataCR. Las propuestas aceptadas son de las que envió en este período.",
     "period": "Período",
     "days": "{days} días",
     "sinceStart": "Desde el inicio",
     "intro": "Vea cuántas veces visitan su perfil y sus publicaciones, y pulsan sus botones de contacto.",
     "profile": "Su perfil",
     "profileViews": "Visitas al perfil",
-    "whatsapp": "Clics en WhatsApp",
-    "calls": "Clics en llamar",
+    "whatsapp": "Toques en WhatsApp",
+    "calls": "Toques en llamar",
     "posts": "Sus publicaciones",
     "postType": "Tipo de publicación",
     "projects": "Solicitudes",
@@ -48,11 +54,11 @@
     "jobs": "Empleos",
     "post": "Publicación",
     "views": "Visitas",
-    "note": "Los clics no confirman mensajes enviados ni llamadas realizadas.",
+    "note": "Un toque es cuando alguien abre el WhatsApp de la publicación desde ContrataCR.",
     "detail": "Ver por publicación",
     "overview": "Resumen de actividad",
     "callShort": "Llamar",
-    "clickShort": "clics WhatsApp",
+    "clickShort": "toques en WhatsApp",
     "profileFilter": "Perfil"
   },
   "uiControls": {
@@ -109,7 +115,7 @@
     "searchServicesLabel": "Servicios",
     "tools": "Herramientas",
     "freeTools": "Herramientas gratis",
-    "createResume": "Crear currículum",
+    "createResume": "Crear CV",
     "createCoverLetter": "Crear carta de presentación",
     "priceGuides": "Guías de precios",
     "coverLetter": "Carta de presentación",
@@ -629,7 +635,8 @@
     "call": "Llamar",
     "sendEmail": "Enviar correo",
     "later": "Ahora no",
-    "noContact": "Este profesional no tiene ese medio de contacto disponible."
+    "noContact": "Este profesional no tiene ese medio de contacto disponible.",
+    "notAvailable": "No disponible por ahora"
   },
   "clientRegModal": {
     "otpError": "Código incorrecto o expirado. Solicite uno nuevo.",
@@ -741,7 +748,7 @@
       "servicios": "Servicios",
       "disponibilidad": "Contactar",
       "casos": "Casos de éxito",
-      "certificaciones": "Currículum",
+      "certificaciones": "CV",
       "resenas": "Reseñas",
       "sobre": "Información"
     },
@@ -782,9 +789,13 @@
     "linkCopied": "Enlace copiado",
     "linksWebsite": "Sitio web",
     "masOpciones": {
-      "whatsapp": "¿No se abrió el chat?",
+      "whatsapp": "¿Logró comunicarse?",
+      "whatsappCuerpo": "Si el chat no se abrió, puede intentarlo de nuevo o publicar una solicitud gratis para recibir propuestas.",
+      "si": "Sí, gracias",
       "deNuevo": "Abrir WhatsApp de nuevo",
       "texto": "¿Quiere comparar más opciones?",
+      "cuerpo": "Publique una solicitud gratis y reciba propuestas de varios profesionales.",
+      "no": "No, gracias",
       "boton": "Publicar solicitud"
     },
     "cerrar": "Cerrar",
@@ -970,7 +981,7 @@
       "verifyEmailHeader": "Verificar correo",
       "accountHeader": "Cuenta profesional",
       "servicioSugerido": "La sugerimos por el nombre de su negocio. Puede cambiarla.",
-      "categoryHelp": "Elija lo que mejor describe su negocio o su oficio.",
+      "categoryHelp": "Elija la que mejor describe lo que hace. Puede tener hasta {max}; los servicios y precios de cada una se agregan después, en Mi panel.",
       "categoryLimit": "Puede tener hasta {max} categorías. Quite una para agregar otra."
     },
     "client": {
@@ -1177,7 +1188,7 @@
       "saved": "Mis favoritos",
       "notifications": "Notificaciones",
       "guides": "Guías",
-      "cv": "Currículum y carta",
+      "cv": "CV y carta",
       "soporte": "Soporte",
       "cuenta": "Cuenta y seguridad",
       "privacidad": "Privacidad"
@@ -1256,333 +1267,217 @@
     "panelHeading": "Mi panel",
     "servicesHeading": "Categorías y servicios",
     "guides": {
-      "modalTitle": "Guías de ContrataCR",
-      "close": "Cerrar",
-      "supportTitle": "¿Necesita más ayuda?",
-      "supportBody": "Si todavía tiene dudas, abra soporte y le ayudamos desde ahí.",
+      "noteBody": "¿Qué quiere hacer? Elija un tema y le mostramos los pasos.",
+      "searchPlaceholder": "Escriba qué quiere hacer",
+      "searchEmpty": "No encontramos una guía con esas palabras. Pruebe con otra o escríbanos abajo.",
+      "sections": {
+        "offer": "Conseguir clientes",
+        "hire": "Contratar a alguien",
+        "work": "Buscar trabajo",
+        "account": "Mensajes y cuenta"
+      },
+      "done": "Listo",
+      "example": "Las imágenes son un ejemplo. En su pantalla verá sus propios datos.",
+      "imageAlt": "Pantalla del paso {step}",
+      "missingTitle": "A su perfil le falta esto. Toque para completarlo:",
+      "missingNone": "Su perfil ya tiene lo esencial. Ahora compártalo.",
+      "offerTitle": "¿Quiere ofrecer sus servicios?",
+      "offerBody": "Cree su perfil gratis y reciba solicitudes de clientes.",
+      "supportTitle": "¿No encontró lo que busca?",
+      "supportBody": "Escríbanos y una persona del equipo le responde.",
       "supportCta": "Contactar soporte",
       "activateProfessionalCta": "Crear perfil profesional",
-      "sections": {
-        "client": "Buscar y contratar",
-        "professional": "Para ofrecer sus servicios",
-        "shared": "Empleos, promociones y cuenta"
-      },
       "items": {
-        "searchServices": {
-          "title": "Buscar servicios y negocios",
-          "short": "Por nombre, categoría y ubicación",
-          "body": "Encuentre profesionales, restaurantes, farmacias y otros negocios de Costa Rica.",
+        "moreClients": {
+          "title": "Recibir más clientes",
+          "short": "Complete su perfil y compártalo",
+          "body": "Primero complete su perfil. Después compártalo con sus clientes y conocidos.",
+          "words": "clientes llamadas trabajo vender conseguir perfil completar foto compartir enlace qr visitas verificar",
           "steps": [
-            "Escriba lo que necesita, por ejemplo plomería o farmacias, o entre por Categorías.",
-            "Elija la ubicación o use la suya.",
-            "Use los filtros y el mapa para ver los mejor calificados o los más cercanos.",
-            "Abra un resultado para ver sus fotos, sus reseñas y cómo contactarlo."
+            "En \"Mi panel\", esta barra dice cuántos pasos le faltan. Tóquela para completarlos.",
+            "Cuando esté completo, toque \"Compartir\" en \"Mi panel\".",
+            "Toque \"Compartir por WhatsApp\" y envíe su perfil a sus clientes y conocidos."
           ],
-          "cta": "Buscar"
+          "cta": "Ir a mi panel"
         },
-        "assistantGuide": {
-          "title": "Asistente",
-          "short": "Escriba lo que necesita y le ayuda a encontrarlo",
-          "body": "El asistente busca por usted y le ayuda a publicar, cotizar o hacer su currículum, en español o en inglés.",
+        "sendProposal": {
+          "title": "Enviar una propuesta a un cliente",
+          "short": "Responda a quien pide un servicio",
+          "body": "En Solicitudes están los trabajos que piden los clientes. Responder es gratis.",
+          "words": "propuesta responder solicitud trabajos oferta precio cliente proyecto",
           "steps": [
-            "Escriba lo que necesita, por ejemplo \"electricista en Heredia\".",
-            "Conteste lo que le pregunte para afinar la búsqueda.",
-            "Revise los datos antes de confirmar. No guarda ni publica nada sin que usted lo confirme."
+            "En \"Solicitudes\", toque un trabajo que usted pueda hacer.",
+            "Lea qué necesita la persona y toque \"Enviar propuesta\".",
+            "Escriba cuánto cobra y toque \"Siguiente\". Después indique cuándo puede empezar y un mensaje corto.",
+            "Revise y toque \"Enviar propuesta\". Le avisamos si el cliente le elige."
           ],
-          "cta": "Abrir el asistente"
-        },
-        "clientProjects": {
-          "title": "Publicar una solicitud",
-          "short": "Cuente qué necesita y reciba propuestas",
-          "body": "Publicar es gratis y su teléfono se mantiene privado hasta que usted elija una propuesta.",
-          "steps": [
-            "Elija el servicio que necesita y conteste unas preguntas cortas.",
-            "Agregue fotos si ayudan a explicar el trabajo.",
-            "Compare el precio y la fecha de cada propuesta.",
-            "Elija una para seguir la conversación."
-          ],
-          "cta": "Ir a mis solicitudes"
-        },
-        "quoteRequestGuide": {
-          "title": "Pedir una cotización",
-          "short": "Pida precio a un profesional en particular",
-          "body": "Pida un precio desde el perfil del profesional que le interesa.",
-          "steps": [
-            "Abra el perfil y toque Solicitar cotización.",
-            "Conteste unas preguntas cortas y agregue fotos si ayudan.",
-            "Reciba la respuesta en ContrataCR o por WhatsApp, según cómo atienda.",
-            "Si el perfil no tiene esa opción, use el contacto disponible."
-          ],
-          "cta": "Ver profesionales"
-        },
-        "messagesGuide": {
-          "title": "Mensajes",
-          "short": "Converse sin dar su número",
-          "body": "Escriba a los perfiles y negocios que reciben mensajes en ContrataCR, sin compartir su número.",
-          "steps": [
-            "Abra el perfil o la publicación y toque la opción para enviar un mensaje.",
-            "Siga la conversación en Mensajes.",
-            "Envíe fotos, archivos PDF y notas de voz cuando los necesite."
-          ],
-          "cta": "Ir a mensajes"
-        },
-        "safeHiringGuide": {
-          "title": "Contratar con confianza",
-          "short": "Qué revisar antes de decidir",
-          "body": "ContrataCR facilita el contacto. El precio y el pago se acuerdan directamente con quien usted contrata.",
-          "steps": [
-            "Compare las reseñas y los casos de éxito parecidos a lo que necesita.",
-            "Revise si tiene la identidad verificada. El sello confirma sus datos, no la calidad del servicio.",
-            "Acuerde por escrito el precio, los plazos y las condiciones.",
-            "Desconfíe si le piden pagar todo por adelantado, contraseñas, códigos o datos de su tarjeta."
-          ],
-          "cta": "Ver profesionales"
-        },
-        "reviewsGuide": {
-          "title": "Reseñas",
-          "short": "Cuente cómo le fue",
-          "body": "Su reseña ayuda a otras personas a elegir. Muestra su nombre y la inicial del apellido.",
-          "steps": [
-            "Abra la página de quien le atendió y entre a Reseñas.",
-            "Elija las estrellas y cuente su experiencia.",
-            "Si no ha iniciado sesión, continúe con Google, con Apple o con un código a su correo."
-          ],
-          "cta": "Ver profesionales"
-        },
-        "clientSaved": {
-          "title": "Favoritos",
-          "short": "Guarde lo que quiere volver a ver",
-          "body": "Guarde profesionales, negocios, empleos, promociones y solicitudes para revisarlos después.",
-          "steps": [
-            "Toque el ícono de guardar en un resultado o dentro de su página.",
-            "Abra Favoritos en su panel.",
-            "Use el filtro para ver un solo tipo y abra cada uno para comparar."
-          ],
-          "cta": "Ir a favoritos"
-        },
-        "jobsGuide": {
-          "title": "Empleos",
-          "short": "Busque trabajo y postúlese",
-          "body": "Busque un empleo y siga su postulación en el mismo lugar.",
-          "steps": [
-            "Busque por puesto o profesión y use los filtros.",
-            "Abra el empleo y toque Postularme.",
-            "Elija un currículum que ya tenga o suba un archivo, y agregue una carta si quiere.",
-            "Vuelva al empleo para ver el estado de su postulación o retirarla."
-          ],
-          "cta": "Ver empleos"
-        },
-        "cvGuide": {
-          "title": "Currículum y carta de presentación",
-          "short": "Hágalos paso a paso y descárguelos en PDF",
-          "body": "Haga su currículum y su carta gratis, desde Herramientas.",
-          "steps": [
-            "Abra Herramientas y elija Crear currículum o Crear carta de presentación.",
-            "Cuente su experiencia con sus palabras para recibir un borrador, o llénelo usted.",
-            "Revise y corrija el texto antes de usarlo.",
-            "Descárguelo en PDF o úselo al postularse a un empleo."
-          ],
-          "cta": "Ir a herramientas"
-        },
-        "priceGuide": {
-          "title": "Guías de precios",
-          "short": "Tenga una idea del costo antes de contratar",
-          "body": "Consulte precios de referencia de servicios en Costa Rica.",
-          "steps": [
-            "Busque el servicio que le interesa.",
-            "Revise los precios y de qué depende el costo.",
-            "Pida una cotización para conocer el precio de su caso."
-          ],
-          "cta": "Ver guías de precios"
-        },
-        "offersGuide": {
-          "title": "Promociones",
-          "short": "Descuentos y paquetes",
-          "body": "Vea los descuentos y paquetes que publican profesionales y negocios.",
-          "steps": [
-            "Busque por servicio o producto y use los filtros.",
-            "Revise el precio, la vigencia y las condiciones.",
-            "Contacte a quien la publicó. El pago se acuerda directamente."
-          ],
-          "cta": "Ver promociones"
-        },
-        "claimGuide": {
-          "title": "Mi negocio ya aparece",
-          "short": "Reclame su página gratis",
-          "body": "Si su negocio ya aparece en ContrataCR, puede reclamar su página y administrarla.",
-          "steps": [
-            "Busque su negocio y abra su página.",
-            "Elija la opción para reclamarlo.",
-            "Envíe una prueba de que es suyo, por ejemplo un código al correo del negocio o un documento.",
-            "Cuando lo confirmemos, actualice el horario, las fotos y el contacto, y responda las reseñas."
-          ],
-          "cta": "Buscar mi negocio"
-        },
-        "notificationsGuide": {
-          "title": "Notificaciones",
-          "short": "Avisos de lo que pasa en su cuenta",
-          "body": "Aquí ve las novedades de sus solicitudes, publicaciones, reseñas y casos de soporte.",
-          "steps": [
-            "Abra la campana cuando tenga avisos sin leer.",
-            "Toque un aviso para ir directo a lo que pasó.",
-            "Siga a un profesional para enterarse de lo nuevo que publica."
-          ],
-          "cta": "Ver notificaciones"
-        },
-        "accountSecurityGuide": {
-          "title": "Cuenta y seguridad",
-          "short": "Correo, contraseña y privacidad",
-          "body": "Cambie los datos con los que entra a su cuenta, haga una pausa o elimínela.",
-          "steps": [
-            "Actualice su correo o su contraseña cuando lo necesite.",
-            "Deshabilite la cuenta si solo quiere una pausa.",
-            "Elija Eliminar cuenta si ya no la quiere. Eso no se puede deshacer."
-          ],
-          "cta": "Ir a cuenta y seguridad"
-        },
-        "supportGuide": {
-          "title": "Soporte",
-          "short": "Escríbanos y le ayudamos",
-          "body": "Abra un caso y siga la conversación con nuestro equipo.",
-          "steps": [
-            "Abra Soporte en su panel.",
-            "Elija el tema y cuente qué pasó. Agregue una captura si ayuda.",
-            "Vuelva al caso para leer la respuesta."
-          ],
-          "cta": "Ir a soporte"
-        },
-        "completionGuide": {
-          "title": "Complete su perfil",
-          "short": "Vea qué le falta",
-          "body": "Un perfil completo ayuda a que más personas le escriban.",
-          "steps": [
-            "Abra la lista de lo que falta.",
-            "Toque un paso para completarlo.",
-            "Omita los opcionales que no le sirvan."
-          ],
-          "cta": "Ver qué falta"
-        },
-        "professionalProfile": {
-          "title": "Perfil profesional",
-          "short": "Lo que ven sus clientes",
-          "body": "Su perfil reúne sus datos, sus servicios, sus fotos y sus reseñas.",
-          "steps": [
-            "Agregue una foto clara o su logo, y una descripción corta.",
-            "Elija cómo prefiere que le contacten.",
-            "Abra Verificación de identidad para obtener el sello.",
-            "Use Ver mi perfil para ver la versión pública."
-          ],
-          "cta": "Ir a mi perfil"
+          "cta": "Ver solicitudes"
         },
         "services": {
-          "title": "Categorías y servicios",
-          "short": "Qué es su negocio, qué hace y a qué precio",
-          "body": "Los clientes le encuentran por las categorías que agregue. En cada una indique lo que hace y su precio.",
+          "title": "Poner sus servicios y precios",
+          "short": "Para que le encuentren por lo que hace",
+          "body": "Los clientes buscan por categoría. Una categoría es su oficio o tipo de negocio.",
+          "words": "servicios precio categoria oficio tarifa cobrar cuanto agregar editar cambiar",
           "steps": [
-            "Toque Agregar categoría y elija la que mejor describe su negocio o su oficio.",
-            "Describa los servicios que ofrece en esa categoría y agregue una foto si quiere.",
-            "Indique desde qué precio trabaja o marque Precio a consultar.",
-            "Indique desde cuándo trabaja en esa categoría y guarde los cambios."
+            "Toque \"Agregar categoría\" y elija su oficio o tipo de negocio.",
+            "Describa lo que hace y qué incluye.",
+            "Escriba desde qué precio trabaja, o marque \"Precio a consultar\".",
+            "Indique desde cuándo hace ese trabajo y toque \"Guardar cambios\"."
           ],
-          "cta": "Ir a categorías y servicios"
+          "cta": "Ir a mis servicios"
         },
-        "workplacesGuide": {
-          "title": "Ubicación del servicio",
-          "short": "Dónde atiende",
-          "body": "Indique dónde atiende para aparecer en las búsquedas de esa zona.",
+        "showWork": {
+          "title": "Mostrar trabajos que ya hizo",
+          "short": "Fotos de sus casos de éxito",
+          "body": "Un \"caso de éxito\" es un trabajo que usted ya terminó, con fotos.",
+          "words": "fotos trabajos casos exito portafolio galeria imagenes subir proyectos",
           "steps": [
-            "Abra Mi perfil y entre a Ubicación del servicio.",
-            "Elija cómo atiende: en su local, a domicilio o por videollamada.",
-            "Agregue su local o las zonas a las que va.",
-            "Guarde los cambios."
+            "Toque \"Agregar un caso de éxito\".",
+            "Toque \"Agregar foto\" y elija hasta 5 fotos reales del trabajo.",
+            "Escriba qué trabajo fue y cuente lo que hizo.",
+            "Toque \"Guardar\". Sus clientes lo ven en su perfil."
           ],
-          "cta": "Ir a ubicación del servicio"
+          "cta": "Agregar un trabajo"
         },
-        "successCases": {
-          "title": "Casos de éxito",
-          "short": "Muestre trabajos que ya hizo",
-          "body": "Las fotos reales ayudan a que los clientes confíen en usted.",
+        "askReviews": {
+          "title": "Pedir reseñas a sus clientes",
+          "short": "Con un mensaje ya escrito",
+          "body": "Una reseña de un cliente real ayuda a que otros se decidan.",
+          "words": "reseñas estrellas opinion calificacion comentarios recomendacion pedir",
           "steps": [
-            "Elija el servicio relacionado.",
-            "Suba fotos claras del trabajo.",
-            "Escriba un título corto y cuente qué hizo."
+            "En \"Mi panel\", toque \"Compartir\".",
+            "Toque \"Pedir una reseña\".",
+            "Toque \"Enviar por WhatsApp\" y elija a un cliente que ya atendió. El mensaje va escrito."
           ],
-          "cta": "Ir a casos de éxito"
+          "cta": "Ir a mi panel"
         },
-        "opportunities": {
-          "title": "Solicitudes de clientes",
-          "short": "Encuentre trabajos y envíe propuestas",
-          "body": "En Solicitudes ve lo que piden los clientes y puede enviarles su propuesta.",
+        "makeQuote": {
+          "title": "Hacer una cotización en PDF",
+          "short": "Para enviarla a su cliente",
+          "body": "Un documento con su nombre, los trabajos y el total. Es gratis.",
+          "words": "cotizacion cotizar pdf presupuesto factura proforma precio documento cliente",
           "steps": [
-            "Busque una solicitud de lo que usted ofrece.",
-            "Lea qué necesita la persona y en qué zona.",
-            "Envíe su propuesta con precio y fecha.",
-            "Si le eligen, siga la conversación con el cliente."
-          ],
-          "cta": "Ir a solicitudes"
-        },
-        "quotesGuide": {
-          "title": "Cotizaciones",
-          "short": "Prepare un precio y envíelo",
-          "body": "Haga cotizaciones ordenadas para sus clientes. Los precios los pone usted.",
-          "steps": [
-            "Abra Herramientas y elija Cotizaciones.",
-            "Llénela usted o cuente el trabajo con sus palabras para recibir un borrador.",
-            "Revise los precios y las condiciones.",
-            "Envíela o descárguela en PDF."
+            "En \"Cotizaciones\", toque \"Nueva cotización\".",
+            "Escriba el nombre del cliente y toque \"Siguiente\".",
+            "Anote cada trabajo con su precio. El total se suma solo. Avance con \"Siguiente\".",
+            "Revise y toque \"Crear cotización\". Después toque \"Descargar PDF\" y envíe el archivo a su cliente por WhatsApp o correo."
           ],
           "cta": "Ir a cotizaciones"
         },
-        "reviewsAskGuide": {
-          "title": "Pedir reseñas",
-          "short": "Invite a sus clientes a opinar",
-          "body": "Una reseña de un trabajo real ayuda a que otros se decidan.",
+        "findPro": {
+          "title": "Buscar a alguien y pedirle precio",
+          "short": "Compare perfiles y pida una cotización",
+          "body": "Sirve para profesionales, talleres, tiendas y otros negocios.",
+          "words": "buscar encontrar contratar profesional negocio cotizacion cotizar precio cuanto cuesta electricista plomero comparar",
           "steps": [
-            "Abra la opción de compartir su perfil y elija Pedir una reseña.",
-            "Envíe el enlace a un cliente que ya atendió.",
-            "Responda las reseñas que reciba."
+            "Toque el buscador. Escriba qué necesita y, debajo, en qué lugar.",
+            "Toque un resultado para ver sus fotos, precios y reseñas.",
+            "En su perfil, toque \"Cotizar\" o \"Solicitar cotización\".",
+            "Elija el servicio y conteste unas preguntas cortas. Le responden en Mensajes o por WhatsApp."
+          ],
+          "cta": "Buscar ahora"
+        },
+        "publishRequest": {
+          "title": "Publicar lo que necesita",
+          "short": "Reciba propuestas de varios profesionales",
+          "body": "Cuente el trabajo una sola vez y los profesionales le escriben. Es gratis.",
+          "words": "publicar solicitud proyecto pedir trabajo necesito propuestas cotizaciones varios",
+          "steps": [
+            "En \"Mis solicitudes\", toque \"Publicar solicitud\".",
+            "Elija el servicio que necesita y toque \"Siguiente\".",
+            "Conteste qué necesita, para cuándo y en qué lugar. Avance con \"Siguiente\"; puede agregar fotos.",
+            "Revise los datos y toque \"Publicar solicitud\". Le avisamos con cada propuesta."
+          ],
+          "cta": "Publicar una solicitud"
+        },
+        "chooseProposal": {
+          "title": "Comparar propuestas y elegir",
+          "short": "Después de publicar su solicitud",
+          "body": "Su WhatsApp solo lo recibe el profesional que usted elija.",
+          "words": "propuestas comparar elegir escoger aceptar profesional solicitud recibidas",
+          "steps": [
+            "En \"Mis solicitudes\", toque su solicitud y luego \"Ver solicitud\".",
+            "Compare el precio, la fecha y las reseñas de cada propuesta.",
+            "Toque \"Elegir a este profesional\" y confirme.",
+            "Toque \"Abrir conversación\" para acordar los detalles. Evite pagar todo por adelantado."
+          ],
+          "cta": "Ir a mis solicitudes"
+        },
+        "leaveReview": {
+          "title": "Dejar una reseña",
+          "short": "Cuente cómo le fue con un profesional o negocio",
+          "body": "Su reseña ayuda a otras personas a elegir.",
+          "words": "reseña estrellas opinion calificar comentario queja recomendar",
+          "steps": [
+            "Busque a quien le atendió, abra su perfil y toque \"Reseñas\".",
+            "Elija de 1 a 5 estrellas y cuente cómo le fue.",
+            "Toque \"Publicar reseña\"."
+          ],
+          "cta": "Buscar a quien le atendió"
+        },
+        "cv": {
+          "title": "Hacer su currículum",
+          "short": "Gratis y listo para descargar en PDF",
+          "body": "No necesita saber de diseño: contesta preguntas y el documento se arma solo.",
+          "words": "cv curriculum hoja vida carta presentacion pdf empleo trabajo",
+          "steps": [
+            "En \"CV\", toque \"Nuevo CV\".",
+            "Toque \"Llenarlo por mi cuenta\" y conteste cada pregunta. Si ya tiene un CV, puede subirlo o pegar el texto.",
+            "Revise cada parte. Si algo no está bien, toque \"Editar\".",
+            "Toque \"Descargar PDF\"."
+          ],
+          "cta": "Hacer mi currículum"
+        },
+        "applyJob": {
+          "title": "Postularse a un empleo",
+          "short": "Envíe su currículum desde el teléfono",
+          "body": "Postularse es gratis y puede ver la respuesta en su panel.",
+          "words": "empleo trabajo postular postularme vacante aplicar puesto curriculum cv",
+          "steps": [
+            "En \"Empleos\", toque un puesto que le interese.",
+            "Lea los requisitos y toque \"Postularme\".",
+            "Elija su CV o toque \"Subir CV\" para agregar un archivo.",
+            "Toque \"Enviar postulación\"."
+          ],
+          "cta": "Ver empleos"
+        },
+        "messages": {
+          "title": "Responder un mensaje",
+          "short": "Converse sin dar su número",
+          "body": "Aquí le escriben los clientes y los profesionales.",
+          "words": "mensaje mensajes chat responder contestar conversacion escribir foto audio nota voz",
+          "steps": [
+            "En \"Mensajes\", toque la conversación.",
+            "Escriba su respuesta y toque la flecha para enviarla.",
+            "Para enviar fotos o archivos, toque el clip. Para una nota de voz, toque el micrófono."
+          ],
+          "cta": "Ir a mensajes"
+        },
+        "alerts": {
+          "title": "Recibir avisos en el teléfono",
+          "short": "Para no perder un mensaje o una propuesta",
+          "body": "Funciona con la app de ContrataCR instalada en el teléfono.",
+          "words": "avisos notificaciones alertas sonido campana llegan activar encender app",
+          "steps": [
+            "En la app, toque la campana.",
+            "Si dice que las notificaciones están apagadas, toque \"Activar\".",
+            "Solo si el teléfono las tiene bloqueadas: toque \"Abrir Ajustes\" y permita las notificaciones."
+          ],
+          "cta": "Ver mis notificaciones"
+        },
+        "accountData": {
+          "title": "Cambiar su correo o contraseña",
+          "short": "También su foto, nombre o teléfono",
+          "body": "Su foto, su nombre y su teléfono se cambian ahí mismo, en \"Mi perfil\": abra \"Datos básicos\" o \"Contacto\".",
+          "words": "cambiar datos telefono whatsapp numero correo contraseña clave nombre foto cuenta eliminar borrar cerrar",
+          "steps": [
+            "En \"Mi panel\", toque \"Mi perfil\".",
+            "Baje hasta el final y toque \"Cuenta y seguridad\".",
+            "Toque \"Cambiar correo\" o, más abajo, \"Cambiar contraseña\". Siga los pasos."
           ],
           "cta": "Ir a mi perfil"
-        },
-        "offersPanel": {
-          "title": "Publicar una promoción",
-          "short": "Descuentos y paquetes de su negocio",
-          "body": "Publicar es gratis. Use fotos reales y condiciones claras.",
-          "steps": [
-            "Escriba el título y elija el servicio.",
-            "Cuente qué incluye y agregue fotos.",
-            "Indique el precio y hasta cuándo está disponible.",
-            "Revise todo y publíquela."
-          ],
-          "cta": "Ir a promociones"
-        },
-        "jobsPanel": {
-          "title": "Publicar un empleo",
-          "short": "Encuentre a quien necesita",
-          "body": "Publicar un empleo es gratis.",
-          "steps": [
-            "Escriba el puesto y describa el trabajo.",
-            "Indique la ubicación, la modalidad y la experiencia que pide.",
-            "Agregue el salario si quiere mostrarlo.",
-            "Publíquelo y revise las postulaciones en su panel."
-          ],
-          "cta": "Ir a empleos"
-        },
-        "statisticsGuide": {
-          "title": "Estadísticas",
-          "short": "Cuántas personas ven su perfil",
-          "body": "Vea las visitas a su perfil y a sus publicaciones, y cuántas personas tocaron sus botones de contacto.",
-          "steps": [
-            "Elija el período que quiere revisar.",
-            "Compare las visitas con los contactos.",
-            "Mejore las fotos y la descripción si le visitan mucho y le escriben poco."
-          ],
-          "cta": "Ir a estadísticas"
         }
-      },
-      "searchPlaceholder": "Buscar en las guías",
-      "searchEmpty": "No encontramos una guía con esa palabra.",
-      "noteBody": "Elija un tema para ver los pasos."
+      }
     },
     "subtitles": {
       "proposals": "Trabajos que publicaron los clientes y a los que puede postularse.",
@@ -1717,6 +1612,9 @@
     "sectionErrorRetry": "Volver a intentar",
     "salesHeading": "Ventas y cobros",
     "salesProRequired": "Ventas y cobros está disponible con Pro.",
+    "solicitudes": "Solicitudes",
+    "solicitudesDeClientes": "De clientes",
+    "solicitudesMias": "Mis solicitudes",
     "misVacantes": "Mis vacantes"
   },
   "photoGallery": {
@@ -1807,7 +1705,10 @@
     "pickerNoResults": "No encontramos esa categoría",
     "pickerNoResultsHint": "Sugiéralo abajo y nuestro equipo lo revisa.",
     "notListed": "Sugerir servicio",
-    "suggestNamePlaceholder": "Nombre del servicio",
+    "suggestNamePlaceholder": "Nombre de la categoría",
+    "suggestCategory": "Sugerir categoría",
+    "suggestHeading": "¿No ve su categoría?",
+    "suggestHelp": "Cuéntenos cuál falta. La revisamos antes de agregarla.",
     "suggestSend": "Enviar",
     "suggestSending": "Enviando…",
     "suggestThanks": "Gracias. Enviamos su sugerencia al equipo para revisión.",
@@ -1847,7 +1748,7 @@
     "localNotSaved": "Falta guardar su local: toque \"Guardar lugar\" primero.",
     "secBasic": "Datos básicos",
     "secBasicDesc": "Foto, nombre y descripción",
-    "secCerts": "Currículum",
+    "secCerts": "CV",
     "secCertsDesc": "Experiencia laboral, estudios y habilidades",
     "secLocation": "Ubicación del servicio",
     "secLocationDesc": "En su local, a domicilio o por videollamada",
@@ -2006,7 +1907,7 @@
     "actions": "Más opciones",
     "pActiveEmpty": "No tiene solicitudes activas",
     "pActiveEmptySub": "Publique lo que necesita y los profesionales de su zona le escriben por WhatsApp desde la publicación.",
-    "pDoneEmpty": "Todavía no hay solicitudes finalizadas",
+    "pDoneEmpty": "No tiene solicitudes inactivas",
     "pDoneEmptySub": "Aquí quedan las solicitudes que ya resolvió o canceló.",
     "viewProject": "Ver solicitud",
     "editProject": "Editar",
@@ -2793,9 +2694,9 @@
     "marketplaceOffersCta": "Ver promociones",
     "toolsEyebrow": "Herramientas",
     "toolsTitle": "Herramientas gratis",
-    "toolsSubtitle": "Llénelas usted o cuéntelo con sus palabras y el asistente le propone un borrador. Usted lo revisa antes de usarlo.",
+    "toolsSubtitle": "Las llena paso a paso y revisa todo antes de usarlo.",
     "toolQuote": "Hacer una cotización",
-    "toolResume": "Crear currículum",
+    "toolResume": "Crear CV",
     "toolLetter": "Crear carta de presentación",
     "trustEyebrow": "Antes de contratar",
     "trustTitle": "Revise la información antes de decidir",
@@ -2826,7 +2727,7 @@
     "cat9Title": "Mensajes",
     "cat10Title": "Contratar con seguridad",
     "cat11Title": "Mi negocio",
-    "cat12Title": "Currículum y carta",
+    "cat12Title": "CV y carta",
     "cat13Title": "Asistente",
     "cat14Title": "Mi cuenta",
     "faqTitle": "Preguntas frecuentes",
@@ -2866,13 +2767,13 @@
     "faq15A": "Compare reseñas y casos de éxito parecidos a lo que necesita. Acuerde por escrito el precio, los plazos y las condiciones. ContrataCR facilita el contacto; no garantiza el resultado del trabajo.",
     "faq17A": "Abra la página de su negocio y elija la opción para reclamarlo. Es gratis. Le pedimos una prueba de que es suyo, por ejemplo un código al correo del negocio, la cédula jurídica o un documento. Cuando lo confirmemos, podrá actualizar el horario, las fotos y los datos de contacto, y responder las reseñas.",
     "faq19Q": "¿Cómo hago mi currículum o mi carta de presentación?",
-    "faq19A": "En Herramientas, elija Crear currículum o Crear carta de presentación. Puede contar su experiencia con sus palabras y el asistente le propone un borrador, o llenarlo usted. Revíselo y corríjalo antes de usarlo. Queda en su cuenta para descargarlo en PDF o usarlo al postularse a un empleo.",
+    "faq19A": "En Herramientas, elija Crear CV o Crear carta de presentación. Llénelo paso a paso o suba uno que ya tenga. Revíselo y corríjalo antes de usarlo. Queda en su cuenta para descargarlo en PDF o usarlo al postularse a un empleo.",
     "faq20Q": "¿Qué puede hacer el asistente?",
     "faq20A": "Escríbale lo que necesita en español o en inglés, por ejemplo \"electricista en Heredia\". Busca por categoría y zona, y le abre la pantalla para publicar, cotizar o hacer su currículum. No guarda ni publica nada sin que usted lo confirme. Puede equivocarse, así que revise los datos importantes.",
     "faq21Q": "¿Quién puede publicar empleos y promociones?",
     "faq21A": "Publicar es gratis. Un empleo se puede publicar con cualquier cuenta; si esa cuenta no ofrece servicios, lo revisamos antes de mostrarlo. Para publicar promociones necesita un perfil donde ofrezca sus servicios.",
     "faq22Q": "¿Cómo le hago una cotización a un cliente?",
-    "faq22A": "Si ofrece servicios, abra Cotizaciones en Herramientas. Puede llenarla usted o contar el trabajo con sus palabras para que el asistente la llene. Los precios los pone usted. Revísela y envíela, o descárguela en PDF.",
+    "faq22A": "Si ofrece servicios, abra Cotizaciones en Herramientas. Usted escribe el cliente, los trabajos y los precios. Revísela y envíela, o descárguela en PDF.",
     "contactTitle": "¿No encontró lo que busca?",
     "contactSubtitle": "Cuéntenos qué necesita y en cuál sección ocurre.",
     "contactCta": "Escribir a soporte",
@@ -2938,7 +2839,7 @@
     "projectsBody": "Vea lo que necesita la gente en su zona y envíe su propuesta con el precio y la fecha.",
     "projectsCta": "Ver solicitudes",
     "quotesTitle": "Prepare cotizaciones",
-    "quotesBody": "Llénela usted o cuente el trabajo con sus palabras y el asistente la llena. Los precios los pone usted.",
+    "quotesBody": "Usted escribe los trabajos y los precios, y la envía por WhatsApp o en PDF.",
     "quotesCta": "Hacer una cotización"
   },
   "statusTabs": {
@@ -3034,10 +2935,8 @@
       "geoUnsupported": "Su navegador no permite ubicación. Puede buscar por provincia o cantón.",
       "geoFailed": "No pudimos obtener su ubicación. Puede buscar por provincia o cantón.",
       "search": "Buscar",
-      "titular": "Encuentre profesionales|*verificados* en Costa Rica.",
-      "titularPc": "Encuentre profesionales *verificados*|en Costa Rica.",
-      "titularLugares": "Encuentre servicios|y *negocios* en Costa Rica.",
-      "titularLugaresPc": "Encuentre servicios y *negocios*|en Costa Rica.",
+      "titular": "Encuentre profesionales|y *negocios* en Costa Rica.",
+      "titularPc": "Encuentre profesionales y *negocios*|en Costa Rica.",
       "puertasAria": "Qué desea hacer",
       "puertaServicio": "Contratar un servicio",
       "puertaLugar": "Explorar categorías",
@@ -3091,7 +2990,7 @@
         "titulo": "Así funciona <marca></marca>",
         "profesionales": {
           "titulo": "Busque servicios",
-          "texto": "Busque por servicio y ubicación, y escríbales directo por WhatsApp.",
+          "texto": "Busque por servicio y zona, compare reseñas y pida una cotización.",
           "cta": "Buscar servicios",
           "alt": "Resultados de servicios en la app de ContrataCR",
           "pestana": "Servicios"
@@ -3293,6 +3192,7 @@
     "deleteMessageFailed": "No se pudo eliminar el mensaje.",
     "sending": "Enviando…",
     "sent": "Enviado",
+    "notSent": "No se envió",
     "read": "Leído",
     "archivedEmptyTitle": "No hay conversaciones archivadas",
     "archivedEmptyHint": "Archive un chat deslizándolo hacia la izquierda.",
@@ -3467,6 +3367,9 @@
     "howTitle": "¿Cómo quiere hacerla?",
     "howEasiest": "Más fácil",
     "howAiHint": "Le pregunta paso a paso, usted escribe o habla, y recibe el PDF.",
+    "aiCta": "Hacerla con el asistente",
+    "documentLanguage": "Idioma de la cotización",
+    "documentLanguageHint": "Cambia los títulos y etiquetas del documento. Lo que usted escribe queda igual.",
     "aiRequest": "Hacer una cotización",
     "howManual": "Llenarla por mi cuenta",
     "howManualHint": "Paso a paso: cliente, trabajo y precios.",
@@ -3509,8 +3412,12 @@
     "downloadPdf": "Descargar PDF",
     "share": "Compartir",
     "emptyFilter": "No hay cotizaciones en este filtro.",
+    "publicNumber": "Cotización N.º {number}",
     "imageTitleNumbered": "COTIZACIÓN N.º {number}",
+    "totalTaxUnspecified": "IVA no especificado",
     "totalNoTax": "Sin IVA",
+    "totalTaxIncluded": "IVA incluido: {amount}",
+    "itemFree": "Sin costo",
     "noteLabel": "Nota",
     "attachedProject": "Está en una solicitud: el cliente la ve ahí y puede descargarla.",
     "rowSend": "Enviar cotización",
@@ -3559,32 +3466,7 @@
     "pendingTitle": "Cotización sin terminar",
     "pendingNoClient": "Todavía sin cliente",
     "pendingDiscard": "Descartar",
-    "pendingContinue": "Continuar",
-    "aiCta": "Hacerla con el asistente",
-    "aiCtaHint": "Cuente el trabajo y le llenamos la cotización. Usted la revisa antes de crearla.",
-    "aiIntro": "Escriba qué va a hacer, los precios y para quién es. Los precios los pone usted: si falta alguno, se lo indicamos.",
-    "aiIntroVoice": "Escriba o dicte qué va a hacer, los precios y para quién es. Los precios los pone usted: si falta alguno, se lo indicamos.",
-    "aiFieldLabel": "Cuente el trabajo",
-    "aiPlaceholder": "Ej.: Cambiar 3 tomas y revisar el tablero en Escazú, mano de obra 45 mil, materiales 20 mil, para María",
-    "aiDictate": "Dictar",
-    "aiFill": "Llenar la cotización",
-    "aiWorking": "Llenando la cotización…",
-    "aiDoneTitle": "Listo, revise la cotización",
-    "aiDoneBody": "Puede cambiar todo en cada paso. No se crea hasta que usted lo decida.",
-    "aiMissingPrices": "{count, plural, one {Falta el precio de # línea} other {Falta el precio de # líneas}}. Está señalado en \"Trabajo y precios\".",
-    "aiUnplaced": "No supimos dónde poner {amounts}. Agréguelo si hace falta.",
-    "aiDollars": "La cotización es en colones. Escriba usted los precios que dijo en dólares.",
-    "aiEditText": "Cambiar el texto",
-    "aiUndo": "Deshacer",
-    "aiPriceMissing": "Falta el precio",
-    "aiError": {
-      "sesion": "Su sesión se cerró. Inicie sesión de nuevo.",
-      "limite": "Llegó al límite de hoy ({limit}). Mañana se renueva; mientras, llene la cotización aquí abajo.",
-      "no_disponible": "El asistente no está disponible en este momento. Puede llenar la cotización aquí abajo.",
-      "respuesta": "No logramos armarla con ese texto. Agregue qué trabajo es y los precios, o llénela aquí abajo.",
-      "invalido": "Escriba un poco más: qué trabajo es y cuánto cuesta.",
-      "red": "Sin conexión. Pruebe de nuevo."
-    }
+    "pendingContinue": "Continuar"
   },
   "menuFicha": {
     "more": "Más opciones",
@@ -3745,7 +3627,13 @@
     "verOtros": "Ver otros profesionales"
   },
   "tarjetaSocial": {
-    "pie": "Ofrezca y encuentre servicios en Costa Rica.",
+    "credito": "Foto: {autor}",
+    "asistente": "Pregunte por un servicio o un negocio y reciba opciones en Costa Rica.",
+    "portada": {
+      "titulo": "Profesionales y negocios en Costa Rica",
+      "descripcion": "Busque por servicio y ubicación y contacte directamente por WhatsApp.",
+      "idioma": "es_CR"
+    },
     "proyecto": "Solicitud",
     "promocion": "Promoción",
     "empleo": "Empleo",
@@ -3753,51 +3641,86 @@
     "empleoNoDisponible": "Vacante no disponible",
     "promocionNoDisponible": "Promoción no disponible",
     "proyectoNoDisponible": "Solicitud no disponible",
-    "detalleNoDisponible": "Explore otras publicaciones en ContrataCR.",
-    "seccionEmpleos": {
-      "etiqueta": "Empleos",
-      "corto": "Vacantes en Costa Rica",
-      "titulo": "Vacantes en Costa Rica",
-      "detalle": "Explore las vacantes y contacte por WhatsApp a quien las publica.",
-      "pie": "Explore oportunidades de empleo en Costa Rica."
-    },
-    "seccionPromociones": {
-      "etiqueta": "Promociones",
-      "corto": "Promociones de profesionales",
-      "titulo": "Promociones de profesionales",
-      "detalle": "Descubra promociones y contacte al profesional por WhatsApp.",
-      "pie": "Encuentre promociones en Costa Rica."
-    },
-    "seccionProyectos": {
-      "etiqueta": "Solicitudes",
-      "corto": "Solicitudes en Costa Rica",
-      "titulo": "Solicitudes de clientes en Costa Rica",
-      "detalle": "Encuentre solicitudes y contacte por WhatsApp a quien necesita el servicio.",
-      "pie": "Conecte con personas que necesitan sus servicios."
-    },
-    "seccionProfesionales": {
-      "etiqueta": "Profesionales",
-      "corto": "Encuentre y ofrezca servicios en Costa Rica",
-      "titulo": "Encuentre servicios en Costa Rica",
-      "detalle": "Busque por servicio y ubicación y contacte directamente por WhatsApp.",
-      "pie": "Ofrezca y encuentre servicios en Costa Rica."
-    },
-    "seccionPublicar": {
-      "etiqueta": "Crear solicitud",
-      "corto": "Publique lo que necesita",
-      "titulo": "Publique lo que necesita",
-      "detalle": "Publique el servicio que necesita para que los profesionales le contacten por WhatsApp.",
-      "pie": "Encuentre servicios para lo que necesita."
-    },
-    "seccionCotizar": {
-      "etiqueta": "Cotizaciones",
-      "corto": "Cotizaciones en minutos",
-      "titulo": "Haga una cotización en minutos",
-      "detalle": "Cree su cotización y compártala por enlace, PDF o WhatsApp.",
-      "pie": "Presente sus servicios con una cotización clara."
-    },
-    "marca": {
-      "titulo": "Encuentre y ofrezca servicios en Costa Rica"
+    "menu": "Menú",
+    "vacantes": "{n} vacantes",
+    "descuento": "{n} % de descuento",
+    "vence": "Hasta el {fecha}",
+    "resenas": "{rating} de 5 · {count, plural, one {# reseña} other {# reseñas}}",
+    "guia": "Guía de precios",
+    "marcaDetalle": "Sucursales en Costa Rica",
+    "pantallas": {
+      "marca": {
+        "titulo": "Profesionales y negocios",
+        "detalle": "Costa Rica"
+      },
+      "profesionales": {
+        "titulo": "Profesionales",
+        "detalle": "Encuentre servicios en Costa Rica"
+      },
+      "empleos": {
+        "titulo": "Empleos",
+        "detalle": "Vacantes en Costa Rica"
+      },
+      "promociones": {
+        "titulo": "Promociones",
+        "detalle": "De profesionales en Costa Rica"
+      },
+      "solicitudes": {
+        "titulo": "Solicitudes",
+        "detalle": "Clientes que buscan un servicio"
+      },
+      "publicar-solicitud": {
+        "titulo": "Publique lo que necesita",
+        "detalle": "Los profesionales le contactan"
+      },
+      "cotizar": {
+        "titulo": "Cotizaciones",
+        "detalle": "Haga la suya en minutos"
+      },
+      "guias-de-precios": {
+        "titulo": "Guías de precios",
+        "detalle": "Cuánto cuesta en Costa Rica"
+      },
+      "categorias": {
+        "titulo": "Categorías",
+        "detalle": "Todos los servicios y negocios"
+      },
+      "asistente": {
+        "titulo": "Asistente",
+        "detalle": "Pregunte por un servicio o negocio"
+      },
+      "herramientas": {
+        "titulo": "Herramientas",
+        "detalle": "Para su negocio"
+      },
+      "eventos": {
+        "titulo": "Eventos",
+        "detalle": "Costa Rica"
+      },
+      "precios": {
+        "titulo": "Comparar precios",
+        "detalle": "Supermercados y farmacias"
+      },
+      "vehiculos": {
+        "titulo": "Vehículos",
+        "detalle": "Costa Rica"
+      },
+      "inmuebles": {
+        "titulo": "Inmuebles",
+        "detalle": "Costa Rica"
+      },
+      "ayuda": {
+        "titulo": "Ayuda",
+        "detalle": "Preguntas frecuentes"
+      },
+      "como-funciona": {
+        "titulo": "Cómo funciona",
+        "detalle": "Guía rápida"
+      },
+      "contratacr-pro": {
+        "titulo": "Su negocio en orden",
+        "detalle": "Clientes, trabajos y cobros"
+      }
     }
   },
   "accountPrivacy": {
@@ -3818,11 +3741,11 @@
     "boton": "Bloquear",
     "cancelar": "Cancelar",
     "listo": "Usuario bloqueado",
-    "listoTexto": "Ya no verá su contenido. Puede desbloquearlo desde Cuenta y seguridad.",
+    "listoTexto": "Ya no verá su contenido. Puede desbloquearlo desde Privacidad, en su cuenta.",
     "error": "No se pudo bloquear. Intente de nuevo.",
     "entrar": "Inicie sesión para bloquear a un usuario.",
     "pantallaTitulo": "Bloqueó a este usuario",
-    "pantallaTexto": "No verá su perfil ni sus publicaciones. Puede desbloquearlo desde Cuenta y seguridad.",
+    "pantallaTexto": "No verá su perfil ni sus publicaciones. Puede desbloquearlo desde Privacidad, en su cuenta.",
     "cuentaTitulo": "Usuarios bloqueados",
     "cuentaTexto": "No ve su perfil ni sus publicaciones, y no pueden escribirle.",
     "cuentaError": "No pudimos cargar o actualizar sus usuarios bloqueados.",
@@ -3891,7 +3814,8 @@
   },
   "saludoNavideno": {
     "titulo": "¡Feliz Navidad!",
-    "texto": "Gracias por ser parte de ContrataCR. Le deseamos unas felices fiestas junto a los suyos.",
+    "texto": "Gracias por ser parte de ContrataCR. Les deseamos unas felices fiestas, llenas de alegría y momentos especiales junto a sus seres queridos.",
+    "boton": "¡Felices fiestas!",
     "cerrar": "Cerrar"
   },
   "sessionRecovery": {
@@ -4351,7 +4275,7 @@
     "endSub": "Cree su cuenta profesional y pruebe ContrataCR Pro con sus propios clientes.",
     "freeToolsTitle": "Herramientas gratis para todos",
     "freeToolsSub": "No necesita ser profesional para usarlas.",
-    "freeTool_cv": "Crear currículum",
+    "freeTool_cv": "Crear CV",
     "freeTool_letter": "Crear carta de presentación",
     "openFamily": "Abrir"
   },
@@ -4460,7 +4384,22 @@
     "closeRequestCta": "Ver mis solicitudes"
   },
   "asistenteApi": {
+    "buscaEmpleoDe": "¿Busca empleo de {puesto}?",
+    "siEmpleo": "Sí, ver empleos",
+    "empleoDe": "busco empleo de {puesto}",
+    "empleoDeEn": "busco empleo de {puesto} en {lugar}",
+    "ofrecerServicios": "Ofrecer mis servicios",
+    "textoOfrecerServicios": "Quiero ofrecer mis servicios",
+    "negocioSinCategoria": "No encontré una categoría para eso en ContrataCR. Puede publicar una solicitud gratis para que le responda quien lo haga, o ver todas las categorías.",
+    "negocioVerCategorias": "Ver categorías",
+    "deQuienCotizacion": "¿La cotización es para un cliente suyo, o quiere que le coticen un trabajo a usted?",
+    "esParaCliente": "Es para un cliente mío",
+    "quieroQueCoticen": "Quiero que me coticen",
+    "textoEsParaCliente": "Hacer una cotización para un cliente mío",
+    "textoQueCoticen": "Quiero que me coticen un trabajo",
     "enQueZona": "{que}: ¿en qué provincia o cantón?",
+    "cualLugar": "¿Cuál {lugar}? Hay varios lugares con ese nombre. Elija uno o escriba el cantón.",
+    "queEnLugar": "{que} en {lugar}",
     "queBuscaEn": "¿Qué busca en {lugar}? Por ejemplo: un servicio, un restaurante o una tienda.",
     "resumenPendiente": "Su resumen sigue arriba: confírmelo cuando quiera o dígame qué cambiar.",
     "queBusca": "¿Qué necesita y en qué zona? Por ejemplo: \"un plomero en Heredia\" o \"una ferretería en Cartago\".",
@@ -4471,11 +4410,20 @@
     "integraciones": "Abrir Integraciones",
     "cotizarPerfil": "Le abro la solicitud de cotización de este profesional, con su servicio ya elegido. Conteste unas preguntas y le llega solo a él.",
     "cotizarPerfilCta": "Pedir cotización",
-    "publicarConEsto": "Publicar una solicitud con esto",
+    "publicarConEsto": "Publicar una solicitud",
     "busca": "¿Busca {que}? Si es otra cosa, dígamelo con otras palabras.",
+    "yaLoHizo": "Si ya hizo eso y sigue igual, escriba a soporte: ahí le contesta una persona del equipo.",
+    "irASoporte": "Ir a soporte",
+    "mismaCuentaAlla": "Entonces está en la cuenta con la que entró en ese aparato. Entre aquí con esa misma cuenta y le va a salir. Si allá no había entrado a ninguna cuenta, puede estar solo en ese aparato.",
+    "noEsClaroUna": "No encontré una categoría que diga justo eso. ¿Le sirve esta? También puede publicar una solicitud y le escribe quien lo haga.",
+    "noEsClaro": "No encontré una categoría que diga justo eso. ¿Le sirve alguna de estas? También puede publicar una solicitud y le escribe quien lo haga.",
+    "cualDeEstas": "Puede ser una de estas. ¿Cuál necesita?",
     "siEso": "Sí, eso",
     "otraCosa": "Es otra cosa",
+    "otraCosaDigame": "Está bien, no es eso. Dígame con otras palabras qué necesita, o elija una de estas opciones.",
     "tambienBusco": "También me habló de {que}: se lo busco cuando quiera.",
+    "buscoQue": "Busco {que}",
+    "solicitudesDe": "Ver solicitudes de {que}",
     "buscarOtra": "Buscar {que}",
     "verPagina": "Ver su página",
     "comoContacto": "¿Cómo lo contacto?",
@@ -4484,6 +4432,12 @@
     "masOpciones": "Ver más opciones",
     "mejorCalificado": "El mejor calificado de la lista es {nombre}: {nota}.",
     "mejorUnico": "{nombre} es la única opción que le mostré y tiene {nota}.",
+    "notaDeUno": "En la lista, {nombre} tiene {nota}. En su página puede leer las reseñas antes de decidir.",
+    "notaCorta": "Tiene {nota} en la lista.",
+    "consejoCambiar": "Eso se lo dice mejor quien haga ese trabajo cuando lo vea. Pídale el precio de arreglarlo, si le va a durar y cuánto saldría cambiarlo, y compare con otra opinión antes de decidir.",
+    "consejoYo": "No se lo puedo asegurar desde aquí: depende de cómo esté. Mándele una foto a quien hace ese trabajo y pregúntele si puede hacerlo usted o si es mejor que lo haga esa persona.",
+    "consejoGrave": "Eso lo dice quien lo revise. Mientras tanto, si le parece peligroso, no lo use ni lo toque. Escríbale hoy a alguien de la lista y mándele una foto.",
+    "ademasNoFiltra": "La lista sigue siendo de {que}: no puedo filtrarla además por eso. Pregúnteles si lo tienen, o vea {otra} aparte.",
     "sinResenas": "Ninguno de los que le mostré tiene reseñas todavía, así que no puedo decirle cuál es el mejor. Lo más seguro es pedir precio y referencias a más de uno.",
     "sinResenasUno": "{nombre} todavía no tiene reseñas, así que no puedo decirle qué tan bueno es. Pídale referencias o fotos de otros trabajos antes de decidir.",
     "baratoServicio": "No puedo ordenar por precio: cada quien cobra según el trabajo. Para encontrar el más barato, publique una solicitud gratis y compare los precios que le manden.",
@@ -4491,10 +4445,50 @@
     "baratoLugar": "No tengo los precios de todos para ordenarlos. En la página de cada uno puede ver si publicó los suyos.",
     "precioLugar": "No tengo ese precio publicado y no quiero darle un monto que no es. Pregúntelo directamente en el lugar: si me dice cuál, le doy el teléfono o la dirección.",
     "deCual": "¿De cuál?",
+    "sinOficio": "En ContrataCR no hay una categoría que haga justo eso, y no quiero mostrarle una lista que no le sirve. Publique una solicitud y cuéntelo con sus palabras: es gratis y le escribe quien pueda hacerlo.",
+    "sinOficioOtra": "Para eso tampoco tengo una categoría. Puede ponerlo en una solicitud, con la zona y para cuándo lo necesita.",
+    "sinOficioZona": "Anotado: {lugar}. No tengo una categoría que haga eso, así que lo mejor es publicar una solicitud con lo que necesita y esa zona: es gratis y le escribe quien pueda hacerlo.",
+    "sinOficioPrecio": "No tengo precios publicados de ese trabajo, y no quiero darle los de otro. Si publica una solicitud, quienes lo hacen le responden con su precio.",
+    "porDia": "No puedo filtrar la lista por día ni por hora. El horario está en la página de cada uno, si lo publicó; en feriados puede cambiar. ¿Cuál quiere ver?",
     "sinCategoria": "Eso no está entre lo que puedo buscar en ContrataCR. Dígame qué tipo de profesional o de negocio lo haría y se lo busco.",
+    "esteOficio": "Eso corresponde a {que}: puede escribirle a cualquiera de la lista de arriba y contarle qué pasa.",
+    "quienLoArregla": "Ver quién lo arregla",
+    "disponible": "No puedo ver la agenda de cada uno. Escríbales a dos o tres de la lista, pregunte quién puede {cuando} y quédese con el primero que se lo confirme.",
+    "disponibleOtra": "Póngalo desde el primer mensaje: qué necesita, la zona y que es para {cuando}. Así le contestan de una vez si pueden.",
+    "cuando_hoy": "hoy",
+    "cuando_manana": "mañana",
+    "cuando_dia": "ese día",
+    "cuando_ya": "ahora mismo",
+    "siLlueve": "Eso lo acuerda con quien haga el trabajo: pregúntele si lo pasan para otro día y si cobra algo por mover la fecha.",
+    "queIncluye": "Cambia según cada quien. Pregúntelo al escribirle y pida que el precio diga qué incluye y qué le toca poner a usted.",
+    "quedanEstos": "Sin {nombre}, le quedan estos de la lista:",
+    "quedaUno": "Sin {nombre}, le queda este de la lista:",
+    "viajeHasta": "Al escribirles, dígales que el viaje es hasta {lugar}: esta lista es por el lugar de salida.",
+    "viajeDesde": "Entendido, el viaje es hasta {lugar}. ¿Desde dónde sale?",
+    "aeropuertoSjo": "Aeropuerto Juan Santamaría",
+    "aeropuertoLir": "Aeropuerto de Liberia",
+    "enAlajuela": "en Alajuela",
+    "enLiberia": "en Liberia",
+    "digaloAlEscribir": "Dígaselo a quien le escriba, para que lo tome en cuenta en el precio.",
+    "zonaDeQuienOfrece": "Cuando se registre, marque {lugar} en las zonas donde trabaja: así le encuentran ahí. También puede ver las solicitudes de esa zona.",
+    "ofrezcoServicios": "Ofrezco servicios",
+    "montosDudosos": "No se lo puedo sumar con seguridad: algún monto o cambio se puede leer de dos formas. Escriba cada renglón en Cotizaciones, con su cantidad y su precio, y revise ahí el total.",
+    "montosSuyos": "Son los montos que usted me dio; aquí no los anoto ni los guardo. Escríbalos en Cotizaciones y revise ahí el total. Si debe cobrar IVA, confírmelo con su contador.",
+    "montosAjenos": "Son los montos que usted me dio; aquí no los guardo. Pida el total por escrito antes de pagar.",
+    "masDeNoche": "No tengo un precio publicado de cuánto más cobran de noche, domingos o feriados. Pregúntelo antes de que vaya: si hay recargo, de cuánto es y si la visita se cobra aparte.",
+    "variosAhi": "En {lugar}, entendido. ¿Qué necesita que le arreglen o le instalen?",
+    "mascotaDato": "Cuénteselo al llamar: la edad, el tamaño y cuántos animales son pueden cambiar la cita y el precio. ¿De cuál quiere el teléfono?",
+    "mascotaEdad": "Eso lo decide la veterinaria según la edad y las vacunas que ya tenga: pregúntelo al llamar y tenga a mano la cartilla. ¿De cuál quiere el teléfono?",
+    "siQuedaMal": "Acuérdelo antes de empezar y déjelo escrito en el chat: qué incluye el trabajo y qué hace si algo no queda bien. No pague todo por adelantado.",
     "noLoDicen": "Los perfiles no lo dicen, así que no se lo puedo asegurar. Pregúnteselo a quien le interese antes de contratar, o póngalo en una solicitud gratis para que se lo contesten junto con el precio.",
     "formularioCerrado": "Listo, lo dejamos ahí. No se guardó nada.",
     "limiteDelDia": "Llegó al límite de mensajes de hoy. Lo que escribió queda en este chat mientras no cierre la página: mañana puede seguir donde quedamos.",
+    "noEntendiOpciones": "No le entendí bien. ¿Es alguna de estas? Si no, dígamelo de otra forma.",
+    "opcionBuscar": "Buscar un profesional o negocio",
+    "opcionSolicitud": "Publicar una solicitud",
+    "falloOpciones": "No pude responder en este momento. Intente de nuevo o siga por aquí:",
+    "opcionHerramientas": "Usar las herramientas: cotización, currículum o carta",
+    "opcionSoporte": "Hablar con soporte",
     "cotizacionesEnHerramienta": "Las cotizaciones para sus clientes se hacen en la herramienta Cotizaciones.",
     "irACotizaciones": "Ir a Cotizaciones",
     "telefonosPublicados": "Estos son los teléfonos publicados:",
@@ -4509,22 +4503,24 @@
     "noContestaLugar": "Pruebe con otro lugar de la lista, o revise en su página si está abierto en este momento.",
     "comoPido": "Abra el perfil de cada uno y pídale la cotización ahí. Si prefiere escribir una sola vez, publique una solicitud gratis: le mandan el precio y usted compara.",
     "comoPidoLugar": "Abra la página del lugar: ahí están sus datos de contacto para preguntarle el precio.",
-    "datoEmpleo": "No puedo filtrar los empleos por eso; revise el horario y los requisitos en cada oferta. Si quiere, le preparo el currículum para aplicar.",
+    "datoEmpleo": "No puedo filtrar los empleos por eso; revise el horario y los requisitos en cada oferta. Si quiere, haga su currículum en la herramienta para aplicar.",
     "hacerCv": "Hacer mi currículum",
     "yaEsEso": "La lista que le mostré es de {que}. ¿Le muestro más opciones o le cuento de alguna?",
     "noEscribo": "Yo no puedo escribirle por usted.",
     "confirmeConEllos": "Eso confírmelo directamente con ellos.",
-    "loConfirma": "Eso lo confirma quien lo revise. Si publica una solicitud, incluyo ese detalle para que lo tengan en cuenta al darle el precio.",
+    "loConfirma": "Eso lo confirma quien lo revise. Si publica una solicitud, incluya ese detalle para que lo tengan en cuenta al darle el precio.",
     "sigueVacio": "Todavía no tengo a nadie de {que} para mostrarle. Con una solicitud gratis le escriben quienes puedan ayudarle; también puede decirme otra zona.",
     "sigueVacioLugar": "Todavía no tengo {que} para mostrarle. Dígame otra zona y lo busco ahí.",
-    "sigueSiendoUno": "Para {lugar} lo que tengo es el mismo que ya le mostré.",
-    "siguenSiendo": "Para {lugar} los que tengo son los mismos que ya le mostré.",
+    "sigueSiendoUno": "Para {lugar}, la opción que tengo es la misma que ya le mostré.",
+    "siguenSiendo": "Para {lugar}, las primeras opciones son las mismas que ya le mostré.",
     "noLlamo": "Yo no puedo llamar ni escribir por usted. ¿De cuál quiere los datos de contacto?",
     "dependeDeEllos": "Eso depende de cada quien. Pregúntelo al escribirles, o póngalo en una solicitud gratis para que se lo digan junto con el precio.",
     "noAgendo": "Yo no puedo hacer la reserva, pero usted la puede pedir directamente.",
     "anotado": "Anotado: \"{que}\". No todos los perfiles lo dicen, por eso conviene ponerlo en una solicitud: es gratis y le responden con precio quienes puedan ayudarle.",
     "anotadoTambien": "Anotado también: \"{que}\". ¿Preparamos la solicitud con todo lo que me ha dicho?",
-    "anotadoZona": "Entendido. ¿En qué provincia o cantón es?",
+    "anotadoZona": "¿En qué provincia o cantón es?",
+    "entendido": "Entendido.",
+    "anotadoCorto": "Anotado: \"{que}\".",
     "anotadoLugar": "Eso confírmelo directamente con el lugar. ¿De cuál quiere el teléfono?",
     "queHago": "No le entendí bien. ¿Le muestro más opciones de {que}, o publicamos una solicitud para que le escriban?",
     "queHagoLugar": "No le entendí bien. ¿Le muestro más opciones de {que}, o busca otra cosa?",
@@ -4582,15 +4578,9 @@
     "loadError": "No pudimos cargar sus solicitudes",
     "loadErrorSub": "Revise su conexión y vuelva a intentarlo.",
     "retry": "Reintentar",
-    "stages": {
-      "por_responder": "Por responder",
-      "con_propuesta": "Con propuesta",
-      "cerradas": "Cerradas"
-    },
     "stageEmpty": {
-      "por_responder": "No tiene solicitudes por responder",
-      "con_propuesta": "No tiene propuestas en espera",
-      "cerradas": "No tiene solicitudes cerradas"
+      "activas": "No tiene solicitudes activas",
+      "cerradas": "No tiene solicitudes inactivas"
     },
     "states": {
       "por_responder": "Por responder",
@@ -4607,5 +4597,14 @@
     "loadError": "No pudimos cargar sus postulaciones",
     "loadErrorSub": "Revise su conexión y vuelva a intentarlo.",
     "retry": "Reintentar"
+  },
+  "contactoEnPausa": {
+    "titulo": "Su botón de contacto está en pausa",
+    "cuerpo": "Queremos confirmar que sigue recibiendo clientes. Revise que su WhatsApp y su horario estén al día. Con \"Sigo activo\" su contacto vuelve a mostrarse al momento.",
+    "sigoActivo": "Sigo activo",
+    "revisar": "Revisar mis datos",
+    "fallo": "No se pudo activar. Vuelva a intentarlo.",
+    "listoTitulo": "Su contacto ya está activo",
+    "listoCuerpo": "Los clientes ya pueden volver a contactarle."
   }
 }

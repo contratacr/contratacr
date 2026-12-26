@@ -11,14 +11,22 @@ export function useContainedTouchScroll(
     const scrollElement = scrollRef.current;
     if (!scrollElement) return;
 
+    let startX = 0;
     let startY = 0;
 
     const onTouchStart = (event: TouchEvent) => {
+      startX = event.touches[0]?.clientX ?? 0;
       startY = event.touches[0]?.clientY ?? 0;
     };
 
     const onTouchMove = (event: TouchEvent) => {
       const target = event.target;
+      // A window opened on top keeps its own drags (body-scroll-lock.ts looks after them).
+      const ventana = target instanceof Element ? target.closest('[role="dialog"], [aria-modal="true"], .app-modal-screen') : null;
+      if (ventana && !ventana.contains(scrollElement)) return;
+      // Sideways it is the iPhone's back swipe: cancelled here, the swipe did nothing in a short conversation.
+      const touch = event.touches[0];
+      if (touch && Math.abs(touch.clientX - startX) > Math.abs(touch.clientY - startY)) return;
       const startedInsideScroller = target instanceof Node && scrollElement.contains(target);
 
       if (!startedInsideScroller) {

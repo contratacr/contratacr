@@ -54,5 +54,5 @@ test('IVA como el editor de cotizaciones: incluido por defecto; «más IVA» y �
  const items=c.parseRenglones('pintar 3 cuartos a Juan, 45 mil cada uno',{cliente:'Juan'});
  assert.deepEqual(quoteTotals(items,'mas_iva'),{subtotal:135000,tax_amount:17550,total:152550});
  assert.deepEqual(quoteTotals(items,'incluido'),{subtotal:135000,tax_amount:15531,total:135000});
- assert.equal(c.colones(152550).replace(/\s/g,' '),'₡152 550');
+ assert.equal(c.colones(152550).replace(/\s/g,' '),'₡152.550');
 });

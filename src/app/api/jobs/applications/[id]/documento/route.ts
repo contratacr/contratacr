@@ -1,5 +1,6 @@
+import { fileBucket } from "@/lib/files";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { quarantinedPaths } from "@/lib/moderation/files";
 import { CV_BUCKET, CV_FILE_MAX } from "@/lib/cv/file-validation";
@@ -25,7 +26,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const tipo = new URL(req.url).searchParams.get("tipo") === "carta" ? "carta" : "cv";
   if (!UUID.test(id)) return fail(404);
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) return fail(401);
   // Con la sesión: la regla de lectura de la base (solo postulante y empleador)
   // decide si la fila existe para esta persona.
@@ -44,7 +45,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (!path) return fail(404);
     const db = createAdminClient();
     if ((await quarantinedPaths(db, CV_BUCKET, [path])).has(path)) return fail(404);
-    const { data, error } = await db.storage.from(CV_BUCKET).download(path);
+    const { data, error } = await fileBucket(db, CV_BUCKET).download(path);
     if (error || !data || data.size > CV_FILE_MAX) return fail(404);
     const pdf = mime === "application/pdf";
     return new Response(data, { headers: { ...seguro, "Content-Type": mime, "Content-Length": String(data.size), "Content-Disposition": pdf ? disposicion("pdf") : `attachment; filename="${nombre}.docx"` } });

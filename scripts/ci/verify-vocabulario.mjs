@@ -21,6 +21,9 @@ import { join, relative } from "node:path";
 
 const RAIZ = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 
+// El asistente conversa: sus textos se revisan aparte y ahí «currículum» se queda.
+const ASISTENTE = /src\/lib\/asistente\/|directory\/assistant-/u;
+
 const PROHIBIDO = [
   // ── Promociones (antes «Ofertas») ──────────────────────────────────────────
   { re: /pesta(ñ|n)a\s+Ofertas/iu, dice: "pestaña Ofertas", usa: "pestaña Promociones" },
@@ -46,6 +49,12 @@ const PROHIBIDO = [
   { re: /pesta(ñ|n)a\s+Postulaciones/iu, dice: "pestaña Postulaciones", usa: "pestaña Mis postulaciones" },
   { re: /(?<!My\s)\bApplications\s+tab\b/iu, dice: "Applications tab", usa: "My applications tab" },
 
+  // ── CV (antes «Currículum») ────────────────────────────────────────────────
+  // Solo rótulos cortos: una frase larga puede decir «currículum».
+  { re: /["'`]Curr[ií]culum(\s+y\s+carta)?["'`]/u, dice: "Currículum", usa: "CV", salvo: ASISTENTE },
+  { re: /pesta(ñ|n)a\s+Curr[ií]culum/iu, dice: "pestaña Currículum", usa: "pestaña CV" },
+  { re: /\b(Mis\s+curr[ií]culums|Nuevo\s+curr[ií]culum)\b/iu, dice: "Mis currículums / Nuevo currículum", usa: "Mis CV / Nuevo CV" },
+
   // ── «offer» es VERBO en inglés: no se reemplaza por «promotion» ────────────
   { re: /\b(Promotion|promotion)\s+(my|your)\s+services\b/u, dice: "«Promotion my/your services»", usa: "Offer my/your services" },
   { re: /\b(you|You|I|we|they|To|to)\s+promotion\b/u, dice: "«… promotion …» de verbo", usa: "offer" },
@@ -68,6 +77,8 @@ const PERMITIDO = [
   // El portafolio o sitio que adjunta QUIEN SE POSTULA a un empleo: es suyo, no
   // es la sección «Casos de éxito» del perfil profesional.
   /sitio o portafolio|site or portfolio/u,
+  // Palabras con las que se busca una guía (Mi panel > Guías): lo que la persona escribe, no un rótulo.
+  /^\s*"words": /u,
 ];
 
 const EXTENSIONES = new Set([".ts", ".tsx", ".json"]);
@@ -98,7 +109,7 @@ for (const base of mirar) {
       if (!enComillas) return;
       linea = enComillas.join(" ");
       for (const regla of PROHIBIDO) {
-        if (regla.re.test(linea)) {
+        if (regla.re.test(linea) && !regla.salvo?.test(ruta)) {
           fallos.push({ archivo: relative(RAIZ, ruta), linea: i + 1, texto: linea.trim().slice(0, 110), regla });
         }
       }

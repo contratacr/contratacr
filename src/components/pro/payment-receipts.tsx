@@ -1,4 +1,6 @@
 'use client';
+import {Receipt} from 'lucide-react';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {useNativeApp} from '@/hooks/use-native-app';
@@ -8,8 +10,9 @@ import {proMoney} from '@/lib/pro/money';
 import {closeProStep,pushProParams,replaceProParams} from '@/lib/pro/navigation';
 import type {PaymentReceipt,PaymentReceiptSummary} from '@/lib/pro/payment-receipts';
 import {useProSearchParams} from './use-pro-search-params';
+import {ProRecordCard} from './record-card';
 import {ProSearchField} from './search-field';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {PanelListSkeleton,PanelEmptyState} from '@/components/ui/content-loading';
 const api='/api/pro/payment-receipts';
 // Expand the read-only same-origin copy so iOS uses the modal's single scroll area.
 function ReceiptPreview({id,title}:{id:string;title:string}){
@@ -33,11 +36,11 @@ export function PaymentReceiptsWorkspace({clientId}:{clientId?:string}){
  if(!open&&!id)return null;
  return <>{open&&<Modal title={title} ariaLabel={title} closeLabel={t('Cerrar','Close')} mobilePresentation="fullscreen" onClose={()=>closeProStep('recibos','recibo','copiaRecibo')}><div className="space-y-4">
  <p className="rounded-xl bg-[#f3f8fb] p-3 text-sm">{t('Copias de abonos ya registrados. No tienen validez fiscal ni registran un pago adicional.','Copies of previously recorded payments. They have no fiscal validity and do not record an additional payment.')}</p>
- <label className="block text-sm font-bold">{t('Mostrar recibos','Show receipts')}<select aria-label={t('Mostrar recibos','Show receipts')} className="mt-1 min-h-11 w-full rounded-xl border bg-white px-3" value={status} onChange={event=>replaceProParams({statusRecibo:event.target.value==='all'?null:event.target.value})}><option value="all">{t('Todos','All')}</option><option value="active">{t('Activos','Active')}</option><option value="reversed">{t('Reversados','Reversed')}</option></select></label>
+ <label className="block text-sm font-medium text-[#374151]">{t('Mostrar recibos','Show receipts')}<span className="mt-1 block font-normal"><Desplegable aria-label={t('Mostrar recibos','Show receipts')} value={status} onChange={event=>replaceProParams({statusRecibo:event.target.value==='all'?null:event.target.value})}><option value="all">{t('Todos','All')}</option><option value="active">{t('Activos','Active')}</option><option value="reversed">{t('Reversados','Reversed')}</option></Desplegable></span></label>
  <ProSearchField label={t('Buscar recibos','Search receipts')} placeholder={t('Cliente, trabajo o nota','Customer, job or note')} value={search} onChange={value=>replaceProParams({buscarRecibo:value.slice(0,160)||null})}/>
  {error&&!loading&&<div role="alert" className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><p>{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load(retry)}>{t('Reintentar','Retry')}</Button></div>}
- {(loading&&!items.length||!visible&&!error)?<PanelListSkeleton compacto rows={3} />:!items.length&&!error?<div className="space-y-3"><p>{search.trim()||status!=='all'?t('No hay recibos que coincidan con estos filtros.','No receipts match these filters.'):t('Todavía no hay recibos. Prepare uno desde un abono registrado en la ficha del cliente.','There are no receipts yet. Prepare one from a recorded payment in the customer profile.')}</p>{(search.trim()||status!=='all')&&<Button variant="secondary" onClick={()=>replaceProParams({buscarRecibo:null,statusRecibo:null})}>{t('Limpiar filtros','Clear filters')}</Button>}</div>:null}
- {items.map(receipt=><button type="button" key={receipt.id} className="block min-h-11 w-full space-y-1 rounded-xl border p-4 text-left" onClick={()=>pushProParams({recibo:receipt.id})}><span className="block break-words font-bold">{receipt.clientName} · {proMoney(receipt.amountCents/100)}</span><span className="block break-words text-sm">{receipt.workTitle}</span><span className="block text-sm">{badge(receipt)}</span><span className="block text-xs">{t('Fecha de registro: ','Registration date: ')}{date(receipt.paymentRegisteredAt)}</span></button>)}
+ {(loading&&!items.length||!visible&&!error)?<PanelListSkeleton compacto rows={3} />:!items.length&&!error?<PanelEmptyState icon={Receipt} tamano="compacto" title={search.trim()||status!=='all'?t('No hay recibos que coincidan con estos filtros.','No receipts match these filters.'):t('Todavía no hay recibos. Prepare uno desde un abono registrado en la ficha del cliente.','There are no receipts yet. Prepare one from a recorded payment in the customer profile.')} action={search.trim()||status!=='all'?<Button variant="secondary" onClick={()=>replaceProParams({buscarRecibo:null,statusRecibo:null})}>{t('Limpiar filtros','Clear filters')}</Button>:undefined}/>:null}
+ {items.length>0&&<div className="space-y-2">{items.map(receipt=><ProRecordCard key={receipt.id} icon={Receipt} title={receipt.clientName} subtitle={receipt.workTitle} meta={<>{badge(receipt)} · {t('Fecha de registro: ','Registration date: ')}{date(receipt.paymentRegisteredAt)}</>} amount={proMoney(receipt.amountCents/100)} onOpen={()=>pushProParams({recibo:receipt.id})} openLabel={t('Ver recibo','View receipt')}/>)}</div>}
  {visible&&list.cursor&&<Button variant="secondary" disabled={loading||!!error} onClick={()=>{if(!busy.current)void load(list.cursor!);}}>{t('Ver más recibos','Show more receipts')}</Button>}
  <Button variant="secondary" disabled={loading} onClick={()=>setTick(value=>value+1)}>{t('Actualizar','Refresh')}</Button>
  </div></Modal>}

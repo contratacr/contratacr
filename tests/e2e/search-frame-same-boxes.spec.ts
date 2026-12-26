@@ -40,17 +40,24 @@ test("in the app the loading sheet and the results have the same height, from an
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/servicios"); await waitForInteractivePage(page);
   await page.route("**/*", async (r) => { if (r.request().headers()["rsc"]) await new Promise((z) => setTimeout(z, 1200)); await r.continue().catch(() => {}); });
-  const hoja = (marco: boolean) => page.evaluate((m) => {
-    const e = [...document.querySelectorAll(".ccr-search-bottom-sheet")].find((x) => !!x.closest("[data-search-pending]") === m && x.getClientRects().length);
-    const r = e?.getBoundingClientRect(); return r ? [r.top, r.height].map(Math.round) : null;
-  }, marco);
-  await page.evaluate(() => { [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => /^\/profesionales\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))!.click(); });
+  // Every frame from the tap: the sheet and its «Filtros» button never move (2026-12-24: only the end was measured, and the
+  // sheet appeared 124 px lower with a blank band inside).
+  await page.evaluate(() => {
+    const w = window as unknown as { __hoja: string[] }; w.__hoja = [];
+    const mirar = () => {
+      const hoja = [...document.querySelectorAll(".ccr-search-bottom-sheet")].find((x) => x.getClientRects().length)?.getBoundingClientRect();
+      const filtros = [...document.querySelectorAll('.ccr-search-bottom-sheet [data-chip="filters"]')].find((x) => x.getClientRects().length)?.getBoundingClientRect();
+      const linea = hoja && filtros ? [hoja.top, hoja.height, filtros.top].map(Math.round).join() : "";
+      if (linea && linea !== w.__hoja.at(-1)) w.__hoja.push(linea);
+      requestAnimationFrame(mirar);
+    };
+    mirar();
+    [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => /^\/profesionales\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))!.click();
+  });
   await expect(page.locator("[data-search-pending]")).toBeVisible();
-  const antes = await hoja(true);
   await expect(page.locator("[data-search-pending]")).toHaveCount(0, { timeout: 15_000 });
-  await page.waitForTimeout(700);
-  expect(antes).not.toBeNull();
-  expect(antes).toEqual(await hoja(false));
+  await page.waitForTimeout(1_000);
+  expect(await page.evaluate(() => (window as unknown as { __hoja: string[] }).__hoja)).toHaveLength(1);
 });
 
 // Owner 2026-12-23: «el contenedor se hace más pequeño». The skeleton cards have the place and width of the real ones and are never

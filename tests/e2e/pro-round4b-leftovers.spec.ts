@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,esperarOpcion,esperarElegido} from './helpers';
 import {ownerFixture,local,login,headersFor,origin,type Owner} from './pro-round2-fixture';
 
 // Round 4B (2026-11-13), item 6 leftovers: vendor address, manual lead stage after sharing a quote,
@@ -40,7 +40,7 @@ for(const language of ['es','en'] as const){
    // (c) «Add customer» inside a new lead creates the customer INLINE (walkthrough 3 gap: it used to jump to
    // Customers and back) through the Customers write contract, then preselects it; the draft is never lost.
    await gotoOK(page,`/${language}/dashboard/pro?tab=pro_leads`);
-   const add=page.getByRole('button',{name:'+ '+(en?'Add lead':'Agregar solicitud')});await expect(add).toBeEnabled({timeout:90000});await add.click();
+   const add=page.getByRole('button',{name:en?'Add lead':'Agregar solicitud',exact:true}).first();await expect(add).toBeEnabled({timeout:90000});await add.click();
    const dialog=page.getByRole('dialog',{name:en?'Add lead':'Agregar solicitud',exact:true});await expect(dialog).toBeVisible({timeout:60000});
    await dialog.getByLabel(en?'Service or project':'Servicio o proyecto',{exact:true}).fill('Pérgola '+id);
    const leadUrl=page.url();
@@ -81,7 +81,7 @@ for(const language of ['es','en'] as const){
    expect(second.counts.find(c=>c.stageId==='estimate_sent')!.count).toBeGreaterThanOrEqual(1);expect(second.counts.find(c=>c.stageId==='new')!.count).toBe(first.counts.find(c=>c.stageId==='new')!.count-1);
    await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_leads',solicitudManual:leadId}));
    const source=page.getByRole('dialog',{name:en?'Lead details':'Detalle de la solicitud',exact:true}),select=source.locator(`[data-manual-lead-stage="${leadId}"]`).getByLabel(en?'Lead stage':'Etapa de la solicitud');
-   await expect(select).toHaveValue('automatic',{timeout:90000});await expect(select.locator('option[value="automatic"]')).toHaveText(en?'Automatic · Quote sent':'Automática · Cotización enviada');
+   await esperarElegido(select,'automatic',{timeout:90000});await esperarOpcion(select,'automatic',{texto:en?'Automatic · Quote sent':'Automática · Cotización enviada'});
    await shot(page,'lead-stage-'+language,project);
   }finally{await f.cleanup();}
  });
@@ -129,8 +129,8 @@ test('Round 4B leftovers: ?tab=jobs survives a professional record that arrives 
  const f:Owner=await ownerFixture(page.context(),id);
  try{
   const errors=collectPageErrors(page);let emptied=0;
-  // The account's own record is read with get_my_professional (migration 780). An empty answer is PostgREST's «0 rows».
-  await page.route('**/rest/v1/rpc/get_my_professional*',async route=>{if(emptied===0){emptied++;return route.fulfill({status:406,contentType:'application/json',body:JSON.stringify({code:'PGRST116',details:'The result contains 0 rows',hint:null,message:'Cannot coerce the result to a single JSON object'})});}return route.continue();});
+  // The account's own record is read with /api/me/professional. An empty answer is «no professional profile».
+  await page.route(/\/api\/me\/professional(\?campos=cuenta)?$/,async route=>{if(emptied===0){emptied++;const {profile}=await (await route.fetch()).json();return route.fulfill({json:{professional:null,...(profile?{profile}:{})}});}return route.continue();});
   const urls:string[]=[];page.on('framenavigated',frame=>{if(frame===page.mainFrame())urls.push(frame.url());});
   await gotoOK(page,'/es/dashboard/profesional?tab=jobs');
   const title=page.getByRole('banner').getByRole('paragraph').filter({hasText:/^Empleos$/}).or(page.getByRole('heading',{name:'Empleos',exact:true})).filter({visible:true});

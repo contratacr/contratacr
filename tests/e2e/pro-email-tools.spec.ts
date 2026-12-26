@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Family 10: email templates and the synced inbox (mock mode). Templates: CRUD with revision and archive; inbox: read-only copy
@@ -58,7 +58,7 @@ for(const language of ['es','en'] as const)test(`Email templates and inbox [${la
   expect((await f.db.from('pro_email_outbox').select('id').eq('owner_id',f.owner.id)).data).toHaveLength(0);
   // Link one message to the job and read it back.
   const first=tools.locator('[data-inbox-item]').first();
-  await first.locator('[data-inbox-link]').selectOption(f.workId);
+  await elegir(first.locator('[data-inbox-link]'),f.workId);
   await expect(tools.getByText(tr('Vínculo guardado.','Link saved.'))).toBeVisible({timeout:60000});
   expect((await read()).inbox.filter(message=>message.workId===f.workId)).toHaveLength(1);
   expect((await post({action:'inbox_link',provider:'google',remoteId:'mock-inbox-google-1',workId:'no-existe-'+label})).status()).toBe(404);
@@ -70,7 +70,7 @@ for(const language of ['es','en'] as const)test(`Email templates and inbox [${la
 
   // (5) The project-email form offers the templates and fills subject and message.
   const composer=root.locator('[data-email-composer]');await expect(composer).toBeVisible();
-  await composer.locator('[data-email-template-pick]').selectOption({label:'Recordatorio '+label});
+  await elegir(composer.locator('[data-email-template-pick]'),{label:'Recordatorio '+label});
   await expect(composer.locator('[data-email-field="subject"]')).toHaveValue(tr('Recordatorio de {{trabajo}}','Reminder for {{trabajo}}'));
   await expect(composer.locator('[data-email-field="body"]')).toHaveValue(tr('Mañana pasamos por la obra.','We will visit the site tomorrow.'));
 

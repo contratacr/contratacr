@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { getLocale } from "next-intl/server";
 import { JobPostForm } from "@/components/jobs/job-post-form";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { JOB_CLIENT_EMPLOYER_COLUMNS, JOB_COLUMNS } from "@/lib/marketplace/publication-columns";
 import { withOwnContact } from "@/lib/marketplace/publication-contact-server";
@@ -18,7 +18,7 @@ export default async function EditJobPage({ params, searchParams }: { params: Pr
   const fromPanel = query.from === "panel";
   const editPath = `${prefijoDeIdioma(locale)}/empleos/${id}/editar${fromPanel ? "?from=panel" : ""}`;
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(editPath)}`);
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   if (!professional) {

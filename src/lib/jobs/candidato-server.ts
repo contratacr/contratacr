@@ -1,4 +1,5 @@
 import "server-only";
+import { asentarPostulacionesDe } from "@/lib/jobs/asentar";
 import type { createClient } from "@/lib/supabase/server";
 import type { Candidato } from "@/components/jobs/candidato-context";
 
@@ -8,6 +9,8 @@ import type { Candidato } from "@/components/jobs/candidato-context";
  */
 export async function cargarCandidato(db: Awaited<ReturnType<typeof createClient>>, userId: string | null | undefined): Promise<Candidato | null> {
   if (!userId) return null;
+  // Las que D1 guardó primero también cuentan; si no llegan, el empleo contesta al postularse.
+  await asentarPostulacionesDe(userId);
   const [cvs, postulaciones] = await Promise.all([
     db.from("cv_documents").select("id").eq("tipo", "cv").limit(1),
     db.from("job_applications").select("job_id, status").eq("applicant_id", userId).limit(200),

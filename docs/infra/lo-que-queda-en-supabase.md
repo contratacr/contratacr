@@ -1,0 +1,204 @@
+# Lo que el sitio todavía pide a Supabase
+
+Fecha: 2026-12-26. Contado en el código, no en la base ni en el tráfico: dice **qué se pide, en qué pantalla y cada cuánto lo repite el código**, no el tráfico real. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro (contado aparte en `pro-en-supabase.md`), los scripts y el panel del equipo.
+
+Fuera de esas partes hay 1 026 llamadas a tablas o funciones por su nombre (`.from("…")` y `.rpc("…")`), 243 de ellas escrituras directas sobre una tabla. Una llamada que ya tiene copia sigue escrita en el código, porque Supabase es la fuente y el respaldo.
+
+**Copia:** Sí = se lee de D1 con el área encendida. A propósito no = decide un permiso o tiene que ser del momento. No = le falta.
+
+## En corto
+
+- **Construido y apagado:** casi todas las lecturas de quien visita o usa el sitio, y seis escrituras sueltas que D1 guarda primero.
+- **Con todo eso encendido,** una visita sin sesión pide casi 0. Con sesión, lo único que se repite solo es lo de cuentas. Las tareas programadas piden 1 816 al día aunque no entre nadie.
+- **Supabase no se puede apagar todavía.** Con todo encendido sigue recibiendo **cada** escritura, también las que D1 guarda primero, y sigue siendo donde viven las cuentas y Pro.
+- **Falta, en orden:** encender y medir, cuentas, escrituras por grupos, colas, Pro, y la noche del cambio (al final de esta página).
+
+## Lo que queda, por peso
+
+Con **todo** lo construido encendido: copias, sesiones, barra, alcance, lista de Mensajes, avisos primero en D1, mensajes y avisos al momento por Durable Objects, límites, eventos y pantallas en grupo y tareas con una pregunta. "Por hora" es una hora de esa pantalla visible, por persona. Es lectura del código: el orden cambia si el tráfico real es otro.
+
+| # | Qué sigue pidiendo | Cuándo | Consultas | De qué depende |
+|---|---|---|---|---|
+| 1 | Tareas programadas | siempre, sin visitas | 1 816 al día (2 408 sin `more`) | Es el piso mientras Supabase guarde algo (`tareas-con-una-pregunta.md`) |
+| 2 | Conversación abierta | cada 2 minutos y con cada mensaje | 15 por hora sin nada nuevo; 30 más si hay fotos. Hoy, con la lista, de 390 a 480 | permiso, bloqueos y leídos: van con la mudanza de Mensajes (`mensajes-do.md`) |
+| 3 | Rol y negocio para la barra | cada 5 minutos de navegar; al cargar una página, ya no | 0 (4 sin encender nada) | Resuelto: `cuenta-sin-repetir.md`. El equipo sigue preguntando |
+| 4 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 0 (3 sin las sesiones en D1) | Resuelto: `cuenta-sin-repetir.md` |
+| 5 | Ficha y perfil propios, completos | una vez por pestaña y cada vez que se abre Mi panel | 3 cada vez | Cuentas: llevan datos de contacto y no van a D1 (`cuenta-sin-repetir.md`) |
+| 6 | Renovar la sesión | cada hora por persona, y el primer minuto después de entrar | 2 a 3 | Cuentas (`sesion-en-d1.md`) |
+| 7 | Comparador con precios o no | guardado 10 minutos para todos | hasta 288 al día | Pesa poco |
+| 8 | Escribir de verdad | cada acción | tabla de abajo | Es la mudanza |
+| 9 | Contratacr Pro | cada pantalla del equipo | 4 a 5 por lectura, 6 a 7 por escritura | otra rama: `pro-en-supabase.md` |
+
+**Lo que ya no se repite,** encendido: el botón de Mensajes o WhatsApp (unas 170 por hora), los mensajes sin leer (24 a 48 por hora), la lista de Mensajes (210 por hora) y la medición de pantallas, todos en 0.
+
+Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía unas 35. Encendido quedaban unas 12, casi todas de cuentas (3, 4 y 5); sin las repetidas quedan **unas 4** (leído en el código).
+
+**Por acción,** sin contar la sesión. "Encendido" supone todo lo construido:
+
+| Acción | Sin lo último | Encendido | Nota |
+|---|---|---|---|
+| Página sin sesión, buscar, abrir un negocio | 0 | 0 | |
+| Carga completa de una página con sesión | 5, o 9 la primera de la pestaña | 0, o 3 la primera | la ficha y el perfil completos |
+| Buscar con sesión | 2 | 0 | |
+| Abrir la ficha de un profesional con sesión | 4 | 1 | los teléfonos, a propósito |
+| Un repaso de la lista de Mensajes | 7 | 0 | con las sesiones en D1; 2 sin ellas |
+| Mandar un mensaje | 6 | 6 | con el objeto primero no baja: deja de perderse si Supabase falla |
+| Enviar una propuesta | 6 | **2** | `REQUESTS_D1_WRITE`, `solicitudes-d1.md`, sección 12 |
+| Elegir una propuesta | 9 | **4** | lo mismo; cuenta abrir la conversación |
+| Postularse a un empleo, sin carta | 11 | **8** | `JOBS_D1_WRITE`, `empleos-d1.md`, sección 11. Los documentos nunca pasan por D1 |
+| Publicar un empleo o una promoción | 3 a 5 | igual | pensado, sin construir: `publicaciones-primero-d1.md` |
+| Publicar una solicitud / cerrarla | 4 / 7 | igual | lo mismo |
+| Registrarse como profesional | unas 10 | igual | una vez por persona; cuentas |
+| Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | igual | sin las de cada herramienta |
+
+**Conclusión:** ya no hay lecturas repetidas que valga la pena copiar. Lo que sigue pesando es de cuentas, y lo que impide apagar Supabase son las escrituras.
+
+## Lecturas por pantalla
+
+### Todas las páginas
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Oficios, provincias, cantones | catálogo | Sí, `catalogo` |
+| Persona, rol, cuenta cerrada, doble factor | `profiles` y cuentas | Lista y apagada, `sesiones` (`sesion-en-d1.md`); nunca para el equipo, la cuenta y sus claves, pagos ni Pro |
+| Guardados | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
+| Foto y negocio propios | `profiles`, `professionals` | Lista y apagada, `barra` (`barra-d1.md`) |
+| Avisos sin leer en el armazón | `notifications` | Con `NOTICES_D1_WRITE`, apagado (`avisos-primero-d1.md`) |
+| Lista de avisos de la campana | `notifications` | Sí, `avisos` |
+| Mensajes directos sin leer | `direct_conversations` | Lista y apagada, `chat` con `CHAT_UNREAD_D1` (`sin-leer-d1.md`) |
+| Mensajes sin leer con negocios | `dir_place_threads_list` | Sí, `contactos` |
+| Contactos por confirmar | `whatsapp_contact_followups` | Lista y apagada, `seguimientos` |
+| Comparador encendido o no | `public_price_overview`, `price_offers_comparable` | Parte, `precios` |
+
+### Portada
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Mejor calificados: profesionales | `professionals`, `reviews` | Sí, `profesionales-d1.md` |
+| Mejor calificados: negocios | `dir_search` y extras de tarjeta | Sí, `directorio-d1.md` |
+| Conteo por oficio y provincia | `professionals` | Sí, `profesionales-d1.md` |
+
+### Buscador
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Lista de profesionales, horario | `professionals`, `reviews` | Sí |
+| Lista de negocios, tarjetas, cercanos | `dir_search`, `dir_places`, fotos, horarios | Sí |
+| Negocios por su nombre entre los profesionales | `dir_places`, `dir_place_brands`, `dir_brands` | Sí, `negocio` |
+| Si la sección tiene precios | `price_places_count` | Sí, `precios` |
+| Enlaces entre ficha y negocio | `dir_place_legacy_links` | Lista y apagada, `enlaces` |
+| Empleos, promociones, solicitudes | tableros | Sí, `tableros` |
+| Personas bloqueadas | `user_blocks` | A propósito no |
+
+### Ficha profesional
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| La ficha y sus reseñas | `professionals`, `profiles`, `reviews` | Sí |
+| Direcciones antiguas | `professional_slug_aliases` | Lista y apagada, `enlaces` |
+| Seguidores | `professional_follows` | Sí, dentro de la copia de profesionales |
+| Teléfonos para quien tiene sesión | `professionals` | A propósito no: datos de contacto |
+| "Me sirvió" y reacciones | `review_helpful_state`, `review_reaction_counts` | Lista y apagada, `votos` |
+| Si recibe mensajes en la aplicación | `user_push_tokens`, `direct_conversations` | Lista y apagada, `alcance` (`alcance-d1.md`) |
+| Currículum público | `cv_documents`, `professional_cv_files` | No; es un documento |
+
+### Ficha de negocio
+
+Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios: Sí (`directorio`, `resenas`, `ficha`, `negocio`, `preguntas`, `precios`). A propósito no: `dir_claim_options` (decide con qué se reclama un negocio) y `dir_reservation_by_access` (enlace de una reserva: es una llave). `dir_place_street_view` ya no se consulta: está apagada en el código (`enlaces-d1.md`).
+
+### Mi panel
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Ficha y perfil propios, estado del registro | `get_my_professional`, `get_my_profile` | No |
+| Actividad de la cuenta | `get_account_activity` | Lista y apagada, `estadisticas` |
+| Favoritos | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
+| Datos de hoy de los profesionales guardados | `professionals` | Sí, `PROFESSIONALS_D1_READ`; Supabase solo por quien ya no es público |
+| Listas de negocios | `dir_saved_lists_mine` | Sí, `guardados` |
+| Mis solicitudes y propuestas | `projects`, `proposals` | Sí, `solicitudes` |
+| Mis empleos y postulaciones | `job_posts`, `job_applications` | Sí, `empleos` |
+| Mis promociones | `professional_offers` | No; solo las públicas |
+| Mis contactos | `whatsapp_contact_followups`, `interaction_events`, `professionals` | Parte |
+| Cotizaciones | `quotes` | Lista y apagada, `cotizaciones` |
+| Soporte | `support_tickets`, `support_ticket_messages` | Lista y apagada, `soporte` |
+| Mis reseñas | `reviews` | No |
+| Horario de atención | `pro_appointment_schedules` | No |
+| Currículum y borrador de postulación | `cv_documents`, `job_application_drafts` | A propósito no |
+| Verificación, decisiones, privacidad | `provider_verification_log`, `my_moderation_decisions`, `privacy_choices` | A propósito no |
+| Empresa que publica empleos | `my_employer_profile`, `employer_profiles` | No |
+| Mi negocio: datos, fotos, reseñas, mensajes, reservas | áreas del directorio | Sí |
+| Mi negocio: ofertas, eventos y descripción para editar | `dir_owner_offers_read`, `dir_events_owner_list`, `dir_owner_place_about_read` | No; las tablas ya están copiadas |
+| Mi negocio: estadísticas | `dir_owner_place_stats` | No; `contadores-do.md` |
+| Mis vehículos y propiedades | `dir_listing_owner_list`, `dir_listing_request_owner_list`, `dir_listing_owner_metrics` | No; solo lo público |
+
+### Mensajes
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Bandeja e historial | `direct_conversations`, `direct_messages` | Sí, `chat`; la conversación abierta, además desde su objeto, y mandar un texto con el objeto primero, todo apagado (`mensajes-do.md`, secciones 11 y 12) |
+| Conversaciones con negocios | `dir_place_threads_list` | Sí, `contactos` |
+| Nombre y foto de la otra persona | `professionals`, `profiles` | Lista y apagada, `personas` (`lista-mensajes-d1.md`) |
+| Permiso para escribir, bloqueos, leídos | `direct_conversations`, `user_blocks` | A propósito no |
+| Si le llegan avisos al teléfono | `user_push_tokens` | En la lista, `personas`; al enviar, no |
+
+### Lo demás
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Comparador de precios | `public_price_search`, `public_price_compare`, `public_price_history`, `price_offers_current` | No |
+| Vehículos de la versión anterior | `public_vehicle_listings` | No |
+| Archivos: a quién pertenecen | `user_media_assets`, `moderation_files` | A propósito no |
+| Correos y avisos al teléfono: colas | `claim_email_delivery`, `claim_notification_push_outbox` | A propósito no: se toman una sola vez |
+| Límites de uso | `app_rate_limit_take` | Durable Objects, `docs/pro/rate-limits.md` |
+
+## Escrituras
+
+**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. Las excepciones: los favoritos, encendidos en test con `FAVORITES_D1_WRITE` (`escrituras-d1.md`); y, listos y apagados, el contacto nuevo (`FOLLOWUPS_D1_WRITE`), los votos y reacciones de reseñas de profesionales (`REVIEW_VOTES_D1_WRITE`), las listas de negocios sin compartir (`SAVED_D1_WRITE`), los avisos, por persona (`NOTICES_D1_WRITE`), enviar o elegir una propuesta (`REQUESTS_D1_WRITE`), y postularse a un empleo (`JOBS_D1_WRITE`). Además, un mensaje de texto se guarda primero en el objeto de su conversación (`MENSAJES_DO_WRITE`). En todas, Supabase lo recibe un momento después: ninguna deja de escribirle. Lo que más se escribe:
+
+| Qué | Tabla o función | Alcanza una copia |
+|---|---|---|
+| Mensajes | `send_direct_message_atomic`, `direct_conversations`, `direct_messages` | Sí |
+| Avisos | `notifications` | Sí |
+| Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros. Los tres entran primero en D1 y llegan en grupo con `USAGE_EVENTS_D1_WRITE` y, el último, `USAGE_SCREENS_D1_WRITE` (`eventos-en-grupo.md`) |
+| Vistas y contactos de negocios | `dir_place_activity_record`, `dir_place_contact_record`, `dir_listing_activity_record` | Contadores aparte, `contadores-do.md` |
+| Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos`. Primero en D1 con `FAVORITES_D1_WRITE` |
+| Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos`. El contacto nuevo, primero en D1 con `FOLLOWUPS_D1_WRITE`; contestar, en Supabase |
+| Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
+| Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí. Enviar y elegir propuestas, primero en D1 con `REQUESTS_D1_WRITE`; postularse, con `JOBS_D1_WRITE` |
+| Reseñas de profesionales y votos | `reviews`, `review_helpful_vote`, `review_react` | Sí; los votos, `votos`, y primero en D1 con `REVIEW_VOTES_D1_WRITE` |
+| Soporte y cotizaciones | sus tablas | Sí, `soporte` y `cotizaciones`. Soporte no pasa a D1 primero hasta mudar los mensajes: `cuenta-d1.md`, sección 8 |
+| Reportes y currículums | sus tablas | No |
+
+Mudar las escrituras es la noche del cambio (`salida-de-supabase.md`, sección 4), no un paso de esta lista.
+
+## Por qué los guardados primero
+
+Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, no deciden ningún permiso y no llevan datos de contacto. Las otras cuatro son la foto y el negocio, que después se agregaron en `barra-d1.md`, y dos números, de los que el de avisos ya tiene camino (`avisos-primero-d1.md`).
+
+## Cómo se volvió a contar
+
+`grep -rnE "\.(from|rpc)\(" src`, sin `Array.from` ni `Buffer.from`, sin las carpetas de Pro, panel del equipo, cuentas ni las copias; cada tabla contra `src/lib/data-d1/areas.ts`, y a mano las pantallas de arriba. **No comprobado:** el tráfico real de cada consulta. Antes de decidir por cantidad y no por pantalla, mire las consultas más frecuentes del proyecto de Supabase.
+
+## Qué falta para poder apagarlo, en orden
+
+Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias, L = semanas con revisión. Cada paso necesita el anterior, salvo donde dice.
+
+| # | Paso | Tamaño | Estado |
+|---|---|---|---|
+| 1 | **Encender en test lo construido y comparar:** las 34 áreas, el directorio, los profesionales, los objetos y las escrituras sueltas (`encender-d1-en-test.md`). Medir ahí tiempos y tráfico; después, producción | M | Código listo. El avance en test no se revisa en esta página |
+| 2 | **Archivos a R2** (`archivos-r2.md`). No depende de los demás | S | Código listo y apagado |
+| 3 | **Cuentas:** entrar, claves, sesiones, rol y cierre de cuenta. Hay que separar `profiles`, que lleva cuenta y perfil en la misma fila | L | Plan y ensayo local (`cuentas-d1.md`); va en su propia rama |
+| 4 | **Sanciones y retenciones en D1** (`enforce_moderation_write`, 261). Sin esto no se puede publicar ni editar sin preguntar a Supabase | S | Listo y apagado: `sanciones-d1.md`. Decide para propuestas |
+| 5 | **Avisos que nacen por disparador** (postulaciones, 660 y 775, y los demás), a la puerta de avisos. **Y las colas** de correo y teléfono | M | La puerta y la cola de avisos al teléfono, listas y apagadas. Los de postulaciones y del equipo los da el sitio con la 857, apagada (`avisos-del-sitio.md`); los de mensajes van con los mensajes. El correo, sin empezar |
+| 6 | **Escrituras, por grupos.** Orden: publicar, editar y cerrar lo propio; mensajes completos (fotos, voz, editar, borrar, leído, bloquear); reseñas; directorio (dueños, reclamos, reservas); cotizaciones y soporte | L | Hechas y apagadas las sueltas de arriba. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas, y unas 240 escrituras son directas |
+| 7 | **Lecturas sin copia,** cada una junto con su escritura: mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, anuncios propios, vehículos de la versión anterior, comparador, reportes | M | Sin empezar. Los grandes son el comparador y los anuncios propios |
+| 8 | **El panel del equipo,** que lee y escribe las mismas tablas | M | Las colas tienen copia; el resto, no |
+| 9 | **Pro:** por Hyperdrive a otro Postgres o por módulos (`pro-a-cloudflare.md`) | L o M | Va en su propia rama. Puede quedarse de último |
+| 10 | **Voltear la dirección:** hoy todo termina en Supabase. Falta que D1 mande siempre, no solo con la copia al día, y que cada `apply_*` pase a ser un respaldo | M | Sin empezar |
+| 11 | **Respaldo ensayado, la noche del cambio y 14 días de escritura doble.** Después, cerrar el proyecto | S | Sin empezar |
+
+- **Cuándo baja la carga:** con los pasos 1 y 3. Los demás no quitan consultas que se repitan; quitan la dependencia.
+- **Cuándo se puede apagar:** al terminar el 11. Antes, cualquier paso se puede dejar encendido por su cuenta y se regresa solo.
+- **Lo que no se sabe:** el tráfico real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el paso 1.
+- **Lo que no conviene:** más copias pequeñas de lectura. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 34, y lo que queda del paso 7 pesa poco.
+- **Lo siguiente sin esperar a cuentas:** nada más de lo propio: cerrar, pausar, archivar y corregir una solicitud ya están, apagados; publicar se muda junto con las cuentas, porque los datos de contacto no van a D1 (`publicaciones-primero-d1.md`, sección 9).

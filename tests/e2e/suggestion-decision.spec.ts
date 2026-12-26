@@ -16,8 +16,8 @@ for (const locale of ["es", "en"] as const) {
     await loginAs(page, account.email, account.password);
     const serviceWrites: string[] = [];
     page.on("request", (request) => {
-      if (request.method() !== "PATCH" || !request.url().includes("/rest/v1/professionals")) return;
-      const body = request.postDataJSON();
+      if (request.method() !== "PATCH" || new URL(request.url()).pathname !== "/api/me/professional") return;
+      const body = request.postDataJSON()?.values;
       if (body && ("services" in body || "professions" in body)) serviceWrites.push(request.url());
     });
     const href = notificationActionHref({

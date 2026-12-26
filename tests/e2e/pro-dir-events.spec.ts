@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,elegir} from './helpers';
 import {local,login,origin,ownerFixture,proOff} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {claimByEmail,hideSeededPlaces,label,postJson,seedPlace,uid,openPlaceTab} from './pro-dir-fixture';
@@ -29,7 +29,7 @@ test('events + «Pedir»: owner publishes, /eventos filters, team role, staff mo
   // Owner creates an event through the UI (ES).
   await gotoOK(page,proOff?'/dashboard/negocio/lugar':'/dashboard/pro/lugar');
   const tools=page.locator('[data-place-tools]');await expect(tools).toBeVisible({timeout:45000});
-  await page.locator('select').first().selectOption(placeId);
+  await elegir(page.locator('select').first(),placeId);
   await page.locator('[data-event-new]').click();
   const form=page.locator('[data-event-form]');
   await form.locator('[data-event-title]').fill(title);await form.locator('[data-event-start]').fill(`${day}T20:00`);await form.locator('[data-event-price]').fill('Entrada ₡3 000');
@@ -37,7 +37,7 @@ test('events + «Pedir»: owner publishes, /eventos filters, team role, staff mo
   await expect(page.locator('[data-place-tools-msg="ok"]')).toBeVisible();
   await expect(page.locator(`[data-owner-event="${title}"]`)).toBeVisible();
   // «Pedir» through the UI.
-  await page.locator('[data-order-channel]').selectOption('whatsapp');await page.locator('[data-order-value]').fill('8877 6655');
+  await elegir(page.locator('[data-order-channel]'),'whatsapp');await page.locator('[data-order-value]').fill('8877 6655');
   await page.locator('[data-order-save]').click();await expect(page.locator('[data-place-tools-msg="ok"]')).toBeVisible();
   await expectNoHorizontalOverflow(page);
   // A second event through the API; links and stale revisions are refused.
@@ -102,7 +102,7 @@ test('events + «Pedir»: owner publishes, /eventos filters, team role, staff mo
    expect(pErrors()).toEqual([]);
   }finally{await anon.close();}
   // The owner sees the staff reason.
-  await gotoOK(page,proOff?'/dashboard/negocio/lugar':'/dashboard/pro/lugar');await page.locator('select').first().selectOption(placeId);
+  await gotoOK(page,proOff?'/dashboard/negocio/lugar':'/dashboard/pro/lugar');await elegir(page.locator('select').first(),placeId);
   await expect(page.locator(`[data-owner-event="${title}"]`)).toContainText('Información engañosa (E2E)');
   expect(errors()).toEqual([]);
  }finally{await cleanupDisposableAccount(member);await cleanupDisposableAccount(manager);await f.cleanup();}

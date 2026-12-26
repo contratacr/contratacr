@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { privacyChoiceVersion } from "@/lib/privacy/legal-version";
 import { readAllAdminRows, readAllRowsAfter, readAdminRowsByIds } from "./read-all-rows";
 import { summarizeContactCampaigns, summarizeConsentReceipts, summarizeOperationalContacts, type MeasurementReport } from "@/lib/analytics/measurement-report";
+import { readArea } from "@/lib/data-d1";
 
 /** Called only after the existing MFA admin gate. No message content, contact details,
  * ad payloads, or account identifiers are returned to the browser. Missing data stays null. */
@@ -41,7 +42,7 @@ export async function getAdminMeasurement(period: "week" | "all", client?: Retur
     (async () => {
       try {
         const rows = await readAllRowsAfter((after, limit) => {
-          const query = db.from("growth_conversion_events").select("event_id,action,actor_hash,created_at,attribution,status,delivery_mode").eq("is_baseline", false).eq("action", "service_contact").gte("created_at", date).lte("created_at", until);
+          const query = readArea("actividad", db).from("growth_conversion_events").select("event_id,action,actor_hash,created_at,attribution,status,delivery_mode").eq("is_baseline", false).eq("action", "service_contact").gte("created_at", date).lte("created_at", until);
           return (after ? query.gt("event_id", after) : query).order("event_id").limit(limit);
         }, (row) => row.event_id);
         if (!rows.error) result.campaigns = summarizeContactCampaigns(rows.data ?? [], excludedHashes, since, now);

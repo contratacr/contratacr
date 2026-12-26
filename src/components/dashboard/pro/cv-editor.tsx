@@ -159,7 +159,7 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
   return <fieldset disabled={disabled} className="min-w-0 space-y-5" data-cv-editor>
     {/* ORDEN FIJO (dueño 2026-12-23): 1. el archivo, una sola vez; 2. los datos; 3. la versión para postular. */}
     <section className="rounded-2xl border border-[#e5e7eb] bg-white p-4" data-cv-file>
-      <h3 className="text-base font-semibold text-[#162543]">{english ? 'Your resume' : 'Su currículum'}</h3>
+      <h3 className="text-base font-semibold text-[#162543]">{english ? 'Your resume' : 'Su CV'}</h3>
       <p className="mt-0.5 text-[13px] leading-snug text-[#52627a]">{english ? 'PDF or Word. Clients will see it on your profile; you can hide it at any time.' : 'En PDF o Word. Los clientes lo verán en su perfil; puede ocultarlo cuando quiera.'}</p>
       <CvFileEditor professionalId={professionalId} english={english} reading={busy} onRead={file => void readFile(file)}/>
     </section>
@@ -175,7 +175,7 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
     {!candidate && <Fields value={value} onChange={onChange} english={english} legacyEducation={legacyEducation}/>}
     <Link href="/dashboard/profesional?tab=cv" className="flex min-h-14 items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-[#162543]" data-cv-to-apply>
       <FileText size={18} className="shrink-0 text-[#009FD9]"/>
-      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{english ? 'Resume to apply for jobs' : 'Currículum para postularse a empleos'}</span><span className="mt-0.5 block text-[13px] leading-snug text-[#68778d]">{english ? 'We prepare it from these details, with a cover letter.' : 'Lo preparamos con estos datos, con carta de presentación.'}</span></span>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{english ? 'Resume to apply for jobs' : 'CV para postularse a empleos'}</span><span className="mt-0.5 block text-[13px] leading-snug text-[#68778d]">{english ? 'We prepare it from these details, with a cover letter.' : 'Lo preparamos con estos datos, con carta de presentación.'}</span></span>
       <ArrowRight size={16} className="shrink-0 text-[#8a99ad]"/>
     </Link>
   </fieldset>;

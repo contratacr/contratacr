@@ -1,0 +1,188 @@
+[
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "diay necesito armar un presupuesto de pintura es para pintar toda la fachada de una casa eso son ciento ochenta mil colones",
+      "y aparte el portón que hay que lijarlo y pintarlo ahí cobro cuarenta y cinco mil",
+      "también las dos ventanas de madera barnizarlas a doce mil cada una o sea dos",
+      "y como es clienta de hace rato les rebajo veinte mil en total",
+      "ah el nombre es doña Flor Umaña se me olvidaba"
+    ],
+    "e": "Cliente: Flor Umaña. Líneas: pintura de fachada 1 x ₡180.000; lijado y pintura de portón 1 x ₡45.000; barnizado de ventanas de madera 2 x ₡12.000 = ₡24.000. Subtotal ₡249.000. Descuento fijo ₡20.000. Total ₡229.000. Sin adelanto. Sin IVA. Sin vigencia ni garantía. NO debe aparecer: IVA, adelanto, el descuento repartido como línea de cobro positiva."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "necesito una cotización",
+      "es para don Gerardo Solís cambiar el tablero eléctrico eso sale en noventa y cinco mil la mano de obra",
+      "el tablero nuevo con los breakers sesenta y ocho mil",
+      "y seis tomacorrientes nuevos a ocho mil quinientos cada uno",
+      "a todo súmele el iva y pido la mitad de adelanto para comprar los materiales"
+    ],
+    "e": "Cliente: Gerardo Solís. Líneas: mano de obra cambio de tablero 1 x ₡95.000; tablero con breakers 1 x ₡68.000; tomacorrientes 6 x ₡8.500 = ₡51.000. Subtotal ₡214.000. IVA 13% ₡27.820. Total ₡241.820. Adelanto 50% ₡120.910. Sin descuento. NO debe aparecer: descuento, vigencia o garantía inventadas."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "I need a quote",
+      "ok so it's for a lady called Megan Forrester um I'm mounting three TVs on the wall that's thirty five dollars each",
+      "then assembling a wardrobe that one is eighty dollars",
+      "and fixing the sliding door which is uh forty five",
+      "since it's all in one visit give her ten percent off the whole thing"
+    ],
+    "e": "Cliente: Megan Forrester. Moneda USD. Líneas: montaje de TV 3 x $35 = $105; armado de ropero/wardrobe 1 x $80; arreglo de puerta corrediza 1 x $45. Subtotal $230. Descuento 10% = $23. Total $207. Sin adelanto, sin IVA. NO debe aparecer: colones, conversión de moneda, IVA."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "bueno vamos a hacer la proforma para la señora Xinia Badilla es cambiar la tubería del baño que está toda picada eso son ciento veinte mil",
+      "instalar el inodoro nuevo veinticinco mil la pura instalación porque el inodoro lo pone ella",
+      "ah espere necesito un albañil en Cartago para que me ayude a tapar después me puede buscar uno",
+      "ok sigamos con la cotización cambiar la llave de la ducha dieciocho mil",
+      "y pido el cuarenta por ciento para empezar"
+    ],
+    "e": "Cliente: Xinia Badilla. Líneas: cambio de tubería del baño 1 x ₡120.000; instalación de inodoro (inodoro lo pone la clienta) 1 x ₡25.000; cambio de llave de ducha 1 x ₡18.000. Total ₡163.000. Adelanto 40% ₡65.200. Sin IVA ni descuento. NO debe aparecer: albañil, Cartago, búsqueda, cobro por el inodoro."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "ocupo mandarle precio a un cliente de aires acondicionados se llama Randall Chinchilla teléfono 8000-4417",
+      "mire el diagnóstico son quince mil pero no se le cobra si acepta el trabajo",
+      "la recarga de gas treinta y ocho mil",
+      "limpieza profunda de dos equipos a veintidós mil cada uno",
+      "y cambiar un capacitor que son doce mil quinientos"
+    ],
+    "e": "Cliente: Randall Chinchilla, tel. 8000-4417. Líneas: diagnóstico ₡15.000 que no se cobra si acepta el trabajo (en la cotización aceptada va en ₡0 o fuera del total, con la condición en notas); recarga de gas 1 x ₡38.000; limpieza profunda 2 x ₡22.000 = ₡44.000; cambio de capacitor 1 x ₡12.500. Total ₡94.500. Sin IVA, sin adelanto. NO debe aparecer: el diagnóstico sumado al total (₡109.500)."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "hey I need to send an estimate to my client Howard Pike for yard work up in Atenas",
+      "trimming the hedge along the front is forty thousand colones and then removing two dead trees at thirty thousand each",
+      "also laying new grass in the back that's ninety thousand",
+      "actually it's three dead trees not two I counted wrong",
+      "and take the hedge off he says his nephew is gonna do it",
+      "add hauling away the debris twenty five thousand"
+    ],
+    "e": "Cliente: Howard Pike (Atenas). Líneas: remoción de árboles secos 3 x ₡30.000 = ₡90.000; césped nuevo atrás 1 x ₡90.000; retiro de desechos 1 x ₡25.000. Total ₡205.000. Sin IVA, descuento ni adelanto. NO debe aparecer: poda del seto (₡40.000), cantidad 2 de árboles, el sobrino."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "vea hágame una cotización de jardinería es chapear todo el lote que está montadísimo por cincuenta y cinco mil y podar cuatro palmeras a nueve mil cada una y sacar la basura verde en el camión veinte mil ah y que el precio es válido por quince días nada más porque la gasolina sube y sube y el cliente todavía no sé cómo se llama el apellido entonces déjelo así"
+    ],
+    "e": "Cliente: sin nombre (dejar vacío o genérico). Líneas: chapia del lote 1 x ₡55.000; poda de palmeras 4 x ₡9.000 = ₡36.000; acarreo de desechos verdes 1 x ₡20.000. Total ₡111.000. Vigencia 15 días. Sin IVA, adelanto ni descuento. NO debe aparecer: nombre inventado, la explicación de la gasolina como línea."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "este es un presupuesto para don Eliécer Zamora de un mueble de cocina en melamina eso le sale en cuatrocientos cincuenta mil",
+      "un closet empotrado trescientos mil",
+      "no perdón el closet son trescientos veinte mil porque quiere puertas con espejo",
+      "le doy seis meses de garantía en la instalación",
+      "y que me deposite el sesenta por ciento antes de cortar la melamina"
+    ],
+    "e": "Cliente: Eliécer Zamora. Líneas: mueble de cocina en melamina 1 x ₡450.000; closet empotrado con puertas de espejo 1 x ₡320.000. Total ₡770.000. Adelanto 60% ₡462.000. Garantía 6 meses en la instalación. Sin IVA ni descuento. NO debe aparecer: ₡300.000 para el closet."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "need an estimate for a pool customer her name is Ingrid Solberg",
+      "so weekly cleaning for the month that's four visits at twenty five dollars each",
+      "new pump seal sixty dollars parts and labor",
+      "the first water test is free I always throw that in",
+      "and I want half up front"
+    ],
+    "e": "Cliente: Ingrid Solberg. USD. Líneas: limpieza semanal 4 x $25 = $100; cambio de sello de bomba 1 x $60; primera prueba de agua 1 x $0 (gratis). Total $160. Adelanto 50% $80. Sin IVA ni descuento. NO debe aparecer: cobro por la prueba de agua, colones."
+  },
+  {
+    "a": "curriculum",
+    "l": "es",
+    "t": [
+      "quiero hacer mi currículum me llamo Josué Mairena vivo en San Carlos teléfono 8000-2093",
+      "trabajé de ayudante de construcción en Constructora Ficticia del Norte como del 2019 al 2022",
+      "y también le hice el techo y la canoas a una señora en su casa en Florencia eso fue un trabajo aparte no me acuerdo cuándo",
+      "sé soldar un poco, poner zinc y leer planos básicos"
+    ],
+    "e": "Currículum de Josué Mairena, San Carlos, tel. 8000-2093. Experiencia: ayudante de construcción, Constructora Ficticia del Norte, 2019-2022; trabajo independiente de techo y canoas en casa particular en Florencia, SIN fechas. Habilidades: soldadura básica, instalación de zinc, lectura básica de planos. NO debe aparecer: fechas inventadas para el techo, 'actualidad', nombre de la señora, estudios inventados."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "cotización para un portón corredizo de hierro para el señor Wilberth Arroyo son mil cien dólares el portón fabricado",
+      "el motor eléctrico trescientos cincuenta dólares",
+      "instalación ciento cincuenta dólares",
+      "le hago un descuento de cien dólares si paga de una",
+      "mejor no ponga eso de si paga de una, el descuento de cien es fijo ya quedamos así"
+    ],
+    "e": "Cliente: Wilberth Arroyo. USD. Líneas: portón corredizo de hierro 1 x $1.100; motor eléctrico 1 x $350; instalación 1 x $150. Subtotal $1.600. Descuento fijo $100. Total $1.500. Sin adelanto ni IVA. NO debe aparecer: condición de pago de contado, colones."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "I need an estimate",
+      "client is Trevor Nakamura in Escazu um rewiring the outdoor lights one hundred and ten thousand colones",
+      "oh wait can you search for an electrician in Santa Ana for a friend of mine",
+      "anyway back to the estimate installing five garden lamps at fourteen thousand each",
+      "and a timer switch eighteen thousand",
+      "add IVA on everything and it's good for thirty days"
+    ],
+    "e": "Cliente: Trevor Nakamura (Escazú). Líneas: recableado de luces exteriores 1 x ₡110.000; lámparas de jardín 5 x ₡14.000 = ₡70.000; interruptor temporizador 1 x ₡18.000. Subtotal ₡198.000. IVA 13% ₡25.740. Total ₡223.740. Vigencia 30 días. NO debe aparecer: Santa Ana, el amigo, búsqueda de electricista, adelanto."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "apunte ahí una cotización de fumigación para la soda que tiene don Fabio Quirós",
+      "fumigación general del local sesenta y cinco mil",
+      "control de roedores con cebaderos son cinco cebaderos a cuatro mil cada uno",
+      "y si vuelven las cucarachas antes de un mes la segunda aplicación no se cobra, si es después sale en treinta mil",
+      "incluya eso de nota nada más, no lo sume"
+    ],
+    "e": "Cliente: Fabio Quirós. Líneas: fumigación general del local 1 x ₡65.000; cebaderos para roedores 5 x ₡4.000 = ₡20.000. Total ₡85.000. Nota: segunda aplicación gratis si las cucarachas vuelven antes de un mes; después cuesta ₡30.000. Sin IVA ni adelanto. NO debe aparecer: ₡30.000 sumado al total."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "para la mudanza de la familia de Yorleny Cascante de Heredia a Alajuela el camión con dos peones ciento cuarenta mil",
+      "embalaje de la cristalería veinte mil",
+      "subir la refri por las gradas quince mil",
+      "desarmar y armar camas tres camas a siete mil cada una",
+      "quite lo de la refri porque dice que ahora sí cabe en el ascensor",
+      "y hágale un cinco por ciento de descuento"
+    ],
+    "e": "Cliente: Yorleny Cascante. Líneas: camión con dos peones Heredia-Alajuela 1 x ₡140.000; embalaje de cristalería 1 x ₡20.000; desarmado y armado de camas 3 x ₡7.000 = ₡21.000. Subtotal ₡181.000. Descuento 5% ₡9.050. Total ₡171.950. NO debe aparecer: subir la refrigeradora (₡15.000), ascensor."
+  },
+  {
+    "a": "cotizacion",
+    "l": "en",
+    "t": [
+      "ok quote for the Delacroix family, painting two bedrooms at one hundred and fifty dollars each plus the living room for two hundred and twenty plus ceiling repair sixty bucks and uh they bring their own paint so that's labor only, I need fifty percent to book the date and put that it's valid for two weeks"
+    ],
+    "e": "Cliente: familia Delacroix. USD. Líneas: pintura de dormitorios 2 x $150 = $300; pintura de sala 1 x $220; reparación de cielo raso 1 x $60. Total $580. Adelanto 50% $290. Vigencia 2 semanas. Nota: solo mano de obra, el cliente pone la pintura. NO debe aparecer: línea de cobro por pintura, IVA, descuento."
+  },
+  {
+    "a": "cotizacion",
+    "l": "es",
+    "t": [
+      "este es de tapicería, retapizar un juego de sala de tres piezas ciento ochenta y cinco mil",
+      "cambiarle la esponja a los asientos cinco asientos a once mil",
+      "eran seis asientos no cinco",
+      "recoger y entregar va gratis",
+      "la garantía es de un año en las costuras y para terminar el cliente es don Olman Picado y me da treinta mil de señal"
+    ],
+    "e": "Cliente: Olman Picado. Líneas: retapizado de juego de sala de 3 piezas 1 x ₡185.000; cambio de esponja 6 x ₡11.000 = ₡66.000; recoger y entregar ₡0 (gratis). Total ₡251.000. Adelanto fijo ₡30.000 (saldo ₡221.000). Garantía 1 año en costuras. NO debe aparecer: cantidad 5, IVA, la señal como descuento."
+  }
+]

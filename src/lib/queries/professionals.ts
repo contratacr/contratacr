@@ -14,7 +14,7 @@ import { cldThumb } from "@/lib/cloudinary";
 import { fotoDeFicha } from "@/lib/r2-image-url";
 import type { ProfessionalCardData, Certification } from "@/components/professionals/professional-card";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { deriveDisplayPricing, type PricingType } from "@/lib/pricing";
 import { getCategoryLabel, getMatchingCategoryIds, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { serviceIdsFor } from "@/lib/data/service-id-aliases";
@@ -25,8 +25,11 @@ import { compareByRating } from "@/lib/search/ranking";
 import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
 import { readsAsOwnName } from "@/lib/search/service-from-text";
 import { profileCopy, searchCopy } from "@/lib/professionals/d1";
+import { copiedAddress } from "@/lib/professionals/enlaces-copia";
 import { publicPersonName } from "@/lib/professionals/public-name";
 import { parseWorkHours } from "@/lib/work-hours";
+import { applyStanding, withoutContact } from "@/lib/contact/no-response";
+import { responseStanding } from "@/lib/contact/no-response-server";
 import type { CopySearch } from "@/lib/professionals/d1/read";
 import type { ProfessionalOffer } from "@/lib/offers";
 import type { JobPost } from "@/lib/jobs";
@@ -358,7 +361,9 @@ export async function searchProfessionals(
   options: { fresh?: boolean; throwOnError?: boolean } = {},
 ): Promise<ProfessionalCardData[]> {
   try {
-    return await searchProfessionalsOrThrow(filters, options);
+    // Who did not reply to several clients goes last or rests (lib/contact/no-response.ts): on top of every cache and copy.
+    const [list, standing] = await Promise.all([searchProfessionalsOrThrow(filters, options), responseStanding()]);
+    return applyStanding(list, standing);
   } catch (error) {
     if (options.throwOnError) throw error;
     markDegradedRender("search-professionals");
@@ -841,7 +846,10 @@ const PERFIL_CACHE_SECONDS = 300;
 
 // Una sola vez por petición: los metadatos (layout) y la página la piden los
 // dos, y cada llamada eran viajes a la base (cache de React = por petición).
-export const getProfessionalBySlug = cache(getProfessionalBySlugEnVivo);
+export const getProfessionalBySlug = cache(async (slug: string): Promise<ProfessionalDetail | null> => {
+  const [pro, standing] = await Promise.all([getProfessionalBySlugEnVivo(slug), responseStanding()]);
+  return pro && standing.get(pro.id) === "paused" ? withoutContact(pro) : pro;
+});
 
 async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDetail | null> {
   // The copy is at most a minute old and only has profiles that are public: nothing else to check.
@@ -911,7 +919,7 @@ async function contactForSession(professionalId: string): Promise<ContactRow | n
     const supabase = await createClient();
     // getSession skips the check for anonymous visitors; the identity is confirmed before the server reads the columns.
     const { data: session } = await supabase.auth.getSession();
-    if (!session.session || !(await safeGetUser(supabase))) return null;
+    if (!session.session || !(await knownPerson(supabase))) return null;
     const { data } = await createAdminClient()
       .from("professionals")
       .select("contact_email, whatsapp, call_phone")
@@ -1072,8 +1080,11 @@ async function getProfessionalBySlugUncached(
 
         // Historical business/personal links remain valid after a trade-name
         // change. Public RLS still decides whether the destination is visible.
+        // With the copy on (docs/infra/enlaces-d1.md) it says whose address this was, or that it is like nobody's: no more questions then.
+        const copied = !data && !error ? await copiedAddress(normalizedSlug) : null;
+        if (copied && !copied.owners.length && !copied.similar) return { data: null, error: null };
         if (!data && !error) {
-          const aliases = await supabase.from("professional_slug_aliases")
+          const aliases = copied ? { data: copied.owners, error: null } : await supabase.from("professional_slug_aliases")
             .select("professional_id").eq("slug", normalizedSlug).limit(2);
           if (!aliases.error && (aliases.data?.length ?? 0) > 1) return { data: null, error: null };
           if (!aliases.error && aliases.data?.length === 1) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,10 @@ import { useAnchoredPosition } from "@/components/ui/anchored-dropdown";
 export interface SelectMenuOption {
   value: string;
   label: string;
+  /** Se muestra en gris y no se puede elegir (como `<option disabled>`). */
+  disabled?: boolean;
+  /** Título bajo el que va la opción (como `<optgroup label>`); se escribe una vez, antes de la primera de su grupo. */
+  grupo?: string;
 }
 
 interface SelectMenuProps {
@@ -24,6 +28,14 @@ interface SelectMenuProps {
   /** Nombre del campo, para que un formulario pueda llevar el foco aquí al validar. */
   campo?: string;
   disabled?: boolean;
+  /** Nombre accesible cuando el rótulo está fuera del componente; el lector de pantalla dice el nombre y el valor. */
+  etiqueta?: string;
+  /** Dentro de un formulario: manda el valor con este nombre, como lo hacía el `<select>` nativo. */
+  name?: string;
+  /** El formulario no se envía mientras esté vacío (validación del navegador, como el nativo). */
+  required?: boolean;
+  /** `data-*` y `aria-*` del botón. */
+  atributos?: Record<string, string | number | boolean | undefined>;
 }
 
 // A polished single-select popover that matches the Disponibilidad `TimeSelect`:
@@ -37,7 +49,7 @@ interface SelectMenuProps {
 // at ~36px) shows a SHORT list in full (all 7 provinces, no scrollbar) while a LONG list
 // (cantones, DOB years) scrolls. Width grows to the longest option but never narrower than
 // the trigger. Use it wherever a native <select> would otherwise be (provincia, cantón, …).
-export function SelectMenu({ value, onChange, options, placeholder, label, error, id, className, disabled, campo }: SelectMenuProps) {
+export function SelectMenu({ value, onChange, options, placeholder, label, error, id, className, disabled, campo, etiqueta, name, required, atributos }: SelectMenuProps) {
   const [open, setOpen] = useState(false);
   const instanceId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -156,6 +168,12 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
     else if (fila.bottom > caja.bottom) list.scrollTop += fila.bottom - caja.bottom;
   }
 
+  // Una opción que no se puede elegir se salta, como en el nativo.
+  function siguiente(desde: number, paso: 1 | -1) {
+    for (let i = desde + paso; i >= 0 && i < options.length; i += paso) if (!options[i].disabled) return i;
+    return Math.max(0, desde);
+  }
+
   function alTeclear(e: React.KeyboardEvent) {
     const flecha = e.key === "ArrowDown" || e.key === "ArrowUp";
     if (!open) {
@@ -164,15 +182,14 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
     }
     if (e.key === "Tab") { setOpen(false); return; }
     if (options.length === 0) return;
-    const ultima = options.length - 1;
     const desde = activa >= 0 ? activa : options.findIndex((o) => o.value === value);
     if (flecha) {
       e.preventDefault();
-      irAOpcion(e.key === "ArrowDown" ? Math.min(ultima, desde + 1) : Math.max(0, desde - 1));
+      irAOpcion(siguiente(desde, e.key === "ArrowDown" ? 1 : -1));
     } else if (e.key === "Home" || e.key === "End") {
       e.preventDefault();
-      irAOpcion(e.key === "Home" ? 0 : ultima);
-    } else if ((e.key === "Enter" || e.key === " ") && options[activa]) {
+      irAOpcion(e.key === "Home" ? siguiente(-1, 1) : siguiente(options.length, -1));
+    } else if ((e.key === "Enter" || e.key === " ") && options[activa] && !options[activa].disabled) {
       // Sin preventDefault el botón recibe también el clic y volvería a abrir la lista.
       e.preventDefault();
       onChange(options[activa].value);
@@ -188,6 +205,12 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
         id={id}
         type="button"
         data-campo={campo}
+        data-valor={value}
+        aria-label={etiqueta}
+        // Con nombre propio es el «combobox» de solo elegir de ARIA: el lector dice el nombre y el valor.
+        role={etiqueta ? "combobox" : undefined}
+        aria-required={required || undefined}
+        {...atributos}
         disabled={disabled}
         onClick={() => {
           if (open) {
@@ -216,6 +239,15 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
         </span>
         <ChevronDown className={cn("pointer-events-none absolute right-3 h-4 w-4 text-[#68778d] transition-transform", open && "rotate-180")} />
       </button>
+      {name || required ? (
+        // Lo que el formulario lee y valida. Con `required` es un campo invisible (uno `hidden` no se valida): si falta,
+        // el navegador avisa ahí mismo y el foco pasa al botón.
+        required ? (
+          <span className="relative block h-0">
+            <input tabIndex={-1} aria-hidden data-valor-de-lista="" autoComplete="off" name={name} value={value} required disabled={disabled} onChange={() => {}} onFocus={() => triggerRef.current?.focus()} className="pointer-events-none absolute bottom-0 left-4 h-px w-px border-0 p-0 opacity-0" />
+          </span>
+        ) : <input type="hidden" name={name} value={value} disabled={disabled} />
+      ) : null}
 
       {open && pos && typeof document !== "undefined" && createPortal(
         <div
@@ -266,18 +298,21 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
             ) : (
               options.map((opt, indice) => {
                 const isSel = opt.value === value;
+                const titulo = opt.grupo && opt.grupo !== options[indice - 1]?.grupo ? opt.grupo : null;
                 return (
+                  <Fragment key={opt.value}>
+                  {titulo && <p role="presentation" data-grupo-de-lista={titulo} className="px-3 pb-1 pt-2 text-xs font-semibold text-[#68778d]">{titulo}</p>}
                   <button
-                    key={opt.value}
                     id={idOpcion(indice)}
                     type="button"
                     role="option"
                     aria-selected={isSel}
+                    disabled={opt.disabled}
                     data-selected={isSel}
                     data-opcion={opt.value}
                     onClick={() => { onChange(opt.value); setOpen(false); }}
                     className={cn(
-                      "flex w-full items-center justify-between gap-2 px-3 py-2 text-sm text-left transition-colors",
+                      "flex w-full items-center justify-between gap-2 px-3 py-2 text-sm text-left transition-colors disabled:opacity-50",
                       isSel ? "bg-[#EBF5FB] text-[#0089bb] font-semibold" : "text-[#374151] hover:bg-[#f3f4f6]",
                       indice === activa && "ring-2 ring-inset ring-[#009FD9]"
                     )}
@@ -285,6 +320,7 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
                     <span className="min-w-0 whitespace-normal break-words leading-normal">{opt.label}</span>
                     {isSel && <Check className="h-3.5 w-3.5 shrink-0" />}
                   </button>
+                  </Fragment>
                 );
               })
             )}

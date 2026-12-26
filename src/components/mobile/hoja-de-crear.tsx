@@ -10,7 +10,7 @@ import { useSearchParams } from "next/navigation";
 import { useLinkStatus } from "next/link";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
-import { lockBodyScroll } from "@/lib/body-scroll-lock";
+import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 
 /**
  * LO QUE ABRE EL «+» DEL MENÚ DE ABAJO, como el «Crear» de Facebook: tres
@@ -29,11 +29,11 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
 
   useEffect(() => {
     if (!abierta) return;
-    const soltar = lockBodyScroll();
     const alTeclado = (event: KeyboardEvent) => { if (event.key === "Escape") onCerrar(); };
     window.addEventListener("keydown", alTeclado);
-    return () => { soltar(); window.removeEventListener("keydown", alTeclado); };
+    return () => { window.removeEventListener("keydown", alTeclado); };
   }, [abierta, onCerrar]);
+  useCandadoDeFondo(abierta);
 
   if (!abierta || typeof document === "undefined") return null;
 

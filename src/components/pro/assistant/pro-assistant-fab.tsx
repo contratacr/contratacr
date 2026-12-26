@@ -26,7 +26,7 @@ export function ProAssistantFab({tab}:{tab:string}){
   const show=setTimeout(()=>setHint(true),0),hide=setTimeout(()=>setHint(false),9000);
   return()=>{clearTimeout(show);clearTimeout(hide);};
  },[]);
- useEffect(()=>{const openIt=()=>setOpen(true);window.addEventListener(PRO_ASSISTANT_OPEN_EVENT,openIt);return()=>window.removeEventListener(PRO_ASSISTANT_OPEN_EVENT,openIt);},[]);
+ useEffect(()=>{const openIt=(event:Event)=>{event.preventDefault();setOpen(true);};window.addEventListener(PRO_ASSISTANT_OPEN_EVENT,openIt);return()=>window.removeEventListener(PRO_ASSISTANT_OPEN_EVENT,openIt);},[]);
  return <>
   <button type="button" data-pro-assistant-fab aria-label={en?'Open the assistant':'Abrir el asistente'} aria-haspopup="dialog" onClick={()=>{setHint(false);setOpen(true);}} onPointerEnter={()=>void loadSheet()} onFocus={()=>void loadSheet()}
    style={{bottom:'calc(max(var(--ccr-native-live-bottom-nav-height, 0px), max(env(safe-area-inset-bottom), 1rem)) + 16px)'}}

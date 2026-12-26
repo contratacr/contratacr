@@ -7,6 +7,12 @@
 select now() at time zone 'UTC' as utc_now, current_setting('server_version') as pg, current_setting('shared_buffers') as shared_buffers,
        current_setting('work_mem') as work_mem, current_setting('default_transaction_read_only') as read_only_session;
 
+\echo '== Running now: oldest first, who blocks whom, connections (for when the database does not answer)'
+select pid,usename,application_name app,state,wait_event_type wt,wait_event we,now()-xact_start xact_age,now()-query_start query_age,pg_blocking_pids(pid) blocked_by,left(regexp_replace(query,'\s+',' ','g'),200) query
+ from pg_stat_activity where pid<>pg_backend_pid() and state<>'idle' order by xact_start nulls last limit 25;
+select usename,state,count(*) from pg_stat_activity group by 1,2 order by 3 desc;
+select l.relation::regclass rel,l.mode,l.granted,l.pid from pg_locks l where l.mode in('AccessExclusiveLock','ExclusiveLock','ShareRowExclusiveLock') and l.relation is not null or not l.granted limit 30;
+
 \echo '== Database: cache hit ratio, temp files, rows written since the last stats reset'
 select datname, stats_reset, blks_read, blks_hit,
        round(100.0*blks_hit/nullif(blks_hit+blks_read,0),2) as cache_hit_pct,

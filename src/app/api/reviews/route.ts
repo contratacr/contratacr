@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { NextRequest, NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
@@ -13,14 +14,18 @@ import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { validateReviewText } from "@/lib/moderation/reviews";
-import { sendNotificationPush } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
+import { despuesDeResponder } from "@/lib/after-response";
+import { contactosParaResena } from "@/lib/contact/seguimientos-escritura";
+import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 
 /** The public profile and the cards keep the average, the bars and the list for minutes: a new or edited review drops them. */
 async function refrescarFicha(slug: string | null | undefined) {
   await invalidateProfessionalCache().catch(() => undefined);
+  despuesDeResponder(refreshAreas("votos"), "reviews: copy of the votes");
   if (!slug) return;
   for (const locale of ["es", "en"]) for (const path of rutasDeCache(locale, `/profesionales/${slug}`)) revalidatePath(path);
 }
@@ -49,6 +54,8 @@ async function reseñaSinCuenta(
   const token = req.cookies.get(WHATSAPP_CONTACT_COOKIE)?.value ?? "";
   if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // A contact that D1 saved first gets to Supabase before the review that names it.
+  if (!(await contactosParaResena(null, hashContactToken(token)))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
   const admin = createAdminClient();
   const { data: seguimiento } = await admin
     .from("whatsapp_contact_followups")
@@ -105,14 +112,15 @@ async function reseñaSinCuenta(
 
   await refrescarFicha((pro as { slug?: string | null }).slug);
 
-  await admin
+  await writeArea("seguimientos", () => admin
     .from("whatsapp_contact_followups")
     .update({ status: "reviewed", updated_at: new Date().toISOString() })
-    .eq("id", contactId);
+    .eq("id", contactId));
 
   if ((pro as { profile_id?: string; slug?: string }).profile_id && creada?.id) {
     const estrellas = Number(rating).toLocaleString("es-CR", { maximumFractionDigits: 1 });
-    const notificacion = {
+    await avisar(admin, {
+      llave: `resena:${creada.id}`,
       user_id: (pro as { profile_id: string }).profile_id,
       type: "review_received",
       title: "Nueva reseña recibida",
@@ -125,9 +133,7 @@ async function reseñaSinCuenta(
         actor_name: nombreDeSaludo(nombre),
         rating: Number(rating),
       },
-    };
-    const { error: errorAviso } = await admin.from("notifications").insert(notificacion);
-    if (!errorAviso) await sendNotificationPush({ userId: notificacion.user_id, ...notificacion });
+    });
   }
 
   await recordServerInteraction(admin, req, {
@@ -197,6 +203,7 @@ export async function POST(req: NextRequest) {
   // ningún formulario manda `projectId`. Queda el contacto de
   // WhatsApp, que es el que usa el seguimiento del servicio.
   if (contactId) {
+    if (!(await contactosParaResena(user.id, null))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
     const { data: contact } = await createAdminClient()
       .from("whatsapp_contact_followups")
       .select("id, service_name")
@@ -233,7 +240,7 @@ export async function POST(req: NextRequest) {
       .update({ rating: r, comment: cleanComment, edited_at: new Date().toISOString() })
       .eq("id", existing.id)
       .eq("client_id", user.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "reviews", error);
     await refrescarFicha(targetPro.slug);
 
     await auditUserAction(createAdminClient(), req, {
@@ -267,15 +274,15 @@ export async function POST(req: NextRequest) {
   if (jobTitle) row.job_title = jobTitle;
 
   const { data: insertedReview, error } = await writer.from("reviews").insert(row).select("id").single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "reviews", error);
   await refrescarFicha(targetPro.slug);
 
   if (reviewContactId) {
-    await createAdminClient()
+    await writeArea("seguimientos", () => createAdminClient()
       .from("whatsapp_contact_followups")
       .update({ status: "reviewed", updated_at: new Date().toISOString() })
       .eq("id", reviewContactId)
-      .eq("client_id", user.id);
+      .eq("client_id", user.id));
   }
 
   await auditUserAction(createAdminClient(), req, {
@@ -298,7 +305,8 @@ export async function POST(req: NextRequest) {
     const stars = Number(rating).toLocaleString("es-CR", { maximumFractionDigits: 1 });
     const clientName = nombreDeSaludo(profile?.full_name) || "Un cliente";
     const admin = createAdminClient();
-    const notification = {
+    const { error: notificationError } = await avisar(admin, {
+      llave: `resena:${insertedReview.id}`,
       user_id: targetPro.profile_id,
       type: "review_received",
       title: "Nueva reseña recibida",
@@ -312,13 +320,8 @@ export async function POST(req: NextRequest) {
         actor_name: clientName,
         rating: Number(rating),
       },
-    };
-    const { error: notificationError } = await admin.from("notifications").insert(notification);
-    if (notificationError) {
-      console.error("[reviews] failed to notify professional:", notificationError.message);
-    } else {
-      await sendNotificationPush({ userId: notification.user_id, ...notification });
-    }
+    });
+    if (notificationError) console.error("[reviews] failed to notify professional:", notificationError.message);
   }
 
   await recordServerInteraction(createAdminClient(), req, {

@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
 import {verifyStoredObject} from '@/lib/pro/storage-verify';
@@ -29,7 +30,7 @@ export async function GET(req:Request){
   const access=await a.db.rpc('pro_expense_receipt_download',{p_user:a.user.id,p_receipt:receipt.data});if(access.error)return proDbError(access.error,conflict);if(!access.data)return proFail(404,'Comprobante no disponible.');
   const meta=metadataSchema.parse(access.data),extension=meta.mimeType==='application/pdf'?'.pdf':'.jpg';
   if(meta.objectPath!==a.user.id+'/'+receipt.data+extension)return proFail(503,'No se pudo comprobar el comprobante.');
-  const download=await a.db.storage.from(bucketName).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return proFail(503,'No se pudo abrir el comprobante.');
+  const download=await fileBucket(a.db, bucketName).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return proFail(503,'No se pudo abrir el comprobante.');
   const bytes=new Uint8Array(await download.data.arrayBuffer());if(digest(bytes)!==meta.sha256)return proFail(503,'No se pudo comprobar el comprobante.');
   const encoded=encodeURIComponent(meta.name).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
   return new Response(bytes,{headers:{...headers,'Content-Type':meta.mimeType,'Content-Length':String(bytes.length),'Content-Disposition':`attachment; filename="comprobante${extension}"; filename*=UTF-8''${encoded}`,'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY'}});
@@ -46,7 +47,7 @@ export async function POST(req:Request){
   let canonical:Awaited<ReturnType<typeof normalizeCompanyFile>>;
   try{canonical=await normalizeCompanyFile(decodeDeliveryPhotoBase64(input.data));}catch(error){return proFail(400,proPhotoRefusal(error)??'Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}
   const sha256=digest(canonical.bytes),name=canonicalWorkFileName(input.name,canonical.mimeType),objectPath=a.user.id+'/'+input.receiptId+(canonical.mimeType==='application/pdf'?'.pdf':'.jpg');
-  const bucket=a.db.storage.from(bucketName),uploaded=await bucket.upload(objectPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
+  const bucket=fileBucket(a.db, bucketName),uploaded=await bucket.upload(objectPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
   if(uploaded.error&&String((uploaded.error as {statusCode?:string|number}).statusCode)!=='409')return proFail(503,'No se pudo completar la subida. Reintente el mismo archivo.');
   // An existing path is never overwritten: verify the stored bytes are this exact receipt.
   if(await verifyStoredObject(bucket,objectPath,canonical.bytes.length,sha256)!=='ok')return proFail(503,'No se pudo comprobar la subida.');

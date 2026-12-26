@@ -5,35 +5,37 @@ test("section links describe their content and preserve individual cards", async
   const generic = await request.get("/es/opengraph-image");
   expect(generic.ok()).toBeTruthy();
   const symbol = await generic.body();
-  // La tarjeta de marca (21-nov-2026) se ve ancha (WhatsApp) y recortada al
-  // cuadrado central de 630x630 (comentarios de Facebook, ~110 px de lado): el
-  // nombre y una línea de texto, grandes, viven dentro de ese cuadrado (lo oscuro
-  // pasa de ~20 000 px) y los costados son fondo liso, sin adornos.
+  // Una composición para todo (24-dic-2026): el símbolo oficial grande sobre blanco y, abajo, la franja azul marino con el
+  // título en blanco. Se ve entera (WhatsApp) o recortada al cuadrado central y reducida a 60-90 px (comentario de
+  // Facebook): todo lo que se lee vive en ese cuadrado y los costados son lisos.
   expect(symbol.length, "la tarjeta general no puede ser un lienzo casi vacio (~4 KB)").toBeGreaterThan(20_000);
   const zonas = await page.evaluate(async base64 => {
     const image = new Image(); image.src = `data:image/png;base64,${base64}`; await image.decode();
     const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height;
     const context = canvas.getContext("2d")!; context.drawImage(image, 0, 0);
     const {data} = context.getImageData(0, 0, canvas.width, canvas.height);
-    let izquierda = 0, centro = 0, derecha = 0;
+    let lados = 0, simbolo = 0, texto = 0;
+    const cerca = (i: number, c: number[]) => c.every((v, k) => Math.abs(data[i + k] - v) < 12);
     for (let y=0; y<canvas.height; y++) for(let x=0; x<canvas.width; x++) {
-      const i=(y*canvas.width+x)*4;
-      if (data[i] < 70 && data[i+1] < 80 && data[i+2] < 110) { if (x < 285) izquierda++; else if (x > 915) derecha++; else centro++; }
+      const i=(y*canvas.width+x)*4, dentro=x>=285&&x<915;
+      if (!dentro) { if (!cerca(i,[255,255,255])&&!cerca(i,[22,37,67])&&!cerca(i,[0,159,217])) lados++; }
+      else if (y<250 && !cerca(i,[255,255,255])) simbolo++;
+      else if (y>400 && cerca(i,[255,255,255])) texto++;
     }
-    return {width: canvas.width, height: canvas.height, izquierda, centro, derecha};
+    return {width: canvas.width, height: canvas.height, lados, simbolo, texto};
   }, symbol.toString("base64"));
   expect(zonas.width).toBe(1200); expect(zonas.height).toBe(630);
-  expect(zonas.centro).toBeGreaterThan(12000);
-  expect(zonas.izquierda).toBe(0); expect(zonas.derecha).toBe(0);
-  // /profesionales lleva la misma promesa de marca que la portada (5b660e689, 23-nov-2026: «Encuentre y ofrezca
-  // servicios en Costa Rica» en la portada y en Profesionales); las demás secciones dicen qué contienen.
+  expect(zonas.lados, "nada que el recorte cuadrado pueda cortar").toBe(0);
+  expect(zonas.simbolo).toBeGreaterThan(12000);
+  expect(zonas.texto).toBeGreaterThan(8000);
+  // Cada sección dice lo suyo.
   for (const section of ["profesionales", "empleos", "promociones", "solicitudes", "publicar-solicitud", "cotizar"]) {
     const image = await request.get(`/es/${section}/opengraph-image`);
     expect(image.ok(), section).toBeTruthy();
     expect(image.headers()["content-type"]).toContain("image/png");
     const cuerpo = await image.body();
     expect(cuerpo.length, `${section}: una tarjeta en blanco pesa ~4 KB`).toBeGreaterThan(20_000);
-    expect(cuerpo.equals(symbol), section).toBe(section === "profesionales");
+    expect(cuerpo.equals(symbol), section).toBe(false);
   }
   for (const path of [`/es/profesionales/${E2E_USERS.professional.slug}/opengraph-image`, "/es/empleos/d4000000-0000-4000-8000-000000000005/opengraph-image"]) {
     const image = await request.get(path);

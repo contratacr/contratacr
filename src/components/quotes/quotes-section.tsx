@@ -4,6 +4,7 @@ import {ConnectedQuotes} from "@/components/pro/connected-quotes";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { leerBorrador } from "@/lib/borrador-sin-sesion";
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,14 +13,14 @@ import { ROW_ICON } from "@/lib/visuals/row-icon";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { OpcionDeInicio } from "@/components/ui/opcion-de-inicio";
-import { formatColones } from "@/lib/pricing";
-import { isQuoteExpired, type Quote } from "@/lib/quotes";
+import { totalDeQuote, isQuoteExpired, type Quote } from "@/lib/quotes";
 import { volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { QuoteEditorModal, type BorradorDeCotizacion } from "@/components/quotes/quote-editor-modal";
 import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { PanelEmptyState, PanelListSkeleton } from "@/components/ui/content-loading";
 import { COTIZACION_ABRIR } from "@/components/dashboard/cv-events";
+import { ASISTENTE_GUARDO } from "@/lib/asistente/eventos";
 import { useAuth } from "@/hooks/use-auth";
 
 const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
@@ -36,14 +37,19 @@ function borradorDesde(q: Quote): BorradorDeCotizacion {
   return {
     cedula: q.client_cedula ?? "", clientName: q.client_name ?? "", clientPhone: q.client_phone ?? "", clientEmail: q.client_email ?? "", title: q.title ?? "",
     rows: q.items.map((it) => ({ description: it.description, quantity: String(it.quantity), unit_price: String(it.unit_price) })),
-    taxMode: q.tax_mode, notes: q.notes ?? "", // La vigencia se elige entre 7, 15 y 30 días: se toma la más cercana.
+    documentLang: q.items.find((it) => it.lang)?.lang, taxMode: q.tax_mode, notes: q.notes ?? "", // La vigencia se elige entre 7, 15 y 30 días: se toma la más cercana.
     validDays: [7, 15, 30].reduce((a, b) => (Math.abs(b - dias) < Math.abs(a - dias) ? b : a), 15),
   };
 }
 
+/** Whether the assistant makes quotes in the chat (ASISTENTE_COTIZACIONES, answered with the list). While it does not, that
+ *  choice would only bring the person back here: «Nueva cotización» opens the editor at once. */
+let hazloConElAsistente = false;
+
 export async function cargarCotizaciones(): Promise<Quote[]> {
   const r = await fetch("/api/quotes");
   const d = await r.json();
+  hazloConElAsistente = d.conAsistente === true;
   const filas = Array.isArray(d.quotes) ? d.quotes : [];
   // Un renglón mal formado (items que no es lista) no puede romper la sección.
   return filas.map((q: Quote) => ({ ...q, items: Array.isArray(q.items) ? q.items : [] }));
@@ -58,7 +64,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // pinta de una vez y la red lo confirma por detrás. Antes cada entrada a
   // Cotizaciones arrancaba en cero y enseñaba el esqueleto aunque se hubiera
   // salido un segundo antes.
-  const { data: quotesCargadas, loading, setData: setQuotes } = useCachedResource<Quote[]>(
+  const { data: quotesCargadas, loading, setData: setQuotes, refresh: releerCotizaciones } = useCachedResource<Quote[]>(
     // Por el id, que no cambia. `proName` es el nombre para mostrar y llega
     // vacío o distinto mientras el perfil termina de cargar: con él en la clave,
     // la caché se invalidaba sola y la sección volvía a enseñar el esqueleto.
@@ -67,6 +73,12 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
     [],
   );
   const quotes: Quote[] | null = loading ? null : quotesCargadas;
+  // Made in the assistant's window over this list (computer): the new quote shows up without reloading.
+  useEffect(() => {
+    const releer = () => void releerCotizaciones();
+    window.addEventListener(ASISTENTE_GUARDO, releer);
+    return () => window.removeEventListener(ASISTENTE_GUARDO, releer);
+  }, [releerCotizaciones]);
   // `?nueva=1` (viene de /cotizar) abre el editor; con `&borrador=1`, lleno con
   // lo que se escribió antes de entrar.
   const searchParams = useSearchParams();
@@ -76,6 +88,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // «Nueva cotización» asks first how to make it (owner 2026-12-23). It stays under the editor: back from the editor returns
   // here, and a created quote closes both. Links, «Continuar» and «Duplicar» go straight to the editor.
   const [eligiendo, setEligiendo] = useState(false);
+  const nueva = () => (HACERLO_CON_EL_ASISTENTE && hazloConElAsistente ? setEligiendo(true) : setEditor(true));
   const [inicial, setInicial] = useState<BorradorDeCotizacion | null>(null);
   // La copia de una cotización enviada abre el editor lleno, sin el aviso de borrador.
   const [esCopia, setEsCopia] = useState(false);
@@ -151,7 +164,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           fila que en el resto del panel. */}
       <SectionHeadline subtitulo={tSub("quotes")}>
         {puedeCrear && (quotes?.length ?? 0) > 0 && (
-          <Button type="button" onClick={() => setEligiendo(true)} data-testid="cotizacion-nueva" className="h-auto min-h-11 w-full whitespace-normal px-5 text-center leading-tight sm:w-auto"><Plus className="h-4 w-4" />{t("new")}</Button>
+          <Button type="button" onClick={nueva} data-testid="cotizacion-nueva" className="h-auto min-h-11 w-full whitespace-normal px-5 text-center leading-tight sm:w-auto"><Plus className="h-4 w-4" />{t("new")}</Button>
         )}
       </SectionHeadline>
 
@@ -182,7 +195,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           title={t("emptyTitle")}
           description={t("emptyBody")}
           action={puedeCrear ? (
-            <Button type="button" size="crear" onClick={() => setEligiendo(true)} data-testid="cotizacion-nueva">{t("new")}</Button>
+            <Button type="button" size="crear" onClick={nueva} data-testid="cotizacion-nueva">{t("new")}</Button>
           ) : undefined}
         />
       ) : (
@@ -200,7 +213,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
                     {etiqueta(q) && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${m.pastilla}`}>{etiqueta(q)}</span>}
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{formatColones(q.total)}</span>
+                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDeQuote(q)}</span>
                     <span className="mt-0.5 block whitespace-nowrap text-[12px] text-[#68778d]">{new Date(q.created_at).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "short" })}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#9aa8ba] transition-transform group-hover:translate-x-0.5" />
@@ -216,7 +229,9 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
         <Modal open onClose={() => setEligiendo(false)} title={t("new")} closeLabel={t("close")} size="md" mobilePresentation="sheet-compact">
           <div className="grid gap-3" data-testid="cotizacion-como">
             <p className="text-[15px] font-bold text-[#162543]">{t("howTitle")}</p>
-            <OpcionDeInicio testid="cotizacion-con-ia" icono={Sparkles} etiqueta={t("howEasiest")} titulo={t("aiCta")} texto={t("howAiHint")} href={`/asistente?q=${encodeURIComponent(t("aiRequest"))}&desde=cotizaciones`} />
+            <OpcionDeInicio testid="cotizacion-con-ia" icono={Sparkles} etiqueta={t("howEasiest")} titulo={t("aiCta")} texto={t("howAiHint")} href={`/asistente?q=${encodeURIComponent(t("aiRequest"))}&desde=cotizaciones`}
+              /* Computer: the assistant opens in its corner window (lanzador.tsx) and this choice leaves the way. */
+              onClick={() => { if (window.matchMedia("(min-width: 1024px)").matches) setEligiendo(false); }} />
             <OpcionDeInicio testid="cotizacion-manual" icono={PenLine} titulo={t("howManual")} texto={t("howManualHint")} onClick={() => setEditor(true)} />
           </div>
         </Modal>

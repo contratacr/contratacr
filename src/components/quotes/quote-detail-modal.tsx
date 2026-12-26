@@ -6,9 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { CopyPlus, Trash2, Undo2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useAppDialog } from "@/hooks/use-app-dialog";
-import { formatColones } from "@/lib/pricing";
 import { formatFullPersonName } from "@/lib/display-name";
-import { desgloseQuote, isQuoteExpired, numeroCotizacion, type Quote } from "@/lib/quotes";
+import { cantidadDeRenglon, conIdioma, desgloseQuote, dineroDeQuote, enDolaresQuote, isQuoteExpired, montoDeRenglon, notaDelTotal, totalDeQuote, numeroCotizacion, type Quote } from "@/lib/quotes";
 import { Button } from "@/components/ui/button";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { BotonCompartirCotizacion, BotonDescargarCotizacion, QuoteShare } from "@/components/quotes/quote-share";
@@ -21,17 +20,17 @@ const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
  * (enlace, WhatsApp, imagen) y puede retirarla. `recienCreada` es la pantalla
  * de "lista para enviar" justo después de crearla.
  */
-/** Base + IVA = total. Con el IVA dentro del precio, el subtotal es la base. */
-export function Totales({ quote }: { quote: Pick<Quote, "subtotal" | "tax_amount" | "total" | "tax_mode"> }) {
+/** Subtotal + IVA = total. Con el IVA dentro del precio va solo el total, con el IVA en su nota. */
+export function Totales({ quote }: { quote: Pick<Quote, "subtotal" | "tax_amount" | "total" | "tax_mode"> & Partial<Pick<Quote, "items">> }) {
   const t = useTranslations("quotes");
   const m = desgloseQuote(quote);
-  const nota = quote.tax_mode === "exento" ? t("totalNoTax") : "";
+  const nota = notaDelTotal(quote, t), aparte = quote.tax_mode === "mas_iva";
   return (
     <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-[14px]">
-      <div className="flex justify-between text-[#52627a]"><span>{t("subtotal")}</span><span>{formatColones(m.base)}</span></div>
-      {quote.tax_mode !== "exento" && <div className="mt-1 flex justify-between text-[#52627a]"><span>{t("tax")}</span><span>{formatColones(m.iva)}</span></div>}
-      <div className="mt-2.5 flex items-baseline justify-between border-t border-[#e5e7eb] pt-2.5 text-[17px] font-extrabold text-[#162543]">
-        <span>{t("total")}</span><span>{formatColones(m.total)}</span>
+      {aparte && <div className="flex justify-between text-[#52627a]"><span>{t("subtotal")}</span><span>{dineroDeQuote(quote, m.base)}</span></div>}
+      {aparte && <div className="mt-1 flex justify-between text-[#52627a]"><span>{t("tax")}</span><span>{dineroDeQuote(quote, m.iva)}</span></div>}
+      <div className={`flex items-baseline justify-between text-[17px] font-extrabold text-[#162543] ${aparte ? "mt-2.5 border-t border-[#e5e7eb] pt-2.5" : ""}`}>
+        <span>{t("total")}</span><span>{dineroDeQuote(quote, m.total)}</span>
       </div>
       {nota && <p className="mt-0.5 text-right text-[12px] font-semibold text-[#68778d]">{nota}</p>}
     </div>
@@ -57,7 +56,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
   useEffect(()=>{responseListener.current=onResponseStateChange;},[onResponseStateChange]);
   useEffect(()=>{responseListener.current?.({dirty:false,busy:busy||uncertain});return()=>responseListener.current?.({dirty:false,busy:false});},[busy,uncertain]);
   const requestQuote=PRO_UI_ENABLED&&!!quote.source_request_id&&!!quote.updated_at;
-  const expirada = isQuoteExpired(quote);
+  const expirada = isQuoteExpired(quote), deEl = conIdioma(quote, locale);
   // La cotización es un documento: no hay nada que "esperar". Solo se avisa
   // cuando ya no sirve (vencida) o cuando el profesional la retiró.
   const estado = expirada ? t("statusExpired") : quote.status === "withdrawn" ? t("statusWithdrawn") : PRO_UI_ENABLED&&["accepted","declined"].includes(quote.status)?projectCopy(quote.status==='accepted'?'accepted':'declined'):null;
@@ -83,7 +82,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
     if(responseLock.current||busy)return;responseLock.current=true;setBusy(true);
     try{
       if(!pendingResponse.current){
-        const answer=await confirm({title:projectCopy(action==='accept'?'acceptTitle':'declineTitle'),description:action==='accept'?projectCopy('acceptHint',{total:formatColones(quote.total)}):projectCopy('declineHint'),confirmLabel:t(action),cancelLabel:projectCopy('cancel')});
+        const answer=await confirm({title:projectCopy(action==='accept'?'acceptTitle':'declineTitle'),description:action==='accept'?projectCopy('acceptHint',{total:totalDeQuote(quote)}):projectCopy('declineHint'),confirmLabel:t(action),cancelLabel:projectCopy('cancel')});
         if(!answer.confirmed)return;
         if(requestQuote)pendingResponse.current={id:quote.id,action,clientActionId:crypto.randomUUID(),expectedUpdatedAt:quote.updated_at!};
       }
@@ -124,10 +123,10 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
         // son cosas DEL REGISTRO y viven en el «···» de la cabecera, que es
         // donde están en la ficha de un empleo, de una promoción y de un
         // proyecto. Antes eran tres botones apilados a todo el ancho.
-        accionCabecera={!recienCreada && (puedeRetirar || puedeBorrar || (role === "pro" && onDuplicar)) ? (
+        accionCabecera={!recienCreada && (puedeRetirar || puedeBorrar || (role === "pro" && onDuplicar && !enDolaresQuote(quote))) ? (
           <MenuFicha
             opciones={[
-              ...(role === "pro" && onDuplicar ? [{ id: "duplicar", icono: <CopyPlus className="h-4 w-4" />, texto: t("duplicateEdit"), etiqueta: t("duplicateEdit"), onSelect: () => onDuplicar(quote) }] : []),
+              ...(role === "pro" && onDuplicar && !enDolaresQuote(quote) ? [{ id: "duplicar", icono: <CopyPlus className="h-4 w-4" />, texto: t("duplicateEdit"), etiqueta: t("duplicateEdit"), onSelect: () => onDuplicar(quote) }] : []),
               ...(puedeRetirar ? [{ id: "retirar", icono: <Undo2 className="h-4 w-4" />, texto: t("withdraw"), etiqueta: t("withdraw"), onSelect: () => void actuar("withdraw") }] : []),
               ...(puedeBorrar ? [{ id: "borrar", icono: <Trash2 className="h-4 w-4" />, texto: t("delete"), etiqueta: t("delete"), peligro: true, onSelect: () => void actuar("delete") }] : []),
             ]}
@@ -164,18 +163,18 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
           <div className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb]">
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[14px]">
-                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
-                <span className="shrink-0 font-bold text-[#162543]">{formatColones(it.quantity * it.unit_price)}</span>
+                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}{" "}<span className="ml-0.5 whitespace-nowrap text-[12px] text-[#68778d]">{cantidadDeRenglon(deEl, it)}</span></span>
+                <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(deEl, it) ?? t("itemFree")}</span>
               </div>
             ))}
           </div>
-          <Totales quote={quote} />
+          <Totales quote={deEl} />
           {/* Sin rótulo, la nota quedaba como una frase suelta entre el total y
               los botones y no se sabía qué era. */}
           {quote.notes && (
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#8fa1b6]">{t("notesHeading")}</p>
-              <p className="mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
+              <p className="ccr-justificado mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
             </div>
           )}
           {PRO_UI_ENABLED&&<fieldset disabled={busy||uncertain}><QuoteChangeRequests key={quote.id} quoteId={quote.id}/></fieldset>}

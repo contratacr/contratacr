@@ -46,7 +46,7 @@ import type { Busqueda } from "@/lib/asistente/memoria";
 import type { ArchivoDeRespuesta, Chip, ConfirmCard, EstadoDeFlujo, PedidoDeFlujo } from "@/lib/asistente/types";
 import { ArchivoCard, SubirFotos } from "@/components/asistente/piezas-flujo";
 import { borrarBorrador, guardarBorrador, leerBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
-import { ASISTENTE_CERRADO, PEDIR_COTIZACION, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
+import { ASISTENTE_CERRADO, PEDIR_COTIZACION, PENDING_INTENT_KEY, ASISTENTE_GUARDO, DESDE_DOCUMENTOS, tomarPedidoAlAsistente } from "@/lib/asistente/eventos";
 
 const subscribeHydration = () => () => {};
 
@@ -238,6 +238,8 @@ export function localizedDestination(href: string, lang: "es" | "en") {
   const trimmed = href.trim();
   if (!trimmed) return `${prefijoDeIdioma(lang) || "/"}`;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  // Only the language ("Open in English"): that is the change they asked for, not one more page in the current one.
+  if (/^\/(?:es|en)$/.test(trimmed)) return trimmed === "/en" ? "/en" : "/";
   const withSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
   const unlocalized = withSlash.replace(/^\/(?:es|en)(?=\/|\?|$)/, "") || "/";
   return rutaConIdioma(lang, unlocalized === "/" ? "" : unlocalized);
@@ -319,7 +321,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                 {!!message.followUps?.length && onAsk && <QuestionChips chips={message.followUps} disabled={busy} onPick={onAsk} />}
                 {message.archivo && <ArchivoCard archivo={message.archivo} lang={lang} />}
                 {vigente && message.flujo?.subida && onFotos && <SubirFotos pedido={message.flujo.subida} lang={lang} disabled={busy} onListo={onFotos} />}
-                {!!message.chips?.length && onAsk && (vigente || !message.flujo) && <QuestionChips chips={message.chips} disabled={busy} onPick={onAsk} />}
+                {!!message.chips?.length && onAsk && (vigente || !message.flujo) && (!message.card || message.cardState === "pending") && <QuestionChips chips={message.chips} disabled={busy} onPick={onAsk} />}
 
                 {/* A card made for the conversation: the essentials and two actions that
                     leave the assistant (profile, availability or message). The full
@@ -479,7 +481,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         const base: ChatMessage = { role: "assistant", body: "", createdAt: now(), kind: reply.kind as ChatMessage["kind"] };
         if (reply.kind === "confirm") {
           const card = reply.card as ConfirmCard;
-          return { ...base, body: lang === "en" ? "Check that everything is true. Nothing is saved until you confirm." : "Revise que todo sea cierto. No se guarda nada hasta que usted confirme.", card, cardState: "pending" };
+          return { ...base, body: lang === "en" ? "Check that everything is true. Nothing is saved until you confirm." : "Revise que todo sea cierto. No se guarda nada hasta que usted confirme.", card, cardState: "pending", ...(card.chips?.length ? { chips: card.chips } : {}) };
         }
         if (reply.kind === "draft") {
           return { ...base, body: "", draft: { title: String(reply.title ?? ""), text: String(reply.text ?? ""), copyLabel: (reply.copyLabel as string) ?? null, href: (reply.href as string) ?? null } };
@@ -546,7 +548,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         if (result?.borrador) await guardarBorrador(result.borrador.tipo, result.borrador.datos);
         const siguiente = result?.siguiente as { kind?: string; text?: string; chips?: (string | Chip)[]; flujo?: PedidoDeFlujo; card?: ConfirmCard } | undefined;
         const deNuevo: ChatMessage | null = siguiente?.kind === "question" ? { role: "assistant", body: String(siguiente.text ?? ""), createdAt: now(), kind: "question", chips: siguiente.chips ?? [], flujo: siguiente.flujo }
-          : siguiente?.kind === "confirm" && siguiente.card ? { role: "assistant", body: "", createdAt: now(), kind: "confirm", card: siguiente.card, cardState: "pending" } : null;
+          : siguiente?.kind === "confirm" && siguiente.card ? { role: "assistant", body: "", createdAt: now(), kind: "confirm", card: siguiente.card, chips: siguiente.card.chips, cardState: "pending" } : null;
         setMessages((current) => [
           ...current.map((message, i) => i !== index ? message : { ...message, cardState: deNuevo ? "replaced" as const : "pending" as const, ...(result?.clave && message.card ? { card: { ...message.card, input: { ...message.card.input, clave: result.clave } } } : {}) }),
           ...(deNuevo ? [{ ...errorMessage(result?.error), action: salida }, deNuevo] : []),
@@ -557,6 +559,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         return;
       }
       if (card.tool === "favorito" && user) void avisarFavoritos(user.id);
+      window.dispatchEvent(new Event(ASISTENTE_GUARDO));
       setMessages((current) => [
         ...current.map((message, i) => i === index ? { ...message, cardState: "done" as const } : message),
         { role: "assistant", body: result.text || (lang === "en" ? "Done." : "Listo."), createdAt: now(), action: salida, archivo: result.archivo, ...(result.flujo ? { flujo: { estado: result.flujo } } : {}) },
@@ -718,6 +721,21 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
       window.removeEventListener("popstate", alVolver);
     };
   }, [dismissAssistant, embedded]);
+
+  // «Hacerlo con el asistente» en computadora: la ventana se abre con la pregunta ya enviada (lib/asistente/eventos). Si todavía
+  // contesta otra cosa, el pedido espera a que termine.
+  const preguntar = useRef(ask);
+  useEffect(() => { preguntar.current = ask; });
+  useEffect(() => {
+    if (embedded || !open || loading) return;
+    const atender = () => {
+      const pedido = tomarPedidoAlAsistente();
+      if (pedido) void preguntar.current(pedido.texto.slice(0, MENSAJE_MAX), { nueva: DESDE_DOCUMENTOS.has(pedido.desde ?? "") });
+    };
+    atender();
+    window.addEventListener("contratacr:open-ai", atender);
+    return () => window.removeEventListener("contratacr:open-ai", atender);
+  }, [embedded, loading, open]);
 
   // La barra de abajo marca "Asistente" leyendo este anuncio, no adivinando:
   // cubre también cuando la ventana se restaura sola desde la sesión.
@@ -950,7 +968,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               aria-label={lang === "en" ? "Back" : "Atrás"}
               className="ccr-ai-back-action grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#102f5b] transition hover:bg-[#eef7ff] sm:h-10 sm:w-10"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
             </button>
           )}
           <div className={cn("-my-2 -ml-1.5 h-[58px] w-[58px] shrink-0 sm:-my-3 sm:-ml-2 sm:h-[92px] sm:w-[92px]", ventanaDePc && "m-0 h-11 w-11 sm:m-0 sm:h-11 sm:w-11", barraDeIndice && "hidden")}><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={112} height={112} className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(0,99,189,0.18)]" /></div>

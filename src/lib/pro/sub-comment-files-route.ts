@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import 'server-only';
 import {z} from 'zod';
 import {Buffer} from 'node:buffer';
@@ -34,7 +35,7 @@ export async function subCommentFilesGet(req:Request,ownerSide=false){
   const download=z.object({ownerId:uuid,fileId:uuid}).strict().safeParse(raw);
   if(download.success){
    const access=await a.db.rpc('pro_sub_comment_file_download',{p_actor:a.user.id,p_owner:download.data.ownerId,p_file:download.data.fileId});if(access.error)return proDbError(access.error,'El archivo cambió.');if(!access.data)return proFail(404,'Archivo no disponible.');
-   const m=meta.parse(access.data);const file=await a.db.storage.from(bucket).download(m.objectPath);
+   const m=meta.parse(access.data);const file=await fileBucket(a.db, bucket).download(m.objectPath);
    if(file.error||!file.data||file.data.size!==m.sizeBytes)return proFail(503,'No se pudo abrir el archivo.');
    const bytes=new Uint8Array(await file.data.arrayBuffer());if(digest(bytes)!==m.sha256)return proFail(503,'No se pudo comprobar el archivo.');
    const extension=m.mimeType==='application/pdf'?'.pdf':'.jpg',encoded=encodeURIComponent(m.name).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
@@ -58,10 +59,10 @@ export async function subCommentFilesPost(req:Request,ownerSide=false){
   // Scope and object path come from SQL before any byte is stored.
   const path=await a.db.rpc('pro_sub_comment_file_path',{p_actor:a.user.id,p_owner:input.ownerId,p_access:input.accessId,p_task:input.taskId,p_file:input.actionId,p_mime:normalized.mimeType});if(path.error)return proDbError(path.error,'La tarea cambió.');
   // A path that already has a file is never overwritten: a repeat of the same action must bring the same bytes.
-  const stored=await a.db.storage.from(bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:false});
+  const stored=await fileBucket(a.db, bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:false});
   if(stored.error){
    if(String((stored.error as {statusCode?:string|number}).statusCode)!=='409')return proFail(503,'No se pudo guardar el archivo. Intente de nuevo.');
-   const kept=await verifyStoredObject(a.db.storage.from(bucket),String(path.data),normalized.bytes.length,sha);
+   const kept=await verifyStoredObject(fileBucket(a.db, bucket),String(path.data),normalized.bytes.length,sha);
    if(kept!=='ok')return proFail(kept==='mismatch'?409:503,kept==='mismatch'?'Ese adjunto ya se guardó con otro archivo. Adjunte el archivo de nuevo.':'No se pudo guardar el archivo. Intente de nuevo.');
   }
   const r=await a.db.rpc('pro_sub_comment_attach',{p_actor:a.user.id,p_input:{ownerId:input.ownerId,accessId:input.accessId,taskId:input.taskId,actionId:input.actionId,body:input.body,name,mimeType:normalized.mimeType,sizeBytes:normalized.bytes.length,sha256:sha}});

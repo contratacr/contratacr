@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,elegir} from './helpers';
 import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {openPlaceTab, dirDb,hideSeededPlaces,label,postJson,seedPlace,uid} from './pro-dir-fixture';
@@ -41,7 +41,7 @@ for(const language of ['es','en'] as const)test(`M1: user price report, Rx refus
   const options=await form.getByLabel(t('Producto','Product')).locator('option').allTextContents();
   expect(options.some(o=>o.includes(`Acetaminofén ${tag}`))).toBe(true);expect(options.some(o=>o.includes(`Arroz ${tag}`))).toBe(true);
   expect(options.some(o=>o.includes(`Amoxicilina ${tag}`))).toBe(false);
-  await form.getByLabel(t('Producto','Product')).selectOption(otc);
+  await elegir(form.getByLabel(t('Producto','Product')),otc);
   await form.getByLabel(t('Precio en colones (₡)','Price in colones (₡)')).fill('1500');
   await expect(form.getByLabel(t('Fecha en que lo vio','Date you saw it'))).toHaveValue(crDay());
   await expectNoHorizontalOverflow(page);

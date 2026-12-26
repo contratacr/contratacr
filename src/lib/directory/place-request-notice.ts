@@ -1,5 +1,5 @@
 import 'server-only';
-import {sendNotificationPush} from '@/lib/push/notify';
+import {avisar} from '@/lib/notifications/avisar';
 import {localizedNotificationCopy} from '@/lib/localized-notification';
 import {sendLaunchEmail} from './launch-email';
 
@@ -10,13 +10,6 @@ import {sendLaunchEmail} from './launch-email';
 // the place and the decision, so a replayed decision never notifies twice. Never throws.
 type AdminDb=ReturnType<typeof import('@/lib/supabase/admin').createAdminClient>;
 export type PlaceRequestDecision='publish'|'reject';
-
-async function derivedId(text:string){
- const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))).slice(0,16);
- h[6]=(h[6]&0x0f)|0x50;h[8]=(h[8]&0x3f)|0x80;
- const x=Array.from(h,b=>b.toString(16).padStart(2,'0')).join('');
- return `${x.slice(0,8)}-${x.slice(8,12)}-${x.slice(12,16)}-${x.slice(16,20)}-${x.slice(20)}`;
-}
 
 export const placeRequestClaimLink=(slug:string)=>`/negocios/${encodeURIComponent(slug)}/reclamar`;
 
@@ -33,12 +26,11 @@ export async function notifyPlaceRequestDecision(db:AdminDb,input:{placeId:strin
   const copy=localizedNotificationCopy({type,title:'',message:'',data:{place_name:name}},'es');
   // A business created with «Crear mi negocio» is already the person's (claimed): link to «Mi negocio», not to the claim.
   const link=input.decision==='publish'?(claim_status==='claimed'?'/dashboard/negocio':placeRequestClaimLink(slug)):undefined;
-  const row={id:await derivedId(`place-request-notice:${input.placeId}:${input.decision}:${userId}`),user_id:userId,type,title:copy.title,message:copy.message,
+  const row={llave:`place-request-notice:${input.placeId}:${input.decision}`,user_id:userId,type,title:copy.title,message:copy.message,
    data:{place_id:input.placeId,place_name:name,place_slug:slug,...(link?{link}:{})}};
-  const ins=await db.from('notifications').upsert(row,{onConflict:'id',ignoreDuplicates:true}).select('id');
+  const ins=await avisar(db,row);
   if(ins.error){console.error('[place-request-notice] notification failed',ins.error.code);return {notified:false};}
-  if(!ins.data?.length)return {notified:false,duplicate:true};
-  await sendNotificationPush({userId,title:row.title,message:row.message,data:row.data}).catch(()=>{});
+  if(!ins.nuevos.length)return {notified:false,duplicate:true};
   const who=await db.from('profiles').select('email').eq('id',userId).maybeSingle();
   const to=(who.data?.email as string|null)??'';
   const app=(process.env.NEXT_PUBLIC_APP_URL||'https://contratacr.com').replace(/\/$/,'');

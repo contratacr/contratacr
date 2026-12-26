@@ -17,8 +17,9 @@ import { useTranslations, useLocale } from "next-intl";
 import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
-  CheckCircle2, ArrowLeft, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown,
+  CheckCircle2, ArrowLeft, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown, IdCard, BriefcaseBusiness, UserRound,
 } from "lucide-react";
+import { ProgresoDePasos } from "@/components/ui/formulario-por-pasos";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -72,6 +73,7 @@ import { placeSlugSchema } from "@/lib/directory/schemas";
 import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 import { servicioParaNegocio } from "@/lib/directory/servicio-de-negocio";
 import { MAX_PROFILE_CATEGORIES, canAddCategory } from "@/lib/profile-categories-limit";
+import { readMyProfessionalSummary, readMyProfile } from "@/lib/session/my-account";
 
 /** The e-mail code screen in the history: on top of the first step, not one of the numbered ones. */
 const PASO_CODIGO = 9;
@@ -123,41 +125,7 @@ function PasswordChecklist({ password }: { password: string }) {
   );
 }
 
-function StepIndicator({ current, labels }: { current: number; labels: string[] }) {
-  return (
-    <div className="flex items-center justify-center gap-2 mb-8">
-      {labels.map((label, i) => (
-        <div key={label} className="flex items-center gap-2">
-          <div
-            className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition",
-              i < current
-                ? "bg-[#009FD9] text-white"
-                : i === current
-                ? "bg-[#009FD9] text-white ring-4 ring-[#009FD9]/20"
-                : "bg-[#e5e7eb] text-[#68778d]"
-            )}
-          >
-            {i < current ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
-          </div>
-          <span
-            className={cn(
-              "text-sm font-medium hidden sm:block",
-              i === current ? "text-[#009FD9]" : "text-[#68778d]"
-            )}
-          >
-            {label}
-          </span>
-          {i < labels.length - 1 && (
-            <div
-              className={cn("h-px w-8 sm:w-12 transition", i < current ? "bg-[#009FD9]" : "bg-[#e5e7eb]")}
-            />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
+const ICONOS_DE_PASO = [IdCard, BriefcaseBusiness, UserRound];
 
 // ─── Photo picker ─────────────────────────────────────────────────────────────
 
@@ -223,7 +191,6 @@ function ServiceCatalogModal({
 }) {
   const locale = useLocale();
   const t = useTranslations("servicesEditor");
-  const tp = useTranslations("categoriesPage");
   const customCategories = useCustomCategories();
   void customCategories;
   const [query, setQuery] = useState("");
@@ -323,14 +290,14 @@ function ServiceCatalogModal({
         )}
 
         <div className={cn("text-center", pickerList.length === 0 && query.trim() ? "mt-1" : "mt-4")}>
-          <p className="text-sm font-extrabold text-[#162543]">{tp("notListed")}</p>
+          <p className="text-sm font-extrabold text-[#162543]">{t("suggestHeading")}</p>
           <p className="mx-auto mt-1 max-w-[280px] text-xs leading-5 text-[#6b7280]">
-            {tp("suggestDescription")}
+            {t("suggestHelp")}
           </p>
           <CategorySuggestionBox
             className="mt-3"
             prominent
-            notListedLabel={tp("suggestCta")}
+            notListedLabel={t("suggestCategory")}
             placeholder={t("suggestNamePlaceholder")}
             sendLabel={t("suggestSend")}
             sendingLabel={t("suggestSending")}
@@ -701,10 +668,8 @@ export default function RegisterProfessionalPage() {
         );
         // Reuse a cédula already on the account (e.g. a client converting to pro).
         (async () => {
-          const supabase = createClient();
-          // Own cédula/name via the SECURITY DEFINER RPC (sensitive columns are
-          // no longer directly selectable — see migration 047).
-          const { data: prof } = await supabase.rpc("get_my_profile");
+          // Own cédula/name (sensitive columns, only through the server).
+          const { data: prof } = await readMyProfile(currentUser.id);
           const existing = (prof?.cedula as string) || (currentUser.user_metadata?.cedula as string) || "";
           setAccountCedula(existing);
           if (existing) setOauthCedula(existing);
@@ -797,7 +762,7 @@ export default function RegisterProfessionalPage() {
         if (wait) await new Promise((r) => window.setTimeout(r, wait));
         if (cancelled) return;
         const answer = await withPromiseTimeout(
-          supabase.from("professionals").select("id").eq("profile_id", currentUser.id).maybeSingle(),
+          readMyProfessionalSummary(currentUser.id),
           6_000,
           "registration-professional-timeout",
         ).catch(() => null);
@@ -1251,7 +1216,6 @@ export default function RegisterProfessionalPage() {
   }
 
   const stepLabels = [t("steps.identity"), t("steps.service"), t("steps.profile")];
-  const indicatorStep = step;
   const hasBusinessName = businessName.trim().length > 0;
   const businessNameOnlyLabel = rc("businessNameOnly");
   const businessArea = primaryArea(activeWorkplacesOf(workplaces));
@@ -1310,7 +1274,7 @@ export default function RegisterProfessionalPage() {
               {step === 2 ? t("photoStepTitle") : currentUser ? t("headerTitle") : t("title")}
             </h1>
           </div>
-          <StepIndicator current={indicatorStep} labels={stepLabels} />
+          <div className="mb-6"><ProgresoDePasos paso={Math.max(step, 0) + 1} pasos={stepLabels.map((nombre, i) => ({ icono: ICONOS_DE_PASO[i], nombre }))} en={locale === "en"} /></div>
 
           {error && (
             <div className="flex flex-col gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 mb-4">
@@ -1490,7 +1454,7 @@ export default function RegisterProfessionalPage() {
                 <label className="text-sm font-medium text-[#374151] block mb-1.5">
                   {t("professionPrincipal")} <span className="text-red-500">*</span>
                 </label>
-                <p className="-mt-0.5 mb-2 text-xs leading-5 text-[#68778d]">{t("categoryHelp")}</p>
+                <p className="-mt-0.5 mb-2 text-xs leading-5 text-[#68778d]">{t("categoryHelp", { max: MAX_PROFILE_CATEGORIES })}</p>
                 <ServicePickerTrigger
                   value={form2.watch("category") ?? ""}
                   onClick={() => setPrimaryServicePickerOpen(true)}

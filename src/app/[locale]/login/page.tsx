@@ -73,6 +73,8 @@ function meaningfulRedirect(raw: string | null): string | null {
   if (pathname.startsWith("/profesionales/") && params.get("pendingReview") === "1") return raw;
   // Appointment drafts return through the existing professional route.
   if (/^\/profesionales\/[a-z0-9][a-z0-9-]*$/.test(pathname) && params.get("pendingAppointment") === "1") return raw;
+  // Un aviso de empleo (postulante o su postulación) vuelve a esa pantalla después de iniciar sesión.
+  if (pathname === "/empleos/mis-empleos" || /^\/empleos\/[^/]+\/postular$/.test(pathname)) return raw;
   // Quien quiso escribirle al cliente de un proyecto vuelve a ese proyecto.
   if (/^\/solicitudes\/[^/]+$/.test(pathname)) return raw;
   // Reclamar un negocio: entra una sola vez y vuelve directo al paso de verificación de ese negocio.

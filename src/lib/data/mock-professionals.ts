@@ -36,6 +36,8 @@ export type ProfessionalCardData = {
   /** Contact availability flags — present even when the values above were
    *  redacted for an anonymous viewer (see src/lib/contact/redact.ts). */
   hasWhatsapp?: boolean;
+  /** The contact rests for now (lib/contact/no-response.ts): neither numbers nor buttons. */
+  contactPaused?: boolean;
   hasCallPhone?: boolean;
   hasContactEmail?: boolean;
 };

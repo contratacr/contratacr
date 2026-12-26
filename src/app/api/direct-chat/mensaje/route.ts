@@ -1,9 +1,16 @@
+import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
+import { fileBucket } from "@/lib/files";
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { TEXTO_MENSAJE_ELIMINADO as TEXTO_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { writeArea } from "@/lib/data-d1";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
+import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
+import { cambiarEnObjeto } from "@/lib/direct-chat/objeto";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { borrarNotasDeVoz } from "@/lib/direct-chat/voz-r2";
 import { dentroDeLaVentanaDeEdicion } from "@/lib/direct-chat/edicion-de-mensajes";
@@ -45,8 +52,8 @@ type Mensaje = {
 
 async function cargar(req: Request, messageId: string) {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
-  if (!user) return { respuesta: NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 }) };
+  const user = await knownPerson(supabase);
+  if (!user || (await cuentaCerrada(user))) return { respuesta: NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 }) };
   const noEncontrado = NextResponse.json({ error: mensajeDeError(req, { es: "Mensaje no encontrado", en: "Message not found" }) }, { status: 404 });
   if (!messageId) return { respuesta: noEncontrado };
   const db = createAdminClient();
@@ -80,7 +87,7 @@ async function corregirVistaPrevia(
     .select("id").eq("conversation_id", conversacion.id)
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
   if ((ultimo as { id: string } | null)?.id !== mensaje.id) return;
-  const resumen = texto.length > 96 ? `${texto.slice(0, 96)}...` : texto;
+  const resumen = texto.length > 240 ? `${texto.slice(0, 240).trimEnd()}…` : texto;
   const receptor = mensaje.sender_id === conversacion.client_id ? conversacion.professional_profile_id : conversacion.client_id;
   await Promise.all([
     db.from("direct_conversations").update({ last_message: texto }).eq("id", conversacion.id),
@@ -118,11 +125,18 @@ export async function PATCH(req: Request) {
   if (moderacion.message === mensaje.body.trim()) return NextResponse.json({ ok: true, unchanged: true });
 
   const editadoEn = new Date().toISOString();
-  const { error } = await db.from("direct_messages")
-    .update({ body: moderacion.message, edited_at: editadoEn })
-    .eq("id", mensaje.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
+  // In the database first, then in the copies, before answering: the previous text does not stay readable there. The unread
+  // notice of the other person carries the same text (corregirVistaPrevia), so its copy goes too.
+  const error = await cambiandoHilo(conversacion.id, () => writeArea(["chat", "avisos"], async () => {
+    const { error: fallo } = await db.from("direct_messages")
+      .update({ body: moderacion.message, edited_at: editadoEn })
+      .eq("id", mensaje.id);
+    if (!fallo) await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
+    return fallo;
+  }));
+  if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
+  cambiarEnObjeto(conversacion.id, userId, mensaje.id, { body: moderacion.message, files: mensaje.attachment_urls });
+  avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
 }
 
@@ -135,8 +149,10 @@ export async function DELETE(req: Request) {
   if (body.scope === "me") {
     const ocultos = new Set(mensaje.hidden_for ?? []);
     ocultos.add(userId);
-    const { error } = await db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    const { error } = await cambiandoHilo(conversacion.id, () => writeArea("chat", () => db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id)));
+    if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
+    cambiarEnObjeto(conversacion.id, userId, mensaje.id, "ocultar");
+    avisarBandeja(userId, conversacion.id);
     return NextResponse.json({ ok: true, scope: "me" });
   }
 
@@ -156,23 +172,29 @@ export async function DELETE(req: Request) {
   const rutas = Array.isArray(mensaje.attachment_urls)
     ? mensaje.attachment_urls.flatMap((item) => (item && typeof item === "object" && typeof (item as { path?: unknown }).path === "string" ? [(item as { path: string }).path] : []))
     : [];
-  if (rutas.length) await db.storage.from(ATTACHMENT_BUCKET).remove(rutas);
+  if (rutas.length) await fileBucket(db, ATTACHMENT_BUCKET).remove(rutas);
   // La nota de voz también: se borra el audio de R2 y la fila ya no apunta a él.
   const esVoz = mensaje.message_type === "voz";
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);
 
-  const { error } = await db.from("direct_messages")
-    .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
-    .eq("id", mensaje.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  // Si la otra persona todavía no lo leía, deja de contar como pendiente.
-  if (!mensaje.read_at) {
-    const campo = mensaje.sender_id === conversacion.client_id ? "professional_unread_count" : "client_unread_count";
-    const { data: actual } = await db.from("direct_conversations").select(campo).eq("id", conversacion.id).maybeSingle();
-    const pendientes = Number((actual as Record<string, unknown> | null)?.[campo] ?? 0);
-    if (pendientes > 0) await db.from("direct_conversations").update({ [campo]: pendientes - 1 }).eq("id", conversacion.id);
-  }
-  await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
+  const error = await cambiandoHilo(conversacion.id, () => writeArea(["chat", "avisos"], async () => {
+    const { error: fallo } = await db.from("direct_messages")
+      .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
+      .eq("id", mensaje.id);
+    if (fallo) return fallo;
+    // Before the count: at zero the database marks the notice as read (806), and only an unread one is corrected.
+    await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
+    // Si la otra persona todavía no lo leía, deja de contar como pendiente.
+    if (!mensaje.read_at) {
+      const campo = mensaje.sender_id === conversacion.client_id ? "professional_unread_count" : "client_unread_count";
+      const { data: actual } = await db.from("direct_conversations").select(campo).eq("id", conversacion.id).maybeSingle();
+      const pendientes = Number((actual as Record<string, unknown> | null)?.[campo] ?? 0);
+      if (pendientes > 0) await db.from("direct_conversations").update({ [campo]: pendientes - 1 }).eq("id", conversacion.id);
+    }
+    return null;
+  }));
+  if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
+  cambiarEnObjeto(conversacion.id, userId, mensaje.id, "eliminar");
+  avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, scope: "everyone" });
 }

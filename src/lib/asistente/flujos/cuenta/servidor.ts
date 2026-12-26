@@ -49,13 +49,14 @@ export const cuenta={
   if(cosa==='perfil'){
    const {fichaEnCache}=await import('@/lib/queries/professionals');
    const p=await fichaEnCache(tramo);if(!p)return null;
-   const {data}=ctx.user?await db.from('saved_professionals').select('professional_id').eq('client_id',ctx.user.id).eq('professional_id',p.id).maybeSingle():{data:null};
+   const enD1=await enLaCopia(ctx,(m,uid)=>m.profesionalGuardado(uid,p.id));
+   const {data}=enD1!==null?{data:enD1}:ctx.user?await db.from('saved_professionals').select('professional_id').eq('client_id',ctx.user.id).eq('professional_id',p.id).maybeSingle():{data:null};
    return {id:p.id,nombre:p.businessName||p.fullName,guardado:!!data,suyo:!!ctx.user&&p.profileId===ctx.user.id,
     snapshot:{id:p.id,profileId:p.profileId,slug:p.slug,fullName:p.fullName,businessName:p.businessName,avatarUrl:p.avatarUrl??undefined,categoryIcon:p.categoryIcon,categoryId:p.categoryId,provinceName:p.provinceName,cantonName:p.cantonName,ratingAvg:p.ratingAvg,reviewCount:p.reviewCount,hourlyRate:p.hourlyRate,isVerified:p.verificationStatus==='verified',videoconsulta:p.videoconsulta,coverage:p.coverage}};
   }
   if(cosa==='negocio'){
-   const {createAdminClient}=await import('@/lib/supabase/admin');
-   const p=(await createAdminClient().rpc('dir_place_public',{p_slug:tramo})).data as {name?:string}|null;if(!p?.name)return null;
+   const {createAdminClient}=await import('@/lib/supabase/admin'),{readBusiness}=await import('@/lib/directory/d1/business');
+   const p=(await readBusiness(createAdminClient()).rpc('dir_place_public',{p_slug:tramo})).data as {name?:string}|null;if(!p?.name)return null;
    const r=ctx.user?await servidor.consulta(async()=>(await import('@/app/api/listas/route')).GET,`/api/listas?slug=${encodeURIComponent(tramo)}`,ctx):null;
    return {id:tramo,nombre:p.name,guardado:!!(r?.data as Listas|undefined)?.items?.some(x=>x.name!==ESTADO&&x.hasPlace)};
   }
@@ -82,7 +83,8 @@ export const cuenta={
    }
   }
   const tipo=TIPO[cosa];
-  const {data}=ctx.user?await db.from('saved_items').select('id').eq('user_id',ctx.user.id).eq('item_type',tipo).eq('item_id',id).maybeSingle():{data:null};
+  const enD1=await enLaCopia(ctx,async(m,uid)=>{const r=await m.cualesGuardados(uid,[id]);return r&&r.has(`${tipo}:${id}`);});
+  const {data}=enD1!==null?{data:enD1}:ctx.user?await db.from('saved_items').select('id').eq('user_id',ctx.user.id).eq('item_type',tipo).eq('item_id',id).maybeSingle():{data:null};
   return {id,nombre,guardado:!!data,snapshot:{...snapshot,id,type:tipo}};
  }),
  /** The same rows as the «Guardar» button of each screen. */
@@ -99,17 +101,27 @@ export const cuenta={
    for(const x of items)if(x.name!==ESTADO&&x.hasPlace&&!(await cambia({action:'remove',listId:x.listId,revision:x.revision,slug:f.id})).ok)return false;
    return true;
   }
+  const {areaWrite,writeLed}=await import('@/lib/data-d1');
+  // D1 saves first (docs/infra/escrituras-d1.md): through the route of the button, which checks the account and everything else.
+  if(areaWrite('favoritos')){
+   const item={tipo:cosa==='perfil'?'':TIPO[cosa],id:f.id,snapshot:f.snapshot??{}},cuerpo=cosa!=='perfil'?{item}:guardar?{profesionales:[{id:f.id,snapshot:item.snapshot}]}:{profesional:f.id};
+   return (await servidor.ruta(async()=>{const r=await import('@/app/api/saved/route');return guardar?r.POST:r.DELETE;},'/api/saved',cuerpo,ctx)).ok;
+  }
   const db=await servidor.db();
-  const {error}=cosa==='perfil'
+  const {error}=await writeLed('favoritos',uid,null,async()=>cosa==='perfil'
    ?guardar?await db.from('saved_professionals').upsert({client_id:uid,professional_id:f.id,snapshot:f.snapshot},{onConflict:'client_id,professional_id'}):await db.from('saved_professionals').delete().eq('client_id',uid).eq('professional_id',f.id)
-   :guardar?await db.from('saved_items').upsert({user_id:uid,item_type:TIPO[cosa],item_id:f.id,snapshot:f.snapshot},{onConflict:'user_id,item_type,item_id'}):await db.from('saved_items').delete().eq('user_id',uid).eq('item_type',TIPO[cosa]).eq('item_id',f.id);
+   :guardar?await db.from('saved_items').upsert({user_id:uid,item_type:TIPO[cosa],item_id:f.id,snapshot:f.snapshot},{onConflict:'user_id,item_type,item_id'}):await db.from('saved_items').delete().eq('user_id',uid).eq('item_type',TIPO[cosa]).eq('item_id',f.id));
   return !error;
  },
 };
+/** «Already saved?» while D1 saves first: the database may be a moment behind. Null: ask it, as always. */
+async function enLaCopia(ctx:ToolContext,leer:(m:typeof import('@/lib/saved/copia'),userId:string)=>Promise<boolean|null>):Promise<boolean|null>{
+ return ctx.user&&(await import('@/lib/data-d1')).areaWrite('favoritos')?leer(await import('@/lib/saved/copia'),ctx.user.id):null;
+}
 const TIPO:Record<Exclude<Cosa,'perfil'|'negocio'>,string>={promocion:'offer',empleo:'job',solicitud:'project'};
 
 /** «Quiero…», «¿cómo…?»: what may come before the verb of a request. */
-export const PIDE='^(?:por favor |please )?(?:(?:quiero|quisiera|necesito|deseo|ayudeme a|como (?:puedo )?|me gustaria|i want to|i need to|i would like to|help me|how (?:do|can) i|can you) ?)?';
+export const PIDE='^(?:(?:mae|diay) )?(?:por favor |please )?(?:(?:quiero|quisiera|necesito|deseo|ayudeme a|como (?:(?:puedo|hago para|le hago para|hago|se puede) )?|me gustaria|i want to|i need to|i would like to|help me|how (?:do|can) i|can you) ?)?';
 /** Only articles between the verb and what it changes: «cambiar llantas a buen precio» is not about the own price. */
 export const LO=' ?(?:(?:el|los|la|las|un|una|otro|otra|nuevo|nueva|mi|mis|my|the|a|an|another|new) )*';
 /** These change the professional's own profile: they need the account from the first question. */

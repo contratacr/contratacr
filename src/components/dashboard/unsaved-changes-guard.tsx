@@ -1,5 +1,6 @@
 "use client";
 
+import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -58,6 +59,7 @@ export function UnsavedChangesGuard({
 }) {
   const t = useTranslations("unsavedGuard");
   const [open, setOpen] = useState(false);
+  useCandadoDeFondo(open);
   const [saving, setSaving] = useState(false);
   const [presentedValidationError, setPresentedValidationError] = useState<string | null>(null);
   const pendingAnchor = useRef<HTMLAnchorElement | null>(null);

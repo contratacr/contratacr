@@ -94,13 +94,13 @@ export function FiltrosDelMarco({ destino }: { destino?: string }) {
  */
 export function MarcoDelTelefono({ destino }: { destino?: string }) {
   const t = useTranslations("search");
-  const { titulo, zona, seccion, frase } = useTituloDelDestino(destino);
+  const { titulo, zona, seccion } = useTituloDelDestino(destino);
   return (
     <>
       <div data-quick-nav-floating="" data-marco-busqueda="" data-marco-seccion={seccion ? "" : undefined} aria-hidden
         className="fixed left-4 right-4 top-[calc(env(safe-area-inset-top)+12px)] z-[60] lg:hidden">
         <div data-ccr-menu-row className="ccr-floating-card flex items-center gap-2 rounded-[6px] bg-white py-[3px] pl-1.5 pr-1.5 shadow-md">
-          <span className="grid h-9 w-10 shrink-0 place-items-center text-[#162543]"><ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} /></span>
+          <span className="grid h-9 w-10 shrink-0 place-items-center text-[#162543]"><ArrowLeft className="h-6 w-6" strokeWidth={2.5} /></span>
           <span className="flex min-h-9 min-w-0 flex-1 items-center py-1 pl-1 pr-3 text-[14px] leading-snug text-[#162543]">
             {titulo ? <span className="min-w-0 break-words"><span className="font-extrabold">{titulo}</span><span className="ml-1.5 font-medium text-[#6b7a8f]">{zona}</span></span> : <Skeleton immediate className="h-4 w-40 rounded-full" />}
           </span>
@@ -112,9 +112,10 @@ export function MarcoDelTelefono({ destino }: { destino?: string }) {
       </div>
       <div className="ccr-search-bottom-sheet ccr-marco-hoja fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-[20px] border-x border-t border-[#e5e7eb] bg-white shadow-[0_-12px_36px_-14px_rgba(15,23,42,0.32)] lg:hidden">
         <div className="shrink-0">
-          <div className="flex h-8 items-start justify-center pt-2"><span className="h-1.5 w-10 rounded-full bg-[#d1d5db]" /></div>
-          <div data-marco-cuenta="" className="flex items-center gap-3 px-4 pb-2 pt-1">
-            {frase ? <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{frase}</p> : <div className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
+          <div className="flex h-5 items-start justify-center pt-2"><span className="h-1.5 w-10 rounded-full bg-[#d1d5db]" /></div>
+          <div data-marco-cuenta="" className="flex items-center gap-3 px-4 pb-2">
+            {/* The sentence starts with the number, so it waits for it: never one text and then another. */}
+            <div className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>
             <div className="shrink-0" data-chip-row="marco">
               <span data-chip="filters" className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-4 text-[14px] font-bold text-[#162543] shadow-sm">
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden /><span>{t("filters.title")}</span>

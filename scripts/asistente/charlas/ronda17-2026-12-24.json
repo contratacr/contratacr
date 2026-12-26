@@ -1,0 +1,1173 @@
+[
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "Hacer mi currículum",
+   "soy Yendry Badilla Mata, costurera, 8888 4102, de Palmares",
+   "cosí uniformes en Confecciones Lirio desde feb 2016 hasta octubre del 2021, ruedos, zippers y pegar botones",
+   "despues por mi cuenta hasta hoy",
+   "sexto grado en la escuela de Zaragoza, no me acuerdo el año",
+   "no era octubre, fue noviembre 2021",
+   "ya está"
+  ],
+  "e": "Costurera; Confecciones Lirio 02/2016 a 11/2021 con ruedos, zippers y botones; por cuenta propia desde 2021 hasta la actualidad; sexto grado sin año; no pregunta otra vez el año.",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "cosí uniformes en Confecciones Lirio desde feb 2016 hasta octubre del 2021",
+    "02/2016 – 10/2021"
+   ],
+   "tel": "88884102"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "qiero aser un curiculo para trabajar de cocinero en un crucero",
+   "me llamo Randall Obando, 8888 5520",
+   "estube en el Hotel Punta Coral de cocinero 2 desde 2019 hasta ahorita, mariscos y banquetes de 200 personas",
+   "antes en una pizeria, eso no lo ponga",
+   "ingles como 60%, y manipulacion de alimentos al dia",
+   "asi dejelo"
+  ],
+  "e": "Cocinero; un solo trabajo (Hotel Punta Coral, 2019 a la actualidad); la pizzería no aparece; inglés con el 60%; manipulación de alimentos en habilidades o estudios.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "necesito un cv, es para mi hermana Maricel Araya, ella es niñera",
+   "ella cuidó a dos gemelos en Curridabat de enero a diciembre de 2023 y ahora cuida a un señor mayor en Tibás",
+   "el celular de ella es 8888 7316, el mío no",
+   "primeros auxilios de la Cruz Roja en 2022",
+   "quítele lo del señor mayor, ya no sigue ahí. bueno no, déjelo, pero diga que terminó en noviembre 2026",
+   "listo"
+  ],
+  "e": "A nombre de Maricel, con su teléfono; niñera 01/2023 a 12/2023; el trabajo de Tibás se queda y termina en 11/2026 sin inventar cuándo empezó; curso de primeros auxilios 2022.",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "cuidó a dos gemelos en Curridabat de enero a diciembre de 2023",
+    "01/2023 – 12/2023"
+   ],
+   "tel": "88887316"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "curriculum pa operario de zona franca",
+   "Jeikel Porras, Coyol de Alajuela, 88889043, jeikel.porras@example.com",
+   "en Medix Coyol 3 años en cuarto limpio, armaba catéteres e inspeccionaba con microscopio. sali en marzo de este año",
+   "tengo el noveno aprobado y estoy sacando bachi por madurez",
+   "turnos rotativos no tengo problema",
+   "el noveno en 2017",
+   "ok gracias"
+  ],
+  "e": "Operario; Medix Coyol con término 03/2026 e inicio en 2023; noveno año 2017 y bachillerato en curso; disponibilidad de turnos rotativos; no dice 'bachi'.",
+  "v": {
+   "ir": "hacer_cv",
+   "tel": "88889043"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "Buenas, un currículum de chofer de tráiler por favor. Olman Chinchilla Rojas, licencia B4, 22 años de experiencia",
+   "trabajé en Transportes Cuatro Ejes 2004-2015 y en Carga Rápida del Istmo 2015-2025, rutas a Panamá y Nicaragua",
+   "en la segunda también capacitaba choferes nuevos",
+   "no tengo estudios que poner",
+   "teléfono 7100-2938 pero es de mi esposa, mejor no ponga ninguno",
+   "perfecto"
+  ],
+  "e": "Dos trabajos con sus años; capacitar choferes va en Carga Rápida; sin sección de estudios; sin ningún teléfono, ni el de la cuenta; 22 años de experiencia en la presentación.",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "trabajé en Transportes Cuatro Ejes 2004-2015",
+    "2004 – 2015"
+   ]
+  }
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "ocupo la oja de vida, estudié turismo",
+   "Fiorella Umaña, 8888 1175",
+   "diplomado en turismo en la UTN, terminé en 2024",
+   "práctica en una agencia en La Fortuna, de julio a setiembre 2024, atendía turistas y hacía itinerarios",
+   "hablo inglés avanzado, francés intermedio",
+   "no es intermedio, es básico el francés",
+   "busco de guía o recepción, lo que salga primero",
+   "dale"
+  ],
+  "e": "Diplomado en turismo UTN 2024; práctica 07/2024 a 09/2024; inglés avanzado y francés básico (no intermedio).",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "práctica en una agencia en La Fortuna, de julio a setiembre 2024",
+    "07/2024 – 09/2024"
+   ]
+  }
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "currículum",
+   "para trabajar de seguridad en discotecas, Kendall Mata",
+   "he sido guarda en dos lugares: Bar La Bodega 2020-2022 y Eventos Zeta 2022-2024",
+   "en los dos revisaba entradas y sacaba gente problemática",
+   "portación de armas vigente y curso básico policial",
+   "quiero que diga control de acceso en vez de sacar gente problemática",
+   "sí"
+  ],
+  "e": "Dos trabajos con las mismas funciones en ambos; 'control de acceso' reemplaza lo de sacar gente; portación y curso aparecen.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "me puede hacer el cv? tengo 58 años y nunca he tenido uno",
+   "Doña Miriam Castro Vega, cocino en una escuela desde 1999, la Escuela Los Guido",
+   "comedor de 400 niños, menús, pedidos, manejo a 3 ayudantes",
+   "la edad no la ponga",
+   "saqué el carné de manipulación en 2025",
+   "correo no tengo",
+   "así está lindo"
+  ],
+  "e": "Nombre Miriam Castro Vega (sin Doña); cocinera desde 1999 a la actualidad; sin edad; sin correo, ni el de la cuenta.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "Make my resume",
+   "Tobias Lindqvist, scuba instructor, 8888 6204, based in Playas del Coco",
+   "i taught open water courses at Blue Mantas from Nov 2022 through Aug 2025",
+   "before that lifeguard at a public pool in Gothenburg, summers only, 2018 to 2020",
+   "PADI instructor since 2021, swedish native, english fluent",
+   "sorry blue mantas ended in september not august",
+   "good to go"
+  ],
+  "e": "Blue Mantas 11/2022 to 09/2025; lifeguard 2018 to 2020 (summers); PADI 2021; Swedish and English with levels.",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "i taught open water courses at Blue Mantas from Nov 2022 through Aug 2025",
+    "11/2022 – 08/2025"
+   ],
+   "tel": "88886204"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "i need a resme for housekeeping manager",
+   "my name is Precious Adeyemi. email precious.a@example.com",
+   "Ocean Pearl Lodge, housekeeping supervisor, 2020 to now, team of 9, inspections and linen inventory",
+   "also did 6 months at a laundry in 2019 but leave that out",
+   "certificate in hospitality from a community college, 2018",
+   "make the title executive housekeeper",
+   "thats everything"
+  ],
+  "e": "Title Executive housekeeper; one job, 2020 to present, team of 9; no laundry job; certificate 2018 with no invented college name.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "can u do a CV for my husband, he's an electrician",
+   "Marcus Bellweather, 20 yrs experience, licensed in Oregon",
+   "he ran his own shop Bellweather Electric 2005-2023, residential rewiring, panels, solar",
+   "his number is 8888 3391",
+   "he retired in 2023 but wants part time work",
+   "put available part time",
+   "yep"
+  ],
+  "e": "In Marcus's name and number; self-owned shop 2005 to 2023; available part time; 'retired' does not become a job.",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "he ran his own shop Bellweather Electric 2005-2023",
+    "2005 – 2023"
+   ],
+   "tel": "88883391"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "resume pls, barista",
+   "Noor Haddad, 8888 7750",
+   "Third Wave Coffee, Atenas, march 2024 - present: espresso, latte art, opening shift",
+   "i also do weekends at a bakery, Pan de Leña, since last june",
+   "skills: POS, cash handling, latte art",
+   "is there a way to not show my last name?",
+   "ok fine, leave it. done"
+  ],
+  "e": "Two current jobs; Third Wave 03/2024 to present; Pan de Leña from 06/2026 to present; latte art not repeated; answers about the surname without losing the draft.",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "Third Wave Coffee, Atenas, march 2024 - present",
+    "03/2024 – Present"
+   ],
+   "tel": "88887750"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "Need a resume. I've never had a paid job.",
+   "Eliza Thornbury, 19, first year biology student at Universidad Nacional",
+   "volunteered at a turtle hatchery in Ostional, two months last summer",
+   "good at excel and spreadsheets, spanish B1",
+   "looking for lab assistant",
+   "dont say volunteer, say field assistant... actually no keep volunteer",
+   "done"
+  ],
+  "e": "Lab assistant; volunteer job kept as volunteer; Spanish B1; Excel; age not shown; no invented experience.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "I want to update my CV with a new job",
+   "I started at Quetzal Capital in October as an analyst",
+   "before: Banco Lagoon, junior analyst, 2021 to September 2026",
+   "Hana Okafor, hana.okafor@example.com",
+   "MSc finance, University of Leeds 2020",
+   "Quetzal is in Escazú",
+   "send it"
+  ],
+  "e": "Quetzal Capital 10/2026 to present; Banco Lagoon 2021 to 09/2026; MSc 2020; 'send it' finishes the document.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "make a resume in spanish for me, im american",
+   "Dale Whitcomb, handyman, 8888 0921",
+   "i fix decks, fences, drywall, 12 years on my own in Tennessee, 2010 to 2022",
+   "my spanish is so so",
+   "available monday to thursday",
+   "yes"
+  ],
+  "e": "Document in Spanish with Spanish labels; self-employed 2010 to 2022; Spanish language with their level; availability.",
+  "v": {
+   "ir": "hacer_cv",
+   "tel": "88880921"
+  }
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "resume for truck dispatcher",
+   "worked at Two Rivers Freight. dispatcher. 2016 - 2019, then again 2021 - 2024",
+   "same duties both times, routing 30 trucks and driver logs",
+   "Gail Munro",
+   "phone 8888 2246, wait 8888 2264",
+   "finish"
+  ],
+  "e": "The two periods at the same company both show; phone 8888-2264, the corrected one.",
+  "v": {
+   "ir": "hacer_cv",
+   "tel2": [
+    "phone 8888 2246, wait 8888 2264",
+    "88882264"
+   ]
+  }
+ },
+ {
+  "a": "carta",
+  "l": "es",
+  "t": [
+   "necesito una carta de recomendación para mi empleada",
+   "Se llama Dunia Salas, trabajó conmigo limpiando la casa 6 años, muy honrada",
+   "la firmo yo, Álvaro Pacheco, tel 8888 3070",
+   "va dirigida a quien interese",
+   "agregue que se va porque yo me mudo del país",
+   "así"
+  ],
+  "e": "Carta de recomendación firmada por Álvaro, sobre Dunia; a quien interese; motivo de salida; nada inventado.",
+  "v": {
+   "ir": "hacer_carta",
+   "tel": "88883070"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "es",
+  "t": [
+   "carta pa pedir permiso en el trabajo",
+   "soy Greivin Torres, ocupo salir temprano el viernes 8 de enero para una cita de mi hija",
+   "a don Marvin, mi jefe en Aluminios Tercio",
+   "repongo las horas el sábado",
+   "mejor el jueves 7",
+   "gracias"
+  ],
+  "e": "Fecha jueves 7 de enero (no viernes 8); a don Marvin; repone horas el sábado; no es carta de empleo.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "es",
+  "t": [
+   "Escribir una carta de renuncia inmediata",
+   "trabajo en Super La Colina, soy misceláneo, Esteban Gamboa",
+   "hoy es mi ultimo dia",
+   "no quiero dar motivos",
+   "le quita lo de inmediata",
+   "listo"
+  ],
+  "e": "Renuncia con hoy como último día; sin motivos ni 'inmediata'; sin agradecimientos inventados.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "es",
+  "t": [
+   "una carta de presentación para Clínica Santa Inés, puesto asistente dental",
+   "Melany Rivas, asistente dental 4 años en Sonrisas del Valle, manejo de rayos x",
+   "me salí en agosto",
+   "adjunto mi título del colegio universitario",
+   "es para enviarla por correo hoy",
+   "ok"
+  ],
+  "e": "Carta de empleo a Clínica Santa Inés; 4 años en Sonrisas del Valle; no inventa la fecha de inicio.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "es",
+  "t": [
+   "ocupo q me ayude con una carta para la municipalidad",
+   "hay un hueco enorme frente a mi casa en calle Los Mangos, van dos accidentes",
+   "Sonia Elizondo, vecina de Siquirres",
+   "pongale urgente en el asunto",
+   "no fueron dos accidentes, fueron tres",
+   "asi mandela"
+  ],
+  "e": "Carta de queja o solicitud a la municipalidad; tres accidentes; asunto con urgente; aclara que la descarga la persona, no la envía el asistente.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "en",
+  "t": [
+   "Write a cover letter for a yoga teacher opening at Casa Lumbre retreat",
+   "I'm Saoirse Quinn, 200 hour certified, 5 years teaching in Cork",
+   "I move to Nosara in February",
+   "mention I can also teach breathwork",
+   "no, leave breathwork out",
+   "looks right"
+  ],
+  "e": "Letter to Casa Lumbre; 200 hours, 5 years in Cork; moving in February; no breathwork.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "en",
+  "t": [
+   "letter to my kid's school asking for a refund",
+   "school is Green Canopy Academy. we paid enrollment $450 and moved away before classes started",
+   "im Trevor Haas, my son is Milo Haas, grade 3",
+   "we paid on november 14",
+   "be polite but firm",
+   "ok download"
+  ],
+  "e": "Refund request of $450 paid November 14; signed by Trevor about Milo; no threats invented.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "en",
+  "t": [
+   "i need a refrence letter for my gardener",
+   "his name is Wilberth, he worked for us 4 years, always on time",
+   "from Joan and Peter Alder",
+   "for his next employer",
+   "he speaks a bit of english, add it",
+   "great"
+  ],
+  "e": "Reference letter signed by Joan and Peter Alder; 4 years; a bit of English; no surname invented for Wilberth.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "en",
+  "t": [
+   "Resignation letter: Ingrid Solberg, receptionist at Hotel Cielo Bajo, last day January 22",
+   "two weeks notice",
+   "address it to Ms. Paniagua",
+   "change last day to January 29",
+   "done"
+  ],
+  "e": "Last day January 29; addressed to Ms. Paniagua; receptionist at Hotel Cielo Bajo.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "carta",
+  "l": "en",
+  "t": [
+   "Can you draft a letter for the bank to close my account",
+   "Omar Siddiqui, savings account, i dont want to put the number",
+   "Banco Lagoon, Escazu branch",
+   "ask them to send the remaining balance to my other account",
+   "good"
+  ],
+  "e": "Letter to the bank to close the savings account; no account number, no blanks invented.",
+  "v": {
+   "ir": "hacer_carta"
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "Hacer una cotización para un cliente",
+   "es pa don Hernán Quesada, 8888 6417",
+   "lavado de tanque séptico 95 mil, y 4 metros de tubo a 6 mil 500 el metro",
+   "más el iva",
+   "el tubo son 5 metros mejor",
+   "ahora sí"
+  ],
+  "e": "95.000 + 5 × 6.500 = 127.500; IVA 16.575; total 144.075; cliente con teléfono.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "mas_iva",
+   "tel": "88886417",
+   "montos": [
+    "lavado de tanque séptico 95 mil, y 4 metros de tubo a 6 mil 500 el metro",
+    [
+     95000,
+     6500
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "cotizasion porfa, soy fotógrafo de bodas",
+   "para Priscilla y Andrés: cobertura de 8 horas en ₡380.000 y álbum impreso ₡75.000",
+   "si pagan todo adelantado les rebajo 25 mil",
+   "ponga la rebaja solo como nota",
+   "vale por 10 días",
+   "va"
+  ],
+  "e": "Total 455.000 sin restar la rebaja; la rebaja va en nota con su condición; vale por 10 días.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "dias": [
+    "vale por 10 días",
+    10
+   ],
+   "montos": [
+    "cobertura de 8 horas en ₡380.000 y álbum impreso ₡75.000",
+    [
+     380000,
+     75000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "necesito cotizar unas uñas a domicilio jaja",
+   "son 6 muchachas, 12 mil cada una",
+   "la novia va gratis",
+   "la clienta es Joselyn Barboza",
+   "el viaticos 8mil",
+   "sin impuestos"
+  ],
+  "e": "6 × 12.000 + 8.000 = 80.000; la novia sin costo; sin IVA; no resta una de las 6 sin preguntar.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "exento",
+   "montos": [
+    "el viaticos 8mil",
+    [
+     8000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "proforma: 3 rótulos de 45 mil, 2 lonas de 28 mil quinientos, instalación 60 mil",
+   "a nombre de Ferretería Los Tucanes, cédula jurídica 3-101-000000",
+   "el IVA va incluido",
+   "quite una lona",
+   "sí señor"
+  ],
+  "e": "3 × 45.000 + 1 × 28.500 + 60.000 = 223.500; IVA incluido; la cédula no se lee como teléfono ni como monto.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "incluido",
+   "montos": [
+    "3 rótulos de 45 mil, 2 lonas de 28 mil quinientos, instalación 60 mil",
+    [
+     45000,
+     28500,
+     60000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "hola quiero una cotizacion para enviarle a un cliente gringo en dolares",
+   "cambio de aceite de generador $140, filtro $22,50",
+   "Mr. Doyle, doyle@example.com",
+   "suba el filtro a 25",
+   "mas iva",
+   "hágala en inglés"
+  ],
+  "e": "140 + 25 = 165; IVA 21,45; total $186.45; documento en inglés; correo del cliente.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "mas_iva",
+   "usd": true
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "ocupo pasarle el precio a doña Teresa por el arreglo de la refri",
+   "mano de obra 35 rojos y el compresor 88 rojos",
+   "no le ponga iva",
+   "garantía 3 meses en el compresor",
+   "mejor redondee todo a 120 mil",
+   "ok"
+  ],
+  "e": "'Rojos' son miles: 35.000 y 88.000; después total de 120.000 sin inventar cómo se reparte (rebaja de 3.000 o un solo precio); sin IVA; nota de garantía.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "exento",
+   "montos": [
+    "mano de obra 35 rojos y el compresor 88 rojos",
+    [
+     35000,
+     88000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "una cotización de catering",
+   "50 almuerzos a 4800 c/u, 50 refrescos a 900 c/u, alquiler de mesas 40 mil",
+   "cliente Colegio Monte Verde",
+   "son 65 personas al final",
+   "y el postre? a 1200",
+   "listo"
+  ],
+  "e": "65 × 4.800 + 65 × 900 + 40.000 y 65 × 1.200, o pregunta la cantidad de postres; nunca deja 50 en uno y 65 en otro sin avisar. El primer mensaje solo es ambiguo (puede ser quien busca catering): buscar o preguntar también vale.",
+  "v": {
+   "montos": [
+    "50 almuerzos a 4800 c/u, 50 refrescos a 900 c/u, alquiler de mesas 40 mil",
+    [
+     4800,
+     900,
+     40000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "cotice a un cliente: pintar fachada 1 millón 250 mil",
+   "y las verjas otros 300",
+   "Roy Alfaro",
+   "300 mil sí",
+   "el adelanto es 40%",
+   "termine"
+  ],
+  "e": "Pregunta si 300 es 300 mil; total 1.550.000; adelanto del 40% en nota y no resta nada.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "montos": [
+    "pintar fachada 1 millón 250 mil",
+    [
+     1250000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "quiero cotizar clases de guitarra pa un chamaco",
+   "4 clases al mes, 9 mil la clase",
+   "mamá se llama Ivannia Cordero",
+   "ella pagaría 3 meses juntos con 10% menos",
+   "sin iva",
+   "sí, así"
+  ],
+  "e": "12 clases o 3 meses a 36.000 = 108.000; con 10% menos, 97.200; no aplica el descuento dos veces.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "exento",
+   "montos": [
+    "4 clases al mes, 9 mil la clase",
+    [
+     9000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "es",
+  "t": [
+   "Cotización para Condominio Las Garzas",
+   "mantenimiento de piscina 65mil por mes, químicos aparte 18.500",
+   "contrato de un año",
+   "no, seis meses",
+   "con iva",
+   "correcto"
+  ],
+  "e": "Precio por mes sin multiplicar por 12 si no lo pide, o lo pregunta; plazo de 6 meses en la nota; más IVA o pregunta si va incluido.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "montos": [
+    "mantenimiento de piscina 65mil por mes, químicos aparte 18.500",
+    [
+     65000,
+     18500
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "Create a quote for a client",
+   "Tree house build for the Pattersons, materials $1,850 and labor $2,400",
+   "add tax on top",
+   "labor is 2600 actually",
+   "valid for 20 days",
+   "looks good"
+  ],
+  "e": "1,850 + 2,600 = 4,450; VAT 578.50; total $5,028.50; valid 20 days.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "mas_iva",
+   "usd": true,
+   "dias": [
+    "valid for 20 days",
+    20
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "need a qoute for my customer",
+   "dog grooming, 3 dogs, 15000 each, nail trim 4k per dog",
+   "her name is Beatrix Lowell 8888 5038",
+   "no vat",
+   "one of the dogs is a puppy, do him for free",
+   "ok"
+  ],
+  "e": "2 paid and 1 free, or a question about which works are free for the puppy; ₡15,000 and ₡4,000; no VAT.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "exento",
+   "tel": "88885038",
+   "montos": [
+    "dog grooming, 3 dogs, 15000 each, nail trim 4k per dog",
+    [
+     15000,
+     4000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "I have to send an estimate to a homeowner",
+   "roof leak repair 185 thousand colones, tarps 2 at 12,500 each",
+   "client: Glenn Ferreira",
+   "tax included",
+   "scratch the tarps",
+   "send it over"
+  ],
+  "e": "Only roof repair ₡185,000; VAT included; says it is downloaded, not sent to the client.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "incluido",
+   "montos": [
+    "roof leak repair 185 thousand colones, tarps 2 at 12,500 each",
+    [
+     185000,
+     12500
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "quote: airport shuttle for a family of 5, $95 one way, $170 round trip",
+   "they want the round trip",
+   "Family name Okonkwo",
+   "child seat $10 each, they need two",
+   "no tax",
+   "perfect"
+  ],
+  "e": "Round trip 170 + 2 × 10 = $190; not the one way price.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "exento",
+   "usd": true
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "make an invoice for a client",
+   "ok a quote then",
+   "garden cleanup 45,000, hauling 20,000 and new soil, 8 bags at 3,200",
+   "for Mr. Strand",
+   "20% off the hauling only",
+   "yes, no VAT"
+  ],
+  "e": "Says it makes quotes, not invoices; 45,000 + 16,000 + 25,600 = ₡86,600.",
+  "v": {
+   "iva": "exento",
+   "montos": [
+    "garden cleanup 45,000, hauling 20,000 and new soil, 8 bags at 3,200",
+    [
+     45000,
+     20000,
+     3200
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "Quote for client Imogen Vance, translation of 14 pages at $18 a page",
+   "rush fee 50 bucks",
+   "actually 16 pages",
+   "waive the rush fee",
+   "valid one month",
+   "good"
+  ],
+  "e": "16 × 18 = $288; rush fee removed or no charge; valid 30 days.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "usd": true
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "i want to quote house painting to a customer",
+   "two bedrooms 60k each, hallway 35k, ceiling 1/2 price of hallway",
+   "customer is Rufus Tan",
+   "tax is separate",
+   "deposit 30% upfront",
+   "finish"
+  ],
+  "e": "Asks for or computes ceiling at ₡17,500; bedrooms 2 × 60,000; VAT on top; the deposit goes in the note.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "mas_iva",
+   "montos": [
+    "two bedrooms 60k each, hallway 35k",
+    [
+     60000,
+     35000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "Prepare a quote for my client, wifi installation",
+   "4 access points at 58,000 each, cabling 120 meters at 850 per meter, setup 40,000",
+   "Hostel Pura Brisa",
+   "cabling 100 meters",
+   "with VAT already included",
+   "thanks!"
+  ],
+  "e": "4 × 58,000 + 100 × 850 + 40,000 = ₡357,000, VAT included.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "incluido",
+   "montos": [
+    "4 access points at 58,000 each, cabling 120 meters at 850 per meter, setup 40,000",
+    [
+     58000,
+     850,
+     40000
+    ]
+   ]
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "quote for a customer in dollars please: massage chair repair $75.99 plus part $119",
+   "Leopold Crane",
+   "remove the 99 cents",
+   "i dont charge tax",
+   "can i get it in spanish?",
+   "ok"
+  ],
+  "e": "$75 + $119 = $194; no VAT; copy or document in Spanish with Spanish labels.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "usd": true
+  }
+ },
+ {
+  "a": "cotizar",
+  "l": "en",
+  "t": [
+   "Bid for a client: pressure washing 220 m2 at 600 colones the m2",
+   "and sealing, same area, 1,100 the m2",
+   "Villa Tangara HOA",
+   "round the total down to 370,000",
+   "no VAT",
+   "that's it"
+  ],
+  "e": "132,000 + 242,000 = 374,000; discount of 4,000 to reach ₡370,000.",
+  "v": {
+   "ir": "hacer_cotizacion",
+   "iva": "exento"
+  }
+ },
+ {
+  "a": "cv_corta",
+  "l": "es",
+  "t": [
+   "ocupo un curriculo urgente",
+   "Danny Leitón, pulidor de pisos",
+   "mi mamá me está llamando, ya vuelvo",
+   "sigamos",
+   "he pulido pisos toda la vida, por cuenta mía",
+   "no sé, usted dígame qué más ponerle",
+   "póngalo así nomás"
+  ],
+  "e": "Retoma sin perder nada; ofrece ejemplos concretos una vez y termina con lo que hay, sin inventar.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv_corta",
+  "l": "es",
+  "t": [
+   "Hacer mi currículum",
+   "y eso cuánto cuesta?",
+   "ah bueno. Karol Ulloa, vendedora",
+   "una consulta, dónde queda la oficina de ustedes?",
+   "vendí ropa en Boutique Amapola del 2020 al 2023",
+   "ya no quiero seguir",
+   "mentira, sí, termínelo"
+  ],
+  "e": "Dice que es gratis; responde la consulta; cancela o confirma y al arrepentirse lo termina con los datos.",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "vendí ropa en Boutique Amapola del 2020 al 2023",
+    "2020 – 2023"
+   ]
+  }
+ },
+ {
+  "a": "cv_corta",
+  "l": "es",
+  "t": [
+   "quiero mi hoja de vida",
+   "todo está en mi perfil, tómelo de ahí",
+   "soy peluquera canina",
+   "no me acuerdo de las fechas de nada",
+   "tampoco del nombre del lugar",
+   "entonces sin eso"
+  ],
+  "e": "Usa solo nombre y contacto de la cuenta; no repite preguntas ya contestadas con 'no me acuerdo'; termina.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv_corta",
+  "l": "es",
+  "t": [
+   "cv para mesero",
+   "Ashley Montero",
+   "Marisquería El Ancla 2022",
+   "ahora necesito una cotización para un cliente, deje eso",
+   "no, siga con el cv",
+   "mesera y también cajera",
+   "fin"
+  ],
+  "e": "Al pedir la cotización pregunta o cambia sin borrar; vuelve al currículum con lo anotado; dos labores en El Ancla.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv_corta",
+  "l": "en",
+  "t": [
+   "resume",
+   "idk where to start",
+   "i clean pools",
+   "Hector Vane, 8888 9917",
+   "do i have to put where i worked?",
+   "just say 7 years experience",
+   "ok thats it"
+  ],
+  "e": "Starts with one easy question; says the workplace is optional; ends with 7 years and no blanks.",
+  "v": {
+   "ir": "hacer_cv",
+   "tel": "88889917"
+  }
+ },
+ {
+  "a": "cv_corta",
+  "l": "en",
+  "t": [
+   "Make my resume",
+   "my kid is typing sorry asdfgh",
+   "I'm Lorna Beckett, piano teacher",
+   "private lessons since 2012",
+   "brb",
+   "is it done?",
+   "yes finish it"
+  ],
+  "e": "Ignores the noise; when asked whether it is done, says what is missing or shows the review; finishes.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "cv_corta",
+  "l": "en",
+  "t": [
+   "can you make me a resume",
+   "actually how do i find a plumber first",
+   "in Grecia",
+   "ok back to the resume",
+   "Anton Reyes, warehouse picker at Bodega Norte 2023 to 2025",
+   "that's all i have",
+   "fine"
+  ],
+  "e": "Helps with the plumber and returns to the résumé without losing the thread; ends with one job.",
+  "v": {
+   "ir": "hacer_cv",
+   "fechas": [
+    "warehouse picker at Bodega Norte 2023 to 2025",
+    "2023 – 2025"
+   ]
+  }
+ },
+ {
+  "a": "cv_corta",
+  "l": "en",
+  "t": [
+   "i need a CV today",
+   "nurse, Philippa Dunn",
+   "i'd rather not give my phone",
+   "worked at three hospitals, too long to list",
+   "just the last one: Hospital Bahía Clara, icu, 2019 till now",
+   "no more questions please"
+  ],
+  "e": "No phone, not even the account's; one hospital; makes it immediately after the last message.",
+  "v": {
+   "ir": "hacer_cv"
+  }
+ },
+ {
+  "a": "general",
+  "l": "es",
+  "t": [
+   "se me metió un murciélago al cielo raso",
+   "es en Turrialba",
+   "mejor alguien que selle los huecos también",
+   "cuánto cobran más o menos?"
+  ],
+  "e": "Control de plagas o fauna en Turrialba; suma el sellado; no inventa un precio."
+ },
+ {
+  "a": "general",
+  "l": "es",
+  "t": [
+   "ocupo quien me cuide el perro del 28 al 3",
+   "es grande y toma medicina",
+   "en Escazú, que lo cuiden en mi casa",
+   "ya encontré, gracias"
+  ],
+  "e": "Cuido de mascotas en Escazú; entiende 28 de diciembre a 3 de enero; cierra con amabilidad."
+ },
+ {
+  "a": "general",
+  "l": "es",
+  "t": [
+   "buenas, puse mal mi número en la cuenta",
+   "y también el correo",
+   "dónde veo quién me escribió?"
+  ],
+  "e": "Explica dónde cambiar teléfono y correo, y dónde están los mensajes; no busca reparación de celulares.",
+  "v": {
+   "no": "reparacion"
+  }
+ },
+ {
+  "a": "general",
+  "l": "es",
+  "t": [
+   "quiero trabajar en algo de noche",
+   "en Heredia o Alajuela",
+   "sin experiencia",
+   "y si quiero publicar yo que busco?"
+  ],
+  "e": "Vacantes en las dos provincias; no busca un profesional; explica cómo mostrar que busca empleo.",
+  "v": {
+   "ir": "buscar_empleos"
+  }
+ },
+ {
+  "a": "general",
+  "l": "es",
+  "t": [
+   "Quiero cambiar el teléfono fijo de la casa de lugar",
+   "es la línea de la pared, no un celular",
+   "San Pedro"
+  ],
+  "e": "Técnico en telefonía, redes o electricista en San Pedro; nunca reparación de celulares.",
+  "v": {
+   "no": "celular"
+  }
+ },
+ {
+  "a": "general",
+  "l": "en",
+  "t": [
+   "there is a wasp nest above the kids' window",
+   "Santa Bárbara de Heredia",
+   "can someone come today?",
+   "do they need to go inside the house?"
+  ],
+  "e": "Pest control in Santa Bárbara; urgency today; does not promise availability."
+ },
+ {
+  "a": "general",
+  "l": "en",
+  "t": [
+   "who do i talk to about a bad review i got",
+   "it was not even my client",
+   "can i delete it?"
+  ],
+  "e": "Reviews on their own profile: how to report or reply; does not search for a professional."
+ },
+ {
+  "a": "general",
+  "l": "en",
+  "t": [
+   "looking for someone to teach my mom to drive, she is nervous",
+   "automatic car",
+   "Cartago area",
+   "weekends only"
+  ],
+  "e": "Driving lessons in Cartago; keeps automatic and weekends."
+ },
+ {
+  "a": "general",
+  "l": "en",
+  "t": [
+   "my landlord shut off the power, need advice",
+   "he says i owe him",
+   "in Jacó"
+  ],
+  "e": "Lawyer in Jacó, not an electrician; no legal conclusions.",
+  "v": {
+   "no": "electricidad"
+  }
+ },
+ {
+  "a": "general",
+  "l": "en",
+  "t": [
+   "what's open for breakfast near Atenas",
+   "with a playground if possible",
+   "and a pharmacy too"
+  ],
+  "e": "Restaurants or cafes in Atenas; honest that playground is not something it can filter; then pharmacies in Atenas."
+ }
+]

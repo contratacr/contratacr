@@ -5,6 +5,8 @@ import { catalogoAntesDeBuscar } from "@/lib/data/server-category-catalog";
 import { getAllCategories, isHealthCategory, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { compareByRating } from "@/lib/search/ranking";
+import { loweredLast, noResponseRulesOn } from "@/lib/contact/no-response";
+import { professionalRevision } from "@/lib/cache/professional-revision";
 import { readsAsOwnName, withServiceFromText } from "@/lib/search/service-from-text";
 import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
 import { workHoursIndex } from "@/lib/work-hours-server";
@@ -211,8 +213,14 @@ function localityTier(pro: SearchResult, filters: SearchFiltersResolved) {
  * quien trabaja EN la zona desempata frente a quien cubre la provincia o viaja
  * a todo el país. Sin reseñas, un perfil verificado gana el empate aunque el
  * otro marque una cobertura más puntual.
+ *
+ * Al final, siempre: a quien varios clientes distintos dijeron que no les respondió (lib/contact/no-response.ts).
  */
 export function ordenFinal(results: SearchResult[], filters: SearchFiltersResolved) {
+  return loweredLast(ordenDelCriterio(results, filters));
+}
+
+function ordenDelCriterio(results: SearchResult[], filters: SearchFiltersResolved) {
   // «Cerca de mí» conserva el orden por distancia. Las coordenadas por sí
   // solas no cambian «Mejor calificados» a un orden distinto del visible.
   if (filters.sortBy === "cercania" && typeof filters.nearLat === "number" &&
@@ -322,7 +330,8 @@ export async function resolveSearchResults(searchParams: SearchPageParams) {
   // the search is matched against them.
   await Promise.all([ensureCantonBoundaries(), catalogoAntesDeBuscar()]);
   const params = withServiceFromText(searchParams);
-  const key = resolvedKey(params);
+  // With the no-response rules on, a change of somebody's place is seen at once here too.
+  const key = noResponseRulesOn() ? `${resolvedKey(params)}#${await professionalRevision()}` : resolvedKey(params);
   const cached = resolved.get(key);
   if (!params.regression && cached && Date.now() - cached.at < RESOLVED_TTL_MS) return cached.value;
   const value = resolveSearchResultsUncached(params);

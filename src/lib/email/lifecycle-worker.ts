@@ -1,6 +1,7 @@
 import { nombreDeSaludo } from "@/lib/nombres";
 import { MOBILE_APP_CAMPAIGN } from "./mobile-app-campaign";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { LIFECYCLE_CAMPAIGNS, lifecycleCandidate, type LifecycleAccount, type LifecycleProfessional } from "./lifecycle-policy";
 import type { CampaignHistory } from "./campaign-policy";
 import { deliverCampaignOnce } from "./campaign-delivery";
@@ -52,7 +53,7 @@ export async function runLifecycleEmails(db: Admin, simulate = true) {
     all<LifecycleAccount>((a,b) => db.from("profiles").select(ACCOUNT_FIELDS).eq("is_disabled",false).order("created_at").order("id").range(a,b)),
     all<LifecycleProfessional>((a,b) => db.from("professionals").select(PRO_FIELDS).order("id").range(a,b)),
     all<CampaignHistory>((a,b) => db.from("admin_campaign_sends").select("profile_id,email,campana,status,enviado_en,rebote_en,click_en").order("id").range(a,b)),
-    all<{correo:string}>((a,b) => db.from("email_bajas").select("correo").order("correo").range(a,b)),
+    all<{correo:string}>((a,b) => readArea("correo", db).from("email_bajas").select("correo").order("correo").range(a,b)),
     all<{client_id:string}>((a,b) => db.from("projects").select("client_id").order("id").range(a,b)),
     signupSignalsByAccount(db),
     mobileUsageAccounts(db),
@@ -88,7 +89,7 @@ export async function runLifecycleEmails(db: Admin, simulate = true) {
         db.from("profiles").select(ACCOUNT_FIELDS).eq("id",account.id).single(),
         db.from("professionals").select(PRO_FIELDS).eq("profile_id",account.id).maybeSingle(),
         db.from("admin_campaign_sends").select("profile_id,email,campana,status,enviado_en,rebote_en").eq("profile_id",account.id).neq("campana",campaign.key),
-        db.from("email_bajas").select("correo").ilike("correo",account.email!),
+        readArea("correo", db).from("email_bajas").select("correo").ilike("correo",account.email!),
         db.from("projects").select("client_id").eq("client_id",account.id).limit(1),
         db.auth.admin.getUserById(account.id),
         campaign.key === MOBILE_APP_CAMPAIGN.key
@@ -127,7 +128,7 @@ export async function runLifecycleEmails(db: Admin, simulate = true) {
       // Historial y baja vuelven a leerse justo antes de enviar.
       const [h,b] = await Promise.all([
         db.from("admin_campaign_sends").select("profile_id,email,campana,status,enviado_en,rebote_en,click_en").eq("email",account.email!.trim().toLowerCase()).neq("campana",f.key),
-        db.from("email_bajas").select("correo").ilike("correo",account.email!),
+        readArea("correo", db).from("email_bajas").select("correo").ilike("correo",account.email!),
       ]);
       if (h.error || b.error) return {ok:false,status:"skipped" as const,detail:"Cannot verify recipient before delivery"};
       const current = followupCandidate({...ctx,history:h.data as CampaignHistory[],unsubscribed:Boolean(b.data?.length)});

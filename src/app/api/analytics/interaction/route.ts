@@ -1,12 +1,13 @@
 import { requestStatisticsAllowed } from "@/lib/privacy/measurement-request";
 import { analyticsActor } from "@/lib/analytics/admin-activity";
+import { saveInteraction } from "@/lib/analytics/event-store";
 import { requestAnalyticsPlatform } from "@/lib/analytics/platform";
 import { peticionAutomatizada } from "@/lib/analytics/trafico-automatizado";
 import { createHash, randomUUID } from "node:crypto";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { INTERACTION_EVENT_TYPES, type InteractionEventType } from "@/lib/analytics/interaction-events";
 
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
   const visitorHash = createHash("sha256").update(sessionId).digest("hex");
 
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if ((await analyticsActor(user?.id ?? null)).excluded) return new NextResponse(null, { status: 204 });
   const db = createAdminClient();
 
@@ -75,7 +76,7 @@ export async function POST(req: NextRequest) {
     if (professional.profile_id === user?.id) return new NextResponse(null, { status: 204 });
   }
 
-  const { error } = await db.from("interaction_events").insert({
+  const { error } = await saveInteraction(db, {
     event_type: String(body.type) as InteractionEventType,
     professional_id: professionalId,
     viewer_user_id: user?.id ?? null,

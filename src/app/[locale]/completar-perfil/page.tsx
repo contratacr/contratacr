@@ -19,6 +19,7 @@ import { RegistroSkeleton } from "@/components/ui/section-skeletons";
 import { NAME_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { PROFILE_IMAGE_OPTIONS, getImageUploadPreparationErrorCode, prepareImageForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
 import { deleteOwnedMediaUrl } from "@/lib/client-media-cleanup";
+import { readMyProfile, saveMyProfile } from "@/lib/session/my-account";
 
 // Mandatory profile completion for OAuth (Facebook/Google) users who never
 // provided a cédula. Required before they can book.
@@ -55,8 +56,7 @@ export default function CompleteProfilePage() {
     const supabase = createClient();
     // Own profile incl. cédula/phone via the SECURITY DEFINER RPC (sensitive
     // columns are no longer directly selectable — see migration 047).
-    supabase
-      .rpc("get_my_profile")
+    void readMyProfile(user.id)
       .then(({ data }) => {
         if (data?.cedula && data.cedula.trim() !== "") {
           router.replace(next.startsWith("/") ? next.replace(/^\/[a-z]{2}(?=\/)/, "") : next);
@@ -99,7 +99,7 @@ export default function CompleteProfilePage() {
       if (!upload.ok || !upload.data.url) throw new Error(upload.data.error || t("photoError"));
       const { url } = upload.data;
       const supabase = createClient();
-      const { error: profileError } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
+      const { error: profileError } = await saveMyProfile({ avatar_url: url }, user.id);
       if (profileError) throw profileError;
       const { error: authError } = await supabase.auth.updateUser({ data: { avatar_url: url } });
       if (authError) throw authError;
@@ -132,10 +132,7 @@ export default function CompleteProfilePage() {
 
     setSaving(true);
     const supabase = createClient();
-    const { error: upErr } = await supabase
-      .from("profiles")
-      .update({ full_name: cleanName, phone: cleanPhone, cedula: cleanCedula })
-      .eq("id", user.id);
+    const { error: upErr } = await saveMyProfile({ full_name: cleanName, phone: cleanPhone, cedula: cleanCedula }, user.id);
 
     if (upErr) {
       setSaving(false);

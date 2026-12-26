@@ -1,6 +1,6 @@
 "use client";
 import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
-import { CABECERA_BOTON, CABECERA_GLIFO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useLocale } from "next-intl";
@@ -22,7 +22,7 @@ export function DirectoryAppHeader({ title, subtitle, right, backHref, className
         <button type="button" aria-label={label} onClick={() => volverAPantallaAnterior(() => router.push("/"))} className={boton}><ArrowLeft className={CABECERA_GLIFO} aria-hidden /></button>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="break-words text-[19px] font-extrabold leading-6 text-[#162543]">{title}</h1>
+        <h1 className={CABECERA_TITULO}>{title}</h1>
         {subtitle ? <p className="break-words text-[13px] leading-snug text-[#162543]/60">{subtitle}</p> : null}
       </div>
       {right ? <div className="flex shrink-0 items-center gap-2">{right}</div> : null}

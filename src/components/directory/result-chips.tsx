@@ -1,4 +1,6 @@
 'use client';
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
+import { Contador } from "@/components/ui/contador";
 import { withPendingResults } from "@/lib/search/results-pending";
 import {Children,cloneElement,createContext,isValidElement,useContext,useEffect,useRef,useState,type ReactElement,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -66,7 +68,7 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  // It only opens from a tap, so `document` always exists here. A footer (2026-12-10: «Limpiar» · «Ver resultados») stays
  // fixed under the scrolling groups. Phones (owner 2026-12-10, Yelp): nearly full height, «Filtros» centred, round X on
  // the right; the footer's «Limpiar» moves up to the left of this header (SheetFooter), hence the `relative`.
- return createPortal(<SheetClose.Provider value={close}><div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[100] flex items-end outline-none lg:z-[1400] lg:items-center lg:justify-center lg:p-6" data-sheet-closing={closing||undefined} onClick={()=>close(onClose)} role="dialog" aria-modal="true" aria-label={title}>
+ return createPortal(<SheetClose.Provider value={close}><div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[100] flex items-end outline-none lg:z-[1400] lg:items-center lg:justify-center lg:p-6" data-sheet-closing={closing||undefined} onClick={()=>close(onClose)} role="dialog" aria-modal="true" aria-label={title}><CandadoDeFondo />
   {/* The dimmer is its own layer (2026-12-21): it fades by opacity on the compositor, the panel never fades with it. */}
   <div className="ccr-sheet-dim absolute inset-0 bg-black/45" aria-hidden="true"/>
   <div onClick={e=>e.stopPropagation()} onPointerDown={arrastrar} className="ccr-sheet-panel relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
@@ -123,13 +125,13 @@ export function FiltersButton({count,label,onOpen,kind,compact=false}:{count:num
    className={`grid h-12 w-12 place-items-center rounded-xl border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${count>0?'border-[#009FD9] bg-[#EBF5FB] text-[#00688f]':'border-[#e5e7eb] bg-white text-[#162543]'}`}>
    <SlidersHorizontal className="h-5 w-5" aria-hidden="true"/>
   </button>
-  {count>0&&<span ref={badge} data-filters-count={count} className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
+  <Contador ref={badge} valor={count} sobreIcono data-filters-count={count} className="-right-1.5 -top-1.5"/>
  </div>;
  return <div className="flex w-full min-w-0 items-center" data-chip-row={kind}>
   <button type="button" data-chip="filters" aria-haspopup="dialog" aria-label={label} onClick={onOpen}
    className={`inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[14px] font-bold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${count>0?'border-[#009FD9] bg-[#EBF5FB] text-[#00688f]':'border-[#d7e1ea] bg-white text-[#162543]'}`}>
    <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span data-filters-label>{label}</span>
-   {count>0&&<span ref={badge} data-filters-count={count} className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
+   <Contador ref={badge} valor={count} data-filters-count={count}/>
   </button>
  </div>;
 }

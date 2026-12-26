@@ -1,6 +1,7 @@
+import { writeArea } from "@/lib/data-d1";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyUserOfReply } from "@/lib/support-notify";
-import { sendNotificationPush } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 import { buildSupportCloseMessage } from "@/lib/support/close-reasons";
 
 /**
@@ -46,7 +47,7 @@ export async function cerrarCasosSinRespuesta(dias = DIAS_DE_SILENCIO): Promise<
   for (const caso of casos) {
     try {
       const ahora = new Date().toISOString();
-      const { error: errorCierre } = await db
+      const { data: cerrado, error: errorCierre } = await db
         .from("support_tickets")
         .update({
           status: "resolved",
@@ -60,15 +61,18 @@ export async function cerrarCasosSinRespuesta(dias = DIAS_DE_SILENCIO): Promise<
         .eq("id", caso.id)
         // Que nadie haya contestado entre la consulta y esta escritura.
         .eq("last_reply_role", "admin")
-        .in("status", ["open", "in_progress"]);
+        .in("status", ["open", "in_progress"])
+        .select("id");
       if (errorCierre) throw new Error(errorCierre.message);
+      // Alguien contestó o ya lo cerró: no se cerró aquí, y no se dice nada.
+      if (!cerrado?.length) continue;
 
-      await db.from("support_ticket_messages").insert({
+      await writeArea("soporte", () => db.from("support_ticket_messages").insert({
         ticket_id: caso.id,
         sender_role: "admin",
         sender_name: "Soporte ContrataCR",
         body: cuerpo,
-      });
+      }));
 
       let panel: "cliente" | "profesional" = "cliente";
       if (caso.user_id) {
@@ -78,19 +82,18 @@ export async function cerrarCasosSinRespuesta(dias = DIAS_DE_SILENCIO): Promise<
       if (caso.email) {
         await notifyUserOfReply({
           toEmail: caso.email, toName: caso.name, subject: caso.subject,
-          body: cuerpo, eventKey: `support-auto-close:${caso.id}:${caso.last_reply_at}`, hasAccount: !!caso.user_id, panel, ticketId: caso.id, topic: caso.topic,
+          body: cuerpo, eventKey: `support-close:${caso.id}:${caso.last_reply_at}`, hasAccount: !!caso.user_id, panel, ticketId: caso.id, topic: caso.topic,
         });
       }
       if (caso.user_id) {
-        const aviso = {
+        await avisar(db, {
+          llave: `soporte-cierre:${caso.id}:${caso.last_reply_at}`,
           user_id: caso.user_id,
           type: "support_reply",
           title: "Caso de soporte cerrado",
           message: `Soporte cerró su caso "${caso.subject}". Puede responder si el problema continúa.`,
           data: { link: `/dashboard/${panel}?tab=soporte&ticket=${caso.id}`, ticketId: caso.id, ticket_subject: caso.subject },
-        };
-        await db.from("notifications").insert(aviso);
-        await sendNotificationPush({ userId: aviso.user_id, ...aviso });
+        });
       }
       resumen.cerrados += 1;
     } catch {

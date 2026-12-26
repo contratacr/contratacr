@@ -11,6 +11,7 @@ import {proMenuGroups,proMenuHomeLabel,PRO_MENU_HOME_ICON,type ProMenuGroup} fro
 import {openProModulePage,useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {PRO_TOOL_ICONS,TOOLS_ROW} from '@/lib/pro/tools-catalog';
 import {rowIcon,rowIconTono} from '@/lib/visuals/row-icon';
+import {useStoredSimpleMode} from '@/lib/pro/simple-mode-client';
 import {cn} from '@/lib/utils';
 
 const sections=new Set(['pro_tools','pro_company','pro_projects','pro_files','pro_tasks','pro_hours','pro_notifications','pro_leads','pro_agenda','pro_clients','pro_inventory','pro_expenses','quotes','statistics','pro_payments','pro_billing','team','pro_team','pro_editions']);
@@ -49,7 +50,8 @@ function savedOpenGroups():string[]{
  */
 export function ProHubNav({label,activeTab,taskCenter,placeHub,onPick,variant='sidebar',home=true}:{label:string;activeTab:string;taskCenter:boolean;placeHub:ProPlaceHub|null|undefined;onPick?:()=>void;variant?:'sidebar'|'list';home?:boolean}){
  const en=useLocale()==='en',params=useProSearchParams();
- const groups:Pick<ProMenuGroup,'key'|'label'|'items'>[]=taskCenter?proMenuGroups(en,placeHub):proHubGroups(en,false,placeHub).map(group=>({...group,items:group.items.map(item=>({...item,icon:PRO_TOOL_ICONS[item.key]}))}));
+ const simple=useStoredSimpleMode()===true;
+ const groups:Pick<ProMenuGroup,'key'|'label'|'items'>[]=taskCenter?proMenuGroups(en,placeHub,simple):proHubGroups(en,false,placeHub).map(group=>({...group,items:group.items.map(item=>({...item,icon:PRO_TOOL_ICONS[item.key]}))}));
  const all=groups.flatMap(group=>group.items);
  const activeGroup=groups.find(group=>group.items.some(item=>proHubItemActive(item,all,activeTab,params)))?.key;
  // The menu renders only after the session is known (client), so the saved choice is read once, without a flash.
@@ -68,7 +70,8 @@ export function ProHubNav({label,activeTab,taskCenter,placeHub,onPick,variant='s
    ?<div className="flex flex-col gap-2.5">{row('home',homeLabel,HomeIcon,homeActive,()=>{onPick?.();navigatePro('pro_tools');},{'data-pro-hub-entry':'home'})}</div>
    :<div className="border-b border-[#eef2f6] pb-1">{row('home',homeLabel,HomeIcon,homeActive,()=>{onPick?.();navigatePro('pro_tools');},{'data-pro-hub-entry':'home'})}</div>)}
   {groups.map(group=>{
-   const expanded=list||!taskCenter||group.key===activeGroup||open.includes(group.key);
+   // «Modo sencillo»: four short groups, all open.
+   const expanded=list||!taskCenter||simple||group.key===activeGroup||open.includes(group.key);
    const heading=list||!taskCenter
     ?<h2 className={list?'px-1 text-[13px] font-bold uppercase tracking-wide text-[#68778d]':'px-4 pt-3 text-xs font-bold uppercase tracking-wide text-[#68778d]'}>{group.label}</h2>
     :<h2><button type="button" aria-expanded={expanded} disabled={group.key===activeGroup} onClick={()=>toggle(group.key)} className="flex min-h-10 w-full items-center gap-2 px-4 pt-2 text-left text-xs font-bold uppercase tracking-wide text-[#68778d] hover:text-[#162543] disabled:cursor-default disabled:hover:text-[#68778d]"><span className="min-w-0 flex-1 break-words">{group.label}</span><ChevronDown aria-hidden className={cn('h-4 w-4 shrink-0 transition-transform',expanded?'rotate-180':'')}/></button></h2>;

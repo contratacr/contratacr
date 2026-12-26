@@ -1,11 +1,12 @@
+import {siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
-import {VARIOS,cortesia,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
+import {VARIOS,cortesia,pidePrecio,seQueja,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {preguntaSinDueno,temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
-import {flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
-import {objetivoDe} from '@/lib/asistente/objetivo';
+import {conBuenaLetra,flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
+import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {CONDICION,DETALLE,PARA,conLimites,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
 import {zonaDe} from '@/lib/asistente/flujos/leer';
 import {CLIENTE_PIDE,classifyIntent} from '@/lib/asistente/router';
@@ -26,20 +27,29 @@ export type Decision={idioma:'es'|'en'}&(
  |{via:'pregunta';lugar:Lugar|null;/** The need is known and only its zone is missing («plomero cerca de mí»). */que?:string}
  |{via:'modelo';grupo:'crear'|'buscar'});
 
+/** «Hola, ¿esto tiene algún costo?»: the greeting says nothing of what is asked. */
+const sinSaludo=(t:string)=>t.replace(/^(?:(?:hola|buenas|buenos dias|buenas (?:tardes|noches)|hello|hi|hey|disculpe|una (?:pregunta|consulta)|quick question) )+(?=\w+ \w)/,'');
+/** «Un abogado para contratar un empleado»: who they look for is the lawyer. */
+const PARA_CONTRATAR=/^(?!.*\b(?:empresa|agencia|alguien|persona|company|agency|someone|somebody) (?:para|que|to|who|that)\b)(.*?\b(?:busco|buscamos|ocupo|ocupamos|necesito|necesitamos|quiero|looking for|need|want) (?:un |una |a |an )?.+?) (?:para|que|to|who|that) (?:me |nos |poder |can |could )?(?:ayude a |ayuden a |help me |help us )?(?:contratar|despedir|liquidar|hire|fire|lay off)(?: a)? (?:un |una |mi |mis |unos |al |a |an |my |some |our )?(?:emplead\w*|trabajador\w*|personal|gente|colaborador\w*|persona|employees?|workers?|staff|people|someone)\b(.*)$/;
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /** Questions about ContrataCR itself, the account or a greeting: the guided answers already have their text. */
 const PRODUCTO=[
- /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|gracias|muchas gracias|thanks|thank you|ayuda|help|menu|que puede hacer|what can you do)( \w+){0,2}$/,
+ /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|gracias|muchas gracias|thanks|thank you|ayuda|help|menu|que puede hacer|what can you do)(?! (?:necesito|ocupo|busco|quiero|need) (?!ayuda|algo|help|informacion|info|preguntar|saber)\w)( \w+){0,2}$/,
  /\b(contratacr|contrata cr|esta (app|aplicacion|pagina|plataforma)|this (app|site|platform))\b/,
  /\b(contrasena|password|mi cuenta|my account|cerrar sesion|iniciar sesion|log ?in|sign in|sin cuenta|without an account)\b/,
  /\b(comision|commission|suscripcion|subscription|verificarme|verificacion|get verified|verification)\b/,
  /\b(notificacion(es)?|notifications?)\b/,/\b(soporte|support|servicio al cliente|customer service)\b(?! tecnico)/,
- /\b(como|how) (se |le |do i |can i |to |puedo )?(message |dej|escrib|leave|write|contact|pag|pay|elij|escoj|choose|postul|aplic|apply)/,
+ /\b(como|how) (se |le |do i |can i |to |puedo |hago para |me (puedo )?(?=postul|aplic))?(message |dej|escrib|leave|write|contact|pag|pay|elij|escoj|choose|postul|aplic|apply)/,
  /^(y |and |pero |but )?((esto|eso|usar esto|using this) )?(es gratis|es gratuito|is (it|this)( really)? free|cuesta algo|cobran algo|tiene( algun)? costo|hay que pagar|does (it|this) cost)\b/,
  /^(y )?(como (me )?(aplico|aplicar|postulo)|how (do|can) i apply)$/,
  /\b(que (significa|quiere decir|es)|what does|what is) .{0,30}\b(verificad[oa]s?|verified)\b/,
  /\b(tienen|hay|do you have|is there|existe)( (una|un|an|a|la))? (app|aplicacion)\b/,
- /\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
+ // «Do I need an account to contact someone here?»; what each kind of publication is.
+ /\b(do i (need|have) (to (have|create|make) )?|tengo que (tener|crear|hacer) |hay que (tener|crear|hacer) |(necesito|ocupo) (tener |crear |hacer )?)(an? |una? )?(account|cuenta|profile|perfil)\b(?!.*\b(bancaria|corriente|ahorros?|bank|facebook|instagram|tiktok|linkedin|google|aluminio|metal\w*|hierro|acero|picture|photo)\b)/,
+ /\b(diferencia|difference)\b.{0,30}\b(solicitud|vacante|oferta de empleo|publicar|request|job post(ing)?|vacancy|listing)\b/,
+ // «Who can leave reviews, anyone?»
+ /\b(quien|quienes|cualquiera|who|anyone|anybody)\b.{0,20}\b(dej\w*|escrib\w*|pon\w*|leave|write|post)\b.{0,12}\b(resenas?|reviews?)\b(?! de (libros?|peliculas?))/,
+ /^(?!.*\b(?:busco|ocupo|necesito|i need|looking for) (?:a |an |un |una )?(?!reportar|report|ayuda|help|denunciar)\w{4,}.*\b(?:me estaf\w*|estafa|scam\w*)).*\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
  /\b(profesional|professional|pro|persona|someone|they|perfil|profile)s? .{0,12}\b(legit|legitimate|trustworthy|de confianza|confiables?)\b/,
  /\b(como|how|quiero|puedo) .{0,14}\b(verific\w*|verify|verified)\b/,/\b(mis|my) (mensajes|chats|messages|conversaciones|conversations)\b/,
  // What happens with what the person writes, and what it costs to be here.
@@ -48,9 +58,13 @@ const PRODUCTO=[
 ];
 const SOPORTE_TECNICO=/\bsoporte (tecnico|de (computadoras|sistemas))\b/;
 /** Creating an account or getting in: the sign-up help already has every step. */
-const REGISTRO=/\b(registrarme|registrarse|como me registro|(crear|abrir|hacer) (una |mi )?cuenta|(create|open|make) (an |my )?account|sign ?up|how do i register)\b/;
+const REGISTRO=/\b(registrarme|registrarse|como me registro|(crear|abrir|hacer|hago|tener|sacar)(me)? (una |mi |la |un )?(cuenta|usuario)|me (hago|creo|abro|saco|registro|inscribo) (con|en (esto|la app|la pagina|contratacr)|(la|una|mi|un) (cuenta|usuario))|me (?:puedo|quiero|gustaria) (?:registrar|inscribir)|(create|open|make|get|set up|start) (an |my |a )?account|sign(ing)? ?up|how (do|can) i (register|join)|darme de alta)\b|\b(?:inscribirme|unirme|join)(?: (?:aqui|aca|a contratacr|en contratacr|contratacr|en la (?:app|pagina)|a la (?:app|pagina)|here|this|the app|the site|the page))?(?= (?:que hago|como hago|como|please|por favor)|$)/;
+/** «Un dentista con buenas reseñas» is a search, not a review to write. */
+const CON_RESENAS=/\b(?:con|with|de|buen[ao]s?|mejor(?:es)?|good|great|best|top)\b(?: \w+){0,2} (?:resenas?|reviews?|calificacion(?:es)?|ratings?)\b/;
+/** An account of something else: «abrir una cuenta en el banco», «crear una cuenta de Instagram». */
+const OTRA_CUENTA=/\b(?:cuenta|account)\b.{0,14}\b(?:banc\w*|bank|ahorros?|savings|corriente|checking|instagram|facebook|tiktok|netflix|gmail|paypal|sinpe|empresarial|dolares)\b|\b(?:bank|savings|checking|instagram|facebook|tiktok|netflix|gmail|paypal) account\b/;
 /** One's own profile or account («cambiar mi foto», «change my opening hours»), which is never a search. */
-const PROPIO=/\b(cambi|actualiz|edit|modific|corregi|sub[ie]|pon[eg]|agreg|complet|verific|borr|elimin|chang|updat|upload|add|complete|verify|delete|remove)\w*\b.{0,24}\b(mis?|my)\b.{0,20}\b(fotos?|photos?|pictures?|horarios?|hours|perfil|profile|descripcion|description|zonas?|areas?|nombre|name|correo|email|telefono|phone|whatsapp|cedula|id|identidad|identity|cuenta|account|direccion|address|ubicacion|location)\b|^(upload|subir|agregar|add) (photos|fotos)$|\b(cambi|actualiz|edit|chang|updat)\w*\b.{0,10}\b(nombre|name) (de|of) (mi|my)\b|\b(guardar|save) (un|este|a|this) (perfil|profile)\b/;
+const PROPIO=/\b(cambi|actualiz|edit|modific|corregi|sub[ie]|pon[eg]|agreg|complet|verific|borr|elimin|chang|updat|upload|add|complete|verify|delete|remove)\w*\b.{0,24}\b(mis?|my)\b.{0,20}\b(fotos?|photos?|pictures?|horarios?|hours|perfil|profile|descripcion|description|zonas?|areas?|nombre|name|correo|email|telefono|phone|whatsapp|cedula|id|identidad|identity|cuenta|account|direccion|address|ubicacion|location)\b|^(upload|subir|agregar|add) (photos|fotos)$|\b(cambi|actualiz|edit|chang|updat)\w*\b.{0,10}\b(nombre|name) (de|of) (mi|my)\b|\b(guardar|save) (un|este|a|this) (perfil|profile)\b|\b(mi|my) (telefono|numero|correo|nombre|phone|number|email|name)( \w+){0,2} (mal|wrong|equivocado|incorrecto|incorrectly)\b/;
 const TEMA_DE_PERFIL:[string,RegExp][]=[['horario',/\b(horarios?|hours)\b/],['zonas',/\b(zonas?|areas?)\b/],['verificar_cedula',/\b(verific\w*|verify)\b/],['fotos',/\b(fotos|photos|pictures)\b/],['descripcion',/\b(descripcion|description)\b/],['nombre_negocio',/\b(nombre|name)\b.{0,12}\b(negocio|empresa|business|company)\b/]];
 const RESENA=/\b(escribir|redactar|hacer|write|draft) (una |a )?(resena|review)\b/;
 /** «Busco», «dónde hay», «I need»: a need was stated, even if its category is not known. */
@@ -66,11 +80,12 @@ const POSTULAR=/\b(postular\w*|aplicar|apply|application)\b/;
 /** «Le cobro 45 mil», «me interesa»: on the page of a request, an answer for that client. */
 const PROPONER=/\b((enviar|envio|mandar|mando|hacer|hago|send|make|submit) .{0,12}(propuesta|proposal|oferta|offer)|cotizar\w*|cotizo|responder\w*|respondo|me interesa|puedo hacerlo|yo lo hago|le cobro|cobraria|i can do (it|this)|im interested|i am interested|i would charge|reply to (it|this|the client))\b/;
 
-/** «Publicar una solicitud con esto»: the button under a list of results. */
-const CON_ESTO=/\b(con esto|con eso|with this|with that)\b/;
+/** «Publicar una solicitud», «… con esto»: the button under a list of results. */
+const CON_ESTO=/\b(con esto|con eso|with this|with that)\b|^(?:publicar una solicitud|post a request)$/;
 /** «No, perdón, un pintor», «y un electricista»: another need in the same place. */
 const CONTINUA=/^(?:(?:no|pero|but|perdon|mejor|mas bien|y|tambien|ahora|and|also|actually|sorry|instead|or|o)\b ?)+/;
 /** «How about Tamarindo», «y Moravia»: only the place changes, and it may be a town. */
+const SOLO_VEHICULO=/^(?:(?:un|una|a|an|en|in|con|with|es|it is|its|para|for|de|carro|carros|car|cars|auto|moto|motorcycle|camion|truck|pickup|4x4|suv|automatic[oa]?|manual|stick shift|pequen[oa]|small|grande|big|marchas|cambios) ?)+$/,DE_VEHICULOS=new Set(['clases_manejo','autoescuela','alquiler_vehiculos','lavado_vehiculos']);
 const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor|y|and)(?: en| in)?) (.{3,40}?)(?: hay)?$/;
 /** «La página no me deja subir fotos»: something of ContrataCR fails, and support has to know. */
 /** Things the guide of their section does not price: a tattoo is not a haircut, and dog food is not a visit to the vet. */
@@ -78,11 +93,13 @@ const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor
 const COSA=/\b(?:un|una|an?|the|el|la) (?:iphone|ipad|samsung|celular|telefono|laptop|computadora|compu|televisor|tele|tv|playstation|refrigeradora|refri|lavadora|secadora|microondas|phone|computer|fridge|washing machine)\b/;
 const ARREGLO=/\b(?:arregl\w*|repar\w*|cambi\w*|pantalla|instal\w*|revis\w*|mantenimiento|limpi\w*|fix\w*|repair\w*|replac\w*|screen|service|colgar|montar|mount)\b/;
 const SIN_GUIA=/\b(tatua\w*|tattoos?|piercings?|keratina?|alisad\w*|cejas|eyebrows?|brows?|microblading|pestanas|eyelash\w*|lash(?:es)?|alimento|comida|food|adiestra\w*|training|mural(?:es|s)?)\b/;
+/** The services whose guide is about those very words. */
+const CON_ESA_GUIA=new Set(['pestanas','depilacion','entrenamiento_personal']);
 const PALABRAS_DE_PRECIO=['cuanto','como','esta','estan','cuesta','cuestan','cobra','cobran','cobraran','sale','vale','seria','costaria','que','precio','me','how','much','does','it','cost','is','would','be','do','they','charge','will','what','expensive','a','lot','muy','tan','caro','cara','caros','caras','son','es'];
-const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
+const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:me )?(?:traba|cae|cierra|pega))|\b(?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve)|se (?:me |nos )?(?:traba|cae|cierra|pega|cayo|trabo|pego|cerro)) (?:la|esta) (?:pagina|app|aplicacion|plataforma)(?! (?:web|de)\b)/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
 /** Asking the price of a service, not looking for who does it. */
-const PRECIO_DE=/\b(cuanto (me |nos |le )?(cobran?|clavan?|piden?|cuesta|cuestan|sale|saldria|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what (do|does|would) .{2,40} charge|what does .{2,40} cost|(cost|price|prices) (of|for|to)|fees|hourly rate|going rate|honorarios|tarifas?)\b/;
+const PRECIO_DE=/\b(cuanto (?:me |nos |le )?(?:pued[ae]n?|podrian?) (?:llegar a )?(?:cobrar|costar|salir)|cuanto (me |nos |le )?(cobran?|clavan?|piden?|cuesta|cuestan|sale|saldria|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what (do|does|would) .{2,40} charge|what does .{2,40} cost|(cost|price|prices) (of|for|to)|fees|hourly rate|going rate|honorarios|tarifas?|(?:me|nos) (?:cobro|cobraron|cobran|quieren cobrar|quiso cobrar) (?:como )?\d)/;
 /** «With a pool», «que tenga parqueo»: something the place should have. The list cannot be filtered by it. */
 const QUE_TENGA=/^(?:(?:y|and|pero|but) )?(?:(?:que )?(?:tenga|tengan|con)|with|that has|has|have) (?:(?:un|una|a|an) )?(?:parqueo|estacionamiento|piscina|wifi|internet|aire( acondicionado)?|terraza|juegos|area de ninos|vista|desayuno|parking|(?:swimming )?pool|air conditioning|ac|breakfast|a view|view|outdoor seating|playground)\b/;
 /** «How much will the electrician charge me»: an exact amount nobody can give; not «cuánto cuesta un plomero», where seeing who does it also helps. */
@@ -94,10 +111,11 @@ const solicitudDe=(h:Hilo,text:string,lugar:Lugar|null)=>{
  return {texto:[...h.textos,text].join('. '),datos:{...(h.plan.categoria?{servicio:h.plan.categoria.id}:{}),...(zona?{zona:zonaDe(zona)}:{}),...(detalle?{detalle}:{})}};
 };
 
-export function decidir(text:string,o:{/** What the person wrote before, oldest first. */anteriores?:readonly string[];pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
+export function decidir(text:string,o:{/** The last list was of jobs in general. */empleo?:string|null;/** What the person wrote before, oldest first. */anteriores?:readonly string[];pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
  const tema=temaFijo(text)??cortesia(text);if(tema)return {idioma,via:'fija',tema};
  if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
+ if(seQueja(text)&&!BUSCA.test(t))return {idioma,via:'fija',tema:'queja'};
  const suya=temaDeCuenta(text);if(suya)return {idioma,via:'fija',tema:suya};
  // What the assistant does in the chat, one question at a time (flujos/).
  // On a profile, «pedir cotización» is for that professional.
@@ -109,6 +127,11 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(ficha&&sobre)return {idioma,via:'herramienta',tool:'ver_ficha',input:{...ficha,tema:sobre},confianza:'alta',plan:null};
  if(!ficha&&preguntaSinDueno(text))return {idioma,via:'fija',tema:'sin_ficha'};
  const antes=conLimites(o.anteriores??(o.anterior?[o.anterior]:[]),idioma);
+ const paraContratar=PARA_CONTRATAR.exec(t);
+ if(paraContratar&&certezaDe(paraContratar[1]!,idioma)==='segura'){
+  const lugar=lugarEnFrase(text),plan=planBusqueda(`${paraContratar[1]}${lugar?` en ${lugar.lugar.etiqueta}`:''}`,idioma);
+  if(plan.tool==='buscar_opciones'&&plan.objetivo)return {idioma,via:'herramienta',tool:'buscar_opciones',input:plan.input,confianza:'alta',plan};
+ }
  const flujo=flujoDe(text);
  if(flujo?.id==='crear_solicitud'&&CON_ESTO.test(t)){
   const hilo=hiloDe(antes,idioma);
@@ -122,7 +145,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(pantalla&&!(o.user&&text.length>140&&['cv','carta','empleo'].includes(pantalla)))
   return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla,servicio:'',lugar:''},confianza:'alta',plan:null};
  if(pantalla)return {idioma,via:'modelo',grupo:'crear'};
- if(REGISTRO.test(t))return {idioma,via:'herramienta',tool:'ayuda_registro',input:{tema:'elegir',negocio:''},confianza:'alta',plan:null};
+ if(REGISTRO.test(t)&&!OTRA_CUENTA.test(t))return {idioma,via:'herramienta',tool:'ayuda_registro',input:{tema:'elegir',negocio:''},confianza:'alta',plan:null};
  if(RESENA.test(t))return o.user?{idioma,via:'modelo',grupo:'crear'}:{idioma,via:'guiada'};
  if(PROPIO.test(t)){
   // A professional who already wrote the new text gets the card to confirm; a short request, the editor of that part.
@@ -132,13 +155,16 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
   if(tema&&!o.user?.isProfessional&&['descripcion','nombre_negocio'].includes(tema))return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla:'perfil',servicio:'',lugar:''},confianza:'alta',plan:null};
   return tema&&o.user?.isProfessional?{idioma,via:'herramienta',tool:'configurar_perfil',input:{tema,contenido:''},confianza:'alta',plan:null}:{idioma,via:'guiada'};
  }
- if(PRODUCTO.some(r=>r.test(t))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};
+ if(PRODUCTO.some(r=>r.test(t)||r.test(sinSaludo(t)))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};
 
- if(classifyIntent(text,{user:null})==='crear'){
+ // «Quiero pedir una pizza a la casa»: who sells it, not a request to post.
+ const comida=/\b(?:quiero|quisiera|necesito|ocupo|puedo|want to|need to|can i|like to) (?:pedir|encargar|ordenar|order)\b/.test(t)&&!CLIENTE_PIDE.test(t)&&!!objetivoDe(text,idioma)?.pagina;
+ const bien=conBuenaLetra(t);
+ if(!comida&&classifyIntent(bien===t?text:bien,{user:null})==='crear'&&!(CON_RESENAS.test(t)&&objetivoDe(text,idioma))){
   // «Quiero pedir una mudanza»: a known service is a request, not something for the model.
   const pide=/\bquiero pedir\b/.test(t)?planBusqueda(text,idioma,{soloServicio:true}):null;
   if(pide?.categoria)return {idioma,via:'flujo',flujo:'crear_solicitud',datos:{servicio:pide.categoria.id,...(pide.lugar?{zona:zonaDe(pide.lugar)}:{})}};
-  if(!CLIENTE_PIDE.test(t))return {idioma,via:'modelo',grupo:'crear'};
+  if(!CLIENTE_PIDE.test(bien))return {idioma,via:'modelo',grupo:'crear'};
   const solo=planBusqueda(text,idioma,{soloServicio:true});
   // «Quiero una cotización» after «plomero en Heredia»: the request opens with that service and zone.
   const hilo=solo.categoria?null:hiloDe(antes,idioma);
@@ -151,14 +177,15 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(!plan.objetivo&&!plan.lugar&&ERROR.test(t))return {idioma,via:'flujo',flujo:'caso_soporte',datos:{tema:'subject0',mensaje:text.trim()}};
  // «¿Cuánto cuesta un plomero?», or «¿cuánto cobran?» after it: the published price guide of that service.
  if(plan.tool==='buscar_opciones'){
-  if(PRECIO_DE.test(t)&&COSA.test(t)&&!ARREGLO.test(t))return {idioma,via:'fija',tema:'precios',producto:true};
-  if(PRECIO_DE.test(t)&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
-  const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?PRECIO_DE.test(t)?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
+  const esPrecio=PRECIO_DE.test(t)||pidePrecio(text);
+  if(esPrecio&&COSA.test(t)&&!ARREGLO.test(t))return {idioma,via:'fija',tema:'precios',producto:true};
+  if(esPrecio&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&!CON_ESA_GUIA.has(plan.objetivo.servicio)&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
+  const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?esPrecio?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??'',trabajo:plan.objetivo?text.slice(0,200):''},confianza:'alta',plan:null};
   // «¿Y cuánto me sale?» about a service without a guide: said plainly, never an amount.
-  if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:''},confianza:'alta',plan:null};
+  if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:siNombraTrabajo(servicio,text.slice(0,200))},confianza:'alta',plan:null};
   // A price asked with a service that has no guide: who does it, after saying there is no published price.
-  if(PRECIO_DE.test(t)&&servicio&&plan.objetivo&&!plan.objetivo.pagina)plan.input.sin_precio='sí';
+  if(esPrecio&&servicio&&plan.objetivo&&!plan.objetivo.pagina)plan.input.sin_precio='sí';
  }
  // Several small jobs: one question, and the answer keeps the zone said here.
  const eraVarios=!!o.anterior&&VARIOS.test(fold(o.anterior))&&!objetivoDe(o.anterior,idioma);
@@ -172,8 +199,16 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(charla)return {idioma,via:'fija',tema:charla,...(charla==='precios'&&!antes.length&&nucleo(t,PALABRAS_DE_PRECIO)?{producto:true}:{})};
  if(plan.tool==='buscar_opciones'&&plan.objetivo&&!plan.lugar&&CERCA.test(t))return {idioma,via:'pregunta',lugar:null,que:plan.objetivo.etiqueta[idioma]};
  // More about the same need: the list keeps its service and its zone.
+ // «Busco trabajo» and then «cocinera en Liberia»: the position they want, not somebody to hire.
+ const deEmpleo=(antes.length||o.empleo!=null)&&plan.tool==='buscar_opciones'&&plan.objetivo&&t.split(' ').length<=6&&!/\b(?:ocup\w*|busc\w*|necesit\w*|contrat\w*|need|looking|find|hire|un|una|an?|donde|where)\b/.test(t)?planBusqueda(o.empleo!=null?`busco trabajo${o.empleo?` en ${o.empleo}`:''}`:antes.at(-1)!,idioma):null;
+ if(deEmpleo?.tool==='buscar_empleos'&&deEmpleo.input.puesto==='empleo'){
+  const frase=plan.lugar?lugarEnFrase(text)?.frase:null,puesto=nucleo(frase?` ${t} `.replace(` ${frase} `,' '):t);
+  if(puesto)return {idioma,via:'herramienta',tool:'buscar_empleos',input:{...deEmpleo.input,puesto,lugar:plan.lugar?.etiqueta??deEmpleo.input.lugar??''},confianza:'alta',plan:null};
+ }
  const hilo=plan.tool==='buscar_opciones'&&!PAIS.test(t)?hiloDe(antes,idioma):null;
  if(hilo){
+  // «Automatic car» after driving lessons: which car, not its repair.
+  if(SOLO_VEHICULO.test(t)&&plan.objetivo&&!plan.lugar&&DE_VEHICULOS.has(hilo.plan.objetivo?.servicio??'')){const input={...hilo.plan.input,lugar:hilo.lugar?.etiqueta??''};return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...hilo.plan,lugar:hilo.lugar}};}
   if(QUE_TENGA.test(t)){const input=hilo.plan.input;return {idioma,via:'herramienta',tool:'buscar_opciones',input:{...input,lugar:hilo.lugar?.etiqueta??'',detalle:'sí'},confianza:'alta',plan:{...hilo.plan,lugar:hilo.lugar}};}
   const pueblo=plan.lugar||plan.objetivo?null:lugarDe(Y_EN.exec(t)?.[1]??'');
   if(pueblo){const input={...hilo.plan.input,lugar:pueblo.etiqueta};return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...hilo.plan,input,lugar:pueblo}};}
@@ -194,7 +229,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
   if(tablero&&tablero.tool!=='buscar_opciones'){const input={...tablero.input,lugar:plan.lugar.etiqueta};return {idioma,via:'herramienta',tool:tablero.tool,input,confianza:'alta',plan:{...tablero,input,lugar:plan.lugar}};}
  }
  // A short answer («Heredia», «para hoy») goes with what the person asked before.
- if(o.anterior&&text.length<60&&!temaFijo(o.anterior)){
+ if(o.anterior&&text.length<60&&!temaFijo(o.anterior)&&!flujoDe(o.anterior)){
   const junto=planConAnterior(text,o.anterior,idioma);
   if(junto.aporta&&junto.plan.confianza==='alta')return {idioma,via:'herramienta',tool:junto.plan.tool,input:junto.plan.input,confianza:'alta',plan:junto.plan};
  }

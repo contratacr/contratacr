@@ -88,6 +88,8 @@ test('shared download anchor always remains useful, including after dismissing t
   await expect(section.getByRole('heading',{name:'Descargue la app de ContrataCR'})).toBeVisible();
   await expect(section.getByTestId('app-download-artwork')).toHaveAttribute('src','/stores/app-workshop-desktop-inicio-20261223.webp');
   await expect(section).toBeInViewport();
+  // The QR lives only in the header's «Descargar app» window (owner 2026-12-24).
+  await expect(section.locator('img[src*="download-app-qr"]')).toHaveCount(0);
   await expect(page.getByTestId('app-store-footer-links')).toBeVisible();
   if (process.env.DOWNLOAD_DESIGN_EVIDENCE) {
    mkdirSync(process.env.DOWNLOAD_DESIGN_EVIDENCE,{recursive:true});

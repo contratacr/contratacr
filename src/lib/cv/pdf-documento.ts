@@ -12,6 +12,8 @@ import { maquetar, nuevoDocumento, type Maqueta } from "./maquetar";
  */
 
 function dibujar(doc: JsPdf, m: Maqueta) {
+  // Raw PDF operator; jsPDF has it but does not type it.
+  const escribir = (operador: string) => (doc.internal as unknown as { write: (s: string) => void }).write(operador);
   m.paginas.forEach((ops, i) => {
     if (i) doc.addPage([m.ancho, m.alto], "portrait");
     for (const op of ops) {
@@ -38,8 +40,11 @@ function dibujar(doc: JsPdf, m: Maqueta) {
           doc.setFont(op.fuente, op.negrita ? "bold" : "normal");
           doc.setFontSize(op.tam);
           doc.setTextColor(...op.color);
+          // Justified line: the PDF's own word spacing, so the words stay together in one text (what a job filter reads).
+          if (op.entre) escribir(`${op.entre.toFixed(3)} Tw`);
           if (op.url) doc.textWithLink(op.s, op.x, op.y, { url: op.url });
           else doc.text(op.s, op.x, op.y);
+          if (op.entre) escribir("0 Tw");
           break;
       }
     }

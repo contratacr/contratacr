@@ -1,3 +1,4 @@
+import {tarjetaSocial} from '@/lib/seo/imagen-social';
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
@@ -37,7 +38,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
  const {locale}=await params,en=locale==='en';
  const title=en?'Review guidelines':'Pautas de las reseñas';
  const description=en?'Who can review a business on ContrataCR, what a review must contain, what the business can do and how reports are handled.':'Quién puede reseñar un negocio en ContrataCR, qué debe tener una reseña, qué puede hacer el negocio y cómo se revisan los reportes.';
- return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,'/pautas-de-resenas'),openGraph:{title,description,type:'article'}};
+ return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,'/pautas-de-resenas'),...tarjetaSocial(locale,title,description)};
 }
 export default async function ReviewGuidelinesPage({params}:{params:Promise<{locale:string}>}){
  if(!DIR_ENABLED)notFound();

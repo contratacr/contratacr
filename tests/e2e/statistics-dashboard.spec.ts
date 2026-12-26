@@ -8,7 +8,7 @@ test("shows only the profile when the account has no publications", async ({ pag
   await page.route("**/api/dashboard/activity?days=*", route => route.fulfill({
     status: 200,
     contentType: "application/json",
-    body: JSON.stringify({ profile, projects: [], jobs: [], offers: [] }),
+    body: JSON.stringify({ profile, projects: [], jobs: [], offers: [], app: { requests: 6, conversations: 14, proposalsSent: 9, proposalsAccepted: 2, reviews: 17 } }),
   }));
   await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
   await page.goto("/dashboard/profesional?tab=statistics");
@@ -16,6 +16,13 @@ test("shows only the profile when the account has no publications", async ({ pag
   await expect(panel.getByRole("heading", { name: "Su perfil" })).toBeVisible();
   await expect(panel.getByText("Visitas al perfil")).toBeVisible();
   await expect(panel.getByText("128", { exact: true })).toBeVisible();
+  // What happens inside the app comes first (owner 2026-12-24); a tap is called a tap, and nothing says a job was done.
+  await expect(panel.getByRole("heading", { name: "En ContrataCR" })).toBeVisible();
+  for (const [name, value] of [["Solicitudes de cotización recibidas", "6"], ["Conversaciones nuevas en Mensajes", "14"], ["Propuestas enviadas", "9"], ["Propuestas aceptadas", "2"], ["Reseñas en total", "17"]]) {
+    await expect(panel.getByTestId("statistics-in-app").locator("div").filter({ hasText: name }).getByText(value, { exact: true })).toBeVisible();
+  }
+  await expect(panel.getByText("Toques en WhatsApp", { exact: true })).toBeVisible();
+  await expect(panel).not.toContainText(/clics|completad/i);
   await expect(panel.locator("[data-status-filter-tabs]")).toHaveCount(0);
   await expect(panel.getByText("Vista previa · datos de ejemplo")).toHaveCount(0);
 });
@@ -28,7 +35,7 @@ test("filters only categories with publications and changes period", async ({ pa
       contentType: "application/json",
       body: JSON.stringify({
         profile: days === "7" ? { views: 31, whatsapp: 3, calls: 1 } : days === "0" ? { views: 290, whatsapp: 34, calls: 9 } : profile,
-        projects: [{ id: "a1000000-0000-4000-8000-000000000001", title: "Remodelación de cocina", views: 76, whatsapp: 8 }],
+        projects: [{ id: "a1000000-0000-4000-8000-000000000001", title: "Remodelación de cocina", views: 76, whatsapp: 8, proposals: 5 }],
         jobs: [],
         offers: [{ id: "a2000000-0000-4000-8000-000000000002", title: "Mantenimiento de aire acondicionado", views: 92, whatsapp: 11 }],
       }),
@@ -76,6 +83,7 @@ test("activity endpoint requires an account and returns only owned publication g
   expect(Array.isArray(result.body.projects)).toBe(true);
   expect(Array.isArray(result.body.jobs)).toBe(true);
   expect(Array.isArray(result.body.offers)).toBe(true);
+  expect(result.body).toHaveProperty("app.conversations");
   await resetAuth(page);
   expect((await apiJson(page, "/api/dashboard/activity?days=30")).status).toBe(401);
 });

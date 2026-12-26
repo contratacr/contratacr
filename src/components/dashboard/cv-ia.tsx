@@ -122,7 +122,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
     // La empresa del empleo manda mientras el anuncio sea el que llegó de allí.
     const delEmpleo = !!ofertaInicial?.texto && oferta === ofertaInicial.texto.slice(0, MAX_OFERTA);
     const empresa = (delEmpleo ? ofertaInicial?.empresa?.trim() : "") || empresaDeLaOferta(oferta);
-    setNombre([cv.titular.trim() || (en ? "Resume" : "Currículum"), empresa].filter(Boolean).join(" — ") + (empresa ? "" : en ? " (tailored)" : " (adaptado)"));
+    setNombre([cv.titular.trim() || (en ? "Resume" : "CV"), empresa].filter(Boolean).join(" — ") + (empresa ? "" : en ? " (tailored)" : " (adaptado)"));
     setComoNuevo(puedeCrear);
   };
   const aplicar = () => {
@@ -243,7 +243,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
                 <legend className="sr-only">{en ? "Where to apply" : "Dónde aplicar"}</legend>
                 <label className={cn("flex items-start gap-2 text-[13px] text-[#162543]", !puedeCrear && "opacity-50")}>
                   <input type="radio" name="cv-ia-como" className="mt-1 accent-[#009FD9]" checked={comoNuevo && puedeCrear} disabled={!puedeCrear} onChange={() => setComoNuevo(true)} />
-                  <span>{en ? "Save as a new resume (this one stays as it is)" : "Guardar como un CV nuevo (este queda igual)"}{!puedeCrear && <span className="block text-[12px] text-[#667085]">{en ? "You have the maximum number of resumes." : "Ya tiene el máximo de currículums."}</span>}</span>
+                  <span>{en ? "Save as a new resume (this one stays as it is)" : "Guardar como un CV nuevo (este queda igual)"}{!puedeCrear && <span className="block text-[12px] text-[#667085]">{en ? "You have the maximum number of resumes." : "Ya tiene el máximo de CV."}</span>}</span>
                 </label>
                 {comoNuevo && puedeCrear && <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} aria-label={en ? "Name of the new resume" : "Nombre del CV nuevo"} className={cn(campo, "ml-6 w-[calc(100%-1.5rem)] py-2 text-[14px]")} />}
                 <label className="flex items-start gap-2 text-[13px] text-[#162543]">

@@ -259,7 +259,7 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
           <button type="button" data-quick-nav-back aria-label={floating.back ?? "Volver"}
             onClick={() => volverDeLosResultados(esPantallaDeResultados, () => router.push("/"))}
             className="ccr-boton-tactil grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
-            <ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />
+            <ArrowLeft className="h-6 w-6" strokeWidth={2.5} aria-hidden />
           </button>
         ) : (
           <button type="button" data-quick-nav-menu onClick={(e) => toggleBrandMenu(e.currentTarget)} aria-label={t("menu")}

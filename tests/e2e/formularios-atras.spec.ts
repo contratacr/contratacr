@@ -47,7 +47,10 @@ test('Solicitar cotización: un paso por atrás y ninguna entrada de más al cer
       await page.locator('[data-cotizacion-siguiente]').click(); await paso(k + 1);
     }
   };
-  await boton.click(); await paso(1); await hasta(3);
+  await boton.click(); await paso(1);
+  // Coming from the search of a service, the service is not asked again (owner, 2026-12-24).
+  await expect(form.locator('[data-cotizacion-servicios]')).toHaveCount(0);
+  await hasta(3);
   await page.locator(enTelefono(page) ? '[data-native-back="modal"]' : '[data-cotizacion-atras]').click(); await paso(2);
   await expect(form.locator('[aria-checked=true]')).toHaveCount(1);
   await hasta(3);
@@ -123,6 +126,8 @@ test('/cotizar: salir sin guardar vuelve a la página anterior y no deja el form
 
 // QA 2026-12-23: en el editor de cotización «atrás» salía de la página desde cualquier paso. Ahora cada paso es una entrada.
 test('/cotizar: atrás sube un paso; desde el primero pregunta y sale en un solo paso', async ({ page }) => {
+  // WebKit skips an entry added without a tap (cerrar-con-atras.ts), and here nothing is tapped before.
+  test.skip(test.info().project.name.startsWith('webkit'), 'On iPhone the entry waits for the first tap.');
   await empezar(page);
   await ir(page, '/solicitudes');
   await ir(page, '/cotizar');
@@ -133,12 +138,15 @@ test('/cotizar: atrás sube un paso; desde el primero pregunta y sale en un solo
   await ventana.locator('input[aria-required]').filter({ visible: true }).first().fill('Ana Prueba');
   await ventana.locator('[data-pasos-siguiente]').click();
   await expect(paso).toHaveAttribute('data-form-paso', 'trabajo'); await expect.poll(() => profundidad(page)).toBe(2);
+  // Chrome left the steps with no height after the first one.
+  await expect(ventana.locator('[data-pasos-texto]')).toBeVisible();
   await atras(page);
   await expect(paso).toHaveAttribute('data-form-paso', 'cliente'); expect(ruta(page)).toBe('/cotizar');
   await expect(ventana.locator('input[aria-required]').filter({ visible: true }).first()).toHaveValue('Ana Prueba');
   // «adelante» vuelve al paso que se dejó.
   await adelante(page); await expect(paso).toHaveAttribute('data-form-paso', 'trabajo');
-  await ventana.locator('[data-pasos-atras]').click();
+  // On a phone the arrow of the header is the form's own «Atrás».
+  await ((page.viewportSize()?.width ?? 0) < 640 ? ventana.getByRole('button', { name: 'Cerrar' }) : ventana.locator('[data-pasos-atras]')).click();
   await expect(paso).toHaveAttribute('data-form-paso', 'cliente'); await expect.poll(() => profundidad(page)).toBe(1);
   // Desde el primer paso, con algo escrito: pregunta. «Seguir editando» deja todo como estaba.
   await atras(page); await page.getByRole('button', { name: 'Seguir editando' }).click();
@@ -261,6 +269,8 @@ test('Enviar propuesta: un paso por atrás, editar vuelve a la revisión y lo es
   const pro = await createDisposableAccount({ prefix: 'atras-pro', professional: true });
   let id = '';
   try {
+    // A disposable professional is created suspended, and a suspended account cannot send proposals.
+    await db.from('professionals').update({ is_banned: false }).eq('id', pro.professionalId!).throwOnError();
     id = (await db.from('projects').insert({ client_id: client.id, title: 'Reparar una fuga', description: 'Una fuga en el baño.', category_id: 'plomeria', status: 'open', contact_mode: 'proposals', allow_direct_contact: true }).select('id').single().throwOnError()).data!.id;
     await loginAs(page, pro.email, pro.password);
     await empezar(page);

@@ -111,6 +111,14 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/direct-chat\/voz(?:\/|$)/, owner: "chat-notas-de-voz.spec.ts" },
   // Multivertical directory (local Pro): search/facets, place report, claims (mock OTP), contacts and reviews,
   // listing inventory and photos, restaurant menu.
+  // Realtime channel permission (docs/infra/tiempo-real-do.md): who may listen is covered by tests/direct-chat/tiempo-real-do.test.mjs.
+  { match: /^\/api\/tiempo-real$/, owner: "shared-channel.spec.ts" },
+  // Approved insurers for the search filters and the profile form (docs/infra/areas-d1.md; tests/direct-chat/areas-d1.test.mjs).
+  { match: /^\/api\/aseguradoras$/, owner: "otros-valores.spec.ts" },
+  // Files in R2 (docs/infra/archivos-r2.md): who may read each one is covered by tests/direct-chat/archivos-r2.test.mjs.
+  { match: /^\/api\/archivos\/chat$/, owner: "direct-chat.spec.ts" },
+  { match: /^\/api\/(?:archivos\/soporte|support\/guest\/\[id\]\/archivo)$/, owner: "support-guest-access.spec.ts" },
+  { match: /^\/logos-negocio\/\[\.\.\.ruta\]$/, owner: "pro-dir-photos.spec.ts" },
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
   { match: /^\/api\/(?:fotos-lugar\/\[id\]|lugar\/\[slug\]\/fotos)$/, owner: "pro-dir-photos.spec.ts" },
   // «Vista de la calle» (Mapillary, 2026-11-27; off in the UI since the owner's «fotos de los negocios o nada»): the image redirect
@@ -448,11 +456,12 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/(?:check-availability|professionals|buscar)(?:\/|$)/, owner: "search-results.spec.ts" },
   { match: /^\/api\/professional-cv$/, owner: "professional-cv-runtime.spec.ts" },
   { match: /^\/api\/cv\/ai\/(?:adaptar|mejorar|carta|crear)$/, owner: "cv-ia-runtime.spec.ts" },
-  { match: /^\/api\/cv\/documento\/\[id\]$/, owner: "asistente-documentos.spec.ts" },
+  { match: /^\/api\/cv\/documento(?:\/\[id\])?$/, owner: "asistente-documentos.spec.ts" },
   { match: /^\/\[locale\]\/profesionales\/\[slug\]\/cv$/, owner: "professional-cv-runtime.spec.ts" },
   { match: /^\/api\/analytics\/professional-ready$/, owner: "meta-growth-runtime.spec.ts" },
   { match: /^\/api\/(?:analytics|attribution|translate|client-error)(?:\/|$)/, owner: "product-contract.spec.ts" },
   { match: /^\/api\/health$/, owner: "health.spec.ts" },
+  { match: /^\/api\/(?:notifications|saved|me\/(?:profile|professional|actor-photos))$/, owner: "mis-datos-por-el-servidor.spec.ts" },
 ];
 
 function ownership(route: string, rules: OwnershipRule[]) {

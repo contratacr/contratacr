@@ -137,6 +137,25 @@ test("off by default; an error or a slow copy goes on to the database and rests"
   assert.equal(await app.profileCopy("a"), null); assert.equal(asked, 1, "rests after a failure");
   delete process.env.PROFESSIONALS_D1_READ;
 });
+test("how many professionals there are by trade and province: the same count from the copy as from the database", async () => {
+  const rows = [
+    profile(1), profile(2, { professions: ["pintura", "taller"], verification_status: "verified", coverage_provincias: ["al", "sj"] }), profile(3, { professions: [], category_id: "taller", coverage_country: true }, {}, { provincia_id: null }),
+    profile(4, { professions: null, category_id: null, coverage_provincias: null }), profile(5, { professions: ["pintura", "pintura"], coverage_provincias: ["li"] }, {}, { provincia_id: "li" }), profile(6, { professions: ["otro"], coverage_country: null, coverage_provincias: [] }, {}, { provincia_id: null }),
+  ];
+  // The database answers those same profiles and one of a closed account, which the copy never has.
+  const data = [...rows, profile(7)].map(({ p, k }, i) => ({ category_id: p.category_id, professions: p.professions, provincia_id: k.provincia_id, coverage_provincias: p.coverage_provincias ?? null, coverage_country: p.coverage_country, verification_status: p.verification_status, is_banned: false, profiles: { is_disabled: i === 6 } }));
+  let asked = 0; globalThis.__copyDb = await filled(rows); globalThis.__from = () => { asked++; const q = { select: () => q, eq: () => q, neq: () => q, then: (ok) => ok({ data, error: null }) }; return q; };
+  const stubs = { "server-only": "", "@/lib/directory/d1": "export const directoryDatabase=async()=>globalThis.__copyDb;", "@/lib/supabase/admin": "export const createAdminClient=()=>({from:()=>globalThis.__from()});", "@/lib/edge-cache/clean-cache": "export const cleanCache=(f)=>f;" };
+  const load = () => bundle("export * from './src/lib/queries/supply';", [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(stubs, a.path) ? { path: a.path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stubs[a.path] })); } }]);
+  const set = (k, v) => globalThis.__copyDb.prepare("update pro_state set v=?1 where k=?2").bind(v, k).run();
+  delete process.env.PROFESSIONALS_D1_READ; process.env.NEXT_PUBLIC_SUPABASE_URL = "https://db.test"; await set("fresh_at", String(Date.now()));
+  const app = await load(), want = await app.getSupplyCounts();
+  assert.deepEqual([want.total, want.verified, want.byCategory.pintura, want.byCategoryProvince["taller|li"], want.byCategoryProvince["pintura|al"]], [6, 1, 4, 1, 1]); assert.equal(asked, 1);
+  process.env.PROFESSIONALS_D1_READ = "1";
+  assert.deepEqual(await app.getSupplyCounts(), want); assert.equal(asked, 1, "the database was not asked");
+  await set("fresh_at", "1"); assert.deepEqual(await app.getSupplyCounts(), want); assert.equal(asked, 2, "an old copy: the database");
+  for (const k of ["PROFESSIONALS_D1_READ", "NEXT_PUBLIC_SUPABASE_URL"]) delete process.env[k];
+});
 test("the deploy adds the switches off unless each one is 1", () => {
   const file = join(mkdtempSync(join(tmpdir(), "d1-")), "wrangler.jsonc"), run = (env) => { writeFileSync(file, '{\n "vars": {"A":"1"},\n "d1_databases": []\n}'); execFileSync(process.execPath, ["scripts/cloudflare/directory-d1-binding.mjs", file], { env: { PATH: process.env.PATH, ...env }, stdio: "pipe" }); return readFileSync(file, "utf8"); };
   const base = { DIRECTORY_D1_DATABASE_ID: "11111111-1111-1111-1111-111111111111", DIRECTORY_D1_DATABASE_NAME: "copia-de-prueba" };

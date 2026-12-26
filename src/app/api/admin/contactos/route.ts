@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatFullPersonName } from "@/lib/display-name";
+import { readArea } from "@/lib/data-d1";
 
 /**
  * GET /api/admin/contactos — quién está recibiendo contactos y quién no.
@@ -31,7 +32,7 @@ type Db = ReturnType<typeof createAdminClient>;
 async function cargarContactos(db: Db, desde: string | null) {
   const filas: Array<ContactEvent & { professional_id: string; visitor_hash: string; category_id: string | null }> = [];
   for (let inicio = 0; ; inicio += TAMANO_PAGINA) {
-    let consulta = db.from("interaction_events")
+    let consulta = readArea("actividad", db).from("interaction_events")
       .select("professional_id, visitor_hash, created_at, category_id, event_type, viewer_user_id, source, metadata")
       .in("event_type", CONTACTO)
       .order("created_at", { ascending: true })
@@ -48,7 +49,7 @@ async function cargarContactos(db: Db, desde: string | null) {
 async function cargarVistas(db: Db, desde: string | null, segmento: ContactSegment) {
   const filas: Array<ContactEvent & { professional_id: string; visitor_hash: string }> = [];
   for (let inicio = 0; ; inicio += TAMANO_PAGINA) {
-    let consulta = db.from("interaction_events")
+    let consulta = readArea("actividad", db).from("interaction_events")
       .select("professional_id, visitor_hash, viewer_user_id, created_at, event_type, source, metadata")
       .eq("event_type", segmento === "jobs" ? "job_view" : "profile_view")
       .order("created_at", { ascending: true })

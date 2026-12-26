@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption,selectMenuChoose,selectMenuOptionText,elegir,esperarElegido} from './helpers';
 
 const origin='http://127.0.0.1:3185',api='/api/pro/lead-inboxes',leadApi='/api/pro/lead-center';
 const plusDays=(iso:string,days:number)=>new Date(Date.parse(iso+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
@@ -38,10 +38,10 @@ const goodRows=[['Carla Nueva','carla@example.test','','Pintura','Interiores','R
 const badRows=[...goodRows,['','x@example.test','','Algo','','','',''],['Malo','no-es-correo','','Techo','','','',''],['Carla bis','carla@example.test','','Otro','','','',''],['Canal raro','raro@example.test','','Jardín','','Canal inexistente','','']];
 async function rpcGet(context:BrowserContext,actor:string,params:Record<string,string>){const response=await context.request.get(origin+api+'?'+new URLSearchParams(params),{headers:{'X-Pro-Expected-Actor':actor},timeout:45000});return{status:response.status(),body:await response.json().catch(()=>null)};}
 async function rpcPost(context:BrowserContext,actor:string,data:unknown,headers:Record<string,string>={}){const response=await context.request.post(origin+api,{headers:{Origin:origin,'X-Pro-Expected-Actor':actor,...headers},data,timeout:60000});return{status:response.status(),body:await response.json().catch(()=>null)};}
-const desktop=(page:Page)=>(page.viewportSize()?.width??0)>=1024;
-async function inboxCount(page:Page,value:string){if(desktop(page))return (await page.locator(`[data-lead-inbox="${value}"] [data-lead-inbox-count]`).textContent())?.trim();const text=await page.locator(`select[data-lead-inbox-select] option[value="${value}"]`).textContent();return text?.match(/\((\d+|…)\)$/)?.[1];}
+// 2026-12-26: the inbox is ONE shared select at every width (no side column); each option ends with its count.
+async function inboxCount(page:Page,value:string){const text=await selectMenuOptionText(page,'lead-inbox',value);return text?.trim().match(/\((\d+|…)\)$/)?.[1];}
 async function expectCount(page:Page,value:string,n:number){await expect.poll(()=>inboxCount(page,value),{timeout:45000}).toBe(String(n));}
-async function chooseInbox(page:Page,value:string){if(desktop(page))await page.locator(`[data-lead-inbox="${value}"]`).click();else await page.locator('select[data-lead-inbox-select]').selectOption(value);}
+async function chooseInbox(page:Page,value:string){await selectMenuChoose(page,'lead-inbox',value);await expect(page.locator('[data-lead-inboxes]')).toHaveAttribute('data-lead-inbox-current',value);}
 // Environment-only recovery: the product's own Retry for its temporary Pro verification error (at most 3 clicks).
 async function openLeads(page:Page,language:'es'|'en'){const en=language==='en';await gotoOK(page,`/${language}/dashboard/pro?tab=pro_leads`);const temporary=page.locator('main').getByRole('alert').filter({hasText:en?/^Could not verify Pro access\. Your data is preserved\.$/:/^No se pudo comprobar el acceso a Pro\. Sus datos se conservan\.$/}),ready=page.locator('[data-lead-inbox-layout]');
  for(let attempt=0;attempt<3;attempt++){await expect.poll(async()=>await ready.isVisible()||await temporary.isVisible(),{timeout:45000}).toBe(true);if(!await temporary.isVisible())break;await page.locator('main').getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();await expect.poll(async()=>await ready.isVisible()||!await temporary.isVisible(),{timeout:20000}).toBe(true).catch(()=>{});}await expect(ready).toBeVisible({timeout:45000});}
@@ -170,21 +170,21 @@ for(const language of ['es','en'] as const){
    await page.reload();await expectCount(page,'snoozed',0);await expectCount(page,'active',3);await expect(paint).toHaveCount(1);
    // Combined filters: search + service + period; counters follow.
    await leads.getByLabel(en?'Search leads':'Buscar solicitudes',{exact:true}).fill('Pintura');await expect(leads.locator('[data-pro-lead]')).toHaveCount(1);await expectCount(page,'active',1);
-   await leads.getByLabel(en?'Search leads':'Buscar solicitudes',{exact:true}).fill('');await leads.getByLabel(en?'Service type':'Tipo de servicio',{exact:true}).selectOption('Techos');await expect(leads.locator('[data-pro-lead]')).toHaveCount(1);await expect(leads.locator(`[data-pro-lead="${f.roof}"]`)).toHaveCount(1);await expectCount(page,'active',1);
+   await leads.getByLabel(en?'Search leads':'Buscar solicitudes',{exact:true}).fill('');await selectMenuChoose(leads,'lead-service-filter','Techos');await expect(leads.locator('[data-pro-lead]')).toHaveCount(1);await expect(leads.locator(`[data-pro-lead="${f.roof}"]`)).toHaveCount(1);await expectCount(page,'active',1);
    await leads.getByLabel(en?'Received from':'Recibidas desde',{exact:true}).fill(plusDays(f.day,1));await expect(leads.getByText(en?'No leads in this view.':'No hay solicitudes en esta vista.',{exact:true})).toBeVisible();await expectCount(page,'active',0);
    await shot(page,info,'filters-empty');
    await leads.getByRole('button',{name:en?'Clear filters':'Quitar filtros',exact:true}).click();await expectCount(page,'active',3);await expect(leads.locator('[data-pro-lead]')).toHaveCount(3);
    // Inline stage change from the list with an optimistic conflict (409), then a clean save.
    const roof=leads.locator(`[data-pro-lead="${f.roof}"]`),select=roof.getByLabel(en?'Lead stage':'Etapa de la solicitud',{exact:true});
-   await select.selectOption('connected');
+   await elegir(select,'connected');
    const record=(await f.db.from('pro_lead_center_records').select('revision').eq('owner_id',f.owner.id).eq('kind','manual').eq('id',f.roof).single().throwOnError()).data!;
    expect((await page.context().request.post(origin+leadApi,{headers:{Origin:origin,'X-Pro-Expected-Actor':f.owner.id},data:{action:'set_stage',actionId:crypto.randomUUID(),kind:'manual',id:f.roof,revision:record.revision,catalogRevision:0,stageId:'followed_up'}})).status()).toBe(200);
    await roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true}).click();
    await expect(leads.getByRole('alert').filter({hasText:en?'The lead changed. Keep your draft, refresh and review it.':'La solicitud cambió. Conserve el borrador, actualice y revíselo.'}).first()).toBeVisible({timeout:60000});
    await leads.getByRole('button',{name:en?'Review draft':'Revisar borrador',exact:true}).click();await expect(leads.locator('[data-lead-center-recovery]')).toHaveCount(0);
-   await page.reload();await expect(select).toHaveValue('followed_up');await expectCount(page,'stage:followed_up',1);
-   await select.selectOption('connected');await roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true}).click();await expect(roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true})).toHaveCount(0,{timeout:45000});await expect(leads.locator('[data-lead-center-recovery]')).toHaveCount(0);await expect(select).toBeEnabled();await expect(select).toHaveValue('connected');
-   await page.reload();await expect(select).toHaveValue('connected');await expectCount(page,'stage:connected',1);await expectCount(page,'stage:followed_up',0);
+   await page.reload();await esperarElegido(select,'followed_up');await expectCount(page,'stage:followed_up',1);
+   await elegir(select,'connected');await roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true}).click();await expect(roof.getByRole('button',{name:en?'Save stage':'Guardar etapa',exact:true})).toHaveCount(0,{timeout:45000});await expect(leads.locator('[data-lead-center-recovery]')).toHaveCount(0);await expect(select).toBeEnabled();await esperarElegido(select,'connected');
+   await page.reload();await esperarElegido(select,'connected');await expectCount(page,'stage:connected',1);await expectCount(page,'stage:followed_up',0);
    await chooseInbox(page,'stage:connected');await expect(leads.locator('[data-pro-lead]')).toHaveCount(1);
    await shot(page,info,'stage-inbox');await expectNoHorizontalOverflow(page);
    expect(errors).toEqual([]);

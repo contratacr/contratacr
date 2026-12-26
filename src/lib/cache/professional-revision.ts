@@ -1,6 +1,7 @@
 import { usesLocalProNodeCache } from "@/lib/cache/local-pro-runtime";
 import { cache } from "react";
 import { revalidateTag } from "next/cache";
+import { refreshAreas } from "@/lib/data-d1";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 
 type Bucket = { get(key: string): Promise<{ text(): Promise<string> } | null>; put(key: string, value: string): Promise<unknown> };
@@ -31,6 +32,8 @@ export async function invalidateProfessionalCache() {
   // The copy of the profiles first (off by default, docs/infra/profesionales-d1.md): the lists made after the new revision
   // already read it. Never throws.
   if (process.env.PROFESSIONALS_D1_SYNC === "1") await (await import("@/lib/professionals/d1")).refreshProfessionalsCopy();
+  // Their addresses, too (off by default, docs/infra/enlaces-d1.md). Never throws.
+  await refreshAreas("enlaces");
   const r2 = await bucket();
   if (r2) await withPromiseTimeout(r2.put(key(), crypto.randomUUID()), 3000);
   else revalidateTag("public-professionals", { expire: 0 });

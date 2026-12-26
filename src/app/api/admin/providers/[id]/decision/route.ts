@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { syncOfficialProfileName } from "@/lib/verification/profile-name";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { NextResponse } from "next/server";
@@ -147,11 +148,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     reason: decisionReason,
   });
 
-  await db
+  await writeArea("soporte", () => db
     .from("support_tickets")
     .update({ status: "resolved", resolved_at: now })
     .eq("professional_id", id)
-    .in("status", ["open", "in_progress"]);
+    .in("status", ["open", "in_progress"]));
 
   if (fromStatus === "under_appeal") {
     await db

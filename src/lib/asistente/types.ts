@@ -26,10 +26,16 @@ export type ToolParameters={type:'object';properties:Record<string,{type:'string
 export type AssistantUser={id:string;isProfessional:boolean;isAdminPro:boolean};
 export type ToolContext={
  locale:'es'|'en';
+ /** Language of the app where the chat is open: a document starts in it. Without it, `locale`. */
+ idiomaApp?:'es'|'en';
  /** null = visitante sin sesión. */
  user:AssistantUser|null;
  /** Fecha de Costa Rica (crToday de src/lib/pro/assistant/core.ts). */
  today:{date:string;weekday:string};
+ /** What the person said in the turns before this one: a price is of the job they told, not of another (round 50). */
+ contado?:string;
+ /** This message as it was written: «by the hour» is asked of the price even when no job is named in it. */
+ pregunta?:string;
  /** Petición original (rate limits, cookies) cuando la herramienta corre en una ruta. */
  req?:Request;
  /** One model call with the flow's own instructions, under the daily limit; null = no model, limit reached or an answer that
@@ -72,6 +78,8 @@ export type EstadoDeFlujo={
  hecho?:boolean;
  /** What preparar() was run with, and the fields it wrote. */
  preparado?:{huella:string;claves:string[]};
+ /** The document as it was before the last change made on its summary: «déjelo como estaba». */
+ anterior?:Record<string,unknown>;
 };
 /** What a question of a flow needs on screen besides its text. */
 export type PedidoDeFlujo={estado:EstadoDeFlujo;subida?:{campo:string;tipo:'solicitud'|'promocion';max:number};/** What the assistant does with the answer, said only while it is really taking long. */trabajando?:string};
@@ -82,7 +90,7 @@ export type Chip={label:string;text:string};
 
 export type CardField={label:string;value:string};
 /** Tarjeta «Confirmar»: lo que la persona revisa. `input` vuelve tal cual a apply() y se valida de nuevo. */
-export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string;/** Nothing is missing but the session: the button signs the person in and the draft waits. */pideSesion?:boolean;flujo?:EstadoDeFlujo;trabajando?:string};
+export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string;/** Nothing is missing but the session: the button signs the person in and the draft waits. */pideSesion?:boolean;flujo?:EstadoDeFlujo;trabajando?:string;/** What can be tapped under the summary («En inglés»): each is sent as a message. */chips?:Chip[]};
 
 export type ToolResult=
  |{kind:'answer';/** The need this answer was about, said in one line: the chat sends it back as what the person asked. */hilo?:string;text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[];/** 3 at most: what the button says and the whole message it sends. */followUps?:Seguimiento[];/** What this answer covered (seguimientos.ts): it is not offered again. */hecho?:string[];/** The search behind this list and the one it talked about (memoria.ts): the chat sends them back. */busqueda?:Busqueda;foco?:string}

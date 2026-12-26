@@ -19,7 +19,6 @@ import { useSiteFeatures } from "@/components/site-features";
 import { CategoryGroupPicker, type CategoryPickerGroup } from "@/components/ui/category-group-picker";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 import { anyVideoConsultCategory, getAllCategories, getCategoryLabel, normalizeText } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { TAX_INCLUDED_SUFFIX, formatServicePrice, splitPricingLabel, unidadParaCategoria, unidadesDeTarifa, type PricingType } from "@/lib/pricing";
@@ -38,6 +37,7 @@ import { PIE_VENTANA_BASE } from "@/components/ui/acciones-al-pie";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { FilaInterruptor } from "@/components/ui/fila-interruptor";
 import { MAX_PROFILE_CATEGORIES, canAddCategory, categoriesChangeAllowed } from "@/lib/profile-categories-limit";
+import { saveMyProfessional } from "@/lib/session/my-account";
 
 export type ProService = {
   id: string;
@@ -203,7 +203,6 @@ export function ServicesEditor({
   const openedRequest = useRef<string | null>(null);
   const t = useTranslations("servicesEditor");
   const tSub = useTranslations("proPanel.subtitles");
-  const tp = useTranslations("categoriesPage");
   const seedProfessions =
     initialProfessions.length > 0
       ? initialProfessions
@@ -319,7 +318,6 @@ export function ServicesEditor({
     }
     setFormError(null);
     setSaving(true);
-    const supabase = createClient();
     const supportsVideoConsult = anyVideoConsultCategory(nextProfessions);
     const update: Record<string, unknown> = {
       professions: nextProfessions,
@@ -333,10 +331,7 @@ export function ServicesEditor({
       update.coverage_country = false;
     }
     try {
-      const { error } = await supabase
-        .from("professionals")
-        .update(update)
-        .eq("id", professionalId);
+      const { error } = await saveMyProfessional(professionalId, update);
       if (error) throw error;
       savedProfessionsRef.current = nextProfessions;
 
@@ -1178,8 +1173,8 @@ export function ServicesEditor({
                 forOffering
                 variante="boton"
                 prominent
-                rowTitle={tp("notListed")}
-                notListedLabel={tp("suggestCta")}
+                rowTitle={t("suggestHeading")}
+                notListedLabel={t("suggestCategory")}
                 placeholder={t("suggestNamePlaceholder")}
                 sendLabel={t("suggestSend")}
                 sendingLabel={t("suggestSending")}

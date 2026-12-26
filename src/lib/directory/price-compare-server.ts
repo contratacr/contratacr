@@ -1,5 +1,6 @@
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {readPrices} from './d1/prices';
 import {basketTotals,normQty,type Basket,type BasketItem,type CompareSort,type ListEntry,type CompareVertical,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOverview,type PriceOverviewItem,type PriceSearchResult} from './price-compare';
 import type {PublicPriceCurrent} from './price-schemas';
 
@@ -119,7 +120,7 @@ export async function priceHistory(item:string,{province=null,vertical=null,days
 
 /** National regulated fuel prices (ARESEP), the same reader as /gasolineras. */
 export async function nationalFuelPrices():Promise<PublicPriceCurrent|null>{
- const r=await createAdminClient().rpc('public_price_current',{p_place_slug:null,p_item_slug:null});
+ const r=await readPrices(createAdminClient()).rpc('public_price_current',{p_place_slug:null,p_item_slug:null});
  if(r.error){console.error('[precios] fuel failed',(r.error as {code?:string}).code);return null;}
  return r.data as PublicPriceCurrent|null;
 }

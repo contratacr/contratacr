@@ -2,6 +2,7 @@ import { Star, ChevronRight, MapPin } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { searchProfessionals } from "@/lib/queries/professionals";
+import { loweredLast } from "@/lib/contact/no-response";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { loadTopPlaces, type TopPlace, type FeedPlace } from "@/components/directory/app-home-data";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
@@ -63,7 +64,7 @@ async function feedProfessionals(): Promise<ProfessionalCardData[]> {
     // Most reviews first; then everyone else (with a photo first), so the feed never stops at two cards.
     const reviewed = all.filter((p) => p.reviewCount > 0).sort((a, b) => b.reviewCount - a.reviewCount || b.ratingAvg - a.ratingAvg);
     const rest = all.filter((p) => !(p.reviewCount > 0)).sort((a, b) => Number(!!b.avatarUrl) - Number(!!a.avatarUrl));
-    return [...reviewed, ...rest].slice(0, 30);
+    return loweredLast([...reviewed, ...rest]).slice(0, 30);
   } catch {
     return [];
   }

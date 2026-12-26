@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {proCustomerReader} from '@/lib/pro/route-common';
 import {z} from 'zod';
 import {Buffer} from 'node:buffer';
@@ -7,7 +8,7 @@ import {ProDocRejected,proDocRejectedMessage,sniffProDocument} from '@/lib/pro/f
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {decodeDeliveryPhotoBase64} from '@/lib/pro/delivery-photo-base64';
 import {canonicalWorkFileName,sharedFoldersSchema,workFileMutationSchema,workFileSchema,WORK_FILE_MAX_BYTES} from '@/lib/pro/work-files';
@@ -24,9 +25,9 @@ const binarySchema=z.object({objectPath:pathSchema,name:z.string().min(1).max(16
 async function actor(req:Request){
  const user=await safeGetUser(await createClient());if(!user)return{error:fail(401,'Inicie sesión.')};
  const expected=req.headers.get('x-pro-expected-actor');if(expected!==null&&(!z.string().uuid().safeParse(expected).success||expected!==user.id))return{error:fail(403,'La cuenta cambió.')};
- const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled,role').eq('id',user.id).maybeSingle();
+ const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:fail(503,'No se pudo comprobar el acceso.')};
- if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await getApiAdmin())return{error:fail(403,'Sin acceso.')};
+ if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};
  return{user,db};
 }
 async function bounded(req:Request){
@@ -47,7 +48,7 @@ export async function GET(req:Request){
    const access=await a.db.rpc('pro_work_file_download',{p_actor:a.user.id,p_file:id.data});if(access.error)return dbError(access.error);if(!access.data)return fail(404,'Archivo no disponible.');
    const metadata=binarySchema.parse(access.data),extension=proDocExtension(metadata.mimeType);
    if(metadata.objectPath.split('/')[1]!==id.data+extension||canonicalWorkFileName(metadata.name,metadata.mimeType)!==metadata.name)return fail(503,'No se pudo comprobar el archivo.');
-   const download=await a.db.storage.from(bucketName).download(metadata.objectPath);if(download.error||!download.data||download.data.size!==metadata.sizeBytes)return fail(503,'No se pudo abrir el archivo.');
+   const download=await fileBucket(a.db, bucketName).download(metadata.objectPath);if(download.error||!download.data||download.data.size!==metadata.sizeBytes)return fail(503,'No se pudo abrir el archivo.');
    const bytes=new Uint8Array(await download.data.arrayBuffer());if(digest(bytes)!==metadata.sha256)return fail(503,'No se pudo comprobar el archivo.');
    const encoded=encodeURIComponent(metadata.name).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
    return new Response(bytes,{headers:{...headers,'Content-Type':metadata.mimeType,'Content-Length':String(bytes.length),'Content-Disposition':`attachment; filename="file${extension}"; filename*=UTF-8''${encoded}`,'Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'",'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY'}});
@@ -71,7 +72,7 @@ export async function GET(req:Request){
    const access=await a.db.rpc('pro_work_file_folder_client_download',{p_actor:reader,p_request:request.data,p_file:file.data});if(access.error)return dbError(access.error);if(!access.data)return fail(404,'Archivo no disponible.');
    const metadata=binarySchema.extend({displayName:z.string().min(1).max(160)}).strict().parse(access.data),extension=proDocExtension(metadata.mimeType);
    if(metadata.objectPath.split('/')[1]!==file.data+extension||!metadata.displayName.endsWith(extension))return fail(503,'No se pudo comprobar el archivo.');
-   const download=await a.db.storage.from(bucketName).download(metadata.objectPath);if(download.error||!download.data||download.data.size!==metadata.sizeBytes)return fail(503,'No se pudo abrir el archivo.');
+   const download=await fileBucket(a.db, bucketName).download(metadata.objectPath);if(download.error||!download.data||download.data.size!==metadata.sizeBytes)return fail(503,'No se pudo abrir el archivo.');
    const bytes=new Uint8Array(await download.data.arrayBuffer());if(digest(bytes)!==metadata.sha256)return fail(503,'No se pudo comprobar el archivo.');
    const encoded=encodeURIComponent(metadata.displayName).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
    return new Response(bytes,{headers:{...headers,'Content-Type':metadata.mimeType,'Content-Length':String(bytes.length),'Content-Disposition':`attachment; filename="file${extension}"; filename*=UTF-8''${encoded}`,'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY'}});
@@ -107,7 +108,7 @@ export async function POST(req:Request){
   const reservation=z.object({file:workFileSchema,objectPath:pathSchema}).strict().parse(reserved.data),file=reservation.file;
   const expectedPath=a.user.id+'/'+input.fileId+proDocExtension(canonical.mimeType);
   if(reservation.objectPath!==expectedPath||file.id!==input.fileId||file.workId!==input.workId||file.name!==name||file.mimeType!==canonical.mimeType||file.sha256!==sha256||file.sizeBytes!==canonical.bytes.length)return fail(503,'No se pudo comprobar la reserva del archivo.');
-  const bucket=a.db.storage.from(bucketName),uploaded=await bucket.upload(expectedPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
+  const bucket=fileBucket(a.db, bucketName),uploaded=await bucket.upload(expectedPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
   if(uploaded.error&&String((uploaded.error as {statusCode?:string|number}).statusCode)!=='409')return fail(503,'No se pudo completar la subida. Reintente el mismo archivo.');
   // Existing paths are never trusted or overwritten: verify stored canonical bytes.
   const stored=await verifyStoredObject(bucket,expectedPath,canonical.bytes.length,sha256);if(stored==='missing')return fail(503,'No se pudo comprobar la subida.');

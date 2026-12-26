@@ -52,7 +52,7 @@ export async function retireItems(db:Db,staff:string,slugs:string[]){
  for(const slug of slugs){
   const item=await db.from('price_items').select('id').eq('slug',slug).maybeSingle();if(!item.data)continue;
   const obs=await db.from('price_observations').select('id').eq('item_id',item.data.id).in('moderation_status',['pending','published']);
-  for(const o of obs.data??[]){const r=await db.rpc('price_observation_moderate',{p_actor:staff,p_input:{actionId:uid(),observationId:o.id,decision:'reject',note:'E2E cleanup'}});if(r.error&&r.error.code!=='40001')failures.push(`${o.id}: ${r.error.message}`);}
+  for(const o of obs.data??[]){const r=await db.rpc('price_observation_moderate',{p_actor:staff,p_input:{actionId:uid(),observationId:o.id,decision:'reject',note:'E2E cleanup'}});if(r.error&&!['40001','PT409'].includes(r.error.code))failures.push(`${o.id}: ${r.error.message}`);}
   const off=await db.rpc('price_item_upsert',{p_actor:staff,p_input:{actionId:uid(),slug,active:false}});if(off.error)failures.push(`${slug}: ${off.error.message}`);
  }
  if(failures.length)throw new Error('Could not retire E2E prices: '+failures.join(' | '));

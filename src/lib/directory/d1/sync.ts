@@ -68,6 +68,19 @@ export async function storePlaces(db:D1Database,places:readonly SourcePlace[],ru
 /** Costa Rica hour, for the daily comparison. */
 const hourCR=(now:number)=>new Date(now-6*3_600_000).getUTCHours();
 
+const comparisonDue=(st:Map<string,string>,now:number)=>now-Number(st.get('walk_done_at')??0)>DAY_MS*0.8&&[2,3,4].includes(hourCR(now));
+
+/** The copy is complete, with no page waiting, and only waits for changes: the question of the minute (cron/pending.ts) can speak for it. */
+export async function copyReady(db:D1Database,source:string,now:number):Promise<boolean>{
+ const st=new Map((await db.prepare("select k,v from state union all select 'todo',cast(exists(select 1 from page_todo) as text)").all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
+ return st.get('schema')===D1_SCHEMA&&!!source&&st.get('source')===source&&st.get('complete')==='1'&&st.get('walk_on')!=='1'&&!(Number(st.get('pause_until')??0)>now)&&!comparisonDue(st,now)
+  &&!(st.get('pages')==='1'&&st.get('todo')!=='0');
+}
+/** Nothing changed until `askedAt`. Never earlier than what another run already said. */
+export async function copyQuiet(db:D1Database,askedAt:number):Promise<void>{
+ await db.prepare("update state set v=?1 where k='fresh_at' and cast(v as integer)<cast(?1 as integer)").bind(String(askedAt)).run();
+}
+
 export async function syncDirectoryCopy(db:D1Database,rpc:SourceRpc,source:string,clock:()=>number=Date.now):Promise<SyncReport>{
  const report:SyncReport={ran:false,changes:0,written:0,removed:0,compared:0,complete:false,pages:0};
  const begun=clock(),st=new Map((await db.prepare('select k,v from state').all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
@@ -117,7 +130,7 @@ export async function syncDirectoryCopy(db:D1Database,rpc:SourceRpc,source:strin
   if(done.length)await rpc('dir_sync_changes',{p_done:done,p_limit:1});
   // 2. comparison
   const now=clock();
-  if(caughtUp&&st.get('walk_on')!=='1'&&(st.get('complete')!=='1'||(now-n('walk_done_at')>DAY_MS*0.8&&[2,3,4].includes(hourCR(now)))))
+  if(caughtUp&&st.get('walk_on')!=='1'&&(st.get('complete')!=='1'||comparisonDue(st,now)))
    await db.batch(set({walk_on:1,walk_run:n('walk_run')+1,walk_cursor:'',walk_started_at:now,walk_from:now}));
   if(caughtUp&&st.get('walk_on')==='1'&&n('walk_from')<=now&&!late()){
    const r=await rpc('dir_sync_slugs',{p_after:st.get('walk_cursor')||null,p_limit:SLUGS}) as {rows:[string,number][];next:string|null};

@@ -150,9 +150,9 @@ for(const language of ['es','en'] as const)test(`Frequent services keep exact wr
   await page.goto((language==='en'?'/en':'')+'/dashboard/profesional?tab=pro_inventory&producto=preserved-product');
   const productDetail=page.getByRole('dialog');await expect(productDetail).toContainText('Preserved stock');
   await expect(productDetail.getByText('Preserved category · Sp',{exact:true})).toBeVisible();
-  const fiscal=productDetail.locator('[data-product-detail-fiscal-reference]');await expect(fiscal).toHaveCount(1);await expect(fiscal).not.toHaveAttribute('open');
+  const fiscal=productDetail.locator('[data-product-detail-fiscal-reference]');await expect(fiscal).toHaveCount(1);await expect(fiscal).not.toHaveAttribute('data-open');
   const cabys=productDetail.getByText(text.cabysLabel+': 1234567890123',{exact:true});await expect(cabys).toBeHidden();
-  await fiscal.getByText(text.taxReference,{exact:true}).click();await expect(fiscal).toHaveAttribute('open','');await expect(cabys).toBeVisible();
+  await fiscal.getByText(text.taxReference,{exact:true}).click();await expect(fiscal).toHaveAttribute('data-open','');await expect(cabys).toBeVisible();
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath('product-fiscal-expanded-'+language+'.png'),fullPage:true});
   await fiscal.getByText(text.taxReference,{exact:true}).click();await expect(cabys).toBeHidden();
   await productDetail.getByRole('button',{name:text.close,exact:true}).click();

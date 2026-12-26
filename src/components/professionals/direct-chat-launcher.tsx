@@ -132,6 +132,7 @@ export function DirectChatLauncher({
         }),
       });
       const payload = await response.json().catch(() => ({}));
+      if (payload.paused) { await showMessage({ title: professionalName, description: String(payload.error) }); return; }
       if (!response.ok || !payload.href) throw new Error(payload.error || "Could not open WhatsApp");
       if (professionalId) {
         trackInteraction({

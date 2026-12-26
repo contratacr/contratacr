@@ -1,0 +1,23 @@
+{"nota":"Reserve of round 37: written after the rules were done and measured once before any change for them.",
+"preguntas":[
+{"l":"es","c":"publico","q":"soda","t":"los lunes ya no vamos a abrir, donde lo pongo","e":"^/dashboard/negocio/perfil\\?lugar=soda-la-esquina$"},
+{"l":"es","c":"publico","q":"soda","t":"agregar un plato nuevo al menú","e":"^/dashboard/negocio/menu\\?lugar=soda-la-esquina$"},
+{"l":"es","c":"publico","q":"soda","t":"como le respondo a un cliente que me dejo 1 estrella","e":"^/dashboard/negocio/resenas\\?lugar=soda-la-esquina$"},
+{"l":"es","c":"publico","q":"soda","t":"apagar las reservas esta semana","e":"^/dashboard/negocio/reservas\\?lugar=soda-la-esquina$"},
+{"l":"es","c":"publico","q":"soda","t":"la foto de portada está fea, cómo la cambio","e":"^/dashboard/negocio/fotos\\?lugar=soda-la-esquina$"},
+{"l":"es","c":"publico","q":"soda","t":"ya no quiero que mi ex socio maneje la soda","e":"^/soporte$"},
+{"l":"es","c":"publico","q":"soda","t":"vendí el restaurante, cómo se lo paso al nuevo dueño","e":"^/soporte$"},
+{"l":"es","c":"publico","q":"dos","t":"poner el whatsapp nuevo en el hotel","e":"^/dashboard/negocio/perfil\\?lugar=hotel-brisas$"},
+{"l":"es","c":"publico","q":"dos","t":"cuantas visitas tuvo brisas","e":"^/dashboard/negocio/estadisticas\\?lugar=hotel-brisas$"},
+{"l":"es","c":"publico","q":"tienda","t":"mi ferretería sale en otro cantón","e":"^/negocios/ferreteria-el-clavo$"},
+{"l":"es","c":"publico","q":"reclamo","t":"ya me aprobaron el reclamo?","e":"^/dashboard/negocio$"},
+{"l":"es","c":"publico","q":"borrador","t":"cuándo sale publicado mi café","e":"^/dashboard/negocio$"},
+{"l":"en","c":"publico","q":"soda","t":"we're closed on Mondays now, where do I put that","e":"^/dashboard/negocio/perfil\\?lugar=soda-la-esquina$"},
+{"l":"en","c":"publico","q":"soda","t":"someone left a nasty review, can I answer it","e":"^/dashboard/negocio/resenas\\?lugar=soda-la-esquina$"},
+{"l":"en","c":"publico","q":"dos","t":"change the phone number of the hotel","e":"^/dashboard/negocio/perfil\\?lugar=hotel-brisas$"},
+{"l":"es","c":"negocio","q":"admin","t":"necesito cobrarle a doña Ana lo del baño","e":"^/dashboard/profesional\\?tab=pro_payments$"},
+{"l":"es","c":"negocio","q":"admin","t":"quiero ver mis citas de mañana","e":"^/dashboard/profesional\\?tab=pro_agenda"},
+{"l":"es","c":"negocio","q":"admin","t":"cambiar el precio de un producto","e":"^/dashboard/profesional\\?tab=pro_inventory"},
+{"l":"es","c":"negocio","q":"admin","t":"subir el contrato de la obra","e":"^/dashboard/profesional\\?tab=pro_files$"},
+{"l":"en","c":"negocio","q":"admin","t":"log the paint I bought","e":"^/dashboard/profesional\\?tab=pro_expenses$"}
+]}

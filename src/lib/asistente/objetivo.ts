@@ -1,4 +1,5 @@
-import {getAllCategories,getCategoryLabel,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
+import {sinCondiciones} from '@/lib/asistente/condiciones';
+import {getAllCategories,getCategoryLabel,getCustomCategories,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
 import {VERTICAL_VOCABULARY,type DirectoryVertical} from '@/lib/directory/vertical-vocabulary';
 import {CATEGORY_TREE} from '@/lib/directory/category-tree';
 import {TREE_SECTIONS,headingRows,placeRowHref,placeRowLabel,treeServicePlace,type Bilingual} from '@/lib/directory/group-tree';
@@ -20,9 +21,12 @@ const fold=(t:string)=>normalizeText(t).replace(/[^a-z0-9\s]/g,' ').replace(/\s+
 /** Plural and gender endings off: «ferreterías» = «ferretería», «plomera» = «plomero». A word of four letters keeps its vowel:
  *  «mesa» is not «mes» and «tala» is not «tal». */
 /** Also small forms: «perrito» = «perro». */
-const raiz=(w:string)=>w.length<4?w:w.replace(/(?<=.{4})it([oa]s?)$/,'$1').replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{3}[^e])[oa]$/,'');
+/** «Renta» is a tax and «rent» is not; «termita» is not a small form of «term». */
+const raiz=(w:string)=>w.length<4||w==='renta'?w:/^termitas?$/.test(w)?'termit':w.replace(/(?<=.{4})it([oa]s?)$/,'$1').replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{3}[^e])[oa]$/,'');
 /** «Uñas» keeps its ñ (it is not the article «unas»); without the ñ it counts when nothing follows it but a place. */
 const conUnas=(t:string)=>t.replace(/u(?:ñ|n\u0303)as?/gi,'unhas').replace(/(^|\b(?:de|hacer|hacerme|ponerme|para|busco|ocupo)\s+|^\s*)unas(?=\s*$|\s+(?:en|acrilicas|acrílicas|por|cerca)\b)/gi,'$1unhas');
+/** «Book me a flight» is not about books, and moving boxes are not a boxing gym. */
+const sinReserva=(t:string)=>t.replace(/\bboxes\b/gi,'cartons').replace(/\bbook(?=\s+(?:me|us|an?|my|the|it|him|her|them)\b)/gi,'reserve');
 /** Articles and «my» change nothing: «bañar un perrito», «bañar al perro» and «bañar a mi perro» are the same need. «A/C» keeps its a. */
 const ARTICULO=/^(?:a|al|el|la|los|las|un|una|unos|unas|mi|mis|su|sus|the|an|my|our)$/;
 const sinArticulos=(w:string[])=>{const r=w.filter((x,i)=>!ARTICULO.test(x)||x==='a'&&w[i+1]==='c');return r.length?r:w;};
@@ -31,9 +35,9 @@ const clave=(t:string)=>sinArticulos(fold(conUnas(t)).replace(/\bstores?\b/g,'sh
 /** Sayings that no list of the site has. A service id, or `section?filter` of the category tree. */
 const DICHOS:Record<string,string[]>={
  aire_acondicionado:['ac','aire','aires','a c','minisplit','split','ac repair','air conditioner','air conditioning','clima'],
- plomeria:['tubo','bota agua','botando agua','se sale el agua','water leak','pipe','fontanero','fontaneria','fuga','fuga de agua','tuberia','tubo roto','grifo','faucet','leaking faucet','caneria','desatorar','destaquear','inodoro','lavatorio','plumber','leaking pipe','clogged drain','toilet'],
- electricidad:['electricista','corto circuito','cortocircuito','abanico','abanico de techo','ventilador de techo','ceiling fan','instalar lampara','instalar lamparas','apagador','apagadores','breaker','tomacorriente','enchufe','sin luz','electrician','power outlet','wiring'],
- mecanica:['tubo de escape','mufla','muffler','exhaust pipe','mecanico','arreglar el carro','cambio de aceite','cambiar el aceite','aceite del carro','frenos','oil change','mecanico de motos','taller de motos','mechanic','car repair','fix my car','motorcycle repair'],
+ plomeria:['tubo','bota agua','botando agua','se sale el agua','water leak','leak detection','pipe','fontanero','fontaneria','fuga','fuga de agua','tuberia','tubo roto','grifo','faucet','leaking faucet','caneria','desatorar','destaquear','inodoro','lavatorio','plumber','leaking pipe','clogged drain','toilet'],
+ electricidad:['se fue la luz','no hay luz','luz parpadea','lights flicker','electricista','corto circuito','cortocircuito','abanico','abanico de techo','ventilador de techo','ceiling fan','instalar lampara','instalar lamparas','apagador','apagadores','breaker','tomacorriente','enchufe','sin luz','electrician','power outlet','wiring'],
+ mecanica:['clutch','embrague','tubo de escape','mufla','muffler','exhaust pipe','mecanico','arreglar el carro','cambio de aceite','cambiar el aceite','aceite del carro','frenos','oil change','mecanico de motos','taller de motos','mechanic','car repair','fix my car','motorcycle repair'],
  cambio_llantas:['llanta','pinchazo','ponchado','flat tire','tires'],
  hojalateria:['enderezado','enderezar','chapista','pintura de carro','choque','body shop'],
  grua:['remolque','tow truck','towing'],
@@ -41,33 +45,39 @@ const DICHOS:Record<string,string[]>={
  limpieza:['limpieza','cleaning','servicio de limpieza','cleaning service','limpieza de airbnb','airbnb cleaning','muchacha','empleada domestica','domestica','limpiar la casa','limpiar mi casa','limpie la casa','aseo','house cleaning','cleaning lady','clean my house','housekeeper','maid','cleaner'],
  jardineria:['zacate','chapear','chapee','chapea','chapia','chapie','jardin','cortar el zacate','gardener','gardening','lawn','mow'],
  legal:['abogado','divorcio','pension alimentaria','lawyer','attorney'],
- notaria:['escritura','traspaso','notary'],
+ notaria:['escritura','traspaso','notary','constituir una sociedad','crear una sociedad','abrir una sociedad','inscribir una sociedad','set up a company','setting up a company','open a company','register a company','incorporate a company'],
+ topografia:['topografo','surveyor','land surveyor','plano catastrado','medir un terreno','medir un lote'],
+ enfermeria:['enfermera','enfermero','nurse','home nurse'],
+ pestanas:['laminado de cejas','brow lamination'],
+ depilacion:['depilacion de ceja','perfilado de ceja','sacar ceja','sacarse ceja','sacarme ceja','eyebrow wax','eyebrow waxing','eyebrow threading','depilacion de axila','depilacion con cera','waxing','bikini wax','laser hair removal'],
  medicina_domicilio:['doctor','medico','medico a domicilio','physician'],
- odontologia:['dentista','muela','calza','dentist','diente','tooth','teeth','toothache','dental crown','tooth crown','crown fell','corona dental','corona de diente'],
+ odontologia:['dentista','muela','calza','dentist','diente','tooth','teeth','toothache','dental crown','tooth crown','crown fell','corona dental','corona de diente','root canal','endodoncia','tratamiento de nervio','dental filling','resina dental','blanqueamiento dental','teeth whitening','implante dental','dental implant','cordal','cordales','wisdom tooth','wisdom teeth'],
+ medico_especialista:['oftalmologo','oftalmologa','ophthalmologist','dermatologist','gynecologist','cardiologist'],
  psicologia:['psicologo','ansiedad','psychologist','therapist'],
  carpinteria:['carpintero','armar muebles','arme muebles','furniture assembly','mueblero','mueble de cocina','crown molding','carpenter'],
- pintura:['me pinten','me pinte','pinten la casa','pinte la casa','pintarme','paint','pintor','pintar','house painter','painter','paint my house'],
- cerrajeria:['cerrajero','llave','chapa','cerradura','locksmith','locked out'],
- reparacion_electrodomesticos:['refri','refrigeradora','lavadora','secadora','microondas','cocina electrica','tele','televisor','smart tv','appliance repair','washing machine','fridge','electrodomestico'],
+ pintura:['quien pinta','la pintada','una pintada','pintada de','me pinten','me pinte','pinten la casa','pinte la casa','pintarme','paint','pintor','pintar','house painter','painter','paint my house'],
+ cerrajeria:['lock doesnt work','lock doesn t work','lock does not work','lock is broken','broken lock','door lock','cerrajero','llave','chapa','cerradura','locksmith','locked out'],
+ reparacion_electrodomesticos:['refri','oven','stove','horno electrico','refrigeradora','lavadora','secadora','microondas','cocina electrica','tele','televisor','smart tv','appliance repair','washing machine','fridge','electrodomestico'],
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
- reparacion_celulares:['cel','celular','bateria de telefono','bateria de celular','phone battery','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','iphone','phone repair','phone screen'],
+ reparacion_celulares:['cel','celular','bateria de telefono','bateria de celular','phone battery','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','pantalla de samsung','pantalla de xiaomi','pantalla de huawei','pantalla de motorola','samsung screen','iphone','phone repair','phone screen'],
  transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','ride from the airport','taxi from the airport','airport transfer','airport pickup','transporte del aeropuerto','taxi del aeropuerto','transporte desde el aeropuerto','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
- mudanzas:['pasarme de casa','pasando de casa','paso de casa','pasarnos de casa','cambio de casa','cambiarme de casa','mudarme','mudarnos','moving to a new house','moving house','trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
+ mudanzas:['pasarme de casa','pasando de casa','paso de casa','pasarnos de casa','cambio de casa','cambiarme de casa','mudarme','mudarnos','me mudo','nos mudamos','im moving','i am moving','moving to a new house','moving house','trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
- fumigacion:['fumigar','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites'],
+ fumigacion:['fumigar','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites','avispa','avispero','panal de avispas','murcielago','wasp','wasps','wasp nest','hornet nest','bats in the attic','bats in my roof'],
  techos:['techo','gotera','canoa','zinc','roof','roofer','roof is leaking','leaking roof'],
  herreria:['porton','verja','reja','herrero'],
  soldadura:['soldador','soldar','welder'],
  cuidado_infantil:['ninera','cuidar nino','cuidar a mis hijos','cuidar a mi hijo','cuidar bebe','cuidar al bebe','cuida al bebe','cuide al bebe','cuidar a mi bebe','cuide a mi bebe','cuida a mi bebe','cuide a mis hijos','cuide a mi hijo','watch my kids','watch my baby','cuido de nino','babysitter','nanny'],
- cuidado_adultos:['cuidadora','adulto mayor','cuidar a mi mama','cuidar a mi papa','cuidar a mi abuela','cuidar a mi abuelo','cuidar a mi abuelita','cuidar a mi abuelito','cuidar a un adulto','caregiver','elder care'],
+ cuidado_adultos:['cuidadora','adulto mayor','take care of him','take care of my husband','take care of my wife','take care of my mom','take care of my dad','take care of my mother','take care of my father','cuide a mi mama','cuide a mi papa','cuide a mi abuela','cuide a mi abuelo','cuidar a mi mama','cuidar a mi papa','cuidar a mi abuela','cuidar a mi abuelo','cuidar a mi abuelita','cuidar a mi abuelito','cuidar a un adulto','caregiver','elder care'],
  idiomas:['ingles','clases de ingles','profe de ingles','spanish classes','spanish lessons','english classes'],
- tutorias:['tutor','profe','clases particulares','repaso'],
  matematicas:['mate','matematica','fisica','quimica','math','math tutor'],
+ // A site without that category: the tutors.
+ tutorias:['mate','matematica','math','math tutor','tutor','profe','clases particulares','repaso'],
  cuido_mascotas:['paseador','pasear al perro','pasear a mi perro','cuidar al perro','cuidar a mi perro','cuide a mi perro','cuida a mi perro','cuide al perro','cuidar a mi gato','cuide a mi gato','dog walker','walk my dog','pet sitter'],
  peluqueria_canina:['banar al perro','banar a mi perro','grooming','peluqueria para perro','dog groomer','pet grooming'],
  unhas:['uñas acrilicas','manicure','pedicure','acrilica','nail salon','nail','uñas'],
  maestro_obras:['maestro de obra'],
- construccion:['albanil','construir','tapia','chorrear','chorrea','contrapiso','builder','contractor'],
+ construccion:['albanil','contratista','construir','tapia','chorrear','chorrea','contrapiso','builder','contractor'],
  remodelacion:['remodelar','remodel','renovation'],
  limpieza_piscinas:['piscina','picina','pool cleaning','pool'],
  contabilidad:['contador','declaracion','hacienda','planilla','accountant','bookkeeper'],
@@ -76,20 +86,22 @@ const DICHOS:Record<string,string[]>={
  videografia:['camarografo','video de boda','videographer','cameraman'],
  panaderias:['queque','queque de cumpleano','pastel','repostera','reposteria','birthday cake','wedding cake','cake'],
  camaras_seguridad:['camara','camara de seguridad','security camera'],
- redes_internet:['internet','wifi','router'],
- desarrollo_web:['pagina web','sitio web','pagina de internet','website'],
- masajes:['masaje','masajista','massage'],
+ clases_manejo:['curso de manejo','escuela de manejo','driving course','aprender a manejar','ensene a manejar','ensenar a manejar','clases de manejo','teach me to drive','teach my mom to drive','learn to drive','learning to drive','driving lessons','driving instructor','driving school'],
+ redes_internet:['internet','wifi','router','telefono fijo','linea fija','linea telefonica','landline','phone jack','phone line'],
+ desarrollo_web:['web designer','web design','pagina web','sitio web','pagina de internet','website'],
+ masajes:['masaje','masajista','massage','drenaje linfatico','lymphatic drainage'],
  calentadores:['calentador','tanque de agua caliente','water heater'],
  bombas_agua:['bomba de agua','bomba','hidroneumatico','water pump'],
  cercas_electricas:['cerca electrica'],
  tapiceria:['tapicero','tapizar','sillon'],
- costura_y_arreglos_de_ropa:['costurera','modista','arreglar ropa','ruedo','hem','hemming','tailor','clothes alterations'],
- vidrieria:['vidrio de ventana','vidrio quebrado','quebro vidrio','cambiar vidrio','window glass','broken window','broken glass'],
+ costura_y_arreglos_de_ropa:['costurera','modista','arreglar ropa','ruedo','hem','hemmed','hemming','tailor','clothes alterations'],
+ corredor_seguros:['car insurance','auto insurance','home insurance','house insurance','health insurance','life insurance','travel insurance','insurance broker','insurance'],
+ vidrieria:['cerrar con vidrio','cerrar la terraza con vidrio','cerrar el balcon con vidrio','vidrio de ventana','vidrio quebrado','quebro vidrio','cambiar vidrio','window glass','broken window','broken glass'],
  catering:['bocas para fiesta','comida para fiesta','comida para evento','bocadillo'],
  decoracion:['decorador','decoradora','decoracion de fiesta','party decorator'],
  dj_sonido:['dj','musica','musica en vivo','musica para fiesta','musico','musicos','live music','discomovil','sonido para fiesta'],
  organizacion_eventos:['salon de eventos','salon para eventos','salon para fiestas','salon de fiestas','alquiler de salon','lugar para eventos','lugar para una fiesta','event venue','party venue','baby shower','organizar una fiesta','organizar una boda','wedding planner','event planner'],
- alquiler_mobiliario:['toldo','sillas para fiesta','mesas y sillas','inflable','party rental'],
+ alquiler_mobiliario:['toldo','sillas para fiesta','mesas y sillas','sillas y mesas','inflable','party rental'],
  animacion_infantil:['payaso','pintacarita','clown'],
  poda_arboles:['cortar un arbol','podar','tree trimming','tree removal'],
  peluqueria:['corte de pelo','cortar el pelo','haircut','hairdresser','hair salon'],
@@ -98,11 +110,20 @@ const DICHOS:Record<string,string[]>={
  sistemas_contra_incendio:['extintor','fire extinguisher','sistema contra incendio'],
  traduccion:['traductor','translator','traducir','translate documents','translate a document','translation'],
  lavado_muebles:['lave muebles','lave los muebles','lave sillones','lave el sillon','lavar sillones','lavar los sillones','lavar el sillon','lavar muebles','sofa cleaning'],
- fisioterapia:['fisio','physical therapist','physiotherapist'],
+ pisos:['tile installer','tile installation','tiler','tile setter','flooring installer','enchapador','instalador de pisos'],
+ fisioterapia:['fisio','physio','physical therapy','physical therapist','physiotherapist'],
  zapateria:['arreglar zapatos','arregle zapatos','repare zapatos','reparar zapatos','reparen zapatos','fix my shoes','arreglar unos zapatos','zapatero','shoe repair'],
  diseno:['disenador de interiores','interior designer','interior design'],
  bienes_raices:['casa en alquiler','alquilar una casa','alquiler de casa','comprar una casa','comprar casa','casa en venta','apartamento en alquiler','alquilar un apartamento','buy a house','rent a house','house for rent','house for sale','rent an apartment','apartment for rent','real estate','realtor'],
  nutricion:['nutricionista','dietitian'],
+ refrigeracion:['commercial fridges','commercial refrigerators','camaras frias','camara fria','cuarto frio','camara de refrigeracion','refrigeradora comercial','commercial fridge','commercial refrigerator','walk in cooler','walk in freezer'],
+ rotulacion:['rotulo','letrero','store sign','shop sign'],
+ marketing_digital:['social media manager','community manager'],
+ produccion_video:['video promocional','videos promocionales','hacer videos','hace videos','promotional video','promo video'],
+ diseno_grafico:['logo design','diseno de logo','disenar menu','diseno de menu','menu design'],
+ ingenieria_electrica:['ingeniero electrico','ing electrico','plano electrico','electrical engineer'],
+ lavanderia:['lavado de manteles','lavar manteles','lavado de sabanas','lavar sabanas','lavado de ropa de cama','dry cleaner','dry cleaning','dry clean','lavado en seco','tintoreria'],
+ '@gimnasios?kind=sports_centre':['cancha','cancha de futbol','alquilar una cancha','soccer field','tennis court'],
  '@tours':['tour de pesca','pesca deportiva','sportfishing','sport fishing','fishing tour','fishing charter','snorkeling','canopy','zip line','rafting'],
  '@hospedaje':['donde dormir','dormir','hospedaje','hospedarme','quedarme a dormir','place to sleep','to sleep','place to stay','somewhere to stay','where to stay'],
  '@restaurantes':['comer','almorzar','cenar','donde como','casado','buffet','where to eat','eat','dinner','lunch','breakfast'],
@@ -118,12 +139,12 @@ const DICHOS:Record<string,string[]>={
  '@restaurantes?soda=1':['soda'],
  '@cafes?kind=bar,pub':['bar','cantina','tomar algo','birra','cerveza','cocktail','nightlife'],
  '@cafes?kind=cafe,coffee_shop':['cafecito','coffee','coffee shop'],
- '@cafes?kind=bakery,pastry,ice_cream':['panaderia','pan','bakery'],
+ '@cafes?kind=bakery,pastry,ice_cream':['bread','panaderia','pan','bakery'],
  '@cafes?kind=ice_cream':['helado','ice cream'],
  '@tiendas?kind=florist':['flores','ramo de flores','flowers','florist'],
  '@tiendas?kind=copyshop':['copias','sacar copias','fotocopias','imprimir','print documents','photocopies','copies'],
  '@mercados-y-carnicerias?kind=natural':['tienda organica','productos organicos','organic food','organic food store','health food store'],
- '@veterinarias?kind=pet_shop':['tienda de mascotas','pet store'],
+ '@veterinarias?kind=pet_shop':['comida al perro','comida al gato','comida del perro','comida del gato','alimento para perro','alimento para gato','comida para perro','comida para gato','dog food','cat food','tienda de mascotas','pet store'],
  '@ferreterias':['cemento','cement','materiales de construccion','building materials'],
  '@pulperias':['pulpe','abastecedor'],
  '@supermercados':['super','grocery store','groceries'],
@@ -159,8 +180,9 @@ const MUY_SUELTAS=new Set(['tienda','shop','center','centro','comer','electronic
 
 let indice:{de:object;entradas:Map<string,Entrada>;/** The whole name of a category, as the lists show it. */nombres:Map<string,Destino>;cosas:Set<string>;max:number}|null=null;
 function terminos(){
+ // One array per catalogue: getAllCategories() makes new objects on every call, and the index was built again each time.
+ const de=getCustomCategories();if(indice?.de===de&&indice.entradas.size)return indice;
  const catalogo=getAllCategories();
- if(indice&&indice.de===catalogo[0]&&indice.entradas.size)return indice;
  const entradas=new Map<string,Entrada>(),nombres=new Map<string,Destino>(),nombra=(n:string,d:Destino)=>{const k=fold(n);if(k&&!nombres.has(k))nombres.set(k,d);};
  const pon=(texto:string,prioridad:number,destino:Destino|null)=>{
   if(!destino)return;
@@ -190,7 +212,7 @@ function terminos(){
   if(!SECCIONES.has(section))continue;
   const f=filaDe(section);if(f)for(const w of palabras)pon(w,1.5,{fila:{...f.vista,...f.label}});
  }
- indice={de:catalogo[0]!,entradas,nombres,cosas,max:6};
+ indice={de,entradas,nombres,cosas,max:6};
  return indice;
 }
 
@@ -199,6 +221,13 @@ const masEstrecha=(a:Entrada,b:Entrada)=>!!a.destino.fila&&a.destino.fila.sectio
 /** Longest known phrase of the text; the same length is decided by how sure its source is, then by which comes first. A whole
  *  section gives way to a narrower view of it in the same text: «dónde como sushi» is sushi, not any restaurant. */
 function frase(text:string,conObjetos=false):Entrada|null{
+ const {entradas}=terminos();if(FRASES.de!==entradas||FRASES.ya.size>=60)FRASES={de:entradas,ya:new Map()};
+ const k=`${conObjetos?1:0}${text}`;let e=FRASES.ya.get(k);if(e===undefined){e=leerFrase(text,conObjetos);FRASES.ya.set(k,e);}
+ return e;
+}
+/** The same text is looked up from many rules in one answer. It belongs to that index: with another one it starts again. */
+let FRASES:{de:unknown;ya:Map<string,Entrada|null>}={de:null,ya:new Map()};
+function leerFrase(text:string,conObjetos:boolean):Entrada|null{
  const {entradas,cosas,max}=terminos(),w=clave(text).split(' ');
  let mejor:Entrada|null=null;
  for(let n=Math.min(max,w.length);n>=1;n--){
@@ -222,7 +251,7 @@ function distancia(a:string,b:string,max:number){
 /** The verb or adjective of a known trade: «polarizar» → «polarizado», «cuidando» → «cuidado». Seven letters in common. */
 function mismaFamilia(text:string):Entrada|null{
  let mejor:Entrada|null=null,comun=6;
- for(const w of fold(text).split(' '))if(w.length>=8&&!/^(servic|profesional|professional)/.test(w))for(const e of terminos().entradas.values()){
+ for(const w of fold(text).split(' '))if(w.length>=8&&!/^(servic|profesional|professional|registradora|mostrador)/.test(w))for(const e of terminos().entradas.values()){
   if(e.palabras!==1)continue;
   let n=0;while(n<w.length&&n<e.clave.length&&w[n]===e.clave[n])n++;
   if(n>comun&&n>=e.clave.length-3){comun=n;mejor=e;}
@@ -230,17 +259,26 @@ function mismaFamilia(text:string):Entrada|null{
  return mejor;
 }
 /** Well-written words that are one letter away from another trade: «printing» is not «painting». */
-const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints)$/;
+const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints|mostrador|mostradores|tortillas?|registradora|registradoras|platos)$/;
+/** The trade closest to each word, read once per list of terms. Bounded: it only saves time. */
+let cercanas:{de:object;por:Map<string,{e:Entrada;d:number}|null>}|null=null;
 /** One misspelled word («electrisista», «ferreteía»): same first letter, one letter off, or two from nine letters on. */
 function conError(text:string):Entrada|null{
  let mejor:{e:Entrada;d:number}|null=null;
  for(const palabra of fold(text).split(' ')){
   if(palabra.length<6||BIEN_ESCRITAS.test(palabra))continue;
-  const max=palabra.length>=9?2:1;
-  for(const e of terminos().entradas.values()){
-   if(e.palabras!==1||e.texto[0]!==palabra[0]||e.texto.length<6)continue;
-   const d=distancia(palabra,e.texto,max);if(d<=max&&(!mejor||d<mejor.d||(d===mejor.d&&e.prioridad>mejor.e.prioridad)))mejor={e,d};
+  const max=palabra.length>=9?2:1,entradas=terminos().entradas,supera=(x:{e:Entrada;d:number},y:{e:Entrada;d:number}|null)=>!y||x.d<y.d||x.d===y.d&&x.e.prioridad>y.e.prioridad;
+  if(cercanas?.de!==entradas||cercanas.por.size>=2000)cercanas={de:entradas,por:new Map()};
+  let suya=cercanas.por.get(palabra);
+  if(suya===undefined){
+   suya=null;
+   for(const e of entradas.values()){
+    if(e.palabras!==1||e.texto[0]!==palabra[0]||e.texto.length<6)continue;
+    const d=distancia(palabra,e.texto,max);if(d<=max&&supera({e,d},suya))suya={e,d};
+   }
+   cercanas.por.set(palabra,suya);
   }
+  if(suya&&supera(suya,mejor))mejor=suya;
  }
  return mejor?.e??null;
 }
@@ -270,23 +308,81 @@ function deFila(f:NonNullable<Destino['fila']>):Objetivo{
 }
 
 /** A verb and a thing said in any order and form, which a list of phrases cannot hold. Only when no longer name was said. */
-const TAPADO='(?:tap(?:o|a|ada|ado|aron|onead[oa])|atasc\\w*|atorad\\w*|rebals\\w*|gotea\\w*|clogged|blocked|backed up|overflow\\w*|leaking)',DESAGUE='(?:pilas?|fregadero|lavatorio|lavamanos|ducha|desague|drenaje|inodoro|servicio sanitario|sink|drain|shower|bathtub|toilet)';
+const TAPADO='(?:tap(?:o|a|ada|ado|aron|onead[oa])|atasc\\w*|atorad\\w*|rebals\\w*|gotea\\w*|(?:un)?clog\\w*|destap\\w*|blocked|backed up|overflow\\w*|leaking)',DESAGUE='(?:pilas?|fregadero|lavatorio|lavamanos|ducha|desague|drenaje|inodoro|servicio sanitario|sink|drain|shower|bathtub|toilet)';
 const LAVAR='(?:lav\\w+|limpi\\w+|desinfect\\w*|vaci\\w+|clean\\w*|wash\\w*|empty\\w*)',TANQUE='(?:tanques?(?! de agua caliente| de gas| de gasolina)|(?:water|storage) tanks?)';
-const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas?|brochas?|cables? electricos?|laminas? de zinc|zinc|perling|blocks?|pipes?|nails|screws|lumber|plywood|pintura|paint)';
+const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas?|brochas?|cables? electricos?|laminas? de zinc|zinc|perling|blocks?|pipes?|nails|screws|lumber|plywood|pintura|paint|barniz|(?:wood )?stain)';
+const MEDICINA='(?:pastillas?|medicinas?|medicamentos?|remedios?|jarabes?|antibioticos?|pills?|prescriptions?|meds|medications?|medicines?|antibiotics?)',CONSEGUIR='(?:consig\\w*|consegu\\w*|compr\\w*|venden?|encuentro|surt\\w+|despach\\w+|fill(?:ed)?|buy|get|find|sells?)';
+const ANIMAL='(?:perr(?:o|a|it[oa])s?|gat(?:o|a|it[oa])s?|mascotas?|cachorr[oa]s?|dogs?|cats?|pets?|pupp(?:y|ies)|kittens?)',LUCES='(?:lights?|luz|luces|bombillos?|lamparas?|focos?)',PARPADEA='(?:flicker\\w*|parpade\\w*|titil\\w*|blink\\w*|(?:keep|keeps) (?:going|turning|cutting) (?:off|out|on)|(?:go|goes) (?:off|out|on and off) (?:all|every|by)|se (?:me |nos )?(?:apagan|van|prenden y))';
 const HECHOS:[RegExp,string][]=[
+ // Bars to hold on to in the bathroom: whoever drills and fits them.
+ [/\b(?:agarraderas?|agarradores|barras? (?:de (?:apoyo|seguridad|sujecion)|para (?:sostenerse|agarrarse))|pasamanos (?:para|en|de) (?:el |un )?(?:bano|ducha)|grab ?(?:bars?|rails?)|handrails? (?:in|for) (?:the |a |my )?(?:bath\w*|shower|toilet))\b(?!.{0,24}\b(?:puertas?|gavetas?|cajones|muebles?|bus|carro|doors?|drawers?|cabinets?|car)\b)/,'remodelacion'],
+ // Lessons of a sport with no category of its own: sports training, and condiciones.ts says so.
+ [/\b(?:clases?|lecci\w*|cursos?|aprend\w*|ensen\w*|instructor\w*|profesor\w*|lessons?|class(?:es)?|courses?|learn\w*|teach\w*|coach)\b.{0,16}\b(?:surf(?:ing|ear)?|bodyboard|skate(?:board)?(?:ing)?|patinaje|escalada|climbing|golf|padel|voleibol|volleyball|gimnasia|gymnastics|nata(?:cion)|nadar|swim(?:ming)?)\b|\b(?:surf(?:ing)?|skate(?:boarding)?|climbing|golf|padel|volleyball|gymnastics|swim(?:ming)?) (?:lessons?|class(?:es)?|instructors?|coach|teachers?|courses?)\b/,'entrenamiento_deportivo'],
+ // A vaccine for a cat is the vet's, not the paediatrician's.
+ [new RegExp(`^(?=.*\\b(?:vacun\\w*|vaccin\\w*|castr\\w*|desparasit\\w*|deworm\\w*|neuter\\w*|spay\\w*)\\b)(?=.*\\b(?:perr\\w*|gat[oa]s?|gatit\\w*|cachorr\\w*|mascotas?|conej\\w*|dogs?|pupp\\w*|cats?|kitten\\w*|pets?|rabbits?)\\b)`),'@veterinarias?kind=veterinary'],
+ // Medicine for an animal is not sold for people.
+ [new RegExp(`\\b${MEDICINA}\\b(?!.{0,30}\\b(?:alergi|allerg|mord|bit|rasgu))(?: \\w+){0,4} (?:para|pa|de|del|al?|for|my|the) (?:(?:el|la|los|las|mi|mis|un|una|a|my|the|our) )?${ANIMAL}\\b`),'@veterinarias'],
+ // A contract is written or read by a lawyer, whatever it is about.
+ [/\bcontratos? de (?:alquiler|arrendamiento|arriendo|compraventa|compra venta|trabajo|confidencialidad|prestacion|servicios profesionales)\b|\b(?:lease|rental|tenancy|employment) (?:agreements?|contracts?)\b/,'legal'],
+ // Lights that come and go are the wiring; the ones of a car are not.
+ [new RegExp(`^(?!.*\\b(?:carro|auto|moto|car|truck|dashboard|tablero|router|modem|pantalla|screen)\\b)(?:.*\\b${LUCES}\\b.{0,24}\\b${PARPADEA}\\b|.*\\b${PARPADEA}.{0,14}\\b${LUCES}\\b)`),'electricidad'],
+ [/\b(?:quien|alguien|busco|ocupo|necesito|quiero|que|who|someone|need|persona)\b.{0,24}\b(?:hace|hacen|haga|hagan|hacer|disen\w*|makes?|build\w*|design\w*) (?:me |le |les )?(?:(?:la|el|una?|mi|the|a|my|our) )?(?:paginas?|sitios?(?: web)?|web|websites?|web ?pages?)\b(?! (?:de facebook|de instagram|amarillas))(?!.*\bcontrata ?cr\b)/,'desarrollo_web'],
+ // Food bought raw is the market, not a restaurant.
+ [/^(?!.*\b(?:com(?:er|o)|almorzar|cenar|eat|dinner|lunch|restaurant\w*|soda|vivos?|pets?|aquarium|pecera|acuario)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:pescados?|mariscos|fish|seafood)\b(?! (?:tanks?|frit\w*|tacos?|and chips|food|para (?:pecera|acuario)))/,'@mercados-y-carnicerias?kind=seafood'],
+ [/^(?!.*\b(?:com(?:er|o)|almorzar|cenar|eat|dinner|lunch|restaurant\w*|soda)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:carne|meat|beef|steaks?)\b(?! (?:tacos?|asada))/,'@mercados-y-carnicerias?kind=butcher'],
+ [/^(?!.*\b(?:com(?:er|o)|eat|restaurant\w*)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:verduras?|frutas?|vegetables|veggies|fruits?|produce)\b/,'@mercados-y-carnicerias?kind=greengrocer'],
+ // The phone that is broken, not the company of the line.
+ [/\b(?:arregl\w*|repar\w*|fix\w*|repairs?)\b.{0,12}\b(?:(?:mi|el|un|my|the|a) )?(?:telefono|celular|cel|phone|cell ?phone|iphone)\b(?! (?:fijo|line|publico))/,'reparacion_celulares'],
+ // «Quien le lleva las cuentas»: the books, not a bank account.
+ [/\b(?:llev[ae]\w*|haga\w*|hacen?|hacer|do|does|keeps?) (?:me |le |les |nos )?(?:la |las |los |el |the |our |my )(?:contabilidad|conta|cuentas|libros contables|planillas?|bookkeeping|books|payroll)\b/,'contabilidad'],
+ // Who runs the social networks is not who installs a network.
+ [/\b(?:manej\w*|llev[ae]\w*|administr\w*|public\w*|run|manage|handle)\b.{0,16}\b(?:redes|instagram|facebook|tiktok|social media)\b(?! (?:electric|de (?:internet|datos|agua)))/,'marketing_digital'],
+ [/\b(?:repar\w*|arregl\w*|fix\w*|repairs?|mantenimiento)\b.{0,16}\b(?:maquinas? de (?:cafe|espresso|hielo)|(?:coffee|espresso|ice) machines?)\b/,'reparacion_electrodomesticos'],
+ // A kitchen hood that is missing is ventilation, not a chef.
+ [/\b(?:ocup\w*|necesit\w*|instal\w*|pon(?:er|gan?)|need|install)\b.{0,16}\b(?:extractor(?:es)?|campana extractora|exhaust fan|kitchen hood)\b(?! de (?:jugos?|leche))/,'aire_acondicionado'],
+ [/\b(?:fotos?|fotografias|photos?|pictures) (?:de|of|para|for) (?:(?:los|las|mis|the|my|our) )?(?:platos|platillos|comida|menu|productos?|dishes|food|products?)\b/,'fotografia'],
+ [/\b(?:buy|rent|used|borrow|compr\w*|alquil\w*|vend\w*|usad\w*)\b.{0,12}\b(?:surf ?boards?|tablas? de surf)\b(?! (?:lessons?|class\w*))/,'@tiendas?kind=sports,outdoor,bicycle'],
+ [/\b(?:an?|the|our|my|store|shop|neon|lit up|business|outdoor|make|makes|making) (?:new |lit up |neon |outdoor )?signs?\b(?! (?:of|up|language|in|for (?:it|me))\b)/,'rotulacion'],
+ // The logo goes on something: who prints or stamps it, not who draws it.
+ [/\b(?:camisetas?|camisas?|gorras?|tazas?|t ?shirts?|shirts?|mugs?|caps)\b.{0,20}\b(?:logos?|estamp\w*|personaliz\w*|print\w*)\b|\b(?:logos?|estamp\w*|personaliz\w*|print\w*)\b.{0,14}\b(?:camisetas?|camisas?|gorras?|tazas?|t ?shirts?|shirts?|mugs?|caps)\b/,'sublimaciones'],
+ [/^(?:(?:busco|ocupo|necesito|quiero|hola|buenas|i need|we need|looking for) )*uniform(?:e?s)\W*$|\buniformes (?:para|de)\b|\buniforms for\b|\b(?:hac\w*|haga\w*|confeccion\w*|cos(?:er|a|an|en)|makes?|sew\w*)\b.{0,12}\buniform\w*/,'costura_y_arreglos_de_ropa'],
+ // «Fotos de mi restaurante», with the restaurant set aside.
+ [/^(?:(?:quiero|ocupo|necesito|busco|i need|we need|i want) )*(?:unas |some )?(?:fotos|fotografias|photos|pictures)(?: (?:nuevas|profesionales|new))?$/,'fotografia'],
+ // «Un salón para un té de canastilla»: a room for a party, not a beauty salon.
+ [/\b(?:salon|lugar|local|venue|place|hall) (?:para|for|to have) (?:una? |the |an? |mi |my )?(?:te de|baby shower|fiesta|cumple\w*|boda|reunion|evento|quince|party|wedding|birthday|event)/,'organizacion_eventos'],
+ [/\b(?:limpi(?!ando)\w*|aseo|clean(?:ing)?|cleaner)\b.{0,14}\b(?:local(?:es)? comercial(?:es)?|oficinas?|tiendas?|negocio|empresa|mi local|shop|store|business|company|offices?)\b/,'limpieza_oficinas'],
+ [/\b(?:bano|banos|servicio sanitario|bathroom)\b.{0,14}\b(?:no (?:me )?(?:sirven?|funciona|baja)|mal[oa]|dan(?:o|ad)\w*|not working|broken)\b/,'plomeria'],
+ [/\b(?:pisos?|floor)\b.{0,14}\b(?:quebrad\w*|levantad\w*|danad\w*|floj\w*|cracked|broken)\b/,'pisos'],
+ // «Que me lave el carro» is a car wash, not the mechanic; whoever cuts the grass is the gardener, also with branches to take away.
+ [/\b(?:lav(?:ar|e|en|arme|arlo|o)|wash(?:es|ed|ing)?|clean) (?:me )?(?:el|mi|un|the|my|a) (?:carro|auto|car|truck|camioneta)\b/,'@lavacar'],
+ [/\b(?:cort(?:ar|e|en|arme)|chape(?:ar|e|en)|mow\w*|cut\w*) (?:me )?(?:el |the |my )?(?:[sz]acate|cesped|lawn|grass)\b/,'jardineria'],
+ // «El doctor me mandó unas pastillas, dónde las consigo»: who sells them, not another doctor.
+ [new RegExp(`\\b${MEDICINA}\\b.{0,30}\\b(?:donde|where)\\b.{0,20}\\b${CONSEGUIR}\\b|\\b(?:donde|where)\\b.{0,20}\\b${CONSEGUIR}\\b.{0,20}\\b${MEDICINA}\\b|\\b${CONSEGUIR}\\b.{0,14}\\b${MEDICINA}\\b`),'@farmacias'],
  [new RegExp(`\\b${TAPADO}\\b.{0,25}\\b${DESAGUE}\\b|\\b${DESAGUE}\\b.{0,25}\\b${TAPADO}\\b`),'plomeria'],
  [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b${TANQUE}\\b|\\bwater tank cleaning\\b`),'plomeria'],
  [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b(?:sillon(?:es)?|sofas?|muebles|colchon(?:es)?|couch(?:es)?|mattress(?:es)?)\\b`),'lavado_muebles'],
  // What broke is the appliance, not the pipe.
  [/\b(?:lavadora|secadora|refri\w*|nevera|lavaplatos|lavavajillas|microondas|horno|cocina electrica|congelador|washer|washing machine|dryer|fridge|refrigerator|dishwasher|freezer|oven)\b.{0,14}\b(?:bota|tira|gotea|no (?:enciende|prende|enfria|calienta|centrifuga|lava|seca|sirve|funciona)|hace (?:ruido|bulla)|se (?:dano|jodio|descompuso|malogro)|leak\w*|broke\w*|not working|stopped)\b/,'reparacion_electrodomesticos'],
+ // A ramp to be built, not one the place has («farmacia con rampa»).
+ [/(?<!\b(?:con|with|teng\w*|tien\w*|hay|has|have|having) (?:\w+ ){0,3})\b(?:rampas?|ramps?)\b/,'construccion'],
+ // A day care or a place to leave it, said of an animal: not a kindergarten (round 51).
+ [/\b(?:guarderia|hotel|hospedaje|pension|daycare|day care|boarding|kennel)s? (?:canin[oa]|para|pa|de|for) (?:\w+ ){0,2}(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|dogs?|cats?|pets?|pupp(?:y|ies))\b|\b(?:dog|cat|pet|puppy)s? (?:boarding|daycare|day care|hotels?|kennels?)\b|\b(?:donde|quien|where|someone|somebody)\b.{0,14}\b(?:dejar|cuid\w*|leave|watch|look after)\b.{0,14}\b(?:mi|mis|my|our|al|a la) (?:\w+ )?(?:perr\w*|gat[oa]s?|mascotas?|dogs?|cats?|pets?)\b/,'cuido_mascotas'],
+ // A wedding and who takes the photos: the photographer of events.
+ [/\b(?:fotograf\w*|photograph\w*|fotos)\b.{0,30}\b(?:boda|bodas|matrimonio|casamiento|quince ?anos?|wedding|weddings|elopement)\b|\b(?:boda|matrimonio|casamiento|nos casamos|me caso|wedding|getting married)\b.{0,40}\b(?:fotograf\w*|photograph\w*)\b/,'fotografia_eventos'],
+ [/\b(?:dog|cat|pet|puppy)s? (?:sitters?|sitting|walkers?|walking)\b|\b(?:watch|look after|take care of) (?:our|my|the) (?:\w+ )?(?:dogs?|cats?|pets?|pupp(?:y|ies))\b/,'cuido_mascotas'],
  [/\b(?:sillas? de ruedas|muletas?|andaderas?|wheelchairs?|crutches)\b/,'venta_equipo_medico_dental'],
  // A fence that is not electric.
  [/\b(?:poner|pongan|hacer|hagan|instalar|instalen|construir|arreglar|reparar|build|install|repair)\b.{0,8}\b(?:cercas?|mallas?|verjas?|portonci\w+|portones|fences?)\b(?! electric)/,'herreria'],
+ // The signal that does not reach the house is the network, not a broken phone; whoever used to sew is still sewing.
+ [/\b(?:no (?:me |nos )?(?:llega|entra|hay)|sin|no|bad|weak|poor|mala|poca)\b.{0,14}\b(?:senal|cobertura|signal|reception|coverage)\b.{0,24}\b(?:casa|cuarto|piso|finca|oficina|negocio|house|home|room|office|floor)\b/,'redes_internet'],
+ [/\b(?:cos(?:ia|ian|e|en)|costurer\w*) (?:ropa|muy|bien|lindo)|\bque (?:cos(?:ia|ian|e|en|iera))\b/,'costura_y_arreglos_de_ropa'],
  // Water that comes in with the rain is the roof, not a pipe.
  [/\b(?:agua|gotea|gotas|moja|filtra\w*|water|leaks?|drip\w*)\b.{0,30}\b(?:cuando|si|con|al|when|with|if)\b.{0,12}\b(?:llueve|llover|lluvias?|aguacero|rains?|raining)\b|\b(?:cuando llueve|when it rains)\b.{0,30}\b(?:agua|gotea|moja|filtra|water|leaks?|drips?)\b/,'techos'],
  // To buy the material is not to hire who installs it.
  [new RegExp(`\\b(?:compr\\w*|venden?|venta de|consigo|buy|sells?)\\b.{0,14}\\b${MATERIAL}\\b`),'@ferreterias'],
 ];
+/** A fact counts only where its category exists: some were approved later and are not in every site. */
+const hechoDe=(t:string)=>HECHOS.find(([r,ref])=>r.test(t)&&(ref.startsWith('@')||getAllCategories().some(c=>c.id===ref)))?.[1];
 /** The room of the house, already set aside by `foco`: alone it is not the need («la pila de la cocina» is not a chef). */
 const CUARTOS=new Set(['cocina','bano','sala','cuarto','dormitorio','patio','cochera','kitchen','bathroom','bedroom','garage'].map(clave));
 
@@ -303,20 +399,32 @@ const foco=(t:string)=>ALREDEDOR.reduce((x,r)=>x.replace(r,' '),t).replace(/\s+/
 
 /** How much a match can be trusted. `dudosa`: a loose keyword or a guessed spelling inside a longer message («clean my airbnb», «puedo
  *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
-export function certezaDe(text:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
+export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
+ // «No, perdón, un plomero»: what they correct with is not part of the need.
+ const text=sinCondiciones(dice).replace(/^\s*(?:(?:no|perd[oó]n|disculpe|digo|mejor|sorry|wait|actually|i mean|not (?:that|those)(?: one)?|es[oae]s?)[\s,.]+)+(?=(?:una?|an?|el|la)\s)/i,'');
  if(!objetivoDe(text,locale))return null;
- const t=fold(text).replace(/\b(?:para|for) (?:unas? |about )?\d+ (?:personas?|people|guests|pax)\b/g,' ').replace(/\s+/g,' ').trim();if(HECHOS.some(([r])=>r.test(t)))return 'segura';
+ const t=fold(text).replace(/\b(?:para|for) (?:unas? |about )?\d+ (?:personas?|people|guests|pax)\b/g,' ').replace(/\s+/g,' ').trim();if(hechoDe(t))return 'segura';
  const base=fold(conUnas(t)),e=frase(foco(base)||base);
  if(!e){const w=t.split(' ').filter(x=>!SUELTAS.has(x));return w.length<=2||!frase(text,true)&&!mismaFamilia(text)&&!conError(text)?'segura':'dudosa';}
  if(e.prioridad>=2.5)return 'segura';
  const suyas=new Set(e.clave.split(' ')),resto=clave(t).split(' ').filter(x=>!suyas.has(x)&&!SUELTAS.has(x));
  return resto.length||/^(?:no|ya|si|is|are|do|does|can|puedo|sera|cual|que|para)\b/.test(t)?'dudosa':'segura';
 }
-/** Said around any need, in the form `clave` leaves them. */
-const SUELTAS=new Set('ocup necesit busc quier alguien quien hay donde algun un una el la los las en de por para con y me mi que q a al favor porfa buena bueno buen hola urgent hoy cerca i need want looking for find a an the in near me my someone some any good please to and is there where can'.split(' '));
+/** What the message says besides the name the rules matched, without the words that go around any need. A strong word inside a longer story
+ *  («50 camisetas con el logo de la soda») is only a mention: with anything left here, the rules do not decide alone. */
+export function loQueQueda(dice:string):string[]{
+ const text=sinCondiciones(dice),base=fold(conUnas(text)),e=frase(foco(base)||base);
+ const suyas=new Set(e?.clave.split(' ')??[]);
+ return clave(text).split(' ').filter(x=>x.length>1&&!suyas.has(x)&&!SUELTAS.has(x));
+}
+/** «¿Cuánto cuesta un pintor?» in the middle of a letter: the price of that service, not of the document. */
+export const precioDeUnServicio=(text:string)=>{const t=fold(text);return /\b(?:un|una|el|la|an?|the) \w/.test(t)&&!/\b(?:carta|curriculum|cv|hoja|pdf|documento|letter|resume|document|cotizacion|quote|servicio|service)\b/.test(t)&&certezaDe(text)!==null;};
+/** Said around any need, in the form `clave` leaves them («necesito» loses its «-ito», like a diminutive: «neces»). */
+const SUELTAS=new Set('ocup necesit neces busc quier alguien quien hay donde algun un una el la los las en de por para con y me mi que q a al favor porfa buena bueno buen hola urgent hoy cerca i need want looking for find a an the in near me my someone some any good please to and is there where can'.split(' '));
 
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
-export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
+export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
+ const text=sinReserva(sinCondiciones(dice));
  if(fold(text).length<2)return null;
  // The name of a category is that category, whatever words it has («Tours and museums» is not a museum).
  const exacta=terminos().nombres.get(fold(text));if(exacta)return exacta.fila?deFila(exacta.fila):deServicio(exacta.servicio!);
@@ -329,7 +437,7 @@ export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
  if(/\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|grandm\w+|grandp\w+|grandfather|elderly)\b.{0,50}\b(cuide|cuiden|cuidarl[oa]|take care of|look after)\b|\b(cuid(?:e|en|ar|ando)|take care of|look after|caring for)\b.{0,14}\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|mother|father|mom|dad|grandm\w+|grandp\w+|elderly)\b/.test(fold(text)))return deServicio('cuidado_adultos');
  // «It» is not the trade «IT».
  const dicho=/[A-Z]{2}/.test(text)?text:text.replace(/\bit\b/g,' ');
- const hecho=HECHOS.find(([r])=>r.test(fold(text)))?.[1],destino=hecho?comoDestino(hecho):null;
+ const hecho=hechoDe(fold(text)),destino=hecho?comoDestino(hecho):null;
  if(destino)return destino.fila?deFila(destino.fila):deServicio(hecho!);
  const base=fold(conUnas(dicho)),solo=foco(base),todo=frase(dicho),e=(solo&&solo!==base?frase(solo)??mismaFamilia(solo):null)??(solo&&solo!==base&&todo&&CUARTOS.has(todo.clave)?null:todo)??mismaFamilia(dicho)??conError(dicho)??frase(dicho,true);
  if(e)return e.destino.fila?deFila(e.destino.fila):deServicio(e.destino.servicio!);
@@ -337,5 +445,19 @@ export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
  const hit=fold(text).includes(' ')?resolveStrongCategoryIntent(text,locale):null;
  return hit?deServicio(hit.id):null;
 }
+let suyas:{de:object;por:Map<string,Set<string>>}|null=null;
+export const raizDe=raiz;
+const NINGUNA=new Set<string>(),sinTildes=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');
+/** The roots of the words a category is known by (its names, keywords and sayings). `cat`: its Spanish name. */
+export function palabrasDe(cat:string):Set<string>{
+ const {de,entradas}=terminos();
+ if(suyas?.de!==de){
+  suyas={de,por:new Map()};
+  for(const e of entradas.values()){const o=e.destino.fila?deFila(e.destino.fila):deServicio(e.destino.servicio!),k=sinTildes(o.etiqueta.es),v=suyas.por.get(k)??new Set<string>();for(const w of e.clave.split(' '))if(w.length>2)v.add(w);suyas.por.set(k,v);}
+ }
+ return suyas.por.get(sinTildes(cat))??NINGUNA;
+}
+/** «Mariscos» is one kind of «Restaurantes»: the same section, with something more said. */
+export function esUnaClaseDe(uno:Objetivo|null,otro:Objetivo|null):boolean{const a=uno?.vistas[0],b=otro?.vistas[0];return !!a&&!!b&&a.section===b.section&&Object.keys(a.filtro??{}).length>0;}
 /** How an objective is written down for the tool call and the question set: «plomeria» or «@restaurantes». */
 export const refDe=(o:Objetivo)=>o.pagina?`@${o.pagina.section}${o.pagina.query?`?${o.pagina.query}`:''}`:o.servicio!;

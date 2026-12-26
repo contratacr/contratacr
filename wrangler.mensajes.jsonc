@@ -1,0 +1,17 @@
+// Conversations Worker (docs/infra/mensajes-do.md): only the Conversacion Durable Object, no crons, no secrets, no public URL. The name below is the test
+// one; the workflow gives the one of production with --name.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contratacr-mensajes-preview",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "cloudflare-worker-mensajes.js",
+  "compatibility_date": "2026-07-29",
+  "durable_objects": {
+    "bindings": [{ "name": "MENSAJES", "class_name": "Conversacion" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Conversacion"] }],
+  "observability": {
+    "enabled": false
+  }
+}

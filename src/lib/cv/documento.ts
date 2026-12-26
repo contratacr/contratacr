@@ -1,5 +1,6 @@
 import { normalizeCv, sameCvEntry, type CvEntry } from "./model";
 import { parseCvDates } from "./dates";
+import { PLACEHOLDER } from "./por-completar";
 import type { Diseno } from "./diseno";
 import { sinVineta, textoPlano } from "./texto-rico";
 
@@ -218,7 +219,8 @@ export function fechasAts(periodo: string, idioma: Idioma, formato: Diseno["form
 
 /** Para ordenar: lo actual y lo más reciente primero. */
 function clave(periodo: string): number {
-  const d = parseCvDates(periodo);
+  // «Hasta 2022»: se ordena por el año de salida.
+  const d = parseCvDates(typeof periodo === "string" ? periodo.replace(/^(?:hasta|until)\s+/i, "") : periodo);
   if (!d || !d.startYear) return 0;
   if (d.current) return 999_999;
   const anio = Number(d.endYear || d.startYear), mes = Number(d.endMonth || d.startMonth || 0);
@@ -343,6 +345,21 @@ export function ajustarAVacante(cv: CvDocumento, vacante: string): CvDocumento {
   });
   return { ...cv, experiencia, habilidades: elegidas, sugeridas: unicas(todas).filter((h) => !elegidas.some((e) => plano(e) === plano(h))) };
 }
+/** A skill inside a sentence: «Atención al cliente» goes in lower case; a single word may be a name («Playwright», «Excel»). */
+export function habilidadEnFrase(h: string): string {
+  const x = h.trim();
+  if (/\s/.test(x)) return aMediaFrase(x);
+  return /(?:ción|sión|dad|aje|ería|eza|miento|ura|és|ismo)$|^(?:ventas|inventarios?|cocina|costura|compras|caja|redacción|liderazgo|español|alemán)$/i.test(x) ? aMediaFrase(x) : x;
+}
+
+/** "a, b y c", as a person writes it. */
+export function enLista(partes: string[], idioma: Idioma): string {
+  if (partes.length < 2) return partes[0] ?? "";
+  const ultima = partes[partes.length - 1];
+  const union = idioma === "en" ? "and" : /^h?i(?![aeiouáéíóú])/i.test(ultima) ? "e" : "y";
+  return `${partes.slice(0, -1).join(", ")} ${union} ${ultima}`;
+}
+
 export function cartaInicial(cv: CvDocumento, vacante: { puesto?: string; empresa?: string } = {}): Carta {
   const en = cv.idioma === "en";
   const puesto = vacante.puesto?.trim() || cv.titular;
@@ -357,15 +374,15 @@ export function cartaInicial(cv: CvDocumento, vacante: { puesto?: string; empres
       : `Les escribo para postularme al puesto de ${puesto || "[puesto]"}${empresa ? ` en ${empresa}` : ""}.`,
     porQueEncajo: logro
       ? (en
-        ? `In my role as ${logro.title}${logro.organization ? (porCuentaPropia(logro.organization) ? " (self-employed)" : ` at ${logro.organization}`) : ""}, I [main achievement, ideally with a number]. ${cv.habilidades.slice(0, 3).length ? `My strengths include ${cv.habilidades.slice(0, 3).join(", ")}.` : ""}`
-        : `Como ${aMediaFrase(logro.title)}${logro.organization ? (porCuentaPropia(logro.organization) ? " por cuenta propia" : ` en ${logro.organization}`) : ""}, [su logro principal, idealmente con un número]. ${cv.habilidades.slice(0, 3).length ? `Mis fortalezas incluyen ${cv.habilidades.slice(0, 3).map(aMediaFrase).join(", ")}.` : ""}`).trim()
+        ? `In my role as ${logro.title}${logro.organization ? (porCuentaPropia(logro.organization) ? " (self-employed)" : ` at ${logro.organization}`) : ""}, I [main achievement, ideally with a number]. ${cv.habilidades.slice(0, 3).length ? `I also have experience with ${enLista(cv.habilidades.slice(0, 3), "en")}.` : ""}`
+        : `Como ${aMediaFrase(logro.title)}${logro.organization ? (porCuentaPropia(logro.organization) ? " por cuenta propia" : ` en ${logro.organization}`) : ""}, [su logro principal, idealmente con un número]. ${cv.habilidades.slice(0, 3).length ? `También tengo experiencia en ${enLista(cv.habilidades.slice(0, 3).map(habilidadEnFrase), "es")}.` : ""}`).trim()
       : (en ? "[Two or three achievements that show you can do this job, ideally with numbers.]" : "[Dos o tres logros que muestren que puede hacer este trabajo, idealmente con números.]"),
     porQueLaEmpresa: en
       ? `[Why this company: something specific about what they do and how you would contribute.]`
       : `[Por qué esta empresa: algo concreto de lo que hacen y cómo aportaría.]`,
     cierre: en
-      ? "I would welcome the chance to talk about how I can help your team. Thank you for your time."
-      : "Me encantaría conversar sobre cómo puedo aportar a su equipo. Muchas gracias por su tiempo.",
+      ? "I am available for an interview whenever it suits you. Thank you for your time."
+      : "Puedo asistir a una entrevista cuando les quede bien. Gracias por su tiempo.",
   };
 }
 
@@ -373,7 +390,6 @@ export function cartaInicial(cv: CvDocumento, vacante: { puesto?: string; empres
 export type Aviso = { id: string; nivel: "falta" | "mejora"; texto: Record<Idioma, string> };
 
 const VERBOS = /^(?:[•\-–]\s*)?(instal|lider|dirig|gestion|coordin|desarroll|dise[nñ]|implement|cre[eé]|logr|aument|reduj|mejor|atend|repar|constru|vend|capacit|organic|supervis|administr|optimic|negoci|plane|install|led|manag|coordinat|develop|design|implement|creat|achiev|increas|reduc|improv|serv|repair|built|sold|train|organiz|supervis|administer|optimiz|negotiat|plann|integrat|defin|expand|set ?up|partner|migrat|automat|launch|deliver|defin[ií]|integr[eé]|ampli[eé]|automatic[eé]|migr[eé]|lanc[eé])/i;
-const PLACEHOLDER = /\[[^\]]+\]/;
 
 export function revisarCv(cv: CvDocumento): Aviso[] {
   const avisos: Aviso[] = [];
@@ -470,9 +486,9 @@ export function cvComoTexto(cv: CvDocumento): string {
 }
 
 /** «Por cuenta propia», «Independiente», «Freelance»: no es el nombre de una empresa. */
-const porCuentaPropia = (org: string) => /^(por cuenta propia|cuenta propia|independiente|freelance|aut[oó]nomo|self[- ]employed)$/i.test(org.trim());
+export const porCuentaPropia = (org: string) => /^(por cuenta propia|cuenta propia|independiente|freelance|aut[oó]nomo|self[- ]employed)$/i.test(org.trim());
 /** «Electricista» → «electricista» a media frase; siglas y nombres propios («INA», «AutoCAD») quedan igual. */
-const aMediaFrase = (t: string) => {
+export const aMediaFrase = (t: string) => {
   const x = t.trim();
   return /^\p{Lu}\p{Ll}/u.test(x) && !/\p{Lu}/u.test(x.slice(1)) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
 };
@@ -498,7 +514,7 @@ export function saludoPorDefecto(carta: Pick<Carta, "destinatario">, idioma: Idi
   const en = idioma === "en";
   const d = saludo(carta.destinatario, en);
   if (en) return `Dear ${d}:`;
-  return /^equipo de selecci[oó]n$/i.test(d) ? `Estimado ${d}:` : `Buen día, ${d}:`;
+  return /^equipo de selecci[oó]n$/i.test(d) ? `Estimado ${d}:` : `Buen día, ${d.replace(/^(?:Don|Doña|Señora?|Señorita)(?=\s)/, (w) => w.toLowerCase())}:`;
 }
 /** Otras formas de saludar, para elegir con un toque. */
 export function saludosSugeridos(carta: Pick<Carta, "destinatario" | "empresa">, idioma: Idioma): string[] {

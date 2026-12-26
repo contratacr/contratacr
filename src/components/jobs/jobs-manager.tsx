@@ -18,7 +18,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { invalidateAppData } from "@/lib/app-data-invalidation";
 import type { JobPost } from "@/lib/jobs";
 import { Button } from "@/components/ui/button";
-import { PanelEmptyState } from "@/components/ui/content-loading";
+import { PanelEmptyState, PanelFilterEmpty } from "@/components/ui/content-loading";
 import { Modal } from "@/components/ui/modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { JobPostForm } from "@/components/jobs/job-post-form";
@@ -44,7 +44,7 @@ const JOBS_MANAGER_COPY = {
     application: "postulación", applications: "postulaciones", view: "Ver empleo", edit: "Editar", more: "Más opciones",
     close: "Cerrar vacante", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar este empleo?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar", removeError: "No se pudo eliminar", applicationsTitle: "Postulaciones",
     received: "Postulación recibida", message: "Mensaje", viewCv: "Ver CV", viewPortfolio: "Ver su sitio o portafolio",
-    noApplications: "Aún no hay postulaciones.", emptyTitle: "Todavía no ha publicado empleos", emptyBody: "Publique su primera oportunidad laboral.",
+    noApplications: "Aún no hay postulaciones.", sinActivas: "No tiene empleos activos", sinCerradas: "No tiene empleos inactivos", emptyTitle: "Todavía no ha publicado empleos", emptyBody: "Publique su primera oportunidad laboral.",
     publishTitle: "Publicar empleo", publishSubtitle: "Describa la oportunidad con información clara y verificable.",
     editTitle: "Editar empleo", editSubtitle: "Actualice la información de esta publicación.",
   },
@@ -54,7 +54,7 @@ const JOBS_MANAGER_COPY = {
     application: "application", applications: "applications", view: "View job", edit: "Edit", more: "More options",
     close: "Close opening", republish: "Publish again", remove: "Delete", removeTitle: "Delete this job?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel", removeError: "Could not delete", applicationsTitle: "Applications",
     received: "Application received", message: "Message", viewCv: "View resume", viewPortfolio: "View their site or portfolio",
-    noApplications: "There are no applications yet.", emptyTitle: "You have not posted any jobs yet", emptyBody: "Post your first job opportunity.",
+    noApplications: "There are no applications yet.", sinActivas: "You have no active jobs", sinCerradas: "You have no inactive jobs", emptyTitle: "You have not posted any jobs yet", emptyBody: "Post your first job opportunity.",
     publishTitle: "Post a job", publishSubtitle: "Describe the opportunity with clear, verifiable information.",
     editTitle: "Edit job", editSubtitle: "Update this job's information.",
   },
@@ -238,7 +238,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                 </button>
                 {isOpen && (
                   <div className="px-4 pb-5 pt-3 sm:px-5">
-                    {job.description && <p className="mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{job.description}</p>}
+                    {job.description && <p className="ccr-justificado mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{job.description}</p>}
                     {job.status === "closed" && !!(job as { review_note?: string | null }).review_note && <p data-job-review-note className="mb-4 break-words rounded-xl bg-[#fff7ed] px-3.5 py-3 text-sm text-[#7c2d12]"><strong>{tCliente("notPublishedReason")}:</strong> {(job as { review_note?: string | null }).review_note}</p>}
                     {PRO_UI_ENABLED && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}
                     {/* POSTULANTES (30-nov-2026): la postulación con CV, carta,
@@ -285,6 +285,9 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
               </article>
             );
           })}
+          {jobs.length > 0 && visibles.length === 0 && (
+            <PanelFilterEmpty icon={BriefcaseBusiness} title={etapa === "cerradas" ? copy.sinCerradas : copy.sinActivas} />
+          )}
           {jobs.length === 0 && (
             // El MISMO vacío del resto del app, ya no una copia a mano.
             <PanelEmptyState

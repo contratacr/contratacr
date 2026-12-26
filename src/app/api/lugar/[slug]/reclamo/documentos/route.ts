@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -43,7 +44,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  // Register first (ownership + caps); a retry of the same file answers the same path.
  const rec=await db.rpc('dir_claim_upload_record',{p_actor:user.id,p_input:{claimId:claimId.data,path,kind:kind.data,mime:MIME_FOR[valid.kind],size:cleaned.bytes.length,sha256:sha}});
  if(rec.error)return dirDbError(rec.error);
- const up=await db.storage.from(BUCKET).upload(path,cleaned.bytes,{contentType:MIME_FOR[valid.kind],upsert:false});
+ const up=await fileBucket(db, BUCKET).upload(path,cleaned.bytes,{contentType:MIME_FOR[valid.kind],upsert:false});
  if(up.error&&String((up.error as {statusCode?:string}).statusCode)!=='409'&&!/exists/i.test(up.error.message))return dirFail(503,'unavailable');
  return dirOk({path,kind:kind.data,name:file.name.replace(/[^\p{L}\p{N}_. -]/gu,'').slice(0,100)||'documento'});
 }

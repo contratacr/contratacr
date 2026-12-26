@@ -105,3 +105,14 @@ export function idCoincide(id: string, tramo: string): boolean {
   if (clave.prefijo) return id.toLowerCase().startsWith(clave.prefijo);
   return false;
 }
+
+/**
+ * Desktop header of /empleos, /promociones and /solicitudes: the boards and their records draw their own search in the
+ * bar. Forms and «Mis empleos» / «Mis promociones» do not, so they keep the site's search (there was only a picture of
+ * a search box there, 2026-12-24).
+ */
+export function tableroTraeSuBuscador(ruta: string | null | undefined): boolean {
+  const path = ruta ?? "";
+  return /\/(?:empleos|promociones|solicitudes)(?:\/|$)/.test(path)
+    && !/\/(?:empleos|promociones)\/(?:publicar|mis-empleos|mis-promociones|[^/]+\/(?:editar|postular))\/?$/.test(path);
+}

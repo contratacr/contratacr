@@ -2,6 +2,7 @@ import { ANDROID_OAUTH_RETURN_ORIGIN, ANDROID_OAUTH_RETURN_PATH, readAndroidOAut
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isNativeAppRuntime } from "@/hooks/use-native-app";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
+import { recheckMySessions } from "@/lib/session/recheck";
 import { reportClientError } from "@/lib/report-client-error";
 
 // Google and iOS Apple exchange native ID tokens directly with Supabase.
@@ -138,6 +139,7 @@ async function androidAppleOperation(supabase: SupabaseClient, operation: "sign-
   const exchanged = await supabase.auth.exchangeCodeForSession(code);
   if (exchanged.error || !exchanged.data.session) throw exchanged.error ?? new Error("Missing native session");
   if (account && exchanged.data.user?.id !== account.data.user?.id) {
+    await recheckMySessions(); // it closes the other devices
     await supabase.auth.signOut();
     throw new Error("The linked account did not match.");
   }

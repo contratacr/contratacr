@@ -2,16 +2,176 @@
 
 Estado: primera versión publicada en `/guias-de-precios` y `/guias-de-precios/[servicio]` (2026-12-23), con datos estáticos del repositorio. Solo en `test`. Producción no se toca.
 
-Cómo se actualiza: se leen las páginas una por una, se anota cada precio en `~/contratacr-archivo/guias-precios/observaciones-servicios.json` y se corre `node scripts/directory/service-prices/build-price-guides.mjs`, que escribe `src/lib/price-guides/data.json` y `services.json`. La regla está en `guide-rules.mjs`: 5 fuentes independientes o más dan bajo (p25), típico (mediana) y alto (p75); de 2 a 4 se muestran los precios sueltos; con una no se publica. Un servicio nuevo necesita su pregunta y sus factores en `src/lib/price-guides/copy.ts`. Lo que sigue es el diseño original.
+Cómo se actualiza: se leen las páginas una por una, se anota cada precio en `~/contratacr-archivo/guias-precios/observaciones-servicios.json` y se corre `node scripts/directory/service-prices/build-price-guides.mjs`, que escribe `src/lib/price-guides/data.json` y `services.json`. La regla está en `guide-rules.mjs`: 5 fuentes independientes o más, sin que una zona o publicación pese más de la mitad, dan bajo (p25), típico (mediana) y alto (p75); de 2 a 4 se muestran los precios sueltos; con una no se publica. Un servicio nuevo necesita su pregunta y sus factores en `src/lib/price-guides/copy.ts`. Lo que sigue es el diseño original.
 
 Segunda versión (2026-12-23), con la organización de la guía de Yelp (https://www.yelp.com/costs): primero un bloque destacado, después todas las guías por categoría, cada guía con profesionales del servicio y con la solicitud de cotización. El interior de una guía de Yelp no se pudo leer, así que el orden de las secciones es propio.
 
 - Índice: buscador de trabajos (filtra la lista que ya trae la página, sin consultas), "Trabajos con más precios" y las categorías con sus servicios y trabajos. No dice "populares" porque no tenemos cifras de visitas.
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
-- Entradas: búsqueda, perfil y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
+- Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño: 29 servicios y 34 trabajos, 15 de ellos con precio típico. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-26, ronda 59): 53 servicios y 96 trabajos, 50 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
+
+Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
+
+Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más independientes):
+
+- Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
+- Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
+- A una fuente del precio típico (tienen 4): tanque séptico pequeño, reparación de una fuga de agua, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, tutoría por hora, drenaje linfático, tratamiento de nervio de una muela, construir con precio general en colones y constituir una sociedad (tenía 5 y perdió una).
+- Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
+
+- Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
+- No se usan: Numbeo (pide licencia para uso comercial) ni los sitios que excluyen a los lectores de IA en su `robots.txt` o rechazan la lectura (semanariouniversidad.com, ineventos.com, mabbi.app, xtremecleancostarica.com, propiedades.cr, requisitoshoy.com, c3carecarcenter.com, costaricaiphone.com, chaneados.com, costaamericanauto.com, angelesasistencia.com, cyberteccr.com, 99kph.com, compraya506.com, ahorraya.app, evisos.co.cr).
+
+### Ninguna zona ni publicación pesa más de la mitad (26 de diciembre de 2026)
+
+La regla está en `guide-rules.mjs` y vale para todas las guías:
+
+- En HuliHealth, AgendaPro, Fresha, WellFred o Camarón cada negocio publica su propio precio: cada uno es una fuente y la plataforma no tiene tope.
+- Una guía o una nota de prensa escrita por un tercero aporta como mucho la mitad de los precios que cuentan, aunque cite a varios negocios.
+- Ningún cantón y ninguna provincia fuera de la GAM (Guanacaste, Puntarenas, Limón) aporta más de la mitad.
+- Una zona que la página no dice no se cuenta como sesgo ni se adivina. "San José", "Heredia", "Alajuela" y "Cartago" solos pueden ser la ciudad o la provincia: no dicen el cantón. "San José, cantón central" sí. Quien atiende en varios cantones no es de ninguno.
+- Lo que pasa de la mitad se recorta hasta igualar a los demás, repartido del más barato al más caro (posición `(i + 0,5) × total / cuántos`), siempre los mismos; nadie escoge.
+- Con menos de 5 después de eso, o todos de una sola zona: sin típico, con el rango, tres ejemplos y la razón. La guía y el asistente dicen la zona cuando todos los precios son de una.
+
+Resultado: 50 trabajos con precio típico. Limpieza por hora cuenta 6 de 14 fuentes (11 eran de Puntarenas). Sin típico por esta regla: niñera (todos de Uvita y Osa) y hotel para un perro pequeño (5 de 7 precios salen de una nota de El Financiero).
+
+Para aplicarla se precisó la zona de 143 precios con lo que dice la página de cada negocio, ya leída. Algunas estaban mal: Sanitarios Los Primos es de Guanacaste, y JC Services, Fumigaciones Naturales y Destaqueos Kadosh atienden en muchas provincias. Un nombre de cantón nuevo se agrega a `CANTONS` en `guide-rules.mjs`.
+
+### Ronda 59: fuentes leídas el 26 de diciembre de 2026, de 10:35 a 11:28
+
+34 precios nuevos en 8 servicios. Lo que cambió ese día, antes de la regla de arriba:
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Niñera por hora, zona de Uvita y Osa (servicio nuevo) | sin guía | ₡3.000 / ₡3.000 / ₡4.000, 10 fuentes |
+| Mantenimiento básico de un jardín | 2 fuentes | ₡15.000 / ₡20.000 / ₡25.000, 5 fuentes |
+| Mantenimiento de una computadora | 4 fuentes | ₡15.000 / ₡15.000 / ₡17.000, 6 fuentes |
+| Formateo de una computadora | 5 fuentes | ₡15.000 / ₡17.500 / ₡20.000, 6 fuentes |
+| Limpieza por hora | 8 fuentes, típico ₡4.300 | ₡3.000 / ₡3.700 / ₡5.000, 14 fuentes |
+| Construir, acabados básicos, por m² | 7 fuentes, típico $1.000 | $805 / $990 / $1.040, 10 fuentes |
+| Construir, acabados intermedios, por m² | 7 fuentes, típico $1.350 | $1.165 / $1.325 / $1.715, 10 fuentes |
+| Construir, precio general en colones | 3 fuentes | 4 fuentes, sin típico |
+| Fumigación de una casa | 5 fuentes, típico ₡40.000 | ₡35.500 / ₡39.000 / ₡40.000, 6 fuentes |
+| Reparación de una fuga de agua | 3 fuentes | 4 fuentes, sin típico |
+| Tanque séptico pequeño | 4 fuentes, dos del mismo dueño | 4 fuentes, sin típico |
+| Destaqueo | 7 fuentes, dos del mismo dueño | 7 fuentes, típico ₡30.000 |
+| Manicure sin gel | 6 fuentes | 7 fuentes, típico ₡12.000 |
+| Constituir una sociedad | 5 fuentes, típico ₡345.000 | 4 fuentes, sin típico |
+
+Fuentes que ya estaban (casi todas se volvieron a abrir):
+
+- Sin cambio: 440 precios y el salario mínimo de trabajo doméstico. Quedan con fecha de lectura de hoy.
+- Enlace muerto: crtramites.com (sociedad). El dominio está en venta; se quitó.
+- Cambió el monto: Pura Essenza Nails, manicure en gel de ₡14.000 a ₡16.000 y pedicure de ₡15.000 a ₡16.000.
+- Cambió la dirección: Fisiobox, con el mismo precio.
+- Se quitó Tiffystudionails del pedicure sin gel: su precio incluye el semipermanente.
+- tanquesbaraticos.com y tanqueseconomicos.com tienen el mismo teléfono: cuentan como una sola fuente.
+- Sin comprobar hoy, con su fecha anterior: iaconcr.com (no conecta), istore.cr (respondió 429 y no se insistió), serviciotecnicomyf, multiservicioscascante y serviciotecnicoesquivel (excluyen a los lectores de IA).
+
+Lo que hay que saber de estos precios:
+
+- Niñera: los 10 anuncios son de una sola plataforma (WellFred) y de una sola zona: no hay precio típico y se dice la zona. No representan la GAM. Conviene sumar precios de otras zonas.
+- Limpieza por hora: 11 de las 14 fuentes son anuncios de Puntarenas; por eso cuentan solo 3 de los de esa provincia.
+- "Desde" es un precio inicial. En jardín, 3 de las 5 fuentes dicen "desde" y ninguna dice el tamaño.
+- Los anuncios de WellFred y Camarón no tienen fecha de publicación: se muestra el día de la lectura.
+
+Visto y no usado:
+
+- Redes de un mismo dueño: cerrajeros-cr.net, cerrajeroscr.net, cerrajeros24cr.com y cerrajeroscr.com comparten teléfono. dontapias.com, techoscr.com, portonescr.com y herreriacr.com usan la misma plantilla con "rangos orientativos".
+- No comparables: aire acondicionado que mezcla instalación y reparación, fontanería y electricidad "desde" sin decir el trabajo, tanque séptico sin decir el tamaño, corte de cabello y paseo de perros "desde", y catering (cada negocio incluye cosas distintas).
+- Una sola fuente: remodelación de cocina y de baño, cuido de adultos mayores, paneles solares, alineado.
+- Sociedad: FacturaSimple y El Financiero dan honorarios, no el costo total.
+- No se leyeron, porque su `robots.txt` o su servidor no lo permite: adj-cr.com, mercadotop.cr, seguridadcetroncr.com, ticotek.com. Tampoco las que no respondieron su `robots.txt`: reparacionescostarica.com, reparacionesalasegura.com, lubricars.com, serviciotecnicorbj.com, servicioscr.com y tapiasrusticas.com.
+- Sin precios publicados nuevos: electricista, pintura, mudanzas, revisión de electrodomésticos, cerrajería.
+
+### Ronda 40: fuentes leídas el 25 de diciembre de 2026, de 13:50 a 14:00
+
+Precio típico nuevo:
+
+| Trabajo | Bajo / típico / alto | Fuentes |
+|---|---|---|
+| Consulta con dermatólogo | ₡59.000 / ₡65.000 / ₡67.000 | 6 |
+| Consulta con ginecólogo | ₡60.000 / ₡60.000 / ₡62.000 | 6 |
+| Consulta con oftalmólogo | ₡56.500 / ₡60.000 / ₡64.000 | 6 |
+| Consulta con cardiólogo | ₡66.500 / ₡72.000 / ₡75.000 | 6 |
+| Consulta con psiquiatra | ₡66.500 / ₡70.000 / ₡72.000 | 6 |
+| Consulta con pediatra | ₡56.500 / ₡60.000 / ₡60.000 | 6 |
+| Consulta con médico general, en consultorio | ₡28.000 / ₡30.000 / ₡30.000 | 7 |
+| Consulta con ortodoncista | ₡27.500 / ₡35.000 / ₡35.000 | 6 |
+| Consulta con dentista | ₡29.000 / ₡35.000 / ₡40.000 | 12 |
+| Blanqueamiento dental con lámpara | ₡125.000 / ₡143.000 / ₡149.000 | 6 |
+| Extracción de cordal con cirugía | ₡97.500 / ₡100.000 / ₡113.000 | 8 |
+| Extracción de cordal sin cirugía | ₡40.000 / ₡50.000 / ₡62.500 | 7 |
+| Corona dental de zirconio | ₡200.000 / ₡245.000 / ₡300.000 | 5 |
+| Manicure sin esmaltado en gel | ₡10.500 / ₡12.000 / ₡13.500 | 6 |
+| Pedicure sin esmaltado en gel | ₡9.000 / ₡12.000 / ₡14.000 | 11 |
+| Depilación o perfilado de cejas | ₡5.000 / ₡6.000 / ₡7.000 | 14 |
+| Laminado de cejas | ₡12.500 / ₡15.000 / ₡15.000 | 7 |
+| Corte de cabello de mujer | ₡10.000 / ₡15.000 / ₡20.000 | 7 |
+| Clases de música, una por semana | ₡42.000 / ₡45.000 / ₡72.500 | 5 (tenía 4) |
+
+Con precios publicados y sin monto típico: tratamiento de nervio de una muela (4), drenaje linfático (4), frenillos metálicos (3), terapia del lenguaje (2). Con más respaldo: puerta cerrada (4), tutoría por hora (4), cambio de cerradura (3), detección de una fuga oculta (3).
+
+- De dónde salen: el precio que cada profesional o negocio publica en su página de HuliHealth, AgendaPro o Fresha, y sitios propios. Cada uno cuenta una vez. Esas páginas no dicen desde cuándo rige el precio, así que se muestra el día de la lectura.
+- Se concentran: los 7 tipos de consulta médica y la de ortodoncia dependen de una sola plataforma, y la mayoría es de la GAM. Conviene sumar precios publicados en sitios propios.
+- La Universidad Nacional publica su mensualidad con la tabla de 2024; sale de la guía en febrero de 2027 si no hay una más nueva.
+- No se mezcló: el nervio de una muela con el de otro diente, los frenillos con una cita de control, el corte de mujer que incluye blower, ni el manicure en gel con el regular.
+- No se usó: castración de un gato (una sola fuente clara), keratina (cambia con el largo), paquete de 4 drenajes (el precio de una sesión suelta no se publica), mundomascotita.com (repite la tarifa mínima del Colegio), pasapet y Todo Resuelto (ya descartados), y anuncios de aire acondicionado en dólares o que mezclan reparación.
+- Sin una quinta fuente: tanque séptico, revisión de electrodomésticos, tapicería de un carro y consulta veterinaria. Sin fuentes suficientes: gypsum, pisos, portón eléctrico, catering, paneles solares y zacate por m².
+
+### Ronda 35: fuentes leídas el 25 de diciembre de 2026, de 10:33 a 11:17
+
+Precio típico nuevo (5 fuentes):
+
+| Trabajo | Bajo / típico / alto | Qué cambió |
+|---|---|---|
+| Curso de manejo, de 14 a 20 horas | ₡185.000 / ₡200.000 / ₡200.000 | Se amplió de 18-20 a 14-20 horas, lo que las escuelas venden para empezar de cero |
+| Grooming de un perro pequeño | ₡14.000 / ₡15.000 / ₡15.500 | Una fuente nueva; el dato de Croquetos era solo de baño y ahora es de baño y corte |
+| Lavado de un carro por dentro y por fuera | ₡8.500 / ₡12.000 / ₡14.000 | Una fuente nueva |
+| Consulta de podología | ₡35.000 / ₡35.000 / ₡40.000 | Una fuente nueva |
+
+Contabilidad, partida en dos: contabilidad mensual completa de una empresa (5 fuentes, ₡98.000 / ₡99.500 / ₡240.000) y solo las declaraciones de IVA y renta, sin estados financieros (3 fuentes). Las dos fuentes de ₡240.000 y ₡275.000 siguen siendo guías que no detallan qué incluye el mes.
+
+Sin precio típico, con más respaldo: reparación de una fuga (3), cambio de grifería (3), visita de diagnóstico de un electricista (3). Nuevo: detección de una fuga oculta (2).
+
+Correcciones:
+
+- Examen de la vista: Óptica del Valle dice que sus ₡10.400 son el mínimo regulado por el Colegio, así que salió de los precios. Quedan dos ópticas, las dos en ₡5.000. Aparte, como referencia oficial, ₡5.200 (Teletica, enero de 2026). Los dos mínimos no coinciden y no se leyó la norma: una persona debe confirmarla. Zarah Carter, Jiménez y Visión lo ofrecen gratis; no es un precio y va como factor.
+- Consulta veterinaria: entró una clínica de Uvita y salió la guía de la misma plataforma, que habla de esa zona. Sigue en 4. Como referencia oficial, la tarifa mínima recomendada: ₡21.000 más IVA, desde enero de 2025.
+- Lavadítico y Autolavado Cronos Plaza son la misma empresa: cuentan una vez.
+- 98 de los 296 precios guardados llevan esta fecha: son los nuevos y los que se abrieron de nuevo y todavía dicen el mismo monto. Los demás no se volvieron a leer y conservan su fecha del 23 o 24 de diciembre.
+
+Vistos y no usados: Escuela Fácil y Rápido (la página habla de la pandemia), Academia Méndez (página de 2017), El Financiero sobre escuelas de manejo (enero de 2023) y La Nación sobre veterinarias (2018), por viejos; Superprof (tarifas de profesores, no de academias); Pasapet (da rangos distintos en sus propias páginas); Todo Resuelto (repite fuentes que ya están); los sitios ".click" de reparación con nombres de marcas; Electrotecnia C&C (su revisión es de generadores, no de la instalación de una casa).
+
+No se leyeron:
+
+- Excluyen a los lectores de IA en `robots.txt`: consultoresjimenez.com, servicioscontablescr.com, neoproc.com, tropicanaanimalhospital.com, mundomusicalcr.com.
+- Responden 403: automoto.cr, serviciowebcr.com.
+- Cortan la conexión con un lector identificado: serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com, colegioveterinarios.or.cr. Los tres primeros ya eran fuentes de la revisión de electrodomésticos y quedan con la fecha del 24.
+- No abrieron: faroconsultores.net, manejacr.com, jessmusiccr.com, lavacar3b.com, bubblescarwashcr.com, opticasvitra.com, reparaciondecomputadorascr.com.
+
+### Revisión del 25 de diciembre de 2026
+
+Se hizo a las 3:00, antes de la ronda 35 y sin leer páginas; las cuentas de esta sección son las de ese momento.
+
+- Pocas fuentes: 44 de los 71 trabajos tienen de 2 a 4 fuentes y se muestran sin precio típico. Diez están a una fuente (la lista está arriba).
+- Rango muy abierto: solo la contabilidad mensual (₡45.000 a ₡240.000). Mezcla planes "desde" para negocios pequeños con dos guías que hablan de empresas más grandes. La página ya avisa que varía mucho; se separó en dos trabajos en la ronda 35.
+- Dependen de guías o anuncios y no de negocios: limpieza por hora (7 de 8), cambio de aceite (5 de 5), hotel para perros (5 de 7). Son las primeras que conviene reforzar.
+- Fuentes más viejas: abril, mayo y agosto de 2024 (una de psicología, dos de plomería, una de limpieza facial). Salen solas a los tres años, desde abril de 2027.
+- Examen de la vista: sigue pendiente comparar el precio de ₡5.000 con el mínimo regulado.
+
+Candidatos vistos solo en el buscador. No son precios anotados: hay que abrir cada página, y comprobar la fecha y el `robots.txt`.
+
+| Trabajo | Página | Qué decía el buscador |
+|---|---|---|
+| Consulta veterinaria (tiene 4) | [El Financiero](https://www.elfinancierocr.com/estilo-de-vida/el-auge-del-pet-health-en-costa-rica-familias/6UYBUOP5VZFJHIW2EJS5BDUUUU/story/) | Fisiovet, ₡30.000 |
+| Curso de manejo (tiene 4) | [El Financiero](https://www.elfinancierocr.com/negocios/cuanto-cuesta-aprender-a-manejar-en-costa-rica/XCW45757BFCTPNADZIMDY5TV64/story) | Una escuela, ₡170.000 por ocho lecciones; sin fecha a la vista, puede ser vieja |
+| Clases de música (tiene 4) | [TEC, Casa de la Ciudad](https://tec.ac.cr/sites/default/files/media/doc/artes_musicales-oferta_de_cursos_casa_de_la_ciudad.pdf) | Guitarra, 21.500 al mes; curso grupal, quizá no comparable |
+
+Sin candidatos en el buscador: tanque séptico, grooming, tapicería y lavado de carro, podología, revisión de electrodomésticos, mantenimiento de computadora y de aire acondicionado, electricista, gypsum, pisos, pintura por m² y contabilidad.
 
 ### Diseño: montos propios de cotizaciones (sin construir)
 

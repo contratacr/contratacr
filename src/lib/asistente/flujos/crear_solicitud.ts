@@ -38,7 +38,7 @@ export function detalleDicho(texto:string):string|null{
   .replace(/,?\s+(?:para |for )?(?:hoy(?: mismo)?|esta semana|lo antes posible|today|this week|as soon as possible)(?![\p{L}])/giu,'');
  // The greeting and the order itself are not part of the job.
  const cuerpo=sin.trim().replace(/^(?:(?:hola|buenas(?: tardes| noches)?|buenos d[ií]as|hello|hi|hey|vea|mire|es que)(?![\p{L}])[,.!\s]*)+/iu,'').replace(/[,.;\s]*(?:y )?(?:quiero|necesito|ocupo|i want to|i need to)\s+(?:publicar|hacer|crear|post|make|create)\s+(?:una|a)\s+(?:solicitud|request)[.!\s]*$/iu,'');
- const resto=cuerpo.trim().replace(/^.{0,30}?(?:publicar|publique|poner|post|publish)\s+(?:un|una|a)\s+(?:trabajo|trabajito|job)\s+(?:de|for|of)\s+[\p{L}]+[,.\s]*(?:que\s+)?/iu,'').replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:for me(?![a-z])|para m[ií](?![\p{L}]))?[?!.:,\s]*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/iu,'').trim();
+ const resto=cuerpo.trim().replace(/^.{0,30}?(?:publicar|publique|poner|post|publish)\s+(?:un|una|a)\s+(?:trabajo|trabajito|job)\s+(?:de|for|of)\s+[\p{L}]+[,.\s]*(?:que\s+)?/iu,'').replace(/^.{0,40}?(?:solicitud|request|coti[zsc]a[csz]i[oó]n|quote)(?![a-z])\s*(?:for me(?![a-z])|para m[ií](?![\p{L}]))?[?!.:,\s]*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/iu,'').trim();
  return resto.length>=20&&resto.length<=DETALLE_MAX?resto.charAt(0).toUpperCase()+resto.slice(1):null;
 }
 /** «Tengo 80 mil de presupuesto» goes with the description; «no tengo presupuesto» needs no answer. */
@@ -77,13 +77,15 @@ export const campoZona:Campo={clave:'zona',tipo:'zona',etiqueta:{es:'Lugar',en:'
 
 const publicada=(id:string,ctx:ToolContext):Hecho=>({ok:true,text:l(ctx,'Listo: su solicitud quedó publicada. Le avisaremos cuando lleguen propuestas.','Done: your request is posted. We will notify you when proposals arrive.'),href:`${prefijo(ctx)}/dashboard/profesional?mode=use&tab=sent_projects&project=${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver mi solicitud','See my request')});
 
+/** «Necesito una cotización», from who offers services: it can be one they ask for or one they give. */
+const SERVICIO_DE_QUIEN_OFRECE:Campo={...campoServicio,pregunta:{es:'¿Qué servicio necesita? Si es usted quien va a hacer la cotización para un cliente, escriba "hacer una cotización".',en:'Which service do you need? If you are the one making a quote for a client, type "make a quote".'}};
 export default definirFlujo({
  id:'crear_solicitud',
  titulo:{es:'Revise su solicitud',en:'Review your request'},
  description:'Publicar una solicitud para que le coticen un trabajo: servicio, detalle y lugar. Solo cuando la persona pide publicar o crear una solicitud; si solo busca a alguien, use buscar_opciones.',
  auth:'signed_in',
  empieza:EMPIEZA,pantalla:'solicitud',notas:'detalle',siempre:presupuestoDicho,
- campos:datos=>[campoServicio,...preguntasDelServicio(datos.servicio),campoDetalle,campoZona,campoFotos,campoWhatsapp],
+ campos:(datos,ctx)=>[ctx.user?.isProfessional?SERVICIO_DE_QUIEN_OFRECE:campoServicio,...preguntasDelServicio(datos.servicio),campoDetalle,campoZona,campoFotos,campoWhatsapp],
  parameters:{type:'object',properties:{servicio:{type:'string',description:'Servicio que necesita, con las palabras de la persona.'},detalle:{type:'string',description:'Qué hay que hacer, sin inventar; texto vacío si no lo dijo.'},zona:{type:'string',description:'Cantón o provincia como lo escribió; texto vacío si no lo dijo.'}},required:['servicio']},
  confirmar:{es:'Publicar',en:'Post'},
  review:(_,ctx)=>[{label:l(ctx,'Al confirmar','When you confirm'),value:l(ctx,'Se publica y se les avisa a quienes ofrecen ese servicio en su zona.','It is posted, and those who offer that service in your area are notified.')}],

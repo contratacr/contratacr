@@ -5,6 +5,7 @@ import { processAccountDeletion } from "@/lib/account-deletion/process";
 import { getIdentityAdmin as getApiAdmin } from "@/lib/moderation/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cleanId } from "@/lib/cedula";
+import { readArea } from "@/lib/data-d1";
 
 /** Kept two minutes per server instance; only account ids, used to label rows of this administrator-only list. */
 let incompleteSignups: { at: number; ids: Set<string> } | null = null;
@@ -238,7 +239,7 @@ export async function GET(req: Request) {
         readAllAdminRows((from, to) => db.from("provider_verification_log").select("*").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
         readAllAdminRows((from, to) => db.from("provider_appeals").select("*").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
         readAllAdminRows((from, to) => db.from("reports").select("id, reason, status, reporter_email, created_at").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
-        readAllAdminRows((from, to) => db.from("interaction_events").select("event_type, visitor_hash, source, created_at").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
+        readAllAdminRows((from, to) => readArea("actividad", db).from("interaction_events").select("event_type, visitor_hash, source, created_at").eq("professional_id", professional.id).order("created_at", { ascending: false }).order("id").range(from, to)),
       ]);
       verificationLog = log.data ?? [];
       appeals = ap.data ?? [];

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { validateUpload, IMAGE_KINDS, MIME_FOR, type FileKind } from "@/lib/upload-validation";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { recordCloudinaryAsset, recordMediaAsset } from "@/lib/cloudinary-ownership";
 import { isR2Configured, uploadR2Object } from "@/lib/r2-storage";
 import { mensajeDeError } from "@/lib/api-errors";
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   const rl = await enforceRateLimit(req, "upload", 12, 60_000);
   if (rl) return rl;
 
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para subir imágenes.", en: "Log in to upload images." }) }, { status: 401 });
 
   try {

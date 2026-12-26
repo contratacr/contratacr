@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -43,7 +44,7 @@ export async function GET(req:Request){
    if(access.error)return proDbError(access.error,'Los datos cambiaron. Actualice.');if(!access.data)return fail(404,'Imagen no disponible.');
    const meta=binary.parse(access.data),extension=proDocExtension(meta.mimeType);
    if(!meta.objectPath.endsWith(extension))return fail(503,'No se pudo comprobar el archivo.');
-   const download=await a.db.storage.from('pro-work-files').download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return fail(503,'No se pudo abrir el archivo.');
+   const download=await fileBucket(a.db, 'pro-work-files').download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return fail(503,'No se pudo abrir el archivo.');
    const bytes=new Uint8Array(await download.data.arrayBuffer());if(digest(bytes)!==meta.sha256)return fail(503,'No se pudo comprobar el archivo.');
    const encoded=encodeURIComponent(meta.displayName).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
    return new Response(bytes,{headers:{...headers,'Content-Type':meta.mimeType,'Content-Length':String(bytes.length),'Content-Disposition':`inline; filename="photo${extension}"; filename*=UTF-8''${encoded}`,'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY'}});

@@ -2,6 +2,8 @@ import { readAdminRowsByIds, readAllAdminRows } from "@/lib/admin/read-all-rows"
 import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
+import { claimsToReviewFromCopy } from "@/lib/directory/d1/claims";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 
 // GET /api/admin/pending-counts — ONE call that returns the "needs attention"
@@ -31,7 +33,7 @@ export async function GET() {
     db.from("professionals").select("id", { count: "exact", head: true }).in("verification_status", ["pending", "under_appeal"]),
     readAllAdminRows((from, to) => db.from("profiles").select("id").eq("client_identity_status", "pending").order("id").range(from, to)),
     db.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
-    db.from("category_suggestions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    readArea("catalogo", db).from("category_suggestions").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("support_tickets").select("id", { count: "exact", head: true }).eq("status", "open"),
     db.from("support_tickets").select("id", { count: "exact", head: true }).eq("status", "in_progress").eq("last_reply_role", "user"),
     db.from("account_deletion_requests").select("id", { count: "exact", head: true }).in("status", ["pending", "processing", "failed"]),
@@ -66,11 +68,14 @@ export async function GET() {
 async function directoryPending(db: ReturnType<typeof createAdminClient>): Promise<number | null> {
   try {
     const [claims, reports, reviewFlags, photos] = await Promise.all([
-      db.from("dir_place_claims").select("id", { count: "exact", head: true }).eq("status", "open").in("method", ["document_review", "hacienda_juridica"]),
-      db.from("dir_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
+      (async () => {
+        const copied = await claimsToReviewFromCopy();
+        return copied !== null ? { count: copied, error: null } : await db.from("dir_place_claims").select("id", { count: "exact", head: true }).eq("status", "open").in("method", ["document_review", "hacienda_juridica"]);
+      })(),
+      readArea("preguntas", db).from("dir_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       // The queue lists REVIEWS with at least one open flag: count distinct reviews, not flags.
-      readAllAdminRows((from, to) => db.from("dir_review_flags").select("review_id").eq("status", "open").order("review_id").order("id").range(from, to)),
-      db.from("dir_place_media").select("id", { count: "exact", head: true }).eq("status", "pending").neq("origin", "seed"),
+      readAllAdminRows((from, to) => readArea("preguntas", db).from("dir_review_flags").select("review_id").eq("status", "open").order("review_id").order("id").range(from, to)),
+      readArea("ficha", db).from("dir_place_media").select("id", { count: "exact", head: true }).eq("status", "pending").neq("origin", "seed"),
     ]);
     if (claims.error || reports.error || reviewFlags.error || photos.error) return null;
     const flaggedReviews = new Set((reviewFlags.data ?? []).map((row) => row.review_id)).size;

@@ -13,7 +13,7 @@ const SEO_TOOLS = /AhrefsBot|SERankingBacklinksBot|SemrushBot|MJ12bot|DotBot|BLE
 /** Useful or tolerated, a few pages a minute each (the limit is in wrangler.jsonc, ROBOT_LIMIT). */
 const SLOW = /PerplexityBot|meta-externalads|meta-webindexer|meta-externalagent|OAI-SearchBot|GPTBot|ClaudeBot|Amazonbot|Bytespider|CCBot|PetalBot|YandexBot/i;
 /** What a robot may always read: its rules, the site map and files that never reach the database. */
-const FREE = /^\/(?:robots\.txt|sitemap|_next\/|_pro\/|api\/fotos-lugar\/|favicon|icons?\/|images\/|brand\/)/;
+const FREE = /^\/(?:robots\.txt|sitemap|_next\/|_pro\/|api\/fotos-lugar\/|logos-negocio\/|favicon|icons?\/|images\/|brand\/)/;
 
 /** Marks that ads and shared links add: the page is the same one, so its check by Meta must pass. */
 const CAMPAIGN = /^(?:utm_\w+|fbclid|gclid|igshid|mibextid)$/;

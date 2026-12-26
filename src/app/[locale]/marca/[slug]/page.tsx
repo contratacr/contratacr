@@ -51,7 +51,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const {locale,slug}=await params,b=await load(slug),en=locale==='en';
  if(!b||'mergedInto' in b)return {title:en?'Brand not available':'Marca no disponible',robots:{index:false,follow:false}};
  const path='/marca/'+slug,description=en?`${b.branchCount} branches of ${b.name} in Costa Rica: locations, hours and reviews.`:`${b.branchCount} sucursales de ${b.name} en Costa Rica: ubicación, horario y reseñas.`;
- return {title:b.name,description,alternates:alternativasDeIdioma(locale,path),robots:{index:false,follow:true},...tarjetaSocial(locale,b.name,description)};
+ return {title:b.name,description,alternates:alternativasDeIdioma(locale,path),robots:{index:false,follow:true},...tarjetaSocial(locale,b.name,description,path)};
 }
 export default async function BrandRoute({params,searchParams}:{params:Promise<{locale:string;slug:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
  if(!DIR_ENABLED)notFound();

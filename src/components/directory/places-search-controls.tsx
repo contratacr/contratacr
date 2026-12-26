@@ -1,4 +1,5 @@
 'use client';
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { withPendingResults } from "@/lib/search/results-pending";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import {FILTER_CHIP,FILTER_CHIP_IDLE,FILTER_CHIP_ON} from '@/components/search/filter-chip-classes';
@@ -263,6 +264,7 @@ export function PlacesFiltersDrawer({title,closeLabel,children}:{title:string;cl
  },[open]);
  // CAPA_HOJA: above the mobile tab bar (data-directory-tabs), which otherwise covered the «Aplicar filtros» footer.
  return <div className={open?`fixed inset-0 ${CAPA_HOJA}`:'hidden'} data-dir-filters-drawer={open?'open':'closed'} onClick={onClick} onSubmitCapture={onSubmitCapture}>
+  {open&&<CandadoDeFondo/>}
   <div className="absolute inset-0 bg-black/40" onClick={()=>setOpen(false)} aria-hidden="true"/>
   <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dir-filters-title" className="absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col border-t-[length:var(--ccr-app-safe-top,0px)] border-t-transparent bg-white shadow-xl outline-none">
    <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#eef2f6] px-4">

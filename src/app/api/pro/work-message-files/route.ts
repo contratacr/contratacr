@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
@@ -31,7 +32,7 @@ export async function GET(req:Request){
   if(Object.keys(raw).length===1&&raw.fileId){
    const id=uuid.safeParse(raw.fileId);if(!id.success)return proFail(400,'Archivo inválido.');
    const access=await a.db.rpc('pro_work_message_file_download',{p_actor:a.user.id,p_file:id.data});if(access.error)return proDbError(access.error,'El archivo cambió.');if(!access.data)return proFail(404,'Archivo no disponible.');
-   const m=meta.parse(access.data);const file=await a.db.storage.from(bucket).download(m.objectPath);
+   const m=meta.parse(access.data);const file=await fileBucket(a.db, bucket).download(m.objectPath);
    if(file.error||!file.data||file.data.size!==m.sizeBytes)return proFail(503,'No se pudo abrir el archivo.');
    const bytes=new Uint8Array(await file.data.arrayBuffer());if(digest(bytes)!==m.sha256)return proFail(503,'No se pudo comprobar el archivo.');
    const extension=m.mimeType==='application/pdf'?'.pdf':'.jpg',encoded=encodeURIComponent(m.name).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
@@ -56,10 +57,10 @@ export async function POST(req:Request){
   // Side check and path come from SQL before any byte is stored.
   const path=await a.db.rpc('pro_work_message_file_path',{p_actor:a.user.id,p_request:input.requestId,p_file:input.actionId,p_mime:normalized.mimeType});if(path.error)return proDbError(path.error,'El hilo cambió.');
   // A path that already has a file is never overwritten: a repeat of the same action must bring the same bytes.
-  const stored=await a.db.storage.from(bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:false});
+  const stored=await fileBucket(a.db, bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:false});
   if(stored.error){
    if(String((stored.error as {statusCode?:string|number}).statusCode)!=='409')return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
-   const kept=await verifyStoredObject(a.db.storage.from(bucket),String(path.data),normalized.bytes.length,sha);
+   const kept=await verifyStoredObject(fileBucket(a.db, bucket),String(path.data),normalized.bytes.length,sha);
    if(kept!=='ok')return proFail(kept==='mismatch'?409:503,kept==='mismatch'?'Ese adjunto ya se guardó con otro archivo. Adjunte el archivo de nuevo.':'No se pudo guardar el archivo. Reintente: no se duplicará.');
   }
   const r=await a.db.rpc('pro_work_message_attach',{p_actor:a.user.id,p_input:{requestId:input.requestId,actionId:input.actionId,body:input.body,name,mimeType:normalized.mimeType,sizeBytes:normalized.bytes.length,sha256:sha}});

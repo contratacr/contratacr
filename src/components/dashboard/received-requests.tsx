@@ -7,11 +7,11 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { PanelEmptyState, PanelFilterEmpty, PanelListSkeleton } from "@/components/ui/content-loading";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
-import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
+import { PUBLICACION_ESTADO_TABS, StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { rutaProyecto } from "@/lib/marketplace-url";
-import { ETAPAS_RECIBIDAS, etapaDeRecibida, type EtapaRecibida, type SolicitudRecibida } from "@/lib/projects/recibidas";
+import { etapaDeRecibida, ordenarRecibidas, type EtapaRecibida, type SolicitudRecibida } from "@/lib/projects/recibidas";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
 
 const NINGUNA: SolicitudRecibida[] = [];
@@ -37,17 +37,16 @@ export function ReceivedRequests({ userId }: { userId: string }) {
   if (data.length === 0) {
     return <PanelEmptyState icon={ClipboardList} title={t("empty")} description={t("emptySub")} action={<Link href={TABLERO} className={BOTON}>{t("seePublished")}</Link>} />;
   }
-  const counts = Object.fromEntries(ETAPAS_RECIBIDAS.map((etapa) => [etapa, data.filter((s) => etapaDeRecibida(s.estado) === etapa).length]));
-  // Opens on the first stage that has something.
-  const etapa = elegida ?? ETAPAS_RECIBIDAS.find((e) => counts[e] > 0) ?? "por_responder";
-  const visibles = data.filter((s) => etapaDeRecibida(s.estado) === etapa);
+  const activas = data.filter((s) => etapaDeRecibida(s.estado) === "activas").length;
+  const counts = { activas, cerradas: data.length - activas };
+  const etapa = elegida ?? (activas > 0 ? "activas" : "cerradas");
+  const visibles = ordenarRecibidas(data.filter((s) => etapaDeRecibida(s.estado) === etapa));
   return (
     <div data-received-requests>
       <SectionHeadline className="mb-3.5" subtitulo={t("subtitle")}>
         <Link href={TABLERO} className={BOTON}>{t("seePublished")}</Link>
       </SectionHeadline>
-      <StatusFilterTabs tabs={ETAPAS_RECIBIDAS.map((id) => ({ id }))} value={etapa} onChange={(id) => setElegida(id as EtapaRecibida)} limpiable={false}
-        counts={{ por_responder: counts.por_responder }} labelFor={(id) => t(`stages.${id}`)} />
+      <StatusFilterTabs tabs={PUBLICACION_ESTADO_TABS} value={etapa} onChange={(id) => setElegida(id as EtapaRecibida)} limpiable={false} counts={counts} />
       {visibles.length === 0 && <PanelFilterEmpty className="mt-3.5" icon={ClipboardList} title={t(`stageEmpty.${etapa}`)} />}
       <ul className="ccr-native-safe-list-end mt-3.5 flex flex-col gap-2.5">
         {visibles.map((s) => {

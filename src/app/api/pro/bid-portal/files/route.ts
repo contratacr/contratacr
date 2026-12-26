@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {createHash} from 'node:crypto';
 import {verifyStoredObject} from '@/lib/pro/storage-verify';
 import {z} from 'zod';
@@ -44,7 +45,7 @@ export async function GET(req:Request){
   if(!access.data)return fail(404,'missing','Adjunto no disponible.');
   const meta=bidPortalFileDownloadSchema.parse(access.data),extension=meta.mimeType==='application/pdf'?'.pdf':'.jpg';
   if(meta.objectPath.split('/')[1]!==file.data+extension)return fail(503,'unavailable','No se pudo comprobar el adjunto.');
-  const download=await db.storage.from(bucketName).download(meta.objectPath);
+  const download=await fileBucket(db, bucketName).download(meta.objectPath);
   if(download.error||!download.data||download.data.size!==meta.sizeBytes)return fail(503,'unavailable','No se pudo abrir el adjunto.');
   const bytes=new Uint8Array(await download.data.arrayBuffer());if(digest(bytes)!==meta.sha256)return fail(503,'unavailable','No se pudo comprobar el adjunto.');
   const encoded=encodeURIComponent(meta.name).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
@@ -73,7 +74,7 @@ export async function POST(req:Request){
   const reservation=z.object({file:bidPortalFileSchema.extend({ready:z.boolean()}),objectPath:z.string()}).strict().parse(reserved.data);
   const extension=canonical.mimeType==='application/pdf'?'.pdf':'.jpg';
   if(!reservation.objectPath.endsWith('/'+input.fileId+extension)||reservation.file.id!==input.fileId||reservation.file.sha256!==sha256||reservation.file.sizeBytes!==canonical.bytes.length)return fail(503,'unavailable','No se pudo comprobar la reserva del adjunto.');
-  const bucket=db.storage.from(bucketName);
+  const bucket=fileBucket(db, bucketName);
   if(!reservation.file.ready){
    const uploaded=await bucket.upload(reservation.objectPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
    if(uploaded.error&&String((uploaded.error as {statusCode?:string|number}).statusCode)!=='409')return fail(503,'unavailable','No se pudo completar la subida. Reintente el mismo archivo.');

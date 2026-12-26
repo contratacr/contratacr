@@ -1,5 +1,5 @@
 import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
-import { firmarAdjuntos } from "@/lib/support/adjuntos";
+import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
 import { NextResponse } from "next/server";
 import { getIdentityAdmin as getApiAdmin } from "@/lib/moderation/admin";
 import { createAdminClient } from "@/lib/supabase/admin";

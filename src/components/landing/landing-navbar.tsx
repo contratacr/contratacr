@@ -1,5 +1,5 @@
 "use client";
-import { guardarCapacidad, leerCapacidadGuardada, type CapacidadGuardada } from "@/lib/account-capability";
+import { capacidadVigente as capacidadReciente, leerCapacidadGuardada, recordarCapacidad } from "@/lib/account-capability";
 import { withBar } from "@/components/layout/tap-feedback";
 import { SEARCH_SHEET_ROW, SEARCH_SHEET_LEADING, SEARCH_SHEET_INPUT } from "@/components/search/search-field-layout";
 
@@ -9,6 +9,7 @@ import { ContrataCRLogo, ContrataCRMark } from "@/components/brand/brand-logo";
 import { DesktopAppMenu } from "./desktop-app-menu";
 import { MobileAppStoreMenuLink } from "@/components/mobile/mobile-app-store-menu-link";
 import { SocialLinks } from "./social-links";
+import { tableroTraeSuBuscador } from "@/lib/marketplace-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder, withDirectoryLocation } from "@/lib/search/directory-search";
 import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
@@ -20,7 +21,7 @@ import { useRouter as useRouterDeNext } from "next/navigation";
 
 import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useTransition, type ReactNode } from "react";
 import { soltarFoco } from "@/lib/soltar-foco";
-import { Sparkles,
+import { Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
   Briefcase, LayoutGrid, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
@@ -41,7 +42,6 @@ import { SupportLink } from "@/components/support/support-link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
 import { prefetchDashboardBootstrap } from "@/lib/dashboard-bootstrap-cache";
-import { SESSION_KEY_PREFIX, dashboardCacheUpdatedAt, getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import "./menu-movimiento.css";
 import { prefetchConversations } from "@/lib/direct-chat/conversations-cache";
 import { marcarPrecargada, precargarUnaVez } from "@/lib/precargar-una-vez";
@@ -57,11 +57,10 @@ import { abrirCapa, type CapaAbierta } from "@/lib/cerrar-con-atras";
 import { lockBodyScroll, olvidarDesplazamientoGuardado } from "@/lib/body-scroll-lock";
 import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { PersistentScrollIndicator } from "@/components/ui/persistent-scroll-indicator";
-import { createClient } from "@/lib/supabase/client";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { nuevaEleccion, valorTrasEleccion, type Eleccion } from "@/lib/search/eleccion-de-sugerencia";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
-import { CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
 import { namedPlaceTyping, type NamedPlace } from "@/lib/search/named-place";
@@ -73,6 +72,7 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 import { rowIconTono, ROW_ICON_SM } from "@/lib/visuals/row-icon";
 import { type TonoIcono } from "@/lib/iconos-tonos";
+import { readMyBar } from "@/lib/session/my-account";
 
 /* --- La marca (el cuadrito «CR») ---
  *
@@ -481,7 +481,7 @@ function AccountMenu({
           >
             {/* Signing out is not destructive: the same improved icon as the rows above, no red (owner 2026-12-11). */}
             <DrawerIcon><LogOut /></DrawerIcon>
-            {locale === "en" ? "Sign out" : "Salir"}
+            {locale === "en" ? "Log out" : "Salir"}
           </button>
         </div>
       )}
@@ -643,25 +643,6 @@ let encabezadoYaHidratado = false;
 // Search sheet (owner 2026-11-26): the most used places first; the rest are one tap away in Categorías.
 
 /** Section bar known by the server (detail screens such as /negocios): the first paint already shows «← Título ···». */
-// The bar title stays on ONE line (owner 2026-12-10) and is never cut (2026-11-27): long names get a smaller size
-// (by length on the first paint, then measured); only a name that still does not fit at 14 px wraps.
-const tituloSinCorte = CABECERA_TITULO.replace(/\btruncate\b/, "").replace(/\bbreak-words\b/, "").replace(/text-\[19px\]/, "") + " whitespace-nowrap";
-const tamanoDeTitulo = (title: string | null) => {
-  const n = title?.length ?? 0;
-  // 19 px, the size of every header title (cabecera.ts), up to 21 characters ("Volver a resultados", "Carta de presentación"):
-  // they fit beside the arrow on a 360 px phone; the measure below still shrinks one that does not.
-  return n <= 21 ? "text-[19px]" : n <= 24 ? "text-[17px]" : n <= 28 ? "text-[15.5px]" : "text-[14px]";
-};
-/** Shrinks each bar title until it fits on one line (min 14 px); past that it wraps rather than being cut. */
-function ajustarTitulosDeBarra() {
-  for (const el of document.querySelectorAll<HTMLElement>("[data-ccr-section-title]")) {
-    el.style.fontSize = "";
-    el.style.whiteSpace = "";
-    let size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollWidth > el.clientWidth + 1 && size > 14) { size -= 1; el.style.fontSize = `${size}px`; }
-    if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = "normal";
-  }
-}
 
 export type SeccionInicialDeBarra = { title: string; menu?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean };
 
@@ -871,7 +852,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // apareciendo solo —que es lo que se ve como parpadeo—. El servidor ya
   // consulta `professionals` en el layout para sacar el nombre del negocio, así
   // que la respuesta viaja con la página y la barra nace correcta. La consulta
-  // de abajo sigue, para corregir el papel (admin) y si algo cambió.
+  // de abajo solo sale pasados cinco minutos, por si algo cambió.
   const [accountCapability, setAccountCapability] = useState<{
     userId: string;
     role: string | null;
@@ -897,28 +878,20 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // the client pathname settles. Default that unknown state to the safest home
   // behavior so the compact search never flashes during hydration/refresh.
   const isHomePage = !pathname || pathname === "/" || /^\/(?:es|en)\/?$/.test(pathname);
-  const isMarketplaceEditor = /\/(?:empleos|promociones)\/(?:publicar|[^/]+\/editar)\/?$/.test(pathname);
-  const isMarketplaceRoute = /\/(?:empleos|promociones|solicitudes)(?:\/|$)/.test(pathname);
-  const effectiveMarketplaceDesktop = marketplaceDesktop || (isMarketplaceRoute && !isMarketplaceEditor);
+  const conBuscadorDeTablero = tableroTraeSuBuscador(pathname);
+  const effectiveMarketplaceDesktop = marketplaceDesktop || conBuscadorDeTablero;
   // Empleos, ofertas y /buscar traen sus propios filtros pegados a la barra: la
   // línea de la barra caía justo encima de ellos y se leía como una raya suelta.
   // Mensajes igual: su buscador va pegado a la barra, como el de Empleos.
-  const rutaConFiltrosPegados = (isMarketplaceRoute && !isMarketplaceEditor) || esRutaDeBusqueda(pathname, esServicioDelCatalogo) || enMensajes;
+  const rutaConFiltrosPegados = conBuscadorDeTablero || esRutaDeBusqueda(pathname, esServicioDelCatalogo) || enMensajes;
   const effectiveCompact = forceCompactSearch || !isHomePage || compact;
   // En escritorio el buscador compacto del navbar aparece en el home al pasar el
   // hero y SIEMPRE en el resto de páginas públicas (perfil, oficios, ayuda…).
-  // Se oculta donde no hay nada que buscar: panel, admin, cuenta, mensajes,
-  // reservar, y los tableros de empleos/promociones, que traen su propio buscador.
-  // Pantallas SIN buscador en la barra: el panel de administración y los
-  // TRÁMITES —lo que se está llenando o completando—. Entrar, crear cuenta y
-  // recuperar la contraseña salieron de esta lista: son páginas normales, con
-  // la barra entera arriba, y a quien llega ahí y cambia de idea hay que
-  // dejarlo buscar sin obligarlo a volver al inicio. Las que sí son trámite
-  // —onboarding, completar perfil, borrar cuenta, publicar un proyecto,
-  // reservar— y las pantallas de la app —mensajes, avisos— se quedan sin él.
-  // Notificaciones sí lleva buscador: es una pantalla de la web como las demás,
-  // y desde un aviso lo siguiente suele ser ir a buscar algo.
-  const rutaSinBuscador = drawerOnly || /\/(?:admin|onboarding|mensajes|completar-perfil|eliminar-cuenta|publicar-solicitud)(?:\/|$)/.test(pathname ?? "");
+  // Los tableros de empleos, promociones y solicitudes traen el suyo.
+  // Dueño 2026-12-24: SIEMPRE en la barra de toda página interna, desde el primer cuadro y sin desplazar, también en
+  // Mensajes, publicar una solicitud y eliminar la cuenta. Solo quedan sin él el panel de administración y los dos
+  // pasos obligatorios de una cuenta a medias (onboarding y completar perfil), de donde todavía no se puede salir a buscar.
+  const rutaSinBuscador = drawerOnly || /\/(?:admin|onboarding|completar-perfil)(?:\/|$)/.test(pathname ?? "");
   const showDesktopCompactSearch = effectiveCompact && !effectiveMarketplaceDesktop && !rutaSinBuscador;
   // The global navbar is navigation-only. /buscar explicitly opts into its
   // contextual professional search; every other destination owns its search.
@@ -1120,50 +1093,26 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     if (guardada) queueMicrotask(() => { if (!cancelled) setAccountCapability(guardada); });
 
     // La barra se vuelve a montar con cada pantalla: la consulta va una vez por
-    // sesión (cinco minutos de vigencia) y no en cada cambio de pantalla
-    // («Carga una vez por sesión», docs/diseno/reglas.md §12.1).
-    const claveSesion = `${SESSION_KEY_PREFIX}capacidad-cuenta:${user.id}`;
-    const deLaSesion = getDashboardCache<CapacidadGuardada>(claveSesion);
-    if (deLaSesion && Date.now() - dashboardCacheUpdatedAt(claveSesion) < 5 * 60_000) {
+    // sesión (cinco minutos de vigencia) y no en cada cambio de pantalla. Al
+    // abrir la página ya la trae el servidor (AuthProvider la siembra).
+    const deLaSesion = capacidadReciente(user.id);
+    if (deLaSesion) {
       queueMicrotask(() => { if (!cancelled) setAccountCapability(deLaSesion); });
       return () => { cancelled = true; };
     }
 
     const loadAccountCapability = async () => {
-      try {
-        const supabase = createClient();
-        const [profileResult, professionalResult] = await Promise.all([
-          supabase.rpc("get_my_profile"),
-          supabase.from("professionals").select("id,business_name").eq("profile_id", user.id).maybeSingle(),
-        ]);
-        if (!cancelled) {
-          const businessName = String(professionalResult.data?.business_name || "").trim();
-          const capacidad = {
-            userId: user.id,
-            role: (profileResult.data as { role?: string } | null)?.role ?? null,
-            hasProfessionalProfile: !!professionalResult.data,
-            capabilityKnown: !professionalResult.error,
-            businessName,
-          };
-          setAccountCapability(capacidad);
-          // Solo se guarda lo que se supo de verdad: un error no debe quedar
-          // recordado como «no ofrece servicios».
-          if (capacidad.capabilityKnown) {
-            guardarCapacidad(capacidad);
-            setDashboardCache(claveSesion, capacidad);
-          }
-        }
-      } catch {
-        if (!cancelled) {
-          setAccountCapability({
-            userId: user.id,
-            role: null,
-            hasProfessionalProfile: false,
-            capabilityKnown: false,
-            businessName: "",
-          });
-        }
+      // Solo el papel y el resumen de la ficha: la cuenta entera lleva cédula y teléfono.
+      const { data, error } = await readMyBar(user.id);
+      if (cancelled) return;
+      if (error || !data) {
+        // Lo que ya se sabía de esta cuenta se queda: un fallo de red no cambia la barra.
+        setAccountCapability((antes) => antes?.userId === user.id ? antes : { userId: user.id, role: null, hasProfessionalProfile: false, capabilityKnown: false, businessName: "" });
+        return;
       }
+      const capacidad = { userId: user.id, role: data.role, hasProfessionalProfile: !!data.professional, capabilityKnown: true, businessName: String(data.professional?.business_name || "").trim() };
+      setAccountCapability(capacidad);
+      recordarCapacidad(capacidad);
     };
     void loadAccountCapability();
 
@@ -1277,7 +1226,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   // Navigation uses the same semibold weight as the panel, with a modest size hierarchy.
   const mobileDrawerItemClass =
-    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[62px] py-[11px] text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
+    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[clamp(48px,6.2dvh,62px)] py-1 text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
   const mobileDrawerTextClass = "min-w-0 flex-1 whitespace-normal break-words";
 
   // Una sola barra superior: si la pantalla actual publica un título de sección
@@ -1288,12 +1237,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // ficha de un lugar se veía saltar la cabecera. Si quien pinta la barra ya sabe
   // la sección (`seccionInicial`), el servidor la dibuja así desde el principio.
   const [sectionTitle, setSectionTitle] = useState<string | null>(seccionInicial?.title ?? null);
-  useLayoutEffect(() => {
-    if (!sectionTitle) return;
-    ajustarTitulosDeBarra();
-    window.addEventListener("resize", ajustarTitulosDeBarra);
-    return () => window.removeEventListener("resize", ajustarTitulosDeBarra);
-  }, [sectionTitle]);
   // Un paso dentro de una sección (formulario, conversación): sin campana.
   const [sectionPaso, setSectionPaso] = useState(false);
   const [sectionActive, setSectionActive] = useState(!!seccionInicial);
@@ -2001,19 +1944,18 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </>
                 ) : sectionActive ? (
                   <>
-                    <button
+                    <span className="flex min-w-0 flex-1 basis-0"><button
                       type="button"
                       onClick={() => window.dispatchEvent(new Event("ccr:section-back"))}
                       data-ccr-section-back=""
                       className="ccr-boton-tactil -ml-2.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
                       aria-label={t("back")}
                     >
-                      <ArrowLeft className="h-5 w-5" />
-                    </button>
-                    {/* Con flecha o sin ella, el título empieza donde empieza la marca (cabecera.ts). */}
-                    <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "mr-auto min-w-0")}>{sectionTitle}</p>
-                    {!sectionTitle && <span className="flex-1" aria-hidden />}
-                  </>
+                      <ArrowLeft className={CABECERA_GLIFO} />
+                    </button></span>
+                    {/* Con flecha, el título va al centro (cabecera.ts): los dos lados de la fila se reparten por igual. */}
+                    <p data-ccr-section-title="" className={cn(CABECERA_TITULO, "text-center")}>{sectionTitle}</p>
+                                      </>
                 ) : (
                   <>
                 <Link href="/" aria-label="ContrataCR" onClick={irAlInicio} className={cn("shrink-0", nativeHeaderShell && "mr-auto flex min-w-0 items-center justify-start")}>
@@ -2033,6 +1975,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     web ya lo hacía así (abajo); la rama nativa los pintaba en
                     toda ruta que no fuera de pantalla completa. Las pantallas
                     raíz (Mensajes, Notificaciones) conservan lo suyo. */}
+                <div className={sectionActive && !sectionRoot ? "flex flex-1 basis-0 items-center justify-end" : "contents"}>
                 {nativeHeaderShell ? (
                   !nativeFullscreenRoute && !(sectionActive && !sectionRoot) ? (
                     <div className="flex h-10 shrink-0 items-center justify-end gap-1">
@@ -2095,6 +2038,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <Share2 className="h-5 w-5" />
                   </button>
                 )}
+                </div>
               </div>
 
               {/* -- Default row -- */}
@@ -3048,7 +2992,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </button>
               </div>
             </div>
-            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pb-7 pt-3">
+            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pb-3 pt-1">
               <nav className="flex flex-col">
                 {user ? (
                   <>
@@ -3091,6 +3035,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     ContrataCR y el menú es donde alguien nuevo mira qué puede hacer. */}
                 {/* Directory on (owner decision 2026-11-21): Servicios and Lugares are the first two rows, as accordions
                     with the same weight; then Promociones, Solicitudes, Empleos and the business entry. */}
+                {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
+                <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
+                  <DrawerIcon><Home /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
+                </Link>
                 {/* «Buscar», general (owner 2026-12-11): professionals, businesses and categories in one search — the same
                     search sheet as the header's magnifier. Then Categorías. */}
                 <button
@@ -3239,12 +3188,15 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </div>
 
               </nav>
+            </div>
+            {/* The foot never scrolls away (owner 2026-12-26): signing in, the networks and «Salir» stay in sight however many options there are. */}
+            <div data-menu-pie className="shrink-0 border-t border-[#e5e9ee] bg-white px-6 pb-[max(env(safe-area-inset-bottom),1rem)]">
               {/* Account actions stay together; brand social links finish the drawer. */}
               {/* Como Angi: «Ingresar» con borde y «Crear cuenta» lleno, separados
                   de la lista. shrink-0: el cajón es columna flexible y al abrir
                   «Ayuda y soporte» los botones se encogían. */}
               {!user && (
-                <div className="mt-5 grid shrink-0 grid-cols-2 gap-3">
+                <div className="mt-3 grid shrink-0 grid-cols-2 gap-3">
                   <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="order-1 flex h-12 w-full items-center justify-center rounded-full border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#f8fafc]">
                     {t("signUp")}
                   </Link>
@@ -3256,7 +3208,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
               {/* 320 px (2026-12-14): English, the three networks and «Salir» did not fit in one line and the footer scrolled
                   sideways; below 360 px the spacing tightens and the row may wrap instead of overflowing. */}
-              <div data-mobile-menu-footer className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-0.5 bg-white pb-2 min-[360px]:flex-nowrap min-[360px]:gap-1">
+              <div data-mobile-menu-footer className="mt-1 flex shrink-0 flex-wrap items-center justify-between gap-0.5 bg-white min-[360px]:flex-nowrap min-[360px]:gap-1">
                 <div data-mobile-menu-account-actions className="contents">
                 <button
                   type="button"
@@ -3282,7 +3234,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     className="order-3 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white min-[360px]:pl-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                   >
                     <LogOut className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 break-words">{locale === "en" ? "Sign out" : "Salir"}</span>
+                    <span className="min-w-0 break-words">{locale === "en" ? "Log out" : "Salir"}</span>
                   </button>
                 )}
                 </div>

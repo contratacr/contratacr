@@ -44,7 +44,7 @@ test('daily log settings and automatic private drafts (SQL, local)',async()=>{
   await db.from('professionals').insert({profile_id:owner.id,category_id:'desarrollo_web',business_name:'Bitacora local',slug:'autolog-'+owner.id,whatsapp:'',provincia_id:'al',canton_id:'al-at',verification_status:'pending'}).throwOnError();
   const read=await db.rpc('pro_daily_log_settings_read',{p_owner:owner.id});expect(read.error).toBeNull();expect(read.data).toMatchObject({weather:{provider:'auto',revision:0},automation:{enabled:false,lookbackDays:2,revision:0}});
   const w=await db.rpc('pro_daily_log_settings_save',{p_owner:owner.id,p_input:{kind:'weather',revision:0,provider:'sandbox',latitude:10.5,longitude:-85.1,place:'Obra Norte'}});expect(w.data).toMatchObject({weather:{provider:'sandbox',place:'Obra Norte',revision:1}});
-  expect((await db.rpc('pro_daily_log_settings_save',{p_owner:owner.id,p_input:{kind:'weather',revision:0,provider:'auto',latitude:10,longitude:-85,place:''}})).error?.code).toBe('40001');
+  expect((await db.rpc('pro_daily_log_settings_save',{p_owner:owner.id,p_input:{kind:'weather',revision:0,provider:'auto',latitude:10,longitude:-85,place:''}})).error?.code).toMatch(/^(40001|PT409)$/);
   expect((await db.rpc('pro_daily_log_settings_save',{p_owner:owner.id,p_input:{kind:'weather',revision:1,provider:'bogus',latitude:10,longitude:-85,place:''}})).error?.code).toBe('22023');
   // Automation off: nothing is drafted and creating is refused.
   const today='2026-11-23',workId=crypto.randomUUID();

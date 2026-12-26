@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshAreas } from "@/lib/data-d1";
 import { firmaValida, normalizarCorreo } from "@/lib/email/baja";
 
 /**
@@ -34,6 +35,7 @@ async function darDeBaja(url: URL, motivo: string) {
     console.error("[baja-correos] no se pudo guardar:", error.message);
     return false;
   }
+  await refreshAreas("correo");
   return true;
 }
 

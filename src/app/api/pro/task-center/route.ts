@@ -1,7 +1,7 @@
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {getApiAdmin} from '@/lib/auth/admin';
+import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {taskCenterJobsQuerySchema,taskCenterQuerySchema,taskCenterPlanningQuerySchema} from '@/lib/pro/task-center';
 import {z} from 'zod';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -13,9 +13,9 @@ export async function GET(req:Request){
  try{
   const user=await safeGetUser(await createClient());if(!user)return fail(401,'Inicie sesión.');
   const expected=req.headers.get('x-pro-expected-actor');if(expected!==null&&(!z.string().uuid().safeParse(expected).success||expected!==user.id))return fail(403,'La cuenta cambió.');
-  const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled,role').eq('id',user.id).maybeSingle();
+  const db=createAdminClient(),profile=await proProfile(db,user.id);
   if(profile.error)return fail(503,'No se pudo comprobar el acceso.');
-  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await getApiAdmin())return fail(403,'Sin acceso.');
+  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return fail(403,'Sin acceso.');
   const params=new URL(req.url).searchParams,raw:Record<string,string>={};
   for(const [key,value] of params){if(key in raw)return fail(400,'Consulta inválida.');raw[key]=value;}
   if(raw.view==='planning'){

@@ -4,6 +4,7 @@ import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {readPlace} from '@/lib/directory/d1/place';
 import {PlaceMenu} from '@/components/directory/place-menu';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
@@ -16,7 +17,7 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 // Public menu of a published, claimed restaurant (dir_place_menu_public decides visibility; null → 404).
 async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
- const result=await createAdminClient().rpc('dir_place_menu_public',{p_slug:slug});
+ const result=await readPlace(createAdminClient()).rpc('dir_place_menu_public',{p_slug:slug});
  // A failed read is not «Menú no disponible»: it throws to the error page, like the place page (no 404, no noindex).
  if(result.error)throw new Error('dir_place_menu_public failed');
  // The page cache drops this menu's copies (an RSC navigation to a missing page is a 200, gone-marks.ts).
@@ -32,7 +33,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const description=en?`Menu and final prices (VAT and service included) of ${menu.name}.`:`Menú y precios finales (con IVA y servicio) de ${menu.name}.`;
  const empty=menu.sections.length===0;
  return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),
-  ...tarjetaSocial(locale,title,description),robots:{index:!empty,follow:!empty}};
+  ...tarjetaSocial(locale,title,description,`/negocios/${slug}`),robots:{index:!empty,follow:!empty}};
 }
 export default async function PlaceMenuRoute({params}:{params:Promise<{locale:string;slug:string}>}){
  if(!DIR_ENABLED)notFound();

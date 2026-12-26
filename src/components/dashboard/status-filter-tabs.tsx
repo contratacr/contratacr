@@ -1,7 +1,9 @@
 "use client";
 
+import { Contador } from "@/components/ui/contador";
 import { FlechasDeCarril } from "@/components/ui/flechas-de-carril";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useActivaALaVista } from "@/hooks/use-activa-a-la-vista";
 import { useDesvanecidoDeCarril } from "@/hooks/use-desvanecido-de-carril";
 import { usePantallaAngosta } from "@/hooks/use-pantalla-angosta";
 import { useTranslations } from "next-intl";
@@ -98,7 +100,9 @@ export function StatusFilterTabs({
    *  (e.g. the profession filter), no counts; "chips" = small outlined pills on a
    *  rail, for a FILTER that sits near a segmented view switcher and must not
    *  look like a second one. */
-  variant?: "underline" | "pills" | "chips";
+  /** "vistas" = the switch ABOVE a filter (Mis vacantes / Mis postulaciones): plain tabs with a line under the chosen one,
+   *  so the two controls of one screen never look the same (owner 2026-12-24). */
+  variant?: "underline" | "pills" | "chips" | "vistas";
   /** Short status labels can share the available mobile width evenly. Long,
    * dynamic labels (such as professions) wrap into complete, visible rows. */
   mobileLayout?: "scroll" | "wrap" | "equal";
@@ -137,20 +141,10 @@ export function StatusFilterTabs({
   const [todosLosChips, setTodosLosChips] = useState(false);
   // Mismo degradado que el resto de los carriles del app: la etapa que asoma se
   // desvanece en el borde en vez de quedar cortada contra el filo.
-  const { mascara: mascaraCarril } = useDesvanecidoDeCarril(carrilRef);
-  useEffect(() => {
-    const carril = carrilRef.current;
-    if (!carril || carril.scrollWidth <= carril.clientWidth + 1) return;
-    const activa = carril.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!activa) return;
-    const caja = carril.getBoundingClientRect();
-    const pastilla = activa.getBoundingClientRect();
-    const margen = 40;
-    const sobraDerecha = pastilla.right - (caja.right - margen);
-    const faltaIzquierda = (caja.left + margen) - pastilla.left;
-    if (sobraDerecha > 0) carril.scrollTo({ left: carril.scrollLeft + sobraDerecha, behavior: "smooth" });
-    else if (faltaIzquierda > 0) carril.scrollTo({ left: Math.max(0, carril.scrollLeft - faltaIzquierda), behavior: "smooth" });
-  }, [value]);
+  // La fila puede no existir al montar (pocos elementos) o pasar a carril después.
+  const clave = `${pocos}|${tabs.length}|${pantallaAngosta}`;
+  const { mascara: mascaraCarril } = useDesvanecidoDeCarril(carrilRef, clave);
+  useActivaALaVista(carrilRef, clave);
   // Con pocos elementos no hay nada que filtrar: la lista entera es más corta
   // que las pestañas que la ordenan.
   if (pocos && variant === "underline") return null;
@@ -202,6 +196,24 @@ export function StatusFilterTabs({
   // sean cortos («Pendiente 1 · En proceso 2 · Resuelto 1» medía 257 de 243
   // px): ahí también se desliza, como dice la regla de arriba.
   const compacto = useSegmentedLayout && !dosOpciones && (tabs.length >= 4 || !shortLabels || pantallaAngosta);
+
+  if (variant === "vistas") {
+    return (
+      <div data-status-filter-tabs="" data-filter-layout="vistas" role="group" className="scrollbar-none flex w-full overflow-x-auto shadow-[inset_0_-1px_0_#e3eaf2]">
+        {tabs.map((tab) => {
+          const active = value === tab.id;
+          return (
+            <button key={tab.id} type="button" onClick={() => onChange(tab.id)}
+              aria-pressed={currentAsPage ? undefined : active} aria-current={currentAsPage && active ? "page" : undefined}
+              className={cn("flex min-h-11 flex-1 items-center justify-center whitespace-nowrap border-b-[3px] px-2.5 pb-2 pt-1.5 text-center text-[15px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#009FD9] sm:flex-none sm:px-5",
+                active ? "border-[#009FD9] text-[#162543]" : "border-transparent text-[#5b6b80] hover:text-[#162543]")}>
+              {label(tab.id)}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
 
   // PILLS — same segmented language, without count badges. Used for profession
   // filters where labels can be long; 2–4 fit the row, 5+ become a clean rail.
@@ -444,21 +456,11 @@ export function StatusFilterTabs({
             {count > 0 && (
               // El conteo es parte del rótulo, no adorno: azul de marca en la
               // activa, pizarra en el resto, siempre legible de un vistazo.
-              <span className={cn(
-                "inline-flex shrink-0 items-center justify-center rounded-full font-extrabold leading-none tabular-nums transition-colors",
-                // En la fila repartida el conteo se achica: con dos cifras
-                // ocupaba 25px y el rótulo más largo se quedaba sin 3px, así
-                // que «Profesionales» salía recortado en cuanto una cuenta
-                // pasaba de nueve favoritos. Es lo que se ve en producción.
-                useSegmentedLayout && !compacto
-                  ? "h-[18px] min-w-[18px] px-1 text-[10px]"
-                  : "h-5 min-w-5 px-1.5 text-[11px]",
-                active
-                  ? "bg-[#009FD9] text-white"
-                  : "bg-[#d5dfe8] text-[#3f4f63] group-hover:bg-[#c8d5e0]"
-              )}>
-                {count > 99 ? "99+" : count}
-              </span>
+              // Es el contador de todo el app; en la fila repartida la letra se
+              // achica: con dos cifras «Profesionales» salía recortado en cuanto
+              // una cuenta pasaba de nueve favoritos.
+              <Contador valor={count} tono={active ? "aviso" : "neutro"}
+                className={cn("transition-colors", useSegmentedLayout && !compacto && "text-[10px]", !active && "bg-[#d5dfe8] group-hover:bg-[#c8d5e0]")} />
             )}
             {dotFor?.(tab.id) && <span className="h-1.5 w-1.5 rounded-full bg-[#009FD9] shrink-0" aria-hidden />}
           </button>

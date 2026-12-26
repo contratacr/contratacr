@@ -36,7 +36,7 @@ for (const native of [false, true]) {
         const { data, error } = await admin.from('notifications').select('type').eq('user_id', account.id);
         if (error) throw error;
         return data?.map(row => row.type);
-      }).toEqual(['direct_message']);
+      }).toEqual([]);
       await expect(dialog).toHaveCount(0);
     } finally {
       await cleanupDisposableAccount(account);

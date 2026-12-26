@@ -3,6 +3,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshAreas } from "@/lib/data-d1";
 import { slugifyCategory } from "@/lib/data/categories";
 import {
   normalizeServiceDisplayName,
@@ -94,6 +95,7 @@ export async function POST(req: NextRequest) {
         if (requestError) throw requestError;
       }
       if (wasApproved || existingSuggestion.resolved_category_id) {
+        await refreshAreas("catalogo");
         return NextResponse.json({ ok: true, suggestionId: id, alreadyApproved: true, categoryId: existingSuggestion.resolved_category_id || id });
       }
       if (wasPending) {
@@ -171,6 +173,7 @@ export async function POST(req: NextRequest) {
       afterData: { id, label: labelEs, label_en: labelEn, status: "pending" },
       metadata: { submitted_locale: locale ?? null },
     });
+    await refreshAreas("catalogo");
 
     return NextResponse.json({ ok: true, suggestionId: id });
   } catch (err) {

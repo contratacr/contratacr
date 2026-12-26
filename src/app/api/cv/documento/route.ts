@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { asentarPostulacionesDe } from "@/lib/jobs/asentar";
 import { isObject, isUuid, ownDbFail, ownFail, ownJson, ownReader, ownWriter } from "@/lib/session/own-rows";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
  * DELETE {id}. Uno solo, con su PDF: ./[id].
  */
 const invalida = (req: Request) => ownFail(400, "Solicitud inválida.", req);
+/** Una postulación recién enviada lleva el documento como está: hasta que llegue, no cambia (docs/infra/empleos-d1.md, sección 11). */
+const enCamino = (req: Request) => ownFail(503, "No se pudo guardar. Intente de nuevo.", req);
 type Documento = { id: string; tipo: "cv" | "carta"; titulo: string; datos: Record<string, unknown> };
 const esDocumento = (v: unknown): v is Documento =>
   isObject(v) && isUuid(v.id) && (v.tipo === "cv" || v.tipo === "carta") && typeof v.titulo === "string" && isObject(v.datos);
@@ -41,6 +44,7 @@ export async function PUT(req: Request) {
   if (mio instanceof Response) return mio;
   const { documentos } = mio.body;
   if (!Array.isArray(documentos) || !documentos.length || documentos.length > 40 || !documentos.every(esDocumento)) return invalida(req);
+  if (!await asentarPostulacionesDe(mio.userId)) return enCamino(req);
   const errores = await Promise.all(documentos.map((d) => guardar(mio.db, mio.userId, d)));
   const error = errores.find(Boolean);
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
@@ -61,6 +65,7 @@ export async function DELETE(req: Request) {
   const mio = await ownWriter(req, "cv-documentos");
   if (mio instanceof Response) return mio;
   if (!isUuid(mio.body.id)) return invalida(req);
+  if (!await asentarPostulacionesDe(mio.userId)) return enCamino(req);
   const { error } = await mio.db.from("cv_documents").delete().eq("id", mio.body.id).eq("user_id", mio.userId);
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }

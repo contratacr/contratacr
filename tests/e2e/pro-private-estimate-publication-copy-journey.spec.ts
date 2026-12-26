@@ -1,7 +1,7 @@
 import {test,expect,type Page} from 'playwright/test';
 import {publicationCopyFixture,cleanupPublicationCopy,copyBusiness,estimateRows,json} from './private-estimate-publication-copy-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,esperarTextoElegido,esperarElegido,cancelarCotizacion} from './helpers';
 import {rowButton} from './pro-quote-row-phone';
 
 async function reloadActual(page:Page){
@@ -49,7 +49,7 @@ for(const language of ['es','en'] as const){
    await expect(title).toHaveValue('CURRENT_DRAFT_B');await title.fill('NEWER_LOCAL_B_UNSAVED');
    await expect.poll(()=>page.evaluate(key=>sessionStorage.getItem(key),draftKey)).not.toBeNull();
    const beta=await page.evaluate(key=>sessionStorage.getItem(key),draftKey);expect(JSON.parse(beta!).draft.title).toBe('NEWER_LOCAL_B_UNSAVED');
-   await page.locator('[data-private-estimate-actions]').getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();
+   await cancelarCotizacion(page);
    await page.getByRole('dialog').last().getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true}).click();
    await expect(form).toHaveCount(0);
    await page.evaluate(({key,raw})=>sessionStorage.setItem(key,raw),{key:draftKey,raw:beta!});
@@ -98,10 +98,10 @@ for(const language of ['es','en'] as const){
    await openSource();await expect(openCopy).toBeEnabled();await openCopy.click();
    await expect.poll(()=>page.evaluate(key=>localStorage.getItem(key),journal)).toBeNull();
    await expect(form).toBeVisible();await expect(title).toHaveValue('HISTORICAL_PUBLICATION_A');
-   await expect(form.getByLabel(en?'Currency':'Moneda',{exact:true})).toHaveValue('USD');
+   await esperarElegido(form.getByLabel(en?'Currency':'Moneda',{exact:true}),'USD');
    await expect(form.locator('div[aria-busy="true"]')).toHaveCount(0);
-   await expect(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true})).toHaveValue(f.clientId);
-   await expect(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}).locator('option:checked')).toHaveText('HISTORICAL_CLIENT_A');
+   await esperarElegido(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}),f.clientId);
+   await esperarTextoElegido(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}),'HISTORICAL_CLIENT_A');
    await expect(form.getByRole('alert')).toHaveCount(0);
    expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(beta);
    await expectNoHorizontalOverflow(page);

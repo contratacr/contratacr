@@ -6,7 +6,7 @@ const charlas={
  'c-numero-v':['v','es',[['quiero actualizar mi whatsapp',/H:\S*tab=cuenta/]]],
  'a-cilindro':['v','es',[['quién trae un cilindro de gas a la casa en Palmares',/gas[^]*Palmares/i,/chef/i]]],
  'a-propane':['v','en',[['I ran out of propane, any delivery in Atenas?',/gas[^]*Atenas/i,/chef|private/i]]],
- 'p-singuia':['v','es',[['cuánto cobra un electricista por poner un abanico de techo',/no (hay|tengo|tenemos)[^]*precio/i]]],
+ 'p-singuia':['v','es',[['cuánto cobra un carpintero por hacer un clóset',/no (hay|tengo|tenemos)[^]*precio/i]]],
  'p-singuia-en':['v','en',[['how much is a welder per day',/(no|not)[^]*price/i]]],
  'p-singuia-2':['v','es',[['soldador en Grecia',/sold[^]*Grecia/i],['y como cuánto me sale',/no (hay|tengo|tenemos)[^]*precio/i]]],
  'a-septico':['v','es',[['se rebalsó el tanque séptico, vivo en San Ramón',/plomer[^]*San Ram[oó]n/i]]],

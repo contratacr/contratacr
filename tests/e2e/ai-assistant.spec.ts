@@ -441,11 +441,7 @@ test.describe("@seeded ContrataCR AI", () => {
     expect(requestReady.body.answer).toMatch(/publicar/i);
     expect(requestReady.body.answer).not.toMatch(/voy a (?:proceder|crear|publicar)|creare|publicare/i);
     expect(requestReady.body.ctaLabel).toBe("Publicar solicitud");
-    expect(requestReady.body.searchHref).toContain("tab=sent_projects");
-    expect(requestReady.body.searchHref).toContain("openPublish=1");
-    expect(requestReady.body.searchHref).toContain("categoria=carpinteria");
-    expect(requestReady.body.searchHref).toContain("provincia=al");
-    expect(requestReady.body.searchHref).toContain("canton=al-oc");
+    expect(requestReady.body.searchHref).toBe("/publicar-solicitud");
 
     const empty = await apiJson<AssistantResponse>(page, "/api/ai-assistant", {
       method: "POST",
@@ -657,7 +653,7 @@ test.describe("@seeded ContrataCR AI", () => {
 
 // Replies are mocked: no seeded data needed.
 test.describe("@smoke ContrataCR AI on the web", () => {
-  test("web: the robot opens the assistant, keeps the conversation and stays out of forms", async ({ page }, testInfo) => {
+  test("web: the robot opens the assistant, keeps the conversation and is on every page", async ({ page }, testInfo) => {
     await resetAuth(page);
     await page.route("**/api/asistente", (route) => route.fulfill({ json: { replies: [{ kind: "answer", text: "Respuesta de prueba.", action: "answer" }] } }));
     await gotoOK(page, "/como-funciona");
@@ -706,12 +702,16 @@ test.describe("@smoke ContrataCR AI on the web", () => {
     await expect(dialog).toContainText("Respuesta de prueba.");
     await dialog.getByRole("button", { name: isPanel ? "Minimizar asistente" : "Cerrar asistente" }).click();
     await expect(dialog).toHaveCount(0);
-    // Reloading does not reopen it, and sign-in and long forms do not carry the robot.
+    // Reloading does not reopen it. On a computer the robot is on every page (owner 2026-12-24), but not on /asistente itself.
     await page.reload();
     await expect(robot).toBeVisible();
     await expect(dialog).toHaveCount(0);
-    for (const path of ["/login", "/publicar-solicitud"]) {
-      await gotoOK(page, path);
+    if (!mobile) {
+      for (const path of ["/login", "/registro", "/ayuda"]) {
+        await gotoOK(page, path);
+        await expect(robot).toBeVisible();
+      }
+      await gotoOK(page, "/asistente");
       await expect(robot).toHaveCount(0);
     }
     await expectHealthyPage(page);
@@ -741,4 +741,27 @@ test("phone browser: the message box sits at the bottom, without the app bar's e
   await expect(caja).toBeVisible();
   expect(await caja.evaluate((el) => innerHeight - el.querySelector("textarea")!.getBoundingClientRect().bottom)).toBeLessThan(40);
   expect(await page.locator("html").evaluate((html) => { html.classList.add("ccr-native-app"); return parseFloat(getComputedStyle(document.querySelector("[data-assistant-form]")!).paddingBottom); }), "the app keeps the room for its bar").toBeGreaterThan(90);
+});
+
+test("keyboard open: the message box sits right above it, in the browser and in the app", async ({ page }, testInfo) => {
+  test.skip(!isMobileProject(testInfo), "Only phones have an on-screen keyboard.");
+  await gotoOK(page, "/asistente");
+  const caja = page.locator("[data-assistant-form]");
+  await expect(caja).toBeVisible();
+  for (const app of [false, true]) {
+    // Set and measured in one go: the viewport watcher clears a simulated keyboard on its next pass. The page ends where the
+    // keyboard starts (iOS scrolls it there, Android shrinks it), so the gap is measured to its bottom edge.
+    const medida = await caja.evaluate((form, app) => {
+      const root = document.documentElement;
+      root.classList.toggle("ccr-native-app", app);
+      const cerrado = getComputedStyle(form).paddingBottom;
+      root.toggleAttribute("data-keyboard-open", true);
+      const hueco = innerHeight - form.querySelector("textarea")!.parentElement!.getBoundingClientRect().bottom;
+      root.toggleAttribute("data-keyboard-open", false);
+      return { hueco, cerrado, despues: getComputedStyle(form).paddingBottom };
+    }, app);
+    expect(medida.hueco, JSON.stringify(medida)).toBeGreaterThanOrEqual(app ? 7 : 0);
+    expect(medida.hueco, JSON.stringify(medida)).toBeLessThanOrEqual(14);
+    expect(medida.despues, "closed, it is as before").toBe(medida.cerrado);
+  }
 });

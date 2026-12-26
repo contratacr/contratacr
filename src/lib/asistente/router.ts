@@ -20,7 +20,8 @@ export const MODELO_RAPIDO='@cf/zai-org/glm-4.7-flash';
 export const MODELO_ACCION='@cf/google/gemma-4-26b-a4b-it';
 /** Modelos híbridos: sin razonamiento extraen igual de bien con ~1/8 de los tokens de salida. */
 const SIN_RAZONAR={chat_template_kwargs:{enable_thinking:false}};
-export const EXTRA_POR_MODELO:Record<string,Record<string,unknown>>={'@cf/zai-org/glm-4.7-flash':SIN_RAZONAR,'@cf/google/gemma-4-26b-a4b-it':SIN_RAZONAR,'@cf/qwen/qwen3.8-27b':SIN_RAZONAR};
+export const EXTRA_POR_MODELO:Record<string,Record<string,unknown>>={'@cf/zai-org/glm-4.7-flash':SIN_RAZONAR,'@cf/google/gemma-4-26b-a4b-it':SIN_RAZONAR,'@cf/qwen/qwen3.8-27b':SIN_RAZONAR,
+ '@cf/deepseek-ai/deepseek-v4.1-flash-1214':{reasoning_effort:'none'},'@cf/openai/gpt-oss-120b':{reasoning_effort:'low'}};
 
 export function chooseModel(group:ToolGroup,env:{ASISTENTE_MODELO_BUSCAR?:string;ASISTENTE_MODELO_ACCION?:string}={}){
  const valid=(v:string|undefined)=>v&&/^@cf\/[\w.-]+\/[\w.-]+$/.test(v.trim())?v.trim():null;

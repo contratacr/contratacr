@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
 import { revalidatePath } from "next/cache";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
@@ -231,17 +232,18 @@ export async function PATCH(request: Request) {
  if(request.headers.get("origin")!==new URL(request.url).origin)return NextResponse.json({error:"Origen inválido"},{status:403});
  const p=await request.json().catch(()=>({}));
  if(!["jobs","offers"].includes(p.kind)||!p.id||typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indique publicación, estado y motivo."},{status:400});
- const antes=p.kind==="jobs"?(await access.db.from("job_posts").select(`status, title, service_category_id${await embedEmpleadorCliente()}` as "*").eq("id",p.id).maybeSingle()).data as {status?:string;title?:string|null;service_category_id?:string|null;employer_profiles?:{profile_id?:string}|{profile_id?:string}[]|null}|null:null;
- const {error}=await access.db.rpc("admin_publication_state",{p_kind:p.kind==="jobs"?"job":"offer",p_id:p.id,p_status:p.status,p_reason:p.reason});
+ // With the service key: the session of the team does not see a job that is still in review, and then nobody was told of the decision.
+ const antes=p.kind==="jobs"?(await createAdminClient().from("job_posts").select(`status, title, updated_at, service_category_id${await embedEmpleadorCliente()}` as "*").eq("id",p.id).maybeSingle()).data as {status?:string;title?:string|null;updated_at?:string|null;service_category_id?:string|null;employer_profiles?:{profile_id?:string}|{profile_id?:string}[]|null}|null:null;
+ const {error}=await writeArea(["tableros", "empleos"], () => access.db.rpc("admin_publication_state",{p_kind:p.kind==="jobs"?"job":"offer",p_id:p.id,p_status:p.status,p_reason:p.reason}));
  if(error)return NextResponse.json({error:"No se guardó el estado y su auditoría; comprueba si existe un retiro de moderación."},{status:409});
  // Empleo de cliente en revisión (migración 775): al APROBARLO sale el aviso a los
  // profesionales del servicio; al rechazarlo queda el motivo para el dueño.
  if(antes?.status==="pending_review"){
   const dueno=primero(antes.employer_profiles??null)?.profile_id??null;
-  if(p.status==="closed")await createAdminClient().from("job_posts").update({review_note:p.reason.trim().slice(0,1000)}).eq("id",p.id);
+  if(p.status==="closed")await writeArea("empleos", () => createAdminClient().from("job_posts").update({review_note:p.reason.trim().slice(0,1000)}).eq("id",p.id));
   if(dueno&&(p.status==="published"||p.status==="closed")){
    const aprobado=p.status==="published",titulo=String(antes.title??"Su empleo"),motivo=p.reason.trim().slice(0,500);
-   await avisarRevisionDeEmpleo({jobId:p.id,titulo,duenoId:dueno,aprobado,motivo});
+   await avisarRevisionDeEmpleo({jobId:p.id,titulo,duenoId:dueno,aprobado,motivo,revision:String(antes.updated_at??"")});
    await avisarPorCorreoSinApp({destinatarios:[dueno],eventId:`${p.id}:${p.status}`,asunto:aprobado?`Su empleo "${titulo}" ya está publicado`:`Su empleo "${titulo}" necesita un cambio`,titular:aprobado?`"${titulo}" ya está publicado.`:`"${titulo}" todavía no se publicó.`,parrafos:[aprobado?"Le avisaremos cuando alguien se postule.":`Motivo: ${motivo}`],boton:{texto:"Ver mi empleo",ruta:`/empleos/mis-empleos?job=${p.id}`},porQue:"Le llega porque publicó un empleo en ContrataCR.",campana:"aviso-postulacion"});
   }
   if(p.status==="published"&&dueno){

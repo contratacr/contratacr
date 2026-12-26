@@ -62,7 +62,7 @@ const HINT_STATUS:Record<string,number>={
  // Yelp parity (580/581): messages, quote requests, private message to a reviewer.
  // Yelp parity (603): check-ins and owner offers.
  dir_checkin_own_place:403,dir_checkin_limit:429,dir_offer_cap:409,dir_offer_dates:400,
- dir_message_unavailable:404,dir_message_own_place:403,dir_message_limit:429,dir_message_candidate:400,dir_message_not_party:403,dir_message_no_author:403,dir_message_wait:409,
+ dir_message_unavailable:404,dir_message_own_place:403,dir_message_limit:429,dir_message_candidate:400,dir_message_not_party:403,dir_message_no_author:403,dir_message_wait:409,dir_message_reused:409,
 };
 /** Database error → {status, reason}. Stable SQL hints win; otherwise the SQLSTATE family. */
 export function dirDbError(error:DbError){

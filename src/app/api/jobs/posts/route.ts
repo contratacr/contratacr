@@ -1,15 +1,18 @@
+import { asentarPostulacionesDelEmpleo } from "@/lib/jobs/asentar";
+import { areaWrite, writeArea } from "@/lib/data-d1";
+import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { avisarCierreDeEmpleo } from "@/lib/jobs/aviso-de-cierre";
-import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { mensajeDeError } from "@/lib/api-errors";
 import { respuestaDeFallo } from "@/lib/api-failure";
+import { cuentaQueNoLeeEmpleos, puedeVerSusEmpleos } from "@/lib/jobs/copia";
 import { ownJobsWithApplications } from "@/lib/marketplace/own-publications-server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { avisarVacanteAProfesionales, destinatariosDeVacante } from "@/lib/jobs/aviso-de-vacante";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { readingPerson } from "@/lib/session/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditUserAction } from "@/lib/audit/user-action";
@@ -46,6 +49,8 @@ export async function GET(req: NextRequest) {
     const supabase = await createClient();
     const user = await readingPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
+    const negada = await cuentaQueNoLeeEmpleos(req);
+    if (negada) return negada;
     const { data: professional, error } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
     if (error) return respuestaDeFallo(req, "jobs/posts", error, { status: 503 });
     if (!professional) return NextResponse.json({ jobs: [] }, { headers: { "Cache-Control": "no-store, private" } });
@@ -68,7 +73,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const supabase = await createClient();
-    const user = await safeGetUser(supabase);
+    const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
     // Each published job notifies the professionals of its service: bounded per account.
     const limited = await enforceRateLimit(req, `job-posts-${user.id}`, 30, 3_600_000);
@@ -116,7 +121,7 @@ export async function POST(req: NextRequest) {
       const datosPerfil = { display_name: nombre, whatsapp: limpiarWhatsapp(body.contact_whatsapp), location_label: body.workplace_type === "remote" ? null : location };
       const { data: existente } = await supabase.from("employer_profiles").select("id").eq("profile_id", user.id).maybeSingle();
       if (existente) {
-        const { error: perfilError } = await supabase.from("employer_profiles").update(datosPerfil).eq("id", existente.id);
+        const { error: perfilError } = await writeArea("tableros", () => supabase.from("employer_profiles").update(datosPerfil).eq("id", existente.id));
         if (perfilError) throw perfilError;
         employerProfileId = existente.id;
       } else {
@@ -158,12 +163,14 @@ export async function POST(req: NextRequest) {
       // Hasta 3 preguntas cortas para quien se postula (migración 660).
       screening_questions: normalizarPreguntas(body.screening_questions),
     };
+    // Las postulaciones que D1 guardó primero llegan antes de que el empleo cambie.
+    if (editingId && !await asentarPostulacionesDelEmpleo(editingId)) throw new Error("applications still pending");
     const guardar = (fila: Record<string, unknown>) => (editingId
       ? supabase.from("job_posts").update(fila).eq("id", editingId).eq(esCliente ? "employer_profile_id" : "employer_id", esCliente ? (employerProfileId as string) : employerId).select("id, status").maybeSingle()
       : supabase.from("job_posts").insert(fila).select("id, status").single());
     // La columna llega con la migración 209: si todavía no está, se guarda sin
     // ella en vez de tumbar la publicación entera.
-    let { data, error } = await guardar(payload);
+    let { data, error } = await writeArea(["tableros", "empleos"], () => guardar(payload));
     // PostgREST responde PGRST204 cuando la columna no está en su caché de
     // esquema y 42703 cuando no existe en la base: las dos valen.
     // Ante CUALQUIER error se reintenta sin la columna nueva, no solo ante los
@@ -175,7 +182,7 @@ export async function POST(req: NextRequest) {
       console.error("[publicar] primer intento falló; se reintenta sin contact_whatsapp", error.code, error.message);
       const { contact_whatsapp: _sinColumna, screening_questions: _sinPreguntas, ...resto } = payload;
       void _sinColumna; void _sinPreguntas;
-      ({ data, error } = await guardar(resto));
+      ({ data, error } = await writeArea(["tableros", "empleos"], () => guardar(resto)));
     }
     if (error || !data?.id) {
       console.error("[POST /api/jobs/posts] save failed", error);
@@ -222,9 +229,16 @@ export async function PATCH(req: NextRequest) {
     const status = typeof body.status === "string" ? body.status : "";
     if (!id || !STATUSES.has(status)) return NextResponse.json({ error: mensajeDeError(req, { es: "Estado de empleo no válido.", en: "Invalid job status." }) }, { status: 400 });
     const supabase = await createClient();
-    const user = await safeGetUser(supabase);
+    const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
-    const { data: job } = await supabase.from("job_posts").select(`employer_id, status, title, application_deadline, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
+    // Counted once, by whichever way it is closed.
+    let cabe: Promise<boolean> | undefined;
+    const puede = () => (cabe ??= puedeVolverAAvisar(user.id, `empleo-cerrado:${id}`));
+    if ((status === "closed" || status === "paused") && areaWrite("empleos") && await (await import("@/lib/jobs/cerrar-primero")).cerrarEmpleoPrimero(createAdminClient(), { jobId: id, userId: user.id, estado: status, cuenta: () => puedeVerSusEmpleos(supabase, user.id), puede })) {
+      revalidateJobViews(id);
+      return NextResponse.json({ ok: true, status, deadlineCleared: false, metaConversion: null });
+    }
+    const { data: job } = await supabase.from("job_posts").select(`employer_id, status, title, updated_at, application_deadline, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
     const dueno = duenoDeEmpleo(job as never);
     if (!job || dueno.profileId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar este empleo.", en: "You do not have permission to change this job." }) }, { status: 403 });
     const esCliente = dueno.tipo === "cliente";
@@ -233,12 +247,13 @@ export async function PATCH(req: NextRequest) {
     // no ha aprobado, queda en revisión (la base también lo exige).
     const nuevo = esCliente ? estadoDeGuardado({ esCliente: true, pedido: status, anterior: { status: job.status, approved_at: (job as { approved_at?: string | null }).approved_at ?? null } }) : status;
     // Published again after its last day: with the old date nobody would see it (offers already do this).
-    const fila = job as unknown as { status?: string; title?: string | null; application_deadline?: string | null };
+    const fila = job as unknown as { status?: string; title?: string | null; updated_at?: string | null; application_deadline?: string | null };
     const deadlineCleared = (nuevo === "published" || nuevo === "pending_review") && !!fila.application_deadline && String(fila.application_deadline) < crTodayISO();
-    const { error } = await supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string);
+    if (!await asentarPostulacionesDelEmpleo(id)) throw new Error("applications still pending");
+    const { error } = await writeArea(["tableros", "empleos"], () => supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string));
     if (error) throw error;
     revalidateJobViews(id);
-    if (nuevo === "closed" && fila.status === "published") await avisarCierreDeEmpleo(id, repairVisibleText(String(fila.title ?? "")) || "El empleo");
+    if (nuevo === "closed" && fila.status === "published") await avisarCierreDeEmpleo(id, String(fila.title ?? ""), String(fila.updated_at ?? ""), user.id, puede);
     const metaConversion = nuevo === "published" ? await recordGrowthConversion(req,"employer_job_published",id,user.id) : null;
     return NextResponse.json({ ok: true, status: nuevo, deadlineCleared, metaConversion });
   } catch (error) {
@@ -258,7 +273,7 @@ export async function DELETE(req: NextRequest) {
     const id = new URL(req.url).searchParams.get("id") ?? "";
     if (!id) return NextResponse.json({ error: mensajeDeError(req, { es: "Falta el id.", en: "The id is missing." }) }, { status: 400 });
     const supabase = await createClient();
-    const user = await safeGetUser(supabase);
+    const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
     const admin = createAdminClient();
     const { data: fila } = await admin.from("job_posts").select(`id, status, title, employer_id, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
@@ -266,7 +281,8 @@ export async function DELETE(req: NextRequest) {
     const dueno = duenoDeEmpleo(fila as never);
     if (dueno.profileId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para eliminar este empleo.", en: "You do not have permission to delete this job." }) }, { status: 403 });
     if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero detén la publicación; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
-    const { error } = await admin.from("job_posts").delete().eq("id", id);
+    if (!await asentarPostulacionesDelEmpleo(id)) throw new Error("applications still pending");
+    const { error } = await writeArea(["tableros", "empleos"], () => admin.from("job_posts").delete().eq("id", id));
     if (error) throw error;
     await auditUserAction(admin, req, {
       actorUserId: user.id,

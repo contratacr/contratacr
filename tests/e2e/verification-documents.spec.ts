@@ -117,11 +117,11 @@ for (const kind of ["company", "person", "dimex"] as const) test(`private verifi
     await expect(page.locator("[data-aviso-sin-verificar]")).toBeVisible();
     await db.from("professionals").update({ verification_status: "verified", is_verified: true }).eq("id", pro.id).throwOnError();
     const [verifiedResponse] = await Promise.all([
-      page.waitForResponse(response => { const url = new URL(response.url()); return url.pathname.endsWith("/professionals") && url.searchParams.get("select") === "verification_status"; }),
+      page.waitForResponse(response => { const url = new URL(response.url()); return url.pathname === "/api/me/professional" && url.searchParams.get("campos") === "resumen"; }),
       page.goto("/promociones/publicar"),
     ]);
     const verifiedPayload = await verifiedResponse.json();
-    expect((Array.isArray(verifiedPayload) ? verifiedPayload[0] : verifiedPayload).verification_status).toBe("verified");
+    expect(verifiedPayload.professional.verification_status).toBe("verified");
     await expect(page.locator("[data-aviso-sin-verificar]")).toHaveCount(0);
     await page.screenshot({ path: capturePath(`${kind}-verified-promotion-${test.info().project.name}.png`), fullPage: true });
     await db.from("professionals").update({ verification_status: "pending", is_verified: false }).eq("id", pro.id).throwOnError();

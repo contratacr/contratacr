@@ -1,5 +1,6 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { abrirCapa, type CapaAbierta } from "@/lib/cerrar-con-atras";
 import { createPortal } from "react-dom";
@@ -179,7 +180,7 @@ export function MenuFicha({
               tarjeta la recorte. Computadora: panel junto al botón. */}
           {typeof document !== "undefined" && createPortal(
             <>
-              <div className="fixed inset-0 z-[1450] lg:hidden">
+              <div className="fixed inset-0 z-[1450] lg:hidden"><CandadoDeFondo media="(max-width: 1023px)" />
                 <button type="button" aria-label={t("close")} onClick={() => setAbierto(false)} className="absolute inset-0 bg-[#071426]/45" />
                 <div className="absolute inset-x-0 bottom-0">{lista}</div>
               </div>

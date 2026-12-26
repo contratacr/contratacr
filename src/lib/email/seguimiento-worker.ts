@@ -1,4 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { matchesProjectCoverage } from "@/lib/projects/project-recipients";
 import { tienePrecioReal } from "@/lib/notifications/empujones-del-perfil";
@@ -70,9 +71,10 @@ export async function loadFollowupContexts(db: Admin, accounts: FollowupAccount[
   const clientSearches = w.mensual ? await all<Row>((a, b) => db.from("interaction_events")
     .select("viewer_user_id,metadata,created_at").eq("event_type", "search_performed").not("viewer_user_id", "is", null)
     .gte("created_at", new Date(now - 90 * DAY).toISOString()).order("created_at", { ascending: false }).range(a, b)) : [];
+  const catalog = readArea("catalogo", db);
   const [provincias, categorias] = w.mensual ? await Promise.all([
-    all<Row>((a, b) => db.from("provincias").select("id,name").order("id").range(a, b)),
-    all<Row>((a, b) => db.from("categories").select("id,name").order("id").range(a, b)),
+    all<Row>((a, b) => catalog.from("provincias").select("id,name").order("id").range(a, b)),
+    all<Row>((a, b) => catalog.from("categories").select("id,name").order("id").range(a, b)),
   ]) : [[], []];
   const provinceName = new Map(provincias.map((p) => [String(p.id), String(p.name)]));
   const categoryName = new Map(categorias.map((c) => [String(c.id), String(c.name)]));

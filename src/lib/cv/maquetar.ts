@@ -13,7 +13,7 @@ import type { CvEntry } from "./model";
  */
 
 export type Op = { seccion?: string } & (
-  | { t: "texto"; x: number; y: number; s: string; fuente: Fuente; negrita: boolean; tam: number; color: Rgb; ancho: number; url?: string }
+  | { t: "texto"; x: number; y: number; s: string; fuente: Fuente; negrita: boolean; tam: number; color: Rgb; ancho: number; url?: string; entre?: number }
   | { t: "linea"; x1: number; y1: number; x2: number; y2: number; color: Rgb; grosor: number }
   | { t: "caja"; x: number; y: number; w: number; h: number; color: Rgb; radio: number }
   | { t: "punto"; x: number; y: number; r: number; color: Rgb }
@@ -27,7 +27,10 @@ const ENLACE: Rgb = [0, 111, 156];
 const TINTA_RGB: Rgb = rgb(TINTA);
 
 type Columna = { x: number; ancho: number; y: number; pagina: number };
-type Estilo = { tam?: number; negrita?: boolean; color?: Rgb; sangria?: number; interlineado?: number; centro?: boolean };
+type Estilo = { tam?: number; negrita?: boolean; color?: Rgb; sangria?: number; interlineado?: number; centro?: boolean; justo?: boolean };
+
+/** How much a space may grow, in letter sizes, to reach the right edge; past that the line stays as it is (a narrow column). */
+const MAX_ENTRE = 0.6;
 
 class Maquetador {
   paginas: Op[][] = [[]];
@@ -77,19 +80,29 @@ class Maquetador {
     col.y = this.margen;
     this.pagina(col.pagina);
   }
-  texto(col: Columna, s: string, x: number, y: number, e: { negrita?: boolean; tam?: number; color?: Rgb; url?: string } = {}) {
+  texto(col: Columna, s: string, x: number, y: number, e: { negrita?: boolean; tam?: number; color?: Rgb; url?: string; entre?: number } = {}) {
     const tam = e.tam ?? this.base;
-    this.poner(col, { t: "texto", x, y, s, fuente: this.d.fuente, negrita: !!e.negrita, tam, color: e.color ?? TINTA_RGB, ancho: this.medir(s, e.negrita, tam), ...(e.url ? { url: e.url } : {}) });
+    this.poner(col, { t: "texto", x, y, s, fuente: this.d.fuente, negrita: !!e.negrita, tam, color: e.color ?? TINTA_RGB, ancho: this.medir(s, e.negrita, tam) + (e.entre ?? 0) * (s.split(" ").length - 1), ...(e.entre ? { entre: e.entre } : {}), ...(e.url ? { url: e.url } : {}) });
+  }
+
+  /** What each space of a line grows so the line ends at the right edge. Zero in the last line of a paragraph. */
+  entre(huecos: number, sobra: number, tam: number, ultima: boolean) {
+    if (ultima || huecos < 1 || sobra <= 0) return 0;
+    const extra = sobra / huecos;
+    return extra <= tam * MAX_ENTRE ? extra : 0;
   }
 
   parrafo(col: Columna, s: string, e: Estilo = {}) {
     const tam = e.tam ?? this.base;
     const sangria = e.sangria ?? 0;
     const alto = tam * (e.interlineado ?? this.lh);
-    for (const linea of this.partir(s, col.ancho - sangria, e.negrita, tam)) {
+    const lineas = this.partir(s, col.ancho - sangria, e.negrita, tam);
+    for (const [i, cruda] of lineas.entries()) {
+      const linea = e.justo ? cruda.trimEnd() : cruda;
+      const entre = e.justo ? this.entre(linea.split(" ").length - 1, col.ancho - sangria - this.medir(linea, e.negrita, tam), tam, i === lineas.length - 1) : 0;
       this.asegurar(col, alto);
       const x = e.centro ? col.x + (col.ancho - this.medir(linea, e.negrita, tam)) / 2 : col.x + sangria;
-      this.texto(col, linea, x, col.y + tam, { negrita: e.negrita, tam, color: e.color });
+      this.texto(col, linea, x, col.y + tam, { negrita: e.negrita, tam, color: e.color, entre });
       col.y += alto;
     }
   }
@@ -99,7 +112,7 @@ class Maquetador {
    * de cada letra. Las palabras seguidas con el mismo formato van juntas.
    */
   parrafoRico(col: Columna, partes: Trozo[], e: { tam?: number; sangria?: number; interlineado?: number } = {}) {
-    if (!partes.some((t) => t.negrita || t.url)) { this.parrafo(col, partes.map((t) => t.texto).join(""), e); return; }
+    if (!partes.some((t) => t.negrita || t.url)) { this.parrafo(col, partes.map((t) => t.texto).join(""), { ...e, justo: true }); return; }
     const tam = e.tam ?? this.base;
     const sangria = e.sangria ?? 0;
     const alto = tam * (e.interlineado ?? this.lh);
@@ -116,8 +129,9 @@ class Maquetador {
     const espacio = this.medir(" ", false, tam);
     let linea: Palabra[] = [];
     let usado = 0;
-    const dibujar = () => {
+    const dibujar = (ultima = false) => {
       this.asegurar(col, alto);
+      const entre = this.entre(linea.slice(0, -1).filter((p) => p.espacio).length, ancho - usado, tam, ultima);
       let x = col.x + sangria;
       let i = 0;
       while (i < linea.length) {
@@ -125,8 +139,8 @@ class Maquetador {
         let s = p.s;
         let j = i + 1;
         while (j < linea.length && !!linea[j].negrita === !!p.negrita && linea[j].url === p.url && linea[j - 1].espacio) { s += " " + linea[j].s; j += 1; }
-        this.texto(col, s, x, col.y + tam, { negrita: p.negrita, tam, color: p.url ? this.enlace : TINTA_RGB, url: p.url });
-        x += this.medir(s, p.negrita, tam) + (linea[j - 1].espacio ? espacio : 0);
+        this.texto(col, s, x, col.y + tam, { negrita: p.negrita, tam, color: p.url ? this.enlace : TINTA_RGB, url: p.url, entre });
+        x += this.medir(s, p.negrita, tam) + entre * (s.split(" ").length - 1) + (linea[j - 1].espacio ? espacio + entre : 0);
         i = j;
       }
       col.y += alto;
@@ -138,7 +152,7 @@ class Maquetador {
       usado += (linea.length ? antes : 0) + p.w;
       linea.push(p);
     }
-    if (linea.length) dibujar();
+    if (linea.length) dibujar(true);
   }
 
   vineta(col: Columna, partes: Trozo[], e: { tam?: number; interlineado?: number } = {}) {

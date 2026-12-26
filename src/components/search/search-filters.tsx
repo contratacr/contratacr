@@ -1,4 +1,5 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { withPendingResults } from "@/lib/search/results-pending";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { resolveSearchSort } from "@/lib/search/sort";
@@ -21,16 +22,11 @@ import { getCategoryGroupLabel, getCategoryLabel, isHealthCategory, searchCatego
 import { resolveLocation, searchLocations, locationSuggestionKey, locationSuggestionContext, type LocationSuggestion } from "@/lib/data/location-search";
 import { INSURERS } from "@/lib/data/insurers";
 import { LANGUAGES, languageLabel } from "@/lib/data/languages";
-import { createClient } from "@/lib/supabase/client";
+import { loadApprovedInsurers } from "@/lib/data/approved-insurers";
 import { loadGoogleMaps } from "@/lib/maps/loader";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 
-async function cargarAseguradorasAprobadas(): Promise<{ id: string; label: string }[]> {
-  const { data, error } = await createClient().from("insurers").select("id, label").eq("approved", true);
-  if (error) throw error;
-  return ((data ?? []) as { id: string; label: string }[]).map((d) => ({ id: d.id, label: d.label }));
-}
 
 import { cn } from "@/lib/utils";
 import type { OpcionesDeBusqueda } from "@/lib/search/opciones-de-filtro";
@@ -104,14 +100,11 @@ function FilterSheet({
   useCerrarConAtras(open, onClose, { sigueDireccion: true });
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose, open]);
@@ -120,6 +113,7 @@ function FilterSheet({
 
   return (
     <ViewportPortal>
+    <CandadoDeFondo />
     <div className={cn("fixed inset-0 z-[220] flex items-end justify-center", ancla ? "lg:block" : "lg:items-center lg:p-6")} role="presentation">
       <button type="button" aria-label={tControl("close")} className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
       <section
@@ -129,8 +123,8 @@ function FilterSheet({
         style={ancla ? ({ "--ccr-anc-x": `${Math.round(Math.min(ancla.left, (typeof window === "undefined" ? 1440 : window.innerWidth) - 368))}px`, "--ccr-anc-y": `${Math.round(ancla.bottom + 8)}px` } as React.CSSProperties) : undefined}
         className={cn("relative z-10 w-full max-w-xl overflow-hidden rounded-t-[22px] bg-white shadow-2xl lg:rounded-[18px]", ancla && "ccr-filtro-anclado")}
       >
-        <div className="flex items-center justify-between border-b border-[#eef2f6] px-5 py-4">
-          <h2 className={CABECERA_TITULO}>{title}</h2>
+        <div className="flex items-center justify-between gap-2 border-b border-[#eef2f6] px-5 py-4 max-lg:pl-14 max-lg:text-center">
+          <h2 className={cn(CABECERA_TITULO, "flex-1")}>{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -214,26 +208,24 @@ function MultiFilterSheetContent({
   useCerrarConAtras(true, onClose, { sigueDireccion: true });
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);
 
   return (
     <ViewportPortal>
+    <CandadoDeFondo />
     <div className={cn("fixed inset-0 z-[220] flex items-end justify-center", ancla ? "lg:block" : "lg:items-center lg:p-6")} role="presentation">
       <button type="button" aria-label={tControl("close")} className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
       <section role="dialog" aria-modal="true" aria-label={title} style={ancla ? ({ "--ccr-anc-x": `${Math.round(Math.min(ancla.left, (typeof window === "undefined" ? 1440 : window.innerWidth) - 368))}px`, "--ccr-anc-y": `${Math.round(ancla.bottom + 8)}px` } as React.CSSProperties) : undefined}
         className={cn("relative z-10 w-full max-w-xl overflow-hidden rounded-t-[22px] bg-white shadow-2xl lg:rounded-[18px]", ancla && "ccr-filtro-anclado")}>
-        <div className="flex items-center justify-between border-b border-[#eef2f6] px-5 py-4">
-          <div>
+        <div className="flex items-center justify-between gap-2 border-b border-[#eef2f6] px-5 py-4 max-lg:pl-14 max-lg:text-center">
+          <div className="min-w-0 flex-1">
             <h2 className={CABECERA_TITULO}>{title}</h2>
             {draftValues.length > 0 && <p className="mt-0.5 text-xs font-semibold text-[#64748b]">{tControl("selectedCount", { count: draftValues.length })}</p>}
           </div>
@@ -536,7 +528,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // Aprobadas en la base: un dato público de la sesión («Carga una vez por
   // sesión», docs/diseno/reglas.md §12). Antes se pedía en cada visita a la
   // búsqueda; ahora una vez por sesión, con la lista fija mientras tanto.
-  const { valor: aseguradorasAprobadas } = useDatoDeSesion<{ id: string; label: string }[]>("publico:aseguradoras", cargarAseguradorasAprobadas, { frescoMs: 30 * 60_000 });
+  const { valor: aseguradorasAprobadas } = useDatoDeSesion<{ id: string; label: string }[]>("publico:aseguradoras", loadApprovedInsurers, { frescoMs: 30 * 60_000 });
   const insurerOptions = useMemo(() => {
     const map = new Map(INSURERS.map((i) => [i.id, { id: i.id, label: i.label }]));
     for (const d of aseguradorasAprobadas ?? []) map.set(d.id, { id: d.id, label: d.label });

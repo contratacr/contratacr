@@ -31,20 +31,28 @@ function Row({icon:Icon,label,hint,active=false,onClick,data,morph=true,tono='hi
  </button>;
 }
 
+/** The rows can be on screen before the rest of the panel (mi-panel-en-pro.tsx): a tap waits for the assistant, it is not lost. */
+function askAssistant(){
+ const until=Date.now()+8000,ask=()=>{if(window.dispatchEvent(new Event(PRO_ASSISTANT_OPEN_EVENT,{cancelable:true}))&&Date.now()<until)window.setTimeout(ask,150);};
+ ask();
+}
+
 /** Pro Inicio: one row per group, with a one-line hint of what is inside. */
 export function ProGroupRows({groups}:{groups:ProMenuGroup[]}){
  const en=useLocale()==='en';
  return <nav aria-label={en?'Pro sections':'Secciones de Pro'} data-pro-groups className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
   {/* The assistant is the main help of the business (owner 2026-12-14): first row, same pattern as the others. */}
-  <div className="lg:col-span-2"><Row icon={AssistantMark as ProMenuItem['icon']} label={en?'Ask the assistant':'Pregúntele al asistente'} hint={en?'Create a quote, an appointment, a customer or a task, find things, or have a screen explained.':'Cree una cotización, una cita, un cliente o una tarea, encuentre lo que busca o pídale que le explique una pantalla.'} onClick={()=>window.dispatchEvent(new Event(PRO_ASSISTANT_OPEN_EVENT))} data={{'data-pro-hub-assistant':'1'}} morph={false}/></div>
+  <div className="lg:col-span-2"><Row icon={AssistantMark as ProMenuItem['icon']} label={en?'Ask the assistant':'Pregúntele al asistente'} hint={en?'Create a quote, an appointment, a customer or a task, find things, or have a screen explained.':'Cree una cotización, una cita, un cliente o una tarea, encuentre lo que busca o pídale que le explique una pantalla.'} onClick={askAssistant} data={{'data-pro-hub-assistant':'1'}} morph={false}/></div>
   {groups.map(group=><Row key={group.key} icon={group.icon} label={group.label} hint={group.hint} onClick={()=>openProGroup(group.key)} data={{'data-pro-hub-group':group.key}}/>)}
  </nav>;
 }
 
 /** The screen of one group: its sections as rows, then the summary that belongs to the group, if any. */
-export function ProGroupSections({group,top}:{group:ProMenuGroup;top?:ReactNode}){
+export function ProGroupSections({group,top,before}:{group:ProMenuGroup;top?:ReactNode;before?:ReactNode}){
  const en=useLocale()==='en';
  return <div data-pro-group-screen={group.key} className="space-y-6">
+  {/* What the whole group depends on goes first (Configuración: the switch of the advanced modules). */}
+  {before}
   <nav aria-label={group.label} className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
    {group.items.map(item=><Row key={item.key} icon={item.icon} label={item.label} onClick={()=>openProMenuItem(item,en)} data={{'data-pro-hub-card':item.key,'data-pro-hub-entry':item.key}} morph={!item.href&&!item.team}/>)}
   </nav>

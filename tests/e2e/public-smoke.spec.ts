@@ -94,7 +94,7 @@ test.describe("@smoke public routes", () => {
       await expect(app).toBeVisible();
       await expect(navigation.getByRole("link", { name: /^Registrarme$|^Sign up$/i })).toHaveCount(0);
       await app.click();
-      const code = page.getByRole("dialog", { name: /ContrataCR (en su teléfono|on your phone)/ });
+      const code = page.getByRole("dialog", { name: /Descargue la app|Get the app/ });
       await expect(code.getByRole("img", { name: /ContrataCR/ })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(code).toHaveCount(0);

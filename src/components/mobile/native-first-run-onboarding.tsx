@@ -1,5 +1,6 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -170,18 +171,6 @@ export function NativeFirstRunOnboarding() {
   }, [authLoading, exploreDestination, nativeApp, pathname, router, user]);
 
   useEffect(() => {
-    if (!visible) return;
-    const bodyOverflow = document.body.style.overflow;
-    const htmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = bodyOverflow;
-      document.documentElement.style.overflow = htmlOverflow;
-    };
-  }, [visible]);
-
-  useEffect(() => {
     if (!visible || !nativeApp || !heroReady) return;
 
     const firstFrame = window.requestAnimationFrame(() => {
@@ -227,7 +216,7 @@ export function NativeFirstRunOnboarding() {
 
   if (!visible || !nativeApp) return null;
 
-  return createPortal(
+  return createPortal(<><CandadoDeFondo />
     <WelcomeAccessScreen
       className="fixed inset-0 z-[220]"
       testId="native-first-run-onboarding"
@@ -237,7 +226,7 @@ export function NativeFirstRunOnboarding() {
       onLogin={goToLogin}
       onNavigate={navigateFromWelcome}
       onHeroReady={marcarHeroListo}
-    />,
+    /></>,
     document.body,
   );
 }

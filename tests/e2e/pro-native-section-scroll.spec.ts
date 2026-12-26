@@ -24,7 +24,7 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
   const day=crTodayISO(),workspaceDocument=emptyBusiness();workspaceDocument.clients=[{id:'home-client',name:'Cliente del resumen',email:'',phone:'',notes:'Conservar',archived:false}];workspaceDocument.work=[{id:'home-work',clientId:'home-client',client:'Cliente del resumen',service:'Servicio de hoy',stage:'scheduled',start:day+'T09:00:00-06:00',end:day+'T10:00:00-06:00',cancelled:false}];await db.from('pro_workspaces').insert({user_id:owner.id,document:workspaceDocument,revision:1}).throwOnError();
   const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>{await page.context().addCookies(cookies.map(c=>({name:c.name,value:c.value,url:baseURL!,sameSite:'Lax' as const})));}}});expect((await auth.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();
   for(const endpoint of ['/api/auth/session-mfa','/api/auth/registration-state'])expect((await page.request.get(endpoint,{timeout:45000})).status()).toBe(200);
-  for(const tab of ['pro_tools','jobs','offers','profile','sent_projects','pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics']) {
+  for(const tab of ['pro_tools','jobs','offers','profile','received_requests','pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics']) {
    await gotoOK(page,`/${language}/dashboard/profesional?tab=home&mode=offer`);
    await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
    await expect(page.locator('nav.ccr-native-bottom-nav')).toBeVisible();
@@ -44,6 +44,7 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
    await expect(link).toBeVisible();
    await page.evaluate(()=>{window.dispatchEvent(new Event('touchmove'));window.scrollTo({top:750,behavior:'instant'});document.querySelector('main')?.scrollTo({top:750,behavior:'instant'});});
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeGreaterThan(0);
+   const heightLeft=await page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0));
    // Activate while scrolled; pointer click would first scroll the link into view.
    await link.dispatchEvent('click');
    // ContrataCR Pro opens the independent space (/dashboard/pro, own header): its
@@ -54,7 +55,10 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,window.document.querySelector('main')?.scrollTop??0))).toBeLessThanOrEqual(1);
    if(tab==='pro_tools')await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();else if(independent)await proSpaceBack(page,language==='en');else{await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();}
    await expect(page).toHaveURL(nested?PRO_SPACE_HOME_URL:/tab=home(?:&|$)/);
-   await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeLessThanOrEqual(1);
+   // Mi panel's list comes back at the height it was left at (owner 2026-12-23); the business home starts at the top.
+   const height=()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0));
+   if(nested)await expect.poll(height).toBeLessThanOrEqual(1);
+   else await expect.poll(async()=>Math.abs(await height()-heightLeft)).toBeLessThanOrEqual(2);
   }
   await page.screenshot({path:testInfo.outputPath('panel-after-return-'+language+'.png')});
   expect((await db.from('pro_workspaces').select('document,revision').eq('user_id',owner.id).single().throwOnError()).data).toEqual({document:workspaceDocument,revision:1});

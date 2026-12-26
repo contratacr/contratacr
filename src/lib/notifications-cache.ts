@@ -19,11 +19,14 @@ export function subscribeNotificationsCache(listener: () => void) {
   return () => { window.removeEventListener(CACHE_EVENT, listener); window.removeEventListener("storage", listener); };
 }
 
-export function uniqueNotifications<T extends { id: string }>(items: T[]): T[] {
+/** One row per notice, and one per conversation (the newest comes first), also for what was saved before migration 806. */
+export function uniqueNotifications<T extends { id: string; type?: string; data?: Record<string, unknown> | null }>(items: T[]): T[] {
   const seen = new Set<string>();
   return items.filter((item) => {
-    if (seen.has(item.id)) return false;
-    seen.add(item.id);
+    const chat = item.type === "direct_message" ? item.data?.conversation_id : null;
+    const keys = typeof chat === "string" ? [item.id, `chat:${chat}`] : [item.id];
+    if (keys.some((key) => seen.has(key))) return false;
+    for (const key of keys) seen.add(key);
     return true;
   });
 }

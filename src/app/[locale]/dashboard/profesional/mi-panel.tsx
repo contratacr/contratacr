@@ -1,4 +1,5 @@
 "use client";
+import { Contador } from "@/components/ui/contador";
 import { withBar } from "@/components/layout/tap-feedback";
 import {rememberedProAccess,useLocalProAccess} from "@/components/pro/use-local-pro-access";
 import {BusinessDashboardEntry} from "@/components/directory/business-dashboard-entry";
@@ -7,6 +8,7 @@ import dynamic from "next/dynamic";
 import { reconnectingImport } from "@/lib/reconnecting-import";
 import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
 import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
+import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
 import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
@@ -20,6 +22,7 @@ import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/pr
 
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { cabeceraDelPanelEnEspera, PANEL_TAB_LABELS as ETIQUETAS_DE_SECCION } from "@/lib/panel-tab-labels";
+import { EstadisticasCargando } from "@/components/dashboard/statistics/statistics-skeleton";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { idiomaDe, prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { suspensionNoticeCopy } from "@/lib/pro/suspension-notice";
@@ -27,15 +30,15 @@ import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarS
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
-import { useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
+import { lazy, useContext, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { isSigningOut, signOutToHome } from "@/lib/auth/sign-out";
 import {useProSearchParams} from "@/components/pro/use-pro-search-params";
 import {
-  User, Award, Wrench, Bot, MapPin, Tag,
-  ShieldCheck, Bell, Handshake, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Search, Pencil,
+  User, Award, Wrench,
+  ShieldCheck, Bell, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Pencil,
   BriefcaseBusiness, Store, Star, ReceiptText, FileSignature, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
   CalendarCheck,
   Send,
@@ -44,9 +47,11 @@ import { CERRAR_EDITOR_CV } from "@/components/dashboard/cv-events";
 import { SectionBoundary } from "@/components/dashboard/section-boundary";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { Herramientas } from "@/components/dashboard/herramientas";
+import { VentanaGuias } from "@/components/dashboard/ventana-guias";
 import { HerramientasCatalogo } from "@/components/dashboard/herramientas-catalogo";
 import { PanelMisListas, PanelMisReservas, useTieneReservas } from "@/components/dashboard/panel-directorio";
 import { useSiteFeatures } from "@/components/site-features";
+import { ContactPausedNotice } from "@/components/dashboard/contact-paused-notice";
 import { isToolsGroupId, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 import { Navbar } from "@/components/layout/navbar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -93,7 +98,7 @@ import { useAvisosSinLeer } from "@/hooks/use-avisos-sin-leer";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
-import { PanelSkeletonBody } from "@/components/ui/section-skeletons";
+import { PanelBodyReady, PanelSkeletonBody } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
 import { EsqueletoQueSale, PildoraDelMenu, useSalidaDeEsqueleto } from "@/components/dashboard/movimiento-panel";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
@@ -101,6 +106,7 @@ import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { getDashboardCache, setDashboardCache, subscribeDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import {
   dashboardBootstrapKey,
+  takeWarmBootstrap,
   type DashboardBootstrap,
   type DashboardProfileData,
 } from "@/lib/dashboard-bootstrap-cache";
@@ -108,9 +114,10 @@ import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/displ
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
-import { Modal } from "@/components/ui/modal";
-import { rowIcon, rowIconTono, ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
+import { MenuFicha } from "@/components/ui/menu-ficha";
+import { rowIcon, rowIconTono } from "@/lib/visuals/row-icon";
 import { TONO_ENFASIS } from "@/lib/iconos-tonos";
+import { readMyProfessional, readMyProfile } from "@/lib/session/my-account";
 
 // ONE unified panel for every account (Airbnb model). A MODE SWITCH flips between
 // "Usar servicios" (the seek capability, always available) and "Ofrecer servicios"
@@ -233,8 +240,8 @@ const USE_ONLY = new Set<Tab>([]);
 // Seis secciones para el profesional y cuatro para el cliente. «Mis trabajos» y
 // «Servicios» vive dentro de «Mi perfil», que es donde se ven; empleos y
 // promociones comparten «Mis publicaciones», que es lo mismo: algo que publico.
-// WHAT CLIENTS ASK OF ME and WHAT I ASKED FOR are two sections (owner 2026-12-24): «Solicitudes de clientes» first, «Mis
-// solicitudes» next to Favoritos. The applications a person sent are the second tab of «Empleos»; who offers no services has
+// WHAT CLIENTS ASK OF ME and WHAT I ASKED FOR are apart (owner 2026-12-24), as the two tabs of one «Solicitudes» row for
+// who offers services; who only hires has the row «Mis solicitudes». The applications a person sent are the second tab of «Empleos»; who offers no services has
 // no vacancies there, so «Mis postulaciones» is a row of its own.
 const OFFER_TABS: Tab[] = ([
   "received_requests", "jobs", "offers", "tools", "photos", "services", "statistics", "profile", "saved", "sent_projects", "soporte", "guides",
@@ -273,7 +280,7 @@ const PANEL_GROUPS: { grupo: "work" | "business" | "tools" | "saved" | "account"
 function agruparPestanas(tabs: Tab[]): Tab[][] {
   const deProfesional = tabs.includes("received_requests");
   const grupos = PANEL_GROUPS
-    .map((g) => !deProfesional ? g : { ...g, tabs: g.grupo === "saved" ? ["saved", "sent_projects", "mis_reservas"] as Tab[] : g.tabs.filter((tab) => tab !== "sent_projects") })
+    .map((g) => !deProfesional ? g : { ...g, tabs: g.tabs.filter((tab) => tab !== "sent_projects") })
     // El orden dentro de cada bloque es el del bloque, no el de la lista de pestañas.
     .map((g) => g.tabs.filter((tab) => tabs.includes(tab)))
     .filter((g) => g.length > 0);
@@ -283,224 +290,9 @@ function agruparPestanas(tabs: Tab[]): Tab[][] {
 
 const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = ETIQUETAS_DE_SECCION;
 
-type GuideItem = {
-  id: string;
-  section: "client" | "shared" | "professional";
-  actionTab?: Tab;
-  targetField?: string;
-  href?: string;
-  targetMode?: Mode;
-  stepCount: number;
-};
-
-const GUIDE_ITEMS: GuideItem[] = ([
-  // Lo que el sitio hace hoy (2026-12-23), con las mismas respuestas de /ayuda: al cambiar una, cambiar la otra.
-  { id: "searchServices", section: "client", href: "/buscar", stepCount: 4 },
-  { id: "assistantGuide", section: "client", href: "/asistente", stepCount: 3 },
-  { id: "clientProjects", section: "client", actionTab: "sent_projects", targetMode: "use", stepCount: 4 },
-  { id: "quoteRequestGuide", section: "client", href: "/profesionales", stepCount: 4 },
-  { id: "messagesGuide", section: "client", href: "/mensajes", stepCount: 3 },
-  { id: "safeHiringGuide", section: "client", href: "/profesionales", stepCount: 4 },
-  { id: "reviewsGuide", section: "client", href: "/profesionales", stepCount: 3 },
-  { id: "clientSaved", section: "client", actionTab: "saved", targetMode: "use", stepCount: 3 },
-  { id: "jobsGuide", section: "shared", href: "/empleos", stepCount: 4 },
-  { id: "cvGuide", section: "shared", actionTab: "tools", stepCount: 4 },
-  { id: "priceGuide", section: "shared", href: "/guias-de-precios", stepCount: 3 },
-  { id: "offersGuide", section: "shared", href: "/promociones", stepCount: 3 },
-  { id: "claimGuide", section: "shared", href: "/buscar", stepCount: 4 },
-  { id: "notificationsGuide", section: "shared", actionTab: "notifications", stepCount: 3 },
-  { id: "accountSecurityGuide", section: "shared", actionTab: "cuenta", stepCount: 3 },
-  { id: "supportGuide", section: "shared", actionTab: "soporte", stepCount: 3 },
-  { id: "completionGuide", section: "professional", actionTab: "completion", targetMode: "offer", stepCount: 3 },
-  { id: "professionalProfile", section: "professional", actionTab: "profile", targetMode: "offer", stepCount: 4 },
-  { id: "services", section: "professional", actionTab: "services", targetMode: "offer", stepCount: 4 },
-  { id: "workplacesGuide", section: "professional", actionTab: "profile", targetField: "location", targetMode: "offer", stepCount: 4 },
-  { id: "successCases", section: "professional", actionTab: "photos", targetMode: "offer", stepCount: 3 },
-  { id: "opportunities", section: "professional", href: "/solicitudes", stepCount: 4 },
-  { id: "quotesGuide", section: "professional", actionTab: "quotes", targetMode: "offer", stepCount: 4 },
-  { id: "reviewsAskGuide", section: "professional", actionTab: "profile", targetMode: "offer", stepCount: 3 },
-  { id: "offersPanel", section: "professional", actionTab: "offers", targetMode: "offer", stepCount: 4 },
-  { id: "jobsPanel", section: "professional", actionTab: "jobs", targetMode: "offer", stepCount: 4 },
-  { id: "statisticsGuide", section: "professional", actionTab: "statistics", targetMode: "offer", stepCount: 3 },
-] as GuideItem[]).filter((guide) => EMPLEOS_VISIBLE || !["jobsGuide", "jobsPanel"].includes(guide.id));
-
-const GUIDE_ICONS: Record<string, React.ReactNode> = {
-  searchServices: <Search className="h-4 w-4" />,
-  assistantGuide: <Bot className="h-4 w-4" />,
-  clientProjects: <ClipboardList className="h-4 w-4" />,
-  quoteRequestGuide: <ReceiptText className="h-4 w-4" />,
-  messagesGuide: <MessageSquareMore className="h-4 w-4" />,
-  safeHiringGuide: <ShieldCheck className="h-4 w-4" />,
-  reviewsGuide: <Star className="h-4 w-4" />,
-  clientSaved: <Bookmark className="h-4 w-4" />,
-  jobsGuide: <BriefcaseBusiness className="h-4 w-4" />,
-  jobsPanel: <BriefcaseBusiness className="h-4 w-4" />,
-  cvGuide: <FileUser className="h-4 w-4" />,
-  priceGuide: <Tag className="h-4 w-4" />,
-  offersGuide: <OfferTagPercentIcon className="h-4 w-4" />,
-  offersPanel: <OfferTagPercentIcon className="h-4 w-4" />,
-  claimGuide: <Store className="h-4 w-4" />,
-  notificationsGuide: <Bell className="h-4 w-4" />,
-  accountSecurityGuide: <Settings className="h-4 w-4" />,
-  supportGuide: <Headset className="h-4 w-4" />,
-  completionGuide: <CheckCircle2 className="h-4 w-4" />,
-  professionalProfile: <User className="h-4 w-4" />,
-  services: <Wrench className="h-4 w-4" />,
-  workplacesGuide: <MapPin className="h-4 w-4" />,
-  successCases: <Award className="h-4 w-4" />,
-  opportunities: <Handshake className="h-4 w-4" />,
-  quotesGuide: <FileSignature className="h-4 w-4" />,
-  reviewsAskGuide: <Star className="h-4 w-4" />,
-  statisticsGuide: <ChartNoAxesColumn className="h-4 w-4" />,
-};
-
-// Guías es una PANTALLA del panel, no un modal: llegar por navegación (o por el
-// enlace ?tab=guides) dejaba la sección en blanco porque el contenido solo vivía
-// dentro del modal. Este cuerpo se usa en los dos sitios.
-function GuidesBody({
-  isProvider,
-  onGo,
-  onClose,
-}: {
-  isProvider: boolean;
-  onGo: (guide: GuideItem) => void;
-  onClose?: () => void;
-}) {
-  const t = useTranslations("proPanel.guides");
-  const [busqueda, setBusqueda] = useState("");
-  const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
-
-  // A quien todavía no ofrece servicios, las guías de profesional le van al
-  // final: no son su trabajo de hoy, son la invitación a dar el paso.
-  const orden: GuideItem["section"][] = isProvider
-    ? ["professional", "shared", "client"]
-    : ["client", "shared", "professional"];
-  // Sin tildes y por palabras: «cotizacion», «subir foto». También busca dentro de los pasos.
-  const plano = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
-  const consulta = plano(busqueda).split(/\s+/).filter(Boolean);
-  const coincide = (guide: GuideItem) => {
-    if (consulta.length === 0) return true;
-    const texto = plano([
-      ...["title", "short", "body"].map((campo) => t(`items.${guide.id}.${campo}`)),
-      ...Array.from({ length: guide.stepCount }, (_, i) => t(`items.${guide.id}.steps.${i}`)),
-    ].join(" "));
-    return consulta.every((palabra) => texto.includes(palabra));
-  };
-  const secciones = orden
-    .map((id) => ({ id, title: t(`sections.${id}`), guides: GUIDE_ITEMS.filter((g) => g.section === id && coincide(g)) }))
-    .filter((seccion) => seccion.guides.length > 0);
-
-  const go = (guide: GuideItem) => {
-    onClose?.();
-    // El destino real (registro, enlace o sección) lo resuelve el panel en onGo.
-    if ((!isProvider && guide.section === "professional") || guide.href || guide.actionTab) onGo(guide);
-  };
-
-  return (
-    <div data-guides-section="" className="mx-auto w-full max-w-[620px]">
-      <p className="text-sm leading-relaxed text-[#526277]">
-        {t("noteBody")}
-      </p>
-
-      <div className="mt-4 flex min-h-11 items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-3">
-        <Search className="h-4 w-4 shrink-0 text-[#9aa8b9]" />
-        <input
-          value={busqueda}
-          onChange={(event) => setBusqueda(event.target.value)}
-          placeholder={t("searchPlaceholder")}
-          aria-label={t("searchPlaceholder")}
-          className="min-w-0 flex-1 bg-transparent text-sm text-[#162543] outline-none placeholder:text-[#9aa8b9]"
-        />
-      </div>
-
-      {secciones.length === 0 && (
-        <p className="mt-8 text-center text-sm text-[#6b7280]">{t("searchEmpty")}</p>
-      )}
-
-      {secciones.map((seccion) => (
-        <section key={seccion.id} className="mt-6">
-          <h3 className="px-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#8494a8]">{seccion.title}</h3>
-          <div className="mt-2 flex flex-col gap-2">
-            {seccion.guides.map((guide) => {
-              const abierta = selectedGuideId === guide.id;
-              return (
-                <div key={guide.id} className="overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedGuideId(abierta ? null : guide.id)}
-                    aria-expanded={abierta}
-                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#f9fbfd]"
-                  >
-                    <span className={ROW_ICON_SM}>
-                      {GUIDE_ICONS[guide.id]}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-bold leading-snug text-[#162543]">{t(`items.${guide.id}.title`)}</span>
-                      {!abierta && (
-                        <span className="mt-0.5 block break-words text-[13px] text-[#6b7280]">{t(`items.${guide.id}.short`)}</span>
-                      )}
-                    </span>
-                    <ChevronDown className={cn("h-4 w-4 shrink-0 text-[#9aa8b9] transition-transform", abierta && "rotate-180")} />
-                  </button>
-                  {abierta && (
-                    <div className="ccr-expandir border-t border-[#eef2f6] px-4 pb-4 pt-3">
-                      <p className="text-sm leading-relaxed text-[#526277]">{t(`items.${guide.id}.body`)}</p>
-                      <ol className="mt-3 space-y-2">
-                        {Array.from({ length: guide.stepCount }, (_, stepIndex) => (
-                          <li key={stepIndex} className="flex gap-2 text-sm leading-relaxed text-[#374151]">
-                            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#EBF5FB] text-[11px] font-extrabold text-[#0089bb]">
-                              {stepIndex + 1}
-                            </span>
-                            <span>{t(`items.${guide.id}.steps.${stepIndex}`)}</span>
-                          </li>
-                        ))}
-                      </ol>
-                      <Button type="button" className="mt-4 w-full rounded-full px-5 sm:w-auto" onClick={() => go(guide)}>
-                        {!isProvider && guide.section === "professional" ? t("activateProfessionalCta") : t(`items.${guide.id}.cta`)}
-                        <ArrowRight className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-
-      {/* La salida a soporte cierra las guías: era una tarjeta pálida con un
-          botón de contorno, y se leía apagada justo donde alguien pide ayuda.
-          Ahora es una tarjeta como las demás y su botón pesa como los otros. */}
-      <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
-        <div className="flex items-start gap-3">
-          <span className={ROW_ICON}>
-            <Headset className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[15px] font-bold leading-snug text-[#162543]">{t("supportTitle")}</p>
-            <p className="mt-1 text-sm leading-relaxed text-[#526277]">{t("supportBody")}</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            onClose?.();
-            onGo({ id: "supportGuide", section: "shared", actionTab: "soporte", stepCount: 3 });
-          }}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb]"
-        >
-          {t("supportCta")}
-          <ArrowRight className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// «Ver perfil» y «Compartir» (dueño 2026-12-22): los mismos botones con borde del teléfono, centrados con la foto. Como texto
-// gris suelto en la esquina no estaban al nivel del resto del panel. «Guías» va en el menú lateral, como en el teléfono.
-const BOTON_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
-const ICONO_DE_CABECERA = "h-4 w-4 shrink-0 text-[#162543]";
+// Computadora (dueño 2026-12-24): un solo botón claro, «Ver perfil», y lo demás en el «···» de toda la app (MenuFicha). Dos
+// pastillas iguales una junto a otra no decían cuál era la principal.
+const BOTON_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
 
 // The navbar already publishes its acknowledgement on this external contract.
 // Subscribe instead of mirroring/resetting it in a layout effect.
@@ -561,7 +353,8 @@ function QuotesSection(props: React.ComponentProps<QuotesModule["QuotesSection"]
   return Loaded ? <Loaded {...props} /> : <QuotesSectionLazy {...props} />;
 }
 const CvBuilder = dynamic(() => reconnectingImport(() => import("@/components/dashboard/cv-builder")).then((m) => m.CvBuilder), { loading: SectionLoading });
-const StatisticsPanel = dynamic(() => reconnectingImport(() => import("@/components/dashboard/statistics/statistics-panel")).then((m) => m.StatisticsPanel), { loading: SectionLoading });
+// `lazy` and not `dynamic`: its wait needs to know whose statistics they are, to have the shape of what arrives.
+const StatisticsPanel = lazy(() => reconnectingImport(() => import("@/components/dashboard/statistics/statistics-panel")).then((m) => ({ default: m.StatisticsPanel })));
 const cargarCotizaciones = () => loadQuotesModule().then((m) => m.cargarCotizaciones());
 
 export default function DashboardPage() {
@@ -569,10 +362,10 @@ export default function DashboardPage() {
   useEffect(()=>{setProNavigationAccount(user?.id??null);return()=>setProNavigationAccount(null);},[user?.id]);
   const {enabled:proEnabled,ready:proAccessReady,error:proAccessError,retry:retryProAccess}=useLocalProAccess(user?.id);
   const simpleCopy=useTranslations("ProSimple");
-  const directoryOn = useSiteFeatures().directorySections.length > 0;
+  const siteFeatures = useSiteFeatures();
+  const directoryOn = siteFeatures.directorySections.length > 0;
   const tieneReservas = useTieneReservas(user?.id, directoryOn);
-  // Directory on (owner, 2026-11-27: texts are never cut): titles and row names wrap instead of «…». Production keeps «…».
-  const tituloCabecera = directoryOn ? CABECERA_TITULO.replace(/\btruncate\b/, "whitespace-normal break-words") : CABECERA_TITULO;
+  const tituloCabecera = cn(CABECERA_TITULO, "px-2 text-center");
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const router = useRouter();
   // Query-only Pro history can outlive Next's cached router tree across reloads.
@@ -758,6 +551,7 @@ export default function DashboardPage() {
   const [noProTries, setNoProTries] = useState(0);
   const focusKeyRef = useRef(0);
   const bootstrapHydratedForRef = useRef<string | null>(null);
+  const profileOnItsWayRef = useRef<string | null>(null);
   const nextFocusKey = useCallback(() => {
     focusKeyRef.current += 1;
     return focusKeyRef.current;
@@ -817,6 +611,9 @@ export default function DashboardPage() {
   // perfil profesional tiene Inicio?»). Se abre la primera sección de verdad.
   const defaultTab: Tab = mode === "offer" ? "received_requests" : "sent_projects";
   const activeTab: Tab = allowedRequestedTab ?? (preferMobileMenuDefault ? "home" : defaultTab);
+  // Until the account's record answers, a professional looks like a client: the default section must not be written into the
+  // address yet, or it stays on what they asked for instead of «Solicitudes de clientes» (2026-12-25).
+  const cuentaSinSaber = !esProfesional && (loading || proLoadError);
   useEffect(() => {
     if (reviewShareLinkHandled.current || searchParams.get("share") !== "reviews" || !pro?.slug || mode !== "offer") return;
     reviewShareLinkHandled.current = true;
@@ -854,11 +651,12 @@ export default function DashboardPage() {
   // (professionalRecordResolving), pero estos efectos la trataban como cliente: reescribían la
   // URL a ?tab=sent_projects&mode=use y fijaban el modo cliente, y cuando la ficha llegaba
   // 700 ms después el enlace directo ya se había perdido. Ahora esperan a que se resuelva.
-  // Private ContrataCR Pro (no public directory profile): after the retries the record is genuinely absent and the
-  // account has Pro access, so the panel opens (business sections) instead of waiting forever on the skeleton.
+  // Private ContrataCR Pro (no public directory profile): the record was asked for once and there is none, and the server
+  // confirmed the Pro access, so the business section opens at once. It used to wait for the four retries too: 2.8 s of
+  // skeleton for an account that never had a record (2026-12-26). Without that confirmation nothing changes.
   // Only for the business sections: elsewhere a missing record keeps the old behaviour (wait, then finish the registration).
   const proSectionRequested = !!rawRequestedTab && rawRequestedTab.startsWith("pro_");
-  const privateProAccount = proEnabled && noProTries >= 4 && proSectionRequested;
+  const privateProAccount = proEnabled && noProTries >= 1 && proSectionRequested;
   const providerRecordPending = !!user && canOffer(user) && !pro && !proLoadError && !privateProAccount;
   useEffect(() => {
     if (authLoading || loading || !user || isProvider || providerRecordPending || !requestedOfferOnlyTab) return;
@@ -964,24 +762,24 @@ export default function DashboardPage() {
       const frame = requestAnimationFrame(() => setMobilePanelOpen(false));
       return () => cancelAnimationFrame(frame);
     }
-    if (!proAccessReady) return;
+    if (!proAccessReady || cuentaSinSaber) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", defaultTab);
     const qs = params.toString();
     // scroll: false on purpose: the default tab written into the address (replace), not a new screen.
     if(proEnabled)replaceProPath(`${window.location.pathname}?${qs}`);else router.replace(`/dashboard/profesional?${qs}`, { scroll: false });
-  }, [defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled]);
+  }, [defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled, cuentaSinSaber]);
 
   useEffect(() => {
     if (requestedTab || activeTab !== "home") return;
     if (typeof window === "undefined" || window.innerWidth < 1024) return;
-    if (!proAccessReady) return;
+    if (!proAccessReady || cuentaSinSaber) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", defaultTab);
     const qs = params.toString();
     // scroll: false on purpose: the default tab written into the address (replace), not a new screen.
     if(proEnabled)replaceProPath(`${window.location.pathname}?${qs}`);else router.replace(`/dashboard/profesional?${qs}`, { scroll: false });
-  }, [activeTab, defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled]);
+  }, [activeTab, defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled, cuentaSinSaber]);
 
   // Suppress the login-redirect while signing out (from the navbar menu) straight
   // to main, no /login flash. Logout lives only in the navbar profile menu now.
@@ -1064,7 +862,7 @@ export default function DashboardPage() {
       if (requestSequence !== proFetchSequenceRef.current) return null;
       try {
         const respuesta = await withPromiseTimeout(
-          supabase.rpc("get_my_professional").maybeSingle(),
+          readMyProfessional(user.id),
           8_000,
           "dashboard-professional-timeout",
         );
@@ -1132,7 +930,7 @@ export default function DashboardPage() {
     const supabase = createClient();
     let data = null;
     try {
-      ({ data } = await withPromiseTimeout(supabase.rpc("get_my_profile"), 8_000, "dashboard-profile-timeout"));
+      ({ data } = await withPromiseTimeout(readMyProfile(user.id), 8_000, "dashboard-profile-timeout"));
     } catch (error) {
       console.error("[dashboard] profile load timed out or failed", error);
     }
@@ -1155,6 +953,25 @@ export default function DashboardPage() {
     // user id; explicit refresh events below remain responsible for later syncs.
     if (bootstrapHydratedForRef.current === user.id) return;
     bootstrapHydratedForRef.current = user.id;
+    // The header warmed these same rows a moment ago (or is doing it): the panel takes them instead of asking again.
+    const warm = takeWarmBootstrap(user.id);
+    if (warm) {
+      profileOnItsWayRef.current = user.id;
+      const sequence = proFetchSequenceRef.current;
+      // Same limit as asking for it here: a request left hanging by the network must not hold the panel.
+      void withPromiseTimeout(warm, 8_000, "dashboard-warm-timeout").catch(() => null).then((rows) => {
+        // Failed, a provider without a record yet, or something newer was asked meanwhile: as always.
+        if (!rows || (!rows.pro && canOffer(user)) || sequence !== proFetchSequenceRef.current) {
+          void fetchPro();
+          void fetchProfile();
+          return;
+        }
+        setPro(rows.pro as ProData | null);
+        setProfile(rows.profile);
+        setLoading(false);
+      });
+      return;
+    }
     const cached = getDashboardCache<DashboardBootstrap>(dashboardBootstrapKey(user.id));
     if (cached) {
       // Una ficha profesional en la caché sí es respuesta: se pinta el panel de
@@ -1186,12 +1003,14 @@ export default function DashboardPage() {
       return;
     }
     queueMicrotask(() => fetchPro());
-  }, [user, refreshKey, fetchPro]);
+  }, [user, refreshKey, fetchPro, fetchProfile]);
 
   // Base profile (name/avatar) for the header, works for seekers with no pro row.
   useEffect(() => {
     if (!user) return;
-    queueMicrotask(() => fetchProfile());
+    const onItsWay = profileOnItsWayRef.current === user.id;
+    profileOnItsWayRef.current = null;
+    if (!onItsWay) queueMicrotask(() => fetchProfile());
     window.addEventListener("ccr:profile-updated", fetchProfile);
     window.addEventListener("ccr:identity-updated", fetchProfile);
     return () => {
@@ -1226,9 +1045,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user) return;
-    let stopped = false;
+    let stopped = false, last = 0;
     const refreshVerificationState = () => {
-      if (stopped || document.hidden) return;
+      // Coming back to the tab fires both events: one reading.
+      if (stopped || document.hidden || Date.now() - last < 1_000) return;
+      last = Date.now();
       void fetchPro({ silent: true });
       void fetchProfile();
     };
@@ -1278,15 +1099,15 @@ export default function DashboardPage() {
   // (cannot offer) is never bounced; a missing pro row is normal for them.
   useEffect(() => {
     if (authLoading || loading || pro || !user || proLoadError) return;
-    if (!canOffer(user)) return;
+    // Private ContrataCR Pro in a business section: it is open already, nothing to wait for. Any other section asks again.
+    if (!canOffer(user) || privateProAccount) return;
     if (noProTries < 4) {
       const id = setTimeout(() => fetchPro(), 700);
       return () => clearTimeout(id);
     }
-    // Private ContrataCR Pro (no public directory profile) stays in the panel instead of finishing the registration.
-    if ((proEnabled && proSectionRequested) || !proAccessReady) return;
+    if (!proAccessReady) return;
     router.replace("/registro/profesional");
-  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proEnabled, proAccessReady, proSectionRequested]);
+  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proAccessReady, privateProAccount]);
 
 
 
@@ -1325,12 +1146,18 @@ export default function DashboardPage() {
   // Con `useLayoutEffect` la sección ya nace arriba.
   // The section a fresh document opens on already starts at the top (see documentoRecienAbierto).
   const primeraSeccion = useRef(true);
+  // The panel mounted again because the person came back to it (from their public profile): RouteScrollReset puts it back at its
+  // height. Going to the top here too made both pull for almost a second: the screen went up and then down (owner 2026-12-26).
+  const seccionRepuesta = useRef<Tab | null>(null);
   useLayoutEffect(() => {
     const primera = primeraSeccion.current;
     primeraSeccion.current = false;
     const vuelveAlMenu = !primera && activeTab === "home" && alturaDelMenu.current > 0 && (flechaAlMenu.current || regresoPorHistorial());
     reponiendoMenu.current = vuelveAlMenu;
     if (primera && documentoRecienAbierto()) return;
+    if (primera && regresoPorHistorial()) seccionRepuesta.current = activeTab;
+    if (seccionRepuesta.current === activeTab && regresoPorHistorial()) return;
+    seccionRepuesta.current = null;
     if (seccionArribaEnComputadora()) return;
     if (!vuelveAlMenu) { iniciarSeccionArriba(); return; }
     noInsistirArriba();
@@ -1342,7 +1169,7 @@ export default function DashboardPage() {
   useEffect(() => {
     // El contenido llega después de la primera pintura: si la página crece, el
     // navegador puede restaurar el desplazamiento anterior.
-    const tardio = window.setTimeout(() => { scrollDashboardToPageTop(); reponiendoMenu.current = false; }, 160);
+    const tardio = window.setTimeout(() => { if (seccionRepuesta.current !== activeTab) scrollDashboardToPageTop(); reponiendoMenu.current = false; }, 160);
     return () => window.clearTimeout(tardio);
   }, [activeTab, mode, scrollDashboardToPageTop]);
 
@@ -1723,11 +1550,16 @@ export default function DashboardPage() {
   // ContrataCR Pro inside Mi panel (owner 2026-12-12): a business group's screen is titled by the group, a section by its
   // menu entry («Proveedores», «Sitio web»…). Never «ContrataCR Pro» or «Inicio de Pro».
   const proPanelTab = proEnabled && (activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab));
+  // «Modo sencillo»: four entries take the name of what they hold («Facturas y pagos», «Trabajos»…). Read from this browser;
+  // inside a business screen it also asks the server once, so a section opened by its address on a new device gets its name.
+  // The business space needs it for its first screen: it is asked for together with the access, not after it. The server
+  // checks the access again on its own, and until the access is confirmed nothing of the business is shown.
+  const modoSencillo = useProSimpleModeState(proPanelTab || (!!user && proSectionRequested && !proAccessReady)) === true;
   // A section that puts its own «+» / «…» in the header gets ONE slot, in the header shown at this width.
   const phoneLayout = useIsProPhone();
   const proHeaderSlot = proPanelTab ? PANEL_PRO_HEADER_SLOTS[activeTab] ?? null : null;
   // The title does not wait for the Pro access check: «Categorías» never shows as «Negocio» while it loads.
-  const proPanelTitle = activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab) ? panelProTitle(locale === "en", null, activeTab, searchParams) : null;
+  const proPanelTitle = activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab) ? panelProTitle(locale === "en", null, activeTab, searchParams, modoSencillo) : null;
   const mobileSectionHeaderTitle = activeTab === "home"
     ? t("panelHeading")
     : (supportThreadTitle ?? mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab)));
@@ -1741,7 +1573,7 @@ export default function DashboardPage() {
   // where the person is: the name comes from the address alone (the section allowed for this account is not known yet),
   // and only the body below it is a skeleton. The same bar stays mounted when the content arrives.
   const hiloDeSoporteEnEspera = requestedTab === "soporte" && !!searchParams.get("ticket");
-  const cabeceraEnEspera = cabeceraDelPanelEnEspera(searchParams, locale === "en", (key) => (t.has(key) ? t(key) : null), requestedTab ?? "home", (tab) => (tab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(tab) ? panelProTitle(locale === "en", null, tab, searchParams) : null));
+  const cabeceraEnEspera = cabeceraDelPanelEnEspera(searchParams, locale === "en", (key) => (t.has(key) ? t(key) : null), requestedTab ?? "home", (tab) => (tab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(tab) ? panelProTitle(locale === "en", null, tab, searchParams, modoSencillo) : null));
   const tituloDeBarra = panelCargando ? cabeceraEnEspera.title : mobileSectionHeaderTitle;
   const barraEnRaiz = panelCargando ? cabeceraEnEspera.raiz : activeTab === "home";
   const sectionBackRef = useRef<(() => void) | null>(null);
@@ -1828,7 +1660,9 @@ export default function DashboardPage() {
   }, [tituloDeBarra, barraEnRaiz, barraEnPaso]);
 
   // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
-  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
+  // With the real rows already on screen (PanelBodyReady) there is no skeleton to fade.
+  const cuerpoListo = useContext(PanelBodyReady);
+  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando && !(cuerpoListo && preferMobileMenuDefault));
   // La forma sale solo de la URL: la preferencia del teléfono no existe en el servidor y romper la hidratación rehacía
   // toda la página.
   const cuerpoEnEspera = <PanelSkeletonBody seccion={!cabeceraEnEspera.raiz} tab={requestedTab} />;
@@ -1931,38 +1765,20 @@ export default function DashboardPage() {
   // sección donde estabas atrás, intacta. Es material de consulta: se lee, se
   // toca «Ir a…» y se sigue trabajando.
   const ventanaGuias = guiasAbiertas ? (
-    <Modal
-      open
-      onClose={cerrarGuias}
+    <VentanaGuias
+      pro={proForCompletion ?? null}
       title={panelTabLabel("guides")}
       subtitle={t("subtitles.guides")}
-      size="lg"
-      // Flecha, como las demás secciones del panel en el teléfono.
       backLabel={pc("back")}
-      bodyClassName="px-5 py-5 sm:px-6"
-    >
-      <GuidesBody
-        isProvider={isProvider}
-        onClose={cerrarGuias}
-        onGo={(guide) => {
-          requestUnsavedAction(() => {
-            if (!isProvider && guide.section === "professional") {
-              router.push(withBar("/registro/profesional"));
-              return;
-            }
-            if (guide.href) {
-              router.push(withBar(guide.href));
-              return;
-            }
-            if (guide.targetMode) setMode(guide.targetMode);
-            if (guide.targetField) {
-              clearCompletionFlow();
-              openCompletionTarget(guide.actionTab ?? "profile", guide.targetField, { track: false });
-            } else setTab(guide.actionTab ?? "home");
-          });
-        }}
-      />
-    </Modal>
+      onClose={cerrarGuias}
+      onGo={(destino) => requestUnsavedAction(() => {
+        if (destino.href) { router.push(withBar(destino.href)); return; }
+        if (destino.mode) setMode(destino.mode);
+        setTab(destino.tab ?? "home");
+      })}
+      onCompletar={(tab, field) => requestUnsavedAction(() => openCompletionTarget(tab, field, { track: false }))}
+      onCrearPerfil={() => requestUnsavedAction(() => router.push(withBar("/registro/profesional")))}
+    />
   ) : null;
   // Sin «Inicio» en el menú de computadora: en el teléfono esa fila no existe
   // (la lista misma es el inicio) y aquí abría un área vacía.
@@ -1984,6 +1800,8 @@ export default function DashboardPage() {
     const labels:Partial<Record<Tab,string>>={home:"day",pro_agenda:"work",pro_inventory:"catalog",quotes:"quotes",pro_billing:"advanced",pro_payments:"payments"};
     // Tool titles stay stable while access loads; this grants no feature access.
     if(labels[tab]&&(proEnabled||tab.startsWith("pro_")))return simpleCopy(labels[tab]);
+    // Quien ofrece servicios tiene una sola sección «Solicitudes» con dos pestañas (dueño, 2026-12-24: «como Empleos»).
+    if(tab==="received_requests"||(tab==="sent_projects"&&esProfesional))return t("solicitudes");
     return PANEL_TAB_LABELS[tab]?.[idiomaDe(locale)] ?? t(`tabs.${tab}`);
   }
 
@@ -1996,7 +1814,7 @@ export default function DashboardPage() {
 
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.
   // «Mi negocio» stays marked on its groups and sections.
-  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications") || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
+  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications") || (tab === "received_requests" && activeTab === "sent_projects" && esProfesional) || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
 
   // Every row, «Mi negocio» included, is its name alone (owner 2026-12-16: no subtitle). Wraps, never cut.
   // The admin panel opens from here only, not from the header menus (owner 2026-12-22). The page checks the role itself.
@@ -2029,11 +1847,7 @@ export default function DashboardPage() {
       >
         <span className={cn("relative", rowIcon(tabActiva(tab) ? "active" : "brand", "sm"))}>
           {TAB_ICONS[tab]}
-          {badge > 0 && (
-            <span className="absolute -right-2 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#009FD9] px-1 text-center text-[9px] font-bold leading-none text-white ring-2 ring-white">
-              {badge > 9 ? "9+" : badge}
-            </span>
-          )}
+          <Contador valor={badge} sobreIcono />
         </span>
         {panelRowLabel(label)}
       </button>
@@ -2072,7 +1886,7 @@ export default function DashboardPage() {
       if (toolsScreen && searchParams.get("grupo")) { proUp(null); return; }
       if (toolsScreen) { if (!backPro()) { replaceProPath(`${window.location.pathname}?tab=home`); scrollDashboardToPageTop(); } return; }
       // A view without its own menu entry (old addresses such as ?empresa=contactos) still goes up to «Negocio», never past the hub.
-      const group = panelProGroup(locale === "en", null, activeTab, searchParams) ?? (activeTab === "pro_tools" ? null : "business");
+      const group = panelProGroup(locale === "en", null, activeTab, searchParams, modoSencillo) ?? (activeTab === "pro_tools" ? null : "business");
       // An editor with unsaved changes keeps the screen (it shows its own notice), as any other move.
       if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(group ? { tab: "pro_tools", grupo: group } : { tab: "home" })}`)) return;
       // A step open inside the section (a customer, a quote, a filter…) closes first.
@@ -2081,6 +1895,14 @@ export default function DashboardPage() {
       if (group) { proUp(group); return; }
     }
     if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","statistics","services","photos"].includes(activeTab))&&backPro())return;
+    // «Estadísticas» is also an entry of «Mi negocio» › Negocio: inside the business space (/dashboard/pro) its «←» goes
+    // up to that group, as every other business section, also when it was opened by its address (audit 2026-12-25).
+    // Not gated on the Pro access check: an early tap, before it answers, used to land on the panel list.
+    if (activeTab === "statistics" && /\/dashboard\/pro$/.test(window.location.pathname)) {
+      if (!proMayLeave(`${window.location.pathname}?tab=pro_tools&grupo=business`)) return;
+      proUp("business");
+      return;
+    }
     const volverA = externalReturnTo ?? returnToRef.current;
     if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "applications" || activeTab === "received_requests" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
       router.push(withBar(volverA));
@@ -2319,7 +2141,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="hidden min-w-0 max-w-full flex-nowrap items-center gap-0 sm:flex">
                   <ProfileIdentityName name={compactHeaderName} title={displayName} className="flex-1" badge={identityBadge()} />
-                  <div className="ml-auto flex shrink-0 items-center gap-2 pl-4">
+                  <div className="ml-auto flex shrink-0 items-center gap-1 pl-4">
                     {publicProfileHref && (
                       <Link
                         href={`${publicProfileHref}?from=${encodeURIComponent("/dashboard/profesional")}`}
@@ -2328,15 +2150,15 @@ export default function DashboardPage() {
                         data-testid="panel-ver-perfil"
                         className={BOTON_DE_CABECERA}
                       >
-                        <ExternalLink className={ICONO_DE_CABECERA} />
+                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
                         {pc("viewProfile")}
                       </Link>
                     )}
                     {publicProfileHref && (
-                      <button type="button" data-testid="panel-compartir-perfil" onClick={() => setShareKitTab(activeTab)} className={BOTON_DE_CABECERA}>
-                        <Share2 className={ICONO_DE_CABECERA} />
-                        {pc("share")}
-                      </button>
+                      <MenuFicha opciones={[
+                        { id: "compartir", icono: <Share2 className="h-[18px] w-[18px]" />, texto: pc("share"), onSelect: () => setShareKitTab(activeTab) },
+                        { id: "editar", icono: <Pencil className="h-[18px] w-[18px]" />, texto: pc("editProfile"), onSelect: () => openPanelDestination("profile") },
+                      ]} />
                     )}
                   </div>
                 </div>
@@ -2467,7 +2289,7 @@ export default function DashboardPage() {
                   </button>
                   {supportThreadTitle ? (
                     <h2 className={cn(tituloCabecera, "flex items-baseline gap-1.5")}>
-                      <span className={"min-w-0 break-words"}>{supportThreadTitle}</span>
+                      <span className="min-w-0 truncate">{supportThreadTitle}</span>
                       {supportThreadRef && <span className="shrink-0 text-[11px] font-semibold text-[#6b7280]">#{supportThreadRef}</span>}
                     </h2>
                   ) : (
@@ -2481,10 +2303,8 @@ export default function DashboardPage() {
                 </>
               )}
 
-              {/* La fila se ESTIRA: una sección corta (un vacío) quedaba más baja
-                  que el menú de la izquierda. El menú no cambia —su tarjeta va
-                  dentro de un contenedor pegajoso—; la sección llega al menos a
-                  su altura. */}
+              {/* La fila se ESTIRA: una sección corta (un vacío, un caso de soporte) mide lo mismo que el menú de la
+                  izquierda, ni más baja ni una pantalla entera (dueño 2026-12-24). Una larga crece con su contenido. */}
               {/* Una suspensión no se avisa por correo: se avisa acá, que es donde
                   el profesional se entera cuando importa (requirePro lo manda acá
                   al bloquearle Pro) y tiene el botón de reclamo al lado. Va FUERA
@@ -2506,11 +2326,17 @@ export default function DashboardPage() {
                   </div>
                 );
               })()}
+              {siteFeatures.noResponseRules && user && pro && !pro.is_banned && (
+                <ContactPausedNotice userId={user.id} onReview={() => router.push(`${prefijoDeIdioma(locale)}/dashboard/profesional?tab=profile&mode=offer`)} />
+              )}
+              {/* The room of one screen goes HERE, outside the two cards: moving from a long section to a short one the page
+                  does not lose height, so the menu stays where it was, and neither card is stretched to fill it. */}
+              <div className="lg:min-h-[calc(100vh-6.5rem)]">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
                 {activeTab !== "home" ? desktopPanelNav() : null}
                 {/* Main content, min-w-0 so a long unbroken string inside a card can't
                     grow this flex column past the available width and break the page. */}
-                <div ref={contentRef} className="flex-1 min-w-0 scroll-mt-20 lg:flex lg:min-h-[calc(100vh-6.5rem)] lg:scroll-mt-0 lg:flex-col">
+                <div ref={contentRef} className="flex-1 min-w-0 scroll-mt-20 lg:flex lg:scroll-mt-0 lg:flex-col">
                   <SaveStatusProvider>
                     <Card className={cn(
                       activeTab === "home" && "rounded-none border-0 bg-transparent shadow-none lg:hidden",
@@ -2520,6 +2346,8 @@ export default function DashboardPage() {
                       // un metro con tres renglones de texto y un botón en cada punta.
                       activeTab !== "chat" && activeTab !== "home" && "lg:max-w-[54rem] lg:flex-1",
                       singleSurfaceTab && "!border-0 !bg-transparent !shadow-none",
+                      // An open support case fills the card down to its foot: the field to write is level with the end of the menu.
+                      activeTab === "soporte" && "lg:has-[.ccr-support-thread]:flex lg:has-[.ccr-support-thread]:flex-col",
                       mobileSectionOpen && !singleSurfaceTab && "dashboard-section-card rounded-none border-0 bg-white shadow-none lg:overflow-hidden lg:rounded-[22px] lg:border lg:border-[#e5e7eb] lg:shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)]",
                     )}>
                       {activeTab !== "chat" && activeTab !== "home" && !singleSurfaceTab && <CardHeader data-ccr-vt-cabecera="" className="hidden border-b border-[#eef2f6] bg-white px-5 py-4 sm:px-6 lg:block">
@@ -2529,7 +2357,7 @@ export default function DashboardPage() {
                                 group → «Mi negocio». Its own screen is a row of the side menu. */}
                             {proPanelTab && !(activeTab === "pro_tools" && !searchParams.get("grupo")) && (
                               <button type="button" data-panel-desktop-back aria-label={t("backToPanel")} onClick={() => requestUnsavedAction(volverDeSeccion)} className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50">
-                                <ArrowLeft className="h-5 w-5" />
+                                <ArrowLeft className={CABECERA_GLIFO} />
                               </button>
                             )}
                             <h2 data-panel-section-title className={CABECERA_TITULO}>{proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
@@ -2540,7 +2368,7 @@ export default function DashboardPage() {
                           </div>
                         </div>
                       </CardHeader>}
-                      <CardContent data-dashboard-current={activeTab} className={mobileSectionOpen ? cn(
+                      <CardContent data-dashboard-current={activeTab} className={cn(activeTab === "soporte" && "lg:has-[.ccr-support-thread]:flex lg:has-[.ccr-support-thread]:flex-1 lg:has-[.ccr-support-thread]:flex-col", mobileSectionOpen ? cn(
                         "dashboard-section-content ccr-editor-surface min-h-[calc(100svh-var(--ccr-native-header-height,124px)-var(--ccr-responsive-footer-reserve,72px)-64px)] bg-white px-4 pb-6 pt-4 sm:px-5 lg:min-h-0 lg:bg-white lg:px-6 lg:pb-6 lg:pt-5",
                         editorSurfaceTab && "px-4 py-5",
                         singleSurfaceTab && "px-4 py-5 lg:!bg-transparent lg:px-0 lg:pb-0 lg:pt-0"
@@ -2548,7 +2376,7 @@ export default function DashboardPage() {
                         "px-4 pt-0 pb-4 sm:px-6 sm:pt-1 sm:pb-6",
                         activeTab === "home" && "ccr-dashboard-mobile-home bg-white px-0 sm:px-0",
                         singleSurfaceTab && "!bg-transparent px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0",
-                      )}>
+                      ))}>
                         {/* Cada sección dentro de su propio límite: si una revienta,
                             cae ella sola con su aviso y su reintento, y el error queda
                             registrado. Antes se llevaba la pantalla entera. */}
@@ -2558,7 +2386,7 @@ export default function DashboardPage() {
                         {/* A section opened from the list swaps this area on a tap: its skeleton shows at once, never a
                             blank area first (skeleton-continuity.tsx). */}
                         <EsqueletosSinEspera>
-                        <Suspense fallback={<SectionLoading />}>
+                        <Suspense fallback={cuerpoListo ?? <SectionLoading />}>
                         {TABS_WITH_SUBTITLE.has(activeTab) && (
                           <SectionHeadline subtitulo={t(`subtitles.${activeTab}`)} className="mb-4" />
                         )}
@@ -2726,7 +2554,7 @@ export default function DashboardPage() {
                         )}
                         {proPanelTab && <PanelProExtras />}
                         {activeTab === "statistics" && proEnabled && <PanelProStatistics />}
-                        {activeTab === "statistics" && <StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} />}
+                        {activeTab === "statistics" && <Suspense fallback={<EstadisticasCargando professional={!!pro} />}><StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} /></Suspense>}
                         {activeTab === "pro_tools" && (proEnabled ? <ProTools taskCenter/> : proAccessPlaceholder)}
                         {PANEL_PRO_SECTION_TABS.has(activeTab) && (proEnabled ? <PanelProSections tab={activeTab} accountId={user?.id ?? ""} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} professional={!!pro?.id} /> : proAccessPlaceholder)}
                         {(["pro_agenda","pro_clients","pro_inventory","pro_social","pro_expenses"] as Tab[]).includes(activeTab) && (proEnabled?<ProWorkspace key={`${user?.id??"anonymous"}:${activeTab}`} server embedded section={activeTab==="pro_expenses"?"Gastos":activeTab==="pro_agenda"?"Agenda":activeTab==="pro_clients"?"Clientes":activeTab==="pro_inventory"?"Inventario":"Redes"}/>:proAccessPlaceholder)}
@@ -2741,6 +2569,13 @@ export default function DashboardPage() {
                           />:<p className="p-4">{t("salesProRequired")}</p>:<PanelListSkeleton rows={3} compacto/>
                         )}
                         {/* "Usar servicios", the seek capability. */}
+                        {esProfesional && (activeTab === "received_requests" || activeTab === "sent_projects") && (
+                          <div className="mb-4" data-solicitudes-vistas>
+                            <StatusFilterTabs variant="vistas" tabs={[{ id: "received_requests" }, { id: "sent_projects" }]} value={activeTab}
+                              onChange={(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}
+                              labelFor={(id) => id === "received_requests" ? t("solicitudesDeClientes") : t("solicitudesMias")} />
+                          </div>
+                        )}
                         {activeTab === "received_requests" && user && <ReceivedRequests userId={user.id} />}
                         {activeTab === "sent_projects" && <ClientActivity section="projects" />}
                         {activeTab === "appointments" && LOCAL_APPOINTMENT_TABS.length>0 && <AppointmentRequestsWorkspace side="client"/>}
@@ -2748,7 +2583,7 @@ export default function DashboardPage() {
                             Cambiar de una a otra no deja una entrada más en el historial. */}
                         {EMPLEOS_VISIBLE && esProfesional && (activeTab === "jobs" || activeTab === "applications") && (
                           <div className="mb-4" data-empleos-vistas>
-                            <StatusFilterTabs variant="pills" limpiable={false} tabs={[{ id: "jobs" }, { id: "applications" }]} value={activeTab}
+                            <StatusFilterTabs variant="vistas" tabs={[{ id: "jobs" }, { id: "applications" }]} value={activeTab}
                               onChange={(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}
                               labelFor={(id) => id === "jobs" ? t("misVacantes") : panelTabLabel("applications")} />
                           </div>
@@ -2791,7 +2626,7 @@ export default function DashboardPage() {
                                 value={publicacionTipo}
                                 onChange={(id) => setPublicacionTipo(id as Publicacion)}
                                 counts={conteoPublicaciones}
-                                labelFor={(id) => (id === "proyectos" ? panelTabLabel("sent_projects") : id === "empleos" ? panelTabLabel("jobs") : panelTabLabel("offers"))}
+                                labelFor={(id) => (id === "proyectos" ? PANEL_TAB_LABELS.sent_projects![idiomaDe(locale)] : id === "empleos" ? panelTabLabel("jobs") : panelTabLabel("offers"))}
                                 variant="chips"
                                 limpiable={false}
                               />
@@ -2841,6 +2676,7 @@ export default function DashboardPage() {
                     </Card>
                   </SaveStatusProvider>
                 </div>
+              </div>
               </div>
             </>
           )}

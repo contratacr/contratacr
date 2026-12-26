@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {fixture,cleanup,local,login,post,json,snapshot,state,oldDocuments,estimateInput} from './pro-private-estimate-publications-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
 import {rowButton} from './pro-quote-row-phone';
 const endpoint='/api/pro/private-estimate-publications';
 async function reloadActual(page:Page){
@@ -104,7 +104,7 @@ for(const language of ['es','en'] as const){
    await expect(recovery).toHaveCount(0);
    await gotoOK(clientPage,`/${language}/dashboard/cotizaciones`);
    expect(clientPage.url()).not.toContain(code);expect(clientPage.url()).not.toContain(shown);
-   const clientSurface=clientPage.locator('[data-estimate-publications]'),claim=clientSurface.locator('[data-estimate-claim-form]');await clientSurface.locator('[data-estimate-claim-details] summary').click();
+   const clientSurface=clientPage.locator('[data-estimate-publications]'),claim=clientSurface.locator('[data-estimate-claim-form]');await clientSurface.locator('[data-estimate-claim-details] button[aria-expanded]').click();
    await claim.getByLabel(en?'Access code':'Código de acceso',{exact:true}).fill(shown.toLowerCase());// typed as the customer reads it: dashes and case do not matter
    await claim.getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();
    await clientPage.getByRole('dialog').last().getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();
@@ -155,7 +155,7 @@ for(const language of ['es','en'] as const){
    await expect(form).toHaveCount(0);
    await (await rowButton(row,en?'View draft':'Ver borrador')).click();
    await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
-   await share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}).selectOption('existing');
+   await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'existing');
    await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
    await page.getByRole('dialog').last().getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
    await expect.poll(()=>ownerPosts.filter(body=>JSON.parse(body).action==='publish').length).toBe(2);

@@ -13,7 +13,6 @@ import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { Modal } from "@/components/ui/modal";
 import { PanelEmptyState } from "@/components/ui/content-loading";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
 import { r2Thumb } from "@/lib/r2-image-url";
 import { IMAGE_ACCEPT } from "@/lib/upload-validation";
 import { getImageUploadPreparationErrorCode, preparePublicPhotoForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
@@ -25,6 +24,7 @@ import { deleteOwnedMediaUrls } from "@/lib/client-media-cleanup";
 import { AutoSaveHint } from "@/components/dashboard/auto-save-hint";
 import { InstagramImportButton } from "@/components/integrations/instagram-import";
 import { INSTAGRAM_IMPORT_UI_ENABLED } from "@/lib/integrations/instagram/enabled-client";
+import { saveMyProfessional } from "@/lib/session/my-account";
 
 // NEW per-profession model (sprint 493): a "caso de éxito" is a CASE (service done · for whom ·
 // when · up to 3 photos), and there can be up to 3 cases PER PROFESSION (the old overall limit of
@@ -123,12 +123,11 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
     setCases(next);
     setSaving(true);
     try {
-      const supabase = createClient();
       // portfolio_urls (capped at 5) keeps the legacy DB CHECK + search thumbnails happy.
       const urls = next.flatMap((c) => c.photos).slice(0, 5);
-      let { error } = await supabase.from("professionals").update({ portfolio_items: next, portfolio_urls: urls }).eq("id", professionalId);
+      let { error } = await saveMyProfessional(professionalId, { portfolio_items: next, portfolio_urls: urls });
       if (error && /portfolio_items|column|schema cache|PGRST204|could not find/i.test(error.message)) {
-        ({ error } = await supabase.from("professionals").update({ portfolio_urls: urls }).eq("id", professionalId));
+        ({ error } = await saveMyProfessional(professionalId, { portfolio_urls: urls }));
       }
       if (error) throw error;
       const previousUrls = new Set(initialCasesRef.current.flatMap((item) => item.photos));

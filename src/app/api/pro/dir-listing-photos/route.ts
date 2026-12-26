@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {DIRECTORY_LISTINGS_ENABLED} from '@/lib/directory/feature-flags';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
@@ -6,6 +7,7 @@ import {LISTING_ERROR_HINTS} from '@/lib/directory/listing-schemas';
 import {listingMediaMutationSchema,listingMediaSchema} from '@/lib/directory/listing-inventory';
 import {PHOTO_BUCKET,PHOTO_MAX_BYTES,PHOTO_VARIANTS,createClientVariantsCodec,photoIdentity,photoRejectText,processListingPhoto,sha256Hex,toListingMediaInput,type PhotoVariant} from '@/lib/directory/photo-pipeline';
 import {NoServerCodecError,pickPhotoCodec} from '@/lib/directory/photo-codec-cf-images';
+import {writeArea} from '@/lib/data-d1';
 import {clientVariantsOf} from '@/lib/directory/client-variants';
 
 // LOCAL PRO ONLY (V3, development only): photos of directory listings (bucket dir-listing-photos-bucket-local.sql).
@@ -63,7 +65,7 @@ export async function POST(req:Request){
    let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return fail(400,'invalid','Revise la foto.');}
    const parsed=jsonActionSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise la foto.');
    const own=await ownListing(a.db,a.user.id,parsed.data.listingId);if(own.error)return own.error;
-   const result=await a.db.rpc('dir_listing_media_mutate',{p_actor:a.user.id,p_input:parsed.data});
+   const result=await writeArea('anuncios',()=>a.db.rpc('dir_listing_media_mutate',{p_actor:a.user.id,p_input:parsed.data}));
    return result.error?dbError(result.error):Response.json(result.data,{headers:proRouteHeaders});
   }
 
@@ -100,7 +102,7 @@ export async function POST(req:Request){
   const media=listingMediaSchema.parse(toListingMediaInput(processed.photo,{altEs,altEn}));
 
   // Store the three variants. Never overwrite: an existing object (earlier attempt) must hold the same bytes.
-  const bucket=a.db.storage.from(PHOTO_BUCKET),created:string[]=[];
+  const bucket=fileBucket(a.db, PHOTO_BUCKET),created:string[]=[];
   const cleanup=async()=>{if(created.length){const removed=await bucket.remove(created);if(removed.error)console.error('[dir-listing-photos] orphan objects',created);}};
   const put=async(v:PhotoVariant)=>{
    const up=await bucket.upload(v.path,v.bytes,{contentType:v.contentType,upsert:false,cacheControl:'31536000'});
@@ -113,7 +115,8 @@ export async function POST(req:Request){
    if(!await put(processed.photo.variants[size])){await cleanup();return fail(503,'unavailable','No se pudo guardar la foto. Reintente la misma subida.');}
   }
 
-  const result=await a.db.rpc('dir_listing_media_mutate',{p_actor:a.user.id,p_input:{action:'add',actionId,listingId,media}});
+  // A photo of another seller sends the listing to review: it leaves the saved listings at once (docs/infra/guardados-d1.md).
+  const result=await writeArea(['guardados','anuncios'],()=>a.db.rpc('dir_listing_media_mutate',{p_actor:a.user.id,p_input:{action:'add',actionId,listingId,media}}));
   if(result.error){
    // Remove what THIS request stored, unless the row exists after all (a parallel retry won): then the objects are in use.
    const row=await a.db.from('dir_listing_media').select('id').eq('id',photoId).maybeSingle();

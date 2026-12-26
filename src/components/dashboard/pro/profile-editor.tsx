@@ -42,6 +42,7 @@ import { NAME_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH, limitText } from "@/lib/text-l
 import { AttentionModalities, focusBaseField } from "./attention-modalities";
 import { columnasDeLugares, lugaresDeLaFicha, needsBaseField } from "@/lib/professionals/zonas-de-atencion";
 import { isFixedWorkplace } from "@/lib/public-workplaces";
+import { readMyProfile, saveMyProfessional, saveMyProfile } from "@/lib/session/my-account";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ProData = Record<string, any>;
@@ -280,8 +281,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
   const verified = (initial.verification_status as string) === "verified";
   const [hasNationalCedula, setHasNationalCedula] = useState(false);
   useEffect(() => {
-    const supabase = createClient();
-    supabase.rpc("get_my_profile").then(({ data }) => {
+    void readMyProfile().then(({ data }) => {
       const ced = (data as { cedula?: string | null } | null)?.cedula;
       setHasNationalCedula(!!ced && detectIdType(String(ced)) === "cedula");
     });
@@ -513,7 +513,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
         }
         const { url } = upload.data;
         const supabase = createClient();
-        const { error: upErr } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", profileId);
+        const { error: upErr } = await saveMyProfile({ avatar_url: url }, profileId);
         if (upErr) throw new Error(t("photoError"));
         const { error: authErr } = await supabase.auth.updateUser({ data: { avatar_url: url } });
         if (authErr) throw new Error(t("photoError"));
@@ -530,7 +530,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       setPhotoUploading(true);
       try {
         const supabase = createClient();
-        const { error: removeError } = await supabase.from("profiles").update({ avatar_url: null }).eq("id", profileId);
+        const { error: removeError } = await saveMyProfile({ avatar_url: null }, profileId);
         if (removeError) throw new Error(t("photoError"));
         await supabase.auth.updateUser({ data: { avatar_url: null } });
       } finally {
@@ -577,7 +577,6 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
     const seq = ++saveSeq.current;
     setSaving(true);
     setError(null);
-    const supabase = createClient();
 
     try {
       // Price is set per-service in the Servicios tab now (single source of truth).
@@ -612,86 +611,32 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
         ...ubicacion.base,
         address: address || null,
       };
-      // The OTHER optional identity columns. These may not all be migrated on every
-      // environment, so they're saved best-effort (a missing column is ignored) — and,
-      // crucially, SEPARATELY from `workplaces` (below) so a missing column here can
-      // NEVER drop the saved locations.
       const cleanBusinessName = limitText(businessName.trim(), NAME_MAX_LENGTH);
-      const businessIdentityFields = {
-        business_name: cleanBusinessName || null,
-      };
-      const identityFields = {
+      const cleanCv = normalizeCv(cvProfile);
+      const cvChanged = JSON.stringify(cleanCv) !== savedCvRef.current;
+
+      // One request for the whole professional row: every request is a round trip to the server, which checks the session
+      // again. A refusal saves none of it and says so (the form stays dirty).
+      const { data: savedRows, error: professionalError } = await saveMyProfessional(professionalId, {
+        ...baseUpdate,
+        ...ubicacion.lugares,
         ...ubicacion.cobertura,
+        business_name: cleanBusinessName || null,
         insurance_networks: insurers,
         call_phone: allowPhoneCall ? callPhone.trim() || whatsapp.trim() || null : null,
         allow_phone_call: allowPhoneCall,
         // Sin campo en el formulario, el correo guardado pasa tal cual: ni se
         // pide ni se borra.
         contact_email: initial.contact_email ?? null,
-      };
-
-      // 1) Core fields — guaranteed columns; a failure here is a real error.
-      const { error: baseError } = await supabase
-        .from("professionals")
-        .update(baseUpdate)
-        .eq("id", professionalId);
-      if (baseError) throw baseError;
+        videoconsulta: effectiveVideoConsult,
+        // Each certification keeps its profession tag.
+        certifications: cleanCerts,
+        ...(cvChanged ? { cv_profile: cleanCv } : {}),
+      });
+      if (professionalError || !savedRows?.length) throw professionalError ?? new Error("no row");
+      savedCvRef.current = JSON.stringify(cleanCv);
 
       await savePendingPhoto();
-
-      // 2) LOCATIONS — saved in their OWN update so an unrelated, possibly-unmigrated
-      // optional column (contact_email, coverage_*, …) can NEVER drop them. This was
-      // the persistence bug: `workplaces` was bundled with those columns and the
-      // all-or-nothing fallback silently re-saved WITHOUT it (and showed "Guardado").
-      // `search_*` are the denormalized arrays that power location search; if they
-      // aren't migrated we retry with just `workplaces` — the essential bit — so the
-      // locations always persist. A genuine failure (e.g. RLS) is surfaced, never
-      // swallowed into a false confirmation.
-      let { error: locError } = await supabase
-        .from("professionals")
-        .update(ubicacion.lugares)
-        .eq("id", professionalId);
-      if (locError && /search_provincias|search_cantones|could not find|PGRST204|schema cache/i.test(locError.message)) {
-        ({ error: locError } = await supabase.from("professionals").update({ workplaces: ubicacion.lugares.workplaces }).eq("id", professionalId));
-      }
-      if (locError) throw locError;
-
-      const { error: businessError } = await supabase
-        .from("professionals")
-        .update(businessIdentityFields)
-        .eq("id", professionalId);
-      if (businessError) throw businessError;
-
-      // 3) Other optional identity columns — best-effort, NEVER fatal. A not-yet-migrated
-      // column (or any error here) must not abort the save: the core + locations already
-      // persisted, and throwing would leave the whole form `dirty` (which kept firing the
-      // "unsaved changes" beforeunload warning even though the zones saved). Log only.
-      const { error: idError } = await supabase
-        .from("professionals")
-        .update(identityFields)
-        .eq("id", professionalId);
-      if (idError) console.warn("[profile-editor] optional identity columns not saved:", idError.message);
-
-      // Videoconsulta is a visible client-facing capability, so save it independently
-      // from the best-effort optional identity bundle above.
-      const { error: videoError } = await supabase
-        .from("professionals")
-        .update({ videoconsulta: effectiveVideoConsult })
-        .eq("id", professionalId);
-      if (videoError) throw videoError;
-
-      // Persist certifications in their OWN update so an unrelated optional column
-      // can never drop them (that was the "not saving" bug). Each keeps its
-      // profession tag. Surface errors instead of confirming an incomplete save.
-      const { error: certSaveError } = await supabase.from("professionals").update({ certifications: cleanCerts }).eq("id", professionalId);
-      if (certSaveError) throw certSaveError;
-      const cleanCv = normalizeCv(cvProfile);
-      if (JSON.stringify(cleanCv) !== savedCvRef.current) {
-        const { error: cvError } = await supabase.from("professionals")
-          .update({ cv_profile: cleanCv }).eq("id", professionalId).select("id").single();
-        if (cvError) throw cvError;
-        savedCvRef.current = JSON.stringify(cleanCv);
-      }
 
       // Social links — store ONLY clean usernames, valid + non-empty. The write
       // result is CHECKED so "Guardado" is never shown on a silent failure: if the
@@ -719,10 +664,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       let socialWarning: string | null = null;
       const socialChanged = stableJson(social_links) !== stableJson(savedSocialLinksRef.current);
       if (socialChanged) {
-        const { error: socialError } = await supabase
-          .from("professionals")
-          .update({ social_links })
-          .eq("id", professionalId);
+        const { error: socialError } = await saveMyProfessional(professionalId, { social_links });
         if (socialError) {
           console.error("[profile-editor] social_links save failed:", socialError.message);
           if (!/social_links|could not find|PGRST204|schema cache/i.test(socialError.message)) {
@@ -737,12 +679,12 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       // official name (it's locked; corrections go through admin review).
       const cleanFullName = limitText(fullName.trim(), NAME_MAX_LENGTH);
       if (cleanFullName && !nameLocked) {
-        const { error: nameError } = await supabase.from("profiles").update({ full_name: cleanFullName }).eq("id", profileId);
+        const { error: nameError } = await saveMyProfile({ full_name: cleanFullName }, profileId);
         if (nameError) throw nameError;
         // Mirror into auth metadata so the header/menu (which read
         // user_metadata.full_name) update IMMEDIATELY — updateUser fires
         // onAuthStateChange (USER_UPDATED), which useAuth subscribes to. No reload.
-        const { error: authError } = await supabase.auth.updateUser({ data: { full_name: cleanFullName } });
+        const { error: authError } = await createClient().auth.updateUser({ data: { full_name: cleanFullName } });
         if (authError) console.warn("[profile-editor] auth metadata sync failed:", authError.message);
       }
 
@@ -872,7 +814,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
               {/* eslint-disable-next-line @next/next/no-img-element -- stored picture */}
               {coverUrl && <img src={r2Large(coverUrl, 1280)} alt={t("coverAlt")} className="h-full w-full object-cover" />}
               <button type="button" data-profile-change-cover onClick={() => setCoverOpen(true)}
-                className="absolute bottom-2.5 right-2.5 inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-bold text-[#162543] shadow-sm hover:bg-[#f6f9fb]">
+                className="absolute bottom-2.5 right-2.5 z-10 inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-bold text-[#162543] shadow-sm hover:bg-[#f6f9fb]">
                 <ImageIcon className="h-4 w-4 text-[#008fc3]" />{coverUrl ? t("changeCover") : t("addCover")}
               </button>
             </div>

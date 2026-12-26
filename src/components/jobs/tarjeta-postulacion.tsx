@@ -32,7 +32,7 @@ export function TarjetaPostulacionMensaje({ card, mine }: { card: TarjetaPostula
       <div className="mt-2.5 grid gap-2">
         <a href={enlaceDocumento(card.applicationId, "cv")} target="_blank" rel="noopener noreferrer" data-testid="tarjeta-cv" className={documento}>
           <FileText className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />
-          <span className="min-w-0"><span className="block text-[11px] font-semibold text-[#68778d]">{en ? "Resume" : "Currículum"}</span><span className="block break-words">{card.cv?.label}</span></span>
+          <span className="min-w-0"><span className="block text-[11px] font-semibold text-[#68778d]">{en ? "Resume" : "CV"}</span><span className="block break-words">{card.cv?.label}</span></span>
         </a>
         {card.letter && (
           <a href={enlaceDocumento(card.applicationId, "carta")} target="_blank" rel="noopener noreferrer" data-testid="tarjeta-carta" className={documento}>

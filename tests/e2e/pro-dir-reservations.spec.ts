@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,elegir} from './helpers';
 import {local,login,origin,ownerFixture,proOff} from './pro-round2-fixture';
 // PRO_ENABLED off: the owner side lives in «Mi negocio» (/api/negocio/reservas, /api/negocio/lugar, /dashboard/negocio/reservas).
 const RES_API=proOff?'/api/negocio/reservas':'/api/pro/table-reservations',PLACE_API=proOff?'/api/negocio/lugar':'/api/pro/place-events',RES_UI=proOff?'/dashboard/negocio/reservas':'/dashboard/pro/reservas-mesa';
@@ -59,7 +59,7 @@ test('reservations: opt-in, booking + waitlist, capacity, owner decisions with m
     await expect(box.getByRole('heading',{name:t('Reservar mesa','Book a table')})).toBeVisible();
     await box.locator('[data-reservation-day]').fill(day);
     await expect(box.locator('[data-reservation-time="19:00"]')).toBeVisible({timeout:20000});
-    await box.locator('[data-reservation-party]').selectOption('2');
+    await elegir(box.locator('[data-reservation-party]'),'2');
     await box.locator('[data-reservation-time="19:00"]').check();
     await box.locator('[data-reservation-name]').fill(en?'Guest Visitor':'Visita Sin Cuenta');
     await box.locator('[data-reservation-phone]').fill('+506 8800 0'+(en?'2':'1')+'00');

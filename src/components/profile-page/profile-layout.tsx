@@ -73,7 +73,7 @@ export const PROFILE_BLOCKS='flex flex-col gap-8 [&>*:empty]:hidden lg:[&>*+*]:b
 export const PROFILE_SIMILAR_BAND='mt-8 border-t-8 border-[#f2f4f7] pt-8 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 lg:border-t lg:border-[#e5e9ee]';
 export const PROFILE_H2='text-xl font-extrabold tracking-tight text-[#162543]';
 /** Justified (owner 2026-12-10), with hyphens; left-aligned on phones, where a narrow justified column opened wide word gaps. */
-export const PROFILE_TEXT='max-w-2xl hyphens-auto whitespace-pre-line text-left sm:text-justify text-[15px] leading-7 text-[#334155] [overflow-wrap:anywhere]';
+export const PROFILE_TEXT='ccr-justificado max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155] [overflow-wrap:anywhere]';
 
 /** Rows split by a thin line. */
 export const INFO_LIST='divide-y divide-[#eef2f6]';

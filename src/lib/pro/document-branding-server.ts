@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import 'server-only';
 import {createHash} from 'node:crypto';
 import type {createAdminClient} from '@/lib/supabase/admin';
@@ -10,7 +11,7 @@ export async function loadPrintBranding(db:ReturnType<typeof createAdminClient>,
  try{
   const r=await db.rpc('pro_document_branding_for_print',{p_owner:owner});
   const b=r.error||!r.data?null:documentBrandingSchema.parse(r.data);let logoDataUri:string|null=null;
-  if(b?.logo){const file=await db.storage.from(DOCUMENT_LOGO_BUCKET).download(b.logo.path);if(!file.error&&file.data){const bytes=Buffer.from(await file.data.arrayBuffer());if(bytes.length===b.logo.bytes&&createHash('sha256').update(bytes).digest('hex')===b.logo.sha256)logoDataUri='data:image/jpeg;base64,'+bytes.toString('base64');}}
+  if(b?.logo){const file=await fileBucket(db, DOCUMENT_LOGO_BUCKET).download(b.logo.path);if(!file.error&&file.data){const bytes=Buffer.from(await file.data.arrayBuffer());if(bytes.length===b.logo.bytes&&createHash('sha256').update(bytes).digest('hex')===b.logo.sha256)logoDataUri='data:image/jpeg;base64,'+bytes.toString('base64');}}
   // Fix 13: without saved branding (or without a name) the header still names the company, not only ContrataCR.
   const company=b&&b.revision>0&&b.displayName.trim()?'':await companyName(db,owner);
   if(!b||b.revision===0)return company?{theme:'celeste',displayName:company,tagline:'',footer:'',logoDataUri:null}:null;

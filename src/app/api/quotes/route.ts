@@ -15,10 +15,12 @@ import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { randomBytes } from "node:crypto";
-import { quoteTotals, sanitizeQuoteItems, type QuoteTaxMode } from "@/lib/quotes";
+import { QUOTE_MAX_CLIENT, hastaPalabra, quoteTotals, sanitizeQuoteItems, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { quoteValidUntil } from "@/lib/quote-validity";
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import { cotizacionesDeLaCopia, cuentaQueNoLee } from "@/lib/account/copia";
+import { writeArea } from "@/lib/data-d1";
 
 /**
  * Cotizaciones: el profesional las crea desde su sección (a cualquier cliente,
@@ -26,6 +28,8 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
  * rechaza desde su panel o desde el enlace público. Las escrituras usan la
  * llave de servicio tras verificar quién es quién.
  */
+/** Las columnas son enteras; los centavos de una cotización en dólares salen de sus renglones. */
+const enterosDe = (t: ReturnType<typeof quoteTotals>) => ({ subtotal: Math.round(t.subtotal), tax_amount: Math.round(t.tax_amount), total: Math.round(t.total) });
 const TAX_MODES = new Set<QuoteTaxMode>(["incluido", "mas_iva", "exento"]);
 const SELECT = "id, professional_id, client_id, client_name, client_phone, client_cedula, client_email, public_code, quote_number, project_id, proposal_id, title, items, tax_mode, subtotal, tax_amount, total, notes, valid_until, status, accepted_at, declined_at, created_at, updated_at";
 
@@ -66,6 +70,8 @@ export async function GET(req: NextRequest) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
   if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
+  const negada = await cuentaQueNoLee("cotizaciones", req);
+  if (negada) return negada;
   const url = new URL(req.url);
   const projectId = url.searchParams.get("projectId");
   // Con el nombre de quien cotiza: el cliente lo ve en "De X" y el profesional
@@ -84,7 +90,9 @@ export async function GET(req: NextRequest) {
   }
   // Solo lo propio: lo que envié como profesional o lo que me enviaron como cliente.
   q = me.proId ? q.or(`client_id.eq.${me.user.id},professional_id.eq.${me.proId}`) : q.eq("client_id", me.user.id);
-  const { data, error } = await q;
+  // From their copy when it is on and can answer (docs/infra/cuenta-d1.md): the same rows and the same owner.
+  const copied = await cotizacionesDeLaCopia(me.admin, { userId: me.user.id, proId: me.proId }, { projectId, id: soloId });
+  const { data, error } = copied ? { data: copied, error: null } : await q;
   if (error) {
     if (tableMissing(error.message)) return NextResponse.json({ quotes: [], unavailable: true });
     return respuestaDeFallo(req, "quotes", error);
@@ -118,7 +126,7 @@ export async function GET(req: NextRequest) {
       : nombres.get(row.professional_id as string) ?? null,
     ...(soloId !== null && row.professional_id === me.proId ? { professional_slug: me.proSlug } : {}),
   }));
-  return NextResponse.json({ quotes });
+  return NextResponse.json({ quotes, conAsistente: process.env.ASISTENTE_COTIZACIONES?.trim() === "on" });
 }
 
 /** El monto en rangos: el tamaño típico de una cotización sin guardar el
@@ -139,14 +147,16 @@ export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, `quotes-${me.user.id}`, 40, 3_600_000);
   if (limited) return limited;
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
-  const items = sanitizeQuoteItems(body.items);
+  // `documentLang` ("es" | "en", opcional): el idioma del documento. Va en los renglones, que es donde se guarda; sin él, el de quien lo mira.
+  const documentLang = body.documentLang === "es" || body.documentLang === "en" ? body.documentLang : null;
+  let items = sanitizeQuoteItems(documentLang && Array.isArray(body.items) ? body.items.map((i) => (i && typeof i === "object" ? { ...i, lang: documentLang } : i)) : body.items);
   if (items.length === 0) return NextResponse.json({ error: mensajeDeError(req, { es: "Agregue al menos un renglón con descripción y precio.", en: "Add at least one line with a description and a price." }) }, { status: 400 });
   const taxMode = TAX_MODES.has(body.taxMode as QuoteTaxMode) ? (body.taxMode as QuoteTaxMode) : "incluido";
   const title = String(body.title ?? "").replace(/\s+/g, " ").trim().slice(0, 120) || null;
   const notes = String(body.notes ?? "").trim().slice(0, 1000) || null;
   const validDays = Math.min(90, Math.max(1, Number(body.validDays) || 15));
   const projectId = typeof body.projectId === "string" ? body.projectId : null;
-  const clientName = String(body.clientName ?? "").replace(/\s+/g, " ").trim().slice(0, 80) || null;
+  const clientName = hastaPalabra(String(body.clientName ?? ""), QUOTE_MAX_CLIENT) || null;
   const clientPhone = String(body.clientPhone ?? "").replace(/[^\d+]/g, "").slice(0, 20) || null;
   const clientCedula = String(body.clientCedula ?? "").replace(/\D/g, "").slice(0, 20) || null;
   const clientEmail = String(body.clientEmail ?? "").trim().slice(0, 120).toLowerCase() || null;
@@ -183,7 +193,7 @@ export async function POST(req: NextRequest) {
     const access=await proApiAccess(req);if(access.error)return access.error;
     const parsed=requestQuoteCreateSchema.safeParse({sourceRequestId:body.sourceRequestId,clientActionId:body.clientActionId,clientName,clientPhone,clientCedula,clientEmail,title,items,taxMode,notes,validDays});
     if(!parsed.success)return NextResponse.json({error:mensajeDeError(req, { es: "Revise la solicitud y los datos de la cotización.", en: "Check the request and the quote details." })},{status:400});
-    const saved=await access.db.rpc('pro_request_quote_create',{p_actor:access.user.id,p_input:parsed.data,p_source:{...writeSourceColumns(req),public_code:codigoPublico()}});
+    const saved=await writeArea('cotizaciones',()=>access.db.rpc('pro_request_quote_create',{p_actor:access.user.id,p_input:parsed.data,p_source:{...writeSourceColumns(req),public_code:codigoPublico()}}));
     if(saved.error)return requestQuoteFailure(saved.error);
     if(!saved.data?.quote||typeof saved.data.sourceRequestId!=='string')return requestQuoteFailure(null);
     return NextResponse.json({quote:{...requestQuoteDto(saved.data.quote,saved.data.sourceRequestId),professional_name:me.proDisplayName,professional_full_name:me.proFullName}},{headers:{'Cache-Control':'no-store, private'}});
@@ -204,8 +214,11 @@ export async function POST(req: NextRequest) {
         const ligada = await isRequestQuote(me.admin, documentId);
         if (ligada.data || (ligada.error && !["42P01", "PGRST205"].includes(ligada.error.code))) return cerrada();
       }
-      const cambio = { client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, title, items, tax_mode: taxMode, ...quoteTotals(items, taxMode), notes, valid_until: quoteValidUntil(validDays), updated_at: new Date().toISOString() };
-      const { data: nueva, error: fallo } = await me.admin.from("quotes").update(cambio).eq("id", documentId).eq("professional_id", me.proId).eq("status", "sent").is("project_id", null).is("client_id", null).is("deleted_at", null).select(SELECT).maybeSingle();
+      // Quien la cambia sin decir el idioma no se lo quita.
+      const antes = (p.items as QuoteItem[] | null)?.find((i) => i.lang)?.lang;
+      if (antes && !items.some((i) => i.lang)) items = items.map((i) => ({ ...i, lang: antes }));
+      const cambio = { client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, title, items, tax_mode: taxMode, ...enterosDe(quoteTotals(items, taxMode)), notes, valid_until: quoteValidUntil(validDays), updated_at: new Date().toISOString() };
+      const { data: nueva, error: fallo } = await writeArea("cotizaciones", () => me.admin.from("quotes").update(cambio).eq("id", documentId).eq("professional_id", me.proId).eq("status", "sent").is("project_id", null).is("client_id", null).is("deleted_at", null).select(SELECT).maybeSingle());
       if (fallo) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 500 });
       if (!nueva) return cerrada();
       await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.update", entityTable: "quotes", entityId: documentId, entityOwnerUserId: me.user.id, afterData: cambio });
@@ -222,7 +235,7 @@ export async function POST(req: NextRequest) {
   }
 
   const validUntil = quoteValidUntil(validDays);
-  const totals = quoteTotals(items, taxMode);
+  const totals = enterosDe(quoteTotals(items, taxMode));
   const insert = {
     ...(documentId ? { id: documentId } : {}),
     professional_id: me.proId, client_id: clientId, client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, public_code: codigoPublico(),
@@ -233,7 +246,7 @@ export async function POST(req: NextRequest) {
   let data: Record<string, unknown> | null = null; let error: { message: string } | null = null;
   for (let intento = 0; intento < 3 && !data; intento++) {
     const numero = await siguienteNumero();
-    const res = await me.admin.from("quotes").insert({ ...insert, quote_number: numero }).select(SELECT).single();
+    const res = await writeArea("cotizaciones", () => me.admin.from("quotes").insert({ ...insert, quote_number: numero }).select(SELECT).single());
     // Dos toques a la vez con el mismo id: la segunda encuentra la que ya se guardó.
     if (res.error && documentId && /quotes_pkey/i.test(res.error.message)) {
       const ya = await me.admin.from("quotes").select(SELECT).eq("id", documentId).eq("professional_id", proId).is("deleted_at", null).maybeSingle();
@@ -252,7 +265,7 @@ export async function POST(req: NextRequest) {
       professionalId: me.proId,
       viewerUserId: me.user.id,
       source: "api",
-      metadata: { rango: rangoDeMonto(totalCrc), tiene_proyecto: !!projectId },
+      metadata: { rango: items.some((i) => i.currency) ? "en_dolares" : rangoDeMonto(totalCrc), tiene_proyecto: !!projectId },
     });
   }
   if (error || !data) {
@@ -288,7 +301,7 @@ export async function PATCH(req: NextRequest) {
       if(req.headers.get('origin')!==expected)return NextResponse.json({error:mensajeDeError(req, { es: "Origen no autorizado", en: "Origin not allowed" })},{status:403});
       const parsed=requestQuoteResponseSchema.safeParse({id,action,clientActionId:body.clientActionId,expectedUpdatedAt:body.expectedUpdatedAt});
       if(!parsed.success)return NextResponse.json({error:mensajeDeError(req, { es: "Actualice la cotización antes de responder.", en: "Refresh the quote before answering." })},{status:400});
-      const response=await me.admin.rpc('pro_request_quote_respond',{p_actor:me.user.id,p_input:parsed.data});
+      const response=await writeArea('cotizaciones',()=>me.admin.rpc('pro_request_quote_respond',{p_actor:me.user.id,p_input:parsed.data}));
       if(response.error)return requestQuoteFailure(response.error);
       if(!response.data?.quote||typeof response.data.sourceRequestId!=='string')return requestQuoteFailure(null);
       return NextResponse.json({quote:requestQuoteDto(response.data.quote,response.data.sourceRequestId)},{headers:{'Cache-Control':'no-store, private'}});
@@ -318,7 +331,7 @@ export async function PATCH(req: NextRequest) {
     if (q.professional_id !== me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien la hizo puede borrarla.", en: "Only the person who made it can delete it." }) }, { status: 403 });
     if (q.project_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Está en una solicitud: quítela de ahí primero.", en: "It belongs to a request: remove it from there first." }) }, { status: 409 });
     const patch = { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-    const { error: upErr } = await me.admin.from("quotes").update(patch).eq("id", id);
+    const { error: upErr } = await writeArea("cotizaciones", () => me.admin.from("quotes").update(patch).eq("id", id));
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
     await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.delete", entityTable: "quotes", entityId: id, entityOwnerUserId: me.user.id, afterData: patch });
     return NextResponse.json({ deleted: true });
@@ -333,7 +346,7 @@ export async function PATCH(req: NextRequest) {
     const patch = { project_id: null, proposal_id: null, client_id: null, updated_at: new Date().toISOString() };
     let update=me.admin.from("quotes").update(patch).eq("id", id);
   if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
-  const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
+  const { data: updated, error: upErr } = await writeArea("cotizaciones", () => update.select(SELECT).maybeSingle());
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
     await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.detach", entityTable: "quotes", entityId: id, entityOwnerUserId: me.user.id, afterData: patch });
@@ -355,7 +368,7 @@ export async function PATCH(req: NextRequest) {
     const patch = { project_id: projectId, client_id: clientId, updated_at: new Date().toISOString() };
     let update=me.admin.from("quotes").update(patch).eq("id", id);
   if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
-  const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
+  const { data: updated, error: upErr } = await writeArea("cotizaciones", () => update.select(SELECT).maybeSingle());
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
     await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.attach", entityTable: "quotes", entityId: id, entityOwnerUserId: me.user.id, afterData: patch });
@@ -373,7 +386,7 @@ export async function PATCH(req: NextRequest) {
   }
   let update=me.admin.from("quotes").update(patch).eq("id", id);
   if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
-  const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
+  const { data: updated, error: upErr } = await writeArea("cotizaciones", () => update.select(SELECT).maybeSingle());
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
   if (upErr) return respuestaDeFallo(req, "quotes", upErr);
   await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: action === "withdraw" ? "professional" : "client", action: `quote.${action}`, entityTable: "quotes", entityId: id, entityOwnerUserId: q.client_id, afterData: patch });

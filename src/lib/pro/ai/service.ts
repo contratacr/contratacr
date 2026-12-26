@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import 'server-only';
 import {createHash} from 'node:crypto';
 import type {createAdminClient} from '@/lib/supabase/admin';
@@ -90,7 +91,7 @@ export async function readPlan(db:Db,owner:string,body:{actionId:string;workId:s
  if(plan.error)throw new AiError(503,'db','plan');if(!plan.data)throw new AiError(404,'plan_unavailable','Plano no disponible.');
  const file=await db.from('pro_work_files').select('object_path,mime_type,size_bytes,sha256,ready').eq('owner_id',owner).eq('work_id',body.workId).eq('id',plan.data.file_id).maybeSingle();
  if(file.error||!file.data||!file.data.ready||!['image/jpeg','application/pdf'].includes(file.data.mime_type))throw new AiError(404,'plan_unavailable','Plano no disponible.');
- const download=await db.storage.from('pro-work-files').download(file.data.object_path);
+ const download=await fileBucket(db, 'pro-work-files').download(file.data.object_path);
  if(download.error||!download.data)throw new AiError(503,'plan_unavailable','No se pudo abrir el plano.');
  const bytes=new Uint8Array(await download.data.arrayBuffer());
  if(createHash('sha256').update(bytes).digest('hex')!==file.data.sha256)throw new AiError(503,'plan_unavailable','El plano no coincide con su huella.');

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshAreas } from "@/lib/data-d1";
 import { campaignFromEvent, COLUMNA_POR_EVENTO } from "@/lib/email/campana";
 import { timingSafeEqualText } from "@/lib/maintenance";
 
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
       .from("email_bajas")
       .upsert({ correo: email, motivo }, { onConflict: "correo", ignoreDuplicates: true });
     if (error) return NextResponse.json({ ok: false, error: "unsubscribe_unavailable" }, { status: 503 });
+    await refreshAreas("correo");
   }
 
   const rawTags = aviso.tags ?? aviso.tag;

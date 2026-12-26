@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { recheckMySessions } from "@/lib/session/recheck";
 import { AdminMfa } from "@/components/admin/admin-mfa";
 
 type SecurityState = { isAdmin: boolean; enrolled: boolean };
@@ -45,6 +46,7 @@ export function TwoFactorSecurity() {
         const auth = createClient().auth;
         const { data, error } = await auth.mfa.listFactors();
         if (error) throw error;
+        await recheckMySessions();
         for (const factor of data.totp) {
           const { error } = await auth.mfa.unenroll({ factorId: factor.id });
           if (error) throw error;

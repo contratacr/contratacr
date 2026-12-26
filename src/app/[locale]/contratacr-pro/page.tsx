@@ -9,7 +9,7 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { Link } from "@/i18n/navigation";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { alternativasDeIdioma } from "@/lib/seo/alternates";
-import { rutaImagenSocial } from "@/lib/seo/imagen-social";
+import { rutaDeImagenDeSeccion, tarjetaSocial } from "@/lib/seo/imagen-social";
 import { PRO_ENABLED } from "@/lib/pro/enabled";
 import { createClient } from "@/lib/supabase/server";
 import { readingPerson } from "@/lib/session/gateway";
@@ -19,7 +19,6 @@ import { readingPerson } from "@/lib/session/gateway";
 // partial ones are "próximamente" and anything that needs a provider account is "en preparación", never promised as live.
 export const dynamic = "force-dynamic";
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com").replace(/\/$/, "");
 const PATH = "/contratacr-pro";
 
 type IconComponent = (props: { className?: string }) => ReactNode;
@@ -39,13 +38,13 @@ const FAMILIES: { id: string; icon: IconComponent; items: number }[] = [
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations("proLanding");
-  const imageUrl = `${APP_URL}${rutaImagenSocial(locale)}`;
+  const social = tarjetaSocial(locale, t("metaTitle"), t("metaDesc"), rutaDeImagenDeSeccion("contratacr-pro"));
   return {
     title: t("metaTitle"),
     description: t("metaDesc"),
     alternates: alternativasDeIdioma(locale, PATH),
-    openGraph: { title: t("metaTitle"), description: t("metaDesc"), url: `${prefijoDeIdioma(locale)}${PATH}`, siteName: "ContrataCR", images: [{ url: imageUrl, width: 1200, height: 630, alt: "ContrataCR" }] },
-    twitter: { card: "summary_large_image", title: t("metaTitle"), description: t("metaDesc"), images: [imageUrl] },
+    openGraph: { ...social.openGraph, url: `${prefijoDeIdioma(locale)}${PATH}` },
+    twitter: social.twitter,
   };
 }
 

@@ -145,7 +145,7 @@ test("analytics resolves the authenticated actor and excludes admins or unknown 
   const mocks: Record<string, unknown> = { "@/lib/privacy/optional-consent": {analyticsMeasurementEnabled:()=>true,advertisingMeasurementEnabled:()=>false,subscribeOptionalConsent:()=>()=>{}},
     "@/lib/supabase/admin": { createAdminClient: () => ({ from: () => profiles }) },
     "@/lib/supabase/server": { createClient: async () => ({}) },
-    "@/lib/supabase/get-user": { safeGetUser: async () => sessionUser },
+    "@/lib/supabase/get-user": { safeGetUser: async () => sessionUser, knownPerson: async () => sessionUser },
   };
   runInNewContext(source, { module: box, exports: box.exports, require: (name: string) => mocks[name] });
   expect(await box.exports.analyticsActor()).toEqual({ id: "admin-account", excluded: true, administrator: true });

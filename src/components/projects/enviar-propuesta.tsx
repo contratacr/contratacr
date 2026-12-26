@@ -9,10 +9,12 @@ import { Modal } from "@/components/ui/modal";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { ProgresoDePasos, ResumenDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
 import { withBar } from "@/components/layout/tap-feedback";
-import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { caminoDePasos, cerrarYAbrir, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { agruparMiles } from "@/lib/pricing";
 import { proposalPriceLabel, PROPOSAL_MESSAGE_MAX, START_WHEN, startWhenLabel, type StartWhen } from "@/lib/projects/guided-questions";
+import { anotarPropuesta } from "@/lib/projects/propuestas-enviadas";
 import type { ProposalView } from "@/lib/projects/solicitud-view";
 import { cn } from "@/lib/utils";
 
@@ -145,6 +147,8 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
     setError(fallo);
   }
 
+  // The same proposal keeps its key in a retry (docs/infra/envio-una-vez.md); changed, it is another message.
+  const [llaves] = useState(() => sendKeys("propuesta", null));
   async function enviar() {
     if (enviando) return;
     const fallo = falta(0) ?? falta(1) ?? falta(2);
@@ -155,14 +159,17 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
       const res = await fetch("/api/projects/proposals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, mode: modo, price: precio ? Number(precio) : null, priceMax: maximo ? Number(maximo) : null, startWhen: cuando, message: mensaje }),
+        body: JSON.stringify({ projectId, mode: modo, price: precio ? Number(precio) : null, priceMax: maximo ? Number(maximo) : null, startWhen: cuando, message: mensaje,
+          sendKey: llaves.take(projectId, [modo, precio, maximo, cuando, mensaje]) }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string; conversationId?: string | null };
       if (!res.ok) { mostrar({ field: data.field, text: data.error || t.error }); return; }
+      llaves.forget(projectId);
       avisarMomentoDeNotificacion("mensaje");
       olvidar();
+      anotarPropuesta(projectId, { price: precio && modo !== "visit" ? Number(precio) : null, priceMax: modo === "range" && maximo ? Number(maximo) : null, needsVisit: modo === "visit", startWhen: cuando || null, message: mensaje.trim() });
       const conversacion = data.conversationId;
-      if (!own && conversacion) { soltar(() => router.push(withBar(`/mensajes?conversation=${encodeURIComponent(conversacion)}`))); return; }
+      if (!own && conversacion) { soltar(cerrarYAbrir(onClose, () => router.push(withBar(`/mensajes?conversation=${encodeURIComponent(conversacion)}`)))); return; }
       onClose();
       router.refresh();
     } catch {
@@ -190,8 +197,8 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
       footer={(
         <div className="flex w-full gap-2 sm:justify-end">
           {paso > 0
-            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={boton} data-propuesta-atras>{t.atras}</Button>
-            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={boton}>{t.cancelar}</Button>}
+            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={cn(boton, "max-sm:hidden")} data-propuesta-atras>{t.atras}</Button>
+            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={cn(boton, "max-sm:hidden")}>{t.cancelar}</Button>}
           {paso === REVISAR
             ? <Button type="button" size="lg" className={boton} loading={enviando} disabled={enviando} onClick={() => void enviar()} data-propuesta-enviar>{enviando ? t.enviando : own ? t.guardar : t.enviar}</Button>
             : <Button type="button" size="lg" className={boton} onClick={avanzar} data-propuesta-siguiente>{t.siguiente}</Button>}
@@ -213,12 +220,12 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
             {modo !== "visit" && (
               <div className={cn("mt-4 grid gap-4", modo === "range" && "sm:grid-cols-2")}>
                 <label className="block">
-                  <span className="mb-1 block text-sm font-semibold text-[#43536b]">{modo === "range" ? t.minimo : t.monto}</span>
+                  <span className="mb-1.5 block text-sm font-medium text-[#374151]">{modo === "range" ? t.minimo : t.monto}</span>
                   <input inputMode="numeric" autoComplete="off" name="price" value={miles(precio)} onChange={(e) => setPrecio(digits(e.target.value))} aria-invalid={error?.field === "price"} className={input} placeholder={miles("25000")} />
                 </label>
                 {modo === "range" && (
                   <label className="block">
-                    <span className="mb-1 block text-sm font-semibold text-[#43536b]">{t.maximo}</span>
+                    <span className="mb-1.5 block text-sm font-medium text-[#374151]">{t.maximo}</span>
                     <input inputMode="numeric" autoComplete="off" name="priceMax" value={miles(maximo)} onChange={(e) => setMaximo(digits(e.target.value))} aria-invalid={error?.field === "priceMax"} className={input} placeholder={miles("40000")} />
                   </label>
                 )}

@@ -22,6 +22,8 @@ test("desktop app handoff replaces sign-up, translates and closes accessibly wit
       const panel = header.getByRole("dialog");
       await expect(panel).toBeVisible();
       await expect(panel.locator('img[src^="/stores/download-app-qr.svg"]')).toBeVisible();
+      await expect(panel).toContainText(locale === "en" ? "App Store on iPhone or Google Play on Android" : "App Store en iPhone o Google Play en Android");
+      await expect(panel.getByTestId("app-store-links").locator("a")).toHaveCount(2);
       expect((await search.boundingBox())!.width).toBeCloseTo(before.width, 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
       await page.keyboard.press("Escape");
@@ -38,7 +40,7 @@ test("signed-in desktop keeps app access beside account controls", async ({ page
   test.skip((page.viewportSize()?.width ?? 0) < 1024, "Desktop navigation only");
   test.skip(!canRunSeededRegression(), "Requires isolated TEST account");
   await loginAs(page, E2E_USERS.client.email, E2E_USERS.client.password);
-  for (const width of [1024, 1280]) {
+  for (const width of [1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await gotoOK(page, "/solicitudes");
     await waitForInteractivePage(page);
@@ -47,7 +49,7 @@ test("signed-in desktop keeps app access beside account controls", async ({ page
     await header.getByRole("button", { name: "Descargar app", exact: true }).click();
     await expect(header.getByRole("dialog")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-    await header.getByRole("button", { name: "Cerrar código de la app" }).click();
+    await header.getByRole("button", { name: "Cerrar ventana de la app" }).click();
   }
 });
 

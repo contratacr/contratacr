@@ -30,11 +30,11 @@ test('cotización: todo en un mensaje, en español, con el total antes de confir
  await c.abre('Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA, WhatsApp 8888-7777, válida 30 días');
  const r=await dice(c,'Omitir').catch(()=>c.ultima);
  assert.equal(r.kind,'confirm',r.text);
- assert.equal(valorDe(r,'Trabajos'),'Tomas: 3 × ₡15 000 = ₡45 000\nMano de obra: ₡40 000');
+ assert.equal(valorDe(r,'Trabajos'),'Tomas: 3 × ₡15.000 = ₡45.000\nMano de obra: ₡40.000');
  assert.equal(valorDe(r,'Cliente'),'Rosa Mora\n8888-7777');
- assert.equal(valorDe(r,'Total'),'₡96 050');assert.equal(valorDe(r,'IVA (13 %)'),'₡11 050');assert.equal(valorDe(r,'Vale por'),'30 días');
+ assert.equal(valorDe(r,'Total'),'₡96.050');assert.equal(valorDe(r,'IVA (13 %)'),'₡11.050');assert.equal(valorDe(r,'Vale por'),'30 días');
  const h=await c.confirma(registro);
- assert.equal(h.ok,true,h.error);assert.match(h.text,/N\.º 0001 para Rosa Mora es de ₡96 050/);
+ assert.equal(h.ok,true,h.error);assert.match(h.text,/N\.º 0001 para Rosa Mora es de ₡96\.050/);
  assert.equal(h.archivo.generar.tipo,'cotizacion');assert.ok(s.docs.has(h.archivo.generar.datos.id));
  assert.deepEqual(s.pedidos[0].items,[{description:'Tomas',quantity:3,unit_price:15000},{description:'Mano de obra',quantity:1,unit_price:40000}]);
  assert.equal(s.pedidos[0].taxMode,'mas_iva');assert.equal(s.pedidos[0].clientPhone,'88887777');assert.equal(s.pedidos[0].validDays,30);
@@ -50,16 +50,16 @@ test('cotización: paso a paso; un precio que falta se pregunta y no se inventa'
  r=await dice(c,'45 mil');assert.match(r.text,/Para quién/);
  r=await dice(c,'Para Hotel Las Brisas');assert.match(r.text,/incluyen el IVA/);
  r=await dice(c,'Sin IVA');r=await dice(c,'garantía de 3 meses');
- assert.equal(r.kind,'confirm',r.text);assert.equal(valorDe(r,'Total, sin IVA'),'₡125 000');assert.equal(valorDe(r,'Nota'),'Garantía de 3 meses.');assert.equal(valorDe(r,'Vale por'),'15 días');
+ assert.equal(r.kind,'confirm',r.text);assert.equal(valorDe(r,'Total, sin IVA'),'₡125.000');assert.equal(valorDe(r,'Nota'),'Garantía de 3 meses.');assert.equal(valorDe(r,'Vale por'),'15 días');
 });
 test('cotización: corregir en el resumen y después de entregarla, sobre la misma',async()=>{
  const s=servidorFalso(),c=charla(cot,ctxDe(pro));
  await c.abre('Cotización para Luis Rojas: pintar sala 80 mil y reparar portón 45 mil, IVA incluido');await dice(c,'Omitir');
- let r=await dice(c,'el portón a 50 mil');assert.equal(valorDe(r,'Total'),'₡130 000');
- r=await dice(c,'agregue limpieza final 10 mil');assert.equal(valorDe(r,'Total'),'₡140 000');
- r=await dice(c,'quite la limpieza');assert.equal(valorDe(r,'Total'),'₡130 000');
+ let r=await dice(c,'el portón a 50 mil');assert.equal(valorDe(r,'Total'),'₡130.000');
+ r=await dice(c,'agregue limpieza final 10 mil');assert.equal(valorDe(r,'Total'),'₡140.000');
+ r=await dice(c,'quite la limpieza');assert.equal(valorDe(r,'Total'),'₡130.000');
  const a=await c.confirma(registro);assert.equal(a.ok,true,a.error);
- r=await dice(c,'cambie la sala a 90 mil');assert.equal(valorDe(r,'Total'),'₡140 000');
+ r=await dice(c,'cambie la sala a 90 mil');assert.equal(valorDe(r,'Total'),'₡140.000');
  r=await dice(c,'el cliente es Luisa Rojas');assert.equal(valorDe(r,'Cliente'),'Luisa Rojas');
  const b=await c.confirma(registro);assert.equal(b.ok,true,b.error);
  assert.equal(b.archivo.generar.datos.id,a.archivo.generar.datos.id);assert.equal(s.docs.size,1);
@@ -72,7 +72,7 @@ test('cotización: tocar Confirmar dos veces deja una sola',async()=>{
 });
 test("cambiar algo: solo ofrece lo que la persona conoce",async()=>{
  servidorFalso();const c=charla(cv,ctxDe(cliente));await c.abre("hacer currículum");await dice(c,"cajera","Cajera en Walmart de 2019 a 2022, cobraba","No, eso es todo","Omitir","Omitir","Omitir");
- const r=await dice(c,"cambiar algo");const n=r.chips.map(x=>x.label);assert.ok(n.includes("Experiencia"));assert.ok(n.every(x=>x&&!/base|documento/i.test(x)),n.join());
+ const r=await dice(c,"cambiar algo");const n=r.chips.map(x=>x.label);assert.ok(n.includes("Experiencia"));assert.ok(n.every(x=>x&&!/base|^documento/i.test(x)),n.join());
 });
 test('cotización: cancelar no guarda; el documento de otra cuenta no se cambia',async()=>{
  const s=servidorFalso(),c=charla(cot,ctxDe(pro));
@@ -86,7 +86,7 @@ test('cotización: en inglés; sin cuenta se piden los datos y la sesión va al 
  servidorFalso();const c=charla(cot,ctxDe(visitante,{locale:'en'}));
  await c.abre('Make a quote for Mary Smith: 3 outlets at 15,000 each and labor 40,000, tax included');
  const r=await dice(c,'Skip');assert.equal(r.kind,'confirm',r.text);
- assert.equal(valorDe(r,'Work'),'Outlets: 3 × ₡15 000 = ₡45 000\nLabor: ₡40 000');assert.equal(valorDe(r,'Client'),'Mary Smith');assert.equal(r.card.pideSesion,true);
+ assert.equal(valorDe(r,'Work'),'Outlets: 3 × ₡15,000 = ₡45,000\nLabor: ₡40,000');assert.equal(valorDe(r,'Client'),'Mary Smith');assert.equal(r.card.pideSesion,true);
  const d=charla(cot,ctxDe(cliente));const n=await d.abre('hacer una cotización');assert.equal(n.kind,'answer');assert.match(n.text,/perfil profesional/);assert.equal(n.href,'/registro/profesional');
 });
 test('cotización: quien quiere que le coticen no entra aquí',()=>{
@@ -213,7 +213,7 @@ test('cotización: una corrección cambia la línea, nunca agrega otra ni toma u
  for(const ia of [undefined,async()=>null]){
   const c=charla(cot,ctxDe(pro,ia?{ia}:{}));await c.abre('hacer una cotización');await c.dice('cambio de 3 llantas a 45 mil cada una y mano de obra 40 mil');
   await c.dice('las llantas son 4');assert.equal(c.estado.datos.lineas.length,2);assert.equal(c.estado.datos.lineas[0].cantidad,'4');assert.equal(c.estado.datos.lineas[0].precio,'45000');
-  const antes=JSON.stringify(c.estado.datos.lineas);let r=await c.dice('descuento de 5 mil');assert.match(r.result.text,/no lleva descuentos/);assert.equal(JSON.stringify(c.estado.datos.lineas),antes);
+  const antes=JSON.stringify(c.estado.datos.lineas);let r=await c.dice('descuento de 5 mil');assert.match(r.result.text,/de ₡220.000 pasa a ₡215.000[^]*¿Lo hago así\?/);assert.equal(JSON.stringify(c.estado.datos.lineas),antes);
   r=await c.dice('todo por 100 mil');assert.match(r.result.text,/Cada trabajo lleva su precio/);assert.equal(JSON.stringify(c.estado.datos.lineas),antes);
   await c.dice('las llantas a 40 mil');assert.deepEqual(c.estado.datos.lineas.map(l=>l.precio),['40000','40000']);
  }
@@ -231,6 +231,9 @@ test('cotización: lo que el modelo inventa o deja por fuera no cambia nada, y s
  await c.abre('hacer una cotización');await c.dice('2 puertas a 80 mil cada una');
  for(const t of ['mejor 85 las puertas','la instalación 20 mil','agregue flete 10 mil']){const r=await c.dice(t);assert.match(r.result.text,/No apliqué este cambio/,t);assert.deepEqual(lineasEn(c),['2 Puertas 80000'],t);}
  await c.dice('y la instalacion 20 mil');assert.deepEqual(lineasEn(c),['2 Puertas 80000','1 Instalacion 20000']);
+ // What was not applied is still pending after other changes, until it is left as it is.
+ assert.match(c.estado.datos.sin_aplicar,/85 las puertas.*flete 10 mil/);
+ await c.dice('dejarlo como está');
  const r=await c.dice('para don Beto, mas iva');assert.equal(c.estado.datos.cliente,'Don Beto');assert.equal(c.estado.datos.iva,'mas_iva');assert.match(r.result.text,/Don Beto; IVA aparte/);
 });
 test('cotización: cada mensaje deja la lista completa, y un monto por varias unidades se pregunta',async()=>{

@@ -24,7 +24,7 @@ export default async function BusinessMessagesRoute({params,searchParams}:{param
   </div>
   {!place?<div data-business-no-place><ClaimPlaceNextStep locale={locale} intro={{es:'Primero reclame su negocio. Luego recibirá aquí los mensajes de sus clientes.',en:'First claim your business. Then you will receive your customers\' messages here.'}}/></div>:<>
    <BusinessPlaceSwitch locale={locale} places={places} current={place.slug} base={prefix+'/dashboard/negocio/mensajes'}/>
-   <PlaceThreads key={place.id} locale={locale} side="business" listUrl={`/api/negocio/mensajes?placeId=${place.id}`} expectedActor={user.id} initialThread={conversacion??null}/>
+   <PlaceThreads key={`${place.id}:${conversacion??''}`} locale={locale} side="business" listUrl={`/api/negocio/mensajes?placeId=${place.id}`} expectedActor={user.id} initialThread={conversacion??null}/>
   </>}
  </main>;
 }

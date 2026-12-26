@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAuthorizedPushWorkerRequest } from "@/lib/push/worker-auth";
 import { sendMetaConversion, metaTestEventCode } from "@/lib/analytics/meta-delivery";
+import { queueIsEmpty } from "@/lib/cron/route";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export async function POST(req: Request) {
   if (!isAuthorizedPushWorkerRequest(req,process.env.CRON_SECRET)) return NextResponse.json({ error: "unauthorized" },{ status: 401 });
+  if (await queueIsEmpty("meta")) return NextResponse.json({ ok: true, sent: 0, attempted: 0 });
   const db = createAdminClient();
   const { error: cleanupError } = await db.rpc("expire_growth_conversion_payloads");
   if (cleanupError) return NextResponse.json({ error: "queue_unavailable" },{ status: 503 });

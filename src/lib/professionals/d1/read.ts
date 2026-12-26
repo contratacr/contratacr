@@ -79,6 +79,18 @@ export async function profileRow(db:D1Database,slug:string,o:CopyOptions):Promis
  const r=(await ask<{s:string;d:string;wh:string|null}>(db,o,db.prepare('select p.s,p.d,p.wh from pro_name n join pro p on p.id=n.id where n.slug=?1').bind(slug)))?.[0];
  return r?{card:JSON.parse(r.s),rest:JSON.parse(r.d),hours:r.wh?JSON.parse(r.wh):null}:null;
 }
+/** What the count of professionals by trade and province looks at (lib/queries/supply.ts), one row for each profile that is listed. */
+export async function supplyRows(db:D1Database,o:CopyOptions):Promise<Json[]|null>{
+ const rows=await ask<Record<string,string|number|null>>(db,o,db.prepare("select cat,prov,country,ver,s->'$.professions' professions,s->'$.coverage_provincias' areas from pro"));
+ const list=(v:unknown)=>typeof v==='string'?JSON.parse(v) as unknown:null;
+ return rows&&rows.map(r=>({category_id:r.cat,professions:list(r.professions),provincia_id:r.prov,coverage_provincias:list(r.areas),coverage_country:r.country===1,verification_status:r.ver}));
+}
+/** What the profile of these professionals says today, for whoever saved them. Without the ones that are not public: the database decides about those. */
+export type TodayRow={id:string;business_name:string|null;videoconsulta:boolean|null;coverage_country:boolean|null};
+export async function todayRows(db:D1Database,ids:readonly string[],o:CopyOptions):Promise<TodayRow[]|null>{
+ const rows=await ask<{r:string}>(db,o,db.prepare("select json_object('id',id,'business_name',s->'$.business_name','videoconsulta',s->'$.videoconsulta','coverage_country',s->'$.coverage_country') r from pro where id in(select value from json_each(?1))").bind(JSON.stringify(ids)));
+ return rows&&rows.map(r=>JSON.parse(r.r) as TodayRow);
+}
 export async function hoursRows(db:D1Database,o:CopyOptions):Promise<{id:string;work_hours:unknown}[]|null>{
  const rows=await ask<{id:string;wh:string}>(db,o,db.prepare('select id,wh from pro where wh is not null'));
  return rows&&rows.map(r=>({id:r.id,work_hours:JSON.parse(r.wh)}));

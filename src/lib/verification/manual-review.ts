@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { documentCaseId } from "./documents";
 
@@ -28,7 +29,7 @@ export async function requestManualVerification(
   const { error: appealError } = await db.from("provider_appeals").upsert({ id: messageId, professional_id: professionalId, message: body }, { onConflict: "id", ignoreDuplicates: true });
   if (appealError) throw appealError;
   // An explicit new user appeal can reopen a resolved support conversation.
-  const { error: reopenError } = await db.from("support_tickets").update({ status: "open", last_reply_role: "user", last_reply_at: now }).eq("id", ticketId).eq("status", "resolved");
+  const { error: reopenError } = await writeArea("soporte", () => db.from("support_tickets").update({ status: "open", last_reply_role: "user", last_reply_at: now }).eq("id", ticketId).eq("status", "resolved"));
   if (reopenError) throw reopenError;
   const { error: statusError } = await db.from("professionals").update({ verification_status: "under_appeal", verification_updated_at: now })
     .eq("id", professionalId).neq("verification_status", "verified");

@@ -3,6 +3,7 @@ import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordedCostHistory } from "@/lib/admin/cost-history";
 import { COST_SERVICES, findCostService, type CostService } from "@/lib/admin/cost-catalog";
+import { readArea, refreshAreas } from "@/lib/data-d1";
 
 // /api/admin/costs — what ContrataCR costs.
 //
@@ -109,7 +110,7 @@ async function recordedEntries(db: ReturnType<typeof createAdminClient>) {
   const data: EntryRow[] = [];
   const cutoff = new Date().toLocaleDateString("en-CA", { timeZone: "America/Costa_Rica" });
   for (let offset = 0; ; offset += 1000) {
-    const result = await db.from("admin_cost_entries")
+    const result = await readArea("costos", db).from("admin_cost_entries")
       .select("id, kind, service_id, vendor, description, amount, currency, spent_on, quantity, notes, created_at")
       .lte("spent_on", cutoff).order("spent_on", { ascending: false }).order("id", { ascending: false })
       .range(offset, offset + 999);
@@ -122,7 +123,7 @@ async function recordedEntries(db: ReturnType<typeof createAdminClient>) {
 async function payload() {
   const db = createAdminClient();
   const [servicesResult, entriesResult] = await Promise.all([
-    db.from("admin_cost_services").select("service_id, monthly_usd, annual_usd, since, usage_note, usage_updated_at, notes"),
+    readArea("costos", db).from("admin_cost_services").select("service_id, monthly_usd, annual_usd, since, usage_note, usage_updated_at, notes"),
     recordedEntries(db),
   ]);
   if (servicesResult.error) throw servicesResult.error;
@@ -248,6 +249,7 @@ export async function POST(request: Request) {
     console.error("[admin/costs] insert failed", error);
     return NextResponse.json({ error: "No se pudo guardar el gasto." }, { status: 500 });
   }
+  await refreshAreas("costos"); // the panel sees its own edit
   return NextResponse.json(await payload());
 }
 
@@ -262,6 +264,7 @@ export async function DELETE(request: Request) {
     console.error("[admin/costs] delete failed", error);
     return NextResponse.json({ error: "No se pudo eliminar el gasto." }, { status: 500 });
   }
+  await refreshAreas("costos"); // the panel sees its own edit
   return NextResponse.json(await payload());
 }
 
@@ -297,5 +300,6 @@ export async function PATCH(request: Request) {
     console.error("[admin/costs] service update failed", error);
     return NextResponse.json({ error: "No se pudo guardar el servicio." }, { status: 500 });
   }
+  await refreshAreas("costos"); // the panel sees its own edit
   return NextResponse.json(await payload());
 }

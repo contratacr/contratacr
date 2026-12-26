@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { sendNotificationPush } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 
 // When an account is deleted for good, the people on the other side of its open
 // relationships must not be left guessing: the request, project, application or
@@ -43,19 +43,17 @@ export async function collectCounterparties(db: SupabaseClient, userId: string):
   return { name, parties: [...parties.entries()].map(([otherUserId, whats]) => ({ userId: otherUserId, what: [...whats].join(", ") })) };
 }
 
-export async function notifyCounterparties(db: SupabaseClient, name: string, parties: Counterparty[]): Promise<void> {
+export async function notifyCounterparties(db: SupabaseClient, name: string, parties: Counterparty[], requestId: string): Promise<void> {
   for (const party of parties) {
     try {
       // El MISMO titulo que pinta la campana. Decia uno en el push y otro en
       // la campana, asi que el mismo aviso se leia distinto en cada lado.
       const title = "Cuenta eliminada";
       const message = `${name} eliminó su cuenta de ContrataCR. Tenían ${party.what}; ya no aparece en su panel y no hace falta que haga nada. Si necesita ayuda, escríbanos a soporte.`;
-      const notification = { user_id: party.userId, type: "counterparty_account_deleted", title, message, // `link`, no `href`: `notificationHref` solo mira `link`, asi que el
+      const { error } = await avisar(db, { llave: `cuenta-eliminada:${requestId}`, user_id: party.userId, type: "counterparty_account_deleted", title, message, // `link`, no `href`: `notificationHref` solo mira `link`, asi que el
         // aviso se enlazaba a si mismo —abria la propia lista de avisos—.
-        data: { link: "/dashboard/profesional?tab=soporte" } };
-      const { error } = await db.from("notifications").insert(notification);
-      if (error) throw error;
-      await sendNotificationPush({ userId: party.userId, title, message, data: notification.data });
+        data: { link: "/dashboard/profesional?tab=soporte" } });
+      if (error) throw new Error(error.message);
     } catch (error) {
       console.warn("[account-deletion] counterparty notice failed", party.userId, error instanceof Error ? error.message : error);
     }

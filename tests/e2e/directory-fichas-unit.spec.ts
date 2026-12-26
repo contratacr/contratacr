@@ -34,4 +34,5 @@ test("directory screens carry the brand card when shared", () => {
   const card = tarjetaSocial("en", "Restaurants", "Restaurants in Costa Rica");
   expect(card.openGraph.images[0]!.url).toContain("/en/opengraph-image");
   expect(card.twitter.images).toHaveLength(1);
+  expect(tarjetaSocial("es", "Restaurantes", "x", "/categorias/restaurantes").openGraph.images[0]!.url).toContain("/es/categorias/restaurantes/opengraph-image");
 });

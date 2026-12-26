@@ -10,7 +10,7 @@ import { PantallaDeExito } from "@/components/ui/pantalla-de-exito";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { deslizarPaso, sacudirCampo } from "@/lib/motion/campo";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
-import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { alTocarEnlaceDeVentana, caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,6 @@ import { PROVINCES } from "@/lib/data/cr-geography";
 import { PhoneInput, isPhoneComplete } from "@/components/ui/phone-input";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { isValidId } from "@/lib/cedula";
-import { createClient } from "@/lib/supabase/client";
 import { acceptsRequests, directorySectionFor } from "@/lib/data/accepts-requests";
 import { LEGACY_BUSINESS_CATEGORIES } from "@/lib/directory/service-business-sections";
 import { getCategoryLabel } from "@/lib/data/categories";
@@ -32,6 +31,7 @@ import { useLocale } from "next-intl";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
 import { useAuth } from "@/hooks/use-auth";
 import { useAppDialog } from "@/hooks/use-app-dialog";
+import { useRouter } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { BARRA_ACCION_BASE } from "@/components/ui/acciones-al-pie";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,7 @@ import { canOffer } from "@/lib/auth/capabilities";
 import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows, RequestPhotosField, VARIAS } from "@/components/projects/guided-request-fields";
 import { describeGuidedAnswers, guidedSetFor, pickedOptions, toggleOption, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { readMyProfile } from "@/lib/session/my-account";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 const LAST_ZONE_KEY = "ccr:last-request-zone";
@@ -155,6 +156,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   const preguntando = useRef(false);
   const guardada = useRef(false);
   const conCambios = !!editar && (form.categoryId !== inicial.categoryId || form.description !== inicial.description || form.provinciaId !== inicial.provinciaId || form.cantonId !== inicial.cantonId);
+  const router = useRouter();
   const onClose = useCallback(() => {
     if (!conCambios || guardada.current) { cerrar(); return; }
     if (preguntando.current) return;
@@ -210,8 +212,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   useEffect(() => {
     if (!user) return;
     let vivo = true;
-    void createClient()
-      .rpc("get_my_profile")
+    void readMyProfile(user.id)
       .then(({ data }) => {
         if (!vivo) return;
         const perfil = data as { phone?: string | null; cedula?: string | null; client_identity_status?: string | null } | null;
@@ -524,7 +525,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
       >
         {/* La cabecera tambien enciende: el enganche ya media las dos orillas
             y aqui solo se estaba usando la de abajo. */}
-        <div className={cn("relative flex min-h-16 shrink-0 items-center gap-3 border-b border-[#e5e7eb] py-2 pl-[42px] pr-14 transition-shadow sm:min-h-0 sm:items-start sm:justify-between sm:px-6 sm:py-4")}>
+        <div className={cn("relative flex min-h-16 shrink-0 items-center justify-center gap-3 border-b border-[#e5e7eb] px-14 py-2 text-center sm:text-left transition-shadow sm:min-h-0 sm:items-start sm:justify-between sm:px-6 sm:py-4")}>
           {/* Solo el título. Lo de «quedó guardado» va en la franja de arriba. */}
           <div className="min-w-0">
             <h2 id="publish-project-title" className={CABECERA_TITULO}>{editar ? t("editTitle") : t("title")}</h2>
@@ -539,7 +540,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
             {/* On phones the arrow goes back one step after the first one: its name says so. */}
             <span className="sr-only sm:hidden">{conPreguntas && !published && pasoActual > 0 ? t("atras") : t("dismiss")}</span>
             <span className="sr-only hidden sm:block">{t("dismiss")}</span>
-            <ArrowLeft aria-hidden className="h-5 w-5 sm:hidden" /><X aria-hidden className="hidden h-5 w-5 sm:block" />
+            <ArrowLeft aria-hidden className="h-6 w-6 stroke-[2.5] sm:hidden" /><X aria-hidden className="hidden h-5 w-5 sm:block" />
           </button>
         </div>
 
@@ -796,8 +797,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
           <div data-publicar-pie className={cn(BARRA_ACCION_BASE, "flex shrink-0 gap-3 sm:justify-end sm:px-6 sm:pb-4", error && !published && "ccr-sin-linea border-t-0")}>
             {!published && conPreguntas && (
               pasoActual > 0
-                ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
-                : <Button type="button" variant="outline" size="lg" onClick={cancelar} className="h-12 flex-1 sm:flex-none sm:px-6">{t("cancel")}</Button>
+                ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
+                : <Button type="button" variant="outline" size="lg" onClick={cancelar} className="h-12 max-sm:hidden sm:flex-none sm:px-6">{t("cancel")}</Button>
             )}
             {!published && !conPreguntas && (
               <Button type="button" variant="outline" size="lg" onClick={editar ? onClose : cancelar} className="hidden sm:inline-flex sm:px-6">
@@ -816,7 +817,9 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                   {t("close")}
                 </Button>
                 <Button asChild size="lg" className="h-auto min-h-12 min-w-0 flex-1 whitespace-normal px-3 py-2 text-center leading-tight sm:flex-none sm:px-8">
-                  <Link href={published.conPropuestas && published.id ? `/solicitudes/${published.id}` : "/dashboard/profesional?tab=sent_projects"} onClick={published.conPropuestas ? undefined : onClose} data-published-link>
+                  <Link href={published.conPropuestas && published.id ? `/solicitudes/${published.id}` : "/dashboard/profesional?tab=sent_projects"} replace={pagina}
+                    // As a page it gives its place in the history: back is not an empty form. As a window it closes first.
+                    onClick={pagina ? undefined : (evento) => alTocarEnlaceDeVentana(onClose, (href) => router.push(href))(evento)} data-published-link>
                     <span className="break-words">{published.conPropuestas ? t("guiadoVerSolicitud") : t("successGoToProjects")}</span>
                   </Link>
                 </Button>

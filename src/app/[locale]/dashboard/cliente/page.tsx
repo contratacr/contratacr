@@ -26,5 +26,7 @@ export default async function ClientDashboardRedirect({ params, searchParams }: 
   if (!["sent_projects", "saved"].includes(tab)) next.set("mode", "use");
   const ticket = one(query.ticket);
   if (ticket) next.set("ticket", ticket);
+  const project = one(query.project);
+  if (project) next.set("project", project);
   redirect({ href: `/dashboard/profesional?${next}`, locale });
 }

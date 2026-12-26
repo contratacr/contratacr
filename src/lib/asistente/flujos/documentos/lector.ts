@@ -98,7 +98,7 @@ export function cadaUnaEnSuTrabajo(filas: Fila[], antes: Fila[], texto: string):
   return l;
 }
 /** The jobs as they are left, or what is wrong. */
-function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string, ultima: boolean, en: boolean, dichos: string): Fila[] | string {
+export function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string, ultima: boolean, en: boolean, dichos: string): Fila[] | string {
   if (!Array.isArray(v)) return antes;
   const nuevos = v.filter((x): x is Leido => !!x && typeof x === "object").slice(0, 12), quita = QUITA.test(plano(texto));
   if (nuevos.length < antes.length && !quita) return ultima ? antes : `faltan trabajos que ya estaban anotados y no pidió quitar.`;
@@ -157,20 +157,22 @@ const OTRO_DOCUMENTO = /\b(?:carta|cover letter)\b/;
 
 /** The position, once said, changes when they speak of it, not because another answer sounds like one. */
 const CAMBIA_PUESTO = /\b(?:puesto|mejor|cambi\w*|corrij\w*|en realidad|busco|buscando|quiero|quisiera|gustaria|aplic\w*|postul\w*|trabajar de|position|instead|actually|change|looking|want|would like|apply\w*|job as|work as)\b/;
-export const IDIOMA_DICHO = /\b(?:espanol|castellano|ingles|frances|portugues|italiano|aleman|mandarin|chino|japones|coreano|ruso|arabe|hebreo|lesco|senas|bribri|cabecar|creole|criollo|mekatelyu|patois|english|spanish|french|portuguese|german|italian|chinese|japanese|korean|russian|arabic|hebrew|dutch|holandes|sign language)\b/;
+export const IDIOMA_DICHO = /\b(?:espanol|castellano|ingles|frances|portugues|italiano|aleman|mandarin|chino|japones|coreano|ruso|arabe|hebreo|lesco|senas|bribri|cabecar|creole|criollo|mekatelyu|patois|english|spanish|french|portuguese|german|italian|chinese|japanese|korean|russian|arabic|hebrew|dutch|holandes|sueco|swedish|noruego|norwegian|danes|danish|polaco|turco|turkish|griego|greek|ucraniano|ukrainian|hungaro|hungarian|checo|czech|rumano|romanian|finlandes|finnish|catalan|hindi|tagalog|vietnamita|vietnamese|sign language)\b/;
+/** «Native english»: in English the name of a language takes a capital, wherever it goes. */
+const EN_INGLES = /(?<!\p{L})(?:english|spanish|french|portuguese|german|italian|chinese|japanese|korean|russian|arabic|hebrew|dutch|swedish|norwegian|danish|turkish|greek|ukrainian|hungarian|czech|romanian|finnish|hindi|tagalog|vietnamese)(?!\p{L})/gu;
 /** «Un poco de ingles» is «Inglés (un poco)»: the language, and the level as they said it. Anything else is not a language. */
 export function idiomaConNivel(x: string): string[] {
   const m = IDIOMA_DICHO.exec(plano(x)); if (!m) return [];
-  const nombre = mayuscula(({ espanol: "español", ingles: "inglés", frances: "francés", portugues: "portugués", aleman: "alemán", mandarin: "mandarín", japones: "japonés", arabe: "árabe", cabecar: "cabécar", holandes: "holandés", senas: "lengua de señas" } as Record<string, string>)[m[0]] ?? m[0]);
+  const nombre = mayuscula(({ espanol: "español", ingles: "inglés", frances: "francés", portugues: "portugués", aleman: "alemán", mandarin: "mandarín", japones: "japonés", arabe: "árabe", cabecar: "cabécar", holandes: "holandés", danes: "danés", hungaro: "húngaro", finlandes: "finlandés", catalan: "catalán", senas: "lengua de señas" } as Record<string, string>)[m[0]] ?? m[0]);
   const nivel = /^\s*(?:(?:hablo|s[eé]|entiendo|tengo|i speak|i know)\s+)?((?:muy |un |una )?(?:poc[oa]|poquit[oa]|algo|pizca|nivel \p{L}+)|(?:just )?(?:a )?(?:little|bit|some))(?:\s+(?:de|del|of))?\s+\p{L}+\s*$/iu.exec(x)?.[1];
-  return [nivel ? `${nombre} (${nivel.toLowerCase()})` : mayuscula(una(sinPunto(x.replace(/^\s*(?:hablo|s[eé]|i speak|i know)\s+/i, "")), 80)).replace(/^\p{L}+/u, (w) => (plano(w) === m[0] ? nombre : w))];
+  return [nivel ? `${nombre} (${nivel.toLowerCase()})` : mayuscula(una(sinPunto(x.replace(/^\s*(?:hablo|s[eé]|i speak|i know)\s+/i, "")), 80)).replace(/^\p{L}+/u, (w) => (plano(w) === m[0] ? nombre : w)).replace(EN_INGLES, mayuscula).replace(/(?<!\p{L})basic(?=[oa](?!\p{L}))/giu, (w) => `${w[0]}ásic`)];
 }
 /** «Soy puntual» is «Puntual» in a list of skills. */
 /** What they are goes with «soy», what they can do goes with the skills: never «mis habilidades están… puntual». */
-const COMO_ES = /^(?:muy )?(?:puntual|responsable|honest[oa]|honrad[oa]|ordenad[oa]|organizad[oa]|amable|trabajador[a]?|proactiv[oa]|dedicad[oa]|comprometid[oa]|paciente|respetuos[oa]|creativ[oa]|sociable|dinamic[oa]|cuidados[oa]|confiable|servicial|seri[oa]|cumplid[oa]|detallista|punctual|responsible|honest|organi[sz]ed|friendly|hard-?working|proactive|dedicated|committed|patient|respectful|creative|reliable|outgoing|careful)$/;
+const COMO_ES = /^(?:muy )?(?:puntual|responsable|honest[oa]|honrad[oa]|ordenad[oa]|organizad[oa]|amable|trabajador[a]?|proactiv[oa]|dedicad[oa]|comprometid[oa]|paciente|respetuos[oa]|creativ[oa]|sociable|dinamic[oa]|cuidados[oa]|confiable|servicial|seri[oa]|cumplid[oa]|detallista|buen[oa] (?:con|para|en) .{3,40}|punctual|responsible|honest|organi[sz]ed|friendly|hard-?working|proactive|dedicated|committed|patient|respectful|creative|reliable|outgoing|careful)$/;
 export function misHabilidades(h: string[], en: boolean, junta: (x: string[]) => string): string {
-  const es = h.filter((x) => COMO_ES.test(plano(x))), sabe = h.filter((x) => !es.includes(x));
-  return [sabe.length ? (en ? `My skills include ${junta(sabe)}.` : `Entre mis habilidades ${sabe.length > 1 ? "están" : "está"} ${junta(sabe)}.`) : "", es.length ? `${en ? "I am" : "Soy"} ${junta(es.map((x) => x.toLowerCase()))}.` : ""].filter(Boolean).join(" ");
+  const es = h.filter((x) => COMO_ES.test(plano(x))), hace = en ? [] : h.filter((x) => !es.includes(x) && /^[a-z]{2,}(?:ar|er|ir)\b/.test(plano(x))), sabe = h.filter((x) => !es.includes(x) && !hace.includes(x));
+  return [hace.length ? `Sé ${junta(hace.map((x) => x.toLowerCase()))}.` : "", sabe.length ? (en ? `My skills include ${junta(sabe)}.` : `Entre mis habilidades ${sabe.length > 1 ? "están" : "está"} ${junta(sabe)}.`) : "", es.length ? `${en ? "I am" : "Soy"} ${junta(es.map((x) => x.toLowerCase()))}.` : ""].filter(Boolean).join(" ");
 }
 export const cualidad = (x: string): string => mayuscula(x.replace(/^\s*(?:(?:yo\s+)?soy|i am|i['’]m)\s+(?:(?:una\s+persona|bien|a)\s+)?/i, ""));
 const GENERICO = /^(?:Disponible para distintos|Open to different)/;

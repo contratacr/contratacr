@@ -1,5 +1,6 @@
 "use client";
 
+import { recheckMySessions } from "@/lib/session/recheck";
 import { verifyCurrentPassword } from "@/lib/auth/verify-current-password";
 import { TwoFactorSecurity } from "@/components/account/two-factor-security";
 import { SignInMethods } from "@/components/account/sign-in-methods";
@@ -205,6 +206,7 @@ export function AccountSecuritySection({ showHeading = true }: { showHeading?: b
     // Preserve the shared session and its completed second factor.
     const validPassword = await verifyCurrentPassword(user.email, currentPw, user.id);
     if (!validPassword) { setPwSaving(false); setPwError(t("errWrongPassword")); return; }
+    await recheckMySessions(); // it closes the other devices
     const { error } = await supabase.auth.updateUser({ password: newPw });
     setPwSaving(false);
     if (error) { setPwError(error.message); return; }

@@ -1,3 +1,4 @@
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { SEARCH_SHEET_ROW, SEARCH_SHEET_LEADING, SEARCH_SHEET_INPUT } from "@/components/search/search-field-layout";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -231,10 +232,6 @@ export function MarketplaceSearch({
     if (!open) return;
     setRecents(readRecentSearches(recentStorageKey));
     if (visitSurface) setVisitas(readRecentVisits(visitSurface));
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
   }, [open, recentStorageKey]);
 
   // Mount and focus within the opening gesture. A timeout plus blurring the
@@ -422,6 +419,7 @@ export function MarketplaceSearch({
         <div onMouseDown={(event) => {
           if (event.target instanceof Element && event.target.closest("button")) event.preventDefault();
         }} className="ccr-hoja-buscador ccr-tope-seguro fixed inset-0 z-[1300] flex flex-col bg-white text-[#162543] lg:hidden">
+          <CandadoDeFondo media="(max-width: 1023px)" />
           <div className="shrink-0 space-y-3 px-4 py-4">
             <div className={SEARCH_SHEET_ROW}>
               <button type="button" onClick={() => closeMobileSearch()} data-native-back="marketplace-search" aria-label={copy.back} className={SEARCH_SHEET_LEADING}>
@@ -699,6 +697,7 @@ export function MarketplaceFilterChip({ label, value, options, onChange }: { lab
               su stacking context y las cards pintaban encima. */}
           {mounted && createPortal(
             <div className="lg:hidden">
+              <CandadoDeFondo media="(max-width: 1023px)" />
               <button type="button" aria-label={copy.closeFilter} onClick={() => setOpen(false)} className="fixed inset-0 z-[1190] bg-[#0f172a]/35" />
               <div className="fixed inset-x-0 bottom-0 z-[1200] rounded-t-2xl bg-white px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
                 {sheetBody}

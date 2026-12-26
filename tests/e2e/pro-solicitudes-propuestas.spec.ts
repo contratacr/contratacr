@@ -101,7 +101,7 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   await next.click();
   await expect(question).toHaveAttribute("data-guided-question", "area");
   // «Atrás» vuelve a la pregunta con la respuesta marcada; «Siguiente» queda activo.
-  await page.locator("[data-publicar-atras]").click();
+  await page.locator('[data-publicar-atras], [data-native-back="publish-project"]').filter({ visible: true }).last().click();
   await expect(question).toHaveAttribute("data-guided-question", "issue");
   await expect(question.locator('[data-guided-option="leak"]')).toHaveAttribute("aria-checked", "true");
   await expect(next).toBeEnabled();
@@ -365,11 +365,11 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   await page.waitForURL(new RegExp(`/mensajes\\?conversation=${direct.conversationId}`));
   // Y queda en «Solicitudes de clientes», aparte de lo que él pidió.
   await page.goto("/dashboard/profesional?tab=received_requests");
-  await expect(page.locator(`[data-received-request="enviada"][href*="${direct.id}"]`)).toBeVisible();
+  await expect(page.locator(`[data-received-request="enviada"][href*="-${direct.id.slice(0, 8)}"]`)).toBeVisible();
   // La propuesta aparece en la MISMA conversación para el cliente.
   await signIn(page, baseURL!, client);
   await page.goto(`/mensajes?conversation=${direct.conversationId}`);
-  await expect(page.locator('[data-chat-card="proposal"]').first()).toContainText(/₡18/);
+  await expect(page.locator('[data-chat-card="proposal"]').filter({ hasText: /₡18/ }).first()).toBeVisible();
   await page.goto(`/solicitudes/${direct.id}`);
   await expect(page.locator("[data-propuestas]")).toHaveAttribute("data-propuestas-count", "1");
   // No está en el tablero ni la ve un invitado.

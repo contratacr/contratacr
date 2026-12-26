@@ -82,8 +82,8 @@ export function FocusedHeader({ title, backHref, onBack, backLabel = "Volver", s
         <span />
       )}
       {tituloComo === "p"
-        ? <p data-focused-title="" className={CABECERA_TITULO}>{title}</p>
-        : <h1 data-focused-title="" className={CABECERA_TITULO}>{title}</h1>}
+        ? <p data-focused-title="" className={cn(CABECERA_TITULO, "px-2 text-center")}>{title}</p>
+        : <h1 data-focused-title="" className={cn(CABECERA_TITULO, "px-2 text-center")}>{title}</h1>}
       <span />
     </header>
   );

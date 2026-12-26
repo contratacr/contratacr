@@ -23,7 +23,7 @@ const followUp = {
   contacted_at: new Date().toISOString(),
 };
 
-test("contact follow-up is readable and dismissible without blocking the page", async ({ page }) => {
+test("contact follow-up is readable and a window the person closes by deciding", async ({ page }) => {
   let action = "";
   await page.route("**/api/contact/follow-up", async (route) => {
     if (route.request().method() === "GET") {
@@ -44,6 +44,10 @@ test("contact follow-up is readable and dismissible without blocking the page", 
   await expect(dialog.getByRole("button", { name: "Pregúnteme después" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "No lo contraté" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "No me respondió" })).toBeVisible();
+
+  // A tap outside does not answer for the person.
+  await page.mouse.click(8, 200);
+  await expect(dialog).toBeVisible();
 
   const box = await dialog.boundingBox();
   const viewport = page.viewportSize();
@@ -258,4 +262,21 @@ test("la reseña sin cuenta exige la cookie del contacto", async ({ page }) => {
     return res.status;
   });
   expect(conCookieAjena).toBe(401);
+});
+
+test('back means "later" and stays on the page', async ({ page }) => {
+  const actions: string[] = [];
+  await page.route("**/api/contact/follow-up", async (route) => {
+    if (route.request().method() === "GET") { await route.fulfill({ json: { followUp, pendingCount: 1, authenticated: false } }); return; }
+    actions.push(String((route.request().postDataJSON() as { action?: string }).action ?? ""));
+    await route.fulfill({ json: { ok: true } });
+  });
+  await marcarContactoPrevio(page, test.info());
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "Seguimiento del servicio" });
+  await expect(dialog).toBeVisible(ESPERA);
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  expect(new URL(page.url()).pathname).toBe("/");
+  await expect.poll(() => actions).toEqual(["not_now"]);
 });

@@ -45,7 +45,7 @@ import {PlacePhotoUpload} from '@/components/directory/place-photo-upload';
 import type {PhotoCategory} from '@/lib/directory/place-photos';
 import {menuSectionOf} from '@/lib/directory/place-menu-link';
 import {nextAttrQuestion,type AttrState} from '@/lib/directory/place-questions';
-import {businessPlaces} from '@/lib/directory/business-access';
+import {shownPlaces} from '@/lib/directory/business-access';
 import type {OrderLink,PlaceBrand,PlaceEvent,PublicBrand,ReservationConfig} from '@/lib/directory/place-features';
 import {LoadFailed} from '@/components/error/load-failed';
 import {tarjetaSocial} from '@/lib/seo/imagen-social';
@@ -60,6 +60,12 @@ import {PlaceMessageBox} from '@/components/directory/place-message-box';
 import {PlaceCheckin} from '@/components/directory/place-checkin';
 import {PlaceOffers,type PublicOffer} from '@/components/directory/place-offers';
 import {reviewReactionCounts} from '@/lib/directory/review-reactions';
+import {areaRead,readArea} from '@/lib/data-d1';
+import {readReviews,reviewStarsFromCopy} from '@/lib/directory/d1/reviews';
+import {placeParts,type PlaceParts} from '@/lib/directory/d1/place';
+import {readBusiness} from '@/lib/directory/d1/business';
+import {readPrices} from '@/lib/directory/d1/prices';
+import {listingsOfPlaceFromCopy} from '@/lib/directory/d1/listings';
 import { hasAuthCookie } from '@/lib/session/cookie';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
@@ -77,7 +83,7 @@ export const dynamic='force-dynamic';
 // under each review (its managers, or an admin/manager of its Pro team working in the owner's company) and «report
 // review» for everyone else.
 async function replyTargets(db:ReturnType<typeof createAdminClient>,userId:string,slug:string):Promise<ReplyTarget[]|null>{
- const own=await db.rpc('dir_review_reply_targets',{p_actor:userId,p_slug:slug});
+ const own=await readReviews(db).rpc('dir_review_reply_targets',{p_actor:userId,p_slug:slug});
  if(!own.error&&own.data)return own.data as ReplyTarget[];
  // The Pro team path (a member of the owner's Pro workspace) exists only while Pro is on (PRO_ENABLED).
  if(!PRO_PUBLIC_ENABLED)return null;
@@ -87,19 +93,21 @@ async function replyTargets(db:ReturnType<typeof createAdminClient>,userId:strin
  if(role.error||!role.data)return null;
  const allowed=await db.rpc('pro_role_allows',{p_role:role.data,p_capability:'listing.publish'});
  if(allowed.error||allowed.data!==true)return null;
- const team=await db.rpc('dir_review_reply_targets',{p_actor:owner,p_slug:slug});
+ const team=await readReviews(db).rpc('dir_review_reply_targets',{p_actor:owner,p_slug:slug});
  return team.error?null:team.data as ReplyTarget[]|null;
 }
 /** 5→1 distribution of the published reviews (index 0 = 1 star): five head-only counts, half stars rounded up from .5. */
 async function reviewDistribution(db:ReturnType<typeof createAdminClient>,placeId:string):Promise<number[]|null>{
+ const copied=await reviewStarsFromCopy(placeId);if(copied)return copied;
  const bands:[number,number][]=[[0,1.5],[1.5,2.5],[2.5,3.5],[3.5,4.5],[4.5,6]];
  const counts=await Promise.all(bands.map(([lo,hi])=>db.from('dir_reviews').select('id',{count:'exact',head:true}).eq('place_id',placeId).eq('moderation_status','published').gte('rating',lo).lt('rating',hi)));
  return counts.some(c=>c.error)?null:counts.map(c=>c.count??0);
 }
 /** 547: per approved uploaded photo URL, what it shows and who added it: «Foto de <nombre>» with the same profile name the
  *  person's reviews show; «Foto del negocio» for the owner's. Uploader ids never leave the server. */
-async function placePhotoMeta(db:ReturnType<typeof createAdminClient>,placeId:string){
- const rows=await db.from('dir_place_media').select('url,category,origin,uploader_id').eq('place_id',placeId).eq('kind','photo').eq('status','active').neq('origin','seed').limit(200);
+type PhotoRow={url:string;category:string|null;origin:string;uploader_id:string|null};
+async function placePhotoMeta(db:ReturnType<typeof createAdminClient>,placeId:string,copied?:PhotoRow[]|null){
+ const rows=copied?{data:copied,error:null}:await db.from('dir_place_media').select('url,category,origin,uploader_id').eq('place_id',placeId).eq('kind','photo').eq('status','active').neq('origin','seed').limit(200);
  if(rows.error||!rows.data?.length)return undefined;
  const ids=[...new Set(rows.data.filter(r=>r.origin==='user'&&r.uploader_id).map(r=>r.uploader_id as string))];
  const names=ids.length?await db.from('profiles').select('id,full_name').in('id',ids):null;
@@ -146,8 +154,8 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  // unclaimed ones only with a phone, opening hours or a website. Permanently closed places stay out of the index.
  const index=place.status==='published'&&placeIndexable({verificationLevel:place.verificationLevel,hasPhone:!!place.phone,hasHours:place.hours.length>0,hasWebsite:!!place.website});
  return {title:`${place.name} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),
-  // The brand card, not a photo of the place: collected photos need their credit, and a share card cannot show it.
-  ...tarjetaSocial(locale,place.name,description),robots:{index,follow:index}};
+  // Its own image (opengraph-image.tsx next to this file): the name and the photo, with the credit written on it.
+  ...tarjetaSocial(locale,place.name,description,path),robots:{index,follow:index}};
 }
 export default async function PlaceRoute({params}:{params:Promise<{locale:string;slug:string}>}){
  if(!DIR_ENABLED)notFound();
@@ -162,31 +170,42 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  // Carga inmediata (2026-11-29): the reviews are read with their «Útil» counts and the visitor's votes (dir_place_reviews_sorted).
  const viewer=createClient().then(safeGetUser);
  const copy=await copyOf(slug),live=copy?.live;
+ // The reviews have a copy of their own (docs/infra/resenas-d1.md; off by default, and then this is `db`).
+ const rdb=readReviews(db);
+ // So do the hours and details of the business (docs/infra/negocio-d1.md); its main data goes through publicRpc in `load`.
+ const bdb=readBusiness(db);
+ // The other blocks have one too (docs/infra/ficha-d1.md; off by default, and then `parts` is null): one question for all of them. What
+ // the public copy already answered is not asked again. That one is only for visitors without a session, because it can be behind.
+ const parts:Promise<Partial<PlaceParts>|null>|null=copy?(live!.photoMeta||live!.reservation||live!.menu?placeParts(slug,['claim','photos','reservation','menu']):null)
+  :placeParts(slug,['claim','messages','photos','events','order','about','offers','reservation','menu']);
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+ const block=(name:keyof PlaceParts,ask:()=>PromiseLike<any>):Promise<{data:any;error:unknown}>=>parts?parts.then(p=>p?{data:p[name],error:null}:ask()):start(ask());
  // The internal id is only read when a block below still needs it.
  const claimP:PromiseLike<{data:{id?:string;claim_status:string}|null}>=copy&&!live!.photoMeta&&!live!.reviews?have({claim_status:copy.unclaimed?'unclaimed':copy.claimed?'claimed':'other'})
-  :start(db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle());
- const pricesP=copy&&!live!.prices?have(null):start(db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}));
+  :copy&&!live!.photoMeta&&areaRead('resenas')?start(readArea('resenas',db).from('dir_places').select('id').eq('slug',slug).maybeSingle()).then(r=>({data:r.data&&{id:r.data.id as string,claim_status:copy.unclaimed?'unclaimed':copy.claimed?'claimed':'other'}}))
+  :block('claim',()=>db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle());
+ const pricesP=copy&&!live!.prices?have(null):start(readPrices(db).rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}));
  // A database without migration 604 (or a failing call) falls back to the plain public list, so reviews never vanish.
- const reviewsP=copy&&!live!.reviews?have({summary:copy.place.rating,sort:'recientes',canVote:false,items:[],nextCursor:null}):viewer.then(async u=>{const sorted=await db.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
+ const reviewsP=copy&&!live!.reviews?have({summary:copy.place.rating,sort:'recientes',canVote:false,items:[],nextCursor:null}):viewer.then(async u=>{const sorted=await rdb.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
   return sorted.error?db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}):sorted;});
- const eventsP=copy?have(copy.events):start(db.rpc('dir_place_events_public',{p_slug:slug}));
- const orderP=copy?have(copy.order):start(db.rpc('dir_order_link_public',{p_slug:slug}));
+ const eventsP=copy?have(copy.events):block('events',()=>db.rpc('dir_place_events_public',{p_slug:slug}));
+ const orderP=copy?have(copy.order):block('order',()=>db.rpc('dir_order_link_public',{p_slug:slug}));
  const brandP=copy&&!live!.brand?have(null):publicRpc<PlaceBrand>('dir_place_brand_public',{p_slug:slug},BRAND_CACHE);
  // The visitor's own review (one per person and place): the form edits it instead of asking for a new one.
- const ownReviewP=viewer.then(async u=>{if(!u)return null;const mine=await db.rpc('dir_review_mine',{p_actor:u.id,p_slug:slug});
+ const ownReviewP=viewer.then(async u=>{if(!u)return null;const mine=await rdb.rpc('dir_review_mine',{p_actor:u.id,p_slug:slug});
   const own=mine.error?null:mine.data as {rating:number|string;comment:string|null}|null;return own?{rating:Number(own.rating),comment:own.comment??''}:null;});
  // 581: the owner's «Sobre el negocio»; 600: active offers of the business.
- const aboutP=copy?have(copy.about):start(db.rpc('dir_place_about_public',{p_slug:slug}));
- const offersP=copy?have(copy.offers):start(db.rpc('dir_place_offers_public',{p_slug:slug}));
+ const aboutP=copy?have(copy.about):block('about',()=>db.rpc('dir_place_about_public',{p_slug:slug}));
+ const offersP=copy?have(copy.offers):block('offers',()=>db.rpc('dir_place_offers_public',{p_slug:slug}));
  const manageReadP=viewer.then(u=>u?replyTargets(db,u.id,slug):null);
- const businessP=viewer.then(u=>u?businessPlaces(db,u.id):[] as {slug:string}[]);
+ const businessP=viewer.then(u=>u?shownPlaces(db,u.id):[] as {slug:string}[]);
  const placeIdP=claimP.then(c=>c.data?.id as string|undefined);
- const photoMetaP=copy&&!live!.photoMeta?Promise.resolve(copy.photoMeta??undefined):placeIdP.then(id=>id?placePhotoMeta(db,id):undefined);
+ const photoMetaP=copy&&!live!.photoMeta?Promise.resolve(copy.photoMeta??undefined):placeIdP.then(async id=>id?placePhotoMeta(db,id,(await parts)?.photos):undefined);
  const reviewDataP=reviewsP.then(r=>r.data&&!r.error?r.data as PublicPlaceReviews:null);
  const distributionP=Promise.all([reviewDataP,placeIdP]).then(([r,id])=>r&&r.summary.count>0&&id?reviewDistribution(db,id):null);
  // 720 (2026-12-09): «Gracias / Me encanta / Uy» counts of the listed reviews and this visitor's own; null (hidden) while
  // the migration is not applied or the read fails.
- const reactionsP=Promise.all([reviewDataP,viewer]).then(([r,u])=>r&&r.items.length?reviewReactionCounts(db,'place',r.items.map(x=>x.id),u?.id??null):null);
+ const reactionsP=Promise.all([reviewDataP,viewer]).then(([r,u])=>r&&r.items.length?reviewReactionCounts(rdb,'place',r.items.map(x=>x.id),u?.id??null):null);
  const brandFullP=brandP.then(b=>{const pb=b.error?null:b.data as PlaceBrand|null;return pb&&pb.branches>1?publicRpc<PublicBrand>('dir_brand_public',{p_slug:pb.slug},BRAND_CACHE):null;});
  // Nothing above waits for the place; it is read now, together with them.
  const place=await load(slug);if(!place)notFound();
@@ -195,16 +214,16 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const listingView=!DIRECTORY_LISTINGS_ENABLED?null:vertical==='vehicle_dealer'?'public_vehicle_listings':vertical==='real_estate'?'public_property_listings':null;
  const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes,manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,reactions,ownReview]=await Promise.all([
   claimP,pricesP,reviewsP,
-  (vertical==='restaurant'||vertical==='cafe_bar')&&(!copy||live!.menu)?start(db.rpc('dir_place_menu_public',{p_slug:slug})):Promise.resolve(null),
-  listingView?start(db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6)):Promise.resolve(null),
+  (vertical==='restaurant'||vertical==='cafe_bar')&&(!copy||live!.menu)?block('menu',()=>db.rpc('dir_place_menu_public',{p_slug:slug})):Promise.resolve(null),
+  listingView?start(listingsOfPlaceFromCopy(vertical==='vehicle_dealer'?'vehiculos':'inmuebles',slug,6).then(async c=>c??await db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6))):Promise.resolve(null),
   viewer,
-  copy?have(copy.hoursSource):place.hours.length?start(db.rpc('dir_place_hours_source',{p_slug:slug})):Promise.resolve(null),
+  copy?have(copy.hoursSource):place.hours.length?start(bdb.rpc('dir_place_hours_source',{p_slug:slug})):Promise.resolve(null),
   eventsP,orderP,brandP,
-  (RESERVATION_VERTICALS as readonly string[]).includes(vertical)&&(!copy||live!.reservation)?start(db.rpc('dir_reservation_public_config',{p_slug:slug})):Promise.resolve(null),
+  (RESERVATION_VERTICALS as readonly string[]).includes(vertical)&&(!copy||live!.reservation)?block('reservation',()=>db.rpc('dir_reservation_public_config',{p_slug:slug})):Promise.resolve(null),
   aboutP,offersP,manageReadP,businessP,photoMetaP,
-  copy?have(copy.attributes):place.status==='published'?viewer.then(u=>db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:u?.id??null})):Promise.resolve(null),
+  copy?have(copy.attributes):place.status==='published'?viewer.then(u=>bdb.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:u?.id??null})):Promise.resolve(null),
   place.media.some(m=>m.kind==='photo')?Promise.resolve(null):placeIdP.then(id=>id?placeStreetViews([id],db):null),
-  copy?have(copy.messages):place.status==='published'?claimP.then(c=>c.data?.claim_status==='claimed'&&c.data.id?db.rpc('dir_place_messaging_ok',{p_place:c.data.id as string}):null):Promise.resolve(null),
+  copy?have(copy.messages):place.status==='published'?claimP.then(c=>c.data?.claim_status==='claimed'&&c.data.id?block('messages',()=>db.rpc('dir_place_messaging_ok',{p_place:c.data!.id as string})):null):Promise.resolve(null),
   distributionP,brandFullP,reactionsP,ownReviewP,
  ]);
  const upcoming=events.error?[]:(events.data as PlaceEvent[]|null)??[];
@@ -265,7 +284,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    ...streetViewSlot,
    ownerAbout:aboutText?<section aria-labelledby="place-owner-about" data-place-owner-about className="space-y-2">
      <h2 id="place-owner-about" className={BIZ.h2}>{en?'About the business':'Sobre el negocio'}</h2>
-     <p className="max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155] [overflow-wrap:anywhere]">{readableText(aboutText)}</p>
+     <p className="ccr-justificado max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155] [overflow-wrap:anywhere]">{readableText(aboutText)}</p>
      <p className="text-xs text-[#68778d]">{en?'Written by the business.':'Escrito por el negocio.'}</p></section>:null,
    offers:published&&offersRes&&!offersRes.error&&Array.isArray(offersRes.data)&&offersRes.data.length?<PlaceOffers offers={offersRes.data as PublicOffer[]} locale={locale}/>:null,
    // Check-in only where it gives something (owner 2026-12-10, «¿se necesita?»): a place with an offer «al hacer check-in».

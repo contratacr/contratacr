@@ -1,0 +1,20 @@
+// Push queue Worker (docs/infra/push-do.md): only the ColaDePush Durable Object, no crons, no public URL. Its one secret is
+// PUSH_WORKER_SECRET, with which it asks the site (SITIO) to send. The names below are the test ones; for production
+// scripts/cloudflare/push-binding.mjs changes them in the runner's copy.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contratacr-push-preview",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "cloudflare-worker-push.js",
+  "compatibility_date": "2026-07-29",
+  "services": [{ "binding": "SITIO", "service": "contratacr-preview" }],
+  "vars": { "SITIO_URL": "https://sitio.invalid" },
+  "durable_objects": {
+    "bindings": [{ "name": "PUSH_COLA", "class_name": "ColaDePush" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ColaDePush"] }],
+  "observability": {
+    "enabled": false
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSiteFeatures } from "@/components/site-features";
+import { esLaPantallaDelAsistente } from "@/lib/asistente/eventos";
 
 /**
  * Instant answer to a tap on any internal link (owner 2026-12-10: «muy lento clickear la categoría y que reaccione»).
@@ -60,6 +61,8 @@ export function TapFeedback() {
       // Only another screen of this site: not a phone/WhatsApp link, not an anchor or the same page.
       if (to.origin !== window.location.origin || to.pathname.startsWith("/api/")) return;
       if (to.pathname + to.search === window.location.pathname + window.location.search) return;
+      // On a computer a link to the assistant opens its window here (asistente/lanzador.tsx): nothing travels.
+      if (esLaPantallaDelAsistente(to.pathname) && window.matchMedia("(min-width: 1024px)").matches) return;
       stop();
       const from = window.location.href;
       const started = Date.now();

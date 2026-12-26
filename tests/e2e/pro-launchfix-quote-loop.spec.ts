@@ -4,7 +4,8 @@ import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,esperarElegido} from './helpers';
+import {rowButton} from './pro-quote-row-phone';
 import {ownerFixture,local,login,headersFor,origin} from './pro-round2-fixture';
 import {proMoney} from '../../src/lib/pro/money';
 import {estimateInput,json as estimateJson,post as estimatePost} from './pro-private-estimate-publications-fixture';
@@ -45,7 +46,7 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
   const owner=page.locator('[data-estimate-publications]');
   await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
   let share=owner.locator('[data-estimate-share-form]');
-  await expect(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true})).toHaveValue('manual',{timeout:60000});
+  await esperarElegido(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual',{timeout:60000});
   await expect(share.locator('[data-estimate-share-issuer-incomplete]')).toBeVisible();
   await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(client.account.email);
   await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
@@ -70,10 +71,10 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
 
   // B2: share again from the draft, straight to the linked account (offered first, no code).
   await page.reload();
-  await row.getByRole('button',{name:en?'View draft':'Ver borrador',exact:true}).click({timeout:90000});
+  await (await rowButton(row,en?'View draft':'Ver borrador')).click({timeout:90000});
   await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
   share=owner.locator('[data-estimate-share-form]');
-  await expect(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true})).toHaveValue(requestId,{timeout:60000});
+  await esperarElegido(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),requestId,{timeout:60000});
   await expect(share.locator('[data-estimate-share-linked]')).toContainText(en?'No code is needed.':'No hace falta código.');
   await expectNoHorizontalOverflow(page);await share.scrollIntoViewIfNeeded();await shot(page,`lf-b2-share-linked-${language}`,project);
   await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();

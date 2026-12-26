@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { writeArea } from "@/lib/data-d1";
 
 /**
  * Attach the GUEST tickets (no owner) written from this exact email to the account.
@@ -12,7 +13,7 @@ export async function claimGuestTicketsByEmail(db: SupabaseClient, userId: strin
   const { data } = await db.from("support_tickets").select("id, email").is("user_id", null).ilike("email", patronDeCorreoExacto(correo));
   const ids = ((data ?? []) as { id: string; email: string | null }[]).filter((fila) => mismoCorreo(fila.email, correo)).map((fila) => fila.id);
   if (!ids.length) return;
-  await db.from("support_tickets").update({ user_id: userId }).is("user_id", null).in("id", ids);
+  await writeArea("soporte", () => db.from("support_tickets").update({ user_id: userId }).is("user_id", null).in("id", ids));
 }
 
 /** ILIKE pattern where the wildcards that can be part of an address stay literal. */

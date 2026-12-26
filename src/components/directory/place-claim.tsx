@@ -32,6 +32,8 @@ const REASONS:Record<string,[string,string]>={
  place_already_claimed:['Este negocio ya tiene responsable.','This business already has a manager.'],
  claim_cap:['Alcanzó el máximo de reclamos por hoy. Intente mañana.','You reached the daily limit of claims. Please try tomorrow.'],
  claim_send_cap:['Ya se enviaron todos los códigos permitidos para este reclamo.','All allowed codes for this claim were already sent.'],
+ code_expired:['El código venció. Pida otro.','The code expired. Ask for another one.'],
+ claim_no_code_sent:['Pida primero un código.','Ask for a code first.'],
  claim_code_cooldown:['Espere un minuto antes de pedir otro código.','Please wait a minute before asking for another code.'],
  code_format:['Escriba los 6 dígitos del código.','Please type the 6 digits of the code.'],
  wrong_code:['El código no coincide.','The code does not match.'],
@@ -46,9 +48,9 @@ const secondary=`inline-flex min-h-11 items-center justify-center rounded-full b
 const field='min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-[#162543]';
 const card='space-y-2 rounded-xl border border-slate-200 bg-white p-3';
 
-export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:null,sms:false},vertical,proEnabled=false}:{slug:string;locale:string;choices?:ClaimChoices;vertical:string;proEnabled?:boolean}){
+export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:null,sms:false},vertical,proEnabled=false,pending=null}:{slug:string;locale:string;choices?:ClaimChoices;vertical:string;proEnabled?:boolean;/** The claim this person already opened and that waits for its code: it goes on from there. */pending?:{claimId:string;method:Method}|null}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,msg=(r:string)=>(REASONS[r]??REASONS.unavailable)![en?1:0];
- const [step,setStep]=useState<Step>({kind:'idle'}),[error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false);
+ const [step,setStep]=useState<Step>(pending?{kind:'code',...pending,masked:''}:{kind:'idle'}),[error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false);
  // One claim id per method attempt, created on first use in the browser and kept across retries of that method.
  const ids=useRef<Partial<Record<Method,{claimId:string;openAction:string}>>>({}),codeRef=useRef<HTMLInputElement>(null),emailRef=useRef<HTMLInputElement>(null);
  // data-ready marks the block as interactive (true only after hydration).
@@ -64,6 +66,8 @@ export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:nu
  const sendCode=async(claimId:string,method:Method)=>{
   const s=await post(`/api/reclamos/${claimId}/codigo`,{actionId:crypto.randomUUID()});
   if(s.status!==200){setError(msg(String(s.data.reason??'unavailable')));return;}
+  // It ran out of days: the place is free again and the page starts over.
+  if(s.data.status!=='code_sent'){window.location.reload();return;}
   setStep({kind:'code',claimId,method,masked:String(s.data.destinationMasked??''),devCode:s.data.devCode as string|undefined,testMailbox:s.data.testMailbox as string|undefined});
  };
  const start=async(method:Method,extra:Record<string,unknown>={})=>{
@@ -85,6 +89,8 @@ export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:nu
    const v=await post(`/api/reclamos/${claimId}/verificar`,{actionId:crypto.randomUUID(),code:codeRef.current?.value??''});
    if(v.status!==200){setError(msg(String(v.data.reason??'unavailable')));return;}
    if(v.data.verified===true){setStep({kind:'done'});return;}
+   if(v.data.status==='expired'){window.location.reload();return;}
+   if(v.data.reason==='code_expired'){setError(msg('code_expired'));return;}
    setError(`${msg('wrong_code')} ${t('Intentos restantes: ','Attempts left: ')}${String(v.data.attemptsLeft??0)}`);
   }catch{setError(msg('unavailable'));}finally{setBusy(false);}
  };
@@ -109,8 +115,9 @@ export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:nu
     {step.kind==='idle'&&<p className="text-sm text-slate-700">{t('Reclamar y verificar su negocio es gratis.','Claiming and verifying your business is free.')}</p>}
     {step.kind==='code'
       ?<form className="space-y-3" onSubmit={e=>{e.preventDefault();void verify(step.claimId);}}>
-        <p data-claim-sent-to={step.masked}>{step.method==='phone_listed'?t('Enviamos un código al teléfono ','We sent a code to the phone '):t('Enviamos un código al correo ','We sent a code to the email ')}<span className="font-semibold">{step.masked}</span>.
+        {step.masked?<p data-claim-sent-to={step.masked}>{step.method==='phone_listed'?t('Enviamos un código al teléfono ','We sent a code to the phone '):t('Enviamos un código al correo ','We sent a code to the email ')}<span className="font-semibold">{step.masked}</span>.
          {step.method!=='phone_listed'&&<> {t('Revise también la carpeta de correo no deseado. El código vence en 10 minutos.','Please also check the spam folder. The code expires in 10 minutes.')}</>}</p>
+         :<p data-claim-resumed>{t('Su reclamo está empezado. Pida otro código, porque cada uno vence en 10 minutos, y escríbalo aquí.','Your claim is already started. Ask for another code, because each one expires in 10 minutes, and enter it here.')}</p>}
         {step.devCode&&<p className="rounded-xl border border-dashed border-slate-400 p-2 text-sm" data-claim-dev-code={step.devCode}>{t('Prueba local (sin envío real): el código es ','Local test (nothing is sent): the code is ')}<span className="font-mono">{step.devCode}</span></p>}
         {step.testMailbox&&<p className="rounded-xl border border-dashed border-slate-400 p-2 text-sm" data-claim-test-mailbox>{t('Prueba local: no se envía ningún correo real. ','Local test: no real email is sent. ')}
          <a className={`font-semibold underline ${ring}`} href={step.testMailbox} target="_blank" rel="noreferrer">{t('Abrir el buzón de prueba','Open the test mailbox')}</a></p>}

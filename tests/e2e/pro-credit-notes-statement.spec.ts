@@ -68,8 +68,8 @@ for(const language of ['es','en'] as const)test(`Credit notes reduce the custome
 
   // UI: the payment overview keeps the note apart from received money.
   await gotoOK(page,`/${language}/dashboard/profesional?tab=pro_payments`);
-  const totals=page.locator('details').filter({has:page.getByText(en?'View totals':'Ver totales',{exact:true})}).first();await expect(totals).toBeVisible({timeout:60000});
-  await totals.locator(':scope > summary').click();const notesLine=totals.locator('[data-overview-credit-notes]');await expect(notesLine).toContainText(money(150000,en));await expect(notesLine).toContainText(en?'they are not money received':'no son dinero recibido');
+  const totals=page.locator('[data-plegable]').filter({has:page.getByText(en?'View totals':'Ver totales',{exact:true})}).first();await expect(totals).toBeVisible({timeout:60000});
+  await totals.locator(':scope > button').click();const notesLine=totals.locator('[data-overview-credit-notes]');await expect(notesLine).toContainText(money(150000,en));await expect(notesLine).toContainText(en?'they are not money received':'no son dinero recibido');
   await expectNoHorizontalOverflow(page);await notesLine.scrollIntoViewIfNeeded();await page.screenshot({path:shot('overview-credit-notes')});
 
   // Reversal: the original line is kept (reversed) and a reversal line restores the balance.

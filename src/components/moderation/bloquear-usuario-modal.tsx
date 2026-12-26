@@ -1,5 +1,6 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useState } from "react";
 import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
@@ -59,7 +60,7 @@ export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, 
     // Tarjeta centrada y flotante (6-oct-2026): un diálogo corto —texto y dos
     // botones— se lee mejor en el centro que como hoja pegada abajo; la hoja
     // queda para formularios con teclado y listas de acciones.
-    <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4" onClick={onClose}><CandadoDeFondo />
       <div className="app-centered-modal relative max-h-[calc(var(--app-visual-viewport-height)-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="bloquear-titulo">
         <div className="flex items-center justify-between border-b border-[#e5e7eb] px-6 pb-4 pt-6">
           <div className="flex items-center gap-2.5">
