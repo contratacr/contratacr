@@ -4,6 +4,29 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi negocio, revisión por herramienta: proyecto, dinero, horas, proveedores y archivos (2026-12-26, solo cuentas de administración)
+
+- [ ] Recorrido completo en teléfono, modo sencillo: solicitud, cliente, cotización, aceptación anotada, fecha, tarea, horas, "Marcar como terminado", "Crear factura", "Registrar pago". La página del proyecto dice siempre un solo "Siguiente paso" con un botón, y termina en "Pagado".
+- [ ] Al marcar terminado, la etiqueta de arriba cambia a "Finalizada" sin recargar. "Crear factura" abre el borrador ahí mismo.
+- [ ] Cita: al elegir "Empieza", "Termina" queda una hora después; si ya tenía hora, no cambia. El mismo día se escribe una vez ("28 dic 2026, 8:00 a. m. – 4:00 p. m.").
+- [ ] Tareas: "Nueva tarea" con un solo proyecto abre el formulario directo; con varios, al elegir el proyecto. Al guardar no se ve "No hay tareas" mientras recarga.
+- [ ] Horas: pestañas "Por semana" y "Todas las horas". En el proyecto (modo sencillo) los datos opcionales están en una fila cerrada; en el modo completo siguen a la vista.
+- [ ] Estadísticas: reporte y período en dos listas; el dinero primero. Un proyecto sin monto dice "Falta el monto acordado", no una raya. A 320 px los montos no se parten.
+- [ ] Proveedores: tarjetas en teléfono y computadora (la tabla no cabía junto al menú y los botones tapaban los montos).
+- [ ] Gastos: fechas, medio de pago e IVA con los controles de la app. Leer una factura con la cámara los llena igual que antes.
+- [ ] Archivos: en teléfono "Subir archivo" y "Subir varios"; la zona de arrastrar solo sale en computadora. En los archivos del proyecto, orden, tipo y fechas están en el botón de filtros.
+- [ ] Preparar visitas: "Tiempo entre visitas" y "Con cuánto tiempo deben pedir la cita". Guardar, recargar y ver que queda.
+- [ ] Pagos: "Por asignar" y "Asignados". Las fechas están en el botón de filtros, que muestra cuántos hay puestos.
+- [ ] Facturación y Avisos: los títulos con fecha dicen "vence 21 dic 2026", no "2026-12-21".
+- [ ] Ayuda: los temas son una lista; buscar "cobro" y abrir una guía.
+- [ ] Plantillas: cada mensaje de WhatsApp es una fila cerrada; se abre, se cambia y se guarda con "Guardar mensajes y estados". "Volver al mensaje original" lo restablece.
+- [ ] Documentos con su marca: "Diseño, logo y papel", "Datos que se muestran" y "Condiciones y notas" son filas cerradas; la vista previa cambia al tocar cada opción.
+- [ ] Costos y pagos (modo sencillo): a la vista el saldo y "Registrar abono"; lo demás en dos filas cerradas. En el modo completo siguen todos los botones.
+- [ ] Equipo: quien ya aceptó la invitación sale solo en "Integrantes"; en "Invitaciones" quedan las pendientes, canceladas y vencidas.
+- [ ] Estadísticas: si se cobró más de lo facturado, "Cobrado" explica que incluye pagos que aún no están en una factura.
+- [ ] Archivos: sin nada marcado solo sale "Seleccionar los de esta lista"; al marcar un archivo aparecen las acciones.
+- [ ] A 320 px, "Documentos con su marca" no queda encima de la flecha de volver.
+
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
 
 - [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.

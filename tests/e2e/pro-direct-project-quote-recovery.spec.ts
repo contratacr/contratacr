@@ -12,11 +12,11 @@ import {expectNoHorizontalOverflow,onAppPageError,esperarElegido} from './helper
 // assertions were deleted, not faked. Recovery of the current Pro quote (private estimate) writes is covered by
 // pro-private-estimates-journey.spec.ts. «Preparar cotización» on a marketplace project (/proyectos/<id>) keeps its own
 // coverage in pro-project-journey.spec.ts.
-// What remains here: the old direct entry (Pro space tab=quotes&nueva=1&cliente=…) opens «Nueva cotización privada» for the
+// What remains here: the old direct entry (Pro space tab=quotes&nueva=1&cliente=…) opens «Nueva cotización» for the
 // same customer, saving creates one private estimate, and nothing reaches the retired writers.
 const labels={
- es:{dialog:'Nueva cotización privada',customer:'Cliente',title:'Servicio o título',description:'Descripción',price:'Precio unitario',save:'Guardar borrador'},
- en:{dialog:'New private quote',customer:'Customer',title:'Service or title',description:'Description',price:'Unit price',save:'Save draft'},
+ es:{dialog:'Nueva cotización',customer:'Cliente',title:'Servicio o título',description:'Descripción',price:'Precio unitario',save:'Guardar borrador'},
+ en:{dialog:'New quote',customer:'Customer',title:'Service or title',description:'Description',price:'Unit price',save:'Save draft'},
 };
 
 for(const language of ['es','en'] as const)test(`Direct Pro quote entry opens the private estimate editor for the same customer [${language}]`,async({page,baseURL},info)=>{

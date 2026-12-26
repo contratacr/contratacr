@@ -23,30 +23,10 @@
   [data-independent-pro] { background: #fff; }
   /* Mi panel renders the same sections inside [data-pro-panel]: same phone layout, but it keeps the site header and bottom bar. */
 
-  /* ── Lists: one flat row per record, thin divider, no boxes inside boxes ── */
+  /* ── Lists ── */
   /* A record card ([data-pro-record-card]) is no longer flattened here: it is the record row of the visual contract
-     (components/pro/record-card.tsx), the same card at every width, as the lists of Mi panel. */
-  :is([data-independent-pro],[data-pro-panel]) [data-sales-estimate] {
-    position: relative;
-    margin: 0;
-    border-width: 0 0 1px;
-    border-style: solid;
-    border-color: #e8edf3;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    padding-left: 0;
-    padding-right: 0;
-  }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> [data-sales-estimate]) { row-gap: 0; }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> [data-sales-estimate]) > [data-sales-estimate] { margin-top: 0; margin-bottom: 0; }
-  /* The grey band that separates the list from what is above it (search, filters, totals). */
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > [data-sales-estimate]:first-child,
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not([data-sales-estimate]) + [data-sales-estimate] { margin-top: 0.75rem; }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > [data-sales-estimate]:first-child::before,
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not([data-sales-estimate]) + [data-sales-estimate]::before {
-    content: ""; position: absolute; left: -1rem; right: -1rem; top: -0.5rem; height: 8px; background: #f2f4f7;
-  }
+     (components/pro/record-card.tsx), the same card at every width, as the lists of Mi panel. Cotizaciones too: its
+     flat-row rules (divider and grey band) drew stray lines between the cards. */
   /* Trabajos and Tareas (visual contract, 2026-12-26): the record row is a card with its icon circle and ONE «…», not a
      flat row. The card is drawn by its section; here is what the folded row needs on a phone. */
   :is([data-independent-pro],[data-pro-panel]) :is([data-project-card],[data-task-center-item])[data-pro-row] { padding: 0.875rem 1rem 0.875rem 4.25rem; }
@@ -80,8 +60,6 @@
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] h3 { font-size: 15px; }
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] :is([data-task-row-job], [data-task-row-info]) { padding-left: 1.75rem; color: #52627a; font-size: 13px; }
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] [data-task-row-job] > p:first-child { font-weight: 500; }
-  :is([data-independent-pro],[data-pro-panel]) [data-sales-estimate] [data-quote-row-head] { column-gap: 0.75rem; row-gap: 0; }
-  :is([data-independent-pro],[data-pro-panel]) [data-sales-estimate] [data-quote-row-head] > p { font-weight: 700; }
 
   /* ── A project: its main sections as plain rows; the rest behind «Todas las secciones». ── */
   [data-job-workspace-nav][data-compact] { gap: 0; }

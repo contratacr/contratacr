@@ -113,6 +113,8 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await dialog.getByRole('button',{name:tr('Guardar proveedor','Save supplier'),exact:true}).click();await expect(dialog).toHaveCount(0);
   await expect(page.locator('[data-company-vendors]').getByRole('status')).toContainText('Pinturas del Valle');
   const row=page.locator('[data-company-vendor]').filter({visible:true}).filter({hasText:'Pinturas del Valle'});await expect(row).toHaveCount(1);
+  // The computer's table shows its actions; the card keeps them in its «…».
+  const rowAction=async(item:string,button:string)=>{if((page.viewportSize()?.width??1366)>=1280){await row.getByRole('button',{name:button,exact:true}).click();return;}await row.getByRole('button',{name:tr('Opciones de Pinturas del Valle','Options for Pinturas del Valle'),exact:true}).click();await page.getByRole('menuitem',{name:item,exact:true}).click();};
   await expect(row).toContainText(tr('Subcontratista','Subcontractor'));await expect(row).toContainText('Mario Solís');await expect(row).toContainText(tr('Pintura','Painting'));
   await row.getByRole('button',{name:tr('Editar Pinturas del Valle','Edit Pinturas del Valle'),exact:true}).click();
   const edit=page.getByRole('dialog',{name:tr('Editar proveedor','Edit supplier')});await expect(edit.getByLabel(tr('Nombre o razón social','Name or company name'))).toHaveValue('Pinturas del Valle');
@@ -128,11 +130,11 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await expect(edit.getByLabel(tr('Notas internas (opcional)','Internal notes (optional)'))).toHaveValue(tr('Trabaja fines de semana','Works on weekends'));
   await edit.getByText(tr('Historial de cambios','Change history'),{exact:true}).click();await expect(edit.getByText(tr('Editado','Edited'),{exact:true})).toBeVisible();await expect(edit.getByText(tr('Creado','Created'),{exact:true})).toBeVisible();
   await edit.getByRole('button',{name:tr('Cancelar','Cancel'),exact:true}).click();await expect(edit).toHaveCount(0);
-  await row.getByRole('button',{name:tr('Archivar Pinturas del Valle','Archive Pinturas del Valle'),exact:true}).click();
+  await rowAction(tr('Archivar','Archive'),tr('Archivar Pinturas del Valle','Archive Pinturas del Valle'));
   await page.getByRole('dialog').last().getByRole('button',{name:tr('Archivar','Archive'),exact:true}).click();
   await expect(page.locator('[data-company-vendors-empty]')).toBeVisible();
   await page.getByRole('button',{name:tr('Archivados (1)','Archived (1)'),exact:true}).click();await expect(row).toHaveCount(1);
-  await row.getByRole('button',{name:tr('Restaurar Pinturas del Valle','Restore Pinturas del Valle'),exact:true}).click();await expect(page.locator('[data-company-vendors-empty]')).toBeVisible();
+  await rowAction(tr('Restaurar','Restore'),tr('Restaurar Pinturas del Valle','Restore Pinturas del Valle'));await expect(page.locator('[data-company-vendors-empty]')).toBeVisible();
   await page.getByRole('button',{name:tr('Activos (1)','Active (1)'),exact:true}).click();await expect(row).toHaveCount(1);
 
   // ---- API: auth, origin, actor, validation and limits ----
@@ -224,8 +226,8 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await openHub(page,language,'proveedores');
   const roble=page.locator('[data-company-vendor]').filter({visible:true}).filter({hasText:'Ferretería Roble (Gastos)'});
   await expect(roble).toContainText(proMoney(11300,en));await expect(roble).toContainText(proMoney(3000,en));await expect(roble).toContainText(proMoney(2500,en));
-  // Desktop table: each figure stays on one line (total, then «Paid …»), never split inside the column.
-  if((page.viewportSize()?.width??1366)>=1280){const figures=roble.locator('[data-company-vendor-figures="ex"] p');await expect(figures.nth(0)).toHaveText(proMoney(2500,en));await expect(figures.nth(1)).toHaveText(tr('Pagado ','Paid ')+proMoney(1000,en));for(const index of [0,1])expect(await figures.nth(index).evaluate(node=>{const range=document.createRange();range.selectNodeContents(node);return new Set([...range.getClientRects()].map(rect=>Math.round(rect.top))).size;})).toBe(1);}
+  // One card at every width (the table did not fit beside the menu): total and paid, each on one unbroken line.
+  {const figures=roble.locator('[data-company-vendor-figures="ex"] > span');await expect(figures.nth(0)).toHaveText(proMoney(2500,en));await expect(figures.nth(1)).toHaveText(tr('pagado ','paid ')+proMoney(1000,en));for(const index of [0,1])expect(await figures.nth(index).evaluate(node=>{const range=document.createRange();range.selectNodeContents(node);return new Set([...range.getClientRects()].map(rect=>Math.round(rect.top))).size;})).toBe(1);}
   await expect(page.getByRole('button',{name:tr('Ver más proveedores','Show more suppliers'),exact:true})).toBeVisible();
   await expectNoHorizontalOverflow(page);await shot(page,info,'vendors-list-'+language);
 

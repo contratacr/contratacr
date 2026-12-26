@@ -5,6 +5,7 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {
  NOTE_BODY_MAX,crNowMinute,noteHistorySchema,noteKindIssues,noteMutationSchema,notePageSchema,noteResultSchema,
  type CallDirection,type NoteFilter,type NoteHistory,type NoteKind,type NoteMutation,type NotePage,type NoteState,type ProjectNote,
@@ -190,7 +191,7 @@ function NotesSession({accountId,workId,clientName,onStateChange}:{accountId:str
   </div>
   <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)]">
    <label className={label}>{c.search}<input type="search" placeholder={c.searchHint} value={search} maxLength={160} onChange={event=>setSearch(event.target.value)} className={field}/></label>
-   <label className={label}>{c.state}<select value={state} onChange={event=>setState(event.target.value as NoteState)} className={field}>{(['active','archived'] as NoteState[]).map(value=><option key={value} value={value}>{c.states[value]}{value==='archived'&&counts?` (${counts.archived})`:''}</option>)}</select></label>
+   <div className={label}>{c.state}<Desplegable aria-label={c.state} value={state} onChange={event=>setState(event.target.value as NoteState)}>{(['active','archived'] as NoteState[]).map(value=><option key={value} value={value}>{c.states[value]}{value==='archived'&&counts?` (${counts.archived})`:''}</option>)}</Desplegable></div>
   </div>
   {notice&&<p role="status" className="rounded-xl bg-[#eef8f4] px-3 py-2 text-sm text-[#18573a]">{notice}</p>}
   {error&&<div role="alert" className="space-y-2 rounded-xl bg-[#fdf0f0] px-3 py-2 text-sm text-[#9b2c2c]"><p>{error}</p>{uncertain&&<Button className="min-h-11" type="button" variant="secondary" disabled={saving} onClick={retrySame}>{c.retrySame}</Button>}{conflict&&<Button className="min-h-11" type="button" variant="secondary" onClick={reloadAll}>{c.reload}</Button>}</div>}

@@ -41,7 +41,7 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    {name:'edit-product',query:'tab=pro_inventory&editar=layout-product'},
    {name:'appointment',query:'tab=pro_agenda&nueva=1'},
    // 2026-12-12 (owner decision): Mi panel ?tab=quotes stays the classic section (d599503da); Pro quotes live in the
-   // Pro space, where nueva=1 opens «Nueva cotización privada» (nuevaEstimacion) with the same customer.
+   // Pro space, where nueva=1 opens «Nueva cotización» (nuevaEstimacion) with the same customer.
    {name:'quote',path:'/dashboard/pro',query:'tab=quotes&nueva=1&cliente=layout-client'},
    {name:'expense',query:'tab=pro_expenses&gastoNuevo=1'},
    {name:'supplier',query:'tab=pro_expenses&proveedor=nuevo'},
@@ -58,7 +58,7 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    else await page.goto(prefix+(form.path??'/dashboard/profesional')+'?'+form.query);
    if(form.name==='quote')await expect(page).toHaveURL(/[?&]nuevaEstimacion=[0-9a-f-]{36}/);
    if(form.name==='frequent-service'){const trigger=page.getByRole('button',{name:language==='en'?'New frequent service':'Nuevo servicio frecuente',exact:true});await expect(trigger).toBeEnabled();await trigger.focus();await trigger.press('Enter');}
-   const dialog=form.name==='quote'?page.getByRole('dialog',{name:language==='en'?'New private quote':'Nueva cotización privada',exact:true}):page.getByRole('dialog').last();
+   const dialog=form.name==='quote'?page.getByRole('dialog',{name:language==='en'?'New quote':'Nueva cotización',exact:true}):page.getByRole('dialog').last();
    if(form.name==='frequent-service')await expect(dialog.getByLabel(language==='en'?'Frequent service name':'Nombre del servicio frecuente',{exact:true})).toBeVisible();
    await expect(dialog.locator('input:not([type="hidden"]):visible').first()).toBeVisible();
    if(form.name.endsWith('client')){await expect(dialog.getByRole('combobox',{name:language==='en'?'Country':'País',exact:true})).toBeVisible();}

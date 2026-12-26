@@ -61,6 +61,7 @@ export function FileBulkBar({bulk,scope,view,all,folders,onPickFolder,onSelectAl
   if(a.confirmed)await bulk.run({action:'purge'},t('Archivos eliminados definitivamente.','Files deleted permanently.'));
  }
  const btn=(label:string,onClick:()=>void,extra?:string)=><Button type="button" variant="outline" className={extra} disabled={bulk.busy||n===0} onClick={onClick}>{label}</Button>;
+ if(n===0&&onSelectAll&&!bulk.notice&&!bulk.error&&bulk.failures.length===0)return <section data-file-bulk={scope} aria-label={t('Operaciones masivas','Bulk actions')} className="flex justify-end"><Button type="button" variant="ghost" disabled={bulk.busy||all.length===0} onClick={onSelectAll}>{t('Seleccionar los de esta lista','Select all in this list')}</Button></section>;
  return <section data-file-bulk={scope} aria-label={t('Operaciones masivas','Bulk actions')} className={card}>
   <div className="flex flex-wrap items-center justify-between gap-2">
    <p data-file-bulk-count className="font-semibold">{n===0?t('Seleccione archivos para actuar sobre varios a la vez.','Select files to act on several at once.'):t(`${count} ${noun} ${n===1?'seleccionado':'seleccionados'}`,`${count} selected`)}</p>

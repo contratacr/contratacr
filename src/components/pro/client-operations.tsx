@@ -5,6 +5,8 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {ProModal as Modal} from '@/components/pro/modal';
 import {InvoiceDraftAction} from './invoice-draft';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {useProSimpleMode} from './field-flow';
 import {PrivateEstimateAction} from './private-estimate-action';
 import {PrivateEstimateRelated} from './private-estimate-related';
 import {PaymentReceiptsWorkspace} from './payment-receipts';
@@ -100,6 +102,7 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate]);
  const work=data?.work?.id===workId?data.work:null,selectedEntry=data?.entries.find(row=>row.id===entryId);
  const money=(cents:number)=>proMoney(cents/100);
+ const simple=useProSimpleMode()===true;
  const date=(value:string)=>Number.isFinite(Date.parse(value))?new Date(value).toLocaleDateString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium'}):'';
  function openForm(kind:ClientOperation['kind'],entry?:ClientEntry){if(blocked||lock.current)return;setConfirmed(false);confirmationHandled.current=false;setFormError('');setSaved('');setProduct(undefined);pending.current=null;pushProParams({registro:kind,asiento:entry?.id??null});}
  async function submit(event:FormEvent<HTMLFormElement>){
@@ -164,6 +167,17 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
  const actionTitle=action==='agreement'?t('Importe acordado','Agreed amount'):action==='payment'?t('Registrar abono','Record payment'):action==='material'?t('Registrar material utilizado','Record used material'):action==='payment_void'?t('Anular abono','Void payment'):t('Devolver material','Return material');
  const kindLabel=(kind:ClientEntry['kind'])=>kind==='agreement'?t('Importe acordado','Agreed amount'):kind==='payment'?t('Abono registrado','Recorded payment'):kind==='material'?t('Material utilizado','Used material'):kind==='payment_void'?t('Abono anulado','Voided payment'):t('Material devuelto','Returned material');
  const active=!archived&&!work?.cancelled;
+ // «Modo sencillo»: only the payment stays in sight; the rest waits in one closed row.
+ const accountActions=work&&<div data-work-account-actions className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:py-2 [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:px-3 [&>button]:leading-tight">
+     <PrivateEstimateAction actor={accountId} clientId={clientId} workId={work.id} disabled={!active||loading||blocked||!!error}/>
+     {active&&<Button variant="secondary" disabled={loading||blocked} onClick={()=>openForm('agreement')}>{work.agreedCents===null?t('Definir importe','Set amount'):t('Cambiar importe','Change amount')}</Button>}
+     {!simple&&active&&work.balanceCents>0&&<Button className="order-first col-span-2" disabled={loading||blocked} onClick={()=>openForm('payment')}>{t('Registrar abono','Record payment')}</Button>}
+     {active&&<Button variant="secondary" disabled={loading||blocked} onClick={()=>openForm('material')}>{t('Registrar material','Record material')}</Button>}
+     <InvoiceDraftAction kind="work" sourceId={work.id} disabled={loading||blocked||!active}/>
+     <WorkBillingAction accountId={accountId} workId={work.id} disabled={loading||blocked||!active}/>
+     {(work.externalQuoteId||work.quoteId)&&<Button variant="secondary" onClick={()=>onQuote((work.externalQuoteId||work.quoteId)!,!work.externalQuoteId)}>{t('Ver cotización asociada','View linked quote')}</Button>}
+    </div>;
+ const paymentPlan=work&&<WorkPaymentPlan key={accountId+':'+work.id} accountId={accountId} workId={work.id} disabled={loading||blocked}/>;
  return <section className="space-y-3" aria-label={t('Proyectos y saldos','Jobs and balances')} data-client-operations="">
 
   {storageFailed&&<div role="alert" className="space-y-2"><p>{storageMessage}</p><Button variant="secondary" disabled={saving} onClick={restore}>{t('Reintentar recuperación','Retry recovery')}</Button></div>}
@@ -215,16 +229,10 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
     {saved&&<p role="status" className="text-sm text-green-800">{saved}</p>}
     {receiptError&&<p role="alert" className="text-sm text-red-700">{receiptError}</p>}
     {work.cancelled&&<p>{t('Proyecto cancelado. Las devoluciones y anulaciones se hacen por separado.','Cancelled job. Returns and voids are recorded separately.')}</p>}
-    <div className="flex flex-wrap gap-2">
-     <PrivateEstimateAction actor={accountId} clientId={clientId} workId={work.id} disabled={!active||loading||blocked||!!error}/>
-     {active&&<Button variant="secondary" disabled={loading||blocked} onClick={()=>openForm('agreement')}>{work.agreedCents===null?t('Definir importe','Set amount'):t('Cambiar importe','Change amount')}</Button>}
-     {active&&work.balanceCents>0&&<Button disabled={loading||blocked} onClick={()=>openForm('payment')}>{t('Registrar abono','Record payment')}</Button>}
-     {active&&<Button variant="secondary" disabled={loading||blocked} onClick={()=>openForm('material')}>{t('Registrar material','Record material')}</Button>}
-     <InvoiceDraftAction kind="work" sourceId={work.id} disabled={loading||blocked||!active}/>
-     <WorkBillingAction accountId={accountId} workId={work.id} disabled={loading||blocked||!active}/>
-     {(work.externalQuoteId||work.quoteId)&&<Button variant="secondary" onClick={()=>onQuote((work.externalQuoteId||work.quoteId)!,!work.externalQuoteId)}>{t('Ver cotización asociada','View linked quote')}</Button>}
-    </div>
-    <WorkPaymentPlan key={accountId+':'+work.id} accountId={accountId} workId={work.id} disabled={loading||blocked}/>
+    {simple?<>{active&&work.balanceCents>0&&<Button className="w-full sm:w-auto" disabled={loading||blocked} onClick={()=>openForm('payment')}>{t('Registrar abono','Record payment')}</Button>}
+     <FilaPlegable montada titulo={t('Cotizar, facturar o cambiar el importe','Quote, invoice or change the amount')}>{accountActions}</FilaPlegable></>
+    :accountActions}
+    {simple?<FilaPlegable montada titulo={t('Plan de pagos','Payment plan')}>{paymentPlan}</FilaPlegable>:paymentPlan}
     <PrivateEstimateRelated actor={accountId} sourceKind="work" sourceId={work.id} statusClientId={clientId} blocked={blocked}/>
     {/* Costs render at once for the owner; the notice replaces them when the role is known to lack access. */!finance.allowed?<ProRoleCostNotice/>:<><WorkCosts key={work.id} clientId={clientId} workId={work.id} archived={archived} sourceRevision={data?.revision} onSetAgreement={()=>openForm('agreement')} parentBlocked={budgetEnabled&&(baseBlocked||budgetState.busy)} writeBlocked={budgetEnabled&&budgetState.dirty} onStateChange={budgetEnabled?setCostState:undefined}/>
     {budgetEnabled&&<WorkBudget key={accountId+":"+clientId+":"+work.id} actor={accountId} clientId={clientId} workId={work.id} blocked={saving||pendingRead||costState.busy} writeBlocked={uncertain||costState.dirty||!!action} onStateChange={setBudgetState}/>}</>}
@@ -232,9 +240,9 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
     {!data?.entries.length&&<p className="text-sm text-[#68778d]">{t('Todavía no hay registros.','No entries yet.')}</p>}
     {data?.entries.map(entry=><div key={entry.id} className="space-y-1 rounded-xl border border-[#e5e7eb] p-3 text-sm">
      <p className="font-semibold">{kindLabel(entry.kind)}{entry.reversed?' · '+t('Revertido','Reversed'):''}</p>
-     <p className="break-words">{entry.label}{entry.quantity!==null?' · '+entry.quantity:''}{entry.amountCents!==null?' · '+money(entry.amountCents):''}</p><p className="text-xs text-[#68778d]">{date(entry.at)}</p>
-     {entry.kind==='payment'&&<Button variant="secondary" disabled={loading||saving||!!receiptBusy} onClick={()=>void prepareReceipt(entry)}>{receiptBusy===entry.id?t('Preparando recibo…','Preparing receipt…'):t('Preparar recibo','Prepare receipt')}</Button>}
-     {!entry.reversed&&(entry.kind==='material'||entry.kind==='payment')&&<Button variant="secondary" disabled={loading||blocked} onClick={()=>openForm(entry.kind==='material'?'material_return':'payment_void',entry)}>{entry.kind==='material'?t('Devolver material','Return material'):t('Anular abono','Void payment')}</Button>}
+     <p className="break-words">{[entry.label,entry.quantity,entry.amountCents!==null?money(entry.amountCents):null].filter(part=>part!==null&&part!==''&&part!==undefined).join(' · ')}</p><p className="text-xs text-[#68778d]">{date(entry.at)}</p>
+     <div className="flex flex-wrap gap-2 pt-1 empty:hidden">{entry.kind==='payment'&&<Button variant="secondary" disabled={loading||saving||!!receiptBusy} onClick={()=>void prepareReceipt(entry)}>{receiptBusy===entry.id?t('Preparando recibo…','Preparing receipt…'):t('Preparar recibo','Prepare receipt')}</Button>}
+     {!entry.reversed&&(entry.kind==='material'||entry.kind==='payment')&&<Button variant="secondary" disabled={loading||blocked} onClick={()=>openForm(entry.kind==='material'?'material_return':'payment_void',entry)}>{entry.kind==='material'?t('Devolver material','Return material'):t('Anular abono','Void payment')}</Button>}</div>
     </div>)}
     {data?.nextEntryCursor&&<Button variant="secondary" disabled={loading} onClick={()=>void load('',data.nextEntryCursor!)}>{t('Ver más registros','Show more entries')}</Button>}
    </div>}

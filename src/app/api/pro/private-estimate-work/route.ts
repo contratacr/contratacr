@@ -78,7 +78,12 @@ export async function GET(req:Request){
     }
     const r=await a.db.rpc('pro_private_estimate_work_mapping',{p_actor:a.user.id,p_publication:'publicationId'in q?q.publicationId:null,p_work:'workId'in q?q.workId:null});if(r.error)return dbError(r.error);
     const data=privateEstimateWorkMappingSchema.parse(r.data);
-    if(data.agreement&&(data.agreement.acceptedActorId===a.user.id||('publicationId'in q?data.agreement.publicationId!==q.publicationId:data.agreement.workId!==q.workId)))return fail(503,'unavailable','No se pudo comprobar el vínculo.');
+    // The professional appears as the one who accepted only when they recorded an acceptance made outside the platform.
+    if(data.agreement&&data.agreement.acceptedActorId===a.user.id){
+      const own=await a.db.from('pro_quote_recorded_acceptances').select('publication_id').eq('owner_id',a.user.id).eq('publication_id',data.agreement.publicationId).eq('work_id',data.agreement.workId).maybeSingle();
+      if(own.error||!own.data)return fail(503,'unavailable','No se pudo comprobar el vínculo.');
+    }
+    if(data.agreement&&(('publicationId'in q?data.agreement.publicationId!==q.publicationId:data.agreement.workId!==q.workId)))return fail(503,'unavailable','No se pudo comprobar el vínculo.');
     return Response.json(data,{headers});
   }catch{return fail(503,'unavailable','No se pudo cargar el acuerdo.');}
 }

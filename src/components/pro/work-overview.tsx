@@ -18,14 +18,14 @@ const card='flex min-w-0 flex-col gap-3 border-t border-[#e5e9ee] pt-5';
 const muted='text-sm text-[#52627a]';
 
 /** One widget = one request: it loads, fails and retries on its own; refreshed on focus and when the job view changes. */
-function usePart<P extends WorkOverviewPart>(workId:string,part:P){
+export function usePart<P extends WorkOverviewPart>(workId:string,part:P){
  const view=useProSearchParams().get('vistaTrabajo')??'',[data,setData]=useState<Part<P>|null>(null),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
  useEffect(()=>{let alive=true;
   const load=()=>{fetch('/api/pro/work-overview?'+new URLSearchParams({workId,part}),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(body=>{const parsed=workOverviewSchemas[part].parse(body) as Part<P>;if(!alive)return;if(parsed.workId!==workId)throw Error();setData(parsed);setFailed(false);}).catch(()=>{if(alive)setFailed(true);});};
   load();window.addEventListener('focus',load);window.addEventListener('ccr:pro-quote-changed',load);return()=>{alive=false;window.removeEventListener('focus',load);window.removeEventListener('ccr:pro-quote-changed',load);};},[workId,part,view,attempt]);
  return {data,failed,retry:()=>{setFailed(false);setAttempt(value=>value+1);}};
 }
-function useFacts(workId:string){
+export function useFacts(workId:string){
  const view=useProSearchParams().get('vistaTrabajo')??'',[facts,setFacts]=useState<Facts|null>(null),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
  useEffect(()=>{let alive=true;const load=()=>fetch('/api/pro/work-header?'+new URLSearchParams({workId}),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then((body:Facts)=>{if(!alive)return;if(body?.workId!==workId)throw Error();setFacts(body);setFailed(false);}).catch(()=>{if(alive)setFailed(true);});
   load();window.addEventListener('focus',load);window.addEventListener('ccr:pro-quote-changed',load);return()=>{alive=false;window.removeEventListener('focus',load);window.removeEventListener('ccr:pro-quote-changed',load);};},[workId,view,attempt]);

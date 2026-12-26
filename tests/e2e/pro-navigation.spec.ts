@@ -55,12 +55,12 @@ test('Pro back paths: agenda to customer to quote, reload, browser back/forward 
   await page.getByRole('dialog').getByRole('button',{name:'Editar proyecto',exact:true}).click();await esperarElegido(page.getByLabel('Proyecto',{exact:true}),'Visita de rutas');await page.reload();await esperarElegido(page.getByLabel('Proyecto',{exact:true}),'Visita de rutas');await esperarElegido(page.getByLabel('Cliente',{exact:true}),client.id);await esperarElegido(page.getByLabel('Cotización aceptada (opcional)',{exact:true}),'quote:'+quoteId);await close();await expect.poll(path).toBe(appointment);
   await page.getByRole('button',{name:'Ver cliente',exact:true}).click();await expect(page.getByRole('dialog')).toContainText('Conservar notas');const customer=path();
   // 2026-12-12: the Pro «quote with link» editor («Cliente guardado», nueva=1) is retired. «Crear cotización» opens the Pro space's
-  // «Nueva cotización privada» for the same customer (a document change: /dashboard/pro, nueva=1 replaced by nuevaEstimacion).
+  // «Nueva cotización» for the same customer (a document change: /dashboard/pro, nueva=1 replaced by nuevaEstimacion).
   // The editor has no volver* origin here, so its «Cerrar diálogo» lands on the Pro quotes list; the browser Back returns to the customer.
   await page.getByRole('button',{name:'Crear cotización',exact:true}).click();await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:60000}).toMatch(/^[0-9a-f-]{36}$/);
   expect(new URL(page.url()).pathname).toMatch(/^(?:\/es)?\/dashboard\/(?:pro|profesional)$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe(client.id);expect(path()).not.toContain('nueva=1');
   const estimateEditor=page.locator('[data-private-estimate-editor]'),estimateCustomer=estimateEditor.getByRole('combobox',{name:'Cliente',exact:true});
-  await expect(page.getByRole('dialog',{name:'Nueva cotización privada'})).toBeVisible({timeout:60000});await esperarElegido(estimateCustomer,client.id,{timeout:60000});const editor=path();
+  await expect(page.getByRole('dialog',{name:'Nueva cotización'})).toBeVisible({timeout:60000});await esperarElegido(estimateCustomer,client.id,{timeout:60000});const editor=path();
   {const accept=(dialog:import('playwright/test').Dialog)=>{if(dialog.type()==='beforeunload')void dialog.accept();};page.on('dialog',accept);try{await page.reload();}finally{page.off('dialog',accept);}}
   await expect.poll(path).toBe(editor);await esperarElegido(estimateCustomer,client.id,{timeout:60000});
   // 2026-12-20: an untouched new quote is clean (the opening customer fill is its baseline), so Back after the reload

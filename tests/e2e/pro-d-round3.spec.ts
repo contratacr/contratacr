@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,selectMenuChoose} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,selectMenuChoose,elegir,esperarOpcion} from './helpers';
 import {ownerFixture,local,origin,headersFor} from './pro-round2-fixture';
 import {parseQuoteFile,parseImportNumber} from '../../src/lib/pro/quote-file-import';
 
@@ -27,12 +27,12 @@ for(const language of ['es','en'] as const)test(`Vendor tags and sortable price 
   expect((await create('Ferretería Norte '+id,'Pintura, Ferretería')).status()).toBe(200);
   expect((await create('Electro Sur '+id,'Electricidad')).status()).toBe(200);
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_company',empresa:'proveedores'}));
-  const filter=page.locator('[data-vendor-tag-filter]');await expect(filter).toBeVisible({timeout:90000});
-  for(const tag of ['Pintura','Ferretería','Electricidad'])await expect(filter.getByRole('button',{name:tag,exact:true})).toBeVisible();
-  await filter.getByRole('button',{name:'Pintura',exact:true}).click();
+  await page.locator('[data-company-vendors] [data-pro-filters-toggle]').click({timeout:90000});const filter=page.locator('[data-vendor-tag-filter]').getByLabel(tr('Etiquetas','Tags'),{exact:true});
+  for(const tag of ['Pintura','Ferretería','Electricidad'])await esperarOpcion(filter,tag);
+  await elegir(filter,'Pintura');
   const visible=page.locator('[data-company-vendor]:visible');await expect(visible).toHaveCount(1);await expect(visible.first()).toContainText('Ferretería Norte');
   await expect(visible.first().locator('[data-vendor-tag]')).toHaveCount(2);
-  await filter.getByRole('button',{name:tr('Todas','All'),exact:true}).click();await expect(visible).toHaveCount(2);
+  await elegir(filter,'');await expect(visible).toHaveCount(2);
   await expectNoHorizontalOverflow(page);
   for(const [sku,name,price,stock] of [['S1','Cemento '+id,30000,5],['S2','Arena '+id,12000,50],['S3','Varilla '+id,45000,9]] as const)
    await f.db.from('pro_products').insert({user_id:f.owner.id,id:'sort-'+sku+'-'+id,sku:sku+'-'+id,name,stock,minimum:0,cost:price/2,price,archived:false,itemType:'product'}).throwOnError();
