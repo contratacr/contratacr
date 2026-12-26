@@ -88,7 +88,9 @@ export async function dibujarTarjeta({ titulo, etiqueta, detalle, datos, precio,
   const alto = (t: { tamano: number; lineas: string[] }) => AL_PIE + Math.ceil(t.lineas.length * t.tamano * interlinea) + (precio ? tamanoDelPrecio + 14 : 0) + altoApoyo + altoPastillas;
   const tope = retrato ? 340 : escena ? 385 : 410;
   let texto = acomodar(titulo, { ancho: ANCHO_CENTRAL, mayor: 92, menor: 42, lineas: 4 });
-  for (const mayor of [82, 72, 64, 56, 50]) { if (alto(texto) <= tope) break; texto = acomodar(titulo, { ancho: ANCHO_CENTRAL, mayor, menor: 42, lineas: 4 }); }
+  for (const mayor of [82, 72, 64, 56, 50, 46, 44]) { if (alto(texto) <= tope) break; texto = acomodar(titulo, { ancho: ANCHO_CENTRAL, mayor, menor: 42, lineas: 4 }); }
+  // El precio acompaña al título, nunca lo supera.
+  tamanoDelPrecio = Math.min(tamanoDelPrecio, texto.tamano);
   const bloque = alto(texto), libre = TAMANO.height - bloque;
   // La foto ocupa lo que el texto deja a la vista, así lo importante de ella nunca queda detrás de las letras.
   const altoDeFoto = libre + 80;
