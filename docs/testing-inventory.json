@@ -8,7 +8,7 @@
     "handlers": 498,
     "components": 918,
     "hooks": 40,
-    "specs": 779
+    "specs": 780
   },
   "dashboardTabs": [
     "pro_tools",
@@ -2310,7 +2310,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1803,
+          "line": 1805,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n          if (tab === \"guides\") { setGuiasAbiertas(true); return; }\n          // Movimiento fase 2: en computadora el menú lateral se queda; la sección cambia con un fundido corto.\n          requestUnsavedAction(() => conTransicion(\"fila\", null, () => openPanelDestination(tab)));\n        }}",
@@ -2318,7 +2318,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1940,
+          "line": 1942,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2326,7 +2326,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1967,
+          "line": 1969,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2334,7 +2334,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1987,
+          "line": 1989,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => {\n          if (tab === \"home\") {\n            setMobilePanelOpen(true);\n            scrollDashboardToPageTop();\n            return;\n          }\n          if (tab === \"guides\") { setGuiasAbiertas(true); return; }\n          // Movimiento fase 2: la fila tocada se transforma en la cabecera de su pantalla.\n          const fila = e.currentTarget;\n          requestUnsavedAction(() => conTransicion(\"fila\", fila, () => openPanelDestination(tab)));\n        }}",
@@ -2342,7 +2342,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2077,
+          "line": 2079,
           "tag": "button",
           "label": "{pc(\"editProfile\")}",
           "handler": "{() => openPanelDestination(\"profile\")}",
@@ -2350,7 +2350,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2119,
+          "line": 2121,
           "tag": "Link",
           "label": "{pc(\"viewPublicProfile\")}",
           "handler": "{openInNewTabOnDesktop}",
@@ -2358,7 +2358,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2148,
+          "line": 2150,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openInNewTabOnDesktop}",
@@ -2366,7 +2366,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2162,
+          "line": 2164,
           "tag": "Link",
           "label": "{pc(\"viewPublicProfile\")}",
           "handler": "{openInNewTabOnDesktop}",
@@ -2374,7 +2374,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2171,
+          "line": 2173,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setShareKitTab(activeTab)}",
@@ -2382,7 +2382,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2225,
+          "line": 2227,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => fetchPro()}",
@@ -2390,7 +2390,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2237,
+          "line": 2239,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => router.push(withBar(\"/registro/profesional\"))}",
@@ -2398,7 +2398,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2251,
+          "line": 2253,
           "tag": "button",
           "label": "{t(\"backToPanel\")}",
           "handler": "{() => requestUnsavedAction(volverDeSeccion)}",
@@ -2406,7 +2406,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2292,
+          "line": 2294,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => router.push(`${prefijoDeIdioma(locale)}/dashboard/profesional?tab=soporte`)}",
@@ -2414,7 +2414,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2332,
+          "line": 2334,
           "tag": "button",
           "label": "{t(\"backToPanel\")}",
           "handler": "{() => requestUnsavedAction(volverDeSeccion)}",
@@ -2422,7 +2422,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2379,
+          "line": 2381,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2430,7 +2430,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2388,
+          "line": 2390,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => signOutToHome(locale)}",
@@ -2438,7 +2438,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2547,
+          "line": 2549,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}",
@@ -2446,7 +2446,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2559,
+          "line": 2561,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}",
@@ -2454,7 +2454,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2597,
+          "line": 2599,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => setPublicacionTipo(id as Publicacion)}",
@@ -66299,15 +66299,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 39,
+          "line": 45,
           "tag": "Row",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>window.dispatchEvent(new Event(PRO_ASSISTANT_OPEN_EVENT))}",
+          "handler": "{askAssistant}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 40,
+          "line": 46,
           "tag": "Row",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>openProGroup(group.key)}",
@@ -66315,7 +66315,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 51,
+          "line": 57,
           "tag": "Row",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>openProMenuItem(item,en)}",
@@ -104410,6 +104410,31 @@
         {
           "line": 7,
           "title": "`Meeting types [${language}]`"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-menu-first-paint.spec.ts",
+      "cases": [
+        {
+          "line": 29,
+          "title": "'Only an account with access receives the menu in the page'"
+        },
+        {
+          "line": 44,
+          "title": "'The menu is there before any answer, works at once and does not move or blink when the panel arrives'"
+        },
+        {
+          "line": 45,
+          "title": "(page.viewportSize()?.width??0)>=1024"
+        },
+        {
+          "line": 63,
+          "title": "'A row tapped before the panel arrives opens its screen'"
+        },
+        {
+          "line": 64,
+          "title": "(page.viewportSize()?.width??0)>=1024"
         }
       ]
     },

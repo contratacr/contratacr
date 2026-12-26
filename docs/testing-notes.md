@@ -5354,3 +5354,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Cuenta admin sin perfil público, primera visita en ese navegador: "Mi negocio" abre con la primera respuesta del servidor, sin los casi 3 segundos de esqueleto de antes. Recargar y entrar por una sección directa: igual.
 - [ ] Esa misma cuenta, al volver a Mi panel: sigue como antes (espera la ficha y lleva a completar el registro).
 - [ ] Cuenta sin acceso que escribe la dirección de "Mi negocio": no ve nada del negocio.
+
+## Mi negocio: el menú sale en la primera pintura del teléfono (2026-12-26)
+
+- [ ] Teléfono, cuenta admin: abrir "Mi negocio" por su dirección. El menú sale con la página, sin esqueleto, y no se mueve ni parpadea cuando termina de cargar.
+- [ ] Tocar una fila apenas aparece: abre su pantalla. "Pregúntele al asistente" también, aunque tarde un momento.
+- [ ] Computadora: el esqueleto sigue hasta que llega la tarjeta de la cuenta, porque su altura depende de los pasos pendientes.
+- [ ] Cuenta sin acceso, o sin sesión: nunca ve ninguna fila del negocio.
