@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,selectMenuChoose} from './helpers';
 import {ownerFixture,local,origin,headersFor} from './pro-round2-fixture';
 import {parseQuoteFile,parseImportNumber} from '../../src/lib/pro/quote-file-import';
 
@@ -39,11 +39,11 @@ for(const language of ['es','en'] as const)test(`Vendor tags and sortable price 
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_inventory`);
   const sort=page.locator('[data-catalog-sort]');await expect(sort).toBeVisible({timeout:90000});
   const cards=page.locator('[data-pro-record-card]');await expect(cards).toHaveCount(3,{timeout:60000});
-  await sort.getByLabel(tr('Ordenar por','Sort by')).selectOption('price');
+  await selectMenuChoose(sort,'catalog-sort','price');
   await expect(cards.nth(0)).toContainText('Arena');await expect(cards.nth(2)).toContainText('Varilla');
   await sort.locator('[data-catalog-sort-dir]').click();
   await expect(cards.nth(0)).toContainText('Varilla');await expect(cards.nth(2)).toContainText('Arena');
-  await sort.getByLabel(tr('Ordenar por','Sort by')).selectOption('name');await sort.locator('[data-catalog-sort-dir]').click();
+  await selectMenuChoose(sort,'catalog-sort','name');await sort.locator('[data-catalog-sort-dir]').click();
   await expect(cards.nth(0)).toContainText('Arena');
   await expectNoHorizontalOverflow(page);
  }finally{await f.cleanup();}

@@ -28,8 +28,9 @@ export function ProgresoDePasos({ paso, pasos, hechos, falta, onElegir, en = fal
   if (paso > alcanzado) setAlcanzado(paso);
   const total = pasos.length;
   const compacto = total > 8;
+  // A container only where its width decides something, and never inside a <fieldset>: Chrome left the steps with no height after the first one (2026-12-26).
   return (
-    <div data-pasos-progreso className="@container min-w-0">
+    <div data-pasos-progreso className={cn("min-w-0", onElegir && "@container")}>
       <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite" data-pasos-texto>{en ? `Step ${paso} of ${total}` : `Paso ${paso} de ${total}`}</p>
       <ol data-pasos-iconos className="mt-2 grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
         {pasos.map(({ icono, nombre }, i) => {

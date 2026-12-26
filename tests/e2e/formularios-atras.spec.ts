@@ -138,12 +138,15 @@ test('/cotizar: atrás sube un paso; desde el primero pregunta y sale en un solo
   await ventana.locator('input[aria-required]').filter({ visible: true }).first().fill('Ana Prueba');
   await ventana.locator('[data-pasos-siguiente]').click();
   await expect(paso).toHaveAttribute('data-form-paso', 'trabajo'); await expect.poll(() => profundidad(page)).toBe(2);
+  // Chrome left the steps with no height after the first one.
+  await expect(ventana.locator('[data-pasos-texto]')).toBeVisible();
   await atras(page);
   await expect(paso).toHaveAttribute('data-form-paso', 'cliente'); expect(ruta(page)).toBe('/cotizar');
   await expect(ventana.locator('input[aria-required]').filter({ visible: true }).first()).toHaveValue('Ana Prueba');
   // «adelante» vuelve al paso que se dejó.
   await adelante(page); await expect(paso).toHaveAttribute('data-form-paso', 'trabajo');
-  await ventana.locator('[data-pasos-atras]').click();
+  // On a phone the arrow of the header is the form's own «Atrás».
+  await ((page.viewportSize()?.width ?? 0) < 640 ? ventana.getByRole('button', { name: 'Cerrar' }) : ventana.locator('[data-pasos-atras]')).click();
   await expect(paso).toHaveAttribute('data-form-paso', 'cliente'); await expect.poll(() => profundidad(page)).toBe(1);
   // Desde el primer paso, con algo escrito: pregunta. «Seguir editando» deja todo como estaba.
   await atras(page); await page.getByRole('button', { name: 'Seguir editando' }).click();

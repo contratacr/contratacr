@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { createDisposableAccount, cleanupDisposableAccount } from './disposable-account';
 import { regressionAdminClient } from './seed';
 import { emptyBusiness } from '../../src/lib/pro/business';
-import { expectNoHorizontalOverflow,proAppointmentFilter} from './helpers';
+import { expectNoHorizontalOverflow,proAppointmentFilter,selectMenuChoose} from './helpers';
 // PRO_ENABLED off (E2E_PRO_OFF=1): Pro agenda reservations (/api/pro/reservations) answers 404 by design; the free owner tools are covered by pro-dir-business-tools.
 test.skip(process.env.E2E_PRO_OFF==='1','Pro surface closed while PRO_ENABLED is off');
 test('Pro calendar compatibility: free client legacy API books atomically, new UI requests confirmation and owner sees the booking', async ({ page, browser, baseURL }, testInfo) => {
@@ -85,7 +85,7 @@ test('Pro calendar compatibility: free client legacy API books atomically, new U
         await ownerPage.getByRole('dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
         await ownerPage.getByRole('button', { name: 'Editar disponibilidad del día', exact: true }).click();
         await ownerPage.getByLabel('Fecha disponible').fill(day);
-        await ownerPage.getByLabel('Hora disponible').fill('14:00');
+        await selectMenuChoose(ownerPage,'slot-time','14:00');
         await expectNoHorizontalOverflow(ownerPage);
         await ownerPage.screenshot({ path: testInfo.outputPath('availability-form.png'), fullPage: true });
         await ownerPage.getByRole('button', { name: 'Agregar horario', exact: true }).click();

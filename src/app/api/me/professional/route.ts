@@ -42,6 +42,7 @@ export async function PATCH(req: Request) {
   if (values instanceof Response) return values;
   const { data, error } = await db.from("professionals").update(values).eq("profile_id", userId).eq("id", body.id).select("id");
   // The database gives a business a new address when its name changes.
-  if (!error && "business_name" in values) await refreshAreas("enlaces", "barra");
+  if (!error && "business_name" in values) await refreshAreas("enlaces", "barra", "personas");
+  else if (!error && "whatsapp" in values) await refreshAreas("personas");
   return error ? ownDbFailWithCode(error, req) : ownJson({ rows: data });
 }

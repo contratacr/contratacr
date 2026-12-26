@@ -10,7 +10,8 @@
 :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row]:not([data-pro-row-open]) [data-pro-row-extra] { display: none; }
 :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] [data-pro-row-tap] { position: absolute; inset: 0 3rem 0 0; z-index: 1; width: auto; min-height: 0; border-radius: 1rem; }
 :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] [data-pro-row-more] { display: grid; position: absolute; top: 0.875rem; right: 0.25rem; z-index: 2; }
-:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row][data-pro-row-open] > :first-child:not([data-pro-row-more]) { padding-right: 2.5rem; }
+/* Unfolded: what comes right after the icon leaves room for the «…» in the corner. */
+:is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row][data-pro-row-open] > [data-lead-icon] + * { padding-right: 2.5rem; }
 :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row] input[type="checkbox"] { position: relative; z-index: 2; }
 :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row-open] [data-lead-cell="actions"] { margin-top: 0.5rem; }
 :is([data-independent-pro],[data-pro-panel]) [data-pro-lead][data-pro-row-open] [data-lead-cell="stage"] { margin-top: 0.5rem; }
@@ -25,7 +26,7 @@
   /* ── Lists: one flat row per record, thin divider, no boxes inside boxes ── */
   /* A record card ([data-pro-record-card]) is no longer flattened here: it is the record row of the visual contract
      (components/pro/record-card.tsx), the same card at every width, as the lists of Mi panel. */
-  :is([data-independent-pro],[data-pro-panel]) :is([data-project-card], [data-task-center-item], [data-sales-estimate]) {
+  :is([data-independent-pro],[data-pro-panel]) [data-sales-estimate] {
     position: relative;
     margin: 0;
     border-width: 0 0 1px;
@@ -37,17 +38,24 @@
     padding-left: 0;
     padding-right: 0;
   }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> :is([data-project-card], [data-task-center-item], [data-sales-estimate])) { row-gap: 0; }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> :is([data-project-card], [data-task-center-item], [data-sales-estimate])) > :is([data-project-card], [data-task-center-item], [data-sales-estimate]) { margin-top: 0; margin-bottom: 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> [data-sales-estimate]) { row-gap: 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> [data-sales-estimate]) > [data-sales-estimate] { margin-top: 0; margin-bottom: 0; }
   /* The grey band that separates the list from what is above it (search, filters, totals). */
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :is([data-project-card], [data-task-center-item], [data-sales-estimate]):first-child,
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-project-card], [data-task-center-item], [data-sales-estimate])) + :is([data-project-card], [data-task-center-item], [data-sales-estimate]) { margin-top: 0.75rem; }
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :is([data-project-card], [data-task-center-item], [data-sales-estimate]):first-child::before,
-  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-project-card], [data-task-center-item], [data-sales-estimate])) + :is([data-project-card], [data-task-center-item], [data-sales-estimate])::before {
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > [data-sales-estimate]:first-child,
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not([data-sales-estimate]) + [data-sales-estimate] { margin-top: 0.75rem; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > [data-sales-estimate]:first-child::before,
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not([data-sales-estimate]) + [data-sales-estimate]::before {
     content: ""; position: absolute; left: -1rem; right: -1rem; top: -0.5rem; height: 8px; background: #f2f4f7;
   }
+  /* Trabajos and Tareas (visual contract, 2026-12-26): the record row is a card with its icon circle and ONE «…», not a
+     flat row. The card is drawn by its section; here is what the folded row needs on a phone. */
+  :is([data-independent-pro],[data-pro-panel]) :is([data-project-card],[data-task-center-item])[data-pro-row] { padding: 0.875rem 1rem 0.875rem 4.25rem; }
+  :is([data-independent-pro],[data-pro-panel]) :is([data-project-card],[data-task-center-item])[data-pro-row]:not([data-pro-row-open]) { padding-right: 3rem; }
+  :is([data-independent-pro],[data-pro-panel]) :is([data-project-card],[data-task-center-item])[data-pro-row] [data-pro-row-more] { top: 0.875rem; right: 0.25rem; }
+  :is([data-independent-pro],[data-pro-panel]) :is([data-project-card],[data-task-center-item])[data-pro-row] [data-pro-row-tap] { inset: 0 3rem 0 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is([data-project-card],[data-task-center-item])[data-pro-row][data-pro-row-open] > [data-record-icon] + * { padding-right: 2.5rem; }
   /* An overdue task keeps its orange mark. */
-  :is([data-independent-pro],[data-pro-panel]) [data-task-center-item][data-task-center-overdue] { background: #fff6f1; padding-left: 0.5rem; padding-right: 0.5rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-task-center-item][data-task-center-overdue] { background: #fff6f1; }
 
   /* ── Totals: one short line each instead of a stack of boxes ── */
   :is([data-independent-pro],[data-pro-panel]) :is([data-expense-kpis], [data-finance-summary]) { display: block; }
@@ -74,17 +82,6 @@
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] [data-task-row-job] > p:first-child { font-weight: 500; }
   :is([data-independent-pro],[data-pro-panel]) [data-sales-estimate] [data-quote-row-head] { column-gap: 0.75rem; row-gap: 0; }
   :is([data-independent-pro],[data-pro-panel]) [data-sales-estimate] [data-quote-row-head] > p { font-weight: 700; }
-
-  /* ── The top of a list: search and a square «+» in one row, the tabs, then the records. Explanations and totals
-     go after the list. ── */
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > * { flex: 0 0 100%; order: 5; min-width: 0; margin-top: 0; margin-bottom: 0.75rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > [data-pro-record-card] { margin-bottom: 0; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > [data-pro-list-search] { flex: 1 1 0; order: 1; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > [data-pro-list-add] { flex: 0 0 auto; order: 2; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > [data-pro-list-tabs] { order: 3; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > :is([data-pro-list-after], [data-expense-kpis]) { order: 9; margin-top: 0.75rem; }
-  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > :is([role="tablist"], [role="group"]) { order: 3; }
 
   /* ── A project: its main sections as plain rows; the rest behind «Todas las secciones». ── */
   [data-job-workspace-nav][data-compact] { gap: 0; }

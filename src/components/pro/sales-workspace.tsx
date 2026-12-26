@@ -1,7 +1,8 @@
 'use client';
 import {useLocale} from 'next-intl';
-import {Button} from '@/components/ui/button';
 import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
+import {CardActionsMenu} from '@/components/dashboard/card-actions-menu';
+import {ProSectionActions} from './section-actions';
 import {navigatePro,pushProParams,replaceProParams,proDashboardPath} from '@/lib/pro/navigation';
 import {ConnectedQuotes} from './connected-quotes';
 import {InvoiceWorkspace} from './invoice-workspace';
@@ -53,7 +54,8 @@ export function SalesWorkspace({proName,proSlug,puedeCrear=true,privateEstimates
   {!detailOpen&&view!=='quotes'&&<nav aria-label={en?'Sales and payments sections':'Secciones de ventas y cobros'}><StatusFilterTabs tabs={tabs.map(item=>({id:item.view}))} value={view} labelFor={id=>tabs.find(item=>item.view===id)!.label} onChange={id=>{const item=tabs.find(item=>item.view===id);if(item&&view!==item.view)navigatePro(item.tab);}} variant="vistas" currentAsPage/></nav>}
   {view==='quotes'?(retiredEditor?<p role="status" className="text-sm">{en?'Opening the quote editor…':'Abriendo el editor de cotizaciones…'}</p>:privateEstimates&&!legacyQuoteOpen?<PrivateEstimatesWorkspace headerActionsId={privateEstimates?"pro-estimate-actions":undefined} ownerName={proName} blocked={exporting||disabled} exportError={exportError} onOpenLegacy={openLegacy} onExport={estimate=>void exportEstimate(estimate)}/>:<ConnectedQuotes proName={proName} proSlug={proSlug} puedeCrear={puedeCrear}/>):view==='invoices'?<InvoiceWorkspace/>:<div className="space-y-4">
    <p className="text-sm text-[#52627a] max-sm:sr-only">{en?'Review payments you have received. Open a customer to record a job payment or check their outstanding balance.':'Consulte los pagos recibidos. Abra un cliente para registrar un abono a su proyecto o revisar su saldo pendiente.'}</p>
-   {!detailOpen&&<div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={()=>navigatePro('pro_clients')}>{en?'View customers and balances':'Ver clientes y saldos'}</Button><Button type="button" variant="secondary" onClick={()=>pushProParams({recibos:'1'})}>{en?'Payment receipts':'Recibos de pagos'}</Button></div>}
+   {/* One main thing per screen (visual contract): what is not the list goes to the header's «…». */}
+   {!detailOpen&&<ProSectionActions><CardActionsMenu label={en?'Payment options':'Opciones de pagos'} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={[{label:en?'View customers and balances':'Ver clientes y saldos',onClick:()=>navigatePro('pro_clients')},{label:en?'Payment receipts':'Recibos de pagos',onClick:()=>pushProParams({recibos:'1'})}]}/></ProSectionActions>}
    <PaymentOverview presentation="embedded"/>
    <PaymentReceiptsWorkspace/>
   </div>}
