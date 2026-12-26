@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type MouseEvent } from "react";
 import { abrirCapa, trasHistorial, type CapaAbierta } from "@/lib/cerrar-con-atras";
 
 /**
@@ -41,10 +41,29 @@ export function usePasosConAtras({ camino, activo = true, pagina = false, sigueD
 /**
  * A window that closes AND opens another page. The iPhone keeps a picture of the screen at the moment it is left and shows it
  * during the back swipe: with the window still open, going back showed its last step before the page (owner 2026-12-26). The
- * window goes first, the page behind is painted, and then the other one opens.
+ * window goes first, the page behind is painted, and then the other one opens: never before the window's own entry has left
+ * the history (a push during that step back undid it and was written again on top).
  */
 export function cerrarYAbrir(cerrar: () => void, abrir: () => void): () => void {
-  return () => { cerrar(); window.setTimeout(abrir, 60); };
+  return () => {
+    cerrar();
+    window.setTimeout(() => {
+      let enseguida = true;
+      // Out of `popstate`, like `soltar` above: Next's router would lose the push.
+      trasHistorial(() => { if (enseguida) abrir(); else window.setTimeout(abrir, 0); });
+      enseguida = false;
+    }, 60);
+  };
+}
+
+/** For a link inside a window: the same as `cerrarYAbrir`. A click for another tab stays the browser's. */
+export function alTocarEnlaceDeVentana(cerrar: () => void, ir: (href: string) => void) {
+  return (evento: MouseEvent<HTMLAnchorElement>) => {
+    if (evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+    evento.preventDefault();
+    const { pathname, search, hash } = evento.currentTarget;
+    cerrarYAbrir(cerrar, () => ir(pathname + search + hash))();
+  };
 }
 
 /** Steps 0…`paso`. With `revision`, `paso` was opened with «Editar» from that last step: back returns to it. */
