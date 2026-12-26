@@ -78,7 +78,8 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
 }
 
 /** What somebody had, with their files, while they go to write the other document: a file does not fit in the saved draft, and going back with the
- * arrow of the browser paints the page as it was when it was opened. Only in memory, one job at a time. */
+ * arrow of the browser paints the page as it was when it was opened. Only in memory, one job at a time, until it is sent: on the way out
+ * the page is mounted once more, so mounting never empties it. */
 let ida: { empleo: string; borrador: BorradorPostulacion; cv: File | null; carta: File | null } | null = null;
 /** After a step changes, a second quick tap must not land on «Submit application», which appears in the same place. */
 const ESPERA_ENVIO_MS = 600;
@@ -120,7 +121,6 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
   const [archivoCarta, setArchivoCarta] = useState<File | null>(traidos?.carta ?? null);
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(() => (cvPerdido ? { texto: en ? "Attach your resume again." : "Vuelva a adjuntar su currículum.", campo: "cv" } : null));
   const cambioDePaso = useRef(0);
-  useEffect(() => { ida = null; }, []);
   // The page of before does not have what was just written: it is asked for, and chosen when it arrives.
   const viejos = useRef(new Set(documentos.map((d) => d.id)));
   const pedirNuevos = !!traidos && delServidor.fueA !== traidos.borrador.fueA;
@@ -163,6 +163,11 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
 
   // ── El borrador en la cuenta: respuestas, nota y elección. ──
   const datos = useMemo<BorradorPostulacion>(() => ({ respuestas, nota, cv: cv === "archivo" ? "" : cv, carta: carta === "archivo" ? "" : carta, fueA: null }), [respuestas, nota, cv, carta]);
+  const sinTocar = useRef(true);
+  useEffect(() => {
+    if (sinTocar.current) { sinTocar.current = false; return; }
+    ida = { empleo: job.id, borrador: { ...datos, cv, carta }, cv: archivoCv, carta: archivoCarta };
+  }, [job.id, datos, cv, carta, archivoCv, archivoCarta]);
   const guardado = useRef(JSON.stringify({ ...borrador, fueA: null }));
   const guardar = async (extra?: Partial<BorradorPostulacion>) => {
     const fila = { ...datos, ...extra };
@@ -248,6 +253,7 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
       const data = await response.json().catch(() => ({})) as { error?: string; field?: string };
       if (!response.ok && response.status !== 409) { mostrar({ texto: data.error || (en ? "We could not send your application. Try again." : "No pudimos enviar su postulación. Inténtelo nuevamente."), campo: data.field }); setEnviando(false); return; }
       // Enviada (o ya existía): la misma página muestra el estado.
+      ida = null;
       avisarMomentoDeNotificacion("mensaje");
       alEnviar();
     } catch {
