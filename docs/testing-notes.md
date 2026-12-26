@@ -5,6 +5,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Medición de pantallas en grupo (2026-12-26, apagado; `USAGE_SCREENS_D1_WRITE`, `docs/infra/eventos-en-grupo.md`, sección 8)
+
+- [ ] Apagado: el uso por aparato del panel sigue sumando como antes.
+- [ ] Encendido: aceptar las estadísticas, abrir tres páginas y entrar con una cuenta. En uno o dos minutos el panel muestra una sesión, esas pantallas y una entrada, sin repetir.
+- [ ] Encendido: sin aceptar las estadísticas no se cuenta nada.
+- [ ] Encendido: abrir páginas sin sesión y entrar con una cuenta del equipo. Esas pantallas no aparecen en el panel.
+- [ ] Apagar desde D1 (`screens` en `off`): lo siguiente se cuenta al momento.
+
 ## El permiso de Pro en una sola pregunta (2026-12-26, apagado; `PRO_PERMISSION_ONE_QUESTION` y `pro_permission_state`, `docs/infra/pro-permiso-una-pregunta.md`)
 
 - [ ] Apagado: todo Pro igual que antes para el equipo.
