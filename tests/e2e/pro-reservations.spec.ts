@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { createDisposableAccount, cleanupDisposableAccount } from './disposable-account';
 import { regressionAdminClient } from './seed';
 import { emptyBusiness } from '../../src/lib/pro/business';
-import { expectNoHorizontalOverflow } from './helpers';
+import { expectNoHorizontalOverflow,proAppointmentFilter} from './helpers';
 // PRO_ENABLED off (E2E_PRO_OFF=1): Pro agenda reservations (/api/pro/reservations) answers 404 by design; the free owner tools are covered by pro-dir-business-tools.
 test.skip(process.env.E2E_PRO_OFF==='1','Pro surface closed while PRO_ENABLED is off');
 test('Pro calendar compatibility: free client legacy API books atomically, new UI requests confirmation and owner sees the booking', async ({ page, browser, baseURL }, testInfo) => {
@@ -69,7 +69,7 @@ test('Pro calendar compatibility: free client legacy API books atomically, new U
         const ownerPage = await ownerContext.newPage();
         await ownerPage.goto('/dashboard/profesional?tab=pro_agenda');
         // The calendar only appears when configuring availability (docs/pro/unified-appointments-local.md): open the collapsed section.
-        await ownerPage.locator('[data-availability-secondary] summary').click();
+        await ownerPage.locator('[data-availability-toggle]').click();
         await expect(ownerPage.locator('[data-reservation-calendar]')).toBeVisible();
         await expect(ownerPage.getByRole('button',{name:'Lista',exact:true})).toHaveCount(0);
         await expect(ownerPage.getByRole('button',{name:'Semana',exact:true})).toHaveCount(0);
@@ -78,7 +78,7 @@ test('Pro calendar compatibility: free client legacy API books atomically, new U
         if (day.slice(0, 7) !== new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 7)) await ownerPage.getByRole('button', { name: 'Mes siguiente', exact: true }).click();
         await ownerPage.getByRole('button',{name:day,exact:true}).click();
         // Unified appointments: the booking is a card of the single list (title = service, subtitle = customer), not a day heading of the calendar.
-        await ownerPage.getByLabel('Mostrar citas',{exact:true}).selectOption({label:'Todas'});
+        await proAppointmentFilter(ownerPage,'all').click();
         await expect(ownerPage.locator('[data-pro-record-card]').filter({has:ownerPage.getByRole('heading',{name:'Desarrollo web',exact:true})}).first()).toBeVisible();
         await ownerPage.getByRole('button',{name:'Nueva cita',exact:true}).click();
         await expect(ownerPage.getByLabel('Inicio · Costa Rica')).toHaveValue(day+'T09:00');

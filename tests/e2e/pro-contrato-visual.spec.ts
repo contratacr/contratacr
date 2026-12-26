@@ -2,7 +2,6 @@ import {test,expect} from 'playwright/test';
 import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {gotoOK} from './helpers';
 
 // Candado DE PANTALLA del contrato visual de «Administrar mi negocio» (docs/pro/contrato-visual-mi-negocio.md), EN MODO
 // INFORME. Abre cada sección a 390 px con un negocio recién creado y mide lo que el contrato pide: que esté dentro del
@@ -16,9 +15,11 @@ const SECCIONES:Record<string,string>={
  avisos:'tab=pro_notifications',proveedores:'tab=pro_company&empresa=proveedores',documentos:'tab=pro_company&empresa=documentos',plantillas:'tab=pro_company&empresa=plantillas',
 };
 /** Secciones que ya cumplen el contrato en pantalla: aquí cualquier control nativo o <details> rompe la prueba. */
-const CERRADAS=new Set<string>(['inicio','ventas','negocio']);
+const CERRADAS=new Set<string>(['inicio','ventas','negocio','solicitudes','clientes','citas']);
 
-type Medida={seccion:string|null;desborde:boolean;selects:number;details:number;tablas:number;alturas:Record<string,number>;filasDeRegistro:number;filasDeNavegacion:number;vacios:number;titulosPropios:number};
+/** Secciones de lista cerradas: además exigen UNA acción principal a lo ancho (BarraDeLista o el botón «crear» de la sección). */
+const LISTAS=new Set<string>(['solicitudes','clientes','citas']);
+type Medida={seccion:string|null;desborde:boolean;selects:number;details:number;tablas:number;alturas:Record<string,number>;filasDeRegistro:number;filasDeNavegacion:number;vacios:number;titulosPropios:number;accionesPrincipales:number;altoAccion:number;anchoAccion:number;nativos:string[]};
 
 test('cada sección de Mi negocio vive en el armazón de Mi panel y no desborda a 390 px',async({page,baseURL},testInfo)=>{
  test.setTimeout(600000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
@@ -32,7 +33,9 @@ test('cada sección de Mi negocio vive en el armazón de Mi panel y no desborda 
   await page.setViewportSize({width:390,height:844});
   const informe:Record<string,Medida>={};
   for(const [clave,query] of Object.entries(SECCIONES)){
-   await gotoOK(page,'/es/dashboard/pro?'+query);
+   // Con `page.goto` y no con `gotoOK`: las guardas de `gotoOK` abren solas los filtros y los «…» del teléfono
+   // (openProPhonePanels) y aquí se mide lo que la persona ve al llegar, sin tocar nada.
+   const respuesta=await page.goto('/es/dashboard/pro?'+query,{waitUntil:'commit'});expect(respuesta?.ok(),`${clave}: la página no abrió`).toBe(true);
    const cuerpo=page.locator('[data-dashboard-current]');
    await expect(cuerpo,`${clave}: fuera del armazón de Mi panel`).toBeVisible({timeout:60000});
    await expect(page.locator('[data-panel-loading]'),`${clave}: el esqueleto no se fue`).toHaveCount(0,{timeout:30000});
@@ -41,13 +44,18 @@ test('cada sección de Mi negocio vive en el armazón de Mi panel y no desborda 
     const visibles=(selector:string)=>[...main.querySelectorAll<HTMLElement>(selector)].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});
     const alturas:Record<string,number>={};for(const b of visibles('button,[role=button]').filter(b=>b.textContent?.trim())){const h=String(Math.round(b.getBoundingClientRect().height));alturas[h]=(alturas[h]??0)+1;}
     return {seccion:main.getAttribute('data-dashboard-current'),desborde:document.documentElement.scrollWidth>window.innerWidth+1,selects:visibles('select').length,details:visibles('details').length,tablas:visibles('table').length,alturas,
-     filasDeRegistro:visibles('[data-fila-de-registro]').length,filasDeNavegacion:visibles('[class*="min-h-[60px]"][class*="rounded-2xl"]').length,vacios:visibles('.ccr-empty-state').length,titulosPropios:visibles('h1').length};
+     filasDeRegistro:visibles('[data-fila-de-registro]').length,filasDeNavegacion:visibles('[class*="min-h-[60px]"][class*="rounded-2xl"]').length,vacios:visibles('.ccr-empty-state').length,titulosPropios:visibles('h1').length,
+     // Cuáles son, para que el informe diga qué control hay que cambiar.
+     nativos:visibles('select,details,table').map(e=>e.tagName.toLowerCase()+' '+(e.getAttribute('aria-label')||e.querySelector('summary')?.textContent?.trim()||e.getAttribute('name')||'').slice(0,60)),
+     ...(()=>{const acciones=visibles('[data-accion-principal],[data-pro-actions] > button');const caja=acciones[0]?.getBoundingClientRect();return {accionesPrincipales:acciones.length,altoAccion:Math.round(caja?.height??0),anchoAccion:Math.round(caja?.width??0)};})()};
    });
    informe[clave]=medida;
    expect(medida.desborde,`${clave}: desborda a lo ancho a 390 px`).toBe(false);
    if(CERRADAS.has(clave)){
-    expect.soft(medida.selects,`${clave}: <select> nativo`).toBe(0);expect.soft(medida.details,`${clave}: <details> nativo`).toBe(0);
+    expect.soft(medida.selects,`${clave}: <select> nativo (${medida.nativos.join(' | ')})`).toBe(0);expect.soft(medida.details,`${clave}: <details> nativo (${medida.nativos.join(' | ')})`).toBe(0);
     expect.soft(medida.tablas,`${clave}: tabla en teléfono`).toBe(0);expect.soft(medida.titulosPropios,`${clave}: <h1> propio`).toBe(0);
+    // Una sola acción principal: el botón ancho de la barra de la lista, de 44 px, y ningún «+» redondo suelto.
+    if(LISTAS.has(clave)){expect.soft(medida.accionesPrincipales,`${clave}: acción principal`).toBe(1);expect.soft(medida.altoAccion,`${clave}: alto de la acción principal`).toBeGreaterThanOrEqual(44);expect.soft(medida.anchoAccion,`${clave}: la acción principal va a lo ancho`).toBeGreaterThanOrEqual(300);}
    }
   }
   await testInfo.attach('contrato-visual.json',{body:JSON.stringify(informe,null,1),contentType:'application/json'});

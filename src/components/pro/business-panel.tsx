@@ -10,8 +10,7 @@ import {inventoryWriteInputSchema} from "@/lib/pro/inventory-write-recovery";
 import {proPhone} from '@/lib/pro/phone';
 import {clientWriteInputSchema} from "@/lib/pro/client-write-recovery";
 import {ProRecordCard} from "./record-card";
-import {ProPhoneFilters} from "./pro-phone-filters";
-import {ProAddLabel,PRO_ADD_BUTTON,ProMoreOptions,ProQuickContact,useIsSmallPhone} from "./pro-phone-kit";
+import {ProMoreOptions,ProQuickContact,useIsSmallPhone} from "./pro-phone-kit";
 import {ProSectionActions} from "./section-actions";
 import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath,proMayLeave} from "@/lib/pro/navigation";
 import {proJobRoutePath} from "@/lib/pro/job-route";
@@ -99,6 +98,9 @@ import {
 } from "@/components/ui/content-loading";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
+import { ChevronRight, Repeat } from "lucide-react";
+import { TOOLS_ROW } from "@/lib/pro/tools-catalog";
+import { rowIconTono } from "@/lib/visuals/row-icon";
 import {
   CardActionsMenu,
   type CardAction,
@@ -845,7 +847,7 @@ export function BusinessPanel({
         }
       >
         <div data-pro-actions="" className="w-full">
-        {!(smallPhone&&section==="Clientes")&&<Button
+        {<Button
           size="crear"
           disabled={!ready || saving}
           className="w-full"
@@ -901,17 +903,8 @@ export function BusinessPanel({
             </>}
           </>}
           {section !== "Agenda" && <>
-          {smallPhone&&section==="Clientes"?<ProPhoneFilters active={filter==="all"?0:1} leading={<ProSearchField label={tr("Buscar registros", "Search records")} placeholder={section==="Clientes"?tr("Buscar cliente","Search customers"):tr("Producto, servicio o código","Product, service or code")} value={search} onChange={value=>{setSearch(value);setVisible(20);}}/>} trailing={<Button disabled={!ready||saving} className={PRO_ADD_BUTTON} onClick={()=>openEdit("new")}><ProAddLabel>{createLabel}</ProAddLabel></Button>}><StatusFilterTabs
-            tabs={Object.keys(labels).map((id) => ({ id }))}
-            value={filter}
-            onChange={(v) => {
-              setFilter(v);
-              setVisible(20);
-            }}
-            labelFor={(id) => labels[id as keyof typeof labels] || id}
-            variant="pills"
-            limpiable={false}
-          /></ProPhoneFilters>:<>{section==="Inventario"?<div className="space-y-2"><label className="block text-[13px] font-bold text-[#162543]">{ux("showProducts")}<select aria-label={ux("showProducts")} value={filter} onChange={event=>{setFilter(event.target.value);setVisible(20);}} className={field}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>{filter==="low"&&<p className="text-sm text-[#68778d]">{ux("replenishHint")}</p>}{proSpace&&<div data-catalog-sort className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><label className="block text-[13px] font-bold text-[#162543]">{tr("Ordenar por","Sort by")}<select aria-label={tr("Ordenar por","Sort by")} value={sortKey} onChange={event=>{setSortKey(event.target.value as typeof sortKey);setVisible(20);}} className={field}><option value="default">{tr("Orden original","Default order")}</option><option value="name">{tr("Nombre","Name")}</option><option value="cost">{tr("Costo","Cost")}</option><option value="price">{tr("Precio","Price")}</option><option value="stock">{tr("Existencias","Stock")}</option></select></label><button type="button" data-catalog-sort-dir disabled={sortKey==="default"} aria-label={tr("Invertir orden","Reverse order")} aria-pressed={sortDir==="desc"} onClick={()=>setSortDir(d=>d==="asc"?"desc":"asc")} className="min-h-11 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm font-semibold text-[#162543] disabled:opacity-50">{sortDir==="asc"?tr("Ascendente","Ascending"):tr("Descendente","Descending")}</button></div>}{proSpace&&<CatalogColumnsPicker columns={catalogColumns} onChange={setCatalogColumns}/>}</div>:<StatusFilterTabs
+          {/* One list bar at every width (contrato visual, section 3): the main action above, then the filter and the search. */}
+          {<>{section==="Inventario"?<div className="space-y-2"><label className="block text-[13px] font-bold text-[#162543]">{ux("showProducts")}<select aria-label={ux("showProducts")} value={filter} onChange={event=>{setFilter(event.target.value);setVisible(20);}} className={field}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>{filter==="low"&&<p className="text-sm text-[#68778d]">{ux("replenishHint")}</p>}{proSpace&&<div data-catalog-sort className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2"><label className="block text-[13px] font-bold text-[#162543]">{tr("Ordenar por","Sort by")}<select aria-label={tr("Ordenar por","Sort by")} value={sortKey} onChange={event=>{setSortKey(event.target.value as typeof sortKey);setVisible(20);}} className={field}><option value="default">{tr("Orden original","Default order")}</option><option value="name">{tr("Nombre","Name")}</option><option value="cost">{tr("Costo","Cost")}</option><option value="price">{tr("Precio","Price")}</option><option value="stock">{tr("Existencias","Stock")}</option></select></label><button type="button" data-catalog-sort-dir disabled={sortKey==="default"} aria-label={tr("Invertir orden","Reverse order")} aria-pressed={sortDir==="desc"} onClick={()=>setSortDir(d=>d==="asc"?"desc":"asc")} className="min-h-11 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm font-semibold text-[#162543] disabled:opacity-50">{sortDir==="asc"?tr("Ascendente","Ascending"):tr("Descendente","Descending")}</button></div>}{proSpace&&<CatalogColumnsPicker columns={catalogColumns} onChange={setCatalogColumns}/>}</div>:<StatusFilterTabs
             tabs={Object.keys(labels).map((id) => ({ id }))}
             value={filter}
             onChange={(v) => {
@@ -1035,6 +1028,8 @@ export function BusinessPanel({
 
         </>
       )}
+      {/* «Servicios frecuentes» live inside «Productos y servicios» (audit 2026-12-25, section 5): one row that opens them. */}
+      {section==="Inventario"&&ready&&<button type="button" data-catalog-frequent-services onClick={()=>navigate("quotes",{plantillaServicios:"1"})} className={TOOLS_ROW}><span aria-hidden className={rowIconTono("hielo")}><Repeat/></span><span className="min-w-0 flex-1 break-words">{tr("Servicios frecuentes","Frequent services")}<span className="mt-0.5 block text-[13px] font-normal leading-5 text-[#52627a]">{tr("Lo que cotiza seguido, listo para agregar a una cotización.","What you quote often, ready to add to a quote.")}</span></span><ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#b6c4d4]"/></button>}
       </>}
       {detail && !params.get("fiscalCliente") && (
         <ProFormFooterProvider scope={{actorId:accountId,workId:appointment?.id??detail,view:params.get("vistaTrabajo")??"summary"}} enabled={!!appointment&&params.get("vistaTrabajo")==="updates"&&!filesState.dirty&&!filesState.busy}>

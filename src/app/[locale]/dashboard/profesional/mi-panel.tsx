@@ -1858,7 +1858,8 @@ export default function DashboardPage() {
     if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","statistics","services","photos"].includes(activeTab))&&backPro())return;
     // «Estadísticas» is also an entry of «Mi negocio» › Negocio: inside the business space (/dashboard/pro) its «←» goes
     // up to that group, as every other business section, also when it was opened by its address (audit 2026-12-25).
-    if (proEnabled && activeTab === "statistics" && /\/dashboard\/pro$/.test(window.location.pathname)) {
+    // Not gated on the Pro access check: an early tap, before it answers, used to land on the panel list.
+    if (activeTab === "statistics" && /\/dashboard\/pro$/.test(window.location.pathname)) {
       if (!proMayLeave(`${window.location.pathname}?tab=pro_tools&grupo=business`)) return;
       proUp("business");
       return;

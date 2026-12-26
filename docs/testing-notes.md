@@ -4,6 +4,33 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi negocio: menú sencillo, interruptor de módulos avanzados y listas como Mi panel (2026-12-26, tandas 1a, 2 y 3; solo local)
+
+Menú y Modo sencillo:
+
+- [ ] Un negocio nuevo (sin trabajos) abre Mi negocio con 4 grupos: Clientes y ventas (Solicitudes, Clientes, Citas, Cotizaciones, Facturas y pagos), Trabajo (Trabajos, Tareas), Negocio (Productos y servicios, Gastos, Equipo, Estadísticas) y Configuración (Modo sencillo y módulos, Documentos con su marca, Avisos y mensajes, Ayuda). Son 15 filas.
+- [ ] Configuración: lo primero que se ve es el interruptor "Mostrar módulos avanzados". Encendido vuelve el menú completo (7 grupos: Marketing, Ayuda, Próximamente, Horas, Archivos, Plantillas, Reuniones...). Apagado queda el sencillo. Se guarda en el negocio: al entrar desde otro navegador sigue igual. También está dentro de "Modo sencillo y módulos", junto a la edición.
+- [ ] Un negocio que ya tenía trabajos, o una cuenta interna de pruebas, conserva el menú completo hasta que apague el interruptor.
+- [ ] Con el Modo sencillo encendido, abrir por su dirección una sección oculta (`?tab=pro_hours`, `?tab=pro_files`, `?tab=pro_payments`, `?tab=pro_company&empresa=sitio`, `?tab=pro_tools&grupo=marketing`): abre su pantalla con su nombre, sin 404 ni rebote, y "←" sube a su grupo.
+- [ ] En Modo sencillo los títulos coinciden con la fila: "Facturas y pagos" (trae la pestaña Pagos), "Trabajos", "Avisos y mensajes", "Ayuda".
+- [ ] Ya no hay fila "Asistente" en el grupo Trabajo (en ningún modo). El asistente se abre con "Pregúntele al asistente", la primera fila de Mi negocio.
+- [ ] Plantillas ya no trae la casilla "Modo sencillo"; guardar los mensajes de WhatsApp no cambia el modo.
+- [ ] Estadísticas dentro de Mi negocio: "←" sube al grupo Negocio, entrando desde el grupo o por dirección directa, y no rebota.
+- [ ] Productos y servicios: al final de la lista hay una fila "Servicios frecuentes" que los abre.
+- [ ] En teléfono, Mi negocio › Trabajo con una cita para hoy: "Proyectos de hoy" se ve con la fila nueva (visto en la captura local a 390 px).
+- [ ] Cada vista del centro del negocio se llama como su fila del menú (por ejemplo "Proveedores", no "Proveedores y subcontratistas").
+
+Listas (Clientes, Citas, Solicitudes; también cambian Gastos, Facturación, Pagos y el historial del cliente porque usan la misma fila):
+
+- [ ] Clientes, en teléfono y en computadora: botón ancho "Nuevo cliente" arriba, luego "Activos / Archivados", luego el buscador con lupa. Cada cliente es una fila con círculo de ícono, nombre completo, datos en gris, un solo "..." (Editar, Archivar) y la flecha. Ya no hay lápiz ni "+" redondo.
+- [ ] Tocar la fila abre el cliente; "..." › Editar abre el formulario; "..." › Archivar lo archiva y aparece en "Archivados".
+- [ ] Citas: botón ancho "Nueva cita", las cinco etapas como pestañas (Pendientes, Confirmadas, Finalizadas, Canceladas, Todas; la elegida queda en la dirección y sobrevive a recargar) y la lista. Debajo, "Configuración de citas": el interruptor "Recibir solicitudes de citas", la fila "Disponibilidad pública" (se despliega con el calendario) y "Recordatorios".
+- [ ] Citas: "Disponibilidad pública" › "Horario semanal" y "Editar disponibilidad del día" siguen guardando.
+- [ ] Solicitudes en teléfono: botón ancho "Agregar solicitud", buscador con lupa y el botón de filtros; cada solicitud es una tarjeta con círculo de ícono, nombre, servicio, etapa y fecha, y un solo "...". Tocarla abre la solicitud; "..." despliega etapa, asignación y acciones.
+- [ ] Solicitudes en computadora: el botón "Agregar solicitud" queda a la derecha y el buscador lleva lupa. Los filtros (bandejas, tipo de servicio, fechas, asignado, Tarjetas/Tabla) siguen como antes: quedan para otra tanda.
+- [ ] Facturas y pagos, Gastos y Pagos: las filas usan la misma tarjeta (ícono, nombre, monto a la derecha en computadora y debajo del texto en teléfono, "..." y flecha).
+- [ ] Ningún texto se corta en esas listas a 390 px; un correo largo baja de línea.
+
 ## Administrar mi negocio: contrato visual y candado (2026-12-25, solo documentos y revisión de código; `docs/pro/auditoria-mi-negocio-2026-12-25.md`)
 
 - [ ] Nada cambia en pantalla todavía. `node scripts/ci/verify-contrato-mi-negocio.mjs` lista qué secciones de Mi negocio no usan los componentes de Mi panel; `node --test tests/ci/contrato-mi-negocio.test.mjs` pasa.

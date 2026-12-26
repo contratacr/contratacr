@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {agendaDay,agendaWallTime} from '../../src/lib/pro/agenda-time';
-import {expectNoHorizontalOverflow} from './helpers';
+import {expectNoHorizontalOverflow,proAppointmentFilter} from './helpers';
 
 test('Pro agenda operations: Day/Upcoming, CR midnight marks, scoped search, stable pages and rescheduling',async({page,browser,baseURL})=>{
  test.setTimeout(150000);
@@ -42,8 +42,8 @@ test('Pro agenda operations: Day/Upcoming, CR midnight marks, scoped search, sta
   await expect.poll(()=>new URL(page.url()).searchParams.get('editar')).toBeNull();await expect(page.getByRole('dialog').getByRole('button',{name:'Editar proyecto',exact:true})).toBeEnabled();
   const saved=await db.from('pro_work').select('*').eq('user_id',owner.id).eq('id','future-024').single().throwOnError();expect(saved.data!.id).toBe(document.work[24].id);expect(saved.data!.start).toBe(futureDay+'T16:00:00-06:00');expect(saved.data!.clientId).toBe(client.id);
   const retained=await db.from('pro_work').select('start,end').eq('user_id',owner.id).eq('id',utc.id).single().throwOnError();expect(retained.data).toEqual({start:utc.start,end:utc.end});expect(forbidden).toEqual([]);
-  await page.goto('/es/dashboard/profesional?tab=pro_agenda&dia='+firstDay);await expect(page.locator('[data-reservation-calendar]')).not.toBeVisible();await page.locator('[data-availability-secondary] summary').click();await expect(page.locator('[data-reservation-calendar]')).toBeVisible();
+  await page.goto('/es/dashboard/profesional?tab=pro_agenda&dia='+firstDay);await expect(page.locator('[data-reservation-calendar]')).not.toBeVisible();await page.locator('[data-availability-toggle]').click();await expect(page.locator('[data-reservation-calendar]')).toBeVisible();
   await page.getByRole('button',{name:'Editar disponibilidad del día',exact:true}).click();await expect(page.getByRole('dialog',{name:'Disponibilidad del día',exact:true})).toBeVisible();await expect(page.getByRole('dialog')).toContainText(new RegExp(previousDay+' · 11:40\\s+p\\.\\s*m\\.\\s+–\\s+12:20\\s+a\\.\\s*m\\.'));await page.getByRole('dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
-  await page.goto('/en/dashboard/profesional?tab=pro_agenda');await expect(page.getByRole('combobox',{name:'Show appointments',exact:true})).toBeVisible();await expectNoHorizontalOverflow(page);
+  await page.goto('/en/dashboard/profesional?tab=pro_agenda');await expect(proAppointmentFilter(page,'pending',true)).toHaveAttribute('aria-pressed','true');await expectNoHorizontalOverflow(page);
  }finally{await page.goto('about:blank');await foreign?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(other);}
 });

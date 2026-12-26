@@ -5,6 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { createDisposableAccount, cleanupDisposableAccount } from './disposable-account';
 import { regressionAdminClient } from './seed';
 import { emptyBusiness } from '../../src/lib/pro/business';
+import { proRecordEdit } from './helpers';
 test('normalized catalogs: bounded pages, tenant isolation, atomic imports/stock and shared revision', async ({ page, baseURL }) => {
   test.setTimeout(120000);
   expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
@@ -79,7 +80,7 @@ test('normalized catalogs: bounded pages, tenant isolation, atomic imports/stock
     expect(workspaceRequests).toEqual([]); expect(pageSizes.length).toBeGreaterThan(0); expect(pageSizes.every(n => n <= 20)).toBe(true);
     // A concurrent edit must keep the user's form intact; saving unchanged must close normally.
     const edit = async () => {
-      await cards.getByRole('button', { name: 'Editar', exact: true }).click();
+      await proRecordEdit(cards);
     };
     await edit();
     await page.getByLabel('Nombre', { exact: true }).fill('Borrador conservado');

@@ -243,10 +243,10 @@ Cada tanda: commits pequeños, el candado de sus secciones cerrado, capturas nue
 | Tanda | Qué | Archivos | Prueba | Riesgo | Horas |
 |---|---|---|---|---|---|
 | 0 (hecha) | Contrato, auditoría, candado en modo informe | `docs/pro/contrato-visual-mi-negocio.md`, este documento, `scripts/ci/verify-contrato-mi-negocio.mjs`, `tests/ci/contrato-mi-negocio.test.mjs` | `node --test tests/ci/contrato-mi-negocio.test.mjs` | Ninguno | — |
-| 1a (empezada) | Hecho: `FilaDeRegistro`, `Textarea`, candado de pantalla en informe (`tests/e2e/pro-contrato-visual.spec.ts`, 21 secciones) y los trabajos de hoy del grupo Trabajo con la fila nueva. Falta: `BarraDeLista` (acción + buscador + filtro); nombre de la entrada; "←" de Estadísticas | `src/components/ui/*`, `src/lib/pro/pro-menu.ts`, `mi-panel.tsx` (solo `volverDeSeccion`), `tests/e2e/pro-contrato-visual.spec.ts` | Candado de pantalla en informe; `pro-navigation`, `pro-header-parity` | Bajo | 3–4 |
+| 1a (hecha, 26 dic) | `FilaDeRegistro`, `Textarea`, `BarraDeLista` (acción + filtro + buscador), candado de pantalla (`tests/e2e/pro-contrato-visual.spec.ts`, 21 secciones), los trabajos de hoy con la fila nueva (visto en teléfono), cada vista del centro del negocio con el nombre de su entrada y "←" de Estadísticas al grupo Negocio | `src/components/ui/*`, `src/lib/pro/pro-menu.ts`, `mi-panel.tsx` (solo `volverDeSeccion`), `tests/e2e/pro-contrato-visual.spec.ts` | Candado de pantalla en informe; `pro-navigation`, `pro-header-parity` | Bajo | 3–4 |
 | 1b | Un solo armazón: el trabajo abierto y las páginas sueltas (Menú, Reservas, Lugar) dentro de Mi panel; título centrado en una línea; retirar la página del Asistente viejo | `src/app/[locale]/dashboard/pro/**/page.tsx`, `pro-space.tsx`, `business-panel.tsx` (encabezado), `mi-panel.tsx` | `pro-job-workspace`, `pro-independent-space`, `pro-panel-state`, `pro-section-scroll`, `tests/ci/worker-routes.test.mjs` | Alto: es la pantalla con más especificaciones | 6–8 |
-| 2 | Menú y Modo sencillo: marca `avanzado`, 13 entradas, uniones (Pagos, Proveedores, Mensajes, Servicios frecuentes, Ayuda, Próximamente), interruptor con `FilaInterruptor` en Configuración | `pro-menu.ts`, `hub-sections.ts`, `field-flow.ts`, `field-flow.tsx`, `pro-panel-nav.tsx`, `company-hub.tsx` | Prueba del menú en ambos modos; `pro-tools-profile-menu`, `pro-field-flow*` | Medio: direcciones viejas deben seguir abriendo | 3–4 |
-| 3 | Solicitudes, Clientes, Citas | `leads-workspace.tsx`, `lead-*.tsx`, `catalog-workspace.tsx`, `catalog-*.tsx`, `agenda-workspace.tsx`, `appointment-*.tsx` | Candado cerrado para las tres; `pro-leads*`, `pro-catalog*`, `pro-appointment*`, `pro-agenda*` | Medio | 6–8 |
+| 2 (hecha, 26 dic) | Menú y Modo sencillo: marca `avanzado`, 15 entradas en 4 grupos (las 13 de la sección 5 más "Modo sencillo y módulos" y "Ayuda"), uniones (Pagos, Proveedores, Mensajes, Servicios frecuentes, Ayuda, Próximamente), interruptor "Mostrar módulos avanzados" con `FilaInterruptor` en Configuración; sin la entrada "Asistente" | `pro-menu.ts`, `hub-sections.ts`, `field-flow.ts`, `field-flow.tsx`, `pro-panel-nav.tsx`, `company-hub.tsx` | Prueba del menú en ambos modos; `pro-tools-profile-menu`, `pro-field-flow*` | Medio: direcciones viejas deben seguir abriendo | 3–4 |
+| 3 (hecha en parte, 26 dic; ver sección 12) | Solicitudes, Clientes, Citas | `leads-workspace.tsx`, `lead-*.tsx`, `catalog-workspace.tsx`, `catalog-*.tsx`, `agenda-workspace.tsx`, `appointment-*.tsx` | Candado cerrado para las tres; `pro-leads*`, `pro-catalog*`, `pro-appointment*`, `pro-agenda*` | Medio | 6–8 |
 | 4 | Cotizaciones (una sola) y Facturas y pagos | `private-estimate*.tsx`, `connected-quotes.tsx`, `sales-workspace.tsx`, `invoice-*.tsx`, `payment-*.tsx`, `quotes-section.tsx` | `pro-private-estimate*`, `pro-invoice*`, `pro-payment*`, `pro-sales-workspace` | Medio-alto: dos modelos de cotización | 6–8 |
 | 5 | Trabajos y Tareas: lista, y el trabajo abierto en sus 8 vistas sencillas | `projects-workspace.tsx`, `task-center.tsx`, `business-panel.tsx`, `job-workspace.tsx`, `work-tasks.tsx`, `work-costs*.tsx`, `work-messages.tsx`, `project-notes.tsx` | `pro-projects*`, `pro-tasks*`, `pro-job-workspace`, `pro-work-*` | Alto | 8–10 |
 | 6 | Productos y servicios, Gastos, Equipo, Estadísticas | `catalog-*.tsx`, `service-packages.tsx`, `expenses-workspace.tsx`, `company-vendors.tsx`, `company-team.tsx`, `pro-reports.tsx` | `pro-catalog*`, `pro-expenses*`, `pro-company`, `pro-team*`, `pro-reports*` | Medio | 6–8 |
@@ -279,3 +279,36 @@ Total: 56 a 75 horas de agente. Orden de valor: 1a, 1b y 2 cambian lo que más s
 - Vehículos e inmuebles, y Menú y Reservas con la edición activa.
 - Cuentas de equipo (miembro, solo lectura) y la vista del cliente.
 - Nada en test ni en producción.
+
+## 12. Estado al 26 de diciembre (tandas 1a, 2 y 3)
+
+Solo local. Capturas nuevas junto a las de partida y a su par de Mi panel: carpeta local `mi-negocio-auditoria/despues`, índice `indice-despues.html`.
+
+Qué cambió:
+
+- **Menú.** `proMenuGroups(en, lugar, sencillo)` (`src/lib/pro/pro-menu.ts`). En Modo sencillo: Clientes y ventas (Solicitudes, Clientes, Citas, Cotizaciones, Facturas y pagos), Trabajo (Trabajos, Tareas), Negocio (Productos y servicios, Gastos, Equipo, Estadísticas) y Configuración (Modo sencillo y módulos, Documentos con su marca, Avisos y mensajes, Ayuda). Con los módulos avanzados encendidos queda el menú completo de antes, sin la entrada "Asistente". La dirección de una sección oculta sigue abriendo su pantalla, con su título y su "←" (`proMenuLocate` y `proMenuGroupScreen` buscan en el menú completo).
+- **Interruptor.** "Mostrar módulos avanzados" (`src/components/pro/simple-mode-switch.tsx`) es lo primero de Configuración y de "Modo sencillo y módulos" (antes "Edición de Pro"). La casilla salió de Plantillas. El valor es el mismo de siempre (`pro_business_prefs.simple_mode`): no hubo cambio de base de datos.
+- **Quién empieza en sencillo.** Igual que antes (`simpleModeDefault`): un negocio nuevo, sin trabajos, empieza en sencillo; uno que ya tenía trabajos o un valor guardado conserva el suyo; las cuentas internas de prueba empiezan con todo. Para ver el menú sencillo en una cuenta existente hay que apagar el interruptor una vez.
+- **Una sola fila de registro.** `ProRecordCard` (`src/components/pro/record-card.tsx`) dibuja la fila del contrato a todo ancho: círculo de ícono, nombre, líneas grises, monto, un solo "..." (Editar primero) y la flecha. `pro-mobile.css` ya no la aplana en teléfono. La usan Clientes, Productos, Citas, borradores de factura, Gastos, Pagos, cotizaciones conectadas y el historial del cliente.
+- **Clientes.** La misma barra a todo ancho: "Nuevo cliente", "Activos / Archivados", buscador. Sin "+" redondo, sin lápiz.
+- **Citas.** "Nueva cita", las cinco etapas con `StatusFilterTabs` en lugar del `<select>`, la lista y, debajo, "Configuración de citas" (recibir solicitudes, disponibilidad pública como fila que se despliega, recordatorios). Sin `<details>`.
+- **Solicitudes.** "Agregar solicitud" con `BarraDeLista`, buscador con lupa, vacío con `PanelFilterEmpty` y, en teléfono, cada solicitud como tarjeta con círculo de ícono y un solo "...".
+
+Cómo quedan las pantallas de la sección 1:
+
+| Estado | Antes | Ahora | Cuáles se movieron |
+|---|---|---|---|
+| Cumplen el contrato | 9 | 11 | Clientes y Citas (lista, en teléfono y computadora) |
+| Cumplen en teléfono, no en computadora | 0 | 1 | Solicitudes: en computadora siguen la columna de bandejas, 2 `<select>`, 2 fechas nativas y "Tarjetas/Tabla" |
+| Armazón correcto, cuerpo distinto | 42 | 39 | |
+| Fuera del armazón de Mi panel | 30 | 30 | La entrada del Asistente viejo salió del menú; su página sigue (tanda 1b) |
+| No abren con el negocio de ejemplo | 2 | 2 | Vehículos e inmuebles: dan 404 a propósito, porque los clasificados están apagados (`DIRECTORY_LISTINGS_ENABLED`); ninguna fila ni enlace lleva ahí |
+
+Gastos, Productos, Facturación y Pagos mejoraron por compartir la fila, pero no se cuentan como cumplidas: les falta su barra (tandas 4 y 6).
+
+Candados:
+
+- De pantalla (`tests/e2e/pro-contrato-visual.spec.ts`): Solicitudes, Clientes y Citas pasan a cerradas a 390 px. Ahí se exige cero `<select>`, `<details>`, tablas y `<h1>`, y una sola acción principal a lo ancho de 44 px. Mide la pantalla como llega, sin que las ayudas de prueba abran filtros.
+- De código (`tests/ci/contrato-mi-negocio.test.mjs`): `SECCIONES_CERRADAS` no cambia. Las tres secciones cuelgan de `business-panel.tsx` y de los editores de solicitudes, que todavía tienen campos y `<select>` a mano en sus formularios y detalles. La línea base bajó de 1.908 a 1.898 incumplimientos.
+
+Lo que falta de la tanda 3: los filtros de Solicitudes en computadora; los formularios y detalles de las tres secciones (campos, `SelectMenu`, selector de fechas, `<details>` dentro del detalle del cliente y de la cita); Mensajes y Avisos.

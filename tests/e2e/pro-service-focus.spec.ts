@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow} from './helpers';
+import {expectNoHorizontalOverflow,proAppointmentFilter} from './helpers';
 
 test('Agenda keeps real requests, work and error recovery after removing the home summary',async({page,browser,baseURL},testInfo)=>{
  test.setTimeout(180000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
@@ -30,7 +30,7 @@ test('Agenda keeps real requests, work and error recovery after removing the hom
   failPendingOnce=true;await page.reload();await expect(pending.getByRole('alert')).toBeVisible();await expect(page.getByRole('button',{name:/Servicio ya agendado/})).toHaveCount(0);
   failPendingOnce=false;
   const [recovered]=await Promise.all([page.waitForResponse(response=>{const url=new URL(response.url());return response.request().method()==='GET'&&url.pathname==='/api/pro/appointment-list'&&url.searchParams.get('status')==='pending';}),pending.getByRole('button',{name:'Reintentar',exact:true}).click()]);expect(recovered.status()).toBe(200);expect(await recovered.json()).toMatchObject({items:expect.arrayContaining([expect.objectContaining({id,service:'Revisar equipo pendiente',status:'pending',source:'request'})])});await expect(pending.getByRole('alert')).toHaveCount(0);await expect(pending).toContainText('Revisar equipo pendiente');await expect(page.getByRole('button',{name:/Servicio ya agendado/})).toHaveCount(0);
-  await pending.getByRole('combobox',{name:'Mostrar citas'}).selectOption('all');await expect(page).toHaveURL(/estadoCitas=all/);await expect(pending).toContainText('Revisar equipo pendiente');await expect(pending).toContainText('Servicio ya agendado');await page.reload();await expect(page).toHaveURL(/estadoCitas=all/);await expect(pending).toContainText('Servicio ya agendado');
+  await proAppointmentFilter(pending,'all').click();await expect(page).toHaveURL(/estadoCitas=all/);await expect(pending).toContainText('Revisar equipo pendiente');await expect(pending).toContainText('Servicio ya agendado');await page.reload();await expect(page).toHaveURL(/estadoCitas=all/);await expect(pending).toContainText('Servicio ya agendado');
   expect((await db.from('pro_work').select('*').eq('user_id',owner.id).eq('id','today-service').single().throwOnError()).data).toEqual(preservedWork);expect(requested.length).toBeGreaterThan(0);expect(downloads).toEqual([]);expect(writes).toEqual([]);expect((await db.from('pro_appointment_requests').select('*').eq('id',id).single().throwOnError()).data).toEqual(before);expect((await db.from('notifications').select('*').in('user_id',[owner.id,client.id]).order('id').throwOnError()).data).toEqual(notifications);
  }finally{release();await page.goto('about:blank',{timeout:5000}).catch(()=>{});await page.close().catch(()=>{});await customer?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(client);}
 });

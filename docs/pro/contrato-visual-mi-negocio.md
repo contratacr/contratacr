@@ -29,7 +29,7 @@ Documentos hermanos: inventario y plan en `docs/pro/auditoria-mi-negocio-2026-12
 
 Orden fijo, de arriba hacia abajo:
 
-1. **Acción principal**: una sola por pantalla. `Button` con `size="crear"` (44 px, píldora, azul `#009FD9`), ancho completo en teléfono y a la derecha en computadora, dentro de `SectionHeadline` (`src/components/dashboard/section-headline.tsx`). Las demás acciones van en el menú `…` del encabezado.
+1. **Acción principal**: una sola por pantalla. `Button` con `size="crear"` (44 px, píldora, azul `#009FD9`), ancho completo en teléfono y a la derecha en computadora, dentro de `SectionHeadline` (`src/components/dashboard/section-headline.tsx`). Las demás acciones van en el menú `…` del encabezado. La acción, el filtro y el buscador se arman con `BarraDeLista` (`src/components/ui/barra-de-lista.tsx`), que los pone en este orden.
 2. **Filtros**: `StatusFilterTabs` (`src/components/dashboard/status-filter-tabs.tsx`). Etapas con 5 elementos o menos no muestran pestañas (`sinFiltros`). No se arman pestañas con botones sueltos. **[candado: filtro-propio]**
 3. **Buscador**: solo si la lista puede pasar de una pantalla. `Input` con lupa a la izquierda.
 4. **Lista**: filas separadas, una debajo de otra, con `space-y-2`.
@@ -37,7 +37,7 @@ Orden fijo, de arriba hacia abajo:
 ### Filas
 
 - **Fila de navegación** (abre una pantalla): `TOOLS_ROW` de `src/lib/pro/tools-catalog.ts`: alto mínimo 60 px, `rounded-2xl`, borde `#e5e7eb`, fondo blanco, círculo de ícono a línea a la izquierda (`rowIconTono("hielo")`), nombre 15 px seminegrita, flecha clara `#b6c4d4` a la derecha.
-- **Fila de registro** (un cliente, una cotización, una factura): la misma tarjeta, alto mínimo 72 px: círculo de ícono, nombre en negrita y una o dos líneas grises debajo, a la derecha el dato que importa (monto, fecha o estado) y la flecha. Toda la fila se toca y abre el detalle. Si hay acciones secundarias, un solo `…` (`MenuFicha` o `CardActionsMenu`), nunca lápiz + `…` + flecha a la vez. Componente: `FilaDeRegistro` en `src/components/ui/fila-de-registro.tsx` (la fila de Cotizaciones de Mi panel hecha componente).
+- **Fila de registro** (un cliente, una cotización, una factura): la misma tarjeta, alto mínimo 72 px: círculo de ícono, nombre en negrita y una o dos líneas grises debajo, a la derecha el dato que importa (monto, fecha o estado) y la flecha. Toda la fila se toca y abre el detalle. Si hay acciones secundarias, un solo `…` (`MenuFicha` o `CardActionsMenu`), nunca lápiz + `…` + flecha a la vez. Componente: `FilaDeRegistro` en `src/components/ui/fila-de-registro.tsx` (la fila de Cotizaciones de Mi panel hecha componente). Dentro de Mi negocio, `ProRecordCard` (`src/components/pro/record-card.tsx`) dibuja esa misma fila con un solo `…` (Editar va primero) para clientes, productos, citas, borradores de factura, gastos y pagos.
 - No se usan tablas en teléfono; en computadora solo para reportes con columnas numéricas. **[candado: tabla]**
 - No se usan `<details>` nativos: lo que se despliega es una fila que abre su pantalla o `ExpandToggle`. **[candado: plegable-nativo]**
 

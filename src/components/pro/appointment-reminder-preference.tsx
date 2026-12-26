@@ -18,11 +18,13 @@ function attemptOf(value:unknown):Attempt{
  if(!a||typeof a.enabled!=='boolean'||!Number.isSafeInteger(a.expectedRevision)||a.expectedRevision<0||typeof a.actionId!=='string'||! /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(a.actionId))throw Error();
  return {enabled:a.enabled,expectedRevision:a.expectedRevision,actionId:a.actionId};
 }
-export function AppointmentReminderPreference(){
+/** `plana`: in «Mi negocio» › Citas the preference is a plain block under «Configuración de citas» (the visual contract has
+ * no native folds). Mi panel's own «Mis citas» keeps the fold. */
+export function AppointmentReminderPreference({plana=false}:{plana?:boolean}={}){
  const {user}=useAuth();
- return user?<PersonalReminder key={user.id} accountId={user.id}/>:null;
+ return user?<PersonalReminder key={user.id} accountId={user.id} plana={plana}/>:null;
 }
-function PersonalReminder({accountId}:{accountId:string}){
+function PersonalReminder({accountId,plana}:{accountId:string;plana:boolean}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]);
  const [state,setState]=useState<State|null>(null),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[storageBlocked,setStorageBlocked]=useState(false);
  const pending=useRef<Attempt|null>(null),lock=useRef(false),alive=useRef(true),loadSequence=useRef(0);
@@ -67,13 +69,17 @@ function PersonalReminder({accountId}:{accountId:string}){
   }catch(error){if(alive.current)setError(error instanceof Error&&error.message==='storage'?t('No se puede conservar un intento seguro en este navegador. No se enviaron cambios.','This browser cannot keep a safe retry record. No changes were sent.'):pending.current?t('No se pudo comprobar el guardado. Reintente para verificarlo.','Could not confirm the save. Retry to check it.'):t('No se guardó el cambio. Actualice los datos e intente nuevamente.','The change was not saved. Refresh the details and try again.'));}
   finally{lock.current=false;if(alive.current)setBusy(false);}
  }
- return <details data-appointment-reminder-preference className="mt-5 rounded-2xl border border-[#d7e1ea] p-4">
-  <summary className="min-h-11 cursor-pointer font-semibold">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</summary>
+ const contenido=<>
   {!state&&!error&&<PanelListSkeleton compacto rows={3} />}
   {state&&!state.available&&!state.enabled?<p className="text-sm text-[#52627a]">{t('Los recordatorios de citas estarán disponibles pronto.','Appointment reminders will be available soon.')}</p>:state&&<>
    <FilaInterruptor titulo={t('Recordarme mis citas','Remind me about my appointments')} etiqueta={t('Recordarme mis citas','Remind me about my appointments')} ayuda={state.available?t('Aviso en ContrataCR y en su teléfono el día anterior, entre 8 a. m. y 5 p. m.','Reminder in ContrataCR and on your phone the day before, between 8 a.m. and 5 p.m.'):t('Los recordatorios no están disponibles ahora. Puede desactivar su preferencia.','Reminders are currently unavailable. You can turn off your preference.')} checked={state.enabled} disabled={busy||uncertain||storageBlocked} onChange={()=>void save()}/>
   </>}
   {notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}
   {(error||uncertain)&&<div role="alert" className="mt-2 text-sm"><p>{error||t('Hay un cambio pendiente de comprobar.','A pending change needs to be checked.')}</p><Button type="button" variant="secondary" disabled={busy} onClick={()=>void (pending.current?save():load())}>{uncertain?t('Comprobar guardado','Check saved result'):t('Actualizar','Refresh')}</Button></div>}
+ </>;
+ if(plana)return <div data-appointment-reminder-preference className="space-y-2 rounded-2xl border border-[#e5e7eb] bg-white p-4"><p className="text-[15px] font-semibold text-[#162543]">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</p>{contenido}</div>;
+ return <details data-appointment-reminder-preference className="mt-5 rounded-2xl border border-[#d7e1ea] p-4">
+  <summary className="min-h-11 cursor-pointer font-semibold">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</summary>
+  {contenido}
  </details>;
 }
