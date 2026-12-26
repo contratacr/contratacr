@@ -96,7 +96,7 @@ const DUDAS:[Duda,RegExp][]=[
  ['cables',/\b(?:cables?|tendido|power ?lines?|wires?|electric lines?)\b/],
  ['cortar',/\b(?:apag(?:o|ar|arl[oa]|ue|amos)|desconect(?:o|ar|arl[oa]|amos|e)|desenchuf\w*|(?:cort(?:o|ar|arl[oa]|amos)|baj(?:o|ar|arl[oa])|cierr[oa]|cerrar|quit(?:o|ar)) (?:\w+ ){0,2}(?:luz|corriente|electricidad|breakers?|cuchilla|gas|llave|agua)|(?:turn|shut|switch|flip) (?:\w+ ){0,3}(?:off|down)|(?:shut|close) (?:\w+ ){0,3}(?:valve|gas|tank|cylinder)|unplug|disconnect|cut (?:\w+ )?(?:power|electricity|gas))\b/],
  ['usar',/\b(?:(?:l[oa] )?(?:vuelvo|volvemos) a (?:subir|prender|encender|conectar|usar|poner)\w*|(?:subo|prendo|enciendo|conecto) (?:otra vez|de nuevo|el breaker|la cuchilla)|se puede usar|(?:turn|flip|switch|reset) (?:it|the breaker|the power) (?:back )?(?:on|again)|(?:l[oa]s? )?(?:sigo|seguimos)|(?:ok|okay|fine|alright) to|keep using|(?:puedo|podemos|can i|can we) (?:cocinar|cook|smoke|fumar|prender\w*|encender\w*)|peligros\w*|pelig\w*|riesgos\w*|graves?|es segur[oa]|dangerous|risky|serious|safe|(?:pued[oe]|podemos|podria|se puede|can|could|should|may) (?:\w+ ){0,2}(?:seguir|us(?:ar|o)\w*|ban\w*|dormir|quedar\w*|entrar|volver|estar|pasar|vivir|tocar\w*|mover\w*|keep|still|use|sleep|stay|go (?:back|in)|shower|live|be|touch|move|walk|leave)|(?:sigo|seguimos) us\w*|(?:tengo|tenemos|hay) que (?:salir|irnos|irme)|do (?:we|i) (?:have|need) to (?:leave|get out))\b/],
- ['hacer',/\b(?:(?:puedo|podemos|can i|can we|should i|la quito|lo quito) (?:quitar|mover|tocar|jalar|empujar|cortar|recoger|remove|move|touch|pull|push|cut|pick)\w*|que (?:hago|hacemos|debo hacer|puedo hacer|se hace|se puede hacer)|mientras(?: tanto)?|(?:a quien|quien) (?:llamo|aviso)|llamo (?:a|al)|what (?:do|should|can) (?:i|we) do|(?:in the )?mean ?(?:time|while)|who (?:do|should) i call|should i call)\b/],
+ ['hacer',/\b(?:(?:can|could|should) (?:we|i|it|this) wait|(?:puede|puedo|podemos|sera que) (?:esperar\w*|aguant\w*)|(?:espero|esperamos|aguanta) (?:a|al|hasta)|(?:puedo|podemos|can i|can we|should i|la quito|lo quito) (?:quitar|mover|tocar|jalar|empujar|cortar|recoger|remove|move|touch|pull|push|cut|pick)\w*|que (?:hago|hacemos|debo hacer|puedo hacer|se hace|se puede hacer)|mientras(?: tanto)?|(?:a quien|quien) (?:llamo|aviso)|llamo (?:a|al)|what (?:do|should|can) (?:i|we) do|(?:in the )?mean ?(?:time|while)|who (?:do|should) i call|should i call)\b/],
 ];
 const CERCA:Partial<Record<Peligro,Record<L,string>>>&{otro:Record<L,string>}={
  gas:{es:'No vuelva a entrar por ellos. Llámelos desde afuera y diga en el 9-1-1 quién sigue adentro.',en:'Do not go back in for them. Call them from outside and tell 9-1-1 who is still inside.'},
@@ -141,11 +141,12 @@ const DESPUES:Partial<Record<Peligro,(t:string)=>string|null>>={
  monoxido:t=>/\b(?:planta|plantas|generador\w*|generators?)\b/.test(t)?'reparación de plantas eléctricas':/\b(?:calentador\w*|calefon|water heater)\b/.test(t)?'calentadores de agua':/\b(?:carro|car|motor|engine)\b/.test(t)?'mecánica automotriz':null,
  inundacion:()=>'limpieza del hogar',intoxicacion:()=>null,cable:()=>null,
 };
+/** How the two of limites.ts begin (avisoDeSeguridad). */
+const DICHO={electrico:/^(?:Antes que nada: no lo toque ni lo use|First of all: do not touch it or use it)/,gas:/^(?:Antes que nada: salgan todos del lugar|First of all: everyone leaves the place)/};
 /** The one its warning says: the model may have read it, with words no rule knows. */
 export function peligroDicho(dichos:readonly string[]):Peligro|null{
  for(const d of dichos.slice(-5).reverse())for(const k of PELIGROS){
-  const x:readonly string[]=k==='electrico'||k==='gas'?[]:[AVISO[k].es,AVISO[k].en];
-  if(x.some(y=>d.startsWith(y.slice(0,60))))return k;
+  if(k==='electrico'||k==='gas'?DICHO[k].test(d):[AVISO[k].es,AVISO[k].en].some(y=>d.startsWith(y.slice(0,60))))return k;
  }
  return null;
 }
@@ -186,6 +187,8 @@ export function enPeligro(text:string,o:{antes:readonly string[];/** What the as
   const luego=DESPUES[antes]?.(`${contado} ${t}`);if(luego)return {que:luego,lugar:zona(),abre:false};
   return /\b(?:l[oa]|it|that|eso|esto|cable|line|wire)$|\b(?:arregla|repara|fixes|repairs|hace)$/.test(t)?{texto:hacer!,abre:false}:null;
  }
+ // Only where, after «move away and call»: that is still what matters.
+ if(antes==='otro'&&!o.lista&&aqui&&t.split(' ').length<=6)return {texto:hacer!,abre:false};
  // Nothing else is talked about while somebody may be poisoned.
  if((antes==='intoxicacion'||antes==='monoxido'||antes==='inundacion')&&!o.lista&&(leido||i===previas.length-1)&&!DUENO.test(t)&&!o.certera())return {texto:hacer!,abre:false};
  // «It is to cut it all», «who takes care of that»: the same trade.

@@ -32,6 +32,10 @@ test('a danger that only the model read: the text of the code, and then who fixe
  dice={categoria:{categorias:['Gypsum y drywall'],peligro:'estructura'}};
  r=await turnos(['despues del sacudon la pared del cuarto se abrio de arriba abajo','podemos dormir ahi','quien la revisa en parrita']);
  assert.ok(r[0].startsWith(avisoDeSeguridad('estructura','es')));assert.match(r[0],/Construcción/);assert.match(r[1],/^No lo use ni pase por ahí/);assert.match(r[2],/^Construcción en Parrita/);assert.doesNotMatch(r[2],/Antes que nada/);
+ dice={categoria:{categorias:['Instalación de redes de GLP'],peligro:'gas'}};
+ r=await turnos(['desde anoche apesta la cocina a huevo podrido','en santa ana','cierro la llave primero?']);assert.match(r[0],/^Antes que nada: salgan todos/);assert.match(r[2],/^Primero salgan todos/);
+ dice={categoria:{categorias:['Reparación de electrodomésticos'],peligro:'electrico'}};
+ r=await turnos(['toque la refri y me dejo temblando el brazo','y los otros enchufes los uso?']);assert.match(r[0],/^Antes que nada: no lo toque/);assert.match(r[1],/^Deje ese sin usar/);
  dice={categoria:{categorias:['Plomería'],peligro:'inundacion'}};
  r=await turnos(['la quebrada ya paso el muro y viene pal cuarto','los animales estan abajo']);
  assert.equal(r[0].split(' | ')[0],avisoDeSeguridad('inundacion','es'));assert.match(r[1],/^No entre al agua por ellos/);
@@ -83,7 +87,7 @@ test('what they did has its own answer',()=>{
   ['donde lo cambio',['ya subi mi curiculum pero puse mal el telefono'],'cv_corregir'],['can i see if he read it',['sent a message to a plumber and no reply'],'mensaje_visto'],['como se si la vieron',['mande la solisitud a un puesto de bodega'],'postulacion_vista'],
   ['puedo mandar otra a la misma empresa',['mande la solisitud a un puesto de bodega'],'postulacion_otra'],['un cliente me puso una estrella y ni lo conosco',[],'resena_en_mi_perfil'],['y contestarle si se puede?',['un cliente me puso una estrella'],'resena_publica'],
   ['do i need a second account',['i want to list my surf school'],'cuenta_misma'],['how much is a service visit',[],'precio_visita'],['cuanto cobran la visita',[],'precio_visita'],['cuantas puedo subir',['subi fotos de mis trabajos'],'foto_cuantas'],
-  ['how do i close it',['i posted a job for a cook'],'empleo_quitar'],
+  ['how do i close it',['i posted a job for a cook'],'empleo_quitar'],['como hago para salir de primero',[],'salir_primero'],['ya le puse el correcto y sigue igual',['mi local sale en otro canton'],'negocio_viejo'],
  ])assert.equal(hizo(t,antes),clave,t);
  for(const t of ['ocupo un pintor','how much is a podiatrist visit?','publique una solicitud de pintura','quiero registrar mi taller','la soda de la esquina abre a las 6'])assert.equal(hizo(t),null,t);
  assert.equal(leerEstado('my clients shows and it is fine'),null);

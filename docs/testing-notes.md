@@ -9,6 +9,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
 
+## Asistente: peligros y lo que ya es suyo (2026-12-25, ronda 49, sin variables; `docs/asistente/rondas.md`)
+
+- [ ] Contar un peligro con palabras propias (una pared que se abrió tras un temblor, el río entrando a la casa, un panal bravo): primero sale el aviso y después, si corresponde, quién lo arregla. Una avería, una gotera o un trabajo normal no traen aviso.
+- [ ] Después del aviso, "los perros están afuera", "¿podemos dormir ahí?" y "¿puedo usar los otros?" contestan de ese peligro. "¿Quién arregla la cerca después?" muestra opciones sin repetirlo.
+- [ ] "Huele a gas y me duele la cabeza": salir es lo primero; la llave, solo si queda de camino.
+- [ ] "Cambié el número de mi negocio y sale el viejo", "ya lo guardé dos veces", "my page shows another town": habla de su página, nunca de Servicios de TI. "Ocupo alguien que me haga una página web" sí muestra opciones.
+- [ ] "¿Cómo sé si leyó mi mensaje?", "¿cuántas fotos puedo subir?", "¿se pierden las reseñas si lo pasamos?", "do I need a second account", "how do I close it" (según sea empleo o solicitud).
+- [ ] "¿Cuánto cobran la visita?" después de electricista: el de la guía. Después de plomero: dice que no lo tiene.
+- [ ] Con sesión de un negocio: en Mensajes, el último mensaje dice "Enviado", "Recibido" o "Visto"; lo que se guarda en los datos del negocio sale de una vez en su página.
+
 ## Asistente: una lista solo si algo la nombra (2026-12-25, ronda 47, sin variables; `docs/asistente/rondas.md`)
 
 - [ ] "Me sale que el correo ya está en uso", "borrar mi usuario" y "who do i call" no muestran negocios. "Me sale el agua café", "se me fue la luz en media casa" y "mi perro no come" sí.
