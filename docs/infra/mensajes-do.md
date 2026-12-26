@@ -223,7 +223,7 @@ update message_object_state set v = 'chosen' where k = 'write';
 
 *Mirar:* `select count(*), min(at) from message_outbox where waits = 1;`. Lo normal es 0.
 
-**Regresar al instante, sin publicar:** `update message_object_state set v = 'off' where k = 'write';`. Vale desde el siguiente mensaje; lo que esperaba sale antes que él. Para quitarlo del todo: esperar a que la consulta de arriba dé 0, la variable en `0`, publicar y después la reversa de la 854. Mientras esté el objeto (`MENSAJES_DO=1`), la tarea de cada minuto entrega lo pendiente aunque la variable esté en `0`.
+**Regresar al instante, sin publicar:** `update message_object_state set v = 'off' where k = 'write';`. Vale desde el siguiente mensaje; lo que esperaba sale antes que él. Para quitarlo del todo: esperar a que la consulta de arriba dé 0, la variable en `0`, publicar y después la reversa de la 854. **Volver a una publicación anterior a la 907 también necesita la cola en 0** (sección 13). Mientras esté el objeto (`MENSAJES_DO=1`), la tarea de cada minuto entrega lo pendiente aunque la variable esté en `0`.
 
 ### Costo
 
@@ -275,12 +275,12 @@ Pedidos por acción, contados en local (`MEDIR=1 node --test --test-name-pattern
 ### Reglas
 
 1. **Lo que quita vale para los dos al momento** (eliminar, bloquear). **Lo que agrega** (mensaje, edición) lo ve la otra persona cuando Supabase lo acepta.
-2. **Un bloqueo** detiene lo que esperaba de los dos: no se entrega. No espera a nada, y no lo frena una cola llena. Si el objeto no contesta, se escribe directo como hoy.
-3. **Desbloquear** va directo a Supabase, después de vaciar la cola. Si no se puede vaciar, no se desbloquea.
+2. **Un bloqueo** detiene lo que esperaba de los dos: no se entrega. Los mensajes van igual a Supabase, marcados `anulado`, solo para saber si ya los tenía: pudo perderse la respuesta. No espera a nada, y no lo frena una cola llena. Si el objeto no contesta, se escribe directo como hoy.
+3. **Desbloquear** va directo a Supabase, después de vaciar la cola. Si no se puede vaciar, no se desbloquea. Si la otra persona también bloqueó, la conversación sigue bloqueada por ella; una fila de `user_blocks` anterior al bloqueo que se quita no cuenta. La `908_unblock_in_one_step.sql` lo hace en un solo paso; mientras no esté aplicada, el código lo hace por pasos.
 4. **Un cambio cuenta una vez.** Supabase guarda la hora del último cambio aplicado de cada conversación (`direct_conversation_queue`): una cola repetida o tardía no deshace lo que vino después.
 5. **Los 15 minutos** se cuentan hasta que la persona lo pidió, no hasta que llegó.
 6. **Leído** vale hasta el último mensaje que la persona recibió. Lo que llegó después sigue nuevo.
-7. **Los archivos** de un mensaje eliminado se borran cuando Supabase también lo tiene eliminado. El audio de una nota rechazada se borra.
+7. **Los archivos** de un mensaje eliminado se borran cuando Supabase también lo tiene eliminado. El audio de una nota rechazada se borra cuando Supabase confirma el rechazo, no al bloquear.
 8. **Una cuenta restringida** ya no detiene la conversación: su mensaje se rechaza y lo de la otra persona sigue. Con la 854 sola, la cola se quedaba esperando; por eso la 907 va antes de encender `write`.
 9. **Comparación:** cada cosa entregada se compara con lo que esperaba; lo distinto se anota en `message_shadow` (`dif_entrega`) y `message_shadow_differences` (`entrega`), sin texto ni persona. Con la sombra encendida, los cambios también se comparan ahí.
 
@@ -294,25 +294,31 @@ La ruta, el objeto y la función de Supabase revisan cada uno quién es. Además
 
 1. Supabase: `907_conversation_changes_from_their_object.sql`, después de la 854 y **antes** de encender `write`.
 2. D1 `datos`: `0046_message_changes.sql`. Publicar este código con `MENSAJES_DO_WRITE=1`. Los Workers de mensajes y del sitio, los dos: primero el de mensajes.
-3. Encender el texto (sección 12) y dejarlo un día. `CHAT_LEAN_REREAD` debe estar encendido: sin él, cada vez que se abre una conversación se anota una lectura aunque no haya nada nuevo.
-4. `update message_object_state set v = 'on' where k = 'files';` Al día siguiente, `... where k = 'changes';`.
+3. `908_unblock_in_one_step.sql`: no depende de nada de esto ni de la 907; se puede aplicar antes o después de publicar.
+4. Encender el texto (sección 12) y dejarlo un día. `CHAT_LEAN_REREAD` debe estar encendido: sin él, cada vez que se abre una conversación se anota una lectura aunque no haya nada nuevo.
+5. `update message_object_state set v = 'on' where k = 'files';` Al día siguiente, `... where k = 'changes';`.
 
 *Mirar:* `select count(*), min(at) from message_outbox where waits = 1;` (lo normal es 0) y `select * from message_shadow where what = 'dif_entrega';` (lo normal es nada).
 
-**Regresar al instante, sin publicar:** `update message_object_state set v = 'off' where k in ('files', 'changes');`. Vale desde la siguiente acción, y lo que esperaba sale antes. Para quitar la 907: las dos en `off`, la cola en 0 y `docs/infra/rollback/907_conversation_changes_from_their_object.sql`, que deja la función de la 854.
+**Regresar al instante, sin publicar:** `update message_object_state set v = 'off' where k in ('files', 'changes');`. Vale desde la siguiente acción, y lo que esperaba sale antes. 
+
+**Volver a una publicación anterior** (sin la sección 13): primero las dos en `off`, `write` en `off` y **la cola en 0** (`select count(*) from message_outbox where waits = 1;`). El código anterior no manda `tipo`: una edición en espera entraría como un mensaje nuevo.
+
+Para quitar la 907: las dos en `off`, la cola en 0 y `docs/infra/rollback/907_conversation_changes_from_their_object.sql`, que deja la función de la 854.
 
 ### Límites conocidos
 
 - Las rutas leen la conversación y el mensaje en Supabase antes de aceptar: con Supabase caído del todo se rechaza como hoy.
 - Mientras un cambio espera, la lista de conversaciones y el aviso muestran lo de antes. Un archivo eliminado cuya dirección ya se tenía abre hasta que Supabase tenga la eliminación.
 - Una nota de voz en espera no se puede reproducir después de recargar.
+- Si alguien quita una conversación y la otra persona escribe mientras todo espera, vuelve a aparecer cuando Supabase lo tenga; si escribe quien la quitó, al momento.
 - Un cambio rechazado al llegar deja todo como estaba, sin avisar. Solo pasa si alguien bloqueó mientras tanto.
 - "Recibido" (dos rayas) desde la lista sigue directo: si falla, se marca la siguiente vez.
 - Bloquear desde el perfil sigue directo: abarca más que el chat.
 
 ### Pruebas
 
-`node --test tests/direct-chat/mensajes-cambios-do.test.mjs`: 13 pruebas con el objeto real en workerd, las rutas y el SQL reales. Después de cada una de 21 acciones, lo que queda en Supabase es igual a lo de hoy. También: Supabase caído, respuestas perdidas, llamadas cortadas al azar, colas tardías, cuenta restringida, cuenta eliminada con un audio en espera, y "otra cuenta no puede" leer, escribir, editar, eliminar, adjuntar, recibir el aviso ni la señal en vivo, por la ruta, el objeto y la base. Se quitaron 26 condiciones una por una y en las 26 una prueba falla.
+`node --test tests/direct-chat/mensajes-cambios-do.test.mjs`: 18 pruebas con el objeto real en workerd, las rutas y el SQL reales. Después de cada una de 21 acciones, lo que queda en Supabase es igual a lo de hoy. También: Supabase caído, respuestas perdidas, llamadas cortadas al azar, colas tardías, cuenta restringida, cuenta eliminada con un audio en espera, y "otra cuenta no puede" leer, escribir, editar, eliminar, adjuntar, recibir el aviso ni la señal en vivo, por la ruta, el objeto y la base. También: un audio que Supabase ya tenía no se borra al bloquear, eliminar para todos resta una sola vez aunque se pierda una respuesta, y la nota de un mensaje en camino no se borra. Se quitaron condiciones una por una, 26 en la primera versión y 10 en estos arreglos, y siempre una prueba falla. Desbloquear: `tests/direct-chat/bloqueo.test.mjs`, con la 908 y sin ella.
 
 **Sin comprobar:** Cloudflare y Supabase alojados, el tiempo que agrega, navegadores y teléfonos.
 

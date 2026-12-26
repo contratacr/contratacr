@@ -686,7 +686,7 @@ export async function POST(req: Request) {
   if (keyOfAnotherMessage(msgError)) return NextResponse.json({ error: mensajeDeError(req, NO_SE_ENVIO), code: "send-key-reused" }, { status: 409 });
   if (msgError && voice) {
     // Without an answer of the database the note may be saved: its audio stays, and the retry finds it.
-    if (surelyNotSaved(msgError)) await borrarNotasDeVoz([voice.key]);
+    if (surelyNotSaved(msgError) && !msgError.conservar) await borrarNotasDeVoz([voice.key]);
     const sinMigracion = /send_direct_voice_message_atomic|schema cache/i.test(msgError.message ?? "");
     return respuestaDeFallo(req, "direct-chat", msgError, sinMigracion
       ? { status: 503, textos: { es: "Las notas de voz todavía no están disponibles.", en: "Voice notes are not available yet." } }

@@ -5509,6 +5509,8 @@ Con `files` y `changes` encendidos en test, en web y en la app, con dos cuentas:
 
 - [ ] Una cuenta bloquea a otra desde el chat y la desbloquea: las dos vuelven a escribirse, y en Mi cuenta > Usuarios bloqueados ya no aparece.
 - [ ] Si las dos se bloquearon, la conversación se abre solo cuando las dos quitan su bloqueo.
+- [ ] Una nota de voz que ya se había enviado se sigue oyendo después de bloquear.
+- [ ] Eliminar para todos un mensaje sin leer: el número de la otra persona baja en uno, aunque se toque dos veces.
 
 ## Archivos en R2 (apagado, `docs/infra/archivos-r2.md`)
 

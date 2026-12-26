@@ -113,16 +113,66 @@ test("a reading: up to what the person saw, one at most waits, and what came lat
 });
 
 test("a block counts from the moment it is accepted, for the two, and nothing that was waiting gets out", async () => {
-  encender(); base = "caida"; const s = llave(); await dice(BETO, "tarde", { sendKey: s }); await nota(BETO, 21); const texto = await ultimo(BETO); await edita(BETO, texto, "cambiado tarde"); assert.equal((await bloquea(ANA)).status, 200); assert.equal((await fila()).s, "open"); assert.deepEqual(globalThis.__voces, [voz(21)]);
+  encender(); base = "caida"; const s = llave(); await dice(BETO, "tarde", { sendKey: s }); await nota(BETO, 21); const texto = await ultimo(BETO); await edita(BETO, texto, "cambiado tarde"); assert.equal((await bloquea(ANA)).status, 200); assert.equal((await fila()).s, "open"); assert.deepEqual(globalThis.__voces, [], "Supabase has not said yet that it does not have it");
   for (const quien of [ANA, BETO]) { const r = await abre(quien); assert.deepEqual([r.conversation.status, r.conversation.blocked_by], ["blocked", ANA]); for (const x of [await dice(quien, "no"), await foto(quien), await nota(quien, 22), await edita(quien, await ultimo(quien), "no")]) assert.ok(x.status >= 400); }
   assert.equal((await desbloquea(ANA)).status, 500, "it has not arrived yet"); assert.equal((await call(ANA, "block", "DELETE", { query: `?profileId=${BETO}` })).status, 500); pon("write", "off"); assert.ok((await dice(BETO, "apagado")).status >= 400); pon("write", "all");
-  base = null; await minuto(); assert.deepEqual([(await fila()).s, (await fila()).por], ["blocked", ANA]); assert.equal(await count(`select count(*) n from user_blocks where blocker_id='${ANA}' and blocked_id='${BETO}'`), 1); assert.equal(await count(`select count(*) n from direct_messages where conversation_id='${C1}'`), 3); assert.notEqual((await mensaje(texto)).body, "cambiado tarde"); assert.equal((await ve(BETO))[0][1], "rechazado"); assert.deepEqual(await ve(ANA), []);
+  base = null; await minuto(); assert.deepEqual([(await fila()).s, (await fila()).por], ["blocked", ANA]); assert.deepEqual(globalThis.__voces.filter((x) => x === voz(21)), [voz(21)]); assert.equal(await count(`select count(*) n from user_blocks where blocker_id='${ANA}' and blocked_id='${BETO}'`), 1); assert.equal(await count(`select count(*) n from direct_messages where conversation_id='${C1}'`), 3); assert.notEqual((await mensaje(texto)).body, "cambiado tarde"); assert.equal((await ve(BETO))[0][1], "rechazado"); assert.deepEqual(await ve(ANA), []);
   // Only the person who blocked opens it again, and a second block does not change whose it is.
   await bloquea(BETO); assert.equal((await fila()).por, ANA); assert.equal((await desbloquea(BETO)).status, 403); await call(BETO, "block", "DELETE", { query: `?profileId=${ANA}` }); assert.equal((await fila()).s, "blocked"); assert.equal((await desbloquea(ANA)).status, 200); assert.equal((await fila()).s, "open"); assert.equal((await dice(BETO, "tarde", { sendKey: s })).status, 200);
   // The report cannot be saved: the person knows that the block was, and that the report was not.
   await admin("alter table reports rename to reports_x"); let r = await bloquea(ANA); assert.equal(r.status, 503); assert.match(r.error, /ya quedó bloqueada/); assert.equal((await fila()).s, "blocked"); await admin("alter table reports_x rename to reports"); assert.equal((await bloquea(ANA)).status, 200);
   // Without the object it is written directly, at once, with whatever waits.
   await desbloquea(ANA); base = "caida"; await dice(BETO, "espera"); cortes = { escribir: "antes" }; assert.equal((await bloquea(ANA)).status, 200); assert.equal((await fila()).s, "blocked"); cortes = {}; base = null; await minuto(); assert.equal(await count("select count(*) n from direct_messages where body='espera'"), 0);
+});
+
+test("a block does not take the audio of a voice note that Supabase already has", async () => {
+  encender();
+  // Lost: the answer of Supabase, or the word to the object. In both the object still believes that it waits.
+  for (const [n, perder] of [[61, () => { base = "perdida"; }], [62, () => { cortes = { entregado: "antes" }; }]]) {
+    const s = llave(); perder(); const { message } = await nota(BETO, n, { sendKey: s }); await settle(); base = "caida"; cortes = {}; assert.equal((await mensaje(message.id)).v, voz(n)); assert.equal((await de().filas()).find((x) => x.id === message.id).estado, "espera");
+    assert.equal((await bloquea(ANA)).status, 200); await settle();
+    // The same one tried again: refused, and its audio stays; one uploaded again goes.
+    assert.ok((await nota(BETO, n, { sendKey: s })).status >= 400); assert.ok((await nota(BETO, n + 100, { sendKey: s })).status >= 400); await settle(); assert.deepEqual(globalThis.__voces, [voz(n + 100)]);
+    base = null; await minuto(); assert.deepEqual(globalThis.__voces, [voz(n + 100)]); assert.equal((await mensaje(message.id)).v, voz(n)); assert.equal((await ve(BETO)).at(-1)[1], null); assert.equal(espera(), 0); assert.equal((await fila()).s, "blocked");
+    assert.equal((await desbloquea(ANA)).status, 200); globalThis.__voces = [];
+  }
+});
+
+test("a block through the object counts from now, also over a row that was left from before", async () => {
+  encender(); await many("insert into user_blocks(blocker_id,blocked_id,created_at) values($1,$2,now()-interval '9 days')", [ANA, BETO]);
+  await bloquea(BETO); await desbloquea(BETO); assert.equal((await fila()).s, "open"); await bloquea(BETO); await bloquea(ANA); assert.equal((await fila()).por, BETO);
+  assert.equal((await desbloquea(BETO)).status, 200); assert.deepEqual([(await fila()).s, (await fila()).por], ["blocked", ANA]); assert.equal((await desbloquea(ANA)).status, 200); assert.equal((await fila()).s, "open");
+});
+
+test("deleted for everyone once, whatever answer is lost: the number of the other one goes down once", async () => {
+  encender(); await abre(BETO);
+  for (const metodo of ["escribir", "entregado", "pendientes"]) for (const corte of ["antes", "despues"]) {
+    await abre(BETO); await dice(ANA, "uno"); await dice(ANA, "dos"); await settle(); assert.equal((await fila()).p, 2); const id = await ultimo(ANA);
+    cortes = { [metodo]: corte }; await borra(ANA, id); await settle(); cortes = {}; await minuto(); if (!(await mensaje(id)).borrado) await borra(ANA, id); assert.equal((await mensaje(id)).borrado, true); assert.equal((await fila()).p, 1, `${metodo} ${corte}`);
+  }
+  // The same request twice at the same time, without the object.
+  pon("changes", "off"); await dice(ANA, "tres"); const id = await ultimo(ANA), antes = (await fila()).p; await Promise.all([borra(ANA, id), borra(ANA, id)]); assert.equal((await fila()).p, antes - 1);
+});
+
+test("a conversation that somebody removed opens again with what is written after, also while all of it waits", async () => {
+  encender(); base = "caida"; assert.equal((await quita(BETO)).status, 200); assert.equal((await abre(BETO)).status, 404); await dice(ANA, "nuevo"); assert.equal((await dice(BETO, "yo")).status, 200); assert.equal((await abre(BETO)).status, 200); assert.equal((await abre(ANA)).status, 200);
+  base = null; await minuto(); assert.equal((await abre(BETO)).status, 200); assert.equal(await count("select count(*) n from direct_messages where body in('nuevo','yo')"), 2);
+  // Removed after what was written: it is not there, for that person only.
+  base = "caida"; await dice(BETO, "antes"); await quita(BETO); assert.equal((await abre(BETO)).status, 404); assert.equal((await abre(ANA)).status, 200);
+  // By itself: only what is later, and is not refused, brings it back.
+  const h = (s) => new Date(Date.UTC(2026, 0, 1, 0, 0, s)).toISOString(), quitada = { tipo: "borrar", persona: BETO, creado: h(5) }, con = (last_message_at, mios = [], cambios = [quitada]) => !!mod.conversacionConLoQueEspera({ status: "open", last_message_at }, { mios, cambios }, BETO), m = (s, envio = "espera") => ({ created_at: h(s), envio });
+  assert.deepEqual([con(h(4)), con(h(6)), con(h(4), [m(4)]), con(h(4), [m(6)]), con(h(4), [m(6, "rechazado")]), con(h(6), [], [quitada, { ...quitada, creado: h(7) }]), con(h(4), [], [{ ...quitada, persona: ANA }])], [false, true, false, true, false, false, true]);
+});
+
+test("whoever empties the queue does not take away the note of a message that is on its way", async () => {
+  encender(); base = "caida"; await dice(ANA, "primero"); base = null;
+  // Noted by somebody whose message has not reached the object.
+  sql().prepare("update message_outbox set v='en-camino',at=?,next=?").run(Date.now(), Date.now() + 15_000);
+  assert.equal(await mod.vaciar(globalThis.__db, C1), true); await settle(); assert.equal(await count("select count(*) n from direct_messages where body='primero'"), 1); assert.equal(sql().prepare("select v from message_outbox where conversation_id=?").get(C1)?.v, "en-camino"); assert.equal(espera(), 1);
+  // It arrived, and nobody could deliver it: the one of every minute finds it. Later, with nothing on its way, the note goes.
+  await de().escribir({ conversacion: C1, partes: [ANA, BETO], persona: BETO, llave: llave(), pedido: "p", texto: "en camino", responde: null, ultimo: 0, limite: Date.now() + 5000 }); await minuto(); await minuto(); assert.equal(await count("select count(*) n from direct_messages where body='en camino'"), 1); assert.equal(espera(), 0);
+  // The note is gone and Supabase does not answer: it is written again.
+  await de().escribir({ conversacion: C1, partes: [ANA, BETO], persona: BETO, llave: llave(), pedido: "p", texto: "sin nota", responde: null, ultimo: 0, limite: Date.now() + 5000 }); base = "caida"; assert.equal(await mod.vaciar(globalThis.__db, C1, true), false); await settle(); assert.equal(espera(), 1); base = null; await minuto(); assert.equal(await count("select count(*) n from direct_messages where body='sin nota'"), 1);
 });
 
 const TIPOS = { editar: { texto: "ajeno", datos: {} }, eliminar: { datos: { vista: "x" } }, ocultar: { datos: {} }, leido: { datos: { hasta: "2099-01-01T00:00:00Z", visto: true } }, marcar: { datos: { leido: true } }, archivar: { datos: { si: true } }, borrar: { datos: {} }, bloquear: { datos: {} } };

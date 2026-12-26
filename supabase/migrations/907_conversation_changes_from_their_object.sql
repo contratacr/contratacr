@@ -3,6 +3,7 @@
 --  * a message may carry photos or a voice note (`datos`: {archivos} or {voz}). A file has to be in the folder of this conversation and of whoever writes.
 --  * `tipo` says when it is not a message: editar, eliminar, ocultar, leido, marcar, archivar, borrar or bloquear. Here is where it is decided whether that person may.
 --  * a change counts once: the hour of the last one that was applied is kept, so a queue that arrives late does not undo what came after.
+--  * a message with `anulado` was waiting when somebody blocked: it is only said whether it was already here.
 --  * the message of an account with a restriction (261) is said as refused, and what the other person wrote goes on.
 -- The site calls it with messages of text only until `files` and `changes` say otherwise in D1 (0046). Service role only. Undo: docs/infra/rollback/907_*.sql.
 begin;
@@ -39,7 +40,7 @@ begin
       otra:=found;archivos:=coalesce(d->'archivos','[]');voz:=d->'voz'->>'key';
       if otra then null;
       elsif quien is null or quien not in(c.client_id,c.professional_profile_id) then no:='persona';
-      elsif c.status<>'open' then no:='cerrada';
+      elsif c.status<>'open' or x->'anulado'='true' then no:='cerrada';
       elsif char_length(cuerpo)>2000 or (cuerpo='' and archivos='[]') then no:='texto';
       elsif jsonb_typeof(archivos)<>'array' or jsonb_array_length(archivos)>3 or (voz is not null and archivos<>'[]') then no:='dato';
       elsif exists(select 1 from jsonb_array_elements(archivos) a where not coalesce(starts_with(a.value->>'path',c.id||'/'||quien||'/'),false) or a.value->>'path' like '%..%')
@@ -118,7 +119,9 @@ begin
      elsif que='bloquear' then
       -- Whoever blocked first is the one who may take it away.
       update public.direct_conversations set status='blocked',blocked_by=quien,updated_at=now() where id=c.id and status<>'blocked';
-      insert into public.user_blocks(blocker_id,blocked_id) values(quien,case when cliente then c.professional_profile_id else c.client_id end) on conflict do nothing;
+      insert into public.user_blocks(blocker_id,blocked_id) values(quien,case when cliente then c.professional_profile_id else c.client_id end) on conflict(blocker_id,blocked_id) do update
+       -- A new block over a row from before starts now (908); the same person blocking again changes nothing.
+       set created_at=now() where c.status<>'blocked' or c.blocked_by is distinct from quien;
      else no:='dato';
      end if;
      if no is null then

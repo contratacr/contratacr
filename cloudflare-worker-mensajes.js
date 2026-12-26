@@ -266,14 +266,13 @@ export class Conversacion extends DurableObject {
     const antes = this.uno("select * from buzon where persona = ? and llave = ?", persona, llave);
     if (antes && antes.pedido !== pedido) return { no: "llave" };
     const cola = () => this.pendientes({ conversacion });
-    if (antes && (antes.estado === "espera" || antes.estado === "guardado")) return { id: antes.id, creado: new Date(antes.creado).toISOString(), cola: cola(), ...(antes.datos ? { datos: antes.datos } : {}) };
-    if ((tipo === "mensaje" || tipo === "editar") && this.uno("select 1 x from buzon where estado = 'espera' and tipo = 'bloquear' limit 1")) return { no: "cerrada" };
-    // What was waiting when somebody blocks is not delivered. The audio of a voice note is for nobody any more.
-    let sobran = [];
+    if (antes && ((antes.estado === "espera" && !antes.rechazo) || antes.estado === "guardado")) return { id: antes.id, creado: new Date(antes.creado).toISOString(), cola: cola(), ...(antes.datos ? { datos: antes.datos } : {}) };
+    if ((tipo === "mensaje" || tipo === "editar") && this.uno("select 1 x from buzon where estado = 'espera' and tipo = 'bloquear' limit 1")) return { no: "cerrada", ...(antes?.datos ? { datos: antes.datos } : {}) };
+    // What was waiting when somebody blocks is not delivered. A message still goes to Supabase, only to know whether it was already there: its answer may have
+    // been lost, and until then nobody touches its files.
     if (tipo === "bloquear") {
-      const de = "where estado = 'espera' and tipo in ('mensaje', 'editar')";
-      sobran = this.voces(de);
-      this.sql(`update buzon set estado = case tipo when 'mensaje' then 'rechazado' else 'dicho' end, texto = case tipo when 'mensaje' then texto else '' end, datos = case tipo when 'mensaje' then datos end, rechazo = 'cerrada', cambio = ? ${de}`, this.ahora());
+      this.sql("update buzon set rechazo = 'cerrada', cambio = ? where estado = 'espera' and tipo = 'mensaje'", this.ahora());
+      this.sql("update buzon set estado = 'dicho', texto = '', datos = null, rechazo = 'cerrada', cambio = ? where estado = 'espera' and tipo = 'editar'", this.ahora());
     }
     // Reading again says the same and more: one of each person is enough.
     if (tipo === "leido") this.sql("delete from buzon where estado = 'espera' and tipo = 'leido' and persona = ?", persona);
@@ -284,14 +283,12 @@ export class Conversacion extends DurableObject {
     this.sql("update buzon_de set hora = ?", creado);
     if (this.tieneHilo()) this.soltar();
     await this.antesDe(this.ahora() + GUARDA_MS);
-    return { id, creado: new Date(creado).toISOString(), cola: cola(), ...(sobran.length ? { sobran } : {}) };
+    return { id, creado: new Date(creado).toISOString(), cola: cola() };
   }
-  /** The keys of the voice notes that some of its messages carry. */
-  voces(donde) { return this.sql(`select datos from buzon ${donde} and datos is not null`).toArray().map((f) => JSON.parse(f.datos).voz?.key).filter(Boolean); }
   /** All of them, for an account that is deleted: no row of Supabase says where the audio of one that never arrived is. */
   audios({ conversacion }) {
     this.esta(conversacion);
-    return this.tieneBuzon() ? this.voces("where tipo = 'mensaje'") : [];
+    return this.tieneBuzon() ? this.sql("select datos from buzon where tipo = 'mensaje' and datos is not null").toArray().map((f) => JSON.parse(f.datos).voz?.key).filter(Boolean) : [];
   }
   enEspera(donde, ...valores) {
     return this.sql(`select id, persona, llave, pedido, texto, responde, creado, rechazo, tipo, datos from buzon where ${donde}`, ...valores).toArray().map((m) => ({ ...m, creado: new Date(m.creado).toISOString() }));

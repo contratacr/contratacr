@@ -36,7 +36,7 @@ export type Lleva = { archivos?: { path: string; name: string; type: string; siz
 /** `avisa`: whom a reading is told to, and what. `rutas` and `voz`: the files of a message that is deleted, which go when Supabase has the deletion. */
 type DatosDelCambio = { id?: string; vista?: string; rutas?: string[]; voz?: string | null; hasta?: string; visto?: boolean; avisa?: { otra?: "visto" | "recibido"; suya?: boolean }; leido?: boolean; si?: boolean };
 export type Cambio = { tipo: TipoDeCambio; texto?: string; datos: DatosDelCambio };
-type Falla = { code?: string; message?: string; hint?: string | null };
+type Falla = { /** What was sent may be saved: its files stay. */ conservar?: true; code?: string; message?: string; hint?: string | null };
 export type Guardado = { message: ({ id: string } & Fila) | null; replayed: boolean; error: Falla | null; porObjeto?: true };
 
 const D1_MS = 800, OBJETO_MS = 2_000, /** The object refuses what arrives later than this: whoever sent it already went another way. */ LIMITE_MS = 1_500;
@@ -84,16 +84,16 @@ async function cerrarNota({ d1 }: Entorno, conversacion: string, v: string, rech
 type Pedido = { conversacion?: Conversada; req?: Request | null };
 /**
  * Takes to Supabase all the ones that wait, from the first. Gives back what Supabase did with each; throws if it did not answer, and they go on waiting.
- * `cola`: what the object just said that waits.
+ * `cola`: what the object just said that waits. `desde`: the note is of somebody else, and one later than this may be of a message on its way to the object.
  */
-async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedido: Pedido, cola: Cola | null): Promise<Map<string, Resultado>> {
+async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedido: Pedido, cola: Cola | null, desde?: number): Promise<Map<string, Resultado>> {
   const hecho = new Map<string, Resultado>();
   for (let i = 0; cola?.mensajes.length && i < VUELTAS; i++) {
     const { partes, mensajes } = cola, tapa = mensajes.some((m) => !SIN_TAPAR.includes(m.tipo)), copia = tapa || mensajes.some((m) => m.tipo === "mensaje");
     // Their unread number is about to change: noted before, as with any message (docs/infra/sin-leer-d1.md). Reading moves only one's own.
     const nota = await avisarCambio(copia ? partes : mensajes.map((m) => m.persona));
     // What somebody deleted or changed does not stay readable in the copies, as in the routes.
-    const guardar = () => db.rpc("save_messages_from_object", { p_conversation_id: conversacion, p_messages: mensajes.map(({ id, persona, llave, pedido, texto, responde, creado, tipo, datos }) => ({ id, persona, llave, pedido, texto, responde, creado, ...(tipo !== "mensaje" || datos ? { tipo, datos: datos ? JSON.parse(datos) : {} } : {}) })) });
+    const guardar = () => db.rpc("save_messages_from_object", { p_conversation_id: conversacion, p_messages: mensajes.map(({ id, persona, llave, pedido, texto, responde, creado, tipo, datos, rechazo }) => ({ id, persona, llave, pedido, texto, responde, creado, ...(rechazo ? { anulado: true } : {}), ...(tipo !== "mensaje" || datos ? { tipo, datos: datos ? JSON.parse(datos) : {} } : {}) })) });
     let resultados: Resultado[];
     try {
       const { data, error } = await (tapa ? writeArea(["chat", "avisos"], guardar) : guardar());
@@ -101,7 +101,8 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
       resultados = data as Resultado[];
     } catch (error) {
       aviso("they wait", error);
-      await e.d1.prepare("update message_outbox set next=?2+min(1800000,60000*(1<<min(tries,5))),tries=tries+1 where conversation_id=?1").bind(conversacion, Date.now()).run().catch(() => {});
+      // Also if the note is not there any more: without it nobody would come for them.
+      await e.d1.prepare("insert into message_outbox(conversation_id,v,at,next,tries) values(?1,?3,?2,?2+60000,1) on conflict(conversation_id) do update set next=?2+min(1800000,60000*(1<<min(tries,5))),tries=tries+1,waits=1").bind(conversacion, Date.now(), crypto.randomUUID()).run().catch(() => {});
       throw error;
     }
     for (const r of resultados) hecho.set(r.id, r);
@@ -109,7 +110,7 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
       // Before the object forgets where they are: if this is lost, they are taken again.
       await quitarArchivos(db, mensajes, resultados);
       const { quedan, rechazados } = await e.objeto.entregado({ conversacion, resultados: resultados.map(({ id, rechazo }): Entrega => ({ id, ...(rechazo ? { rechazo } : {}) })) });
-      if (!quedan) await cerrarNota(e, conversacion, v, rechazados);
+      if (!quedan) await cerrarNota(e, conversacion, v, rechazados, desde);
     };
     despuesDeResponder(Promise.all([contar(db, conversacion, partes, mensajes, resultados, pedido), contarCambios(db, e, conversacion, partes, mensajes, resultados)]).finally(() => cambioHecho(nota, copia)), "mensajes-do:avisar");
     // The usual one: nothing else waits, so nobody waits for this. If it is lost, they are taken again and Supabase already has them.
@@ -211,7 +212,6 @@ export async function cambiarPrimeroEnObjeto(db: Db, c: Abierta, persona: string
   const llave = crypto.randomUUID(), escrito = await escribir(e, c, { persona, llave, pedido: llave, texto, responde: null, tipo, datos: JSON.stringify(datos) });
   if (escrito.no === "persona" || escrito.no === "cerrada") return { espera: false, error: falla(escrito.no) };
   if (escrito.no) return luego();
-  if (escrito.sobran) despuesDeResponder(borrarNotasDeVoz(escrito.sobran), "mensajes-do:sobran");
   const trabajo = llevar(db, e, c.id, v, {}, escrito.cola);
   despuesDeResponder(trabajo.then(() => {}, () => {}), "mensajes-do:llevar");
   const r = (await withPromiseTimeout(trabajo, ESPERA_MS, "delivery timeout").catch(() => null))?.get(escrito.id);
@@ -228,7 +228,11 @@ export async function guardarPrimeroEnObjeto(db: Db, m: { conversacion: Abierta;
   const v = crypto.randomUUID(), nota = await anotar(e, c, v, m.lleva ? "files" : undefined);
   if (!nota?.manda) return !nota || nota.hay ? (await vaciar(db, c.id, !nota) ? null : EN_DUDA) : null;
   const mio = { persona: m.persona, llave: m.llave, pedido: m.pedido, texto: m.texto, responde: m.responde, ...(m.lleva ? { datos: JSON.stringify(m.lleva) } : {}) }, escrito = await escribir(e, c, mio);
-  if (escrito.no === "persona" || escrito.no === "llave" || escrito.no === "cerrada") return { message: null, replayed: false, error: falla(escrito.no) };
+  if (escrito.no === "persona" || escrito.no === "llave" || escrito.no === "cerrada") {
+    // With the audio of the first time, and Supabase has not said whether it has it.
+    const mismo = !!m.lleva?.voz && !!escrito.datos && (JSON.parse(escrito.datos) as Lleva).voz?.key === m.lleva.voz.key;
+    return { message: null, replayed: false, error: { ...falla(escrito.no), ...(mismo ? { conservar: true as const } : {}) } };
+  }
   // It may have it, or not: what waits there goes first, and then this one as always.
   if (escrito.no) return await vaciar(db, c.id, true) ? null : EN_DUDA;
   const { id, creado, cola } = escrito;
@@ -272,7 +276,7 @@ export async function vaciar(db: Db, conversacion: string, mirar = false): Promi
   }
   try {
     const cola = await withPromiseTimeout(e.objeto.pendientes({ conversacion }), OBJETO_MS, "queue timeout");
-    if (cola?.mensajes.length) await withPromiseTimeout(llevar(db, e, conversacion, v, {}, cola), OBJETO_MS * 2, "delivery timeout");
+    if (cola?.mensajes.length) await withPromiseTimeout(llevar(db, e, conversacion, v, {}, cola, Date.now() - EN_CAMINO_MS), OBJETO_MS * 2, "delivery timeout");
     else if (v) await cerrarNota(e, conversacion, v, cola?.rechazados ?? 0, Math.min(at, Date.now() - EN_CAMINO_MS)).catch(() => {});
     return true;
   } catch (error) { aviso("not emptied", error); return false; }
@@ -304,9 +308,13 @@ export function conLoQueEspera<T extends Guardada>(guardados: T[], { mios, cambi
   }
   return mios.length ? [...todos, ...(mios as unknown as T[]).filter((m) => !guardados.some((g) => g.id === m.id))] : todos;
 }
-/** The row of the conversation with the block that waits, or null if this person deleted it. */
-export function conversacionConLoQueEspera<T extends { status?: string | null }>(c: T, { cambios }: EnEsperaPara, persona: string): T | null {
-  if (cambios.some((x) => x.tipo === "borrar" && x.persona === persona)) return null;
+/** The row of the conversation with the block that waits, or null if this person deleted it. A message after that brings it back, as in Supabase. */
+export function conversacionConLoQueEspera<T extends { status?: string | null; last_message_at?: unknown }>(c: T, { mios, cambios }: EnEsperaPara, persona: string): T | null {
+  const quitada = cambios.filter((x) => x.tipo === "borrar" && x.persona === persona).at(-1);
+  if (quitada) {
+    const despues = (hora: unknown) => Date.parse(String(hora)) > Date.parse(quitada.creado);
+    if (!despues(c.last_message_at) && !mios.some((m) => m.envio === "espera" && despues(m.created_at))) return null;
+  }
   const bloqueo = cambios.find((x) => x.tipo === "bloquear");
   return bloqueo && c.status !== "blocked" ? { ...c, status: "blocked", blocked_by: bloqueo.persona } : c;
 }

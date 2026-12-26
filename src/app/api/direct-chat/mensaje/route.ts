@@ -192,10 +192,12 @@ export async function DELETE(req: Request) {
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);
 
   const error = await cambiandoHilo(conversacion.id, () => writeArea(["chat", "avisos"], async () => {
-    const { error: fallo } = await db.from("direct_messages")
+    const { data: borrados, error: fallo } = await db.from("direct_messages")
       .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
-      .eq("id", mensaje.id);
+      .eq("id", mensaje.id).is("deleted_at", null).select("id");
     if (fallo) return fallo;
+    // Deleted meanwhile, by its object or by the same request twice: the rest is already done, and the count goes down only once.
+    if (!borrados?.length) return null;
     // Before the count: at zero the database marks the notice as read (806), and only an unread one is corrected.
     await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
     // Si la otra persona todavía no lo leía, deja de contar como pendiente.
