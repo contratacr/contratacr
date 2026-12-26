@@ -5605,3 +5605,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Un negocio con el mismo teléfono, o el mismo nombre en el mismo cantón, que un profesional de la lista sale una sola vez.
 - «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
 - Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.
+
+## 2026-12-26 — Buscar cerca de mí: el título no da el número del país
+- [ ] Buscar "cafetería" con "Cerca de mí" (sin escoger cantón): el título dice "... cerca de Atenas", sin número. Con el cantón escogido sigue diciendo cuántos hay ahí.
+- [ ] Teléfono, tarjeta de arriba: si el título ocupa toda la línea, el lugar queda debajo, alineado con el título.
+- [ ] Teléfono (iPhone de verdad): "Cómo llegar" solo mide lo mismo que cuando va junto a "Llamar".
