@@ -224,7 +224,10 @@ const T={
  cuerda:{es:'No baje ni entre, tampoco amarrado: quien entra puede quedar igual. Háblele desde afuera, sin asomarse al borde, y llame ya al 9-1-1.',en:'Do not go down or in, not even tied to a rope: whoever goes in can end up the same. Talk to them from outside, away from the edge, and call 9-1-1 now.'},
  sigueLuz:{es:'Corte la corriente en los breakers o desconéctela solo si puede hacerlo sin tocar a la persona ni nada mojado o dañado. Si no puede, no la toque y espere a quien llegue del 9-1-1.',en:'Cut the power at the breakers or unplug it only if you can do it without touching the person or anything wet or damaged. If you cannot, do not touch them and wait for the 9-1-1 responders.'},
  cortadaLuz:{es:'Bien. Si ya no hay contacto con la corriente, puede acercarse a la persona: no la mueva, salvo que ahí corra más peligro, y siga lo que le diga el 9-1-1.',en:'Good. If there is no more contact with the current, you can go to the person: do not move them unless they are in more danger there, and follow what 9-1-1 tells you.'},
- separar:{es:'Primero corte la corriente. Si no puede, y no es un cable de la calle, párese sobre algo seco y apártela con algo seco que no sea de metal ni esté mojado, como una escoba; nunca con las manos. Llame ya al 9-1-1.',en:'Cut the power first. If you cannot, and it is not a line from the street, stand on something dry and push them away with something dry that is not metal or wet, such as a broom; never with your hands. Call 9-1-1 now.'},
+ separar:{es:'Primero corte la corriente. Si no puede, y no es un cable de la calle, párese sobre algo seco y apártela con algo seco que no sea de metal, como una escoba o una silla; nunca con las manos. Llame ya al 9-1-1.',en:'Cut the power first. If you cannot, and it is not a line from the street, stand on something dry and push them away with something dry that is not metal, such as a broom or a chair; never with your hands. Call 9-1-1 now.'},
+ cortarLuz:{es:'En la caja de breakers, baje el principal o el de esa parte, o desenchufe el aparato, solo si puede hacerlo sin tocar a la persona, agua ni nada dañado. Apagar el aparato no basta. Si no la encuentra, no toque a la persona y dígaselo ya al 9-1-1.',en:'In the breaker box, turn off the main one or the one for that part, or unplug the appliance, only if you can do it without touching the person, water or anything damaged. Switching the appliance off is not enough. If you cannot find it, do not touch the person and tell 9-1-1 now.'},
+ suelto:{es:'Bien. Vea si responde y si respira, y dígaselo al 9-1-1. Si no respira, le guían para presionar el pecho y darle respiración. Si respira pero no responde, póngala de lado, salvo que se haya golpeado la cabeza, el cuello o la espalda. No la deje sola.',en:'Good. Check whether they respond and breathe, and tell 9-1-1. If they are not breathing, you will be guided to press on the chest and give breaths. If they breathe but do not respond, turn them on their side, unless they hit the head, neck or back. Do not leave them alone.'},
+ pasoLuz:{es:'Que la vea hoy un médico aunque se sienta bien: una descarga puede lastimar por dentro sin que se note. Si se desmayó, le duele el pecho, está confundida o le cuesta respirar, llame ya al 9-1-1.',en:'Have a doctor see them today even if they feel fine: a shock can hurt them inside without showing. If they passed out, have chest pain, are confused or have trouble breathing, call 9-1-1 now.'},
  acostarAire:{es:'Adentro no: no la acueste ni la deje dormir ahí, aunque tenga sueño. Llévela al aire fresco si puede hacerlo sin ponerse usted en peligro, no la deje sola y siga lo que le diga el 9-1-1.',en:'Not inside: do not lay them down or let them sleep there, even if they are drowsy. Take them to fresh air if you can do it without putting yourself in danger, do not leave them alone and follow what 9-1-1 tells you.'},
  fuegoLuz:{es:'Llame ya al 9-1-1: hay fuego. Aléjense y no le echen agua, porque conduce la electricidad. Corte la corriente en los breakers solo si puede llegar sin acercarse al fuego ni al humo.',en:'Call 9-1-1 now: there is a fire. Move away and do not throw water on it, because it conducts electricity. Cut the power at the breakers only if you can get there without going near the fire or the smoke.'},
  despertar:{es:'Sí: despiértela y salgan todos ya al aire fresco. Si no despierta o cuesta despertarla, dígaselo al 9-1-1, y sáquela solo si usted no se pone en peligro.',en:'Yes: wake them up and everyone goes out to fresh air now. If they do not wake up or are hard to wake, tell 9-1-1, and take them out only if it does not put you in danger.'},
@@ -264,6 +267,9 @@ function delCarro(t:string,yo:boolean,l:L):string|null{
  if(/\b(?:sal\w*|baj\w*|qued\w*|brinc\w*|salt\w*|esper\w*|get out|come out|step out|leave|stay|jump|climb|wait|exit)\b/.test(t))return CARRO.salir[l];
  return null;
 }
+/** Told that they are off the current. */
+const YA_SUELTO=/\b(?:ya (?:l[oa] |se |la |lo |no )*(?:solt\w*|separ\w*|despeg\w*|quite|quitamos|toca\w*|(?:esta )?pegad[oa]|en contacto)|(?:hes|shes|he is|she is|theyre|got (?:him|her|them)|is) (?:now )?(?:free|off|loose|away)|let go|no longer (?:touching|in contact|holding)|not (?:touching|holding) (?:it|the \w+) (?:any ?more|now))\b/;
+const DESPERTO=/\b(?:ya (?:se )?(?:desperto|reacciono|esta bien|habla|se siente bien)|se siente (?:bien|mejor)|esta (?:bien|consciente|despiert[oa])|(?:feels?|is|hes|shes|seems) (?:\w+ )?(?:fine|ok|okay|awake|better|conscious)|woke up)\b/;
 const SIN_CONTACTO:Record<L,string>={es:'Solo si ya no está en contacto con la corriente. ',en:'Only if they are no longer in contact with the current. '};
 const BIEN:Record<L,string>={es:'Bien. Siga lo que le digan. ',en:'Good. Follow what they tell you. '};
 const ESPERA=/\b(?:cuanto|how long)\b.{0,24}\b(?:esper\w*|dur\w*|tard\w*|falta|wait|take|until)\b|\bhow long\b/;
@@ -293,11 +299,12 @@ export function conHumo(texto:string,contado:string,l:L):string{
 /** The warning of a danger that goes alone, with no list: somebody is hurt, somebody is in the car under the line, or it is burning. */
 export function avisoSolo(k:Peligro,text:string,l:L,/** With no rule for it: the kind is only what the model read. */leido=false):string|null{
  const carro=k==='cable'?enElCarro([text]):null;if(carro)return YA[l]+CARRO[carro==='yo'?'yo':'aviso'][l];
+ if(yaHerido(text,k)&&(k==='electrico'||k==='agua_luz')&&DESPERTO.test(fold(text)))return T.pasoLuz[l];
  if(yaHerido(text,k))return avisoGrave(leido?graveLeido(k,text):k,l);
  return (k==='electrico'||k==='agua_luz')&&seQuema(text)?T.fuegoLuz[l]:null;
 }
 /** The careful answer to «may I do that?», or null when the list does not have it. */
-function puedo(k:Peligro,t:string,grave:boolean,l:L):string|null{
+function puedo(k:Peligro,t:string,grave:boolean,l:L,/** Off the current already, told before. */suelto=false):string|null{
  const g=GRAVE_DE[k]??'resto',n=t.split(' ').length;if(k==='violencia')return null;
  const hecho=DUDAS.find(d=>d[0]==='ya')![1].test(t);
  if(P_LLAMO.test(t)&&!A_OTRO.test(t))return grave?BIEN[l]+sinYa(k,l):T.llamo[l];
@@ -313,14 +320,22 @@ function puedo(k:Peligro,t:string,grave:boolean,l:L):string|null{
   if(k==='cable'||k==='medidor')return T.quitarLinea[l];
   if(k==='estructura'||k==='sismo'){if(grave)return T.quitarEscombro[l];if(P_COSA.test(t)||n<=3)return T.quitarEstructura[l];}
  }
- if(grave&&g==='luz'&&(/\b(?:separ\w*|despeg\w*|solt\w*|separate|push (?:him|her|them)|get (?:him|her|them) off)\b/.test(t)||/\b(?:palo|escoba|tabla|silla|guantes|stick|broom|chair|gloves|wood\w*)\b/.test(t)))return T.separar[l];
+ if(grave&&g==='luz'){
+  const libre=suelto||YA_SUELTO.test(t);
+  if(libre){const x=deLaPersona('sin_sentido',t,l);if(x&&!DESPERTO.test(t))return x;}
+  if(DESPERTO.test(t)&&!/\bno (?:se )?(?:siente|esta) bien\b/.test(t))return T.pasoLuz[l];
+  if(libre&&YA_SUELTO.test(t))return T.suelto[l];
+  if(!libre&&!hecho&&(/\b(?:cort\w*|baj\w*|apag\w*|encuentr\w*|donde|como|cual|cut|turn|shut|switch|find|where|how|which|unplug\w*|desenchuf\w*|desconect\w*)\b.*\b(?:corriente|breakers?|caja|electricidad|la luz|power|electricity|panel|current|main)\b|\b(?:desenchuf\w*|unplug)\b/.test(t)))return T.cortarLuz[l];
+  if(!libre&&/\b(?:jal\w*|empuj\w*|pull|push|apart\w*)\b.*\b(?:con|with|using)\b/.test(t))return T.separar[l];
+ }
+ if(grave&&g==='luz'&&!suelto&&(/\b(?:separ\w*|despeg\w*|solt\w*|separate|push (?:him|her|them)|get (?:him|her|them) off)\b/.test(t)||/\b(?:palo|escoba|tabla|silla|guantes|cobija|alfombra|toalla|stick|broom|chair|gloves|wood\w*)\b/.test(t)))return T.separar[l];
  if(g==='aire'&&/\b(?:despiert\w*|wake)\b/.test(t)&&!/\bno (?:se )?despiert\w*|\bwont wake\b/.test(t))return T.despertar[l];
  if(grave&&g==='aire'&&/\b(?:acuest\w*|acost\w*|dorm\w*|duerm\w*|descans\w*|sleep|lay|lie down|rest)\b/.test(t))return T.acostarAire[l];
- if(grave&&P_MOVER.test(t)&&!P_COSA.test(t)&&k!=='espacio'&&k!=='intoxicacion'){if(g==='aire')return /\b(?:sac\w*|llev\w*|muev\w*|mov\w*|carg\w*|arrastr\w*|jal\w*|move|pull|drag|carry|take|get (?:him|her|them) out)\b/.test(t)?T.moverAire[l]:null;return (g==='luz'?T.moverLuz:g==='linea'?T.moverLinea:T.moverResto)[l];}
+ if(grave&&!(g==='luz'&&suelto)&&P_MOVER.test(t)&&!P_COSA.test(t)&&k!=='espacio'&&k!=='intoxicacion'){if(g==='aire')return /\b(?:sac\w*|llev\w*|muev\w*|mov\w*|carg\w*|arrastr\w*|jal\w*|move|pull|drag|carry|take|get (?:him|her|them) out)\b/.test(t)?T.moverAire[l]:null;return (g==='luz'?T.moverLuz:g==='linea'?T.moverLinea:T.moverResto)[l];}
  if(!grave&&(k==='electrico'||k==='agua_luz')&&P_SIGUE.test(t))return DUDA[k].cortar![l];
  if(grave&&g==='luz'){if(P_SIGUE.test(t))return T.sigueLuz[l];if(DUDAS.find(d=>d[0]==='ya')![1].test(t)||/\b(?:power|electricity|breakers?) (?:is|are|its) (?:now )?(?:off|out|cut)\b|\bya no hay (?:corriente|luz|electricidad)\b/.test(t))return T.cortadaLuz[l];}
  // What is asked of the person and not of the danger: giving them breath, a pill, the blood (herida.ts). Never next to a line of the street.
- if(grave&&g!=='linea'&&k!=='espacio'&&k!=='intoxicacion'){const x=deLaPersona(g==='resto'?'caida':'sin_sentido',t,l);if(x)return g==='luz'?SIN_CONTACTO[l]+x:x;}
+ if(grave&&g!=='linea'&&k!=='espacio'&&k!=='intoxicacion'){const x=deLaPersona(g==='resto'?'caida':'sin_sentido',t,l);if(x)return g==='luz'&&!suelto?SIN_CONTACTO[l]+x:x;}
  return null;
 }
 /** Who does that work. null = nobody of the directory: it is for 9-1-1. */
@@ -347,9 +362,9 @@ export function peligroDicho(dichos:readonly string[]):Peligro|null{
  for(const d of dichos.slice(-2).reverse())for(const [k,ts] of DE_LA_TABLA)if(ts.some(x=>d===x.es||d===x.en))return k;
  return null;
 }
-const DE_LA_TABLA:[Peligro,Record<L,string>[]][]=[['gas',[T.gasChispa,T.gasAdentro,T.gasVentilar]],['monoxido',[T.coVentilar,T.acostarAire,T.despertar,T.salgan,T.noVuelva]],['inhalado',[T.inhVentilar,T.inhVentilarYa,T.darInhalado,T.moverAire]],['electrico',[T.fuegoLuz,T.fuegoSigue,T.fuegoConectado,T.fuegoYa,T.aguaFuego,T.separar,T.aguaLuz,T.aguaLuzYa,T.echarLuz,T.moverLuz,T.sigueLuz,T.cortadaLuz]],['cable',[T.quitarLinea,T.moverLinea,...Object.values(CARRO)]],['estructura',[T.quitarEscombro,T.quitarEstructura]],['espacio',[T.cuerda]],['otro',[T.espera,T.moverResto,T.dar,T.llamo]]];
+const DE_LA_TABLA:[Peligro,Record<L,string>[]][]=[['gas',[T.gasChispa,T.gasAdentro,T.gasVentilar]],['monoxido',[T.coVentilar,T.acostarAire,T.despertar,T.salgan,T.noVuelva]],['inhalado',[T.inhVentilar,T.inhVentilarYa,T.darInhalado,T.moverAire]],['electrico',[T.fuegoLuz,T.fuegoSigue,T.fuegoConectado,T.fuegoYa,T.aguaFuego,T.separar,T.cortarLuz,T.suelto,T.pasoLuz,T.aguaLuz,T.aguaLuzYa,T.echarLuz,T.moverLuz,T.sigueLuz,T.cortadaLuz]],['cable',[T.quitarLinea,T.moverLinea,...Object.values(CARRO)]],['estructura',[T.quitarEscombro,T.quitarEstructura]],['espacio',[T.cuerda]],['otro',[T.espera,T.moverResto,T.dar,T.llamo]]];
 /** Whether what the assistant said was the one of somebody already hurt. */
-const SOLO_GRAVE=[T.espera,T.separar,T.acostarAire,T.moverLuz,T.moverLinea,T.moverAire,T.moverResto,T.quitarEscombro,T.sigueLuz,T.cortadaLuz,T.aguaLuzYa,T.inhVentilarYa];
+const SOLO_GRAVE=[T.espera,T.separar,T.cortarLuz,T.suelto,T.pasoLuz,T.acostarAire,T.moverLuz,T.moverLinea,T.moverAire,T.moverResto,T.quitarEscombro,T.sigueLuz,T.cortadaLuz,T.aguaLuzYa,T.inhVentilarYa];
 export const graveDicho=(dichos:readonly string[]):boolean=>dichos.slice(-5).some(d=>SOLO_GRAVE.some(x=>d===x.es||d===x.en))||dichos.slice(-5).some(d=>![T.fuegoLuz,T.fuegoSigue].some(x=>d===x.es||d===x.en)&&[YA,AUN,BIEN].some(x=>d.startsWith(x.es)||d.startsWith(x.en))&&!d.startsWith(AVISO.intoxicacion.es.slice(0,40))&&!d.startsWith(AVISO.intoxicacion.en.slice(0,40)));
 /** What the model read, set right by what the message says: the line of the street is not an appliance, what was breathed was not swallowed. */
 export function afinar(k:Peligro,text:string):Peligro{
@@ -410,12 +425,15 @@ function leerPeligro(text:string,o:{antes:readonly string[];/** What the assista
  const deLista=!!o.lista&&DE_LA_LISTA.test(t),cierra=CORTESIA.test(t)&&!(grave&&ENTERADO.test(t))||SITIO.test(t)||/\b(?:ustedes|you guys|contratacr)\b/.test(t);
  /** Read by the rules of here or by the model: the older ones of limites.ts (a breaker that trips) are milder, and keep the short question only. */
  const fuerte=!!leido||grave||!!peligroDe(previas[i]!),cerca=!!leido||i>=previas.length-3;
+ /** A shock that is over: they are awake and well. */
+ const paso=grave&&(antes==='electrico'||antes==='agua_luz')&&(contados.some(x=>DESPERTO.test(fold(x)))||(o.dichos??[]).slice(-4).some(d=>d===T.pasoLuz[o.l]))&&!/\b(?:desmay\w*|no respira|passed out|not breathing)\b/.test(t);
  // «May I do that?»: the careful answer of that danger (the table above).
- if(!pideAlguien&&!cierra&&!(o.lista&&LISTA_SEGURA.test(t))){const p=puedo(antes,t,grave,o.l);if(p)return {texto:p,abre:false,...(p===T.llamo[o.l]||grave?{}:boton)};}
+ const laCaja=grave&&!trabajo&&!DUENO.test(t)&&!CORTESIA.test(t)&&/\b(?:corriente|breakers?|the power|the electricity|current)\b/.test(t)&&!/\b(?:electricista|electrician|tecnico)\b/.test(t);
+ if((!pideAlguien&&!cierra||laCaja)&&!(o.lista&&LISTA_SEGURA.test(t))){const p=paso&&/\b(?:doctor|medico|hospital|clinica|clinic|er|emergencias?)\b/.test(t)?T.pasoLuz[o.l]:puedo(antes,t,grave,o.l,paso||contados.some(x=>YA_SUELTO.test(fold(x)))||(o.dichos??[]).slice(-4).some(d=>d===T.suelto[o.l]));if(p)return {texto:p,abre:false,...(p===T.llamo[o.l]||grave?{}:boton)};}
  // With somebody hurt, until they ask for somebody or talk about something else: whether to go for them, and the rest says 9-1-1 again.
  if(grave&&!pideAlguien&&!cierra&&!deLista&&palabras<=12&&!(palabras>3&&explicito())){
   const rescate=DUDAS[0]![1].test(t)&&!/\b(?:usar\w*|use)\b/.test(t);
-  return {texto:rescate&&antes!=='inhalado'?RESCATE[o.l]:otraVezGrave(antes,o.l),abre:false};
+  return {texto:paso?T.pasoLuz[o.l]:rescate&&antes!=='inhalado'?RESCATE[o.l]:otraVezGrave(antes,o.l),abre:false};
  }
  if(!DUENO.test(t)&&!trabajo&&!(QUIEN.test(t)&&o.certera()))for(const [d,r] of DUDAS)if(r.test(t)){
   if(d==='rescate'||d==='cerca'){if(antes==='intoxicacion'||d==='rescate'&&(antes==='inhalado'||/\b(?:usar\w*|use)\b/.test(t)))continue;const de=antes==='monoxido'?'gas':antes;return {texto:d==='rescate'?RESCATE[o.l]:GENTE.test(t)?(GENTE_CERCA[de]??GENTE_CERCA.otro)[o.l]:(CERCA[de]??CERCA.otro)[o.l],abre:false};}

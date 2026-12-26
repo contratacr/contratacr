@@ -1,4 +1,5 @@
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
+import {esDatoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
 import type {Memoria} from '@/lib/asistente/memoria';
 
 /**
@@ -42,6 +43,7 @@ export function parteDelPedido(text:string,m:Memoria|null):Parte|null{
  if(!lugar&&PLAZO.test(t)&&!HOY.test(t)&&!/\b(?:veng\w*|vien\w*|venir|lleg\w*|contest\w*|respond\w*|come|get here|reply|answer|solicitud|request)\b/.test(t))return {p:'plazo'};
  if(!lugar&&(PUEDE.test(t)&&(/\b(?:llegar|venir|how (?:fast|soon|quickly|long))\b/.test(t)&&/\b(?:cuanto|how)\b/.test(t)||HOY.test(t)||MANANA.test(t)||DIA.test(t)||/\b(?:disponible\w*|available|campo|espacio)\b/.test(t))||APURO.test(t)))return {p:'disponible',cuando:MANANA.test(t)&&!/\besta manana\b/.test(t)?'manana':HOY.test(t)&&!/\b(?:ahora|ahorita|now)\b/.test(t)?'hoy':DIA.test(t)?'dia':'ya'};
  if(!lugar&&(INCLUYE.test(t)||/\?/.test(text)&&n<=8&&/^(?:(?:y|and) )?(?:\w+ ){1,5}(?:ellos|ellas)$/.test(t)&&!/\b(?:con|de|a|para|por|sin) ell[oa]s$/.test(t))&&!/^ya /.test(t)&&!/\b(?:seguro|insurance|factura|iva|garantia|warranty|impuesto|tax)\b/.test(t))return {p:'incluye'};
+ if(!lugar&&esDatoDelTrabajo(text))return {p:'detalle'};
  return !lugar&&n<=8&&DETALLE.test(t)&&!/veterin|mascota|pet|nin|baby|cuido|bienes|inmobil/i.test(que)?{p:'detalle'}:null;
 }
 const CARRO=w('carro|carros|auto|moto|vehiculo|camion|pick ?up|buseta|car|truck|van|vehicle|motorcycle|suv|varad\\w*|varo|me vare|mecanic\\w*|taller'),GRUA=/\b(?:grua|(?:que )?(?:(?:alguien |ellos )?(?:me |se )?(?:lo|la) (?:puedan? |pueden )?(?:llev(?:en|e|an|ar)|remolqu\w*|recoj\w*|jal\w*|mov\w*)|llevarl[oa]|llevarse(?:lo|la)|remolcar\w*|jalarl[oa])|(?:tow|towed|towing)|(?:haul|take|bring|get) (?:it|my car|the car) (?:to|out)|pick (?:it|the car) up)\b/;

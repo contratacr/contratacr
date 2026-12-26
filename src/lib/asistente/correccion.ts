@@ -128,7 +128,8 @@ const PIDE=/\b(?:no|not|sin|y|and|pero|but|que|who|con|with|necesit\w*|ocup\w*|b
 /** «Soy pintor», «no, yo tengo una soda ahí», «quiero más clientes», and nothing else: who offers, not who looks for one. */
 export function seOfrece(text:string,l:'es'|'en'):{tipo:'oficio';servicio:string}|{tipo:'negocio'|'clientes'}|null{
  if(text.length>CORTO||/\?\s*$/.test(text)&&!/^\W*(?:c[oó]mo|how)/i.test(text))return null;
- const t=fold(text);if(CLIENTES.test(t))return {tipo:'clientes'};
+ // «I am a massage therapist, I want to list my services»: what comes after says the same.
+ const t=fold(text).replace(/ (?:(?:y|and) )?(?:quiero|quisiera|me gustaria|ocupo|necesito|i want to|i would like to|i need to|id like to) (?:ofrecer|anunciar|publicar|registrar|poner|list|offer|advertise|register|post) (?:mis?|my) (?:servicios?|trabajos?|services?|work)$/,'');if(CLIENTES.test(t))return {tipo:'clientes'};
  const z=lugarEnFrase(text),sin=(x:string)=>z?` ${x} `.replace(new RegExp(` (?:(?:en|de|in|from|at) )?${z.frase} `),' ').trim():x;
  const mio=MIO.exec(t);if(mio)return !mio[1]||hayNegocio(`una ${mio[1]}`)&&!PIDE.test(sin(mio[1]).replace(/ (?:ahi|aqui|alli|there|here)$/,''))?{tipo:'negocio'}:null;
  const que=YO_SOY.exec(t)?.[1];if(!que)return null;

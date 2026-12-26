@@ -307,6 +307,12 @@ const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas
 const MEDICINA='(?:pastillas?|medicinas?|medicamentos?|remedios?|jarabes?|antibioticos?|pills?|prescriptions?|meds|medications?|medicines?|antibiotics?)',CONSEGUIR='(?:consig\\w*|consegu\\w*|compr\\w*|venden?|encuentro|surt\\w+|despach\\w+|fill(?:ed)?|buy|get|find|sells?)';
 const ANIMAL='(?:perr(?:o|a|it[oa])s?|gat(?:o|a|it[oa])s?|mascotas?|cachorr[oa]s?|dogs?|cats?|pets?|pupp(?:y|ies)|kittens?)',LUCES='(?:lights?|luz|luces|bombillos?|lamparas?|focos?)',PARPADEA='(?:flicker\\w*|parpade\\w*|titil\\w*|blink\\w*|(?:keep|keeps) (?:going|turning|cutting) (?:off|out|on)|(?:go|goes) (?:off|out|on and off) (?:all|every|by)|se (?:me |nos )?(?:apagan|van|prenden y))';
 const HECHOS:[RegExp,string][]=[
+ // Bars to hold on to in the bathroom: whoever drills and fits them.
+ [/\b(?:agarraderas?|agarradores|barras? (?:de (?:apoyo|seguridad|sujecion)|para (?:sostenerse|agarrarse))|pasamanos (?:para|en|de) (?:el |un )?(?:bano|ducha)|grab ?(?:bars?|rails?)|handrails? (?:in|for) (?:the |a |my )?(?:bath\w*|shower|toilet))\b(?!.{0,24}\b(?:puertas?|gavetas?|cajones|muebles?|bus|carro|doors?|drawers?|cabinets?|car)\b)/,'remodelacion'],
+ // Lessons of a sport with no category of its own: sports training, and condiciones.ts says so.
+ [/\b(?:clases?|lecci\w*|cursos?|aprend\w*|ensen\w*|instructor\w*|profesor\w*|lessons?|class(?:es)?|courses?|learn\w*|teach\w*|coach)\b.{0,16}\b(?:surf(?:ing|ear)?|bodyboard|skate(?:board)?(?:ing)?|patinaje|escalada|climbing|golf|padel|voleibol|volleyball|gimnasia|gymnastics|nata(?:cion)|nadar|swim(?:ming)?)\b|\b(?:surf(?:ing)?|skate(?:boarding)?|climbing|golf|padel|volleyball|gymnastics|swim(?:ming)?) (?:lessons?|class(?:es)?|instructors?|coach|teachers?|courses?)\b/,'entrenamiento_deportivo'],
+ // A vaccine for a cat is the vet's, not the paediatrician's.
+ [new RegExp(`^(?=.*\\b(?:vacun\\w*|vaccin\\w*|castr\\w*|desparasit\\w*|deworm\\w*|neuter\\w*|spay\\w*)\\b)(?=.*\\b(?:perr\\w*|gat[oa]s?|gatit\\w*|cachorr\\w*|mascotas?|conej\\w*|dogs?|pupp\\w*|cats?|kitten\\w*|pets?|rabbits?)\\b)`),'@veterinarias?kind=veterinary'],
  // Medicine for an animal is not sold for people.
  [new RegExp(`\\b${MEDICINA}\\b(?!.{0,30}\\b(?:alergi|allerg|mord|bit|rasgu))(?: \\w+){0,4} (?:para|pa|de|del|al?|for|my|the) (?:(?:el|la|los|las|mi|mis|un|una|a|my|the|our) )?${ANIMAL}\\b`),'@veterinarias'],
  // A contract is written or read by a lawyer, whatever it is about.

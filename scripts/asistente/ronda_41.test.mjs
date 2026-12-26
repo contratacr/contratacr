@@ -54,13 +54,32 @@ test('what takes nothing back is left as it was written',()=>{
  assert.equal(C.sinZona('virtual',{...m,input:{que:'Comida española',lugar:''}}),null);assert.equal(C.sinZona('en todo el pais',m)?.pais,true);
 });
 
+/** Fixed work that does not touch the assistant, and what it takes on the machine where the limit was set, with nothing else running. With other
+ *  programs running both slow down together, so the limit moves only by what THIS takes: slower rules still fail. On a calm machine it is 60 ms. */
+const TEXTO=('no digo un plomero en heredia sino un pintor de casas para el portón de mi abuela '.repeat(6)),REFERENCIA=2.4;
+const referencia=()=>{const de=performance.now();let n=0;for(let i=0;i<220;i++)n+=(TEXTO+i).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>/^(?:pint|plom|port)\w*$/.test(w)).length;assert.ok(n>0);return performance.now()-de;};
+const mediana=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
 test('a message that repeats itself, or a long one, is answered in less than 60 ms, also with a long history',async()=>{
  const largo=p=>Array.from({length:8},(_,i)=>({role:i%2?'assistant':'user',content:p.repeat(200).slice(0,390)+i}));
  const lista={tool:'buscar_opciones',input:{que:'Plomería',lugar:'Heredia'},items:['a','b','c'].map(x=>({title:'Ana Mora '+x,subtitle:'Plomería · Heredia',href:'/profesionales/ana-'+x})),vistos:Array.from({length:60},(_,i)=>'/profesionales/v-'+i),foco:null};
  const pide=async(text,history)=>{const de=performance.now();await(await ruta.pedir({action:'propose',text,locale:'es',platform:'web',history,...(history.length?{lista}:{}),context:{surface:'asistente',contexto:'publico',path:'/asistente'}})).json();return performance.now()-de;};
+ for(let i=0;i<60;i++)referencia();
  for(let i=0;i<20;i++)await pide('ocupo un plomero en heredia '+i,largo('busco '));
  for(const p of ['no digo plomero ','eso no ','y en cartago? ','soy pintor y ','en cualquier parte ','una carta ','para publicar ','not what i ','se me cae la ','hacer una reserva para ','San José '])for(const n of [60,158,219,400,1190,1500])for(const h of [[],largo(p)]){
-  let ms=Infinity;for(let i=0;i<6&&ms>=60;i++)ms=Math.min(ms,await pide(p.repeat(400).slice(0,n-3)+' x'+i,h));
-  assert.ok(ms<60,`${p}(${n}, history ${h.length}): ${ms.toFixed(0)} ms`);
+  const texto=i=>p.repeat(400).slice(0,n-3)+' x'+i;
+  if(await pide(texto(0),h)<60)continue;
+  // Over it once: the median of nine, each one next to the fixed work. Never more than three times the limit.
+  const ms=[],ref=[];for(let i=1;i<10;i++){ref.push(referencia());ms.push(await pide(texto(i),h));}
+  const tope=60*Math.min(3,Math.max(1,mediana(ref)/REFERENCIA));
+  assert.ok(mediana(ms)<tope,`${p}(${n}, history ${h.length}): median ${mediana(ms).toFixed(0)} ms, limit ${tope.toFixed(0)} ms`);
+ }
+});
+
+test('the time grows with the length of the message, never faster',async()=>{
+ // Four times the text: with a rule that goes back over itself it would take sixteen times. Measured in turns, so a busy machine slows both.
+ const pide=async text=>{const de=performance.now();await(await ruta.pedir({action:'propose',text,locale:'es',platform:'web',history:[],context:{surface:'asistente',contexto:'publico',path:'/asistente'}})).json();return performance.now()-de;};
+ for(const p of ['no digo plomero ','eso no ','soy pintor y ','not what i ','San José ']){
+  const corto=[],largo=[];for(let i=0;i<9;i++){corto.push(await pide(p.repeat(400).slice(0,370)+' y'+i));largo.push(await pide(p.repeat(400).slice(0,1480)+' y'+i));}
+  const veces=mediana(largo)/Math.max(1,mediana(corto));assert.ok(veces<8,`${p}: ${veces.toFixed(1)} times`);
  }
 });
