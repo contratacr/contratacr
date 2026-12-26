@@ -1,4 +1,8 @@
+import {cookies} from 'next/headers';
 import {notFound,redirect} from 'next/navigation';
+import {createAdminClient} from '@/lib/supabase/admin';
+import {loadFieldFlowPrefs} from '@/lib/pro/field-flow-server';
+import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {proJobRoutePath} from '@/lib/pro/job-route';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 import {requirePro} from '@/lib/pro/server-access';
@@ -15,7 +19,12 @@ export default async function ProPage({params,searchParams}:{params:Promise<{loc
  for(const [key,value] of Object.entries(query))if(typeof value==='string')search.set(key,value);
  const job=proJobRoutePath(locale,search);if(job)redirect(job);
  // Same access as before: signed out → login and back here; no Pro → Mi panel's own address.
- await requirePro({returnTo:prefijoDeIdioma(locale)+'/dashboard/pro'+(search.size?'?'+search:''),locale});
+ const user=await requirePro({returnTo:prefijoDeIdioma(locale)+'/dashboard/pro'+(search.size?'?'+search:''),locale});
  // Never redirect to /dashboard/profesional: on test that page sends business sections here, a reload loop (2026-12-12).
- return <MiPanelEnPro/>;
+ // A team member works in the owner's company: requirePro answers with the owner, so that session keeps its own check.
+ if((await cookies()).get(PRO_WS_COOKIE)?.value)return <MiPanelEnPro/>;
+ // Only the menu needs it. If it cannot be read, the menu waits as before.
+ const menu=query.tab==='pro_tools'&&!query.grupo&&!query.prepararVisita;
+ const sencillo=menu?await loadFieldFlowPrefs(createAdminClient(),user).then(prefs=>prefs.simpleMode,()=>undefined):undefined;
+ return <MiPanelEnPro cuenta={user.id} sencillo={sencillo}/>;
 }

@@ -1,5 +1,7 @@
 'use client';
+import {useContext} from 'react';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {PanelBodyReady} from '@/components/ui/section-skeletons';
 import {useProSearchParams} from './use-pro-search-params';
 
 /**
@@ -19,6 +21,7 @@ export function proSectionLoadingShape(tab:string,params:{get:(key:string)=>stri
 }
 
 export function ProSectionLoading(){
- const params=useProSearchParams();
+ const params=useProSearchParams(),ready=useContext(PanelBodyReady);
+ if(ready)return ready;
  return <PanelListSkeleton compacto rows={3} {...proSectionLoadingShape(params.get('tab')??'',params)}/>;
 }
