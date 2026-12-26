@@ -98057,23 +98057,31 @@
       "file": "tests/e2e/cuenta-en-dos-aparatos.spec.ts",
       "cases": [
         {
-          "line": 28,
+          "line": 30,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 31,
+          "line": 33,
           "title": "\"each account of the same browser sees its own photo and business\""
         },
         {
-          "line": 63,
+          "line": 65,
           "title": "\"closing the account on one device signs out the other at the next page\""
         },
         {
-          "line": 83,
+          "line": 85,
           "title": "\"a new password signs out the other device\""
         },
         {
-          "line": 107,
+          "line": 109,
+          "title": "\"a second factor added on one device is missing on the other\""
+        },
+        {
+          "line": 133,
+          "title": "\"the recovery link of the e-mail signs out the other device\""
+        },
+        {
+          "line": 162,
           "title": "\"who stops being an administrator loses the panel at once\""
         }
       ]
@@ -100831,15 +100839,15 @@
           "title": "`notifications support read, navigation and deletion in ${locale}`"
         },
         {
-          "line": 241,
+          "line": 243,
           "title": "\"every guide shows its real screens, in Spanish and English\""
         },
         {
-          "line": 280,
+          "line": 282,
           "title": "\"everyday words find the guide, and back goes from the steps to the list and then out\""
         },
         {
-          "line": 302,
+          "line": 304,
           "title": "\"the button of every guide opens its screen\""
         }
       ]

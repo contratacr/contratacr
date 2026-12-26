@@ -1,5 +1,6 @@
+import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "playwright/test";
-import { apiJson, gotoOK, loginAs, waitForInteractivePage } from "./helpers";
+import { apiJson, gotoOK, loginAs, resetAuth, waitForInteractivePage } from "./helpers";
 import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from "./disposable-account";
 import { canRunSeededRegression, regressionAdminClient } from "./seed";
 import { completeAdminMfa } from "./admin-mfa-helper";
@@ -99,6 +100,59 @@ test.describe("one account on two devices, two accounts on one browser", () => {
       await expect(page.getByPlaceholder(/Current password/i)).toBeHidden({ timeout: 15_000 });
       await signedOut(other);
       await signedIn(page);
+    } finally {
+      await other?.context().close();
+      await cleanupDisposableAccount(account);
+    }
+  });
+
+  test("a second factor added on one device is missing on the other", async ({ page, browser }) => {
+    let account: DisposableAccount | undefined, other: Page | undefined;
+    try {
+      account = await createDisposableAccount({ prefix: "factor-elsewhere" });
+      await loginAs(page, account.email, account.password);
+      other = await otherDevice(browser, page, account);
+      await copied(page);
+      await signedIn(other);
+      await gotoOK(page, "/dashboard/profesional?tab=cuenta");
+      const security = page.locator("[data-account-mfa]");
+      await security.getByRole("button", { name: "Activar", exact: true }).click();
+      await completeAdminMfa(page, account.email, false);
+      await expect(security.getByText("Activada", { exact: true })).toBeVisible();
+      // The accounts server closes the sessions without it, or they are asked for it: never again as before.
+      expect([401, 403]).toContain((await other.request.get("/api/direct-chat")).status());
+      await gotoOK(other, "/yo");
+      await expect(other.locator("[data-me-home]").filter({ visible: true })).toHaveCount(0);
+      expect((await page.request.get("/api/direct-chat")).status()).toBe(200);
+    } finally {
+      await other?.context().close();
+      await cleanupDisposableAccount(account);
+    }
+  });
+
+  test("the recovery link of the e-mail signs out the other device", async ({ page, browser }) => {
+    let account: DisposableAccount | undefined, other: Page | undefined;
+    try {
+      account = await createDisposableAccount({ prefix: "recovery-elsewhere" });
+      await loginAs(page, account.email, account.password);
+      other = await otherDevice(browser, page, account);
+      await copied(page);
+      await signedIn(other);
+      // The token that the e-mail would carry, without a mailbox (as auth-support.spec.ts).
+      const { data: link, error } = await regressionAdminClient().auth.admin.generateLink({ type: "recovery", email: account.email });
+      if (error) throw error;
+      const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: verified, error: verifyError } = await anon.auth.verifyOtp({ type: "recovery", token_hash: link.properties!.hashed_token });
+      if (verifyError) throw verifyError;
+      await resetAuth(page);
+      await page.goto(`/reset-password#access_token=${verified.session!.access_token}&refresh_token=${verified.session!.refresh_token}&type=recovery`);
+      const next = `Recovered!${Date.now()}aA1`;
+      const fields = page.locator('main input[type="password"]');
+      await fields.first().fill(next);
+      await fields.nth(1).fill(next);
+      await page.locator("main").getByRole("button", { name: /Guardar|Actualizar|Cambiar/ }).first().click();
+      await expect(fields).toHaveCount(0, { timeout: 20_000 });
+      await signedOut(other);
     } finally {
       await other?.context().close();
       await cleanupDisposableAccount(account);

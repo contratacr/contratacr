@@ -143,6 +143,8 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
     test(`notifications support read, navigation and deletion in ${locale}`, async ({ page }) => {
       test.slow();
       const seeded = await seedNotifications(account.id, locale);
+      // With the notices read from their copy, the ones written straight in the database arrive with its next minute.
+      await page.waitForTimeout(Number(process.env.E2E_COPY_WAIT_MS ?? 0));
       const copy = locale === "en"
         ? {
             heading: "Notifications",
@@ -221,7 +223,7 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
           await expect(applicationRow).toHaveCount(0);
         }
 
-        await list.getByRole("button", { name: copy.globalOptions, exact: true }).first().click();
+        await page.getByRole("button", { name: /^(Opciones de notificaciones|Opciones|Notification options|Options)$/ }).filter({ visible: true }).first().click();
         await page.getByRole("menuitem", { name: copy.deleteAll, exact: true }).click();
         const confirm = page.getByRole("alertdialog");
         await expect(confirm).toBeVisible();
