@@ -51,6 +51,9 @@ import {esUnServicioPara,sinElNegocio} from '@/lib/asistente/para-un-negocio';
 import {opcionesPro,respuestaPro,temaPro} from '@/lib/asistente/mi-negocio-pro';
 import {dosPedidos} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
+import {parteDelPedido,pideGrua,pideTraslado} from '@/lib/asistente/del-pedido';
+import {yaLoHizo} from '@/lib/asistente/ya-lo-hizo';
+import {conZona,enPeligro,solasDePeligro} from '@/lib/asistente/peligro';
 import {avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import {saludUrgente,sinSolicitud as sinPublicar} from '@/lib/asistente/urgencia';
 import {enOtroTurno,pareceOtra,vuelveA} from '@/lib/asistente/volver';
@@ -208,7 +211,7 @@ async function conOpciones(r:Response,dicho:Dicho):Promise<Response>{
  const cuerpo=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
  if(!r.ok)return Response.json({replies:[{kind:'answer',text:copia('falloOpciones'),items}],group:'general'},{headers});
  // «Ok» as the first message is not a goodbye.
- const solas=(dicho.antes.length?['emergencia','cierre','gracias'] as const:['emergencia','cierre'] as const).map(t=>{const x=respuestaFija(t,dicho.locale);return x.kind==='answer'?x.text:'';});
+ const solas=(dicho.antes.length?['emergencia','cierre','gracias'] as const:['emergencia','cierre'] as const).map(t=>{const x=respuestaFija(t,dicho.locale);return x.kind==='answer'?x.text:'';}).concat(solasDePeligro(dicho.locale));
  return Response.json({...cuerpo,...(cuerpo.replies?{replies:conSalida(dicho.cliente?cuerpo.replies.map(x=>paraUnCliente(x,dicho.locale)):cuerpo.replies,items,solas)}:{})},{headers});
 }
 /** Somebody is sick or hurt: hospitals, clinics, pharmacies or 9-1-1, never a request to post (urgencia.ts). */
@@ -321,11 +324,48 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const limited=await primero(enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000),
    user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000).then(delDia):null);
   if(limited)return limited;
+  // Somebody may get hurt (peligro.ts): what to do now goes first and then who fixes it, there. The questions about it have their answer.
+  if(contexto==='publico'&&!enFlujo){
+   const dicho=String(raw.text??''),m=memoriaDe(raw.lista),x=enPeligro(dicho,{antes:anteriores,lista:m?.tool==='buscar_opciones'?{que:m.input.que??'',lugar:m.input.lugar??''}:null,certera:()=>dicho.length<=200&&certezaDe(dicho,locale)==='segura',l:locale,deAntes:riesgoDe}),oficio=x?.que??x?.oficio,que=oficio?objetivoDe(oficio,'es')?.etiqueta[locale]??oficio:'';
+   if(x){
+    console.log('[asistente] propose',JSON.stringify({path:'peligro',abre:x.abre,busca:!!x.que}));
+    if(!x.que)return Response.json({replies:[x.texto?{kind:'answer',text:x.texto,...(que?{followUps:[{label:copia('quienLoArregla'),text:conZona(que,x.lugar,locale)}]}:{})}:respuestaFija('emergencia',locale)],group:'general'},{headers});
+    const limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
+    const input={que,lugar:x.lugar??''};
+    return Response.json({replies:[conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input},ctx),busquedaDe('buscar_opciones',input))],group:'buscar'},{headers});
+   }
+  }
+  // What was lost of the request (del-pedido.ts): the tow truck, the ride from the airport, who can come today, another one of the list.
+  if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''))){
+   const dicho=String(raw.text??''),m=memoriaDe(raw.lista),grua=pideGrua(dicho,anteriores,m),traslado=!grua&&!m&&pideTraslado(dicho),parte=grua||traslado?null:parteDelPedido(dicho,m);
+   if(grua||traslado){
+    const limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
+    const input={que:objetivoDe(grua?'grúa':'transporte privado','es')?.etiqueta[locale]??(grua?'grúa':'transporte privado'),lugar:grua?grua.lugar:lugarEnFrase(dicho)?.lugar.etiqueta??''},r=conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input},ctx),busquedaDe('buscar_opciones',input)) as AsistenteReply;
+    console.log('[asistente] propose',JSON.stringify({path:'del_pedido',parte:grua?'grua':'traslado'}));
+    return Response.json({replies:[grua?.hasta&&r.kind==='answer'?{...r,text:`${copia('viajeHasta',{lugar:grua.hasta})}\n\n${r.text}`}:r],group:'buscar'},{headers});
+   }
+   if(parte&&m){
+    const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),publicar={label:copia('opcionSolicitud'),text:copia('opcionSolicitud'),clave:'publicar:'},seguir=[publicar,{label:copia('comoContacto'),text:copia('comoContacto')}],da=(texto:string,mas:Partial<Extract<AsistenteReply,{kind:'answer'}>>={}):Response=>Response.json({replies:[{kind:'answer',text:texto,followUps:seguir,...mas}],group:'buscar'},{headers});
+    console.log('[asistente] propose',JSON.stringify({path:'del_pedido',parte:parte.p}));
+    if(parte.p==='disponible'){const cuando=copia(`cuando_${parte.cuando}`),uno=copia('disponible',{cuando});return da(dichos.slice(-4).some(x=>x.startsWith(uno.slice(0,24)))?copia('disponibleOtra',{cuando}):uno);}
+    if(parte.p==='lluvia'||parte.p==='incluye'||parte.p==='plazo'||parte.p==='mal')return da(copia(({lluvia:'siLlueve',incluye:'queIncluye',plazo:'dependeDeEllos',mal:'siQuedaMal'} as const)[parte.p]));
+    if(parte.p==='destino')return m.input.lugar&&fold(m.input.lugar)!==fold(parte.lugar)?da(copia('viajeHasta',{lugar:parte.lugar})):Response.json({replies:[{kind:'question',text:copia('viajeDesde',{lugar:parte.lugar}),chips:/\b(?:aeropuerto|airport)\b/i.test(anteriores.slice(-4).join(' '))?[{label:copia('aeropuertoSjo'),text:copia('enAlajuela')},{label:copia('aeropuertoLir'),text:copia('enLiberia')}]:[]}],group:'buscar'},{headers});
+    if(parte.p==='otros'){
+     const foco=parte.n||m.items.findIndex(x=>x.href===m.foco)+1||1,quedan=m.items.filter((_,i)=>i!==foco-1);
+     if(quedan.length&&foco<=m.items.length)return da(copia(quedan.length===1?'quedaUno':'quedanEstos',{nombre:m.items[foco-1]!.title}),{items:quedan.map(x=>({title:x.title,href:x.href,...(x.subtitle?{subtitle:x.subtitle}:{})})),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(quedan.some(x=>/\/profesionales\//.test(x.href))?[publicar]:[])]});
+    }
+    if(parte.p==='detalle')return da(copia('anotadoCorto',{que:dicho.trim().replace(/["“”]/g,'').replace(/[.!?]+$/,'')})+' '+copia('digaloAlEscribir'));
+   }
+  }
   // Their request, their password, their complaint, the document of the last answer (lo-suyo.ts): before «ya no la ocupo» is read as leaving.
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''))){
    const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista);
    // A fixed answer leaves only for its own question (toca.ts), and what was getting the text of another one has its own.
-   const quien={sesion:!!user,profesional:!!user?.isProfessional},mejor=temaFijo(String(raw.text??''))&&!/\bc[oó]digo|\bcode\b/i.test(String(raw.text??''))?null:mejorTema(String(raw.text??''),{dichos,antes:anteriores,memoria:m,quien,ctx,path:contextoDeApertura(raw.context).path});
+   const quien={sesion:!!user,profesional:!!user?.isProfessional},crudo=String(raw.text??'');
+   // What they already did, or failed (ya-lo-hizo.ts): never explained from the start. Who manages a business has its own screens (mi-negocio.ts).
+   const hecho=temaFijo(crudo)||user&&temaDeDueno(crudo)?null:yaLoHizo(crudo,{dichos,antes:anteriores,lista:!!m?.items.length,texto:c=>lo(c,locale,quien).text});
+   if(hecho)return Response.json({replies:[lo(hecho,locale,quien)],group:'general'},{headers});
+   const mejor=temaFijo(String(raw.text??''))&&!/\bc[oó]digo|\bcode\b/i.test(String(raw.text??''))?null:mejorTema(String(raw.text??''),{dichos,antes:anteriores,memoria:m,quien,ctx,path:contextoDeApertura(raw.context).path});
    const abierto=mejor||temaFijo(String(raw.text??''))?null:delTemaAbierto(String(raw.text??''),{dichos,lista:!!m?.items.length&&!temaAbierto(dichos),l:locale});
    const propio=mejor||abierto?null:loSuyo(String(raw.text??''),{dichos,memoria:m,quien,l:locale});
    const suyo=mejor??(abierto?lo(abierto,locale,quien):null)??(propio&&tocaRespuesta(propio,String(raw.text??''),anteriores,true)?propio:null)??siSinPregunta(String(raw.text??''),dichos,m,locale);
@@ -494,7 +534,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    if(fija&&!cortesia(text)&&!temaFijo(text)&&!flujoDe(text)&&!pideDocumento(text)&&!(/9-1-1/.test(ultima)&&/\b(?:hospital\w*|clinic\w*|farmacias?|pharmac\w*)\b|^(?:(?:y|and|ok) )*(?:despues|luego|later|tambien|also)\b.*\b(?:quien|donde|ocupo|busco|who|where|need)\b/.test(fold(text)))&&!(certezaDe(text,locale)&&/\b(?:busco|ocupo|necesito|quiero|donde|quien|looking for|need|find|where|who)\b/i.test(fold(text))))return Response.json({replies:[fija],group:'general'},{headers});
   }
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
-  const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':riesgo==='bebe'?memoria||certezaDe(text,locale)==='segura'?null:'pediatría':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
+  const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||!['electrico','animal','animal_hoy','bebe'].includes(riesgo)||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':riesgo==='bebe'?memoria||certezaDe(text,locale)==='segura'?null:'pediatría':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
   // Nobody does that and now they say where, how much or how: it is about that same thing, never another guess nor the list of before.
   if(contexto==='publico'&&!enFlujo&&!forzado&&trasNoHaber()&&!temaFijo(text)&&/* «Puerto Viejo» names no door. */(z=>!certezaDe(z?fold(escrito).replace(z.frase,' ').trim()||'en':escrito,locale))(lugarEnFrase(escrito))&&escrito.trim().split(/\s+/).length<=8&&!flujoDe(text)){
    const d=lugarDudoso(escrito),alli=lugarEnFrase(escrito)??(lugarSolo(escrito,locale)?lugarEnFrase(text):null);

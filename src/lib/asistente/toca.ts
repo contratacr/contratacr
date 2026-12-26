@@ -33,6 +33,7 @@ const LEYES=w('ley(?:es)?\\b|legal|ilegal|law|permis|permit|impuest|tax|iva\\b|v
 
 /** One line for each fixed answer. `fija:` limites.ts, `sitio:` sobre-el-sitio.ts, `lo:` temas.ts, `doc:` the documents, `copia:` messages. */
 const CONTACTA=w('llam|escrib|contact|avis|contest|respond|notif|habl|busc|call|reach|write|text|messag|whatsapp|mail|know|tell|hear|find|entero|cuenta'),SALE=w('dur|tard|cuando|when|long|soon|aparec|aparez|sal[eg]|sale|show|see|find|encuentr|hall|ver|veo|donde|where|public|live|up\\b|list'),CORRIGE=w('mal|equivoc|ekivoc|puse|era|es\\b|correg|corrij|corrig|edit|cambi|modific|wrong|typo|mis|chang|fix|incorrect|al reves|confund');
+const HECHO_SUYO=w('negocio|local|perfil|profile|business|shop|store|cafe\\b|signed|registr|inscrib|contact|escrib|salg|sal[eg]|aparec|primer|first|top\\b|rank|busc|mal\\b|wrong|falta|missing|puse|complete|fill'),HECHO_FOTO=w('foto|photo|pic|imagen|image|logo|portada|cover|nueva|new\\b|varias|several|sub|upload|dej'),HECHO_ENTRAR=w('google|apple|entrar|entr|sign|log|cuenta|account|favorit|mensaj|message|pierd|lose|perd|ayud|help|same|mism|nada|nothing|sal[eg]|correo|e ?mail|intent|tri'),HECHO_PEDIDO=w('escog|elig|elij|eleg|choos|chose|pick|propuest|proposal|otr[oa]s|others|rest|solicitud|request|borr|cerr|quit|delet|clos|escrib|writ|dos\\b|two\\b|dem[a]s|person|people');
 const EVIDENCIA:Record<string,Prueba>={
  'fija:ccr_costo':{de:w('gratis|gratuit|free|cobr|cost|cuest|cuanto (?:es|seria|hay que)|pag[ao]|pay|charg|fee|comision|commission|precio|price|cut\\b|percent|porcent|mensual|membres|subscri|suscri|plata|money|vale|sale\\b|how much|catch|ganan|dejan|earn|make')},
  'fija:ccr_contacto':{de:w('contact|llam|escrib|avis|habl|call|writ|wrote|messag|notif|tell|text|reach|talk|comunic|mensaj|dicen|coordin')},
@@ -110,6 +111,44 @@ const EVIDENCIA:Record<string,Prueba>={
  'lo:negocio_zonas':{de:w('solo|only|just|nada mas|unicamente|zona|area|cover|cubr')},'lo:correo_en_uso':{de:w('uso|usad|use|taken|registr|ocupad|existe|exist|account|already')},
  'lo:cambiar_correo':{de:w('correo|e ?mail')},'lo:codigo_no_llega':{de:w('correo|e ?mail|codigo|code|link|enlace')},'lo:cuenta_no_mia':{de:w('cuenta|account|registr|sign|cree|made|creat|nunca|never|quien|who|hago|do\\b')},'lo:suplantacion':{de:w('contratacr|ustedes|cuenta|account|you\\b|perfil|profile')},'lo:solicitud_editar':{de:CORRIGE},'lo:postulacion_quitar':{de:w('quit|retir|cancel|borr|elimin|withdraw|remov|delet|take|arrepent')},'lo:cuenta_bloqueada':{de:w('cuenta|account|bloque|suspend|block|disabl|deshabilit|quien|who|hago|do\\b')},'lo:empleo_pide_plata':{de:PLATA},'lo:verificacion_dura':{de:w('verific|verif|revis|review|dura|tard|long|cedula|id\\b|aprueb|approv|cuando|when')},'lo:pasar_profesional':{de:w('profesional|professional|cliente|client|pro\\b|volver|pierd|lose|back')},'lo:registro_oficio':{de:/\b(?:soy|somos|im|i am|we are|hago|i do)\b/},'lo:aviso_respuesta':{de:CONTACTA},'lo:aviso_correo':{de:w('correo|e ?mail|avis|notif')},
  'lo:robo':{de:w('rob|asalt|hurt|stole|robbed|burgl|denunci|report|hago|do\\b')},'lo:reclamo_dura':{de:w('dur|tard|cuando|when|long|foto|photo|pic|nombre|name|mi[oa]?s?\\b|my\\b')},'lo:cotizacion_pedida':{de:w('cotiz|quote|precio|price|solicitud|request|ver\\b|veo|see|find|donde|where|contest|answer|repl')},
+ // Said by who already did it (ya-lo-hizo.ts).
+ 'lo:negocio_sin_contactos':{de:HECHO_SUYO},
+ 'lo:perfil_no_sale':{de:HECHO_SUYO},
+ 'lo:salir_primero':{de:w('primer|first|top\\b|arriba|rank|higher|order|orden')},
+ 'lo:categoria_cambiar':{de:w('categor|puse|era|picked|wrong|mal\\b|equivoc|seccion|section')},
+ 'lo:categoria_no_borra':{de:w('borr|pierd|perd|delet|lose|elimin|cambi|chang|resena|review')},
+ 'lo:foto_dura':{de:HECHO_FOTO},
+ 'lo:foto_varias':{de:HECHO_FOTO},
+ 'lo:foto_falla':{de:HECHO_FOTO},
+ 'lo:fotos_perfil':{de:HECHO_FOTO},
+ 'lo:propuesta_estado':{de:w('propuest|proposal|cliente|client|contest|repl|read|le(?:y|i)|vi(?:o|sto)\\b')},
+ 'lo:propuesta_cambiar':{de:w('propuest|proposal|cambi|chang|edit|correg|equivoq')},
+ 'lo:cuenta_ya':{de:w('cuenta|account')},
+ 'lo:google_otra':{de:HECHO_ENTRAR},
+ 'lo:perfil_ya':{de:HECHO_SUYO},
+ 'lo:precios_servicio':{de:w('preci|tarif|price|rate')},
+ 'lo:resena_llego':{de:w('resena|review|estrella|star|contest|respond|repl|answer')},
+ 'lo:perfil_hecho':{de:HECHO_SUYO},
+ 'lo:negocio_pendiente':{de:HECHO_SUYO},
+ 'lo:negocio_fotos':{de:HECHO_FOTO},
+ 'lo:negocio_cambio':{de:w('cambi|corrig|corregi|actuali|chang|updat|fix')},
+ 'lo:solicitud_quien':{de:w('ven?|veran|see|sees|look|gente|people')},
+ 'lo:postulacion_fija':{de:w('cambi|corrig|corregi|edit|equivoc|mal|viej|chang|fix|wrong|old')},
+ 'lo:solicitud_fotos':{de:HECHO_FOTO},
+ 'lo:postulacion_enviada':{de:w('aplic|appl|postul|curricul|cv\\b|resume|mand|sent|envi')},
+ 'lo:categoria_elija':{de:w('categor|puse|era|es\\b|picked|wrong|mal\\b|equivoc')},
+ 'lo:foto_vieja':{de:HECHO_FOTO},
+ 'lo:postulacion_vista':{de:w('vi(?:o|eron|sto)\\b|vist|abri|ley|see\\b|saw|seen|read\\b|look|open|view')},
+ 'lo:empleo_reciente':{de:w('empleo|puesto|vacante|job|hoy|ayer|today|yesterday|hace|ago|aparec|sal[eg]|show')},
+ 'lo:solicitud_elegir':{de:HECHO_PEDIDO},
+ 'lo:solicitud_otros':{de:HECHO_PEDIDO},
+ 'lo:solicitud_ya_cerrada':{de:HECHO_PEDIDO},
+ 'lo:solicitud_siguen':{de:HECHO_PEDIDO},
+ 'lo:cuenta_misma':{de:w('cuenta|account|otr[oa]\\b|another|new one|misma|same')},
+ 'lo:google_falla':{de:HECHO_ENTRAR},
+ 'lo:favoritos_siguen':{de:HECHO_ENTRAR},
+ 'lo:escriba_soporte':{de:HECHO_ENTRAR},
+ 'lo:resena_publica':{de:w('contest|respond|respuest|answer|repl')},
  'lo:a_varios':{de:w('vari[oa]s|several|multiple|more than|mas de|tod[oa]s|otr[oa]s|other|esper|wait')},'lo:menos_avisos':{de:w('notific|alert|avis')},
 };
 // The same answer under two names.
@@ -163,7 +202,7 @@ const ARREGLO_O_CAMBIO=new RegExp(`\\b(?:${TRATO}|${CAMBIO})`),/** That is looki
 const CUAL_CONVIENE=new RegExp(`\\b${TRATO}\\b.{0,40}\\b(?:o|u|or|que|than|vs)\\b.{0,30}\\b${CAMBIO}|\\b${CAMBIO}\\b.{0,40}\\b(?:o|u|or|que|than|vs)\\b.{0,30}\\b${TRATO}`),CONVIENE=/\b(?:(?:me |le |nos )?(?:conviene|convendria|sale mejor|sirve mas)|vale la pena|worth (?:it|fix\w*|repair\w*|sav\w*)|mejor (?:compro|comprar|cambi\w*)|better (?:to|off) (?:buy\w*|replac\w*|fix\w*|repair\w*)|should (?:i|we) (?:just )?(?:replace|repair|fix|buy)|(?:hay que|toca|tengo que) cambiar(?:l[oa]s?)?|do (?:i|we) (?:have|need) to replace)\b/;
 const TIENE_ARREGLO=/\b(?:tiene (?:arreglo|remedio|solucion)|se puede (?:arreglar|reparar|salvar|recuperar|rescatar)|(?:lo|la|los|las) (?:podran|pueden|puede) (?:arreglar|reparar|salvar)|can (?:it|they|this|that) (?:still |even )?be (?:fixed|repaired|saved|restored)|is (?:it|this) (?:fixable|repairable|salvageable)|beyond repair)\b/;
 const YO_MISMO=/\b(?:(?:puedo|podria|podemos|se puede|sera que) .{0,30}\b(?:yo(?: mism[oa])?|uno mismo|nosotros mismos|por mi cuenta)|(?:hacer|limpiar|arreglar|cambiar|pintar|instalar)l[oa]s? yo|como l[oa]s? (?:hago|arreglo|limpio|cambio|pinto|instalo) yo|(?:can|could|should) (?:i|we) (?:just |simply |also |maybe )?(?:\w+ ){1,5}(?:myself|ourselves|on my own)|do it myself|diy)\b/;
-const GRAVE=/\b(?:es (?:muy |algo )?(?:grave|peligros[oa]|serio)|(?:puede|puedo|podemos|podra) esperar|(?:lo|la|los|las) (?:puedo|podemos) dejar asi|can (?:i|we) leave (?:it|them)|is (?:it|this|that) (?:serious|dangerous|bad)|can (?:it|this|i) wait|(?:is it|its) safe to (?:use|leave|keep)|(?:lo|la) puedo (?:seguir )?usa(?:r|ndo))\b/;
+const GRAVE=/\b(?:es (?:muy |algo )?(?:grave|peligros[oa]|serio)(?! (?:el|la|ese|esa|este|esta|en) (?:barrio|zona|lugar|calle|canton|residencial|pueblo)\b)|(?:puede|puedo|podemos|podra) esperar|(?:lo|la|los|las) (?:puedo|podemos) dejar asi|can (?:i|we) leave (?:it|them)|is (?:it|this|that) (?:serious|dangerous|bad)|can (?:it|this|i) wait|(?:is it|its) safe to (?:use|leave|keep)|(?:lo|la) puedo (?:seguir )?usa(?:r|ndo))\b/;
 /** Health, animals, law and children are not «who does that work looks at it». */
 const NO_ES_DE_ESO=/medic|salud|clinic|hospital|dent|odont|psic|psiq|terap|fisio|nutri|veterin|enferm|farmac|legal|abogad|notari|contab|cuido|ninera|kinder/i;
 export type Consejo='cambiar'|'yo'|'grave';

@@ -43,7 +43,7 @@ const NO=[
  // The name of somebody.
  ['es',[...PLOMERO,'cliente Colegio Monte Verde'],/^(?!.*no encontré colegios)/s],['es',[...PLOMERO,'Condominio Las Flores'],/^(?!Guardas)/],
  // Where a move goes, and work they had.
- ['es',['ocupo mudanza','Escazú','a Jacó'],/Anotado/],['es',['cocinera','trabaje en Soda Lupita de 2020 a 2024 cocinando'],/^(?!.*\/empleos\/publicar)/s],
+ ['es',['ocupo mudanza','Escazú','a Jacó'],/el viaje es hasta Jacó/],['es',['cocinera','trabaje en Soda Lupita de 2020 a 2024 cocinando'],/^(?!.*\/empleos\/publicar)/s],
 ];
 test('and what only looks like a change does not take it away',async()=>{for(const [l,t,re] of NO)assert.match(await ultimo(t,l),re,t.join(' | '));});
 

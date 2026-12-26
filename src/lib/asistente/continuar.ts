@@ -136,7 +136,7 @@ export function conSegunda(r:AsistenteReply,otra:{que:string;servicio:string|nul
 }
 const VIRTUAL=/\b(?:virtual\w*|en linea|online|a distancia|videollamadas?|por video|video ?calls?)\b/;
 const CUAL_OFICIO=/\b(?:ocupo|necesito|llamo|contrato|es|sera|do i need|should i (?:call|get|hire)|is (?:it|that))\b.{0,40}\b(?:o|or)\b|\b(?:quien hace (?:eso|esto)|who does (?:that|this)|que (?:tipo|clase) de|what kind of|a quien (?:llamo|contrato|busco)|who (?:do|should) i (?:call|get|hire))\b/;
-const PREGUNTA=/\?\s*$|^\W*(?:(?:y|and|but|pero|so)\s+)?(?:do|does|can|could|should|will|what|how|who|which|cu[aá]nt[oa]s?|c[oó]mo|cu[aá]l|qui[eé]n|puedo|debo)\s/i;
+const PREGUNTA=/\?\s*$|^\W*(?:(?:y|and|but|pero|so)\s+)?(?:do|does|can|could|should|will|what|how|who|which|cu[aá]nt[oa]s?|c[oó]mo|cu[aá]l|qui[eé]n(?:es)?|puedo|debo|d[oó]nde|cu[aá]ndo|(?:q|que)\s+(?:precio|costo|horario)|hay que|tengo que|ser[aá]|is|are|will|when|where)\s/i;
 /** The place read is only the general one of what they already looked for («restaurantes» after «carnes y parrilla»), and the message does not say it. */
 function soloAmplia(servicio:string,text:string,de:ReturnType<typeof objetivoDe>,locale:'es'|'en'):boolean{
  const nuevo=objetivoDe(servicio,'es')??objetivoDe(servicio,locale);

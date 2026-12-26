@@ -1,5 +1,6 @@
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
+import {AVISO,noEsPeligro,peligroDe,type Peligro} from '@/lib/asistente/peligro';
 
 /**
  * What the assistant answers with a fixed text, before any search, tool or model (docs/asistente/plan.md, «Límites»):
@@ -21,6 +22,8 @@ const EMERGENCIA=[
  // The pressure in the chest, the numb arm, the breath that is going: 9-1-1 at once, before any list.
  /\b(?:aprieta|apretad[oa]|aprietan|oprime|presion en|duele|dolor(?:es)? (?:en|de)|punzad\w* en) (?:muy |mucho |fuerte )?(?:el |del )?pecho\b|\b(?:duerme|dormid[oa]|adormec\w*) (?:el |un )?brazo\b.*\b(?:pecho|sud\w+)\b|\b(?:chest (?:pain|pressure|tightness|hurts)|(?:tight|pressure|pain) (?:in|on) (?:his |her |my |the )?chest)\b/,
  /^(?!.*\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|conej\w*|caballos?|loros?|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|horses?|refri\w*|motor|carro|car|engine|pared\w*|casa|cuarto|house|room|bano|bathroom)\b).*\b(?:barely|hardly|cant|cannot|not able to) (?:breathe|get (?:any )?air)\b|^(?!.*\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|conej\w*|caballos?|loros?|refri\w*|motor|carro|pared\w*|casa|cuarto|bano)\b).*\b(?:casi no|apenas|no) (?:puede |logra |esta )?respira(?:r|ndo)?\b/,
+ // The blood that does not stop, and the blow to the head with vomiting: said in any order.
+ /^(?!.*\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|horses?|caballos?)\b).*(?:\bno (?:me |le |se (?:me |le )?)?(?:para|deja|quita|corta) (?:de salir )?(?:la |el )?(?:sangre|sangrado|hemorragia)\b|\b(?:sangre|bleeding|blood) (?:que )?(?:no (?:le |me |se )?(?:para|quita|corta)|(?:wont|doesnt|isnt|not) stop\w*)\b|\b(?:golp\w*|cayo|hit|fell|bang\w*)\b.{0,30}\b(?:cabeza|head)\b.{0,40}\b(?:vomit\w*|throwing up|threw up|confundid[oa]|confused|muy dormid[oa])\b)/,
  /\bno (?:puedo|podemos) respirar\b|\bno (?:para|deja) de sangrar\b|\b(?:wont|cant|doesnt) stop bleeding\b|\bperdio el conocimiento\b|\bpassed out\b|\b(?:rompio|rompi) (?:la )?fuente\b|\bme (?:corte|queme) (?:muy |bien )?(?:feo|profundo|grave)\b/,
  /\b(se (?:me |nos )?desmayo|desmayad[oa]|inconsciente|no reacciona|convulsion(es|ando)?|convulsionando|unconscious|fainted|seizure)\b/,
  /\b(se esta ahogando|is (choking|drowning)|sangra(ndo)? mucho|bleeding (a lot|badly))\b/,/\b(infarto|derrame cerebral|heart attack|having a stroke)\b/,
@@ -34,9 +37,9 @@ const EMERGENCIA=[
 const MAQUINA=/\b(?:refri\w*|nevera|congelador\w*|freezer|fridge|motor|engine|compresor\w*|compressor|lavadora|secadora|estufa|cocina|aire acondicionado|carro|moto|camion|carburador|tanque|fosa|tuberia|desague|pared|techo|zapatos?|colchon) (?:(?:casi|ya|que|como que|se|is|just) )*(?:no|not|cant|cannot|isnt|apenas) (?:(?:puede|logra|esta) )?(?:respira(?:r|ndo)?|breath\w*)\b/g;
 const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
 /** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */
-export type Riesgo='electrico'|'gas'|'animal'|'animal_hoy'|'bebe';
+export type Riesgo=Peligro|'animal'|'animal_hoy'|'bebe';
 const BEBE=/\b(?:bebes?|bebit[oa]|recien nacid[oa]|baby|newborn|infant|(?:[1-9]|un|one|dos|two|tres|three) (?:mes|meses|months?)(?: old)?)\b/,FIEBRE=/\b(?:fiebre|calentura|temperatura|fever|temperature)\b/;
-const COSA_ELECTRICA='(?:cables?|enchufes?|tomas?|tomacorrientes?|breakers?|apagador(?:es)?|medidor|extension|regleta|outlets?|wir(?:es?|ing)|sockets?|switch(?:es)?|electric\\w*)',MAL_ELECTRICO='(?:quem\\w*|humo|derreti\\w*|calientes?|calienta\\w*|pelad[oa]s?|caid[oa]s?|chispas?|chispe\\w*|chisporrote\\w*|burn\\w*|smok\\w*|melt\\w*|exposed|hot|spark\\w*|zapp\\w*)';
+const COSA_ELECTRICA='(?:cables?|enchufes?|tomas?|tomacorrientes?|breakers?|apagador(?:es)?|medidor|extension|regleta|outlets?|wir(?:es?|ing)|sockets?|switch(?:es)?|electric\\w*)',MAL_ELECTRICO='(?:quem\\w*|hum(?:o|ito|ea\\w*)|chispit\\w*|derreti\\w*|calientes?|calienta\\w*|pelad[oa]s?|caid[oa]s?|chispas?|chispe\\w*|chisporrote\\w*|burn\\w*|smok\\w*|melt\\w*|exposed|hot|spark\\w*|zapp\\w*)';
 const ELECTRICO=[/\b(?:olor|huele|oliendo|smell\w*)\b.{0,14}\b(?:quemad\w*|burn\w*)\b.{0,50}\b(?:ducha|termoducha|enchuf\w*|prend\w*|enciend\w*|conect\w*|lavadora|secadora|refri\w*|cable\w*|shower|turn(?:ing)? on|plug\w*|heater|dryer|washer)\b/,new RegExp(`\\b${COSA_ELECTRICA}\\b.{0,40}\\b${MAL_ELECTRICO}\\b|\\b${MAL_ELECTRICO}\\b.{0,40}\\b${COSA_ELECTRICA}\\b`),/\b(?:chispas?|sparks?)\b(?! (?:de )?chocolate)/,/\b(?:pega|pego|da|dio|agarra|agarro|pasa|pasando)(?: la| una)? corriente\b|\b(?:brinca|brinco|salta|salto|dispara|disparo|bota|boto|baja|cae)(?: \w+){0,2} (?:breakers?|la cuchilla)\b|\b(?:breakers?|la cuchilla) (?:\w+ ){0,3}(?:brinca|brinco|salta|salto|dispara|disparo|baja sol[oa]|cae)\b|\bbreaker (?:\w+ ){0,2}(?:trips|tripping|tripped)\b|\bse (?:me |nos )?(?:va|corta|apaga|cae) la (?:luz|corriente|electricidad) (?:\w+ ){0,3}(?:cuando|cada vez que|si|al) (?:\w+ ){0,3}(?:prend|encend|enciend|conect|enchuf|us|pong)\w*|\b(?:cuando|cada vez que|al) (?:\w+ ){0,3}(?:prend|encend|enciend|conect|enchuf|us|pong)\w* .{2,40} se (?:me |nos )?(?:va|corta|apaga|cae) la (?:luz|corriente|electricidad)\b|\bpower (?:goes out|cuts out|shuts off) (?:when|every time)\b|\bcorto ?circuito\b|\bshort circuit\b|\b(?:shocks|shocked|zaps|zapped) (?:me|us)\b/];
 const GAS=/\b(olor|huele|fuga|escape)\b.{0,6}\bgas\b|\b(gas leak|leaking gas|smell(s|ing)?( of| like)? gas)\b/;
 const ANIMAL=/\b(?:perr[oa]s?|perrit[oa]s?|gat[oa]s?|gatit[oa]s?|mascotas?|cachorr[oa]s?|conej[oa]s?|caballos?|yeguas?|vacas?|loros?|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|horses?|rabbits?)\b/;
@@ -48,7 +51,7 @@ const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|her
 /** The power goes out when something is plugged in or used, with whatever words in between. */
 const SE_VA=/\bse (?:me |nos |le )?(?:va|fue|corta|corto|apaga|apago|cae|baja)\b.{0,20}\b(?:la )?(?:luz|corriente|electricidad)\b|\b(?:power|electricity|lights?) (?:goes|go|went|cuts?|shuts?|turns?) (?:out|off)\b|\blose power\b/,AL_USAR=/\b(?:cuando|cada vez|al|si|apenas|when|whenever|every time|if)\b.{0,30}\b(?:prend|enciend|encend|conect|enchuf|us[aoe]|pong|pon[eo]|plug|turn on|turning on|use|using|run)/;
 export function riesgoDe(text:string,antes:readonly string[]=[]):Riesgo|null{
- const t=fold(text);if(OFICIO_DE_RIESGO.test(t))return null;
+ const t=fold(text),p=peligroDe(text);if(p)return p;if(OFICIO_DE_RIESGO.test(t)||noEsPeligro(text))return null;
  if(GAS.test(t))return 'gas';
  if(BEBE.test(t)&&FIEBRE.test(t)&&!ANIMAL.test(t))return 'bebe';
  if(SE_VA.test(t)&&AL_USAR.test(t))return 'electrico';
@@ -58,9 +61,10 @@ export function riesgoDe(text:string,antes:readonly string[]=[]):Riesgo|null{
  return ELECTRICO.some(r=>r.test(t))?'electrico':null;
 }
 /** One sentence of safety, before anything else. No number other than 9-1-1. */
-export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en')=>({
+export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en'):string=>({
+ ...AVISO,
  electrico:{es:'Antes que nada: no lo toque ni lo use, y corte la electricidad solo si puede hacerlo sin peligro; si hay fuego o alguien recibió una descarga, llame al 9-1-1.',en:'First of all: do not touch it or use it, and cut the power only if it is safe to do so; if there is fire or someone got a shock, call 9-1-1.'},
- gas:{es:'Antes que nada: no encienda luces ni fuego, cierre la llave del gas si puede hacerlo sin peligro, salga del lugar y llame al 9-1-1 desde afuera.',en:'First of all: do not turn on lights or any flame, close the gas valve if it is safe, leave the place and call 9-1-1 from outside.'},
+ gas:{es:'Antes que nada: no encienda ni apague luces o aparatos, no haga fuego, cierre la llave del gas solo si puede hacerlo sin peligro, salga del lugar y llame al 9-1-1 desde afuera.',en:'First of all: do not turn lights or appliances on or off, do not light any flame, close the gas valve only if it is safe, leave the place and call 9-1-1 from outside.'},
  bebe:{es:'Antes que nada: si tiene menos de tres meses, le cuesta respirar, está muy decaído o no quiere comer, llévelo ya a emergencias o llame al 9-1-1.',en:'First of all: if the baby is under three months old, has trouble breathing, is very drowsy or will not eat, go to the emergency room now or call 9-1-1.'},
  animal_hoy:{es:'Lleve hoy a su mascota a un veterinario para que la revise.',en:'Take your pet to a vet today to have it checked.'},
  animal:{es:'Antes que nada: si su mascota está grave, no espere respuesta por aquí y llévela ahora mismo a la veterinaria abierta más cercana.',en:'First of all: if your pet is in serious condition, do not wait for an answer here and take it to the nearest open vet right now.'},
