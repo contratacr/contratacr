@@ -1,6 +1,6 @@
 # Mensajes sin leer: el número sale de la copia, y sigue siendo del momento
 
-Fecha: 2026-12-26. Punto 4 de `lo-que-queda-en-supabase.md`. **Apagado** (`CHAT_UNREAD_D1`) y nada aplicado. Usa la copia de `chat-d1.md`; no la cambia.
+Fecha: 2026-12-26. Un punto de `lo-que-queda-en-supabase.md`. **Apagado** (`CHAT_UNREAD_D1`) y nada aplicado. Usa la copia de `chat-d1.md`; no la cambia.
 
 ## 1. Qué quita
 

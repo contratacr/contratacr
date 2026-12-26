@@ -46,3 +46,15 @@ export const olvidarListas = (userId: string) => olvidarEnD1("guardados", async 
   { table: "dir_saved_list_items", column: "list_id", values: [userId], of: ["dir_saved_lists", "owner_id"] },
   { table: "dir_saved_lists", column: "owner_id", values: [userId] },
 ]);
+
+/** Its requests with the proposals of others, and the proposals it sent. What somebody still had to be told leaves D1 with the next minute, when there is
+ * nothing to tell (propuesta-primero.ts). */
+export const olvidarPropuestas = (db: SupabaseClient, userId: string) => olvidarEnD1("solicitudes", async () => {
+  const { data, error } = await db.from("professionals").select("id").eq("profile_id", userId);
+  if (error) throw new Error(error.message);
+  return [
+    { table: "proposals", column: "project_id", values: [userId], of: ["projects", "client_id"] },
+    { table: "proposals", column: "professional_id", values: (data as { id: string }[]).map((row) => row.id) },
+    { table: "projects", column: "client_id", values: [userId] },
+  ];
+});

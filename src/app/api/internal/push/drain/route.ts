@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-async function handleDrain(request: Request, limit: unknown, checkOnly = false, objeto?: unknown, mensajes = false) {
+async function handleDrain(request: Request, limit: unknown, checkOnly = false, objeto?: unknown, mensajes = false, propuestas = false) {
   if (!process.env.PUSH_WORKER_SECRET && !process.env.CRON_SECRET) {
     return NextResponse.json({ ok: false, error: "push_worker_not_configured" }, { status: 503 });
   }
@@ -23,6 +23,8 @@ async function handleDrain(request: Request, limit: unknown, checkOnly = false, 
     if (objeto) return NextResponse.json({ ok: true, objeto: await (await import("@/lib/push/cola")).atenderObjeto(objeto) });
     // The messages that wait in their objects (docs/infra/mensajes-do.md, section 12), asked by the minute of cloudflare-worker.js only when D1 has some.
     if (mensajes) return NextResponse.json({ ok: true, mensajes: await (await import("@/lib/direct-chat/buzon")).atenderBuzones((await import("@/lib/supabase/admin")).createAdminClient()) });
+    // The proposals whose client was not told yet (docs/infra/solicitudes-d1.md, section 12), asked in the same way.
+    if (propuestas) return NextResponse.json({ ok: true, propuestas: await (await import("@/lib/projects/propuesta-primero")).contarPropuestasEnEspera((await import("@/lib/supabase/admin")).createAdminClient()) });
     const summary = await drainPushOutbox({ limit: normalizePushDrainLimit(limit) });
     return NextResponse.json({ ok: true, ...summary });
   } catch (error) {
@@ -40,6 +42,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => ({})) as { limit?: unknown; checkOnly?: unknown; objeto?: unknown; mensajes?: unknown };
-  return handleDrain(request, body.limit, body.checkOnly === true, body.objeto, body.mensajes === true);
+  const body = await request.json().catch(() => ({})) as { limit?: unknown; checkOnly?: unknown; objeto?: unknown; mensajes?: unknown; propuestas?: unknown };
+  return handleDrain(request, body.limit, body.checkOnly === true, body.objeto, body.mensajes === true, body.propuestas === true);
 }

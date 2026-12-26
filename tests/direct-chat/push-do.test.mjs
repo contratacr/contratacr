@@ -60,6 +60,7 @@ const db = {
 // ── The site ──
 const file = (p) => [p, `${p}.ts`, `${p}.tsx`, `${p}/index.ts`].find((x) => /\.tsx?$/.test(x) && existsSync(x));
 const FALSOS = { "@/lib/direct-chat/buzon": "export const guardarPrimeroEnObjeto=async()=>null,vaciar=async()=>true,atenderBuzones=async()=>({});",
+  "@/lib/projects/propuesta-primero": "export const contarPropuestasEnEspera=async()=>0;",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:globalThis.__env});", "next/server": "export class NextResponse extends Response{};",
   "@/lib/push/firebase-admin": "export const getFirebaseMessaging=()=>({sendEachForMulticast:(m)=>globalThis.__proveedor(m)});export const verifyFirebasePushCredentials=async()=>{};export class FirebasePushReadinessError extends Error{};",
 };
