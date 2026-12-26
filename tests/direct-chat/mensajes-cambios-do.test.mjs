@@ -16,6 +16,7 @@ const codigo = (await build({ stdin: { resolveDir: process.cwd(), loader: "ts", 
     ahora() { return Date.now() + (this.adelanto ?? 0); }
     filas() { return this.uno("select 1 x from sqlite_master where name='buzon'") ? this.sql("select * from buzon order by n").toArray() : []; }
     correr(ms) { this.adelanto = ms; }
+    envejecer(ms) { this.sql("update buzon set creado = creado - ?", ms); }
     antigua(partes, id, persona, llave) {
       this.sql("create table buzon_de(uno integer primary key check(uno = 1), cliente text not null, profesional text not null, hora integer not null)");
       this.sql("create table buzon(n integer primary key autoincrement, id text not null unique, persona text not null, llave text not null, pedido text not null, texto text not null, responde text, creado integer not null, estado text not null default 'espera', rechazo text, cambio integer not null, unique(persona, llave))");
@@ -259,6 +260,20 @@ test("photos of a message that is not delivered: they go when Supabase says so, 
   globalThis.__noRemove = true; await assert.rejects(mod.olvidarMensajes(ANA, globalThis.__db), /Storage/); assert.ok((await de().filas()).length, "tried again later"); globalThis.__noRemove = false;
   globalThis.__removed = []; await mod.olvidarMensajes(ANA, globalThis.__db); assert.ok([de1(ANA, "a"), de1(BETO, "b")].every((p) => globalThis.__removed.includes(p))); assert.ok(!globalThis.__removed.includes(de1(BETO, "guardada"))); assert.ok(globalThis.__voces.includes(voz(71))); assert.deepEqual(await de().filas(), []);
   assert.equal((read("src/lib/account-deletion/process.ts").match(/olvidarMensajes\(request\.user_id, db\)/g) ?? []).length, 2);
+});
+
+test("files that could not be removed are tried again, for a deletion and for a message that was refused; not forever, and nobody waits for them", async () => {
+  encender(); const de1 = (quien, n) => `${C1}/${quien}/${n}.png`, a = (await foto(ANA, "borrada")).message.id, v = (await nota(ANA, 81)).message.id; await settle(); const r2 = globalThis.__r2, falla = (si) => { globalThis.__noRemove = si; globalThis.__r2 = si ? { delete: async () => { throw new Error("no"); } } : r2; };
+  falla(true); for (const id of [a, v]) assert.equal((await borra(ANA, id)).status, 200); await settle(); assert.deepEqual([(await mensaje(a)).borrado, (await mensaje(v)).borrado, espera()], [true, true, 1]);
+  // What is written meanwhile arrives.
+  assert.equal((await dice(BETO, "sigue")).message.envio, undefined); await settle();
+  falla(false); await minuto(); assert.deepEqual([globalThis.__removed, globalThis.__voces, espera()], [[de1(ANA, "borrada")], [voz(81)], 0]);
+  // Refused, and said at once to whoever wrote it.
+  await many("update direct_conversations set status='blocked',blocked_by=$2 where id=$1", [C1, ANA]); globalThis.__removed = []; falla(true); const fila = { id: C1, client_id: ANA, professional_profile_id: BETO };
+  const r = await mod.guardarPrimeroEnObjeto(globalThis.__db, { conversacion: fila, persona: BETO, llave: llave(), pedido: "p", texto: "Archivo adjunto", responde: null, lleva: { archivos: [archivo(BETO, "negada")] }, req: null }); await settle(); assert.ok(r.error);
+  falla(false); await minuto(); assert.deepEqual([globalThis.__removed, espera()], [[de1(BETO, "negada")], 0]);
+  // After a day it is only written down: the queue does not stop for it.
+  await many("update direct_conversations set status='open',blocked_by=null where id=$1", [C1]); const c = (await foto(ANA, "vieja")).message.id; await settle(); base = "caida"; await borra(ANA, c); await settle(); await de().envejecer(25 * 3_600_000); base = null; falla(true); await minuto(); assert.equal(espera(), 0); falla(false);
 });
 
 test("the copies in D1: what was deleted or edited is not read there, and the numbers are the ones of Supabase", async () => {

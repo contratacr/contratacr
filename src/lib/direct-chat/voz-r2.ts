@@ -22,11 +22,11 @@ export async function bucketDeVoz(): Promise<VozR2 | null> {
 
 export const hostDelProyecto = () => new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
 
-/** Borra las notas (si falla, no frena el borrado del mensaje: el objeto queda huérfano pero ya no se sirve). */
-export async function borrarNotasDeVoz(keys: (string | null | undefined)[]) {
+/** Borra las notas (si falla, no frena el borrado del mensaje: el objeto queda huérfano pero ya no se sirve). `estricto`: falla, para quien vuelve a intentarlo. */
+export async function borrarNotasDeVoz(keys: (string | null | undefined)[], estricto = false) {
   const limpias = keys.filter((k): k is string => typeof k === "string" && k.includes("/mensajes-voz/"));
   if (!limpias.length) return;
-  try { await (await bucketDeVoz())?.delete(limpias); } catch (e) { console.error("[voz] delete failed", e); }
+  try { await (await bucketDeVoz())?.delete(limpias); } catch (e) { if (estricto) throw e; console.error("[voz] delete failed", e); }
 }
 
 /**

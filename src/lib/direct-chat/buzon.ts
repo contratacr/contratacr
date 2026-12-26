@@ -81,7 +81,7 @@ async function cerrarNota({ d1 }: Entorno, conversacion: string, v: string, rech
   await d1.prepare(rechazados ? "update message_outbox set waits=0,tries=0 where conversation_id=?1 and v=?2 and at<=?3" : "delete from message_outbox where conversation_id=?1 and v=?2 and at<=?3").bind(conversacion, v, Math.min(desde, Number.MAX_SAFE_INTEGER)).run();
 }
 
-type Pedido = { conversacion?: Conversada; req?: Request | null };
+type Pedido = { conversacion?: Conversada; req?: Request | null; /** Set here: the object was told what Supabase did with them. */ cierre?: Promise<void> };
 /**
  * Takes to Supabase all the ones that wait, from the first. Gives back what Supabase did with each; throws if it did not answer, and they go on waiting.
  * `cola`: what the object just said that waits. `desde`: the note is of somebody else, and one later than this may be of a message on its way to the object.
@@ -114,7 +114,7 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
     };
     despuesDeResponder(Promise.all([contar(db, conversacion, partes, mensajes, resultados, pedido), contarCambios(db, e, conversacion, partes, mensajes, resultados)]).finally(() => cambioHecho(nota, copia)), "mensajes-do:avisar");
     // The usual one: nothing else waits, so nobody waits for this. If it is lost, they are taken again and Supabase already has them.
-    if (mensajes.length < BUZON_TANDA) { despuesDeResponder(cierre(), "mensajes-do:entregado"); break; }
+    if (mensajes.length < BUZON_TANDA) { pedido.cierre = cierre(); despuesDeResponder(pedido.cierre, "mensajes-do:entregado"); break; }
     await cierre();
     cola = await withPromiseTimeout(e.objeto.pendientes({ conversacion }), OBJETO_MS, "queue timeout");
   }
@@ -133,8 +133,12 @@ async function quitarArchivos(db: Db, mensajes: EnEspera[], resultados: Resultad
     if (m.tipo === "eliminar") { rutas.push(...((datos as DatosDelCambio).rutas ?? [])); voces.push((datos as DatosDelCambio).voz); }
     else { const { archivos = [], voz } = datos as Lleva; rutas.push(...archivos.map((a) => a.path)); voces.push(voz?.key); }
   }
-  if (rutas.length) await fileBucket(db, CHAT_BUCKET).remove(rutas);
-  await borrarNotasDeVoz(voces);
+  const [fotos, audios] = await Promise.allSettled([rutas.length ? fileBucket(db, CHAT_BUCKET).remove(rutas, { strict: true }) : { error: null }, borrarNotasDeVoz(voces, true)]);
+  const fallo = fotos.status === "rejected" ? fotos.reason : fotos.value.error ?? (audios.status === "rejected" ? audios.reason : null);
+  if (!fallo) return;
+  // The object still knows where they are, and they are tried again; but not forever, and what comes after a full batch does not wait for them.
+  if (mensajes.length < BUZON_TANDA && mensajes.some((m) => Date.parse(m.creado) > Date.now() - 1440 * MINUTO)) throw new Error(`files not removed: ${motivo(fallo)}`);
+  console.error("[mensajes-do] files left", rutas.length + voces.length, motivo(fallo));
 }
 
 /** Each change that Supabase has now is told to whoever the route told, and to the shadow. And what it saved is compared with what waited here. */
@@ -248,12 +252,12 @@ export async function guardarPrimeroEnObjeto(db: Db, m: { conversacion: Abierta;
     await trasEnviar(db, c, { id, senderId: m.persona, text: m.texto, replayed: true, unread: Number((ahora as Fila | null)?.[otra] ?? 0), req: m.req });
     return { message: data as { id: string } & Fila, replayed: true, error: null, porObjeto: true };
   }
-  const trabajo = llevar(db, e, c.id, v, { conversacion: c, req: m.req }, cola);
+  const pedido: Pedido = { conversacion: c, req: m.req }, trabajo = llevar(db, e, c.id, v, pedido, cola);
   despuesDeResponder(trabajo.then(() => {}, () => {}), "mensajes-do:llevar");
   const r = (await withPromiseTimeout(trabajo, ESPERA_MS, "delivery timeout").catch(() => null))?.get(id);
   if (r?.rechazo) {
-    // Said now to whoever wrote it, so it is not said again in the conversation.
-    despuesDeResponder(e.objeto.entregado({ conversacion: c.id, resultados: [{ id, rechazo: r.rechazo, dicho: true }] }).then(({ quedan, rechazados }) => (quedan ? undefined : cerrarNota(e, c.id, v, rechazados))), "mensajes-do:dicho");
+    // Said now to whoever wrote it, so it is not said again in the conversation. After its files: the object forgets them with it.
+    despuesDeResponder((pedido.cierre ?? Promise.resolve()).then(() => e.objeto.entregado({ conversacion: c.id, resultados: [{ id, rechazo: r.rechazo, dicho: true }] })).then(({ quedan, rechazados }) => (quedan ? undefined : cerrarNota(e, c.id, v, rechazados))), "mensajes-do:dicho");
     return { message: null, replayed: false, error: falla(r.rechazo) };
   }
   return { message: r?.mensaje ? { read_at: null, ...r.mensaje, id: String(r.mensaje.id) } : suyo, replayed: r?.repetido === true, error: null, porObjeto: true };

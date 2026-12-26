@@ -5669,6 +5669,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Una foto que quedó en espera y se rechaza porque la otra persona bloqueó: quien la envió ve "No se envió", sin la foto. Las fotos ya entregadas siguen abriendo.
 - [ ] Eliminar una cuenta con una foto en espera: la foto ya no está en el almacenamiento.
+
 ## 2026-12-26 — Buscar cerca de mí: el título no da el número del país
 - [ ] Buscar "cafetería" con "Cerca de mí" (sin escoger cantón): el título dice "... cerca de Atenas", sin número. Con el cantón escogido sigue diciendo cuántos hay ahí.
 - [ ] Teléfono, tarjeta de arriba: si el título ocupa toda la línea, el lugar queda debajo, alineado con el título.
