@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {createContext,useCallback,useContext,useEffect,useMemo,useState} from 'react';
 import {PRO_UI_GATED} from '@/lib/pro/enabled-client';
 type Scope={userId:string|undefined;attempt:number};
 type Result={scope:Scope;status:'checked';enabled:boolean}|{scope:Scope;status:'error'};
@@ -8,9 +8,12 @@ function remember(userId:string|undefined,enabled:boolean){try{if(userId)localSt
 /** The last answer for this account on this device: Mi panel draws its «Mi negocio» row from it while the
  * probe runs, so the list does not change once it answers (owner 2026-12-12). Grants nothing: sections still wait. */
 export function rememberedProAccess(userId:string|undefined):boolean{try{return !!userId&&PRO_UI_GATED&&localStorage.getItem(memoryKey(userId))==='1';}catch{return false;}}
+/** The account the server let into this page (requirePro in dashboard/pro/page.tsx): its business opens without waiting for
+ * the probe, which still runs and wins if it says no. Only that same account: any other one waits for its own answer. */
+export const ProAccessConfirmed=createContext<string|undefined>(undefined);
 /** Development-only access probe. Network failure is not an authorization denial. */
 export function useLocalProAccess(userId:string|undefined){
- const local=PRO_UI_GATED;
+ const local=PRO_UI_GATED,confirmed=useContext(ProAccessConfirmed);
  const [attempt,setAttempt]=useState(0),[result,setResult]=useState<Result|null>(null);
  const scope=useMemo<Scope>(()=>({userId,attempt}),[userId,attempt]);
  const retry=useCallback(()=>setAttempt(value=>value+1),[]);
@@ -31,6 +34,7 @@ export function useLocalProAccess(userId:string|undefined){
   probe();
   return()=>{active=false;clearTimeout(timer);controller.abort();};
  },[local,scope]);
- const current=result?.scope===scope?result:null;
+ const answer=result?.scope===scope?result:null,known=!!userId&&confirmed===userId;
+ const current=known&&answer?.status!=='checked'?{status:'checked' as const,enabled:true}:answer;
  return {ready:!local||current?.status==='checked',enabled:local&&current?.status==='checked'&&current.enabled,error:local&&current?.status==='error',retry};
 }

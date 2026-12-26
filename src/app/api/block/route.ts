@@ -5,6 +5,7 @@ import { knownPerson, safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { cambiandoHilosDe } from "@/lib/direct-chat/hilo-objeto";
+import { anotarBloqueo, quitarBloqueo, yaBloqueaba } from "@/lib/direct-chat/bloqueo";
 import { bloquearEnObjeto } from "@/lib/direct-chat/objeto";
 import { avisarBandeja } from "@/lib/realtime/emitir";
 import { writeArea } from "@/lib/data-d1";
@@ -71,7 +72,8 @@ export async function POST(req: Request) {
 
   // In the database first, then in the copy of the chat in D1, before answering (docs/infra/chat-d1.md).
   const error = await cambiandoHilosDe(user.id, profileId, () => writeArea("chat", async () => {
-    const { error: fallo } = await admin.from("user_blocks").upsert({ blocker_id: user.id, blocked_id: profileId, reason: reason || null }, { onConflict: "blocker_id,blocked_id" });
+    const antes = await yaBloqueaba(admin, user.id, profileId);
+    const fallo = antes.error ?? await anotarBloqueo(admin, user.id, profileId, reason || null, !antes.si);
     if (fallo) return fallo;
     // La conversación entre los dos, si existe, queda bloqueada por quien bloquea.
     await admin.from("direct_conversations")
@@ -112,12 +114,8 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("profileId") ?? "";
   if (!UUID.test(id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Usuario no encontrado.", en: "User not found." }) }, { status: 400 });
   const admin = createAdminClient();
-  await cambiandoHilosDe(user.id, id, () => writeArea("chat", async () => {
-    await admin.from("user_blocks").delete().eq("blocker_id", user.id).eq("blocked_id", id);
-    await admin.from("direct_conversations").update({ status: "open", blocked_by: null })
-      .or(`and(client_id.eq.${user.id},professional_profile_id.eq.${id}),and(client_id.eq.${id},professional_profile_id.eq.${user.id})`)
-      .eq("status", "blocked").eq("blocked_by", user.id);
-  }));
+  const error = await cambiandoHilosDe(user.id, id, () => writeArea("chat", () => quitarBloqueo(admin, user.id, id)));
+  if (error) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo desbloquear. Inténtelo de nuevo.", en: "The user could not be unblocked. Please try again." }) }, { status: 500 });
   bloquearEnObjeto(admin, user.id, { otra: id }, false);
   avisarBandeja([user.id, id]);
   return NextResponse.json({ ok: true });

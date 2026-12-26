@@ -153,6 +153,8 @@ test("the latest 50, in the same order as Supabase", async () => {
 test("every place that changes a conversation says it first, or is already hidden from the copy until it is copied", () => {
   const files = []; const walk = (d) => { for (const f of readdirSync(d)) { const p = `${d}/${f}`; if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(f)) files.push(p); } }; walk("src");
   const writers = files.filter((f) => { const s = readFileSync(f, "utf8"); return /from\("direct_conversations"\)\s*\.(update|insert|upsert|delete)\(|rpc\("send_direct/.test(s); }).sort();
+  // The two that call bloqueo.ts hide the copy first (bloqueo.test.mjs).
+  assert.equal(writers.splice(writers.indexOf("src/lib/direct-chat/bloqueo.ts"), 1)[0], "src/lib/direct-chat/bloqueo.ts");
   assert.deepEqual(writers, ["src/app/api/block/route.ts", "src/app/api/direct-chat/mensaje/route.ts", "src/app/api/direct-chat/route.ts", "src/lib/direct-chat/envio.ts", "src/lib/jobs/contar-postulacion.ts", "src/lib/projects/project-conversation.ts"], "a new place must call avisarCambio (docs/infra/sin-leer-d1.md)");
   for (const f of writers.slice(0, 2)) assert.match(readFileSync(f, "utf8"), /writeArea\((\["chat"|"chat")/);
   for (const f of [writers[2], writers[4], writers[5]]) assert.match(readFileSync(f, "utf8"), /avisarCambio\(/);

@@ -21,9 +21,9 @@ test("una búsqueda que nombra una sección de negocios lista solo negocios", as
 });
 
 const LISTA = ".ccr-search-results-list";
-/** Lo que se ve en la lista, de arriba abajo: si es negocio y su número. */
+/** Lo que se ve en la lista, de arriba abajo: si es negocio y su texto (la foto puede llevar un contador pegado al número). */
 const tarjetas = (page: Page) => page.evaluate((lista) => [...document.querySelectorAll<HTMLElement>(`${lista} > [data-pro-id]`)]
-  .filter((e) => e.checkVisibility()).map((e) => ({ negocio: e.hasAttribute("data-business-card"), numero: Number(e.textContent?.match(/(\d+)\.\s/)?.[1] ?? 0) })), LISTA);
+  .filter((e) => e.checkVisibility()).map((e) => ({ negocio: e.hasAttribute("data-business-card"), texto: e.textContent ?? "" })), LISTA);
 
 test("un servicio, una zona o un nombre: una sola lista numerada, sin «Negocios»", async ({ page }) => {
   test.setTimeout(120_000);
@@ -37,7 +37,7 @@ test("un servicio, una zona o un nombre: una sola lista numerada, sin «Negocios
     const lista = await tarjetas(page);
     if (lista.some((c) => c.negocio)) conNegocios++;
     // Mientras quedan profesionales por cargar, los que nadie administra esperan al final.
-    if (!(await page.locator("[data-search-load-more]").count())) expect(lista.map((c) => c.numero), ruta).toEqual(lista.map((_, i) => i + 1));
+    if (!(await page.locator("[data-search-load-more]").count())) for (const [i, c] of lista.entries()) expect(c.texto, `${ruta}: tarjeta ${i + 1}`).toContain(`${i + 1}. `);
   }
   expect(conNegocios, "alguna búsqueda trae negocios en la lista").toBeGreaterThan(0);
 });

@@ -22,7 +22,8 @@ async function account(page:Page,baseURL:string,access:boolean){
   return owner;
  }catch(error){await cleanupDisposableAccount(owner);throw error;}
 }
-const record=(url:URL)=>url.pathname==='/api/me/professional'&&!url.searchParams.has('campos');
+// The whole record: alone, or in one request with the account row (campos=cuenta, my-account.ts). The bar's summary is not it.
+const record=(url:URL)=>url.pathname==='/api/me/professional'&&[null,'cuenta'].includes(url.searchParams.get('campos'));
 const groups='[data-pro-hub-group]';
 
 test('With access and no public profile, Mi negocio opens with the first answer about the record',async({page,baseURL})=>{
@@ -31,7 +32,8 @@ test('With access and no public profile, Mi negocio opens with the first answer 
   // Only the first question is answered: a screen that needs a second one would keep its skeleton.
   await page.route(record,async route=>{const first=answers===0;answers+=1;if(!first)await held;await route.continue().catch(()=>{});});
   await page.goto('/dashboard/profesional?tab=pro_tools');
-  await expect(page.locator(groups).filter({visible:true}).first()).toBeVisible();
+  // The panel itself: on a phone the menu alone is painted before any answer (pro-menu-first-paint.spec.ts).
+  await expect(page.locator('[data-pro-tools] '+groups).filter({visible:true}).first()).toBeVisible();
   expect(answers).toBeGreaterThan(0);expect(new URL(page.url()).searchParams.get('tab')).toBe('pro_tools');
   // Past the time of the old retries it stays there and does not ask for the record again.
   const asked=answers;await page.waitForTimeout(3500);expect(answers).toBe(asked);

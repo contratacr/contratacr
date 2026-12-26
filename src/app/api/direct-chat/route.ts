@@ -18,6 +18,7 @@ import { livePerson } from "@/lib/session/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { keyOfAnotherMessage, sendDirectMessage, sendKey, surelyNotSaved } from "@/lib/direct-chat/envio";
+import { anotarBloqueo, quitarBloqueo } from "@/lib/direct-chat/bloqueo";
 import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
 import { conLosMios, misMensajesEnEspera } from "@/lib/direct-chat/buzon";
 import { trasEnviar } from "@/lib/direct-chat/tras-enviar";
@@ -740,9 +741,7 @@ export async function PATCH(req: Request) {
     if (conversation.status !== "blocked" || conversation.blocked_by !== user.id) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien bloqueó puede desbloquear.", en: "Only whoever blocked can unblock." }) }, { status: 403 });
     }
-    const { error } = await cambiandoHilo(conversationId, () => writeArea("chat", () => db.from("direct_conversations")
-      .update({ status: "open", blocked_by: null, updated_at: new Date().toISOString() })
-      .eq("id", conversationId)));
+    const error = await cambiandoHilo(conversationId, () => writeArea("chat", () => quitarBloqueo(db, user.id, conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id, conversationId)));
     if (error) return respuestaDeFallo(req, "direct-chat", error);
     bloquearEnObjeto(db, user.id, { id: conversationId }, false);
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
@@ -785,11 +784,17 @@ export async function PATCH(req: Request) {
     // esa persona. Si la columna todavía no existe en la base, el bloqueo no se
     // pierde: se reintenta sin ella y esa conversación simplemente no ofrecerá
     // desbloqueo.
+    // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
+    // la otra persona deja de verse también en búsqueda y tableros. Va antes que la conversación (bloqueo.ts).
+    const otro = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
+    if (otro) await writeArea("chat", () => anotarBloqueo(db, user.id, otro, reportReason, !(conversation.status === "blocked" && conversation.blocked_by === user.id)));
     // Hidden from the copy before it is written: the blocked person must not keep reading a list from it.
     const blockError = await cambiandoHilo(conversationId, () => writeArea("chat", async () => {
       let { error } = await db.from("direct_conversations")
         .update({ status: "blocked", blocked_by: user.id, updated_at: now })
-        .eq("id", conversationId);
+        .eq("id", conversationId)
+        // Whoever blocked first is the one who may take it away: a second block does not put it in other hands.
+        .neq("status", "blocked");
       if (error && /blocked_by/.test(error.message)) {
         ({ error } = await db.from("direct_conversations")
           .update({ status: "blocked", updated_at: now })
@@ -800,10 +805,6 @@ export async function PATCH(req: Request) {
     if (blockError) return respuestaDeFallo(req, "direct-chat", blockError);
     bloquearEnObjeto(db, user.id, { id: conversationId }, true);
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
-    // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
-    // la otra persona deja de verse también en búsqueda y tableros.
-    const otro = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
-    if (otro) await writeArea("chat", () => createAdminClient().from("user_blocks").upsert({ blocker_id: user.id, blocked_id: otro, reason: reportReason }, { onConflict: "blocker_id,blocked_id" }));
     // Aquí salía un correo a soporte para que un humano viera el reporte dentro
     // de la ventana de 24 horas que promete la pantalla. Se quitó porque el
     // panel ya lo muestra en «Reportes abiertos», dentro de «Necesitan

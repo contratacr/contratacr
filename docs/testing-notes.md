@@ -5511,6 +5511,12 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Me piden plata para el uniforme" (después de un empleo): advierte que no pague y cómo reportarlo.
 - [ ] "Cambiar mi número de teléfono": abre Mi perfil. "Cambiar mi correo": Cuenta y seguridad, sin nombrar Facebook.
 
+
+## Bloquear y desbloquear en Mensajes (2026-12-26)
+
+- [ ] Una cuenta bloquea a otra desde el chat y la desbloquea: las dos vuelven a escribirse, y en Mi cuenta > Usuarios bloqueados ya no aparece.
+- [ ] Si las dos se bloquearon, la conversación se abre solo cuando las dos quitan su bloqueo.
+
 ## Asistente: descuento, atragantado y mensajes; guías de precios (2026-12-26, ronda 59, `docs/asistente/rondas.md`)
 
 - [ ] Una suma de 48 mil, "10 por ciento de descuento", "y agregue mil del envío": ₡44.200, y dice cuánto sería con la rebaja sobre todo. "El descuento es sobre todo": ₡44.100.
@@ -5549,6 +5555,13 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Cuenta admin sin perfil público, primera visita en ese navegador: "Mi negocio" abre con la primera respuesta del servidor, sin los casi 3 segundos de esqueleto de antes. Recargar y entrar por una sección directa: igual.
 - [ ] Esa misma cuenta, al volver a Mi panel: sigue como antes (espera la ficha y lleva a completar el registro).
 - [ ] Cuenta sin acceso que escribe la dirección de "Mi negocio": no ve nada del negocio.
+
+## Mi negocio: el menú sale en la primera pintura del teléfono (2026-12-26)
+
+- [ ] Teléfono, cuenta admin: abrir "Mi negocio" por su dirección. El menú sale con la página, sin esqueleto, y no se mueve ni parpadea cuando termina de cargar.
+- [ ] Tocar una fila apenas aparece: abre su pantalla. "Pregúntele al asistente" también, aunque tarde un momento.
+- [ ] Computadora: el esqueleto sigue hasta que llega la tarjeta de la cuenta, porque su altura depende de los pasos pendientes.
+- [ ] Cuenta sin acceso, o sin sesión: nunca ve ninguna fila del negocio.
 
 ## Volver a la app después de varias horas (26 dic 2026)
 
