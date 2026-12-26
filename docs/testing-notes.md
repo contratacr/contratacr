@@ -4,6 +4,17 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 61: el oficio que se conserva, montos y currículums (2026-12-26, sin interruptor; `src/lib/asistente/quien-lo-hace.ts`)
+
+- [ ] "El del internet dice que ocupo un cable nuevo" y luego "quién pone esos cables en Heredia": Redes e internet en Heredia, no electricidad.
+- [ ] "Ocupo un entrenador de perros" y luego "hay alguien que lo entrene": la lista de Entrenamiento canino.
+- [ ] A un abogado, "qué le llevo": identificación y papeles. No habla de claves.
+- [ ] "Compré un aire" y "si lo pone otro pierdo la garantía": preguntar a la tienda o al fabricante antes de instalar.
+- [ ] "Ayúdeme con una cotización", "son 48 mil", "más 12 mil de transporte", "cuánto es": ₡60.000, con la operación.
+- [ ] En inglés: "help me with a quote", "2 bathrooms at 350 dollars each", "the kitchen is 900", "they pay half up front": $1,600 y $800.
+- [ ] Con el currículum abierto: "tengo un hueco de un año sin trabajar" no suma ese año como experiencia. "Qué sigue" da los pasos, con los mismos nombres de la herramienta.
+- [ ] "Farmacias en Alajuela" y "abren hoy": las que tienen horario abierto.
+
 ## Asistente, ronda 60: preguntas del trabajo mismo (2026-12-26, sin interruptor; `src/lib/asistente/es-pregunta.ts`)
 
 - [ ] "Quiero remodelar el baño" y luego "por dónde empiezo": da los pasos, no "Anotado". Después "búsqueme a alguien en Grecia": muestra la lista.

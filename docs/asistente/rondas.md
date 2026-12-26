@@ -962,7 +962,7 @@ Datos del sitio, leídos en el código y no en el navegador: botones "Reenviar c
 4. Mensajes para copiar. Lo que la persona pide mencionar va siempre; si no dijo cuál, queda entre corchetes. Un mensaje para un fontanero ya contratado no sale como pedido a otros.
 5. Fotos de una solicitud publicada: confirmado en el código que no se agregan ni se quitan al editar (`publish-project-modal.tsx` y la acción `edit` de `api/projects`). La prueba lee los dos archivos y la respuesta.
 - Prueba vieja cambiada a propósito: `ronda_48` ("agua fría" pasa a "agua fresca").
-- Reserva `ronda57b-2026-12-26` (40 conversaciones, 217 mensajes), hash `18684f99…` guardado antes del código, escrita por el mismo agente. "No le entendí" y parecidos: 21 antes y 4 después. Cambian 31 de 40. El ciego es `ciego-57b.txt`; falta la nota del lector.
+- Reserva `ronda57b-2026-12-26` (40 conversaciones, 217 mensajes), hash `18684f99…` guardado antes del código, escrita por el mismo agente. "No le entendí" y parecidos: 21 antes y 4 después. Cambian 31 de 40. El ciego es `ciego-57b.txt`; la nota del lector está en la ronda 61.
 - Al leer la versión final salió el fallo de "está en la cama" (caso 26). Se corrigió solo ese y se corrió otra vez: en el caso 26 la reserva ya no es a ciegas para el código. Lo demás que se vio está en "Abierto", sin tocar.
 - Neuronas de la ronda: unas 20.650 (antes 3.154, después 1.969, el resto en pruebas). Total del día: unas 36.050 de 60.000.
 - Sin red, contra 1.854 conversaciones guardadas: se leyeron los cambios de respuesta.
@@ -1015,12 +1015,30 @@ Datos del sitio, leídos en el código y no en el navegador: botones "Reenviar c
 - Neuronas: 13.350 (antes 5.208; después 1.455, 379 y 342; pruebas 5.966). Total del día: unas 58.050 de 60.000.
 - La prueba e2e `pro-dir-assistant-flows` se puso al día (nombre de los botones, campo de escribir, nombre propio por corrida). No se corrió aquí.
 
+## Ronda 61 (2026-12-26): alguien que haga eso, montos que siguen a la cotización y currículums que se terminan
+
+Hecha sin llamar al modelo: 0 neuronas. El total del día sigue en unas 58.050 de 60.000.
+
+Nota del lector ciego de la ronda 60: de 1,81 a 2,03 de 4 en 36 conversaciones; 10 mejores y 3 peores (4, 5 y 20). Lo que más repite: toma una pregunta como un dato y dice "Anotado"; contesta de otro tema; pierde el oficio o la zona; no contesta "¿abren hoy?".
+
+1. "Alguien que haga eso", sin decir qué ("hay alguien que lo entrene", "quién pone esos cables en Heredia", "búsqueme uno en Santa Ana"). Se buscaba la categoría de una palabra suelta. `quien-lo-hace.ts` lo reconoce y se conserva el oficio de la conversación. En el caso 20 lo cambiaba después otra lectura del modelo, que ahora no se hace para ese pedido.
+2. Una respuesta verificada solo sale si la persona habló de eso (`vieneAlCaso`): cambiar claves ya no contesta "qué le llevo al abogado".
+3. Respuestas nuevas, solo por regla (`regla:true`; no entran en la lista que lee el modelo): qué llevar, qué tener listo, garantía de lo comprado (preguntar a la tienda o al fabricante antes de instalar), gotera, consumo de luz, manos de pintura, cómo pagar, permiso de salud, rebaja, si no llega, cambiar la hora, y aguinaldo, horas extra y cesantía (sin montos ni plazos; remite al Ministerio de Trabajo).
+4. Montos. "Ayúdeme con una cotización" no se entendía y por eso se perdía lo que seguía. Ahora pregunta de quién es y los montos siguientes son sus renglones. También: tamaños ("uno de 40 en 32 mil"), un precio sin "mil" ("6 refrescos a 800"), lo que va aparte, quitar un renglón entero y repartir entre varios lo dicho en varios mensajes. Sin moneda, o por mes, no suma y lo dice.
+5. Datos falsos. Un año sin trabajar salía como "un año de experiencia"; los años de la mamá o de estudio, como propios; "2 años" quedaba pegado al nombre del lugar. Ya no. Si la persona se desdice ("no la tengo todavía"), le dice que no lo ponga.
+6. Currículums que no terminan: contesta los pasos, lo mínimo, dejarlo para después, el tiempo sin trabajar y dónde se hace. Lo que alguien cuenta de sí mismo con el currículum abierto ya no abre una búsqueda.
+- Trabajo de menores, confirmado: artículos 78, 92, 94 y 95 de la Ley 7739 (15 años; 6 horas por día y 36 por semana; sin trabajo nocturno; labores peligrosas prohibidas), leídos en la copia que publica el Ministerio de Educación Pública. Es una versión de 1998 revisada en 1999: no se pudo abrir el texto vigente en el sistema de leyes de la Procuraduría para ver si hubo reformas.
+- Conversaciones nuevas: `ronda61-2026-12-26`, 63 en total. Se escribieron para encontrar fallas y se corrigió con ellas a la vista: no son una medida. Las 36 de la ronda 60 se volvieron a correr con las respuestas guardadas del modelo; lo no guardado se quedó sin modelo.
+- Sin medir: con el modelo encendido y con un lector ciego.
+
 ## Abierto
+- De la ronda 61:
+   - "Ahora sí búsqueme uno en Santa Ana", cuando antes solo se habló de "un contratista", no se entiende, y "y si se pasa del presupuesto" abre Cotizaciones (23). Cuánto dura la carrera (9) y un hongo que es humedad (11) siguen igual.
+   - "3 días a 120 el día", sin moneda, no se suma ni se pregunta la moneda. El vuelto y una devolución ("they returned 2") tampoco. "Lo pongo", después de un consejo del currículum, no se entiende.
+   - "Un mensaje para un cliente que me debe 85 mil" ya no pregunta por una cotización, pero no arma el mensaje.
+   - "Escríbame el resumen", sin decir de qué, no se entiende; "llevo 8 meses buscando trabajo", con el currículum abierto, busca empleos.
 - De la ronda 60, visto en la reserva y sin corregir:
-   - "What should I bring to them", a un abogado, contesta de cambiar de profesional (4); "qué le tengo que tener listo" al electricista contesta qué comprobantes guardar (25).
-   - "Hay alguien que lo entrene" repite el mensaje para copiar en vez de la lista (5), y "quién pone esos cables en Heredia" ya no encuentra la categoría (20). Las dos salían bien antes.
-   - Un hongo en la pared se queda en limpieza del hogar aunque después diga que es humedad (11). "Y cuántas manos", de pintura, contesta de materiales (22).
-   - Fuera de lo que se tocó: "quiere rebaja", de un cliente, busca promociones (26); "solo trabajo en Puntarenas", de un fontanero, busca empleos (27); "bueno" no se entiende (29); el aguinaldo no se contesta (34).
+   - "Solo trabajo en Puntarenas", de un fontanero, busca empleos (27); "bueno" no se entiende (29).
    - Después de un árbol caído, "quién paga" y "hay que ir a la muni" repiten el peligro o el texto general.
 - De la ronda 59: "ayúdeme con una cotización" y luego "son 48 mil" no lleva la cuenta; "me atraganté con una pastilla" muestra farmacias.
 - De la ronda 58, visto en la reserva y sin corregir:
