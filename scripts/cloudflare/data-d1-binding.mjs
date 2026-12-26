@@ -13,6 +13,8 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   .map((key) => [key, process.env[key] === "1" ? "1" : "0"])
   // The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md).
   .concat([["CRON_ONE_QUESTION", process.env.CRON_ONE_QUESTION === "1" ? "1" : "0"]])
+  // An open conversation is read again without what is not needed (docs/infra/mensajes-relectura.md).
+  .concat([["CHAT_LEAN_REREAD", process.env.CHAT_LEAN_REREAD === "1" ? "1" : "0"]])
   // D1 saves first (docs/infra/escrituras-d1.md). Never set is not the same as 0: with 0 there may still be something in the queue.
   .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "NOTICES_D1_WRITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]));
 const text = readFileSync(file, "utf8");

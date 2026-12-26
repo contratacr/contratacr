@@ -18,6 +18,7 @@ import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { marcarHasta, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal";
 import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { marcarCambioDeChat, rutaDeChat } from "@/lib/direct-chat/copia-cliente";
+import { faltaLaFila, rutaDeRelectura } from "@/lib/direct-chat/relectura-cliente";
 
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
@@ -343,6 +344,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // falta aparte de la lista porque una bloqueada NO está en la lista —se
   // esconde a propósito— y aun así se puede abrir desde la ficha o por enlace.
   const [hiloAbierto, setHiloAbierto] = useState<Conversation | null>(null);
+  /** The conversation whose last answer came without its row (the list has it). */
+  const hiloSinFila = useRef<string | null>(null);
   const bandejasRef = useRef<{ open: Conversation[] | null; archived: Conversation[] | null }>({ open: null, archived: null });
   // La bandeja que se ve AHORA: una respuesta de la otra no puede cambiarla.
   const bandejaVisibleRef = useRef(showArchived);
@@ -837,11 +840,14 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     if (!warm && !quiet && !vacia) setThreadLoading(true);
     if (quiet) marcarCambioDeChat();
     try {
-      const res = await fetchWithSessionRetry(rutaDeChat(`/api/direct-chat?id=${encodeURIComponent(id)}`), { cache: "no-store" });
+      // A quiet read of a conversation whose row is in the list asks only for its messages (docs/infra/mensajes-relectura.md).
+      const enLista = conversationsRef.current.some((item) => item.id === id);
+      const res = await fetchWithSessionRetry(rutaDeRelectura(rutaDeChat(`/api/direct-chat?id=${encodeURIComponent(id)}`), quiet, enLista), { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Error");
       if (!isCurrent()) return;
       if (json.conversation) setHiloAbierto(json.conversation as Conversation);
+      hiloSinFila.current = json.conversation ? null : id;
       // ¿Se muestran los «visto» en este chat? (confirmaciones de lectura).
       vistosVisibles.current = json.vistos !== false;
       const rows = (json.messages ?? []) as DirectMessage[];
@@ -913,6 +919,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     const sinMensajes = !conversationsRef.current.find((item) => item.id === activeId)?.last_message_at;
     queueMicrotask(() => void loadThread(activeId, false, sinMensajes));
   }, [authLoading, user, activeId, loadThread]);
+  // The open conversation left the list (archived or blocked from another device) after a read that did not bring its row: it is asked whole.
+  useEffect(() => {
+    if (pendingList || !faltaLaFila(conversations.map((item) => item.id), activeId, hiloSinFila.current)) return;
+    hiloSinFila.current = null;
+    const id = activeId;
+    if (id) queueMicrotask(() => void loadThread(id, true));
+  }, [conversations, pendingList, activeId, loadThread]);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;

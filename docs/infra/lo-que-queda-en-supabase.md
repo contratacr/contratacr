@@ -1,6 +1,6 @@
 # Lo que el sitio todavía pide a Supabase
 
-Fecha: 2026-12-25. Contado en el código, no en la base ni en el tráfico: dice **qué se pide, en qué pantalla y cada cuánto lo repite el código**, no el tráfico real. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro, los scripts y el panel del equipo.
+Fecha: 2026-12-25. Contado en el código, no en la base ni en el tráfico: dice **qué se pide, en qué pantalla y cada cuánto lo repite el código**, no el tráfico real. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro (contado aparte en `pro-en-supabase.md`), los scripts y el panel del equipo.
 
 Fuera de esas partes hay 1 026 llamadas a tablas o funciones por su nombre (`.from("…")` y `.rpc("…")`), 243 de ellas escrituras directas sobre una tabla. Una llamada que ya tiene copia sigue escrita en el código, porque Supabase es la fuente y el respaldo.
 
@@ -14,7 +14,7 @@ Con **todo** lo construido encendido: copias, sesiones, barra, avisos primero en
 |---|---|---|---|---|
 | 1 | Tareas programadas | siempre, sin visitas | 2 408 al día | Es el piso (`tareas-con-una-pregunta.md`) |
 | 2 | **Mensajes o WhatsApp en el botón** (`?conApp=`) | cada minuto con un botón de escribir en pantalla: resultados, ficha, empleos, promociones; más 2 o 3 al abrirla | unas 170 por hora | **Construido y apagado:** `alcance-d1.md`. Queda en 0 |
-| 3 | Mensajes abiertos: permiso, nombre y foto de la otra persona, leídos | cada 2 minutos la lista y la conversación | 210 a 240 por hora; muy pocas personas a la vez | El permiso se queda. Nombre y foto podrían salir de una copia |
+| 3 | Mensajes abiertos: permiso, nombre y foto de la otra persona, leídos | cada 2 minutos la lista y la conversación | 390 a 480 por hora, vuelto a contar con las escrituras; muy pocas personas a la vez | **Construido y apagado:** `mensajes-relectura.md`. Queda en 240 a 300; el repaso y el permiso se quedan |
 | 4 | Mensajes directos sin leer | toda pantalla con sesión: 1 al cargar completa y cada 2 o 3 minutos (cada 30 s sin el canal al momento). Con algo sin leer, además una escritura cada vez para marcar «recibido» | unas 24 por hora | Lo siguiente. Hoy se deja a propósito: tiene que ser del momento |
 | 5 | Cuenta completa para la barra (`get_my_profile`) | cada 5 minutos de navegar | 2 cada vez | Cuentas. La barra solo usa el rol: bastaría pedir eso |
 | 6 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 2 cada vez | Cuentas |
@@ -40,7 +40,7 @@ Sin sesión y sin medición, una visita pide casi 0. Una visita de diez minutos 
 | Enviar una propuesta / elegirla / postularse | 6 / 9 / 11 | |
 | Registrarse como profesional | unas 10 | una vez por persona; cuentas |
 | Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | sin las de cada herramienta |
-| Contratacr Pro | todas | solo el equipo hoy; no se contó pantalla por pantalla |
+| Contratacr Pro | 4 a 5 por lectura, 6 a 7 por escritura | solo el equipo hoy; pantalla por pantalla en `pro-en-supabase.md` |
 
 **Conclusión:** fuera de cuentas, después del punto 2 solo el 4 y el 8 se repiten. El resto son acciones sueltas, y copiar más lecturas ya no cambia la cuenta: lo que sigue es la noche de la mudanza.
 

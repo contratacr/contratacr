@@ -4,6 +4,18 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mensajes abiertos: volver a leer sin lo que sobra (2026-12-25, apagado; `CHAT_LEAN_REREAD` y `chat_reread_state`, `docs/infra/mensajes-relectura.md`)
+
+- [ ] Apagado: Mensajes igual que antes, en computadora y en teléfono.
+- [ ] Encendido: dos cuentas con la misma conversación abierta. Un mensaje nuevo aparece en el mismo tiempo que antes, con su «recibido» y su «visto».
+- [ ] Encendido: editar y eliminar un mensaje. La otra persona lo ve como antes. "Eliminar para mí" no vuelve a mostrar el mensaje al recargar.
+- [ ] Encendido: la misma cuenta en dos pestañas. Archivar la conversación en una: en la otra sigue abierta, con el nombre y la foto de siempre, y se puede seguir escribiendo.
+- [ ] Encendido: la otra persona bloquea la conversación que usted tiene abierta. El cuadro para escribir se cierra como antes.
+- [ ] Encendido: marcar como no leído y volver a abrir. El globo baja como antes.
+- [ ] Encendido: cortar la conexión un minuto y volver. Aparecen todos los mensajes que llegaron, una vez y en orden.
+- [ ] Encendido: una conversación con varias fotos. Se ven todas, y una retenida por el equipo no se muestra.
+- [ ] Apagar desde D1 (`scope` en `off`) con Mensajes abierto: todo sigue igual, sin recargar.
+
 ## Sesión confirmada sin Supabase (2026-12-25, apagado; `SESSIONS_D1_*`, `docs/infra/sesion-en-d1.md`)
 
 - [ ] Apagado: entrar, navegar, Mi panel, mensajes, notificaciones, publicar y cerrar sesión. Todo igual que antes.
