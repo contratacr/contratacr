@@ -24,7 +24,7 @@ function Sources({ job, en, list = job.sources }: { job: PriceJob; en: boolean; 
         <li key={`${s.url}-${n}`} className="grid gap-x-4 gap-y-0.5 py-3 text-[14px] leading-5 text-[#52627a] sm:grid-cols-[11rem_minmax(0,1fr)_12rem]">
           <span className="text-[15px] font-bold tabular-nums text-[#162543]">{amount(s, job.currency, en)}</span>
           <span className="min-w-0 break-words">
-            <a href={s.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{s.name}</a>
+            <a href={s.url} target="_blank" rel="noopener nofollow" className="-my-2 inline-block py-2 font-semibold text-[#007aa0] underline underline-offset-2">{s.name}</a>
             <span className="block">{TYPE[s.type] ? `${TYPE[s.type]![i(en)]}, ` : ""}{TAX[s.tax][i(en)]}</span>
           </span>
           <span>{s.published
