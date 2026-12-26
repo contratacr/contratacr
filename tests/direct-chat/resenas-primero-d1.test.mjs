@@ -102,7 +102,7 @@ test("off, copying, with the switch of D1 off and with D1 first: the same answer
     const ids = new Map(), clean = (v) => JSON.parse(JSON.stringify(v).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (x) => (x.startsWith("00000000") ? x : ids.get(x) ?? ids.set(x, `n${ids.size}`).get(x))));
     return clean([out, await Promise.all([ANA, LUIS, OWNER].map(ofPlace)), await Promise.all([ANA, LUIS, SUSP].map((x) => ofPro(x)).concat(ofPro(EVA, PRO2))), await notices(), globalThis.__audit, sorted([...globalThis.__fresh]), await many("select id,status from whatsapp_contact_followups order by id"), await many("select review_id,voter_id,active from dir_review_helpful_votes order by 1,2"), await many("select user_id,reaction from review_reactions order by 1,2"), await many("select rating_avg,rating_count from dir_places order by id")]);
   };
-  const off = await run(); assert.deepEqual(off[0].slice(0, 15).map((r) => r.status), [200, 200, 403, 404, 400, 403, 200, 200, 200, 400, 200, 200, 404, 401, 500]);
+  const off = await run(); assert.deepEqual(off[0].slice(0, 15).map((r) => r.status), [200, 200, 403, 404, 400, 403, 200, 200, 200, 400, 200, 200, 404, 401, 403]);
   assert.deepEqual(off[3].map((n) => n.type), ["dir_review_received", "review_received", "review_received"]);
   for (const [mode, o] of [["copying", { write: false }], ["scope off", { scope: "off" }], ["D1 first", {}]]) {
     await start(); await on(o); assert.deepEqual(await run(), off, mode); await copyNow(); await same(mode);
@@ -136,10 +136,10 @@ test("another account cannot: a client, a professional, a suspended one, a close
   await profesional(uid(8), { contactId: CONTACT }); assert.equal((await ofPro(uid(8))).whatsapp_contact_id, null); await rpc("area_apply", { p_tables: ["pro_review_states"], p_writes: [{ k: "x", t: "pro_review_states", key: [uid(9), PRO], row: { id: uid(400), carried: { rating: 4, comment: "Todo bien", contact: CONTACT, at: "2026-12-26T10:00:00+00:00", from: {} } } }], p_until: new Date(Date.now() + 9e3).toISOString() }); assert.equal((await ofPro(uid(9))).whatsapp_contact_id, null);
   // A professional may review another one, and never itself, not even in Supabase.
   assert.equal((await profesional(uid(5))).status, 200); for (const [who, pro] of [[OWNER, PRO], [SUSP, PRO], [ANA, uid(999)]]) { const r = await rpc("area_apply", { p_tables: ["pro_review_states"], p_writes: [{ k: "x", t: "pro_review_states", key: [who, pro], row: { id: uid(401), carried: { rating: 4, comment: "Todo bien", at: "2026-12-26T10:00:00+00:00", from: {} } } }], p_until: new Date(Date.now() + 9e3).toISOString() }); assert.equal(r.results[0].ok, false); }
-  // A suspended account: refused on arrival; with the copy of sanctions, it does not even get to be saved.
-  s.asked.length = 0; assert.equal((await profesional(SUSP)).status, 500); assert.ok(s.asked.includes("area_apply")); assert.ok(!copy("pro_review_states").some((r) => r.includes(SUSP)));
+  // A suspended account is told at once; on arrival it is refused too (above). With the copy of sanctions, what that copy says is not saved first.
+  s.asked.length = 0; assert.equal((await profesional(SUSP)).status, 403); assert.ok(!s.asked.includes("area_apply")); assert.ok(!copy("pro_review_states").some((r) => r.includes(SUSP)));
   SANCTIONS.forEach((k) => { process.env[k] = "1"; }); const other = globalThis.__d1.sql.prepare("insert into copy_state(v,area,k) values(?,'sanciones',?) on conflict do update set v=excluded.v"); for (const [k, v] of Object.entries({ schema: "1", complete: "1", scope: "all", hold: "0", source: HOST, fresh_at: Date.now() })) other.run(String(v), k);
-  s.asked.length = 0; await profesional(LUIS, { rating: 2 }); assert.ok(s.asked.includes("area_apply")); globalThis.__d1.sql.exec(`insert into sanctioned_accounts(_k,_h,_at,_seen,id,until,banned) values('x','',0,0,'${SUSP}',null,0)`); s.asked.length = 0; assert.equal((await profesional(SUSP)).status, 500); assert.ok(!s.asked.includes("area_apply"));
+  s.asked.length = 0; await profesional(LUIS, { rating: 2 }); assert.ok(s.asked.includes("area_apply")); globalThis.__d1.sql.exec(`insert into sanctioned_accounts(_k,_h,_at,_seen,id,until,banned) values('x','',0,0,'${EVA}',null,0)`); s.asked.length = 0; assert.equal((await profesional(EVA, { rating: 2 })).status, 200); assert.ok(!s.asked.includes("area_apply"));
 });
 
 test("Supabase failing while it is sent: saved, seen by who corresponds, sent once, and told once; never an e-mail in D1", async () => {
@@ -172,7 +172,7 @@ test("corrected before the professional or the business heard of it: they hear i
   await lugar(ANA); await profesional(ANA); globalThis.__db.from = from; await lugar(ANA, { rating: 1 }); await profesional(ANA, { rating: 1 }); assert.equal((await ofPlace(ANA)).revision, 2); assert.deepEqual(await heard(), both); await same();
   // Its correction is refused: the first one is still there, and is told.
   await start(); await on(); lost(); await profesional(ANA); lost(); await lugar(ANA); await drain(); age(); await drain(); assert.equal(pending().length, 0); await admin(`insert into moderation_restrictions(user_id,reason,expires_at,created_by) values('${ANA}','x',now()+interval '1 day','${ADMIN}')`);
-  assert.equal((await profesional(ANA, { rating: 1 })).status, 500); assert.equal((await lugar(ANA, { rating: 1 })).status, 403); soon(); await minute(); assert.deepEqual(await heard(), both); await same();
+  assert.equal((await profesional(ANA, { rating: 1 })).status, 403); assert.equal((await lugar(ANA, { rating: 1 })).status, 403); soon(); await minute(); assert.deepEqual(await heard(), both); await same();
 });
 
 test("corrected the usual way while its note waits: it is told to whoever corresponds, and never that it was not saved", async () => {
@@ -206,6 +206,18 @@ test("a suspended account does not write or correct the review of a place, with 
   await admin(`alter table dir_reviews disable trigger dir_reviews_protect;update dir_reviews set moderation_status='hidden',author_name_snapshot='Cuenta eliminada',comment='[Contenido eliminado por solicitud del usuario]' where author_id='${LUIS}'`);
   // Another client is not touched, and undoing it works.
   await start(); assert.equal((await lugar(ANA)).status, 200); await s.pg.exec("reset role"); await s.pg.exec(read("docs/infra/rollback/906_restricted_accounts_do_not_review_places.sql")); await s.pg.exec("set role service_role"); assert.equal((await client(s, "admin").rpc("dir_review_submit", { p_actor: SUSP, p_input: { actionId: crypto.randomUUID(), reviewId: crypto.randomUUID(), slug: "cafe-uno", revision: 0, rating: 4, comment: "Todo bien", authorName: "Persona" } })).error, null);
+});
+
+test("a suspended account that reviews a professional gets a clear answer, in both languages; and so does whoever changes a review that the team withdrew", async () => {
+  const en = async (who, x) => { person(who); const r = await app.pro.POST(new Request("https://site.test/x", { method: "POST", headers: { "content-type": "application/json", "x-ccr-locale": "en", "accept-language": "en" }, body: JSON.stringify({ professionalId: PRO, rating: 4, comment: "Very good work", ...x }) })); return { ...(await r.json()), status: r.status }; };
+  const says = (r, es) => { assert.equal(r.status, 403, JSON.stringify(r)); assert.match(r.error, es); assert.ok(!/Motivo|Prueba/.test(JSON.stringify(r))); };
+  for (const go of [async () => {}, () => on({ write: false }), () => on()]) {
+    await start(); await go(); says(await profesional(SUSP), /^Su cuenta tiene una restricción temporal.*escriba a soporte\.$/); says(await en(SUSP), /^Your account has a temporary restriction.*contact support\.$/); assert.equal(await ofPro(SUSP), undefined); assert.deepEqual([pending(), tells()], [[], []]);
+    // Between the look and the saving: the database says it.
+const db = globalThis.__db; let first = true; globalThis.__db = new Proxy(db, { get: (t, k) => k === "from" ? (table) => table === "moderation_restrictions" && first ? (first = false, { select: () => ({ eq: () => ({ maybeSingle: async () => { await admin(`insert into moderation_restrictions(user_id,reason,expires_at,created_by) values('${ANA}','Motivo privado',now()+interval '1 day','${ADMIN}')`); return { data: null, error: null }; } }) }) }) : t.from(table) : t[k] });
+    const late = await profesional(ANA); globalThis.__db = db; assert.equal(first, false); says(late, /restricción temporal/); assert.equal(await ofPro(ANA), undefined);
+    await admin(`insert into moderation_holds(target_type,target_id,owner_id,previous_state,reason,active) values('review','${R(5)}','${LUIS}','{}','Prueba',true)`); says(await profesional(LUIS, { rating: 1 }), /^El equipo de ContrataCR retiró esta reseña/); says(await en(LUIS, { rating: 1 }), /^The ContrataCR team removed this review/); assert.equal((await ofPro(LUIS)).rating, 5);
+  }
 });
 
 test("a vote or a reaction on a review that still waits in the queue is not lost", async () => {
@@ -267,6 +279,15 @@ test("switched off with a queue, in D1 or in the deployment: what was saved arri
   await on(); lost(); await lugar(ANA); lost(); await profesional(ANA); set("scope", "off"); assert.equal((await lugar(ANA, { rating: 1, comment: "Mejor no" })).status, 503, "it waits for its turn"); age(); s.asked.length = 0;
   assert.equal((await lugar(ANA, { rating: 1, comment: "Mejor no" })).status, 200); assert.ok(usual("dir_review_submit")); assert.deepEqual([(await ofPlace(ANA)).comment, (await ofPlace(ANA)).revision, (await ofPro(ANA)).rating], ["Mejor no", 2, 4.5]); soon(); await minute(); await copyNow(); assert.deepEqual(pending(), []);
   set("scope", "all"); lost(); await profesional(ANA, { rating: 1, comment: "Nada bien" }); delete process.env[WRITE]; age(); assert.equal((await profesional(ANA, { rating: 3, comment: "Regular nada más" })).status, 200); assert.equal((await ofPro(ANA)).comment, "Regular nada más"); await drain(); assert.equal(state("leads"), "0"); soon(); await minute(); await copyNow(); await same();
+});
+
+test("refused, and done again with everything switched off: it is in the database, and nobody hears that it was not saved", async () => {
+  const stop = `insert into moderation_restrictions(user_id,reason,expires_at,created_by) values('${ANA}','Motivo privado',now()+interval '1 day','${ADMIN}')`, hide = (v) => admin(`select set_config('dir.review_moderation','on',false);update dir_reviews set moderation_status='${v}',moderation_reason='Prueba' where id='${R(2)}'`);
+  await on(); for (const f of [() => vote(ANA, 2), () => lugar(ANA), () => profesional(ANA)]) { lost(); await f(); } await hide("hidden"); await admin(stop); soon(); await drain(); assert.deepEqual([pending(), tells().length, sql("select 1 from refused_votes").length], [[], 2, 1]);
+  await hide("published"); await admin("delete from moderation_restrictions"); SWITCHES.forEach((k) => delete process.env[k]);
+  for (const r of [await vote(ANA, 2), await lugar(ANA, { rating: 2, comment: "Escrita otra vez" }), await profesional(ANA, { rating: 2, comment: "Escrita otra vez" })]) assert.equal(r.status, 200);
+  soon(); globalThis.__d1.sql.exec("update refused_votes set next=0"); await minute(); await app.minuteOf.runVoteTells(async (q) => app.drainRoute.POST(q), { DATOS_D1: globalThis.__d1, PUSH_WORKER_SECRET: "s" }, {});
+  assert.deepEqual((await notices()).filter((n) => n.user_id === ANA), []); assert.deepEqual([tells(), sql("select 1 from refused_votes")], [[], []]); assert.deepEqual([(await ofPlace(ANA)).comment, (await ofPro(ANA)).comment], ["Escrita otra vez", "Escrita otra vez"]);
 });
 
 test("an account that is deleted leaves nothing in D1, not even what was on its way", async () => {

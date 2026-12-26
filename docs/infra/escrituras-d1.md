@@ -308,14 +308,14 @@ La persona ya vio "guardado". Si Supabase no lo recibe después, la fila sale de
 
 | Qué se había confirmado | Quién recibe el aviso | Cuándo no se avisa |
 |---|---|---|
-| Reseña | quien la escribió | ya está como la escribió |
+| Reseña | quien la escribió | ya está como la escribió, o escribió otra después |
 | Cerrar una solicitud; cerrar o pausar un empleo | quien publicó | cambió de estado, la borró o la volvió a publicar |
-| Enviar o cambiar una propuesta | quien la envió | envió otra después y llegó |
+| Enviar una propuesta, o cambiarla (el aviso dice que el cliente sigue viendo la anterior) | quien la envió | envió otra después y llegó |
 | Elegir una propuesta | el cliente | la solicitud ya no está abierta, o la volvió a publicar |
 | Corregir una solicitud | el cliente | ya dice lo que escribió, la guardó otra vez o la borró |
 | Postularse a un empleo | quien se postuló | tiene otra postulación en ese empleo |
 | "Me sirvió" y reacciones | quien marcó, un aviso por reseña | lo marcó otra vez y llegó |
 
-Antes de avisar se pregunta en Supabase cómo quedó. Si no contesta, se intenta después. A una cuenta que ya no existe no se le avisa, y nadie más se entera. Archivar y guardar (favoritos y listas) no avisan.
+Antes de avisar se pregunta en Supabase cómo quedó, no en la copia: puede estar apagada o atrasada, y lo que la persona hizo otra vez después de apagar los interruptores está solo ahí. Si no contesta, se intenta después. A una cuenta que ya no existe no se le avisa, y nadie más se entera. Archivar y guardar (favoritos y listas) no avisan.
 
 **Los votos** no dejaban nota, y anotar cada uno costaría una escritura más. Se anotan solo los rechazados (`refused_votes`, D1 0045), en el momento del rechazo: uno que llega no cuesta nada. Sin la 0045 todo sigue igual y no se avisa. La tarea del minuto hace una pregunta corta más a D1, y ninguna a Supabase si no hay rechazados.

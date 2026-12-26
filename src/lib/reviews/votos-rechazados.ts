@@ -34,9 +34,13 @@ export async function contarVotosRechazados(admin: SupabaseClient, ahora = Date.
     const mia = await db.prepare("update refused_votes set tries=tries+1,next=?4+min(1800000,60000*(1<<min(tries,5))) where owner=?1 and kind=?2 and review_id=?3 and next<=?4").bind(n.owner, n.kind, n.review_id, ahora).run() as { meta?: { changes?: number } };
     if (!mia.meta?.changes || !await settleArea("votos", [n.owner])) continue;
     const quitar = () => db.prepare("delete from refused_votes where owner=?1 and kind=?2 and review_id=?3").bind(n.owner, n.kind, n.review_id).run();
-    // Marked again since then, and it arrived.
+    // Marked again since then, and it arrived. The database says: the copy may be off, or behind.
     const [table, ...key] = JSON.parse(n.k) as [string, ...string[]], columns = LED.votos!.tables[table]!;
-    const { results: esta } = await db.prepare(`select 1 x from ${table} where ${columns.map((c, i) => `${c}=?${i + 1}`).join(" and ")}${table === "dir_review_helpful_votes" ? " and active=1" : ""}`).bind(...key).all();
+    let marca = admin.from(table).select("review_id");
+    columns.forEach((c, i) => { marca = marca.eq(c, key[i]!); });
+    if (table === "dir_review_helpful_votes") marca = marca.eq("active", true);
+    const { data: esta, error } = await marca.limit(1);
+    if (error) continue;
     if (!esta.length) {
       const de = await deQuien(admin, n);
       if (!de || !await avisarNoSeGuardo(admin, { que: "voto", llave: `voto:${n.kind}:${n.review_id}:${n.at}`, userId: n.owner, ...de })) {

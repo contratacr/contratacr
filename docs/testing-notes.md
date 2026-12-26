@@ -5492,6 +5492,8 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Reseñar el negocio propio, o con una cuenta suspendida: no se guarda.
 - [ ] Reseñar un negocio sin cuenta: funciona como siempre.
 - [ ] Apagar `scope` en D1: todo sigue igual y no se pierde ninguna reseña.
+- [ ] Con una cuenta suspendida, reseñar a un profesional: dice que la cuenta tiene una restricción temporal y que escriba a soporte, no "No pudimos completar la acción". En inglés, en inglés. Funciona sin encender nada.
+- [ ] Cambiar una reseña de un profesional que el equipo retiró: dice que fue retirada.
 
 ## Un cierre que no se pudo guardar (2026-12-26)
 

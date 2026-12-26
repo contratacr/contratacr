@@ -1,6 +1,5 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { areaWrite, refreshAreas, settleArea } from "@/lib/data-d1";
 import { database, saveFirst } from "@/lib/data-d1/copy";
 import { AREAS } from "@/lib/data-d1/areas";
@@ -168,19 +167,30 @@ export async function terminarNota(admin: Admin, kind: Tipo, userId: string, tar
   }
 }
 
+/** It was said to be saved, and it is not as it was sent: whoever wrote it hears it, unless the database has it, or one they wrote later. The copy may be off, or behind. False: not now. */
+async function decirSinResena(admin: Admin, t: Cual & { kind: Tipo; at: number }, nota: Nota): Promise<boolean> {
+  const { data, error } = t.kind === "place"
+    ? await admin.from("dir_reviews").select("rating,comment,updated_at,created_at").eq("author_id", t.owner).eq("place_id", t.target).maybeSingle()
+    : await admin.from("reviews").select("rating,comment,edited_at,created_at").eq("client_id", t.owner).eq("professional_id", t.target).maybeSingle();
+  if (error) return false;
+  const esta = data as { rating: number; comment: string; updated_at?: string | null; edited_at?: string | null; created_at: string } | null;
+  if (esta && (!nota.huella || huellaDe(esta.rating, esta.comment) === nota.huella || Date.parse(esta.updated_at ?? esta.edited_at ?? esta.created_at) > t.at)) return true;
+  return avisarNoSeGuardo(admin, { que: "resena", llave: `${t.kind}:${t.target}:${t.id}`, userId: t.owner, nombre: nota.nombre, link: t.kind === "place" ? `/negocios/${encodeURIComponent(nota.slug)}#resenas` : `/profesionales/${nota.slug}?tab=resenas#resenas` });
+}
+
 /** What was saved and could not be finished in its own request (projects/propuestas-minuto.ts). How many were told. */
 export async function contarResenasEnEspera(admin: Admin, ahora = Date.now()): Promise<number> {
   const db = await database();
   if (!db) return 0;
   let contadas = 0;
-  const { results } = await db.prepare("select kind,owner,target,id,data,tries from review_tells where next<=?1 order by at limit ?2").bind(ahora, TANDA).all<Cual & { kind: Tipo; data: string; tries: number }>();
+  const { results } = await db.prepare("select kind,owner,target,id,data,at,tries from review_tells where next<=?1 order by at limit ?2").bind(ahora, TANDA).all<Cual & { kind: Tipo; data: string; at: number; tries: number }>();
   for (const t of results) {
     // Taken by one at a time, and tried again later each time, up to half an hour.
     const mia = await db.prepare("update review_tells set tries=tries+1,next=?5+min(1800000,60000*(1<<min(tries,5))) where owner=?1 and kind=?2 and target=?3 and id=?4 and next<=?5").bind(t.owner, t.kind, t.target, t.id, ahora).run() as { meta?: { changes?: number } };
     if (!mia.meta?.changes || !await settleArea(AREA, [t.owner])) continue;
     const nota = JSON.parse(t.data) as Nota, r = await (t.kind === "place" ? contarLugar : contarProfesional)(admin, t, nota);
     // Whoever wrote it was told that it was saved.
-    if (r === "no" ? await avisarNoSeGuardo(admin, { que: "resena", llave: `${t.kind}:${t.target}:${t.id}`, userId: t.owner, nombre: nota.nombre, link: t.kind === "place" ? `/negocios/${encodeURIComponent(nota.slug)}#resenas` : `/profesionales/${nota.slug}?tab=resenas#resenas` }) : t.tries >= INTENTOS) await quitar(t.kind, t.owner, t.target, t.id);
+    if (r === "no" ? await decirSinResena(admin, t, nota) : t.tries >= INTENTOS) await quitar(t.kind, t.owner, t.target, t.id);
     if (r !== null && r !== "no") contadas++;
   }
   return contadas;

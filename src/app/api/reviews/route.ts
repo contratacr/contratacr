@@ -11,6 +11,7 @@ import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { validateReviewText } from "@/lib/moderation/reviews";
+import { restriccion } from "@/lib/moderation/restriccion";
 import { avisar } from "@/lib/notifications/avisar";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
@@ -19,6 +20,12 @@ import { areaSync, areaWrite, settleArea, writeArea } from "@/lib/data-d1";
 import { noPuedeVotar } from "@/lib/directory/review-votes-write";
 import { contarResena, refrescarFicha } from "@/lib/reviews/contar-resena";
 import type { EnEspera } from "@/lib/reviews/resena-primero";
+
+const RETIRADA = {
+  status: 403,
+  es: "El equipo de ContrataCR retiró esta reseña y no se puede cambiar. Si necesita ayuda, escriba a soporte.",
+  en: "The ContrataCR team removed this review and it cannot be changed. If you need help, contact support.",
+};
 
 /** What D1 has and the database does not yet, as this person left it. Nothing is loaded nor asked where D1 was never the first. */
 const enEspera = async (userId: string): Promise<EnEspera[]> => (process.env.REVIEW_VOTES_D1_WRITE ? (await import("@/lib/reviews/resena-primero")).enEspera(userId) : []);
@@ -173,11 +180,15 @@ export async function POST(req: NextRequest) {
   const refused = await noPuedeVotar(supabase, user, req);
   if (refused) return refused;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, email")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [negada, { data: profile }] = await Promise.all([
+    restriccion(createAdminClient(), user.id),
+    supabase
+      .from("profiles")
+      .select("full_name, email")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
+  if (negada) return NextResponse.json({ error: mensajeDeError(req, negada) }, { status: negada.status });
 
   const { data: targetPro } = await supabase
     .from("professionals")
@@ -269,13 +280,19 @@ export async function POST(req: NextRequest) {
 
   // Reviews are written by the server only (migration 781), always with the signed-in person as author.
   const writer = createAdminClient();
+  // The database looks at it again (261): restricted since it was asked above, or a review that the team withdrew.
+  const fallo = async (error: { code?: string; message: string }) => {
+    if (error.code !== "42501") return respuestaDeFallo(req, "reviews", error);
+    const motivo = await restriccion(writer, user.id) ?? RETIRADA;
+    return NextResponse.json({ error: mensajeDeError(req, motivo) }, { status: motivo.status });
+  };
   if (existing) {
     const { error } = await writer
       .from("reviews")
       .update({ rating: r, comment: cleanComment, edited_at: new Date().toISOString() })
       .eq("id", existing.id)
       .eq("client_id", user.id);
-    if (error) return respuestaDeFallo(req, "reviews", error);
+    if (error) return fallo(error);
     await refrescarFicha(targetPro.slug);
 
     await auditar(existing.id, "review.edit");
@@ -295,7 +312,7 @@ export async function POST(req: NextRequest) {
   if (jobTitle) row.job_title = jobTitle;
 
   const { data: insertedReview, error } = await writer.from("reviews").insert(row).select("id").single();
-  if (error) return respuestaDeFallo(req, "reviews", error);
+  if (error) return fallo(error);
   await refrescarFicha(targetPro.slug);
 
   await auditar(insertedReview?.id, "review.create");

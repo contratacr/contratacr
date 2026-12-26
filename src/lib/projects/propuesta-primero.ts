@@ -158,7 +158,7 @@ async function decirSinPropuesta(admin: SupabaseClient, t: Apuntada, d: Nota): P
     // They sent another one later, which is the one that counts.
     if (data.status === "pending" && Date.parse(String(data.updated_at)) > t.at) return true;
   }
-  return avisarNoSeGuardo(admin, { que: "propuesta", llave: `propuesta:${t.id}`, userId: d.userId, nombre: (solicitud?.title as string | undefined) || null, link: solicitud ? `/solicitudes/${t.project_id}` : "/solicitudes", data: { project_id: t.project_id } });
+  return avisarNoSeGuardo(admin, { que: data ? "cambio_propuesta" : "propuesta", llave: `propuesta:${t.id}`, userId: d.userId, nombre: (solicitud?.title as string | undefined) || null, link: solicitud ? `/solicitudes/${t.project_id}` : "/solicitudes", data: { project_id: t.project_id } });
 }
 
 /** The same for a choice, to the client of the request, while it is still open. */

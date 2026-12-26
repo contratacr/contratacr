@@ -1,6 +1,6 @@
 /** The words of no-se-guardo.ts, also for whoever reads the notice in English (localized-notification.ts). */
-export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "eleccion" | "correccion" | "postulacion" | "voto";
-const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "eleccion", "correccion", "postulacion", "voto"];
+export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto";
+const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto"];
 export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => TODOS.includes(v);
 
 export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
@@ -14,6 +14,9 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
   if (que === "propuesta") return en
     ? { title: "Your proposal was not saved", message: `We could not save your proposal${de ? ` for ${de}` : ""}. The client did not receive it. If the request is still open, try again.` }
     : { title: "Su propuesta no se guardó", message: `No pudimos guardar su propuesta${de ? ` para ${de}` : ""}. El cliente no la recibió. Si la solicitud sigue abierta, inténtelo de nuevo.` };
+  if (que === "cambio_propuesta") return en
+    ? { title: "Your changes were not saved", message: `We could not save the changes to your proposal${de ? ` for ${de}` : ""}. The client still sees the one before.` }
+    : { title: "Sus cambios no se guardaron", message: `No pudimos guardar los cambios de su propuesta${de ? ` para ${de}` : ""}. El cliente sigue viendo la anterior.` };
   if (que === "eleccion") return en
     ? { title: "Your choice was not saved", message: `We could not save who you chose${de ? ` for ${de}` : ""}. The request is still open. Open it and choose again.` }
     : { title: "Su elección no se guardó", message: `No pudimos guardar a quién eligió${de ? ` para ${de}` : ""}. La solicitud sigue abierta. Ábrala y elija de nuevo.` };

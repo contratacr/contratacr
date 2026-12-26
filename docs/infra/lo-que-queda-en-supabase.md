@@ -51,7 +51,7 @@ Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía un
 | Cerrar una solicitud con una propuesta / archivarla | 6 / 3 | **3** / **1** | `REQUESTS_D1_WRITE`, `publicaciones-primero-d1.md`, sección 7 |
 | Corregir una solicitud | 4 | **1** | lo mismo, sección 8 |
 | Cerrar o pausar un empleo | 4 | 4 | `JOBS_D1_WRITE`; no baja, deja de perderse si Supabase falla |
-| Reseñar un negocio / a un profesional | 10 / 8 | 10 / 8 | `REVIEW_VOTES_D1_WRITE` y `scope`, `votos-d1.md`, sección 6; tampoco baja |
+| Reseñar un negocio / a un profesional | 10 / 9 | 10 / 9 | `REVIEW_VOTES_D1_WRITE` y `scope`, `votos-d1.md`, sección 6; tampoco baja |
 | "Me sirvió" o reacción en un negocio | 2 | 3 | lo mismo; se agrega revisar la cuenta |
 | Registrarse como profesional | unas 10 | igual | una vez por persona; cuentas |
 | Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | igual | sin las de cada herramienta |

@@ -101,7 +101,7 @@ Fecha: 2026-12-26. **Apagado** y nada aplicado. SQL 905, D1 0044. Usa la misma v
 
 **D1 caída.** Con la variable en `1`, reseñar, votar y reaccionar contestan 503, **también con `scope` en `off`**: `scope` está en D1, así que sin D1 no se sabe si hay algo en cola, y escribir en Supabase dejaría que lo viejo caiga después encima. Es la misma regla de las solicitudes. Para que no dependan de D1: `REVIEW_VOTES_D1_WRITE` vacía o quitada (no en `0`, que también significa que puede haber cola), solo con la cola de `votos` y `review_tells` vacías, y desplegar.
 
-**Cuentas suspendidas.** No pueden reseñar un negocio ni corregir la reseña, con D1 o sin ella. Lo revisa el sitio (403, con un mensaje claro) y lo hace cumplir la base (SQL 906). No impide eliminar la cuenta, ocultar la reseña ni responderla.
+**Cuentas suspendidas.** No pueden reseñar un negocio ni a un profesional, ni corregir la reseña, con D1 o sin ella. Lo revisa el sitio (403, con un mensaje claro) y lo hace cumplir la base (SQL 906 en negocios, 261 en profesionales). Corregir una reseña de profesional que el equipo retiró contesta también 403, con su propio mensaje. No impide eliminar la cuenta, ocultar la reseña ni responderla.
 
 ### Medido en local
 
@@ -111,12 +111,12 @@ Consultas por acción, copiando (antes) y con D1 primero (después):
 |---|---|---|---|---|
 | Reseñar un negocio | 10 | 10 | 7 | 8 |
 | Corregirla | 7 | 7 | 7 | 8 |
-| Reseñar a un profesional | 8 | 8 | 5 | 7 |
-| Corregirla | 5 | 6 | 3 | 7 |
+| Reseñar a un profesional | 9 | 9 | 5 | 7 |
+| Corregirla | 6 | 7 | 3 | 7 |
 | "Me sirvió" en un negocio | 2 | 3 | 9 | 5 |
 | Reacción en un negocio | 2 | 3 | 8 | 4 |
 
-**No ahorra consultas a Supabase, y en tres casos agrega una.** Lo que se gana es que la reseña no se pierde si Supabase falla al guardarla. La que se agrega es la revisión de la cuenta, que estas rutas no hacían; deja de pedirse cuando la sesión ya viene confirmada. En los negocios hay otra, en los dos casos: la de la cuenta suspendida, que se pide junto con el nombre. Las demás son de cuentas, del tope diario y de avisos: bajan cuando se mude eso.
+**No ahorra consultas a Supabase, y en tres casos agrega una.** Lo que se gana es que la reseña no se pierde si Supabase falla al guardarla. La que se agrega es la revisión de la cuenta, que estas rutas no hacían; deja de pedirse cuando la sesión ya viene confirmada. Hay otra, en los dos casos: la de la cuenta suspendida, que se pide junto con el nombre. Las demás son de cuentas, del tope diario y de avisos: bajan cuando se mude eso.
 
 ### Encender y regresar
 
