@@ -38,7 +38,7 @@ test('each new price is said without the model: the typical one, or each publish
  for(const [s,id,es,en] of PRECIOS)for(const [l,q] of [['es',es],['en',en]])if(q){
   const j=trabajo(s,id),{text,href}=await texto(q,l);assert.ok(text.includes(j[l]),`${q}: ${text}`);assert.match(href,/guias-de-precios/,q);
   if(j.level==='range')assert.ok(text.includes(money(j.typical,j.currency,l==='en'))&&text.includes(`(${j.count} `),`${q}: ${text}`);
-  else{assert.ok(text.includes(String(j.count)),`${q}: ${text}`);/* Since round 53 each published price is said, and only those: never an average nor another figure. */const dichos=[...text.matchAll(/[₡$]\d[\d.,]*\d/g)].map(x=>x[0]),suyos=new Set(j.sources.flatMap(x=>[x.low,x.high]).filter(Boolean).map(n=>money(n,j.currency,l==='en')));assert.ok(dichos.length&&dichos.every(x=>suyos.has(x)),`${q}: ${text}`);assert.doesNotMatch(text,/el típico es|the typical price is/,q);}
+  else{assert.ok(text.includes(String(j.count)),`${q}: ${text}`);/* Since round 53 each published price is said, and only those: never an average nor another figure. */const dichos=[...text.split('\n').filter(x=>x.includes(j[l])).join('\n').matchAll(/[₡$]\d[\d.,]*\d/g)].map(x=>x[0]),suyos=new Set(j.sources.flatMap(x=>[x.low,x.high]).filter(Boolean).map(n=>money(n,j.currency,l==='en')));assert.ok(dichos.length&&dichos.every(x=>suyos.has(x)),`${q}: ${text}`);assert.doesNotMatch(text,/el típico es|the typical price is/,q);}
  }
 });
 test('what has no price is never answered with a neighbour',async()=>{
@@ -85,7 +85,7 @@ test('a specialty that is a category of its own takes its price from the guide o
  const {default:tool,todoEnLaGuia}=await import(src+'asistente/tools/general/ver_precios.ts');
  for(const [servicio,id,dicho] of [['dermatologia','consulta-dermatologo','cuanto cuesta una consulta con un dermatologo'],['ginecologia','consulta-ginecologo','cuanto cobra una ginecologa'],['oftalmologia','consulta-oftalmologo','how much is an eye doctor'],['cardiologia','consulta-cardiologo','precio de un cardiologo']])for(const trabajo of ['',dicho]){
   const r=await tool.propose({servicio,lugar:'',trabajo},{locale:'es'}),j=trabajoDe('medico_especialista',id);
-  assert.match(r.text,new RegExp(j.es),`${servicio}: ${r.text}`);assert.equal((r.text.match(/•/g)??[]).length,1,r.text);assert.match(r.href,/medico-especialista$/);
+  assert.match(r.text,new RegExp(j.es),`${servicio}: ${r.text}`);assert.ok((r.text.match(/•/g)??[]).length<=1,r.text);assert.doesNotMatch(r.text.replace(j.es,''),/Consulta con/);assert.match(r.href,/medico-especialista$/);
  }
  assert.equal(todoEnLaGuia('cuanto cuesta una consulta con un dermatologo','dermatologia'),true);
  assert.match((await tool.propose({servicio:'dermatologia',lugar:'',trabajo:'cuanto cuesta una biopsia de piel'},{locale:'es'})).text,/^No tengo un precio publicado de "biopsia/);

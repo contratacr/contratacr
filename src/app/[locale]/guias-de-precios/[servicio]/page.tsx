@@ -23,12 +23,13 @@ type Params = { params: Promise<{ locale: string; servicio: string }> };
 const COPY = {
   es: {
     index: "Guías de precios", updated: "Actualizado el", jobs: "Más precios por trabajo",
-    referencesNote: "Cuando hay menos de cinco fuentes, mostramos cada precio publicado y no un precio típico.",
+    referencesNote: "Cuando hay menos de cinco fuentes, o casi todas salen de un mismo sitio, mostramos cada precio publicado y no un precio típico.",
     official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los demás precios.", validFrom: "rige desde",
     factors: "Qué cambia el precio", how: "Cómo obtuvimos estos precios",
     howBody: [
       "Leímos precios publicados en Costa Rica por negocios, medios y guías locales. Cada fuente cuenta una sola vez.",
       "Con cinco fuentes o más mostramos tres cifras: la mitad de los precios está entre el bajo y el alto, y el típico es el del centro. Los montos están redondeados.",
+      "Ningún sitio pesa más de la mitad en el precio típico. Si uno aporta más, contamos solo una parte de sus precios, repartida del más bajo al más alto. Si aun así no quedan cinco, no damos un precio típico.",
       "Si una fuente publica un rango, usamos el punto medio. Si indica \"más IVA\", sumamos el 13 %. Muchos precios son \"desde\": el monto final puede ser mayor.",
       "No usamos precios de otros países ni publicaciones de más de tres años. Si una página no indica su fecha, lo decimos junto al precio.",
       "Son una guía, no una cotización. Confirme el monto y lo que incluye antes de contratar.",
@@ -38,12 +39,13 @@ const COPY = {
   },
   en: {
     index: "Price guides", updated: "Updated on", jobs: "More prices by job",
-    referencesNote: "With fewer than five sources, we show each published price instead of a typical one.",
+    referencesNote: "With fewer than five sources, or when most come from the same site, we show each published price instead of a typical one.",
     official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the other prices.", validFrom: "in force since",
     factors: "What changes the price", how: "How we got these prices",
     howBody: [
       "We read prices published in Costa Rica by businesses, media and local guides. Each source counts once.",
       "With five or more sources we show three figures: half of the prices fall between the low and the high, and the typical one is in the middle. Amounts are rounded.",
+      "No site weighs more than half in the typical price. If one has more, we count only part of its prices, spread from the lowest to the highest. If that leaves fewer than five, we give no typical price.",
       "When a source publishes a range, we use its midpoint. When it says \"plus VAT\", we add 13%. Many prices are \"from\": the final amount can be higher.",
       "We use no prices from other countries and nothing published more than three years ago. If a page has no date, we say so next to the price.",
       "This is a guide, not a quote. Confirm the amount and what it includes before you hire.",

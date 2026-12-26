@@ -4,7 +4,12 @@
 //   2. A source that says "+ IVA" is brought to the final price (x 1.13). One that says nothing stays as published.
 //   3. 5 or more sources: low = p25, typical = median, high = p75, rounded. 2 to 4: the individual figures only.
 //      Fewer than 2: the job is not published.
-//   4. Out: another country, a publication date older than 3 years, another currency than the job's, official fees
+//   4. A typical price never comes from one site or one area. The site is the domain of the page: every ad or profile of a
+//      platform is of that platform, and so are the businesses quoted by one article. A source also read outside a platform
+//      counts as its own site. When one site has more than half of the prices, only as many of its prices count as all the
+//      others have together, taken evenly along its prices from low to high (never chosen by hand). With fewer than 5
+//      prices left, or all of them from one area, there is no typical price: the published ones are shown and why.
+//   5. Out: another country, a publication date older than 3 years, another currency than the job's, official fees
 //      (they are listed apart, never inside the range).
 import { median, quantile, MIN_SAMPLE } from './lib.mjs';
 
@@ -43,20 +48,45 @@ export function roundPrice(n, currency) {
   return Math.round(n / step) * step;
 }
 
+/** The domain of a page: "app.wellfred.com" and "wellfred.com" are one site. A free subdomain of a site builder is its owner's. */
+export function siteOf(url) {
+  const parts = new URL(url).hostname.split('.');
+  const n = /\.(?:co|ac|go|or|fi|ed)\.cr$/.test(url.split('/')[2]) || /\.(?:wixsite\.com|github\.io|lovable\.app)$/.test(url.split('/')[2]) ? 3 : 2;
+  return parts.slice(-n).join('.');
+}
+/** `n` items spread evenly along a sorted list: the same ones every time, and neither the cheap nor the expensive end. */
+export const spread = (list, n) => (n >= list.length ? list : Array.from({ length: n }, (_, i) => list[Math.floor(((i + 0.5) * list.length) / n)]));
+
+/** The sources that count for the typical price: [{ value, site, group }] with no site above half of them (rule 4). */
+export function balanced(entries) {
+  const bySite = Map.groupBy(entries, (x) => x.site);
+  const biggest = [...bySite.values()].sort((a, b) => b.length - a.length)[0] ?? [];
+  const rest = entries.filter((x) => !biggest.includes(x));
+  if (biggest.length <= rest.length) return entries;
+  return [...rest, ...spread([...biggest].sort((a, b) => a.value - b.value || (a.group < b.group ? -1 : 1)), rest.length)];
+}
+
 /** One job from its valid market observations, or null when it cannot be published. */
 export function buildJob(job, observations) {
   const mine = observations.filter((o) => o.job === job.id && o.service === job.service && o.sourceType !== 'oficial' && o.currency === job.currency && o.unit === job.unit);
   const groups = new Map();
   for (const o of mine) groups.set(o.group, [...(groups.get(o.group) ?? []), o]);
   if (groups.size < 2) return null;
-  const values = [...groups.values()].map((list) => median(list.map(observationValue)));
+  const entries = [...groups].map(([group, list]) => {
+    const sites = new Set(list.map((o) => siteOf(o.url)));
+    return { group, site: sites.size === 1 ? [...sites][0] : `group:${group}`, value: median(list.map(observationValue)), zones: list.map((o) => o.zone) };
+  });
+  const counted = balanced(entries);
+  const oneArea = (list) => { const zones = new Set(list.flatMap((x) => x.zones)); const [zone] = zones; return zones.size === 1 && zone !== 'Costa Rica' ? zone : null; };
+  const area = oneArea(entries);
   const sources = [...groups.values()].flat()
     .sort((a, b) => observationValue(a) - observationValue(b))
     .map((o) => ({ name: o.sourceName, url: o.url, type: o.sourceType, low: o.low, ...(o.high != null && o.high !== o.low ? { high: o.high } : {}), ...(o.from ? { from: true } : {}), tax: o.tax, zone: o.zone, published: o.published ?? null, readOn: o.readOn }));
-  const base = { id: job.id, es: job.es, en: job.en, unit: job.unit, currency: job.currency, count: groups.size, sources };
-  if (groups.size < MIN_SAMPLE) return { ...base, level: 'reference' };
-  const r = (q) => roundPrice(quantile(values, q), job.currency);
-  return { ...base, level: 'range', low: r(0.25), typical: r(0.5), high: r(0.75) };
+  const base = { id: job.id, es: job.es, en: job.en, unit: job.unit, currency: job.currency, count: groups.size, ...(area ? { area } : {}), sources };
+  if (counted.length < MIN_SAMPLE) return { ...base, level: 'reference', ...(groups.size >= MIN_SAMPLE ? { why: 'one_site' } : {}) };
+  if (oneArea(counted)) return { ...base, level: 'reference', why: 'one_area' };
+  const r = (q) => roundPrice(quantile(counted.map((x) => x.value), q), job.currency);
+  return { ...base, count: counted.length, ...(counted.length < groups.size ? { total: groups.size } : {}), level: 'range', low: r(0.25), typical: r(0.5), high: r(0.75) };
 }
 
 /** The published data: only services with at least one job; the best supported jobs first. */
@@ -81,8 +111,8 @@ export function lightList({ guides }) {
  *  guide was last read. An official minimum is not what the market charges, so it is not here: the guide shows it apart, with its source. */
 export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
   const ranges = g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, low, typical, high, count }) => ({ es, en, unit, currency, low, typical, high, count }));
-  // 2 to 4 sources: too few for a typical price, so each published figure as it is, never an average. Their sources are in the guide.
-  const others = g.jobs.filter((j) => j.level === 'reference').map(({ es, en, unit, currency, count, sources }) => ({ es, en, unit, currency, count,
+  // No typical price (too few sources, or most of them from one site or area): each published figure as it is, never an average. Their sources are in the guide.
+  const others = g.jobs.filter((j) => j.level === 'reference').map(({ es, en, unit, currency, count, area, why, sources }) => ({ es, en, unit, currency, count, ...(area ? { area } : {}), ...(why ? { why } : {}),
     prices: sources.map((x) => ({ low: x.low, ...(x.high ? { high: x.high } : {}), ...(x.from ? { from: true } : {}) })).sort((a, b) => a.low - b.low || (a.high ?? 0) - (b.high ?? 0)) }));
   return [g.service, { updated: g.jobs.flatMap((j) => j.sources.map((s) => s.readOn)).sort().at(-1), ranges, others }];
 }));

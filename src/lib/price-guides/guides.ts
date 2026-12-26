@@ -1,13 +1,13 @@
 import raw from "./data.json";
-import type { PriceUnit } from "./format";
+import type { NoTypical, PriceUnit } from "./format";
 export { money } from "./format";
 import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
 
 // Price guides of services (/guias-de-precios). data.json is written by
 // scripts/directory/service-prices/build-price-guides.mjs (the rule is in guide-rules.mjs); it is never edited by hand.
 export type PriceSource = { name: string; url: string; type: "negocio" | "anuncio" | "guia" | "prensa"; low: number; high?: number; from?: boolean; tax: "incluido" | "mas_iva" | "no_indica" | "exento"; zone: string; published: string | null; readOn: string };
-type JobBase = { id: string; es: string; en: string; unit: PriceUnit; currency: "CRC" | "USD"; count: number; sources: PriceSource[] };
-export type PriceJob = JobBase & ({ level: "range"; low: number; typical: number; high: number } | { level: "reference" });
+type JobBase = { id: string; es: string; en: string; unit: PriceUnit; currency: "CRC" | "USD"; /** Sources that count for the figures. */count: number; /** All the sources, when one site had more than half and not all of them count. */total?: number; /** All the sources are from this area. */area?: string; sources: PriceSource[] };
+export type PriceJob = JobBase & ({ level: "range"; low: number; typical: number; high: number } | { level: "reference"; /** With 5 or more sources and no typical price. Absent: fewer than 5. */why?: NoTypical });
 export type OfficialPrice = { es: string; en: string; low: number; unitEs: string; unitEn: string; sourceEs: string; sourceEn: string; url: string; /** Only when the source says since when. */ validFrom?: string };
 export type PriceGuide = { service: string; jobs: PriceJob[]; official: OfficialPrice[] };
 

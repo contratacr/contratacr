@@ -2,7 +2,7 @@
 
 Estado: primera versión publicada en `/guias-de-precios` y `/guias-de-precios/[servicio]` (2026-12-23), con datos estáticos del repositorio. Solo en `test`. Producción no se toca.
 
-Cómo se actualiza: se leen las páginas una por una, se anota cada precio en `~/contratacr-archivo/guias-precios/observaciones-servicios.json` y se corre `node scripts/directory/service-prices/build-price-guides.mjs`, que escribe `src/lib/price-guides/data.json` y `services.json`. La regla está en `guide-rules.mjs`: 5 fuentes independientes o más dan bajo (p25), típico (mediana) y alto (p75); de 2 a 4 se muestran los precios sueltos; con una no se publica. Un servicio nuevo necesita su pregunta y sus factores en `src/lib/price-guides/copy.ts`. Lo que sigue es el diseño original.
+Cómo se actualiza: se leen las páginas una por una, se anota cada precio en `~/contratacr-archivo/guias-precios/observaciones-servicios.json` y se corre `node scripts/directory/service-prices/build-price-guides.mjs`, que escribe `src/lib/price-guides/data.json` y `services.json`. La regla está en `guide-rules.mjs`: 5 fuentes independientes o más, sin que un sitio pese más de la mitad, dan bajo (p25), típico (mediana) y alto (p75); de 2 a 4 se muestran los precios sueltos; con una no se publica. Un servicio nuevo necesita su pregunta y sus factores en `src/lib/price-guides/copy.ts`. Lo que sigue es el diseño original.
 
 Segunda versión (2026-12-23), con la organización de la guía de Yelp (https://www.yelp.com/costs): primero un bloque destacado, después todas las guías por categoría, cada guía con profesionales del servicio y con la solicitud de cotización. El interior de una guía de Yelp no se pudo leer, así que el orden de las secciones es propio.
 
@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-26, ronda 59): 53 servicios y 96 trabajos, 52 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-26, ronda 59): 53 servicios y 96 trabajos, 28 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -25,9 +25,60 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
 - No se usan: Numbeo (pide licencia para uso comercial) ni los sitios que excluyen a los lectores de IA en su `robots.txt` o rechazan la lectura (semanariouniversidad.com, ineventos.com, mabbi.app, xtremecleancostarica.com, propiedades.cr, requisitoshoy.com, c3carecarcenter.com, costaricaiphone.com, chaneados.com, costaamericanauto.com, angelesasistencia.com, cyberteccr.com, 99kph.com, compraya506.com, ahorraya.app, evisos.co.cr).
 
+### Ningún sitio pesa más de la mitad (26 de diciembre de 2026)
+
+Un precio típico no sale de una sola plataforma ni de una sola zona. La regla está en `guide-rules.mjs` y vale para todas las guías:
+
+- Sitio: el dominio de la página. Los anuncios de una plataforma son todos de ella, y también los negocios que cita una misma nota de prensa. Si una fuente se leyó además en otro sitio, cuenta como sitio propio.
+- Tope: si un sitio tiene más de la mitad de las fuentes, cuentan solo tantas como tienen todos los demás juntos. Se toman repartidas de la más barata a la más cara (posición `(i + 0,5) × total / cuántas`), siempre las mismas; nadie escoge.
+- Si después quedan menos de 5, o todas son de una misma zona, no hay precio típico: se muestra de cuánto a cuánto van, tres ejemplos, la razón y cada fuente. "Costa Rica" no es una zona.
+- Si todas las fuentes de un trabajo son de una zona, la guía y el asistente la dicen. Hoy: niñera (Uvita y Osa) y apertura de un carro (San José).
+
+Conservan el precio típico, con menos fuentes contadas:
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Limpieza de una casa por horas | ₡3.000 / ₡3.700 / ₡5.000 | ₡2.900 / ₡4.300 / ₡5.000, 6 de 14 fuentes |
+| Corte de cabello de hombre | ₡5.000 / ₡7.000 / ₡7.300 | ₡5.000 / ₡6.000 / ₡7.400, 6 de 7 fuentes |
+| Resina dental (calza) | ₡33.500 / ₡38.500 / ₡40.500 | ₡35.500 / ₡38.500 / ₡42.000, 6 de 8 fuentes |
+| Limpieza facial profunda | ₡20.000 / ₡25.000 / ₡30.000 | ₡21.500 / ₡27.500 / ₡35.500, 6 de 9 fuentes |
+| Depilación o perfilado de cejas | ₡5.000 / ₡6.000 / ₡7.000 | ₡3.500 / ₡5.500 / ₡6.800, 6 de 14 fuentes |
+| Pedicure sin esmaltado en gel | ₡8.500 / ₡12.000 / ₡14.000 | ₡9.000 / ₡13.000 / ₡14.000, 6 de 10 fuentes |
+
+Se quedan sin precio típico (24):
+
+| Trabajo | Típico que tenía | Fuentes |
+|---|---|---|
+| Maquillaje para un evento, sin peinado | ₡25.000 | 8 |
+| Corte de cabello de mujer | ₡15.000 | 7 |
+| Hotel para un perro pequeño, temporada regular | ₡15.000 | 7 |
+| Limpieza dental | ₡45.000 | 7 |
+| Extracción de una pieza dental, sin contar cordales | ₡37.500 | 6 |
+| Consulta con dentista | ₡35.000 | 12 |
+| Blanqueamiento dental con lámpara, en consultorio | ₡143.000 | 6 |
+| Extracción de cordal con cirugía | ₡100.000 | 8 |
+| Extracción de cordal sin cirugía | ₡50.000 | 7 |
+| Corona dental de zirconio | ₡245.000 | 5 |
+| Consulta de podología | ₡35.000 | 5 |
+| Depilación de axilas con cera | ₡6.500 | 6 |
+| Lifting de pestañas con tinte | ₡17.000 | 6 |
+| Laminado de cejas | ₡15.000 | 7 |
+| Consulta con dermatólogo | ₡65.000 | 6 |
+| Consulta con ginecólogo | ₡60.000 | 6 |
+| Consulta con oftalmólogo | ₡60.000 | 6 |
+| Consulta con cardiólogo | ₡72.000 | 6 |
+| Consulta con psiquiatra | ₡70.000 | 6 |
+| Consulta con pediatra | ₡60.000 | 6 |
+| Consulta con médico general, en consultorio | ₡30.000 | 7 |
+| Consulta con ortodoncista | ₡35.000 | 6 |
+| Manicure sin esmaltado en gel | ₡12.000 | 7 |
+| Niñera por hora | ₡3.000 | 10 |
+
+La mayoría depende de HuliHealth, AgendaPro o Fresha. Para recuperar el precio típico hacen falta precios de otros sitios, no más perfiles de la misma plataforma.
+
 ### Ronda 59: fuentes leídas el 26 de diciembre de 2026, de 10:35 a 11:28
 
-34 precios nuevos en 8 servicios. Lo que cambió:
+34 precios nuevos en 8 servicios. Lo que cambió ese día, antes de la regla de arriba:
 
 | Trabajo | Antes | Ahora |
 |---|---|---|
@@ -58,8 +109,8 @@ Fuentes que ya estaban (casi todas se volvieron a abrir):
 
 Lo que hay que saber de estos precios:
 
-- Niñera: los 10 anuncios son de una sola plataforma (WellFred) y de una sola zona, por eso el nombre del trabajo la dice. No representan la GAM. Conviene sumar precios de otras zonas.
-- Limpieza por hora: 11 de las 14 fuentes son anuncios de WellFred y casi todos los nuevos son de Puntarenas; por eso baja el típico.
+- Niñera: los 10 anuncios son de una sola plataforma (WellFred) y de una sola zona: no hay precio típico y se dice la zona. No representan la GAM. Conviene sumar precios de otras zonas.
+- Limpieza por hora: 11 de las 14 fuentes son anuncios de WellFred y casi todos los nuevos son de Puntarenas; por eso cuentan solo 3 de ellos.
 - "Desde" es un precio inicial. En jardín, 3 de las 5 fuentes dicen "desde" y ninguna dice el tamaño.
 - Los anuncios de WellFred y Camarón no tienen fecha de publicación: se muestra el día de la lectura.
 

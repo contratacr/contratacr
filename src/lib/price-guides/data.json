@@ -1135,7 +1135,7 @@
      "en": "House cleaning by the hour",
      "unit": "hora",
      "currency": "CRC",
-     "count": 14,
+     "count": 6,
      "sources": [
       {
        "name": "Anuncio en WellFred",
@@ -1281,9 +1281,10 @@
        "readOn": "2026-12-26"
       }
      ],
+     "total": 14,
      "level": "range",
-     "low": 3000,
-     "typical": 3700,
+     "low": 2900,
+     "typical": 4300,
      "high": 5000
     },
     {
@@ -2550,10 +2551,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 20000,
-     "typical": 25000,
-     "high": 28500
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -2641,7 +2640,7 @@
      "en": "Men's haircut",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 7,
+     "count": 6,
      "sources": [
       {
        "name": "Visionary Studio",
@@ -2715,10 +2714,11 @@
        "readOn": "2026-12-26"
       }
      ],
+     "total": 7,
      "level": "range",
      "low": 5000,
-     "typical": 7000,
-     "high": 7300
+     "typical": 6000,
+     "high": 7400
     },
     {
      "id": "corte-mujer",
@@ -2800,10 +2800,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 10000,
-     "typical": 15000,
-     "high": 20000
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -2891,10 +2889,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 10000,
-     "typical": 15000,
-     "high": 17000
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -3431,6 +3427,7 @@
      "unit": "trabajo",
      "currency": "CRC",
      "count": 2,
+     "area": "San José",
      "sources": [
       {
        "name": "Cerrajeros CR",
@@ -3735,96 +3732,12 @@
    "service": "odontologia",
    "jobs": [
     {
-     "id": "limpieza-dental",
-     "es": "Limpieza dental",
-     "en": "Dental cleaning",
-     "unit": "visita",
-     "currency": "CRC",
-     "count": 7,
-     "sources": [
-      {
-       "name": "Especialidades Dentales Sonrisas del Este (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/carolina-babbar-salazar",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "Montes de Oca",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Los Odontólogos",
-       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": "2026-02-27",
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Admira Dental (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "Heredia y Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
-       "type": "negocio",
-       "low": 45000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Karen Solano",
-       "url": "https://www.drakarensolano.com/servicios-y-precios",
-       "type": "negocio",
-       "low": 50000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Navas Dental (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
-       "type": "negocio",
-       "low": 50000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dr. Alberto González, Clínica Bíblica (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/alberto-gonzalez-arrieta",
-       "type": "negocio",
-       "low": 50000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 35000,
-     "typical": 45000,
-     "high": 50000
-    },
-    {
      "id": "resina-dental",
      "es": "Resina dental (calza)",
      "en": "Dental filling (composite resin)",
      "unit": "unidad",
      "currency": "CRC",
-     "count": 8,
+     "count": 6,
      "sources": [
       {
        "name": "Dra. Laura Ureña (HuliHealth)",
@@ -3910,10 +3823,93 @@
        "readOn": "2026-12-26"
       }
      ],
+     "total": 8,
      "level": "range",
-     "low": 33500,
+     "low": 35500,
      "typical": 38500,
-     "high": 40500
+     "high": 42000
+    },
+    {
+     "id": "limpieza-dental",
+     "es": "Limpieza dental",
+     "en": "Dental cleaning",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Especialidades Dentales Sonrisas del Este (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/carolina-babbar-salazar",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Los Odontólogos",
+       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-02-27",
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Admira Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Heredia y Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Navas Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dr. Alberto González, Clínica Bíblica (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/alberto-gonzalez-arrieta",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "extraccion-dental",
@@ -3984,10 +3980,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 35000,
-     "typical": 37500,
-     "high": 44000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "consulta-dental",
@@ -4118,10 +4112,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 29000,
-     "typical": 35000,
-     "high": 40000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "blanqueamiento-dental",
@@ -4192,10 +4184,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 125000,
-     "typical": 143000,
-     "high": 149000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "cordal-cirugia",
@@ -4286,10 +4276,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 97500,
-     "typical": 100000,
-     "high": 113000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "cordal-simple",
@@ -4370,10 +4358,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 40000,
-     "typical": 50000,
-     "high": 62500
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "corona-zirconio",
@@ -4434,10 +4420,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 200000,
-     "typical": 245000,
-     "high": 300000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "nervio-muela",
@@ -4712,6 +4696,48 @@
    "service": "podologia",
    "jobs": [
     {
+     "id": "una-encarnada",
+     "es": "Tratamiento de una uña encarnada (precio inicial)",
+     "en": "Ingrown toenail treatment (starting price)",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "La Pradera, un lado de la uña",
+       "url": "https://www.lapraderabeauty.com/servicios/unas-encarnadas",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Pérez Zeledón",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Clínica VDG, cirugía",
+       "url": "https://www.jmondragon.com/",
+       "type": "negocio",
+       "low": 40000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Global Med Costa Rica",
+       "url": "https://globalmedcr.com/paquete/5",
+       "type": "negocio",
+       "low": 41500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
+    },
+    {
      "id": "consulta-podologia",
      "es": "Consulta de podología",
      "en": "Podiatry consultation",
@@ -4771,52 +4797,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 35000,
-     "typical": 35000,
-     "high": 40000
-    },
-    {
-     "id": "una-encarnada",
-     "es": "Tratamiento de una uña encarnada (precio inicial)",
-     "en": "Ingrown toenail treatment (starting price)",
-     "unit": "trabajo",
-     "currency": "CRC",
-     "count": 3,
-     "sources": [
-      {
-       "name": "La Pradera, un lado de la uña",
-       "url": "https://www.lapraderabeauty.com/servicios/unas-encarnadas",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "Pérez Zeledón",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Clínica VDG, cirugía",
-       "url": "https://www.jmondragon.com/",
-       "type": "negocio",
-       "low": 40000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Goicoechea",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Global Med Costa Rica",
-       "url": "https://globalmedcr.com/paquete/5",
-       "type": "negocio",
-       "low": 41500,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference"
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -4830,7 +4812,7 @@
      "en": "Deep facial cleansing",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 9,
+     "count": 6,
      "sources": [
       {
        "name": "Clínica Metabólica NutriCambio",
@@ -4923,10 +4905,11 @@
        "readOn": "2026-12-26"
       }
      ],
+     "total": 9,
      "level": "range",
-     "low": 20000,
-     "typical": 25000,
-     "high": 30000
+     "low": 21500,
+     "typical": 27500,
+     "high": 35500
     }
    ],
    "official": []
@@ -4935,86 +4918,12 @@
    "service": "depilacion",
    "jobs": [
     {
-     "id": "axilas-cera",
-     "es": "Depilación de axilas con cera",
-     "en": "Underarm waxing",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 6,
-     "sources": [
-      {
-       "name": "Vellísimas by Glenda",
-       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
-       "type": "negocio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "Desamparados",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pelcor Centro de Belleza",
-       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
-       "type": "negocio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "The Beauty Club",
-       "url": "https://agendapro.com/mp/cr/exfoliacion-axilas-heredia",
-       "type": "negocio",
-       "low": 6000,
-       "tax": "no_indica",
-       "zone": "Heredia",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Best Style",
-       "url": "https://www.salonbeststyle.com/service-page/depilaci%C3%B3n-de-axilas",
-       "type": "negocio",
-       "low": 7000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "My Spa",
-       "url": "https://myspa-cr.com/depilacion/",
-       "type": "negocio",
-       "low": 12000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": "2026-04-10",
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Amar Beauty & Coffee",
-       "url": "https://agendapro.com/mp/cr/exfoliacion-axilas-heredia",
-       "type": "negocio",
-       "low": 12500,
-       "tax": "no_indica",
-       "zone": "San Joaquín de Flores",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 5300,
-     "typical": 6500,
-     "high": 11000
-    },
-    {
      "id": "cejas",
      "es": "Depilación o perfilado de cejas",
      "en": "Eyebrow waxing or shaping",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 14,
+     "count": 6,
      "sources": [
       {
        "name": "Krla Salon, con hilo",
@@ -5159,10 +5068,83 @@
        "readOn": "2026-12-26"
       }
      ],
+     "total": 14,
      "level": "range",
-     "low": 5000,
-     "typical": 6000,
-     "high": 7000
+     "low": 3500,
+     "typical": 5500,
+     "high": 6800
+    },
+    {
+     "id": "axilas-cera",
+     "es": "Depilación de axilas con cera",
+     "en": "Underarm waxing",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Vellísimas by Glenda",
+       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Pelcor Centro de Belleza",
+       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "The Beauty Club",
+       "url": "https://agendapro.com/mp/cr/exfoliacion-axilas-heredia",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Best Style",
+       "url": "https://www.salonbeststyle.com/service-page/depilaci%C3%B3n-de-axilas",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "My Spa",
+       "url": "https://myspa-cr.com/depilacion/",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-10",
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Amar Beauty & Coffee",
+       "url": "https://agendapro.com/mp/cr/exfoliacion-axilas-heredia",
+       "type": "negocio",
+       "low": 12500,
+       "tax": "no_indica",
+       "zone": "San Joaquín de Flores",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -5239,10 +5221,40 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 15500,
-     "typical": 17000,
-     "high": 19500
+     "level": "reference",
+     "why": "one_site"
+    },
+    {
+     "id": "pestanas-volumen",
+     "es": "Extensiones de pestañas, volumen medio",
+     "en": "Lash extensions, medium volume",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "New Concept",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 23000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Muy Frida by Royner Campos",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
     },
     {
      "id": "laminado-cejas",
@@ -5323,42 +5335,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 12500,
-     "typical": 15000,
-     "high": 15000
-    },
-    {
-     "id": "pestanas-volumen",
-     "es": "Extensiones de pestañas, volumen medio",
-     "en": "Lash extensions, medium volume",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 2,
-     "sources": [
-      {
-       "name": "New Concept",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 23000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Heredia",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Muy Frida by Royner Campos",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference"
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -5582,10 +5560,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 59000,
-     "typical": 65000,
-     "high": 67000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "consulta-ginecologo",
@@ -5656,10 +5632,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 60000,
-     "typical": 60000,
-     "high": 62000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "consulta-oftalmologo",
@@ -5730,10 +5704,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 56500,
-     "typical": 60000,
-     "high": 64000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "consulta-cardiologo",
@@ -5804,10 +5776,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 66500,
-     "typical": 72000,
-     "high": 75000
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -5884,10 +5854,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 66500,
-     "typical": 70000,
-     "high": 72000
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -5964,10 +5932,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 56500,
-     "typical": 60000,
-     "high": 60000
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -6054,10 +6020,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 28000,
-     "typical": 30000,
-     "high": 30000
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -6134,10 +6098,8 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 27500,
-     "typical": 35000,
-     "high": 35000
+     "level": "reference",
+     "why": "one_site"
     },
     {
      "id": "frenillos-metalicos",
@@ -6224,98 +6186,12 @@
    "service": "unhas",
    "jobs": [
     {
-     "id": "manicure-sin-gel",
-     "es": "Manicure sin esmaltado en gel",
-     "en": "Manicure without gel polish",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 7,
-     "sources": [
-      {
-       "name": "Prittian Nails Salon, sin esmaltado",
-       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
-       "type": "negocio",
-       "low": 6000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Hairapist Vegan Beauty",
-       "url": "https://agendapro.com/mp/cr/keratina-san-jose",
-       "type": "negocio",
-       "low": 10000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Lux Rosé Nails & Spa, sin esmaltado o con esmaltado regular",
-       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
-       "type": "negocio",
-       "low": 10000,
-       "high": 14000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Sugar Nail Spa, sin esmaltado o con esmaltado regular",
-       "url": "https://agendapro.com/mp/cr/masaje-relajante-san-jose",
-       "type": "negocio",
-       "low": 10000,
-       "high": 14000,
-       "tax": "no_indica",
-       "zone": "Curridabat",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pura Essenza Nails, manicure tradicional",
-       "url": "https://puraessenzanails.com/",
-       "type": "negocio",
-       "low": 12000,
-       "tax": "no_indica",
-       "zone": "Zapote",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Perfect Dreams, sin esmaltado",
-       "url": "https://agendapro.com/mp/cr/masaje-san-jose",
-       "type": "negocio",
-       "low": 14000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Stella Beauty Studio & Spa, sin esmaltado",
-       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
-       "type": "negocio",
-       "low": 15500,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 11000,
-     "typical": 12000,
-     "high": 13000
-    },
-    {
      "id": "pedicure-sin-gel",
      "es": "Pedicure sin esmaltado en gel",
      "en": "Pedicure without gel polish",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 10,
+     "count": 6,
      "sources": [
       {
        "name": "Beauty and Elegance, sin esmaltado",
@@ -6420,9 +6296,10 @@
        "readOn": "2026-12-26"
       }
      ],
+     "total": 10,
      "level": "range",
-     "low": 8500,
-     "typical": 12000,
+     "low": 9000,
+     "typical": 13000,
      "high": 14000
     },
     {
@@ -6488,6 +6365,90 @@
      "low": 12000,
      "typical": 13000,
      "high": 16000
+    },
+    {
+     "id": "manicure-sin-gel",
+     "es": "Manicure sin esmaltado en gel",
+     "en": "Manicure without gel polish",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Prittian Nails Salon, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Hairapist Vegan Beauty",
+       "url": "https://agendapro.com/mp/cr/keratina-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa, sin esmaltado o con esmaltado regular",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "high": 14000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Sugar Nail Spa, sin esmaltado o con esmaltado regular",
+       "url": "https://agendapro.com/mp/cr/masaje-relajante-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "high": 14000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Pura Essenza Nails, manicure tradicional",
+       "url": "https://puraessenzanails.com/",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Zapote",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Perfect Dreams, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/masaje-san-jose",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Stella Beauty Studio & Spa, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 15500,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []
@@ -6497,11 +6458,12 @@
    "jobs": [
     {
      "id": "ninera-hora",
-     "es": "Niñera por hora, en la zona de Uvita y Osa",
-     "en": "Babysitter by the hour, around Uvita and Osa",
+     "es": "Niñera por hora",
+     "en": "Babysitter by the hour",
      "unit": "hora",
      "currency": "CRC",
      "count": 10,
+     "area": "Uvita y Osa",
      "sources": [
       {
        "name": "Anuncio en WellFred",
@@ -6509,7 +6471,7 @@
        "type": "anuncio",
        "low": 2500,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6519,7 +6481,7 @@
        "type": "anuncio",
        "low": 2500,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6529,7 +6491,7 @@
        "type": "anuncio",
        "low": 3000,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6539,7 +6501,7 @@
        "type": "anuncio",
        "low": 3000,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6550,7 +6512,7 @@
        "low": 3000,
        "from": true,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6560,7 +6522,7 @@
        "type": "anuncio",
        "low": 3000,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6570,7 +6532,7 @@
        "type": "anuncio",
        "low": 3800,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6580,7 +6542,7 @@
        "type": "anuncio",
        "low": 4000,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6590,7 +6552,7 @@
        "type": "anuncio",
        "low": 5000,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6600,15 +6562,13 @@
        "type": "anuncio",
        "low": 6000,
        "tax": "no_indica",
-       "zone": "Uvita y alrededores",
+       "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 3000,
-     "typical": 3000,
-     "high": 4000
+     "level": "reference",
+     "why": "one_site"
     }
    ],
    "official": []

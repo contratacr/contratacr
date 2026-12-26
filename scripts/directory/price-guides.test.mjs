@@ -5,7 +5,7 @@ import { buildGuides, lightList, checkGuideObservation, observationValue, roundP
 
 const today = '2026-12-23';
 const job = { id: 'visita', service: 'plomeria', unit: 'visita', currency: 'CRC', es: 'Visita', en: 'Visit' };
-const obs = (n, extra = {}) => ({ id: `o${n}`, service: 'plomeria', job: 'visita', unit: 'visita', currency: 'CRC', low: n * 1000, tax: 'no_indica', country: 'CR', zone: 'GAM', sourceType: 'negocio', sourceName: `Fuente ${n}`, group: `g${n}`, url: `https://ejemplo.test/${n}`, published: null, readOn: today, ...extra });
+const obs = (n, extra = {}) => ({ id: `o${n}`, service: 'plomeria', job: 'visita', unit: 'visita', currency: 'CRC', low: n * 1000, tax: 'no_indica', country: 'CR', zone: 'Costa Rica', sourceType: 'negocio', sourceName: `Fuente ${n}`, group: `g${n}`, url: `https://ejemplo${n}.test/`, published: null, readOn: today, ...extra });
 const build = (observations, official) => buildGuides({ jobs: [job], observations, official, today });
 
 test('5 sources give p25 / median / p75; 4 only list the figures; 1 is not published', () => {
@@ -79,4 +79,35 @@ test('a fee schedule or a legal minimum is not listed as a market price, and a s
 test('the assistant says that not every source mentions VAT: it is true of every range', () => {
   const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
   for (const j of guides.flatMap((g) => g.jobs).filter((j) => j.level === 'range')) assert.ok(j.sources.some((s) => s.tax === 'no_indica'), j.id);
+});
+test('one site never has more than half of what counts: its prices are taken evenly, always the same ones', () => {
+  const de = (n, sitio, extra) => obs(n, { url: `https://app.${sitio}/${n}`, ...extra });
+  // 7 ads of one platform and 3 businesses: 3 and 3, the ads taken from low to high.
+  const list = [10, 11, 12, 13, 14, 15, 16].map((n) => de(n, 'avisos.test')).concat([20, 30, 40].map((n) => obs(n, { url: `https://negocio${n}.test/` })));
+  const job6 = build(list).data.guides[0].jobs[0];
+  assert.deepEqual([job6.level, job6.count, job6.total, job6.sources.length], ['range', 6, 10, 10]);
+  assert.deepEqual([job6.low, job6.typical, job6.high], [13500, 17500, 27500]); // 11 13 15 and 20 30 40
+  assert.deepEqual(build([...list].reverse()).data.guides[0].jobs[0].typical, 17500);
+  // Exactly half: nobody is left out.
+  assert.equal(build([10, 11, 12].map((n) => de(n, 'avisos.test')).concat([20, 30, 40].map((n) => obs(n, { url: `https://negocio${n}.test/` })))).data.guides[0].jobs[0].total, undefined);
+});
+test('one site alone, or one area alone, gives no typical price, and it says why', () => {
+  const uno = build([10, 20, 30, 40, 50, 60].map((n) => obs(n, { zone: 'Osa', url: `https://app.avisos.test/${n}` }))).data.guides[0].jobs[0];
+  assert.deepEqual([uno.level, uno.why, uno.area, uno.count, 'typical' in uno], ['reference', 'one_site', 'Osa', 6, false]);
+  const zona = build([10, 20, 30, 40, 50].map((n) => obs(n, { zone: 'Osa', url: `https://n${n}.test/` }))).data.guides[0].jobs[0];
+  assert.deepEqual([zona.level, zona.why, zona.area], ['reference', 'one_area', 'Osa']);
+  const pais = build([10, 20, 30, 40, 50].map((n) => obs(n, { zone: 'Costa Rica', url: `https://n${n}.test/` }))).data.guides[0].jobs[0];
+  assert.deepEqual([pais.level, pais.area], ['range', undefined]);
+});
+test('in the published guides no typical price leans on one site or one area', async () => {
+  const { siteOf } = await import('./service-prices/guide-rules.mjs');
+  assert.equal(siteOf('https://app.wellfred.com/services/1'), siteOf('https://wellfred.com/x')); assert.notEqual(siteOf('https://a.wixsite.com/x'), siteOf('https://b.wixsite.com/x')); assert.equal(siteOf('https://www.ina.ac.cr/x'), 'ina.ac.cr');
+  const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
+  for (const j of guides.flatMap((g) => g.jobs)) {
+    const sites = Map.groupBy(j.sources, (s) => siteOf(s.url)), zones = new Set(j.sources.map((s) => s.zone));
+    if (j.level === 'range') { assert.ok(sites.size >= 2, j.id); assert.equal(j.area, undefined, j.id); if (!j.total) for (const [site, l] of sites) assert.ok(new Set(l.map((s) => s.name)).size <= Math.ceil(j.count / 2) || l.length === 1, `${j.id}: ${site}`); }
+    if (zones.size === 1 && !zones.has('Costa Rica')) assert.equal(j.area, [...zones][0], j.id);
+  }
+  const ninera = guides.find((g) => g.service === 'cuidado_infantil').jobs[0];
+  assert.deepEqual([ninera.level, ninera.area], ['reference', 'Uvita y Osa']);
 });

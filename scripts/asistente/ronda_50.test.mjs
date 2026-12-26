@@ -96,7 +96,7 @@ test('a price is of the job they told, or it is said that there is none',async()
  r=await turnos(['necesito un contador para la declaración de la renta','en Desamparados','soy independiente','cuánto cobra uno más o menos']);
  assert.ok(/Declaraciones de IVA y renta/.test(r[3])&&!/de una empresa: de ₡/.test(r[3]),r[3]);
  r=await turnos(['ocupo un contador para mi empresa','cuánto cobran']);assert.ok(/Contabilidad mensual completa de una empresa: de ₡/.test(r[1]),r[1]);
- r=await turnos(['cuánto cobra un dentista por una limpieza']);assert.ok(/Limpieza dental: de ₡/.test(r[0]),r[0]);
+ r=await turnos(['cuánto cobra un dentista por una limpieza']);assert.ok(/"Limpieza dental": de ₡/.test(r[0]),r[0]);
  assert.equal(esDeOtroCaso({es:'Grooming de un perro pequeño',en:'Grooming for a small dog'},'es un pastor alemán grande'),true);
  assert.equal(esDeOtroCaso({es:'Grooming de un perro pequeño',en:'Grooming for a small dog'},'es un perrito pequeño, no muy grande'),false);
  assert.equal(esDeOtroCaso({es:'Contabilidad mensual completa de una empresa',en:'Full monthly bookkeeping for a company'},'soy independiente'),true);

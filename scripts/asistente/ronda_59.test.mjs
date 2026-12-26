@@ -50,9 +50,10 @@ test('to one person who already works for them: a message, never a job letter no
  ['es',['necesito un jardinero que corte el zacate'],/Jardinería/,/Yo no envío/],
  ['en',['write a message to a cleaner, i need someone thursday'],/./,/ask you not/],
 ]));
-test('babysitting has a guide, and it says the area its ads come from',()=>van([
- ['es',['cuanto cobra una niñera'],/Uvita y Osa: de ₡3\.000 a ₡4\.000 por hora/],
+test('babysitting has a guide without a typical price: its ads are of one site and one area, and it is said',()=>van([
+ ['es',['cuanto cobra una niñera'],/10 precios publicados de "Niñera por hora": de ₡2\.500 a ₡6\.000 por hora \(por ejemplo.*mismo sitio.*Todos estos precios son de Uvita y Osa/,/típico es/],
  ['es',['cuanto cobran por cortar el zacate'],/^No tengo un precio publicado solo de cortar el zacate.*₡20\.000/s],
  ['es',['cuanto cuesta el mantenimiento de un jardin'],/₡20\.000/,/No tengo/],
- ['en',['how much is a babysitter'],/around Uvita and Osa: ₡3,000 to ₡4,000 per hour/],
+ ['es',['cuanto cuesta un corte de pelo'],/Corte de cabello de hombre: .*el típico es.*Corte de cabello de mujer: de ₡/s],
+ ['en',['how much is a babysitter'],/"Babysitter by the hour": ₡2,500 to ₡6,000 per hour.*same site.*from Uvita and Osa/,/the typical price is/],
 ]));

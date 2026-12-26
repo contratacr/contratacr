@@ -422,7 +422,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
   cuidado_infantil: {
     question: ["¿Cuánto cobra una niñera en Costa Rica?", "How much does a babysitter cost in Costa Rica?"],
     factors: [
-      ["La zona: estos precios son de anuncios de Uvita y sus alrededores, y pueden cambiar en otros lugares.", "The area: these prices come from ads around Uvita and may differ in other places."],
+      ["La zona y la distancia que tiene que viajar.", "The area and how far the person has to travel."],
       ["La cantidad y la edad de los niños.", "The number and the age of the children."],
       ["El horario: de noche y en fines de semana suele costar más.", "The schedule: nights and weekends usually cost more."],
       ["Si también cocina, limpia o ayuda con las tareas.", "Whether the person also cooks, cleans or helps with homework."],
