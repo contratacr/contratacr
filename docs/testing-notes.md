@@ -5001,3 +5001,6 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Los párrafos de perfiles, empleos, promociones, solicitudes, cotizaciones, CV y carta salen justificados, también en el PDF, sin huecos grandes entre palabras.
 - [ ] La flecha de volver se ve más grande y gruesa (24 px) en todas las cabeceras del teléfono y del color del título.
 - [ ] Solicitudes, cuenta que ofrece servicios: las pestañas dicen "De clientes" y "Mis solicitudes".
+- [ ] Asistente: las respuestas rápidas salen de dos en dos, izquierda y derecha, del mismo ancho; si sobra una, ocupa toda la fila.
+- [ ] Asistente, "electricista" sin zona: "Buscar cerca de mí" y "Publicar solicitud". Con permiso de ubicación salen hasta cinco: primero los del cantón y después los de los cantones más cercanos de la provincia. Sin permiso, pregunta la zona.
+- [ ] iPhone: enviar una propuesta, se abre Mensajes y deslizar hacia atrás. Sale directo la solicitud, sin mostrar antes el último paso, y ya dice la propuesta enviada y "Cambiar propuesta". Igual con "Solicitar cotización" desde un perfil.

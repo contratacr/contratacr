@@ -12,7 +12,7 @@ import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { caminoDePasos, cerrarYAbrir, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { OptionRows, RequestPhotosField, VARIAS } from "@/components/projects/guided-request-fields";
 import { Skeleton } from "@/components/ui/content-loading";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
@@ -274,7 +274,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         avisarMomentoDeNotificacion("mensaje");
         trackInteraction({ type: "service_request_created", professionalId, source: "profile", locale, categoryId, metadata: { channel: "app" } });
         olvidar();
-        soltar(() => router.push(withBar(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`)));
+        soltar(cerrarYAbrir(onClose, () => router.push(withBar(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`))));
         return;
       }
       // WhatsApp: el mensaje prellenado. La persona lo envía desde WhatsApp.

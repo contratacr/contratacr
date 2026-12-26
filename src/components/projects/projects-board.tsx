@@ -54,6 +54,7 @@ import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
+import { useVistaConPropuesta } from "@/lib/projects/propuestas-enviadas";
 import { recibePropuesta, type SolicitudVista } from "@/lib/projects/solicitud-view";
 
 const COPY = {
@@ -424,7 +425,7 @@ export function ProjectsBoard({
   detalle = null,
   volverA = null,
   misProyectos = [],
-  solicitud = null,
+  solicitud: solicitudDelServidor = null,
 }: {
   proyectos: ProyectoPublico[];
   initialFeed?: FeedPage<ProyectoPublico>;
@@ -439,6 +440,7 @@ export function ProjectsBoard({
   /** Solicitud con propuestas (650): respuestas, fotos y propuestas, resueltas en el servidor. */
   solicitud?: SolicitudVista | null;
 }) {
+  const solicitud = useVistaConPropuesta(solicitudDelServidor);
   // Directory on (test), phones: brand ▾ and this screen's search share the first row, like the home header.
   const siteFeatures = useSiteFeatures();
   const dirHeader = PHONE_DIRECTORY_HEADER && siteFeatures.directorySections.length > 0;

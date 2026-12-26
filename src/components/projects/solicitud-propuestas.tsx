@@ -10,6 +10,7 @@ import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { usePathname } from "next/navigation";
 import { proposalPriceLabel, startWhenLabel } from "@/lib/projects/guided-questions";
+import { useVistaConPropuesta } from "@/lib/projects/propuestas-enviadas";
 import { recibePropuesta, type ProposalView, type SolicitudVista } from "@/lib/projects/solicitud-view";
 import { EnviarPropuesta } from "@/components/projects/enviar-propuesta";
 import { cn } from "@/lib/utils";
@@ -293,7 +294,8 @@ function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectI
   );
 }
 
-function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale: "es" | "en" }) {
+function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVista; t: Copy; locale: "es" | "en" }) {
+  const vista = useVistaConPropuesta(delServidor);
   const own = vista.own ?? null;
   const [abierta, setAbierta] = useState(false);
   const recibe = vista.viewer === "pro" && recibePropuesta(vista);

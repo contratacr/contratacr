@@ -84,14 +84,14 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
   );
 }
 
-/** `label` es lo que se lee en el botón; `text`, el mensaje completo que se envía (se entiende sin lo anterior). */
+/** De dos en dos, izquierda y derecha, del mismo ancho (dueño 2026-12-26); si sobra uno, ocupa toda la fila. `label` es lo que se lee en el botón; `text`, el mensaje completo que se envía (se entiende sin lo anterior). */
 export function QuestionChips({ chips: entrada, disabled, onPick }: { chips: (string | Chip)[]; disabled?: boolean; onPick: (text: string) => void }) {
   const chips = entrada.map((chip) => typeof chip === "string" ? { label: chip, text: chip } : chip);
   return (
-    <div data-asistente-chips className="flex flex-wrap gap-2">
+    <div data-asistente-chips className="grid grid-cols-2 gap-2">
       {chips.map((chip) => (
         <button key={chip.text} type="button" disabled={disabled} onClick={() => onPick(chip.text)}
-          className="ccr-boton-tactil inline-flex min-h-11 items-center rounded-full border border-[#bfe3f3] bg-white px-4 text-[14px] font-bold text-[#00688f] transition-colors hover:bg-[#eef9fd] disabled:opacity-60">
+          className="ccr-boton-tactil flex min-h-11 min-w-0 items-center justify-center break-words rounded-2xl border border-[#bfe3f3] bg-white px-2 py-2 text-center text-[14px] font-bold leading-snug text-[#00688f] last:odd:col-span-2 transition-colors hover:bg-[#eef9fd] disabled:opacity-60">
           {chip.label}
         </button>
       ))}
