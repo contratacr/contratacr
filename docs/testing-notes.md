@@ -9,6 +9,19 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
 
+## Asistente: con un peligro abierto, las preguntas cortas son de ese peligro (2026-12-26, ronda 51, sin variables; `docs/asistente/rondas.md`)
+
+- [ ] "Huele a gas durísimo en el apartamento de abajo": después, "¿toco el timbre?", "¿prendo la luz?" y "¿llamo desde aquí adentro?" contestan que no; "¿abro las ventanas?", que primero salgan. Ninguna muestra lista, ficha ni "anotado". "¿Quién revisa el gas?" muestra Instalación de redes de GLP (plomería solo si esa categoría no existe).
+- [ ] "Se prendió fuego el toma del cuarto" y "¿le echo agua?": no. "La refri sigue conectada": cortar en los breakers si se puede sin peligro.
+- [ ] Cable caído en la acera: "los chiquillos pasan por ahí" (sacarlos sin acercarse) y "¿lo quito con un palo?" (no, tampoco con escoba o guantes).
+- [ ] "A mi papá le dio un corrientazo, está en el suelo y no reacciona": "¿lo muevo?", "la máquina sigue prendida", "ya la desconecté" y "ok" contestan de eso, sin "si hay fuego o alguien…" y sin lista.
+- [ ] "Huele a gas" y después "mi abuela está mareada": desde ahí empieza con "Llame ya al 9-1-1"; "¿la saco?": sí, al aire fresco.
+- [ ] "Mi mamá mezcló cloro con desatorador y quedó mareada": 9-1-1 sin condicional; "¿le doy leche?": nada de comer ni de beber; nunca habla de vómito ni de envase.
+- [ ] "Sale humo negro del medidor": 9-1-1 y compañía eléctrica, sin electricistas; "¿quién lo arregla?" dice que la compañía. "Un árbol cayó sobre los cables": igual, sin lista de poda; "¿quién lo quita después?" dice que primero la compañía. "Hay un árbol a punto de caerse sobre mi casa" sí muestra poda.
+- [ ] Sigue igual: "la lavadora me da toques", "en Heredia" (lista), "un electricista en Heredia" (lista), "¿el primero tiene teléfono?" (de la lista), "cuánto cobran" (precio), "gracias". Con "se me va la luz cuando prendo el microondas", "hoy en la tarde" y un teléfono se anotan como antes.
+- [ ] Del sitio: "is there a paid plan" y "¿hay que pagar para eso?" (no hay planes de pago); "¿cómo hago para que mi soda salga más arriba?", "¿las reseñas ayudan?", "does adding photos help"; "no quiero que mi teléfono salga", "¿y el correo?", "¿y mi dirección?"; "publiqué una solicitud en la categoría que no era" y "¿y las propuestas que ya me llegaron?"; "retiré mi postulación", "¿la empresa se da cuenta?", "¿puedo volver a aplicar?"; "can I delete my review". Ninguna termina en una lista de negocios.
+- [ ] "Guardería para mi perro" va a cuido de mascotas y "guardería para mi hijo" a kínder; "fotógrafo para la boda" va a fotografía de eventos. "Ya lo compré", con una lista en pantalla, no contesta "con mucho gusto". "¿Cuánto sale solo revisarla?" habla de la visita.
+
 ## Asistente: alguien ya herido, lo respirado y precios del trabajo dicho (2026-12-25, ronda 50, sin variables; `docs/asistente/rondas.md`)
 
 - [ ] "Mi papá tocó la refri, está en el suelo y no reacciona": una sola respuesta que empieza con "Llame ya al 9-1-1", sin lista. Después, "en Guápiles", "¿lo muevo?" y "¿qué hago?" tampoco muestran lista. "¿Quién arregla la instalación?" sí.
