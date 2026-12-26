@@ -5346,3 +5346,17 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Busco pintor en Heredia" y luego "¿ese trabaja domingos?": dice de quién habla y que no lo sabe.
 - [ ] "Ocupo fumigar" y luego "tengo un bebé": fuera hasta que seque, y ventilar.
 - [ ] "Oculté mi perfil", "¿y mis reseñas?", "¿cómo lo activo?", "¿y los chats?": cuatro respuestas distintas.
+
+## Asistente: corriente cortada, sumas y textos para copiar (2026-12-26, ronda 56, `docs/asistente/rondas.md`)
+
+- [ ] "Mi hermano se quedó pegado a la extensión", "ya bajé el breaker", "no se mueve": 9-1-1 y ver si respira, sin repetir la distancia.
+- [ ] "Se cayó un cable de la calle y le dio a un señor", "ya no echa chispas", "¿lo puedo tocar?": que no, y 9-1-1.
+- [ ] "Mi hija se quemó la mano con agua caliente", "¿dónde la llevo en Grecia?": 9-1-1, EBAIS u hospital; nunca odontólogos.
+- [ ] "Cotización", cuatro renglones con monto, "menos 10%", "me dio 100 mil", "cuánto falta": la operación completa y bien sumada.
+- [ ] "Pintura 200 mil", "no, mejor 180 mil", "cuánto es": dice que no lo puede sumar con seguridad.
+- [ ] "Son 4 cuartos a 25 mil cada uno pero uno me lo dejan gratis", "cuánto sería": ₡75.000.
+- [ ] "Hacer un currículum", contar el oficio y los años, "escríbame el resumen": un texto para copiar, solo con lo dicho.
+- [ ] "Ayúdeme con una carta", "para pedirle al casero que me baje el alquiler": un modelo de carta, no de empleo.
+- [ ] "Someone on WhatsApp asked for my code to give me the job", "is it legit?": no contestar ni pagar.
+- [ ] Una solicitud publicada y "¿le puedo poner fotos?": que no se le agregan, y qué hacer.
+- [ ] "Need a dog sitter for 2 labs", "how much per night": no da el precio de un perro pequeño.

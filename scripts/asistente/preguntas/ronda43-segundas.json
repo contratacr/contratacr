@@ -1,7 +1,7 @@
 {"nota":"Round 43: 24 more conversations, written after the first corrections with what was expected, and answered once: 15 of 24 (7 of 24 before the round). Then they were used to correct, so they no longer measure anything.","charlas":[
 {"l":"es","g":"a","t":["hice una solicitud de jardinero hace tres dias y no me escribe nadie","la puedo dar por terminada"],"e":[["tab=sent_projects"],["Cerrar solicitud"]]},
 {"l":"es","g":"a","t":["tengo una solicitud publicada y ya no me sirve","y si despues la ocupo"],"e":[["Cerrar solicitud"],["volver a publicar"]]},
-{"l":"es","g":"a","t":["nadie ha respondido mi solicitud","le falto poner unas fotos"],"e":[["tab=sent_projects"],["Editar"]]},
+{"l":"es","g":"a","t":["nadie ha respondido mi solicitud","le falto poner unas fotos"],"e":[["tab=sent_projects"],["no se le pueden agregar"]]},
 {"l":"en","g":"a","t":["nobody answered the request i made","how do i take it down"],"e":[["tab=sent_projects"],["Close request"]]},
 {"l":"es","g":"b","t":["me sale que la contraseña esta mala","me registre con google"],"e":[["olvide-contrasena"],["Google"]]},
 {"l":"es","g":"b","t":["quiero borrar mi perfil de aqui","y pierdo mis conversaciones?"],"e":[["tab=cuenta"],["mensajes"]]},
