@@ -10,6 +10,7 @@ import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {decodeDeliveryPhotoBase64} from '@/lib/pro/delivery-photo-base64';
 import {canonicalTeamTaskFileName,teamTaskDiscussionMutationSchema,teamTaskFileManageSchema,teamTaskFileSchema,TEAM_TASK_FILE_MAX_BYTES} from '@/lib/pro/team-task-discussion';
+import {verifyStoredObject} from '@/lib/pro/storage-verify';
 import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 const bucketName='pro-team-task-files',headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'"};
@@ -89,15 +90,12 @@ export async function POST(req:Request){
   const extension=canonical.mimeType==='application/pdf'?'.pdf':'.jpg';
   if(reservation.objectPath.split('/')[1]!==input.fileId+extension||file.id!==input.fileId||file.taskId!==input.taskId||file.actorId!==a.user.id||file.name!==name||file.mimeType!==canonical.mimeType||file.sha256!==sha256||file.sizeBytes!==canonical.bytes.length)return fail(503,'No se pudo comprobar la reserva.');
   const bucket=fileBucket(a.db, bucketName),uploaded=await bucket.upload(reservation.objectPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
-  // A twin request with the same file id loses the upload race while the winner is still writing the object. Storage
-  // does not always answer 409 for that race (CI run 46251486366: the twin got a 503 within 190 ms), so ANY upload
-  // error waits for the object instead of failing an exact retry; the sha256 check below still refuses other bytes,
-  // and a real storage failure leaves no object, so it still ends in 503 after the wait (about 5 s).
-  let stored=await bucket.download(reservation.objectPath);
-  for(let attempt=0;attempt<16&&uploaded.error&&(stored.error||!stored.data||stored.data.size!==canonical.bytes.length);attempt++){await new Promise(resolve=>setTimeout(resolve,attempt<4?250:400));stored=await bucket.download(reservation.objectPath);}
-  if(uploaded.error&&(stored.error||!stored.data))return fail(503,'No se pudo completar la subida. Reintente el mismo archivo.');
-  if(stored.error||!stored.data||stored.data.size!==canonical.bytes.length)return fail(503,'No se pudo comprobar la subida.');
-  if(digest(new Uint8Array(await stored.data.arrayBuffer()))!==sha256)return fail(503,'El archivo almacenado no coincide.');
+  // A twin request with the same file id races with this one, and the upload answer does not decide it: Storage may answer 409, a
+  // 503 (CI run 46251486366) or 200 to both, replacing the version of the first (storage-verify.ts). After an upload error the
+  // wait is longer, because the winner may still be writing. A real storage failure leaves no object and still ends in 503.
+  const stored=await verifyStoredObject(bucket,reservation.objectPath,canonical.bytes.length,sha256,uploaded.error?9:4);
+  if(stored==='missing')return fail(503,uploaded.error?'No se pudo completar la subida. Reintente el mismo archivo.':'No se pudo comprobar la subida.');
+  if(stored==='mismatch')return fail(503,'El archivo almacenado no coincide.');
   const ready=await a.db.rpc('pro_team_task_file_ready',{p_actor:a.user.id,p_grant:input.grantId,p_task:input.taskId,p_file:input.fileId,p_sha256:sha256});if(ready.error)return dbError(ready.error);
   return Response.json(ready.data,{headers});
  }catch{return fail(503,'No se pudo comprobar el guardado. Reintente la misma operación.');}
