@@ -32,12 +32,13 @@ El hecho (una postulación, un reporte) se guarda en Supabase. Con el grupo ence
 2. `NOTICES_FROM_SITE=1` y desplegar. Sigue avisando la base.
 3. `update notice_sites set live=true where grp='postulaciones'`. Probar, y después `grp='equipo'`.
 
-**El orden importa:** con `live` en `true` y la variable en 0, los avisos esperan anotados hasta que se despliegue.
+**El orden importa:** con `live` en `true` y la variable sin poner, los avisos esperan anotados hasta que se despliegue con un valor. En `0`, los da la tarea del minuto.
 
 ## 5. Regresar
 
+- **Con la variable:** `NOTICES_FROM_SITE=0`. Nada se avisa en el acto; lo anotado, y lo que se anote con un grupo en `live`, sale con la tarea del minuto.
 - **De inmediato, sin desplegar:** `update notice_sites set live=false`. Lo siguiente lo avisa la base; lo anotado lo termina el sitio.
-- **Del todo:** esperar `select count(*) from notice_dues` en 0, `NOTICES_FROM_SITE=0`, desplegar y `docs/infra/rollback/857_notices_from_the_site.sql`, que se niega si queda algo por avisar.
+- **Del todo:** esperar `select count(*) from notice_dues` en 0, quitar la variable `NOTICES_FROM_SITE` (en `0` la tarea del minuto sigue atendiendo lo anotado), desplegar y `docs/infra/rollback/857_notices_from_the_site.sql`, que se niega si queda algo por avisar.
 
 ## 6. Consumo
 

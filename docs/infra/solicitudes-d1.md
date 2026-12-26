@@ -107,7 +107,7 @@ Siguen por el camino de hoy: publicar, editar, cancelar, reabrir y eliminar la s
 | Quien envía o elige espera a Supabase | Si no contesta, queda guardado en D1 y llega solo |
 | Los demás se enteran solo cuando Supabase lo tiene | Lo que falta contar queda en `proposal_tells`, en la misma transacción. Lo cuenta la misma llamada o la tarea de cada minuto, una vez |
 | La cola es por solicitud, no por persona | Elegir, cancelar, reabrir o eliminar espera antes las propuestas que estén en camino. Si no llegan: 503 y no cambia nada |
-| Sanciones (261) | Corren en Supabase, como siempre: lo que rechazan no se elige. Con `sanciones-d1.md` encendido, además, D1 no acepta nada de una cuenta o solicitud con una sanción |
+| Restricciones y sanciones (261) | La ruta lo mira antes de enviar o corregir, con cualquier interruptor, y Supabase otra vez al guardar (859). Lo que rechazan tampoco se elige. Con `sanciones-d1.md` encendido, además, D1 no acepta nada de una cuenta o solicitud con una sanción |
 
 `apply_projects` solo acepta una elección. Ningún otro cambio de una solicitud entra por ahí, aunque D1 lo diga.
 
@@ -125,7 +125,7 @@ Siguen por el camino de hoy: publicar, editar, cancelar, reabrir y eliminar la s
 
 1. Antes: `REQUESTS_D1_SYNC=1`, comparada; la 837 y la 843 aplicadas; y un secreto de tareas (`PUSH_WORKER_SECRET` o `CRON_SECRET`) en el Worker.
 2. Desplegar este código, con la variable sin poner.
-3. Supabase: `855_requests_from_d1.sql`. D1 `datos`: `0041_requests_first.sql`. Todavía decide Supabase.
+3. Supabase: `855_requests_from_d1.sql` y `859_same_rule_for_answers.sql`. D1 `datos`: `0041_requests_first.sql`. Todavía decide Supabase.
 4. `REQUESTS_D1_WRITE=1` y desplegar. En uno o dos minutos la tarea del minuto pone `leads` en `1` (`select v from copy_state where area='solicitudes' and k='leads'`), si la copia está completa y al día. No se cambia a mano.
 5. Enviar, corregir y elegir con dos cuentas (`docs/testing-notes.md`), y comparar: `0 differences`.
 
@@ -133,10 +133,10 @@ Siguen por el camino de hoy: publicar, editar, cancelar, reabrir y eliminar la s
 
 - **Al momento, sin desplegar:** `update copy_state set v='apagada' where area='solicitudes' and k='schema'` en D1. Decide y contesta Supabase, y lo que esperaba sigue llegando. Vuelve con `v='1'`.
 - **Con despliegue:** `REQUESTS_D1_WRITE=0`; `leads` vuelve a `0` cuando no queda nada en espera. Dejar `REQUESTS_D1_SYNC=1` y `REQUESTS_D1_READ` como estaban hasta que `select count(*) from pending_writes where area='solicitudes'` y `select count(*) from proposal_tells` den 0.
-- **Quitar el SQL:** después de eso, la reversa de la 855, antes que la de la 837.
+- **Quitar el SQL:** después de eso, la reversa de la 859 y la de la 855, antes que la de la 837.
 
 ### Pruebas
 
-`node --test tests/direct-chat/propuestas-primero-d1.test.mjs`: 27, con las rutas y el SQL reales. Apagado, copiando y encendido dan las mismas respuestas, filas, avisos, correos y auditoría. Otra cuenta no lee, no elige y no cambia, tampoco mientras espera.
+`node --test tests/direct-chat/propuestas-primero-d1.test.mjs`: 30, con las rutas y el SQL reales. Apagado, copiando y encendido dan las mismas respuestas, filas, avisos, correos y auditoría. Otra cuenta no lee, no elige y no cambia, tampoco mientras espera.
 
-**Sin comprobar:** la 855 en el Postgres alojado, la D1 real y sus tiempos, navegadores y teléfonos.
+**Sin comprobar:** la 855 y la 859 en el Postgres alojado, la D1 real y sus tiempos, navegadores y teléfonos.

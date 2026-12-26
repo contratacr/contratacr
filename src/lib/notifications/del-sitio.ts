@@ -8,7 +8,7 @@ import { avisar, type AvisoConLlave } from "./avisar";
 type Nota = { id: string; user_id: string; about: string | null; kind: string; data: Record<string, unknown> };
 type Texto = Omit<AvisoConLlave, "llave" | "user_id" | "id">;
 
-/** Off, nobody asks for notes. The switch that decides who tells is in the database, not here. */
+/** Off, nobody asks for notes at once; with 0, the job of the minute still tells what is noted. The switch that decides who tells is in the database, not here. */
 export const avisosDelSitio = () => process.env.NOTICES_FROM_SITE === "1";
 
 const ESTADO: Record<string, string> = { submitted: "volvió a Recibida", reviewing: "está en revisión", shortlisted: "fue preseleccionada", rejected: "fue descartada", hired: "fue aceptada para el puesto" };

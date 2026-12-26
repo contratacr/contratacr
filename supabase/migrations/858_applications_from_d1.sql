@@ -1,7 +1,7 @@
 -- 858 (2026-12-26): what D1 needs to repeat here the applications to a job that it saved first (docs/infra/escrituras-d1.md, empleos-d1.md section 11).
--- Needs 268, 775, 828, 837 and 843.
+-- Needs 261, 268, 775, 828, 837 and 843.
 --  apply_job_applications, for area_apply: the application of one person to one job. Everything is decided here again, with the job locked: it is published,
---  was within its last day when the person applied, and is not of the same person. Whoever already has one keeps it as it is, and D1 takes it from the answer.
+--  was within its last day when the person applied, and is not of the same person, whose account has no temporary restriction (261). Whoever already has one keeps it as it is, and D1 takes it from the answer.
 --  D1 never has a résumé or a letter: it names them, and their content is read here, only from the documents of the same person, or from the files that they
 --  uploaded for this application. Without its document it is refused, and leaves D1. The draft goes with it, in the same step. It never changes nor deletes
 --  an application.
@@ -19,6 +19,7 @@ begin
  select id into x from public.job_applications where job_id=job and applicant_id=who;
  if x is not null then return jsonb_build_array(x)::text;end if;
  select coalesce(p.profile_id,e.profile_id) into owner from (select 1) o left join public.professionals p on p.id=j.employer_id left join public.employer_profiles e on e.id=j.employer_profile_id;
+ if exists(select 1 from public.moderation_restrictions s where s.user_id=who and s.expires_at>clock_timestamp()) then raise exception 'Refused' using errcode='23514';end if;
  if p_row is null or j.id is null or j.status<>'published' or owner is null or owner=who or at>clock_timestamp()+interval '5 minutes'
   or j.application_deadline<(at at time zone 'America/Costa_Rica')::date then raise exception 'Refused' using errcode='23514';end if;
  folder:=who||'/postulaciones/'||mine||'/';

@@ -2,7 +2,10 @@
 // The notices that triggers gave, given by the site (docs/infra/avisos-del-sitio.md): the triggers of 257, 660 and 775 and 847 and 857 as shipped, the route
 // of the applications and the job of the minute, on an in-memory Postgres. Never a hosted database.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test, { after, before, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { ADMIN, ANA, CLARA, EVA, LUIS, NADIE, OTTO, P_EVA, admin, app, asked, base, call, many, migration, more, pg, rebuild, start, uid } from "./_empleos.mjs";
@@ -92,6 +95,14 @@ test("going back without a deployment: what happens from then on is given by the
   await live("equipo"); await admin(`select notify_admin_attention('report:${uid(301)}','x','/x')`); assert.deepEqual(await dues(), []); await admin("select notify_admin_attention('k','x','/x');select notify_admin_attention('k','x','/x')"); assert.equal((await dues()).length, 1); await admin(`insert into notifications(user_id,type,title,message,data) values('${ADMIN}','admin_attention','x','x','{"admin_event_key":"k"}')`); await due(); await minute(); assert.deepEqual(await dues(), []); assert.equal(await count("notifications where data->>'admin_event_key'='k'"), 1);
 });
 
+test("the variable in 0: the minute goes on with what is noted; never set, nobody asks", async () => {
+  await live("postulaciones"); await admin(`update job_applications set status='hired' where id='${uid(201)}'`); await due(); for (const never of [undefined, ""]) { if (never === undefined) delete process.env[SITE]; else process.env[SITE] = never; asked.length = 0; assert.equal(await minute(), "off"); assert.deepEqual(asked, []); }
+  process.env[SITE] = "0"; assert.equal(await minute(), "done"); assert.equal(await count("notifications"), 1); assert.deepEqual(await dues(), []); assert.equal(await minute(), "empty");
+  // The deployment says which of the three it is.
+  const dir = mkdtempSync(join(tmpdir(), "avisos-")), says = (v) => { const f = join(dir, "w.json"); writeFileSync(f, '{"d1_databases": [], "vars": {}}'); execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, DATA_D1_DATABASE_ID: uid(5).replace("00000005", "abcdef01"), ...(v !== undefined && { [SITE]: v }) } }); return /"NOTICES_FROM_SITE": "(.*?)"/.exec(readFileSync(f, "utf8"))[1]; };
+  assert.deepEqual([undefined, "", "0", "1"].map(says), ["", "", "0", "1"]); rmSync(dir, { recursive: true });
+});
+
 test("nobody else reads or takes what is to be told, and the fact is not saved without its note", async () => {
   await live("postulaciones"); await admin(`update job_applications set status='hired' where id='${uid(201)}'`);
   for (const role of ["anon", "authenticated"]) for (const q of ["select * from notice_dues", "select * from notice_sites", "select notice_dues_take()", "select notices_from_site('equipo')", "delete from notice_dues"]) { await pg.exec(`reset role;set role ${role}`); await assert.rejects(many(q), /permission denied/, `${role} ${q}`); } await pg.exec("reset role;set role service_role");
@@ -105,7 +116,7 @@ test("the minute asks only when there is something", async () => {
   const quiet = async (queues) => (await many("select cron_pending('{}',false,false,$1::text[]) j", [queues]))[0].j; assert.deepEqual(await quiet(["notices"]), { notices: false }); await live("postulaciones"); await admin(`update job_applications set status='hired' where id='${uid(201)}'`); assert.deepEqual(await quiet(["notices"]), { notices: false }, "the site has twenty seconds first"); await due(); assert.deepEqual(await quiet(["notices", "email"].slice(0, 1)), { notices: true }); await assert.rejects(quiet(["x"]));
   // The question of the minute carries it only with the variable.
   const queues = []; const { fetch } = globalThis, envQ = { CRON_ONE_QUESTION: "1", SUPABASE_SERVICE_ROLE_KEY: "k", NEXT_PUBLIC_SUPABASE_URL: "https://demo.supabase.co", DATOS_D1: globalThis.__d1 }; globalThis.__d1.sql.exec("update cron_state set v='all' where k='scope'"); globalThis.fetch = async (_u, o) => { const b = JSON.parse(o.body); queues.push(b.p_queues); return Response.json(await quiet(b.p_queues.filter((q) => q === "notices"))); };
-  const ask = async (env) => { let r; for (let i = 0; i < 3 && !r; i++) r = await app.askMinute(env, false); return r; }; assert.equal("notices" in (await ask(envQ)), false); assert.equal((await ask({ ...envQ, [SITE]: "1" })).notices, false); await admin("delete from notice_dues"); assert.equal((await ask({ ...envQ, [SITE]: "1" })).notices, true); globalThis.fetch = fetch; assert.deepEqual([...new Set(queues.map(String))], ["", "notices"]);
+  const ask = async (env) => { let r; for (let i = 0; i < 3 && !r; i++) r = await app.askMinute(env, false); return r; }; assert.equal("notices" in (await ask(envQ)), false); assert.equal((await ask({ ...envQ, [SITE]: "1" })).notices, false); await admin("delete from notice_dues"); assert.equal((await ask({ ...envQ, [SITE]: "1" })).notices, true); assert.equal((await ask({ ...envQ, [SITE]: "0" })).notices, true); assert.equal("notices" in (await ask({ ...envQ, [SITE]: "" })), false); globalThis.fetch = fetch; assert.deepEqual([...new Set(queues.map(String))], ["", "notices"]);
   assert.equal(await minute(), "off"); process.env[SITE] = "1"; asked.length = 0; assert.equal(await minute(true), "empty"); assert.deepEqual(asked, []); await assert.rejects(app.runSiteNotices(async () => new Response("", { status: 500 }), process.env, {})); delete process.env.PUSH_WORKER_SECRET; await assert.rejects(minute(), /not_configured/);
   const w = readFileSync("cloudflare-worker.js", "utf8"); assert.match(w, /runSiteNotices\(handler\.fetch, env, ctx, quiet\?\.notices\)/); assert.match(w, /noticed === "done" \|\| digest/); assert.match(w, /noticed === "done" \? undefined : quiet\?\.areas/); assert.match(readFileSync("scripts/cloudflare/data-d1-binding.mjs", "utf8"), /NOTICES_FROM_SITE/); assert.match(readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8"), /NOTICES_FROM_SITE: \$\{\{ vars\.NOTICES_FROM_SITE \}\}/);
 });

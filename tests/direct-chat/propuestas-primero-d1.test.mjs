@@ -1,6 +1,6 @@
 // Run: node --test tests/direct-chat/propuestas-primero-d1.test.mjs
 // D1 saves a proposal first and Supabase right after (docs/infra/solicitudes-d1.md, section 12): the real routes over the tables as their migrations make
-// them, 808, 809, 826, 837 and 855 on an in-memory Postgres, and the real D1 tables on SQLite. Never a hosted database.
+// them, 808, 809, 826, 837, 855 and 859 on an in-memory Postgres, and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { beforeEach } from "node:test";
@@ -24,11 +24,32 @@ test("the same answers, rows, cards, notices and audit off, copying and with D1 
   assert.deepEqual(all.copy, all.off); assert.deepEqual(all.first, all.off);
 });
 
-test("sending asks Supabase twice instead of six times", async () => {
+test("sending asks Supabase three times instead of seven", async () => {
   const count = async (write) => { await start(); await on({ write }); const n = async (x) => { s.asked.length = 0; assert.equal((await send(BETO, OPEN, x)).status, 200); return s.asked.filter((a) => a.startsWith("admin:") || !a.includes(":")); }; return [await n({}), await n({ price: 6000 })]; };
   // The last question of each is the one of the invented chat above.
-  assert.deepEqual(await count(false), [["admin:professionals", "admin:projects", "admin:proposals", "admin:insert:proposals", "area_sync_changes", "admin:projects", "admin:proposals"], ["admin:professionals", "admin:projects", "admin:proposals", "admin:update:proposals", "area_sync_changes", "admin:projects", "admin:proposals"]]);
-  assert.deepEqual(await count(true), Array(2).fill(["admin:professionals", "area_apply", "admin:proposals"]));
+  assert.deepEqual(await count(false), [["admin:moderation_restrictions", "admin:professionals", "admin:projects", "admin:proposals", "admin:insert:proposals", "area_sync_changes", "admin:projects", "admin:proposals"], ["admin:moderation_restrictions", "admin:professionals", "admin:projects", "admin:proposals", "admin:update:proposals", "area_sync_changes", "admin:projects", "admin:proposals"]]);
+  assert.deepEqual(await count(true), Array(2).fill(["admin:moderation_restrictions", "admin:professionals", "area_apply", "admin:proposals"]));
+});
+
+const restrict = (id, until = "now()+interval '1 day'") => sql(`insert into moderation_restrictions values('${id}','x',${until},now(),'${uid(9)}') on conflict(user_id) do update set expires_at=excluded.expires_at`);
+test("a restricted account neither sends nor corrects, off and with D1 first, and can again when it ends; the rest goes on", async () => {
+  for (const write of [null, false, true]) {
+    await start(); if (write !== null) await on({ write }); const { proposalId } = await send(BETO); await restrict(BETO); await restrict(CARLA); const was = await rows();
+    for (const [who, x] of [[BETO, { price: 1 }], [CARLA, {}]]) { const r = await send(who, OPEN, x); assert.equal(r.status, 403); assert.match(r.error, /^Su cuenta tiene una restricción temporal/); }
+    assert.deepEqual(await rows(), was); assert.equal(globalThis.__cards.length, 1); if (write) assert.deepEqual(tells(), []);
+    // Being chosen is of the client, and the one that ended no longer counts.
+    await restrict(CARLA, "now()-interval '1 second'"); assert.equal((await send(CARLA)).status, 200); assert.equal((await choose(ANA, proposalId)).status, 200); assert.deepEqual((await rows()).map((r) => r.status), ["accepted", "declined"]);
+  }
+  // It cannot be known: nothing is saved.
+  await start(); const { from } = globalThis.__db; globalThis.__db.from = (t) => (t === "moderation_restrictions" ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { message: "down" } }) }) }) } : from(t)); assert.equal((await send(BETO)).status, 503); assert.equal((await rows()).length, 0);
+});
+
+test("restricted between the look and the saving: the database says it too, with the same words", async () => {
+  // The look of the site is made before the restriction.
+  const blind = () => { const { from } = globalThis.__db; globalThis.__db.from = (t) => (t === "moderation_restrictions" ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) } : from(t)); };
+  for (const write of [null, true]) for (const before of [true, false]) {
+    await start(); if (write) await on(); if (before) await send(BETO); const was = await rows(); await restrict(BETO); blind(); const r = await send(BETO, OPEN, { price: 1 }); assert.equal(r.status, 403, `${write} ${before}`); assert.match(r.error, /restricción temporal/); assert.deepEqual(await rows(), was); if (write) { assert.deepEqual(tells(), []); assert.deepEqual(inD1().map((p) => p.price), was.map((p) => p.price)); }
+  }
 });
 
 test("off, D1 is not touched", async () => {
@@ -154,6 +175,11 @@ test("Supabase decides by itself what it takes: 855, only for the service, once 
   assert.equal(await apply(OPEN, P_CARLA, row({ professional_id: P_CARLA })), false, "the identifier of another one"); assert.equal(await apply(OPEN, P_BETO, null), true); assert.equal((await rows()).length, 1);
   const who = await many("select grantee from information_schema.role_routine_grants where routine_name in('apply_proposals','apply_projects')"); assert.ok(!who.some((r) => ["PUBLIC", "anon", "authenticated"].includes(r.grantee)));
   const there = async () => (await many("select count(*)::int n from pg_proc where proname in('apply_proposals','apply_projects')"))[0].n; for (let i = 0; i < 2; i++) { await sql(read("docs/infra/rollback/855_requests_from_d1.sql")); assert.equal(await there(), 0); } await sql(migration("855")); assert.equal(await there(), 2);
+});
+
+test("undoing 859 leaves 855 as it was", async () => {
+  const body = async () => (await many("select prosrc from pg_proc where proname='apply_proposals'"))[0].prosrc, mine = await body();
+  await s.pg.exec("reset role"); await s.pg.exec(read("docs/infra/rollback/859_same_rule_for_answers.sql")); const left = await body(); assert.notEqual(left, mine); assert.equal(migration("855").includes(left), true); assert.equal((await many("select count(*)::int n from pg_trigger where tgname like 'moderation_%'"))[0].n, 0); assert.equal((await many("select count(*)::int n from pg_proc where proname='enforce_answer_write'"))[0].n, 0);
 });
 
 test("without 855, or without 0041, Supabase goes on saving", async () => {

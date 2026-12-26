@@ -1,4 +1,4 @@
--- Undo 857 (docs/infra/avisos-del-sitio.md). First `live` false in both groups, wait until notice_dues is empty, and NOTICES_FROM_SITE in 0 and deployed:
+-- Undo 857 (docs/infra/avisos-del-sitio.md). First `live` false in both groups, wait until notice_dues is empty, and NOTICES_FROM_SITE removed and deployed:
 -- what is still to be told would be lost, so it refuses while there is any. Before that of 847.
 begin;
 set local lock_timeout='5s';

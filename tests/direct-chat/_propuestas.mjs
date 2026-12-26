@@ -1,4 +1,4 @@
-// The routes of the requests and their proposals over the tables as their migrations make them (808, 809, 826, 837 and 855 on an in-memory Postgres) and the
+// The routes of the requests and their proposals over the tables as their migrations make them (808, 809, 826, 837, 855 and 859 on an in-memory Postgres) and the
 // real D1 tables on SQLite; not a test. Never a hosted database.
 import assert from "node:assert/strict";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -48,7 +48,8 @@ export const base = await (async () => {
     take("100", /alter table public\.(?:projects|proposals)[\s\S]*?;/g), take("190", /alter table public\.proposals[\s\S]*?;/), take("207", /alter table public\.projects[\s\S]*?;/), take("221", /alter table public\.projects[\s\S]*?;/), take("650", /alter table public\.(?:projects|proposals)\n[\s\S]*?;/g, /do \$\$ begin\s+if not exists[^;]*proposals_start_when_check[\s\S]*?end \$\$;/)].join("\n"));
   await pg.exec(migration("808")); await shape("resenas"); await pg.exec(migration("809")); await pg.exec(migration("832").match(/create[\s\S]*?;/) ? "create table if not exists whatsapp_contact_followups(id uuid primary key,professional_id uuid,client_id uuid,anonymous_token_hash text,professional_name text,service_name text,contact_method text,status text,contacted_at timestamptz,follow_up_at timestamptz,responded_at timestamptz,created_at timestamptz,updated_at timestamptz);" : "");
   await pg.exec(migration("826")); await pg.exec(migration("837")); await pg.exec("grant all on all tables in schema public to service_role;");
-  const before = await pg.dumpDataDir("none"); await pg.exec(migration("855")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
+  await pg.exec(`create table job_applications(applicant_id uuid);${migration("261").match(/create table public\.moderation_restrictions \([\s\S]*?\n\);/)[0]}grant select on moderation_restrictions to service_role`);
+  const before = await pg.dumpDataDir("none"); await pg.exec(migration("855")); await pg.exec(migration("859")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
 
 export const s = globalThis.__s = { pg: null, asked: [], down: false, slow: null }, { state, set, pending, age } = queue("solicitudes");

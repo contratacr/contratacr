@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { RESTRINGIDA, restriccion } from "@/lib/moderation/restriccion";
 import { scanUpload } from "@/lib/moderation/files";
 import { quedaPorCompletar } from "@/lib/cv/por-completar";
 import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
@@ -177,6 +178,8 @@ export async function POST(req: Request) {
   if (!UUID.test(jobId)) return json({ error: en ? "Job not found." : "Empleo no encontrado." }, 404);
 
   const db = createAdminClient();
+  const negada = await restriccion(db, user.id);
+  if (negada) return json({ error: en ? negada.en : negada.es }, negada.status);
   let respuestasCrudas: unknown = [];
   try { respuestasCrudas = JSON.parse(String(form.get("answers") ?? "[]")); } catch { /* se valida abajo */ }
   // Con JOBS_D1_WRITE, el empleo como lo tiene D1 (docs/infra/empleos-d1.md, sección 11). Si no está claro, decide la base, como siempre.
@@ -266,6 +269,7 @@ export async function POST(req: Request) {
   if (insertError) {
     await limpiar();
     if (insertError.code === "23505") return json({ error: en ? "You already applied to this job." : "Usted ya se postuló a este empleo." }, 409);
+    if (insertError.code === "42501") return json({ error: en ? RESTRINGIDA.en : RESTRINGIDA.es }, RESTRINGIDA.status);
     console.error("[jobs/applications] insert failed", insertError.code, insertError.message);
     return json({ error: en ? "We could not send your application. Try again." : "No pudimos enviar su postulación. Inténtelo nuevamente." }, 500);
   }

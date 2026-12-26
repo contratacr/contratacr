@@ -7,6 +7,7 @@ import { respuestaDeFallo } from "@/lib/api-failure";
 import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { auditUserAction } from "@/lib/audit/user-action";
+import { RESTRINGIDA, restriccion } from "@/lib/moderation/restriccion";
 import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { loadProjectExtras } from "@/lib/projects/proposals-server";
 import { sendKey } from "@/lib/direct-chat/envio";
@@ -32,6 +33,7 @@ type Row = Record<string, unknown>;
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const sinCuentaProfesional = (req: NextRequest) => NextResponse.json({ error: mensajeDeError(req, { es: "Necesita una cuenta profesional para enviar propuestas.", en: "You need a professional account to send proposals." }) }, { status: 403 });
+const conRestriccion = (req: NextRequest, r: typeof RESTRINGIDA) => NextResponse.json({ error: mensajeDeError(req, r) }, { status: r.status });
 const enCamino = (req: NextRequest) => NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar en este momento. Inténtelo de nuevo.", en: "It could not be saved right now. Please try again." }) }, { status: 503 });
 const asInt = (value: unknown) => {
   const n = typeof value === "number" ? value : typeof value === "string" ? Number(value.replace(/[^\d]/g, "")) : NaN;
@@ -78,9 +80,13 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Entre con su cuenta profesional para enviar una propuesta.", en: "Sign in with your professional account to send a proposal." }) }, { status: 401 });
 
   const admin = createAdminClient();
-  const { data: proData } = await admin.from("professionals").select("id, profile_id, is_banned, business_name, profiles(full_name, email)").eq("profile_id", user.id).maybeSingle();
+  const [{ data: proData }, negada] = await Promise.all([
+    admin.from("professionals").select("id, profile_id, is_banned, business_name, profiles(full_name, email)").eq("profile_id", user.id).maybeSingle(),
+    restriccion(admin, user.id),
+  ]);
   const pro = proData as { id: string; profile_id: string; is_banned?: boolean | null; business_name?: string | null; profiles?: { full_name?: string | null } | { full_name?: string | null }[] | null } | null;
   if (!pro || pro.is_banned) return sinCuentaProfesional(req);
+  if (negada) return conRestriccion(req, negada);
 
   const profile = Array.isArray(pro.profiles) ? pro.profiles[0] : pro.profiles;
   const proName = String(pro.business_name ?? "").trim() || String(profile?.full_name ?? "").trim() || "Un profesional";
@@ -117,6 +123,7 @@ export async function POST(req: NextRequest) {
   let proposalId = previous?.id ?? "";
   if (previous) {
     const { error } = await writeArea("solicitudes", () => admin.from("proposals").update(fields).eq("id", previous.id));
+    if (error?.code === "42501") return conRestriccion(req, RESTRINGIDA);
     if (error) return respuestaDeFallo(req, "projects/proposals", error);
   } else {
     const { data, error } = await writeArea("solicitudes", () => admin.from("proposals").insert({
@@ -128,6 +135,7 @@ export async function POST(req: NextRequest) {
       professional_name_snapshot: proName,
     }).select("id").single());
     if (error || !data) {
+      if (error?.code === "42501") return conRestriccion(req, RESTRINGIDA);
       // Dos toques seguidos: la otra ya entró y queda la suya.
       if (error?.code === "23505") return NextResponse.json({ error: mensajeDeError(req, { es: "Ya envió una propuesta a esta solicitud.", en: "You already sent a proposal to this request." }) }, { status: 409 });
       return respuestaDeFallo(req, "projects/proposals", error ?? "no row", { textos: { es: "No se pudo guardar la propuesta. Inténtelo de nuevo.", en: "The proposal could not be saved. Please try again." } });

@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Cuentas con restricción temporal (2026-12-26, sin interruptor; `src/lib/moderation/restriccion.ts`, SQL 859)
+
+Con una cuenta de prueba restringida por el equipo:
+
+- [ ] Enviar una propuesta, corregir una y postularse: ve el mensaje de la restricción, y lo que tenía sigue igual.
+- [ ] Puede retirar una postulación, y un cliente puede elegir una propuesta que envió antes.
+- [ ] Al quitar la restricción, o al vencer, puede otra vez.
+
 ## Postularse primero en D1 (2026-12-26, apagado; `JOBS_D1_WRITE`, `docs/infra/empleos-d1.md`, sección 11)
 
 Con quien publica (un profesional y un cliente) y dos postulantes:

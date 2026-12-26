@@ -1,5 +1,5 @@
 // Run: node --test tests/direct-chat/postular-primero-d1.test.mjs
-// Applying to a job, saved first in D1 (docs/infra/empleos-d1.md, section 11): the real routes, the tables of 150, 268, 660 and 775 with 828, 837, 857 and 858 as shipped, on
+// Applying to a job, saved first in D1 (docs/infra/empleos-d1.md, section 11): the real routes, the tables of 150, 268, 660 and 775 with 828, 837, 857, 858 and 859 as shipped, on
 // an in-memory Postgres, and the real D1 tables on SQLite. The chat and the store of files are replaced. Never a hosted database.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,14 +16,15 @@ Object.assign(more.stubs, { "@/lib/after-response": "export const despuesDeRespo
   "@/lib/files": "export const fileBucket=()=>({upload:async(p)=>{globalThis.__files.add(p);return {error:null}},remove:async(l)=>{l.forEach((p)=>globalThis.__files.delete(p));return {}},download:async(p)=>globalThis.__files.has(p)?{data:new Blob(['%PDF']),error:null}:{data:null,error:{}}});",
   "@/lib/cv/file-validation": "export const CV_BUCKET='cv',CV_FILE_MAX=5e6,cvFileType=()=>({extension:'pdf',mime:'application/pdf'});" });
 more.source = `;export * as first from './src/lib/data-d1/first';export * as minuteOf from './src/lib/projects/propuestas-minuto';export * as notices from './src/lib/notifications/del-sitio';export * as drainRoute from './src/app/api/internal/push/drain/route';
- export * as documents from './src/app/api/cv/documento/route';export {cargarCandidato} from './src/lib/jobs/candidato-server';export {olvidarPostulaciones} from './src/lib/account-deletion/olvidar';export * as primero from './src/lib/jobs/postular-primero';`;
+ export * as documents from './src/app/api/cv/documento/route';export {cargarCandidato} from './src/lib/jobs/candidato-server';export {olvidarPostulaciones} from './src/lib/account-deletion/olvidar';export * as primero from './src/lib/jobs/postular-primero';
+ export * as applyPage from './src/app/[locale]/empleos/[id]/postular/page';export {servidorDeDocumentos as asistente,huella} from './src/lib/asistente/flujos/documentos/servidor';`;
 let on858, without;
 before(async () => {
   await rebuild(); const db = new PGlite({ loadDataDir: base.after });
   await db.exec(`alter table direct_messages add sender_id uuid,add body text;alter table direct_conversations add client_deleted_at timestamptz,add professional_deleted_at timestamptz,add updated_at timestamptz;insert into auth.users values('${uid(10)}');
    create table if not exists whatsapp_contact_followups(id uuid primary key,professional_id uuid,client_id uuid,anonymous_token_hash text,professional_name text,service_name text,contact_method text,status text,contacted_at timestamptz,follow_up_at timestamptz,responded_at timestamptz,created_at timestamptz,updated_at timestamptz);
    create unique index admin_event on notifications(user_id,(data->>'admin_event_key')) where type='admin_attention';create function notify_admin_attention(event_key text,heading text,destination text) returns void language sql as 'select';create function cron_pending(p_areas text[] default '{}',p_professionals boolean default false,p_directory boolean default false,p_queues text[] default '{}') returns jsonb language sql as 'select null::jsonb';`);
-  await db.exec(migration("268")); await db.exec(migration("837")); await db.exec(migration("857")); await db.exec("grant all on all tables in schema public to service_role"); without = await db.dumpDataDir("none"); await db.exec(migration("858")); on858 = await db.dumpDataDir("none"); await db.close();
+  await db.exec(migration("268")); await db.exec(migration("837")); await db.exec(migration("857")); await db.exec("grant all on all tables in schema public to service_role"); without = await db.dumpDataDir("none"); await db.exec(migration("858")); await db.exec("create table projects(id uuid);create table proposals(professional_id uuid,price integer,price_max integer,needs_visit boolean,start_when text,message text)"); await db.exec(migration("859")); on858 = await db.dumpDataDir("none"); await db.close();
 });
 const LETTER = "Carta Privada De Luis", NAME = "Hoja De Vida De Luis";
 const begin = async (dir = on858, files) => {
@@ -81,6 +82,21 @@ test("Supabase does not answer: it is saved, whoever publishes knows nothing yet
   // Again, from another tab: D1 has one, and nothing is written elsewhere while it cannot be known.
   assert.equal((await apply(LUIS)).status, 503); assert.equal(pending().length, 1); await minute(); assert.equal(tells().length, 1); globalThis.__cut = null; soon();
   await Promise.all([minute(), minute(), drain()]); soon(); await minute(); assert.equal(await count("job_applications", `job_id='${DE_PRO}'`), 1); assert.equal(await count("direct_messages"), 1); assert.equal(await count("notifications", `data->>'application_id'='${r.applicationId}'`), 2); assert.equal(globalThis.__mails.size, 1); assert.equal((await stored(r.applicationId)).conversation_id !== null, true); await same(); assert.deepEqual(tells(), []); assert.equal((await apply(LUIS)).status, 409); assert.equal(await minute(), "empty");
+});
+
+const restrict = (id, until) => admin(`delete from moderation_restrictions where user_id='${id}';insert into moderation_restrictions values('${id}','${until}')`), blind = () => { const { from } = globalThis.__db; globalThis.__db.from = (t) => (t === "moderation_restrictions" ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) } : from(t)); };
+test("a restricted account does not apply, off and with D1 first; it can withdraw, and apply again when it ends", async () => {
+  for (const write of [null, false, true]) {
+    const go = async () => { await begin(); if (write !== null) await lead(write); }; await go(); await restrict(LUIS, "2099-01-01"); const was = await world(), r = await apply(LUIS, upload()); assert.equal(r.status, 403); assert.match(r.error, /^Su cuenta tiene una restricción temporal/); assert.deepEqual(await world(), was); if (write) assert.deepEqual(tells(), []);
+    assert.match((await call(LUIS, "applications", "POST", { query: "?locale=en", body: body() })).error, /^Your account has/); assert.equal((await change(LUIS, uid(202), "withdrawn")).status, 200); await restrict(LUIS, "2020-01-01"); assert.equal((await apply(LUIS)).status, 200);
+    // Restricted between the look and the saving: the database says it, and no file is left.
+    await go(); await restrict(LUIS, "2099-01-01"); blind(); const late = await apply(LUIS, upload()); assert.equal(late.status, 403); assert.match(late.error, /restricción temporal/); assert.equal(globalThis.__files.size, 0); assert.equal(await count("job_applications", `job_id='${DE_PRO}'`), 0); if (write) { assert.deepEqual(tells(), []); assert.deepEqual(pending(), []); }
+  }
+  await begin(); globalThis.__cut = (n) => n === "moderation_restrictions"; assert.equal((await apply(LUIS)).status, 503); assert.equal(await count("job_applications", `job_id='${DE_PRO}'`), 0);
+});
+
+test("two minutes at once: what waits is taken by one", async () => {
+  await lead(); globalThis.__cut = (n) => n === "send_direct_message_atomic"; await apply(LUIS); soon(); await Promise.all([minute(), minute()]); assert.equal(tells()[0].tries, 1);
 });
 
 test("two at once and a repeat leave one application, one card and one notice", async () => {
@@ -145,12 +161,22 @@ test("whoever answers, closes, edits or deletes waits for what is on its way; so
   id = await waiting(); back(); assert.equal((await close()).status, 200); assert.equal((await stored(id)).status, "submitted");
   id = await waiting(); back(); assert.equal((await edit("Otro")).status, 200); assert.equal((await stored(id)).cv_snapshot.cv.nombre, NAME, "as it was when they applied"); assert.equal((await drop()).status, 200);
   id = await waiting(); back(); who(LUIS); assert.equal((await app.cargarCandidato(globalThis.__session(), LUIS)).postulaciones[DE_PRO], "submitted");
+  // The page to apply says that it was already sent, and the assistant neither changes the document.
+  const sentTo = async () => { who(LUIS); return (await app.applyPage.default({ params: Promise.resolve({ id: DE_PRO }) })).props.enviada?.id ?? null; };
+  id = await waiting(); assert.equal(await sentTo(), null); back(); assert.equal(await sentTo(), id);
+  const doc = (nombre) => ({ cv: { nombre }, carta: { texto: "" } }), change2 = () => { who(LUIS); return app.asistente.guardarDocumento({ id: CV, tipo: "cv", titulo: "T", ...doc("Otro") }, { user: { id: LUIS }, locale: "es" }); }, name = async () => (await many(`select datos->'cv'->>'nombre' n from cv_documents where id='${CV}'`))[0].n;
+  const waits = async () => { const x = await waiting(); await admin(`update cv_documents set datos='${JSON.stringify({ ...doc(NAME), asistente: app.huella(doc(NAME)) })}' where id='${CV}'`); return x; };
+  id = await waits(); assert.equal((await change2()).ok, false); assert.equal(await name(), NAME); back(); assert.deepEqual(await change2(), { ok: true }); assert.equal(await name(), "Otro"); assert.equal((await stored(id)).cv_snapshot.cv.nombre, NAME, "as it was when they applied");
   // Off and never on: nobody asks D1.
   await begin(); const { uses } = globalThis.__d1; await edit("X"); await change(EVA, uid(201), "hired"); assert.equal(globalThis.__d1.uses, uses);
 });
 
 test("an account that is deleted leaves nothing: neither what it sent, nor what others sent to its jobs, nor its files", async () => {
   for (const gone of [LUIS, EVA]) { await begin(); await lead(); globalThis.__cut = (n) => n === "area_apply"; await apply(LUIS, upload()); soon(); const again = await app.olvidarPostulaciones(globalThis.__db, gone); assert.deepEqual(pending(), []); assert.ok(!copy("job_applications").some((a) => a.job_id === DE_PRO)); globalThis.__cut = null; await admin(`delete from auth.users where id='${gone}'`); await again(); soon(); await minute(); assert.deepEqual(tells(), []); assert.equal(globalThis.__files.size, 0); assert.equal(await count("job_applications", `job_id='${DE_PRO}'`), 0); }
+  // Tried several times already: it leaves in the next minute all the same, and that of others keeps its turn.
+  for (const [gone, left] of [[LUIS, 0], [EVA, 1]]) { await begin(); await lead(); globalThis.__cut = (n) => n === "area_apply"; await apply(LUIS, upload()); await apply(LUIS, { ...upload(), jobId: DE_CLIENTE }); globalThis.__d1.sql.exec("update application_tells set next=9e15,tries=5"); const again = await app.olvidarPostulaciones(globalThis.__db, gone); globalThis.__cut = null; await admin(`delete from auth.users where id='${gone}'`); await again(); await minute(); assert.equal(tells().length, left); assert.equal(globalThis.__files.size, left); }
+  // And the deletion of an account passes here, before and after.
+  assert.match(read("src/lib/account-deletion/process.ts"), /const otraVez = [^\n]*await olvidarPostulaciones\(db, request\.user_id\)[^\n]*\n[\s\S]*finalize_account_deletion[\s\S]*for \(const olvidar of otraVez\) await olvidar\(\)/);
 });
 
 test("going back: at once from D1, or with the variable; what was waiting arrives, and nothing is lost", async () => {
@@ -162,7 +188,7 @@ test("going back: at once from D1, or with the variable; what was waiting arrive
 });
 
 test("the queries of applying, and the deployment carries the variable", async () => {
-  const cost = async (first) => { await begin(); await lead(first); await apply(LUIS); return asked.filter((a) => !a.startsWith("session")).concat(asked.filter((a) => a === "session cv_documents")).length; }; const [a, b] = [await cost(false), await cost(true)]; assert.deepEqual([a, b], [13, 9]); assert.ok(b < a);
+  const cost = async (first) => { await begin(); await lead(first); await apply(LUIS); return asked.filter((a) => !a.startsWith("session")).concat(asked.filter((a) => a === "session cv_documents")).length; }; const [a, b] = [await cost(false), await cost(true)]; assert.deepEqual([a, b], [14, 10]); assert.ok(b < a);
   assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /JOBS_D1_WRITE: \$\{\{ vars\.JOBS_D1_WRITE \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"JOBS_D1_WRITE"/); const w = read("cloudflare-worker.js"); assert.match(w, /runApplicationTells\(handler\.fetch, env, ctx\)/); assert.equal(w.match(/applied === "done"/g).length, 2);
   assert.equal((await app.drainRoute.POST(new Request("https://x.test", { method: "POST", body: '{"postulaciones":true}' }))).status, 401); assert.ok(ADMIN && rpc);
 });

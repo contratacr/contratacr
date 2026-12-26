@@ -87,7 +87,7 @@ La 828 en el Postgres alojado, la D1 real, el tamaño y tiempo de la primera cop
 
 Fecha: 2026-12-26. **Apagado** (`JOBS_D1_WRITE`) y nada aplicado. SQL 858, D1 0043. Usa la cola de `escrituras-d1.md`, igual que las propuestas (`solicitudes-d1.md`, sección 12).
 
-Consultas a Supabase, contadas al correr la ruta real, con currículum y carta de ContrataCR y sin la sesión: **de 12 a 9** (de 11 a 8 sin carta). Quedan: quién publicó el empleo, los dos documentos, el envío, y cuatro o cinco de la conversación. Publicar, cerrar, contestar y retirarse siguen por el camino de hoy.
+Consultas a Supabase, contadas al correr la ruta real, con currículum y carta de ContrataCR y sin la sesión: **de 13 a 10** (de 12 a 9 sin carta). Quedan: el estado de la cuenta, quién publicó el empleo, los dos documentos, el envío, y cuatro o cinco de la conversación. Publicar, cerrar, contestar y retirarse siguen por el camino de hoy.
 
 ### El currículum y la carta
 
@@ -101,6 +101,7 @@ Consultas a Supabase, contadas al correr la ruta real, con currículum y carta d
 | Regla | Cómo |
 |---|---|
 | D1 acepta solo lo claro | Copia completa y reciente, empleo publicado y en plazo, las mismas preguntas que se contestaron, sin otra postulación y, con `sanciones-d1.md`, sin sanciones. Si no, decide Supabase con la respuesta de siempre |
+| Restricciones de la cuenta (261) | La ruta lo mira antes de recibir la postulación, con cualquier interruptor, y Supabase otra vez al guardar (858 y 859). Retirarse se puede siempre |
 | Supabase vuelve a decidir | Con el empleo tomado. Lo rechazado sale de D1 y se borran sus archivos |
 | Quien se postula espera a Supabase | Si no contesta, queda guardado y llega solo. El plazo se mide con la hora en que se postuló |
 | Quien publica se entera cuando Supabase la tiene | Antes no aparece en su lista, ni hay tarjeta, aviso o correo |
@@ -117,13 +118,13 @@ Consultas a Supabase, contadas al correr la ruta real, con currículum y carta d
 | D1 no confirma | 503. No se escribe en otra parte ni se borran los archivos subidos, porque puede haber quedado guardada |
 | Doble toque o reintento | Una postulación, una tarjeta, un aviso a cada quien |
 | El equipo oculta o cierra el empleo con una en camino | Se rechaza, aunque a la persona se le haya dicho que se envió. Solo pasa con Supabase sin contestar |
-| Cuenta eliminada | Sus postulaciones, y las que recibió, salen de D1 y de la cola; lo que nombraba los documentos, en el minuto siguiente |
+| Cuenta eliminada | Sus postulaciones, y las que recibió, salen de D1 y de la cola; lo que nombraba los documentos, en el minuto siguiente, aunque ya se hubiera intentado varias veces |
 
 ### Encender, en test
 
 1. Antes: `JOBS_D1_SYNC=1` y `JOBS_D1_READ=1`, comparada; la 837 y la 843; un secreto de tareas en el Worker. Conviene `sanciones-d1.md`.
 2. Desplegar este código, con la variable sin poner.
-3. Supabase: `858_applications_from_d1.sql`. D1 `datos`: `0043_applications_first.sql`.
+3. Supabase: `858_applications_from_d1.sql` y `859_same_rule_for_answers.sql` (necesita la 855). D1 `datos`: `0043_applications_first.sql`.
 4. `JOBS_D1_WRITE=1` y desplegar. La tarea del minuto pone `leads` en `1` (`select v from copy_state where area='empleos' and k='leads'`). No se cambia a mano.
 5. Postularse con dos cuentas (`docs/testing-notes.md`) y comparar: `0 differences`.
 
@@ -131,8 +132,8 @@ Consultas a Supabase, contadas al correr la ruta real, con currículum y carta d
 
 - **Al momento, sin desplegar:** `update copy_state set v='apagada' where area='empleos' and k='schema'` en D1. Lo que esperaba sigue llegando.
 - **Con despliegue:** `JOBS_D1_WRITE=0` (no quitarla). Dejar `JOBS_D1_SYNC=1` hasta que `select count(*) from pending_writes where area='empleos'` y `select count(*) from application_tells` den 0.
-- **Quitar el SQL:** después, la reversa de la 858, antes que la de la 837 y la 828.
+- **Quitar el SQL:** después, la reversa de la 859 y la de la 858, antes que la de la 837 y la 828.
 
 ### Pruebas y lo no comprobado
 
-`node --test tests/direct-chat/postular-primero-d1.test.mjs`: 13, con las rutas y el SQL reales; el chat y los archivos son simulados. Sin comprobar: Supabase alojado, D1 remota, R2, dos conexiones de verdad a la vez, y teléfonos.
+`node --test tests/direct-chat/postular-primero-d1.test.mjs`: 15, con las rutas y el SQL reales; el chat y los archivos son simulados. Sin comprobar: Supabase alojado, D1 remota, R2, dos conexiones de verdad a la vez, y teléfonos.
