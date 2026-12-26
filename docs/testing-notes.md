@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Administrar mi negocio: contrato visual y candado (2026-12-25, solo documentos y revisión de código; `docs/pro/auditoria-mi-negocio-2026-12-25.md`)
+
+- [ ] Nada cambia en pantalla todavía. `node scripts/ci/verify-contrato-mi-negocio.mjs` lista qué secciones de Mi negocio no usan los componentes de Mi panel; `node --test tests/ci/contrato-mi-negocio.test.mjs` pasa.
+- [ ] Al revisar cada tanda del plan: la sección se compara a 390 px y 1280 px con su par de Mi panel (encabezado, primera fila, botón principal, vacío, esqueleto) y "←" sube un nivel sin rebotar.
+- [ ] Pendientes anotados por la auditoría: "←" de Estadísticas sale a Mi panel; el trabajo abierto vuelve a Citas del día; "Preparar visitas" no abre por dirección directa.
+
 ## Mi panel en computadora abre en las solicitudes de clientes (2026-12-25)
 
 - [ ] Computadora, cuenta profesional recién iniciada: abrir «Mi panel» (`?tab=home` y sin sección): queda en «Solicitudes de clientes», no en lo que esa persona pidió. Una cuenta de cliente queda en sus solicitudes. Prueba: `pro-home-summary.spec.ts` en computadora.
