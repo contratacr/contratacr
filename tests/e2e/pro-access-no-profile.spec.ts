@@ -22,7 +22,8 @@ async function account(page:Page,baseURL:string,access:boolean){
   return owner;
  }catch(error){await cleanupDisposableAccount(owner);throw error;}
 }
-const record=(url:URL)=>url.pathname==='/api/me/professional'&&!url.searchParams.has('campos');
+// The whole record: alone, or in one request with the account row (campos=cuenta, my-account.ts). The bar's summary is not it.
+const record=(url:URL)=>url.pathname==='/api/me/professional'&&[null,'cuenta'].includes(url.searchParams.get('campos'));
 const groups='[data-pro-hub-group]';
 
 test('With access and no public profile, Mi negocio opens with the first answer about the record',async({page,baseURL})=>{
