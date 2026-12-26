@@ -3,7 +3,9 @@ import {OpenOrdersCard} from './field-flow';
 import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {ProHubNav} from './management-shell';
 import {ProGroupRows,ProGroupSections} from './pro-panel-nav';
-import {proMenuGroups} from '@/lib/pro/pro-menu';
+import {proMenuGroups,proMenuGroupScreen} from '@/lib/pro/pro-menu';
+import {useProSimpleModeState} from '@/lib/pro/simple-mode-client';
+import {SimpleModeSwitch} from './simple-mode-switch';
 import {LeadFollowupSummary} from './lead-followup-summary';
 import {Modal} from '@/components/ui/modal';
 import {useProSearchParams} from './use-pro-search-params';
@@ -29,13 +31,17 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  // /dashboard/pro route the history traversal used by closeProStep can commit before the
  // popstate guard restores the entry, which discarded unsaved visit settings.
  const closePreparation=()=>{const params=new URLSearchParams(window.location.search);params.delete('prepararVisita');if(!window.dispatchEvent(new CustomEvent(PRO_BEFORE_PATH_CHANGE,{cancelable:true,detail:{path:window.location.pathname+'?'+params}})))return;closeProStep('prepararVisita');};
- const groups=proMenuGroups(en,placeHub),group=taskCenter?groups.find(entry=>entry.key===params.get('grupo')):undefined;
+ // «Modo sencillo» (audit 2026-12-25): the menu of the mode. Not known yet (first visit of this browser): the shape of the
+ // list waits once, so a new business never sees the whole menu shrink.
+ const simple=useProSimpleModeState();
+ const groups=proMenuGroups(en,placeHub,simple===true),group=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined;
  // Each group screen carries the summary that belongs to it (owner 2026-12-11: Inicio shows only the big groups):
  // today's work in Trabajo, the follow-ups in Clientes y ventas, the first steps in Ayuda.
  const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:group?.key==='help'?<ProGettingStarted/>:undefined;
  return <section data-pro-tools className="flex flex-col gap-6">
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
-   :group?<ProGroupSections group={group} top={top}/>:<ProGroupRows groups={groups}/>}
+   :simple===null?<PanelListSkeleton rows={4}/>
+   :group?<ProGroupSections group={group} top={top} before={group.key==='settings'?<SimpleModeSwitch/>:undefined}/>:<ProGroupRows groups={groups}/>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
  </section>;
 }

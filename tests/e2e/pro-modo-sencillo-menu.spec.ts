@@ -1,0 +1,135 @@
+import {test,expect,type Page} from 'playwright/test';
+import {createServerClient} from '@supabase/ssr';
+import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
+import {regressionAdminClient} from './seed';
+import {gotoOK,proSpaceTitle} from './helpers';
+import {proMenuGroups} from '../../src/lib/pro/pro-menu';
+
+// «Modo sencillo» del menú de «Administrar mi negocio» (docs/pro/auditoria-mi-negocio-2026-12-25.md, sección 5):
+// 15 entradas en 4 grupos, el interruptor «Mostrar módulos avanzados» a la vista en Configuración, nada se borra y las
+// direcciones de lo que se oculta siguen abriendo su pantalla, con su título y su «←».
+const SENCILLO:Record<string,string[]>={
+ sales:['Solicitudes','Clientes','Citas','Cotizaciones','Facturas y pagos'],
+ work:['Trabajos','Tareas'],
+ business:['Productos y servicios','Gastos','Equipo','Estadísticas'],
+ settings:['Modo sencillo y módulos','Documentos con su marca','Avisos y mensajes','Ayuda'],
+};
+
+test('el menú sencillo tiene 15 entradas en 4 grupos y ninguna lleva al asistente viejo',()=>{
+ const sencillo=proMenuGroups(false,null,true);
+ expect(sencillo.map(group=>group.key)).toEqual(Object.keys(SENCILLO));
+ for(const group of sencillo)expect(group.items.map(item=>item.label),group.key).toEqual(SENCILLO[group.key]);
+ expect(sencillo.flatMap(group=>group.items)).toHaveLength(15);
+ // En inglés, lo mismo: mismos grupos y la misma cantidad de entradas.
+ expect(proMenuGroups(true,null,true).map(group=>group.items.length)).toEqual([5,2,4,4]);
+ const completo=proMenuGroups(false,null,false);
+ expect(completo.map(group=>group.key)).toEqual(['sales','work','business','marketing','settings','help','soon']);
+ // Nada se borra: todo lo del menú sencillo abre lo mismo en el completo (misma pestaña y parámetros), salvo «Ayuda», que allá es un grupo.
+ const destino=(item:{tab:string;extra?:Record<string,string>})=>item.tab+'?'+new URLSearchParams(item.extra??{});
+ const todos=new Set(completo.flatMap(group=>group.items).map(destino));
+ for(const item of sencillo.flatMap(group=>group.items))expect(todos.has(destino(item)),item.label).toBe(true);
+ for(const english of [false,true])for(const mode of [false,true])for(const item of proMenuGroups(english,{menu:true,reservations:true,place:true},mode).flatMap(group=>group.items)){
+  expect(item.key).not.toBe('assistant');expect(item.href??'').not.toContain('asistente');
+ }
+});
+
+const grupos=(page:Page)=>page.locator('[data-pro-tools] [data-pro-hub-group]');
+const entradas=(page:Page,grupo:string)=>page.locator(`[data-pro-group-screen="${grupo}"] [data-pro-hub-entry]`);
+
+test('el interruptor de Configuración cambia el menú, se guarda y lo oculto sigue abriendo por su dirección',async({page,baseURL})=>{
+ test.setTimeout(420000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ const owner=await createDisposableAccount({prefix:'pro-modo-sencillo'}),db=regressionAdminClient();
+ try{
+  await db.from('profiles').update({is_provider:true,role:'professional'}).eq('id',owner.id).throwOnError();await db.from('pro_memberships').insert({user_id:owner.id,status:'active'}).throwOnError();
+  await db.from('professionals').insert({profile_id:owner.id,category_id:'redes_internet',business_name:'Modo sencillo',slug:'sencillo-'+owner.id,whatsapp:'',provincia_id:'al',canton_id:'al-al',verification_status:'pending',is_banned:false}).throwOnError();
+  const account=await db.auth.admin.getUserById(owner.id);expect((await db.auth.admin.updateUserById(owner.id,{user_metadata:{...account.data.user!.user_metadata,is_provider:true}})).error).toBeNull();
+  const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>{await page.context().addCookies(cookies.map(c=>({name:c.name,value:c.value,url:baseURL!,sameSite:'Lax' as const})));}}});
+  expect((await auth.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();
+  await page.setViewportSize({width:390,height:844});
+  const modo=async()=>(await db.from('pro_business_prefs').select('simple_mode').eq('user_id',owner.id).maybeSingle()).data?.simple_mode;
+
+  // Una cuenta interna de pruebas empieza con todo el menú (los negocios nuevos de verdad empiezan en sencillo: field-flow.test.mjs).
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
+  await expect(grupos(page)).toHaveCount(7,{timeout:90000});
+  await expect(page.locator('[data-pro-hub-entry="assistant"]')).toHaveCount(0);
+
+  // Configuración: el interruptor es lo primero que se ve, encendido (todo el menú).
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=settings');
+  const interruptor=page.getByTestId('pro-advanced-modules');
+  await expect(interruptor).toBeVisible({timeout:60000});await expect(interruptor).toHaveAttribute('role','switch');await expect(interruptor).toHaveAttribute('aria-checked','true');
+  await expect(interruptor).toContainText('Mostrar módulos avanzados');
+  const caja=await interruptor.boundingBox(),primera=await entradas(page,'settings').first().boundingBox();
+  expect(caja!.y).toBeLessThan(primera!.y);
+  // Ya no vive dentro de Plantillas.
+  await expect(page.locator('[data-simple-mode-setting]')).toHaveCount(0);
+
+  // Apagarlo = Modo sencillo: se guarda y el menú queda en 4 grupos con sus entradas exactas.
+  await interruptor.click();
+  await expect(interruptor).toHaveAttribute('aria-checked','false',{timeout:30000});
+  await expect.poll(modo).toBe(true);
+  await expect(entradas(page,'settings')).toHaveText(SENCILLO.settings);
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
+  await expect(grupos(page)).toHaveCount(4,{timeout:60000});
+  for(const [grupo,nombres] of Object.entries(SENCILLO)){
+   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo='+grupo);
+   await expect(entradas(page,grupo),grupo).toHaveText(nombres,{timeout:60000});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),grupo+': desborda').toBe(false);
+  }
+  // El título de la pantalla es el nombre de la entrada.
+  for(const [query,titulo] of [['tab=pro_billing','Facturas y pagos'],['tab=pro_projects','Trabajos'],['tab=pro_notifications','Avisos y mensajes'],['tab=pro_editions','Modo sencillo y módulos'],['tab=pro_company&empresa=ayuda','Ayuda']] as const){
+   await gotoOK(page,'/es/dashboard/pro?'+query);
+   await expect(proSpaceTitle(page),query).toHaveText(titulo,{timeout:60000});
+  }
+
+  // Nada se borra: la dirección de una sección oculta abre su pantalla dentro de Mi panel, con su nombre, sin 404 ni rebote.
+  for(const [query,titulo] of [['tab=pro_hours','Horas'],['tab=pro_files','Archivos'],['tab=pro_payments','Pagos'],['tab=pro_company&empresa=proveedores','Proveedores'],['tab=pro_company&empresa=sitio','Sitio web'],['tab=pro_company&empresa=plantillas','Plantillas'],['tab=pro_tools&grupo=marketing','Marketing'],['tab=pro_tools&grupo=soon','Próximamente']] as const){
+   await gotoOK(page,'/es/dashboard/pro?'+query);
+   await expect(page.locator('[data-dashboard-current]'),query).toBeVisible({timeout:60000});
+   await expect(proSpaceTitle(page),query).toHaveText(titulo,{timeout:60000});
+   await page.waitForTimeout(1500);
+   const url=new URL(page.url());expect(url.pathname,query).toMatch(/\/dashboard\/pro$/);
+   for(const [name,value] of new URLSearchParams(query))expect(url.searchParams.get(name),query).toBe(value);
+   await expect(page.getByText('Página no encontrada')).toHaveCount(0);
+  }
+  // «←» de una sección oculta sube a su grupo, que sigue en sencillo; un grupo oculto abierto por su dirección muestra todas sus entradas.
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_hours');
+  await expect(proSpaceTitle(page)).toHaveText('Horas',{timeout:60000});
+  // Un toque que cae antes de la hidratación no hace nada: se repite hasta que la dirección cambie (igual que `backOnce` en helpers).
+  const horas=page.url(),flecha=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();
+  await expect(async()=>{if(page.url()===horas)await flecha.click({timeout:5000});await expect.poll(()=>page.url(),{timeout:4000}).not.toBe(horas);}).toPass({timeout:30000});
+  expect(new URL(page.url()).searchParams.get('grupo')).toBe('work');
+  await expect(entradas(page,'work')).toHaveText(SENCILLO.work,{timeout:30000});
+  await page.waitForTimeout(1500);expect(new URL(page.url()).searchParams.get('grupo')).toBe('work');
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=marketing');
+  await expect(entradas(page,'marketing')).toHaveText(['Perfil público','Formulario de contacto','Sitio web','Trabajos realizados','Resultados de marketing'],{timeout:60000});
+
+  // Al volver a entrar el modo se conserva (se guardó en el negocio, no solo en este navegador).
+  await page.evaluate(()=>localStorage.removeItem('pro-simple-mode'));
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
+  await expect(grupos(page)).toHaveCount(4,{timeout:60000});
+
+  // Encenderlo de nuevo devuelve todo el menú.
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=settings');
+  await expect(interruptor).toHaveAttribute('aria-checked','false',{timeout:60000});
+  await interruptor.click();
+  await expect(interruptor).toHaveAttribute('aria-checked','true',{timeout:30000});
+  await expect.poll(modo).toBe(false);
+  await expect(entradas(page,'settings')).toHaveCount(7);
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
+  await expect(grupos(page)).toHaveCount(7,{timeout:60000});
+
+  // «←» de Estadísticas (también es una sección de Mi panel): dentro de Mi negocio sube al grupo Negocio, entrando por su
+  // dirección o tocando desde el grupo, y ahí se queda (auditoría 2026-12-25, sección 3).
+  const flechaDe=async(desde:string)=>{const boton=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();
+   await expect(async()=>{if(page.url()===desde)await boton.click({timeout:5000});await expect.poll(()=>page.url(),{timeout:4000}).not.toBe(desde);}).toPass({timeout:30000});};
+  const enNegocio=async()=>{const url=new URL(page.url());expect(url.pathname).toMatch(/\/dashboard\/pro$/);expect(url.searchParams.get('tab')).toBe('pro_tools');expect(url.searchParams.get('grupo')).toBe('business');};
+  await gotoOK(page,'/es/dashboard/pro?tab=statistics');
+  await expect(proSpaceTitle(page)).toHaveText('Estadísticas',{timeout:60000});
+  await flechaDe(page.url());await enNegocio();await page.waitForTimeout(1500);await enNegocio();
+  await expect(page.locator('[data-pro-group-screen="business"]')).toBeVisible({timeout:30000});
+  await page.locator('[data-pro-group-screen="business"] [data-pro-hub-entry="statistics"]').click();
+  await expect.poll(()=>new URL(page.url()).searchParams.get('tab'),{timeout:30000}).toBe('statistics');
+  await expect(proSpaceTitle(page)).toHaveText('Estadísticas',{timeout:60000});
+  await flechaDe(page.url());await enNegocio();await page.waitForTimeout(1500);await enNegocio();
+ }finally{await cleanupDisposableAccount(owner);}
+});
