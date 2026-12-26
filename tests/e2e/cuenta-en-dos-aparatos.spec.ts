@@ -11,7 +11,8 @@ const COPY_WAIT_MS = Number(process.env.E2E_COPY_WAIT_MS ?? 0);
 const PHOTO = (color: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="${color}"/></svg>`)}`;
 
 const copied = (page: Page) => (COPY_WAIT_MS ? page.waitForTimeout(COPY_WAIT_MS) : Promise.resolve());
-const signedOut = (page: Page) => expect.poll(async () => { await page.goto("/yo", { waitUntil: "domcontentloaded" }); return new URL(page.url()).pathname; }, { timeout: 20_000 }).toBe("/login");
+// Without a session /yo answers with the sign-in form, at the same address or at /login.
+const signedOut = async (page: Page) => { await gotoOK(page, "/yo"); await expect(page.locator(".ccr-login-portada, main input[type=password]").filter({ visible: true }).first()).toBeVisible(); await expect(page.locator("[data-me-home]")).toHaveCount(0); };
 const signedIn = async (page: Page) => { await gotoOK(page, "/yo"); await expect(page.locator("[data-me-home]")).toBeVisible(); };
 const bar = async (page: Page) => ({
   photo: (await apiJson<{ profile?: { avatar_url: string | null } }>(page, "/api/me/profile?campos=avatar")).body.profile?.avatar_url,

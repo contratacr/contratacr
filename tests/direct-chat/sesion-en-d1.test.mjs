@@ -12,7 +12,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { build } from "esbuild";
 import { d1 as sqlite, migration, part, read, uid } from "./_d1-primero.mjs";
 
-const HOST = "proyecto.supabase.co", BASE = `https://${HOST}`, ISS = `${BASE}/auth/v1`, SITE = "https://sitio.test", require = createRequire(import.meta.url);
+// With a port, as a local project has: the copy is signed with the name alone.
+const HOST = "proyecto.supabase.co", BASE = `https://${HOST}:8443`, ISS = `${BASE}/auth/v1`, SITE = "https://sitio.test", require = createRequire(import.meta.url);
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: BASE, NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service", PRO_ENABLED: "true", PRO_ACCESS: "all" });
 console.error = console.warn = () => {};
 const file = (path) => [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find((p) => existsSync(p) && statSync(p).isFile());

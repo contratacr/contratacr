@@ -24,7 +24,8 @@ function database(): Database | null {
   const context = (globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] as { env?: { DATOS_D1?: Database } } | undefined;
   return context?.env?.DATOS_D1 ?? null;
 }
-const source = () => new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host;
+// As sourceHost (directory/d1/sync.ts), which writes it in the copy: without the port.
+const source = () => new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
 
 // One statement, one moment: the state of the copy, the account, its session and its stop are never of different times.
 const QUESTION = `select a.role role,a.enrolled enrolled,a.onboarded onboarded from session_rows s join session_accounts a on a.id=s.user_id
