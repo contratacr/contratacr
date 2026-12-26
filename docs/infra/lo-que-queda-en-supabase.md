@@ -8,7 +8,7 @@ Fuera de esas partes hay 1 026 llamadas a tablas o funciones por su nombre (`.fr
 
 ## En corto
 
-- **Construido y apagado:** casi todas las lecturas de quien visita o usa el sitio, y seis escrituras sueltas que D1 guarda primero.
+- **Construido y apagado:** casi todas las lecturas de quien visita o usa el sitio, y las escrituras de la tabla "Lo que D1 guarda primero".
 - **Con todo eso encendido,** una visita sin sesión pide casi 0. Con sesión, lo único que se repite solo es lo de cuentas. Las tareas programadas piden 1 816 al día aunque no entre nadie.
 - **Supabase no se puede apagar todavía.** Con todo encendido sigue recibiendo **cada** escritura, también las que D1 guarda primero, y sigue siendo donde viven las cuentas y Pro.
 - **Falta, en orden:** encender y medir, cuentas, escrituras por grupos, colas, Pro, y la noche del cambio (al final de esta página).
@@ -46,8 +46,13 @@ Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía un
 | Enviar una propuesta | 6 | **2** | `REQUESTS_D1_WRITE`, `solicitudes-d1.md`, sección 12 |
 | Elegir una propuesta | 9 | **4** | lo mismo; cuenta abrir la conversación |
 | Postularse a un empleo, sin carta | 11 | **8** | `JOBS_D1_WRITE`, `empleos-d1.md`, sección 11. Los documentos nunca pasan por D1 |
-| Publicar un empleo o una promoción | 3 a 5 | igual | pensado, sin construir: `publicaciones-primero-d1.md` |
-| Publicar una solicitud / cerrarla | 4 / 7 | igual | lo mismo |
+| Publicar un empleo o una promoción | 3 a 5 | igual | se muda con las cuentas: `publicaciones-primero-d1.md`, sección 9 |
+| Publicar una solicitud | 4 | igual | se muda con las cuentas: lleva datos de contacto |
+| Cerrar una solicitud con una propuesta / archivarla | 6 / 3 | **3** / **1** | `REQUESTS_D1_WRITE`, `publicaciones-primero-d1.md`, sección 7 |
+| Corregir una solicitud | 4 | **1** | lo mismo, sección 8 |
+| Cerrar o pausar un empleo | 4 | 4 | `JOBS_D1_WRITE`; no baja, deja de perderse si Supabase falla |
+| Reseñar un negocio / a un profesional | 9 / 8 | 9 / 8 | `REVIEW_VOTES_D1_WRITE` y `scope`, `votos-d1.md`, sección 6; tampoco baja |
+| "Me sirvió" o reacción en un negocio | 2 | 3 | lo mismo; se agrega revisar la cuenta |
 | Registrarse como profesional | unas 10 | igual | una vez por persona; cuentas |
 | Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | igual | sin las de cada herramienta |
 
@@ -153,7 +158,25 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 ## Escrituras
 
-**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. Las excepciones: los favoritos, encendidos en test con `FAVORITES_D1_WRITE` (`escrituras-d1.md`); y, listos y apagados, el contacto nuevo (`FOLLOWUPS_D1_WRITE`), los votos y reacciones de reseñas de profesionales (`REVIEW_VOTES_D1_WRITE`), las listas de negocios sin compartir (`SAVED_D1_WRITE`), los avisos, por persona (`NOTICES_D1_WRITE`), enviar o elegir una propuesta (`REQUESTS_D1_WRITE`), y postularse a un empleo (`JOBS_D1_WRITE`). Además, un mensaje de texto se guarda primero en el objeto de su conversación (`MENSAJES_DO_WRITE`). En todas, Supabase lo recibe un momento después: ninguna deja de escribirle. Lo que más se escribe:
+**Van primero a Supabase**, por diseño, salvo las de esta tabla; con un área encendida, la copia se actualiza antes de contestar. En todas, Supabase lo recibe un momento después: ninguna deja de escribirle. Lo encendido en producción no se revisó para esta página.
+
+**Lo que D1 guarda primero**
+
+| Qué | Interruptor | En test |
+|---|---|---|
+| Favoritos | `FAVORITES_D1_WRITE` | encendido |
+| Enviar y elegir propuestas; cerrar, archivar y corregir una solicitud | `REQUESTS_D1_WRITE` | encendido. Cerrar necesita la 900 y corregir la 901, aplicándose el 26 |
+| Postularse; cerrar y pausar un empleo | `JOBS_D1_WRITE` | en 1 con el despliegue del 26. Cerrar necesita la 900 |
+| Votos y reacciones en reseñas de profesionales | `REVIEW_VOTES_D1_WRITE` | sin confirmar |
+| Reseñas con cuenta; votos y reacciones en negocios | la misma, y `scope` de `votos` en D1 | apagado: faltan la 905 y la 0044 |
+| Listas de negocios sin compartir | `SAVED_D1_WRITE` | sin confirmar |
+| Contacto nuevo | `FOLLOWUPS_D1_WRITE` | sin confirmar |
+| Avisos, por persona | `NOTICES_D1_WRITE` | sin confirmar |
+| Mensaje de texto, en el objeto de su conversación | `MENSAJES_DO_WRITE` | sin confirmar |
+
+"Sin confirmar": está construido y nace apagado; esta página no revisó la variable en test. Si Supabase rechaza después una reseña o un cierre, la persona recibe un aviso (`escrituras-d1.md`, sección 12).
+
+Lo que más se escribe:
 
 | Qué | Tabla o función | Alcanza una copia |
 |---|---|---|
@@ -164,8 +187,8 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos`. Primero en D1 con `FAVORITES_D1_WRITE` |
 | Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos`. El contacto nuevo, primero en D1 con `FOLLOWUPS_D1_WRITE`; contestar, en Supabase |
 | Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
-| Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí. Enviar y elegir propuestas, primero en D1 con `REQUESTS_D1_WRITE`; postularse, con `JOBS_D1_WRITE` |
-| Reseñas de profesionales y votos | `reviews`, `review_helpful_vote`, `review_react` | Sí; los votos, `votos`, y primero en D1 con `REVIEW_VOTES_D1_WRITE` |
+| Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí. Primero en D1: propuestas, cerrar y corregir con `REQUESTS_D1_WRITE`; postularse, cerrar y pausar con `JOBS_D1_WRITE`. Publicar, en Supabase |
+| Reseñas, votos y reacciones, de profesionales y de negocios | `reviews`, `dir_review_submit`, `review_helpful_vote`, `review_react` | Sí, `resenas` y `votos`. Primero en D1 con `REVIEW_VOTES_D1_WRITE` y `scope`; sin cuenta y las respuestas del dueño, en Supabase |
 | Soporte y cotizaciones | sus tablas | Sí, `soporte` y `cotizaciones`. Soporte no pasa a D1 primero hasta mudar los mensajes: `cuenta-d1.md`, sección 8 |
 | Reportes y currículums | sus tablas | No |
 
@@ -185,12 +208,12 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 
 | # | Paso | Tamaño | Estado |
 |---|---|---|---|
-| 1 | **Encender en test lo construido y comparar:** las 34 áreas, el directorio, los profesionales, los objetos y las escrituras sueltas (`encender-d1-en-test.md`). Medir ahí tiempos y tráfico; después, producción | M | Código listo. El avance en test no se revisa en esta página |
+| 1 | **Encender en test lo construido y comparar:** las 34 áreas, el directorio, los profesionales, los objetos y las escrituras sueltas (`encender-d1-en-test.md`). Medir ahí tiempos y tráfico; después, producción | M | Código listo. En test: ver "Lo que D1 guarda primero"; sanciones y alcance, comparadas en 0 y encendidas. El resto no se revisa en esta página |
 | 2 | **Archivos a R2** (`archivos-r2.md`). No depende de los demás | S | Código listo y apagado |
 | 3 | **Cuentas:** entrar, claves, sesiones, rol y cierre de cuenta. Hay que separar `profiles`, que lleva cuenta y perfil en la misma fila | L | Plan y ensayo local (`cuentas-d1.md`); va en su propia rama |
-| 4 | **Sanciones y retenciones en D1** (`enforce_moderation_write`, 261). Sin esto no se puede publicar ni editar sin preguntar a Supabase | S | Listo y apagado: `sanciones-d1.md`. Decide para propuestas |
+| 4 | **Sanciones y retenciones en D1** (`enforce_moderation_write`, 261). Sin esto no se puede publicar ni editar sin preguntar a Supabase | S | **Hecho y encendido en test** (`sanciones-d1.md`). Producción, sin revisar |
 | 5 | **Avisos que nacen por disparador** (postulaciones, 660 y 775, y los demás), a la puerta de avisos. **Y las colas** de correo y teléfono | M | La puerta y la cola de avisos al teléfono, listas y apagadas. Los de postulaciones y del equipo los da el sitio con la 857, apagada (`avisos-del-sitio.md`); los de mensajes van con los mensajes. El correo, sin empezar |
-| 6 | **Escrituras, por grupos.** Orden: publicar, editar y cerrar lo propio; mensajes completos (fotos, voz, editar, borrar, leído, bloquear); reseñas; directorio (dueños, reclamos, reservas); cotizaciones y soporte | L | Hechas y apagadas las sueltas de arriba. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas, y unas 240 escrituras son directas |
+| 6 | **Escrituras, por grupos.** Orden: publicar, editar y cerrar lo propio; mensajes completos (fotos, voz, editar, borrar, leído, bloquear); reseñas; directorio (dueños, reclamos, reservas); cotizaciones y soporte | L | **Hecho:** cerrar y corregir lo propio, y reseñas con cuenta. **Falta:** publicar (con las cuentas), mensajes completos, reseñas sin cuenta y respuestas del dueño, directorio, cotizaciones y soporte. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas, y unas 240 escrituras son directas |
 | 7 | **Lecturas sin copia,** cada una junto con su escritura: mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, anuncios propios, vehículos de la versión anterior, comparador, reportes | M | Sin empezar. Los grandes son el comparador y los anuncios propios |
 | 8 | **El panel del equipo,** que lee y escribe las mismas tablas | M | Las colas tienen copia; el resto, no |
 | 9 | **Pro:** por Hyperdrive a otro Postgres o por módulos (`pro-a-cloudflare.md`) | L o M | Va en su propia rama. Puede quedarse de último |
@@ -201,4 +224,4 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 - **Cuándo se puede apagar:** al terminar el 11. Antes, cualquier paso se puede dejar encendido por su cuenta y se regresa solo.
 - **Lo que no se sabe:** el tráfico real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el paso 1.
 - **Lo que no conviene:** más copias pequeñas de lectura. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 34, y lo que queda del paso 7 pesa poco.
-- **Lo siguiente sin esperar a cuentas:** nada más de lo propio: cerrar, pausar, archivar y corregir una solicitud ya están, apagados; publicar se muda junto con las cuentas, porque los datos de contacto no van a D1 (`publicaciones-primero-d1.md`, sección 9).
+- **Lo siguiente sin esperar a cuentas:** nada más de lo propio: cerrar, pausar, archivar, corregir una solicitud y reseñar ya están; publicar se muda junto con las cuentas, porque los datos de contacto no van a D1 (`publicaciones-primero-d1.md`, sección 9).
