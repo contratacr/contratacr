@@ -100,6 +100,23 @@ test("un enlace simple a otra pantalla no carga el documento de nuevo", async ({
   expect(ida.blankMs).toBe(0);
 });
 
+// 2026-12-26: a generic list while the code arrived and then the section's own rows, two skeletons for one screen.
+for (const cuenta of ["professional", "client"] as const) {
+  test(`Estadísticas abre con un solo esqueleto: ${cuenta}`, async ({ page, baseURL, isMobile }) => {
+    test.skip(!isMobile, "The app is a phone screen.");
+    test.skip(!process.env.E2E_TEST_PASSWORD, "Requires the accounts of the tests.");
+    await blockThirdParty(page);
+    await loginAs(page, E2E_USERS[cuenta].email, E2E_USERS[cuenta].password);
+    await comoApp(page, baseURL!);
+    await preparar(page, "/dashboard/profesional");
+    const fila = page.getByTestId("panel-tab-statistics");
+    await fila.waitFor({ state: "visible", timeout: 30_000 });
+    const ida = await medirViaje(page, () => fila.click({ noWaitAfter: true }));
+    expect(ida.blankMs).toBe(0);
+    expect(ida.skeletonKinds, "two different skeletons").toBeLessThanOrEqual(1);
+  });
+}
+
 // 2026-12-26: the guide was painted at the job that was tapped and, a moment later, at its top.
 test("un enlace a una parte de otra pantalla la abre ahí y ahí se queda", async ({ page, baseURL, isMobile }) => {
   test.skip(!isMobile, "The app is a phone screen.");
@@ -108,7 +125,10 @@ test("un enlace a una parte de otra pantalla la abre ahí y ahí se queda", asyn
   await preparar(page, "/guias-de-precios");
   const trabajo = page.locator('[data-price-top-job="limpieza-facial"]');
   await trabajo.scrollIntoViewIfNeeded();
-  const ida = await medirViaje(page, () => trabajo.click({ noWaitAfter: true }));
+  const ida = await medirViaje(page, async () => {
+    await trabajo.click({ noWaitAfter: true });
+    await page.waitForURL(/#limpieza-facial$/, { waitUntil: "commit" });
+  });
   expect(new URL(page.url()).hash).toBe("#limpieza-facial");
   expect(ida.scrollJumpMs, "it was seen at another height first").toBe(0);
   expect(ida.scrollTo, "it ended at the top, not at the job").toBeGreaterThan(0);

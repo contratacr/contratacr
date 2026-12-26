@@ -5,8 +5,6 @@ import { useTranslations } from "next-intl";
 import { PANEL_SECTION_SURFACE } from "@/components/dashboard/profile-section-layout";
 import { Skeleton } from "@/components/ui/content-loading";
 import { useEsqueletoInmediato } from "@/components/ui/skeleton-continuity";
-import { useAuth } from "@/hooks/use-auth";
-import { canOffer } from "@/lib/auth/capabilities";
 import { cn } from "@/lib/utils";
 
 /** What arrives: profile rows (icon, name and number) or publication rows (title, link and two figures). */
@@ -31,14 +29,13 @@ export function FilasDeEstadisticas({ professional, rows = 7 }: { professional: 
 
 /** While the code of the section arrives: the section itself with its figures loading. Before, the generic list showed first
  *  and then this one, two different skeletons for one screen. */
-export function EstadisticasCargando() {
+export function EstadisticasCargando({ professional }: { professional: boolean }) {
   const t = useTranslations("panelStatistics");
-  const { user } = useAuth();
   return <div className={cn(PANEL_SECTION_SURFACE, "text-[#162543] lg:rounded-none lg:border-0 lg:shadow-none")} aria-busy="true">
     <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-5 lg:px-0">
       <h2 className="text-[15px] font-bold">{t("overview")}</h2>
       <span aria-hidden className="relative flex min-h-10 shrink-0 items-center py-2 pl-3 pr-8 text-[12px] font-semibold">{t("days", { days: 30 })}<ChevronDown className="absolute right-3 top-3 h-4 w-4 text-[#68778d]" /></span>
     </div>
-    <FilasDeEstadisticas professional={canOffer(user)} />
+    <FilasDeEstadisticas professional={professional} />
   </div>;
 }
