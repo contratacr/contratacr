@@ -18,7 +18,7 @@ import { livePerson } from "@/lib/session/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { keyOfAnotherMessage, sendDirectMessage, sendKey, surelyNotSaved } from "@/lib/direct-chat/envio";
-import { quitarBloqueo } from "@/lib/direct-chat/bloqueo";
+import { anotarBloqueo, quitarBloqueo } from "@/lib/direct-chat/bloqueo";
 import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
 import { cambiarPrimeroEnObjeto, conLoQueEspera, conversacionConLoQueEspera, loQueEspera, objetoPrimero, vaciar } from "@/lib/direct-chat/buzon";
 import { trasEnviar } from "@/lib/direct-chat/tras-enviar";
@@ -799,6 +799,10 @@ export async function PATCH(req: Request) {
     // esa persona. Si la columna todavía no existe en la base, el bloqueo no se
     // pierde: se reintenta sin ella y esa conversación simplemente no ofrecerá
     // desbloqueo.
+    // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
+    // la otra persona deja de verse también en búsqueda y tableros. Va antes que la conversación (bloqueo.ts).
+    const otro = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
+    if (otro) await writeArea("chat", () => anotarBloqueo(db, user.id, otro, reportReason, !bloqueada && !(conversation.status === "blocked" && conversation.blocked_by === user.id)));
     // Hidden from the copy before it is written: the blocked person must not keep reading a list from it.
     const blockError = bloqueada ? null : await cambiandoHilo(conversationId, () => writeArea("chat", async () => {
       let { error } = await db.from("direct_conversations")
@@ -817,10 +821,6 @@ export async function PATCH(req: Request) {
     if (!bloqueada) bloquearEnObjeto(db, user.id, { id: conversationId }, true);
     // Also while it waits: the conversation already shows it to the two.
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
-    // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
-    // la otra persona deja de verse también en búsqueda y tableros.
-    const otro = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
-    if (otro) await writeArea("chat", () => createAdminClient().from("user_blocks").upsert({ blocker_id: user.id, blocked_id: otro, reason: reportReason }, { onConflict: "blocker_id,blocked_id" }));
     // Aquí salía un correo a soporte para que un humano viera el reporte dentro
     // de la ventana de 24 horas que promete la pantalla. Se quitó porque el
     // panel ya lo muestra en «Reportes abiertos», dentro de «Necesitan
