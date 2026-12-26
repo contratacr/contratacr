@@ -77,6 +77,11 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
   );
 }
 
+/** The files somebody attached, while they go to write the other document and come back: a file does not fit in the saved draft. Only in memory, one job at a time. */
+let adjuntos: { empleo: string; cv: File | null; carta: File | null } | null = null;
+/** After a step changes, a second quick tap must not land on «Submit application», which appears in the same place. */
+const ESPERA_ENVIO_MS = 600;
+
 /** One thing at a time (owner 2026-12-26): resume, letter, the employer's questions when there are, and the review that sends. */
 function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico, subirUnPasoRef, volver, alEnviar }: {
   job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; en: boolean; enlaceCvPublico: string | null; subirUnPasoRef: React.RefObject<(() => void) | null>; volver: string; alEnviar: () => void;
@@ -91,21 +96,29 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   // Al volver del generador se elige lo que se acaba de escribir; si no, lo
   // que ya estaba elegido; si no, el CV más reciente. Todo se decide en la
   // primera pintura (los datos vienen del servidor): nada salta después.
+  const [traidos] = useState(() => (borrador.fueA && adjuntos?.empleo === job.id ? adjuntos : null));
+  // They had attached a file and the page was opened again on the way: it is asked for again, never replaced in silence by another resume.
+  const cvPerdido = borrador.fueA === "carta" && borrador.cv === "archivo" && !traidos?.cv;
   const [cv, setCv] = useState(() => {
+    if (borrador.fueA !== "cv" && traidos?.cv) return "archivo";
+    if (cvPerdido) return "";
     if (borrador.fueA === "cv" && masReciente(documentos, "cv")) return `doc:${masReciente(documentos, "cv").id}`;
     if (existe(borrador.cv, cvs) && borrador.cv !== "archivo") return borrador.cv!;
     return cvs[0] ? `doc:${masReciente(documentos, "cv").id}` : "";
   });
   const [carta, setCarta] = useState(() => {
+    if (borrador.fueA !== "carta" && traidos?.carta) return "archivo";
     if (borrador.fueA === "carta" && masReciente(documentos, "carta")) return `doc:${masReciente(documentos, "carta").id}`;
     if (existe(borrador.carta, cartas) && borrador.carta !== "archivo") return borrador.carta!;
     return "ninguna";
   });
   const [respuestas, setRespuestas] = useState<Record<string, string>>(() => borrador.respuestas ?? {});
   const [nota, setNota] = useState(borrador.nota ?? "");
-  const [archivoCv, setArchivoCv] = useState<File | null>(null);
-  const [archivoCarta, setArchivoCarta] = useState<File | null>(null);
-  const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
+  const [archivoCv, setArchivoCv] = useState<File | null>(traidos?.cv ?? null);
+  const [archivoCarta, setArchivoCarta] = useState<File | null>(traidos?.carta ?? null);
+  const [error, setError] = useState<{ texto: string; campo?: string } | null>(() => (cvPerdido ? { texto: en ? "Attach your resume again." : "Vuelva a adjuntar su currículum.", campo: "cv" } : null));
+  const cambioDePaso = useRef(0);
+  useEffect(() => { adjuntos = null; }, []);
   const [enviando, setEnviando] = useState(false);
   const [viendo, setViendo] = useState<DocumentoAVer | null>(null);
 
@@ -119,13 +132,14 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   const numeroDe = (id: string) => pasos.findIndex((p) => p.id === id) + 1;
   // Back from writing the letter: on the letter, already chosen. Each step is one entry of the history.
   const { paso, anterior, ponerPaso, salir, soltar } = usePasosDeFormulario({
-    inicio: borrador.fueA === "carta" ? 2 : 1,
+    inicio: borrador.fueA === "carta" && !cvPerdido ? 2 : 1,
     irA: (n) => irA(n),
     reemplazar: () => router.replace(volver),
   });
   const actual = pasos[paso - 1].id;
   function irA(n: number) {
     setError(null);
+    cambioDePaso.current = Date.now();
     ponerPaso(Math.max(1, Math.min(n, ultimo)));
     requestAnimationFrame(() => iniciarSeccionArriba());
   }
@@ -146,10 +160,12 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
     if (hecho) guardado.current = texto;
     return !!hecho;
   };
+  const yendo = useRef(false);
   const guardarRef = useRef(guardar);
   useEffect(() => { guardarRef.current = guardar; });
   useEffect(() => {
-    const t = window.setTimeout(() => { void guardarRef.current(); }, 700);
+    // On the way to the editor, the mark of where they went is not written over.
+    const t = window.setTimeout(() => { if (!yendo.current) void guardarRef.current(); }, 700);
     return () => window.clearTimeout(t);
   }, [datos]);
 
@@ -158,11 +174,13 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   const [saliendo, setSaliendo] = useState<"cv" | "carta" | null>(null);
   const irAlGenerador = async (tipo: "cv" | "carta") => {
     setSaliendo(tipo);
+    yendo.current = true;
     try {
       const vacante: VacanteParaCurriculum = { puesto: job.title, empresa: job.employerName, texto: textoDeLaVacante({ title: job.title, employer_name: job.employerName, description: job.description, requirements: job.requirements, responsibilities: job.responsibilities }, en), destino: tipo };
       window.sessionStorage.setItem(VACANTE_PARA_CURRICULUM, JSON.stringify(vacante));
     } catch { /* sin almacenamiento: el generador abre igual */ }
-    await guardar({ fueA: tipo });
+    adjuntos = { empleo: job.id, cv: archivoCv, carta: archivoCarta };
+    await guardar({ fueA: tipo, ...(cv === "archivo" ? { cv } : {}) });
     soltar(() => router.push(withBar(rutaGenerador(tipo, job.id))));
   };
 
@@ -197,6 +215,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
     if (enviando || saliendo) return;
     // «Enter» inside a question goes on, it does not send.
     if (paso < ultimo) { siguiente(); return; }
+    if (Date.now() - cambioDePaso.current < ESPERA_ENVIO_MS) return;
     setError(null);
     const fallo = pasos.map((p) => falta(p.id)).find(Boolean);
     if (fallo) { mostrar(fallo); return; }
