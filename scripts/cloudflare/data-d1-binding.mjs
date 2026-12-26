@@ -17,6 +17,8 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   .concat([["CHAT_LEAN_REREAD", process.env.CHAT_LEAN_REREAD === "1" ? "1" : "0"]])
   // The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md).
   .concat([["PRO_PERMISSION_ONE_QUESTION", process.env.PRO_PERMISSION_ONE_QUESTION === "1" ? "1" : "0"]])
+  // Mensajes open with both realtime channels down reads again on a clock (docs/infra/mensajes-repaso-de-respaldo.md).
+  .concat([["CHAT_FALLBACK_POLL", process.env.CHAT_FALLBACK_POLL === "1" ? "1" : "0"]])
   // D1 saves first (docs/infra/escrituras-d1.md). Never set is not the same as 0: with 0 there may still be something in the queue.
   .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "NOTICES_D1_WRITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]));
 const text = readFileSync(file, "utf8");

@@ -103,7 +103,7 @@ Con números, para decidir después. Ninguno es parte de este cambio.
 | Con algo sin leer, la lista manda una escritura de «recibido» cada vez, aunque ya esté marcado | 1 | es el punto 4 de `lo-que-queda-en-supabase.md` |
 | Al leer un mensaje nuevo, el servidor le avisa a la misma persona que su lista cambió, y la pestaña que leyó la vuelve a pedir | 4 a 5 por mensaje recibido | el aviso es para sus otras pestañas y aparatos; la señal no dice de cuál salió |
 | Al enviar, la pestaña que envió vuelve a pedir la lista | 4 a 5 por mensaje enviado | igual |
-| **Con el canal del sitio y el de Supabase caídos a la vez, Mensajes abierto no tiene reloj.** El globo se confirma cada 30 s, pero la lista y la conversación abiertas solo se leen al volver a la pestaña o al reconectar | – | es así hoy y este cambio no lo mueve. Falta decidir si se quiere un reloj ahí |
+| **Con el canal del sitio y el de Supabase caídos a la vez, Mensajes abierto no tiene reloj.** El globo se confirma cada 30 s, pero la lista y la conversación abiertas solo se leen al volver a la pestaña o al reconectar | – | es así hoy y este cambio no lo mueve. **Construido y apagado** el 2026-12-26: `mensajes-repaso-de-respaldo.md` |
 | Durante 45 minutos el navegador conserva la dirección de un adjunto que ya tenía, también si en ese rato el equipo lo retuvo | – | es así hoy |
 
 ## 8. Sin comprobar

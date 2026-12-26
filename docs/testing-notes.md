@@ -17,6 +17,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Con equipo de un negocio: cada rol ve y cambia lo mismo que antes, y a quien se saca del equipo no le queda acceso en el pedido siguiente.
 - [ ] Apagar con `update public.pro_permission_state set v='off' where k='scope';` con Pro abierto: todo sigue igual, sin recargar.
 
+## Mensajes abiertos sin ningún canal: repaso de respaldo (2026-12-26, apagado; `CHAT_FALLBACK_POLL`, `docs/infra/mensajes-repaso-de-respaldo.md`)
+
+- [ ] Apagado: Mensajes igual que antes.
+- [ ] Encendido y con la conexión normal: Mensajes igual que antes. En la pestaña de red no aparece ningún pedido cada 30 segundos.
+- [ ] Encendido, con el tiempo real bloqueado (bloquear los WebSocket en las herramientas del navegador) y una conversación abierta: otra cuenta le escribe. El mensaje aparece en unos 30 segundos, sin salir ni volver, una sola vez.
+- [ ] Así mismo, varios mensajes seguidos: aparecen todos, en orden y sin repetirse. La campana y el aviso del teléfono llegan una vez por mensaje, como antes.
+- [ ] Así mismo, cambiar a otra pestaña cinco minutos: en la pestaña de red no hay pedidos mientras está oculta. Al volver se actualiza de inmediato.
+- [ ] Quitar el bloqueo: al reconectar se actualiza y los pedidos cada 30 segundos se detienen.
+- [ ] La misma cuenta en dos pestañas con el bloqueo: el mensaje aparece una vez en cada una.
+
 ## Mensajes abiertos: volver a leer sin lo que sobra (2026-12-25, apagado; `CHAT_LEAN_REREAD` y `chat_reread_state`, `docs/infra/mensajes-relectura.md`)
 
 - [ ] Apagado: Mensajes igual que antes, en computadora y en teléfono.

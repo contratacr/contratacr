@@ -19,6 +19,7 @@ import { marcarHasta, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal
 import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { marcarCambioDeChat, rutaDeChat } from "@/lib/direct-chat/copia-cliente";
 import { faltaLaFila, rutaDeRelectura } from "@/lib/direct-chat/relectura-cliente";
+import { repasoDeRespaldo, repasoDeRespaldoEncendido, sinCanales } from "@/lib/direct-chat/repaso-de-respaldo";
 
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
@@ -1107,6 +1108,21 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       void supabase.removeChannel(channel);
     };
   }, [activeId, canalAbierto, loadConversations, loadThread, user]);
+
+  // Neither channel up (docs/infra/mensajes-repaso-de-respaldo.md, off unless CHAT_FALLBACK_POLL=1): the site's own is off or failing and the
+  // Supabase one above has not joined. Only then, and only with the tab visible, list and thread are read again every 30 s; it stops when
+  // one joins, which reads by itself. An effect of its own: the one above is run alone by direct-chat.spec.ts.
+  const sinTiempoReal = sinCanales(canalAbierto, realtimeState);
+  const repasar = useEffectEvent(() => {
+    void loadConversations(true);
+    if (activeId && activeId !== DRAFT_CONVERSATION_ID) void loadThread(activeId, true);
+  });
+  useEffect(() => {
+    if (!user || !sinTiempoReal || !repasoDeRespaldoEncendido()) return;
+    const repaso = repasoDeRespaldo(repasar);
+    repaso.caido(true);
+    return () => repaso.parar();
+  }, [sinTiempoReal, user]);
 
   // Desbloquear devuelve la conversación a la bandeja y deja que las dos partes
   // se escriban otra vez. El REPORTE no se retira: que dos personas vuelvan a
