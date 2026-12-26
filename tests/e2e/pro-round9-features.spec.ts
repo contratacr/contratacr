@@ -3,7 +3,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,elegir,marcarFila} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -45,8 +45,8 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_hours`,en);const hours=page.locator('[data-time-report]');
   await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h 45 min',{timeout:90000});
   await expect(hours.locator('[data-time-report-row]')).toHaveCount(2);await expect(hours.locator('[data-time-report-group="work"] li')).toHaveCount(2);
-  await hours.getByLabel(tr('Proyecto','Job'),{exact:true}).selectOption(secondWork);await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('45 min',{timeout:30000});await expect(hours.locator('[data-time-report-row]')).toHaveCount(1);
-  await hours.getByLabel(tr('Proyecto','Job'),{exact:true}).selectOption('');await hours.getByLabel(tr('Facturable','Billable'),{exact:true}).selectOption('billable');await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h',{timeout:30000});
+  await elegir(hours.getByLabel(tr('Proyecto','Job'),{exact:true}),secondWork);await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('45 min',{timeout:30000});await expect(hours.locator('[data-time-report-row]')).toHaveCount(1);
+  await elegir(hours.getByLabel(tr('Proyecto','Job'),{exact:true}),'');await elegir(hours.getByLabel(tr('Facturable','Billable'),{exact:true}),'billable');await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h',{timeout:30000});
   await expect(hours.locator('[data-time-report-total="amount"]')).toContainText('30');
   const csv=await page.request.get('/api/pro/time-report?'+new URLSearchParams({from:today,to:today,billable:'billable',format:'csv',lang:language}));expect(csv.status()).toBe(200);expect(csv.headers()['content-type']).toContain('text/csv');
   const text=(await csv.text()).replace(/^﻿/,'');expect(text.split('\r\n')[0]).toBe(tr('Fecha;Proyecto;Persona;Actividad;Minutos;Horas;Facturable;Monto facturable (CRC);Costo (CRC);Origen;Nota','Date;Job;Person;Activity;Minutes;Hours;Billable;Billable amount (CRC);Cost (CRC);Source;Note'));expect(text).toContain('Remodelación de cocina '+id);expect(text).not.toContain('Techo '+id);expect(text).toContain('30000.00');
@@ -56,11 +56,11 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_tasks`,en);const center=page.locator('section').filter({has:page.getByRole('group',{name:tr('Estado de tareas','Task status'),exact:true})}).first();
   const overdueRow=page.locator(`[data-task-center-item="${t1}"]`).filter({visible:true});await expect(overdueRow).toHaveAttribute('data-task-center-overdue','',{timeout:90000});
   await expect(page.locator(`[data-task-center-item="${t2}"]`).filter({visible:true})).not.toHaveAttribute('data-task-center-overdue','');
-  await center.getByLabel(tr('Proyecto','Job'),{exact:true}).selectOption(secondWork);await expect(page).toHaveURL(/taskJob=/);await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(1,{timeout:30000});
-  await center.getByLabel(tr('Proyecto','Job'),{exact:true}).selectOption('');await center.getByLabel(tr('Responsable','Assignee'),{exact:true}).selectOption('~none');await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(2,{timeout:30000});
-  for(const task of [t1,t2])await page.locator(`[data-task-center-item="${task}"]`).filter({visible:true}).getByRole('checkbox').check();
+  await elegir(center.getByLabel(tr('Proyecto','Job'),{exact:true}),secondWork);await expect(page).toHaveURL(/taskJob=/);await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(1,{timeout:30000});
+  await elegir(center.getByLabel(tr('Proyecto','Job'),{exact:true}),'');await elegir(center.getByLabel(tr('Responsable','Assignee'),{exact:true}),'~none');await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(2,{timeout:30000});
+  for(const task of [t1,t2])await marcarFila(page.locator(`[data-task-center-item="${task}"]`).filter({visible:true}),en);
   await shot(page,`r9-task-center-${language}`,project);
-  await page.locator('[data-task-center-reassign]').selectOption(ownerName);
+  await elegir(page.locator('[data-task-center-reassign]'),ownerName);
   await expect(page.getByRole('status').filter({hasText:tr('2 tareas reasignadas.','2 tasks reassigned.')})).toBeVisible({timeout:60000});
   await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(0,{timeout:30000});
   const rows=(await f.db.from('pro_work_tasks').select('id,assignee,revision').in('id',[t1,t2])).data!;expect(rows.every(row=>row.assignee===ownerName&&row.revision===2)).toBe(true);
@@ -78,17 +78,17 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   const unreadCount=async()=>Number(/\((\d+)\)/.exec(await unreadPill.innerText())?.[1]??0);
   if(phone)await expect(page.locator('[data-pro-phone-header]')).toHaveCount(0);
   const before=await unreadCount();expect(before).toBeGreaterThan(0);
-  await centerN.locator('[data-notification="task_assigned"]').first().getByRole('button',{name:tr('Marcar como leído','Mark as read'),exact:true}).click();
+  await centerN.locator('[data-notification="task_assigned"]').first().getByRole('button',{name:new RegExp('^'+tr('Opciones del aviso','Notification options'))}).click();await page.getByRole('menuitem',{name:tr('Marcar como leído','Mark as read'),exact:true}).click();
   await expect(unreadPill).toHaveText(before-1?`${tr('Sin leer','Unread')} (${before-1})`:tr('Sin leer','Unread'),{timeout:30000});
-  const pref=centerN.locator('[data-notification-pref="task_due"]');await pref.getByLabel(tr('Borrador de correo','Email draft'),{exact:true}).check();
-  await centerN.locator('[data-notification-settings]').getByLabel(tr('Recordar tareas antes del vencimiento','Remind me about tasks before they are due'),{exact:true}).selectOption('14');
+  await centerN.locator('[data-notification-settings] > button[aria-expanded]').click();const pref=centerN.locator('[data-notification-pref="task_due"]');await pref.getByLabel(tr('Borrador de correo','Email draft'),{exact:true}).check();
+  await elegir(centerN.locator('[data-notification-settings]').getByLabel(tr('Recordar tareas antes del vencimiento','Remind me about tasks before they are due'),{exact:true}),'14');
   await centerN.getByRole('button',{name:tr('Guardar preferencias','Save preferences'),exact:true}).click();await expect(centerN.getByRole('status').filter({hasText:tr('Preferencias guardadas.','Preferences saved.')})).toBeVisible({timeout:30000});
-  await centerN.getByRole('button',{name:tr('Todos','All'),exact:true}).click();
+  await centerN.locator('[data-notification-view]').getByRole('button',{name:tr('Todos','All'),exact:true}).click();
   await expect(centerN.locator('[data-notification="task_due"]').filter({hasText:tr('Revisar techo','Inspect roof')})).toHaveCount(0);
   const drafts=(await f.db.from('pro_notification_email_drafts').select('delivery').eq('owner_id',owner)).data!;expect(drafts.every(row=>row.delivery==='draft_not_sent')).toBe(true);
   // A stale revision is refused (409); read-all clears the badge.
   expect((await page.request.post('/api/pro/notifications',{headers:{Origin:origin},data:{action:'settings',actionId:crypto.randomUUID(),revision:0,dueSoonDays:2,overdueGraceDays:0,prefs:{}}})).status()).toBe(409);
-  await centerN.getByRole('button',{name:tr('Marcar todo como leído','Mark all as read'),exact:true}).click();await expect(unreadPill).toHaveText(tr('Sin leer','Unread'),{timeout:30000});
+  await page.getByRole('button',{name:tr('Opciones de avisos','Notification options'),exact:true}).click();await page.getByRole('menuitem',{name:tr('Marcar todo como leído','Mark all as read'),exact:true}).click();await expect(unreadPill).toHaveText(tr('Sin leer','Unread'),{timeout:30000});
   await expectNoHorizontalOverflow(page);await shot(page,`r9-notification-settings-${language}`,project,true);
  }finally{await f.cleanup();}
 });

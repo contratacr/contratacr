@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
 import {REGLAS,SECCIONES,informe,revisarTexto} from '../../scripts/ci/verify-contrato-mi-negocio.mjs';
 
 /** Secciones que ya cumplen: aquí cualquier incumplimiento nuevo rompe la prueba. Se llena tanda por tanda. */
-const SECCIONES_CERRADAS=['ventas-armazon','edicion','clientes-productos','citas','cotizaciones','facturacion','pagos'];
+const SECCIONES_CERRADAS=['ventas-armazon','edicion','clientes-productos','citas','cotizaciones','facturacion','pagos','avisos-mensajes'];
 
 test('cada regla detecta su caso y deja pasar el componente compartido',()=>{
  const malo={

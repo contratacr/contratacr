@@ -15,10 +15,10 @@ const SECCIONES:Record<string,string>={
  avisos:'tab=pro_notifications',proveedores:'tab=pro_company&empresa=proveedores',documentos:'tab=pro_company&empresa=documentos',plantillas:'tab=pro_company&empresa=plantillas',
 };
 /** Secciones que ya cumplen el contrato en pantalla: aquí cualquier control nativo o <details> rompe la prueba. */
-const CERRADAS=new Set<string>(['inicio','ventas','negocio','solicitudes','clientes','citas','cotizaciones','facturacion','pagos']);
+const CERRADAS=new Set<string>(['inicio','ventas','negocio','solicitudes','clientes','citas','cotizaciones','facturacion','pagos','avisos','equipo']);
 
 /** Secciones de lista cerradas: además exigen UNA acción principal a lo ancho (BarraDeLista o el botón «crear» de la sección). */
-const LISTAS=new Set<string>(['solicitudes','clientes','citas','cotizaciones','facturacion']);
+const LISTAS=new Set<string>(['solicitudes','clientes','citas','cotizaciones','facturacion','equipo']);
 type Medida={seccion:string|null;desborde:boolean;selects:number;details:number;tablas:number;alturas:Record<string,number>;filasDeRegistro:number;filasDeNavegacion:number;vacios:number;titulosPropios:number;accionesPrincipales:number;altoAccion:number;anchoAccion:number;nativos:string[]};
 
 test('cada sección de Mi negocio vive en el armazón de Mi panel y no desborda a 390 px',async({page,baseURL},testInfo)=>{

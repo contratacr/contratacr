@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,selectMenuChoose} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,selectMenuChoose,elegir,esperarElegido} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -36,9 +36,10 @@ for(const language of ['es','en'] as const)test(`Round 7C: company roles, invita
   member=await account(memberContext,'r7c-member');const memberPage=await memberContext.newPage();
   await gotoOK(page,`/${language}/dashboard/pro/equipo`);
   const panel=page.locator('[data-company-team]');await expect(panel).toBeVisible({timeout:90000});
+  await panel.locator('[data-company-invite-open]').click();
   const invite=panel.locator('[data-company-invite]');
   await invite.getByLabel(tr('Correo de la persona','Member email'),{exact:true}).fill(member.email);
-  await invite.getByLabel(tr('Rol de la invitación','Invitation role'),{exact:true}).selectOption('read_only');
+  await elegir(invite.getByLabel(tr('Rol de la invitación','Invitation role'),{exact:true}),'read_only');
   await invite.getByRole('button',{name:tr('Crear invitación','Create invitation'),exact:true}).click();
   const draft=panel.locator('[data-company-invite-draft]');await expect(draft).toContainText(tr('Borrador de correo: no se envió','Draft email: not sent'),{timeout:60000});
   await expect(draft).toContainText(tr('Solo lectura','Read-only'));await expect(draft).toContainText(member.email);
@@ -47,7 +48,7 @@ for(const language of ['es','en'] as const)test(`Round 7C: company roles, invita
   await expect(draft.locator('[data-transactional-email="mock:recorded"]')).toBeVisible();
   const mailbox=await page.request.get('/api/pro/correos-prueba?kind=team_invite&to='+encodeURIComponent(member.email.toLowerCase()));expect(mailbox.ok()).toBeTruthy();
   const mails=(await mailbox.json()).items as {subject:string;text:string}[];expect(mails.length).toBe(1);expect(mails[0].subject).toContain(tr('Invitación para unirse','Invitation to join'));expect(mails[0].text).not.toContain(code);
-  await panel.locator('[data-company-matrix] summary').click();await expect(panel.locator('[data-company-matrix] table')).toBeVisible();
+  const matrix=panel.locator('[data-company-matrix]');await matrix.locator('> button[aria-expanded]').click();await matrix.getByRole('button',{name:tr('Solo lectura','Read-only'),exact:true}).click();await expect(matrix.getByRole('listitem').first()).toBeVisible();
   await expectNoHorizontalOverflow(page);await shot(page,`r7c-team-invite-${language}`,project,true);
   // (2) The member joins with the code and works in the company.
   await gotoOK(memberPage,`/${language}/dashboard/pro/equipo`);
@@ -84,8 +85,8 @@ for(const language of ['es','en'] as const)test(`Round 7C: company roles, invita
   await f.db.from('pro_lead_center_records').insert([{owner_id:f.owner.id,kind:'manual',id:leadA,client_id:f.clientId,title:'Baño '+id,description:'',address:'',source_label:'',project_type:'',currency:'CRC',stage_mode:'automatic',revision:1},{owner_id:f.owner.id,kind:'manual',id:leadB,client_id:f.clientId,title:'Terraza '+id,description:'',address:'',source_label:'',project_type:'',currency:'CRC',stage_mode:'automatic',revision:1}]).throwOnError();
   await openPro(page,`/${language}/dashboard/pro?tab=pro_leads`,en);
   const rowA=page.locator(`[data-pro-lead="${leadA}"]`);await expect(rowA).toBeVisible({timeout:90000});
-  const assignee=rowA.locator('[data-lead-assignee] select');await expect(assignee).toBeVisible({timeout:60000});
-  await assignee.selectOption(member.id);await expect(assignee).toHaveValue(member.id,{timeout:30000});
+  const assignee=rowA.locator('[data-lead-assignee]').getByRole('combobox');await expect(assignee).toBeVisible({timeout:60000});
+  await elegir(assignee,member.id);await esperarElegido(assignee,member.id,{timeout:30000});
   await selectMenuChoose(page,'lead-assignee-filter',member.id);
   await expect(page.locator(`[data-pro-lead="${leadB}"]`)).toHaveCount(0,{timeout:60000});await expect(rowA).toBeVisible();
   await selectMenuChoose(page,'lead-assignee-filter','unassigned');await expect(page.locator(`[data-pro-lead="${leadB}"]`)).toBeVisible({timeout:60000});await expect(rowA).toHaveCount(0);
