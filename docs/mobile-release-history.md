@@ -18,6 +18,16 @@ Primera versión visible en el historial de la captura. Sin texto de novedades. 
 
 Fuente: https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/
 
+## 1.0.14: notas de voz y dictado (enviada el 26 de diciembre de 2026)
+
+- Plataforma y versión pública: iOS 1.0.14 y Android 1.0.14.
+- Compilación nativa: iOS 20; Android versionCode 19 (SHA-256 del AAB `62e1ac48190aa1edcd09d51cdc4b599bd34e3d1286054f11c21383c1acf255b7`).
+- Estado: enviadas a revisión. iOS sale sola al aprobarse («Waiting for Review»). En Android se envió el lanzamiento completo en producción junto con la declaración de seguridad de los datos.
+- Declaraciones: audio usado solo para que la app funcione, ligado a la cuenta, sin rastreo. En Google Play: se recoge, no se comparte, es opcional.
+- Pendiente en Google Play: la declaración de ID de publicidad dice que la app lo usa y el binario no lleva ese permiso. Se publicó sin el permiso y la declaración no se cambió.
+- Novedades ES, iOS: "Ahora puede dictar en vez de escribir y enviar notas de voz en Mensajes."
+- Novedades ES, Android: "Ahora puede dictar en vez de escribir y enviar notas de voz en Mensajes. También puede abrir los ajustes de notificaciones desde la app."
+
 ## Plantilla para próximos envíos
 
 - Plataforma y versión pública:
