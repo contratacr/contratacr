@@ -1,6 +1,9 @@
 'use client';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
-import {ProAddLabel,PRO_ADD_BUTTON,ProRowMore,useIsSmallPhone} from './pro-phone-kit';
+import {ProRowMore,useIsSmallPhone} from './pro-phone-kit';
+import {BarraDeLista} from '@/components/ui/barra-de-lista';
+import {ROW_ICON} from '@/lib/visuals/row-icon';
+import {ClipboardList} from 'lucide-react';
 import {ProPhoneFilters} from './pro-phone-filters';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -102,15 +105,16 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
      <div className="flex gap-2 pt-1"><Button type="button" data-projects-status-apply onClick={()=>{const next=projectStatuses.filter(state=>draftStatuses.includes(state));setStatuses(next);setSelected([]);setStatusOpen(false);}}>{c.applyFilter}</Button><Button type="button" variant="secondary" data-projects-status-clear onClick={()=>setDraftStatuses([])}>{c.clearFilter}</Button></div>
     </fieldset>}
    </div>;
- const addProject=<Button type="button" data-project-create-open className={PRO_ADD_BUTTON} disabled={disabled} onClick={()=>pushProParams({crearProyecto:'1'})}><ProAddLabel>{c.newJob}</ProAddLabel></Button>;
+ // The ONE main action, in the list bar of the visual contract: wide on a phone, on the right on a computer.
+ const addProject=<BarraDeLista accion={{etiqueta:c.newJob,onClick:()=>pushProParams({crearProyecto:'1'}),disabled,atributos:{'data-project-create-open':''}}}/>;
  return <section data-projects-workspace className="space-y-4">
   {creating&&!disabled&&<ProjectCreateDialog accountId={accountId}/>}
-  {!small&&<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] sm:items-end">
+  {addProject}
+  {!small&&<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)] sm:items-end">
    {searchField}
    {statusField}
-   {addProject}
   </div>}
-  <ProPhoneFilters active={[typeFilter,tagFilter,managerFilter].filter(Boolean).length} leading={small?searchField:undefined} trailing={small?addProject:undefined}>
+  <ProPhoneFilters active={[typeFilter,tagFilter,managerFilter].filter(Boolean).length} leading={small?searchField:undefined}>
   {small&&statusField}
   {page&&(page.filters.types.length>0||page.filters.managers.length>0)&&<div data-projects-extra-filters className="grid gap-3 sm:grid-cols-3">
    {page.filters.types.length>0&&<label className="block text-sm font-semibold">{c.typeFilter}<select data-projects-type disabled={disabled} value={typeFilter} onChange={event=>setTypeFilter(event.target.value)} className={field}><option value="">{c.anyType}</option>{page.filters.types.filter(type=>!type.archived||type.id===typeFilter).map(type=><option key={type.id} value={type.id}>{projectTypeLabel(type,en)}</option>)}</select></label>}
@@ -168,7 +172,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
      </tr>)}</tbody>
     </table>
    </div>
-   <ul className="space-y-3 lg:hidden">{page.items.map(project=>{const rowOpen=openRows.includes(project.id);return <li key={project.id} data-project-card={project.id} data-pro-row data-pro-row-open={rowOpen?'':undefined} className="rounded-2xl border border-[#e5e7eb] bg-white p-4">
+   <ul className="space-y-2 lg:hidden">{page.items.map(project=>{const rowOpen=openRows.includes(project.id);return <li key={project.id} data-project-card={project.id} data-pro-row data-pro-row-open={rowOpen?'':undefined} className="relative rounded-2xl border border-[#e5e7eb] bg-white p-4 pl-[4.25rem]"><span aria-hidden data-record-icon className={ROW_ICON+' absolute left-4 top-3.5'}><ClipboardList/></span>
     {/* No aria-label: the accessible name is the whole card (project, status, customer, dates, access). */}
     <div className="flex items-start gap-1"><div className="min-w-0 flex-1"><button type="button" disabled={disabled} onClick={()=>open(project)} className="block w-full text-left">
      <span className="sr-only">{c.open}: </span>

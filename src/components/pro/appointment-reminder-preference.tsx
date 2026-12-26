@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
@@ -18,13 +18,14 @@ function attemptOf(value:unknown):Attempt{
  if(!a||typeof a.enabled!=='boolean'||!Number.isSafeInteger(a.expectedRevision)||a.expectedRevision<0||typeof a.actionId!=='string'||! /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(a.actionId))throw Error();
  return {enabled:a.enabled,expectedRevision:a.expectedRevision,actionId:a.actionId};
 }
-/** `plana`: in «Mi negocio» › Citas the preference is a plain block under «Configuración de citas» (the visual contract has
- * no native folds). Mi panel's own «Mis citas» keeps the fold. */
-export function AppointmentReminderPreference({plana=false}:{plana?:boolean}={}){
+/** The personal reminder preference. `marco` draws the frame around it (its title and its content): Mi panel's «Mis citas»
+ * passes its own fold; without it («Mi negocio» › Citas) it is a plain block under «Configuración de citas», and while
+ * reminders do not exist yet it shows nothing. */
+export function AppointmentReminderPreference({marco}:{marco?:(titulo:string,contenido:ReactNode)=>ReactNode}={}){
  const {user}=useAuth();
- return user?<PersonalReminder key={user.id} accountId={user.id} plana={plana}/>:null;
+ return user?<PersonalReminder key={user.id} accountId={user.id} marco={marco}/>:null;
 }
-function PersonalReminder({accountId,plana}:{accountId:string;plana:boolean}){
+function PersonalReminder({accountId,marco}:{accountId:string;marco?:(titulo:string,contenido:ReactNode)=>ReactNode}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]);
  const [state,setState]=useState<State|null>(null),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[storageBlocked,setStorageBlocked]=useState(false);
  const pending=useRef<Attempt|null>(null),lock=useRef(false),alive=useRef(true),loadSequence=useRef(0);
@@ -77,12 +78,10 @@ function PersonalReminder({accountId,plana}:{accountId:string;plana:boolean}){
   {notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}
   {(error||uncertain)&&<div role="alert" className="mt-2 text-sm"><p>{error||t('Hay un cambio pendiente de comprobar.','A pending change needs to be checked.')}</p><Button type="button" variant="secondary" disabled={busy} onClick={()=>void (pending.current?save():load())}>{uncertain?t('Comprobar guardado','Check saved result'):t('Actualizar','Refresh')}</Button></div>}
  </>;
+ const titulo=t('Recordatorios','Reminders')+(state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):'');
+ if(marco)return marco(titulo,contenido);
  // In «Mi negocio» what does not exist yet is not shown: no «Próximamente» card while reminders are unavailable and off.
- if(plana&&state&&!state.available&&!state.enabled&&!error&&!uncertain)return null;
- if(plana&&!state&&!error)return null;
- if(plana)return <div data-appointment-reminder-preference className="space-y-2 rounded-2xl border border-[#e5e7eb] bg-white p-4"><p className="text-[15px] font-semibold text-[#162543]">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</p>{contenido}</div>;
- return <details data-appointment-reminder-preference className="mt-5 rounded-2xl border border-[#d7e1ea] p-4">
-  <summary className="min-h-11 cursor-pointer font-semibold">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</summary>
-  {contenido}
- </details>;
+ if(!state&&!error)return null;
+ if(state&&!state.available&&!state.enabled&&!error&&!uncertain)return null;
+ return <div data-appointment-reminder-preference className="space-y-2 rounded-2xl border border-[#e5e7eb] bg-white p-4"><p className="text-[15px] font-semibold text-[#162543]">{titulo}</p>{contenido}</div>;
 }
