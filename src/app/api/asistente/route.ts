@@ -68,7 +68,9 @@ import {preguntaConcreta,respuestaConcreta} from '@/lib/asistente/pregunta-concr
 import {asuntoDe,esDudaDelDocumento,dudaDelUso} from '@/lib/asistente/dudas-del-uso';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {delCaso} from '@/lib/asistente/del-caso';
-import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado} from '@/lib/asistente/del-hilo';
+import {ABIERTO,docDe,esDeAsunto,porAsunto,preguntaAlgo} from '@/lib/asistente/por-asunto';
+import {cuentaCorrida} from '@/lib/asistente/cuenta-corrida';
+import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado,type DelHilo} from '@/lib/asistente/del-hilo';
 import {esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
 import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
@@ -240,6 +242,16 @@ const COMO_ESTA=/^(?:(?:ya|aun|todavia|y|pero|es que|el|ella|mi \w+|and|but|he|s
 const NOMBRA_DOCUMENTO=/\b(?:curriculum|cv|hoja de vida|carta|resume|cover letter)\b/;
 const PIDE_LA_HERRAMIENTA=/^(?:\S+ ){0,2}(?:como (?:hago|creo|empiezo|abro)|hacer|quiero hacer|ocupo hacer|abrir|how do i (?:make|create|start|open)|make|open) (?:(?:el|la|un|una|mi|my|a|the) )?(?:curriculum|cv|carta|resume|cover letter|letter|cotizacion|quote)\W*$/;
 const copiaDe=(l:'es'|'en',que:string)=>l==='en'?`Noted: "${que.replace(/["“”]/g,'')}". If you want me to look for someone, tell me what for and in which area.`:`Anotado: "${que.replace(/["“”]/g,'')}". Si quiere que le busque a alguien, dígame para qué y en qué zona.`;
+/** With the resume or the letter open by their own words, what can be asked of it, in place of the general menu. After everything else had its turn. */
+async function conDocumento(r:Response,dicho:Dicho):Promise<Response>{
+ if(!dicho.publico||!r.ok||!dicho.turnos)return r;
+ const c=await r.json() as {replies?:AsistenteReply[]},x=c.replies?.[0],l=dicho.locale,igual=()=>Response.json(c,{headers});
+ if(c.replies?.length!==1||!x||x.kind!=='answer'||!/^(?:No le entend[ií]|Empecemos por algo sencillo|I did not quite (?:get|understand)|Let us start simple)/.test(x.text??''))return igual();
+ const antes=dicho.antes.slice(-6),deOtra=antes.some(y=>/\b(?:renunci\w*|caser[oa]|due[nñ][oa]|escuela|vacaciones|banco|permiso|queja|landlord|school|resign\w*|apartamento)\b/i.test(y))&&!antes.some(y=>/\b(?:curr[ií]culum|cv|resume|hoja de vida)\b/i.test(y)),doc=documentoHablado([],dicho.texto)??(deOtra?null:docDe(antes.slice(-4),false));
+ if(!doc)return igual();
+ const dato=!preguntaAlgo(dicho.texto)&&!/^\W*(?:no|s[ií]|yes|ok|skip|omitir|saltar|sigamos|listo|next|siguiente)\W*$/i.test(dicho.texto)?textoVerificado('doc_dato',l,{sesion:!!dicho.sesion,profesional:!!dicho.profesional,asunto:doc})?.texto:null,texto=dato&&!dicho.turnos.slice(-6).some(t=>t.content===dato)?dato:ABIERTO[doc][l];
+ return Response.json({replies:[{kind:'answer',text:texto,href:`${prefijoDeIdioma(l)}/dashboard/profesional?tab=${doc}`,ctaLabel:doc==='cv'?l==='en'?'Go to my resume':'Ir a mi currículum':l==='en'?'Go to my letter':'Ir a mi carta'}],group:'general'},{headers});
+}
 async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
  const turnos=dicho.turnos,texto=dicho.texto.trim();
  if(!dicho.publico||!r.ok||!turnos||texto.length<4||texto.length>400||process.env.ASISTENTE_ELEGIR?.trim()==='off')return r;
@@ -255,6 +267,7 @@ async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Respons
  if(BOTON_ESCRITO.test(fold(texto).replace(/[^a-z0-9ñ ]+/g,'').trim()))return r;
  const cuerpo=await r.json() as {replies?:AsistenteReply[]},igual=()=>Response.json(cuerpo,{headers}),x=cuerpo.replies?.[0];
  if(!x||cuerpo.replies!.length!==1||!('text' in x)||!x.text||x.kind!=='answer'&&x.kind!=='question')return igual();
+ if(esDeAsunto(x.text,dicho.locale))return igual();
  const l=dicho.locale,dichos=turnos.filter(t=>t.role==='assistant').map(t=>t.content),asunto=asuntoDe('',dicho.antes,dichos),ultimo=dichos.at(-1)??'',lista='items' in x&&!!x.items?.length||'busqueda' in x&&!!x.busqueda;
  const abierto=!!asunto||esVerificada(ultimo)||!/:$/.test(ultimo.trim().split('\n')[0]!)&&/ContrataCR|soporte|support|Cotizaciones|Quotes|rese[nñ]a|\breview\b|\b(?:su|mi|la) cuenta\b|\b(?:your|my|the) account\b/i.test(ultimo);
  const nombra=certezaDe(texto,l)==='segura'||!!lugarEnFrase(texto)||/* Which of their own businesses. */'items' in x&&!!x.items?.some(i=>/\/dashboard\//.test(i.href??'')),flojo=esFlojo({text:x.text,lista},{texto,dichos,abierto,nombra,fichas:textosDeFicha(l)}),deRegla=(id=>reglaDeMas(id,{text:x.text,lista})?null:id)(porRegla(texto,asunto,ultimo,turnos.map(t=>t.content))),/* Their own screen of photos is better than how it is done. */regla=deRegla==='msj_sin_respuesta'&&!flojo&&/de la lista|(?:on|in|from) the list/i.test(x.text)?null:deRegla==='per_casos'&&!flojo&&'href' in x&&/\/dashboard\//.test(x.href??'')?null:deRegla,trabajo=!regla&&!abierto&&esDelTrabajo({text:x.text,lista},{texto,dichos,nombra});if(!flojo&&!regla&&!trabajo)return igual();
@@ -305,7 +318,7 @@ function oficioDelCatalogo(oficio:string,l:'es'|'en'):string{
 }
 const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|want|a|an|un|una|algun|looking for|el|the) )*(?:tecnicos?|reparador|technicians?|repair(?:man| guy| person)|tech)(?: (?:por favor|please|en|in|urgente?) ?.*)?$/;
 export async function POST(req:Request){
- const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conOpciones(await conVerificada(req,atendida,dicho),dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
+ const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conDocumento(await conOpciones(await conVerificada(req,atendida,dicho),dicho),dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
  const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',solo=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)?avisoSolo(riesgo as Peligro,dicho.texto,dicho.locale,!deRegla):null,grave=!!solo,aviso=riesgo?solo??conHumo(avisoDeSeguridad(riesgo,dicho.locale),dicho.texto,dicho.locale):temaFijo(dicho.texto)==='emergencia'?(dicho.texto?enHerida(dicho.texto,{antes:dicho.antes,dichos:[],peligro:t=>!!peligroDe(t),certera:()=>false,l:dicho.locale})?.texto:null)??fija:'';
  if(!aviso||dicho.avisos.includes(aviso))return r;
@@ -412,7 +425,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   }
   // What they themselves said they were doing: the resume that is not finished, who lost the job, a message to somebody they know (del-hilo.ts).
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
-   const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista),h=delHilo(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,oficio:x=>certezaDe(x,locale)?objetivoDe(x,locale)?.etiqueta[locale].toLowerCase()??null:null,lugar:x=>lugarEnFrase(x)?.lugar.etiqueta??'',l:locale});
+   const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista),h=delHilo(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,oficio:x=>certezaDe(x,locale)?objetivoDe(x,locale)?.etiqueta[locale].toLowerCase()??null:null,lugar:x=>lugarEnFrase(x)?.lugar.etiqueta??'',l:locale})??porAsunto(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,solas:true,l:locale}) as DelHilo|null;
    if(h){
     console.log('[asistente] propose',JSON.stringify({path:'del_hilo',caso:h.caso}));
     if(h.di)raw={...raw,text:h.di};
@@ -470,11 +483,21 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    }}
    const sumado=dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d)),libro=cuentaClara(crudo,delChat,{abierta:doc==='cotizacion'||cobra,sumado,l:locale}),dudoso=libro&&libro!=='duda'?{texto:libro.texto,dictado:true}:libro??((x=>x&&x!=='duda'&&x.dictado&&(delChat.llena||/* One amount without a sure place: the other reader does not add it up either. */!/(?:%|por ?ciento|percent) (?:de|of) /i.test(crudo)&&libroDelChat(crudo,delChat)===null)?'duda' as const:x)(cuentaDe(crudo,doc==='cotizacion'||cobra?anteriores.slice(-6):[],locale,sumado))),deOtro=!!libro&&libro!=='duda'&&libro.ajena;
    if(dudoso==='duda'&&faltaMoneda([...contados.slice(-6),crudo]))return Response.json({replies:[{kind:'question',text:PREGUNTA_MONEDA[locale],chips:MONEDAS[locale].map(x=>({label:x,text:x}))}],group:'general'},{headers});
+   // «35 metros a 6500 el metro», and what follows of it, when the other readers have no answer (cuenta-corrida.ts).
+   const corrida=/\b(?:cotiz\w*|proforma|presupuesto|quote|estimate|invoice|factura)\b/i.test(String(raw.text??''))&&!anteriores.length?null:!libro||libro==='duda'?!dudoso||dudoso==='duda'?cuentaCorrida([...anteriores,String(raw.text??'')],locale):null:null;
+   if(corrida){const h=/\b(?:me (?:cobran?|cotizar?on|pid(?:e|en))|charges?|they want|le pago|voy a pagar|cobra)\b/.test(fold([...anteriores.slice(-4),String(raw.text??'')].join(' ')))?null:laHerramienta('hacer_cotizacion',ctx);console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:'corrida'}));return Response.json({replies:[{kind:'answer',text:h?.kind==='answer'&&!sumado?`${corrida}\n${copia('montosSuyos')}`:corrida,...(h?.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
    if(dudoso==='duda'){const h=laHerramienta('hacer_cotizacion',ctx);return Response.json({replies:[{kind:'answer',text:copia('montosDudosos'),...(h.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
    const cuenta=dudoso,area=cuenta?null:areaDe(crudo,anteriores.slice(-5),locale),suyo=cuenta||area?null:delDocumento(crudo,{sigue:dichos.slice(-3).some(esDelDocumento),doc:doc??(cobra?'cotizacion':null),constancia:hayConstancia(anteriores),previos:anteriores,l:locale}),ajena=cuenta||area||suyo||doc==='cotizacion'?null:deLaCotizacionAjena(crudo,anteriores,locale);
    const abrir=deOtro?null:cuenta?.dictado?'cotizacion':suyo?.abrir??null,h=abrir?laHerramienta(`hacer_${abrir}`,ctx):null;
    const texto=cuenta?.dictado?`${cuenta.texto}${/(?:montos que usted me dio|amounts you gave me)/.test(dichos.at(-1)??'')?'':`\n${copia(deOtro?'montosAjenos':'montosSuyos')}`}`:cuenta?.texto??area??suyo?.texto??ajena;
    if(texto){console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:cuenta?'cuenta':area?'area':suyo?'documento':'cotizacion_ajena'}));return Response.json({replies:[{kind:'answer',text:texto,...(h?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
+   // The matter they ask about, when nothing above had the answer (por-asunto.ts).
+   const asunto=porRegla(crudo,asuntoDe('',anteriores,dichos),dichos.at(-1)??'',turnos.map(t=>t.content))?null:porAsunto(String(raw.text??''),{antes:anteriores,dichos,lista:!!memoriaDe(raw.lista)?.items.length,l:locale});
+   if(asunto){
+    const v=asunto.verificada?textoVerificado(asunto.verificada,locale,{sesion:!!user,profesional:!!user?.isProfessional,...(asunto.doc?{asunto:asunto.doc}:{})}):null,dice=v?.texto??asunto.texto,a=asunto.doc?laHerramienta(`hacer_${asunto.doc}`,ctx):null;
+    console.log('[asistente] propose',JSON.stringify({path:'por_asunto',caso:asunto.caso}));
+    if(dice)return Response.json({replies:[{kind:'answer',text:dice,...(a?.kind==='answer'?{href:a.href,ctaLabel:a.ctaLabel}:v?.ruta&&v.ir?{href:`${prefijoDeIdioma(locale)}${v.ruta}`,ctaLabel:v.ir}:{})}],group:'general'},{headers});
+   }
    if(quiereCobrar(crudo))return Response.json({replies:[laHerramienta('hacer_cotizacion',ctx)],group:'general'},{headers});
    // «And by the month?», «how much for the whole day»: the same prices, measured that way.
    const mem=memoriaDe(raw.lista),servicio=mem?.tool==='buscar_opciones'&&mem.items.length&&crudo.trim().split(/\s+/).length<=7&&medidaPedida(crudo)&&/^\W*(?:y |and |ok |entonces |what about )*(?:cu[aá]nto |how much )?(?:(?:me )?(?:sale|cobran?|cuesta|vale|es|is it|do they charge|would it be) )?(?:por|al|la|el|cada|a|an|per|for|by|the)\b/i.test(crudo)?objetivoDe(mem.input.que??'',locale)?.servicio:undefined;
