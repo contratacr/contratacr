@@ -21,9 +21,9 @@ Con **todo** lo construido encendido: copias, sesiones, barra, alcance, lista de
 |---|---|---|---|---|
 | 1 | Tareas programadas | siempre, sin visitas | 2 408 al día | Es el piso mientras Supabase guarde algo (`tareas-con-una-pregunta.md`) |
 | 2 | Conversación abierta | cada 2 minutos y con cada mensaje | 15 por hora sin nada nuevo; 30 más si hay fotos. Hoy, con la lista, de 390 a 480 | permiso, bloqueos y leídos: van con la mudanza de Mensajes (`mensajes-do.md`) |
-| 3 | Cuenta completa para la barra (`get_my_profile`) | cada 5 minutos de navegar | 2 cada vez | Cuentas. La barra solo usa el rol: bastaría pedir eso |
-| 4 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 2 cada vez | Cuentas |
-| 5 | Ficha y perfil propios por adelantado | una vez por pestaña y cada vez que se abre Mi panel | 4 cada vez | Cuentas |
+| 3 | Rol y negocio para la barra | cada 5 minutos de navegar; al cargar una página, ya no | 0 (4 sin encender nada) | Resuelto: `cuenta-sin-repetir.md`. El equipo sigue preguntando |
+| 4 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 0 (3 sin las sesiones en D1) | Resuelto: `cuenta-sin-repetir.md` |
+| 5 | Ficha y perfil propios, completos | una vez por pestaña y cada vez que se abre Mi panel | 3 cada vez | Cuentas: llevan datos de contacto y no van a D1 (`cuenta-sin-repetir.md`) |
 | 6 | Renovar la sesión | cada hora por persona, y el primer minuto después de entrar | 2 a 3 | Cuentas (`sesion-en-d1.md`) |
 | 7 | Comparador con precios o no | guardado 10 minutos para todos | hasta 288 al día | Pesa poco |
 | 8 | Escribir de verdad | cada acción | tabla de abajo | Es la mudanza |
@@ -31,14 +31,14 @@ Con **todo** lo construido encendido: copias, sesiones, barra, alcance, lista de
 
 **Lo que ya no se repite,** encendido: el botón de Mensajes o WhatsApp (unas 170 por hora), los mensajes sin leer (24 a 48 por hora), la lista de Mensajes (210 por hora) y la medición de pantallas, todos en 0.
 
-Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía unas 35. Encendido quedan **unas 12, casi todas de cuentas** (3, 4 y 5).
+Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía unas 35. Encendido quedaban unas 12, casi todas de cuentas (3, 4 y 5); sin las repetidas quedan **unas 4** (leído en el código).
 
 **Por acción,** sin contar la sesión. "Encendido" supone todo lo construido:
 
 | Acción | Sin lo último | Encendido | Nota |
 |---|---|---|---|
 | Página sin sesión, buscar, abrir un negocio | 0 | 0 | |
-| Carga completa de una página con sesión | 5, o 9 la primera de la pestaña | 4 u 8 | todas de cuentas |
+| Carga completa de una página con sesión | 5, o 9 la primera de la pestaña | 0, o 3 la primera | la ficha y el perfil completos |
 | Buscar con sesión | 2 | 0 | |
 | Abrir la ficha de un profesional con sesión | 4 | 1 | los teléfonos, a propósito |
 | Un repaso de la lista de Mensajes | 7 | 0 | con las sesiones en D1; 2 sin ellas |
@@ -201,4 +201,4 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 - **Cuándo se puede apagar:** al terminar el 11. Antes, cualquier paso se puede dejar encendido por su cuenta y se regresa solo.
 - **Lo que no se sabe:** el tráfico real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el paso 1.
 - **Lo que no conviene:** más copias pequeñas de lectura. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 34, y lo que queda del paso 7 pesa poco.
-- **Lo siguiente sin esperar a cuentas:** nada más de lo propio: cerrar, pausar, archivar y corregir una solicitud ya están, apagados; publicar espera una decisión sobre los datos de contacto (`publicaciones-primero-d1.md`, sección 9).
+- **Lo siguiente sin esperar a cuentas:** nada más de lo propio: cerrar, pausar, archivar y corregir una solicitud ya están, apagados; publicar se muda junto con las cuentas, porque los datos de contacto no van a D1 (`publicaciones-primero-d1.md`, sección 9).

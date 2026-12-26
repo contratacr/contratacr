@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Lo que cada carga pide de la propia cuenta (2026-12-26, sin interruptor; `docs/infra/cuenta-sin-repetir.md`)
+
+- [ ] Con sesión de cliente y de profesional, recargar la portada: la foto, el nombre y "Ofrecer mis servicios" salen de una vez, sin parpadeo.
+- [ ] Abrir Mi panel apenas carga la portada, y también un minuto después: sin esqueletos nuevos y con el nombre correcto.
+- [ ] Abrir una página en una pestaña al fondo, mirarla y abrir Mi panel.
+- [ ] Cambiar la foto y el nombre del negocio: se ven en la barra al guardar, y siguen al recargar y al cambiar de idioma.
+- [ ] Salir y entrar con otra cuenta en la misma pestaña: nada de la anterior.
+- [ ] Una cuenta del equipo sigue viendo el panel de administración dentro de Mi panel.
+- [ ] Con las sesiones en D1: los mensajes y avisos llegan al momento; al cerrar la cuenta en otro aparato, dejan de llegar.
+
 ## Cerrar, pausar y archivar lo propio, primero en D1 (2026-12-26, apagado; `REQUESTS_D1_WRITE` y `JOBS_D1_WRITE`, `docs/infra/publicaciones-primero-d1.md`, sección 7)
 
 - [ ] Apagado y encendido: cerrar una solicitud con dos propuestas. Sale del tablero al momento, y cada profesional recibe un aviso. Archivarla: ya no aparece en la lista.

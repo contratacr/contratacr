@@ -123,4 +123,4 @@ Pruebas: `editar-primero-d1.test.mjs` (12). Sin comprobar: lo mismo que en la se
 | Eliminar | arrastra lo de otras personas en la base |
 | Promociones | no hay copia de la fila, solo título y fecha. Copiarlas agrega una tabla y una tarea para ahorrar una consulta en acciones raras |
 
-**Para seguir hace falta decidir** si esos datos de contacto pueden vivir en D1, cifrados o en una base aparte. Sin eso, publicar se muda el día que se deje Supabase, junto con las cuentas. Mientras tanto no conviene insistir: son acciones raras y no quitan carga.
+**Decidido (2026-12-26):** los teléfonos, los correos y los datos de otra persona **no van a D1**, ni cifrados ni en una base aparte. Publicar solicitudes y empleos se muda el día que se deje Supabase, junto con las cuentas. Mientras tanto no se construye nada más aquí: son acciones raras y no quitan carga.

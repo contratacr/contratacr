@@ -55,11 +55,11 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     await finishReads();
 
     // The account's own record: /api/me/professional (get_my_professional, migration 780), which only ever answers with the caller's row.
-    const isProfessionalRead = (url: string) => {const u=new URL(url);return u.pathname==='/api/me/professional'&&!u.search;};
+    const isProfessionalRead = (url: string) => {const u=new URL(url);return u.pathname==='/api/me/professional'&&(!u.search||u.search==='?campos=cuenta');};
     let heldReads = 0;
     const gate = () => {heldReads=0;return new Promise<void>(resolve=>{release=resolve;});};
     let pending = gate();
-    await page.route('**/api/me/professional',async route=>{if(isProfessionalRead(route.request().url())){heldReads++;await pending;}await route.continue().catch(()=>{});});
+    await page.route('**/api/me/professional*',async route=>{if(isProfessionalRead(route.request().url())){heldReads++;await pending;}await route.continue().catch(()=>{});});
     const putCache = async (pro: typeof professional | null) => page.evaluate(({id,otherId,profile,pro})=>{
       for(const [uid,value] of [[id,pro],[otherId,{business_name:'FOREIGN CACHE MUST NOT APPEAR'}]] as const) sessionStorage.setItem('ccr:dashboard-cache:dashboard:bootstrap:'+uid,JSON.stringify({version:1,updatedAt:Date.now(),data:{pro:value,profile}}));
     },{id:owner.id,otherId:customer.id,profile,pro});
@@ -97,7 +97,7 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     release();expect((await missingProfessional).status()).toBe(200);
     await expectEmptyDay();
     await finishReads();
-    await page.unroute('**/api/me/professional');
+    await page.unroute('**/api/me/professional*');
 
     await gotoOK(page,prefix+'/dashboard/profesional?tab=guides&ref=local-panel');
     const guides = page.getByRole('dialog').filter({has:page.getByPlaceholder(locale==='en'?'Type what you want to do':'Escriba qué quiere hacer')});

@@ -130,7 +130,7 @@ test('Round 4B leftovers: ?tab=jobs survives a professional record that arrives 
  try{
   const errors=collectPageErrors(page);let emptied=0;
   // The account's own record is read with /api/me/professional. An empty answer is «no professional profile».
-  await page.route('**/api/me/professional',async route=>{if(emptied===0){emptied++;return route.fulfill({json:{professional:null}});}return route.continue();});
+  await page.route(/\/api\/me\/professional(\?campos=cuenta)?$/,async route=>{if(emptied===0){emptied++;const {profile}=await (await route.fetch()).json();return route.fulfill({json:{professional:null,...(profile?{profile}:{})}});}return route.continue();});
   const urls:string[]=[];page.on('framenavigated',frame=>{if(frame===page.mainFrame())urls.push(frame.url());});
   await gotoOK(page,'/es/dashboard/profesional?tab=jobs');
   const title=page.getByRole('banner').getByRole('paragraph').filter({hasText:/^Empleos$/}).or(page.getByRole('heading',{name:'Empleos',exact:true})).filter({visible:true});

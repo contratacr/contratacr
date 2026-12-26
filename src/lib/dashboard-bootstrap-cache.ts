@@ -1,5 +1,5 @@
 import { readMyProfessional, readMyProfile } from "@/lib/session/my-account";
-import { loadDashboardCache } from "@/lib/dashboard-prefetch-cache";
+import { getDashboardCache, loadDashboardCache } from "@/lib/dashboard-prefetch-cache";
 
 export type DashboardProfileData = {
   full_name?: string;
@@ -45,8 +45,38 @@ async function loadDashboardBootstrap(userId: string, force = false) {
   );
 }
 
+/** What the warm-up asked for, for the panel that opens right after it: it does not ask the same again. */
+let warm: { userId: string; startedAt: number; endedAt: number | null; answer: Promise<DashboardBootstrap | null> } | null = null;
+/** So little that nobody can have changed the account from another screen in between. */
+const WARM_MS = 5_000, WARM_WAIT_MS = 8_000;
+let whenVisible: (() => void) | null = null;
+
 export function prefetchDashboardBootstrap(userId: string) {
-  void loadDashboardBootstrap(userId).catch((error) => {
+  // A tab opened in the background may never be looked at: it asks when it is.
+  if (document.visibilityState === "hidden") {
+    if (whenVisible) document.removeEventListener("visibilitychange", whenVisible);
+    whenVisible = () => {
+      if (document.visibilityState === "hidden") return;
+      document.removeEventListener("visibilitychange", whenVisible!);
+      whenVisible = null;
+      prefetchDashboardBootstrap(userId);
+    };
+    document.addEventListener("visibilitychange", whenVisible);
+    return;
+  }
+  if (getDashboardCache(dashboardBootstrapKey(userId)) || (warm?.userId === userId && warm.endedAt === null)) return;
+  const mine: NonNullable<typeof warm> = { userId, startedAt: Date.now(), endedAt: null, answer: loadDashboardBootstrap(userId).catch((error) => {
     console.warn("[dashboard-bootstrap-prefetch] failed", error);
-  });
+    return null;
+  }) };
+  void mine.answer.then(() => { mine.endedAt = Date.now(); });
+  warm = mine;
+}
+
+/** The warm-up of this account that is on its way or has just arrived, once. Null: ask as always. */
+export function takeWarmBootstrap(userId: string): Promise<DashboardBootstrap | null> | null {
+  const mine = warm, now = Date.now();
+  warm = null;
+  if (!mine || mine.userId !== userId) return null;
+  return (mine.endedAt === null ? now - mine.startedAt < WARM_WAIT_MS : now - mine.endedAt < WARM_MS) ? mine.answer : null;
 }

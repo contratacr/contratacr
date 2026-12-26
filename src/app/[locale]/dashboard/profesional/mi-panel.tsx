@@ -106,6 +106,7 @@ import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { getDashboardCache, setDashboardCache, subscribeDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import {
   dashboardBootstrapKey,
+  takeWarmBootstrap,
   type DashboardBootstrap,
   type DashboardProfileData,
 } from "@/lib/dashboard-bootstrap-cache";
@@ -550,6 +551,7 @@ export default function DashboardPage() {
   const [noProTries, setNoProTries] = useState(0);
   const focusKeyRef = useRef(0);
   const bootstrapHydratedForRef = useRef<string | null>(null);
+  const profileOnItsWayRef = useRef<string | null>(null);
   const nextFocusKey = useCallback(() => {
     focusKeyRef.current += 1;
     return focusKeyRef.current;
@@ -950,6 +952,24 @@ export default function DashboardPage() {
     // user id; explicit refresh events below remain responsible for later syncs.
     if (bootstrapHydratedForRef.current === user.id) return;
     bootstrapHydratedForRef.current = user.id;
+    // The header warmed these same rows a moment ago (or is doing it): the panel takes them instead of asking again.
+    const warm = takeWarmBootstrap(user.id);
+    if (warm) {
+      profileOnItsWayRef.current = user.id;
+      const sequence = proFetchSequenceRef.current;
+      void warm.then((rows) => {
+        // Failed, a provider without a record yet, or something newer was asked meanwhile: as always.
+        if (!rows || (!rows.pro && canOffer(user)) || sequence !== proFetchSequenceRef.current) {
+          void fetchPro();
+          void fetchProfile();
+          return;
+        }
+        setPro(rows.pro as ProData | null);
+        setProfile(rows.profile);
+        setLoading(false);
+      });
+      return;
+    }
     const cached = getDashboardCache<DashboardBootstrap>(dashboardBootstrapKey(user.id));
     if (cached) {
       // Una ficha profesional en la caché sí es respuesta: se pinta el panel de
@@ -981,12 +1001,14 @@ export default function DashboardPage() {
       return;
     }
     queueMicrotask(() => fetchPro());
-  }, [user, refreshKey, fetchPro]);
+  }, [user, refreshKey, fetchPro, fetchProfile]);
 
   // Base profile (name/avatar) for the header, works for seekers with no pro row.
   useEffect(() => {
     if (!user) return;
-    queueMicrotask(() => fetchProfile());
+    const onItsWay = profileOnItsWayRef.current === user.id;
+    profileOnItsWayRef.current = null;
+    if (!onItsWay) queueMicrotask(() => fetchProfile());
     window.addEventListener("ccr:profile-updated", fetchProfile);
     window.addEventListener("ccr:identity-updated", fetchProfile);
     return () => {
@@ -1021,9 +1043,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user) return;
-    let stopped = false;
+    let stopped = false, last = 0;
     const refreshVerificationState = () => {
-      if (stopped || document.hidden) return;
+      // Coming back to the tab fires both events: one reading.
+      if (stopped || document.hidden || Date.now() - last < 1_000) return;
+      last = Date.now();
       void fetchPro({ silent: true });
       void fetchProfile();
     };
