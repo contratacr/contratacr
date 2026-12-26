@@ -47,6 +47,8 @@ export const flujosDelChat=()=>process.env.ASISTENTE_FLUJOS?.trim()==='on';
 /** Whether this flow or tool is answered with its manual tool instead. */
 export const vaALaHerramienta=(id:string)=>!flujosDelChat()&&Object.hasOwn(DESTINOS,id);
 
+/** The cards of the two documents, as they begin. */
+export const textosDeFicha=(l:'es'|'en'):string[]=>['hacer_cv','hacer_carta'].map(id=>DESTINOS[id]![l]);
 export function laHerramienta(id:string,ctx:Pick<ToolContext,'locale'|'user'>,datos:Record<string,unknown>={},path=''):ToolResult&{kind:'answer'}{
  const d=DESTINOS[id]!,l=ctx.locale,slug=deLaPagina(datos.profesional);
  const perfil=id==='pedir_cotizacion'&&slug;

@@ -34,7 +34,7 @@ test('the danger goes first, once, and the list, the service and the place stay'
  assert.match((await turnos(['se golpeo la cabeza y esta vomitando']))[0],/9-1-1/);
  // Round 52: with what to do meanwhile (herida.ts), and the hospitals one tap away for the burn.
  assert.match((await turnos(['me corte la mano y no para la sangre']))[0],/^Llame ya al 9-1-1\. Presione firme/);
- r=await turnos(['me queme con aceite','hospitales']);assert.match(r[0],/^Ponga la quemadura bajo agua fría[\s\S]*9-1-1[\s\S]*Ver hospitales/);assert.match(r[1],/Hospital/);
+ r=await turnos(['me queme con aceite','hospitales']);assert.match(r[0],/^Ponga la quemadura bajo agua fresca[\s\S]*9-1-1[\s\S]*Ver hospitales/);assert.match(r[1],/Hospital/);
 });
 test('safety texts: only 9-1-1, short, with "usted"',()=>{
  for(const l of ['es','en'])for(const x of solasDePeligro(l)){assert.ok(x.length<330,x);assert.doesNotMatch(x,/[«»“”]|\b(?:tú|debes|puedes|llama al)\b/,x);assert.doesNotMatch(x.replace(/9-1-1/g,''),/\d{3}/,x);}

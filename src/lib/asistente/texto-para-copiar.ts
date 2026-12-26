@@ -70,8 +70,13 @@ export const esMensajeEscrito=(d:string)=>d.startsWith(YO.es)||d.startsWith(YO.e
 const PIDE_MENSAJE=/\b(?:(?:escrib\w*|redact\w*|hag\w*|haz\w*|arm\w*|prepar\w*|deme|dame|ayud\w*|necesito|ocupo|quiero|write|draft|make|give|need|help)\b(?: \w+){0,5} (?:mensaj\w*|texto|text|message|nota|note|whatsapp|correo|email))\b/,NO_ES=/\b(?:soporte|support|contratacr|resena|review|anuncio|publicacion|solicitud|request|carta de presentacion|cover letter|curriculum|invitacion|cumplean\w*)\b/;
 const COBRO=/\b(?:cobr(?:ar\w*|o)|que me pague\w*|me debe\w*|collect|(?:to )?pay me|owes? me|get paid|payment)\b/,RECLAMO=/\b(?:reclam\w*|quej\w*|complain\w*|quedo mal|quedo (?:a medias|sin terminar)|devuelv\w*|devolucion|refund|money back|did (?:a )?bad)\b/;
 const TIPO_DIGALE=/^(?:(?:por favor|porfa|please|ok|bueno|y|and|can you|could you|puede) )*(?:dig(?:a|ale|ales|an)|decirle|avis(?:e|ele|arle)|mandele a decir|tell|let) (?:a |al )?/;
+/** Round 57: «redacte un mensaje para decirle al fontanero que no vuelva»: the order inside the request. */
+const DENTRO=/(?<!\p{L})(?:(?:para |que (?:le )?|donde (?:le )?|to |and |telling |asking )?(?:decirles?|avisarles?|dig[aá](?:les?)?|dice|contarles?|pedirles?|tell|telling|let|ask|asking))(?!\p{L})[\s\S]*$/iu;
+const MANDAR=/^(?!.*\b(?:como|how|donde|where)\b).*\b(?:mand\w*|envi\w*|send)\b(?: \w+){0,3} (?:mensaj\w*|texto|text|message|nota|note|whatsapp|correo|email)\b/;
+const adentro=(x:string)=>{const m=PIDE_MENSAJE.test(fold(x))||MANDAR.test(fold(x))?DENTRO.exec(x)?.[0]:null;return m?m.replace(/^(?:para|que(?: le)?|donde(?: le)?|to|and) /i,'').replace(/^(?:avisarles?|dig[aá](?:les?)?|dice|contarles?|pedirles?)(?!\p{L})/iu,'decirle').replace(/^(?:telling|asking|ask) /i,'tell '):null;};
 /** «Dígale a la muchacha que limpia que ya no venga» → who, and what. `Un`, `alguien`: somebody they are looking for. */
-function digale(texto:string,l:L):string|null{
+const digale=(x:string,l:L):string|null=>elDigale(x,l)??(y=>y?elDigale(y,l):null)(adentro(x));
+function elDigale(texto:string,l:L):string|null{
  const t=llano(texto).replace(/[¿?¡!]/g,' '),f=TIPO_DIGALE.exec(t.trim());if(!f)return null;const m=texto.replace(/[¿?¡!]/g,' ').trim(),resto=t.trim().slice(f[0].length);
  if(!/^(?:el|la|los|las|mi|mis|l |senor|senora|don|dona|the|my|him|her|them|al )\b/.test(resto)&&!/\bal $/.test(f[0]))return null;
  // The last «que» opens what is said («la muchacha QUE limpia QUE ya no venga»).
@@ -81,8 +86,8 @@ function digale(texto:string,l:L):string|null{
  return k==='not to'||k==='to'?`I am writing to ask you ${k==='not to'?'not ':''}to ${dice}.`:k==='if'?`I am writing to ask if ${dice}.`:`I am writing to tell you that ${dice.replace(/^that /i,'').replace(/^im /i,'I am ').replace(/^i /,'I ')}.`;
 }
 /** What happened, told to whoever did it: «he charged me» → «you charged me». In Spanish «me cobró» is already of «usted». */
-const alOtro=(x:string,l:L)=>M(l==='es'?limpio(x).replace(/^(?:es que|y|pero|porque) /i,'').replace(/^que me devuelva\b/i,'Le pido que me devuelva').replace(/^me cobro\b/i,'Me cobró').replace(/^quedo\b/i,'Quedó'):limpio(x).replace(/^(?:and|but|because|so) /i,'').replace(/\b(?:he|she|they) (?=\w)/gi,'you ').replace(/^i want /i,'I would like ').replace(/\bi\b/g,'I'));
-const CAMBIA=/\b(?:mas (?:amable|cort\w*|formal|educad\w*|directo|serio|firme|suave)|(?:que )?sea (?:amable|cort\w*|formal|educad\w*)|sin (?:ofender|pelear)|nicer|kinder|polite\w*|friendlier|shorter|more (?:formal|polite|direct)|softer|firmer)\b/;
+const alOtro=(x:string,l:L)=>M(l==='es'?limpio(x).replace(/^(?:es que|y|pero|porque) /i,'').replace(/^que me devuelva\b/i,'Le pido que me devuelva').replace(/^me cobro\b/i,'Me cobró').replace(/^((?:me |nos )?)(dejo|quedo|llego|quebro|mancho|daño|cobro|cambio|rompio|perdio)\b/i,(_x,me:string,v:string)=>M(me+v.slice(0,-1)+'ó')):limpio(x).replace(/^(?:and|but|because|so) /i,'').replace(/\b(?:he|she|they) (?=\w)/gi,'you ').replace(/^i want /i,'I would like ').replace(/\bi\b/g,'I'));
+const CAMBIA=/\b(?:(?:sin que |que no )(?:suene|parezca|se (?:oiga|lea|escuche|vea)) (?:tan |muy )?(?:groser\w*|feo|mal|agresiv\w*|enojad\w*|rud\w*|pesad\w*)|(?:not|without) (?:sound\w*|be(?:ing)?|too|to sound)(?: so| too)? (?:rude|mean|harsh|angry|aggressive)|(?:que )?no (?:sea|suene) (?:tan )?(?:groser\w*|dur\w*)|mas (?:amable|cort\w*|formal|educad\w*|directo|serio|firme|suave)|(?:que )?sea (?:amable|cort\w*|formal|educad\w*)|sin (?:ofender|pelear)|nicer|kinder|polite\w*|friendlier|shorter|more (?:formal|polite|direct)|softer|firmer)\b/;
 /** A message to somebody who is not in a list: to charge, to complain, or to tell them something. */
 export function mensajeParaAlguien(texto:string,o:{antes:readonly string[];dichos:readonly string[];/** There is a list on screen: «write the message» is for them. */lista:boolean;/** The amounts of the chat (libroDelChat). */libro:()=>Libro|null|false;l:L}):string|null{
  const l=o.l,es=l==='es',t=fold(texto),n=t.split(' ').length;if(NO_ES.test(t)||n>45)return null;
@@ -92,9 +97,9 @@ export function mensajeParaAlguien(texto:string,o:{antes:readonly string[];dicho
  const dato=sigue&&i>=0&&!/[?¿]/.test(texto)&&n>=2&&n<=22&&!/\b(?:busco|ocupo|necesito|quiero (?:un|contratar|hacer|buscar)|looking for|i need|gracias|thanks|thank you|ok|perfecto|listo)\b/.test(t);
  if(!propio&&!(sigue&&(CAMBIA.test(t)||dato)))return null;
  const base=nuevo?texto:i>=0?hoy[i]!:texto,fb=fold(base),desde=nuevo?[]:i>=0?hoy.slice(i+1):hoy,hechos=[...desde,...(nuevo?[]:[texto])].filter(x=>{const f=fold(x);return !CAMBIA.test(f)&&!PIDE_MENSAJE.test(f)&&!PRIVADO.test(x)&&!/[?¿]/.test(x)&&f.split(' ').length>=2&&!/^(?:escrib\w*|write|ok|si|gracias|thanks)\b/.test(f);});
- const tono=[...desde,texto].map(fold).filter(x=>CAMBIA.test(x)).join(' '),amable=/\b(?:amable|educad\w*|suave|ofender|pelear|nicer|kinder|polite\w*|friendlier|softer)\b/.test(tono),corto=/\b(?:cort\w*|shorter)\b/.test(tono);
+ const tono=[...desde,texto].map(fold).filter(x=>CAMBIA.test(x)).join(' '),amable=/\b(?:amable|educad\w*|suave|ofender|pelear|nicer|kinder|polite\w*|friendlier|softer|groser\w*|feo|mal|agresiv\w*|enojad\w*|rud\w*|pesad\w*|dur\w*|rude|mean|harsh|angry|aggressive)\b/.test(tono),corto=/\b(?:cort\w*|shorter)\b/.test(tono);
  const hola=es?amable?'Hola, espero que esté bien.':'Hola.':amable?'Hello, I hope you are well.':'Hello.',fin=corto?'':es?amable?' Muchas gracias por todo.':' Gracias.':amable?' Thank you very much for everything.':' Thank you.';
- let cuerpo:string|null=null;const dicho=digale(base,l);
+ let cuerpo:string|null=null;const dicho=digale(base,l),despide=!!dicho&&(/\bno (?:venga|vengan|vuelva|vuelvan|siga|sigan)\b|\bnot to (?:come|return)\b/.test(fold(dicho))||hechos.some(x=>/\b(?:devuelv\w*|refund|back|danad\w*|broke|a medias|mal)\b/.test(fold(x))));
  if(dicho)cuerpo=[dicho,...hechos.map(x=>`${alOtro(x,l)}.`)].join(' ');
  else if(RECLAMO.test(fb)||RECLAMO.test(t)&&!COBRO.test(fb)){
   const cola=/(?<!\p{L})(?:porque|because|que|that)\s+([\s\S]{6,140})$/iu.exec(base)?.[1],xs=[...(cola&&!/^(?:me|le) (?:ayud|escrib)/i.test(cola)?[cola]:[]),...hechos],plata=xs.some(x=>/\b(?:devuelv\w*|devolucion|refund|money back|give me back)\b/.test(fold(x)))||/\b(?:devuelv\w*|refund|money back)\b/.test(fb);
@@ -106,5 +111,5 @@ export function mensajeParaAlguien(texto:string,o:{antes:readonly string[];dicho
   if(b&&!b.ajena){const c=cuentasDelLibro(b),m=enPlata(b,l);cuerpo=c.queda>0?es?`Le escribo por el pago del trabajo. El total es ${m(c.total)}${c.pagado&&!b.yaPagado?`, con un adelanto de ${m(c.pagado)}`:c.pagado?`, ya recibí ${m(c.pagado)} y quedan pendientes ${m(c.queda)}`:''}.${corto?'':' ¿Qué día me lo puede pagar?'}`:`I am writing about the payment for the job. The total is ${m(c.total)}${c.pagado&&!b.yaPagado?`, with ${m(c.pagado)} up front`:c.pagado?`; I have received ${m(c.pagado)} and ${m(c.queda)} is still pending`:''}.${corto?'':' What day can you pay me?'}`:null;}
   if(!cuerpo&&(COBRO.test(fb)||COBRO.test(t)))cuerpo=es?`Le escribo por el pago del trabajo de [qué hizo]. Quedan pendientes [monto].${corto?'':' ¿Qué día me lo puede pagar?'}`:`I am writing about the payment for [what you did]. [Amount] is still pending.${corto?'':' What day can you pay me?'}`;
  }
- return cuerpo?`${YO[l]}\n"${hola} ${cuerpo.replace(/\s+/g,' ').replace(/\.\./g,'.')}${fin}"`:null;
+ return cuerpo?`${YO[l]}\n"${hola} ${cuerpo.replace(/\s+/g,' ').replace(/\.\./g,'.')}${despide&&amable&&fin?es?' Gracias por su comprensión.':' Thank you for understanding.':fin}"`:null;
 }

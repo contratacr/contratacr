@@ -1,4 +1,4 @@
-import {alLugar,deLaPersona,respiraYa} from '@/lib/asistente/herida';
+import {alLugar,deLaPersona,respiraMal,respiraRaro,respiraYa} from '@/lib/asistente/herida';
 /**
  * THE POWER IS ALREADY OFF AND SOMEBODY IS STILL ON THE FLOOR (26-Dec-2026, round 56). «Stay 6 meters away» was said again to who had already cut the
  * power, with a person who was not moving. Once it is off there is one thing to do: 9-1-1 and whether they breathe, and each question after it has
@@ -31,7 +31,7 @@ const LADO:Record<L,string>={es:'de lado',en:'on her side'},NO_RESP:Record<L,str
 /** Every text that may come out alone. */
 export const solasCortada=(l:L):string[]=>[...Object.values(V).map(x=>x[l]),...[V.ver[l],V.quieto[l],V.calle[l],persona(LADO[l],l),persona(NO_RESP[l],l)].flatMap(x=>[YA[l]+x,AUN[l]+x,BIEN[l]+x])];
 export const diceCortada=(d:string)=>(['es','en'] as const).some(l=>[V.ver,V.quieto,V.cerca,V.noEspere].some(x=>d.endsWith(x[l])));
-const RARO=/\b(?:respira\w*|respiracion|breath\w*)\b(?: \w+){0,3} (?:rar[oa]|fe[oa]|mal|entrecortad\w*|dificil|weird\w*|funny|strange\w*|oddly|badly)\b/,QUIETO=/\b(?:no (?:se )?(?:mueve|contesta|responde|reacciona|despierta|habla)|sigue (?:tirad\w*|en el (?:suelo|piso)|igual)|inconsciente|desmayad\w*|(?:not|isnt|wont|doesnt|stopped) (?:mov|respond|answer|wak|react)\w*|unconscious|passed out|unresponsive|on the (?:floor|ground))\b/;
+const QUIETO=/\b(?:no (?:se )?(?:mueve|contesta|responde|reacciona|despierta|habla)|sigue (?:tirad\w*|en el (?:suelo|piso)|igual)|inconsciente|desmayad\w*|(?:not|isnt|wont|doesnt|stopped) (?:mov|respond|answer|wak|react)\w*|unconscious|passed out|unresponsive|on the (?:floor|ground))\b/;
 export const MASAJE=/\b(?:rcp|cpr|masaje\w*|compresiones|compressions?|(?:presion|apriet|empuj|apret)\w* (?:\w+ ){0,3}pecho|(?:press|push|pump)\w* (?:\w+ ){0,4}chest)\b/,CUANDO=/\b(?:cuanto|cuando|esper\w*|how long|when|wait)\b/;
 const CERCA=/\b(?:distancia|lejos|alej\w*|acerc\w*|arrim\w*|toc(?:o|ar\w*)|agarr\w*|away|far|distance|close|near|approach|touch|grab|go to (?:him|her|them)|safe to)\b/;
 const QUEMADO=/\b(?:quem\w*|negr[oa]|ampollas?|burn\w*|blister\w*|black|charred)\b/;
@@ -46,13 +46,13 @@ export function trasCortarla(t:string,o:{contados:readonly string[];dichos:reado
  if(despierto||QUEMADO.test(t))return quemada?V.quemada[l]:null;
  const respira=respiraYa(todo)||o.dichos.slice(-3).some(d=>d.endsWith(persona(LADO[l],l)));
  if(MASAJE.test(t)&&CUANDO.test(t))return V.noEspere[l];
- if(RARO.test(t))return persona(RONCA[l],l);
- const suyo=deLaPersona('sin_sentido',t,l,false,respira);
+ if(respiraRaro(t))return persona(RONCA[l],l);
+ const mal=respiraMal(o.contados),suyo=deLaPersona('sin_sentido',t,l,false,mal?'raro':respira);
  if(/\b(?:no respira|dejo de respirar|(?:not|isnt|stopped) breathing|wont breathe)\b/.test(t))return persona(NO_RESP[l],l);
  if(/\b(?:si |creo que |esta |is |hes |shes |yes )*(?:respira\w*|breathing)\b/.test(t)&&!/\b(?:como|how|si)\b.*\b(?:respira|breath)/.test(t.replace(/^si /,'')))return p+persona(LADO[l],l);
  if(CERCA.test(t)&&!QUIETO.test(t))return V.cerca[l];
  if(!QUIETO.test(t)&&!dijoCortada(t)&&suyo)return suyo;
- if(o.lugar&&!o.abre)return alLugar(l,respira);
+ if(o.lugar&&!o.abre)return alLugar(l,respira,mal);
  return p+(respira?persona(LADO[l],l):o.dichos.slice(-3).some(d=>d.endsWith(V.ver[l]))?V.quieto[l]:V.ver[l]);
 }
 /** A cable of the house or nobody knows which: never «6 meters» as the only thing when they ask how to get them off it. */
