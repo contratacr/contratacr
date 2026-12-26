@@ -132,7 +132,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Verificación, decisiones, privacidad | `provider_verification_log`, `my_moderation_decisions`, `privacy_choices` | A propósito no |
 | Empresa que publica empleos | `my_employer_profile`, `employer_profiles` | No |
 | Mi negocio: datos, fotos, reseñas, mensajes, reservas | áreas del directorio | Sí |
-| Mi negocio: ofertas, eventos y descripción para editar | `dir_owner_offers_read`, `dir_events_owner_list`, `dir_owner_place_about_read` | No; las tablas ya están copiadas |
+| Mi negocio: ofertas, eventos y descripción para editar | `dir_owner_offers_read`, `dir_events_owner_list`, `dir_owner_place_about_read` | Sí, cuando D1 las guarda primero (`lo-del-dueno-primero-d1.md`); apagado |
 | Mi negocio: estadísticas | `dir_owner_place_stats` | No; `contadores-do.md` |
 | Mis vehículos y propiedades | `dir_listing_owner_list`, `dir_listing_request_owner_list`, `dir_listing_owner_metrics` | No; solo lo público |
 
@@ -171,6 +171,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Reseñas con cuenta; votos y reacciones en negocios | la misma, y `scope` de `votos` en D1 | apagado: faltan la 905, la 0044 y la 0045 |
 | Listas de negocios sin compartir | `SAVED_D1_WRITE` | sin confirmar |
 | Menú de un negocio, desde Mi negocio (`menu-primero-d1.md`) | `PLACE_D1_WRITE` | apagado: faltan la 909 y la 0047 |
+| Ofertas, eventos y descripción de un negocio (`lo-del-dueno-primero-d1.md`) | `PLACE_D1_WRITE` y su interruptor en D1 | apagado: faltan 910 a 912 y 0048 a 0050 |
 | Contacto nuevo | `FOLLOWUPS_D1_WRITE` | sin confirmar |
 | Avisos, por persona | `NOTICES_D1_WRITE` | sin confirmar |
 | Mensaje de texto, en el objeto de su conversación | `MENSAJES_DO_WRITE` | sin confirmar |

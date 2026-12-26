@@ -15,7 +15,7 @@ Es el editor de Mi negocio que más guarda en una sola sentada: cada plato, secc
 | Reseñas sin cuenta | datos de contacto de quien escribe (`votos-d1.md`, sección 6) |
 | Contacto del negocio y botón "Pedir" | teléfono, correo, o un enlace de WhatsApp con el número |
 
-Falta decidir dónde viven esos datos. Sin contacto, y por hacer con este mismo mecanismo: ofertas, eventos, descripción, horarios y características, y la respuesta a una reseña.
+Falta decidir dónde viven esos datos. Ofertas, eventos y descripción ya siguen este mismo mecanismo, y ahí está por qué horarios, características y respuestas esperan: `lo-del-dueno-primero-d1.md`.
 
 ## 2. Qué entra y qué no
 
@@ -66,6 +66,6 @@ Medidas en la prueba, sin contar la revisión de la sesión y la cuenta, igual e
 
 ## 6. Pruebas
 
-`node --test tests/direct-chat/menu-primero-d1.test.mjs`: 11 pruebas con las rutas y el SQL reales. 46 acciones, permitidas y no, dejan las mismas respuestas, el mismo menú y las mismas filas apagado, copiando y con D1 primero. También: clienta, otro profesional, encargada anterior, administradora y sin sesión no pueden leer ni cambiar nada, por ninguna de las dos rutas; permiso perdido a medio camino; Supabase caído; respuesta perdida; dos a la vez; los topes; apagar con cambios en camino; antes y después de la 909, y su reversa.
+`node --test tests/direct-chat/menu-primero-d1.test.mjs`: 12 pruebas con las rutas y el SQL reales. 46 acciones, permitidas y no, dejan las mismas respuestas, el mismo menú y las mismas filas apagado, copiando y con D1 primero. También: clienta, otro profesional, encargada anterior, administradora y sin sesión no pueden leer ni cambiar nada, por ninguna de las dos rutas; permiso perdido a medio camino; Supabase caído; respuesta perdida; dos a la vez; los topes; apagar con cambios en camino; antes y después de la 909, y su reversa.
 
 **Sin comprobar:** la 909 en el Postgres alojado, la D1 real, tiempos, el tamaño final de los Workers, navegadores y teléfonos.

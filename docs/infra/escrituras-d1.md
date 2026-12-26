@@ -118,7 +118,7 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 | — | Soporte | con el 8 | revisado: no es seguro con este patrón. `cuenta-d1.md`, sección 8 |
 | 5 | Avisos y sus colas de correo y teléfono | L | los crean funciones y triggers de casi todas las áreas; van junto con ellas |
 | 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger. **Revisado: después de las cuentas.** Hechas y apagadas: enviar una propuesta (de 6 a 2) y elegirla (de 8 a 3), `solicitudes-d1.md`, sección 12, y postularse (de 12 a 9), `empleos-d1.md`, sección 11. Lo demás, `publicaciones-primero-d1.md` |
-| 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL. Hecho y apagado: el menú de un negocio (`menu-primero-d1.md`) |
+| 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL. Hecho y apagado: el menú de un negocio (`menu-primero-d1.md`) y sus ofertas, eventos y descripción (`lo-del-dueno-primero-d1.md`) |
 | 7a | Reseñas con cuenta, y votos y reacciones de negocios | Hechas, apagadas | `votos-d1.md`, sección 6. Sin cuenta y las respuestas del dueño siguen en Supabase |
 | 8 | Mensajes directos | L | envío que ocurre una sola vez, bloqueos, archivos, tiempo real |
 | 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee. **Es lo siguiente.** Cuentas: plan y ensayo local hechos, sin conectar (`cuentas-d1.md`); empieza por confirmar la sesión en D1 |

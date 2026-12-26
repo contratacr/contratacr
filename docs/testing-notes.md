@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi negocio: ofertas, eventos y descripción guardados primero en D1 (2026-12-26, apagado; `PLACE_D1_WRITE` y su interruptor en D1; `docs/infra/lo-del-dueno-primero-d1.md`)
+
+- [ ] Ofertas: crear, corregir, pausar y quitar una. Al recargar Mi negocio y la página pública sale igual, enseguida.
+- [ ] Eventos: crear, corregir y cancelar uno. Igual en /eventos y en la página del negocio.
+- [ ] Descripción: escribirla, corregirla y dejarla vacía. Vacía, el bloque desaparece de la página pública.
+- [ ] La misma pantalla abierta en dos pestañas: guardar en una y luego en la otra pide recargar.
+- [ ] Con una cuenta de cliente y con otro profesional: no pueden abrir esos editores ni guardar.
+- [ ] Horarios, características, teléfono y botón "Pedir" siguen guardando como antes.
+
 ## Reseñas: cuentas suspendidas, correcciones y votos (2026-12-26; SQL 906 sin interruptor, lo demás con `REVIEW_VOTES_D1_WRITE`; `docs/infra/votos-d1.md`, sección 6)
 
 - [ ] Con una cuenta suspendida, reseñar un negocio y corregir una reseña anterior: no se guarda, y el mensaje dice que la cuenta tiene una restricción y cómo pedir ayuda.
