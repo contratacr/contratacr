@@ -77,6 +77,9 @@ function PersonalReminder({accountId,plana}:{accountId:string;plana:boolean}){
   {notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}
   {(error||uncertain)&&<div role="alert" className="mt-2 text-sm"><p>{error||t('Hay un cambio pendiente de comprobar.','A pending change needs to be checked.')}</p><Button type="button" variant="secondary" disabled={busy} onClick={()=>void (pending.current?save():load())}>{uncertain?t('Comprobar guardado','Check saved result'):t('Actualizar','Refresh')}</Button></div>}
  </>;
+ // In «Mi negocio» what does not exist yet is not shown: no «Próximamente» card while reminders are unavailable and off.
+ if(plana&&state&&!state.available&&!state.enabled&&!error&&!uncertain)return null;
+ if(plana&&!state&&!error)return null;
  if(plana)return <div data-appointment-reminder-preference className="space-y-2 rounded-2xl border border-[#e5e7eb] bg-white p-4"><p className="text-[15px] font-semibold text-[#162543]">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</p>{contenido}</div>;
  return <details data-appointment-reminder-preference className="mt-5 rounded-2xl border border-[#d7e1ea] p-4">
   <summary className="min-h-11 cursor-pointer font-semibold">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</summary>

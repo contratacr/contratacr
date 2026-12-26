@@ -43,7 +43,7 @@ for(const language of ['es','en'] as const)test(`mobile panel keeps root notific
     await expect(page.getByText(language==='en'?'No quotes yet':'Aún no tiene cotizaciones',{exact:true}).filter({visible:true})).toBeVisible();
    }
    if(tab==='pro_agenda') await expect(page.locator('[data-appointment-inbox]')).toBeVisible();
-   if(tab==='quotes') await expect(page.getByRole('button',{name:language==='en'?'Create quote':'Crear cotización',exact:true}).filter({visible:true})).toBeEnabled();
+   if(tab==='quotes') await expect(page.getByRole('button',{name:language==='en'?'New quote':'Nueva cotización',exact:true}).filter({visible:true})).toBeEnabled();
    if(tab==='pro_agenda') {
     await expect(page.getByRole('button',{name:language==='en'?'New appointment':'Nueva cita',exact:true})).toBeEnabled();
     await expect(page.locator('[data-appointment-inbox] [data-panel-loading]')).toHaveCount(0);

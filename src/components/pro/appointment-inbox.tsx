@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {CalendarDays} from 'lucide-react';
 import {ProRecordCard} from './record-card';
 import {BarraDeLista} from '@/components/ui/barra-de-lista';
+import {PistaDeCarril} from '@/components/ui/pista-de-carril';
 import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {Button} from '@/components/ui/button';
 import {replaceProParams,pushProParams,closeProStep} from '@/lib/pro/navigation';
@@ -29,7 +30,7 @@ export function AppointmentInbox({ready}:{ready:boolean}){
  return <section data-appointment-inbox className="space-y-4">
  {/* The list bar of the visual contract: ONE main action and the stage filter (five stages on a rail, as Mi panel). */}
  <BarraDeLista accion={{etiqueta:tr('Nueva cita','New appointment'),onClick:()=>pushProParams({nueva:'1',cita:null,citaSolicitud:null}),disabled:!ready}}
-  filtro={<div role="group" aria-label={tr('Mostrar citas','Show appointments')} data-appointment-filter={status}><StatusFilterTabs tabs={Object.keys(labels).map(id=>({id}))} value={status} onChange={value=>replaceProParams({estadoCitas:value,estadoCitaSolicitud:null})} labelFor={id=>labels[id]??id} limpiable={false}/></div>}/>
+  filtro={<div role="group" aria-label={tr('Mostrar citas','Show appointments')} data-appointment-filter={status}><PistaDeCarril><StatusFilterTabs tabs={Object.keys(labels).map(id=>({id}))} value={status} onChange={value=>replaceProParams({estadoCitas:value,estadoCitaSolicitud:null})} labelFor={id=>labels[id]??id} limpiable={false}/></PistaDeCarril></div>}/>
  {error&&<div role="alert" className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="whitespace-normal break-words text-sm text-red-700">{tr('No se pudieron cargar las citas. Revise su conexión e intente de nuevo.','Could not load appointments. Check your connection and try again.')}</p><Button variant="secondary" onClick={()=>void load()}>{tr('Reintentar','Retry')}</Button></div>}
  {!current&&!error?<PanelListSkeleton compacto rows={3} />:current&&<><div className="space-y-2">{current.items.map(row=><ProRecordCard key={row.source+row.id} icon={CalendarDays} title={row.service} subtitle={row.client}
  meta={<>{appointmentDate(row.start,locale)||tr('Horario por acordar','Time to be agreed')} · {row.detail_status==='proposed'?tr('Horario propuesto','Time proposed'):labels[row.status]}<span className="mt-1 block">{row.source==='manual'?tr('Agregada por usted','Added by you'):tr('Solicitud del cliente','Customer request')}</span></>}

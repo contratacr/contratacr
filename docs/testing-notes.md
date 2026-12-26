@@ -59,6 +59,16 @@ Menú y Modo sencillo:
 - [ ] En teléfono, Mi negocio › Trabajo con una cita para hoy: "Proyectos de hoy" se ve con la fila nueva (visto en la captura local a 390 px).
 - [ ] Cada vista del centro del negocio se llama como su fila del menú (por ejemplo "Proveedores", no "Proveedores y subcontratistas").
 
+Cómo correr las pruebas Pro en esta Mac sin tocar Cloudflare:
+
+- El servidor de producción local (`next start`) se arranca SIEMPRE desde una carpeta vacía, pasándole la ruta del repo: `cd <carpeta vacía> && node <repo>/node_modules/next/dist/bin/next start <repo> -p 3185 --keepAliveTimeout 75000`. Arrancado dentro del repo, la app pide el contexto de Cloudflare, wrangler lee `wrangler.jsonc` y, con las credenciales de esta Mac, intenta abrir una conexión remota por cada pedido (el registro se llena de "Establishing remote connection..."). Desde la carpeta vacía no encuentra configuración y todo queda local. `next dev` no tiene este problema. Comprobación: `grep -c "Establishing remote connection" server.log` debe dar 0.
+
+Detalles de teléfono (26 dic, segunda ronda):
+
+- [ ] Citas y Pagos a 390 px: las cinco etapas no caben; el borde por donde sigue la fila se desvanece y lleva una flechita. Al deslizar hasta el final la flecha pasa al otro lado. De 640 px en adelante caben todas y no hay flecha.
+- [ ] Clientes: cada dato va en su línea (nombre comercial y grupo; teléfono; correo). No queda un "·" al final de una línea y un correo largo baja de línea en la "@", no a media palabra.
+- [ ] Citas: mientras los recordatorios no existan no aparece el bloque "Recordatorios" (antes decía "Próximamente"). Con recordatorios disponibles sí aparece con su interruptor.
+
 Listas (Clientes, Citas, Solicitudes; también cambian Gastos, Facturación, Pagos y el historial del cliente porque usan la misma fila):
 
 - [ ] Clientes, en teléfono y en computadora: botón ancho "Nuevo cliente" arriba, luego "Activos / Archivados", luego el buscador con lupa. Cada cliente es una fila con círculo de ícono, nombre completo, datos en gris, un solo "..." (Editar, Archivar) y la flecha. Ya no hay lápiz ni "+" redondo.
@@ -66,7 +76,9 @@ Listas (Clientes, Citas, Solicitudes; también cambian Gastos, Facturación, Pag
 - [ ] Citas: botón ancho "Nueva cita", las cinco etapas como pestañas (Pendientes, Confirmadas, Finalizadas, Canceladas, Todas; la elegida queda en la dirección y sobrevive a recargar) y la lista. Debajo, "Configuración de citas": el interruptor "Recibir solicitudes de citas", la fila "Disponibilidad pública" (se despliega con el calendario) y "Recordatorios".
 - [ ] Citas: "Disponibilidad pública" › "Horario semanal" y "Editar disponibilidad del día" siguen guardando.
 - [ ] Solicitudes en teléfono: botón ancho "Agregar solicitud", buscador con lupa y el botón de filtros; cada solicitud es una tarjeta con círculo de ícono, nombre, servicio, etapa y fecha, y un solo "...". Tocarla abre la solicitud; "..." despliega etapa, asignación y acciones.
-- [ ] Solicitudes en computadora: el botón "Agregar solicitud" queda a la derecha y el buscador lleva lupa. Los filtros (bandejas, tipo de servicio, fechas, asignado, Tarjetas/Tabla) siguen como antes: quedan para otra tanda.
+- [ ] Solicitudes en computadora (26 dic, segunda ronda): se ve igual que en teléfono. Botón "Agregar solicitud" a la derecha, buscador con lupa y UN botón de filtros a su lado. Ya no hay columna de bandejas ni encabezado de columnas: cada solicitud es una tarjeta con círculo de ícono y un solo "..." (etapa, asignación, "Abrir solicitud", cotización rápida y acciones).
+- [ ] Solicitudes › botón de filtros (teléfono y computadora): abre una tarjeta con "Bandeja de solicitudes" (todas las bandejas con su conteo entre paréntesis), "Filtrar por canal", "Tipo de servicio", "Asignado a", "Recibidas desde" y "Recibidas hasta" (día, mes y año) y "Tarjetas / Tabla". Los desplegables son los del app, no los del sistema. El número sobre el botón dice cuántos filtros hay puestos. Elegir una bandeja cambia la lista y los conteos siguen cuadrando al archivar, posponer o reactivar.
+- [ ] Solicitudes › "Tabla" se conserva (ahí están archivar y asignar varias a la vez).
 - [ ] Facturas y pagos › Borradores (tanda 4, primera parte): botón ancho "Nuevo borrador" arriba (a la derecha en computadora), "Activos / Archivados" siempre a la vista, buscador con lupa y una línea gris ("Solo borradores: no tienen validez fiscal ni realizan cobros..."). Sin "+" redondo ni botón de filtros. Sin borradores: círculo de ícono, título y los botones "Ver cotizaciones" y "Ver clientes y trabajos" en una fila del mismo ancho. El "..." del encabezado conserva emisor, documentos, recurrentes, pagos y recibos.
 - [ ] Facturas y pagos › Pagos: las etapas (Todos, Con saldo disponible, Totalmente aplicados, Anulados, Sin fecha efectiva) son pestañas que se deslizan; la elegida queda en la dirección. "Filtrar por fechas", "Ver totales" y "Exportar pagos" son filas con flecha que se despliegan; con fechas puestas el filtro llega abierto y al tocar "Quitar fechas" se cierra. En Modo sencillo el título sigue siendo "Facturas y pagos".
 - [ ] En un navegador nuevo, abrir directo `/dashboard/pro?tab=pro_billing` con el Modo sencillo encendido: el título dice "Facturas y pagos".

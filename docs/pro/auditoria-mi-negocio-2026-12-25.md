@@ -298,8 +298,8 @@ Cómo quedan las pantallas de la sección 1:
 
 | Estado | Antes | Ahora | Cuáles se movieron |
 |---|---|---|---|
-| Cumplen el contrato | 9 | 11 | Clientes y Citas (lista, en teléfono y computadora) |
-| Cumplen en teléfono, no en computadora | 0 | 1 | Solicitudes: en computadora siguen la columna de bandejas, 2 `<select>`, 2 fechas nativas y "Tarjetas/Tabla" |
+| Cumplen el contrato | 9 | 12 | Solicitudes, Clientes y Citas (lista, en teléfono y computadora) |
+| Cumplen en teléfono, no en computadora | 0 | 0 | Solicitudes pasó a cumplir en ambos el 26 de diciembre (segunda ronda): una sola presentación a todo ancho, filtros tras un botón, `SelectMenu` y `FutureDatePicker` |
 | Armazón correcto, cuerpo distinto | 42 | 39 | |
 | Fuera del armazón de Mi panel | 30 | 30 | La entrada del Asistente viejo salió del menú; su página sigue (tanda 1b) |
 | No abren con el negocio de ejemplo | 2 | 2 | Vehículos e inmuebles: dan 404 a propósito, porque los clasificados están apagados (`DIRECTORY_LISTINGS_ENABLED`); ninguna fila ni enlace lleva ahí |

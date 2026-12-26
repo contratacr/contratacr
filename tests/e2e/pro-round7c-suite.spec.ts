@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,selectMenuChoose} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -86,9 +86,9 @@ for(const language of ['es','en'] as const)test(`Round 7C: company roles, invita
   const rowA=page.locator(`[data-pro-lead="${leadA}"]`);await expect(rowA).toBeVisible({timeout:90000});
   const assignee=rowA.locator('[data-lead-assignee] select');await expect(assignee).toBeVisible({timeout:60000});
   await assignee.selectOption(member.id);await expect(assignee).toHaveValue(member.id,{timeout:30000});
-  const filter=page.locator('[data-lead-assignee-filter]');await filter.selectOption(member.id);
+  await selectMenuChoose(page,'lead-assignee-filter',member.id);
   await expect(page.locator(`[data-pro-lead="${leadB}"]`)).toHaveCount(0,{timeout:60000});await expect(rowA).toBeVisible();
-  await filter.selectOption('unassigned');await expect(page.locator(`[data-pro-lead="${leadB}"]`)).toBeVisible({timeout:60000});await expect(rowA).toHaveCount(0);
+  await selectMenuChoose(page,'lead-assignee-filter','unassigned');await expect(page.locator(`[data-pro-lead="${leadB}"]`)).toBeVisible({timeout:60000});await expect(rowA).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await shot(page,`r7c-leads-assigned-${language}`,project);
   // Leaving the company removes the cookie: the member is back in its own account.
   expect((await memberPage.request.post(origin+'/api/pro/team-roles',{headers:{Origin:origin},data:{action:'exit'}})).status()).toBe(200);
