@@ -4,6 +4,7 @@ import {hayNegocio} from '@/lib/asistente/para-un-negocio';
 import {esNombreDeLugar,lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
 import {etapas,nombrada} from '@/lib/asistente/volver';
+import {pideQuienLoHaga} from '@/lib/asistente/quien-lo-hace';
 import type {Accion} from '@/lib/asistente/interpretar';
 import type {Memoria} from '@/lib/asistente/memoria';
 
@@ -126,6 +127,7 @@ const NO_ESTA=/\b(?:no (?:me )?(?:sale|salgo|aparec\w*|esta|estoy|la veo|lo veo|
 /** «Cuanto», «el segundo», «y su teléfono»: about the list. */
 const DE_LA_LISTA=/\b(?:primer[oa]?s?|segund[oa]|tercer[oa]?|ultim[oa]s?|first|second|third|last|telefono|phone|whatsapp|numero|number|horario|hours|direccion|address|resenas?|reviews?)\b/;
 
+const DE_LO_SUYO=/^(?:(?:casi|siempre|tambien|eso|ese|esa|no|it|does it|will it) )*(?:gastan?|consumen?|pesan?|miden?|uses?|weighs?|measures?) (?!(?:otr|un )\w*)/;
 /** What the message keeps and what it changes. null = nothing certain: the rest of the rules, or the model, read it. */
 export function queSeConserva(text:string,antes:readonly string[],m:Memoria|null,l:'es'|'en'):Accion|null{
  if(!m||text.length>CORTO)return null;
@@ -141,6 +143,8 @@ export function queSeConserva(text:string,antes:readonly string[],m:Memoria|null
  // «A Jacó», after a move from Escazú: where it goes, not where they are.
  const destino=CARGA.test(actual?.etiqueta.es??'')&&!!m.input.lugar&&/^(?:a|to|hasta|hacia) /.test(sinUnir(t));
  if(z&&!destino&&m.items.length&&soloRodea(flotante)&&!(flotante===''&&t.split(' ').length===1&&objetivoDe(text,'es')))return {a:'buscar',servicio:'',lugar:z.etiqueta};
+ // Round 61: «hay alguien que lo entrene», «busqueme uno en Santa Ana»: the trade is the one they were talking about, whatever word comes with it.
+ if(actual&&!destino&&pideQuienLoHaga(z?flotante:t)&&!(certezaDe(flotante,l)==='segura'&&objetivoDe(flotante,l)?.etiqueta.es!==actual.etiqueta.es&&/* «Entrene», after dog training: its own verb. */!fold(`${actual.etiqueta.es} ${actual.etiqueta.en}`).split(' ').some(w=>w.length>5&&flotante.split(' ').some(v=>v.length>4&&v.slice(0,5)===w.slice(0,5)))))return z?{a:'buscar',servicio:actual.etiqueta.es,lugar:z.etiqueta,elegida:true,mismo:true}:{a:'buscar',servicio:'',lugar:'',repite:true,mismo:true};
  if(!lista){
   // «También de chofer», after jobs: another position in the same place.
   const puesto=/^(?:de|como|as an?|as) ((?:[a-z]+ ){0,2}[a-z]+)$/.exec(sinUnir(flotante).replace(/ (?:en|in)$/,''))?.[1];
@@ -152,6 +156,8 @@ export function queSeConserva(text:string,antes:readonly string[],m:Memoria|null
   const de=certezaDe(sin,l)==='segura'?nombrada(sin,etapas(antes,l),l):null;
   if(de&&de.etiqueta!==actual?.etiqueta.es&&nombreDe(de.etiqueta)&&(z||/^(?:dej|qued|stick|stay|keep|prefier|mejor)/.test(sin)))return {a:'buscar',servicio:de.etiqueta,lugar:z?.etiqueta??de.lugar,elegida:true};
  }
+ // Round 61: «gasta mucha luz», after an air conditioner: of that same thing, not an electrician.
+ if(actual&&!z&&n<=8&&DE_LO_SUYO.test(sin))return {a:'dato'};
  // «Que sea de mariscos», after restaurants: that kind of them.
  const clase=actual&&n<=8&&!/\b(?:no|not|sin|without)\b/.test(t)&&loQueQueda(sin).filter(w=>!RODEA.has(w)).length<=1&&certezaDe(sin,l)==='segura'?objetivoDe(sin,l):null;
  if(clase&&clase.etiqueta.es!==actual!.etiqueta.es&&esUnaClaseDe(clase,actual))return {a:'buscar',servicio:clase.etiqueta.es,lugar:z?.etiqueta??m.input.lugar??'',elegida:true};

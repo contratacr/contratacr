@@ -8,7 +8,7 @@ process.env.NEXT_PUBLIC_DIR_ENABLED='true';process.env.DIR_ENABLED='true';proces
 const {rutaLocal}=await import('./_ruta-local.mjs');
 // `elige`: the id the model would choose from the list; without it there is no model.
 let elige=null,pedidos=0;
-const ruta=await rutaLocal({guiada:true,ia:async(_m,i)=>{const s=i.messages?.[0]?.content??'';if(!elige||!s.includes('{"n":número}'))throw new Error('no model in this test');pedidos++;return {response:JSON.stringify({n:typeof elige==='number'?elige:E.VERIFICADAS.findIndex(v=>v.id===elige)+1})};}});
+const ruta=await rutaLocal({guiada:true,ia:async(_m,i)=>{const s=i.messages?.[0]?.content??'';if(!elige||!s.includes('{"n":número}')||!s.startsWith('En ContrataCR'))throw new Error('no model in this test');pedidos++;return {response:JSON.stringify({n:typeof elige==='number'?elige:E.VERIFICADAS.findIndex(v=>v.id===elige)+1})};}});
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);console.warn=console.error=()=>{};
 const {charla}=await import('./_varios-turnos.mjs'),src=new URL('../../src/lib/asistente/',import.meta.url).href,raiz=new URL('../../src/',import.meta.url);
 const V=await import(src+'respuestas-verificadas.ts'),E={...await import(src+'elegir-respuesta.ts'),VERIFICADAS:V.VERIFICADAS};

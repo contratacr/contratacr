@@ -73,7 +73,7 @@ const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toL
 /** A question, or looking for somebody or something: a new need, not more of the document. */
 const OTRA_NECESIDAD=/\?|\b(?:busco|buscando|ocupo|necesito|quien|donde|cuanto|como(?! \d)|hay|publi\w*|looking|find|need|who|where|how|any)\b/;
 /** Work, studies, who they are. Not «tengo» alone: «tengo una fuga» is a need. */
-const DE_SU_HISTORIA=/\b(?:soy|me llamo|trabaje|trabajo en|he sido|he trabajado|estudie|maneje|cuide|hablo|experiencia|licencia|noveno ano|bachiller\w*|tengo \d+ anos|my name|i am|im|i worked|i took care|i studied|i speak|experience|license|i have \d+ years)\b/;
+const DE_SU_HISTORIA=/\b(?:soy|me llamo|trabaje|trabajo en|he sido|he trabajado|estudie|maneje|cuide|hablo|experiencia|licencia|noveno ano|bachiller\w*|tengo \d+ anos|quiero ser|estudio|trabajo (?:\w+ )?(?:\d+|un|dos|tres|cuatro|cinco|diez) (?:anos?|meses)|(?:mi|my) (?:espos[oa]|marido|mama|papa|madre|padre|herman[oa]|hij[oa]|novi[oa]|mom|mother|dad|father|wife|husband|brother|sister|son|daughter) (?:es|is|era|was|tiene|has|trabaj\w*|works?)|i want to be|my name|i am|im|i worked|i took care|i studied|i speak|experience|license|i have \d+ years)\b/;
 /** Their own need or money, not a line of what they charge: «tengo 50 mil para pintar la casa». */
 const ES_SUYO=/\b(?:tengo|tenemos|presupuesto|se me|i have|i ve got|budget)\b/;
 /** «Es para pintar una casa, 3 cuartos y la sala», «remodelación de baño en Santo Domingo» (the work, not who does it), right after the button to Quotes. */

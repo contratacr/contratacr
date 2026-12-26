@@ -35,6 +35,8 @@ export function deSuSolicitud(text:string,antes:readonly string[]):'cerrar'|'edi
 const GUARDA=/\b(?:favorit[oa]s?|favou?rites?|(?:guard(?:o|ar|e|arl[oa]s?|ad[oa]s?)|sav(?:e|ed|ing)|bookmark\w*) (?:\w+ ){0,3}(?:perfil(?:es)?|lugar(?:es)?|negocios?|restaurantes?|sodas?|hoteles|profesional(?:es)?|places?|profiles?|restaurants?|businesses|pros|listings?|lista|list)|(?:lugares|perfiles|places|profiles|ones) (?:que )?(?:me gust\w+|i like[d]?|guard\w+|i saved?))\b/;
 export const hablaDeFavoritos=(text:string)=>GUARDA.test(fold(text));
 
+/** Round 61: a question of time, of the way to pay or of a size («de 12 mil sirve», of an air conditioner). */
+const NO_ES_PRECIO=/\bcuanto (?:(?:tiempo|se|me|nos) )*(?:dura\w*|tarda\w*|demora\w*|aguanta\w*)\b|\bhow long\b|\bway to pay\b|^(?:(?:y|and|uno|una|one) )*(?:de |con |a )?\d+ ?(?:mil|k|btu)?(?: btu)? (?:me )?(?:sirve|alcanza|basta|es suficiente|(?:is )?enough|works)$/;
 /** `segura`: false when only the rules said it, so the model can still read the message (null). */
 export function comprobar(accion:Accion|null,text:string,m:Memoria|null,antes:readonly string[],leida:boolean):Accion|null{
  const t=fold(text),lista=m?.tool==='buscar_opciones'&&m.items.length>0;
@@ -66,6 +68,8 @@ export function comprobar(accion:Accion|null,text:string,m:Memoria|null,antes:re
  if((accion.a==='sin_categoria'||accion.a==='fija'&&accion.tema==='fuera')&&pideOficio(text))return {a:'no_sirve'};
  // A breakfast place «with vegan options» is still a breakfast place.
  if(lista&&accion.a==='buscar'&&accion.servicio&&!accion.lugar&&CON_ALGO.test(t)&&DIETA.test(t)&&deComer(m.input.que)&&deComer(accion.servicio)&&!DIETA.test(fold(m.input.que??'')))return {a:'ademas',otra:accion.servicio};
+ // Round 61: how long it takes, how it is paid or whether «de 12 mil» is enough is not its price.
+ if(leida&&m?.tool==='buscar_opciones'&&accion.a==='precio'&&NO_ES_PRECIO.test(t)&&!/\b(?:precios?|cobr\w*|cuest\w*|how much|prices?|charg\w*|costs?)\b/.test(t))return {a:'dato'};
  // «Does that change anything?»: a question is not «show me more».
  if(accion.a==='mas'&&lista&&PREGUNTA.test(text)&&!PIDE_OTROS.test(t))return leida?{a:'pregunta_a_todos'}:null;
  // The ratings are next to each name.
