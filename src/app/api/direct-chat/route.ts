@@ -719,9 +719,9 @@ export async function POST(req: Request) {
   aviso ??= await avisarCambio([conversation.client_id, conversation.professional_profile_id]);
   // The key of the send (docs/infra/envio-una-vez.md): a second call with it gets the message of the first one.
   const replyToId = typeof body.replyToId === "string" && /^[0-9a-f-]{36}$/i.test(body.replyToId) ? body.replyToId : null;
-  const { message: msg, replayed, error: msgError, porObjeto } = await sendDirectMessage(db, {
+  const { message: msg, replayed, error: msgError, porObjeto, seCopia } = await sendDirectMessage(db, {
     conversationId: conversation.id, senderId: user.id, body: messageToSend, key: sendKey(body.sendKey), attachments: attachmentUrls, voice,
-    primero: { conversacion: conversation, responde: replyToId, req, ...(otraVez ? { enVivo: async () => {
+    primero: { conversacion: conversation, responde: replyToId, req, aviso, ...(otraVez ? { enVivo: async () => {
       const ahora = await otraVez();
       if (!ahora || !participant(ahora, user.id) || ahora.status === "blocked") return false;
       conversation = ahora;
@@ -743,7 +743,7 @@ export async function POST(req: Request) {
   if ((replayed || porObjeto) && voice && msg.voice_key !== voice.key) despuesDeResponder(borrarNotasDeVoz([voice.key]), "direct-chat:voz-repetida");
   // Its object saved it first (docs/infra/mensajes-do.md, section 12): the quote went with it, and the other person hears from there.
   if (porObjeto) {
-    copiarChat(aviso);
+    if (!seCopia) copiarChat(aviso);
     await invitarAResenaAhora(user.id);
     const [firmado] = attachmentUrls.length ? await signMessageAttachments(db, [msg as DirectMessageRow]) : [msg];
     return NextResponse.json({ ok: true, conversationId: conversation.id, message: firmado, created: conversationCreated });

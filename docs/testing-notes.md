@@ -5842,3 +5842,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Las dos personas mandan una foto, un PDF y una nota de voz, en web y en la app: igual que hoy.
 - [ ] Bloquear desde una cuenta y mandar enseguida una foto y una nota desde la otra: dice que la conversación está bloqueada y no llega nada.
+
+## Mensajes: una sola copia a D1 por mensaje (2026-12-27; `docs/infra/mensajes-do.md`, sección 21)
+
+- [ ] Con dos cuentas a la vez, mandar, editar y eliminar varios mensajes: el globo y la lista de las dos quedan al día enseguida.

@@ -380,6 +380,30 @@ test("comparing: Supabase answers, and what is different is written down without
   sql().prepare("update direct_messages set body='otro' where id=?").run(m); await borra(BETO, m); await settle(); const d = sql().prepare("select * from message_shadow_differences where what='copia'").all(); assert.equal(d.length, 2); assert.ok(d.every((x) => x.conversation_id === C1)); assert.ok(!JSON.stringify(d).includes("otro") && !JSON.stringify(d).includes(CARLA));
 });
 
+test("each send and each change is copied to D1 once, fresh for the two, and never less sure", async () => {
+  encender(); sql().exec(read("cloudflare/d1/datos/migrations/0037_chat_unread.sql")); await copyOn(); process.env.CHAT_UNREAD_D1 = "1"; sql().exec("update chat_unread_state set v='all'");
+  const mio = globalThis.__db.rpc; let copias = 0, roto = false; globalThis.__db.rpc = async (n, a) => { if (n === "area_sync_changes" && a.p_area === "chat") { copias++; if (roto) return { data: null, error: { message: "fetch failed" } }; } return mio(n, a); };
+  const estado = (q) => Number(sql().prepare("select v from copy_state where area='chat' and k=?").get(q).v), notas = () => sql().prepare("select count(*) n from chat_unread_marks").get().n, igual = async () => { const [a] = await many("select last_message t,client_unread_count c,professional_unread_count p from direct_conversations where id=$1", [C1]), b = sql().prepare("select last_message t,client_unread_count c,professional_unread_count p from direct_conversations where id=?").get(C1); assert.deepEqual({ ...b }, a); };
+  const numero = async (quien) => { asked.length = 0; const r = await call(quien, "chat", "GET", { query: "?conteo=1" }), real = Number((await many("select coalesce(sum(case when client_id=$1 then client_unread_count else professional_unread_count end),0) n from direct_conversations where client_id=$1 or professional_profile_id=$1", [quien]))[0].n); assert.equal(r.unread, real); return asked.filter((x) => x === "direct_conversations").length; };
+  for (const [a, b] of [[ANA, BETO], [BETO, ANA]]) for (const [que, hacer] of Object.entries({ texto: () => dice(a, "uno"), foto: () => foto(a), voz: () => nota(a, 300 + k), editar: async () => edita(a, await ultimo(a), `otro ${k++}`).then((r) => (r.status === 200 ? r : dice(a, "z"))), eliminar: async () => borra(a, await ultimo(a)) })) {
+    copias = 0; assert.equal((await hacer()).status, 200, que); assert.equal(copias, 1, que); assert.equal(notas(), 0, que); await igual(); assert.deepEqual([await numero(a), await numero(b)], [0, 0], `${que}: D1 answers the two`);
+  }
+  // The copy fails after a send: it is held back, and Supabase answers the two until it is copied.
+  roto = true; assert.equal((await dice(ANA, "sin copia")).status, 200); assert.ok(estado("hold") > 0); assert.deepEqual([await numero(ANA), await numero(BETO)], [1, 1]);
+  assert.equal((await edita(ANA, await ultimo(ANA), "sin copia 2")).status, 200); assert.ok(estado("hold") > 0); assert.deepEqual([await numero(ANA), await numero(BETO)], [1, 1]);
+  // The next one is copied, and with it what was missing.
+  roto = false; assert.equal((await dice(BETO, "ya")).status, 200); assert.equal(estado("hold"), 0); await igual();
+  // Supabase saved it and its answer was lost: it is copied all the same.
+  sql().exec("delete from chat_unread_marks"); copias = 0; base = "perdida"; assert.equal((await dice(ANA, "perdida")).status, 200); base = null; assert.equal(copias, 1); await igual();
+  // The same key again, already in Supabase: one copy, and no note is left.
+  const una = llave(); await dice(ANA, "igual", { sendKey: una }); await minuto(); sql().exec("delete from chat_unread_marks"); copias = 0; assert.equal((await dice(ANA, "igual", { sendKey: una })).status, 200); assert.equal(copias, 1); assert.equal(notas(), 0);
+  // The object does not answer: as always, once.
+  cortes = { escribir: "antes" }; copias = 0; assert.equal((await dice(ANA, "directo")).status, 200); assert.equal(copias, 1); await igual(); cortes = {};
+  // The notes cannot be written: the change is made and copied.
+  sql().exec("drop table chat_unread_marks"); copias = 0; assert.equal((await dice(BETO, "sin nota")).status, 200); assert.ok(copias >= 1); await igual();
+  delete process.env.CHAT_UNREAD_D1; delete process.env.CHAT_D1_SYNC; delete process.env.CHAT_D1_READ;
+});
+
 // MEDIR=1: how many requests each action makes to Supabase and to D1, before and now (the table of section 13).
 if (process.env.MEDIR) test("count", async (t) => {
   const mide = async () => {
