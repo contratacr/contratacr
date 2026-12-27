@@ -223,6 +223,15 @@ test("what the object keeps: the hour grows, one that waits never leaves by itse
   base = null; assert.equal((await dice(ANA, "sin tabla")).status, 200, "without 0040 it is as off");
 });
 
+test("a deleted account: a message on its way to the object is not left there, and goes to Supabase as always", async () => {
+  encender(); await dice(ANA, "antes"); const reales = enlace.get; let suelta = null;
+  enlace.get = (id) => { const o = reales(id); return new Proxy({}, { get: (_, m) => (m !== "escribir" || suelta ? o[m] : (...a) => new Promise((si, no) => { suelta = () => o[m](...a).then(si, no); })) }); };
+  const enCamino = dice(BETO, "en camino"); while (!suelta) await new Promise((ya) => setTimeout(ya, 5)); assert.ok(nota(), "already noted");
+  await mod.olvidarMensajes(ANA); suelta(); const r = await enCamino; enlace.get = reales; await settle();
+  assert.equal(r.status, 200); assert.equal((await nuevos()).filter((t) => t === "en camino").length, 1); assert.deepEqual((await de().guarda()).tablas, []); assert.equal(nota(), undefined);
+  assert.equal((await dice(BETO, "después")).status, 200); assert.equal((await nuevos()).filter((t) => t === "después").length, 1);
+});
+
 test("the one of every minute calls only when D1 has something, with its secret; and the switch travels in the deploy", async () => {
   const pedidos = [], manda = (estado = 200) => async (r) => { pedidos.push([new URL(r.url).pathname, r.headers.get("authorization"), await r.json()]); return new Response("{}", { status: estado }); }, env = (x = {}) => ({ MENSAJES: {}, DATOS_D1: globalThis.__d1, CRON_SECRET: "s", NEXT_PUBLIC_APP_URL: "https://site.test/", ...x });
   assert.equal(await mod.runMessageOutbox(manda(), env(), {}), "off", "no table"); encender(); assert.equal(await mod.runMessageOutbox(manda(), env({ MENSAJES: undefined }), {}), "off"); assert.equal(await mod.runMessageOutbox(manda(), env(), {}), "empty"); base = "caida"; await dice(ANA, "uno"); assert.equal(await mod.runMessageOutbox(manda(), env(), {}), "empty", "it waits its turn"); assert.deepEqual(pedidos, []); vence();

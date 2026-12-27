@@ -184,7 +184,7 @@ const NO: Record<string, Falla> = { llave: { code: "22023", hint: "send_key_reus
 const falla = (no: string): Falla => ({ message: `refused: ${no}`, ...(NO[no] ?? { code: "42501" }) });
 const EN_DUDA: Guardado = { message: null, replayed: false, error: { message: "earlier messages are still waiting" } };
 
-type PorEscribir = { persona: string; llave: string; pedido: string; texto: string; responde: string | null; tipo?: TipoDeCambio; datos?: string | null };
+type PorEscribir = { /** When it began, before it was noted in D1. */ pedida: number; persona: string; llave: string; pedido: string; texto: string; responde: string | null; tipo?: TipoDeCambio; datos?: string | null };
 type Abierta = Conversada & { last_message_at?: string | null };
 /** To the object. When this gives back `tarde`, it does not have it and will not take it any more. */
 async function escribir(e: Entorno, c: Abierta, m: PorEscribir): Promise<Escrito> {
@@ -209,12 +209,12 @@ const comoFila = (conversacion: string, m: { id: string; persona: string; texto:
  * always. `espera`: accepted, and Supabase does not have it yet; when it does, everybody is told from here.
  */
 export async function cambiarPrimeroEnObjeto(db: Db, c: Abierta, persona: string, { tipo, texto = "", datos }: Cambio): Promise<{ espera: boolean; error: Falla | null } | null> {
-  const e = objetoPrimero() ? await entorno(c.id) : null;
+  const pedida = Date.now(), e = objetoPrimero() ? await entorno(c.id) : null;
   if (!e) return null;
   // A block does not wait for anything, and a reading does not matter to what waits: they go as always at once.
   const v = crypto.randomUUID(), nota = await anotar(e, c, v, "changes"), libre = tipo === "bloquear" || tipo === "leido", luego = async () => (libre || await vaciar(db, c.id, true) ? null : { espera: false, error: EN_DUDA.error });
   if (!nota?.manda) return nota && !nota.hay ? null : luego();
-  const llave = crypto.randomUUID(), escrito = await escribir(e, c, { persona, llave, pedido: llave, texto, responde: null, tipo, datos: JSON.stringify(datos) });
+  const llave = crypto.randomUUID(), escrito = await escribir(e, c, { pedida, persona, llave, pedido: llave, texto, responde: null, tipo, datos: JSON.stringify(datos) });
   if (escrito.no === "persona" || escrito.no === "cerrada") return { espera: false, error: falla(escrito.no) };
   if (escrito.no) return luego();
   const trabajo = llevar(db, e, c.id, v, {}, escrito.cola);
@@ -228,11 +228,11 @@ export async function cambiarPrimeroEnObjeto(db: Db, c: Abierta, persona: string
  * it as always, with the same key, so it is not repeated if the object did have it.
  */
 export async function guardarPrimeroEnObjeto(db: Db, m: { conversacion: Abierta; persona: string; llave: string; pedido: string; texto: string; responde: string | null; lleva?: Lleva; req: Request }): Promise<Guardado | null> {
-  const c = m.conversacion, e = await entorno(c.id);
+  const pedida = Date.now(), c = m.conversacion, e = await entorno(c.id);
   if (!e) return null;
   const v = crypto.randomUUID(), nota = await anotar(e, c, v, m.lleva ? "files" : undefined);
   if (!nota?.manda) return !nota || nota.hay ? (await vaciar(db, c.id, !nota) ? null : EN_DUDA) : null;
-  const mio = { persona: m.persona, llave: m.llave, pedido: m.pedido, texto: m.texto, responde: m.responde, ...(m.lleva ? { datos: JSON.stringify(m.lleva) } : {}) }, escrito = await escribir(e, c, mio);
+  const mio = { persona: m.persona, llave: m.llave, pedido: m.pedido, texto: m.texto, responde: m.responde, ...(m.lleva ? { datos: JSON.stringify(m.lleva) } : {}) }, escrito = await escribir(e, c, { ...mio, pedida });
   if (escrito.no === "persona" || escrito.no === "llave" || escrito.no === "cerrada") {
     // With the audio of the first time, and Supabase has not said whether it has it.
     const mismo = !!m.lleva?.voz && !!escrito.datos && (JSON.parse(escrito.datos) as Lleva).voz?.key === m.lleva.voz.key;

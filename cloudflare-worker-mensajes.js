@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { BUZON_MAX, BUZON_TANDA, CAMBIOS, CAMBIO_MS, GUARDA_MS, HILO_MAX, HILO_VALE_MS, HILO_VIDA_MS, RECIENTE_MS, hiloPara } from "./src/lib/direct-chat/objeto-reglas";
+import { BUZON_MAX, BUZON_TANDA, CAMBIOS, CAMBIO_MS, CIERRE_MS, GUARDA_MS, HILO_MAX, HILO_VALE_MS, HILO_VIDA_MS, RECIENTE_MS, hiloPara } from "./src/lib/direct-chat/objeto-reglas";
 
 // Conversations Worker (docs/infra/mensajes-do.md): one Durable Object per conversation of direct messages, in SHADOW. The database is still the one
 // that saves, orders and answers; the object numbers the same sends as they arrive, keeps the key of each one, and says where the two differ.
@@ -12,6 +12,8 @@ import { BUZON_MAX, BUZON_TANDA, CAMBIOS, CAMBIO_MS, GUARDA_MS, HILO_MAX, HILO_V
 // back what somebody wrote, to one of the two, without who hid what.
 // A message may be saved here first (section 12), and an edit, a deletion, a reading or a block (section 13): it waits in `buzon`, in order, until Supabase has
 // it, and then its text leaves. Until then only whoever wrote it can see it; what takes something away counts for the two.
+// When an account of the two is deleted all of it goes at once, and for an hour it only remembers when: a call that began before that (`pedida`) and arrives
+// after makes nothing again (section 14).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** The clock of the database is another one: what was saved while the object was being opened is not counted as missing. */
 const MARGEN_MS = 5_000;
@@ -35,9 +37,10 @@ export class Conversacion extends DurableObject {
   }
 
   /** The same round again changes nothing: neither who takes part nor whether it is blocked. A later round starts from zero. */
-  async abrir({ conversacion, ronda, partes, estado, bloqueo }) {
+  async abrir({ conversacion, ronda, partes, estado, bloqueo, pedida }) {
     if (![conversacion, ...partes].every((x) => UUID.test(x)) || partes.length !== 2 || partes[0] === partes[1] || !Number.isSafeInteger(ronda)) throw new Error("Invalid conversation");
     if (!this.env.MENSAJES.idFromName(conversacion).equals(this.ctx.id)) throw new Error("Another conversation");
+    if (this.atrasada(pedida)) return;
     if (this.abierta()) {
       if (this.uno("select ronda from datos").ronda >= ronda) return;
       this.sql("delete from mensajes");
@@ -176,11 +179,35 @@ export class Conversacion extends DurableObject {
     return { diferencias, notas };
   }
 
-  /** An account of the two was deleted, or there is nothing left to keep. */
-  async borrar() {
-    this.lista = this.leible = this.conBuzon = false;
-    await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
+  /**
+   * There is nothing left to keep; or, with `cuenta`, an account of the two was deleted: then it stays closed until `reabrir`, or for a minute, and what began
+   * before never enters. Nothing is attended between erasing and closing.
+   */
+  async borrar({ cuenta = false } = {}) {
+    await this.ctx.blockConcurrencyWhile(async () => {
+      this.lista = this.leible = this.conBuzon = this.conCierre = false;
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.deleteAll();
+      if (!cuenta) return;
+      const ahora = this.ahora();
+      // Only hours: neither whose it was nor what it said.
+      this.sql("create table cierre(uno integer primary key check(uno = 1), desde integer not null, cambio integer not null default 0, hasta integer not null)");
+      this.sql("insert into cierre(uno, desde, hasta) values(1, ?, ?)", ahora + CAMBIO_MS, ahora + CIERRE_MS);
+      this.conCierre = true;
+      await this.ctx.storage.setAlarm(ahora + CIERRE_MS);
+    });
+  }
+  /** What D1 noted of it is erased too: whatever begins from now on is noted again, so the next deletion finds it. */
+  reabrir() { if (this.tieneCierre()) this.sql("update cierre set desde = ?", this.ahora()); }
+  tieneCierre() { return (this.conCierre ??= !!this.uno("select 1 x from sqlite_master where name = 'cierre'")); }
+  /** It began before the deletion, or does not say when it began. */
+  atrasada(pedida) { return this.tieneCierre() && !(pedida > this.uno("select desde from cierre").desde); }
+  revisarCierre() {
+    if (!this.tieneCierre()) return null;
+    const { hasta } = this.uno("select hasta from cierre");
+    if (hasta > this.ahora()) return hasta;
+    this.sql("drop table cierre"); this.conCierre = false;
+    return null;
   }
 
   /** What is kept to be read again. `sello` is another one after each change: what was read before a change does not enter after it. */
@@ -204,7 +231,9 @@ export class Conversacion extends DurableObject {
   }
 
   /** While a change is on its way nobody is given anything, not even what is needed to fill it. */
-  async leer({ conversacion, persona, vuelta }) {
+  async leer({ conversacion, persona, vuelta, pedida }) {
+    this.esta(conversacion);
+    if (this.atrasada(pedida) || (this.tieneCierre() && this.uno("select cambio from cierre").cambio > this.ahora())) return {};
     const hilo = this.hilo(conversacion), ahora = this.ahora();
     await this.antesDe(ahora + HILO_VIDA_MS);
     if (this.cambiando()) return {};
@@ -224,7 +253,10 @@ export class Conversacion extends DurableObject {
     return true;
   }
   /** Before anything of the conversation is written, and after. */
-  async cambiar({ conversacion, llave }) {
+  async cambiar({ conversacion, llave, pedida }) {
+    this.esta(conversacion);
+    // One that began before the deletion may still be being written: nothing is read here for as long as it would count, and nothing is made for it.
+    if (this.atrasada(pedida)) { this.sql("update cierre set cambio = ?", this.ahora() + CAMBIO_MS); return; }
     this.hilo(conversacion); this.soltar();
     this.sql("delete from hilo_cambios where hasta <= ?", this.ahora());
     this.sql("insert or replace into hilo_cambios(llave, hasta) values(?, ?)", llave, this.ahora() + CAMBIO_MS);
@@ -250,10 +282,10 @@ export class Conversacion extends DurableObject {
    * again, and goes to the end. `partes` comes from the row of the conversation, and never changes after the first time.
    * `tipo`: a change instead of a message; `datos`: its files, or what is changed. While a block waits nobody writes nor edits, whatever Supabase still says.
    */
-  async escribir({ conversacion, partes, persona, llave, pedido, texto, responde, ultimo, limite, tipo = "mensaje", datos = null }) {
+  async escribir({ conversacion, partes, persona, llave, pedido, texto, responde, ultimo, limite, tipo = "mensaje", datos = null, pedida }) {
     this.esta(conversacion);
     if (![persona, llave, ...partes].every((x) => UUID.test(x)) || partes.length !== 2 || partes[0] === partes[1] || (responde !== null && !UUID.test(responde)) || typeof texto !== "string" || (!texto && tipo === "mensaje" && !datos) || texto.length > 4_000 || (tipo !== "mensaje" && !CAMBIOS.includes(tipo)) || (datos !== null && (typeof datos !== "string" || datos.length > 8_000))) throw new Error("Invalid message");
-    if (this.ahora() > limite) return { no: "tarde" };
+    if (this.ahora() > limite || this.atrasada(pedida)) return { no: "tarde" };
     if (!partes.includes(persona)) return { no: "persona" };
     if (!this.tieneBuzon()) {
       this.sql("create table buzon_de(uno integer primary key check(uno = 1), cliente text not null, profesional text not null, hora integer not null)");
@@ -351,7 +383,7 @@ export class Conversacion extends DurableObject {
 
   async despertar() { await this.antesDe(this.ahora() + GUARDA_MS); }
   async alarm() {
-    const buzon = this.revisarBuzon(), hilo = this.revisarHilo(), resto = Math.min(hilo ?? Infinity, buzon ?? Infinity), limite = this.ahora() - GUARDA_MS;
+    const buzon = this.revisarBuzon(), hilo = this.revisarHilo(), resto = Math.min(hilo ?? Infinity, buzon ?? Infinity, this.revisarCierre() ?? Infinity), limite = this.ahora() - GUARDA_MS;
     let primero = null;
     if (this.abierta()) {
       this.sql("delete from mensajes where cambio <= ?", limite);
