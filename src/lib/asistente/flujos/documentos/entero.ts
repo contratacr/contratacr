@@ -78,11 +78,11 @@ const FECHA = /^(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|
  * A sentence of a letter that is not for a job holds when it has no number, name, place, date or praise that the person did not say,
  * and few words that are neither theirs nor courtesy. An amount may be written whole («270» after «320 mil»).
  */
-export function valeEnCarta(x: string, fuente: string): boolean {
+export function valeEnCarta(x: string, fuente: string, /** How many of those words at least. */ otrasPalabras = 2): boolean {
   const suyas = cifrasDe(fuente), mal = sinRespaldo(x, fuente, { carta: true }).filter((w) => !DE_TRAMITE.has(w));
   if (mal.some((w) => /^\d/.test(w) ? !(Number(w) % 1000 === 0 && suyas.has(Number(w) / 1000) && /\bmil\b|\d{4}/.test(plano(fuente))) : ELOGIO.test(w) || FECHA.test(w))) return false;
   const nombres = [...x.matchAll(/(?<=[\p{Ll}\d,;)] )\p{Lu}\p{L}{2,}/gu)].map((m) => plano(m[0])), otras = mal.filter((w) => !/^\d/.test(w));
-  return !otras.some((w) => nombres.includes(w)) && otras.length <= Math.max(2, Math.floor(x.split(/\s+/).length / 6));
+  return !otras.some((w) => nombres.includes(w)) && otras.length <= Math.max(otrasPalabras, Math.floor(x.split(/\s+/).length / 6));
 }
 /** What they said with a number and the letter left out («pago 250 mil»): it goes in, in their words. */
 function loQueFalta(mensajes: string[], carta: string): string[] {

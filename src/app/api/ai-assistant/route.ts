@@ -883,7 +883,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     },
   },
   {
-    test: (n) => /(comision|comisiones|commission|porcentaje)/.test(n) || /(do i (have|need) to pay|tengo que pagar|hay que pagar|cuanto pago)/.test(n) || (/(pagar|pago|pagos|cobra|cobran|tarjeta|suscripcion|mensualidad|premium|pay|payment|subscription)/.test(n) && /(app|aplicacion|contratacr|plataforma|cuenta|usar|por usar|premium|suscripcion|subscription)/.test(n)),
+    test: (n) => /(comision|comisiones|commission|porcentaje)/.test(n) || // «Do I need to pay the marchamo»: it is of something else, not of the site.
+      /(do i (have|need) to pay|tengo que pagar|hay que pagar|cuanto pago)(?! (?:the |my |a |el |la |los |las |un |una |mi |al |de )*(?!(?:app|aplicacion|contratacr|plataforma|platform|site|sitio|pagina|cuenta|account|suscripcion|subscription|comision|commission|mensualidad|membresia|membership|fee|algo|anything|something|to|para|por|for|aqui|here|to use|usar|registr\w*|public\w*|contact\w*|perfil|profile|mes|month\w*|premium|ustedes|you|if|si|when|cuando|o|or|y|and)\b)[a-z])/.test(n) || (/(pagar|pago|pagos|cobra|cobran|tarjeta|suscripcion|mensualidad|premium|pay|payment|subscription)/.test(n) && /(app|aplicacion|contratacr|plataforma|cuenta|usar|por usar|premium|suscripcion|subscription)/.test(n)),
     answer: {
       es: "No hay nada que pagar: ContrataCR es gratis, no tiene suscripciones ni pagos dentro de la app y no cobra comisión. Lo que cueste un servicio lo acuerda directamente con el profesional.",
       en: "There is nothing to pay: ContrataCR is free, has no subscriptions or in-app payments and charges no commission. Whatever a service costs is agreed directly with the professional.",
