@@ -61,7 +61,7 @@ async function charla(c,variante){
  for(const text of c.t){
   const cuerpo=()=>({action:'propose',text,lista:memoriaDelChat(msgs),locale:c.l??'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},charla:msgs.slice(-40).map(m=>({role:m.role,content:m.body.slice(0,400)})).filter(m=>m.content.trim()),history:msgs.slice(-8).flatMap(m=>m.hilo?[{role:'user',body:m.hilo},m]:[m]).map(m=>({role:m.role,content:m.body,serviceId:null})).filter(m=>m.content.trim())});
   const pide=async()=>(await ruta.pedir(cuerpo())).json(),t0=performance.now();turno++;preguntas=[];globalThis.__conto=0;
-  globalThis.__reglas=variante==='con'||variante==='leida'?'con':'sin';process.env.ASISTENTE_CUENTA_LEIDA=variante==='leida'?'on':'';let j=await pide();
+  globalThis.__reglas=variante==='con'||variante==='leida'?'con':'sin';process.env.ASISTENTE_CUENTA_LEIDA=variante==='leida'?'on':'off';let j=await pide();
   const usadas=preguntas,fallo=usadas.length>0&&usadas.every(x=>x.estado!=='bien');if(usadas.length)preguntados++;if(fallo)sinRespuesta++;
   if(variante==='respaldo'&&fallo){globalThis.__reglas='con';G.ia=null;j=await pide();G.ia=modelo;respaldo++;}
   if(globalThis.__conto)regla++;const tardo=performance.now()-t0;ms+=tardo;tiempos.push(Math.round(tardo));/* One that came late is also paid. */await Promise.all(usadas.map(x=>x.fin));

@@ -27,6 +27,13 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 68: el modelo lee la cuenta y el código la suma (2026-12-27; `ASISTENTE_CUENTA_LEIDA=off` lo apaga; `src/lib/asistente/cuenta-leida.ts`)
+- [ ] "un queque de 18000 y 36 cupcakes a 900 cada uno", "a los cupcakes 10% de descuento, al queque no", "súmele el IVA, cuánto es en total": ₡53.291, con la operación a la vista.
+- [ ] "6 walks this week", "25 bucks each", "she already sent me 50", "whats left": $100.
+- [ ] Si un monto no se usó, lo dice ("No conté ₡11.000"). Si falta un dato, lo pide y no da total.
+- [ ] Sin modelo (tope del día), las cuentas contestan como antes.
+- [ ] Currículum: "soy soldador", "aprendí hace 2 años pero no he trabajado en eso", "escríbame el resumen": dice que el texto no lleva "no he trabajado en eso". Si el texto no tiene corchetes, no manda a cambiarlos.
+
 ## Asistente, ronda 67: documentos con lo que la persona dijo, y que se terminan (2026-12-26, sin interruptor; `src/lib/asistente/documento-en-curso.ts`, `cuenta-de-una-parte.ts`, `sin-desviar.ts`)
 - [ ] "Ayúdeme con el currículum", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbalo": dice 2 años, sin cualidades ni fechas que no se dijeron.
 - [ ] "Cotización para evento de 15 años", "yo pongo sonido y luces", "180 mil las 5 horas", "deme el texto final": da el texto, con lo que falta entre corchetes.

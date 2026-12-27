@@ -2,7 +2,7 @@
 // Round 68: the model reads the lines of a sum and the code adds them up. The readings are invented: what is tested is what the code accepts and works out.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_CUENTA_LEIDA:'on'});
+Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const {rutaLocal}=await import('./_ruta-local.mjs');
 let lectura=null,preguntas=0;
 const ruta=await rutaLocal({guiada:true,ia:async(_,i)=>{if(!/Diga qué es cada número/.test(i.messages[0].content))throw Error('otra');preguntas++;return {response:JSON.stringify(lectura)};}});
@@ -52,5 +52,5 @@ test('in the route: the reading, what is missing, and the rules when it is not s
  lectura=L({renglones:R});assert.match((await charla(ruta,t)).at(-1).texto,/12 × ₡8\.500 \+ ₡60\.000 = ₡162\.000/);assert.ok(preguntas>0);
  lectura=L({falta:'el precio del transporte'});assert.match((await charla(ruta,t)).at(-1).texto,/me falta un dato: el precio del transporte/);
  lectura=L({renglones:[{que:'x',veces:[1],precio:999}]});assert.match((await charla(ruta,t)).at(-1).texto,/₡162\.000/);
- preguntas=0;process.env.ASISTENTE_CUENTA_LEIDA='';await charla(ruta,t);assert.equal(preguntas,0);
+ preguntas=0;process.env.ASISTENTE_CUENTA_LEIDA='off';await charla(ruta,t);assert.equal(preguntas,0);
 });

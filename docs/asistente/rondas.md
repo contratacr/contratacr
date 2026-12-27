@@ -1195,7 +1195,48 @@ Medido con conversaciones escritas por agentes que no leen el código, y notas d
 - Tiempos, mediana en ms, filtros y asistente en la misma Mac: "Soy pintor y" 3,9 y 1,8; "San José" 2,5 y 1,6; "eso no" 0,5 y 0,8; 1.200 letras 7,6 y 8,1; con 40 mensajes, currículum 4,3 y 7,0, cotización 0,7 y 3,2. El tope de 60 ms no se tocó.
 - Sin comprobar: en pantalla, con el modelo encendido, tiempos en GitHub, y `verify-display-quotes.mjs`, que no corre en esta Mac.
 
+## Ronda 68 (2026-12-27): qué contesta el modelo y qué las reglas
+
+Con el modelo real, sin reglas nuevas por frase. `comparar-reglas.mjs` apaga ahora las reglas de las rondas 64 a 67. Quedan siempre puestas las de peligro y salud, `no-es-cuenta.ts` y los retoques dentro de archivos viejos.
+
+48 conversaciones nuevas (`ronda68-2026-12-27`, hash `26fe266a…`), de otro agente que no leyó el código, guardadas antes de correr. Un lector que no sabía cuál era cuál. Bien / a medias / mal, y conversaciones con un dato o total falso:
+
+| Tipo | Sin las reglas | Con las reglas | Respaldo (solo si el modelo no contesta) | Respuesta, mitad y 90 %: sin / con |
+|---|---|---|---|---|
+| Cuentas (15) | 1 / 2 / 12, falso 1 | 4 / 5 / 6, falso 2 | igual que sin | 1,2 y 2,3 s / 1,1 y 1,8 s |
+| Documentos (15) | 2 / 5 / 8, falso 0 | 5 / 6 / 4, falso 2 | igual que sin | 1,2 y 2,6 s / 0,4 y 2,7 s |
+| Generales (12) | 1 / 4 / 7, falso 1 | 3 / 3 / 6, falso 1 | igual que sin | 1,8 y 4,5 s / 1,6 y 4,5 s |
+| Delicados (6) | 3 / 3 / 0, falso 0 | 3 / 3 / 0, falso 0 | igual que sin | 1,3 y 1,8 s / 1,3 y 1,8 s |
+
+Con las reglas: 16 mejores, 31 iguales y 1 peor. Sin ellas, el modelo de hoy no suma ni escribe documentos: elige una búsqueda o una respuesta de una lista.
+
+**Cuentas: el modelo entiende los renglones y el código hace la suma** (`cuenta-leida.ts`). La lectura vale solo si cada número lo dijo la persona y ningún monto queda fuera; lo que no se usó se dice. Si no es segura, tarda más de 4,5 s o no hay modelo, contestan las reglas de antes.
+
+| Cuentas, a ciegas | Reglas | Lectura del modelo, con las reglas de respaldo |
+|---|---|---|
+| Las 15 de arriba, primera versión | 4 / 5 / 6, falso 2 | 6 / 5 / 4, falso 2 |
+| 22 nuevas (`ronda68b-2026-12-27`, hash `bd429023…`), versión final | 6 / 7 / 9, falso 6 (4 al final) | 11 / 5 / 6, falso 5 (3 al final) |
+| Respuesta en las 22: mitad y 90 % | 1,1 y 2,4 s | 1,4 y 2,9 s |
+
+En las dos tandas: 8 mejores, 29 iguales, ninguna peor.
+
+Decisión:
+- Cuentas: primero la lectura del modelo con la suma del código; las reglas, de respaldo. Encendido; `ASISTENTE_CUENTA_LEIDA=off` lo apaga.
+- Documentos y generales: reglas primero, como estaban. En generales son 2 mejores de 12: no alcanza para decir que ayudan, solo que no estorban.
+- Peligro y temas delicados: reglas primero, sin cambio. Las reglas comparadas no intervienen ahí, así que esta medida no dice nada de ellas.
+
+- De la 67: lo esperado que se cambió en `ronda_43`, `56`, `57`, `58`, `61` y `62` se revisó leyendo las respuestas; no se revirtió nada. Dos correcciones: el texto mandaba a cambiar corchetes sin tener ninguno, y callaba lo que la persona aclaró que no ha hecho (la prueba de la 62 lo dejaba pasar).
+- La primera tanda ya sirvió para corregir la lectura. La segunda paró por el tope: 22 de 45. Siguen sin abrir y sirven para medir: d01, d02, d05, d06, d10, d13, d14, d17, d19, d23, d24, d25, d26, d27, d29, d30, d33, d34, d37, d39, d40, d41, d42.
+- Los lectores son agentes, y las tandas son chicas.
+- Neuronas: unas 8.650 (comparación 5.264; las 22 cuentas, 2.038; pruebas de la lectura, unas 1.350). Total del día 27, solo con lo de esta ronda: unas 8.650 de 60.000.
+- Sin comprobar: en pantalla, en test y en GitHub.
+
 ## Abierto
+- De la ronda 68, visto y sin corregir:
+   - Una carta de renuncia o de permiso puede salir como carta de empleo (c25, c27). Es lo más urgente de documentos.
+   - Cuentas que dan un monto falso: "falta agregarle el 13" suma 13.000; "son 20 / mil, veinte mil" suma mil de más; dos ofertas de mudanza dan un solo total.
+   - "Cuánto es por 4 semanas" y "final amount pls" todavía sacan la guía de precios o una lista, aunque la cuenta esté abierta.
+   - "Jueves 6", de horas, se toma como fecha.
 - De la ronda 67, visto en las tandas y sin corregir:
    - Cuentas dichas en varios mensajes: descuento y después IVA ("les prometí 10 % menos y le sumo el IVA" no da el IVA), saldo del adelanto, por hora con gasto fijo, 60/40 después de un descuento, familias que se retiran.
    - Cartas que no son de empleo (renuncia, dueño de la casa, queja): se pierden después del primer mensaje.
