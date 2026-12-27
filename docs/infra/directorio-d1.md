@@ -149,3 +149,55 @@ La 0004 corrige los dos disparadores de la 0002. No cambia tablas ni filas, y lo
 **Aplicar:** `npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudflare/d1/directorio/wrangler.jsonc`. No hace falta desplegar. Conviene aplicarla antes de encender que D1 guarde primero lo de un negocio.
 
 **Regresar:** `docs/infra/rollback/d1_dir_0004_page_todo.sql`. Prueba: `tests/direct-chat/directorio-cambia-dos-veces.test.mjs`.
+
+## 11. Cargar muchos negocios con la copia encendida (2026-12-27, solo en local)
+
+```
+node scripts/directory/d1/load-size.mjs --sizes=200,1000,5000 --speeds=normal,slow --rate=2,10 --total=27900 --batch=1000 --pause=5
+```
+
+Negocios inventados, en un Postgres y una D1 propios que se borran al final: 30 400 publicados y copiados, y 27 900 que entran por partes. No recibe direcciones ni llaves. Los minutos no se esperan: el reloj de la copia salta al siguiente, y a cada llamada se le suma lo que tardaría lejos de aquí. **Esas demoras son supuestos, no medidas:** "normal", tres veces lo local más 150 ms en Supabase, y dos veces más 50 ms en D1; "lenta", diez veces más 500 ms, y cinco veces más 200 ms.
+
+**Recomendación: tandas de 1 000 con 5 minutos entre una y otra, fuera de 2 a 5 a. m.** Las 27 900 entran en unas dos horas y media. Antes hacen falta la 0004 (sección 10) y el arreglo de abajo.
+
+| Tanda | Todos en las listas | Todas las fichas | Lo más vieja que estuvo la copia | Pregunta a Supabase por vieja |
+|---|---|---|---|---|
+| 200 | 1 min | 1 min (cambiando 3 veces, 2) | 1 min | no |
+| 1 000 | 1 a 2 min | 2 a 3 min | 1 a 2 min | no |
+| 5 000 | 2 a 3 min | 11 a 14 min (cambiando 3 veces, 12 a 17) | 2 a 6 min | no |
+
+La copia deja de usarse a los 30 minutos sin ponerse al día. Los tiempos cuentan la espera hasta el minuto siguiente. Con 5 000 el límite es el de 500 fichas por minuto, no la base.
+
+**Lo que sí se pide a Supabase mientras tanto:** la ficha y los datos de tarjeta de los negocios recién llegados, y el mapa del sitio de una sección con fichas en espera. Con 1 000 son unos tres minutos por tanda; con 5 000, hasta 17.
+
+**Cambian dos y tres veces mientras se copian** (llegan sin horario; reciben horario y foto durante la copia, y teléfono y calificación mientras espera su ficha): con la 0004 terminan iguales en los dos lados, en las seis pruebas. Con los disparadores de antes (`--old-triggers`), la tanda de 1 000 se detiene con el error de la sección 10. La de 200 pasa igual, porque sus fichas ya se copiaron cuando llega el segundo cambio: por eso no basta con probar una tanda pequeña.
+
+**Lo que encontró: una carga sin pausa dejaba vieja la copia.** La sincronización solo se daba por al día cuando una pregunta de cambios volvía vacía. Con negocios entrando sin parar eso no pasaba: la copia no se declaraba al día y las fichas nunca se copiaban. Medido antes del arreglo, 45 minutos seguidos:
+
+| Negocios por segundo | Velocidad | Antes | Ahora |
+|---|---|---|---|
+| 2 | normal | al día | al día |
+| 2 | lenta | **vieja, 5 464 fichas en espera** | 1 min, 0 en espera |
+| 10 | normal | **vieja, 27 341 en espera** | 1 min, hasta 4 569 en espera |
+| 10 | lenta | sin medir | 2 min, hasta 5 172 en espera |
+
+Ahora una respuesta de menos de 500 cambios ya dice que no había más al preguntar, y la copia queda al día a esa hora; lo que llegue después entra al minuto siguiente. Es la regla que ya usaban las demás copias. No lleva SQL ni variable: sale con el despliegue. Regresar: revertir ese cambio en `src/lib/directory/d1/sync.ts`. Prueba: `tests/direct-chat/directorio-carga-sin-pausa.test.mjs`; las 27 de `sync-check.mjs` siguen bien.
+
+**Costo en D1**, medido con los contadores de la D1 local, que cuentan también los índices:
+
+| | Filas leídas | Filas escritas |
+|---|---|---|
+| Carga completa: 27 900 negocios, tres cambios cada uno, en 28 tandas | 1,8 millones | 2,75 millones (unas 98 por negocio) |
+| La comparación diaria, con 58 300 | 0,58 millones | 0,06 millones |
+| Un mes de comparaciones y de minutos sin cambios | 18 millones | 1,9 millones |
+| Incluido al mes en Workers Paid, para toda la cuenta | 25 000 millones | 50 millones |
+
+La carga usa cerca del 5,5 % de las escrituras incluidas en un mes y casi nada de las lecturas. Si la cuenta ya las hubiera gastado, serían unos 3 dólares (1 por millón). Con el plan gratis no cabría: 100 000 escritas al día. No se consultó el consumo real de la cuenta. **Aparte:** si la copia de la ficha (`ficha-d1.md`) está encendida, sus filas no están aquí; con su estimado de 20 000 por cada 1 000 cambios, serían hasta 1,7 millones más.
+
+**Mirar durante la carga**, entre tandas, y no seguir hasta que `n` sea 0 y `fresh_at` sea de hace menos de dos minutos:
+
+```
+select (select count(*) from page_todo) n,(select v from state where k='fresh_at') fresh_at,(select v from state where k='pause_until') pause_until
+```
+
+**Sin comprobar:** las velocidades alojadas, lo que cada tanda le cuesta a Supabase, y el cargador de verdad (aquí los cambios se escriben con SQL). La primera tanda conviene que sea de 200.

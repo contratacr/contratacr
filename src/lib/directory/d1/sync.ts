@@ -126,6 +126,9 @@ export async function syncDirectoryCopy(db:D1Database,rpc:SourceRpc,source:strin
    const all=await copy(edited);
    done=r.rows.filter(x=>x[2]||all).map(x=>x[0]);report.changes+=done.length;
    if(!all)break;
+   // Less than a whole answer: nothing else was noted when it was asked, and now all of it is copied. Waiting for an empty one never ended while
+   // somebody was loading businesses: the copy grew old and the pages waited.
+   if(r.rows.length<CHANGES){caughtUp=true;await db.batch(set({fresh_at:askedAt}));break;}
   }
   if(done.length)await rpc('dir_sync_changes',{p_done:done,p_limit:1});
   // 2. comparison
