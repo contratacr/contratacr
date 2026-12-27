@@ -6,3 +6,19 @@ const DE_ES=/[áéíóúñ]|\b(?:el|la|los|las|de|del|su|nombre|fecha|monto|moti
 const conArticulo=(x:string,l:L)=>{const y=/^\p{Lu}\p{Ll}/u.test(x)?x.charAt(0).toLowerCase()+x.slice(1):x;return l==='en'?y:y.replace(/^(?=(?:nombre|n[uú]mero|motivo|monto|tel[eé]fono|correo|d[ií]a|lugar|puesto|concepto)\b)/,'el ').replace(/^(?=(?:fecha|direcci[oó]n|hora|empresa|cantidad|placa)\b)/,'la ');};
 /* The year of a date that was told goes in brackets, and is not worth a question. */const DE_SOBRA=/^(?:el |the )?(?:ano|year)$/;
 export const enSuIdioma=(xs:readonly string[],l:L):string[]=>[...new Set(xs.filter(x=>!DE_SOBRA.test(llano(x))).flatMap(x=>{const y=DATOS_ES_EN.find(([r])=>r.test(llano(x)));return y?[l==='es'?y[1]:y[2]]:(l==='en'?DE_ES.test(x)&&!DE_EN.test(x):DE_EN.test(x)&&!DE_ES.test(x))?[]:[conArticulo(x,l)];}))];
+/** What each thing that can be missing is about, and how it sounds when it was already told, also when it was told that there is none (round 71: after «no
+ *  termine el cole» it still asked for «estudios»). */
+const ASUNTOS:readonly {pide:RegExp;dicho:RegExp}[]=[
+ {pide:/\b(?:estudi\w*|educa\w*|escolar\w*|colegio|titulos?|formacion|degree|school\w*|studies|academic\w*|certific\w*|diploma)\b/,dicho:/\b(?:cole|colegio|escuela|uni|universidad|bachiller\w*|bachi|noveno|octavo|setimo|septimo|decimo|undecimo|quinto ano|estudi(?:e|o|os|aba|ando|ar|antes?)|titulo|tecnico|ina|curso|diploma|carrera|school|college|degree|ged|grade|diploma|university|studied|studying|student|dropped out|course|certificate|bachelors?|graduat\w*)\b/},
+ {pide:/\b(?:telefono|celular|numero de contacto|phone|cell|contact(?:o| number| info\w*)?)\b/,dicho:/(?<!\d)[2-8]\d{3}[ -]?\d{4}(?!\d)|\b(?:no tengo|sin|dont have an?y?|no) (?:\w+ )?(?:telefono|celular|cel|phone|cell)\b/},
+ {pide:/\b(?:correo|e ?mail)\b/,dicho:/\S@\S|\b(?:no tengo|sin|dont have an?y?|no) (?:\w+ )?(?:correo|e ?mail)\b/},
+ {pide:/\b(?:nombre|name)\b(?!.*\b(?:empresa|lugar|company|restaurant\w*|jefatura|boss|dueno|landlord|docente|teacher)\b)/,dicho:/\b(?:me llamo|mi nombre es|my names?(?: is)?|firma|sign(?:ed)? (?:it )?(?:as|by)) \w+/},
+ {pide:/\b(?:idiomas?|ingles|languages?|english|spanish)\b/,dicho:/\b(?:ingles|espanol|idiomas?|english|spanish|bilingu\w*|languages?)\b/},
+ {pide:/\b(?:licencias?|license)\b/,dicho:/\b(?:licencias?|license|b1|b2|a3)\b/},
+ {pide:/\b(?:referencias?|references?)\b/,dicho:/\b(?:referencias?|references?|recomendacion\w*)\b/},
+ {pide:/\b(?:experiencia|experience|trabajos (?:anteriores|previos)|otros trabajos|previous jobs|other jobs)\b/,dicho:/\b(?:nunca (?:he |ha )?trabaj\w*|sin experiencia|no tengo experiencia|es mi primer (?:trabajo|empleo|brete)|solo (?:he trabajado|eso)|never (?:had a job|worked)|no (?:work )?experience|first job|only job|thats (?:it|all))\b/},
+ {pide:/\b(?:horario|disponibilidad|availab\w*|schedule)\b/,dicho:/\b(?:horario|disponible|disponibilidad|available|availability|lunes|sabados?|domingos?|fines de semana|weekends?|mondays?|full ?time|part ?time|medio tiempo|cualquier hora|any ?time)\b/},
+ {pide:/\b(?:que anos?|cuales anos|en que (?:ano|fecha)s?|fechas?|cuanto tiempo|anos|periodo|dates?|years?|how long|when)\b/,dicho:/\b(?:(?:19|20)\d\d|\d+ ?(?:anos?|anitos|meses|mes|years?|yrs?|months?|semanas?)|(?:un|dos|tres|cuatro|cinco|seis|siete|ocho|diez|one|two|three|four|five|six|ten) (?:anos?|meses|mes|years?|yrs?|months?)|no (?:me acuerdo|recuerdo)|dont remember|cant remember)\b/},
+];
+/** What is still worth asking for: nothing of what they already told, nor of what they said they do not have. One that asks for two things and one was told goes too. */
+export const sinLoDicho=(falta:readonly string[],dichos:readonly string[]):string[]=>{const todo=llano(dichos.join(' . '));return falta.filter(x=>!ASUNTOS.some(a=>a.pide.test(llano(x))&&a.dicho.test(todo)));};

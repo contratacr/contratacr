@@ -82,7 +82,7 @@ test('they told their work and ask for the text without saying «resume»: it is
 });
 test('in the route: «what do i send my boss» gets a text; danger still goes first',async()=>{
  escrito={tipo:'otro',nombre:'absence note',idioma:'en',texto:['I will not be coming in tomorrow.','[Your name]'],falta:['fecha']};
- const r=await ultimo(['what do i send my boss, im not coming in tomorrow'],'en');assert.match(r,/There is no tool here for that/);assert.match(r,/More options/);assert.match(r,/the date/);assert.doesNotMatch(r,/fecha/);
+ const r=await ultimo(['what do i send my boss, im not coming in tomorrow'],'en');/* Round 71: the message, without the note about tools and without asking a date that «tomorrow» already said. */assert.match(r,/^You can copy this text.*not be coming in tomorrow/s);assert.match(r,/More options/);assert.doesNotMatch(r,/There is no tool|the date/);assert.doesNotMatch(r,/fecha/);
  preguntas=[];assert.match(await ultimo(['mi hijo convulsiona, qué le digo a la maestra']),/9-1-1/);assert.deepEqual(preguntas,[]);escrito=null;
 });
 test('sums: a corrected price, square feet, who does not pay, their own share, and an amount with no place is asked',()=>{
