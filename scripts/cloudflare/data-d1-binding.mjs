@@ -8,6 +8,12 @@ const file = process.argv[2], { DATA_D1_DATABASE_ID: id, EFFECTIVE_TARGET_ENVIRO
 if (!id) { console.log("data D1 copy: not configured"); process.exit(0); }
 if (!file || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) || id.startsWith("00000000-")) { console.error("data D1 copy: invalid file or id"); process.exit(1); }
 const name = target === "production" ? "contratacr-datos" : "contratacr-datos-test";
+// GitHub keeps 100 variables in each Environment, and test has them all (2026-12-27). The new switches go together in one, D1_SWITCHES="COMPARE_D1_SYNC=1 COMPARE_D1_READ=1"; one with its own variable keeps that one.
+const together = (process.env.D1_SWITCHES ?? "").split(/\s+/).filter(Boolean).map((pair) => /^([A-Z][A-Z0-9_]*)=([01])$/.exec(pair) ?? pair);
+const unread = together.filter((pair) => typeof pair === "string");
+if (unread.length) { console.error(`data D1 copy: not understood in D1_SWITCHES: ${unread.join(" ")}`); process.exit(1); }
+for (const [, key, value] of together) process.env[key] ||= value;
+const known = new Set();
 // Each one is on only when its variable is 1.
 const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES", "STATS", "QUOTES", "SUPPORT", "LINKS", "SESSIONS", "BAR", "REACH", "PEOPLE", "SANCTIONS", "HELD_FILES", "OWN_ROWS", "COMPARE"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`])
   .map((key) => [key, process.env[key] === "1" ? "1" : "0"])
@@ -29,9 +35,12 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   .concat([["CHAT_FALLBACK_POLL", process.env.CHAT_FALLBACK_POLL === "1" ? "1" : "0"]])
   // D1 saves first (docs/infra/escrituras-d1.md), and the notices that the site gives instead of a trigger (docs/infra/avisos-del-sitio.md). Never set is not the same as 0: with 0 there may still be something in the queue, or noted.
   .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "PLACE_D1_WRITE", "QUESTIONS_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE", "NOTICES_D1_WRITE", "REQUESTS_D1_WRITE", "JOBS_D1_WRITE", "NOTICES_FROM_SITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]))
+  .map((pair) => { known.add(pair[0]); return pair; })
   // Only what says something is written, and all of it in one value: Cloudflare accepts 128 text values in a Worker, secrets included, and one for each switch went
   // over it (2026-12-27). Each Worker opens it again (src/lib/cloudflare/interruptores.ts). A D1 first that was set to 0 is still written, since it may have something in the queue.
   .filter(([key, value]) => value === "1" || (value && /_WRITE$|^NOTICES_FROM_SITE$/.test(key)));
+const unknown = together.filter(([, key]) => !known.has(key)).map(([, key]) => key);
+if (unknown.length) { console.error(`data D1 copy: no such switch in D1_SWITCHES: ${unknown.join(" ")}`); process.exit(1); }
 const text = readFileSync(file, "utf8");
 if (text.includes('"DATOS_D1"')) { console.error(`data D1 copy: already bound in ${file}`); process.exit(1); }
 if (!/"vars":\s*\{/.test(text)) { console.error(`data D1 copy: blocks not found in ${file}`); process.exit(1); }

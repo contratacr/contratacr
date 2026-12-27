@@ -12,7 +12,7 @@ import {enCifras} from '@/lib/asistente/documento-y-montos';
  * For the rest it is said that it is not known, and who does know. The texts are in messages (asistenteApi, gen…): this gives the key. Pure.
  */
 type L='es'|'en';
-export type General={clave:string;datos?:Record<string,string>;/** What to look for, as a button. */busca?:'septico';/** Said again with the thing they were talking about, and looked for. */di?:'septico';/** The jobs of a handyman, as buttons. */trabajos?:boolean};
+export type General={clave:string;datos?:Record<string,string>;/** What to look for, as a button. */busca?:'septico'|'techos'|'inodoro'|'pintura';/** Said again with the thing they were talking about, and looked for. */di?:'septico';/** The jobs of a handyman, as buttons. */trabajos?:boolean};
 const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const AGUINALDO=/\b(?:aguinaldos?|christmas bonus|(?:thirteenth|13th) (?:month|salary))\b/,SINPE=/\bsinpe\b/,VISITA=/\b(?:turistas?|tourists?|extranjer[oa]s?|foreigners?|pasaporte|passport|sin (?:cedula|dimex|residencia|cuenta)|visiting|visitors?|non ?resident|not a resident|without (?:residency|an? (?:\w+ )?account)|dont have (?:residency|an? (?:\w+ )?account)|no tengo (?:cedula|dimex|cuenta|residencia))\b/;
 const SEPTICO=/\b(?:tanques? septicos?|septicos?|septic)\b/,CADA_CUANTO=/\b(?:cada cuant[oa]s?|cada que tanto|how often|how frequently|how many years|cuando (?:toca|hay que|se (?:vacia|limpia))|when (?:should|do) (?:i|you|we))\b/;
@@ -67,10 +67,55 @@ function sumaSuelta(dichos:readonly string[],l:L):General|null{
  const n=(v:number)=>usd||crc?enCifras(v,usd,l):l==='es'?String(v).replace('.',','):String(v);
  return {clave:usd||crc?'genSuma':'genSumaMoneda',datos:{cuenta:`${ns.map(n).join(' + ')} = ${n(Math.round(ns.reduce((a,b)=>a+b,0)*100)/100)}`}};
 }
+/**
+ * Round 72, sources read on 27-Dec-2026:
+ *  - marchamo: La República and Diario Extra (cut-off of the INS): the one of 2027 is paid until 31 December 2026; later with surcharges on each part, and
+ *    going around without it brings a fine and the vehicle can be taken off the road.
+ *  - dollars or colones: La Nación, on article 48 of the law of the Banco Central: a price can be set in foreign money, and paying in it is not an obligation.
+ *  - a toilet that keeps running: EPA WaterSense and the water office of New York: the flapper or the fill valve, and the test with food colouring.
+ *  - painting: Bob Vila (United States): a professional, about a day for an average room; 4 hours or more between coats. Nothing of a whole house was found.
+ */
+const BUSCA_A=/\b(?:busc\w*|ocupo|necesito|recomiend\w*|looking for|i need|need (?:a|an|someone)|find|hire|contrat\w*|cotiz\w*|quote|quien (?:me |lo |la )?(?:arregl|repar|hac|pint|pued)\w*|who (?:can|does|fixes))\b/;
+/** «Whats 13% on 46500»: the percent alone, and the amount with it. */
+const PORCENTAJE=/^(?:(?:y|and|ok|so|hi|hola|oiga|hey) )*(?:(?:whats|what is|how much is|calculate|cuanto (?:es|seria|da)|cual es|calcul\w*|saque\w*) )?(?:the |el |un )?(\d{1,2}(?:[.,]\d{1,2})?) ?(?:%|percent|por ?ciento) (?:of|on|de|sobre|a|para) (?:the |los |las |un total de )?([$₡]? ?\d[\d.,]*(?: ?(?:k|mil))?)( (?:colones|crc|dolares|dollars?|usd|bucks))?$/;
+function porcentaje(text:string,l:L):General|null{
+ const t=llano(text).replace(/[?!¿¡]+/g,' ').replace(/[.,]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim(),m=PORCENTAJE.exec(t);if(!m)return null;
+ const p=Number(m[1]!.replace(',','.')),v=numerosDichos(m[2]!.replace(/\$/,'').trim())[0]?.valores[0],usd=/\$/.test(m[2]!)||/dolar|dollar|usd|bucks/.test(m[3]??''),crc=/₡|mil/.test(m[2]!)||/colones|crc/.test(m[3]??'');if(!v||!p||usd&&crc)return null;
+ const n=(x:number)=>usd||crc?enCifras(x,usd,l):(Math.round(x*100)/100).toLocaleString(l==='es'?'de-DE':'en-US',{maximumFractionDigits:2}),parte=Math.round(v*p)/100;
+ return {clave:usd||crc?'genPorcentaje':'genPorcentajeMoneda',datos:{pct:l==='es'?String(p).replace('.',','):String(p),monto:n(v),parte:n(parte),total:n(v+parte)}};
+}
+/** How the one who does it is called here. */
+const OFICIOS:readonly (readonly [RegExp,es:string,en:string,busca?:'techos'])[]=[
+ [/\b(?:techos?|canoas?|bajantes?|goteras?|zinc|laminas|roofs?|gutters?)\b/,'hojalatero','roofer','techos'],[/\b(?:tuber\w*|canos?|inodoros?|sanitarios?|llaves? de agua|pipes?|toilets?|faucets?)\b/,'fontanero','plumber'],[/\b(?:electricidad|enchufes?|breakers?|cables|luces|wiring|outlets?)\b/,'electricista','electrician'],
+ [/\b(?:cerraduras?|chapas?|llavines?|locks?)\b/,'cerrajero','locksmith'],[/\b(?:muebles de madera|madera|closets?|cabinets?|wood)\b/,'ebanista','cabinetmaker'],[/\b(?:tapiz\w*|forr\w* (?:muebles|sillones)|sillones|upholster\w*)\b/,'tapicero','upholsterer'],[/\b(?:portones?|verjas?|suelda|soldar|gates?|weld\w*)\b/,'soldador','welder'],
+ [/\b(?:ropa|ruedos?|vestidos?|clothes|hem)\b/,'costurera','seamstress'],[/\b(?:zapatos?|shoes?)\b/,'zapatero','shoemaker'],[/\b(?:plagas?|cucarachas?|comejen|termitas?|bugs|pests?|termites)\b/,'fumigador','exterminator'],[/\b(?:paredes|muros?|tapias?|cemento|concrete|walls?|bricks?)\b/,'albañil','mason'],
+];
+const QUIEN_ES=/\b(?:como (?:se (?:le )?(?:llama|dice)|le (?:llaman|dicen))(?: a)? (?:el|la|los|al|quien|a quien|la persona|alguien|el senor|la senora)(?: (?:que|q|quien))? |que (?:nombre|oficio) (?:tiene|es) (?:el|la|quien)(?: que)? |what (?:do you call|is|are|do they call) (?:the |a )?(?:person|guy|one|someone|people|worker|man) (?:who|that) |whats (?:the|a) (?:person|guy|one) (?:who|that) )/;
+const INODORO=/\b(?:inodoro|sanitario|servicio sanitario|escusado|excusado|taza del bano|toilet)\b/,CORRE=/\b(?:no (?:deja|para|termina) de (?:correr|llenarse|botar|salir|sonar|tirar)|(?:se )?queda (?:corriendo|botando|tirando)|(?:bota|corre|tira|sale) (?:\w+ )?(?:todo el (?:tiempo|dia)|siempre|sin parar)|(?:keeps?|wont stop|constantly|always|is|still) (?:on )?(?:running|filling|refilling)|runs (?:all the time|constantly|nonstop|all (?:day|night))|running (?:all the time|constantly|nonstop|toilet))\b/;
+const REBALSA=/\b(?:rebals\w*|derram\w*|inund\w*|tapad\w*|atascad\w*|overflow\w*|flood\w*|clog\w*|leak\w* (?:on|onto) the floor|por el piso|on the floor)\b/;
+const MONEDAS=/\b(?:dolares|dollars?|usd)\b.*\b(?:o|or|vs|y|and)\b.*\bcolones\b|\bcolones\b.*\b(?:o|or|vs|y|and)\b.*\b(?:dolares|dollars?|usd)\b/;
+/** «¿Le pago en dólares o en colones al pintor?», «how long does it take to paint a house»: each has its answer, and not a list. */
+function deRonda72(t:string,hoy:string,l:L,era:(k:string)=>boolean):General|null{
+ if(t.split(' ').length>18)return null;
+ /* What comes after each one. */const corta=t.split(' ').length<=9;
+ if(corta&&['genMarchamo','genMarchamoLuego'].some(era)&&/\b(?:atras\w*|tarde|late|no (?:lo )?pago|dont pay|miss\w*|despues|after|multa|fine|penalty)\b/.test(t))return {clave:'genMarchamoTarde'};
+ if(corta&&era('genInodoro')&&/\b(?:car[oa]|cuest\w*|cuanto|cobr\w*|sale|expensive|cost\w*|how much|price|cheap)\b/.test(t))return {clave:'genInodoroPrecio',busca:'inodoro'};
+ if(corta&&era('genMonedaTienda')&&/\b(?:colones|dolares|dollars|card|tarjeta)\b/.test(t))return {clave:'genMonedaTiendaSi'};
+ if(/\b(?:dolares|dollars?|usd)\b/.test(t)&&/\b(?:supermercados?|super|tiendas?|sodas?|restaurantes?|comercios?|supermarkets?|stores?|shops?|grocery|restaurants?|bus|buses|taxi)\b/.test(t)&&/\b(?:pag\w*|pay\w*|acept\w*|accept\w*|recib\w*|take|use|usar)\b/.test(t)&&!numerosDichos(t).length&&!BUSCA_A.test(t))return {clave:'genMonedaTienda'};
+ if(/\bmarchamos?\b/.test(t)&&(/\b(?:cuando|hasta que (?:dia|fecha)|que (?:dia|fecha)|fecha|plazo|vence\w*|when|due|deadline|by what|last day|what (?:day|date)|ultimo dia|late|tarde|atras\w*|expire\w*)\b/.test(t))&&!BUSCA_A.test(t)){const [a,m]=hoy.split('-').map(Number) as [number,number];return m>=11?{clave:'genMarchamo',datos:{sigue:String(a+1),anio:String(a)}}:{clave:'genMarchamoLuego',datos:{anio:String(a)}};}
+ if(QUIEN_ES.test(t)&&!/\b(?:busc\w*|ocupo|necesito|i need|looking for)\b/.test(t)){const o=OFICIOS.find(([r])=>r.test(t));if(o)return {clave:'genOficio',datos:{palabra:o[1],ingles:l==='en'?o[2]:''},...(o[3]?{busca:o[3]}:{})};}
+ if(BUSCA_A.test(t))return null;
+ if(MONEDAS.test(t)&&/\b(?:pag\w*|pay\w*|cobr\w*|charg\w*|mejor|better|usar?|use|llev\w*|bring|carry|acept\w*|accept\w*|take)\b/.test(t)&&!numerosDichos(t).length&&!/\b(?:cuanto|how much|cambi\w*|exchange|rate|convert\w*|contratacr)\b/.test(t))return {clave:'genMoneda'};
+ if(INODORO.test(t)&&CORRE.test(t)&&!REBALSA.test(t)&&!/\b(?:cuanto|how much|cobr\w*|cost\w*|price|precio)\b/.test(t))return {clave:'genInodoro',busca:'inodoro'};
+ if(/^(?:(?:y|and|mas o menos|about|oiga|hola|hi) )*(?:cuant[oa]s? (?:tiempo |dias |horas |semanas )?(?:se )?(?:dura\w*|tarda\w*|toma|lleva|ocupa\w*|es)|en cuant[oa]s? (?:tiempo|dias)|how (?:long|many (?:days|hours|weeks))|que tanto (?:dura\w*|tarda\w*))\b/.test(t)&&/\b(?:pint(?:ar|ando|en|an)|to paint|painting|paint (?:a|my|the|our))\b/.test(t)&&/\b(?:casas?|cuartos?|apartamentos?|apto|paredes|fachada|habitaci\w*|house|home|rooms?|bedrooms?|apartment|condo|walls?|exterior|interior|outside|inside)\b/.test(t)&&!/\b(?:cuesta|cobra\w*|cost\w*|charge|last|seca\w*|dry)\b/.test(t))return {clave:'genPintar',busca:'pintura'};
+ return null;
+}
 /** The answer that has to go first, before a sum or a search takes one of its words. */
 export function respuestaGeneral(text:string,o:{antes:readonly string[];/** What the assistant said, in order. */dichos:readonly string[];l:L;/** «2026-12-27». */hoy:string;/** There is a list on the screen: «how often» is a question for them. */lista?:boolean;/** Whether an answer was the one of that key. */era:(dicho:string,clave:string)=>boolean}):General|null{
  const t=llano(text).replace(/[?!¿¡.]+/g,' ').replace(/\s+/g,' ').trim(),previos=o.antes.slice(-3).map(llano),ultimo=o.dichos.at(-1)??'',era=(k:string)=>!!ultimo&&o.era(ultimo,k);
+ const pct=porcentaje(text,o.l);if(pct)return pct;
  if(t.length>280||OTRA_COSA.test(t))return null;
+ const r72=deRonda72(t,o.hoy,o.l,era);if(r72)return r72;
  const deAguinaldo=['genAguinaldo','genAguinaldoFalta','genAguinaldoCuenta','genAguinaldoCuando'].some(era);
  if(AGUINALDO.test(t)||deAguinaldo&&(CUANDO.test(t)||SE_LO_DAN.test(t)||numerosDichos(t).length>0||/\b(?:semana|week|desde|since|ano|year|lunes|martes|miercoles|jueves|viernes|monday|tuesday|wednesday|thursday|friday)\b/.test(t)||ENTRO(t)>=0)){
   const pasado=/-12-(?:2[1-9]|3[01])$/.test(o.hoy),cuando=(CUANDO.test(t)||SE_LO_DAN.test(t))&&!/\b(?:cuant[oa]|how much)\b/.test(t);

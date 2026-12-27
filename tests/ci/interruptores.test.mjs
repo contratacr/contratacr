@@ -15,7 +15,7 @@ const ponerlos = (env) => {
 };
 
 test("with every switch on, one value in the Worker, and each one is there again when it runs", () => {
-  const nombres = [...new Set([...readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8").matchAll(/^ +([A-Z0-9_]+): \$\{\{ vars\.\1 \}\}/gm)].map((m) => m[1]))], vars = ponerlos(Object.fromEntries(nombres.map((k) => [k, "1"])));
+  const nombres = [...new Set([...readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8").matchAll(/^ +([A-Z0-9_]+): \$\{\{ vars\.\1 \}\}/gm)].map((m) => m[1]))].filter((k) => k !== "D1_SWITCHES"), vars = ponerlos(Object.fromEntries(nombres.map((k) => [k, "1"])));
   assert.deepEqual(Object.keys(vars), ["DATOS_D1_INTERRUPTORES", "OTRA"]);
   const DB = { prepare() {} }, env = { ...vars, DATOS_D1: DB }, abierto = conInterruptores(env);
   assert.equal(abierto.DATOS_D1, DB); assert.equal(abierto.OTRA, "x"); assert.equal(conInterruptores(env), abierto, "opened once");
@@ -35,3 +35,11 @@ test("nothing to open, or not in its form: the environment as it came; one set o
 });
 
 test("the three Workers open it", () => { for (const f of ["cloudflare-worker.js", "cloudflare-worker-pro.js", "cloudflare-worker-aux.js"]) assert.match(readFileSync(f, "utf8"), /conInterruptores\((?:crudo|env)\)/, f); });
+
+// An Environment of GitHub holds 100 variables: the new switches travel in one (2026-12-27).
+test("the switches that go together in D1_SWITCHES are the same as with their own variable, which wins; one that is not known stops the deploy", () => {
+  assert.deepEqual(ponerlos({ D1_SWITCHES: "COMPARE_D1_SYNC=1  COMPARE_D1_READ=1" }), ponerlos({ COMPARE_D1_SYNC: "1", COMPARE_D1_READ: "1" }));
+  assert.equal("COMPARE_D1_READ" in conInterruptores(ponerlos({ D1_SWITCHES: "COMPARE_D1_READ=1", COMPARE_D1_READ: "0" })), false);
+  assert.equal(conInterruptores(ponerlos({ D1_SWITCHES: "PLACE_D1_WRITE=0" })).PLACE_D1_WRITE, "0");
+  for (const mal of ["COMPARA_D1_READ=1", "COMPARE_D1_READ=si", "COMPARE_D1_READ"]) assert.throws(() => ponerlos({ D1_SWITCHES: mal }));
+});

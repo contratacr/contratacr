@@ -377,6 +377,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
       ["La especialidad y la experiencia del médico.", "The specialty and the doctor's experience."],
       ["Si incluye exámenes, como un ultrasonido o la revisión del fondo de ojo.", "Whether it includes exams, such as an ultrasound or a retina check."],
       ["Si es una primera consulta o un control.", "Whether it is a first visit or a follow-up."],
+      ["En una colonoscopia, una gastroscopia o una vasectomía: si el monto incluye la sedación, la sala, las biopsias y el control. Las páginas no lo dicen; pregúntelo.", "For a colonoscopy, a gastroscopy or a vasectomy: whether the amount includes sedation, the room, biopsies and the follow-up. The pages do not say it; ask."],
     ],
   },
   psiquiatria: {

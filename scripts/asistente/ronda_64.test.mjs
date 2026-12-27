@@ -58,7 +58,7 @@ test('«gelx» together, and the volume lashes are not the classic ones',()=>van
  ['en',['how much is gelx'],/Gel X/],
  ['es',['cuanto cuestan las pestañas de volumen'],/volumen medio/,/clásicas/],
  ['es',['cuanto cuestan las pestañas clasicas'],/clásicas, pelo a pelo/,/volumen/],
- ['es',['cuanto cuestan las extensiones de pestañas'],/clásicas.*También hay precios de "Extensiones de pestañas, volumen medio"/s],
+ ['es',['cuanto cuestan las extensiones de pestañas'],/* Since round 72 the two have a typical price, and both are said. */ /^(?=.*volumen medio: [^•]*típico)(?=.*clásicas, pelo a pelo: [^•]*típico)/s],
  ['en',['how much are volume lashes'],/medium volume/,/classic/],
 ]));
 // The first reserved half barely moved (16 to 18 of 96): it was opened, and the cause was corrected instead of the sentences.

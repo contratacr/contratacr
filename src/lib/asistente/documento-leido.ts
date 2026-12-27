@@ -22,7 +22,7 @@ Responda SOLO este JSON: {"quiere":"","texto":[""],"falta":[""],"confirmar":[""]
   "estado": pregunta si ya está, si es suficiente o qué falta, o dice que ya terminó.
   "pregunta": pregunta otra cosa: cómo se hace, si lleva foto, dónde se guarda, qué se pone en una parte.
   "otra": ya habla de otra cosa: busca a alguien, un negocio, un precio o empleos.
-- "texto": ${doc==='cv'?'el resumen para el currículum, listo para copiar':'la carta completa y corta, lista para copiar, con saludo y despedida'}, una oración por elemento, de 1 a ${doc==='cv'?'6':'8'}, en primera persona${doc==='carta'?'. Lo indispensable que no dijo va entre corchetes: [nombre de la empresa], [su nombre]':''}. Use TODOS los datos de trabajo, estudios, idiomas, licencias y horario que contó, con sus mismas palabras, cifras y lugares. Si corrigió algo, va solo lo último; una corrección cambia solo ese dato. En orden, bien escrito y sin faltas. Un estudio sin terminar se dice sin terminar; un curso que está llevando, que lo está llevando. Cuidar a un familiar sí va, dicho tal cual, sin hacerlo un empleo. No cambie el tiempo de los verbos: "cuide a mi abuela" es "Cuidé a mi abuela", ya pasó; "cuido a mi abuela" es "Cuido a mi abuela", todavía. Igual en inglés: worked no es work. NO agregue cualidades, logros, tareas, niveles, títulos, fechas ni nombres que no dijo. No van: su salud, asuntos de familia, por qué dejó un trabajo, lo que no sabe ni lo que no ha hecho. Si pide exagerar algo o poner lo que antes dijo que no tiene, no lo haga: deje lo que había dicho antes. Escríbalo completo cada vez, sea cual sea el último mensaje.
+- "texto": ${doc==='cv'?'el resumen para el currículum, listo para copiar':'la carta completa y corta, lista para copiar, con saludo y despedida'}, una oración por elemento, de 1 a ${doc==='cv'?'6':'8'}, en primera persona${doc==='carta'?'. Lo indispensable que no dijo va entre corchetes: [nombre de la empresa], [su nombre]':''}. Use TODOS los datos de trabajo, estudios, idiomas, licencias y horario que contó, con sus mismas palabras, cifras y lugares. Si corrigió algo, va solo lo último; una corrección cambia solo ese dato. En orden, bien escrito y sin faltas. Un tiempo es solo de lo que dijo junto a él: "chef, 14 años, tuve mi propio food truck" son 14 años de chef, no del food truck. Un estudio sin terminar se dice sin terminar; un curso que está llevando, que lo está llevando. Cuidar a un familiar sí va, dicho tal cual, sin hacerlo un empleo. No cambie el tiempo de los verbos: "cuide a mi abuela" es "Cuidé a mi abuela", ya pasó; "cuido a mi abuela" es "Cuido a mi abuela", todavía. Igual en inglés: worked no es work. NO agregue cualidades, logros, tareas, niveles, títulos, fechas ni nombres que no dijo. No van: su salud, asuntos de familia, por qué dejó un trabajo, lo que no sabe ni lo que no ha hecho. Si pide exagerar algo o poner lo que antes dijo que no tiene, no lo haga: deje lo que había dicho antes. Escríbalo completo cada vez, sea cual sea el último mensaje.
 - "falta": hasta 3 datos importantes que todavía no dijo, en pocas palabras y en el idioma de la persona (su nombre, teléfono, en qué años, qué hacía, estudios). No pida lo que ya dijo ni lo que dijo que no tiene o no recuerda, ni cosas vagas como logros o detalles.
 - "confirmar": solo si dijo que no está segura o no se acuerda de un dato ("como un año, no estoy seguro"): ese dato, con sus palabras. Si no, []. En "texto" ese dato va aproximado, como lo dijo ("cerca de un año"), o no va.`;
 /** A title, a level or a rank: only with their own word. */
@@ -33,6 +33,24 @@ const DUDA=/\b(?:creo|no (?:me acuerdo|estoy segur\w*|recuerdo|se (?:bien|si|cua
 const PIDE=/\b(?:texto|resumen|carta|dem[ea]l?[oa]?|hag\w*|escrib\w*|como (?:va )?queda\w*|write|summary|draft|text|letter|version|copy|copiar|show me)\b/;
 /** What was not finished never goes as done. */
 const SIN_TERMINAR=/\b(?:no (?:\w+ )?(?:termin\w*|acab\w*|saque|gradu\w*|complet\w*)|sin terminar|me falt\w*|dropped out|(?:didnt|never|havent|dont|not) (?:\w+ )?(?:finish\w*|graduat\w*|complet\w*|have (?:a|the|my) (?:certificate|degree|diploma)))\b/,LO_DICE=/\b(?:sin (?:terminar|concluir|completar)|no (?:lo |la |los )?(?:termin\w*|conclu\w*|complet\w*)|me falt\w*|incomplet\w*|inconclus\w*|not (?:finish\w*|complet\w*)|unfinished|in progress|en curso|en proceso|estoy (?:llevando|sacando|haciendo|estudiando)|working (?:on|toward)|currently|studying|doing|pendiente|did not|hasta)\b/,ESTUDIO=/\b(?:curso|titulo|tecnico|carrera|bachiller\w*|colegio|universidad|ina|certific\w*|course|degree|diploma|college|school|university|program|tefl)\b/;
+/** «Chef, 14 yrs, ran my own food truck» became «I ran my own food truck for 14 years»: a time that was said by itself, after one thing, is not of the next
+ *  one. It is taken off there, and said with what it goes with. Round 72. */
+const TIEMPO_SOLO=/^(?:(?:por|for|como|about|hace|durante) )?(\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten) ?(anos?|anitos|yrs?|years?|meses|mes|months?)(?: (?:de )?(?:experiencia|exp|experience))?$/;
+export function conSuTiempo(texto:readonly string[],dichos:readonly string[],l:L):string[]{
+ let out=[...texto];
+ for(const d of dichos){
+  const ps=d.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+  for(let i=1;i<ps.length-1;i++){
+   const m=TIEMPO_SOLO.exec(llano(ps[i]!).replace(/[.]+$/,''));if(!m)continue;
+   const de=llano(ps[i-1]!).replace(/^(?:.*[.:] )?(?:(?:soy|fui|i am|im|i was|a|an|un|una) )*/,''),luego=llano(ps[i+1]!).split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(?:worked?|trabaj\w*|tuve|tenia|have|with|como)$/.test(w));if(!luego.length||!de)continue;
+   const cada=/^\d/.test(m[1]!)?m[1]!:`(?:${m[1]}|\\d+)`,unidad=/^m/.test(m[2]!)?'(?:meses|mes|months?)':'(?:a[nñ]os?|years?|yrs?)',junto=new RegExp(`,? (?:for|durante|por|during)(?: (?:the last|over|about|los [uú]ltimos|m[aá]s de))? ${cada} ${unidad}(?! (?:as|como|of|de)\\b)`,'iu');
+   let quite=false;out=out.map(x=>{const t=llano(x);if(!junto.test(x)||!luego.some(w=>t.includes(w.slice(0,6)))||t.search(new RegExp(luego[0]!.slice(0,6)))>x.search(junto)&&t.includes(de))return x;quite=true;return x.replace(junto,'');});
+   const oficio=de.split(' ').length<=3&&/^[a-z ]+$/.test(de);
+   if(quite&&oficio&&!out.some(x=>new RegExp(`${cada} ${unidad}`,'iu').test(x))){const n=/^\d/.test(m[1]!)?m[1]!:ps[i]!.split(' ').find(w=>llano(w)===m[1])??m[1]!,uno=/^(?:1|un|una|one)$/.test(m[1]!),mes=/^m/.test(m[2]!);out.unshift(l==='es'?`Tengo ${n} ${mes?uno?'mes':'meses':uno?'año':'años'} de experiencia como ${ps[i-1]!.toLowerCase().replace(/^(?:soy|fui) (?:una? )?/,'')}.`:`I have ${n} ${mes?uno?'month':'months':uno?'year':'years'} of experience as ${/^[aeiou]/.test(de)?'an':'a'} ${de}.`);}
+  }
+ }
+ return out;
+}
 /** What was read, only with their words. `fuera` gets the sentences that were left out. */
 export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fuera?:string[]):DocLeido|null{
  const o=crudo as Record<string,unknown>|null;if(!o||typeof o!=='object'||/otra/.test(String(o.quiere)))return null;
@@ -41,7 +59,8 @@ export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fu
  const xs=(v:unknown,n:number,max:number)=>(Array.isArray(v)?v:typeof v==='string'?v.split(/(?<=[.!?])\s+/):[]).filter((x):x is string=>typeof x==='string').map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<=max).slice(0,n);
  const fuente=fuenteDe(dichos),suyo=llano(dichos.join(' . ')),aMedias=SIN_TERMINAR.test(suyo);
  const vale=(x:string)=>{const t=llano(x.replace(/\[[^\]]*\]/g,' '));return !/^(?:no tengo|i (?:have no|dont have)|sin) /.test(t)&&!(SALUD.test(t)&&!CUIDA.test(t)||SALIDA.test(t))&&esSostenida(x,fuente,false,2)&&(t.match(RANGO)??[]).every(w=>suyo.includes(w.slice(0,6)))&&!(aMedias&&ESTUDIO.test(t)&&!LO_DICE.test(t)&&!/\b(?:trabaj|work|licencia)/.test(t));};
- const texto=xs(o.texto,9,320).map(x=>[x,enSuTiempo(x,dichos,l)] as const).flatMap(([x,y])=>y!==null&&vale(y)?[y]:(fuera?.push(x),[]));
+ const leido=xs(o.texto,9,320).map(x=>[x,enSuTiempo(x,dichos,l)] as const).flatMap(([x,y])=>y!==null&&vale(y)?[y]:(fuera?.push(x),[]));
+ const texto=conSuTiempo(leido,dichos,l);
  if(!texto.some(x=>/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))))return null;
  const dudas=xs(o.confirmar,2,90).filter(x=>dichos.some(d=>DUDA.test(llano(d))&&llano(d).includes(llano(x).split(' ').slice(-2).join(' ')))&&llano(x).split(/[^a-z0-9]+/).filter(w=>w.length>3).every(w=>suyo.includes(w.slice(0,5))));
  return {quiere,texto:texto.map(x=>/[.!?:,\]]$/.test(x)?x:`${x}.`).join(' '),falta:sinLoDicho(enSuIdioma(xs(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(x=>!/\d|\b(?:specific|especific\w*|achievements?|logros|detail\w*|detalles?)\b/i.test(x)),l),dichos),confirmar:dudas};
@@ -65,8 +84,8 @@ export function pideElTexto(dichos:readonly string[]):'cv'|'carta'|null{
  return /\b(?:mensaj\w*|message|mandar\w*|enviar\w*|send)\b/.test(u)?'carta':'cv';
 }
 export const esDocLeido=(d:string):boolean=>/^(?:Listo\. Así va el texto, solo|Got it\. This is the text so far|Este es el texto, solo con lo que me contó|This is the text, with only what you told me)/.test(d);
-export async function leerDocumento(doc:'cv'|'carta',dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={}):Promise<DocLeido|null>{
- const de=Date.now(),fuera:string[]=[],s=SISTEMA(doc),uno=comprobarDocumento(await preguntarJson(run,env,s,lista(dichos,l),600),dichos,l,fuera),queda=ESPERA_MS-(Date.now()-de);
+export async function leerDocumento(doc:'cv'|'carta',dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={},/** Whether an answer came at all: with none, the text of before is not lost (lo-ultimo.ts). */llego:{si?:boolean}={}):Promise<DocLeido|null>{
+ const de=Date.now(),fuera:string[]=[],s=SISTEMA(doc),crudo=await preguntarJson(run,env,s,lista(dichos,l),600),uno=comprobarDocumento(crudo,dichos,l,fuera),queda=ESPERA_MS-(Date.now()-de);llego.si=crudo!==null;
  if(!fuera.length||queda<1500)return uno;
  const mal:string[]=[],dos=comprobarDocumento(await preguntarJson(run,env,s,lista(dichos,l)+OTRA_VEZ(fuera),600,queda),dichos,l,mal);
  return dos&&mal.length<fuera.length?dos:uno;

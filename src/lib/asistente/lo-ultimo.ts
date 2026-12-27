@@ -1,0 +1,37 @@
+import {preguntaDelDocumento,SALIDA,SALUD} from '@/lib/asistente/documento-en-curso';
+
+/**
+ * THE LAST THING THEY TOLD (27-Dec-2026, round 72). With a slow model the letter came out without what the last message said, and nobody was told. Here the
+ * last message is compared, part by part, with the text that goes out: a part with none of its words in it is named, to be added by hand. And when the
+ * reading did not come, the text of before is given again with that part, in place of starting over. Pure.
+ */
+type L='es'|'en';
+const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
+/** Words that say nothing of the fact: «también trabajé…» is in any resume. */
+const VACIA=/^(?:tambien|ademas|tengo|tenia|tuve|puedo|podria|quiero|trabaj\w*|para|pero|como|desde|hasta|donde|cuando|porque|entonces|bueno|ahora|este|esta|esto|eso|unos|unas|todo|toda|todos|todas|solo|algo|anos?|anitos|mes|meses|work\w*|also|have|had|with|that|this|then|well|just|some|from|been|years?|yrs?|months?|there|they|them|really|about|would|could|like|want|mae|diay)$/;
+/** It asks for the text, takes something out or doubts: not one more fact. */
+const NO_ES_DATO=/\b(?:texto|resumen|carta|curricul\w*|cv|letter|resume|summary|escrib\w*|write|dem[ea]\w*|hag\w*|pong\w*|put|say|copi\w*|copy|quit\w*|borr\w*|saque\w*|remove|delete|take out|cambi\w*|change|gracias|thanks?|listo|ready|creo|think|guess|maybe|quizas?|tal vez|no (?:se|estoy segur\w*|recuerdo|me acuerdo)|not sure|dont (?:know|remember)|traduc\w*|translat\w*|(?:ahora|now) (?:en|in)|mas (?:cort\w*|larg\w*|formal|bonit\w*)|(?:shorter|longer|formal|nicer|better))\b|^(?:(?:y|and) )?(?:en|in) (?:ingles|english|espanol|spanish)$/;
+const NEGADO=/^(?:(?:y|pero|and|but|yo|i) )*(?:no|nunca|jamas|never|dont|didnt|sin)\b/;
+const palabras=(t:string)=>t.split(/[^a-z0-9]+/).filter(w=>/^\d+$/.test(w)||w.length>3&&!VACIA.test(w)).map(w=>/^\d+$/.test(w)?w:w.slice(0,4));
+const esIngles=(t:string)=>(t.match(/\b(?:the|and|i|am|of|with|my|in|for)\b/g)??[]).length>(t.match(/\b(?:el|la|de|en|y|con|mi|para|una?|que)\b/g)??[]).length;
+/** The parts of the last message that are not in `texto`, as they wrote them. */
+export function sinPoner(texto:string,ultimo:string):string[]{
+ const t=llano(texto),suyas=new Set(palabras(t)),u=llano(ultimo);if(!t||ultimo.length>400||/[?¿]/.test(ultimo))return [];
+ // Another language: the words cannot be compared.
+ if(u.split(' ').length>3&&esIngles(u)!==esIngles(t))return [];
+ const partes=ultimo.split(/[,;\n]+|\.(?=\s|$)|\s(?:y|and|pero|but)\s/i).map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(Boolean),faltan=partes.filter(x=>{
+  const p=llano(x),ws=palabras(p);return ws.length>0&&!(preguntaDelDocumento(x)&&!/^(?:i )?can (?:start|begin|work|travel|do|cover)\b/.test(p))&&!NO_ES_DATO.test(p)&&!NEGADO.test(p)&&!SALUD.test(p)&&!SALIDA.test(p)&&!ws.some(w=>suyas.has(w));
+ });
+ /* «Tengo el curso pero se me venció»: all of it, as they wrote it. */return faltan.length>1&&faltan.length===partes.length&&ultimo.length<=160?[ultimo.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()]:faltan.slice(0,3);
+}
+const citas=(xs:readonly string[],l:L)=>xs.map(x=>`"${x}"`).join(l==='es'?' y ':' and ');
+/** Under the text: what it does not have. */
+export const avisoSinPoner=(xs:readonly string[],l:L):string=>!xs.length?'':l==='es'?`No puse esto último que me contó: ${citas(xs,l)}. Si va en el texto, agréguelo usted al copiarlo.`:`I did not put in this last thing you told me: ${citas(xs,l)}. If it goes in the text, add it yourself when you copy it.`;
+/** The text to copy of an answer; null if it has none, or it came cut. */
+export const textoDado=(dicho:string):string|null=>/:\n"([^"]{20,})"/.exec(dicho)?.[1]??null;
+/** The reading did not come: the text of before, with what is missing from it. null = there was no text, or the last message has nothing to add. */
+export function conLoDeAntes(previo:string,ultimo:string,l:L):string|null{
+ /* Twice in a row: what was missing before is still missing. */const texto=textoDado(previo),antes=esDeAntes(previo)?[...previo.split(/[;.] (?:Este es el texto|This is the text)/)[0]!.matchAll(/"([^"]+)"/g)].map(m=>m[1]!):[],nuevas=texto?sinPoner(texto,ultimo):[],xs=[...new Set([...antes,...nuevas])].slice(-4);if(!texto||!nuevas.length)return null;
+ return l==='es'?`No alcancé a poner lo último que me contó: ${citas(xs,l)}. Este es el texto que ya tenía; agréguele eso al copiarlo, o escríbame "escríbalo" y lo intento otra vez:\n"${texto}"`:`I did not get to put in the last thing you told me: ${citas(xs,l)}. This is the text I already had; add that when you copy it, or tell me "write it" and I try again:\n"${texto}"`;
+}
+export const esDeAntes=(d:string):boolean=>/^(?:No alcancé a poner lo último|I did not get to put in the last thing)/.test(d);

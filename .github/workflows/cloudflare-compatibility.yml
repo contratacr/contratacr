@@ -177,6 +177,8 @@ jobs:
       # Whether the own rows changed since the browser read them (docs/infra/ficha-propia-d1.md), off unless 1.
       OWN_ROWS_D1_SYNC: ${{ vars.OWN_ROWS_D1_SYNC }}
       OWN_ROWS_D1_READ: ${{ vars.OWN_ROWS_D1_READ }}
+      # Switches of the D1 copies without a variable of their own: "NAME=1 OTHER=1". An Environment holds 100 variables (scripts/cloudflare/data-d1-binding.mjs).
+      D1_SWITCHES: ${{ vars.D1_SWITCHES }}
       # The price comparator (docs/infra/comparador-d1.md), off unless 1.
       COMPARE_D1_SYNC: ${{ vars.COMPARE_D1_SYNC }}
       COMPARE_D1_READ: ${{ vars.COMPARE_D1_READ }}

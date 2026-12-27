@@ -4,6 +4,9 @@ Fecha: 2026-12-24. Es la única lista de pasos; los documentos de cada grupo exp
 
 **No empezar** si la base de test no está estable.
 
+
+**Desde el 2026-12-27:** el ambiente `test` de GitHub ya tiene las 100 variables que admite. Los interruptores nuevos no llevan variable propia: van juntos en `D1_SWITCHES`, así: `COMPARE_D1_SYNC=1 COMPARE_D1_READ=1`. Si un nombre no existe, el despliegue se detiene y lo dice.
+
 ## 1. Bases de Cloudflare
 
 ```
