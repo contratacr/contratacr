@@ -9,7 +9,7 @@ const ruta=await rutaLocal({guiada:true,ia:async(_,i)=>{if(!/Diga qué es cada n
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);
 const {charla}=await import('./_varios-turnos.mjs');
 const {comprobarLectura,hacerCuenta,valeLeerla}=await import('../../src/lib/asistente/cuenta-leida.ts');
-const L=x=>({cuenta:true,falta:'',renglones:[],descuento_pct:0,descuento_monto:0,iva:'no',adelanto_pct:0,pagado:0,entrega:0,entre:0,pide:'total',dolares:false,cambiados:[],...x});
+const L=x=>({clase:'suma',pide:'total',...x});
 const D=['son 12 metros a 8500 el metro','la mano de obra son 60 mil','les prometí 10 % menos y le sumo el IVA','cuánto queda'];
 const R=[{que:'metros',veces:[12],precio:8500},{que:'mano de obra',veces:[1],precio:60000}];
 const cuenta=(x,d=D,l='es')=>{const k=comprobarLectura(L(x),d);return k&&!('falta' in k)?hacerCuenta(k,l):k;};
@@ -22,16 +22,19 @@ test('a number nobody said, or one left out, and there is no total',()=>{
  assert.equal(cuenta({renglones:[R[0],{que:'transporte',veces:[1],precio:15000}],descuento_pct:10,iva:'sumar'}),null);
  assert.equal(cuenta({renglones:[R[0]],descuento_pct:10,iva:'sumar'}),null);
  assert.equal(cuenta({renglones:R,iva:'sumar'}),null);
+ assert.equal(cuenta({renglones:[{que:'clases',veces:[9],precio:11000,rebaja:12}]},['9 clases a 11000 cada una','12 de descuento','cuánto es']),null);
  assert.equal(cuenta({renglones:[{que:'pintura',veces:[1],precio:50000}],iva:'sumar'},['pintura 50 mil','cuánto es el total']),null);
 });
-test('what was corrected has to be said',()=>{
+test('a count that was corrected, or that is not multiplied, is told',()=>{
  const d=['4 puertas a 35 mil cada una','no, eran 6','cuánto es'],r=[{que:'puertas',veces:[6],precio:35000}];
- assert.equal(cuenta({renglones:r},d),null);assert.match(cuenta({renglones:r,cambiados:[4]},d),/6 × ₡35\.000 = ₡210\.000/);
+ assert.match(cuenta({renglones:r},d),/6 × ₡35\.000 = ₡210\.000\.\nNo multipliqué por 4/);
+ // One price for the three hours.
+ assert.equal(cuenta({renglones:[{que:'horas',veces:[3],precio:9000}]},['3 horas que fueron 9000','cuánto es']),null);
 });
 test('what is left, the change and each one',()=>{
  assert.match(cuenta({renglones:[{que:'a',veces:[1],precio:90000}],pagado:40000,pide:'saldo'},['el trabajo son 90 mil','ya me dio 40 mil','cuánto falta']),/quedan ₡50\.000/);
- assert.match(cuenta({renglones:[{que:'a',veces:[3],precio:2500}],entrega:10000,pide:'vuelto'},['3 queques a 2500','me paga con un billete de 10 mil','cuánto es el vuelto']),/= ₡2\.500\.$/);
- assert.match(cuenta({renglones:[{que:'a',veces:[1],precio:120}],entre:4,pide:'cada_uno',dolares:true},['the bus is $120','we are 4','how much each'],'en'),/÷ 4 = \$30/);
+ assert.match(cuenta({renglones:[{que:'a',veces:[3],precio:2500}],entrega:[[1,10000]],pide:'vuelto'},['3 queques a 2500','me paga con un billete de 10 mil','cuánto es el vuelto']),/− ₡7\.500 = ₡2\.500\./);
+ assert.match(cuenta({renglones:[{que:'a',veces:[1],precio:120}],personas:4,pide:'cada_uno',dolares:true},['the bus is $120','we are 4','how much each'],'en'),/÷ 4 = \$30/);
  assert.equal(cuenta({renglones:[{que:'a',veces:[1],precio:20000}],pagado:40000},['son 20 mil','ya dio 40 mil','cuánto queda']),null);
 });
 test('it is only asked when they want a figure of their own numbers',()=>{
