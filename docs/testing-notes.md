@@ -20,6 +20,7 @@ Con Supabase lento o caído al guardar:
 - [ ] En un paso corto (el nombre del CV), "Siguiente" se ve encima del teclado; en un paso largo se esconde mientras se escribe y vuelve al cerrar el teclado.
 - [ ] En una cotización, tocar "Siguiente" sin el nombre deja ese campo a la vista, sin que el botón ni el teclado lo tapen.
 - [ ] El aviso de perfil suspendido no menciona herramientas Pro.
+- [ ] Asistente: después de un escrito, una comparación de cotizaciones o un dato que falta, sale solo el botón "Ver más opciones", que abre el menú general.
 - [ ] En la app, las ventanas pequeñas que suben desde abajo ocupan solo lo que necesitan, no toda la pantalla.
 - [ ] Cotizaciones: con una sin terminar, "Nueva cotización", "Duplicar" y los enlaces que abren el formulario preguntan si seguir con esa o empezar otra. Cerrar la pregunta no borra nada.
 - [ ] En la app, deslizar desde el borde izquierdo sobre la lista de resultados vuelve a la pantalla anterior. Sobre el mapa, solo mueve el mapa.

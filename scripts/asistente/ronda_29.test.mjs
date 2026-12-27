@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const ruta=await (await import('./_ruta-local.mjs')).rutaLocal({guiada:true});
 const dice=async(text,x={})=>{const r=await ruta.pedir({action:'propose',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[],locale:'es',text,...x});return {status:r.status,...await r.json()};};
 const tras=async(mensajes,locale='es')=>{const history=[];let j;for(const text of mensajes){j=await dice(text,{locale,history:[...history]});history.push({role:'user',content:text},...j.replies.map(r=>({role:'assistant',content:r.text??''})));}return j;};
-const {tieneSalida,conSalida,opciones}=await import('../../src/lib/asistente/salida.ts');
+const {tieneSalida,conSalida,masOpciones,opciones}=await import('../../src/lib/asistente/salida.ts');
 const hrefs=j=>j.replies.flatMap(r=>[r.href,...(r.items??[]).map(x=>x.href)]).filter(Boolean);
 
 test('not understood, empty or rude: two to four options with a button, in the language of the message',async()=>{
@@ -71,4 +71,10 @@ test('seen in the blind reading: another\'s messages, who are you, what is this,
  assert.deepEqual(hrefs(await tras(['soy constructor, ocupo hacer una cotización','remodelación de baño en Santo Domingo','cerámica 120 mil, instalación 90 mil'])),['/cotizar']);
  for(const [locale,text,a,b] of [['es','ando buscando brete de salonero y también ocupo hacer el currículum',/^\/empleos/,/tab=cv/],['es','busco un lugar para almorzar en Atenas y de paso quien me lave el carro',/^\/restaurantes/,/lavado-vehiculos/],['en','my roof is leaking and i also wanna see if there are any promos on paint',/techos/,/promo|publicar/]]){
   const j=await dice(text,{locale});assert.equal(j.replies.length,2,text);assert.match(j.replies[0].href,a);assert.match(j.replies[1].href,b);}
+});
+test('una respuesta completa lleva un solo botón de salida, no el menú general debajo',()=>{
+ for(const l of ['es','en']){
+  const r=[{kind:'answer',text:'"Solicito permiso para ausentarme el viernes."',followUps:masOpciones(l)}],t=k=>k;
+  assert.equal(r[0].followUps.length,1);assert.deepEqual(conSalida(r,opciones(l,t,true)),r);
+ }
 });
