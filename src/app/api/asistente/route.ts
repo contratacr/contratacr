@@ -77,6 +77,7 @@ import {esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asis
 import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
 import {afinar,avisoSolo,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
+import {loNuevo,sigoCon,sigueLoAbierto} from '@/lib/asistente/sigue-lo-abierto';
 import {VARIOS,avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import {saludUrgente,sinSolicitud as sinPublicar} from '@/lib/asistente/urgencia';
 import {enOtroTurno,pareceOtra,vuelveA} from '@/lib/asistente/volver';
@@ -343,7 +344,9 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
  if(!DIR_ENABLED&&platform!=='native')return falla(404,'No disponible');
  const pagina:'es'|'en'=routing.locales.find(l=>l===raw.locale)??'es';
  // The answer goes in the language of the message; a card is confirmed in the language of the page.
- const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').map(item=>item.content),previo=anteriores.at(-1)??null;
+ // «Forget that for now, how do I find an accountant»: what comes after is read alone (sigue-lo-abierto.ts).
+if(raw.action!=='confirm'&&!raw.flujo){const x=loNuevo(String(raw.text??''));/* The place that was said still counts: with one, the chat is kept. */if(x&&!limpiarHistorial(raw.history).some(h=>h.role==='user'&&lugarEnFrase(h.content)))raw={...raw,text:x,history:[],lista:undefined};}
+const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').map(item=>item.content),previo=anteriores.at(-1)??null;
  const delFlujo=(['es','en'] as const).find(l=>l===(raw.flujo as {estado?:{idioma?:unknown}}|undefined)?.estado?.idioma||l===(raw.flujo as {idioma?:unknown}|undefined)?.idioma);
  // The name of one of the list («Casa Verde»), tapped or written: a name has no language.
  const dichoYa=fold(String(raw.text??'').slice(0,200)),esNombre=!!dichoYa&&!!memoriaDe(raw.lista)?.items.some(x=>fold(x.title)===dichoYa);
@@ -367,8 +370,12 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const delDia=(r:Response|null)=>r?.status===429?Response.json({error:copia('limiteDelDia')},{status:429,headers:{...headers,'Retry-After':r.headers.get('Retry-After')??'3600'}}):r;
   const aCotizaciones=():AsistenteReply=>vaALaHerramienta('hacer_cotizacion')?laHerramienta('hacer_cotizacion',ctx):{kind:'answer',text:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')};
   /** Not understood: it says so and offers where to go, never a guess. */
+  const deLoAbierto=()=>{const m=memoriaDe(raw.lista);return {antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),lista:m?.items.length?{que:m.input.que??'',lugar:m.input.lugar??''}:null,l:locale};};
   const masDeLoMismo=(t:string)=>contexto==='publico'&&trasNoHaber()&&!t.includes('?')&&t.trim().split(/\s+/).length>=4&&t.length<=160&&!/\b(?:ningun[oa]?|none|asked|pedi|entiend\w*|understand|eso no|not what|quien|donde|como|who|where|how|what|cual)\b/.test(fold(t));
-  const noEntendido=(clave='noEntendiOpciones'):AsistenteReply=>
+  const noEntendido=(clave='noEntendiOpciones'):AsistenteReply=>{
+   const sigo=contexto==='publico'&&(clave==='noEntendiOpciones'||clave==='queBuscaOtra')&&anteriores.length?sigoCon(String(raw.text??''),deLoAbierto()):null;if(sigo)return {kind:'answer',text:sigo.texto};
+   return noEntendido0(clave);};
+  const noEntendido0=(clave:string):AsistenteReply=>
    // More about what nobody does («que no la maten»): noted, it goes in the request.
    clave==='noEntendiOpciones'&&masDeLoMismo(String(raw.text??''))?{kind:'answer',text:copia('anotadoTambien',{que:String(raw.text).trim().replace(/["“”]/g,'').replace(/[.!?]+$/,'')}),followUps:[PUBLICAR]}
    :clave==='noEntendiOpciones'&&contexto==='publico'&&!anteriores.length&&sinElNegocio(String(raw.text??''))!==String(raw.text??'')
@@ -424,6 +431,15 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   if(contexto==='publico'&&!enFlujo){
    const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),/* «In Quepos»: where they are, not something they look for. */certera:()=>!lugarSolo(dicho.texto,locale)&&dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',lugar:!!lugarSolo(dicho.texto,locale)||!!lugarSolo(dicho.texto.replace(/^(?:nosotros |ahorita |we |i )?(?:estamos|estoy|vivimos|vive|esta|está|are|am|we're|were|i'm|im|he's|she's|hes|shes)\s+(?=(?:en|in|at)\s)/i,''),locale),l:locale});
    if(h){console.log('[asistente] propose',JSON.stringify({path:'herida',abre:h.abre}));return Response.json({replies:[{kind:'answer',text:h.texto,...(h.leve?{followUps:[{label:locale==='es'?'Ver hospitales y clínicas':'See hospitals and clinics',text:`${locale==='es'?'hospitales':'hospitals'}${(z=>z?` ${locale==='es'?'en':'in'} ${z}`:'')([...anteriores.slice(-4),dicho.texto].map(x=>lugarEnFrase(x)?.lugar.etiqueta).findLast(Boolean))}`}]}:{})}],group:'general'},{headers});}
+  }
+  // A message with no request of its own is about what was open: the price of the visit, no reviews, «me da pena» (sigue-lo-abierto.ts).
+  if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
+   const h=sigueLoAbierto(String(raw.text??''),deLoAbierto());
+   if(h?.di!==undefined)raw={...raw,text:h.di};
+   else if(h){
+    console.log('[asistente] propose',JSON.stringify({path:'sigue_abierto',caso:h.caso}));const cot=h.ir==='cotizar'?laHerramienta('hacer_cotizacion',ctx):null;
+    return Response.json({replies:[{kind:'answer',text:h.texto,...(cot?.kind==='answer'?{href:cot.href,ctaLabel:cot.ctaLabel}:h.ir==='registro'?{href:`${prefijoDeIdioma(locale)}/registro/profesional`,ctaLabel:copia('ofrezcoServicios')}:{}),...(h.busca?{followUps:[{label:locale==='es'?'Buscar niñera':'Find a nanny',text:h.busca}]}:{})}],group:'general'},{headers});
+   }
   }
   // What they themselves said they were doing: the resume that is not finished, who lost the job, a message to somebody they know (del-hilo.ts).
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
