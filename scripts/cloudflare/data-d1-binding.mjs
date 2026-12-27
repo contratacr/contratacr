@@ -31,6 +31,8 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   .concat([["SESSION_DOORS_D1", process.env.SESSION_DOORS_D1 === "1" ? "1" : "0"]])
   // The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md).
   .concat([["PRO_PERMISSION_ONE_QUESTION", process.env.PRO_PERMISSION_ONE_QUESTION === "1" ? "1" : "0"]])
+  // The same, with what the middleware asks (section 9 of that document).
+  .concat([["PRO_PERMISSION_GATE", process.env.PRO_PERMISSION_GATE === "1" ? "1" : "0"]])
   // Mensajes open with both realtime channels down reads again on a clock (docs/infra/mensajes-repaso-de-respaldo.md).
   .concat([["CHAT_FALLBACK_POLL", process.env.CHAT_FALLBACK_POLL === "1" ? "1" : "0"]])
   // D1 saves first (docs/infra/escrituras-d1.md), and the notices that the site gives instead of a trigger (docs/infra/avisos-del-sitio.md). Never set is not the same as 0: with 0 there may still be something in the queue, or noted.

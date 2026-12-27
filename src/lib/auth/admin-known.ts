@@ -5,6 +5,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { isAuthCookie } from "@/lib/session/cookie";
 import { hasAdminSessionMfa } from "./admin-mfa-policy";
 import { getApiAdmin } from "@/lib/auth/admin";
+import { personOfThisRequest } from "@/lib/pro/request-known";
 
 // The administration check of admin.ts for a Pro route that read the role and the state of an account from the database a moment ago, in this
 // same request (src/lib/pro/permission.ts): that row is not read a second time. Everything about the SESSION is asked here exactly as
@@ -36,7 +37,8 @@ async function secondStepPassed(supabase: SupabaseClient, user: User): Promise<b
 export async function getApiAdminKnown(known: { account: string; profile: { role: string; is_disabled: boolean | null } | null } | null): Promise<boolean> {
   if (!known) return Boolean(await getApiAdmin());
   const supabase = await createClient();
-  const user = await sessionPerson(supabase);
+  // The accounts server answered who this is a moment ago, in this same request (docs/infra/pro-permiso-una-pregunta.md, section 9); otherwise it is asked, as always.
+  const user = await personOfThisRequest() ?? await sessionPerson(supabase);
   if (!user) return false;
   if (user.id !== known.account) return Boolean(await getApiAdmin());
   if (!known.profile || known.profile.role !== "admin" || known.profile.is_disabled) return false;

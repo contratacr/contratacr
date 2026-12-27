@@ -66,16 +66,16 @@ Producción no se revisó para esta tabla. "En test" es lo confirmado al escribi
 |---|---|---|---|---|
 | 0 | restaurar el respaldo, ensayado en local (sección 9) | — | hacerlo con el de verdad, y con los archivos | S |
 | 1 | código | sin confirmar | encender y medir | S |
-| 2 | copias para leer; reseñas con cuenta y votos (`votos-d1.md`, sección 6), el menú de un negocio (`menu-primero-d1.md`) y sus ofertas, eventos, descripción, respuestas a reseñas y a preguntas, horario y servicios (`lo-del-dueno-primero-d1.md`), primero en D1 | reseñas primero en D1, apagado: faltan la 905, la 0044 y la 0045. Menú, apagado: faltan la 909, la 0047 y la 0051. Ofertas, eventos y descripción, apagados: 910 a 912 y 0048 a 0050. Respuestas a reseñas, horario y servicios, apagados: 913 y 914, 0052 y 0053. Respuestas a preguntas, apagadas: 916, 917 y 0055. `comparador`, comparando | encender. Reclamos, reservas, reseñas sin cuenta y contacto del negocio llevan datos de contacto: primero hay que decidir dónde viven | L |
+| 2 | copias para leer; reseñas con cuenta y votos (`votos-d1.md`, sección 6), el menú de un negocio (`menu-primero-d1.md`) y sus ofertas, eventos, descripción, respuestas a reseñas y a preguntas, horario y servicios (`lo-del-dueno-primero-d1.md`), primero en D1 | reseñas primero en D1, apagado: faltan la 905, la 0044 y la 0045. Votos (`votos`): `leads` en 1 y `scope` en `off`; comparaciones iguales, 12 con 12 y 0 con 0. Menú, apagado: faltan la 909, la 0047 y la 0051. Ofertas, eventos y descripción, apagados: 910 a 912 y 0048 a 0050. Respuestas a reseñas, horario y servicios, apagados: 913 y 914, 0052 y 0053. Respuestas a preguntas, apagadas: 916, 917 y 0055. `comparador`, comparando | encender. Reclamos, reservas, reseñas sin cuenta y contacto del negocio llevan datos de contacto: primero hay que decidir dónde viven (`datos-de-contacto.md`), y está **detenido hasta esa decisión** | L |
 | 3 | código | sin confirmar | encender | S |
 | 4 | código | — | — | — |
 | 5 | copias; eventos y visitas en grupo | las visitas en grupo (`visit_state` en `on`, `visitas-en-grupo.md`); lo demás, sin confirmar | encender; la cola de correo, la noche del cambio | M |
 | 6 | código | la cola de avisos al teléfono (`push`), comparando; lo demás, sin confirmar | pasar `push` a encendido; avisos que solo escribe SQL | S |
 | 7 | copias de todas las áreas; primero en D1: favoritos, propuestas, postulaciones, cerrar y corregir | encendido: favoritos, propuestas, postulaciones, cerrar y corregir (900 a 904 aplicadas), sanciones, alcance, los avisos de postulaciones y del equipo dados por el sitio, y los archivos retenidos (`retenidos` en `all`). Cotizaciones y soporte (`estados`), comparando: 7 cotizaciones y 4 casos con acciones reales, 11 iguales y 0 distintas | pasar `estados` a encendido; mensajes completos; publicar, junto con las cuentas (revisado otra vez: `publicaciones-primero-d1.md`, sección 10) | L |
-| 8 | inventario y plan | — | todo. Son 4 a 5 consultas por lectura y 6 a 7 por escritura | L (B: M) |
+| 8 | inventario y plan; el permiso en una sola pregunta, apagado (851 y 927, `pro-permiso-una-pregunta.md`): de 4 a 5 consultas por lectura a 3, y de 6 a 7 por escritura a 3 más el límite de uso | sin confirmar | encender eso; después, todo Pro a la base nueva: sus tablas siguen en Supabase | L (B: M) |
 | 8b | la puerta, completa; la verificación local y las últimas rutas (`sesion-en-d1.md`, sección 8; 0063 en D1), en código | `sesiones` en `all`; la verificación local, sin confirmar | encender lo que falte | S |
 | 9 | plan y ensayo local | la ficha y el perfil propios (`propia`), en `all` | conectar y probar cada forma de entrar. **Es lo que más pesa** en lo que se repite: sesión. La ficha y el perfil propios no se copian (llevan datos de contacto y no bajaría nada: de 3 pedidos a 3); en su lugar, no se vuelven a pedir si no cambiaron: de 3 a 0 al volver a la pestaña, 918 y 0061 (`ficha-propia-d1.md`) | L |
-| 10 | ensayo local, ida y regreso (sección 9) | — | que D1 mande siempre, y la noche del cambio | M y S |
+| 10 | ensayo local, ida y regreso (sección 9); el comparador por tabla de esa noche, con ids y sumas (sección 9) | — | que D1 mande siempre, y la noche del cambio | M y S |
 
 **Cuánto baja la carga:** con las copias encendidas, una visita sin sesión pide casi 0 y una de diez minutos con sesión pasa de unas 35 consultas a unas 4. El piso son las tareas programadas: en un día sin nadie, 1 170 con `more` y `quiet`, ya encendidos en test, y 967 con `hour`, construido y apagado (`tareas-con-una-pregunta.md`, sección 11). Guardar primero en D1 baja propuestas, cierres y correcciones; en reseñas y en cerrar un empleo **no baja**, solo evita perderlas si Supabase falla. Son cuentas en el código, no tráfico medido: `lo-que-queda-en-supabase.md`.
 
@@ -214,6 +214,20 @@ Se puso además un error a propósito en una fila: la comparación lo encontró 
 | Otras | 10 | 10 | 18 | 5 |
 
 "En parte" es a propósito casi siempre: la copia no lleva datos de contacto ni privados. Esas columnas necesitan un lugar antes de apagar Supabase.
+
+**El comparador de esa noche.** Solo lee, y dice qué tabla difiere, en qué filas y en qué columnas, sin mostrar lo que dicen:
+
+```
+node scripts/data-d1/compare.mjs --project=<ref> --areas=todas [--max=50]
+```
+
+- Por tabla: cuántas filas hay en cada lado, cuántas son iguales, y la suma de cada columna de números o de sí y no, hecha por cada base. Al final nombra las tablas que difieren, y termina con error si hay alguna.
+- De cada fila que difiere: su id y el nombre de las columnas. Un id que no es un código, un número o una fecha (una dirección de perfil lleva el nombre de alguien) sale como una marca, igual en cada corrida.
+- Lo que difiere se lee otra vez a los 70 segundos. Lo que espera en la cola de D1 sale aparte. Con filas en cola o que difieren, la suma de esa tabla no se compara: ya lo dicen las filas. Esa noche, con las colas vacías y el sitio cerrado, se comparan todas.
+- Solo acepta un `select` en D1 y las dos lecturas de Supabase; cualquier otra cosa la rechaza antes de mandarla.
+- **Lo que no cubre:** el directorio y el buscador de profesionales tienen su propio comparador (abajo), las conversaciones viven en sus objetos, y las tablas sin copia, casi todo Pro, no tienen con qué compararse.
+
+Probado en local, con los motores de verdad (`--bench`): 105 tablas, 74 821 filas y 112 sumas, 0 diferencias. Con diferencias puestas a propósito (`--bench --break`): una fila de menos, una de más y dos cambiadas; encontró las cuatro, con su tabla, su id y sus columnas. También `tests/direct-chat/comparar-cambio.test.mjs`.
 
 **No ensayado:** archivos, claves y formas de entrar, el Worker y las pantallas de verdad, tráfico durante el cambio, y tamaños y tiempos alojados. Del buscador se comparó la cantidad; su contenido lo comparan `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
 

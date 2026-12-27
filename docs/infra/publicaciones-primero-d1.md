@@ -144,4 +144,4 @@ Las sanciones ya están en D1 y las colas de `solicitudes` y `empleos` existen, 
 
 **Partir la fila** (el texto a D1 y el contacto a Supabase) son dos escrituras en lugar de una. Si la segunda falla, queda publicado algo sin a quién contactar. Y la moderación se decidiría en dos lugares: D1 diría que sí antes de que la base revise la sanción y la aprobación, y habría que retirar algo que ya se vio.
 
-**Cuándo cambia:** cuando se decida dónde viven los datos de contacto fuera de Supabase, junto con las cuentas (paso 9). Ahí la fila entera se muda de una vez.
+**Cuándo cambia:** cuando se decida dónde viven los datos de contacto fuera de Supabase (`datos-de-contacto.md`), o junto con las cuentas (paso 9). Ahí la fila entera se muda de una vez.

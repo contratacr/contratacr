@@ -48,6 +48,8 @@ Es una lectura del código. Subestima lo que se pide por un camino que el contad
 | Límite de uso, en casi toda escritura | 1 | `app_rate_limit_take`; pasa a Durable Objects (`docs/pro/rate-limits.md`), listo y apagado |
 | **Los datos** | **1 a 2** | una función `pro_*`, a veces dos |
 
+**Construido y apagado el 2026-12-27:** todo lo del permiso en una pregunta (`pro-permiso-una-pregunta.md`, secciones 8 y 9). Una lectura queda en 3 (cuentas, permiso y datos) y una escritura en 3 más el límite de uso. Lo que sigue es lo de hoy.
+
 Una lectura típica: **4 a 5**. Una escritura: **6 a 7**. De los 500 métodos, 449 gastan 3 o 4 consultas en el permiso; solo 5 no gastan ninguna (son públicos, con su propio enlace o firma).
 
 ## 4. Pantallas, por peso al abrir
@@ -212,6 +214,7 @@ Primero lo que baja la cuenta sin mover ninguna tabla; después la mudanza, por 
 | # | Porción | Qué quita | Depende de | Riesgo |
 |---|---|---|---|---|
 | 1 | **El permiso en una sola pregunta.** Una función que conteste sesión aparte: cuenta, rol, suspensión y módulo. **Construido y apagado** el 2026-12-26: `pro-permiso-una-pregunta.md` | medido: de 3 o 4 a 1 en las rutas de `proApiAccess`, de 2 a 1 para el equipo en las demás, y nada para quien no es del equipo en las de `proActor` (ya era 1). Las llamadas de sesión no se tocan | cuentas | **Medio.** Es la puerta de todo Pro: tiene que seguir contestando en vivo y negar ante cualquier duda. Se prueba ruta por ruta contra la de hoy |
+| 1b | Lo mismo para lo que pregunta el middleware: administración, segundo paso y rol en el equipo (927). **Construido y apagado** el 2026-12-27 | medido en cinco pantallas y dos cambios: de 259 llamadas a 129 para el equipo del sitio | 1 | Medio, igual que la 1 |
 | 2 | Límites de uso a Durable Objects | 1 por escritura, en 202 | nada; ya está hecho y apagado | Bajo |
 | 3 | La conversación de un trabajo: no volver a pedir los archivos si no hay mensaje nuevo, y un solo pedido para globo y conversación | de unos 2 300 a unos 800 por hora | nada | Bajo. Mismo método que `mensajes-relectura.md` |
 | 4 | Citas: preguntar si el documento cambió, no traerlo entero cada 30 s | 600 por hora, y el peso de cada respuesta | nada | Bajo |

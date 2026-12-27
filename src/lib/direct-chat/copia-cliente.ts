@@ -11,3 +11,5 @@ if (typeof document !== "undefined") document.addEventListener("visibilitychange
 
 /** The address of a list or a thread: with `copia=1` only when the copy may answer it. */
 export const rutaDeChat = (url: string) => (Date.now() - changedAt < FRESH_MS ? url : `${url}${url.includes("?") ? "&" : "?"}copia=1`);
+/** The copy may answer this address: a minute behind, it does not prove that nothing is missing. */
+export const vieneDeLaCopia = (ruta: string) => /[?&]copia=1(&|$)/.test(ruta);

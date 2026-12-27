@@ -24,6 +24,22 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: el permiso de Pro en una sola pregunta, apagado (`docs/infra/pro-permiso-una-pregunta.md`, sección 9)
+
+- Apagado no cambia nada. Encendido en test, con una cuenta administradora: abrir Resumen de un trabajo, Citas, Solicitudes, Facturación y Tareas; guardar una tarea y una nota. Todo igual que antes.
+- "Mi negocio" sigue sin salir para quien no es administrador, y su dirección escrita a mano tampoco abre.
+- Con Pro abierto a un equipo de prueba: un miembro sin permiso para una acción recibe el mismo aviso; al retirarlo, su siguiente toque ya no entra.
+
+## 27 dic: Mensajes pide menos veces lo mismo (`docs/infra/mensajes-relectura.md`, sección 8)
+
+- Computadora, `/mensajes` con una conversación: en la pestaña de red, la lista sale como mucho dos veces y la conversación una, o dos si el canal conectó después de pedirla.
+- Con Mensajes abierto, cambiar de pestaña más de 30 segundos y volver: la conversación se pide una vez. Si alguien escribió mientras tanto, el mensaje está al volver.
+- Mandar un mensaje desde otra cuenta justo cuando la primera está abriendo Mensajes, y otro con el wifi apagado: los dos aparecen solos. Los vistos y el contador, como siempre.
+
+## 27 dic: los datos de contacto, por decidir (`docs/infra/datos-de-contacto.md`)
+
+Nada que probar a mano: es una prueba en código que ninguna ruta usa, sin base ni llave. Primero hay que decidir dónde van a vivir.
+
 ## 27 dic: la ronda de cada hora de las tareas, desde D1 (`docs/infra/tareas-con-una-pregunta.md`, sección 11)
 
 Apagado: fila `hour` de `cron_state`, D1 0072, sin SQL en Supabase. No cambia nada a la vista. Regresar: `update cron_state set v='off' where k='hour';`

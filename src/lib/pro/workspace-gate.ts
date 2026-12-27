@@ -1,9 +1,10 @@
 import {createServerClient} from '@supabase/ssr';
 import {NextResponse,type NextRequest} from 'next/server';
+import type {GateFacts} from './request-gate';
 
 /** Round 7C: cookie with the company (owner id) a team member chose to work in. */
 export const PRO_WS_COOKIE='ccr_pro_ws';
-export const PRO_WS_HEADERS={owner:'x-pro-workspace-owner',member:'x-pro-workspace-member',role:'x-pro-workspace-role',signature:'x-pro-workspace-signature'} as const;
+export const PRO_WS_HEADERS={owner:'x-pro-workspace-owner',member:'x-pro-workspace-member',role:'x-pro-workspace-role',signature:'x-pro-workspace-signature',/** What the middleware asked about the account (request-gate.ts). */known:'x-pro-request-known'} as const;
 const hex=(bytes:ArrayBuffer)=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
 /**
  * Final verification 2026-11-14: HMAC-SHA256 (key derived from the server-only service key) over the
@@ -16,13 +17,29 @@ export async function proWorkspaceSignature(owner:string,member:string,role:stri
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode('ccr-pro-workspace-v1:'+service),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  return hex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(owner+'|'+member+'|'+role)));
 }
+/** The same, for what the middleware asked about the account: another key, so that one is never taken for the other. */
+export async function proKnownSignature(text:string):Promise<string|null>{
+ const service=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!service)return null;
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode('ccr-pro-known-v1:'+service),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return hex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(text)));
+}
+/** In constant time. */
+export function sameSignature(expected:string|null,signature:string|null):boolean{
+ if(!expected||!signature||signature.length!==expected.length)return false;
+ let diff=0;for(let i=0;i<expected.length;i++)diff|=expected.charCodeAt(i)^signature.charCodeAt(i);return diff===0;
+}
 /** Constant-time check of the gate signature for the given values. */
 export async function proWorkspaceSignatureValid(owner:string,member:string,role:string,signature:string|null):Promise<boolean>{
- const expected=await proWorkspaceSignature(owner,member,role);if(!expected||!signature||signature.length!==expected.length)return false;
- let diff=0;for(let i=0;i<expected.length;i++)diff|=expected.charCodeAt(i)^signature.charCodeAt(i);return diff===0;
+ return sameSignature(await proWorkspaceSignature(owner,member,role),signature);
 }
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const noStore={'Cache-Control':'private, no-store'};
+export type TeamAnswer={allowed?:boolean;reason?:string;role?:string;capability?:string};
+/** Routes where a person is always themselves, whatever business they chose. */
+const AS_ONESELF=/^\/api\/pro\/(?:team|team-roles|team-task-discussion|team-task-mentions|sub-portal)(?:\/|$)/;
+/** The business whose role request-gate.ts asks about with the rest; null: nobody's, or this gate asks it. */
+export const workspaceOwner=(path:string,cookie:string|undefined,member:string)=>
+ cookie&&cookie===cookie.toLowerCase()&&UUID.test(cookie)&&UUID.test(member)&&cookie!==member&&path.length<=200&&!AS_ONESELF.test(path)?cookie:null;
 
 /**
  * Single server-side enforcement point of company team roles for /api/pro/*.
@@ -36,21 +53,24 @@ const noStore={'Cache-Control':'private, no-store'};
  * per-job collaborator routes (`team`, `team-task-*`) and the subcontractor portal (`sub-portal`,
  * Round 8) always keep the account's own identity.
  */
-export async function proWorkspaceGate(request:NextRequest):Promise<NextResponse|null>{
+export async function proWorkspaceGate(request:NextRequest,facts?:GateFacts|'lost'|null):Promise<NextResponse|null>{
  for(const name of Object.values(PRO_WS_HEADERS))request.headers.delete(name);
  const path=request.nextUrl.pathname;
- if(!path.startsWith('/api/pro/')||/^\/api\/pro\/(?:team|team-roles|team-task-discussion|team-task-mentions|sub-portal)(?:\/|$)/.test(path))return null;
+ if(!path.startsWith('/api/pro/')||AS_ONESELF.test(path))return null;
  const owner=request.cookies.get(PRO_WS_COOKIE)?.value;
  if(!owner||!UUID.test(owner))return null;
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!anon||!service)return null;
  try{
+  // It may have arrived, with its note in the activity of the team: it is not asked twice. The same answer as when this question fails.
+  if(facts==='lost')return NextResponse.json({error:'No se pudo comprobar su rol en el negocio.'},{status:503,headers:noStore});
   const supabase=createServerClient(url,anon,{cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
   const {data,error}=await supabase.auth.getClaims();const member=data?.claims?.sub;
   if(error||typeof member!=='string'||!UUID.test(member)||member===owner)return null;
-  const response=await fetch(url+'/rest/v1/rpc/pro_team_route_authorize',{method:'POST',cache:'no-store',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_owner:owner,p_method:request.method,p_path:path.slice(0,200)})});
-  if(!response.ok)return NextResponse.json({error:'No se pudo comprobar su rol en el negocio.'},{status:503,headers:noStore});
-  const result=await response.json() as {allowed?:boolean;reason?:string;role?:string;capability?:string};
+  const asked=facts?.team&&facts.sub===member?facts.team:null;
+  const response=asked?null:await fetch(url+'/rest/v1/rpc/pro_team_route_authorize',{method:'POST',cache:'no-store',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_owner:owner,p_method:request.method,p_path:path.slice(0,200)})});
+  if(response&&!response.ok)return NextResponse.json({error:'No se pudo comprobar su rol en el negocio.'},{status:503,headers:noStore});
+  const result=asked??await response!.json() as TeamAnswer;
   if(!result.allowed){
    if(result.reason==='not_member')return null;
    // F4 team gate (pro-editions-team-gate-local.sql): the owner's edition does not include this route's module.

@@ -7,7 +7,9 @@
 //   PRO_PERMISSION_REST_URL=http://127.0.0.1:<port>   a PostgREST over that database
 //   PRO_PERMISSION_DB_CONTAINER=<name>                the container of that Postgres (psql inside it seeds the people)
 //   PRO_PERMISSION_KEYS=<file>                        { private, public, service }: the ES256 pair PostgREST trusts, and its service key
-//   node scripts/pro/verify-pro-permission-routes-local.mjs [--modes=all,admins] [--only=<route prefix>] [--list]
+//   node scripts/pro/verify-pro-permission-routes-local.mjs [--modes=all,admins] [--only=<route prefix>] [--gate] [--keep] [--list]
+//   --keep: the people stay, for measure-pro-requests-local.mjs.
+//   --gate: the other side is the question of the middleware (section 9, migration 927), not only the one of the route (851).
 // The accounts server is made here (tests/direct-chat/_pro-permiso.mjs). No hosted project is ever addressed: every other address throws.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -67,7 +69,7 @@ function seed() {
 const routes = proRoutes().filter((r) => !arg("only") || r.startsWith(arg("only")));
 if (process.argv.includes("--list")) { console.log(routes.join("\n")); process.exit(0); }
 const linked = seed();
-sql("create or replace function public.permiso_prueba_xmax() returns bigint language sql as $$ select txid_snapshot_xmax(txid_current_snapshot())::bigint $$;grant execute on function public.permiso_prueba_xmax() to service_role;notify pgrst,'reload schema';");
+sql("create or replace function public.permiso_prueba_xmax() returns bigint language sql as $$ select txid_snapshot_xmax(txid_current_snapshot())::bigint $$;grant execute on function public.permiso_prueba_xmax() to service_role;create or replace function public.permiso_prueba_notas() returns bigint language sql as $$ select count(*) from public.pro_company_team_activity $$;grant execute on function public.permiso_prueba_notas() to service_role;notify pgrst,'reload schema';");
 await new Promise((r) => setTimeout(r, 1500));
 const privateKey = await crypto.subtle.importKey("jwk", keys.private, { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]), publicKey = await crypto.subtle.importKey("jwk", { ...keys.public, key_ops: ["verify"] }, { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"]);
 const net = await network({
@@ -83,12 +85,13 @@ const xmax = () => ask("permiso_prueba_xmax");
 { const a = await xmax(); sql("update public.pro_permission_state set updated_at=now() where k='scope';"); assert.notEqual(await xmax(), a, "a write must be seen"); const b = await xmax(); await ask("pro_request_permission", { p_account: P.owner }); assert.equal(await xmax(), b, "a reading must not"); }
 /** Ids, moments and nonces that are new in every answer. */
 const steady = (body) => body.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})/g, "<moment>").replace(/nonce-?[="']?[A-Za-z0-9+/=_-]{8,}/g, "<nonce>");
-const ONE = "POST rest:rpc/pro_request_permission";
+const GATE = process.argv.includes("--gate"), ON = GATE ? "gate" : "all", ONE = GATE ? "POST rest:rpc/pro_request_gate" : "POST rest:rpc/pro_request_permission";
+const notes = () => (GATE ? ask("permiso_prueba_notas") : 0);
 const FAMILIES = { pagos: /^(invoice-|payment-|pay$|credit|payables|cash-flow|income-statement|finance-reports|accounting|einvoice|expense|allowance|work-billing|work-invoices|work-costs|work-budget|work-profitability|reports|purchase-order|po-portal|online-payments|client-statement|client-finances|client-balance)/, equipo: /^(team|team-roles|team-task-|workspace|company-folder-access)/, archivos: /(file|photo|files|upload|attachment)/, exportaciones: /(export|print|accounting|reports|statement|import)/ };
 
 const report = { requests: 0, compared: 0, refused: 0, differences: [], stateDependent: [], wroteWhenRefused: [], writesTodayToo: [], reached: new Set(), methods: new Set(), byStatus: {}, families: Object.fromEntries(Object.keys(FAMILIES).map((f) => [f, new Set()])), answeredByOne: 0, questions: { today: 0, one: 0 } };
 async function once(app, route, method, who, on, query = "") {
-  process.env.PRO_PERMISSION_ONE_QUESTION = on ? "1" : "0"; net.calls.length = 0;
+  process.env.PRO_PERMISSION_ONE_QUESTION = on ? "1" : "0"; process.env.PRO_PERMISSION_GATE = on && GATE ? "1" : "0"; net.calls.length = 0;
   const p = PEOPLE[who], handler = app.routes[route][method];
   let r;
   try { r = await serve(app, { path: `/api/pro/${route}${query}`, method, cookies: net.cookies(TOKEN[who], p.ws), body: method === "GET" ? undefined : {} }, (req) => handler(req, { params: Promise.resolve({}) })); }
@@ -105,13 +108,15 @@ const same = (a, b) => a.status === b.status && a.body === b.body && a.by === b.
 const started = Date.now();
 for (const mode of (arg("modes") ?? "all,admins").split(",")) {
   const app = bundle.load({ PRO_ACCESS: mode });
-  sql("update public.pro_permission_state set v='all' where k='scope';");
+  sql(`update public.pro_permission_state set v='${ON}' where k='scope';`);
   for (const route of routes) for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"].filter((m) => typeof app.routes[route][m] === "function")) {
     report.methods.add(`${method} ${route}`);
     const query = await shapeOf(app, route, method);
     for (const who of Object.keys(PEOPLE)) {
-      const name = `${mode} · ${method} ${route} · ${who}`, before = await xmax();
-      const today = await once(app, route, method, who, false, query), middle = await xmax(), one = await once(app, route, method, who, true, query), end = await xmax();
+      const name = `${mode} · ${method} ${route} · ${who}`, before = await xmax(), n0 = await notes();
+      const today = await once(app, route, method, who, false, query), middle = await xmax(), n1 = await notes(), one = await once(app, route, method, who, true, query), end = await xmax(), n2 = await notes();
+      // The note that a role leaves in the activity of the business: with both the same, neither lost nor twice.
+      if (n2 - n1 !== n1 - n0) report.differences.push({ name, notes: [n1 - n0, n2 - n1] }); report.notes = (report.notes ?? 0) + n2 - n0;
       report.compared++; report.byStatus[today.status] = (report.byStatus[today.status] ?? 0) + 1;
       report.questions.today += today.calls.filter((c) => c.includes("rest:")).length; report.questions.one += one.calls.filter((c) => c.includes("rest:")).length;
       if (one.calls.includes(ONE)) { report.answeredByOne++; report.reached.add(`${method} ${route}`); for (const [f, re] of Object.entries(FAMILIES)) if (re.test(route)) report.families[f].add(`${method} ${route}`); }
@@ -135,7 +140,7 @@ for (const mode of (arg("modes") ?? "all,admins").split(",")) {
   console.log(`${mode}: ${report.compared} comparisons so far, ${Math.round((Date.now() - started) / 1000)} s`);
 }
 scope("off");
-sql(`drop function if exists public.permiso_prueba_xmax();delete from auth.users where id in(${Object.values(P).map((id) => `'${id}'`).join(",")});notify pgrst,'reload schema';`);
+sql(`drop function if exists public.permiso_prueba_xmax();drop function if exists public.permiso_prueba_notas();${process.argv.includes("--keep") ? "" : `delete from auth.users where id in(${Object.values(P).map((id) => `'${id}'`).join(",")});`}notify pgrst,'reload schema';`);
 
 const never = [...report.methods].filter((m) => !report.reached.has(m));
 console.log(JSON.stringify({
