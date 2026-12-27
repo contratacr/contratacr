@@ -374,3 +374,22 @@ test("the bar and the channel: another account, a closed one, a missing second f
   signIn(await token({ sub: BETO, session_id: S.beto })); assert.equal((await channel()).n, 0); await app.askSupabaseAbout(BETO); await run("update auth.users set banned_until=now()+interval '1 day' where id=$1", [BETO]); assert.notEqual((await channel()).status, 200); assert.notEqual((await bar()).status, 200);
   delete process.env.BAR_D1_SYNC; delete process.env.BAR_D1_READ;
 });
+test("the own rows, unchanged since the browser read them: nothing is asked; and who gets that answer (docs/infra/ficha-propia-d1.md)", async () => {
+  const beto = async () => signIn(await token({ sub: BETO, session_id: S.beto })), whole = (rev) => api(`/api/me/professional?campos=cuenta${rev ? `&rev=${rev}` : ""}`, app.ficha.GET), alone = (rev) => api(`/api/me/profile${rev ? `?rev=${rev}` : ""}`, app.cuenta.GET), REV = "b".repeat(32), REVA = "a".repeat(32);
+  db.sql.exec(read("cloudflare/d1/datos/migrations/0061_own_rows.sql")); const put = db.sql.prepare("insert into copy_state(area,k,v) values('propia',?,?) on conflict(area,k) do update set v=excluded.v"); for (const [k, v] of Object.entries({ source: HOST, complete: "1", hold: "0", fresh_at: String(Date.now()), scope: "all" })) put.run(k, v);
+  const set = db.sql.prepare("insert into own_row_stamps(_k,_h,_at,_seen,id,rev) values(?1,'',1,1,?1,?2) on conflict(_k) do update set rev=excluded.rev"); for (const id of [TEAM, CLOSED]) set.run(id, REV); set.run(BETO, REV); set.run(ANA, REVA);
+  await beto(); const today = await whole(REV), one = await alone(); assert.deepEqual([today.n, "rev" in today.body], [4, false]); process.env.OWN_ROWS_D1_SYNC = process.env.OWN_ROWS_D1_READ = "1";
+  // With the sessions out of D1 it is as today, also in how much is asked.
+  assert.deepEqual(await whole(REV), today); assert.deepEqual(await alone(REV), one);
+  await on(); const first = await whole(), again = await whole(REV), single = await alone(REV); assert.deepEqual([first.n, first.body.rev, first.body.professional.profile_id], [3, REV, BETO]); assert.deepEqual([again.n, again.body, single.n, single.body], [0, { igual: true }, 0, { igual: true }]);
+  if (process.env.SESSION_COUNT) console.log({ "the panel, off": today.n, "sessions in D1, first time": first.n, "again, nothing changed": again.n });
+  // The mark of somebody else is worth nothing, and whoever the address names it is the person of the session.
+  const other = await api(`/api/me/professional?campos=cuenta&rev=${REVA}&id=${ANA}&userId=${ANA}`, app.ficha.GET); assert.equal(other.body.profile.id, BETO); assert.equal(other.n, 3);
+  signIn(null); assert.equal((await whole(REV)).status, 401); assert.equal((await alone(REV)).status, 401);
+  signIn(await token({ sub: BETO, session_id: S.ana })); assert.notEqual((await whole(REV)).body?.igual, true);
+  for (const x of [{ sub: CLOSED, session_id: S.closed }, { sub: TEAM, session_id: S.team, aal: "aal2" }]) { signIn(await token(x)); assert.notEqual((await whole(REV)).body?.igual, true); assert.ok(asked().includes("auth:user")); }
+  await run("insert into auth.mfa_factors values($1,$2,'totp','verified','x')", [uid(502), ANA]); await minute(); signIn(await token()); const half = await app.ficha.GET(new Request(`${SITE}/api/me/professional?campos=cuenta&rev=${REVA}`, { headers: { origin: SITE } })); assert.notEqual((await half.json()).igual, true, "a second factor that is missing");
+  // Disabled from the site a second ago, and deleted.
+  await beto(); await app.askSupabaseAbout(BETO); assert.equal((await whole(REV)).body?.igual, undefined); db.sql.exec("delete from session_stops"); assert.equal((await whole(REV)).body.igual, true); db.sql.prepare("delete from own_row_stamps where id=?").run(BETO); assert.equal((await whole(REV)).body.igual, undefined);
+  delete process.env.OWN_ROWS_D1_SYNC; delete process.env.OWN_ROWS_D1_READ;
+});

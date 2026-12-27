@@ -29,7 +29,7 @@ Con todo encendido, una carga completa pasa de 8 consultas la primera vez en la 
 
 - **La barra ya no recibe cédula ni teléfono.** Pide `/api/me/professional?campos=barra`: rol y resumen de la ficha.
 - **El rol** sale de la misma pregunta que dice quién es: de D1 o, para el equipo y ante cualquier duda, de la base. No decide ningún permiso; solo muestra el enlace al panel.
-- **Ficha y perfil completos** siempre confirman a la persona con Supabase, encendido o no. Nunca salen de D1.
+- **Ficha y perfil completos** siempre confirman a la persona con Supabase, encendido o no. Nunca salen de D1. Desde el 2026-12-27, D1 puede decir que no cambiaron y entonces no se leen (`ficha-propia-d1.md`, apagado).
 - **Lo que trajo la página** vale solo si el servidor leyó la foto y la ficha sin error, y solo en la primera pantalla del documento.
 - **Una lectura que empezó antes de un cambio** no contesta a una que empieza después: solo se juntan las que salen en el mismo instante.
 - **Si la pregunta junta falla,** cada parte se pide por su cuenta, como antes. Sirve también mientras conviven dos versiones del sitio.

@@ -77,6 +77,7 @@ export async function runIdentityVerification(
   const { error: profileError } = await admin.from("profiles").update({
     client_identity_status: target, client_identity_verified_at: verified ? now : null, client_identity_provider: provider,
   }).eq("id", pro.profile_id).eq("cedula", cedula);
+  await refreshAreas("propia");
   if (profileError) return "skipped";
   await admin.from("projects").update({ client_identity_status: target }).eq("client_id", pro.profile_id).eq("status", "open");
   await admin.from("provider_verification_log").insert({

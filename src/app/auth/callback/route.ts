@@ -1,3 +1,4 @@
+import { refreshAreas } from "@/lib/data-d1";
 import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/registration-state";
 import { androidOAuthReturnResponse } from "@/lib/auth/android-oauth-return";
 import { LAST_SIGN_IN_COOKIE, signInMethod } from "@/lib/auth/last-sign-in";
@@ -224,6 +225,7 @@ export async function GET(request: NextRequest) {
           try {
             const admin = createAdminClient();
             await admin.from("profiles").update({ email: u.email }).eq("id", u.id);
+            await refreshAreas("propia");
           } catch { /* best-effort — never block the redirect over the email mirror */ }
         }
         if (!hadSessionBeforeVerification) {

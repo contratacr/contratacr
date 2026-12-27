@@ -1,3 +1,4 @@
+import { refreshAreas } from "@/lib/data-d1";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { detectIdType, isValidId, type IdType } from "@/lib/cedula";
 import { getIdentityVerifier } from "./identity-verifier";
@@ -121,6 +122,7 @@ export async function verifyPendingIdentity(db: DB, accountId: string, expectedC
     .eq("id", row.accountId).eq("cedula", expectedCedula).eq("client_identity_status", "pending").eq("full_name", row.name).select("id").maybeSingle();
   if (error) throw error;
   if (!saved) return { outcome: "changed" as const, review };
+  await refreshAreas("propia");
   const { error: projectError } = await db.from("projects").update({ client_identity_status: "verified" }).eq("client_id", row.accountId).eq("status", "open");
   if (projectError) throw projectError;
   try { await invalidateProfessionalCache(); } catch { /* Saved state remains authoritative; cached listings expire normally. */ }

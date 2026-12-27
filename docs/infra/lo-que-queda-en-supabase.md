@@ -23,7 +23,7 @@ Con **todo** lo construido encendido: copias, sesiones, barra, alcance, lista de
 | 2 | Conversación abierta | cada 2 minutos y con cada mensaje | 15 por hora sin nada nuevo. Las 30 más de las que tienen fotos ya tienen copia, apagada (`archivos-retenidos-d1.md`). Hoy, con la lista, de 390 a 480 | permiso, bloqueos y leídos: van con la mudanza de Mensajes (`mensajes-do.md`) |
 | 3 | Rol y negocio para la barra | cada 5 minutos de navegar; al cargar una página, ya no | 0 (4 sin encender nada) | Resuelto: `cuenta-sin-repetir.md`. El equipo sigue preguntando |
 | 4 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 0 (3 sin las sesiones en D1) | Resuelto: `cuenta-sin-repetir.md` |
-| 5 | Ficha y perfil propios, completos | una vez por pestaña y cada vez que se abre Mi panel | 3 cada vez | Cuentas: llevan datos de contacto y no van a D1 (`cuenta-sin-repetir.md`) |
+| 5 | Ficha y perfil propios, completos | una vez por pestaña, y al abrir o volver a Mi panel | 3 la primera vez y después de un cambio; las demás, 0 | Llevan datos de contacto y no van a D1. No volver a pedirlos si no cambiaron: listo y apagado, `ficha-propia-d1.md` |
 | 6 | Renovar la sesión | cada hora por persona, y el primer minuto después de entrar | 2 a 3 | Cuentas (`sesion-en-d1.md`) |
 | 7 | Comparador con precios o no | guardado 10 minutos para todos | hasta 288 al día | Pesa poco |
 | 8 | Escribir de verdad | cada acción | tabla de abajo | Es la mudanza |
@@ -115,7 +115,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 | Qué | Tabla o función | Copia |
 |---|---|---|
-| Ficha y perfil propios, estado del registro | `get_my_professional`, `get_my_profile` | No |
+| Ficha y perfil propios, estado del registro | `get_my_professional`, `get_my_profile` | No, llevan datos de contacto; D1 solo dice si cambiaron, apagado (`ficha-propia-d1.md`) |
 | Actividad de la cuenta | `get_account_activity` | Lista y apagada, `estadisticas` |
 | Favoritos | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
 | Datos de hoy de los profesionales guardados | `professionals` | Sí, `PROFESSIONALS_D1_READ`; Supabase solo por quien ya no es público |

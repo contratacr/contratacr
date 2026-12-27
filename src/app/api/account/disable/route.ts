@@ -1,3 +1,4 @@
+import { refreshAreas } from "@/lib/data-d1";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
@@ -63,6 +64,7 @@ export async function POST(req: Request) {
   }
   if (error) return respuestaDeFallo(req, "account/disable", error);
 
+  await refreshAreas("propia");
   if (action === "disable") cerrarCanales(user.id);
   // Out of the public search (or back in it) now, not in five minutes.
   await invalidateProfessionalCache().catch(() => undefined);

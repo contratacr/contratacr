@@ -1,4 +1,4 @@
-import { writeArea } from "@/lib/data-d1";
+import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { fileBucket } from "@/lib/files";
 import { identityReviewBoundary } from "@/lib/verification/review-scope";
 import { canRequestIdentityReview } from "@/lib/verification/review-eligibility";
@@ -77,6 +77,7 @@ export async function POST(req: Request) {
       const { error } = await db.from("professionals").update({ verification_status: "under_appeal", verification_updated_at: new Date().toISOString() })
         .eq("id", pro.id).neq("verification_status", "verified");
       if (error) throw error;
+      await refreshAreas("propia");
     }
     if (saved) { await enterReview(); return NextResponse.json({ ok: true, ticketId }); }
     const form = await req.formData();

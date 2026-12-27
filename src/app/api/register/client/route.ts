@@ -1,3 +1,4 @@
+import { refreshAreas } from "@/lib/data-d1";
 import { requestStatisticsAllowed } from "@/lib/privacy/measurement-request";
 import { recordRegistrationPlatform } from "@/lib/analytics/registration-platform";
 import { NextResponse } from "next/server";
@@ -140,6 +141,7 @@ export async function POST(req: Request) {
     // La invitación a reseñar en Google ya NO sale al registrarse: se pide tras
     // la primera experiencia real (ver invitar-tras-experiencia.ts).
     // Lo que sí sale al crear la cuenta: «¿Necesitas a alguien?» (publicar un proyecto).
+    await refreshAreas("propia");
     await invitarAPublicarProyecto(supabase, [userId]);
     await recordRegistrationPlatform(req, userId);
     return NextResponse.json({ ok: true });

@@ -12,6 +12,7 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 const ROOT = process.cwd(), SITE = "http://sitio.test", compatibilityDate = "2026-07-29";
 const file = (path) => [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find((p) => /\.tsx?$/.test(p) && existsSync(p));
 const FAKES = {
+  "server-only": "",
   react: "export const cache = (fn) => fn;",
   "@opennextjs/cloudflare": "export const getCloudflareContext = () => globalThis.__cf.getStore();",
   "@/lib/data/server-category-catalog": "export const ensureServerCategoryCatalog = async () => {};",

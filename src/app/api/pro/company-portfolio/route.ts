@@ -1,3 +1,4 @@
+import {refreshAreas} from '@/lib/data-d1';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proSameOrigin,proRouteHeaders as headers} from '@/lib/pro/route-common';
@@ -38,6 +39,7 @@ export async function POST(req:Request){
    if(r.error.code==='P0002')return proFail(404,'El trabajo o la publicación ya no está disponible.');
    return proDbError(r.error,'Este trabajo ya está publicado. Actualice.');
   }
+  await refreshAreas('propia');
   return Response.json(r.data,{headers});
  }catch{return proFail(503,'No se pudo guardar. Reintente.');}
 }

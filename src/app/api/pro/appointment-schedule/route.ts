@@ -1,3 +1,4 @@
+import {refreshAreas} from '@/lib/data-d1';
 import {scheduleInput as input} from '@/lib/pro/appointment-schedule';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createClient} from '@/lib/supabase/server';
@@ -17,6 +18,7 @@ async function run(req:Request,write:boolean){
  const result=await actor.db.rpc('pro_appointment_schedule_record',{p_actor:actor.user.id,p_input:value});if(result.error)return fail(result.error.code==='42501'?403:result.error.code==='40001'?409:503);
  // Same rows are the public «Horario de atención» (migration 630): search and profiles read them from the professional cache.
  if(write)await invalidateProfessionalCache().catch(()=>undefined);
+ if(write)await refreshAreas('propia');
  return Response.json(result.data,{headers});
  }catch{return fail(503);}
 }

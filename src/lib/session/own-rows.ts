@@ -33,7 +33,7 @@ export const idList = (value: unknown, max: number): string[] | null =>
   Array.isArray(value) && value.length > 0 && value.length <= max && value.every(isUuid) ? value : null;
 
 /** `open`: D1 said in this request that the account is open and lacks no second factor (gateway.ts). */
-type Own = { db: SupabaseClient; userId: string; open?: true };
+export type Own = { db: SupabaseClient; userId: string; open?: true; /** The mark that goes with their whole rows (own-stamp.ts). */ rev?: string };
 
 /** The person who reads. `sensitive: true` always asks the accounts server (the own account); false, only for what may be painted from a
  * locally checked token; without it, knownPerson (gateway.ts). */
@@ -41,6 +41,12 @@ export async function ownReader({ sensitive, req }: { sensitive?: boolean; req?:
   const db = await createClient();
   const person = await (sensitive ? livePerson : sensitive === false ? readingPerson : knownPerson)(db);
   return person ? { db, userId: person.id, ...("open" in person && person.open ? { open: true as const } : {}) } : ownFail(401, "Inicie sesión.", req);
+}
+
+/** Whoever reads their whole rows, confirmed by the accounts server. With OWN_ROWS_D1 on, a browser that already has them may be told that nothing changed. */
+export async function ownRowsReader(req: Request): Promise<Own | Response> {
+  if (process.env.OWN_ROWS_D1_SYNC !== "1" || process.env.OWN_ROWS_D1_READ !== "1") return ownReader({ sensitive: true, req });
+  return (await import("@/lib/session/own-stamp")).readerWithStamp(req);
 }
 
 /** The person who writes, with the JSON object they sent. `sensitive`: always confirmed by the accounts server (the own account). */
