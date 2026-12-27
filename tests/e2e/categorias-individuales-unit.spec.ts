@@ -1,11 +1,14 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, test } from "playwright/test";
 import { CATEGORY_TREE, SAME_THING } from "../../src/lib/directory/category-tree";
-import { headingRows, isMixedSection, placeRowLabel, placeRowsOn, placeTypeName, placeViewLabel, placeViewNoun, sectionTypes, servicesOfView, TREE_SECTIONS } from "../../src/lib/directory/group-tree";
-import { businessIdsForView, legacyCategoriesForSection } from "../../src/lib/directory/service-business-sections";
+import { headingRows, isMixedSection, mergedRowOfService, placeRowLabel, placeRowsOn, placeTypeName, placeViewLabel, placeViewNoun, sectionTypes, servicesOfView, TREE_SECTIONS } from "../../src/lib/directory/group-tree";
+import { businessIdsForView, businessLinksForCategory, isBusinessServiceId, legacyCategoriesForSection } from "../../src/lib/directory/service-business-sections";
 import { PLACE_SECTIONS, placeSection } from "../../src/lib/directory/place-verticals";
 import { exactPlaceHref } from "../../src/lib/search/exact-place-search";
 import { suggestDirectoryPlaces } from "../../src/lib/search/directory-search";
 import { namedPlaceInside } from "../../src/lib/search/named-place";
+import { serviceForTypedText } from "../../src/lib/search/service-from-text";
 import { resultsHeadline, sectionWhat } from "../../src/lib/search/results-headline";
 
 // Owner 2026-12-26: «cada categoría debería ser individual, porque si una persona quiere buscar solo panaderías, quiere buscar
@@ -139,4 +142,20 @@ test("ninguna cuenta queda sin aparecer ni sale en dos tipos", () => {
     if (isMixedSection(section)) for (const v of rows) for (const id of servicesOfView(section, v)) expect(servicesOfView(section, {}), id).toContain(id);
   }
   expect(placeSection("cafes")).not.toBeNull();
+});
+
+// 2026-12-27: «10 resultados de Mudanzas en Atenas» were two movers and eight workshops. A service lists every business of a section only when it IS that
+// kind of business; any other one, only the businesses whose own text names the service.
+test("un servicio no trae los negocios de otro oficio", () => {
+  const catalogue: { id: string; groupId: string }[] = JSON.parse(readFileSync(path.join(__dirname, "../fixtures/catalogo-servicios.json"), "utf8"));
+  const whole = catalogue.filter((c) => businessLinksForCategory(c.id, c.groupId).some((l) => l.direct && l.section !== "salud"));
+  const wrong = whole.filter((c) => !isBusinessServiceId(c.id) && !mergedRowOfService(c.id, ALL)).map((c) => c.id);
+  expect(wrong).toEqual([]);
+  for (const id of ["mudanzas", "fletes", "mensajeria", "transporte_privado"]) expect(businessLinksForCategory(id, "automotriz"), id).toEqual([]);
+});
+
+test("una palabra que no es un servicio lleva a lo que la gente busca con ella", () => {
+  expect(serviceForTypedText("lavacar", "es")).toBeFalsy();
+  expect(exactPlaceHref("lavacar", ALL, { provinceId: "al" })).toBe("/lavacar?province=Alajuela");
+  expect(exactPlaceHref("car wash", ALL)).toBe("/lavacar");
 });

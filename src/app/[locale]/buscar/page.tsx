@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { PriceGuideLink } from "@/components/price-guides/price-guide-link";
 import { placeTypeName, placeViewLabel } from "@/lib/directory/group-tree";
 import { resolveSearchSort } from "@/lib/search/sort";
@@ -38,7 +39,7 @@ import { TextoCruzado } from "@/components/search/texto-cruzado";
 import { SearchResultsInfinite } from "@/components/search/search-results-infinite";
 import { WorkHoursChips } from "@/components/search/work-hours-chips";
 import { cardData, resolveSearchResults, RESULTS_PER_PAGE } from "@/lib/search/query-core";
-import { withServiceFromText } from "@/lib/search/service-from-text";
+import { serviceForTypedText, withServiceFromText } from "@/lib/search/service-from-text";
 import { createClient } from "@/lib/supabase/server";
 import { redactContactEnListado } from "@/lib/contact/redact";
 import { knownPerson } from "@/lib/supabase/get-user";
@@ -49,6 +50,8 @@ import { despuesDeResponder } from "@/lib/after-response";
 import { orLate } from "@/lib/directory/business-mix-core";
 import { loadCategoryBusinessMix, loadNameBusinessMix, loadZoneBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
 import { directorySectionHref, directorySectionLabel, directorySectionQuery, withDirectoryLocation } from "@/lib/search/directory-search";
+import { exactPlaceHref } from "@/lib/search/exact-place-search";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { namedPlace, namedPlaceFilter, namedPlaceInside } from "@/lib/search/named-place";
 import { mergeSectionEntries, mergeServiceBusinesses, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
@@ -215,9 +218,25 @@ function MixBlockSkeleton() {
   );
 }
 
+/** /profesionales/lavacar/alajuela/atenas: a word people use, not a service of the catalogue. It listed whatever there was in Atenas under «8 resultados de
+ *  Lavacar» (2026-12-27). It goes to what the search opens for that word; without one, the page stays and says there is nothing. */
+async function goToRealService(asked: Awaited<SearchPageProps["searchParams"]>, locale: string) {
+  const id = asked.categoria;
+  const known = () => !id || id === "todas" || getAllCategories().some((c) => c.id === canonicalServiceId(id));
+  if (known()) return;
+  await ensureServerCategoryCatalog();
+  if (known()) return;
+  const word = id!.replace(/[_-]+/g, " "), service = serviceForTypedText(word, locale);
+  const href = service
+    ? rutaDeBusqueda({ categoria: service.id, provincia: asked.provincia, canton: asked.canton })
+    : exactPlaceHref(word, sitemapSections().map((s) => s.section as string), { provinceId: asked.provincia, cantonId: asked.canton });
+  if (href) redirect(rutaConIdioma(locale, href));
+}
+
 // The cards come with the first HTML; the loading frame only when the search takes long (primera-pintura.tsx). Inside the app
 // SearchPendingScreen draws the same frame from the tap, and a change on the results keeps the cards.
 export default async function SearchPage(props: SearchPageProps) {
+  await goToRealService(await props.searchParams, await getLocale());
   const asked = Object.entries(await props.searchParams).filter((e): e is [string, string] => typeof e[1] === "string" && !!e[1]);
   return pintarConNombres(Resultados(props), <SearchLoadingFrame destino={rutaDeBusqueda(new URLSearchParams(asked))} />, { alNavegar: "esperar", mismaPantalla: (ruta) => esRutaDeBusqueda(ruta, esServicioDelCatalogo) });
 }
@@ -332,7 +351,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
     const businessMixPromise: Promise<BusinessMix | null> = !pagina1 || businessSection || !mixSections.length ? Promise.resolve(null)
       : serviceCategory ? loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
         : !selectedGroupId && freeText.length >= 2 ? loadNameBusinessMix(freeText, mixSections, locale, mixLocation)
-          : !selectedGroupId && !freeText && mixLocation.provinceId && mixLocation.lat == null ? loadZoneBusinessMix(mixSections, locale, mixLocation)
+          : !selectedCategory && !selectedGroupId && !freeText && mixLocation.provinceId && mixLocation.lat == null ? loadZoneBusinessMix(mixSections, locale, mixLocation)
           : Promise.resolve(null);
     // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1

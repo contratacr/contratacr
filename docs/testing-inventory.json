@@ -953,7 +953,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 842,
+          "line": 861,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -961,7 +961,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 874,
+          "line": 893,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -969,7 +969,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 922,
+          "line": 941,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -977,7 +977,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 990,
+          "line": 1009,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -985,7 +985,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1004,
+          "line": 1023,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -993,7 +993,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1020,
+          "line": 1039,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -1001,7 +1001,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1032,
+          "line": 1051,
           "tag": "Link",
           "label": "{t(\"pagination.status\", { page, total: totalPages })}",
           "handler": "",
@@ -1009,7 +1009,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1038,
+          "line": 1057,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -1017,7 +1017,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1048,
+          "line": 1067,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -97798,32 +97798,40 @@
       "file": "tests/e2e/categorias-individuales-unit.spec.ts",
       "cases": [
         {
-          "line": 58,
+          "line": 61,
           "title": "\"cada palabra abre solo su categoría, también con el lugar escrito\""
         },
         {
-          "line": 71,
+          "line": 74,
           "title": "\"el nombre completo de cada fila no abre nunca una página que junta varias\""
         },
         {
-          "line": 82,
+          "line": 85,
           "title": "\"ninguna fila junta dos tipos de negocio\""
         },
         {
-          "line": 94,
+          "line": 97,
           "title": "\"cada tipo tiene su opción en «Tipo» y su propio nombre en la tarjeta\""
         },
         {
-          "line": 106,
+          "line": 109,
           "title": "\"la frase del conteo usa el nombre de la categoría\""
         },
         {
-          "line": 118,
+          "line": 121,
           "title": "\"las direcciones viejas siguen con su nombre\""
         },
         {
-          "line": 130,
+          "line": 133,
           "title": "\"ninguna cuenta queda sin aparecer ni sale en dos tipos\""
+        },
+        {
+          "line": 149,
+          "title": "\"un servicio no trae los negocios de otro oficio\""
+        },
+        {
+          "line": 157,
+          "title": "\"una palabra que no es un servicio lleva a lo que la gente busca con ella\""
         }
       ]
     },

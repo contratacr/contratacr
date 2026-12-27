@@ -6,7 +6,8 @@ import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 //  - related: a business that sells or does the work but is not the same trade (a hardware store for plumbing): it qualifies
 //    only when its own text names the service.
 // Order is never by payment or sponsorship: it is the section search's own order (relevance, then proximity/rating).
-export type CategoryBusinessLink = { section: string; direct: boolean };
+export type CategoryBusinessLink = { section: string; direct: boolean;
+  /** The word those businesses carry in their name, when the label of the service is longer than what they write («Polarizado Díaz», not «Aire acondicionado automotriz»). */ text?: string };
 
 /**
  * SINGLE SOURCE OF TRUTH (owner 2026-12-07, "una sola lista"): service categories of the old model whose providers ARE a
@@ -92,12 +93,15 @@ export function sectionForCategory(categoryId: string | null | undefined): strin
   return (categoryId && LEGACY_BUSINESS_CATEGORIES[categoryId]?.section) || null;
 }
 
+// A whole GROUP is never the same trade as a section (2026-12-27): «Mudanzas» and «Fletes» are filed under Automotriz, and with `direct` there every
+// workshop and spare-parts shop of the town was listed, and counted, as a mover. Through its group a business qualifies only when its own text names the
+// service; the trades that ARE a type of business have their row in the tree (mergedRowOfService: mechanics, tyres, hairdressers) and show that type.
 const GROUP_LINKS: Record<string, CategoryBusinessLink[]> = {
   hogar: [{ section: "ferreterias", direct: false }],
   jardin: [{ section: "ferreterias", direct: false }],
   tecnologia: [{ section: "tiendas", direct: false }],
-  belleza: [{ section: "belleza", direct: true }],
-  automotriz: [{ section: "talleres", direct: true }],
+  belleza: [{ section: "belleza", direct: false }],
+  automotriz: [{ section: "talleres", direct: false }],
   turismo: [{ section: "tours", direct: false }, { section: "hospedaje", direct: false }],
   educacion: [{ section: "educacion", direct: false }],
   salud: [{ section: "salud", direct: false }],
@@ -109,8 +113,8 @@ const CATEGORY_LINKS: Record<string, CategoryBusinessLink[]> = {
   panaderias: [{ section: "cafes", direct: false }],
   peluqueria_canina: [{ section: "veterinarias", direct: true }],
   cuido_mascotas: [{ section: "veterinarias", direct: false }],
-  entrenamiento_personal: [{ section: "gimnasios", direct: true }],
-  entrenamiento_deportivo: [{ section: "gimnasios", direct: true }],
+  entrenamiento_personal: [{ section: "gimnasios", direct: false }],
+  entrenamiento_deportivo: [{ section: "gimnasios", direct: false }],
   odontologia: [{ section: "salud", direct: true }],
   ortodoncia: [{ section: "salud", direct: true }],
   pediatria: [{ section: "salud", direct: true }],
@@ -119,7 +123,16 @@ const CATEGORY_LINKS: Record<string, CategoryBusinessLink[]> = {
   psicologia: [{ section: "salud", direct: true }],
   fisioterapia: [{ section: "salud", direct: true }],
   lavado_vehiculos: [{ section: "lavacar", direct: true }],
-  detailing: [{ section: "lavacar", direct: true }],
+  detailing: [{ section: "lavacar", direct: false, text: "detailing" }],
+  unhas: [{ section: "belleza", direct: false, text: "uñas" }],
+  aire_acondicionado_automotriz: [{ section: "talleres", direct: false, text: "aire acondicionado" }],
+  alarmas_para_vehiculos: [{ section: "talleres", direct: false, text: "alarmas" }],
+  electricidad_automotriz: [{ section: "talleres", direct: false, text: "eléctrico" }],
+  tapiceria_automotriz: [{ section: "talleres", direct: false, text: "tapicería" }],
+  transmisiones_automaticas: [{ section: "talleres", direct: false, text: "transmisiones" }],
+  // Filed under Automotriz, but no business of the sections does them.
+  mudanzas: [], fletes: [], mensajeria: [], transporte_privado: [],
+  hojalateria: [{ section: "ferreterias", direct: false }],
   mecanica_bicicletas: [{ section: "tiendas", direct: false }],
   grua: [{ section: "talleres", direct: false }],
   clases_manejo: [{ section: "educacion", direct: false }],

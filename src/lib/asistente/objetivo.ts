@@ -304,7 +304,7 @@ function deServicio(id:string):Objetivo{
   ...(fila?[fila.vista]:[]),
   // Without a row of its own, a linked section only counts with the places whose text names the service: a workshop is not a
   // tow truck, and a clinic is not a dentist.
-  ...businessLinksForCategory(id,grupo).filter(l=>l.section!==fila?.row.section).map(l=>({section:l.section,filtro:{},texto:nombre.es})),
+  ...businessLinksForCategory(id,grupo).filter(l=>l.section!==fila?.row.section).map(l=>({section:l.section,filtro:{},texto:l.text??nombre.es})),
  ].slice(0,2);
  return {servicio:id,vistas,etiqueta:nombre,pagina:null};
 }

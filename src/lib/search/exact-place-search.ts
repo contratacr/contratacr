@@ -19,6 +19,7 @@ const EXACT_PLACE_WORDS: Record<string, readonly string[]> = {
   ferreterias: ["epa", "el lagar"],
   hospedaje: ["hospedaje", "hospedajes", "alojamiento", "lodging"],
   parqueos: ["parqueo", "parqueos"],
+  lavacar: ["lavacar", "lavacares", "lava car", "lavacarros", "autolavado", "autolavados", "car wash", "car washes", "carwash"],
   "centros-comerciales": ["centro comercial", "centros comerciales", "mall", "malls"],
 };
 /** Short names the section page would not find as text. */

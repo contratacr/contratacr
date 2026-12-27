@@ -37,7 +37,7 @@ const behind=(work:Promise<unknown>)=>despuesDeResponder(work,'businesses block'
 /**
  * Businesses that offer the service of a category page (owner 2026-12-03), their own block after the professionals.
  * `direct` links keep the section's own order even when the name does not repeat the service; `related` links only keep
- * businesses whose text names it. First link with results wins. Null: every read said there are none. `failed`: a read
+ * businesses whose text names it (a category filed in the same group is not the same trade: movers are not workshops). First link with results wins. Null: every read said there are none. `failed`: a read
  * failed or passed DIRECTORY_READ_DEADLINE_MS (2026-12-22: the block just disappeared then). The reads go out together and
  * without the counts (they were up to four section scans in a row, which on a cold database did not fit the deadline).
  */
@@ -45,7 +45,7 @@ export async function loadCategoryBusinessMix(categoryId:string,groupId:string|u
  // A service merged into a business category (category-tree.ts `services`, owner 2026-12-22) shows that category's own list
  // first: tyre shops for «Llantas y aros», not every workshop.
  const merged=mergedRowOfService(categoryId,sections);
- const candidates:{link:{section:string};withText:boolean;filter?:Record<string,string>}[]=[
+ const candidates:{link:{section:string;text?:string};withText:boolean;filter?:Record<string,string>}[]=[
   ...(merged?.row.section?[{link:{section:merged.row.section},withText:false,filter:Object.fromEntries(new URLSearchParams(merged.href.split('?')[1]??''))}]:[]),
   ...businessLinksForCategory(categoryId,groupId).filter(l=>sections.includes(l.section)).flatMap(link=>(link.direct?[true,false]:[true]).map(withText=>({link,withText}))),
  ];
@@ -54,7 +54,7 @@ export async function loadCategoryBusinessMix(categoryId:string,groupId:string|u
   const base=directorySectionHref(link.section,'',location);
   const params=Object.fromEntries(new URLSearchParams(base.split('?')[1]??'')) as Record<string,string>;
   Object.assign(params,filter);
-  if(withText)params.q=serviceLabel;
+  if(withText)params.q=link.text??serviceLabel;
   const href=`/${link.section}${Object.keys(params).length?`?${new URLSearchParams(params).toString()}`:''}`;
   params.limit=String(SHOWN);
   const page=await loadDirectorySearch(link.section as Parameters<typeof loadDirectorySearch>[0],params,{lastGood:true,knownText:true,noFacets:true});
