@@ -174,12 +174,14 @@ export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:[
  * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
 export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review, or the list, is in the key of the note. */owed?:Record<string,number>;
- /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart;empty?:string}>};
+ /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart|'community';empty?:string;/** Supabase may already have it as true. */already?:string}>};
 export type RefusedPart='menu'|'offers'|'events'|'about'|'replies'|'hours'|'attributes'|'answers';
 /** Who changed it, and what they did. */
 const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
 /** Every change that a note carries, in order. */
 const EACH_CHANGE="select json_group_array(json_object('turn',i.key,'actor',x.input->>'$.actor','change',json(x.input->'$.change'))) from json_each(p.acts) i join first_actions x on x.area=p.area and x.owner=p.owner and x.id=i.value";
+/** The same, and in what language, for whoever writes with their own name: the database puts it. */
+const PAGE_CHANGE=EACH_CHANGE.replace("json(x.input->'$.change')","json(x.input->'$.change'),'en',json(x.input->'$.en')");
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
@@ -212,11 +214,13 @@ export const LED:Partial<Record<Area,Led>>={
   carry:{dir_place_replies:EACH_CHANGE}},
  // The hours and the services of a business (lib/directory/d1/facts-first.ts). They share their revision, so they travel together, in order; what was done says of which of the two it was.
  horarios:{apply:'area_apply',shared:true,take:50,tables:{dir_place_facts:['place_id']},told:{dir_place_facts:{part:'hours'}},carry:{dir_place_facts:EACH_CHANGE}},
- // The answer of a business to a question of its page (lib/directory/d1/answers-first.ts). It is never corrected: one change for each. The questions, and the answers of anybody else, are written in Supabase.
- preguntas:{apply:'area_apply',shared:true,take:50,tables:{dir_answers:['id']},told:{dir_answers:{part:'answers'}},carry:{dir_answers:EACH_CHANGE}},
+ // The answer of a business to a question of its page (lib/directory/d1/answers-first.ts), and what anybody with an account leaves there (community-first.ts): questions, first, since answers need them,
+ // answers and visits. A text is never corrected: one change for each. `part` in what a person did says that it was not the business.
+ preguntas:{apply:'area_apply',shared:true,take:50,tables:{dir_questions:['id'],dir_answers:['id'],dir_place_checkins:['place_id','user_id','day']},later:['dir_questions','dir_place_checkins'],
+  told:{dir_questions:{part:'community'},dir_answers:{part:'answers'},dir_place_checkins:{part:'community',already:'verified'}},carry:{dir_questions:PAGE_CHANGE,dir_answers:PAGE_CHANGE}},
 };
 /** What Supabase decides on its own: it does not say whether a change arrived. */
-const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason','reply_at','edited_at','reply_status']);
+const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason','reply_at','edited_at','reply_status','author_name_snapshot']);
 const plain=(v:unknown):unknown=>Array.isArray(v)?v.map(plain):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1).map(([k,x])=>[k,plain(x)])):v??null;
 /** Whether both rows, as the API of the source answers them, say the same. */
 export const sameContent=(table:string,a:Record<string,unknown>,b:Record<string,unknown>)=>Object.keys(TABLES[table]!).filter(c=>c in b&&!ITS_OWN.has(c)).every(c=>{

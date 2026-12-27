@@ -140,7 +140,9 @@ export async function deliver(db:D1Database,source:()=>SourceRpc,area:Area,o:{ow
 function taken(area:Area,t:Taken,refused:readonly string[],a:Answer):boolean{
  if(!t.row||refused.includes(t.k))return false;
  const key=(JSON.parse(t.k) as string[]).slice(1),unique=spec(area).tables[t.table]!,left=a.tables.find(x=>x.t===t.table)?.rows.find(({r})=>unique.every((c,i)=>String(r[c]).toLowerCase()===key[i]))?.r;
- return left?sameContent(t.table,t.row,left):t.row[spec(area).told![t.table]!.empty??'']==='';
+ const {empty='',already}=spec(area).told![t.table]!;
+ // Where the row is found by what it is and not by its `id`, Supabase may have had it with another one.
+ return left?sameContent(t.table,t.row,{...left,...(unique.includes('id')||!('id' in left)?{}:{id:t.row.id}),...(already&&left[already]===true?{[already]:t.row[already]}:{})}):t.row[empty]==='';
 }
 /** Who did what Supabase did not take is noted, to be told when they open that screen again, and those actions no longer count as done (docs/infra/lo-del-dueno-primero-d1.md, section 6). */
 function told(db:D1Database,area:Area,group:readonly Taken[],refused:readonly string[],a:Answer):D1Statement[]{

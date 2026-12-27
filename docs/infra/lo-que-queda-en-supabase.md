@@ -53,6 +53,7 @@ Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía un
 | Cerrar o pausar un empleo | 4 | 4 | `JOBS_D1_WRITE`; no baja, deja de perderse si Supabase falla |
 | Reseñar un negocio / a un profesional | 10 / 9 | 10 / 9 | `REVIEW_VOTES_D1_WRITE` y `scope`, `votos-d1.md`, sección 6; tampoco baja |
 | "Me sirvió" o reacción en un negocio | 2 | 3 | lo mismo; se agrega revisar la cuenta |
+| Preguntar en la ficha de un negocio / contestar / "Estoy aquí" | 4 / 6 / 3 | **1** / **1** / **1** | `QUESTIONS_D1_WRITE`, `comunidad-primero-d1.md` |
 | Registrarse como profesional | unas 10 | igual | una vez por persona; cuentas |
 | Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | igual | sin las de cada herramienta |
 
@@ -173,6 +174,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Listas de negocios sin compartir | `SAVED_D1_WRITE` | sin confirmar |
 | Menú de un negocio, desde Mi negocio (`menu-primero-d1.md`) | `PLACE_D1_WRITE` | apagado: faltan la 909 y la 0047 |
 | Ofertas, eventos y descripción de un negocio (`lo-del-dueno-primero-d1.md`) | `PLACE_D1_WRITE` y su interruptor en D1 | apagado: faltan 910 a 912 y 0048 a 0050 |
+| Preguntar, contestar sin ser el negocio y "Estoy aquí" (`comunidad-primero-d1.md`) | `QUESTIONS_D1_WRITE`, y `asks` y `visits` en D1 | apagado: faltan la 920, la 921 y la 0065 |
 | Contacto nuevo | `FOLLOWUPS_D1_WRITE` | sin confirmar |
 | Avisos, por persona | `NOTICES_D1_WRITE` | sin confirmar |
 | Mensaje de texto, en el objeto de su conversación | `MENSAJES_DO_WRITE` | sin confirmar |
@@ -218,7 +220,7 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 | 3 | **Cuentas:** entrar, claves, sesiones, rol y cierre de cuenta. Hay que separar `profiles`, que lleva cuenta y perfil en la misma fila | L | Plan y ensayo local (`cuentas-d1.md`); va en su propia rama |
 | 4 | **Sanciones y retenciones en D1** (`enforce_moderation_write`, 261). Sin esto no se puede publicar ni editar sin preguntar a Supabase | S | **Hecho y encendido en test** (`sanciones-d1.md`). Producción, sin revisar |
 | 5 | **Avisos que nacen por disparador** (postulaciones, 660 y 775, y los demás), a la puerta de avisos. **Y las colas** de correo y teléfono | M | La puerta y la cola de avisos al teléfono, listas y apagadas. Los de postulaciones y del equipo los da el sitio con la 857, encendidos en test (`avisos-del-sitio.md`); los de mensajes van con los mensajes. El correo, sin empezar |
-| 6 | **Escrituras, por grupos.** Orden: publicar, editar y cerrar lo propio; mensajes completos (fotos, voz, editar, borrar, leído, bloquear); reseñas; directorio (dueños, reclamos, reservas); cotizaciones y soporte | L | **Hecho:** cerrar y corregir lo propio, y reseñas con cuenta. **Falta:** publicar (con las cuentas), mensajes completos, reseñas sin cuenta y respuestas del dueño, directorio, cotizaciones y soporte. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas, y unas 240 escrituras son directas |
+| 6 | **Escrituras, por grupos.** Orden: publicar, editar y cerrar lo propio; mensajes completos (fotos, voz, editar, borrar, leído, bloquear); reseñas; directorio (dueños, reclamos, reservas); cotizaciones y soporte | L | **Hecho:** cerrar y corregir lo propio, reseñas con cuenta, y preguntas, respuestas y visitas en la ficha de un negocio (`comunidad-primero-d1.md`). **Falta:** publicar (con las cuentas), mensajes completos, reseñas sin cuenta y respuestas del dueño, directorio, cotizaciones y soporte. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas, y unas 240 escrituras son directas |
 | 7 | **Lecturas sin copia,** cada una junto con su escritura: mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, anuncios propios, vehículos de la versión anterior, comparador, reportes | M | Sin empezar. Los grandes son el comparador y los anuncios propios |
 | 8 | **El panel del equipo,** que lee y escribe las mismas tablas | M | Las colas tienen copia; el resto, no |
 | 9 | **Pro:** por Hyperdrive a otro Postgres o por módulos (`pro-a-cloudflare.md`) | L o M | Va en su propia rama. Puede quedarse de último |
@@ -229,4 +231,4 @@ Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias
 - **Cuándo se puede apagar:** al terminar el 11. Antes, cualquier paso se puede dejar encendido por su cuenta y se regresa solo.
 - **Lo que no se sabe:** el tráfico real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el paso 1.
 - **Lo que no conviene:** más copias pequeñas de lectura. La pregunta única de cada minuto admite 60 áreas con la 848 y ya hay 34, y lo que queda del paso 7 pesa poco.
-- **Lo siguiente sin esperar a cuentas:** nada más de lo propio: cerrar, pausar, archivar, corregir una solicitud y reseñar ya están; publicar se muda junto con las cuentas, porque los datos de contacto no van a D1 (`publicaciones-primero-d1.md`, sección 9).
+- **Lo siguiente sin esperar a cuentas:** con las preguntas y visitas ya hechas (2026-12-27), nada más de lo propio: cerrar, pausar, archivar, corregir una solicitud y reseñar ya están; publicar se muda junto con las cuentas, porque los datos de contacto no van a D1 (`publicaciones-primero-d1.md`, sección 9).

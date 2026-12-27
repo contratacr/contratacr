@@ -17,10 +17,13 @@ export const runVoteTells = <E extends Env, C>(handleRequest: Handle<E, C>, env:
 /** The same for the answers of a business to its reviews (docs/infra/lo-del-dueno-primero-d1.md, section 7). */
 export const runReplyTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("reply_tells", "respuestas", handleRequest, env, ctx, now);
 
-async function runTells<E extends Env, C>(table: "proposal_tells" | "application_tells" | "review_tells" | "refused_votes" | "reply_tells", what: "propuestas" | "postulaciones" | "resenas" | "votos" | "respuestas", handleRequest: Handle<E, C>, env: E, ctx: C, now = Date.now()): Promise<"off" | "empty" | "done"> {
+/** The same for what somebody left on the page of a business and Supabase refused (docs/infra/comunidad-primero-d1.md). */
+export const runCommunityTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("refused_changes", "aportes", handleRequest, env, ctx, now, "part='community' and at<=?1");
+
+async function runTells<E extends Env, C>(table: "proposal_tells" | "application_tells" | "review_tells" | "refused_votes" | "reply_tells" | "refused_changes", what: "propuestas" | "postulaciones" | "resenas" | "votos" | "respuestas" | "aportes", handleRequest: Handle<E, C>, env: E, ctx: C, now = Date.now(), due = "next<=?1"): Promise<"off" | "empty" | "done"> {
   if (!env.DATOS_D1) return "off";
   try {
-    const { results } = await (env.DATOS_D1 as D1).prepare(`select 1 x from ${table} where next<=?1 limit 1`).bind(now).all();
+    const { results } = await (env.DATOS_D1 as D1).prepare(`select 1 x from ${table} where ${due} limit 1`).bind(now).all();
     if (!results.length) return "empty";
   } catch (error) { if (/no such table/i.test(String(error))) return "off"; throw error; }
   const secret = env.PUSH_WORKER_SECRET || env.CRON_SECRET;

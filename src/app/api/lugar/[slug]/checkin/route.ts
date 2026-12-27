@@ -3,7 +3,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {knownPerson} from '@/lib/supabase/get-user';
 import { readingPerson } from '@/lib/session/gateway';
-import {writeArea} from '@/lib/data-d1';
+import {areaWasFirst,writeArea} from '@/lib/data-d1';
 import {readQuestions} from '@/lib/directory/d1/questions';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
@@ -33,6 +33,11 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const limited=await enforceRateLimit(req,'dir-checkin-'+user.id,10,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,256);}catch{return dirFail(400,'invalid');}
  const body=bodySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const r=await writeArea('preguntas',()=>createAdminClient().rpc('dir_place_checkin',{p_actor:user.id,p_input:{slug,...body.data}}));
- return r.error?dirDbError(r.error):dirOk(r.data);
+ const usual=async()=>{
+  const r=await writeArea('preguntas',()=>createAdminClient().rpc('dir_place_checkin',{p_actor:user.id,p_input:{slug,...body.data}}));
+  return r.error?dirDbError(r.error):dirOk(r.data);
+ };
+ // Saved first in D1 when that is on (docs/infra/comunidad-primero-d1.md).
+ const led=areaWasFirst('preguntas')?await (await import('@/lib/directory/community-write')).writeVisit(user.id,slug,body.data,usual):null;
+ return led?led.response??(led.error?dirDbError(led.error):dirOk(led.value)):usual();
 }

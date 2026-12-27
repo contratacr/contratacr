@@ -44,7 +44,10 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(body.data.type==='flag'){
   const {type:_type,...flag}=body.data;void _type;
   // The answer of a business may still be on its way to the database (docs/infra/lo-del-dueno-primero-d1.md, section 9).
-  if(flag.targetKind==='answer'&&areaWasFirst('preguntas'))await (await import('@/lib/directory/answer-write')).answerArrives(flag.targetId);
+  if(areaWasFirst('preguntas')){
+   if(flag.targetKind==='answer')await (await import('@/lib/directory/answer-write')).answerArrives(flag.targetId);
+   else await (await import('@/lib/directory/community-write')).questionArrives(flag.targetId);
+  }
   // The question/answer must belong to this place.
   const own=flag.targetKind==='question'?await db.from('dir_questions').select('dir_places!inner(slug)').eq('id',flag.targetId).maybeSingle()
    :await db.from('dir_answers').select('dir_questions!inner(dir_places!inner(slug))').eq('id',flag.targetId).maybeSingle();
@@ -54,10 +57,15 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const r=await db.rpc('dir_qa_flag_create',{p_actor:user.id,p_input:JSON.parse(JSON.stringify(flag))});
   return r.error?dirDbError(r.error):dirOk({ok:true});
  }
- if(body.data.type==='answer'&&areaWasFirst('preguntas')){
-  const answer=body.data,{type:_t,...a}=answer,workspace=(await cookies()).get(PRO_WS_COOKIE)?.value;void _t;
-  const r=workspace&&workspace!==user.id?null:await (await import('@/lib/directory/answer-write')).writeAnswer(user.id,slug,a,()=>askOrAnswer(db,user.id,slug,answer,en));
-  if(r)return r.response??(r.error?dirDbError(r.error):dirOk(r.value));
+ if(areaWasFirst('preguntas')){
+  const input=body.data,workspace=(await cookies()).get(PRO_WS_COOKIE)?.value,usual=()=>askOrAnswer(db,user.id,slug,input,en);
+  // From the workspace of somebody else, only the database knows the role.
+  if(!workspace||workspace===user.id){
+   const page=await import('@/lib/directory/community-write');let r;
+   if(input.type==='answer'){const {type:_t,...a}=input;void _t;r=await (await import('@/lib/directory/answer-write')).writeAnswer(user.id,slug,a,usual)??await page.writeInPage(user.id,slug,{reply:a},en,usual);}
+   else{const {type:_t,...q}=input;void _t;r=await page.writeInPage(user.id,slug,{question:q},en,usual);}
+   if(r)return r.response??(r.error?dirDbError(r.error):dirOk(r.value));
+  }
  }
  return askOrAnswer(db,user.id,slug,body.data,en);
 }

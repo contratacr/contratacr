@@ -30,7 +30,7 @@ export function PlaceCheckin({slug,locale,signedIn,loginHref}:{slug:string;local
    if(useLocation&&!where)setError(t('No se pudo leer su ubicación. Hicimos el check-in sin verificar.','Your location could not be read. We checked you in without verifying it.'));
    const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/checkin`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(where??{})});
    const j=await r.json().catch(()=>null) as {at?:string;verified?:boolean;offers?:Offer[];reason?:string}|null;
-   if(!r.ok){setError(j?.reason==='checkin_own_place'?t('No puede hacer check-in en un negocio que usted administra.','You cannot check in at a business you manage.'):r.status===429?t('Llegó al límite de check-ins de hoy.','You reached today\'s check-in limit.'):t('No se pudo hacer el check-in. Reintente.','Could not check in. Please retry.'));return;}
+   if(!r.ok){setError(j?.reason==='checkin_own_place'?t('No puede hacer check-in en un negocio que usted administra.','You cannot check in at a business you manage.'):j?.reason==='account_disabled'?t('Su cuenta está deshabilitada. Si necesita ayuda, escriba a soporte.','Your account is disabled. If you need help, please contact support.'):r.status===429?t('Llegó al límite de check-ins de hoy.','You reached today\'s check-in limit.'):t('No se pudo hacer el check-in. Reintente.','Could not check in. Please retry.'));return;}
    setToday({at:j!.at!,verified:!!j!.verified});setOffers(j?.offers??[]);
    await setSystemList(BEEN_NAME,slug,true).catch(()=>null);
   }catch{setError(t('No se pudo hacer el check-in. Reintente.','Could not check in. Please retry.'));}finally{setBusy(false);}
