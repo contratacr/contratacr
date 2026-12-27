@@ -4,7 +4,7 @@ import { areaRead, queryArea, refreshAreas } from "@/lib/data-d1";
 import { despuesDeResponder } from "@/lib/after-response";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { HiloLeido, ObjetoDeConversacion } from "./objeto-reglas";
+import { quienesConfirman, type HiloLeido, type ObjetoDeConversacion } from "./objeto-reglas";
 import { alDiaPara } from "./sin-leer-copia";
 
 // What the object of a conversation keeps, good for ten more minutes without reading it again from Supabase (docs/infra/mensajes-do.md, section 23). Loaded only with CHAT_CHECK_D1
@@ -67,9 +67,9 @@ export async function renovarHilo({ objeto, partes, marcas, ...de }: De): Promis
     let confirma: [boolean, boolean] | undefined;
     if (!ahora || !marcas || ahora.marcas.some((m, i) => m !== marcas[i])) {
       const { data, error } = await withPromiseTimeout(createAdminClient().from("profiles").select("id, confirmaciones_de_lectura").in("id", partes), LEER_MS, "receipts timeout");
-      const filas = data as { id: string; confirmaciones_de_lectura?: boolean }[] | null;
-      if (error || partes.some((p) => !filas?.some((f) => f.id === p))) return null;
-      confirma = partes.map((p) => filas!.find((f) => f.id === p)!.confirmaciones_de_lectura !== false) as [boolean, boolean];
+      const saben = error ? null : quienesConfirman(data, partes);
+      if (!saben) return null;
+      confirma = saben;
     }
     const leido = await withPromiseTimeout(objeto.renovar({ ...de, huella: copia.huella, copiado: confirma ? copia.de : Math.min(copia.de, ahora!.de), confirma, marcas: ahora?.marcas ?? null }), LEER_MS, "renew timeout");
     return leido.mensajes ? leido : null;

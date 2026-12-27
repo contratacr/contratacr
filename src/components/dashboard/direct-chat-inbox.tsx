@@ -393,8 +393,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // El mensaje propio que se está corrigiendo: su texto pasa al compositor y
   // «enviar» guarda la edición en vez de mandar uno nuevo.
   // Si alguna de las dos partes apagó las confirmaciones de lectura, el «visto»
-  // no se muestra; lo que llegue en vivo tampoco lo enciende.
-  const vistosVisibles = useRef(true);
+  // no se muestra; lo que llegue en vivo tampoco lo enciende. Mientras no se sepa de este chat, tampoco.
+  const vistosVisibles = useRef(false);
   const [editando, setEditando] = useState<{ id: string; original: string } | null>(null);
   // RESPONDER CITANDO (migración 228): el mensaje al que se responde, mientras
   // se escribe. Se manda con el envío y se borra al salir.
@@ -856,6 +856,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     // Cache is for opening a different thread, never for replacing live sends.
     if (activeThreadRef.current === id && displayedThreadRef.current !== id) {
       displayedThreadRef.current = id;
+      vistosVisibles.current = false;
       setMessages(warm ?? []);
     }
     if (!warm && !quiet && !vacia) setThreadLoading(true);
@@ -870,7 +871,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       if (json.conversation) setHiloAbierto(json.conversation as Conversation);
       hiloSinFila.current = json.conversation ? null : id;
       // ¿Se muestran los «visto» en este chat? (confirmaciones de lectura).
-      vistosVisibles.current = json.vistos !== false;
+      vistosVisibles.current = json.vistos === true;
       const rows = (json.messages ?? []) as DirectMessage[];
       // Reuse this session's still-fresh signed attachment URLs: the server
       // mints a new token per load, which defeated the browser cache and
