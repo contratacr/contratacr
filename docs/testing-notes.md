@@ -99,6 +99,13 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 69: el escrito que pidió y ningún total dudoso (2026-12-27; `ASISTENTE_OTRA_CARTA=off` y `ASISTENTE_CUENTA_LEIDA=off` lo apagan; `src/lib/asistente/otra-carta.ts`, `cuenta-leida.ts`)
+- [ ] "ocupo pedir unos días en el brete", "del 9 al 13 de febrero": dice que no hay herramienta para eso y da un texto corto solo con lo dicho, sin abrir la carta de presentación.
+- [ ] "carta para un puesto de cajera": sigue abriendo la carta de presentación, vacía.
+- [ ] "40 platos a 5500", "falta agregarle el 13", "cuánto es": ₡248.600, y avisa que tomó el 13 como IVA.
+- [ ] "uno me cobra 65 mil", "el otro 52 mil más 8 mil de transporte", "cuál sale mejor": compara las dos y no las suma.
+- [ ] "la niñera cobra 2500 la hora", "vino lunes, martes y jueves", "cuánto le debo": pregunta cuántas horas.
+
 ## Asistente, ronda 68: el modelo lee la cuenta y el código la suma (2026-12-27; `ASISTENTE_CUENTA_LEIDA=off` lo apaga; `src/lib/asistente/cuenta-leida.ts`)
 - [ ] "un queque de 18000 y 36 cupcakes a 900 cada uno", "a los cupcakes 10% de descuento, al queque no", "súmele el IVA, cuánto es en total": ₡53.291, con la operación a la vista.
 - [ ] "6 walks this week", "25 bucks each", "she already sent me 50", "whats left": $100.

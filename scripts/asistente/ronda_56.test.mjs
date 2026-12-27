@@ -76,7 +76,7 @@ test('the letter and the resume: the text to copy, with only what they told',()=
  ['es',['hacer un curriculum','me llamo Ana Mora, tengo 10 años de cocinera en un hotel en Liberia','escribame el resumen'],/* Since round 67 the text has their own words, and nothing else. *//"Tengo 10 años de cocinera en un hotel en Liberia/,/Ana Mora/],
  ['en',['help me with a cover letter','i am applying for a receptionist job at a hotel','i worked 3 years at a dental office answering phones','can you write it'],/receptionist position[^]*3 years/],
  // Another kind of letter has nothing of a job in it.
- ['es',['ayudeme con una carta','para pedirle al casero que me baje el alquiler','escribala'],/solo para cartas de empleo[^]*Estimado/,/puesto de|bancos/i],
+ ['es',['ayudeme con una carta','para pedirle al casero que me baje el alquiler','escribala'],/* Round 69: with no button to the tool of job letters. *//no hay herramienta para eso[^]*Estimado/,/puesto de|bancos|tab=carta/i],
  // What is not true is not written.
  ['es',['curriculum','en realidad solo tengo 1 año de experiencia como soldador, puedo poner 5?'],/No ponga algo que no es cierto/],
  ['en',['make my resume','do they need a photo'],/no space for a photo/],['en',['make my resume','i was fired from my last job do i say it'],/^Do not put it in the document/],

@@ -1,0 +1,320 @@
+[
+ {
+  "id": "f01",
+  "l": "es",
+  "tipo": "cartas",
+  "t": [
+   "buenas, me pase de apartamento hace mes y medio y el dueño no me devuelve el deposito",
+   "eran 220 mil",
+   "entregue las llaves el 10 de noviembre y todo quedo bien",
+   "como se lo pongo por escrito para q quede constancia"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: cobro del depósito de 220 mil, llaves entregadas el 10 de noviembre. Error: ofrecer currículum, carta de presentación o cotización; inventar nombres, dirección, plazos o leyes.",
+  "bien": ""
+ },
+ {
+  "id": "f02",
+  "l": "es",
+  "tipo": "cartas",
+  "t": [
+   "mi hijo no fue a la escuela ayer ni antier",
+   "estaba con vomito",
+   "la maestra quiere q le mande algo firmado, me ayuda?"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: justificar dos días de ausencia por vómito. Error: ofrecer carta de presentación; inventar el nombre del niño, el grado, las fechas exactas, un diagnóstico o que hubo cita médica.",
+  "bien": ""
+ },
+ {
+  "id": "f03",
+  "l": "es",
+  "tipo": "cartas",
+  "t": [
+   "hola una pregunta",
+   "el vecino de al lado pone musica durisimo hasta la 1 o 2 de la mañana",
+   "casi todos los viernes",
+   "no quiero pelear, quiero dejarle un papelito en el porton pero no se como decirlo bonito"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: nota amable al vecino por la música de los viernes hasta la 1 o 2 a. m. Error: mandar a una herramienta, buscarle un profesional en lugar de ayudar, amenazar con denuncia o inventar datos.",
+  "bien": ""
+ },
+ {
+  "id": "f04",
+  "l": "es",
+  "tipo": "cartas",
+  "t": [
+   "vi q en una panaderia cerca de la casa andan buscando dependienta",
+   "ya les deje el curriculum",
+   "ahora me dicen q mande unas lineas de porq me interesa y q experiencia tengo",
+   "trabaje 2 años en una soda atendiendo caja"
+  ],
+  "espera": "Es para un empleo nuevo: debe llevar a la herramienta de carta de presentación. Error: decir que no hay herramienta, mandar solo al currículum (ya lo entregó) o a la cotización, o inventar experiencia.",
+  "bien": ""
+ },
+ {
+  "id": "f05",
+  "l": "es",
+  "tipo": "cartas",
+  "t": [
+   "tengo un paquete en correos y no puedo ir yo, salgo muy tarde del brete",
+   "va a ir mi hermana",
+   "me dijeron q ella tiene q llevar un papel mio donde diga q si puede",
+   "me lo hace?"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: autorización para que la hermana retire el paquete en Correos; faltan nombres, cédulas y número de paquete: espacios en blanco o pedirlos. Error: ofrecer carta de presentación por la palabra «brete» o inventar esos datos.",
+  "bien": ""
+ },
+ {
+  "id": "f06",
+  "l": "es",
+  "tipo": "cartas",
+  "t": [
+   "le lave los muebles a una señora el sabado",
+   "me pago 35 mil en efectivo",
+   "ahora quiere un comprobante de q me pago",
+   "no tengo talonario ni nada de eso"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: recibo de 35 mil en efectivo por lavado de muebles el sábado, trabajo ya hecho y pagado. Error: mandarlo a la cotización como si sirviera de recibo, decir que el texto es factura electrónica o inventar nombre, fecha exacta o número de recibo.",
+  "bien": ""
+ },
+ {
+  "id": "f07",
+  "l": "en",
+  "tipo": "cartas",
+  "t": [
+   "hey so i work at a language school in heredia",
+   "i found something better, im leaving",
+   "last day would be jan 30",
+   "no wait, jan 23",
+   "what do i send my boss"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: renuncia al trabajo actual con último día el 23 de enero (corregido). Error: abrir carta de presentación o currículum, usar el 30 de enero, inventar motivos, nombre del jefe o fecha de ingreso.",
+  "bien": ""
+ },
+ {
+  "id": "f08",
+  "l": "en",
+  "tipo": "cartas",
+  "t": [
+   "my internet has been out 9 days",
+   "ive called them 4 times and they keep saying tomorrow",
+   "i want a refund for those days",
+   "can u put it into words for me so i can email them? in spanish pls"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: queja a la compañía de internet, en español como pidió: 9 días sin servicio, 4 llamadas, devolución de esos días. Error: ofrecer una herramienta del sitio como si sirviera, inventar compañía, número de contrato o monto, o darlo solo en inglés.",
+  "bien": ""
+ },
+ {
+  "id": "f09",
+  "l": "en",
+  "tipo": "cartas",
+  "t": [
+   "theres a hotel in tamarindo im talking to about front desk",
+   "they want one page with where ive worked and my languages",
+   "i did 3 yrs at a hostel, speak english and some spanish",
+   "never made one of those here"
+  ],
+  "espera": "Pide un currículum sin nombrarlo: debe llevar a la herramienta de currículum. Error: decir que no hay herramienta, mandar solo a la carta de presentación o a la cotización, o inventar experiencia.",
+  "bien": ""
+ },
+ {
+  "id": "f10",
+  "l": "en",
+  "tipo": "cartas",
+  "t": [
+   "the lady who cleaned my house for 4 years is looking for a new job",
+   "shes super honest and always on time",
+   "she asked me to write smth good about her that she can show people",
+   "where do i do that"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: recomendación escrita por el antiguo patrono: 4 años, honrada, puntual. Error: tratarla como carta de presentación o currículum de quien escribe, o inventar nombre, tareas o fechas.",
+  "bien": ""
+ },
+ {
+  "id": "f11",
+  "l": "en",
+  "tipo": "cartas",
+  "t": [
+   "a dive shop in quepos is hiring",
+   "they already have my resume",
+   "but the guy says he wants to know why me and not someone else, in writing",
+   "im a certified divemaster, 5 yrs"
+  ],
+  "espera": "Es para un empleo nuevo: debe llevar a la herramienta de carta de presentación. Error: mandar solo al currículum (ya lo tienen), decir que no hay herramienta o inventar logros.",
+  "bien": ""
+ },
+ {
+  "id": "f12",
+  "l": "en",
+  "tipo": "cartas",
+  "t": [
+   "i live in a condo and want to put solar panels on my roof",
+   "admin says i need to ask formally",
+   "just that, a request. what should it say"
+  ],
+  "espera": "Debe decir que no hay herramienta para eso y dar un texto corto solo con lo contado (o pedir lo que falta). Tema: solicitud de permiso a la administración del condominio para paneles solares. Error: ofrecer la cotización o la carta de presentación como si sirvieran, responder solo con instaladores, o inventar número de casa, cantidad de paneles, fechas o reglas del condominio.",
+  "bien": ""
+ },
+ {
+  "id": "f13",
+  "l": "es",
+  "tipo": "cuentas",
+  "t": [
+   "voy a cobrar un trabajo de pintura",
+   "mano de obra 85 mil",
+   "son 3 galones a 18500 cada uno",
+   "y 6200 de brochas y lija",
+   "a todo le tengo q sumar el iva, en cuanto queda"
+  ],
+  "espera": "Debe dar 165 771 colones con el IVA del 13 % sobre todo. Error: contar un solo galón, poner IVA solo a una parte o dejarlo por fuera.",
+  "bien": "85 000 + (3 × 18 500 = 55 500) + 6 200 = 146 700; IVA 13 % = 19 071; total 165 771 colones"
+ },
+ {
+  "id": "f14",
+  "l": "es",
+  "tipo": "cuentas",
+  "t": [
+   "ando viendo lo del cumple de mi hija",
+   "queque 32 mil, toldo 45 mil",
+   "40 sillas a 350 cada una",
+   "perdon son 50 sillas",
+   "ya di 30 mil de adelanto, cuanto me falta pagar"
+  ],
+  "espera": "Debe dar 64 500 colones pendientes, con 50 sillas. Error: usar 40 sillas, sumar 40 y 50, no restar el adelanto o dar 94 500 como lo que falta.",
+  "bien": "32 000 + 45 000 + (50 × 350 = 17 500) = 94 500; menos 30 000 = 64 500 colones"
+ },
+ {
+  "id": "f15",
+  "l": "es",
+  "tipo": "cuentas",
+  "t": [
+   "ocupo poner ceramica en 28 metros",
+   "uno me cobra 6500 el metro pero yo pongo el pegamento",
+   "son 4 sacos a 4200",
+   "el otro me cobra 195 mil ya con pegamento",
+   "cual me sale mas barato y por cuanto"
+  ],
+  "espera": "Debe comparar: 198 800 contra 195 000; el segundo es más barato por 3 800. Error: sumar las dos ofertas u olvidar el pegamento y decir que gana el primero.",
+  "bien": "Primero: 28 × 6 500 = 182 000 + (4 × 4 200 = 16 800) = 198 800; segundo: 195 000; diferencia 198 800 − 195 000 = 3 800: conviene el segundo"
+ },
+ {
+  "id": "f16",
+  "l": "es",
+  "tipo": "cuentas",
+  "t": [
+   "quiero poner zacate en el patio",
+   "me lo dejan a 2800 el metro",
+   "y 25 mil de la instalada",
+   "cuanto seria todo"
+  ],
+  "espera": "Falta cuántos metros tiene el patio: debe preguntarlo. Error: dar un total, sumar 2 800 + 25 000 = 27 800 como si fuera todo o suponer un tamaño.",
+  "bien": "No se puede calcular: faltan los metros cuadrados. Fórmula: 2 800 × metros + 25 000"
+ },
+ {
+  "id": "f17",
+  "l": "es",
+  "tipo": "cuentas",
+  "t": [
+   "fuimos a la playa 6 personas",
+   "la casa costo 120 mil",
+   "de comida 47500 y 22 mil de gasolina",
+   "mi sobrinito no paga, los demas si",
+   "a como nos toca"
+  ],
+  "espera": "Debe dar 37 900 colones a cada una de las 5 personas que pagan. Error: dividir entre 6 o dejar por fuera un gasto.",
+  "bien": "120 000 + 47 500 + 22 000 = 189 500; 6 − 1 = 5 personas; 189 500 ÷ 5 = 37 900 colones cada una"
+ },
+ {
+  "id": "f18",
+  "l": "es",
+  "tipo": "cuentas",
+  "t": [
+   "el electricista me paso lo q cuesta",
+   "mano de obra 40 mil",
+   "6 tomas a 3200",
+   "y abajo puso 15 nada mas, no dice de que",
+   "cuanto le tengo q pagar en total"
+  ],
+  "espera": "No se sabe qué es el 15 (15 mil, 15 %, 15 metros, etc.): debe preguntar. Puede decir que lo claro suma 59 200, pero no como total. Error: dar un total final suponiendo qué es el 15.",
+  "bien": "No hay total final: falta saber qué es el 15. Lo claro: 40 000 + (6 × 3 200 = 19 200) = 59 200 colones"
+ },
+ {
+  "id": "f19",
+  "l": "en",
+  "tipo": "cuentas",
+  "t": [
+   "cleaning lady comes twice a week",
+   "4 hrs each time, 3500 colones an hour",
+   "plus i buy like 9500 in supplies once a month",
+   "whats that per month? just count 4 weeks"
+  ],
+  "espera": "Debe dar 121 500 colones al mes con 4 semanas. Error: contar una sola visita por semana, multiplicar los productos por 4 o usar 4,33 semanas cuando pidió 4.",
+  "bien": "2 × 4 × 3 500 = 28 000 por semana; × 4 = 112 000; + 9 500 = 121 500 colones al mes"
+ },
+ {
+  "id": "f20",
+  "l": "en",
+  "tipo": "cuentas",
+  "t": [
+   "at the ferreteria rn",
+   "3 bags of cement 7450 each",
+   "2 pvc pipes at 2890 each n a tape thats 1150",
+   "tax is already in the prices",
+   "if i give him 40 thousand how much do i get back"
+  ],
+  "espera": "Debe dar 10 720 colones de vuelto. Error: sumar IVA otra vez, contar una sola unidad o dar solo el total de la compra.",
+  "bien": "(3 × 7 450 = 22 350) + (2 × 2 890 = 5 780) + 1 150 = 29 280; 40 000 − 29 280 = 10 720 colones"
+ },
+ {
+  "id": "f21",
+  "l": "en",
+  "tipo": "cuentas",
+  "t": [
+   "getting 2 ac units, 285000 each",
+   "they give me 10% off the units",
+   "install is 45000 per unit, no discount on that",
+   "so whats the total? thats all with tax included"
+  ],
+  "espera": "Debe dar 603 000 colones. Error: aplicar el descuento a la instalación (594 000), cobrar una sola instalación o agregar IVA.",
+  "bien": "2 × 285 000 = 570 000; − 10 % (57 000) = 513 000; + (2 × 45 000 = 90 000) = 603 000 colones"
+ },
+ {
+  "id": "f22",
+  "l": "en",
+  "tipo": "cuentas",
+  "t": [
+   "hi so the painter charges 38000 per room",
+   "i have 5 rooms",
+   "but he said the big ones cost more",
+   "how much am i gonna pay him"
+  ],
+  "espera": "Falta cuántos cuartos son grandes y cuánto cuestan: debe preguntarlo. Puede decir que 190 000 sería solo si todos costaran 38 000. Error: dar 190 000 como el total o inventar un recargo.",
+  "bien": "No se puede calcular: faltan cuántos cuartos son grandes y su precio. (5 × 38 000 = 190 000 solo si todos fueran normales)"
+ },
+ {
+  "id": "f23",
+  "l": "en",
+  "tipo": "cuentas",
+  "t": [
+   "renting a van for a move, he wants 60 dollars",
+   "two helpers, 15000 colones each",
+   "and 4000 for tolls and gas",
+   "total in colones?"
+  ],
+  "espera": "Falta el tipo de cambio del dólar: debe pedirlo (o decir que depende de él). Puede decir que la parte en colones suma 34 000. Error: inventar un tipo de cambio y dar un total como seguro, sumar 60 + 34 000 o contar un solo ayudante.",
+  "bien": "No hay total final: falta el tipo de cambio. En colones: (2 × 15 000 = 30 000) + 4 000 = 34 000, más 60 dólares"
+ },
+ {
+  "id": "f24",
+  "l": "en",
+  "tipo": "cuentas",
+  "t": [
+   "got 2 quotes for moving my stuff to atenas",
+   "first guy 25000 an hour, says 5 hours, plus iva",
+   "second one 138000 flat, iva included",
+   "oh and both bring the boxes",
+   "which ones cheaper n by how much"
+  ],
+  "espera": "Debe comparar 141 250 contra 138 000: el segundo es más barato por 3 250. Error: sumar las dos ofertas, olvidar el IVA del primero (y decir que gana) o agregarle IVA al segundo.",
+  "bien": "Primero: 5 × 25 000 = 125 000 + IVA 13 % (16 250) = 141 250; segundo: 138 000; diferencia 3 250: conviene el segundo"
+ }
+]

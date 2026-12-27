@@ -51,6 +51,6 @@ test('in the route: the reading, what is missing, and the rules when it is not s
  const t=['quiero cobrar un trabajo','son 12 metros a 8500 el metro','la mano de obra son 60 mil','cuánto es el total'];
  lectura=L({renglones:R});assert.match((await charla(ruta,t)).at(-1).texto,/12 × ₡8\.500 \+ ₡60\.000 = ₡162\.000/);assert.ok(preguntas>0);
  lectura=L({falta:'el precio del transporte'});assert.match((await charla(ruta,t)).at(-1).texto,/me falta un dato: el precio del transporte/);
- lectura=L({renglones:[{que:'x',veces:[1],precio:999}]});assert.match((await charla(ruta,t)).at(-1).texto,/₡162\.000/);
+ lectura=L({renglones:[{que:'x',veces:[1],precio:999}]});/* Round 69: with a number nobody said there is no figure to agree with, and it is asked. */assert.match((await charla(ruta,t)).at(-1).texto,/No quiero darle un total sin estar seguro/);
  preguntas=0;process.env.ASISTENTE_CUENTA_LEIDA='off';await charla(ruta,t);assert.equal(preguntas,0);
 });
