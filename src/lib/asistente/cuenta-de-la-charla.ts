@@ -120,7 +120,7 @@ function lee(k:Lectura,texto0:string,ultima:string,esUltimo:boolean):void{
    continue;
   }
   // The people it is split between, and in how many payments: neither is an amount.
-  const usados=new Set<number>(),usa=(i:string|number)=>usados.add(Number(i)),reparte=REPARTE.test(`${M} ${ultima}`)&&!/\bcada un[oa] (?:me |nos )?(?:paga|cuesta|sale|vale|cobro|va)\b|\beach (?:one )?(?:pays?|costs?)\b/.test(M);
+  const usados=new Set<number>(),usa=(i:string|number)=>usados.add(Number(i)),reparte=REPARTE.test(`${M} ${ultima}`)&&!/\b(?:a|at|en) #\d+ (?:mil |colones )?(?:cada|each|c\/ ?u)\b|\bcada un[oa] (?:me |nos )?(?:paga|cuesta|sale|vale|cobro|va)\b|\beach (?:one )?(?:pays?|costs?)\b/.test(M);
   {const q=PARTES.exec(p.t);if(q&&!p.ns[Number(q[1])]!.pct&&p.ns[Number(q[1])]!.v<=60&&(/\b(?:rest\w*|demas|falta|saldo|lo otro|dividi\w*|split\w*|iguales|equal|pagos?|cuotas?|tractos?|quincenas?|mensualidades|installments?|payments?|instalments?|balance|abonos)\b/.test(p.t))&&!/\b(?:trabaj\w*|worked|vino)\b/.test(p.t)&&!new RegExp(`#\\d+ \\w+ (?:a|de|at) #`).test(p.t)){k.cuotas=p.ns[Number(q[1])]!.v;usa(q[1]!);}}
   {const s=/\bsplit(?:ting)? (?:that|it|the (?:rest|balance|remaining)|what\w* left) (?:in|into|by|over) #(\d+)$|\b(?:(?:lo otro|lo demas|el resto|eso|lo que falta|la otra parte)(?: \w+){0,4} en) #(\d+)$/.exec(p.t),i=s?Number(s[1]??s[2]):-1;if(i>=0&&!p.ns[i]!.monto&&p.ns[i]!.v<=60&&k.cuotas<2){k.cuotas=p.ns[i]!.v;usa(i);}}
   if(reparte&&k.cuotas<2){
@@ -252,6 +252,8 @@ export function cuentaDeLaCharla(dichos:readonly string[],l:L,aclaro=false,/** A
 /** Counted to be charged: «5 sacos de cemento», and not «3 cuartos» of the house that is painted. */
 const SE_CUENTA=/^(?:y |and |mas |plus )?\d+ (?!(?:cuartos?|rooms?|bedrooms?|personas?|people|dias?|days?|horas?|hours?|semanas?|weeks?|meses|months)\b)[a-z]+(?: (?:de|of) [a-z ]+)?$/;
 const sonDeBilletes=(xs:readonly string[])=>xs.some(x=>DE_BILLETES.test(enPiezas(x,[]).t));
+/** The number that is seen is not the amount: «ciento y resto», «half of fifty thousand», «a fiver in thousands». */
+export const montoAMedias=(x:string)=>/\b(?:y|and) (?:pico|resto|tanto|algo|change|something)\b|\b(?:half|mitad|doble|double|tercio|third|quarter) (?:of|de|del)\b|\b(?:fiver|tenner|quinienton|millonada)\b/.test(llano(x));
 /** How many amounts of the chat another answer leaves out. Each change they asked for («déjelo a 2500») explains one that is not in sight. */
 export function montosQueFaltan(dichos:readonly string[],respuesta:string):number{
  const vistos=respuesta.replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1');let faltan=0,cambios=0;
