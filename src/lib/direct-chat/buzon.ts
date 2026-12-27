@@ -8,7 +8,7 @@ import { CHAT_BUCKET } from "@/lib/files/access";
 import { avisar, avisarBandeja, avisarHilo, avisarMensaje } from "@/lib/realtime/emitir";
 import { bloquearEnObjeto, cambiarEnObjeto } from "./objeto";
 import { BUZON_TANDA, type CambioEnEspera, type Cola, type EnEspera, type Entrega, type Escrito, type ObjetoDeConversacion, type TipoDeCambio } from "./objeto-reglas";
-import { avisarCambio, cambioHecho } from "./sin-leer-copia";
+import { avisarCambio, cambioHecho, type Aviso } from "./sin-leer-copia";
 import { trasEnviar, type Conversada } from "./tras-enviar";
 import { borrarNotasDeVoz } from "./voz-r2";
 
@@ -37,7 +37,7 @@ export type Lleva = { archivos?: { path: string; name: string; type: string; siz
 type DatosDelCambio = { id?: string; vista?: string; rutas?: string[]; voz?: string | null; hasta?: string; visto?: boolean; avisa?: { otra?: "visto" | "recibido"; suya?: boolean }; leido?: boolean; si?: boolean };
 export type Cambio = { tipo: TipoDeCambio; texto?: string; datos: DatosDelCambio };
 type Falla = { /** What was sent may be saved: its files stay. */ conservar?: true; code?: string; message?: string; hint?: string | null };
-export type Guardado = { message: ({ id: string } & Fila) | null; replayed: boolean; error: Falla | null; porObjeto?: true };
+export type Guardado = { message: ({ id: string } & Fila) | null; replayed: boolean; error: Falla | null; porObjeto?: true; /** It is copied to D1 from here, with the note of whoever sent it. */ seCopia?: true };
 
 const D1_MS = 800, OBJETO_MS = 2_000, /** The object refuses what arrives later than this: whoever sent it already went another way. */ LIMITE_MS = 1_500;
 /** What the person waits for Supabase. After that the message is theirs already, and it arrives behind. */
@@ -81,7 +81,7 @@ async function cerrarNota({ d1 }: Entorno, conversacion: string, v: string, rech
   await d1.prepare(rechazados ? "update message_outbox set waits=0,tries=0 where conversation_id=?1 and v=?2 and at<=?3" : "delete from message_outbox where conversation_id=?1 and v=?2 and at<=?3").bind(conversacion, v, Math.min(desde, Number.MAX_SAFE_INTEGER)).run();
 }
 
-type Pedido = { conversacion?: Abierta; req?: Request | null; /** Set here: the object was told what Supabase did with them. */ cierre?: Promise<void> };
+type Pedido = { conversacion?: Abierta; /** The note that whoever sends already left for the two: used by the first batch instead of another one. */ aviso?: Aviso; req?: Request | null; /** Set here: the object was told what Supabase did with them. */ cierre?: Promise<void> };
 /**
  * Takes to Supabase all the ones that wait, from the first. Gives back what Supabase did with each; throws if it did not answer, and they go on waiting.
  * `cola`: what the object just said that waits. `desde`: the note is of somebody else, and one later than this may be of a message on its way to the object.
@@ -91,9 +91,11 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
   for (let i = 0; cola?.mensajes.length && i < VUELTAS; i++) {
     const { partes, mensajes } = cola, tapa = mensajes.some((m) => !SIN_TAPAR.includes(m.tipo)), copia = tapa || mensajes.some((m) => m.tipo === "mensaje");
     // Their unread number is about to change: noted before, as with any message (docs/infra/sin-leer-d1.md). Reading moves only one's own.
-    const nota = await avisarCambio(copia ? partes : mensajes.map((m) => m.persona));
+    const nota = pedido.aviso?.token ? pedido.aviso : await avisarCambio(copia ? partes : mensajes.map((m) => m.persona));
+    pedido.aviso = null;
     // What somebody deleted or changed does not stay readable in the copies, as in the routes.
-    const guardar = () => db.rpc("save_messages_from_object", { p_conversation_id: conversacion, p_messages: mensajes.map(({ id, persona, llave, pedido, texto, responde, creado, tipo, datos, rechazo }) => ({ id, persona, llave, pedido, texto, responde, creado, ...(rechazo ? { anulado: true } : {}), ...(tipo !== "mensaje" || datos ? { tipo, datos: datos ? JSON.parse(datos) : {} } : {}) })) });
+    let guardado = 0;
+    const guardar = () => db.rpc("save_messages_from_object", { p_conversation_id: conversacion, p_messages: mensajes.map(({ id, persona, llave, pedido, texto, responde, creado, tipo, datos, rechazo }) => ({ id, persona, llave, pedido, texto, responde, creado, ...(rechazo ? { anulado: true } : {}), ...(tipo !== "mensaje" || datos ? { tipo, datos: datos ? JSON.parse(datos) : {} } : {}) })) }).then((r) => { guardado = Date.now(); /* before the copy that writeArea makes */ return r; });
     let resultados: Resultado[];
     try {
       const { data, error } = await (tapa ? writeArea(["chat", "avisos"], guardar) : guardar());
@@ -106,6 +108,8 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
       throw error;
     }
     for (const r of resultados) hecho.set(r.id, r);
+    // Copied once, and at once: nothing of what follows changes the chat. What hides something was already copied by writeArea; only if that failed, again.
+    despuesDeResponder(cambioHecho(nota, copia, tapa ? guardado : undefined), "mensajes-do:copia");
     const cierre = async () => {
       // Before the object forgets where they are: if this is lost, they are taken again.
       await quitarArchivos(db, mensajes, resultados);
@@ -113,7 +117,7 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
       if (!quedan) await cerrarNota(e, conversacion, v, rechazados, desde);
       if (resultados.some((r) => r.rechazo === "falta")) await olvidarSiNoExiste(db, e, conversacion);
     };
-    despuesDeResponder(Promise.all([contar(db, conversacion, partes, mensajes, resultados, pedido), contarCambios(db, e, conversacion, partes, mensajes, resultados)]).finally(() => cambioHecho(nota, copia)), "mensajes-do:avisar");
+    despuesDeResponder(Promise.all([contar(db, conversacion, partes, mensajes, resultados, pedido), contarCambios(db, e, conversacion, partes, mensajes, resultados)]), "mensajes-do:avisar");
     // The usual one: nothing else waits, so nobody waits for this. If it is lost, they are taken again and Supabase already has them.
     if (mensajes.length < BUZON_TANDA) { pedido.cierre = cierre(); despuesDeResponder(pedido.cierre, "mensajes-do:entregado"); break; }
     await cierre();
@@ -236,7 +240,7 @@ export async function cambiarPrimeroEnObjeto(db: Db, c: Abierta, persona: string
  * Saves a message in its object and waits a little for Supabase. Null: not by this way, and nothing of the conversation waits here; whoever called saves
  * it as always, with the same key, so it is not repeated if the object did have it.
  */
-export async function guardarPrimeroEnObjeto(db: Db, m: { conversacion: Abierta; persona: string; llave: string; pedido: string; texto: string; responde: string | null; lleva?: Lleva; req: Request }): Promise<Guardado | null> {
+export async function guardarPrimeroEnObjeto(db: Db, m: { conversacion: Abierta; persona: string; llave: string; pedido: string; texto: string; responde: string | null; lleva?: Lleva; aviso?: Aviso; req: Request }): Promise<Guardado | null> {
   const pedida = Date.now(), c = m.conversacion, e = await entorno(c.id);
   if (!e) return null;
   const v = crypto.randomUUID(), nota = await anotar(e, c, v, m.lleva ? "files" : undefined);
@@ -261,15 +265,16 @@ export async function guardarPrimeroEnObjeto(db: Db, m: { conversacion: Abierta;
     await trasEnviar(db, c, { id, senderId: m.persona, text: m.texto, replayed: true, unread: Number((ahora as Fila | null)?.[otra] ?? 0), req: m.req });
     return { message: data as { id: string } & Fila, replayed: true, error: null, porObjeto: true };
   }
-  const pedido: Pedido = { conversacion: c, req: m.req }, trabajo = llevar(db, e, c.id, v, pedido, cola);
-  despuesDeResponder(trabajo.then(() => {}, () => {}), "mensajes-do:llevar");
+  const pedido: Pedido = { conversacion: c, req: m.req, aviso: m.aviso }, trabajo = llevar(db, e, c.id, v, pedido, cola);
+  // Without an answer Supabase may have it: copied too, or the copy is held back.
+  despuesDeResponder(trabajo.then(() => {}, () => cambioHecho(m.aviso ?? null, true)), "mensajes-do:llevar");
   const r = (await withPromiseTimeout(trabajo, ESPERA_MS, "delivery timeout").catch(() => null))?.get(id);
   if (r?.rechazo) {
     // Said now to whoever wrote it, so it is not said again in the conversation. After its files: the object forgets them with it.
     despuesDeResponder((pedido.cierre ?? Promise.resolve()).then(() => e.objeto.entregado({ conversacion: c.id, resultados: [{ id, rechazo: r.rechazo, dicho: true }] })).then(({ quedan, rechazados }) => (quedan ? undefined : cerrarNota(e, c.id, v, rechazados))), "mensajes-do:dicho");
     return { message: null, replayed: false, error: falla(r.rechazo) };
   }
-  return { message: r?.mensaje ? { read_at: null, ...r.mensaje, id: String(r.mensaje.id) } : suyo, replayed: r?.repetido === true, error: null, porObjeto: true };
+  return { message: r?.mensaje ? { read_at: null, ...r.mensaje, id: String(r.mensaje.id) } : suyo, replayed: r?.repetido === true, error: null, porObjeto: true, seCopia: true };
 }
 
 /**

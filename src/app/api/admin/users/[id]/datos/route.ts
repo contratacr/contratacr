@@ -248,7 +248,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   await invalidateProfessionalCache();
 
-  await refreshAreas("auditoria", "barra", "personas");
+  await refreshAreas("auditoria", "barra", "personas", "propia");
   return NextResponse.json({ ok: true, cambios: Object.keys(despues), empleos, promociones });
 }
 

@@ -63,7 +63,10 @@ const screen = (n, more = {}) => ({ visitor: "v", user: null, session: uid(100),
 
 /** A visit from the first screen as a guest to signing in, another account, and a repeated request. */
 const visit = async () => {
-  for (const [n, o] of [[1, {}], [2, { path: "/profesionales", tab: "a" }], [3, { user: ANA, path: "/dashboard/profesional" }], [3, { user: ANA, path: "/dashboard/profesional" }], [4, { user: ANA, first: true, ios: true }], [5, { user: LUIS, session: 200 }]]) assert.equal((await see(n, o)).status, 204);
+  for (const [n, o] of [[1, {}], [2, { path: "/profesionales", tab: "a" }], [3, { user: ANA, path: "/dashboard/profesional" }], [3, { user: ANA, path: "/dashboard/profesional" }], [4, { user: ANA, first: true, ios: true }], [5, { user: LUIS, session: 200 }]]) {
+    assert.equal((await see(n, o)).status, 204);
+    for (const t = Date.now(); Date.now() === t;) await new Promise((r) => setTimeout(r, 1)); // the queue is in order of the millisecond: nobody sees two screens in the same one
+  }
 };
 const bare = (rows) => rows.map(({ created_at: _c, captured_at: _d, ...r }) => { void _c; void _d; return r; });
 

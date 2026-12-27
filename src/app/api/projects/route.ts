@@ -1,4 +1,4 @@
-import { areaWrite, settleArea, writeArea } from "@/lib/data-d1";
+import { areaWrite, refreshAreas, settleArea, writeArea } from "@/lib/data-d1";
 import { contarCierre, type Cierre } from "@/lib/projects/contar-cierre";
 import { projectIdentity } from "@/lib/projects/project-identity";
 import { projectRecipients } from "@/lib/projects/project-recipients-server";
@@ -268,6 +268,7 @@ export async function POST(req: NextRequest) {
     if (cedulaGuardada) {
       await syncProfessionalVerificationFromAccount(admin, uid, clientIdentityStatus, identityProvider);
     }
+    await refreshAreas("propia"); // their phone, name or identity may have changed here
 
     if (officialName) {
       try {

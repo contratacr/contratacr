@@ -1,4 +1,4 @@
-import { writeArea } from "@/lib/data-d1";
+import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { syncOfficialProfileName } from "@/lib/verification/profile-name";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { NextResponse } from "next/server";
@@ -98,6 +98,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .select("id, cedula")
     .maybeSingle();
 
+  await refreshAreas("propia");
   if (profileErr) {
     console.error("[admin/decision] profile identity sync error:", profileErr);
     return NextResponse.json({ error: "Se actualizó el profesional, pero no se pudo sincronizar la verificación de la cuenta." }, { status: 500 });

@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { refreshAreas } from "@/lib/data-d1";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { knownPerson } from "@/lib/supabase/get-user";
@@ -114,6 +115,7 @@ export async function POST(req: Request) {
       revision = updated.data.revision as number;
     }
 
+    await refreshAreas("propia"); // the database copies the hours to the professional row
     // Search, the assistant and the public profile read the hours from the professional cache.
     await invalidateProfessionalCache().catch(() => undefined);
     if (a.pro.slug) {

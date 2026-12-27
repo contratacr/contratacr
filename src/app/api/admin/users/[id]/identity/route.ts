@@ -1,3 +1,4 @@
+import { refreshAreas } from "@/lib/data-d1";
 import { syncOfficialProfileName } from "@/lib/verification/profile-name";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { NextResponse } from "next/server";
@@ -130,6 +131,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
+  await refreshAreas("propia");
   if (action !== "verify") {
     const { data: authUser } = await db.auth.admin.getUserById(id);
     const userMetadata = { ...(authUser.user?.user_metadata ?? {}) };

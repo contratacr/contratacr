@@ -10,7 +10,7 @@ import { ANA, BETO, C1, C2, CARLA, HOST, PRO_BETO, PRO_CARLA, SOURCE, STUBS, app
 const outside = part(read("src/lib/direct-chat/outside-app-notify.ts"), /export async function usersWithFreshPush[\s\S]*?\n\}/).replace("DIAS_DE_APP_VIVA", "30");
 STUBS["@/lib/direct-chat/outside-app-notify"] = `${transformSync(`type AdminDb=any;${outside}`, { loader: "ts" }).code}\nexport const notifyRecipientOutsideApp=async()=>{};`;
 STUBS["@/lib/realtime/emitir"] += "export const avisarMensajePorId=()=>{};";
-STUBS["@/lib/session/own-rows"] = "export const ownWriter=async(r)=>({db:globalThis.__db,userId:globalThis.__who.id,body:await r.json()}),ownReader=ownWriter,ownValues=(b)=>b.values??b,ownJson=(b)=>Response.json(b),ownDbFail=()=>new Response('{}',{status:500}),ownDbFailWithCode=ownDbFail,ownFail=ownDbFail,isUuid=()=>true;";
+STUBS["@/lib/session/own-rows"] = "export const ownWriter=async(r)=>({db:globalThis.__db,userId:globalThis.__who.id,body:await r.json()}),ownReader=ownWriter,ownRowsReader=ownWriter,ownValues=(b)=>b.values??b,ownJson=(b)=>Response.json(b),ownDbFail=()=>new Response('{}',{status:500}),ownDbFailWithCode=ownDbFail,ownFail=ownDbFail,isUuid=()=>true;";
 STUBS["@/lib/session/bar-copy"] = "export const barAccount=async()=>null;";
 const mod = await bundle("export * from './src/lib/direct-chat/lista-copia';export * from './src/lib/direct-chat/sin-leer-copia';export * from './src/lib/projects/project-conversation';export * as profile from './src/app/api/me/profile/route';export * as professional from './src/app/api/me/professional/route';");
 delete STUBS["@/lib/session/own-rows"];// the routes of the chat keep theirs

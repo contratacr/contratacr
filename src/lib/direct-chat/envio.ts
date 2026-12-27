@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { anunciarCambio } from "./hilo-objeto";
 import { seguirEnvio } from "./objeto";
+import type { Aviso } from "./sin-leer-copia";
 import type { Conversada } from "./tras-enviar";
 
 /**
@@ -30,9 +31,9 @@ type SendInput = {
   /** What tells this message from another one, when it is not its text (a card). */
   content?: unknown;
   /** Only a message of a conversation that the route has just read: its object may save it first. */
-  primero?: { conversacion: Conversada & { last_message_at?: string | null }; responde: string | null; req: Request; /** The conversation came from D1: before it is saved without the object, Supabase says whether it may be. */ enVivo?: () => Promise<boolean> };
+  primero?: { conversacion: Conversada & { last_message_at?: string | null }; responde: string | null; req: Request; /** What told the two that their number changes (sin-leer-copia.ts): the object gives it back. */ aviso?: Aviso; /** The conversation came from D1: before it is saved without the object, Supabase says whether it may be. */ enVivo?: () => Promise<boolean> };
 };
-type Sent = { message: SentMessage | null; replayed: boolean; error: SendError | null; /** The other person is told from there (buzon.ts), and what it answers to is already saved. */ porObjeto?: true };
+type Sent = { message: SentMessage | null; replayed: boolean; error: SendError | null; /** The other person is told from there (buzon.ts), and what it answers to is already saved. */ porObjeto?: true; /** And copied to D1 from there. */ seCopia?: true };
 
 /** What was written before in this conversation is not in Supabase yet: this one does not go ahead of it. The person tries again. */
 const ESPERAN: Sent = { message: null, replayed: false, error: { message: "earlier messages are still waiting" } };

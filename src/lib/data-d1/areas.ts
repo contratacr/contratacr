@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'propia';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -83,5 +83,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  sanciones:{sync:'SANCTIONS_D1_SYNC',read:'SANCTIONS_D1_READ',compareDays:1,own:true,tables:['sanctioned_accounts','held_content']},
  // Which files the team holds back, only the SHA-256 of each (docs/infra/archivos-retenidos-d1.md). Only src/lib/moderation/archivos-copia.ts looks at it, and only to know that none is.
  retenidos:{sync:'HELD_FILES_D1_SYNC',read:'HELD_FILES_D1_READ',compareDays:1,own:true,tables:['held_files']},
+ // Whether the own account and professional rows changed, never what they say (docs/infra/ficha-propia-d1.md). Only src/lib/session/own-stamp.ts looks at it.
+ propia:{sync:'OWN_ROWS_D1_SYNC',read:'OWN_ROWS_D1_READ',compareDays:1,own:true,tables:['own_row_stamps']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

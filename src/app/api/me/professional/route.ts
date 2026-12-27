@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { refreshAreas } from "@/lib/data-d1";
+import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { barAccount } from "@/lib/session/bar-copy";
 import { knownSession } from "@/lib/session/gateway";
-import { isUuid, ownDbFail, ownDbFailWithCode, ownFail, ownJson, ownReader, ownValues, ownWriter } from "@/lib/session/own-rows";
+import { isUuid, ownDbFail, ownDbFailWithCode, ownFail, ownJson, ownReader, ownRowsReader, ownValues, ownWriter } from "@/lib/session/own-rows";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
  * GET ?campos=resumen → {professional: {id, business_name, verification_status} | null}
  * GET ?campos=barra   → {role, professional}: what the bar needs, that same summary and the role
  * GET ?campos=cuenta  → {professional, profile}: the two whole rows, for the panel, confirming the person once
+ * The whole rows may come with `rev`; a browser that sends it back (?rev=) gets {igual: true} while nothing changed (own-stamp.ts).
  * PATCH {id, values}  → {rows}: `id` only narrows the own rows. The columns are the ones the profile screens edit, all of
  *                       them among the ones the database lets a person change.
  */
@@ -41,19 +42,19 @@ async function bar(req: Request) {
 export async function GET(req: Request) {
   const fields = new URL(req.url).searchParams.get("campos"), summary = fields === "resumen";
   if (fields === "barra") return bar(req);
-  const mio = await ownReader({ sensitive: !summary, req });
+  const mio = await (summary ? ownReader({ sensitive: false, req }) : ownRowsReader(req));
   if (mio instanceof Response) return mio;
-  const { db, userId, open } = mio;
+  const { db, userId, open } = mio, rev = mio.rev ? { rev: mio.rev } : {};
   if (fields === "cuenta") {
     const [professional, profile] = await Promise.all([db.rpc("get_my_professional").maybeSingle(), db.rpc("get_my_profile")]);
     const error = professional.error ?? profile.error;
-    return error ? ownDbFail(error, req) : ownJson({ professional: professional.data, profile: profile.data });
+    return error ? ownDbFail(error, req) : ownJson({ professional: professional.data, profile: profile.data, ...rev });
   }
   // See /api/me/profile: only for an account that was just confirmed open.
   const copied = summary && open ? await barAccount(userId) : null;
   if (copied) return ownJson({ professional: copied.professional });
   const { data, error } = summary ? await summaryOf(db, userId) : await db.rpc("get_my_professional").maybeSingle();
-  return error ? ownDbFail(error, req) : ownJson({ professional: data });
+  return error ? ownDbFail(error, req) : ownJson({ professional: data, ...rev });
 }
 
 export async function PATCH(req: Request) {
@@ -63,7 +64,7 @@ export async function PATCH(req: Request) {
   if (!isUuid(body.id)) return ownFail(400, "Solicitud inválida.", req);
   const values = ownValues(body, EDITABLE, req);
   if (values instanceof Response) return values;
-  const { data, error } = await db.from("professionals").update(values).eq("profile_id", userId).eq("id", body.id).select("id");
+  const { data, error } = await writeArea("propia", () => db.from("professionals").update(values).eq("profile_id", userId).eq("id", body.id).select("id"));
   // The database gives a business a new address when its name changes.
   if (!error && "business_name" in values) await refreshAreas("enlaces", "barra", "personas");
   else if (!error && "whatsapp" in values) await refreshAreas("personas");

@@ -83,12 +83,28 @@ export async function avisarCambio(personas: readonly (string | null | undefined
 /**
  * AFTER the change, without making anyone wait: copies it, and the note is no longer needed. Without `copiar` the note stays until the copy of the
  * minute has it, which costs nothing. If the note could not be written, it is always copied.
+ * `guardado`: when Supabase had it, for a change that was already copied (writeArea). If the copy says so, only the note goes, without asking Supabase again.
  */
-export async function cambioHecho(aviso: Aviso, copiar: boolean): Promise<void> {
+export async function cambioHecho(aviso: Aviso, copiar: boolean, guardado?: number): Promise<void> {
   if (!copiar && (!aviso || aviso.token)) return;
+  if (guardado !== undefined && await yaCopiado(aviso, guardado)) return;
   if (!await refreshAreas("chat") || !aviso?.token) return;
   const db = await database();
   await db?.batch([db.prepare("delete from chat_unread_marks where token=?1").bind(aviso.token)]).catch(() => {});
+}
+
+/** Whether the copy of the chat began after this moment; then the note goes too, in the same trip. Any doubt: no. */
+async function yaCopiado(aviso: Aviso, guardado: number): Promise<boolean> {
+  if (process.env.CHAT_D1_SYNC !== "1") return true; /* there is no copy */
+  const db = await database();
+  if (!db) return true;
+  try {
+    const [r] = await withPromiseTimeout(db.batch([
+      db.prepare(`select 1 x where ${COPIED_AT}>=?1`).bind(guardado),
+      ...(aviso?.token ? [db.prepare(`delete from chat_unread_marks where token=?1 and ${COPIED_AT}>=?2`).bind(aviso.token, guardado)] : []),
+    ]) as Promise<{ results: unknown[] }[]>, NOTE_MS, "unread: copy timeout");
+    return !!r?.results.length;
+  } catch { return false; }
 }
 
 /** After a card in a chat, whose note is of another function: copied soon, also if it could not be noted. Off: nothing, as always. */

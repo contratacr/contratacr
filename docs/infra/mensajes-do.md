@@ -411,22 +411,20 @@ Medido con las rutas reales, el SQL real y el objeto en workerd, en local: secci
 | Abrir con algo nuevo | 2 | quién confirma lecturas; guardar lo leído |
 | Lista de conversaciones | 0 | 1 si hay algo que marcar como recibido |
 | Marcar leído o no leído | 1 | guardar |
-| Mandar texto, foto o voz | 3 | guardar; **copiar el chat a D1, dos veces** |
-| Editar, eliminar, archivar | 4 | guardar; copiar el chat, dos veces; copiar los avisos |
-| Bloquear y reportar | 7 | guardar, reporte y bloqueo; copiar el chat, tres veces; copiar los avisos |
+| Mandar texto, foto o voz | 2 | guardar; copiar el chat a D1 (sección 21) |
+| Editar, eliminar, archivar | 3 | guardar; copiar el chat; copiar los avisos |
+| Bloquear y reportar | 6 | guardar, reporte y bloqueo; copiar el chat, dos veces; copiar los avisos |
 
 La lista y abrir hicieron en la medición 1 pedido más, la revisión de cuenta y segundo factor (`cuentaQueNoLee`): ahí las sesiones no estaban en D1. Se descontó, porque esa revisión también usa la copia de `sesion-en-d1.md`; esa combinación no se midió.
 
 **Fuera de la medición** (leído en el código): por cada mensaje, el aviso al teléfono toma la cola, lee el aviso y los teléfonos y anota el resultado; con el primero sin leer, a quién escribirle por fuera; y, si hay archivos, si el equipo los retuvo (`archivos-retenidos-d1.md`).
-
-**Lo más pequeño que queda aquí:** el chat se copia dos veces en cada envío y en cada cambio, una al entregar lo del objeto (`buzon.ts`) y otra al terminar la ruta. Con una bastaría: 1 pedido menos por acción, sin datos ni permisos nuevos. No se hizo.
 
 ### Qué pieza quita más en todo el sitio
 
 No es de Mensajes. Según `salida-de-supabase.md` y `lo-que-queda-en-supabase.md`, con lo construido encendido:
 
 1. **Primero, encender lo construido.** Es lo que más baja: una visita de diez minutos con sesión pasa de unas 35 consultas a unas 4.
-2. **La pieza siguiente por construir: cuentas (paso 9), empezando por la ficha y el perfil propios.** Son 3 consultas por pestaña y por cada vez que se abre Mi panel, casi todo lo que le queda a esa visita. Falta decidir dónde viven los datos de contacto. Abre además el paso a publicar solicitudes, empleos y promociones.
+2. **La pieza siguiente por construir: cuentas (paso 9), empezando por la ficha y el perfil propios.** Son 3 consultas por pestaña y por cada vez que se abre Mi panel, casi todo lo que le queda a esa visita. Los datos de contacto no van a D1, así que no se copian: no se vuelven a pedir si no cambiaron (`ficha-propia-d1.md`, apagado). Abre además el paso a publicar solicitudes, empleos y promociones.
 3. **Las tareas programadas** son 1 816 al día fijas y hoy no se pueden quitar: son el piso mientras algo nazca en Supabase. Las cuentas pesan más solo si esas 3 consultas se hacen más de unas 600 veces al día; el tráfico real no se ha medido.
 
 En Mensajes, lo que queda es guardar, y eso se va cuando mande el objeto, después de cuentas y avisos.
@@ -557,3 +555,22 @@ Se limpia como cualquier archivo subido y no enviado hoy: las fotos, al eliminar
 **Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0060_message_uploads.sql`.
 
 Prueba: `node --test tests/direct-chat/subir-d1.test.mjs`: otra cuenta, sin sesión, cuenta cerrada o eliminada, otra conversación, bloqueada antes y mientras se guarda, y D1, R2, Storage y Supabase caídos. **Sin comprobar:** la D1, el R2 y el Storage alojados, cuánto agregan las dos preguntas, y teléfonos.
+
+## 21. El chat se copia a D1 una sola vez (2026-12-27)
+
+Sin interruptor nuevo: solo cambia lo que ya pasa por el objeto (sección 12). Con eso apagado, las consultas son las de antes.
+
+Cada mensaje copiaba el chat dos veces, una al entregar lo del objeto y otra al terminar la ruta. Pedidos a Supabase con las rutas reales (`MEDIR=1`), con las sesiones en Supabase:
+
+| Acción | Antes | Ahora | Ahora, con `check` encendido |
+|---|---|---|---|
+| Texto, foto o voz | 5 | 4 | 3 (antes 4) |
+| Editar, eliminar, ocultar | 6 | 5 | 3 (antes 4) |
+| Archivar, quitar | 5 | 4 | 3 (antes 4) |
+| Bloquear | 8 | 7 | 6 (antes 7) |
+
+- **Quién copia:** quien entrega, apenas Supabase guarda, y ya no después de los avisos. La nota de "le va a cambiar el número" (`sin-leer-d1.md`) la deja la ruta y la quita esa copia, para las dos personas.
+- **Al editar, eliminar, archivar o bloquear,** la copia se hace antes de contestar. Después solo se confirma en D1 que empezó cuando Supabase ya lo tenía, y se quita la nota. Si no consta, se copia otra vez.
+- **Si algo falla:** sin respuesta de Supabase se copia igual, porque puede tenerlo; si copiar falla, la copia queda detenida y contesta Supabase; si el objeto no contesta, el mensaje va directo y copia la ruta; si no se pudo dejar la nota, siempre se copia. Al bloquear quedan dos copias porque son dos escrituras.
+
+Prueba: `node --test tests/direct-chat/mensajes-cambios-do.test.mjs`. **Sin comprobar:** la D1 alojada. Regresar: revertir el commit; no se movió ningún dato.

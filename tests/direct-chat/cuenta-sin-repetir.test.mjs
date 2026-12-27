@@ -29,6 +29,10 @@ beforeEach(async () => {
     const answer = (body, status = 200) => new Response(JSON.stringify(body), { status });
     if (server.down) return answer({ error: "x" }, 503);
     if (init.method === "PATCH") { Object.assign(rows[globalThis.who].profile, JSON.parse(init.body).values); return answer({ ok: true }); }
+    if (server.rev) {
+      const at = new URL(path, "https://site.test"), rev = server.rev[globalThis.who]; if (rev && at.searchParams.get("rev") === rev) return answer({ igual: true });
+      const { profile, professional } = mine, extra = rev ? { rev } : {}; return answer(at.searchParams.get("campos") === "cuenta" ? { professional, profile, ...extra } : path.includes("professional") ? { professional, ...extra } : { profile, ...extra });
+    }
     if (path.endsWith("campos=cuenta")) return server.bothFail ? answer({ error: "x" }, 503) : answer(server.old ? { professional: mine.professional } : mine);
     if (path.endsWith("campos=barra")) return answer({ role: mine.profile.role, professional: mine.professional });
     return answer(path.includes("professional") ? { professional: mine.professional } : { profile: mine.profile });
@@ -78,3 +82,21 @@ test("a tab opened in the background asks when it is looked at", async () => {
   document.visibilityState = "hidden"; app.prefetchDashboardBootstrap(ANA); app.prefetchDashboardBootstrap(ANA); await new Promise((ok) => setTimeout(ok, 5)); assert.equal(asked.length, 0);
   document.visibilityState = "visible"; document.dispatchEvent(new Event("visibilitychange")); document.dispatchEvent(new Event("visibilitychange")); await new Promise((ok) => setTimeout(ok, 5)); assert.equal(asked.length, 1); assert.ok(app.getDashboardCache(app.dashboardBootstrapKey(ANA)));
 });
+test("with a mark from the server the rows are asked for again only when they changed, and never across accounts (docs/infra/ficha-propia-d1.md)", async () => {
+  const both = "GET /api/me/professional?campos=cuenta"; globalThis.who = BETO; server.rev = { beto: "r1", ana: "r1" };
+  const first = await pair(BETO); assert.deepEqual(asked, [both]); asked = []; const again = await pair(BETO); assert.deepEqual(asked, [`${both}&rev=r1`]); assert.deepEqual(again, first); assert.deepEqual(Object.keys(again[1].data), Object.keys(first[1].data));
+  // What a screen does with its answer does not reach the next one; and one row alone uses them too.
+  again[1].data.full_name = "otra"; asked = []; assert.deepEqual(await app.readMyProfile(BETO), first[1]); assert.deepEqual(await app.readMyProfessional(BETO), first[0]); assert.deepEqual(asked, ["GET /api/me/profile?rev=r1", "GET /api/me/professional?rev=r1"]);
+  // Changed on another device: the new ones, and from there on their mark.
+  rows.beto.profile.full_name = "Beto dos"; server.rev.beto = "r2"; assert.equal((await pair(BETO))[1].data.full_name, "Beto dos"); asked = []; await pair(BETO); assert.deepEqual(asked, [`${both}&rev=r2`]);
+  // Saved here: read again, also if the server still gave the old mark.
+  await app.saveMyProfile({ full_name: "Beto tres" }, BETO); asked = []; assert.equal((await pair(BETO))[1].data.full_name, "Beto tres"); assert.deepEqual(asked, [both]);
+  // Another account with the same mark, and a screen that does not say whose it is, do not use them.
+  globalThis.who = ANA; asked = []; assert.deepEqual((await pair(ANA)).map((r) => r.data?.id ?? null), [null, ANA]); assert.deepEqual(asked, [both]); asked = []; await app.readMyProfile(); assert.deepEqual(asked, ["GET /api/me/profile"]);
+  // One row alone does not make up the other one.
+  await app.readMyProfile(ANA); asked = []; assert.equal((await pair(ANA))[0].error, null); assert.deepEqual(asked, [both]);
+  // Without a connection they stay; signed out, or with the switch off, they go.
+  server.down = true; assert.ok((await pair(ANA))[0].error); server.down = false; asked = []; await pair(ANA); assert.deepEqual(asked, [`${both}&rev=r1`]);
+  globalThis.who = null; assert.ok((await pair(ANA))[1].error); globalThis.who = ANA; asked = []; await pair(ANA); assert.deepEqual(asked, [both]); app.forgetMyRows(); asked = []; await pair(ANA); assert.deepEqual(asked, [both], "signing out"); server.rev = {}; await pair(ANA); asked = []; await pair(ANA); assert.deepEqual(asked, [both]);
+});
+test("signing out forgets the rows in every place that clears the panel", () => { const auth = readFileSync("src/hooks/use-auth.ts", "utf8"); assert.equal(auth.split("clearDashboardCache();").length, auth.split("forgetMyRows();").length); });

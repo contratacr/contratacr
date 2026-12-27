@@ -1,4 +1,4 @@
-import { writeArea } from "@/lib/data-d1";
+import { refreshAreas, writeArea } from "@/lib/data-d1";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { documentCaseId } from "./documents";
 
@@ -34,5 +34,6 @@ export async function requestManualVerification(
   const { error: statusError } = await db.from("professionals").update({ verification_status: "under_appeal", verification_updated_at: now })
     .eq("id", professionalId).neq("verification_status", "verified");
   if (statusError) throw statusError;
+  await refreshAreas("propia");
   return ticketId;
 }

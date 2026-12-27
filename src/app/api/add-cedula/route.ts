@@ -1,3 +1,4 @@
+import { refreshAreas } from "@/lib/data-d1";
 import { identityReviewScope } from "@/lib/verification/review-scope";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { NextResponse } from "next/server";
@@ -80,6 +81,7 @@ export async function POST(req: Request) {
   if (saveError) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar. Intente nuevamente.", en: "It could not be saved. Try again." }) }, { status: 503 });
 
   const outcome = await runIdentityVerification(pro.id, { expectedCedula: cedula });
+  await refreshAreas("propia"); // whatever the outcome, the panel shows it now (docs/infra/ficha-propia-d1.md)
 
   const { data: updatedProfile } = await db
     .from("profiles")

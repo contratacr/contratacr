@@ -11,7 +11,7 @@ import { clearDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { clearConversationsCache } from "@/lib/direct-chat/conversations-cache";
 import { clearProBrowserStorage, sweepProBrowserStorage } from "@/lib/pro/browser-storage-cleanup";
 import { headerHasSessionCookie } from "@/lib/session/cookie";
-import { readMyAvatar } from "@/lib/session/my-account";
+import { forgetMyRows, readMyAvatar } from "@/lib/session/my-account";
 
 // Resolve once the image is decoded (or fails / times out — never hangs). Used to keep
 // the avatar skeleton up until the photo can paint INSTANTLY, so the navbar never shows
@@ -333,6 +333,7 @@ function useAuthState(
         lastAppliedRef.current = null;
         cacheUser(null);
         clearDashboardCache();
+        forgetMyRows();
         clearConversationsCache();
         return;
       }
@@ -341,6 +342,7 @@ function useAuthState(
       // pero se borra igual para no dejar datos ajenos en la pestaña.
       if (u && usuarioConocidoRef.current && u.id !== usuarioConocidoRef.current.id) {
         clearDashboardCache();
+        forgetMyRows();
         clearConversationsCache();
       }
       usuarioConocidoRef.current = u;
@@ -362,6 +364,7 @@ function useAuthState(
         setAvatarUrl(null);
         setAvatarReady(true);
         clearDashboardCache();
+        forgetMyRows();
         // La lista de conversaciones tampoco puede sobrevivir a la sesión.
         clearConversationsCache();
         // Pro drafts and pending-write journals end with the session too, also

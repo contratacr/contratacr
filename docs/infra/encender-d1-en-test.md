@@ -144,12 +144,13 @@ Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_REA
 | 35 | `PEOPLE_D1_SYNC` | `PEOPLE_D1_READ` y `scope`='all' | `personas` (`lista-mensajes-d1.md`, sección 5; necesita `chat`, `solicitudes` y `CHAT_UNREAD_D1`): solo con la 853 |
 | 36 | `SANCTIONS_D1_SYNC` | `SANCTIONS_D1_READ` y `scope`='all' | `sanciones` (`sanciones-d1.md`, sección 5): solo con la 856, y antes que `REQUESTS_D1_WRITE` |
 | 37 | `HELD_FILES_D1_SYNC` | `HELD_FILES_D1_READ` y `scope`='all' | `retenidos` (`archivos-retenidos-d1.md`, sección 6): solo con la 915 |
+| 38 | `OWN_ROWS_D1_SYNC` | `OWN_ROWS_D1_READ` y `scope`='all' | `propia` (`ficha-propia-d1.md`, sección 5): solo con la 918 y después de la 32 |
 
-- Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30, la 32 y la 37 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
+- Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30, la 32, la 37 y la 38 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
 - Antes de la 14, limpiar la auditoría de más de 90 días: la primera copia la descarga entera.
 - Para cargar menos la base, no encender dos copias el mismo rato.
 
-**Comparar** las filas 3 a 37. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
+**Comparar** las filas 3 a 38. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
 
 ```
 npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "select area,k,v from copy_state where k='complete' or k like 'compared_%'"

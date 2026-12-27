@@ -118,6 +118,7 @@ export const TABLES:Record<string,Columns>={
  sanctioned_accounts:columns('id:id until:id banned:bool'),
  held_content:columns('kind:text id:id'),
  held_files:columns('id:text'),
+ own_row_stamps:columns('id:id rev:text'),
  // Private: direct messages. Who may read them is decided by the route (lib/direct-chat/copia.ts). voice_key and the paths in
  // attachment_urls only name a file; no file is copied.
  direct_conversations:columns(`id:id client_id:id professional_id:id professional_profile_id:id booking_id:id project_id:id proposal_id:id subject:text status:text last_message:text last_message_at:id
