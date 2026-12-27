@@ -58,26 +58,26 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar. **Plan, código para traer y revisar, y ensayo local hechos, sin conectar:** `cuentas-d1.md` | L | seguir aceptando la sesión de Supabase durante el ensayo |
 | 10 | **La noche del cambio:** mantenimiento, última copia, comparar conteos y sumas por tabla, encender, probar, abrir | S | ver abajo |
 
-### Cómo va cada paso (26 de diciembre de 2026)
+### Cómo va cada paso (27 de diciembre de 2026)
 
-Producción no se revisó para esta tabla. "En test" es lo confirmado al escribir esta página; lo demás dice "sin confirmar".
+Producción no se revisó para esta tabla. "En test" es lo confirmado al escribir esta página; lo demás dice "sin confirmar". "Comparando" quiere decir que Supabase sigue decidiendo y D1 solo se revisa.
 
 | # | Hecho | En test | Falta | Peso de lo que falta |
 |---|---|---|---|---|
 | 0 | restaurar el respaldo, ensayado en local (sección 9) | — | hacerlo con el de verdad, y con los archivos | S |
 | 1 | código | sin confirmar | encender y medir | S |
-| 2 | copias para leer; reseñas con cuenta y votos (`votos-d1.md`, sección 6), el menú de un negocio (`menu-primero-d1.md`) y sus ofertas, eventos, descripción, respuestas a reseñas y a preguntas, horario y servicios (`lo-del-dueno-primero-d1.md`), primero en D1 | reseñas primero en D1, apagado: faltan la 905, la 0044 y la 0045. Menú, apagado: faltan la 909, la 0047 y la 0051. Ofertas, eventos y descripción, apagados: 910 a 912 y 0048 a 0050. Respuestas a reseñas, horario y servicios, apagados: 913 y 914, 0052 y 0053. Respuestas a preguntas, apagadas: 916, 917 y 0055 | encender. Reclamos, reservas, reseñas sin cuenta y contacto del negocio llevan datos de contacto: primero hay que decidir dónde viven | L |
+| 2 | copias para leer; reseñas con cuenta y votos (`votos-d1.md`, sección 6), el menú de un negocio (`menu-primero-d1.md`) y sus ofertas, eventos, descripción, respuestas a reseñas y a preguntas, horario y servicios (`lo-del-dueno-primero-d1.md`), primero en D1 | reseñas primero en D1, apagado: faltan la 905, la 0044 y la 0045. Menú, apagado: faltan la 909, la 0047 y la 0051. Ofertas, eventos y descripción, apagados: 910 a 912 y 0048 a 0050. Respuestas a reseñas, horario y servicios, apagados: 913 y 914, 0052 y 0053. Respuestas a preguntas, apagadas: 916, 917 y 0055. `comparador`, comparando | encender. Reclamos, reservas, reseñas sin cuenta y contacto del negocio llevan datos de contacto: primero hay que decidir dónde viven | L |
 | 3 | código | sin confirmar | encender | S |
 | 4 | código | — | — | — |
-| 5 | copias; eventos en grupo | sin confirmar | encender; la cola de correo, la noche del cambio | M |
-| 6 | código | sin confirmar | avisos que solo escribe SQL | S |
-| 7 | copias de todas las áreas; primero en D1: favoritos, propuestas, postulaciones, cerrar y corregir | encendido: favoritos, propuestas, postulaciones, cerrar y corregir (900 a 904 aplicadas), sanciones, alcance, y los avisos de postulaciones y del equipo dados por el sitio | publicar, junto con las cuentas; mensajes completos; cotizaciones y soporte | L |
+| 5 | copias; eventos y visitas en grupo | las visitas en grupo (`visit_state` en `on`, `visitas-en-grupo.md`); lo demás, sin confirmar | encender; la cola de correo, la noche del cambio | M |
+| 6 | código | la cola de avisos al teléfono (`push`), comparando; lo demás, sin confirmar | pasar `push` a encendido; avisos que solo escribe SQL | S |
+| 7 | copias de todas las áreas; primero en D1: favoritos, propuestas, postulaciones, cerrar y corregir | encendido: favoritos, propuestas, postulaciones, cerrar y corregir (900 a 904 aplicadas), sanciones, alcance, los avisos de postulaciones y del equipo dados por el sitio, y los archivos retenidos (`retenidos` en `all`). Cotizaciones y soporte (`estados`), comparando: 7 cotizaciones y 4 casos con acciones reales, 11 iguales y 0 distintas | pasar `estados` a encendido; mensajes completos; publicar, junto con las cuentas (revisado otra vez: `publicaciones-primero-d1.md`, sección 10) | L |
 | 8 | inventario y plan | — | todo. Son 4 a 5 consultas por lectura y 6 a 7 por escritura | L (B: M) |
-| 8b | la puerta, completa; la verificación local y las últimas rutas (`sesion-en-d1.md`, sección 8; 0063 en D1), en código y apagadas | sin confirmar | encender | S |
-| 9 | plan y ensayo local | — | conectar y probar cada forma de entrar. **Es lo que más pesa** en lo que se repite: sesión. La ficha y el perfil propios no se copian (llevan datos de contacto y no bajaría nada: de 3 pedidos a 3); en su lugar, no se vuelven a pedir si no cambiaron: de 3 a 0 al volver a la pestaña, listo y apagado, 918 y 0061 (`ficha-propia-d1.md`) | L |
+| 8b | la puerta, completa; la verificación local y las últimas rutas (`sesion-en-d1.md`, sección 8; 0063 en D1), en código | `sesiones` en `all`; la verificación local, sin confirmar | encender lo que falte | S |
+| 9 | plan y ensayo local | la ficha y el perfil propios (`propia`), en `all` | conectar y probar cada forma de entrar. **Es lo que más pesa** en lo que se repite: sesión. La ficha y el perfil propios no se copian (llevan datos de contacto y no bajaría nada: de 3 pedidos a 3); en su lugar, no se vuelven a pedir si no cambiaron: de 3 a 0 al volver a la pestaña, 918 y 0061 (`ficha-propia-d1.md`) | L |
 | 10 | ensayo local, ida y regreso (sección 9) | — | que D1 mande siempre, y la noche del cambio | M y S |
 
-**Cuánto baja la carga:** con las copias encendidas, una visita sin sesión pide casi 0 y una de diez minutos con sesión pasa de unas 35 consultas a unas 4. El piso son las tareas programadas, 1 816 al día. Guardar primero en D1 baja propuestas, cierres y correcciones; en reseñas y en cerrar un empleo **no baja**, solo evita perderlas si Supabase falla. Son cuentas en el código, no tráfico medido: `lo-que-queda-en-supabase.md`.
+**Cuánto baja la carga:** con las copias encendidas, una visita sin sesión pide casi 0 y una de diez minutos con sesión pasa de unas 35 consultas a unas 4. El piso son las tareas programadas: en un día sin nadie, 1 170 con `more` y `quiet`, ya encendidos en test, y 967 con `hour`, construido y apagado (`tareas-con-una-pregunta.md`, sección 11). Guardar primero en D1 baja propuestas, cierres y correcciones; en reseñas y en cerrar un empleo **no baja**, solo evita perderlas si Supabase falla. Son cuentas en el código, no tráfico medido: `lo-que-queda-en-supabase.md`.
 
 **Regreso la misma noche:** Supabase queda intacto y sin escrituras nuevas. Mientras el sitio esté en mantenimiento, volver es cambiar las variables y desplegar. Después de abrir, lo escrito en Cloudflare no está en Supabase: por eso la escritura doble (de Cloudflare hacia Supabase) sigue 14 días, y solo al terminar se borra el proyecto.
 

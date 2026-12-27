@@ -12,7 +12,7 @@ Contado en el código, con todo lo de test encendido. Es lo único que crece con
 | **Visita o contacto con un profesional** | cada vez | 1 lectura (de quién es la ficha); con sesión, además el rol |
 | Conversación abierta | por persona, cada hora | 15; espera a la mudanza de Mensajes |
 | Comparador con precios o no | para todos | hasta 288 al día |
-| Tareas programadas | siempre | 1 816 al día; es el piso mientras Supabase guarde algo |
+| Tareas programadas | siempre | 1 170 al día con `quiet` (967 con `hour`); es el piso mientras Supabase guarde algo |
 
 No depende de las cuentas ni lleva datos de contacto. Las páginas, el buscador, las fotos y los mapas del sitio ya contestan desde D1 o la caché.
 

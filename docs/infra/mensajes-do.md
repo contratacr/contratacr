@@ -425,7 +425,7 @@ No es de Mensajes. Según `salida-de-supabase.md` y `lo-que-queda-en-supabase.md
 
 1. **Primero, encender lo construido.** Es lo que más baja: una visita de diez minutos con sesión pasa de unas 35 consultas a unas 4.
 2. **La pieza siguiente por construir: cuentas (paso 9), empezando por la ficha y el perfil propios.** Son 3 consultas por pestaña y por cada vez que se abre Mi panel, casi todo lo que le queda a esa visita. Los datos de contacto no van a D1, así que no se copian: no se vuelven a pedir si no cambiaron (`ficha-propia-d1.md`, apagado). Abre además el paso a publicar solicitudes, empleos y promociones.
-3. **Las tareas programadas** son 1 816 al día fijas y hoy no se pueden quitar: son el piso mientras algo nazca en Supabase. Las cuentas pesan más solo si esas 3 consultas se hacen más de unas 600 veces al día; el tráfico real no se ha medido.
+3. **Las tareas programadas** son 1 170 al día con `quiet` y 967 con `hour` (`tareas-con-una-pregunta.md`): son el piso mientras algo nazca en Supabase. Las cuentas pesan más solo si esas 3 consultas se hacen más de unas 600 veces al día; el tráfico real no se ha medido.
 
 En Mensajes, lo que queda es guardar, y eso se va cuando mande el objeto, después de cuentas y avisos.
 
