@@ -575,7 +575,7 @@
     "back": "Volver a servicios",
     "optionsCount": "{count, plural, one {# opción} other {# opciones}}",
     "sheetTitle": "Elija el servicio",
-    "searchExamples": "Por ejemplo: plomero, psicólogo, niñera, electricista."
+    "searchExamples": "Por ejemplo: fontanero, psicólogo, niñera, electricista."
   },
   "gallery": {
     "workAlt": "Caso de éxito {n}",
@@ -1368,7 +1368,7 @@
           "title": "Buscar a alguien y pedirle precio",
           "short": "Compare perfiles y pida una cotización",
           "body": "Sirve para profesionales, talleres, tiendas y otros negocios.",
-          "words": "buscar encontrar contratar profesional negocio cotizacion cotizar precio cuanto cuesta electricista plomero comparar",
+          "words": "buscar encontrar contratar profesional negocio cotizacion cotizar precio cuanto cuesta electricista plomero fontanero comparar",
           "steps": [
             "Toque el buscador. Escriba qué necesita y, debajo, en qué lugar.",
             "Toque un resultado para ver sus fotos, precios y reseñas.",
@@ -1677,7 +1677,7 @@
     "addProfession": "Agregar categoría",
     "alreadyAdded": "Ya agregó esa categoría.",
     "principal": "Principal",
-    "searchProfession": "Busque otra categoría… ejemplo: plomería, fotografía",
+    "searchProfession": "Busque otra categoría… ejemplo: fontanería, fotografía",
     "add": "Agregar",
     "cancel": "Cancelar",
     "step2Title": "Sus servicios y precios",
@@ -1783,7 +1783,7 @@
     "principal": "Principal",
     "addAnotherProfession": "Agregar otro servicio",
     "cancel": "Cancelar",
-    "searchProfession": "Busque otro servicio… ejemplo: plomería, fotografía",
+    "searchProfession": "Busque otro servicio… ejemplo: fontanería, fotografía",
     "certNamePlaceholder": "Ej.: Técnico en Refrigeración",
     "certRemove": "Quitar",
     "certInstitution": "Institución",
@@ -2304,7 +2304,7 @@
     "goToPanel": "Ir a mi panel",
     "title": "Cuéntenos qué necesita",
     "category": "¿Qué servicio necesita?",
-    "categoryPlaceholder": "Ej.: plomería, electricista, pintura…",
+    "categoryPlaceholder": "Ej.: fontanería, electricista, pintura…",
     "projectTitle": "¿Qué necesita?",
     "titlePlaceholder": "Ej.: Pintura de sala y comedor",
     "description": "¿Qué necesita que haga el profesional?",
@@ -2369,7 +2369,7 @@
     "guiadoPrivado": "Le responden con precio y cuándo pueden empezar. Su teléfono queda privado hasta que usted elija a uno.",
     "guiadoVerSolicitud": "Ver mi solicitud",
     "servicioBuscar": "Busque el servicio",
-    "servicioEjemplo": "Por ejemplo, electricista, plomero o limpieza.",
+    "servicioEjemplo": "Por ejemplo, electricista, fontanero o limpieza.",
     "masPedidos": "Más pedidos",
     "siguiente": "Siguiente",
     "atras": "Atrás",
@@ -2461,7 +2461,7 @@
     "cuidado_discapacidad": "Cuidado de personas con discapacidad",
     "cuido_mascotas": "Cuido y paseo de mascotas",
     "chef": "Chef privado y cocina",
-    "plomeria": "Plomería",
+    "plomeria": "Fontanería",
     "electricidad": "Electricidad",
     "construccion": "Construcción",
     "pintura": "Pintura",
@@ -2741,7 +2741,7 @@
     "faq2Q": "¿Cómo verifico mi identidad?",
     "faq2A": "En Mi perfil, abra Verificación de identidad y escriba su identificación. Comparamos el número y el nombre con la consulta pública de Hacienda; si no aparecen, puede pedir una revisión manual. El sello confirma esos datos, no la calidad del servicio.",
     "faq3Q": "¿Cómo busco lo que necesito?",
-    "faq3A": "Escriba en el buscador lo que necesita, por ejemplo plomería, restaurantes o farmacias, y elija la ubicación. También puede entrar por Categorías. Use los filtros y el mapa para ver los mejor calificados o los más cercanos, y abra cada resultado para ver sus fotos, sus reseñas y cómo contactarlo.",
+    "faq3A": "Escriba en el buscador lo que necesita, por ejemplo fontanería, restaurantes o farmacias, y elija la ubicación. También puede entrar por Categorías. Use los filtros y el mapa para ver los mejor calificados o los más cercanos, y abra cada resultado para ver sus fotos, sus reseñas y cómo contactarlo.",
     "faq4Q": "¿Cómo contacto y coordino?",
     "faq4A": "Abra el resultado que le interesa y use el contacto que tenga disponible: WhatsApp, llamada, mensaje o cotización. Si publicó una solicitud, compare las propuestas y elija una para seguir la conversación. El precio, la fecha y el pago se acuerdan directamente.",
     "faq5Q": "¿Cómo dejo una reseña?",
@@ -2925,7 +2925,7 @@
       "placeholderEnfocado": "Busque un servicio o negocio",
       "ejemplosBusqueda": [
         "electricidad",
-        "plomería",
+        "fontanería",
         "limpieza del hogar",
         "mecánica automotriz",
         "pintura",
@@ -2953,7 +2953,7 @@
         },
         "plomeria": {
           "titulo": "¿Una fuga en casa?",
-          "boton": "Plomería"
+          "boton": "Fontanería"
         },
         "carpinteria": {
           "titulo": "Su proyecto, en buenas manos",
@@ -2963,7 +2963,7 @@
     },
     "inicio": {
       "lugaresTitulo": "Categorías populares",
-      "lugaresSub": "Restaurantes, farmacias, plomería, mecánica y más, con horarios y datos de contacto.",
+      "lugaresSub": "Restaurantes, farmacias, fontanería, mecánica y más, con horarios y datos de contacto.",
       "verTodos": "Ver todas las categorías",
       "verCategorias": "Ver todas las categorías",
       "guiasDePrecios": "Guías de precios",
@@ -4419,7 +4419,7 @@
     "queEnLugar": "{que} en {lugar}",
     "queBuscaEn": "¿Qué busca en {lugar}? Por ejemplo: un servicio, un restaurante o una tienda.",
     "resumenPendiente": "Su resumen sigue arriba: confírmelo cuando quiera o dígame qué cambiar.",
-    "queBusca": "¿Qué necesita y en qué zona? Por ejemplo: \"un plomero en Heredia\" o \"una ferretería en Cartago\".",
+    "queBusca": "¿Qué necesita y en qué zona? Por ejemplo: \"un fontanero en Heredia\" o \"una ferretería en Cartago\".",
     "vacio": "Indíqueme qué necesita y le ayudo.",
     "noDisponible": "El asistente no está disponible en este momento. Intente de nuevo más tarde.",
     "noEntendi": "No le entendí bien. ¿Me lo puede decir de otra forma?",

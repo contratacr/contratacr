@@ -245,7 +245,7 @@ test('every fixed answer has its line, and does not leave for three questions th
  // Those with their own detector: none of the questions above sets them off.
  for(const f of new Set(Object.values(NO_LE_TOCA).flat()))assert.ok(!CON_DETECTOR.includes(temaFijo(f))||/clave|password|c[oó]digo/i.test(f),`${temaFijo(f)}: ${f}`);
  // The answer is recognised by its text, whoever gave it.
- assert.ok(clavesDe(respuestaFija('tramite','es')).includes('fija:tramite'));assert.deepEqual(clavesDe({kind:'answer',text:'Plomería en Heredia:'}),[]);
+ assert.ok(clavesDe(respuestaFija('tramite','es')).includes('fija:tramite'));assert.deepEqual(clavesDe({kind:'answer',text:'Fontanería en Heredia:'}),[]);
 });
 test('the model choosing one that does not belong is corrected',()=>{
  const M={tool:'buscar_opciones',input:{que:'Reparación de electrodomésticos',lugar:'Barva'},items:[{title:'Uno Dos',href:'/profesionales/uno',subtitle:'4.8 ★ (8)'}],vistos:[],foco:null};

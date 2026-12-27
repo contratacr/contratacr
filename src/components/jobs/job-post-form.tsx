@@ -74,7 +74,7 @@ const JOB_POST_COPY = {
     position: "Puesto",
     service: "Servicio del empleo",
     avisaremos: (n: number, servicio: string) => `Se le avisará a ${n} ${n === 1 ? "profesional" : "profesionales"} de ${servicio}.`,
-    selectService: "Ej.: plomería",
+    selectService: "Ej.: fontanería",
     searchService: "Buscar servicio",
     noService: "Ningún servicio coincide",
     serviceError: "Elija el servicio al que pertenece la vacante.",

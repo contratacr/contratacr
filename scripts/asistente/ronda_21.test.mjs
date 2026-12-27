@@ -25,7 +25,7 @@ test('said another way it is the same question, and a need with the same words i
 });
 test('«necesito un plomero en Escazú» is a list, not one more question',async()=>{
  const {certezaDe}=await lib('lib/asistente/objetivo.ts');for(const t of ['necesito un plomero','necesito un jardinero','ocupo un pintor'])assert.equal(certezaDe(t),'segura',t);
- const [r]=await charlaLocal(ruta,['necesito un plomero en Escazú']);assert.match(r,/Plomería en Escazú/);assert.doesNotMatch(r,/¿Busca/);
+ const [r]=await charlaLocal(ruta,['necesito un plomero en Escazú']);assert.match(r,/Fontanería en Escazú/);assert.doesNotMatch(r,/¿Busca/);
 });
 test('what they do is never the place where they work',async()=>{
  const {trabajoDicho}=await lib('lib/asistente/flujos/documentos/historia.ts');

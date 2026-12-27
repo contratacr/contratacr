@@ -86,7 +86,7 @@ test('what the reserve showed: the shock, the river, the stroke and the pillow',
  ['es',['mi perro esta vomitando desde que fuimos al rio'],/./,/Vea si respira/],
 ]));
 test('what the reserve showed: landmarks, details and the message itself',()=>van([
- ['es',['ocupo quien arregle la pila que bota agua','en nicoya centro por la escuela'],/^Plomería en Nicoya/],
+ ['es',['ocupo quien arregle la pila que bota agua','en nicoya centro por la escuela'],/^Fontanería en Nicoya/],
  ['es',['jardinero en guapiles','tiene mucha piedra y un guindo'],/^Anotado: "tiene mucha/,/También quiero saber/],
  ['en',['housekeeper in uvita','what should i say to them'],/You can copy this message/],
  ['es',['kiero aprender surf','en nosara','no se nadar muy bien'],/Quiero aprender surf, en Nosara/],

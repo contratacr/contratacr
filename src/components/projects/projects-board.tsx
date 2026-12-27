@@ -648,8 +648,9 @@ export function ProjectsBoard({
         ...dateGroup({ show: conFiltroDeFecha(catalogueSize), facets, title: copy.fecha, value: publicado, onChange: setPublicado, labels: [copy.cualquierFecha, copy.hoy, copy.semana, copy.mes] }),
       ]
     : [];
-  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (lugar.trim() ? 1 : 0) + (publicado !== "all" ? 1 : 0);
-  const quitarFiltros = filtrosActivos > 0 ? () => { setCategoria("all"); setLugar(""); setPublicado("all"); } : undefined;
+  // The place written in the search is not a filter, and clearing keeps it (owner 2026-12-27; same rule as the professionals and the businesses).
+  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (publicado !== "all" ? 1 : 0);
+  const quitarFiltros = filtrosActivos > 0 ? () => { setCategoria("all"); setPublicado("all"); } : undefined;
   // Computadora: los mismos grupos en la columna izquierda de las búsquedas, sin botón (dueño, 22-dic-2026).
   const columna = !detalle && grupos.length > 0;
   const hoja = grupos.length > 0 ? (
@@ -666,7 +667,7 @@ export function ProjectsBoard({
       conSeparador
       activos={filtrosEnHoja ? filtrosActivos : [servicioElegido !== "all", zonaElegida !== "all", publicado !== "all"].filter(Boolean).length}
       onClear={() => {
-        if (filtrosEnHoja) { setCategoria("all"); setLugar(""); setPublicado("all"); return; }
+        if (filtrosEnHoja) { setCategoria("all"); setPublicado("all"); return; }
         if (servicioElegido !== "all") setQuery("");
         if (zonaElegida !== "all") setLugar("");
         setPublicado("all");

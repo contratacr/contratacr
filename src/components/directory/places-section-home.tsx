@@ -1,3 +1,4 @@
+import {filtersOn,narrowedBy,searchedKeys} from '@/lib/directory/filters-on';
 import {Fragment,type ReactNode} from 'react';
 import {DirectoryQuickNav} from '@/components/landing/directory-nav';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
@@ -82,8 +83,6 @@ const COPY:Record<PlaceSection,Copy>={
  transporte:{title:['Transporte y terminales en Costa Rica','Transport and terminals in Costa Rica']},
 };
 const fmt=fmtCount;
-// bbox («Buscar en esta zona») is where the person looks, not a filter of the panel: it does not count on «Filtros».
-const NOT_FILTERS=['q','sort','cursor','page','lat','lng','bbox'];
 
 export async function PlacesSectionHome({section,locale,data,basePath,banner}:{section:PlaceSection;locale:string;/** The page's reads, already under way (section-page-data.ts). */data:SectionPageData;basePath:string;banner?:ReactNode}){
  const page=await data.page;
@@ -94,7 +93,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const c=opticasOnly?{title:['Ópticas en Costa Rica','Opticians in Costa Rica'] as [string,string]}:COPY[section];
  const values=page.values,def=placeSection(section),kinds=(def?.kinds??[]).filter(k=>!opticasOnly||HEALTH_PUBLIC_KINDS.includes(k.value)),priceMode=placePriceMode(section);
  const link=(patch:Record<string,string|undefined>)=>hrefWith(basePath,{...values,cursor:undefined,...patch});
- const activeFilters=Object.entries(values).filter(([k,v])=>!!v&&!NOT_FILTERS.includes(k)).length;
+ const activeFilters=filtersOn(section,values),narrowed=narrowedBy(values);
  // Owner 2026-12-22 («los filtros tienen que ir en base a los resultados»): an option is offered only when some result of this
  // page has it (counts of dir_facets, each without its own filter), or while it is on. No counts (failed read) = as before.
  const found=page.ok?page.facets?.facets??null:null;
@@ -228,7 +227,8 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  // A page filtered to one row of the category tree (Panaderías, Pizza, Playas...) carries its name everywhere.
  const sub=activeSubcategory(section,values),view=placeViewLabel(section,values),subTitle=view?(en?view.en:view.es):null;
  const place=values.canton??values.province,title=subTitle?`${subTitle} ${t('en','in')} ${place??'Costa Rica'}`:c.title[i];
- const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})}),label:t('Limpiar filtros','Clear filters')}:undefined;
+ const clearLabel=t('Limpiar filtros','Clear filters'),clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...Object.fromEntries(searchedKeys(section,values).map(k=>[k,values[k]]))}),label:clearLabel}:undefined;
+ const clearAll=hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})});
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
  const listed=items.flatMap(it=>it.kind==='place'?[it]:[]);
@@ -331,8 +331,8 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
           <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
           <p className="mt-1 text-sm text-[#526277]">{t('Pruebe con menos filtros u otra zona.','Try fewer filters or another area.')}</p>
           {area&&<EnlaceDeFiltro href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</EnlaceDeFiltro>}
-          {on('openNow')&&activeFilters>1&&<EnlaceDeFiltro href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</EnlaceDeFiltro>}
-          {activeFilters>0&&<EnlaceDeFiltro href={clear!.href} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</EnlaceDeFiltro>}
+          {on('openNow')&&narrowed>1&&<EnlaceDeFiltro href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</EnlaceDeFiltro>}
+          {narrowed>0&&<EnlaceDeFiltro href={clearAll} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</EnlaceDeFiltro>}
          </div>
          {/* Below the message, in its own band like in the list (owner 2026-12-09). */}
          <div className="-mx-4 border-t border-[#eef2f6] lg:mx-0 lg:mt-3 lg:border-t-0"><AddListingCard kind="business" locale={locale}/></div></>

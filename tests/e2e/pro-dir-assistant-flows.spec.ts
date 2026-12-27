@@ -190,7 +190,7 @@ const lista=(page:Page,n:number)=>expect(page.locator('[data-asistente-confirm][
 for(const en of [false,true])test(`price, a new service, hours, areas and a support case [${en?'en':'es'}]`,async({page,baseURL},info)=>{
  soloConFlujos();
  test.setTimeout(300000);const t=(es:string,ingles:string)=>en?ingles:es,p=info.project.name+(en?'-en':'-es');
- await db.from('professionals').update({professions:['plomeria'],category_id:'plomeria',services:[{id:'svc_1',category:'plomeria',name:'Plomería',active:true,priceType:'a_convenir',years:4,months:0,startedAt:'2022-12'}],
+ await db.from('professionals').update({professions:['plomeria'],category_id:'plomeria',services:[{id:'svc_1',category:'plomeria',name:'Fontanería',active:true,priceType:'a_convenir',years:4,months:0,startedAt:'2022-12'}],
   workplaces:[{id:'w1',name:'Alajuela, Alajuela',address:'',level:'canton',provinciaId:'al',cantonId:'al-al',homeService:true,receivesClients:false}],provincia_id:'al',canton_id:'al-al',coverage_country:false}).eq('id',pro.professionalId!).throwOnError();
  await db.from('pro_appointment_schedules').delete().eq('owner_id',pro.id).throwOnError();
  const fila=async()=>(await db.from('professionals').select('professions, services, search_cantones, coverage_provincias, workplaces').eq('id',pro.professionalId!).single().throwOnError()).data!;
@@ -261,7 +261,7 @@ test('a need, its details, and «Publicar una solicitud» opens the form empty',
  soloGuia();test.setTimeout(240000);const p=info.project.name;await signIn(page,baseURL!,client);await abrir(page,'/asistente');
  // Only the last message keeps its buttons: under the list it is «Publicar solicitud», and under the detail «Publicar una solicitud», once.
  const publicar=panel(page).getByRole('button',{name:'Publicar solicitud',exact:true}),conDetalle=panel(page).getByRole('button',{name:'Publicar una solicitud',exact:true});
- await di(page,'necesito que alguien me arregle una fuga de agua en la cocina en Atenas');await expect(panel(page)).toContainText(/plomería/i,{timeout:60000});await expect(publicar.last()).toBeVisible({timeout:60000});
+ await di(page,'necesito que alguien me arregle una fuga de agua en la cocina en Atenas');await expect(panel(page)).toContainText(/fontanería/i,{timeout:60000});await expect(publicar.last()).toBeVisible({timeout:60000});
  await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(conDetalle).toHaveCount(1,{timeout:60000});await expect(publicar).toHaveCount(0);await expect(panel(page).getByRole('button',{name:'¿Cómo lo contacto?',exact:true})).toHaveCount(1);await expect(panel(page)).toContainText('debajo del fregadero');await expect(panel(page)).not.toContainText('en todo Costa Rica');await captura(page,'hilo-lista',p);
  await conDetalle.click();await publicar.last().click({timeout:60000});
  await expect(page).toHaveURL(/\/publicar-solicitud$/,{timeout:60000});await expect(page.locator('body')).not.toContainText('debajo del fregadero');
@@ -329,7 +329,7 @@ for(const en of [false,true])test(`prepared conversations: the examples of each 
  await captura(page,`guiada-inicio-${en?'en':'es'}`,info.project.name);
  // A tap before the page is ready does nothing: again until it is sent.
  await expect(async()=>{const b=ejemplo(en?'Find a professional':'Encontrar un profesional');if(await b.isVisible())await b.click({timeout:2000});await expect(b).toHaveCount(0,{timeout:2000});}).toPass({timeout:60000});
- await dice(en?/What do you need\?/:/¿Qué necesita\?/);await chip(page,en?'Plumbing':'Plomería');
+ await dice(en?/What do you need\?/:/¿Qué necesita\?/);await chip(page,en?'Plumbing':'Fontanería');
  await dice(en?/Where\?/:/¿En qué lugar\?/);await expect(page.locator('[data-asistente-chips]').last()).toContainText(en?'Use my location':'Usar mi ubicación');await captura(page,`guiada-zona-${en?'en':'es'}`,info.project.name);await chip(page,'Alajuela');
  await dice(new RegExp(NEGOCIO));await captura(page,`guiada-resultado-${en?'en':'es'}`,info.project.name);
  // Opening the result and coming back: the conversation is still there.
@@ -345,7 +345,7 @@ test('prepared conversations: the same examples on every page, and a profile ans
  await page.evaluate(()=>sessionStorage.clear());
  await abrir(page,`/profesionales/${slug}`);await expect(ejemplos().getByRole('button')).toHaveText(['Encontrar un profesional','Dónde comer','Publicar una solicitud','Buscar empleo']);
  const pregunta=()=>di(page,'¿Qué servicios ofrece?');
- await pregunta();await expect(panel(page)).toContainText(`${NEGOCIO} ofrece: Plomería`,{timeout:60000});
+ await pregunta();await expect(panel(page)).toContainText(`${NEGOCIO} ofrece: Fontanería`,{timeout:60000});
  await captura(page,'guiada-perfil',info.project.name);
  // The search of a service has the same shape of address: no profile is assumed there.
  await abrir(page,'/profesionales/plomeria');await pregunta();await expect(panel(page)).toContainText('¿De cuál negocio o profesional?',{timeout:60000});

@@ -80,7 +80,7 @@ function buildMetadata(locale: string): Metadata {
     : "ContrataCR: Profesionales y negocios en Costa Rica";
   const description = isEn
     ? "Find electricians, plumbers, tutors, restaurants, auto shops and more professionals and businesses in your canton."
-    : "Encuentre electricistas, plomeros, tutores, restaurantes, talleres y más profesionales y negocios en su cantón.";
+    : "Encuentre electricistas, fontaneros, tutores, restaurantes, talleres y más profesionales y negocios en su cantón.";
   const socialDescription = isEn
     ? "Search by service and location and contact directly on WhatsApp."
     : "Busque por servicio y ubicación y contacte directamente por WhatsApp.";

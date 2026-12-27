@@ -37,12 +37,12 @@ const abierto:Campo={clave:'abierto',tipo:'opcion',etiqueta:{es:'Horario',en:'Ho
 /** The need as a category name when there is one; else the words of the person. */
 const necesidad=(t:string,ctx:ToolContext)=>objetivoDe(t,ctx.locale)?.etiqueta[ctx.locale]??(nucleo(t)||t.trim());
 const que=(pregunta:Texto2,sugerencias:Texto2[]):Campo=>({clave:'que',tipo:'texto',max:120,etiqueta:{es:'Qué busca',en:'What you need'},pregunta,sugerencias,leer:(t,ctx)=>necesidad(t,ctx),
- extraer:(t,ctx)=>{const o=objetivoDe(t,ctx.locale);return o?o.etiqueta[ctx.locale]:null;},validar:v=>/\p{L}{2}/u.test(String(v))?null:{es:'Escriba qué necesita, por ejemplo "plomero".',en:'Write what you need, for example "plumber".'}});
+ extraer:(t,ctx)=>{const o=objetivoDe(t,ctx.locale);return o?o.etiqueta[ctx.locale]:null;},validar:v=>/\p{L}{2}/u.test(String(v))?null:{es:'Escriba qué necesita, por ejemplo "fontanero".',en:'Write what you need, for example "plumber".'}});
 const resultadoDeOpciones=(d:Datos,ctx:ToolContext)=>buscar(()=>import('@/lib/asistente/tools/buscar/buscar_opciones'),{que:String(d.que),lugar:lugarDe(d),abierto_ahora:d.abierto==='si'?'sí':''},`${String(d.que)}${en_(d,ctx)}`,ctx);
 
 export const encontrar=guiado({id:'encontrar',description:'Encontrar un profesional o un negocio paso a paso.',
  empieza:/^(ayudeme a |quiero |help me )?(encontrar|find) (un profesional|un negocio|una ferreteria|una farmacia|un supermercado|un taller|una veterinaria|un gimnasio|un salon de belleza|un hotel|a professional|a pro|a business|a hardware store|a pharmacy|a supermarket|a repair shop|a vet|a gym|a beauty salon|a hotel)$/,
- campos:[que({es:'¿Qué necesita?',en:'What do you need?'},[{es:'Plomería',en:'Plumbing'},{es:'Electricidad',en:'Electrical'},{es:'Limpieza',en:'Cleaning'},{es:'Pintura',en:'Painting'}]),
+ campos:[que({es:'¿Qué necesita?',en:'What do you need?'},[{es:'Fontanería',en:'Plumbing'},{es:'Electricidad',en:'Electrical'},{es:'Limpieza',en:'Cleaning'},{es:'Pintura',en:'Painting'}]),
   zona({es:'¿En qué lugar? Toque una provincia o escriba el cantón.',en:'Where? Tap a province or write the canton.'}),abierto],
  resultado:resultadoDeOpciones});
 

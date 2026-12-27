@@ -18,18 +18,18 @@ test('what is about the site, the account or people names no category',()=>{
   assert.equal(nombraEso(que,t,[],l),false,`${que}: ${t}`);
 });
 test('an indirect request keeps its list',()=>{
- for(const [que,t,l='es'] of [['Plomería','me sale el agua café'],['Electricidad','se me fue la luz en media casa'],['Veterinarias','mi perro no come'],['Cerrajería','se me quedaron las llaves adentro del carro'],['Jardinería','el patio esta echo un charral'],['Tutorías académicas','mi hija no entiende mate'],['Cuidado de adultos mayores','mi abuelo ya no puede bañarse solo'],['Abogados y servicios legales','el inquilino no se quiere ir'],['Fisioterapia','my back is killing me','en'],['Redes e internet',"the wifi doesn't reach the guest house",'en'],['Fumigación',"we found a scorpion in the baby's room",'en'],['Desarrollo de apps móviles','i need someone to make me a password manager app','en']])
+ for(const [que,t,l='es'] of [['Fontanería','me sale el agua café'],['Electricidad','se me fue la luz en media casa'],['Veterinarias','mi perro no come'],['Cerrajería','se me quedaron las llaves adentro del carro'],['Jardinería','el patio esta echo un charral'],['Tutorías académicas','mi hija no entiende mate'],['Cuidado de adultos mayores','mi abuelo ya no puede bañarse solo'],['Abogados y servicios legales','el inquilino no se quiere ir'],['Fisioterapia','my back is killing me','en'],['Redes e internet',"the wifi doesn't reach the guest house",'en'],['Fumigación',"we found a scorpion in the baby's room",'en'],['Desarrollo de apps móviles','i need someone to make me a password manager app','en']])
   assert.equal(nombraEso(que,t,[],l),true,`${que}: ${t}`);
  // Only the place, or who does it: about the need of before.
- assert.equal(nombraEso('Plomería','en Tibás',['me sale el agua café'],'es'),true);
- assert.equal(nombraEso('Plomería','just find me one in Santa Ana',['my sink leaks','is my account ok'],'en'),true);
+ assert.equal(nombraEso('Fontanería','en Tibás',['me sale el agua café'],'es'),true);
+ assert.equal(nombraEso('Fontanería','just find me one in Santa Ana',['my sink leaks','is my account ok'],'en'),true);
  assert.ok(!loNombrado('en Coronado').length);
 });
 test('with a need open, a detail of it is not another one',()=>{
  assert.equal(esOtraNecesidad('Transporte de mascotas','Cuido y paseo de mascotas','son 2 perros, uno es bravo','es'),false);
  assert.equal(esOtraNecesidad('DJ y sonido','Organización de eventos','y quien ponga música','es'),true);
- const m={tool:'buscar_opciones',input:{que:'Plomería',lugar:'Escazú'},items:[],vistos:[],foco:null};
- assert.equal(conEvidencia({a:'entre',cuales:['Traducción','Plomería'],lugar:''},m,'do they answer fast?',['necesito un plomero'],'en').a,'dato');
+ const m={tool:'buscar_opciones',input:{que:'Fontanería',lugar:'Escazú'},items:[],vistos:[],foco:null};
+ assert.equal(conEvidencia({a:'entre',cuales:['Traducción','Fontanería'],lugar:''},m,'do they answer fast?',['necesito un plomero'],'en').a,'dato');
  assert.equal(conEvidencia({a:'buscar',servicio:'Podología',lugar:''},null,'who do i call',[],'en'),'nada');
 });
 test('the whole route shows no list without evidence, whatever the model says',async()=>{
@@ -52,12 +52,12 @@ test('without a topic: posted and not found, the money given, the email in use',
  for(const t of ['busco un pintor en Heredia','cuánto cuesta publicar','un cliente me debe plata y desapareció','me llegó un mensaje del banco que van a cerrar mi cuenta','quien pone cámaras en la casa','cuánto tardan en pintar una casa','where do i find boxes'])assert.equal(delTemaAbierto(t,{dichos:[],lista:false,l:'es'}),null,t);
 });
 test('a search ends the topic, and what it costs is not how long it takes',()=>{
- assert.equal(temaAbierto([dice('empleo_contacto'),'Plomería en Heredia:']),null);
+ assert.equal(temaAbierto([dice('empleo_contacto'),'Fontanería en Heredia:']),null);
  assert.equal(tema('cuánto cobran por salir ahí','negocio_aparece'),null);
  assert.equal(tema('ocupo un pintor en Guanacaste','negocio_aparece'),null);
 });
 test('a rating on the list is never denied',async()=>{
- const m={tool:'buscar_opciones',input:{que:'Plomería',lugar:''},items:[{title:'Uno',href:'/profesionales/uno',subtitle:'Plomería'},{title:'Dos',href:'/profesionales/dos',subtitle:'4.8 ★ (9)'},{title:'Tres',href:'/profesionales/tres',subtitle:'5.0 ★ (1)'}],vistos:[],foco:null};
+ const m={tool:'buscar_opciones',input:{que:'Fontanería',lugar:''},items:[{title:'Uno',href:'/profesionales/uno',subtitle:'Fontanería'},{title:'Dos',href:'/profesionales/dos',subtitle:'4.8 ★ (9)'},{title:'Tres',href:'/profesionales/tres',subtitle:'5.0 ★ (1)'}],vistos:[],foco:null};
  const copia=(k,v={})=>`${k} ${Object.values(v).join(' ')}`,e={ctx:{locale:'es',user:null},copia,dichos:[],usar:async()=>({kind:'answer',text:'Todavía no tiene reseñas.'})};
  assert.match((await continuar({a:'mejor'},m,'cuál es el mejor',e))[0].text,/^mejorCalificado Dos 4\.8/);
  assert.match((await continuar({a:'detalle',n:2,tema:'resenas'},m,'el segundo tiene reseñas?',e))[0].text,/notaCorta 4\.8/);

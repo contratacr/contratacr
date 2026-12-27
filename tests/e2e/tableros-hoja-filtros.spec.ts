@@ -74,11 +74,12 @@ test.describe("Filtros de los tableros", () => {
     if (await zona.count()) cambio = (await probarGrupo(page, zona, "data-province-option", "location")).cambio;
     if (!cambio && (await categoria.count())) cambio = (await probarGrupo(page, categoria, "data-category-option", "categoria")).cambio;
     expect(cambio, "algún filtro de Solicitudes debe acotar la lista").toBe(true);
-    // «Limpiar» quita lo elegido.
+    // The place is what is searched, not a filter (owner 2026-12-27): it does not turn «Limpiar» on; «Todo el país» takes it off.
     if (await zona.count()) {
       await zona.locator('[data-province-option]:not([data-province-option="all"])').first().click();
       await expect.poll(() => new URL(page.url()).searchParams.get("location")).toBeTruthy();
-      await filtros(page).locator("[data-filters-clear]").click();
+      await expect(filtros(page).locator("[data-filters-clear]")).toHaveCount(0);
+      await zona.locator('[data-province-option="all"]').click();
       await expect.poll(() => new URL(page.url()).searchParams.get("location")).toBeNull();
     }
   });
@@ -121,6 +122,19 @@ test.describe("Filtros de los tableros", () => {
     await expect.poll(() => new URL(page.url()).searchParams.get("orden")).toBe("descuento");
     await filtros(page).locator("[data-filters-clear]").click();
     await expect.poll(() => new URL(page.url()).searchParams.get("orden")).toBeNull();
+  });
+
+  test("A place searched on a board does not count as a filter, and clearing a filter keeps it", async ({ page }) => {
+    for (const ruta of ["/solicitudes", "/empleos", "/promociones"]) {
+      await gotoOK(page, `${ruta}?location=Alajuela`);
+      await expect(page.locator("[data-filters-clear]").filter({ visible: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^(Limpiar filtros|Filtros.*\d)/ }).filter({ visible: true })).toHaveCount(0);
+    }
+    await gotoOK(page, "/empleos?location=Alajuela&workplace=on_site");
+    await abrirFiltros(page);
+    await filtros(page).locator("[data-filters-clear]").click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("workplace")).toBeNull();
+    expect(new URL(page.url()).searchParams.get("location")).toBe("Alajuela");
   });
 
   test("Sin desplazamiento lateral con los filtros a la vista", async ({ page }) => {

@@ -126,7 +126,7 @@ export function extraerValor(c:Campo,texto:string,ctx:ToolContext,opciones:reado
 }
 const NO_ENTENDI:Partial<Record<Campo['tipo'],Texto2>>={
  opcion:{es:'Elija una de las opciones.',en:'Choose one of the options.'},
- categoria:{es:'No reconocí ese servicio. Dígalo de otra forma, por ejemplo "plomería" o "pintura".',en:'I did not recognize that service. Say it another way, for example "plumbing" or "painting".'},
+ categoria:{es:'No reconocí ese servicio. Dígalo de otra forma, por ejemplo "fontanería" o "pintura".',en:'I did not recognize that service. Say it another way, for example "plumbing" or "painting".'},
  zona:{es:'No reconocí ese lugar. Escriba un cantón o una provincia de Costa Rica.',en:'I did not recognize that place. Type a canton or a province of Costa Rica.'},
  fecha:{es:'No entendí la fecha. Escríbala así: "15 de enero". Tiene que ser de hoy en adelante.',en:'I did not understand the date. Write it like this: "January 15". It must be today or later.'},
  monto:{es:'Escriba el monto en colones, por ejemplo "25 000" o "25 mil".',en:'Write the amount in colones, for example "25,000".'},

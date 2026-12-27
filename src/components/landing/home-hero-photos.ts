@@ -26,7 +26,7 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   { key: "restaurantes", section: "restaurantes", es: "restaurantes", en: "restaurants" },
   { key: "construccion", categoria: "construccion", es: "construcción", en: "construction" },
   { key: "veterinarias", section: "veterinarias", view: "kind=veterinary", es: "veterinarias", en: "vets" },
-  { key: "plomeria", categoria: "plomeria", es: "plomería", en: "plumbing" },
+  { key: "plomeria", categoria: "plomeria", es: "fontanería", en: "plumbing" },
   { key: "supermercados", section: "supermercados", es: "supermercados", en: "supermarkets" },
   { key: "remodelacion", categoria: "remodelacion", es: "remodelación", en: "remodeling" },
   { key: "cafes", section: "cafes", view: "kind=cafe", es: "cafeterías", en: "coffee shops" }, // owner 2026-12-16: «cafeterías», not «cafés»

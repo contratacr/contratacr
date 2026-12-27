@@ -48,7 +48,7 @@ const NO=[
 test('and what only looks like a change does not take it away',async()=>{for(const [l,t,re] of NO)assert.match(await ultimo(t,l),re,t.join(' | '));});
 
 test('nothing before, or a long message: nothing is decided here',()=>{
- const m={tool:'buscar_opciones',input:{que:'Plomería',lugar:'Heredia'},items:[{title:'Ana',href:'/profesionales/ana'}],vistos:[],foco:null};
+ const m={tool:'buscar_opciones',input:{que:'Fontanería',lugar:'Heredia'},items:[{title:'Ana',href:'/profesionales/ana'}],vistos:[],foco:null};
  assert.equal(Q.queSeConserva('en cartago',[],null,'es'),null);assert.equal(Q.queSeConserva('en cartago '.repeat(20),[],m,'es'),null);
  assert.deepEqual(Q.queSeConserva('y por cartago que hay',['un plomero en heredia'],m,'es')?.servicio,'');
  assert.equal(Q.asiente('sí, eso'),true);assert.equal(Q.asiente('si, pero mas barato'),false);assert.equal(Q.asiente('yes?'),false);

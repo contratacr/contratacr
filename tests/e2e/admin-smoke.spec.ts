@@ -246,7 +246,7 @@ test.describe("@admin surfaces", () => {
       await expectVisibleText(page.locator("body"), /Servicios con oferta/);
       // Every category is on screen, with its services, and the category filter narrows the list.
       await expect(page.getByRole("button", { name: /^Hogar/ }).first()).toBeVisible();
-      await expect(page.getByText("Plomería", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("Fontanería", { exact: true }).first()).toBeVisible();
       await page.getByLabel("Filtrar por categoría").selectOption({ index: 1 });
       await expect(page.getByText(/\d+ · \d+/).first()).toBeVisible();
       await page.getByLabel("Filtrar por categoría").selectOption("all");

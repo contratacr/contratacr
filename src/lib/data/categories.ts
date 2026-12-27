@@ -48,7 +48,7 @@ const BASE_CATEGORY_GROUPS: CategoryGroup[] = [
     label: "Hogar y construcción",
     emoji: "🏠",
     items: [
-      { id: "plomeria", label: "Plomería", keywords: ["plomero", "plomera", "fontanero", "fontanera", "fontaneria", "tuberias", "canerias", "grifo", "fuga", "sanitarios", "agua", "lavamanos", "inodoro"] },
+      { id: "plomeria", label: "Fontanería", keywords: ["plomeria", "plomero", "plomera", "fontanero", "fontanera", "fontaneria", "tuberias", "canerias", "grifo", "fuga", "sanitarios", "agua", "lavamanos", "inodoro"] },
       { id: "electricidad", label: "Electricidad", keywords: ["electricista", "cableado", "circuitos", "enchufes", "apagadores", "tablero", "breaker", "luz"] },
       { id: "construccion", label: "Construcción", keywords: ["albanil", "constructor", "obra", "mamposterita", "concreto", "bloques", "cimientos"] },
       { id: "maestro_obras", label: "Maestro de obras", keywords: ["maestro de obra", "encargado de obra", "supervision de obra", "construccion", "remodelacion"] },

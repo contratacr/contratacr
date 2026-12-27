@@ -36,7 +36,7 @@ for (const environment of ['native app'] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await native(page, baseURL!);
     await gotoOK(page, '/empleos/publicar');
-    await page.getByRole('button', { name: /Ej\.: plomería/ }).first().click();
+    await page.getByRole('button', { name: /Ej\.: fontanería/ }).first().click();
     const sheet = page.getByTestId('category-picker-sheet');
     await expect(sheet.getByText('Elija el servicio')).toBeVisible();
     await expect(sheet.locator('[data-native-back="category-picker"]')).toBeVisible();
@@ -46,7 +46,7 @@ for (const environment of ['native app'] as const) {
     await expect(sheet).toHaveCount(0);
     await expect(page).toHaveURL(/\/empleos\/publicar/);
 
-    await page.getByRole('button', { name: /Ej\.: plomería/ }).first().click();
+    await page.getByRole('button', { name: /Ej\.: fontanería/ }).first().click();
     const category = sheet.getByTestId('category-picker-options').getByRole('button').first();
     const categoryLabel = (await category.innerText()).replace(/\s+/g, ' ').trim();
     await category.click();

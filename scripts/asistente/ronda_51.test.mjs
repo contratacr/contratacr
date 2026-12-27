@@ -86,7 +86,7 @@ test('the meter and the line are the company\'s; the gas has its own trade',asyn
  r=await turnos(['hay un árbol a punto de caerse sobre mi casa','en Cartago']);assert.match(r[1],/poda/i);
  // Gas: the category of the catalogue that works on it, if it is there; the plumber only if not.
  r=await turnos(['huele a gas en la cocina','en Heredia']);
- const glp=objetivoDe('instalación de redes de glp','es')?.servicio==='instalacion_y_certificacion_de_red_de_gl';assert.match(r[1],glp?/redes de GLP/i:/Plomería/);
+ const glp=objetivoDe('instalación de redes de glp','es')?.servicio==='instalacion_y_certificacion_de_red_de_gl';assert.match(r[1],glp?/redes de GLP/i:/Fontanería/);
  // A sagging ceiling: roofs, and no hospitals.
  r=await turnos(['el cielo raso del cuarto de mi abuela está hinchado y gotea encima de la cama','en Naranjo','¿la dejo dormir ahí hoy?']);
  assert.match(r[1],/techos/i);for(const x of r)assert.ok(!/Hospital|Farmacia/.test(x),x);delPeligro(r[2],'dormir');

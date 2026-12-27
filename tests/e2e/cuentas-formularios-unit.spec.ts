@@ -44,7 +44,7 @@ test("the assistant recognises closing an own request and nothing else", () => {
 test("a promotion shows its service and coverage in the reader's language", () => {
   const oferta = { service_category_id: "plomeria", service_label: "Plomería" };
   expect(etiquetaServicioDeOferta(oferta, "en")).toBe("Plumbing");
-  expect(etiquetaServicioDeOferta(oferta, "es")).toBe("Plomería");
+  expect(etiquetaServicioDeOferta(oferta, "es")).toBe("Fontanería");
   expect(etiquetaServicioDeOferta({ service_category_id: "no_existe_xyz", service_label: "Algo propio" }, "en")).toBe("Algo propio");
   expect(lugarDeOferta("Toda la provincia de Heredia", "en")).toBe("Entire province of Heredia");
   expect(lugarDeOferta("Entire province of Heredia", "es")).toBe("Toda la provincia de Heredia");

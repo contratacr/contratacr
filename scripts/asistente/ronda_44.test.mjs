@@ -54,7 +54,7 @@ test('late or broken: the way of before, without asking the same again',async()=
 });
 test('a service wins: said along with a topic, or asked for with its name',async()=>{
  assert.match(await con(true,{accion:'buscar',servicio:'Mecánica automotriz',fijo:'mal_trabajo'},'el mecánico me dejó el carro peor'),/^Mecánica automotriz/);
- for(const [t,re] of [['ocupo un plomero en heredia, el otro me dejó el baño mal',/plomería en Heredia/i],['oficina de correos en heredia',/^Correos en Heredia/],['cajeros en limón',/^Cajeros automáticos en Limón/]]){assert.match(await con(true,tema('mal_trabajo'),t),re,t);assert.ok(pedidos.every(x=>!JSON.stringify(x).includes(T.DE_LO_SUYO)),t);}
+ for(const [t,re] of [['ocupo un plomero en heredia, el otro me dejó el baño mal',/fontanería en Heredia/i],['oficina de correos en heredia',/^Correos en Heredia/],['cajeros en limón',/^Cajeros automáticos en Limón/]]){assert.match(await con(true,tema('mal_trabajo'),t),re,t);assert.ok(pedidos.every(x=>!JSON.stringify(x).includes(T.DE_LO_SUYO)),t);}
 });
 test('danger, thanks, a button and what a rule knows do not ask the model',async()=>{
  for(const t of ['mi papá no respira','muchas gracias','olvidé mi contraseña','me estafaron con el adelanto','Es otra cosa']){await con(true,tema('vender'),t);assert.equal(pedidos.length,0,t);}

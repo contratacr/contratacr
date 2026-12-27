@@ -13,7 +13,7 @@ test.describe("@smoke public APIs", () => {
 
     const body = await expectJson(response);
     expect(Array.isArray(body.suggestions)).toBe(true);
-    expect(JSON.stringify(body)).toMatch(/plomer/i);
+    expect(JSON.stringify(body)).toMatch(/fontaner/i);
     expect(body.suggestions.every((item: { type?: string }) => item.type === "category")).toBe(true);
   });
 

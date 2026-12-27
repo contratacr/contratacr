@@ -4,7 +4,7 @@ type Pair = readonly [es: string, en: string];
 /** Question of the H1 and what changes the price, per service. Every service in data.json needs an entry (the unit test checks it). */
 export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair[] }> = {
   plomeria: {
-    question: ["¿Cuánto cuesta un plomero en Costa Rica?", "How much does a plumber cost in Costa Rica?"],
+    question: ["¿Cuánto cuesta un fontanero en Costa Rica?", "How much does a plumber cost in Costa Rica?"],
     factors: [
       ["Qué tan tapada está la tubería y si hace falta equipo especial.", "How badly the pipe is blocked and whether special equipment is needed."],
       ["El tamaño del tanque séptico y la distancia que recorre el camión.", "The size of the septic tank and how far the truck travels."],

@@ -36,7 +36,7 @@ test('a danger that only the model read: the text of the code, and then who fixe
  r=await turnos(['desde anoche apesta la cocina a huevo podrido','en santa ana','cierro la llave primero?']);assert.match(r[0],/^Antes que nada: salgan todos/);assert.match(r[2],/^Primero salgan todos/);
  dice={categoria:{categorias:['Reparación de electrodomésticos'],peligro:'electrico'}};
  r=await turnos(['toque la refri y me dejo temblando el brazo','y los otros enchufes los uso?']);assert.match(r[0],/^Antes que nada: no lo toque/);assert.match(r[1],/^Deje ese sin usar/);
- dice={categoria:{categorias:['Plomería'],peligro:'inundacion'}};
+ dice={categoria:{categorias:['Fontanería'],peligro:'inundacion'}};
  r=await turnos(['la quebrada ya paso el muro y viene pal cuarto','los animales estan abajo']);
  assert.equal(r[0].split(' | ')[0],avisoDeSeguridad('inundacion','es'));assert.match(r[1],/^No entre al agua por ellos/);
 });

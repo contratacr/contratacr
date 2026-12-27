@@ -3,6 +3,8 @@ import path from "node:path";
 import { expect, test } from "playwright/test";
 import { ALL_CATEGORIES, normalizeCategoryGroupId, sortCategoryGroups } from "../../src/lib/data/categories";
 import { CATEGORY_SHORTCUTS, CATEGORY_TREE, KINDS_NOT_LISTED } from "../../src/lib/directory/category-tree";
+import { filtersOn, narrowedBy, searchedKeys } from "../../src/lib/directory/filters-on";
+import { exactPlaceHref } from "../../src/lib/search/exact-place-search";
 import { menuGroups } from "../../src/lib/directory/category-menu";
 import { DEMANDA_DE_SERVICIOS } from "../../src/lib/data/home-categories";
 import { PLACE_SUBCATEGORIES } from "../../src/lib/directory/place-subcategories";
@@ -198,4 +200,29 @@ test("docs/categorias.md is the current tree (node scripts/directory/categorias-
     at = next;
     for (const r of h.rows) expect(doc, r.key).toContain(r.type === "title" ? `**${r.label.es}**` : r.type === "service" ? `servicio \`${r.service}\`` : `${r.label.es} · ${r.services.length ? `profesionales de ${r.services.map((id) => `\`${id}\``).join(", ")} y ` : ""}negocios \`${r.href}\``);
   }
+});
+
+// Owner 2026-12-27: «no se haga un filtro con solo la búsqueda». Every category of businesses, by its address and by its name, with and without a place.
+test("a search alone never opens with a filter on, in any category", () => {
+  const read = (href: string) => { const u = new URL(href, "http://x"); return { section: u.pathname.slice(1), values: Object.fromEntries(u.searchParams) }; };
+  const wrong: string[] = [];
+  const check = (what: string, href: string) => { const { section, values } = read(href); if (filtersOn(section, values)) wrong.push(`${what} -> ${href}`); };
+  const rows = placeRowsOn(SECTIONS);
+  expect(rows.length).toBeGreaterThan(150);
+  for (const { label, href } of rows) {
+    check(label.es, href);
+    check(`${label.es}, with a place`, `${href}${href.includes("?") ? "&" : "?"}province=Alajuela&canton=Atenas`);
+  }
+  const words = [...rows.flatMap(({ label }) => [label.es, label.en]), ...CATALOGUE.flatMap((c) => [c.label, c.labelEn]), "bac", "pali", "gasolinera", "sushi", "motel", "cajero", "ropa americana", "veterinaria", "panadería", "soda", "sodas"];
+  let places = 0;
+  for (const word of words) { const href = exactPlaceHref(word, SECTIONS, { provinceId: "al" }); if (href) { places++; check(word, href); } }
+  expect(places).toBeGreaterThan(100);
+  expect(wrong).toEqual([]);
+});
+
+test("a filter that is chosen does count, and clearing keeps the category and the place", () => {
+  const values = { kind: "veterinary", province: "Alajuela", openNow: "1", rating: "4" };
+  expect(filtersOn("veterinarias", values)).toBe(2);
+  expect(narrowedBy(values)).toBe(4);
+  expect(searchedKeys("veterinarias", values)).toEqual(["kind", "cuisine", "soda", "province", "canton"]);
 });

@@ -23,7 +23,7 @@ const RestaurantIcon = sectionIcon("restaurantes");
  * lib/recent-visits.ts. Trending list is a curated list (no search-volume source exists), never presented as live data.
  */
 const TRENDING: { es: string; en: string }[] = [
-  { es: "Plomeros", en: "Plumbers" }, { es: "Taller mecánico", en: "Auto repair" }, { es: "Restaurantes nuevos y populares", en: "New and popular restaurants" },
+  { es: "Fontaneros", en: "Plumbers" }, { es: "Taller mecánico", en: "Auto repair" }, { es: "Restaurantes nuevos y populares", en: "New and popular restaurants" },
   { es: "Electricistas", en: "Electricians" }, { es: "Mudanzas", en: "Movers" }, { es: "Farmacias abiertas", en: "Open pharmacies" },
   { es: "Limpieza del hogar", en: "House cleaning" }, { es: "Cerrajeros", en: "Locksmiths" },
 ];

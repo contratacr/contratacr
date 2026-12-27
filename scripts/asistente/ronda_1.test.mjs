@@ -16,14 +16,14 @@ const d=(text,anteriores=[],o={})=>decidir(text,{pagina:'es',user:null,anteriore
 const busca=(r,que,lugar)=>{assert.equal(r.via,'herramienta',JSON.stringify(r));assert.match(r.input.que??r.input.puesto,que);if(lugar)assert.match(r.input.lugar,lugar);};
 
 test('the need, not the room, the person or the language around it',()=>{
- busca(d('diay buenas mae vea es que tengo un problema con el tubo de la cocina que esta botando agua y ocupo alguien que me lo arregle aqui en grecia'),/plomer/i,/Grecia/);
+ busca(d('diay buenas mae vea es que tengo un problema con el tubo de la cocina que esta botando agua y ocupo alguien que me lo arregle aqui en grecia'),/fontaner/i,/Grecia/);
  busca(d('soy adulta mayor y vivo sola en Santa Bárbara de Heredia, se me dañó la refrigeradora y necesito alguien de confianza'),/electrodom/i,/Santa Bárbara/);
  busca(d("Hi there! We just moved to Playas del Coco and our AC isn't cooling, anyone reliable who speaks English?",[],{pagina:'en'}),/air/i,/Carrillo/);
  busca(d('necesito un cerrajero en Escazú y también alguien que lave muebles'),/cerraj/i,/Escazú/);
  busca(d('me ayudas a encontrar una niñera en Curri para los sábados?'),/niñera/i,/Curridabat/);
 });
 test('the thread is kept: conditions, another need in the same place, another place',()=>{
- busca(d('y que sea barato porfa',['busco plomero en Grecia']),/plomer/i,/Grecia/);
+ busca(d('y que sea barato porfa',['busco plomero en Grecia']),/fontaner/i,/Grecia/);
  busca(d('abiertas ahorita',['pizza','en alajuela']),/pizza/i,/Alajuela/);
  busca(d('cheaper ones?',['plumber','Heredia'],{pagina:'en'}),/plumb/i,/Heredia/);
  busca(d('no perdon, un pintor',['ocupo un electrisista en cartago']),/pintura/i,/Cartago/);
@@ -120,6 +120,6 @@ test('prices: the published guide of that service, never a figure made up',async
  const b=await ve('y cuanto cobran?',['masajista en Escazú']);assert.equal(b.href,'/guias-de-precios/masajes');assert.match(b.followUps[0].text,/Escazú/);
  const c=await ve('how much does a lawyer cost?',[],{pagina:'en'});assert.match(c.href,/^\/en\/guias/);assert.doesNotMatch(c.text,/[¿¡]|precio/);
  // Without a guide there is no figure, and looking for someone who does not charge much is still a search.
- assert.equal(d('cuanto cobra un carpintero').tool,'buscar_opciones');busca(d('busco un plomero que no cobre muy caro en Heredia'),/plomer/i,/Heredia/);
+ assert.equal(d('cuanto cobra un carpintero').tool,'buscar_opciones');busca(d('busco un plomero que no cobre muy caro en Heredia'),/fontaner/i,/Heredia/);
  assert.equal(d('donde esta la guia de precios').input.pantalla,'precios');
 });

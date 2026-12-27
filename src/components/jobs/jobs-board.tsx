@@ -327,8 +327,9 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     ...categoryGroup(facets, categoria, setCategoria, locale),
     ...dateGroup({ show: conFiltroDeFecha(feed.enabled ? feed.catalogTotal : jobs.length), facets, title: copy.published, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
   ] : [];
-  const filtrosActivos = [categoria, experience, employment, workplace, published].filter((value) => value !== "all").length + (locationFilter.trim() ? 1 : 0);
-  const quitarFiltros = filtrosActivos > 0 ? () => { setCategoria("all"); setExperience("all"); setEmployment("all"); setWorkplace("all"); setPublished("all"); setLocationFilter(""); } : undefined;
+  // The place written in the search is not a filter, and clearing keeps it (owner 2026-12-27; same rule as the professionals and the businesses).
+  const filtrosActivos = [categoria, experience, employment, workplace, published].filter((value) => value !== "all").length;
+  const quitarFiltros = filtrosActivos > 0 ? () => { setCategoria("all"); setExperience("all"); setEmployment("all"); setWorkplace("all"); setPublished("all"); } : undefined;
   // Computadora: los mismos grupos en la columna izquierda de las búsquedas, sin botón (dueño, 22-dic-2026).
   const columna = !detailOnly && grupos.length > 0;
   const hoja = grupos.length > 0 ? (

@@ -751,7 +751,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    if(animal&&m)return Response.json({replies:[{kind:'question',text:copia(animal),chips:m.items.slice(0,5).map(y=>({label:y.title,text:y.title}))}],group:'buscar'},{headers});
    // «In Tamarindo», after «a handyman»: the place is kept and the job is what is missing.
    const alli=!m&&VARIOS.test((anteriores.at(-1)??'').toLowerCase())?lugarSolo(dicho,locale):null;
-   if(alli){const zona=lugarEnFrase(dicho)?.lugar.etiqueta??dicho.trim();return Response.json({replies:[{kind:'question',text:copia('variosAhi',{lugar:zona}),chips:(locale==='es'?['Plomería','Electricidad','Carpintería','Instalaciones y armado de muebles']:['Plumbing','Electrical','Carpentry','Handyman & furniture assembly']).map(x=>({label:x,text:conZona(x,zona,locale)}))}],group:'buscar'},{headers});}
+   if(alli){const zona=lugarEnFrase(dicho)?.lugar.etiqueta??dicho.trim();return Response.json({replies:[{kind:'question',text:copia('variosAhi',{lugar:zona}),chips:(locale==='es'?['Fontanería','Electricidad','Carpintería','Instalaciones y armado de muebles']:['Plumbing','Electrical','Carpentry','Handyman & furniture assembly']).map(x=>({label:x,text:conZona(x,zona,locale)}))}],group:'buscar'},{headers});}
    // «Does the second one deliver?»: that it is not known, and how to find out (pregunta-concreta.ts).
    const uno=preguntaConcreta(dicho,m),concreta=parte&&!(uno?.n&&parte.p!=='otros')?null:uno;
    // «What do I write to them»: the message itself, to copy.

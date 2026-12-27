@@ -17,14 +17,14 @@ test('the action and the thing have to fit the category',()=>{
   ['Mecánica de bicicletas','anyone who repairs kayaks'],['Alquiler de vehículos','where can I rent a tent'],['Fumigación','hay una culebra en el patio']])
   assert.equal(cabe(que,text,antes??[],/\b(?:my|who|where|anyone)\b/.test(text)?'en':'es'),false,`${que}: ${text}`);
  for(const [que,text,antes] of [['Clases de música','clases de guitarra'],['Clases de música','quiero aprender a afinar un piano'],['Mecánica de bicicletas','se me quebró la bici'],['Mecánica de bicicletas','en Santa Ana',['se me quebró la bici']],['Alquiler de vehículos','quiero alquilar un carro'],
-  ['Restaurantes','mi carro se quebró, donde hay un restaurante'],['Plomería','alquilo una casa y se tapó el fregadero'],['Fumigación','hay cucarachas'],['Gimnasios','un gimnasio en Heredia'],['Reparación de celulares','se me quebró la pantalla'],['Electricidad','the rental has no power']])
+  ['Restaurantes','mi carro se quebró, donde hay un restaurante'],['Fontanería','alquilo una casa y se tapó el fregadero'],['Fumigación','hay cucarachas'],['Gimnasios','un gimnasio en Heredia'],['Reparación de celulares','se me quebró la pantalla'],['Electricidad','the rental has no power']])
   assert.equal(cabe(que,text,antes??[],/\bthe\b/.test(text)?'en':'es'),true,`${que}: ${text}`);
  // The reader wrote the job: it only counts against.
  assert.equal(cabe('Clases de música','mi piano suena horrible',[],'es','reparar el piano'),false);
  assert.deepEqual([...queHacer('un restaurante para celebrar')],[]);
 });
 
-const M={tool:'buscar_opciones',input:{que:'Plomería',lugar:'Heredia'},items:[{title:'Uno Dos',href:'/profesionales/uno'},{title:'Tres Cuatro',href:'/profesionales/tres'}],vistos:['/profesionales/uno'],foco:null};
+const M={tool:'buscar_opciones',input:{que:'Fontanería',lugar:'Heredia'},items:[{title:'Uno Dos',href:'/profesionales/uno'},{title:'Tres Cuatro',href:'/profesionales/tres'}],vistos:['/profesionales/uno'],foco:null};
 test('what was understood is checked against the words',()=>{
  const c=(a,t,m=M,antes=[],leida=true)=>comprobar(a,t,m,antes,leida);
  // «More» needs somebody asking for others: the rules leave it to the model, and the model is corrected.

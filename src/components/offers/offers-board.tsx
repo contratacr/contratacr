@@ -405,8 +405,9 @@ export function OffersBoard({
     // «Fecha» con la regla de producción: desde 30 promociones (conFiltroDeFecha), o si ya está puesta.
     ...dateGroup({ show: hayFiltros, facets, title: copy.date, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
   ] : [];
-  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (locationFilter.trim() ? 1 : 0) + (tipo !== "all" ? 1 : 0) + (descuento === "1" ? 1 : 0) + (published !== "all" ? 1 : 0);
-  const limpiarFiltros = () => { setCategoria("all"); setTipo("all"); setDescuento("all"); setOrden("recent"); setLocationFilter(""); setPublished("all"); };
+  // The place written in the search is not a filter, and clearing keeps it (owner 2026-12-27; same rule as the professionals and the businesses).
+  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (tipo !== "all" ? 1 : 0) + (descuento === "1" ? 1 : 0) + (published !== "all" ? 1 : 0);
+  const limpiarFiltros = () => { setCategoria("all"); setTipo("all"); setDescuento("all"); setOrden("recent"); setPublished("all"); };
   const quitarFiltros = filtrosActivos > 0 || orden !== "recent" ? limpiarFiltros : undefined;
   // Computadora: los mismos grupos en la columna izquierda de las búsquedas, sin botón (dueño, 22-dic-2026).
   const columna = grupos.length > 0;

@@ -18,22 +18,22 @@ async function charla(turnos,l='es'){
  }
  return salida;
 }
-const texto=r=>r.map(x=>x.text??'').join('\n'),chips=r=>r.flatMap(x=>x.chips??[]).map(x=>x.label??x),PLOMERO={categorias:['Plomería'],calza:'directa'};
+const texto=r=>r.map(x=>x.text??'').join('\n'),chips=r=>r.flatMap(x=>x.chips??[]).map(x=>x.label??x),PLOMERO={categorias:['Fontanería'],calza:'directa'};
 
 test('a fridge that does not breathe is not 9-1-1; a person is',()=>{
  for(const t of ['la refri no respira','la refri ya no respira y se calienta','el motor no respira bien','my fridge cannot breathe back there'])assert.notEqual(temaFijo(t),'emergencia',t);
  for(const t of ['mi papá no respira','no respira','la bebé no respira','he is not breathing','la refri no respira y mi papá no respira','estaba arreglando el carro y ya no respira','no puedo respirar'])assert.equal(temaFijo(t),'emergencia',t);
 });
 test('results only when the name says exactly that; else real options and a way out',async()=>{
- const [si]=await charla([['se me sale el agua por debajo del lavatorio cuando abro la llave',PLOMERO]]);assert.ok(si[0].items.length);assert.match(si[0].text,/plomer/i);
- const [quiza]=await charla([['mi kayak se rajó por debajo y le entra agua',{categorias:['Soldadura','Plomería'],calza:'parecida'}]]);
- assert.equal(quiza[0].items,undefined);assert.deepEqual(chips(quiza),['Soldadura','Plomería','Publicar una solicitud','Es otra cosa']);
+ const [si]=await charla([['se me sale el agua por debajo del lavatorio cuando abro la llave',PLOMERO]]);assert.ok(si[0].items.length);assert.match(si[0].text,/fontaner/i);
+ const [quiza]=await charla([['mi kayak se rajó por debajo y le entra agua',{categorias:['Soldadura','Fontanería'],calza:'parecida'}]]);
+ assert.equal(quiza[0].items,undefined);assert.deepEqual(chips(quiza),['Soldadura','Fontanería','Publicar una solicitud','Es otra cosa']);
  const [no]=await charla([['quien me afina el arpa que me dejó mi tía',{categorias:['Soldadura'],calza:'ninguna'}]]);assert.match(texto(no),/no está entre lo que puedo buscar/);
 });
 test('a name that is not of the directory is dropped, and an answer without shape is no answer',()=>{
- assert.deepEqual(validarAhora('```json\n{"pide":"buscar: plomero","categorias":["Plomería","Domador de leones"],"calza":"directa"}\n```').categorias,['Plomería']);
+ assert.deepEqual(validarAhora('```json\n{"pide":"buscar: plomero","categorias":["Fontanería","Domador de leones"],"calza":"directa"}\n```').categorias,['Fontanería']);
  assert.equal(validarAhora({pide:'buscar',categorias:['Domador de leones'],calza:'directa'}).calza,'ninguna');
- assert.equal(validarAhora({pide:'buscar',categorias:['Plomería'],calza:{directa:'ninguna'}}).calza,'ninguna');
+ assert.equal(validarAhora({pide:'buscar',categorias:['Fontanería'],calza:{directa:'ninguna'}}).calza,'ninguna');
  for(const x of ['hola','{"pide":"volar"}',null,'{mal'])assert.equal(validarAhora(x),null);
 });
 test('the place is the one of the catalogue, only if it was written, and asked when there are several',()=>{
@@ -50,7 +50,7 @@ test('another need, a place, a detail and going back, each one read once',async(
  pedidos=[];
  const r=await charla([['se me sale el agua por debajo del lavatorio cuando abro la llave',PLOMERO],['es en la casa de mi mamá, que está en Grecia centro',{...PLOMERO,pide:'dato',lugar:'Grecia'}],['ah y de paso alguien que me revise el aire del cuarto, hace un ruido raro',{categorias:['Aire acondicionado'],calza:'directa',lugar:'Grecia'}],['hace como un mes que está así de ruidoso el pobre',{pide:'dato',categorias:['Aire acondicionado'],calza:'directa',lugar:'Grecia'}]]);
  assert.equal(pedidos.length,4);assert.ok(pedidos.every(x=>x.startsWith('Lea la conversación')));
- assert.match(texto(r[1]),/plomer.*Grecia/i);assert.match(texto(r[2]),/aire acondicionado.*Grecia/i);assert.doesNotMatch(texto(r[2]),/También me habló/);assert.match(texto(r[3]),/^Anotado/);
+ assert.match(texto(r[1]),/fontaner.*Grecia/i);assert.match(texto(r[2]),/aire acondicionado.*Grecia/i);assert.doesNotMatch(texto(r[2]),/También me habló/);assert.match(texto(r[3]),/^Anotado/);
 });
 test('a place that several have is asked, and the option carries the need',async()=>{
  const [r]=await charla([['the kitchen sink is leaking under the cabinet, we are in San Isidro',{...PLOMERO,lugar:'San Isidro'}]],'en');

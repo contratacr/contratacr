@@ -45,7 +45,7 @@ export const COMMON_JOB_TITLES = [
   "Ejecutivo de ventas",
   "Jardinero",
   "Mecánico",
-  "Plomero",
+  "Fontanero",
   "Recepcionista",
   "Técnico de mantenimiento",
 ] as const;

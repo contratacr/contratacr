@@ -1522,7 +1522,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   /** The business row of the suggestions: the search of its own name, which opens those businesses with the place chosen. */
   function elegirNegocio(negocio: NamedPlace) {
-    runCompactSearch({ categoria: null, servicio: negocio.label[idiomaDe(locale)], negocio });
+    const nombre = negocio.label[idiomaDe(locale)];
+    if (navLocation.trim()) { runCompactSearch({ categoria: null, servicio: nombre, negocio }); return; }
+    // Without a place, the cursor goes to it, the same as after a service or a recent search (owner 2026-12-27).
+    eleccionServicio.current = nuevaEleccion(nombre);
+    setSearchQuery(nombre);
+    setSearchCategoryId(null);
+    setSearchActiveIdx(-1);
+    setSearchFocused(false);
+    setNavLocOpen(false);
+    if (nativeSearchOpen) nativeLocationInputRef.current?.focus({ preventScroll: true });
+    else window.setTimeout(() => navLocationInputRef.current?.focus(), 0);
   }
 
   function runCompactSearch(

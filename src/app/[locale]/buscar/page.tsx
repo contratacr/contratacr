@@ -173,7 +173,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   }
   const t = await getTranslations("search");
   const title = t("metaTitle", { category: que, place });
-  const description = t("metaDesc", { category: que, place });
+  // Shown as "Fontanería"; many people type "plomero" in Google, so its description says both (2026-12-27).
+  const description = t("metaDesc", { category: categoriaValida === "plomeria" && locale === "es" ? "fontaneros y plomeros" : que, place });
   const compartir = { title, description, ...tarjetaSocial(locale, title, description, rutaDeImagenDeBusqueda({ servicio: categoriaValida, provincia: provincia?.id, canton: canton?.id })) };
   if (!indexable) return { ...compartir, robots: { index: false, follow: true } };
   // El canónico es la dirección REAL de esta búsqueda, la misma que arman los enlaces (rutaDeBusqueda), con sus dos

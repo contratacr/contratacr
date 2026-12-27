@@ -51,13 +51,14 @@ export function mensajesDeAhora(p:{text:string;turnos:readonly Turno[];memoria:M
  const m=p.memoria,antes=p.turnos.map(t=>`${t.role==='user'?'Persona':'Asistente'}: ${plano(t.content).slice(0,t.role==='user'?300:140)}`).join('\n');
  return [{role:'system',content:sistema()},{role:'user',content:`${antes?`${antes}\n`:''}${m?.items.length?`(Le mostró: ${m.items.slice(0,5).map(x=>x.title).join('; ')})\n`:''}Último mensaje de la persona: ${plano(p.text).slice(0,600)}`}];
 }
+/** The other name of a trade, that the model may write in place of the one of the list. */const TAMBIEN:Record<string,string>={'Plomería':'Fontanería'};
 /** null = an answer that cannot be used. Pure. */
 export function validarAhora(crudo:unknown):Ahora|null{
  let j=crudo;if(typeof crudo==='string')try{j=JSON.parse(/\{[\s\S]*\}/.exec(crudo)?.[0]??'null');}catch{return null;}
  if(!j||typeof j!=='object')return null;
  const o=j as Record<string,unknown>,s=(k:string)=>typeof o[k]==='string'?plano(o[k] as string).slice(0,200):'',lista=new Set(nombresDelDirectorio()),dice=s('pide').split(/[\s:,.]/)[0],pide=PIDE.find(x=>x===dice)??([dice,s('sobre')].some(x=>x&&Object.hasOwn(TEMAS,x))?'sitio':undefined);
  if(!pide)return null;
- const categorias=(Array.isArray(o.categorias)?o.categorias:[]).map(c=>typeof c==='string'?c.replace(/\s*\(.*$/,'').trim():'').filter((c,i,l)=>lista.has(c)&&l.indexOf(c)===i).slice(0,3);
+ const categorias=(Array.isArray(o.categorias)?o.categorias:[]).map(c=>typeof c==='string'?c.replace(/\s*\(.*$/,'').trim():'').map(c=>Object.hasOwn(TAMBIEN,c)?TAMBIEN[c]!:c).filter((c,i,l)=>lista.has(c)&&l.indexOf(c)===i).slice(0,3);
  return {ahora:s('ahora'),pide,categorias,calza:!categorias.length?'ninguna':(['directa','parecida'] as const).find(x=>x===s('calza'))??'ninguna',lugar:s('lugar').slice(0,80),provincia:PROVINCIAS.find(x=>x===s('provincia'))??'',ademas:s('ademas').slice(0,60),sobre:(dice&&Object.hasOwn(TEMAS,dice)?dice:s('sobre')).slice(0,60)};
 }
 export async function leerAhora(p:{text:string;turnos:readonly Turno[];memoria:Memoria|null},run:AiRunner,env:Record<string,string|undefined>={}):Promise<Ahora|null>{

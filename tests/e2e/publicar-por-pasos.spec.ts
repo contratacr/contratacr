@@ -24,7 +24,7 @@ test("publicar un empleo paso a paso lleva a su ficha, y atrás no reabre el for
   await waitForInteractivePage(page);
   const titulo = `Ayudante por pasos ${Date.now()}`;
   await page.locator('input[name="title"]').fill(titulo);
-  await page.locator("text=/Ej\\.: plomería/").first().click();
+  await page.locator("text=/Ej\\.: fontanería/").first().click();
   await page.getByPlaceholder(/Buscar servicio/).fill("Desarrollo web");
   await page.getByRole("button", { name: /^Desarrollo web$/ }).first().click();
   for (let i = 0; i < 9 && !(await page.locator("[data-pasos-publicar]").isVisible()); i++) {
@@ -72,7 +72,7 @@ test("si falta el WhatsApp, publicar lleva a ese campo", async ({ page }) => {
     const aviso = page.locator("[data-empleo-cliente-revision]");
     await expect(aviso).toBeVisible();
     await page.locator('input[name="title"]').fill("Ayudante sin WhatsApp");
-    await page.locator("text=/Ej\\.: plomería/").first().click();
+    await page.locator("text=/Ej\\.: fontanería/").first().click();
     await page.getByPlaceholder(/Buscar servicio/).fill("Desarrollo web");
     await page.getByRole("button", { name: /^Desarrollo web$/ }).first().click();
     for (let i = 0; i < 9 && !(await page.locator("[data-pasos-publicar]").isVisible()); i++) {

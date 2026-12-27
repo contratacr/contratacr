@@ -1,5 +1,5 @@
 [
-{"a": "correccion", "l": "es", "t": ["ocupo un electricista en Cartago", "no, perdón, un plomero", "Paraíso"], "e": "Cambia a plomería sin perder Cartago; después, plomería en Paraíso.", "v": [[2, "si", "Plomería en Cartago"], [3, "si", "plomería en Paraíso"]]},
+{"a": "correccion", "l": "es", "t": ["ocupo un electricista en Cartago", "no, perdón, un plomero", "Paraíso"], "e": "Cambia a plomería sin perder Cartago; después, plomería en Paraíso.", "v": [[2, "si", "Fontanería en Cartago"], [3, "si", "fontanería en Paraíso"]]},
 {"a": "tema", "l": "es", "t": ["busco veterinaria en Grecia", "y una barbería", "gracias"], "e": "La barbería se busca en Grecia; el gracias solo se contesta.", "v": [[2, "si", "barber\\S+ en Grecia"], [3, "si", "mucho gusto"], [3, "no", "1\\. "]]},
 {"a": "lugar", "l": "es", "t": ["necesito alguien que me pinte la casa", "San Pedro", "no, el de Poás"], "e": "Pregunta cuál San Pedro (Montes de Oca, Poás u otro) y con la respuesta busca pintura en Poás.", "v": [[2, "si", "cuál San Pedro[^]*Montes de Oca[^]*Poás"], [3, "si", "pintura en [^\\n]*Poás"]]},
 {"a": "una_palabra", "l": "es", "t": ["clases de manejo en Alajuela", "manual", "¿y en Heredia?"], "e": "\"Manual\" es sobre las clases; después, clases de manejo en Heredia.", "v": [[2, "no", "mecánica|\"manual\" en"], [3, "si", "clases de manejo en Heredia"]]},

@@ -44,7 +44,7 @@ test('what is denied or already solved is not a need',async()=>{
 test('the only thing asked for is not offered again as a second one',async()=>{
  const [,r]=await charla([['camisetas en Heredia'],['tambien ocupo alquilar una cancha en desamparados',{accion:'buscar',servicio:'alquiler de cancha',zona:'Desamparados',tambien:'alquilar una cancha'},{categorias:['Centros deportivos'],segura:true}]]);
  assert.match(texto(r),/Centros deportivos en Desamparados/);assert.doesNotMatch(texto(r),/También me habló/);
- const [t]=await charla([['un plomero en Heredia y alguien que pinte la sala',{accion:'buscar',servicio:'plomero',zona:'Heredia',tambien:'pintar la sala'},{categorias:['Plomería'],segura:true}]]);assert.match(todo(t),/pintura/i);
+ const [t]=await charla([['un plomero en Heredia y alguien que pinte la sala',{accion:'buscar',servicio:'plomero',zona:'Heredia',tambien:'pintar la sala'},{categorias:['Fontanería'],segura:true}]]);assert.match(todo(t),/pintura/i);
 });
 test('more of the same story is not a second request',()=>{
  assert.equal(dosPedidos('se me perdio la llave del carro y la copia tampoco aparece','es'),null);
@@ -102,7 +102,7 @@ test('without the model, what is clear is not «I did not get that»',async()=>{
 test('without the model, a question nobody answered is asked again, never searched as if they had said yes',async()=>{
  const [a,b]=await charla([['bueno mejor no, muy caro. donde adoptar uno',null],['y de paso por belen',null]]);
  for(const r of [a,b])assert.ok(!r.some(x=>x.items?.some(i=>i.href?.includes('/profesionales/'))),todo(r));
- const [,c]=await charla([['se me está saliendo el agua del fregadero, cuánto me puede costar',null],['ok, y quién lo hace en Cartago',null]]);assert.match(texto(c),/Plomería en Cartago/);
+ const [,c]=await charla([['se me está saliendo el agua del fregadero, cuánto me puede costar',null],['ok, y quién lo hace en Cartago',null]]);assert.match(texto(c),/Fontanería en Cartago/);
 });
 test('pegar cerámica is a job; being hit is still the emergency',async()=>{
  const [[a]]=await charla([['hola quien me pega ceramica',null]]);assert.doesNotMatch(a.text,/9-1-1/);

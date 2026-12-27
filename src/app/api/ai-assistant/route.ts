@@ -878,7 +878,7 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   {
     test: (n) => /^(ayuda|help|\?+|necesito algo|no se|que puedes hacer|que haces|what can you do|menu)[\s?!.]*$/.test(n),
     answer: {
-      es: "Puedo hacer tres cosas: buscar lo que necesita por categoría y zona (escriba, por ejemplo, \"ocupo un plomero en Cartago\"), explicarle cómo escribirle a un profesional, publicar lo que necesita o dejar una reseña, y ayudarle con su cuenta (contraseña, cédula, notificaciones). ¿Por dónde empezamos?",
+      es: "Puedo hacer tres cosas: buscar lo que necesita por categoría y zona (escriba, por ejemplo, \"ocupo un fontanero en Cartago\"), explicarle cómo escribirle a un profesional, publicar lo que necesita o dejar una reseña, y ayudarle con su cuenta (contraseña, cédula, notificaciones). ¿Por dónde empezamos?",
       en: "I can do three things: find what you need by category and area (for example \"I need a plumber in Cartago\"), explain how to message a professional, post what you need or leave a review, and help with your account (password, ID, notifications). Where do we start?",
     },
   },
@@ -1123,7 +1123,7 @@ function productAnswer(message: string, locale: Locale): AssistantPayload | null
       locationText: null,
       answer: locale === "en"
         ? "What service do you need? For example: plumbing, electrical or cleaning."
-        : "¿Qué servicio necesita? Por ejemplo: plomería, electricidad o limpieza.",
+        : "¿Qué servicio necesita? Por ejemplo: fontanería, electricidad o limpieza.",
       ctaLabel: null,
     };
   }
@@ -1782,7 +1782,7 @@ function normalizePayload(
       action: "answer",
       answer: locale === "en"
         ? "What service do you need? For example: plumbing, electrical or cleaning."
-        : "¿Qué servicio necesita? Por ejemplo: plomería, electricidad o limpieza.",
+        : "¿Qué servicio necesita? Por ejemplo: fontanería, electricidad o limpieza.",
       ctaLabel: null,
     };
   }
@@ -1819,7 +1819,7 @@ function normalizePayload(
         action: "answer",
         answer: locale === "en"
           ? "What service do you need? For example: plumbing, electrical or cleaning."
-          : "¿Qué servicio necesita? Por ejemplo: plomería, electricidad o limpieza.",
+          : "¿Qué servicio necesita? Por ejemplo: fontanería, electricidad o limpieza.",
         ctaLabel: null,
       };
     }
@@ -2178,7 +2178,7 @@ export async function POST(req: Request) {
         // servía a quien todavía no sabe cómo funciona.
         answer: locale === "en"
           ? "Posting a request means describing what you need so several professionals in that category write to you. What service is it? For example: plumbing, electrical or cleaning."
-          : "Publicar una solicitud es contar qué necesita para que le escriban varios profesionales de esa categoría. ¿De qué servicio se trata? Por ejemplo: plomería, electricidad o limpieza.",
+          : "Publicar una solicitud es contar qué necesita para que le escriban varios profesionales de esa categoría. ¿De qué servicio se trata? Por ejemplo: fontanería, electricidad o limpieza.",
         action: "publish_request",
         searchHref: `${prefijoDeIdioma(locale)}/publicar-solicitud`,
         ctaLabel: locale === "en" ? "Post request" : "Publicar solicitud",
@@ -2274,7 +2274,7 @@ export async function POST(req: Request) {
       payload.action = "answer";
       payload.answer = locale === "en"
         ? "Which service do you need? For example: plumbing, electricity, cleaning, repair or consulting."
-        : "¿Qué tipo de servicio necesita? Por ejemplo: plomería, electricidad, limpieza, reparación o asesoría.";
+        : "¿Qué tipo de servicio necesita? Por ejemplo: fontanería, electricidad, limpieza, reparación o asesoría.";
       payload.searchQuery = null;
       payload.serviceId = null;
       payload.locationText = null;

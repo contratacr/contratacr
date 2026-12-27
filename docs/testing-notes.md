@@ -6,6 +6,10 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## 27 dic: toques, teclado, barra de abajo y menú del app
 
+- Nombre visible "Fontanería" en lugar de "Plomería" (SQL 922): categorías, buscador, formularios, guía de precios, asistente y servicios de cada perfil. La dirección sigue siendo `/profesionales/plomeria`. Buscar "plomero", "plomería" o "fontanero" debe llegar al mismo resultado, sin preguntar de más en el asistente. Los títulos ya escritos por las personas no cambian.
+- Buscador: tocar la fila de un tipo de negocio ("Veterinarias") sin ubicación pasa a Ubicación, igual que un servicio o una búsqueda reciente. La tecla Buscar del teclado sigue buscando de una vez, en todo el país si no hay lugar.
+- Resultados de negocios: la categoría buscada y su lugar ya no cuentan como filtro. Entrar a veterinarias o a pizza abre sin "1" ni "Limpiar"; al poner un filtro aparece, y "Limpiar" conserva la categoría y el lugar.
+- La misma regla en Empleos, Promociones y Solicitudes: el lugar buscado no cuenta como filtro y "Limpiar" lo conserva. Una prueba recorre todas las categorías de negocios, por su dirección y por su nombre.
 - Fotos en grande: en una solicitud, en la tarjeta de la solicitud dentro de Mensajes, en Soporte, en las constancias de trabajo y en los comentarios de subcontratistas, tocar una foto abre el visor sobre la pantalla (como en casos de éxito), con flechas si hay varias. Ninguna debe salir al navegador del teléfono. Un PDF sí se abre o descarga aparte.
 - [ ] En el app, entrar a Mi panel y tocar una sección apenas aparece, varias veces y en varias secciones: abre con un solo toque (antes se perdía si la pantalla todavía estaba cambiando). Prueba: `toque-durante-transicion.spec.ts`.
 - [ ] Abrir el asistente, tocar el campo y después tocar afuera: el robot y "¿En qué le ayudo?" bajan junto con el teclado, sin saltar. Igual la barra de arriba de un chat.

@@ -209,3 +209,29 @@ test("a picked suggestion replaces the typed text even when the keyboard commits
   // The chosen service survived the echo: the search goes to the service, not to the glued text.
   await expect(page).toHaveURL(/\/profesionales\/desarrollo-web\/alajuela/);
 });
+
+// Owner 2026-12-27: the row of a kind of business («Veterinarias») went straight to the whole country; a service asks for the place first.
+test("the suggested kind of business focuses location; the place completes the search", async ({ page }) => {
+  await gotoOK(page, "/profesionales");
+  await waitForInteractivePage(page);
+  if ((page.viewportSize()?.width ?? 1280) < 1024) await page.evaluate(() => window.dispatchEvent(new CustomEvent("ccr:open-native-search")));
+  const service = page.getByRole("combobox", { name: /^(Servicio|Servicios, restaurantes y más)$/ }).filter({ visible: true }).first();
+  const location = page.getByRole("combobox", { name: "Ubicación", exact: true }).filter({ visible: true }).first();
+  const before = page.url();
+  await service.fill("veterinarias");
+  await page.locator("[data-search-named-place]").filter({ visible: true }).first().click();
+  await expect(location).toBeFocused();
+  expect(page.url()).toBe(before);
+  await location.fill("Alajuela");
+  await page.getByRole("option").filter({ hasText: /^Alajuela/ }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/veterinarias.*(?:Alajuela|alajuela)/);
+});
+
+// The category that was searched and its place are not filters: nothing to clear until one is chosen.
+test("a category of businesses opens without a filter on, and clearing keeps the category and the place", async ({ page }) => {
+  for (const path of ["/veterinarias?kind=veterinary", "/restaurantes?cuisine=pizza&province=Alajuela"]) {
+    await gotoOK(page, path);
+    await expect(page.locator("[data-filters-clear]").filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator("a, button").filter({ hasText: /^Limpiar( \(\d+\))?$/ }).filter({ visible: true })).toHaveCount(0);
+  }
+});

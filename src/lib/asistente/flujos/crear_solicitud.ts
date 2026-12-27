@@ -71,7 +71,7 @@ export const campoWhatsapp:Campo={
 export const campoServicio:Campo={
  clave:'servicio',tipo:'categoria',conOtros:true,etiqueta:{es:'Servicio',en:'Service'},
  pregunta:{es:'¿Qué servicio necesita?',en:'Which service do you need?'},
- sugerencias:[{es:'Plomería',en:'Plumbing'},{es:'Electricidad',en:'Electrical work'},{es:'Limpieza',en:'Cleaning'},{es:'Pintura',en:'Painting'}],
+ sugerencias:[{es:'Fontanería',en:'Plumbing'},{es:'Electricidad',en:'Electrical work'},{es:'Limpieza',en:'Cleaning'},{es:'Pintura',en:'Painting'}],
 };
 export const campoZona:Campo={clave:'zona',tipo:'zona',etiqueta:{es:'Lugar',en:'Location'},pregunta:{es:'¿En qué cantón o provincia es?',en:'In which canton or province is it?'}};
 

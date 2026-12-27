@@ -44,7 +44,7 @@ for(const idioma of ['es','en'])test(`examples ${idioma}: the same everywhere, a
 });
 test('near me: asks only the zone, and the answer keeps the need',()=>{
  const d=di('un plomero cerca de mí');assert.equal(d.via,'pregunta');assert.ok(d.que);
- const r=di('Heredia','Plomería cerca de mí');assert.equal(r.plan.objetivo.servicio,'plomeria');assert.match(r.input.lugar,/Heredia/);
+ const r=di('Heredia','Fontanería cerca de mí');assert.equal(r.plan.objetivo.servicio,'plomeria');assert.match(r.input.lugar,/Heredia/);
  assert.equal(di('a restaurant near me').via,'pregunta');
 });
 test('a dish is searched as that dish, also when the sentence says eat, food or dinner',()=>{

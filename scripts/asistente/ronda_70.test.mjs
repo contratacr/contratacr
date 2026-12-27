@@ -67,7 +67,7 @@ test('the resume: only what they told, the last correction, nothing unfinished a
 test('in the route: each fact brings the text so far with the empty tool; another matter and a boast leave it; off, the rules',async()=>{
  const t=['quiero hacer mi curriculum','trabaje 3 años en una ferreteria'];doc={quiere:'dato',texto:['Trabajé 3 años en una ferretería.'],falta:['su nombre'],confirmar:[]};
  const r=(await charla(ruta,t)).at(-1);assert.match(r.texto,/Así va el texto, solo con lo que me contó:\n"Trabajé 3 años en una ferretería\."/);assert.match(r.texto,/tab=cv&nuevo=1/);assert.doesNotMatch(r.texto,/[«»]/);
- assert.match(await ultimo([...t,'busco un plomero en Heredia']),/Plomería/);
+ assert.match(await ultimo([...t,'busco un plomero en Heredia']),/Fontanería/);
  assert.match(await ultimo([t[0],'hablo un poquito de ingles','ponga ingles avanzado, suena mejor']),/Eso no lo pongo/);
  preguntas=[];process.env.ASISTENTE_DOCUMENTO_LEIDO='off';assert.match(await ultimo(t),/Va en "Experiencia"/);assert.ok(!preguntas.includes('doc'));delete process.env.ASISTENTE_DOCUMENTO_LEIDO;
  doc=null;assert.match(await ultimo(t),/Va en "Experiencia"/);

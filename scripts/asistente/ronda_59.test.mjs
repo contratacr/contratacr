@@ -31,7 +31,7 @@ test('choking and it is out: no more blows, what to watch and when to call',()=>
  ['es',['mi suegra se atraganto','y si lo bota que hago'],/5 golpes/],
  ['es',['mi suegra se atraganto','ya lo boto','se volvio a atragantar'],/5 golpes/],
  ['en',['my dad is choking on a piece of steak','it came out','he cant breathe again'],/5 firm/],
- ['es',['mi suegra se atraganto','ya lo boto','busco un plomero en heredia'],/Plomería en Heredia/],
+ ['es',['mi suegra se atraganto','ya lo boto','busco un plomero en heredia'],/Fontanería en Heredia/],
 ]));
 test('amounts said in other ways',()=>van([
  ['en',['four of us rented a van for 312 dollars'],/\$312 ÷ 4 = \$78/],

@@ -14,7 +14,7 @@ test('everything in one message: only the photos are left, then the summary',asy
  await c.abre('Publicar una solicitud de un plomero en Escazú para arreglar una fuga en el baño, para hoy');
  assert.match(c.ultima.text,/fotos/);assert.equal(c.ultima.flujo.subida.max,5);
  await c.dice('Omitir');
- assert.equal(c.ultima.kind,'confirm');assert.equal(valorDe(c.ultima,'Servicio'),'Plomería');assert.match(valorDe(c.ultima,'Lugar'),/^Escazú/);
+ assert.equal(c.ultima.kind,'confirm');assert.equal(valorDe(c.ultima,'Servicio'),'Fontanería');assert.match(valorDe(c.ultima,'Lugar'),/^Escazú/);
  assert.equal(valorDe(c.ultima,'Qué necesita'),'Una fuga o goteo');assert.equal(valorDe(c.ultima,'Para cuándo lo necesita'),'Hoy');assert.equal(valorDe(c.ultima,'Su WhatsApp'),'8888-7777');
  assert.equal(llamadas.rutas.length,0,'nothing is posted before the tap');
  const r=await c.confirma(registry);assert.equal(r.ok,true);assert.match(r.href,/project=p-1$/);

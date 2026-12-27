@@ -41,7 +41,7 @@ export const SECTION_NOUNS: Readonly<Record<string, Bi>> = {
 
 /** Service categories (lib/data/categories.ts ids): the person who does the work, for the most searched ones. */
 export const CATEGORY_NOUNS: Readonly<Record<string, Bi>> = {
-  plomeria: n("plomero", "plomeros", "plumber", "plumbers"),
+  plomeria: n("fontanero", "fontaneros", "plumber", "plumbers"),
   electricidad: n("electricista", "electricistas", "electrician", "electricians"),
   maestro_obras: n("maestro de obras", "maestros de obras", "builder", "builders"),
   pintura: n("pintor", "pintores", "painter", "painters"),

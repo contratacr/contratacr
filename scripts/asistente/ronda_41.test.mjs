@@ -20,7 +20,7 @@ test('the 40 conversations: every turn says what was expected',async()=>{
 const PLOMERO=['ocupo un plomero en heredia'],PLUMBER=['i need a plumber in heredia'];
 const CASOS=[
  // Taking something back: the need, or only the place.
- ['es',[...PLOMERO,'no digo un pintor'],/Pintura en Heredia/],['es',[...PLOMERO,'perdon no era heredia era alajuela'],/plomería en Alajuela/i],
+ ['es',[...PLOMERO,'no digo un pintor'],/Pintura en Heredia/],['es',[...PLOMERO,'perdon no era heredia era alajuela'],/fontanería en Alajuela/i],
  ['en',[...PLUMBER,'sorry not heredia, alajuela'],/plumbing in Alajuela/i],['es',[...PLOMERO,'eso no era'],/no es eso/],
  // «No sé inglés» is about the person, and «una cámara de una soda» is the same fridge told better.
  ['es',['la refri dejo de enfriar','no es refri de casa, es una camara de una soda'],/^(?!.*Cámaras de seguridad)/s],
@@ -48,7 +48,7 @@ const NO=[
 test('and what looks like them stays as it was',async()=>{for(const [l,t,re] of NO)assert.match(await ultimo(t,l),re,t.join(' | '));});
 
 test('what takes nothing back is left as it was written',()=>{
- const m={tool:'buscar_opciones',input:{que:'Plomería',lugar:'Heredia'},items:[],vistos:[],foco:null};
+ const m={tool:'buscar_opciones',input:{que:'Fontanería',lugar:'Heredia'},items:[],vistos:[],foco:null};
  for(const t of ['no se ingles','no tengo carro','es para una casa vieja','no','no es de casa, es de una soda'])assert.equal(C.loQueQuiereDecir(t,'es',m),t);
  assert.equal(C.noEraEso("that's it"),false);assert.equal(C.noEraEso('eso no era'),true);
  assert.equal(C.sinZona('virtual',{...m,input:{que:'Comida española',lugar:''}}),null);assert.equal(C.sinZona('en todo el pais',m)?.pais,true);
@@ -60,7 +60,7 @@ const reloj=()=>{const {user,system}=process.cpuUsage();return (user+system)/100
 const mediana=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
 test('a message that repeats itself, or a long one, is answered in less than 60 ms, also with a long history',async()=>{
  const largo=p=>Array.from({length:8},(_,i)=>({role:i%2?'assistant':'user',content:p.repeat(200).slice(0,390)+i}));
- const lista={tool:'buscar_opciones',input:{que:'Plomería',lugar:'Heredia'},items:['a','b','c'].map(x=>({title:'Ana Mora '+x,subtitle:'Plomería · Heredia',href:'/profesionales/ana-'+x})),vistos:Array.from({length:60},(_,i)=>'/profesionales/v-'+i),foco:null};
+ const lista={tool:'buscar_opciones',input:{que:'Fontanería',lugar:'Heredia'},items:['a','b','c'].map(x=>({title:'Ana Mora '+x,subtitle:'Fontanería · Heredia',href:'/profesionales/ana-'+x})),vistos:Array.from({length:60},(_,i)=>'/profesionales/v-'+i),foco:null};
  const pide=async(text,history)=>{const de=reloj();await(await ruta.pedir({action:'propose',text,locale:'es',platform:'web',history,...(history.length?{lista}:{}),context:{surface:'asistente',contexto:'publico',path:'/asistente'}})).json();return reloj()-de;};
  for(let i=0;i<20;i++)await pide('ocupo un plomero en heredia '+i,largo('busco '));
  for(const p of ['no digo plomero ','eso no ','y en cartago? ','soy pintor y ','en cualquier parte ','una carta ','para publicar ','not what i ','se me cae la ','hacer una reserva para ','San José '])for(const n of [60,158,219,400,1190,1500])for(const h of [[],largo(p)]){

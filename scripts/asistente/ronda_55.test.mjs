@@ -96,13 +96,13 @@ test('a price in the unit they ask, or that there is none',async()=>{
  assert.equal(medidaPedida('cuanto cobran por dia')?.u,'dia');assert.equal(medidaPedida('ocupo que venga una vez por semana a limpiar la casa'),null);assert.equal(masOMenos('cuanto mas o menos','No tengo ese precio.','es'),null);
 });
 test('a word in passing does not take the search away',()=>van([
- ['es',['ocupo un plomero en heredia por la iglesia'],/^Plomería en Heredia/],
+ ['es',['ocupo un plomero en heredia por la iglesia'],/^Fontanería en Heredia/],
  ['es',['busco una escuela en heredia'],/escuelas/],
  ['es',['hola quiero que me contraten'],/empleos/,/legales/],
  ['es',['hola necesito trabajo'],/empleos/],
  ['es',['antes tenian aqui una señora que cosia'],/^Costura/],
  ['es',['no llega la señal del cel a mi casa en alajuela'],/^Redes e internet/],
- ['es',['soy fontanero','en heredia'],/zonas donde trabaja/,/^Plomería/],
+ ['es',['soy fontanero','en heredia'],/zonas donde trabaja/,/^Fontanería/],
 ]));
 test('the plain questions about their own profile',async()=>{
  const de=(t,antes=[],dichos=[],lista=false)=>sobreMiCuenta(t,{antes,dichos,lista});

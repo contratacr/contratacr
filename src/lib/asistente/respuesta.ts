@@ -46,7 +46,7 @@ export function contextoDeApertura(raw:unknown):{surface:Superficie;path:string;
  return {surface,path,slug};
 }
 
-const SERVICIOS_EJEMPLO={es:['Plomería','Limpieza','Restaurantes','Ferreterías'],en:['Plumbing','Cleaning','Restaurants','Hardware stores']};
+const SERVICIOS_EJEMPLO={es:['Fontanería','Limpieza','Restaurantes','Ferreterías'],en:['Plumbing','Cleaning','Restaurants','Hardware stores']};
 const PROVINCIAS=['San José','Alajuela','Cartago','Heredia','Guanacaste','Puntarenas','Limón'];
 /** Chips para contestar de un toque cuando el asistente pregunta la zona o el servicio. */
 export function chipsParaPregunta(text:string,locale:'es'|'en'='es'):string[]{

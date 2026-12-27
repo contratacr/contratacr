@@ -37,7 +37,7 @@ test('contexto: superficie conocida y solo rutas relativas',()=>{
 
 test('chips: provincias cuando pregunta la zona, servicios cuando pregunta el servicio',()=>{
  assert.equal(chipsParaPregunta('¿En qué zona de Costa Rica busca Electricidad?').length,7);
- assert.ok(chipsParaPregunta('¿Qué tipo de servicio necesita?').includes('Plomería'));
+ assert.ok(chipsParaPregunta('¿Qué tipo de servicio necesita?').includes('Fontanería'));
  assert.deepEqual(chipsParaPregunta('¿Algo más?'),[]);
 });
 

@@ -30,7 +30,7 @@ test('a place alone is a place, and a name that is in several cantons is asked',
  for(const t of ['San Pedro, Poás','San Rafael, Escazú','San Rafael, Oreamuno'])assert.equal(lugarDe(t)?.etiqueta,t);
  // Words that look like a place are not one.
  for(const t of ['gracias','hospital','flores'])assert.doesNotMatch(await uno(t),/¿Cuál|¿Qué busca en/,t);
- assert.match(await uno('un plomero en San Rafael','Escazú'),/Plomería en San Rafael, Escazú/);
+ assert.match(await uno('un plomero en San Rafael','Escazú'),/Fontanería en San Rafael, Escazú/);
  assert.match(await uno('Montes de Oca','un dentista'),/Odontología en Montes de Oca/);
 });
 test('a place that has a ramp is the place, not the builder; flowers are not the canton',async()=>{
@@ -54,8 +54,8 @@ test('an invoice: quotes are made here, and who gives invoices is another questi
 });
 test('a detail of the lessons, a correction and the other one of the list',async()=>{
  assert.doesNotMatch(await uno('driving lessons in Heredia','automatic car'),/mechanic/i);
- assert.match(await uno('ocupo un electricista en Cartago','no, perdón, un plomero'),/Plomería en Cartago/);
- const {accionPorReglas}=await lib('lib/asistente/interpretar.ts'),m=n=>({tool:'buscar_opciones',input:{que:'Plomería',lugar:'Heredia'},items:['Ana Mora','Beto Rojas','Carla Vega'].slice(0,n).map((title,i)=>({title,href:`/p/${i}`})),vistos:[],foco:'/p/1'});
+ assert.match(await uno('ocupo un electricista en Cartago','no, perdón, un plomero'),/Fontanería en Cartago/);
+ const {accionPorReglas}=await lib('lib/asistente/interpretar.ts'),m=n=>({tool:'buscar_opciones',input:{que:'Fontanería',lugar:'Heredia'},items:['Ana Mora','Beto Rojas','Carla Vega'].slice(0,n).map((title,i)=>({title,href:`/p/${i}`})),vistos:[],foco:'/p/1'});
  assert.deepEqual(accionPorReglas('no, el otro',m(2)),{a:'detalle',n:1,tema:'general'});
  assert.equal(accionPorReglas('the other one',m(3)).n,0);assert.equal(accionPorReglas('el otro',m(1)).a,'fuera');
 });

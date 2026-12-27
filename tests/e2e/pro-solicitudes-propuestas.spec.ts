@@ -80,7 +80,7 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   await expect(steps).toHaveAttribute("data-publicar-paso", "1");
   await expect(steps).toContainText(/Paso 1 de 7|Step 1 of 7/);
   // Paso 1: el servicio del enlace ya está elegido y «Siguiente» activo; las preguntas aún no se dibujan.
-  await expect(page.getByRole("radio", { name: /^(Plomería|Plumbing)$/ }).first()).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: /^(Fontanería|Plumbing)$/ }).first()).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("[data-guided-questions]")).toHaveCount(0);
   await expect(next).toBeEnabled();
   await next.click();
@@ -125,7 +125,7 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   await expect(steps).toHaveAttribute("data-publicar-paso", "7");
   const summary = page.locator("[data-guided-summary]");
   await expect(summary).toBeVisible();
-  await expect(summary.locator('[data-resumen-fila="servicio"]')).toContainText(/Plomería|Plumbing/);
+  await expect(summary.locator('[data-resumen-fila="servicio"]')).toContainText(/Fontanería|Plumbing/);
   await expect(summary.locator('[data-resumen-fila="issue"]')).toContainText(/Una fuga|A leak/);
   await expect(summary.locator('[data-resumen-fila="area"]')).toContainText(/Baño|Bathroom/);
   await expect(summary.locator('[data-resumen-fila="when"]')).toContainText(/Esta semana|This week/);
