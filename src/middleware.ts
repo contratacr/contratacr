@@ -4,6 +4,7 @@ import { enforceApiMfa } from "@/lib/auth/api-mfa";
 import { proWorkspaceGate, PRO_WS_HEADERS } from "@/lib/pro/workspace-gate";
 import { PRO_ADMINS_ONLY, PRO_ENABLED, isProAdminGateExempt, isProOnlyPath } from "@/lib/pro/enabled";
 import { isVerifiedAdminRequest } from "@/lib/pro/admin-gate";
+import { askProGate, carryProKnown } from "@/lib/pro/request-gate";
 import { panelWithoutBusiness } from "@/lib/pro/business-tab";
 import { PRO_DEMO_ENABLED, isDemoBlockedWrite, isDemoSession } from "@/lib/pro/demo";
 import { proJobCanonicalPath, proJobRoutePath } from "@/lib/pro/job-route";
@@ -176,7 +177,11 @@ export async function middleware(request: NextRequest) {
   // Pro «admins only» (PRO_ACCESS=admins, src/lib/pro/enabled.ts; the production default): every Pro-only page and
   // /api/pro/* answers the same 404 as Pro off unless the session is a verified admin (src/lib/pro/admin-gate.ts). Signed
   // out visitors get it too, before any login redirect. Only signed webhooks and the e-mail unsubscribe stay reachable.
-  if (PRO_ADMINS_ONLY && isProOnlyPath(sinPrefijoDeIdioma(pathname)) && !isProAdminGateExempt(sinPrefijoDeIdioma(pathname)) && !(await isVerifiedAdminRequest(request))) {
+  // Off by default: what the three checks below and the route ask about the account, in one question (src/lib/pro/request-gate.ts). Not for a request that is refused before them.
+  const gate = !PRO_ENABLED || isProAdminGateExempt(pathname) || isUnsafeLocalProductionWrite(request)
+    || (PRO_DEMO_ENABLED && isDemoBlockedWrite(request.method, pathname) && isDemoSession(request.cookies.getAll())) ? null : await askProGate(request, PRO_ADMINS_ONLY);
+  const facts = gate === "lost" ? null : gate;
+  if (PRO_ADMINS_ONLY && isProOnlyPath(sinPrefijoDeIdioma(pathname)) && !isProAdminGateExempt(sinPrefijoDeIdioma(pathname)) && !(await isVerifiedAdminRequest(request, facts))) {
     if (pathname.startsWith("/api/")) return conCabecerasDeSeguridad(NextResponse.json({ error: "No disponible" }, { status: 404, headers: { "Cache-Control": "no-store" } }));
     return conCabecerasDeSeguridad(reescribirConIdioma(request, new URL(`/${idiomaDeRuta(pathname)}/pro-no-disponible`, request.url)));
   }
@@ -210,11 +215,12 @@ export async function middleware(request: NextRequest) {
     // Public Pro demo (test only, src/lib/pro/demo.ts): the shared demo session cannot send anything out or change the account.
     if (PRO_DEMO_ENABLED && isDemoBlockedWrite(request.method, pathname) && isDemoSession(request.cookies.getAll()))
       return conCabecerasDeSeguridad(NextResponse.json({ error: "Esta es una demostración: puede recorrer todo, pero los cambios no se guardan. Cree su cuenta gratis para usarlo con sus datos.", code: "pro_demo_blocked" }, { status: 403, headers: { "Cache-Control": "no-store" } }));
-    const mfaResponse = await enforceApiMfa(request);
+    const mfaResponse = await enforceApiMfa(request, facts);
     // Round 7C: company team roles. One gate for every /api/pro request (role → capability →
     // SQL helper); it also strips forged workspace headers. API requests forward the
     // (cleaned) request headers so the route sees only what the gate set.
-    const roleResponse = mfaResponse ? null : await proWorkspaceGate(request);
+    const roleResponse = mfaResponse ? null : await proWorkspaceGate(request, gate);
+    if (facts && !mfaResponse && !roleResponse) await carryProKnown(request, facts);
     // Fix 13: newer print routes get their nonce and strict policy from here (see src/lib/pro/print-csp.ts);
     // a client-supplied nonce header is always dropped.
     request.headers.delete(PRINT_NONCE_HEADER);

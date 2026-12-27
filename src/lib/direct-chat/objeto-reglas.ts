@@ -90,6 +90,11 @@ export function porMarcar(todos: readonly Fila[], userId: string, sinLeer: unkno
   const ajenos = todos.filter((m) => m.sender_id !== userId);
   return { leer: ajenos.some((m) => !m.read_at), recibir: ajenos.some((m) => !m.delivered_at), contar: Number(sinLeer ?? 0) > 0 };
 }
+/** Who of the two sends read receipts, in the order of `partes`; null when it is not known of both: then nobody is shown one, and nothing is kept. */
+export function quienesConfirman(filas: readonly { id?: unknown; confirmaciones_de_lectura?: unknown }[] | null | undefined, partes: readonly [string, string]): [boolean, boolean] | null {
+  const [a, b] = partes.map((p) => filas?.find((f) => f.id === p)?.confirmaciones_de_lectura);
+  return typeof a === "boolean" && typeof b === "boolean" ? [a, b] : null;
+}
 /** The messages this person sees, without the column that says who hid each one. */
 export function visibles<T extends Fila>(todos: readonly T[], userId: string): Omit<T, "hidden_for">[] {
   return todos.filter((m) => !(Array.isArray(m.hidden_for) && m.hidden_for.includes(userId))).map(({ hidden_for: _oculto, ...m }) => { void _oculto; return m; });
@@ -100,5 +105,5 @@ export function hiloPara({ partes, estado, borrada, sinLeer, confirma }: DatosDe
   if (lado < 0 || estado !== "open" || borrada[lado]) return null;
   const falta = porMarcar(mensajes, persona, sinLeer[lado]);
   if (falta.contar || falta.recibir || (falta.leer && confirma[lado])) return null;
-  return { mensajes: visibles(mensajes, persona), vistos: confirma[0] && confirma[1] };
+  return { mensajes: visibles(mensajes, persona), vistos: confirma[0] === true && confirma[1] === true };
 }

@@ -3,6 +3,7 @@
 // 256 and 670 with 808 to 812 and 835 as they would be applied, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the real
 // readers with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,7 +42,7 @@ const base = await (async () => {
    alter table professionals enable row level security;create policy visible on professionals for select using(not coalesce(is_banned,false));grant select on professionals to anon;`);
   await pg.exec("insert into professionals(id,slug) values('" + uid(1) + "','ana-mora-ab12cd34'),('" + uid(2) + "','juan-perez-aaaa1111'),('" + uid(3) + "','juan-perez-bbbb2222'),('" + uid(4) + "','eva-solis-cccc3333'),('" + uid(5) + "','luis-rojas-dddd4444'),('" + uid(6) + "','rita-vega-eeee5555')");
   await pg.exec(migration("256"));
-  for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "envios", "costos"]) for (const t of app.AREAS[a].tables) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}${t === "dir_places" && c === "id" ? " primary key" : ""}`)})`);
+  for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "envios", "costos"]) for (const t of tablasDe(app.AREAS, a)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}${t === "dir_places" && c === "id" ? " primary key" : ""}`)})`);
   await pg.exec(part(migration("670"), /create table if not exists public\.dir_place_legacy_links\([\s\S]*?grant select,insert,update on public\.dir_place_legacy_links to service_role;/));
   await pg.exec("grant all on all tables in schema public to service_role"); for (const n of ["808", "809"]) await pg.exec(migration(n));
   // The columns of a business that 810 and 812 add to its copy.

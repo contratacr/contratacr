@@ -1,4 +1,3 @@
-import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { readAllAdminRows } from "@/lib/admin/read-all-rows";
 import { withCurrentSupportNames } from "@/lib/support/current-names";
 import { NextResponse } from "next/server";
@@ -112,15 +111,14 @@ export async function PATCH(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (cuerpoCierre && !changed?.length) return NextResponse.json({ ok: true });
 
-  if (!cuerpoCierre) await refreshAreas("soporte");
 
   // El cierre se cuenta como cualquier respuesta de soporte: queda escrito en el
   // hilo y llega por correo y campana. Un caso que se cierra en silencio deja a
   // la persona sin saber si la leyeron.
   if (cuerpoCierre) {
-    await writeArea("soporte", () => db.from("support_ticket_messages").insert({
+    await db.from("support_ticket_messages").insert({
       ticket_id: id, sender_role: "admin", sender_id: admin.id, sender_name: admin.fullName, body: cuerpoCierre,
-    }));
+    });
 
     // Closed once per state of the case: the last answer it had when it was closed. Two taps at once read the same one, so the
     // queue of e-mails and the bell keep one. The automatic close uses the same keys.
@@ -188,7 +186,7 @@ export async function POST(req: Request) {
   // ticket. Clears any user confirmation. With the key of the send, message, state
   // and bell are saved together and once (docs/infra/envio-una-vez.md).
   const key = sendKey(sentKey);
-  const saved = key ? await writeArea("soporte", () => replyOnce(db, { side: "team", sender: admin.id, key, ticketId: id, name: admin.fullName, body: safeBody, attachments: adjuntos, notice })) : null;
+  const saved = key ? await replyOnce(db, { side: "team", sender: admin.id, key, ticketId: id, name: admin.fullName, body: safeBody, attachments: adjuntos, notice }) : null;
   if (saved?.error) {
     if (keyOfAnotherMessage(saved.error)) return NextResponse.json({ error: "No se envió la respuesta. Inténtelo de nuevo.", code: "send-key-reused" }, { status: 409 });
     return NextResponse.json({ error: saved.error.code === "P0002" ? "Ticket no encontrado" : saved.error.message }, { status: saved.error.code === "P0002" ? 404 : 500 });
@@ -205,11 +203,11 @@ export async function POST(req: Request) {
     }).select("id").single();
     if (msgErr) return NextResponse.json({ error: msgErr.message }, { status: 500 });
     messageId = replyMessage!.id as string;
-    await writeArea("soporte", () => db.from("support_tickets").update({
+    await db.from("support_tickets").update({
       status: "in_progress", user_confirmed: false,
       last_reply_at: now, last_reply_role: "admin",
       handled_by: admin.id, handled_by_name: admin.fullName, handled_at: now,
-    }).eq("id", id));
+    }).eq("id", id);
   }
 
   // Email the user (best-effort) AND drop a tagged notification in their bell so
@@ -235,7 +233,7 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Identificador requerido." }, { status: 400 });
   const db = createAdminClient();
-  const { error } = await writeArea("soporte", () => db.from("support_tickets").delete().eq("id", id));
+  const { error } = await db.from("support_tickets").delete().eq("id", id);
   if (error) {
     console.error("[admin/support] delete", error.message);
     return NextResponse.json({ error: "No se pudo eliminar el caso." }, { status: 500 });

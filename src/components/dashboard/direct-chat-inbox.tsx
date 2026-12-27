@@ -16,9 +16,9 @@ import { messageMenuTop } from "@/lib/direct-chat/image-interactions";
 import { groupMessageDays, messageDayLabel, messageTime } from "@/lib/direct-chat/message-dates";
 import { reconcileThreadMessages, confirmThreadMessage } from "@/lib/direct-chat/thread-messages";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
-import { marcarHasta, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal";
+import { marcarHasta, type Pedidas, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal";
 import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
-import { marcarCambioDeChat, rutaDeChat } from "@/lib/direct-chat/copia-cliente";
+import { marcarCambioDeChat, rutaDeChat, vieneDeLaCopia } from "@/lib/direct-chat/copia-cliente";
 import { faltaLaFila, rutaDeRelectura } from "@/lib/direct-chat/relectura-cliente";
 import { repasoDeRespaldo, repasoDeRespaldoEncendido, sinCanales } from "@/lib/direct-chat/repaso-de-respaldo";
 
@@ -54,6 +54,7 @@ import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
 import { FilaDeslizable, iconoDeAccion, vibrarSuave } from "@/components/ui/fila-deslizable";
 import { dentroDeLaVentanaDeEdicion } from "@/lib/direct-chat/edicion-de-mensajes";
 import { getImageUploadPreparationErrorCode, prepareImageForUpload } from "@/lib/client-image-upload";
+import { pedirLista } from "@/lib/direct-chat/nombres-cliente";
 import { readCachedConversations, storeConversations } from "@/lib/direct-chat/conversations-cache";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
@@ -393,8 +394,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // El mensaje propio que se está corrigiendo: su texto pasa al compositor y
   // «enviar» guarda la edición en vez de mandar uno nuevo.
   // Si alguna de las dos partes apagó las confirmaciones de lectura, el «visto»
-  // no se muestra; lo que llegue en vivo tampoco lo enciende.
-  const vistosVisibles = useRef(true);
+  // no se muestra; lo que llegue en vivo tampoco lo enciende. Mientras no se sepa de este chat, tampoco.
+  const vistosVisibles = useRef(false);
   const [editando, setEditando] = useState<{ id: string; original: string } | null>(null);
   // RESPONDER CITANDO (migración 228): el mensaje al que se responde, mientras
   // se escribe. Se manda con el envío y se borra al salir.
@@ -741,6 +742,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     });
   }, []);
 
+  // Each read as it leaves, for the channel to know what it does not have to ask again (use-mensajes-por-canal.ts).
+  const pedidas = useRef<Pedidas>({ lista: false, hilo: null });
   const loadConversations = useCallback(async (quiet = false) => {
     const request = ++listRequestRef.current;
     const isCurrent = () => request === listRequestRef.current && bandejaVisibleRef.current === showArchived;
@@ -759,8 +762,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     // A quiet reload follows a signal, a resume or the safety poll: it asks the database, and so do the next ones.
     if (quiet) marcarCambioDeChat();
     try {
-      const res = await fetchWithSessionRetry(rutaDeChat(`/api/direct-chat${showArchived ? "?status=archived" : ""}`), { cache: "no-store" });
-      const json = await res.json();
+      const ruta = rutaDeChat(`/api/direct-chat${showArchived ? "?status=archived" : ""}`);
+      pedidas.current.lista = !vieneDeLaCopia(ruta);
+      const { res, json } = await pedirLista(ruta, showArchived ? "archived" : "open", quiet, (url) => fetchWithSessionRetry(url, { cache: "no-store" }));
       if (!isCurrent()) return;
       if (!res.ok) throw new Error(json.error || "Error");
       setListaFallida(false);
@@ -834,6 +838,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       }
     } catch (err) {
       if (!isCurrent()) return;
+      pedidas.current.lista = false;
       setListaFallida(true);
       setError(err instanceof Error ? err.message : isEn ? "Could not load messages." : "No se pudieron cargar los mensajes.");
     } finally { if (isCurrent()) setLoading(false); }
@@ -856,6 +861,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     // Cache is for opening a different thread, never for replacing live sends.
     if (activeThreadRef.current === id && displayedThreadRef.current !== id) {
       displayedThreadRef.current = id;
+      vistosVisibles.current = false;
       setMessages(warm ?? []);
     }
     if (!warm && !quiet && !vacia) setThreadLoading(true);
@@ -863,14 +869,18 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     try {
       // A quiet read of a conversation whose row is in the list asks only for its messages (docs/infra/mensajes-relectura.md).
       const enLista = conversationsRef.current.some((item) => item.id === id);
-      const res = await fetchWithSessionRetry(rutaDeRelectura(rutaDeChat(`/api/direct-chat?id=${encodeURIComponent(id)}`), quiet, enLista), { cache: "no-store" });
+      // Opening: if the channel said that it is ready while the list was being painted, that is heard first, and then this read needs no other.
+      if (!quiet) { await new Promise((seguir) => window.setTimeout(seguir, 0)); if (!isCurrent()) return; }
+      const ruta = rutaDeChat(`/api/direct-chat?id=${encodeURIComponent(id)}`);
+      pedidas.current.hilo = vieneDeLaCopia(ruta) ? null : id;
+      const res = await fetchWithSessionRetry(rutaDeRelectura(ruta, quiet, enLista), { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Error");
       if (!isCurrent()) return;
       if (json.conversation) setHiloAbierto(json.conversation as Conversation);
       hiloSinFila.current = json.conversation ? null : id;
       // ¿Se muestran los «visto» en este chat? (confirmaciones de lectura).
-      vistosVisibles.current = json.vistos !== false;
+      vistosVisibles.current = json.vistos === true;
       const rows = (json.messages ?? []) as DirectMessage[];
       // Reuse this session's still-fresh signed attachment URLs: the server
       // mints a new token per load, which defeated the browser cache and
@@ -892,6 +902,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setMessages((previous) => isCurrent() ? reconcileThreadMessages(previous, merged, preserve) : previous);
       setConversations((prev) => prev.map((item) => item.id === id ? { ...item, client_unread_count: 0, professional_unread_count: 0 } : item));
     } catch (err) {
+      if (isCurrent()) pedidas.current.hilo = null;
       if (isCurrent()) setError(err instanceof Error ? err.message : isEn ? "Could not load the conversation." : "No se pudo cargar la conversación.");
     } finally { if (isCurrent()) setThreadLoading(false); }
   }, [isEn, userId]);
@@ -1032,6 +1043,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     userId, hilo: activeId && activeId !== DRAFT_CONVERSATION_ID ? activeId : null,
     leerLista: () => void loadConversations(true), leerHilo: (id) => void loadThread(id, true),
     alMarcar: (hasta, leidos) => setMessages((actuales) => marcarHasta(actuales, userId, hasta, leidos && vistosVisibles.current)),
+    pedidasRef: pedidas,
   });
   const canalAbierto = aLaVista && !porCanalPropio;
   useEffect(() => {

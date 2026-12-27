@@ -2,7 +2,7 @@
 //   node scripts/cambio/ensayo.mjs [--from=supabase_db_contratacr-local] [--extra=20000] [--detail]
 // The local stack is only read, once, with pg_dump. Everything else is made for this run and deleted at the end: a Postgres and a PostgREST in Docker (names
 // `cambio-ensayo-*`, port 55995) and a local D1 (workerd). It takes no address, no key and no env file: it cannot reach a hosted database. It prints quantities and names of
-// tables, never a row. `--extra`: rows that are added to the audit, half before the first copy and half after it, so that the speed means something.
+// tables, never a row. `--extra`: rows that are added to the events, half before the first copy and half after it, so that the speed means something.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHmac } from "node:crypto";
@@ -63,7 +63,7 @@ async function run() {
     for (const f of left) try { psql(DB, readFileSync(dir + f, "utf8"), "postgres"); } catch (e) { throw new Error(`${f}: ${String(e.stderr ?? e.message).slice(0, 300)}`); }
     sql("alter role authenticator with login password 'ensayo'"); return `${left.length} archivos${left.length ? `: ${left.map((f) => f.split("_")[0]).join(", ")}` : ""}`;
   });
-  const more = (n) => { const c = rows("select column_name c from information_schema.columns where table_schema='public' and table_name='user_action_audit' and is_generated='NEVER' and is_identity='NO' and column_name<>'id' order by ordinal_position").map((r) => `"${r.c}"`).join(","); if (n) sql(`insert into public.user_action_audit(id,${c}) select gen_random_uuid(),${c} from (select * from public.user_action_audit limit 10000) a,generate_series(1,${Math.ceil(n / 10_000)}) limit ${n}`); };
+  const more = (n) => { if (n) sql(`insert into public.interaction_events(id,event_type,source,visitor_hash,created_at) select gen_random_uuid(),'profile_view','profile',md5(i::text)||md5(i::text),now()-i*interval '1 second' from generate_series(1,${n}) i`); };
   more(Math.floor(EXTRA / 2));
   // The sample of the local base may have every business hidden: published only in this copy, so that the search has something.
   if (sql("select count(*) from public.dir_places where status='published'") === "0") sql("set session_replication_role=replica;update public.dir_places set status='published' where status='hidden'");
@@ -90,7 +90,7 @@ async function run() {
   const load = new Map();
   await step("Días antes: primera copia, con el sitio abierto", async () => {
     calls = 0; for (const [a, f] of [...copyOthers, ...order.map((a) => [a, copyArea(a)])]) { const t = Date.now(), before = calls; await f().catch((e) => { throw new Error(`${a}: ${e.message}`); }); load.set(a, [Date.now() - t, calls - before]); }
-    return `${load.size} áreas, ${calls} llamadas; auditoría, ${Math.round(Number(sql("select count(*) from public.user_action_audit")) / (load.get("auditoria")[0] / 1000))} filas por segundo`;
+    return `${load.size} áreas, ${calls} llamadas; eventos, ${Math.round(Number(sql("select count(*) from public.interaction_events")) / (load.get("actividad")[0] / 1000))} filas por segundo`;
   });
   // What people do between that copy and the night.
   more(Math.ceil(EXTRA / 2)); sql("update public.notifications set read=not read;update public.projects set updated_at=now() where id in(select id from public.projects order by id limit 20);update public.dir_places set status='hidden' where id in(select id from public.dir_places where status='published' order by id limit 5)");
@@ -129,8 +129,8 @@ async function run() {
     return `${total("tables")} tablas, ${total("filas")} filas, ${total("sums")} sumas, 0 diferencias; buscador: ${d} negocios de ${places} publicados y ${p} perfiles`;
   });
   await step("Un error puesto a propósito: se encuentra y se corrige", async () => {
-    const [{ _k }] = await ask("select _k from user_action_audit limit 1"); await db.prepare("update user_action_audit set action='otra cosa',_h='' where _k=?1").bind(_k).run(); assert.equal(await compare("auditoria"), 1);
-    await db.prepare("update copy_state set v='0' where area='auditoria' and k='complete'").run(); await copyArea("auditoria")(); assert.equal(await compare("auditoria"), 0); return "1 fila";
+    const [{ _k }] = await ask("select _k from interaction_events limit 1"); await db.prepare("update interaction_events set source='otra cosa',_h='' where _k=?1").bind(_k).run(); assert.equal(await compare("actividad"), 1);
+    await db.prepare("update copy_state set v='0' where area='actividad' and k='complete'").run(); await copyArea("actividad")(); assert.equal(await compare("actividad"), 0); return "1 fila";
   });
 
   // ── Switching on, in order ──

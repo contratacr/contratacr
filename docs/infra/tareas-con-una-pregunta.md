@@ -159,10 +159,60 @@ El minuto descansa solo si las dos últimas preguntas no encontraron nada, la ú
 
 **Regresar, al instante:** `update cron_state set v='off' where k='quiet';`, o `docs/infra/rollback/d1_0069_cron_quiet.sql`.
 
-**Las 403 que quedan** son la ronda completa de cada hora (correos 168, base y copias 124, conversiones 48, avisos 51) y el calendario (12). Se dejaron a propósito: son lo que corrige un error en la pregunta. Hacerla cada 3 horas quitaría unas 260 más, y ese error tardaría 3 horas en corregirse.
+**Las 403 que quedan** (la sección 11 las baja a 192) son la ronda completa de cada hora (correos 168, base y copias 124, conversiones 48, avisos 51) y el calendario (12). Se dejaron a propósito: son lo que corrige un error en la pregunta. Hacerla cada 3 horas quitaría unas 260 más, y ese error tardaría 3 horas en corregirse.
 
 **Las 767 no se pueden quitar** mientras algo nazca en Supabase sin pasar por el sitio.
 
-## 11. Sin comprobar
+## 11. La ronda de cada hora, contestada desde D1 (2026-12-27)
+
+Cuarto escalón, apagado, sin variable ni SQL nuevo en Supabase: la fila `hour` de `cron_state` (D1 `0072`). El mismo día sin visitas, medido con las rutas reales y con las copias `envios` y `actividad` encendidas:
+
+| | Con `quiet` | Con `hour` |
+|---|---|---|
+| La pregunta del minuto | 767 | 774 |
+| Correos | 168 | 28 |
+| Conversiones | 48 | 8 |
+| Avisos, segunda vía (GitHub) | 24 | 1 |
+| Ronda completa del minuto: prueba de la base, copias y avisos | 152 | 152 |
+| Citas y resumen de Pro | 12 | 4 |
+| **Total al día** | **1 171** | **967 (−17 %)** |
+
+La pregunta y el calendario cambian unas pocas entre las dos corridas por el minuto en que empieza cada una, no por `hour`.
+
+La ronda de cada hora existe para corregir una pregunta que dice "nada" y se equivoca. Aquí la corrige otra cosa, que no es la pregunta: **las filas de la cola, en su copia.** Se deja de hacer la ronda solo si se cumple todo:
+
+- **Correos y conversiones:** el último minuto no encontró nada; la copia está completa, es de esta base, tiene menos de 3 minutos y no está detenida ni comparándose; **no queda ninguna fila sin terminar**, aunque todavía no le toque, y la última ronda completa fue hace menos de 6 horas. En conversiones, tampoco puede haber una enviada que haya cumplido un día desde esa ronda: hay que borrar sus datos, y la copia no dice si ya se hizo.
+- **Avisos, segunda vía:** el último minuto no encontró nada y el minuto ya hizo su ronda completa en la última hora, que envía lo que espera sin preguntar.
+- **Cualquier duda es la ronda completa,** como antes.
+
+| | |
+|---|---|
+| Un aviso, un correo o una conversión | sale en el mismo minuto que hoy. Lo que llega después de mirar queda anotado y lo hace el minuto siguiente, una vez |
+| La pregunta se equivoca | la copia tiene la fila, y sale en su hora, como hoy |
+| Se equivocan **las dos a la vez**, la pregunta y la copia | puede tardar hasta 6 horas, no una. Es lo único que empeora |
+| Dos veces | D1 no entrega nada: solo dice si hace falta la ronda. La cola se sigue tomando en Supabase |
+
+**Donde GitHub manda las rondas a otra dirección** (en test van a producción), encenderlo allí no cambia correos ni conversiones: para probarlo hay que llamar las tres rutas a mano, con su secreto.
+
+**Encender:** con `more` en `all`, `quiet` en `on` y las áreas `envios` y `actividad` copiándose (`SENDS_D1_SYNC` y `ACTIVITY_D1_SYNC` en `1`, `complete` en `1`), desplegar y aplicar la 0072 en `datos`. En cualquier orden.
+
+1. `update cron_state set v='compare' where k='hour';` Todas las rondas siguen completas. Cuando D1 habría dicho que no hacía falta, se pregunta también a Supabase, una consulta más, y se cuenta en `hour:right` y `hour:wrong`.
+2. La primera ronda de correos y la de conversiones no cuentan: anotan cuándo fue la última completa. Después de un día: `select k,v from cron_state where k like 'hour%' or k like 'full:%';`
+3. `hour:wrong` es trabajo que D1 no vio. Uno suelto puede ser algo que llegó entre el minuto y la ronda; con `on` lo haría el minuto siguiente. Si se repite, no encender. Si no, `v='on'`.
+
+**Regresar, desde la ronda siguiente:** `update cron_state set v='off' where k='hour';`, o `docs/infra/rollback/d1_0072_cron_hour.sql`. Nada queda esperando.
+
+### Lo que sigue preguntando, y por qué
+
+| Tarea | Al día | Por qué no se quita |
+|---|---|---|
+| La pregunta del minuto | 767 | algo puede nacer en Supabase sin pasar por el sitio (un disparador, GitHub, la consola). Preguntar menos atrasa avisos y deja viejas las copias |
+| La ronda completa del minuto | 152 | es lo que corrige la pregunta en los avisos y las copias, y `hour` se apoya en ella. La cola de avisos no tiene copia |
+| Citas y resumen de Pro | 12 | las tablas de Pro no están en D1 |
+| Correos y conversiones | 36 | una ronda completa cada 6 horas, diga lo que diga la copia |
+
+Los trabajos de una vez al día de GitHub (respaldo, avisos que faltaron, reseñas, tamaño de la base) y la limpieza dentro de la base no entran en la cuenta y no cambian.
+
+## 12. Sin comprobar
 
 La base y la D1 alojadas, el tiempo real de la pregunta, y cuánto se atrasa GitHub. El Worker compilado entero, sin separar por rutas, creció 3,1 KiB comprimido con la sección 10 y la 23 de `mensajes-do.md` (de 12 359,9 a 12 362,9), y el de mensajes 0,3; el de cada parte, contra su límite, lo mide el despliegue.

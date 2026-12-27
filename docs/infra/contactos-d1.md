@@ -13,7 +13,9 @@ Fecha: 2026-12-24. Séptimo grupo del paso 2 de `salida-de-supabase.md`. **Apaga
 | Reservas de un día y ajustes, para el negocio | `GET /api/negocio/reservas`, `GET /api/pro/table-reservations` | decidir y cambiar ajustes, en las mismas rutas |
 | Mis reservas | la página y `GET /api/mis-reservas` | cancelar, desde el enlace privado |
 
-**Datos copiados** (área `contactos`): tres vistas. `dir_reservation_book`, las reservas con el nombre, teléfono, correo y nota que ve el negocio; `dir_reservation_revisions`, la revisión de los ajustes; `dir_place_inbox`, cada conversación con quién la tiene sin leer, el primer nombre del cliente y **solo su último mensaje**.
+**Datos copiados** (área `contactos`): tres vistas. `dir_reservation_book`, las reservas sin nombre, teléfono, correo ni nota; `dir_reservation_revisions`, la revisión de los ajustes; `dir_place_inbox`, cada conversación con quién la tiene sin leer, **solo su último mensaje**.
+
+**Quién escribió no está en D1** (`datos-personales-en-d1.md`): el día de un negocio que tiene reservas, y sus conversaciones, los contesta Supabase. El cliente, los campos libres y los conteos, D1.
 
 **No salen de Supabase:** los demás mensajes, qué encargado escribió, el equipo de quien reserva sin cuenta y la huella de su enlace privado.
 
@@ -25,7 +27,7 @@ Fecha: 2026-12-24. Séptimo grupo del paso 2 de `salida-de-supabase.md`. **Apaga
 - A quién avisar en tiempo real, y a qué negocio pertenece la conversación de un aviso.
 - `dir_place_contacts`: el sitio la escribe y nadie la lee.
 
-**Cuándo se ve un cambio.** Cada escritura espera a la copia, porque la otra persona recibe el aviso en ese momento y va a mirar. El cambio de nombre de un cliente llega al negocio en el minuto siguiente.
+**Cuándo se ve un cambio.** Cada escritura espera a la copia, porque la otra persona recibe el aviso en ese momento y va a mirar.
 
 Necesita `REVIEWS_D1_SYNC` y `PLACE_D1_SYNC` en `1`. Va en la base **privada**.
 
@@ -54,7 +56,7 @@ En `/api/mis-mensajes`, una cuenta cerrada o eliminada con la sesión todavía a
 
 ## 4. Regresar
 
-`CONTACTS_D1_READ=0` y desplegar. De inmediato: `update copy_state set v='apagada' where area='contactos' and k='schema'` en D1; vuelve con `v='1'`. Apagado total: `CONTACTS_D1_SYNC=0`; si no se va a volver a usar, vaciar las tres tablas, que llevan teléfonos y mensajes. La reversa de la 814 quita también las colas del panel.
+`CONTACTS_D1_READ=0` y desplegar. De inmediato: `update copy_state set v='apagada' where area='contactos' and k='schema'` en D1; vuelve con `v='1'`. Apagado total: `CONTACTS_D1_SYNC=0`; si no se va a volver a usar, vaciar las tres tablas, que llevan mensajes. La reversa de la 814 quita también las colas del panel.
 
 ## 5. Consumo (estimación)
 

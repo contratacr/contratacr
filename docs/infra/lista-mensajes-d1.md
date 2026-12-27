@@ -8,14 +8,18 @@ Una hora con Mensajes abierto (30 repasos de la lista), contada con la ruta real
 
 | | Hoy | Encendido |
 |---|---|---|
-| Con algo sin leer | 210 | 60 |
-| Lo mismo, con las sesiones en D1 (`sesion-en-d1.md`), calculado | 180 | **0** |
+| Con algo sin leer | 210 | 62 |
+| Lo mismo, con las sesiones en D1 (`sesion-en-d1.md`), calculado | 180 | **2** |
 
-Las 60 son dos por repaso: si la cuenta está abierta y si le falta el segundo paso. **En D1:** una llamada por repaso, con ocho lecturas cortas. Vale para la lista abierta y la de archivadas. La de bloqueados sigue en Supabase: casi nadie la abre.
+Son dos por repaso (si la cuenta está abierta y si le falta el segundo paso) y dos al abrir la lista: los nombres y los WhatsApp publicados de esas personas, que no están en D1 (`datos-personales-en-d1.md`).
+
+**Los nombres no se piden en cada repaso.** La lista llega con una marca: de quién es, qué conversaciones y personas tiene, y cuándo supo D1 del último cambio de cada una. No lleva nombres ni números. El navegador guarda los nombres en la memoria de la pestaña y en cada repaso manda la marca (`nombres=`); si sigue igual, el servidor contesta sin ellos y sin preguntarlos. Si alguien cambió, si entra o sale una conversación, o si contesta Supabase, vienen todos. Abrir o recargar Mensajes siempre los pide. Un app anterior no manda la marca y recibe todo, como antes. `src/lib/direct-chat/nombres-cliente.ts`.
+
+**En D1:** una llamada por repaso, con ocho lecturas cortas. Vale para la lista abierta y la de archivadas. La de bloqueados sigue en Supabase: casi nadie la abre.
 
 ## 2. Qué se copia
 
-`chat_people`, una fila por cuenta que tiene una conversación, con lo que la lista ya le muestra a la otra persona: nombre, foto y, si tiene ficha profesional, su número, dirección, nombre del negocio, si solo se muestra ese nombre, y su WhatsApp público; además el **día** en que abrió la aplicación. Nunca correo, cédula, teléfono de la cuenta, llave de avisos ni aparato. Quien no tiene conversaciones no tiene fila. Algo fuera de lo normal (más de 2 KB) no viaja: contesta Supabase.
+`chat_people`, una fila por cuenta que tiene una conversación, con lo que la lista ya le muestra a la otra persona: foto y, si tiene ficha profesional, su número, dirección, nombre del negocio, si solo se muestra ese nombre; además el **día** en que abrió la aplicación. Nunca correo, cédula, teléfono de la cuenta, llave de avisos ni aparato. Quien no tiene conversaciones no tiene fila. Algo fuera de lo normal (más de 2 KB) no viaja: contesta Supabase.
 
 | | |
 |---|---|
@@ -30,7 +34,8 @@ Las 60 son dos por repaso: si la cuenta está abierta y si le falta el segundo p
 | Qué cambia | Cuándo se ve |
 |---|---|
 | Un mensaje, abrir, marcar, archivar, eliminar, bloquear, una conversación nueva, la tarjeta de una solicitud | **Al momento.** Se anota antes de escribir a quiénes les cambia, y hasta que la copia lo tenga les contesta Supabase |
-| Nombre, foto, negocio o WhatsApp cambiados desde la cuenta, el asistente o el panel | Al terminar de guardar |
+| Foto o negocio cambiados desde la cuenta, el asistente o el panel | Al terminar de guardar |
+| Nombre o WhatsApp cambiados desde el sitio | Al terminar de guardar. Si solo los cambia la base (consola, SQL): al abrir la lista, al momento; con la lista ya abierta, en un minuto, 3 como máximo |
 | Lo que solo cambia la base: el estado de una solicitud, instalar la aplicación | En un minuto |
 
 La conversación nueva no se anotaba: ahora se anota antes de crearla. La copia no se usa si alguna de las tres áreas tiene más de 3 minutos, está a medias, detenida o es de otra base, si falta alguien, o si D1 falla.

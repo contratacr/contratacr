@@ -2,6 +2,7 @@
 // D1 saves a change of a list of businesses first and Supabase receives it after (docs/infra/guardados-d1.md, section 7): the real route and the shared
 // page's reader over 286, 808 to 814, 811, 837 and 839 on an in-memory Postgres and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
+import { SQL926, aplicar0071, enLaFuente } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { HOST, bundler, client, d1, migration, part, person, queue, read, sessionOf, sorted, uid } from "./_d1-primero.mjs";
@@ -20,7 +21,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export {contarVotosRechazados} from './src/lib/reviews/votos-rechazados';export {localizedNotificationCopy} from "./src/lib/localized-notification";`;
 
 const base = await (async () => {
-  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" }, { TABLES } = await bundle("export * from './src/lib/data-d1/tables';");
+  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" }, { TABLES, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
    create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';
    create table profiles(id uuid primary key references auth.users(id) on delete cascade,role text default 'client',is_disabled boolean default false,full_name text);create table professionals(id uuid primary key,profile_id uuid);
@@ -28,13 +29,13 @@ const base = await (async () => {
    create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid,type text constraint notifications_type_check check(type is null or type<>''),title text,message text,data jsonb,read boolean default false,created_at timestamptz default now());grant all on notifications to service_role;`);
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "603", "604", "720"]) await pg.exec(migration(n));
   const other = migration("808");
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
-  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}));grant select,insert,update,delete on ${t} to service_role`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}));grant select,insert,update,delete on ${t} to service_role`);
   await pg.exec("grant select on profiles,professionals to service_role");
   await pg.exec(other); for (const n of ["809", "810", "811", "812", "813"]) await pg.exec(migration(n));
   await pg.exec(part(migration("837"), /create function public\.area_apply[\s\S]*?\nend \$\$;/));
   await pg.exec("revoke all on function area_apply(text[],jsonb,timestamptz) from public;grant execute on function area_apply(text[],jsonb,timestamptz) to service_role");
-  const before = await pg.dumpDataDir("none"); await pg.exec(migration("839"));
+  const before = await pg.dumpDataDir("none"); await pg.exec(migration("839")); await pg.exec(SQL926);
   const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
 
@@ -53,7 +54,7 @@ const start = async (dir = base.after, files = FILES) => {
   SWITCHES.forEach((k) => delete process.env[k]); Object.assign(s, { down: false, slow: null, asked: [] }); acts = 0;
   await s.pg?.close(); s.pg = new PGlite({ loadDataDir: dir }); await s.pg.exec("set timezone='UTC'"); await s.pg.exec(SEED); await s.pg.exec("set role service_role");
   Object.assign(globalThis, { __d1: d1(files), __db: client(s, "admin", "profiles"), __who: null, __session: sessionOf(client(s, "session", "profiles")), __ctx: undefined, __foreign: false });
-  app = await bundle(SOURCE);
+  aplicar0071(globalThis.__d1.sql); app = await bundle(SOURCE);
 };
 let acts = 0;
 beforeEach(() => start());

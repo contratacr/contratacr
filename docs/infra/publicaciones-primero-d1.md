@@ -130,3 +130,18 @@ Pruebas: `editar-primero-d1.test.mjs` (12). Sin comprobar: lo mismo que en la se
 | Promociones | no hay copia de la fila, solo título y fecha. Copiarlas agrega una tabla y una tarea para ahorrar una consulta en acciones raras |
 
 **Decidido (2026-12-26):** los teléfonos, los correos y los datos de otra persona **no van a D1**, ni cifrados ni en una base aparte. Publicar solicitudes y empleos se muda el día que se deje Supabase, junto con las cuentas. Mientras tanto no se construye nada más aquí: son acciones raras y no quitan carga.
+
+## 10. Revisado otra vez: crear y editar (2026-12-27)
+
+Las sanciones ya están en D1 y las colas de `solicitudes` y `empleos` existen, así que se miró de nuevo, leyendo las rutas de hoy. **No se construye.** Cambiar de quién decide primero no quita el envío: Supabase recibe la misma fila, un poco después.
+
+| Acción | Qué bajaría | Qué la detiene |
+|---|---|---|
+| Crear una solicitud, en el tablero o a un profesional | nada en el envío; la lectura del perfil sigue, porque de ahí salen el teléfono y el correo | la fila lleva nombre, teléfono y correo, y en salud los datos de otra persona. Además puede cambiar el perfil y la verificación, y lleva fotos |
+| Editar una solicitud | ya está: de 4 a 1 | sección 8. Volver a publicarla la muestra a todos, y sigue por Supabase |
+| Crear o editar un empleo | una, saber de quién es | la fila lleva el WhatsApp de contacto. El de un cliente cambia además su perfil de empleador y espera aprobación, que decide un disparador de la base |
+| Crear o editar una promoción | una, saber de quién es | la fila también lleva el WhatsApp. No tiene cola: habría que crear tabla, cola y tarea |
+
+**Partir la fila** (el texto a D1 y el contacto a Supabase) son dos escrituras en lugar de una. Si la segunda falla, queda publicado algo sin a quién contactar. Y la moderación se decidiría en dos lugares: D1 diría que sí antes de que la base revise la sanción y la aprobación, y habría que retirar algo que ya se vio.
+
+**Cuándo cambia:** cuando se decida dónde viven los datos de contacto fuera de Supabase (`datos-de-contacto.md`), o junto con las cuentas (paso 9). Ahí la fila entera se muda de una vez.

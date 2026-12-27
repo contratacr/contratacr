@@ -1,6 +1,7 @@
 // The routes of the requests and their proposals over the tables as their migrations make them (808, 809, 826, 837, 855, 859, 900 and 901 on an in-memory Postgres) and the
 // real D1 tables on SQLite; not a test. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -38,12 +39,12 @@ export const SOURCE = `export * from './src/lib/data-d1/sync';export * from './s
  export * from './src/lib/projects/propuestas-minuto';export {olvidarPropuestas} from './src/lib/account-deletion/olvidar';export {loadProposalsForOwner,loadOwnProposal} from './src/lib/projects/proposals-server';`;
 
 export const base = await (async () => {
-  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb", date: "date" }, { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
+  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb", date: "date" }, { TABLES, AREAS, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;create function uuid_generate_v4() returns uuid language sql as 'select gen_random_uuid()';
    create table profiles(id uuid primary key,full_name text,email text,avatar_url text,role text default 'client',is_disabled boolean default false);
    create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text,rating_avg numeric,review_count integer,portfolio_urls text[],whatsapp text,is_banned boolean default false);`);
   const take = (n, ...res) => res.map((re) => { const m = migration(n).match(re); assert.ok(m, `${n} ${re}`); return m.join("\n"); }).join("\n");
-  const shape = async (area) => { for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`); };
+  const shape = async (area) => { for (const t of tablasDe(AREAS, area)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`); };
   for (const a of ["catalogo", "eventos", "correo", "auditoria"]) await shape(a);
   await pg.exec([take("011", /CREATE TABLE IF NOT EXISTS public\.projects \([\s\S]*?\n\);/, /CREATE TABLE IF NOT EXISTS public\.proposals \([\s\S]*?\n\);/), take("024", /ALTER TABLE public\.projects[\s\S]*?;/g), take("070", /alter table public\.projects\s+add column[\s\S]*?;/), take("079", /ALTER TABLE public\.(?:projects|proposals)[\s\S]*?;/g), take("083", /ALTER TABLE public\.projects[\s\S]*?;/),
     take("100", /alter table public\.(?:projects|proposals)[\s\S]*?;/g), take("190", /alter table public\.proposals[\s\S]*?;/), take("207", /alter table public\.projects[\s\S]*?;/), take("221", /alter table public\.projects[\s\S]*?;/), take("650", /alter table public\.(?:projects|proposals)\n[\s\S]*?;/g, /do \$\$ begin\s+if not exists[^;]*proposals_start_when_check[\s\S]*?end \$\$;/)].join("\n"));

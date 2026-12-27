@@ -7,7 +7,7 @@ Fecha: 2026-12-24. Segundo grupo del paso 2 de `salida-de-supabase.md`. **Apagad
 | | Ahora puede contestar la copia |
 |---|---|
 | Guardados, Mi panel, el marcador de cada negocio y el asistente (`GET /api/listas`) | las listas propias con sus negocios |
-| Lista compartida (`/lista/<enlace>`) | nombre y negocios públicos |
+| Lista compartida (`/lista/<enlace>`) | nada: la contesta Supabase |
 | Vehículos e inmuebles (`/api/anuncios/guardados`, `/api/anuncios/[code]/guardar`) | anuncios guardados y si uno está guardado. Esa sección está apagada en producción y encendida en test |
 
 | Escribe | Ruta | Función SQL (sin cambios) |
@@ -22,7 +22,7 @@ Fecha: 2026-12-24. Segundo grupo del paso 2 de `salida-de-supabase.md`. **Apagad
 
 Los negocios y si son públicos salen del área `resenas`, que ahora lleva también zona y nombre de la sección. Por eso **esta área necesita `REVIEWS_D1_SYNC=1`** (no hace falta leer las reseñas de la copia). Si una de las dos copias está incompleta, vieja, retenida o apagada, contesta Supabase.
 
-Va en la base **privada** (`contratacr-datos…`): lleva cuentas y la clave de cada enlace compartido.
+Va en la base **privada** (`contratacr-datos…`): lleva cuentas. El código del enlace **no se copia** (`datos-personales-en-d1.md`): la copia solo sabe si la lista se comparte, y a su dueño se le lee de Supabase.
 
 ## 2. Piezas
 
@@ -99,7 +99,7 @@ Cabe en el plan actual. Cada cambio agrega unas ocho idas a D1 y dos preguntas c
 | Quién | Qué hace | Con la variable |
 |---|---|---|
 | `/api/listas` POST: Guardados, el marcador de cada negocio, "He estado" y "Quiero ir", y el asistente. La app móvil abre el mismo sitio | los siete cambios | según la tabla de arriba |
-| `/api/listas` GET y `/lista/<enlace>` | lee | la copia; si no se le puede creer, Supabase, donde puede faltar lo que está en la cola |
+| `/api/listas` GET | lee | la copia; si no se le puede creer, Supabase, donde puede faltar lo que está en la cola |
 | Eliminar la cuenta (811) | cierra sus listas y sus enlaces | además `olvidarListas`, en D1 y en la cola, antes y después |
 | Ocultar un negocio, apagar una sección | deja de verse en las listas | Supabase, y la copia lo trae |
 | Panel, tareas programadas, correos, avisos, navegador directo | nada: las tablas solo las abre la llave de servicio | — |

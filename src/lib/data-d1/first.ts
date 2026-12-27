@@ -26,7 +26,7 @@ export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
 export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
 const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As one call to Supabase (copy.ts) and a little more. */SETTLE_MS=5_000,ASK_MS=1_500,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
-export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/(no such (table|column)|has no column named).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells|reply_tells|dir_place_replies|dir_place_facts|revision|menu_version|origin|created_at|acts|refused)/i.test(e.message);
+export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/(no such (table|column)|has no column named).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells|reply_tells|dir_place_replies|dir_place_facts|revision|menu_version|origin|shared|created_at|acts|refused)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
 /** area_apply (837) serves several areas: it is told the tables, only those that are sent, so that one whose function is not there yet does not hold back the others. */
 const named=(area:Area,tables:readonly string[])=>spec(area).apply==='area_apply'?{p_tables:tables}:{};

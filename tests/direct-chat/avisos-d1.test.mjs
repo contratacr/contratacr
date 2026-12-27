@@ -3,6 +3,7 @@
 // Postgres (PGlite) with the real table of notices and the real push queue trigger of 806, the real D1 table on SQLite, and the
 // route /api/notifications with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,8 +53,8 @@ const base = await (async () => {
   await pg.exec(part(m167, /create trigger trg_capture_notification_push_outbox[\s\S]*?;/i));
   await pg.exec("grant all on all tables in schema public to service_role;");
   // 808 needs the tables of its own areas to exist; their shape does not matter here.
-  const { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
+  const { TABLES, AREAS, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(AREAS, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   await pg.exec(read("supabase/migrations/808_area_copies.sql"));
   await pg.exec(m823); // The area also copies role and closed or not of each account (845).
   await pg.exec(part(read("supabase/migrations/814_queue_contact_copies.sql"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/)); await pg.exec(read("supabase/migrations/845_notices_from_d1.sql"));

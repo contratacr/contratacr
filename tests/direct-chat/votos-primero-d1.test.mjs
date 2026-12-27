@@ -2,6 +2,7 @@
 // D1 saves a vote or a reaction on the review of a professional first and Supabase receives it after (docs/infra/votos-d1.md, section 5): the
 // real routes over 604, 720, 808 to 814, 833, 837 and 838 on an in-memory Postgres and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { HOST, bundler, client, d1, migration, part, person, queue, read, sessionOf, sorted, uid } from "./_d1-primero.mjs";
@@ -17,7 +18,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as votes from './src/app/api/reviews/votos/route';export * as react from './src/app/api/review-reactions/route';export {votar,reaccionar} from './src/lib/directory/review-votes-write';export {olvidarVotos} from './src/lib/account-deletion/olvidar';`;
 
 const base = await (async () => {
-  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" }, { TABLES } = await bundle("export * from './src/lib/data-d1/tables';");
+  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" }, { TABLES, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
    create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';
    create table profiles(id uuid primary key references auth.users(id) on delete cascade,role text default 'client',is_disabled boolean default false,full_name text);create table professionals(id uuid primary key,profile_id uuid);
@@ -26,9 +27,9 @@ const base = await (async () => {
   await pg.exec("create function content_is_held(p_kind text,p_id uuid) returns boolean language sql stable as $$ select exists(select 1 from moderation_holds where target_type=p_kind and target_id=p_id and active) $$;");
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "603", "604", "720"]) await pg.exec(migration(n));
   const other = migration("808");
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on all tables in schema public to service_role;grant all on profiles,professionals,reviews,moderation_holds to service_role;grant execute on all functions in schema public to service_role;");
-  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`);
+  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`);
   await pg.exec(other); for (const n of ["809", "810", "812", "813"]) await pg.exec(migration(n));
   await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/));
   await pg.exec(migration("833")); await pg.exec(part(migration("837"), /create function public\.area_apply[\s\S]*?\nend \$\$;/));

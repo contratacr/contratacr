@@ -17,35 +17,35 @@ const textOf=(v:unknown):string|null=>v==null?null:typeof v==='string'?v:(()=>{t
 const parse=(v:unknown)=>v==null?null:JSON.parse(v as string);
 const monthAgo=()=>new Date(Date.now()-30*86_400_000).toISOString().replace('Z','+00:00');
 const ask=async(what:string,sql:string,args:readonly unknown[])=>(await queryArea('colas',what,[{sql,args}]))?.[0];
-/** The open reports `f` of something, as a list. */
-const flags=(table:string,which:string,order='desc')=>`(select json_group_array(json_object('reason',f.reason,'message',f.message,'at',f.created_at)) from(select * from ${table} where ${which} order by created_at ${order}) f) flags`;
+/** The open reports `f` of something, as a list, without what they say: `said` leaves a list that has any to the database. */
+const flags=(table:string,which:string,order='desc')=>`(select json_group_array(json_object('reason',f.reason,'at',f.created_at)) from(select * from ${table} where ${which} order by created_at ${order}) f) flags`;
+
+const said=(rows:Row[]|undefined)=>rows?.some(r=>r.flags!=='[]')?undefined:rows;
 
 /** dir_admin_review_queue */
 async function reviews(a:Args){
  const filter=filterOf(a.p_filter,['flagged','hidden','recent']);
- const rows=await ask('reviews',`select r.*,p.slug,p.name place_name,${PUBLIC} place_public,d.moderated_at,coalesce((select max(f.created_at) from dir_open_review_flags f where f.review_id=r.id),r.updated_at) k,`
+ const rows=said(await ask('reviews',`select r.*,p.slug,p.name place_name,${PUBLIC} place_public,d.moderated_at,coalesce((select max(f.created_at) from dir_open_review_flags f where f.review_id=r.id),r.updated_at) k,`
   +`${flags('dir_open_review_flags','review_id=r.id')} from dir_reviews r join dir_places p on p.id=r.place_id left join dir_review_decisions d on d._k=r._k`
-  +{flagged:' where r.id in(select review_id from dir_open_review_flags)',hidden:" where r.moderation_status='hidden' or r.owner_reply_status='hidden'",recent:''}[filter]+' order by k desc limit ?1',[limitOf(a.p_limit)]);
+  +{flagged:' where r.id in(select review_id from dir_open_review_flags)',hidden:" where r.moderation_status='hidden' or r.owner_reply_status='hidden'",recent:''}[filter]+' order by k desc limit ?1',[limitOf(a.p_limit)]));
  return rows?.map(r=>{const open=parse(r.flags) as unknown[];return {reviewId:r.id,slug:r.slug,placeName:r.place_name,placePublic:r.place_public===1,name:r.author_name_snapshot,guest:r.author_id===null,rating:r.rating,comment:r.comment,
   status:r.moderation_status,reason:r.moderation_reason,ownerReply:r.owner_reply,replyStatus:r.owner_reply_status,replyRevision:r.owner_reply_revision,createdAt:r.created_at,moderatedAt:r.moderated_at,openFlags:open.length,flags:open};});
 }
 
-/** dir_admin_report_queue: the oldest first. */
+/** dir_admin_report_queue: what a report says, and how to answer whoever made it, are only in the database. Here, that there is none. */
 async function reports(a:Args){
- const rows=await ask('reports','select r.*,p.slug,p.name,p.vertical_id,p.status,p.verification_level,p.locality,p.admin_area_1,p.admin_area_2,d.revision,d.address_line,d.phone,d.website,d.email,'
-  +'c.n from dir_open_reports r join(select place_id,count(*) n from dir_open_reports group by place_id) c on c.place_id=r.place_id join dir_places p on p.id=r.place_id join dir_place_details d on d._k=p._k order by r.created_at limit ?1',[limitOf(a.p_limit)]);
- return rows?.map(r=>({reportId:r.id,kind:r.kind,message:r.message,contactEmail:r.contact_email,signedIn:r.signed_in===1,createdAt:r.created_at,openReports:r.n,
-  place:{placeId:r.place_id,slug:r.slug,name:r.name,vertical:r.vertical_id,status:r.status,revision:r.revision,verificationLevel:r.verification_level,addressLine:r.address_line,locality:r.locality,adminArea1:r.admin_area_1,
-   adminArea2:r.admin_area_2,phone:r.phone,website:r.website,email:r.email}}));
+ limitOf(a.p_limit);
+ const rows=await ask('reports','select 1 x from dir_open_reports r join dir_places p on p.id=r.place_id join dir_place_details d on d._k=p._k limit 1',[]);
+ return rows&&!rows.length?[]:undefined;
 }
 
 /** dir_admin_photo_queue: never those that came with the import (they have no row in dir_photo_details). */
 async function photos(a:Args){
  const filter=filterOf(a.p_filter,['pending','flagged','recent']);
- const rows=await ask('photos',`select m.id,m.status,m.origin,m.caption,m.created_at,m.category,m.uploader_id,m.attribution,x.width,x.height,x.review_id,x.revision,p.slug,p.name place_name,(select r.comment from dir_reviews r where r.id=x.review_id) review_comment,`
+ const rows=said(await ask('photos',`select m.id,m.status,m.origin,m.caption,m.created_at,m.category,m.uploader_id,m.attribution,x.width,x.height,x.review_id,x.revision,p.slug,p.name place_name,(select r.comment from dir_reviews r where r.id=x.review_id) review_comment,`
   +`coalesce((select max(f.created_at) from dir_open_photo_flags f where f.media_id=m.id),m.created_at) k,${flags('dir_open_photo_flags','media_id=m.id')}`
   +' from dir_photo_details x join dir_place_media m on m._k=x._k join dir_places p on p.id=m.place_id'
-  +{pending:" where m.status='pending'",flagged:' where m.id in(select media_id from dir_open_photo_flags)',recent:" where m.status<>'removed'"}[filter]+' order by k desc limit ?1',[limitOf(a.p_limit)]);
+  +{pending:" where m.status='pending'",flagged:' where m.id in(select media_id from dir_open_photo_flags)',recent:" where m.status<>'removed'"}[filter]+' order by k desc limit ?1',[limitOf(a.p_limit)]));
  return rows?.map(m=>{
   const open=parse(m.flags) as unknown[],from=parse(m.attribution) as Row|null,said=(k:string,none:string)=>from?.[k]==null?none:String(from[k]);
   return {id:m.id,status:m.status==='active'?'approved':m.status,origin:m.origin,caption:m.caption,width:m.width,height:m.height,reviewId:m.review_id,revision:m.revision,createdAt:m.created_at,category:m.category,
@@ -57,11 +57,11 @@ async function photos(a:Args){
 /** dir_admin_qa_queue */
 async function questions(a:Args){
  const filter=filterOf(a.p_filter,['flagged','hidden','recent']),recent=filter==='recent';
- const rows=await ask('questions',`select i.*,p.slug,p.name place_name,${flags('dir_open_qa_flags','target_kind=i.kind and target_id=i.id','asc')} from(`
+ const rows=said(await ask('questions',`select i.*,p.slug,p.name place_name,${flags('dir_open_qa_flags','target_kind=i.kind and target_id=i.id','asc')} from(`
   +'select \'question\' kind,q.id,q.place_id,d.author_id,q.author_name_snapshot name,q.body,0 is_owner,q.status,d.moderation_reason reason,q.created_at at,null question from dir_questions q join dir_question_details d on d._k=q._k'
   +' union all select \'answer\',w.id,q.place_id,d.author_id,w.author_name_snapshot,w.body,w.is_owner,w.status,d.moderation_reason,w.created_at,q.body from dir_answers w join dir_answer_details d on d._k=w._k join dir_questions q on q._k=json_array(w.question_id)'
   +`) i join dir_places p on p.id=i.place_id where ${{flagged:'exists(select 1 from dir_open_qa_flags f where f.target_kind=i.kind and f.target_id=i.id)',hidden:"i.status='hidden'",recent:'i.at>?2'}[filter]} order by i.at desc limit ?1`,
-  [limitOf(a.p_limit),...(recent?[monthAgo()]:[])]);
+  [limitOf(a.p_limit),...(recent?[monthAgo()]:[])]));
  return rows?.map(i=>({targetKind:i.kind,targetId:i.id,slug:i.slug,placeName:i.place_name,authorId:i.author_id,name:i.name,body:i.body,isOwner:i.is_owner===1,status:i.status,reason:i.reason,createdAt:i.at,question:i.question,flags:parse(i.flags)}));
 }
 

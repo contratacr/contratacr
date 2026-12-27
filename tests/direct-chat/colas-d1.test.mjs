@@ -3,6 +3,7 @@
 // Postgres (PGlite), the real D1 tables on SQLite, and the route of the panel with its real check of the administrator (role, account and second
 // step), with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { SQL926, aplicar0071, enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -68,12 +69,12 @@ const base = await (async () => {
    create function pro_entitled(p_actor uuid) returns boolean language sql as 'select true';create function pro_has_module(p_owner uuid,p_module text) returns boolean language sql as 'select true';`);
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "278", "280", "282", "283", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "582", "603", "604", "680", "720", "750", "770"]) await pg.exec(readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"));
   const other = readFileSync("supabase/migrations/808_area_copies.sql", "utf8");
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on all tables in schema public to service_role;grant all on profiles,professionals,reviews to service_role;grant execute on all functions in schema public to service_role;");
   // The listings only have the columns that 810 copies: their real tables are in guardados-d1.test.mjs.
-  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
+  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
   await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
-  const before = await pg.dumpDataDir("none"); await pg.exec(readFileSync(SQL814, "utf8")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
+  const before = await pg.dumpDataDir("none"); await pg.exec(readFileSync(SQL814, "utf8")); await pg.exec(SQL926); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
 
 let pg, asked;
@@ -124,6 +125,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 function d1(files = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues"]) {
   const sql = new DatabaseSync(":memory:");
   for (const f of files) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  aplicar0071(sql);
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*(select|with)/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -202,6 +204,8 @@ const QUEUES = [["queue=reviews&filter=flagged", "dir_admin_review_queue"], ["qu
   ["queue=photos&filter=pending", "dir_admin_photo_queue"], ["queue=photos&filter=flagged", "dir_admin_photo_queue"], ["queue=photos&filter=recent", "dir_admin_photo_queue"], ["queue=brands", "dir_admin_brand_queue"], ["queue=brands&q=ARBOL", "dir_admin_brand_queue"], ["queue=brands&q=nada", "dir_admin_brand_queue"],
   ["queue=pharmacies", "dir_admin_pharmacy_queue"], ["queue=pharmacies&q=escazu", "dir_admin_pharmacy_queue"], ["queue=pharmacies&offset=1", "dir_admin_pharmacy_queue"], ["queue=place_requests", "dir_place_actions"]];
 const ALWAYS_THERE = [["queue=claims", "dir_claim_queue"], ["queue=prices", "dir_admin_price_queue"], ["queue=brand_claims", "dir_admin_brand_claim_queue"]];
+/** What a report says is only in the database, which answers whole the queue that shows one. */
+const SAYS = (r) => r.items.some((i) => i.flags?.length || i.reportId), CLEAN = "set session_replication_role=replica;delete from dir_review_flags;delete from dir_place_media_flags;delete from dir_qa_flags;delete from dir_reports;set session_replication_role=origin";
 const PERSON = ["profiles"];// the check of the administrator, and the names of who asked for a place
 const queue = async (q) => ok(await app.staff.GET(get(q)));
 const everyQueue = async () => { const all = {}; for (const [q] of QUEUES) all[q] = plain(await queue(q)); return all; };
@@ -218,7 +222,7 @@ test("the lists of tables and columns are the same; what was resolved, who or wh
   }
   await fill(); const everything = JSON.stringify(TABLES.map((t) => globalThis.__d1.sql.prepare(`select * from ${t}`).all()));
   for (const secret of ["Mensaje ya resuelto", "resuelto@correo.test", "estado anterior", "estado nuevo", "recibo interno", hash(7)]) assert.ok(!everything.includes(secret), secret);
-  assert.ok(everything.includes("Nota de quien reporta") && everything.includes("reporta@correo.test"));
+  for (const said of ["Nota de quien reporta", "reporta@correo.test", "está malo", "Ya cerró"]) assert.ok(!everything.includes(said), said);
 });
 
 test("the first load copies every row with the same content, and only a change in what is copied is noted", async () => {
@@ -234,19 +238,21 @@ test("the first load copies every row with the same content, and only a change i
   for (const t of TABLES) assert.deepEqual(sorted(rowsOf(t)), sorted((await pg.query(`select jsonb_build_object(${Object.keys(app.TABLES[t]).map((c) => `'${c}',${c}`)}) j from public.${t}`)).rows.map((r) => r.j)), t);
 });
 
-test("every queue is the same with the copy, and none is asked to the database", async () => {
+test("every queue is the same with the copy; only one with a report in it is asked to the database", async () => {
   await on(); as(ADMIN);
   for (const [q, source] of QUEUES) {
     const want = await fromDatabase(() => queue(q)); asked.length = 0; const got = await queue(q);
-    assert.deepEqual([...new Set(asked)], PERSON, `${q}: ${asked}`); assert.deepEqual(plain(got), plain(want), q); assert.ok(source && (want.items.length || q.endsWith("=nada")), `${q} has nothing to compare`);
+    assert.deepEqual([...new Set(asked)], SAYS(want) ? [...PERSON, source] : PERSON, `${q}: ${asked}`); assert.deepEqual(plain(got), plain(want), q); assert.ok(source && (want.items.length || q.endsWith("=nada")), `${q} has nothing to compare`);
   }
   for (const [q, source] of ALWAYS_THERE) { asked.length = 0; await queue(q); assert.ok(asked.includes(source), q); }
   const all = await everyQueue(); assert.deepEqual(all["queue=reports"].items.map((r) => [r.openReports, r.signedIn, r.contactEmail]), [[2, true, "reporta@correo.test"], [2, false, null], [1, true, null]]); assert.equal(all["queue=reviews&filter=flagged"].items[0].openFlags, 2);
   assert.equal(all["queue=photos&filter=pending"].items.find((p) => p.origin === "openverse").caption, "Fachada Fuente: Flickr https://site.test/f · sin autor · CC BY"); assert.ok(!JSON.stringify(all["queue=photos&filter=recent"]).includes(uid(363)), "never those of the import"); assert.deepEqual(all["queue=place_requests"].items.map((p) => [p.slug, p.requesterEmail, p.ownerCreated]), [["borrador-b", "luis@correo.test", true], ["borrador", "ana@correo.test", true]]);
+  // With nothing reported, none is.
+  await admin(CLEAN); globalThis.__d1 = d1(); await fill(); for (const [q] of QUEUES) { const want = await fromDatabase(() => queue(q)); asked.length = 0; assert.deepEqual(plain(await queue(q)), plain(want), q); assert.deepEqual([...new Set(asked)], PERSON, `${q}: ${asked}`); }
 });
 
 test("limits and what the page never asks for: the same answer, or the database", async () => {
-  await on(); const db = client(), ask = async (name, a, here = true) => { const want = await db.rpc(name, a); asked.length = 0; const got = await app.readQueues({ id: ADMIN }, db).rpc(name, a); assert.deepEqual(asked, here ? [] : [name], `${name} ${JSON.stringify(a)}`); assert.deepEqual(plain(got.data), plain(want.data), `${name} ${JSON.stringify(a)}`); };
+  await admin(CLEAN); await on(); const db = client(), ask = async (name, a, here = true) => { const want = await db.rpc(name, a); asked.length = 0; const got = await app.readQueues({ id: ADMIN }, db).rpc(name, a); assert.deepEqual(asked, here ? [] : [name], `${name} ${JSON.stringify(a)}`); assert.deepEqual(plain(got.data), plain(want.data), `${name} ${JSON.stringify(a)}`); };
   for (const p_limit of [1, 2, 0, -3, 900, null]) { await ask("dir_admin_review_queue", { p_filter: "recent", p_limit }); await ask("dir_admin_report_queue", { p_limit }); await ask("dir_admin_moderation_log", { p_limit }); await ask("dir_admin_brand_queue", { p_query: null, p_limit }); await ask("dir_admin_pharmacy_queue", { p_query: " ", p_limit, p_offset: 0 }); }
   await ask("dir_admin_qa_queue", {}); await ask("dir_admin_review_queue", { p_filter: "otro", p_limit: 5 }, false); await ask("dir_claim_queue", { p_limit: 5 }, false);
 });
@@ -259,14 +265,14 @@ test("off: the same client, the same questions as today, and the copy untouched"
 });
 
 test("incomplete, old, foreign, held back or failing, its copy or any that it reads: the database answers", async () => {
-  await on(); as(ADMIN); const read = async () => { asked.length = 0; assert.equal((await queue("queue=reports")).items.length, 3); return !asked.includes("dir_admin_report_queue"); }; assert.equal(await read(), true);
+  await on(); as(ADMIN); const read = async () => { asked.length = 0; assert.ok((await queue("queue=events&filter=recent")).items.length); return !asked.includes("dir_admin_event_queue"); }; assert.equal(await read(), true);
   for (const area of AREAS) for (const [k, bad] of [["complete", "0"], ["source", "otra.supabase.co"], ["hold", "5"], ["schema", "apagada"], ["fresh_at", Date.now() - 601_000]]) { const good = state(k, area); setState(k, bad, area); assert.equal(await read(), false, `${area} ${k}`); setState(k, good, area); assert.equal(await read(), true); }
   globalThis.__d1 = { prepare: globalThis.__d1.prepare, batch: async () => { throw new Error("down"); } }; assert.equal(await read(), false); globalThis.__d1 = undefined; assert.equal(await read(), false);
 });
 
-test("whatever the team decides is seen in every queue at once, and a resolved report leaves the copy with its text", async () => {
+test("whatever the team decides is seen in every queue at once, and a resolved report leaves the copy", async () => {
   await on(); as(ADMIN); const reason = "Prueba del equipo";
-  const decide = async (b) => { await ok(await app.staff.POST(post({ actionId: act(), ...b }))); asked.length = 0; const now = await everyQueue(); assert.ok(asked.every((x) => PERSON.includes(x)), String(asked)); assert.deepEqual(now, await fromDatabase(everyQueue), b.kind); return now; };
+  const decide = async (b) => { await ok(await app.staff.POST(post({ actionId: act(), ...b }))); asked.length = 0; const now = await everyQueue(); const said = QUEUES.filter(([q]) => SAYS(now[q])).map(([, s]) => s); assert.deepEqual(asked.filter((x) => !PERSON.includes(x)), said); assert.deepEqual(now, await fromDatabase(everyQueue), b.kind); return now; };
   const place = async (id) => (await one("select revision from dir_places where id=$1", [id])).revision;
   let now = await decide({ kind: "report", reportId: REPORT, decision: "fix", reason, revision: await place(PLACE), place: { phone: "2222-7777" } }); assert.deepEqual(now["queue=reports"].items.map((r) => [r.reportId, r.place.phone]), [[uid(321), "2222-7777"], [uid(322), "2222-3333"]]); assert.equal(now["queue=log"].items[0].decision, "fix");
   assert.ok(!JSON.stringify(TABLES.map((t) => rowsOf(t))).includes("reporta@correo.test"));
@@ -285,19 +291,19 @@ test("a decision over something that changed is refused, and the next read is al
   assert.equal((await app.staff.POST(post({ kind: "event", actionId: act(), eventId: EVENT, decision: "approve", expectedRevision: 1 }))).status, 409); asked.length = 0; assert.equal((await queue("queue=events&filter=new")).items.find((e) => e.id === EVENT).revision, 2); assert.ok(!asked.includes("dir_admin_event_queue"));
 });
 
-test("with 815, a report of a deleted account loses its person in the queue too, also when it had no e-mail", async () => {
-  await admin(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/815_records_end_with_the_account.sql`).find((f) => existsSync(f)), "utf8")); await on(); const seen = () => rowsOf("dir_open_reports").filter((r) => [REPORT, uid(322)].includes(r.id)).map((r) => [r.contact_email, r.signed_in]); assert.deepEqual(seen(), [["reporta@correo.test", true], [null, true]]);
-  await admin(`delete from profiles where id in('${ANA}','${EVA}')`); await app.refreshAreas(); assert.deepEqual(seen(), [[null, false], [null, false]]);
+test("with 815, a report of a deleted account loses its person in the queue too", async () => {
+  await admin(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/815_records_end_with_the_account.sql`).find((f) => existsSync(f)), "utf8")); await on(); const seen = () => rowsOf("dir_open_reports").filter((r) => [REPORT, uid(322)].includes(r.id)).map((r) => r.signed_in); assert.deepEqual(seen(), [true, true]);
+  await admin(`delete from profiles where id in('${ANA}','${EVA}')`); await app.refreshAreas(); assert.deepEqual(seen(), [false, false]);
 });
 
 test("a new report reaches the queue in the next minute", async () => {
-  await on(); as(EVA); await ok(await app.report.POST(post({ reportId: uid(5001), kind: "other", message: "Cambió de local hace poco" }), params("soda-uno"))); await minute(); as(ADMIN); asked.length = 0; assert.equal((await queue("queue=reports")).items.at(-1).message, "Cambió de local hace poco"); assert.ok(!asked.includes("dir_admin_report_queue"));
+  await on(); as(EVA); await ok(await app.report.POST(post({ reportId: uid(5001), kind: "other", message: "Cambió de local hace poco" }), params("soda-uno"))); await minute(); as(ADMIN); asked.length = 0; assert.equal((await queue("queue=reports")).items.at(-1).message, "Cambió de local hace poco"); assert.ok(rowsOf("dir_open_reports").some((r) => r.kind === "other" && r.signed_in)); assert.ok(!JSON.stringify(rowsOf("dir_open_reports")).includes("Cambió"));
 });
 
 test("if copying fails the database answers the team, until the next minute", async () => {
   await on(); as(ADMIN); const db = globalThis.__db; globalThis.__db = { ...db, rpc: async (n, a) => (n.startsWith("area_sync") ? { data: null, error: { message: "timeout" } } : db.rpc(n, a)) };
   await ok(await app.staff.POST(post({ kind: "report", actionId: act(), reportId: REPORT, decision: "reject", reason: "Prueba del equipo" }))); globalThis.__db = db;
-  const read = async () => { asked.length = 0; assert.equal((await queue("queue=reports")).items.length, 2); return asked.includes("dir_admin_report_queue"); }; assert.equal(await read(), true);
+  const read = async () => { asked.length = 0; assert.equal((await queue("queue=log")).items[0].decision, "reject"); return asked.includes("dir_admin_moderation_log"); }; assert.equal(await read(), true);
   for (const a of AREAS) setState("hold", Math.max(0, Number(state("hold", a)) - 1000), a); await minute(); assert.equal(await read(), false);
 });
 

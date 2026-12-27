@@ -54,6 +54,14 @@ test("price guides: a typical price needs 5 sources; no guide for other services
   await expect(page.locator('a[href="/precios"]')).toHaveCount(0);
 });
 
+test("price guides: a guide that was withdrawn leads to who does that work", async ({ request }) => {
+  for (const [path, to] of [["/guias-de-precios/cuidado-infantil", "/profesionales/cuidado-infantil"], ["/en/guias-de-precios/maquillaje", "/en/profesionales/maquillaje"]] as const) {
+    const answer = await request.get(path);
+    expect(answer.status()).toBe(200);
+    expect(new URL(answer.url()).pathname).toBe(to);
+  }
+});
+
 test("price guides: painted at once", async ({ page }) => {
   await expectInstantLoad(page, `/guias-de-precios/${categorySlug(withRange.service)}`);
 });

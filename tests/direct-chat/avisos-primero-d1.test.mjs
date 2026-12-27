@@ -2,6 +2,7 @@
 // D1 saves the notices of a person first and Supabase receives them after (docs/infra/avisos-primero-d1.md): the real route, the one door and the
 // signals, over 167, 236, 806, 808, 823, 837, 843 and 845 on an in-memory Postgres and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { HOST, bundler, client, d1, migration, part, person, queue, read, sessionOf, sorted, uid } from "./_d1-primero.mjs";
@@ -33,8 +34,8 @@ const base = await (async () => {
   await pg.exec("create table notification_once_receipts(user_id uuid,type text,status text,sent_at timestamptz,primary key(user_id,type))");
   await pg.exec(part(m236, /create function public\.capture_once_notification_receipt\(\)[\s\S]*?\$\$;/)); await pg.exec(part(m236, /create trigger trg_capture_once_notification_receipt[\s\S]*?;/));
   await pg.exec("grant all on all tables in schema public to service_role;");
-  const { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
+  const { TABLES, AREAS, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(AREAS, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   await pg.exec(migration("808")); const m809 = migration("809");
   for (const x of [/alter table public\.area_sync_tables add column cols text\[\];/, /drop function public\.area_sync_sql\(text\);/, /create function public\.area_sync_sql[\s\S]*?\nend \$\$;/]) await pg.exec(part(m809, x));
   await pg.exec(part(migration("813"), /create function public\.area_sync_pending[\s\S]*?\$\$;/)); await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/));

@@ -146,7 +146,7 @@ function QuoteDetach({ quote, onChanged }: { quote: Quote; onChanged?: (q: Quote
     try {
       const res = await fetch("/api/quotes", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: quote.id, action: "detach" }) });
       const d = await res.json().catch(() => ({}));
-      if (res.ok) onChanged?.(d.quote as Quote);
+      if (res.ok) onChanged?.({ ...quote, ...(d.quote as Partial<Quote>) });
     } finally { setQuitando(false); }
   }
   return (

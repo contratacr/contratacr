@@ -425,7 +425,7 @@ No es de Mensajes. Según `salida-de-supabase.md` y `lo-que-queda-en-supabase.md
 
 1. **Primero, encender lo construido.** Es lo que más baja: una visita de diez minutos con sesión pasa de unas 35 consultas a unas 4.
 2. **La pieza siguiente por construir: cuentas (paso 9), empezando por la ficha y el perfil propios.** Son 3 consultas por pestaña y por cada vez que se abre Mi panel, casi todo lo que le queda a esa visita. Los datos de contacto no van a D1, así que no se copian: no se vuelven a pedir si no cambiaron (`ficha-propia-d1.md`, apagado). Abre además el paso a publicar solicitudes, empleos y promociones.
-3. **Las tareas programadas** son 1 816 al día fijas y hoy no se pueden quitar: son el piso mientras algo nazca en Supabase. Las cuentas pesan más solo si esas 3 consultas se hacen más de unas 600 veces al día; el tráfico real no se ha medido.
+3. **Las tareas programadas** son 1 170 al día con `quiet` y 967 con `hour` (`tareas-con-una-pregunta.md`): son el piso mientras algo nazca en Supabase. Las cuentas pesan más solo si esas 3 consultas se hacen más de unas 600 veces al día; el tráfico real no se ha medido.
 
 En Mensajes, lo que queda es guardar, y eso se va cuando mande el objeto, después de cuentas y avisos.
 
@@ -678,3 +678,13 @@ No cambian: la sesión, la cuenta y el segundo factor antes; D1 dice de quién e
 **Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0068_message_renew.sql`. Nada queda esperando.
 
 Prueba: `node --test tests/direct-chat/conversacion-abierta-d1.test.mjs`, 13 pruebas: lo que lee cada persona contra lo que tiene la base, al reconectar, con el objeto o D1 caídos y con cada llamada cortada; otra cuenta, sin sesión, cerrada, sin segundo paso, bloqueada y eliminada. **Sin comprobar:** la D1 y el objeto alojados (en especial, que las fechas de la copia y las de Supabase salgan escritas igual: eso lo dice `compare`), navegadores y teléfonos.
+
+## 24. Quién confirma lecturas, si no se sabe: no se muestra (2026-12-27)
+
+Corrección de privacidad, sin interruptor. Antes, si fallaba la consulta de quién confirma lecturas, la ruta lo tomaba como "sí".
+
+- Ahora, sin saberlo de **las dos** personas, nadie ve "Visto" ni se marca como leído para la otra: al abrir, en la lista, al enviar, desde el objeto y desde la copia de D1. La conversación abre igual.
+- El objeto no guarda esa falla como respuesta: solo acepta los dos valores conocidos, y la siguiente vez se pregunta otra vez.
+- La pantalla empieza sin "Visto" y lo muestra solo cuando el servidor lo confirma.
+
+Prueba: `node --test tests/direct-chat/visto-sin-saber.test.mjs` y `mensajes-hilo-do.test.mjs`.

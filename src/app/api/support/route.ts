@@ -11,13 +11,13 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { despuesDeResponder } from "@/lib/after-response";
-import { casoDeLaCopia, casosDeLaCopia, cuentaQueNoLee } from "@/lib/account/copia";
-import { writeArea } from "@/lib/data-d1";
+import { areaWasFirst, settleArea } from "@/lib/data-d1";
+import { cuentaQueNoLee } from "@/lib/account/copia";
 import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
 import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
 import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
-import { replyOnce } from "@/lib/support/envio";
+import { REOPEN_TEXT, replyDigest, replyOnce } from "@/lib/support/envio";
 
 // Guest→account linking: when a user with a VERIFIED email views/uses support,
 // attach any prior GUEST tickets (user_id null) with the same email to their
@@ -45,6 +45,9 @@ async function syncUserTicketEmail(db: SupabaseClient, user: User, email: string
   await db.from("support_tickets").update({ email }).eq("user_id", user.id).neq("email", email);
 }
 
+/** What D1 saved of these cases and Supabase does not have yet (docs/infra/estados-primero-d1.md). */
+const comoEstan = async <T extends Record<string, unknown>>(casos: T[]) => (areaWasFirst("estados") ? (await import("@/lib/account/estados-primero")).casesNow(casos) : casos);
+
 // GET /api/support — the logged-in user's tickets.
 // GET /api/support?id=… — one of THEIR tickets + its message thread.
 export async function GET(req: Request) {
@@ -52,21 +55,14 @@ export async function GET(req: Request) {
   const user = await safeGetUser(supa);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
-  const negada = await cuentaQueNoLee("soporte", req);
+  // La cuenta cerrada y el segundo paso se miran igual que en los números de la cuenta, con su mismo interruptor.
+  const negada = await cuentaQueNoLee("estadisticas", req);
   if (negada) return negada;
 
   const db = createAdminClient();
   const id = new URL(req.url).searchParams.get("id");
 
   if (id) {
-    // From its copy when it is on and can answer (docs/infra/cuenta-d1.md); anything else, exactly as before.
-    const copied = await casoDeLaCopia(user.id, id);
-    if (copied) {
-      const contact = await getCanonicalProfileContact(db, user);
-      despuesDeResponder(syncUserTicketEmail(db, user, contact.email), "support.sync-email");
-      const messages = copied.messages.map((m) => (m.sender_role === "user" ? { ...m, sender_name: contact.name } : m));
-      return NextResponse.json({ ticket: copied.ticket, messages }, { headers: { "Cache-Control": "no-store" } });
-    }
     await claimGuestTickets(db, user);
     const contact = await getCanonicalProfileContact(db, user);
     if (contact.email && contact.email !== user.email) {
@@ -81,11 +77,8 @@ export async function GET(req: Request) {
       .eq("ticket_id", id)
       .order("created_at", { ascending: true });
     const current = await withCurrentSupportNames(db, ticket ? [ticket] : [], messages ?? []);
-    return NextResponse.json({ ticket: current.tickets[0] ?? null, messages: await firmarAdjuntos(db, current.messages) }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ticket: (await comoEstan(current.tickets))[0] ?? null, messages: await firmarAdjuntos(db, current.messages) }, { headers: { "Cache-Control": "no-store" } });
   }
-
-  const copiedCases = await casosDeLaCopia(user.id);
-  if (copiedCases) return NextResponse.json({ tickets: copiedCases }, { headers: { "Cache-Control": "no-store" } });
 
   const selectUserTickets = () => db
     .from("support_tickets")
@@ -97,7 +90,7 @@ export async function GET(req: Request) {
   const { data: existingTickets } = await selectUserTickets();
   if ((existingTickets?.length ?? 0) > 0) {
     const current = await withCurrentSupportNames(db, existingTickets ?? []);
-    return NextResponse.json({ tickets: current.tickets }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ tickets: await comoEstan(current.tickets) }, { headers: { "Cache-Control": "no-store" } });
   }
 
   await claimGuestTickets(db, user);
@@ -109,7 +102,7 @@ export async function GET(req: Request) {
 
   const { data } = await selectUserTickets();
   const current = await withCurrentSupportNames(db, data ?? []);
-  return NextResponse.json({ tickets: current.tickets }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ tickets: await comoEstan(current.tickets) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 // POST /api/support — the user replies in one of THEIR ticket threads.
@@ -121,9 +114,37 @@ export async function POST(req: Request) {
   const user = await safeGetUser(supa);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
-  const { ticketId, body, action, attachments, sendKey: sentKey } = await req.json();
-  if (!ticketId) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+  const sent = await req.json() as Enviado;
+  if (!sent.ticketId) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+  if (areaWasFirst("estados")) {
+    if (sent.action === "confirm" || sent.action === "reopen") return estadoPrimero(req, user, sent);
+    // What was done with the case goes before what is written now. If it cannot be sent, this is saved all the same: it is the last word of the person.
+    await settleArea("estados", [String(sent.ticketId).toLowerCase()], true);
+  }
+  return contestar(req, user, sent);
+}
 
+type Enviado = { ticketId?: string; body?: unknown; action?: unknown; attachments?: unknown; sendKey?: unknown };
+/** "It is solved" and "it is not", without anything written, change only the state of the case: D1 saves it first (docs/infra/estados-primero-d1.md). With a text, as always. */
+async function estadoPrimero(req: Request, user: User, sent: Enviado): Promise<Response> {
+  const { caseAct, changeState } = await import("@/lib/account/estados-primero");
+  const id = String(sent.ticketId).toLowerCase(), actor = user.id.toLowerCase(), key = sendKey(sent.sendKey), confirma = sent.action === "confirm";
+  const sinTexto = !sent.body, puede = confirma || (sinTexto && !!key);
+  const r = await changeState("cases", actor, id, puede ? (row) => (confirma
+    ? row.last_reply_at ? caseAct(actor, id, { action: "confirm", seen: String(row.last_reply_at) }) : null
+    : caseAct(actor, id, { action: "reopen", key: key!, content: replyDigest(REOPEN_TEXT, [], true) })) : null, () => contestar(req, user, sent));
+  if (r instanceof Response) return r;
+  if (!r) return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos guardar el cambio. Inténtelo de nuevo.", en: "We could not save the change. Please try again." }) }, { status: 503 });
+  const status = confirma ? "resolved" : "in_progress";
+  if (!r.again) despuesDeResponder(auditUserAction(createAdminClient(), req, {
+    actorUserId: user.id, actorRole: "user", action: confirma ? "support.confirm_resolved" : "support.reopen", entityTable: "support_tickets", entityId: id, entityOwnerUserId: user.id,
+    beforeData: { status: r.before.status }, afterData: { status, user_confirmed: confirma },
+  }), confirma ? "support.confirm:audit" : "support.reopen:audit");
+  return NextResponse.json({ ok: true });
+}
+
+async function contestar(req: Request, user: User, { ticketId: pedido, body, action, attachments, sendKey: sentKey }: Enviado) {
+  const ticketId = String(pedido);
   const db = createAdminClient();
   // Las dos consultas son independientes: en serie sumaban dos viajes a la base
   // antes de siquiera guardar el mensaje.
@@ -148,7 +169,7 @@ export async function POST(req: Request) {
 
   // CONFIRM — the user agrees the ticket is resolved (finalizes it).
   if (action === "confirm") {
-    await writeArea("soporte", () => db.from("support_tickets").update({ user_confirmed: true, status: "resolved" }).eq("id", ticketId));
+    await db.from("support_tickets").update({ user_confirmed: true, status: "resolved" }).eq("id", ticketId);
     despuesDeResponder(auditUserAction(db, req, {
       actorUserId: user.id,
       actorRole: "user",
@@ -165,7 +186,7 @@ export async function POST(req: Request) {
   // With the key of the send (docs/infra/envio-una-vez.md) a second tap or a retry is the same message: null, as before.
   const key = sendKey(sentKey);
   const once = async (input: { body: string; attachments?: ReturnType<typeof adjuntosValidos>; reopen?: boolean }) => {
-    const saved = key ? await writeArea("soporte", () => replyOnce(db, { side: "account", sender: user.id, key, ticketId, name: senderName, ...input })) : null;
+    const saved = key ? await replyOnce(db, { side: "account", sender: user.id, key, ticketId, name: senderName, ...input }) : null;
     if (!saved) return null;
     if (saved.data) return { data: saved.data, failed: null };
     if (keyOfAnotherMessage(saved.error)) return { data: null, failed: NextResponse.json({ error: mensajeDeError(req, { es: "No se envió el mensaje. Inténtelo de nuevo.", en: "The message was not sent. Try again." }), code: "send-key-reused" }, { status: 409 }) };
@@ -176,15 +197,15 @@ export async function POST(req: Request) {
   // REOPEN — the problem persists; the SAME thread goes back to "En proceso"
   // (never a new ticket) and the inbox is notified.
   if (action === "reopen") {
-    const reason = safeBody || "El usuario solicitó reabrir el ticket: el problema continúa.";
+    const reason = safeBody || REOPEN_TEXT;
     const saved = await once({ body: reason, reopen: true });
     if (saved?.failed) return saved.failed;
     if (saved?.data?.replayed) return NextResponse.json({ ok: true });
     if (!saved) {
       await db.from("support_tickets").update({ status: "in_progress", user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId);
-      await writeArea("soporte", () => db.from("support_ticket_messages").insert({
+      await db.from("support_ticket_messages").insert({
         ticket_id: ticketId, sender_role: "user", sender_id: user.id, sender_name: senderName, body: reason,
-      }));
+      });
     }
     despuesDeResponder(auditUserAction(db, req, {
       actorUserId: user.id,
@@ -217,7 +238,7 @@ export async function POST(req: Request) {
 
   // A user reply re-opens a resolved ticket into "En proceso" (same thread).
   const nextStatus = saved ? saved.data.status : ticket.status === "resolved" ? "in_progress" : ticket.status;
-  if (!saved) await writeArea("soporte", () => db.from("support_tickets").update({ status: nextStatus, user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId));
+  if (!saved) await db.from("support_tickets").update({ status: nextStatus, user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId);
 
   // El correo a la bandeja de soporte (una llamada HTTP a Brevo, ~0,5-1,7 s) y
   // la auditoría no pintan nada en pantalla: salen del camino de la respuesta

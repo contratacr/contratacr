@@ -2,6 +2,7 @@
 // What the bar shows of its own account, from D1 (docs/infra/barra-d1.md): 808, 813, 847 and 848 as shipped on an in-memory Postgres, the real D1 tables on
 // SQLite, the real sync and the real routes. Only the door of the session is invented: `open` is what gateway.ts says of an account it confirmed in D1.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { HOST, bundler, client, d1, migration, part, read, uid } from "./_d1-primero.mjs";
@@ -16,7 +17,7 @@ const SCHEMA = async (pg) => {
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;create schema auth;create function auth.uid() returns uuid language sql as 'select null::uuid';
    create table profiles(id uuid primary key,email text,full_name text,phone text,cedula text,avatar_url text,role text,is_disabled boolean default false);
    create table professionals(id uuid primary key,profile_id uuid unique not null references profiles(id) on delete cascade,business_name text,verification_status text,whatsapp text,rating_avg numeric);`);
-  const done = new Set(); for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of app.AREAS[area].tables) if (!done.has(t)) { done.add(t); await pg.exec(`create table ${t}(${Object.keys(app.TABLES[t]).map((c) => `${c} text`)})`); }
+  const done = new Set(); for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(app.AREAS, area)) if (!done.has(t)) { done.add(t); await pg.exec(`create table ${t}(${Object.keys(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`); }
   await pg.exec(migration("808")); await pg.exec(part(migration("813"), /create function public\.area_sync_pending[\s\S]*?\nend \$\$;/));
 };
 const base = await (async () => {
@@ -97,7 +98,7 @@ test("whoever changes their photo or business sees it in the next question, from
   await on(); as(LUIS); assert.equal(await patch("cuenta", { values: { avatar_url: "https://foto/nueva" } }), 200); s.asked.length = 0; assert.equal((await get("cuenta", "avatar")).profile.avatar_url, "https://foto/nueva"); assert.deepEqual(s.asked, []);
   assert.equal(await patch("ficha", { id: PRO, values: { business_name: "Taller Nuevo" } }), 200); s.asked.length = 0; assert.equal((await get("ficha", "resumen")).professional.business_name, "Taller Nuevo"); assert.deepEqual(s.asked, []); await same();
   for (const [f, n] of [["app/api/me/professional", 1], ["app/api/register/professional", 2]]) assert.equal(read(`src/${f}/route.ts`).split('refreshAreas("enlaces", "barra"').length - 1, n, f);
-  assert.match(read("src/app/api/admin/users/[id]/datos/route.ts"), /refreshAreas\("auditoria", "barra"/);
+  assert.match(read("src/app/api/admin/users/[id]/datos/route.ts"), /refreshAreas\("barra"/);
   assert.match(read("src/lib/asistente/tools/crear/_comun.ts"), /async refrescarPerfiles\(\)\{[\s\S]{0,400}refreshAreas\('enlaces','barra'/); assert.match(read("src/lib/verification/run-verification.ts"), /if \(updateError \|\| !saved\) return "skipped";\n  await refreshAreas\("barra"/);
 });
 

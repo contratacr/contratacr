@@ -4,6 +4,7 @@
 // Contracts: only a perfect token of a session that D1 knows open, of an active account that is not of the team and lacks no second factor, is
 // answered here; anything else is what Supabase says, and a failure never signs anybody out nor lets anybody in.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -58,7 +59,7 @@ const { before, base } = await (async () => {
    create table auth.mfa_factors(id uuid primary key,user_id uuid not null references auth.users(id) on delete cascade,factor_type text,status text,secret text);
    create table public.profiles(id uuid primary key references auth.users(id) on delete cascade,full_name text,phone text,role text not null default 'client',is_disabled boolean,onboarding_completed boolean);`);
   const areas = ["catalogo", "eventos", "correo", "auditoria", "resenas", "envios", "costos"];
-  for (const a of areas) for (const t of app.AREAS[a].tables) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}${t === "dir_places" && c === "id" ? " primary key" : ""}`)})`);
+  for (const a of areas) for (const t of tablasDe(app.AREAS, a)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}${t === "dir_places" && c === "id" ? " primary key" : ""}`)})`);
   await pg.exec("grant all on all tables in schema public to service_role"); for (const n of ["808", "809"]) await pg.exec(migration(n));
   await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/));
   const before = await pg.dumpDataDir("none"); await pg.exec(migration("846"));

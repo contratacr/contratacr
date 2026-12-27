@@ -3,6 +3,7 @@
 // shipped, after 808, 809 and 813, on an in-memory Postgres (PGlite) with the columns of the real migrations, the real D1 tables
 // on SQLite and the application's own routes with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { SQL926, aplicar0071, enLaFuente } from "./_fuente.mjs";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,12 +44,12 @@ const base = await (async () => {
     "dir_reviews", "dir_review_helpful_votes", "dir_review_reply_history", "review_reactions", "dir_place_managers", "dir_places", "dir_verticals"];
   const reals = (t) => all.flatMap((sql) => [...sql.matchAll(new RegExp(`create table (?:if not exists )?(?:public\\.)?${t}\\s*\\([\\s\\S]*?\\);`, "gi")),
     ...sql.matchAll(new RegExp(`alter table (?:public\\.)?${t}\\s+(?:add|drop) (?!constraint)[^;]*;`, "gi"))].map((m) => bare(m[0])));
-  for (const t of HERE) for (const sql of reals(t)) await pg.exec(sql).catch((e) => { if (!/already exists/.test(e.message)) throw e; });
-  const columns = JSON.parse(JSON.stringify(app.TABLES)), type = { id: "uuid", date: "date", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
+  for (const t of [...HERE, "email_delivery_suppressions", "admin_campaign_sends"]) for (const sql of reals(t)) await pg.exec(sql).catch((e) => { if (!/already exists/.test(e.message)) throw e; });
+  const columns = Object.fromEntries(before.map((t) => [t, enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)])), type = { id: "uuid", date: "date", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   for (const t of before) await pg.exec(`create table if not exists ${t}(${Object.entries(columns[t]).map(([c, k]) => `${c} ${/_at$|_en$/.test(c) && k === "id" ? "timestamptz" : type[k]}`)})`);
   await pg.exec("grant all on all tables in schema public to service_role;");
   await pg.exec(migration("808_area_copies")); await pg.exec(migration("809_review_copies"));
-  await pg.exec(m822);
+  await pg.exec(m822); await pg.exec(SQL926);
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -84,6 +85,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 function d1() {
   const sql = new DatabaseSync(":memory:");
   for (const f of ["0001_areas", "0013_activity_sends_costs"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  aplicar0071(sql);
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),

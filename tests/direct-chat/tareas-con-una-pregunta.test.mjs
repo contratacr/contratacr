@@ -3,6 +3,7 @@
 // real queues (167, 201, 237, 245) and notes of the copies (782, 793, 808, 813) with 847 on an in-memory Postgres, and the real D1 tables on SQLite.
 // Contracts: only a clear "no" skips a job; nothing leaves later, twice or never; no failure leaves a job asleep.
 import assert from "node:assert/strict";
+import { SQL926, aplicar0071, enLaFuente, tablasDe } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { HOST, bundler, client, d1, migration, part, read, uid } from "./_d1-primero.mjs";
@@ -19,7 +20,7 @@ const app = await bundler({
 })(`export {default as worker} from './cloudflare-worker.js';export {resetOutageMemory} from './src/lib/outage-watch';export {noteWrite} from './src/lib/cron/written';export {AREAS} from './src/lib/data-d1/areas';
  export {POST as push} from './src/app/api/internal/push/drain/route';export {POST as email} from './src/app/api/internal/email/drain/route';export {POST as meta} from './src/app/api/internal/meta/drain/route';`);
 
-const AREAS = ["catalogo", "eventos", "correo"], COPIES = ["PROFESSIONALS_D1_SYNC", "DIRECTORY_D1_SYNC", ...AREAS.map((a) => app.AREAS[a].sync)];
+const AREAS = ["catalogo", "eventos"], COPIES = ["PROFESSIONALS_D1_SYNC", "DIRECTORY_D1_SYNC", ...AREAS.map((a) => app.AREAS[a].sync)];
 const base = await (async () => {
   const pg = new PGlite();
   await pg.exec(`set check_function_bodies=off;create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;create schema auth;grant usage on schema auth to public;
@@ -29,8 +30,8 @@ const base = await (async () => {
    create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,type text,title text,message text,data jsonb,read boolean not null default false,created_at timestamptz default now());
    create table user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid references profiles(id) on delete cascade,token text,platform text,device_id text,app_version text,is_active boolean default true,last_seen_at timestamptz,updated_at timestamptz,created_at timestamptz default now(),unique(user_id,platform,token));
    create table admin_campaign_sends(campana text,email text,status text,enviado_en timestamptz default now());create table email_cuota_diaria(dia date,nivel text,enviados int,primary key(dia,nivel));`);
-  const { AREAS: all, TABLES } = await bundler({})("export * from './src/lib/data-d1/tables';");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of all[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
+  const { AREAS: all, TABLES, WITHDRAWN_COLUMNS } = await bundler({})("export * from './src/lib/data-d1/tables';");
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(all, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   for (const n of ["167", "201", "807", "245", "808"]) await pg.exec(migration(n));
   await pg.exec(migration("237").split("-- Seed previous")[0]);
   await pg.exec(part(migration("813"), /create function public\.area_sync_pending[\s\S]*?\nend \$\$;/));
@@ -79,7 +80,7 @@ beforeEach(async () => {
   await s?.pg.close(); offset = 0; Date.now = () => realNow() + offset; logs.length = 0; app.resetOutageMemory();
   s = { pg: new PGlite({ loadDataDir: base, parsers: { 1184: (t) => new Date(t).toISOString() } }), asked: [], rung: [], mails: [], sold: [], phone: () => ({ success: true, messageId: "m" }), broken: () => null, r2: new Map() };
   await s.pg.exec("set timezone='UTC'");
-  s.datos = d1(["0001_areas", "0028_event_queue", "0032_cron", "0069_cron_quiet"]); s.dir = d1(["0001_directory", "0002_pages", "0003_professionals"].map((f) => `../../directorio/migrations/${f}`));
+  s.datos = d1(["0001_areas", "0028_event_queue", "0032_cron", "0069_cron_quiet", "0013_activity_sends_costs", "0072_cron_hour"]); aplicar0071(s.datos.sql); s.dir = d1(["0001_directory", "0002_pages", "0003_professionals"].map((f) => `../../directorio/migrations/${f}`));
   // Every copy complete, compared a moment ago and read by the cron.
   const now = String(realNow());
   for (const [k, v] of [["complete", "1"], ["source", HOST], ["fresh_at", String(realNow() - 90_000)], ["walk_done_at", now]]) {
@@ -117,11 +118,11 @@ test("off, without its database or at once with `scope`: every job looks for its
 });
 
 test("a minute without work is one question, and the copies are up to date as of that question", async () => {
-  s.datos.sql.exec("update copy_state set v='5' where area='correo' and k='hold'"); s.dir.sql.exec("update pro_state set v='5' where k='hold'");
+  s.datos.sql.exec("update copy_state set v='5' where area='catalogo' and k='hold'"); s.dir.sql.exec("update pro_state set v='5' where k='hold'");
   const later = String(realNow() + 60_000); s.datos.sql.prepare("update copy_state set v=? where area='eventos' and k='hold'").run(later);
   const begun = realNow(); assert.deepEqual(await during(() => minute(QUIET_MINUTE)), ["cron_pending"]);
   for (const v of [...AREAS.map((a) => state.datos(a, "fresh_at")), state.of("state", "fresh_at"), state.of("pro_state", "fresh_at")]) assert.ok(Number(v) >= begun && Number(v) <= realNow());
-  assert.equal(state.datos("correo", "hold"), "0"); assert.equal(state.of("pro_state", "hold"), "0"); assert.equal(state.datos("eventos", "hold"), later, "an edit that began after the question");
+  assert.equal(state.datos("catalogo", "hold"), "0"); assert.equal(state.of("pro_state", "hold"), "0"); assert.equal(state.datos("eventos", "hold"), later, "an edit that began after the question");
   s.dir.sql.prepare("update pro_state set v=? where k='hold'").run(later); await minute(QUIET_MINUTE); assert.equal(state.of("pro_state", "hold"), later, "also of a professional");
   assert.deepEqual(await during(() => call("email")), ["cron_pending"]); assert.deepEqual(await during(() => call("meta")), ["cron_pending"]);
   assert.deepEqual(await (await call("email")).json(), { ok: true, sent: 0, queued: 0, stopped: 0, uncertain: 0 });
@@ -153,15 +154,15 @@ test("a copy that is being filled, compared, paused, off, of another database or
       if (["complete", "walk_on"].includes(k)) assert.ok(given, `${t} ${k}`); else assert.equal(state.of(t, "fresh_at"), fresh, `${t} ${k}`);
       s.broken = () => null; for (const [a, b] of [["complete", "1"], ["walk_on", "0"], [k, old ?? "0"]]) s.dir.sql.prepare(`update ${t} set v=? where k=?`).run(b, a); s.dir.sql.prepare(`update ${t} set v=? where k='fresh_at'`).run(fresh);
     }
-    const old = state.datos("correo", k) ?? "0", fresh = state.datos("correo", "fresh_at"); s.datos.sql.prepare("insert into copy_state(area,k,v) values('correo',?,?) on conflict(area,k) do update set v=excluded.v").run(k, v);
-    const asked = await during(() => minute(QUIET_MINUTE)); assert.equal(asked.includes("area_sync_changes"), ["complete", "walk_on"].includes(k), `${k} ${asked}`); if (!["complete", "walk_on"].includes(k)) assert.equal(state.datos("correo", "fresh_at"), fresh, k);
-    for (const [a, b] of [["complete", "1"], ["walk_on", "0"], [k, old]]) s.datos.sql.prepare("update copy_state set v=? where area='correo' and k=?").run(b, a); s.datos.sql.prepare("update copy_state set v=? where area='correo' and k='fresh_at'").run(fresh);
+    const old = state.datos("catalogo", k) ?? "0", fresh = state.datos("catalogo", "fresh_at"); s.datos.sql.prepare("insert into copy_state(area,k,v) values('catalogo',?,?) on conflict(area,k) do update set v=excluded.v").run(k, v);
+    const asked = await during(() => minute(QUIET_MINUTE)); assert.equal(asked.includes("area_sync_changes"), ["complete", "walk_on"].includes(k), `${k} ${asked}`); if (!["complete", "walk_on"].includes(k)) assert.equal(state.datos("catalogo", "fresh_at"), fresh, k);
+    for (const [a, b] of [["complete", "1"], ["walk_on", "0"], [k, old]]) s.datos.sql.prepare("update copy_state set v=? where area='catalogo' and k=?").run(b, a); s.datos.sql.prepare("update copy_state set v=? where area='catalogo' and k='fresh_at'").run(fresh);
   }
   // A page of the directory that waits to be copied: only D1 knows.
   s.dir.sql.exec("insert into page_todo(slug) values('soda')"); assert.ok((await during(() => minute(QUIET_MINUTE))).includes("dir_sync_changes"));
   // Nobody read for two days: the source was not noting.
   s.dir.sql.exec("delete from page_todo"); s.dir.sql.exec("update state set v='0' where k in('pause_until','pages_pause_until')");
-  await s.pg.exec("update area_sync_state set read_at=now()-interval '3 days' where area='correo';update prof_sync_state set read_at=now()-interval '3 days';update dir_sync_state set read_at=now()-interval '3 days'");
+  await s.pg.exec("update area_sync_state set read_at=now()-interval '3 days' where area='catalogo';update prof_sync_state set read_at=now()-interval '3 days';update dir_sync_state set read_at=now()-interval '3 days'");
   const asked = await during(() => minute(QUIET_MINUTE)); for (const x of ["area_sync_changes", "prof_sync_changes", "dir_sync_changes"]) assert.ok(asked.includes(x), x);
 });
 
@@ -404,6 +405,77 @@ test("`quiet` comparing: it asks every minute, and counts when not asking would 
   await notice(64); await alMinuto(4); assert.equal(s.rung.length, 1, "in its minute, as before"); assert.deepEqual(cuenta(), [2, 1]);
 });
 
+// ── The full round of each hour, from the copies of the queues (section 11) ──
+const QUEUES = ["envios", "actividad"], HOUR = 56 * 60_000;
+/** The copies of the two queues, with their real notes (809, 822, 926), filled and read by the minute. */
+const withCopies = async (hour = "on") => {
+  const { AREAS: all, TABLES, WITHDRAWN_COLUMNS } = await bundler({})("export * from './src/lib/data-d1/tables';"), kinds = { num: "integer", bool: "boolean", json: "jsonb" };
+  for (const a of ["resenas", "envios", "actividad", "costos"]) for (const t of tablasDe(all, a)) {
+    const cols = Object.entries(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${/_at$/.test(c) ? "timestamptz" : kinds[k] ?? (k === "date" ? "date" : k === "id" ? "uuid" : "text")}`);
+    await s.pg.exec(`create table if not exists ${t}(${cols});${cols.map((c) => `alter table ${t} add column if not exists ${c};`).join("")}`);
+  }
+  await s.pg.exec(migration("809")); await s.pg.exec(migration("822")); await s.pg.exec(SQL926); await s.pg.exec("grant all on all tables in schema public to service_role");
+  for (const a of QUEUES) { env[all[a].sync] = process.env[all[a].sync] = "1"; }
+  cron("more", "all"); for (const t of ["minute", "email", "meta", "push"]) cron(`whole:${t}`, realNow());
+  for (let i = 0; i < 6; i++) { offset += 60_000; await minute(QUIET_MINUTE); } for (const a of QUEUES) assert.equal(state.datos(a, "complete"), "1", a);
+  cron("hour", hour); for (const t of ["email", "meta"]) cron(`full:${t}`, realNow());
+};
+const kept = (k) => s.datos.sql.prepare("select v from cron_state where k=?").get(k)?.v;
+/** An hour later: the minute first, as always, and the three rounds. What the rounds ask. */
+const hourLater = async (h = 1) => { offset = h * HOUR + 10 * 60_000; await minute(QUIET_MINUTE); offset += 1000; await minute(QUIET_MINUTE); const r = {}; for (const q of ["push", "email", "meta"]) r[q] = await during(async () => assert.equal((await call(q)).status, 200)); return r; };
+const FULL = { push: 1, email: 7, meta: 2 }, sizes = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.length])), NONE = { push: 0, email: 0, meta: 0 };
+
+test("`hour`: off, the round of each hour is whole; on, D1 says that nothing is left and it asks nothing; off again at once", async () => {
+  await withCopies("off"); s.datos.sql.exec("delete from cron_state where k like 'full:%'"); assert.deepEqual(sizes(await hourLater(1)), FULL); cron("hour", "on"); assert.deepEqual(sizes(await hourLater(2)), { ...FULL, push: 0 }, "the first one is whole: nobody knows when the last was"); assert.ok(Number(kept("full:email")) > 0);
+  assert.deepEqual(sizes(await hourLater(3)), NONE); assert.deepEqual(sizes(await hourLater(4)), NONE); cron("hour", "off"); assert.deepEqual(sizes(await hourLater(5)), FULL);
+  cron("hour", "on"); assert.deepEqual(sizes(await hourLater(6)), NONE); s.datos.sql.exec(read("docs/infra/rollback/d1_0072_cron_hour.sql")); assert.deepEqual(sizes(await hourLater(7)), FULL, "undone");
+});
+
+test("`hour`: whatever the copy says, one round of each six hours is whole", async () => {
+  await withCopies(); const n = []; for (let h = 1; h <= 14; h++) n.push(sizes(await hourLater(h)).email); assert.deepEqual(n.map((x) => x > 0 ? 1 : 0), [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1], "each 56 minutes here");
+});
+
+test("`hour`: what the question misses, and the copy has, leaves in that hour as before", async () => {
+  await withCopies(); const wrong = (x) => (x === "cron_pending" ? Response.json({ push: false, email: false, meta: false, areas: QUEUES, professionals: false, directory: false }) : null);
+  await mailed("missed"); await conversion("missed"); s.broken = wrong; const r = await hourLater(1); assert.ok(r.email.length >= 7, String(r.email)); assert.ok(r.meta.length >= 2); assert.deepEqual([s.mails, s.sold.length], [["missed"], 1]);
+  // Also what is not due yet, or was left halfway: the hour does not decide, the round does.
+  s.broken = () => null; await mail("later", "update email_deliveries set available_at=now()+interval '20 days',expires_at=now()+interval '30 days' where event_key='later'"); s.broken = wrong; assert.equal((await hourLater(2)).email.length, 7); assert.deepEqual(s.mails, ["missed"]);
+});
+
+test("`hour`: what arrives after the minute looked leaves with the next one, once", async () => {
+  await withCopies(); offset = HOUR + 11 * 60_000; await minute(QUIET_MINUTE); offset += 1000; await minute(QUIET_MINUTE); await mailed("just after"); await conversion("just after"); assert.deepEqual([(await during(() => call("email"))).length, (await during(() => call("meta"))).length], [0, 0]); assert.deepEqual([kept("owed:email"), kept("owed:meta")], ["1", "1"]);
+  offset += 60_000; await Promise.all([minute(QUIET_MINUTE), minute(QUIET_MINUTE)]); assert.deepEqual([s.mails, s.sold.length], [["just after"], 1]);
+});
+
+test("`hour`: any doubt is the whole round: a copy that is old, incomplete, held, of another database, off or without its table; no minute; D1 that fails", async () => {
+  await withCopies(); let h = 1; const set = (k, v) => QUEUES.forEach((a) => s.datos.sql.prepare("insert into copy_state(area,k,v) values(?,?,?) on conflict(area,k) do update set v=excluded.v").run(a, k, String(v)));
+  const doubt = async (name, make, undo) => {
+    h++; offset = h * HOUR; for (const t of ["email", "meta"]) { cron(`full:${t}`, Date.now()); cron(`whole:${t}`, 0); } await minute(QUIET_MINUTE); offset += 1000; await minute(QUIET_MINUTE); await make();
+    const r = {}; for (const q of ["email", "meta"]) r[q] = (await during(() => call(q))).length; assert.deepEqual(r, { email: 7, meta: 2 }, name); await undo?.();
+  };
+  await doubt("old", () => set("fresh_at", Date.now() - 181_000)); await doubt("of the future", () => set("fresh_at", Date.now() + 60_000)); await doubt("incomplete", () => set("complete", 0), () => set("complete", 1)); await doubt("being compared", () => set("walk_on", 1), () => set("walk_on", 0));
+  await doubt("held", () => set("hold", 5), () => set("hold", 0)); await doubt("another database", () => set("source", "otra.supabase.co"), () => set("source", HOST)); await doubt("no minute", () => { offset += 151_000; }); await doubt("the minute found something", () => cron("calm", JSON.stringify({ at: Date.now(), no: [] })));
+  await doubt("off", () => { process.env.SENDS_D1_SYNC = process.env.ACTIVITY_D1_SYNC = "0"; }, () => { process.env.SENDS_D1_SYNC = process.env.ACTIVITY_D1_SYNC = "1"; });
+  await doubt("a state that nobody knows", () => { s.datos.sql.exec("insert into email_deliveries(_k,_h,_at,_seen,id,status) values('x','x',0,0,'x','nuevo');insert into growth_conversion_events(_k,_h,_at,_seen,event_id,status) values('x','x',0,0,'x',null)"); }, () => { s.datos.sql.exec("delete from email_deliveries where _k='x';delete from growth_conversion_events where _k='x'"); });
+  await doubt("without its table", () => { s.datos.sql.exec("alter table email_deliveries rename to a;alter table growth_conversion_events rename to b"); }, () => { s.datos.sql.exec("alter table a rename to email_deliveries;alter table b rename to growth_conversion_events"); });
+  assert.deepEqual(["whole:email", "full:email"].map((k) => Number(kept(k)) === Date.now() || Date.now() - Number(kept(k)) < 60_000), [true, true], "a failure of the copy does not make every round whole");
+  // The pushes: only while the minute has done its own whole round.
+  h++; offset = h * HOUR; await minute(QUIET_MINUTE); offset += 1000; await minute(QUIET_MINUTE); cron("whole:push", 0); assert.equal((await during(() => call("push"))).length, 0); cron("whole:push", 0); cron("whole:minute", Date.now() - 61 * 60_000); assert.equal((await during(() => call("push"))).length, 1);
+  const { batch, prepare } = s.datos; s.datos.prepare = () => { throw new Error("D1 down"); }; assert.equal((await during(() => call("email"))).length, 7); Object.assign(s.datos, { batch, prepare });
+  for (const q of ["push", "email", "meta"]) { cron(`whole:${q}`, 0); assert.equal((await call(q, "otro")).status, 401); }
+});
+
+test("`hour`: the data of a conversion that was sent a day ago is still erased in its hour", async () => {
+  await withCopies(); await conversion("sent"); await s.pg.exec("update growth_conversion_events set status='sent',sent_at=now()-interval '23 hours 30 minutes' where event_id='sent'"); s.broken = (x) => (x === "cron_pending" ? Response.json({ push: false, email: false, meta: false, areas: QUEUES, professionals: false, directory: false }) : null);
+  assert.ok((await hourLater(1)).meta.includes("expire_growth_conversion_payloads")); assert.deepEqual((await hourLater(2)).meta, [], "it had its round");
+});
+
+test("`hour` comparing: the round is whole and it is counted whether the database said the same", async () => {
+  await withCopies("compare"); const r = await hourLater(1); assert.deepEqual(sizes(r), { push: 2, email: 8, meta: 3 }); assert.deepEqual([kept("hour:right"), kept("hour:wrong")], ["3", "0"]);
+  // One that reached the database after the minute: the copy did not know, and it leaves now, as before.
+  offset = 2 * HOUR + 10 * 60_000; await minute(QUIET_MINUTE); offset += 1000; await minute(QUIET_MINUTE); await mailed("now"); await call("email"); assert.deepEqual([kept("hour:right"), kept("hour:wrong"), s.mails.length], ["3", "1", 1]);
+});
+
 /** Every request to Supabase of the scheduled jobs in `minutes`, with nobody using the site. */
 const quietDay = async (minutes, value) => {
   env.CRON_ONE_QUESTION = process.env.CRON_ONE_QUESTION = value; const start = Date.UTC(2026, 11, 26, 6), total = {}; offset = start - realNow(); for (const t of ["state", "pro_state"]) s.dir.sql.prepare(`update ${t} set v=? where k in('walk_done_at','fresh_at')`).run(String(start - 21 * 3_600_000)); s.datos.sql.prepare("update copy_state set v=? where k in('walk_done_at','fresh_at')").run(String(start - 21 * 3_600_000));
@@ -415,6 +487,11 @@ test("an hour without anybody costs less than a third", { timeout: 600_000 }, as
   const minutes = process.env.COUNT ? 1440 : 60, before = await quietDay(minutes, "0"); for (const t of ["minute", "email", "meta"]) cron(`whole:${t}`, 0); const now = await quietDay(minutes, "1");
   for (const t of ["minute", "email", "meta", "push"]) cron(`whole:${t}`, 0); cron("more", "all"); const least = await quietDay(minutes, "1");
   for (const t of ["minute", "email", "meta", "push"]) cron(`whole:${t}`, 0); cron("quiet", "on"); const rested = await quietDay(minutes, "1");
+  // The same day with the copies of the two queues, before and after `hour`.
+  if (process.env.COUNT) {
+    offset = 0; cron("quiet", "off"); await withCopies("off"); cron("quiet", "on"); const day = async (hour) => { cron("hour", hour); for (const t of ["whole:minute", "whole:email", "whole:meta", "whole:push", "full:email", "full:meta"]) cron(t, 0); return quietDay(minutes, "1"); };
+    process.stderr.write(`${JSON.stringify({ whole: await day("off"), hour: await day("on") }, null, 1)}\n`);
+  }
   if (process.env.COUNT) process.stderr.write(`${JSON.stringify({ before, now, least, rested }, null, 1)}\n`);
   assert.ok(now.all < before.all / 3, `${before.all} -> ${now.all}`); assert.ok(least.all < now.all - 15, `${now.all} -> ${least.all}`); assert.ok(rested.all < least.all * 0.75, `${least.all} -> ${rested.all}`);
 });

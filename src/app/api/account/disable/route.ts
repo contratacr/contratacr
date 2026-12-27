@@ -7,6 +7,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { askSupabaseAbout } from "@/lib/session/session-copy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cerrarCanales } from "@/lib/realtime/emitir";
+import { cerrarEnTodos } from "@/lib/session/cerrar-en-todos";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 
 // Current disabled state (best-effort; column from migration 034).
@@ -65,7 +66,11 @@ export async function POST(req: Request) {
   if (error) return respuestaDeFallo(req, "account/disable", error);
 
   await refreshAreas("propia");
-  if (action === "disable") cerrarCanales(user.id);
+  if (action === "disable") {
+    cerrarCanales(user.id);
+    // Only signing in again opens the account: a device left signed in does not keep it.
+    await cerrarEnTodos(supabase, admin);
+  }
   // Out of the public search (or back in it) now, not in five minutes.
   await invalidateProfessionalCache().catch(() => undefined);
   return NextResponse.json({ ok: true, disabled: action === "disable" });

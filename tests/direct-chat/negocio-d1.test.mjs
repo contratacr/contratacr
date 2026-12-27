@@ -3,6 +3,7 @@
 // of the directory with 808 to 814 as shipped, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the
 // application's own routes and pages with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -70,15 +71,15 @@ const base = await (async () => {
    create function pro_entitled(p_actor uuid) returns boolean language sql as 'select true';create function pro_has_module(p_owner uuid,p_module text) returns boolean language sql as 'select true';`);
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "278", "280", "282", "283", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "582", "603", "604", "680", "720", "750", "770"]) await pg.exec(readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"));
   const other = readFileSync("supabase/migrations/808_area_copies.sql", "utf8");
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on all tables in schema public to service_role;grant all on profiles,professionals,reviews to service_role;grant execute on all functions in schema public to service_role;");
   // The listings only have the columns that 810 copies: their real tables are in guardados-d1.test.mjs.
-  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
+  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
   await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
   // Every area together, those of 814 too, wherever that file is now.
   for (const n of ["814_queue_contact_copies", "816_claim_copies"]) await pg.exec(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(f)), "utf8"));
   // 818 and 820 need the real listings and boards (anuncios-d1, tableros-d1): here only their areas, without rows, as those files register them.
-  for (const t of [...app.AREAS.anuncios.tables, ...app.AREAS.tableros.tables]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(id));grant select on ${t} to service_role`);
+  for (const t of [...app.AREAS.anuncios.tables, ...app.AREAS.tableros.tables]) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(id));grant select on ${t} to service_role`);
   for (const n of ["818_listing_copies", "820_board_copies"]) await pg.exec(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(f)), "utf8").match(/insert into public\.area_sync_tables[\s\S]*?values\('(?:anuncios|tableros)'\);/)[0]);
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
@@ -168,7 +169,7 @@ insert into dir_place_managers(id,place_id,user_id,role,granted_by) values('${ui
 update dir_places set rating_avg=4.35,rating_count=3 where slug='soda-uno';${FULL.map(full).join(";")};`;
 const jar = () => { const m = new Map(); return { set: (k, v) => m.set(k, v), has: (k) => m.has(k), get: (k) => (m.has(k) ? { name: k, value: m.get(k) } : undefined), getAll: () => [...m].map(([name, value]) => ({ name, value })) }; };
 // The areas of 822, 823, 824, 826, 828, 829, 831, 832 to 835 keep their own tables (actividad-d1, avisos-d1, chat-d1, solicitudes-d1, empleos-d1, precios-d1, favoritos-d1, seguimientos-d1, votos-d1, cuenta-d1, enlaces-d1, sesion-en-d1, barra-d1 and alcance-d1).
-const APART = ["actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos", "estadisticas", "cotizaciones", "soporte", "enlaces", "sesiones", "barra", "alcance", "personas", "sanciones", "respuestas", "horarios", "retenidos", "propia", "comparador", "aparatos"], HERE_AREAS = app.AREA_NAMES.filter((a) => !APART.includes(a));
+const APART = ["actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos", "estadisticas", "cotizaciones", "soporte", "estados", "enlaces", "sesiones", "barra", "alcance", "personas", "sanciones", "respuestas", "horarios", "retenidos", "propia", "comparador", "aparatos"], HERE_AREAS = app.AREA_NAMES.filter((a) => !APART.includes(a));
 const KEYS = AREAS.map((a) => app.AREAS[a].sync).concat("BUSINESS_D1_READ"), EVERY = app.AREA_NAMES.filter((a) => !APART.includes(a)).flatMap((a) => [app.AREAS[a].sync, app.AREAS[a].read]);
 beforeEach(async () => {
   EVERY.forEach((k) => delete process.env[k]);

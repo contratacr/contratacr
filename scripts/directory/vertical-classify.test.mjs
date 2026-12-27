@@ -3,7 +3,7 @@
 // exclusions, person names, fuel-station shops, nearby duplicates). Pure: no network, no database.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyTags, verticalFromTags, personNameCheck, isFuelShopName, dedupeNearby, dropNearFuel, parseImport, isGenericName, isGenericParkingName, dropOutsideAreas, loadAdminAreas } from "./stage-import.mjs";
+import { classifyTags, verticalFromTags, personNameCheck, isFuelShopName, dedupeNearby, dropNearFuel, parseImport, isGenericName, isGenericParkingName, isBusName, dropOutsideAreas, loadAdminAreas } from "./stage-import.mjs";
 
 test("cafés, bakeries and bars leave restaurants; restaurants with a bar or bakery stay restaurants", () => {
   assert.deepEqual(classifyTags({ amenity: "cafe" }), { vertical: "cafe_bar", attributes: { kind: "cafe" } });
@@ -113,6 +113,8 @@ test("parqueos: named public lots with kinds; private lots and generic names are
   assert.equal(classifyTags({ amenity: "parking", access: "private" }), null);
   assert.equal(classifyTags({ amenity: "parking", access: "customers" }), null);
   for (const n of ["Parqueo", "Parqueo 2", "Parqueo de clientes", "Parqueo Privado", "Estacionamiento", "Parking", "Parqueo para visitas", "Parqueo B"]) assert.ok(isGenericParkingName(n), n);
+  for (const n of ["Parada de buses de Higuito", "Plantel de Buses De Dulce Nombre", "Estación de buses Encinales, San José", "Parada de taxis"]) assert.ok(isBusName(n), n);
+  for (const n of ["Parqueo Terminal de Buses", "Parqueo La Estación", "Parqueo Central"]) assert.ok(!isBusName(n), n);
   for (const n of ["Parqueo Central", "Parqueo Multiplaza", "Parqueo La Sabana"]) assert.ok(!isGenericParkingName(n), n);
   const data = JSON.stringify({ elements: [
     { type: "node", id: 30, lat: 9.93, lon: -84.08, tags: { amenity: "parking", name: "Parqueo" } },

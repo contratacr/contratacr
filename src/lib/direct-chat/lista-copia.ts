@@ -1,4 +1,6 @@
 import "server-only";
+import { createHash } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { queryArea } from "@/lib/data-d1";
 import { FRESH_PUSH_DAYS } from "@/lib/direct-chat/availability";
 import { alDiaPara } from "./sin-leer-copia";
@@ -10,7 +12,23 @@ import { alDiaPara } from "./sin-leer-copia";
 // about their conversations only.
 
 type Row = Record<string, unknown>;
+type Db = Pick<SupabaseClient, "from">;
+/** The name of each account and the WhatsApp of each professional are not copied (docs/infra/datos-personales-en-d1.md): of these people only, whom the caller has already seen that are in
+ * the conversations of whoever asks. Null: somebody is missing, or the database does not answer. */
+async function comoSeLlaman(db: Db, gente: Row[]): Promise<{ nombres: Map<unknown, unknown>; numeros: Map<unknown, unknown> } | null> {
+  const cuentas = gente.map((p) => p.id as string), fichas = gente.flatMap((p) => (p.professional_id ? [p.professional_id as string] : []));
+  const [nombres, numeros] = await Promise.all([db.from("profiles").select("id, full_name").in("id", cuentas), fichas.length ? db.from("professionals").select("id, whatsapp").in("id", fichas) : { data: [], error: null }]);
+  if (nombres.error || numeros.error || nombres.data?.length !== cuentas.length || numeros.data?.length !== fichas.length) return null;
+  return { nombres: new Map(nombres.data.map((p) => [p.id, p.full_name])), numeros: new Map(numeros.data.map((p) => [p.id, p.whatsapp])) };
+}
+/**
+ * The mark of the names of a list: of whom it is, which conversations and people are in it, and when D1 last heard that each of them had changed. The source notes every change of a name or
+ * a WhatsApp (853), so another name is another mark; neither of them is in it. Whoever sends back the mark of the names that they already hold is not given them again.
+ */
+const marcaDe = (persona: string, filas: Row[], gente: Row[]) => createHash("sha256").update(JSON.stringify([persona, filas.map((c) => String(c.id)).sort(), gente.map((p) => `${p.id}:${p._at}`).sort()])).digest("hex").slice(0, 32);
 export type ListaDeLaCopia = {
+  /** The mark of the names, when it is a list; `mismos`: whoever asks already holds them, and they are not here. */
+  marca?: string; mismos?: boolean;
   conversaciones: Row[]; clientes: Row[]; solicitudes: Row[]; propuestas: Row[]; conApp: Set<string>;
   /** Of these, the ones with something not marked as delivered yet. */
   sinRecibir: string[];
@@ -30,7 +48,7 @@ export function deQuienesSon(suyas: string, args: unknown[]): Consulta[] {
   ];
 }
 /** The conversations with what `deQuienesSon` found. Null: the database is asked. */
-export async function conQuienes(filas: Row[], [encendida, personas, solicitudes, propuestas]: Row[][]): Promise<Omit<ListaDeLaCopia, "sinRecibir"> | null> {
+export async function conQuienes(db: Db, filas: Row[], [encendida, personas, solicitudes, propuestas]: Row[][], quien?: { persona: string; tiene: string | null }): Promise<Omit<ListaDeLaCopia, "sinRecibir"> | null> {
   if (!encendida?.length) return null;
   const { decodeRow } = await import("@/lib/data-d1/tables");
   const gente = personas!.map((r) => decodeRow("chat_people", r)), cuentas = new Map(gente.map((p) => [p.id, p])), fichas = new Map(gente.map((p) => [p.professional_id, p]));
@@ -42,16 +60,24 @@ export async function conQuienes(filas: Row[], [encendida, personas, solicitudes
     const c = decodeRow("direct_conversations", fila), p = fichas.get(c.professional_id);
     // Somebody that the copy does not have yet, or a professional profile that changed hands: the database.
     if (!p || !cuentas.has(c.client_id) || !cuentas.has(c.professional_profile_id)) return null;
-    conversaciones.push({ ...c, professionals: { id: p.professional_id, slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, whatsapp: p.whatsapp, profiles: { full_name: p.full_name, avatar_url: p.avatar_url } } });
+    conversaciones.push({ ...c, professionals: { id: p.professional_id, slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, profiles: { avatar_url: p.avatar_url } } });
+  }
+  // Before the names are read: one that changes in between comes with the old mark, and is asked again.
+  const marca = quien && marcaDe(quien.persona, filas, personas!), mismos = !!marca && quien.tiene === marca;
+  const datos = mismos ? { nombres: new Map(), numeros: new Map() } : await comoSeLlaman(db, gente);
+  if (!datos) return null;
+  for (const { professionals: pro, professional_profile_id: cuenta } of conversaciones as { professionals: Row & { profiles: Row }; professional_profile_id: unknown }[]) {
+    pro.whatsapp = datos.numeros.get(pro.id);
+    pro.profiles.full_name = datos.nombres.get(cuenta);
   }
   return {
-    conversaciones, solicitudes: solicitudes!, propuestas: propuestas!,
-    clientes: gente.map((p) => ({ id: p.id, full_name: p.full_name, avatar_url: p.avatar_url })),
+    ...(marca ? { marca, mismos } : {}), conversaciones, solicitudes: solicitudes!, propuestas: propuestas!,
+    clientes: gente.map((p) => ({ id: p.id, full_name: datos.nombres.get(p.id), avatar_url: p.avatar_url })),
     conApp: new Set(gente.filter((p) => String(p.seen_on ?? "") > limite).map((p) => String(p.id))),
   };
 }
 
-export async function listaDeLaCopia(userId: string, archivadas: boolean): Promise<ListaDeLaCopia | null> {
+export async function listaDeLaCopia(db: Db, userId: string, archivadas: boolean, tiene: string | null = null): Promise<ListaDeLaCopia | null> {
   const alDia = UUID.test(userId) ? alDiaPara(userId) : null;
   if (!alDia) return null;
   const estado = archivadas ? "is not null" : "is null";
@@ -68,6 +94,6 @@ export async function listaDeLaCopia(userId: string, archivadas: boolean): Promi
     ...deQuienesSon(suyas, [userId]),
   ]);
   if (!filas?.[0]!.length || filas[1]!.length) return null;
-  const lista = await conQuienes(filas[2]!, filas.slice(4));
+  const lista = await conQuienes(db, filas[2]!, filas.slice(4), { persona: userId, tiene });
   return lista && { ...lista, sinRecibir: filas[3]!.map((r) => String(r.id)) };
 }

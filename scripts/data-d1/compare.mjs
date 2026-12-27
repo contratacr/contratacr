@@ -1,9 +1,11 @@
 // Compares every row of the copies in D1 with Supabase: quantity and content of each column (docs/infra/areas-d1.md). It only
-// reads, and prints quantities, never a row: these tables carry e-mail addresses and the audit.
+// reads. Of what differs it says the table, the id of each row and the names of the columns, never what they say: what people wrote is among them.
 //
-//   node scripts/data-d1/compare.mjs --bench
-//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 838, 845, 846, 848, 850, 853, 911 to 915, 918 and 919, and made-up rows, the real sync, and a local D1 (workerd)
-//   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--production]
+//   node scripts/data-d1/compare.mjs --bench [--break]
+//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 838, 845, 846, 848, 850, 853, 911 to 915, 918, 919 and 926, and made-up rows, the real sync, and a local D1 (workerd). --break puts
+//       a difference of each kind on purpose, and it must find them
+//   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--max=50] [--production]
+//       `--areas=todas` is the night of the change (docs/infra/salida-de-supabase.md, section 9). `--max`: how many ids of each kind are shown.
 //       the copy of a hosted environment. Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN.
 //       What differs is read again after 70 seconds: a change of the last minute is not an error.
 // Both ways: `missing` is only in Supabase, `extra` only in D1. Where D1 saves first (escrituras-d1.md), what is still in its queue is
@@ -13,74 +15,29 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { build } from "esbuild";
+import { LEFT, enLaFuente } from "../../tests/direct-chat/_fuente.mjs";
+import { tableComparer } from "./_tabla.mjs";
 
-const PRODUCTION = "kskueodxaksxvjrysouw", PAGE = 200, root = fileURLToPath(new URL("../../", import.meta.url));
+const PRODUCTION = "kskueodxaksxvjrysouw", root = fileURLToPath(new URL("../../", import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.length ? v.join("=") : true]; }));
 const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/read';export * from './src/lib/data-d1/tables';export {drainFirst} from './src/lib/data-d1/first';export {supabaseRpc,sourceHost} from './src/lib/directory/d1/sync';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022" });
 const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
+const { compareTable, queueOf, only, lines } = tableComparer(code, { wait: !args.bench });
 const SQL = ["supabase/migrations/808_area_copies.sql", "supabase/migrations/809_review_copies.sql", "supabase/migrations/810_saved_copies.sql", "supabase/migrations/812_place_copies.sql", "supabase/migrations/813_business_copies.sql",
   // It moves to supabase/migrations when it is applied.
   ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/814_queue_contact_copies.sql`).find((f) => existsSync(root + f)),
-  ...["816_claim_copies", "818_listing_copies", "820_board_copies", "822_activity_send_cost_copies", "823_notice_copies", "824_chat_copies", "826_request_copies", "828_job_copies", "829_price_copies", "831_favorite_copies", "832_contact_followup_copies", "833_professional_review_vote_copies", "834_account_copies", "835_public_link_copies", "836_favorites_from_d1", "837_contacts_from_d1", "838_review_votes_from_d1", "845_notices_from_d1", "846_sessions_in_d1", "848_bar_copies", "850_reach_copies", "853_chat_people_copies", "856_sanction_copies", "911_events_from_d1", "912_descriptions_from_d1", "913_review_replies_apart", "914_place_facts_apart", "915_held_file_copies", "918_own_row_stamps", "919_price_comparison_copies"].map((n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(root + f)))];
+  ...["816_claim_copies", "818_listing_copies", "820_board_copies", "822_activity_send_cost_copies", "823_notice_copies", "824_chat_copies", "826_request_copies", "828_job_copies", "829_price_copies", "831_favorite_copies", "832_contact_followup_copies", "833_professional_review_vote_copies", "834_account_copies", "835_public_link_copies", "836_favorites_from_d1", "837_contacts_from_d1", "838_review_votes_from_d1", "845_notices_from_d1", "846_sessions_in_d1", "848_bar_copies", "850_reach_copies", "853_chat_people_copies", "856_sanction_copies", "911_events_from_d1", "912_descriptions_from_d1", "913_review_replies_apart", "914_place_facts_apart", "915_held_file_copies", "918_own_row_stamps", "919_price_comparison_copies", "926_copies_with_less"].map((n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(root + f)))];
 /** Views of 813 and 814 over tables of the directory, and the columns that those tables have besides the ones that are copied. */
-const VIEW = "dir_place_details", VIEWS = { dir_open_reports: "", dir_open_review_flags: "", dir_open_photo_flags: "", dir_open_qa_flags: "", dir_review_decisions: "", dir_question_details: "", dir_answer_details: "", dir_event_details: "", dir_photo_details: "", dir_brand_details: "", dir_place_brand_sources: "", dir_place_requests: "", dir_reservation_book: "", dir_reservation_revisions: "", dir_place_inbox: "", dir_claim_states: "", dir_brand_claims_waiting: "", dir_claimed_brands: "", dir_listing_pages: "", dir_listing_photo_files: "", board_jobs: "", board_offers: "", board_requests: "", price_published: "", price_report_queue: "", saved_item_rows: "", saved_professional_rows: "", contact_followup_rows: "", pro_review_states: "", pro_review_votes: "", own_offer_rows: "", quote_rows: "", support_case_rows: "", support_message_rows: "", profile_address_rows: "", moved_profile_rows: "", bar_accounts: "", app_reach: "", chat_people: "", dir_place_replies: "", dir_place_facts: "", sanctioned_accounts: "", held_content: "", held_files: "", own_row_stamps: "", price_replaced: "", account_states: "", session_accounts: "", session_rows: "" };
+const VIEW = "dir_place_details", VIEWS = { dir_open_reports: "", dir_open_review_flags: "", dir_open_photo_flags: "", dir_open_qa_flags: "", dir_review_decisions: "", dir_question_details: "", dir_answer_details: "", dir_event_details: "", dir_photo_details: "", dir_brand_details: "", dir_place_brand_sources: "", dir_place_requests: "", dir_reservation_book: "", dir_reservation_revisions: "", dir_place_inbox: "", dir_claim_states: "", dir_brand_claims_waiting: "", dir_claimed_brands: "", dir_listing_pages: "", dir_listing_photo_files: "", board_jobs: "", board_offers: "", board_requests: "", price_published: "", price_report_queue: "", saved_item_rows: "", saved_professional_rows: "", contact_followup_rows: "", pro_review_states: "", pro_review_votes: "", own_offer_rows: "", profile_address_rows: "", moved_profile_rows: "", bar_accounts: "", app_reach: "", chat_people: "", dir_place_replies: "", dir_place_facts: "", sanctioned_accounts: "", held_content: "", held_files: "", own_row_stamps: "", price_replaced: "", account_states: "", session_accounts: "", session_rows: "" };
 const MORE = { dir_review_helpful_votes: "created_at timestamptz default now()", review_reactions: "created_at timestamptz default now()", projects: "allow_phone_contact boolean default false", job_posts: "contact_whatsapp text", dir_reports: "place_id uuid,kind text,message text,contact_email text,reporter_id uuid", dir_review_flags: "reason text,message text,created_at timestamptz default now()", dir_reviews: "moderated_at timestamptz", dir_questions: "author_id uuid,moderation_reason text", dir_answers: "author_id uuid,moderation_reason text",
   dir_events: "reviewed boolean default false", dir_place_media: "review_id uuid,width integer,height integer,revision integer default 1", dir_brands: "wikidata text,revision integer default 1,name_normalized text", dir_place_brands: "source text default 'osm'", dir_places: "created_at timestamptz default now()", dir_reservation_settings: "revision integer default 1",
   dir_listings: "seller_kind text default 'private',seller_profile_id uuid,place_id uuid,description text,price_crc_norm bigint,fx_rate_date date,country_code text default 'CR',admin_area_1 text,admin_area_2 text,admin_area_3 text,locality text,lat numeric(9,6),lng numeric(9,6),published_at timestamptz,updated_at timestamptz default now()" };
-const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v ?? null));
-const quoted = (s) => `'${s.replaceAll("'", "''")}'`;
-
-/** What D1 saved first and has not sent: its keys, as pending_writes writes them. */
-async function queueOf(query, area) {
-  if (!code.LED[area] || !(await query("select name from sqlite_master where name='pending_writes'")).length) return null;
-  const rows = await query(`select k,at,tries from pending_writes where area='${area}'`), leads = (await query(`select v from copy_state where area='${area}' and k='leads'`))[0]?.v === "1";
-  return { leads, keys: new Set(rows.map((r) => r.k)), oldest: Math.min(...rows.map((r) => r.at)), tries: Math.max(0, ...rows.map((r) => r.tries)) };
-}
-/** `query`: a select on D1, its rows. */
-async function compareTable(rpc, query, area, table) {
-  const led = code.ledBy(table) ?? area; // the queue of a table is that of the area that decides its writes
-  const report = { table, source: 0, copy: 0, same: 0, missing: 0, different: 0, extra: 0, waiting: 0 }, wrong = [], seen = new Set(), queue = (await queueOf(query, led))?.keys ?? new Set(), unique = code.LED[led]?.tables[table];
-  // A column that the source does not give yet is null here; when it gives it, empty is empty in both.
-  const given = (r) => Object.fromEntries(Object.entries(r).filter(([c, v]) => v !== null || !code.LATER_COLUMNS[table]?.includes(c)));
-  const read = async (keys) => {
-    const from = (await rpc("area_sync_rows", { p_table: table, p_keys: keys })).rows, to = (await query(`select * from ${table} where _k in(${keys.map(quoted)})`)).map((r) => ({ k: r._k, r: given(code.decodeRow(table, r)) }));
-    const rows = new Map(from.map((x) => [x.k, canonical(given(x.r))])), copy = new Map(to.map((x) => [x.k, canonical(x.r)]));
-    const queued = new Map(unique ? [...from, ...to].map((x) => [x.k, JSON.stringify([table, ...unique.map((c) => x.r[c])])]) : []);
-    return keys.map((k) => [k, rows.get(k), copy.get(k), queued.get(k)]);
-  };
-  for (let after = null; ;) {
-    const page = await rpc("area_sync_list", { p_table: table, p_after: after, p_limit: PAGE }), keys = page.rows.map((r) => r[0]);
-    report.source += keys.length; keys.forEach((k) => seen.add(k));
-    if (keys.length) for (const [k, a, b] of await read(keys)) { if (a === b) report.same++; else wrong.push(k); }
-    if (!(after = page.next)) break;
-  }
-  for (let last = ""; ;) {
-    const keys = (await query(`select _k from ${table} where _k>${quoted(last)} order by _k limit 5000`)).map((r) => r._k);
-    report.copy += keys.length; wrong.push(...keys.filter((k) => !seen.has(k)));
-    if (keys.length < 5000) break;
-    last = keys.at(-1);
-  }
-  // A listing that ended by the clock is no longer shown, and leaves the copy with the comparison of each day: it is not a difference.
-  if (table.startsWith("dir_listing_p")) {
-    const at = new Date().toISOString(), ended = new Set((await query(`select f._k from ${table} f join dir_listing_pages p on p.id=f.${table === "dir_listing_pages" ? "id" : "listing_id"} where p.expires_at<='${at}'`)).map((r) => r._k));
-    const kept = wrong.filter((k) => seen.has(k) || !ended.has(k)); report.copy -= wrong.length - kept.length; wrong.splice(0, wrong.length, ...kept);
-  }
-  // The same for a job or a promotion whose last day passed.
-  if (table === "board_jobs" || table === "board_offers") {
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Costa_Rica" }).format(new Date()), ended = new Set((await query(`select _k from ${table} where ends_on<'${today}'`)).map((r) => r._k));
-    const kept = wrong.filter((k) => seen.has(k) || !ended.has(k)); report.copy -= wrong.length - kept.length; wrong.splice(0, wrong.length, ...kept);
-  }
-  if (wrong.length && !args.bench) { console.log(`${table}: ${wrong.length} rows are read again in 70 seconds`); await new Promise((r) => setTimeout(r, 70_000)); }
-  if (wrong.length && unique) for (const k of (await queueOf(query, led))?.keys ?? []) queue.add(k);
-  for (let i = 0; i < wrong.length; i += PAGE) for (const [, a, b, q] of await read(wrong.slice(i, i + PAGE))) { if (a === b) report.same++; else if (queue.has(q)) report.waiting++; else report[a === undefined ? "extra" : b === undefined ? "missing" : "different"]++; }
-  return report;
-}
 
 async function hosted() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", ref = /^https:\/\/([a-z]{20})\.supabase\.co\/?$/.exec(url)?.[1];
   if (!ref || ref !== args.project) throw new Error("--project must be the project of NEXT_PUBLIC_SUPABASE_URL");
   if ((ref === PRODUCTION) !== (args.production === true)) throw new Error("--production is for the production project, and only for it");
-  const areas = String(args.areas ?? "").split(",").filter(Boolean);
+  const areas = args.areas === "todas" ? code.AREA_NAMES : String(args.areas ?? "").split(",").filter(Boolean);
   if (!areas.length || areas.some((a) => !Object.hasOwn(code.AREAS, a))) throw new Error(`--areas: ${code.AREA_NAMES.join(", ")}`);
   const run = promisify(execFile), name = ref === PRODUCTION ? "contratacr-datos" : "contratacr-datos-test";
   const query = async (sql) => {
@@ -95,7 +52,7 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { date: "date", id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
-  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards", "0013_activity_sends_costs", "0014_notices", "0015_chat", "0016_requests", "0017_jobs", "0018_prices", "0019_favorites", "0020_followups", "0021_professional_review_votes", "0022_account", "0023_public_links", "0024_favorites_first", "0025_contacts_first", "0026_review_votes_first", "0027_saved_lists_first", "0030_notices_first", "0031_sessions", "0033_bar", "0034_reach", "0039_chat_people", "0042_sanctions", "0048_offers_first", "0049_events_first", "0050_about_first", "0051_refused_changes", "0052_replies_first", "0053_place_facts_first", "0054_held_files", "0055_answers_first", "0061_own_rows", "0064_price_comparison"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards", "0013_activity_sends_costs", "0014_notices", "0015_chat", "0016_requests", "0017_jobs", "0018_prices", "0019_favorites", "0020_followups", "0021_professional_review_votes", "0022_account", "0023_public_links", "0024_favorites_first", "0025_contacts_first", "0026_review_votes_first", "0027_saved_lists_first", "0030_notices_first", "0031_sessions", "0033_bar", "0034_reach", "0039_chat_people", "0042_sanctions", "0048_offers_first", "0049_events_first", "0050_about_first", "0051_refused_changes", "0052_replies_first", "0053_place_facts_first", "0054_held_files", "0055_answers_first", "0061_own_rows", "0064_price_comparison", "0071_copies_with_less"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
   const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
   const time = (c) => /_at$|_en$|^at$|^stale_after$/.test(c) && !/^(name|label|description|photo_alt)_en$/.test(c);
@@ -104,11 +61,14 @@ async function bench() {
   // dir_place_details is a view of 813 over the places, their hours and their sources: its columns are here those of dir_places.
   const { hours: _hours, sources: _sources, ...details } = code.TABLES[VIEW]; void _hours; void _sources;
   await pg.exec("create table dir_place_hours(place_id uuid,weekday smallint,seq smallint,opens time,closes time,primary key(place_id,weekday,seq));create table dir_field_provenance(id bigint generated always as identity primary key,place_id uuid,field text,source_id text);create index on dir_field_provenance(place_id)");
-  for (const [table, own] of Object.entries(code.TABLES)) {
+  // `aparatos` (923) and `estados` (925) are not here: tests/direct-chat/push-directo.test.mjs and estados-primero-d1.test.mjs.
+  const known = await readKeys(), names = code.AREA_NAMES.filter((x) => code.AREAS[x].tables.every((t) => known.has(t)));
+  for (const table of [...Object.keys(code.TABLES), ...Object.keys(LEFT)].filter((t) => known.has(t))) {
+    const own = enLaFuente(code.TABLES, code.WITHDRAWN_COLUMNS, table);
     if (table === VIEW || table in VIEWS) continue;
     const key = (await readKeys()).get(table), spec = table === "dir_places" ? { ...own, ...details } : own;
     await pg.exec(`create table ${table}(${Object.entries(spec).map(([c, k]) => `${c} ${clock(c, k)?.[0] ?? (time(c) ? "timestamptz" : kinds[k])}`)}${MORE[table] ? `,${MORE[table]}` : ""},primary key(${key}))`);
-    const n = ["dir_places", "dir_place_media", "user_action_audit"].includes(table) ? 3000 : table === "client_errors" ? 1200 : 450;
+    const n = ["dir_places", "dir_place_media", "interaction_events"].includes(table) ? 3000 : table === "client_errors" ? 1200 : 450;
     const value = (c, k) => (k === "date" ? "current_date-i" : null) ?? clock(c, k)?.[1] ?? (key.includes(c) || (required(table, c) && !time(c)) ? (k === "id" ? "gen_random_uuid()" : k === "num" ? "i" : k === "bool" ? "i%2=0" : `'clave ''"ñ'||i`) : time(c) ? (required(table, c) ? "now()-i*interval '61.123457 seconds'" : "case when i%7=0 then null else now()-i*interval '61.123457 seconds' end")
       : { id: "case when i%3=0 then null else gen_random_uuid() end", text: "case i%5 when 0 then null when 1 then '' when 2 then E'línea\\n\"dos\" \\\\ 🙂 '||i else repeat('texto ',i%40)||i end", num: "i", bool: "case i%3 when 0 then null else i%3=1 end", json: "case i%5 when 0 then null when 1 then 'null'::jsonb when 2 then '\"solo texto\"'::jsonb when 3 then '[1,2.50,{\"a\":null}]'::jsonb else jsonb_build_object('t',repeat('relleno ',i%600),'n',12345678.125,'b',true) end" }[k]);
     await pg.exec(`insert into ${table}(${Object.keys(spec)}) select ${Object.entries(spec).map(([c, k]) => value(c, k))} from generate_series(1,${n}) i`);
@@ -157,24 +117,23 @@ async function bench() {
   let calls = 0, bytes = 0;
   const rpc = async (name, a) => { const k = Object.keys(a), r = (await pg.query(`select public.${name}(${k.map((x, i) => `${x}=>$${i + 1}`)})::text j`, k.map((x) => a[x]))).rows[0].j; calls++; bytes += r.length; return JSON.parse(r); };
   const fill = async (area, offset = 0) => { for (let i = 0; i < 20; i++) { const from = Date.now() + (offset + i) * 60_000, t = Date.now(), r = await code.syncArea(db, rpc, area, "bench", () => from + Date.now() - t); if (r.reason) throw new Error(r.reason); if (r.complete) return i + 1; } throw new Error("the copy did not complete"); };
-  for (const area of code.AREA_NAMES) { calls = bytes = 0; const minutes = await fill(area); console.log(`${area}: first load in ${minutes} runs, ${calls} calls, ${(bytes / 1e6).toFixed(2)} MB`); }
+  for (const area of names) { calls = bytes = 0; const minutes = await fill(area); console.log(`${area}: first load in ${minutes} runs, ${calls} calls, ${(bytes / 1e6).toFixed(2)} MB`); }
   // Changes of every kind, then a minute: what an idle minute and these changes cost.
   await pg.exec("update dir_places set phone='2222-0000' where ctid in(select ctid from dir_places limit 130);update dir_place_hours set closes='20:00' where weekday=1 and place_id in(select id from dir_places order by id limit 40)");
   await pg.exec("update dir_reports set status='accepted' where ctid in(select ctid from dir_reports where status='open' limit 40);update dir_events set reviewed=true,revision=2 where ctid in(select ctid from dir_events limit 60);delete from dir_place_actions where ctid in(select ctid from dir_place_actions where input->'source'->>'id'='owner' limit 20)");
   await pg.exec("update profiles set full_name='Nuevo Nombre' where ctid in(select ctid from profiles limit 60);delete from profiles where id in(select id from profiles order by id desc limit 20);update dir_place_claims set status='approved' where ctid in(select ctid from dir_place_claims where status='open' limit 40);update dir_place_claims set otp_attempts=1 where status='code_sent';delete from dir_place_claims where ctid in(select ctid from dir_place_claims limit 10);update dir_brand_claims set status='rejected' where ctid in(select ctid from dir_brand_claims limit 40);update dir_place_threads set business_read_at=now() where ctid in(select ctid from dir_place_threads limit 90);update dir_reservations set status='confirmed',revision=2 where ctid in(select ctid from dir_reservations limit 90);update dir_reservation_settings set revision=revision+1 where ctid in(select ctid from dir_reservation_settings limit 40);delete from dir_place_thread_messages where ctid in(select ctid from dir_place_thread_messages limit 50)");
-  for (const [table, spec] of Object.entries(code.TABLES)) { if (table === VIEW || table in VIEWS) continue; const key = (await readKeys()).get(table), c = Object.keys(spec).find((x) => spec[x] === "text" && !key.includes(x)); if (c) await pg.exec(`update ${table} set ${c}='cambio' where ctid in(select ctid from ${table} limit 130)`); await pg.exec(`delete from ${table} where ctid in(select ctid from ${table} order by ctid desc limit 70)`); }
+  for (const [table, spec] of Object.entries(code.TABLES)) { if (!known.has(table) || table === VIEW || table in VIEWS) continue; const key = (await readKeys()).get(table), c = Object.keys(spec).find((x) => spec[x] === "text" && !key.includes(x)); if (c) await pg.exec(`update ${table} set ${c}='cambio' where ctid in(select ctid from ${table} limit 130)`); await pg.exec(`delete from ${table} where ctid in(select ctid from ${table} order by ctid desc limit 70)`); }
   await pg.exec("update dir_listings set status='reserved' where title like 'Carro 1%';update dir_listings set moderation_status='review' where title like 'Carro 2%';update dir_listing_media set status='removed' where sort=3;update ref_vehicle_makes set name='Marca nueva' where id=2;update dir_places set name='Agencia nueva' where slug='agencia-de-prueba'");
   await pg.exec("update job_posts set status='closed' where title like 'Empleo 1%';update professional_offers set price_now=7 where title like 'Promoción 2%';delete from projects where title like 'Solicitud 3%';insert into moderation_holds select 'offer',id from professional_offers where title like 'Promoción 5%'");
   await pg.exec("update price_observations set moderation_status='rejected' where price%7=0;update price_observations set moderation_status='published' where moderation_status='pending' and price%5=0");
   // A place that someone asked for is never deleted: its history refers to it.
   await pg.exec("delete from dir_place_actions a where not exists(select 1 from dir_places p where p.id=(a.input->>'placeId')::uuid)");
   await pg.exec("update user_push_tokens set is_active=not is_active where ctid in(select ctid from user_push_tokens limit 60);update user_push_tokens set last_seen_at=now()-interval '3 days' where is_active and ctid in(select ctid from user_push_tokens order by ctid desc limit 60)");
-  for (const area of code.AREA_NAMES) { calls = bytes = 0; await fill(area, 30); const changed = [calls, bytes]; calls = bytes = 0; await fill(area, 31); console.log(`${area}: changes ${changed[0]} calls, ${(changed[1] / 1e3).toFixed(0)} KB; idle minute ${calls} call, ${bytes} bytes`); }
+  for (const area of names) { calls = bytes = 0; await fill(area, 30); const changed = [calls, bytes]; calls = bytes = 0; await fill(area, 31); console.log(`${area}: changes ${changed[0]} calls, ${(changed[1] / 1e3).toFixed(0)} KB; idle minute ${calls} call, ${bytes} bytes`); }
   const query = async (sql) => (await db.prepare(sql).all()).results;
   // Every kind of read, on the real engine (the answers are compared in tests/direct-chat/areas-d1.test.mjs).
   for (const [area, table, calls] of [["catalogo", "category_suggestions", [["select", ["*"]], ["eq", ["approved", true]], ["order", ["created_at", { ascending: false }]], ["order", ["id"]], ["range", [0, 9]]]],
-    ["catalogo", "category_groups", [["select", ["id"]], ["is", ["is_hidden", null]], ["not", ["created_at", "is", null]], ["order", ["sort_order"]], ["limit", [5]]]], ["eventos", "client_errors", [["select", ["id", { count: "exact", head: true }]], ["gte", ["created_at", new Date(0).toISOString()]]]],
-    ["correo", "email_bajas", [["select", ["correo"]], ["ilike", ["correo", "CLAVE"]]]], ["correo", "email_bajas", [["select", ["correo"]], ["ilike", ["correo", "a_b@correo.test"]]]], ["auditoria", "user_action_audit", [["select", ["id, before_data"]], ["in", ["action", ["cambio"]]], ["order", ["created_at", { ascending: false }]], ["order", ["id"]], ["range", [0, 499]]]]]) {
+    ["catalogo", "category_groups", [["select", ["id"]], ["is", ["is_hidden", null]], ["not", ["created_at", "is", null]], ["order", ["sort_order"]], ["limit", [5]]]], ["eventos", "client_errors", [["select", ["id", { count: "exact", head: true }]], ["gte", ["created_at", new Date(0).toISOString()]]]]]) {
     const r = await code.answerFromCopy(db, area, table, calls, { source: "bench", maxAgeMs: 1e9 });
     if (!r || r.error) throw new Error(`read ${table}`);
   }
@@ -196,14 +155,18 @@ async function bench() {
   await benchFavoriteWrites(pg, db, rpc, async () => { await fill("favoritos", 36.9975); });
   await benchFollowups(pg, db, async () => { await fill("seguimientos", 36.998); });
   await benchVotes(pg, db, async () => { await fill("resenas", 36.999); await fill("votos", 36.999); });
-  await benchAccount(pg, db, async () => { for (const a of ["actividad", "solicitudes", "empleos", "estadisticas", "cotizaciones", "soporte"]) await fill(a, 36.9995); });
+  await benchAccount(pg, db, async () => { for (const a of ["actividad", "solicitudes", "empleos", "estadisticas"]) await fill(a, 36.9995); });
   await benchLinks(pg, db, async () => { await fill("resenas", 36.9997); await fill("enlaces", 36.9997); });
   await benchNotices(pg, db, rpc, async (at) => { await fill("avisos", 36.9998 + at / 1e4); });
   // An idle minute of the cron: one question for every area together.
-  for (const area of code.AREA_NAMES) await fill(area, 37);
-  calls = bytes = 0; const quiet = await code.quietAreas(db, rpc, code.AREA_NAMES, "bench", Date.now, false); console.log(`idle minute of ${quiet.length} of ${code.AREA_NAMES.length} areas: ${calls} call, ${bytes} bytes`);
+  for (const area of names) await fill(area, 37);
+  calls = bytes = 0; const quiet = await code.quietAreas(db, rpc, names, "bench", Date.now, false); console.log(`idle minute of ${quiet.length} of ${names.length} areas: ${calls} call, ${bytes} bytes`);
   if (args.spoil) await db.prepare("update insurers set label='alterada' where _k=(select min(_k) from insurers)").run();
-  return { areas: code.AREA_NAMES, query, rpc, db, close: async () => { await proxy.dispose(); await pg.close(); } };
+  // --break: one difference of each kind, put here on purpose, to see that they are said. The real engines on both sides.
+  if (args.break) await db.batch(["delete from proposals where _k=(select min(_k) from proposals)", "update proposals set price=price+1,message='Otro texto' where _k=(select max(_k) from proposals)",
+    "insert into proposals(_k,_h,_at,_seen,id,project_id,professional_id,status) select '[\"00000000-0000-4000-8000-000000009999\"]','',0,0,'00000000-0000-4000-8000-000000009999','00000000-0000-4000-8000-000000009998','00000000-0000-4000-8000-000000009997','pending'",
+    "update profile_address_rows set tail='otra' where _k=(select min(_k) from profile_address_rows)"].map((x) => db.prepare(x)));
+  return { areas: names, query, rpc, db, close: async () => { await proxy.dispose(); await pg.close(); } };
 }
 /** What people saved, with the real columns; one card of every fifty is longer than what the views of 831 send. */
 async function favoriteTables(pg) {
@@ -326,11 +289,8 @@ async function benchAccount(pg, db, sync) {
     await pg.exec(`insert into interaction_events(id,event_type,metadata,created_at) select gen_random_uuid(),'${type}',jsonb_build_object('${field}',p.id,'channel','whatsapp'),now()-n*interval '2 days' from (select id from ${table} order by id limit 75) p,generate_series(1,12) n;insert into interaction_events(id,event_type,metadata,created_at) select gen_random_uuid(),'${type}',jsonb_build_object('${field}',gen_random_uuid()),now()-n*interval '1 hour' from generate_series(1,1350) n`);
   await pg.exec(`insert into interaction_events(id,event_type,source,professional_id,created_at) select gen_random_uuid(),'profile_view','profile','${pro}',now()-n*interval '1 hour' from generate_series(1,600) n`);
   await sync();
-  const app = await benchApp(db, ["actividad", "solicitudes", "empleos", "estadisticas", "cotizaciones", "soporte"], "export * from './src/lib/account/copia';"), here = async (work) => { const r = await work; if (!r) throw new Error("the account was not answered by D1"); return { data: r }; };
-  const none = { from: () => { throw new Error("a quote asked the database"); } }, one = (await pg.query("select t.id,t.user_id from support_case_rows t where not identity_review and not exists(select 1 from support_message_rows m where m.ticket_id=t.id and m.has_files) order by id limit 1")).rows[0];
-  const own = (await pg.query("select user_id from support_case_rows group by 1 having not bool_or(identity_review) order by count(*) desc,1 limit 1")).rows[0].user_id;
-  for (const [name, work] of [["figures of 30 days", () => app.actividadDeLaCopia(who, pro, 30)], ["figures since the start", () => app.actividadDeLaCopia(who, pro, 0)], ["100 quotes of a professional", () => app.cotizacionesDeLaCopia(none, { userId: id(9905), proId: id(9912) })], ["someone without quotes", () => app.cotizacionesDeLaCopia(none, { userId: id(9905), proId: null })],
-    ["support cases", () => app.casosDeLaCopia(own)], ["one case", () => app.casoDeLaCopia(one.user_id, one.id)]]) await timed(`account · ${name}`, () => here(work()));
+  const app = await benchApp(db, ["actividad", "solicitudes", "empleos", "estadisticas"], "export * from './src/lib/account/copia';"), here = async (work) => { const r = await work; if (!r) throw new Error("the account was not answered by D1"); return { data: r }; };
+  for (const [name, work] of [["figures of 30 days", () => app.actividadDeLaCopia(who, pro, 30)], ["figures since the start", () => app.actividadDeLaCopia(who, pro, 0)]]) await timed(`account · ${name}`, () => here(work()));
 }
 /** 900 profiles with two addresses each, some of them suspended, and 60 links with a business in every state. */
 async function linkTables(pg) {
@@ -467,9 +427,8 @@ async function benchSaved(pg, db, sync) {
    insert into dir_listings(id,public_code,vertical,status,moderation_status,title,price_minor,currency) select ('00000000-0000-4000-8000-'||lpad((5000+i)::text,12,'0'))::uuid,'abc'||i,'vehiculos','published','clear','Carro',1000,'CRC' from generate_series(1,30) i;
    insert into dir_listing_saves(listing_id,profile_id,created_at) select id,'${id(3)}',now() from dir_listings where public_code like 'abc%'`);
   await sync();
-  const app = await benchApp(db, ["resenas", "guardados"], "export * from './src/lib/directory/d1/saved';"), reader = app.readSaved({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
-  for (const [name, work] of [["my lists", () => reader.rpc("dir_saved_lists_mine", { p_actor: id(3), p_slug: "guardado-1" })], ["my lists, a person without any", () => reader.rpc("dir_saved_lists_mine", { p_actor: id(4), p_slug: "guardado-1" })], ["shared list", () => reader.rpc("dir_saved_list_public", { p_token: "ab".repeat(16) })],
-    ["is this listing saved", () => reader.rpc("dir_listing_saved_mine", { p_actor: id(3), p_code: "abc1" })], ["saved listings", () => app.savedListingsFromCopy(id(3))]]) await timed(`saved · ${name}`, work);
+  const app = await benchApp(db, ["resenas", "guardados"], "export * from './src/lib/directory/d1/saved';"), links = { select: () => links, eq: () => links, in: () => links, not: () => links, then: (f) => f({ data: [{ id: id(4001), share_token: "ab".repeat(16) }], error: null }) }, reader = app.readSaved({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); }, from: () => links });
+  for (const [name, work] of [["my lists", () => reader.rpc("dir_saved_lists_mine", { p_actor: id(3), p_slug: "guardado-1" })], ["my lists, a person without any", () => reader.rpc("dir_saved_lists_mine", { p_actor: id(4), p_slug: "guardado-1" })], ["is this listing saved", () => reader.rpc("dir_listing_saved_mine", { p_actor: id(3), p_code: "abc1" })], ["saved listings", () => app.savedListingsFromCopy(id(3))]]) await timed(`saved · ${name}`, work);
 }
 /** The page of a place with 40 photos, a chain of 60 branches, 10 events, 3 offers and a menu of 80 dishes; and 300 events of the country. */
 async function benchPlace(pg, db, sync) {
@@ -520,7 +479,8 @@ async function benchQueues(pg, db, sync) {
    insert into dir_place_actions(actor_id,action_id,input,result) select '${id(3)}',gen_random_uuid(),jsonb_build_object('action','create','placeId',id,'source',jsonb_build_object('id','owner')),'{}' from dir_places where slug like 'guardado-%';update dir_places set status='draft' where slug like 'guardado-%';
    insert into dir_places(id,slug,name,name_normalized,vertical_id,status,claim_status,verification_level,rating_count,attributes) select ('00000000-0000-4000-8000-'||lpad((8100+i)::text,12,'0'))::uuid,'farmacia-'||i,'Farmacia '||i,'farmacia '||i,'pharmacy','published','unclaimed','imported',0,'{}' from generate_series(1,300) i`);
   await sync();
-  const app = await benchApp(db, ["resenas", "ficha", "negocio", "preguntas", "colas"], "export * from './src/lib/directory/d1/queues';"), team = { id: id(9) }, reader = app.readQueues(team, { rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
+  // A queue with a report in it is the source's: what the report says is not in D1.
+  const app = await benchApp(db, ["resenas", "ficha", "negocio", "preguntas", "colas"], "export * from './src/lib/directory/d1/queues';"), team = { id: id(9) }, reader = app.readQueues(team, { rpc: async (n) => { if (/report|review|qa|photo/.test(n)) return { data: [] }; throw new Error(`${n} was not answered by D1`); } });
   for (const [name, a] of [...["flagged", "hidden", "recent"].flatMap((p_filter) => [["dir_admin_review_queue", { p_filter, p_limit: 100 }], ["dir_admin_qa_queue", { p_filter, p_limit: 100 }]]), ...["pending", "flagged", "recent"].map((p_filter) => ["dir_admin_photo_queue", { p_filter, p_limit: 100 }]), ...["new", "hidden", "recent"].map((p_filter) => ["dir_admin_event_queue", { p_filter, p_limit: 100 }]),
     ["dir_admin_report_queue", { p_limit: 100 }], ["dir_admin_brand_queue", { p_query: null, p_limit: 60 }], ["dir_admin_pharmacy_queue", { p_query: "farmacia 7", p_limit: 20, p_offset: 0 }], ["dir_admin_moderation_log", { p_limit: 30 }]]) await timed(`queues · ${name}${a.p_filter ? `, ${a.p_filter}` : ""}`, () => reader.rpc(name, a));
   await timed("queues · requests to add a place", () => app.placeRequestsFromCopy(team));
@@ -537,9 +497,10 @@ async function benchContacts(pg, db, sync) {
    insert into dir_place_threads select gen_random_uuid(),'${place}',('00000000-0000-4000-8000-'||lpad((9100+i)::text,12,'0'))::uuid,'message',null,null,now()-i*interval '1 minute',now(),case when i%10=0 then null else now() end from generate_series(1,200) i;
    insert into dir_place_threads select gen_random_uuid(),('00000000-0000-4000-8000-'||lpad((9400+i)::text,12,'0'))::uuid,'${person}','quote',null,null,now()-i*interval '1 minute',case when i%10=0 then null else now() end,now() from generate_series(1,200) i;insert into dir_place_thread_messages(thread_id,sender,body,created_at) select id,'customer','Hola',last_message_at from dir_place_threads where subject is null`);
   await sync();
-  const app = await benchApp(db, ["resenas", "ficha", "negocio", "contactos"], "export * from './src/lib/directory/d1/contacts';"), reader = app.readContacts({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
+  // The day of a business with reservations and its conversations are the source's: who wrote is not in D1.
+  const app = await benchApp(db, ["resenas", "ficha", "negocio", "contactos"], "export * from './src/lib/directory/d1/contacts';"), reader = app.readContacts({ rpc: async (n, a) => { if (n === "dir_reservation_owner_read" || a.p_side === "business") return { data: [] }; throw new Error(`${n} was not answered by D1`); } });
   for (const [name, a] of [["dir_reservation_availability", { p_slug: "negocio-con-mensajes", p_day: day }], ["dir_reservation_owner_read", { p_actor: who, p_member: null, p_place: place, p_day: day }], ["dir_reservation_mine", { p_actor: person }], ["dir_place_threads_list", { p_actor: person, p_side: "customer", p_place: null }], ["dir_place_threads_list", { p_actor: who, p_side: "business", p_place: place }], ["dir_place_quote_candidates", { p_slug: "negocio-con-mensajes", p_actor: person }]]) await timed(`contacts · ${name}${a.p_side ? `, ${a.p_side}` : ""}`, () => reader.rpc(name, a));
-  for (const [name, actor] of [["customer", person], ["manager", who], ["someone without any", id(9005)]]) { await timed(`contacts · unread, ${name}`, async () => { const n = await app.unreadThreadsFromCopy(actor); if (n === null) throw new Error("unread was not answered by D1"); return { data: [n] }; }); await timed(`contacts · inbox, ${name}`, async () => { const l = await app.inboxFromCopy(actor); if (!l) throw new Error("the inbox was not answered by D1"); return l; }); }
+  for (const [name, actor] of [["customer", person], ["manager", who], ["someone without any", id(9005)]]) { await timed(`contacts · unread, ${name}`, async () => { const n = await app.unreadThreadsFromCopy(actor); if (n === null) throw new Error("unread was not answered by D1"); return { data: [n] }; }); await timed(`contacts · inbox, ${name}`, async () => { const l = await app.inboxFromCopy(actor); if (!l && actor === who) return { data: [] }; if (!l) throw new Error("the inbox was not answered by D1"); return l; }); }
 }
 /** The lists of whoever manages 60 businesses and 5 brands, the claims of a person among 450, and the numbers of the panel. */
 async function benchClaims(pg, db, sync) {
@@ -574,17 +535,20 @@ async function benchApp(db, areas, contents) {
 /** The primary keys, as migrations 808 to 835 list them. */
 async function readKeys() { return new Map([...SQL.map((f) => readFileSync(root + f, "utf8")).join("").matchAll(/\('(\w+)','\w+','\{([\w,]+)\}'/g)].map((m) => [m[1], m[2].split(",")])); }
 
-const side = await (args.bench ? bench() : hosted());
-let bad = 0;
+const side = await (args.bench ? bench() : hosted()), read = { query: only.query(side.query), rpc: only.rpc(side.rpc) }, MAX = Number(args.max ?? 50);
+let bad = 0, rowsRead = 0, sums = 0, tables = 0; const off = [];
 try {
   for (const area of side.areas) {
-    const q = await queueOf(side.query, area);
+    const q = await queueOf(read.query, area);
     if (q) console.log(`${area}: ${q.leads ? "D1" : "Supabase"} saves first; ${q.keys.size} in the queue${q.keys.size ? `, the oldest of ${Math.round((Date.now() - q.oldest) / 60_000)} minutes, ${q.tries} tries at most` : ""}`);
     for (const table of code.AREAS[area].tables) {
-      const r = await compareTable(side.rpc, side.query, area, table); bad += r.missing + r.different + r.extra;
-      console.log(`${area} · ${table}: ${r.source} in Supabase, ${r.copy} in D1; same ${r.same}, missing ${r.missing}, different ${r.different}, extra ${r.extra}${r.waiting ? `, waiting ${r.waiting}` : ""}`);
+      const r = await compareTable(read.rpc, read.query, area, table); bad += r.missing + r.different + r.extra + r.sumsOff.length; rowsRead += r.source; sums += r.sums; tables++;
+      console.log(`${area} · ${table}: ${r.source} in Supabase, ${r.copy} in D1; same ${r.same}, missing ${r.missing}, different ${r.different}, extra ${r.extra}${r.waiting ? `, waiting ${r.waiting}` : ""}${r.sums ? `, sums ${r.sums - r.sumsOff.length} of ${r.sums}` : ""}`);
+      const said = lines(area, r, MAX); if (said.length) { off.push(table); console.log(said.join("\n")); }
     }
   }
 } finally { await side.close(); }
+console.log(`${tables} tables, ${rowsRead} rows of Supabase, ${sums} sums`);
+if (off.length) console.log(`tables that are not the same: ${off.join(", ")}`);
 console.log(bad ? `${bad} differences` : "0 differences");
 process.exitCode = bad ? 1 : 0;

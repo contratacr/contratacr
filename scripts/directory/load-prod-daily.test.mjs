@@ -29,6 +29,13 @@ test('next N: only reviewed places of the base, new or changed since the state',
  assert.ok(pickNext({base,records,reviews,state,n:10}).some(p=>p.slug==='a'&&!p.isNew));
 });
 
+test('a bus stop filed as parking is not loaded',()=>{
+ const row=(name,vertical_id)=>({status:'published',revision:1,name,vertical_id});
+ const base=new Map([['a',row('Parada de buses de Higuito','parking')],['b',row('Parqueo Terminal de Buses','parking')],['c',row('Parada de buses de Higuito','transport')]]);
+ const reviews=new Map([...base.keys()].map(k=>[k,{keep:new Map(),match:'ok'}]));
+ assert.deepEqual(pickNext({base,records:new Map(),reviews,state:{},n:10}).map(p=>p.slug),['b','c']);
+});
+
 test('create input keeps id, slug and the original source reference (dedupe)',()=>{
  const sources=new Map([['osm',{id:'osm',kind:'osm',active:true,allows_phone:true}]]);
  const row={id:'0f0e0d0c-0000-4000-8000-000000000001',slug:'soda-x-abc123',vertical_id:'restaurant',name:'Soda X',country_code:'CR',currency:'CRC',

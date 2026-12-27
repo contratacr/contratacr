@@ -1,6 +1,6 @@
 /** The words of no-se-guardo.ts, also for whoever reads the notice in English (localized-notification.ts). */
-export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte";
-const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte"];
+export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte" | "cotizacion" | "caso";
+const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte", "cotizacion", "caso"];
 export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => TODOS.includes(v);
 
 export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
@@ -35,6 +35,12 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
   if (que === "aporte") return en
     ? { title: "What you sent was not saved", message: `We could not save the last thing you sent${de ? ` about ${de}` : " about a business"}. Open its page and try again.` }
     : { title: "Lo que envió no se guardó", message: `No pudimos guardar lo último que envió${de ? ` sobre ${de}` : " sobre un negocio"}. Abra su página e inténtelo de nuevo.` };
+  if (que === "cotizacion") return en
+    ? { title: "The quote was not changed", message: "We could not save the last thing you did with a quote. Open it, check how it is and try again." }
+    : { title: "La cotización sigue como estaba", message: "No pudimos guardar lo último que hizo con una cotización. Ábrala, revise cómo está e inténtelo de nuevo." };
+  if (que === "caso") return en
+    ? { title: "Your support case was not changed", message: "We could not save the last thing you did with your case. Open it, check how it is and try again." }
+    : { title: "Su caso de soporte sigue como estaba", message: "No pudimos guardar lo último que hizo con su caso. Ábralo, revise cómo está e inténtelo de nuevo." };
   return en
     ? { title: "Your review was not saved", message: `We could not save your review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su reseña no se guardó", message: `No pudimos guardar su reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };

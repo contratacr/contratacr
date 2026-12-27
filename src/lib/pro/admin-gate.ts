@@ -1,6 +1,7 @@
 import {createServerClient} from '@supabase/ssr';
 import type {NextRequest} from 'next/server';
 import {hasAdminSessionMfa} from '@/lib/auth/admin-mfa-policy';
+import type {GateFacts} from './request-gate';
 
 // Pro «admins only» gate (owner 2026-12-14, PRO_ACCESS=admins, src/lib/pro/enabled.ts). Same meaning as getAdminAccess
 // (src/lib/auth/admin.ts): verified session claims, profiles.role = 'admin', not disabled, TOTP second factor in this
@@ -15,7 +16,9 @@ export function adminGateAllows(facts:AdminGateFacts,now=Date.now()/1000):boolea
 }
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** True only for a verified admin session. Any failure (no session, network, missing keys) answers false: fail closed. */
-export async function isVerifiedAdminRequest(request:NextRequest):Promise<boolean>{
+export async function isVerifiedAdminRequest(request:NextRequest,facts?:GateFacts|null):Promise<boolean>{
+ // Asked with the rest of this request (request-gate.ts): the same decision over the same row.
+ if(facts)return adminGateAllows({sub:facts.sub,claims:facts.claims,profile:facts.person.profile});
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!anon||!service)return false;
  try{

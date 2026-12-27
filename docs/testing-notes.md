@@ -11,6 +11,8 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - Resultados de negocios: la categoría buscada y su lugar ya no cuentan como filtro. Entrar a veterinarias o a pizza abre sin "1" ni "Limpiar"; al poner un filtro aparece, y "Limpiar" conserva la categoría y el lugar.
 - Un servicio ya no trae negocios de otro oficio: mudanzas, fletes y mensajería no muestran talleres. Un negocio sale en un servicio solo si es ese tipo de negocio o si su propio texto nombra el servicio. El número de resultados baja en esas búsquedas.
 - `/profesionales/lavacar/<provincia>/<cantón>` (una palabra que no es un servicio) lleva a lo que abre el buscador con esa palabra; antes listaba cualquier negocio de la zona.
+- Desactivar o eliminar la cuenta cierra la sesión en todos los aparatos. Para probarlo, entre con la misma cuenta en dos navegadores.
+- Guías de precios: "Niñera" y "Maquillaje" ya no tienen guía (se quitaron precios de plataformas que no permiten usarlos). Su dirección lleva a los profesionales de ese servicio, en español y en inglés.
 - Negocios buscados con lugar: la barra de arriba dice ese lugar (antes "Costa Rica"). Sin resultados, el mapa abre en ese lugar y el aviso dice "No encontramos veterinarias en Heredia", con "Buscar en todo el país".
 - Buscador del teléfono: "Veterinarias" y "Veterinaria" salen una sola vez. Sin permiso de ubicación, "Buscar cerca de mí" lo dice y deja las provincias para escoger.
 - La misma regla en Empleos, Promociones y Solicitudes: el lugar buscado no cuenta como filtro y "Limpiar" lo conserva. Una prueba recorre todas las categorías de negocios, por su dirección y por su nombre.
@@ -22,6 +24,50 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Menú: las filas miden lo mismo y llegan hasta las redes, con y sin cuenta. El logo del menú lleva a Inicio.
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
+
+## 27 dic: el permiso de Pro en una sola pregunta, apagado (`docs/infra/pro-permiso-una-pregunta.md`, sección 9)
+
+- Apagado no cambia nada. Encendido en test, con una cuenta administradora: abrir Resumen de un trabajo, Citas, Solicitudes, Facturación y Tareas; guardar una tarea y una nota. Todo igual que antes.
+- "Mi negocio" sigue sin salir para quien no es administrador, y su dirección escrita a mano tampoco abre.
+- Con Pro abierto a un equipo de prueba: un miembro sin permiso para una acción recibe el mismo aviso; al retirarlo, su siguiente toque ya no entra.
+
+## 27 dic: Mensajes pide menos veces lo mismo (`docs/infra/mensajes-relectura.md`, sección 8)
+
+- Computadora, `/mensajes` con una conversación: en la pestaña de red, la lista sale como mucho dos veces y la conversación una, o dos si el canal conectó después de pedirla.
+- Con Mensajes abierto, cambiar de pestaña más de 30 segundos y volver: la conversación se pide una vez. Si alguien escribió mientras tanto, el mensaje está al volver.
+- Mandar un mensaje desde otra cuenta justo cuando la primera está abriendo Mensajes, y otro con el wifi apagado: los dos aparecen solos. Los vistos y el contador, como siempre.
+
+## 27 dic: los datos de contacto, por decidir (`docs/infra/datos-de-contacto.md`)
+
+Nada que probar a mano: es una prueba en código que ninguna ruta usa, sin base ni llave. Primero hay que decidir dónde van a vivir.
+
+## 27 dic: la ronda de cada hora de las tareas, desde D1 (`docs/infra/tareas-con-una-pregunta.md`, sección 11)
+
+Apagado: fila `hour` de `cron_state`, D1 0072, sin SQL en Supabase. No cambia nada a la vista. Regresar: `update cron_state set v='off' where k='hour';`
+- [ ] En `compare`, un día: `hour:wrong` en 0 o casi. En test, llamar a mano las rutas de correo, conversiones y avisos, porque GitHub llama a producción.
+- [ ] En `on`: un correo y un aviso al teléfono llegan una sola vez y tan rápido como antes. Pedir un correo justo después de una ronda: sale en uno o dos minutos.
+
+## 27 dic: las copias en D1 con menos datos (`docs/infra/datos-personales-en-d1.md`)
+
+Sin interruptor: publicar, 926 en Supabase y enseguida 0071 en D1. Todo debe verse **igual que antes**, sin parpadeo; cambia de dónde sale. Regresar: no hace falta devolver nada, el código anterior lee de Supabase lo que la copia no tiene.
+- [ ] Mensajes, las dos cuentas: cada conversación con su nombre, su foto y "Seguir en WhatsApp" si el profesional publica su número. Cambiar el nombre en una cuenta: la otra lo ve al volver a entrar a la lista.
+- [ ] Mensajes abierto en una cuenta por varios minutos: los nombres no desaparecen ni parpadean en cada repaso. La otra persona cambia su nombre o su WhatsApp: se ve solo, sin recargar. Archivar, eliminar o recibir una conversación nueva, igual. Cerrar sesión y entrar con otra cuenta: ningún nombre de la anterior.
+- [ ] Negocio: un día con reservas muestra nombre, teléfono, correo y nota; un día sin reservas abre vacío. Responder un mensaje de un cliente: su nombre sigue ahí y el globo de sin leer baja.
+- [ ] Cliente: Mis reservas y sus conversaciones con negocios. Otra cuenta no ve ninguna de las dos.
+- [ ] Guardados: compartir una lista, abrir el enlace sin sesión, dejar de compartir y abrirlo otra vez (ya no existe). Una lista sin compartir no muestra enlace.
+- [ ] Cotizaciones (hechas y recibidas) y Soporte: lista, detalle, aceptar, contestar. Con una cuenta deshabilitada no contestan.
+- [ ] Panel: la cola de reportes con uno abierto dice lo que escribió la persona; resolverlo lo quita. Historial de datos de una cuenta, campañas y Salud, con las cantidades de siempre.
+
+## 27 dic: "Visto" cuando no se sabe, y estado de cotizaciones y casos primero en D1 (lo segundo, apagado; `STATES_D1_*` en `D1_SWITCHES`, `quotes` y `cases` de `estados`; `docs/infra/estados-primero-d1.md`)
+
+"Visto" no lleva interruptor (`docs/infra/mensajes-do.md`, sección 24). Lo otro: 925, después 0070, los dos en `compare`, y en `1`. Regresar: los dos en `0`, sin desplegar.
+- [ ] Mensajes, las dos cuentas con confirmación de lectura: sale "Visto". Una la apaga: ninguna de las dos lo ve. La vuelve a encender: aparece otra vez.
+- [ ] Como profesional: retirar una cotización, quitar otra de una solicitud y eliminar una suelta. Cada cambio se ve al momento, sin perder el nombre del cliente ni las líneas, y sigue igual al recargar.
+- [ ] Como cliente: aceptar una cotización y rechazar otra. El profesional lo ve al recargar.
+- [ ] Tocar dos veces "Aceptar": una sola respuesta. Una cotización vencida o ya cerrada dice lo mismo que hoy.
+- [ ] Abrir el enlace público de una cotización eliminada: no abre.
+- [ ] Soporte, en un caso resuelto, con cuenta de cliente y con cuenta de profesional: "sí se resolvió" en uno y "sigue el problema" en otro. El segundo queda abierto, con un solo mensaje, y el equipo lo ve.
+- [ ] Con otra cuenta, ninguna de esas cotizaciones ni casos aparece.
 
 ## 27 dic: conversación abierta y tareas con menos consultas (apagado; `renew` de `message_object_state` y `quiet` de `cron_state`; `docs/infra/mensajes-do.md`, sección 23, y `docs/infra/tareas-con-una-pregunta.md`, sección 10)
 

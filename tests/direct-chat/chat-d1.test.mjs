@@ -10,9 +10,9 @@ test("the columns are the same in the application, D1 and the tables of the sour
   for (const table of TABLE_NAMES) {
     const spec = app.TABLES[table];
     const columns = await many(`select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name='${table}'`);
-    assert.deepEqual(columns.map((r) => r.c).sort(), Object.keys(spec).sort(), table);
+    assert.deepEqual(columns.map((r) => r.c).sort(), [...Object.keys(spec), ...(app.WITHDRAWN_COLUMNS[table] ?? [])].sort(), table);
     assert.deepEqual(globalThis.__d1.sql.prepare(`select name from pragma_table_info('${table}')`).all().map((r) => r.name).filter((n) => !n.startsWith("_")).sort(), Object.keys(spec).sort(), table);
-    for (const { c, d } of columns) assert.equal(spec[c], d === "boolean" ? "bool" : d === "integer" ? "num" : d === "jsonb" || d === "ARRAY" ? "json" : d === "text" ? "text" : "id", `${table}.${c}`);
+    for (const { c, d } of columns) if (spec[c]) assert.equal(spec[c], d === "boolean" ? "bool" : d === "integer" ? "num" : d === "jsonb" || d === "ARRAY" ? "json" : d === "text" ? "text" : "id", `${table}.${c}`);
   }
 });
 

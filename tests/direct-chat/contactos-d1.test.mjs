@@ -3,6 +3,7 @@
 // to 814 as shipped, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the application's own routes with the switches off
 // and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { SQL926, aplicar0071, enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -72,13 +73,13 @@ const base = await (async () => {
    create function pro_entitled(p_actor uuid) returns boolean language sql as 'select true';create function pro_has_module(p_owner uuid,p_module text) returns boolean language sql as 'select true';`);
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "278", "280", "282", "283", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "582", "603", "604", "680", "720", "750", "770"]) await pg.exec(readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"));
   const other = readFileSync("supabase/migrations/808_area_copies.sql", "utf8");
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on all tables in schema public to service_role;grant all on profiles,professionals,reviews,notifications to service_role;grant execute on all functions in schema public to service_role;");
   // The listings only have the columns that 810 copies: their real tables are in guardados-d1.test.mjs.
-  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
+  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
   await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
   await pg.exec("alter table notifications drop constraint notifications_type_check"); // the kinds of notice are of other migrations
-  const before = await pg.dumpDataDir("none"); await pg.exec(readFileSync(SQL814, "utf8")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
+  const before = await pg.dumpDataDir("none"); await pg.exec(readFileSync(SQL814, "utf8")); await pg.exec(SQL926); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
 
 let pg, asked;
@@ -129,6 +130,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 function d1(files = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts"]) {
   const sql = new DatabaseSync(":memory:");
   for (const f of files) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  aplicar0071(sql);
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*(select|with)/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -188,6 +190,10 @@ const same = async (what = "") => { for (const t of TABLES) assert.deepEqual(sor
 const FUNCTIONS = ["dir_place_threads_list", "dir_reservation_availability", "dir_reservation_owner_read", "dir_reservation_mine", "dir_place_quote_candidates"], left = () => asked.filter((x) => FUNCTIONS.includes(x) || /^dir_place_(threads|managers|media)$/.test(x));
 /** The same without the copy. */
 const fromDatabase = async (work) => { const kept = process.env.CONTACTS_D1_READ; delete process.env.CONTACTS_D1_READ; try { return await work(); } finally { if (kept) process.env.CONTACTS_D1_READ = kept; } };
+/** What a business sees with the name or the number of somebody is only in the database: its conversations, the single inbox of whoever has one, and a day with reservations. The rest, and every count, is in the copy. */
+const NAMED = ["dir_place_managers", "dir_place_media", "dir_place_threads_list", "dir_reservation_owner_read"], WITH_NAMES = async (who) => (await pg.query("select 1 from dir_place_inbox t join dir_place_managers m on m.place_id=t.place_id and m.status='active' where m.user_id=$1", [who])).rows.length > 0;
+const onlyNames = async (who, what) => { const l = left(); if (await WITH_NAMES(who)) { assert.ok(l.length, what); assert.deepEqual(l.filter((x) => !NAMED.includes(x)), [], what); } else assert.deepEqual(l, [], what); };
+const counted = async (who) => { as(who); asked.length = 0; await inbox("conteo=1"); await app.contarSinLeerParaElDiseno(globalThis.__db, who); assert.deepEqual(left(), [], "the counts"); };
 /** Everything that a person sees of this, as their screens ask for it. */
 const inbox = async (q = "") => ok(await app.inbox.GET(get(q))), dayOf = async (day = "", id = PLACE) => ok(await app.owner.GET(get(`placeId=${id}&day=${day}`))), times = async (day, slug = "soda-uno") => ok(await app.reserve.GET(get(`day=${day}`), params(slug)));
 async function screens(who) {
@@ -203,7 +209,7 @@ test("the lists of tables and columns are the same; devices, private links and e
     for (const { c, d } of (await pg.query("select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name=$1 and column_name=any($2)", [tbl, cols])).rows) assert.equal(app.TABLES[tbl][c], d === "boolean" ? "bool" : d === "text" ? "text" : ["integer", "bigint", "smallint"].includes(d) ? "num" : "id", `${tbl}.${c}`);
     for (const internal of ["visitor_hash", "access_hash", "author_id", "action_id", "review_id", "updated_by", "member_id"]) assert.ok(!cols.includes(internal), `${tbl}.${internal}`);
   }
-  await fill(); const everything = JSON.stringify(TABLES.map((t) => globalThis.__d1.sql.prepare(`select * from ${t}`).all())); for (const secret of ["Primer mensaje guardado", hash(77), hash(601), "Solano"]) assert.ok(!everything.includes(secret), secret); assert.ok(everything.includes("parqueo"));
+  await fill(); const everything = JSON.stringify(TABLES.map((t) => globalThis.__d1.sql.prepare(`select * from ${t}`).all())); for (const secret of ["Primer mensaje guardado", hash(77), hash(601), "Solano", "Anita", "8888-1111", "invitado@correo.test"]) assert.ok(!everything.includes(secret), secret); assert.ok(everything.includes("parqueo"));
 });
 
 test("the first load copies every row with the same content, and only a change in what is copied is noted", async () => {
@@ -211,13 +217,13 @@ test("the first load copies every row with the same content, and only a change i
   const notes = async () => (await pg.query("select tbl,count(distinct k)::int n from area_sync_log where area='contactos' group by 1 order by 1")).rows.map((r) => `${r.tbl} ${r.n}`);
   // Reading again what was read, another section of a profile, and the rest of the settings are not changes here.
   await admin(`update dir_place_threads set customer_read_at=now() where id='${T3}';update profiles set is_disabled=false,role='client';update dir_reservation_settings set party_max=9`); assert.deepEqual(await notes(), []);
-  await admin(`update dir_place_threads set business_read_at=now() where id='${T3}';update profiles set full_name='Anita Solano' where id='${ANA}'`); assert.deepEqual(await notes(), ["dir_place_inbox 3"]); await minute(); await same("after a name and a reading"); assert.equal(rowsOf("dir_place_inbox").find((t) => t.id === T1).customer_name, "Anita");
+  await admin(`update dir_place_threads set business_read_at=now() where id='${T3}';update profiles set full_name='Anita Solano' where id='${ANA}'`); assert.deepEqual(await notes(), ["dir_place_inbox 3"]); await minute(); await same("after a name and a reading"); assert.equal(rowsOf("dir_place_inbox").find((t) => t.id === T3).business_unread, false);
   await admin(`update dir_reservations set status='confirmed',revision=2 where id='${R1}';update dir_place_thread_messages set body='Texto corregido' where thread_id='${T2}';delete from dir_place_thread_messages where action_id='${uid(812)}';update dir_reservation_settings set revision=9;delete from dir_place_threads where id='${T4}'`); await minute(); await same("after every kind of change"); assert.equal(rowsOf("dir_place_inbox").find((t) => t.id === T1).last_body, "Primer mensaje guardado");
 });
 
-test("every screen is the same with the copy, and none is asked to the database", async () => {
+test("every screen is the same with the copy; only what shows who a customer is comes from the database", async () => {
   await on();
-  for (const who of [ANA, LUIS, MARTA, EVA, SARA]) { const want = await fromDatabase(() => screens(who)); asked.length = 0; assert.deepEqual(await screens(who), want, who); assert.deepEqual(left(), [], who); }
+  for (const who of [ANA, LUIS, MARTA, EVA, SARA]) { const want = await fromDatabase(() => screens(who)); asked.length = 0; assert.deepEqual(await screens(who), want, who); await onlyNames(who, who); await counted(who); }
   as(LUIS); const seen = await screens(LUIS); assert.equal(seen.badge.unread, 4); assert.equal(seen.layout, 4); assert.equal(seen.of.threads.length, 2); assert.equal(seen.tray.threads.find((t) => t.threadId === T1).placeLogo.includes("nuevo"), true); assert.equal(seen.soon.pendingUpcoming, 2); assert.equal(seen.soon.settings.revision, 3); assert.deepEqual(seen.today.items.map((r) => r.id), [R5, R6]);
   const ana = await screens(ANA); assert.deepEqual(ana.times.times, [{ time: "00:00", left: 4 }, { time: "12:30", left: 1 }, { time: "23:45", left: 8 }]); assert.equal(ana.mine.items.find((r) => r.kind === "waitlist").position, 2); assert.equal(ana.mine.items.length, 4); assert.ok(ana.quotes.candidates.length >= 3);
 });
@@ -228,7 +234,7 @@ test("days, limits and what the page never asks for: the same answer, or the dat
   for (const p_slug of ["soda-tres", "cafe-dos", "oculto", "no-existe"]) await ask("dir_reservation_availability", { p_slug, p_day: SOON }, false); await ask("dir_reservation_availability", { p_slug: "soda-uno", p_day: "2026-02-31" }, false);
   for (const p_slug of ["soda-uno", "cafe-dos", "soda-tres", "farmacia", "sin-mapa", "otra-provincia", "sin-dueno"]) for (const p_actor of [ANA, LUIS, SARA, null]) await ask("dir_place_quote_candidates", { p_slug, p_actor }); await ask("dir_place_quote_candidates", { p_slug: "oculto", p_actor: ANA }, false);
   assert.deepEqual((await ask("dir_place_quote_candidates", { p_slug: "soda-tres", p_actor: LUIS })).slice(-1), [{ slug: "sin-mapa", name: 'Lugar "107"', area: "Grecia", distanceKm: null }]);
-  await ask("dir_reservation_owner_read", { p_actor: LUIS, p_member: LUIS, p_place: PLACE, p_day: null }); await ask("dir_reservation_owner_read", { p_actor: LUIS, p_member: EVA, p_place: PLACE, p_day: null }, false); await ask("dir_reservation_mine", { p_actor: MARTA });
+  for (const [day, here] of [[null, false], [SOON, false], [CR(5 * DAY).slice(0, 10), true]]) await ask("dir_reservation_owner_read", { p_actor: LUIS, p_member: LUIS, p_place: PLACE, p_day: day }, here); await ask("dir_reservation_owner_read", { p_actor: LUIS, p_member: EVA, p_place: PLACE, p_day: null }, false); await ask("dir_reservation_mine", { p_actor: MARTA });
   await admin(`update dir_reservation_settings set min_notice_minutes=1440 where place_id='${PLACE}'`); await minute(); await ask("dir_reservation_availability", { p_slug: "soda-uno", p_day: CR(DAY).slice(0, 10) });
 });
 
@@ -247,7 +253,7 @@ test("incomplete, old, foreign, held back or failing, its copy or any that it re
 });
 
 test("a conversation: each side sees at once what the other wrote, and who has it unread", async () => {
-  await on(); const both = async (what) => { asked.length = 0; const now = [await screens(ANA), await screens(LUIS)]; assert.deepEqual(left(), [], what); assert.deepEqual(now, await fromDatabase(async () => [await screens(ANA), await screens(LUIS)]), what); await same(what); return now; };
+  await on(); const both = async (what) => { asked.length = 0; const now = []; for (const who of [ANA, LUIS]) { asked.length = 0; now.push(await screens(who)); await onlyNames(who, what); await counted(who); } assert.deepEqual(now, await fromDatabase(async () => [await screens(ANA), await screens(LUIS)]), what); await same(what); return now; };
   as(ANA); const sent = await ok(await app.write.POST(post({ actionId: act(), kind: "quote", subject: "Cena de fin de año", body: "Somos doce personas", alsoSlugs: ["soda-tres"] }), params("soda-uno"))); assert.equal(sent.threads.length, 2); const id = sent.threads.find((t) => t.slug === "soda-uno").threadId, at = (who, list) => list.find((t) => t.threadId === id);
   let [ana, luis] = await both("sent"); assert.equal(at(ANA, ana.threads.threads).unread, false); assert.deepEqual([at(LUIS, luis.of.threads).unread, at(LUIS, luis.of.threads).customerName], [true, "Ana"]); assert.equal(luis.badge.unread, 6);
   as(LUIS); const opened = await inbox(`conversacion=${id}`); assert.equal(opened.side, "business"); assert.equal(opened.messages.length, 1); [, luis] = await both("opened"); assert.equal(luis.badge.unread, 5); assert.equal(luis.layout, 5);
@@ -257,7 +263,7 @@ test("a conversation: each side sees at once what the other wrote, and who has i
 });
 
 test("a reservation: the seats, the list of the business and the page of the customer change at once", async () => {
-  await on(); const slot = async () => (await times(SOON)).times.find((t) => t.time === "12:30").left, check = async (what) => { asked.length = 0; const now = [await screens(ANA), await screens(LUIS)]; assert.deepEqual(left(), [], what); assert.deepEqual(now, await fromDatabase(async () => [await screens(ANA), await screens(LUIS)]), what); await same(what); return now; };
+  await on(); const slot = async () => (await times(SOON)).times.find((t) => t.time === "12:30").left, check = async (what) => { asked.length = 0; const now = []; for (const who of [ANA, LUIS]) { asked.length = 0; now.push(await screens(who)); await onlyNames(who, what); await counted(who); } assert.deepEqual(now, await fromDatabase(async () => [await screens(ANA), await screens(LUIS)]), what); await same(what); return now; };
   as(null); assert.equal(await slot(), 1); const id = uid(651), made = await ok(await app.reserve.POST(post({ kind: "booking", actionId: act(), reservationId: id, day: SOON, time: "12:30", partySize: 1, name: "Visita Uno", phone: "8777-1234" }), params("soda-uno"))); assert.equal(await slot(), 0);
   // The last word on the seats is of the database.
   assert.equal((await app.reserve.POST(post({ kind: "booking", actionId: act(), reservationId: uid(652), day: SOON, time: "12:30", partySize: 1, name: "Visita Dos", phone: "8777-1235" }), params("soda-uno"))).status, 409);
@@ -271,7 +277,7 @@ test("a reservation: the seats, the list of the business and the page of the cus
 
 test("if copying fails the database answers both sides, until the next minute", async () => {
   await on(); as(ANA); const db = globalThis.__db; globalThis.__db = { ...db, rpc: async (n, a) => (n.startsWith("area_sync") ? { data: null, error: { message: "timeout" } } : db.rpc(n, a)) };
-  await ok(await app.inbox.POST(post({ actionId: act(), threadId: T1, body: "¿Sigue ahí?" }))); globalThis.__db = db; const read = async () => { as(LUIS); asked.length = 0; assert.equal((await ok(await app.business.GET(get(`placeId=${PLACE}`)))).threads[0].last.body, "¿Sigue ahí?"); return asked.includes("dir_place_threads_list"); }; assert.equal(await read(), true);
+  await ok(await app.inbox.POST(post({ actionId: act(), threadId: T1, body: "¿Sigue ahí?" }))); globalThis.__db = db; const read = async () => { as(ANA); asked.length = 0; assert.equal((await inbox()).threads[0].last.body, "¿Sigue ahí?"); return asked.includes("dir_place_threads_list"); }; assert.equal(await read(), true);
   for (const a of AREAS) setState("hold", Math.max(0, Number(state("hold", a)) - 1000), a); await minute(); assert.equal(await read(), false);
 });
 
@@ -308,13 +314,13 @@ test("an employee of a business is checked by the database, in Pro", async () =>
 });
 
 test("an account that is deleted leaves its conversations nowhere", async () => {
-  await on(); await admin(`delete from profiles where id='${ANA}'`); await app.refreshAreas(); await same(); assert.ok(!JSON.stringify(rowsOf("dir_place_inbox")).includes("parqueo")); as(ANA); for (const q of ["", "bandeja=1"]) assert.equal((await app.inbox.GET(get(q))).status, 403); as(LUIS); asked.length = 0; assert.equal((await ok(await app.business.GET(get(`placeId=${PLACE}`)))).threads.length, 1); assert.deepEqual(left(), []);
+  await on(); await admin(`delete from profiles where id='${ANA}'`); await app.refreshAreas(); await same(); assert.ok(!JSON.stringify(rowsOf("dir_place_inbox")).includes("parqueo")); as(ANA); for (const q of ["", "bandeja=1"]) assert.equal((await app.inbox.GET(get(q))).status, 403); as(LUIS); asked.length = 0; assert.equal((await ok(await app.business.GET(get(`placeId=${PLACE}`)))).threads.length, 1); assert.deepEqual(left(), ["dir_place_threads_list"]);
 });
 
 test("with 815, the reservations of a deleted account lose the person in the copy too, in the same action", async () => {
-  await admin(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/815_records_end_with_the_account.sql`).find((f) => existsSync(f)), "utf8")); await on(); const mine = () => rowsOf("dir_reservation_book").filter((r) => r.customer_id === ANA); assert.ok(mine().some((r) => r.name !== "Cuenta eliminada"));
-  await admin(`delete from profiles where id='${ANA}'`); await app.refreshAreas(); await same(); assert.ok(mine().length); for (const r of mine()) assert.deepEqual([r.name, r.phone, r.email, r.note, r.has_link], ["Cuenta eliminada", null, null, null, false]);
-  as(LUIS); asked.length = 0; const day = await dayOf(SOON); assert.ok(day.items.some((r) => r.name === "Cuenta eliminada" && r.status === "cancelled")); assert.deepEqual(left(), []);
+  await admin(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/815_records_end_with_the_account.sql`).find((f) => existsSync(f)), "utf8")); await on(); const mine = () => rowsOf("dir_reservation_book").filter((r) => r.customer_id === ANA); assert.ok(mine().some((r) => r.has_link));
+  await admin(`delete from profiles where id='${ANA}'`); await app.refreshAreas(); await same(); assert.ok(mine().length); for (const r of mine()) assert.equal(r.has_link, false);
+  as(LUIS); asked.length = 0; const day = await dayOf(SOON); assert.ok(day.items.some((r) => r.name === "Cuenta eliminada" && r.status === "cancelled"));
 });
 
 test("only these files read the copy, and every write of these tables passes through it", async () => {

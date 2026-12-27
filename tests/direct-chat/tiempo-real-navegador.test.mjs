@@ -164,7 +164,7 @@ test("a new notice arrives with its text read from the route, once even if it is
 });
 test("the open inbox: a message reads thread and list, a read mark reads nothing, and a lost signal is found within two minutes", async () => {
   const e = await escena(), hecho = [], HILO = "h1";
-  const montar = () => e.app.useMensajesPorCanal({ userId: ANA, hilo: HILO, leerLista: () => hecho.push("lista"), leerHilo: (h) => hecho.push(h), alMarcar: (a, leidos) => hecho.push([a, leidos]) });
+  const montar = () => e.app.useMensajesPorCanal({ userId: ANA, hilo: HILO, leerLista: () => hecho.push("lista"), leerHilo: (h) => hecho.push(h), alMarcar: (a, leidos) => hecho.push([a, leidos]), pedidasRef: { current: { lista: false, hilo: null } } });
   assert.equal(montar(), true); await e.tick();
   const s = e.sockets[0]; s.listo(); await e.avanzar(1_000); assert.deepEqual(hecho.splice(0), [HILO, "lista"]);
   for (let i = 0; i < 3; i++) s.dice({ tema: "chat", que: "bandeja", c: HILO });
@@ -177,6 +177,38 @@ test("the open inbox: a message reads thread and list, a read mark reads nothing
   e.react.limpiar();
   const off = await escena({ areas: null });
   assert.equal(off.app.useMensajesPorCanal({ userId: ANA, hilo: HILO }), false); assert.equal(off.sockets.length, 0);
+});
+test("opening: what was asked after the channel was ready is not asked again; what was asked before it is, because a message fits in between", async () => {
+  const HILO = "h1", inicio = async (hilo = HILO) => {
+    const e = await escena(), hecho = [], pedidas = { current: { lista: false, hilo: null } };
+    // As the inbox does: each read is written down as it leaves.
+    const leerLista = () => { pedidas.current.lista = true; hecho.push("lista"); }, leerHilo = (h) => { pedidas.current.hilo = h; hecho.push(h); };
+    e.app.useMensajesPorCanal({ userId: ANA, hilo, leerLista, leerHilo, alMarcar() {}, pedidasRef: pedidas }); await e.tick();
+    return { e, hecho, pedidas, leerLista, leerHilo, volver: () => e.page.dispatchEvent({ type: "contratacr:app-resume" }), visto: () => hecho.splice(0) };
+  };
+  // Both read before: both again, once.
+  let v = await inicio(); v.leerLista(); v.leerHilo(HILO); v.visto(); await v.e.avanzar(300); v.e.sockets[0].listo(); await v.e.avanzar(1_000); assert.deepEqual(v.visto(), [HILO, "lista"]);
+  // The conversation left in the same instant, but after: only the list, which had left before.
+  v = await inicio(); v.leerLista(); await v.e.avanzar(300); v.e.sockets[0].listo(); v.leerHilo(HILO); v.visto(); await v.e.avanzar(1_000); assert.deepEqual(v.visto(), ["lista"]);
+  // Another conversation was read, or this one failed (the inbox takes the mark off): it is asked.
+  v = await inicio(); v.e.sockets[0].listo(); v.leerHilo("h2"); v.visto(); await v.e.avanzar(40); assert.deepEqual(v.visto(), []); await v.e.avanzar(20); assert.deepEqual(v.visto(), [HILO]);
+  // A message signalled after reading is always read, whatever was asked before.
+  await v.e.avanzar(5_000); v.visto(); v.e.sockets[0].dice({ tema: "chat", que: "mensaje", c: HILO }); await v.e.avanzar(1_000); assert.deepEqual(v.visto(), [HILO, "lista"]);
+  // Nothing open yet: the conversation that opens later reads by itself.
+  v = await inicio(null); v.e.sockets[0].listo(); await v.e.avanzar(1_000); assert.deepEqual(v.visto(), ["lista"]);
+  // The page that has just loaded says that it came back: nothing twice; but what failed is asked.
+  v = await inicio(); v.leerLista(); v.leerHilo(HILO); v.visto(); v.volver(); await v.e.avanzar(1_000); assert.deepEqual(v.visto(), []);
+  v.pedidas.current.hilo = null; v.pedidas.current.lista = false; v.volver(); await v.e.avanzar(1_000); assert.deepEqual(v.visto(), [HILO, "lista"]);
+});
+test("coming back reads once, although the page and the channel both ask for it, and also when the channel had never opened", async () => {
+  const HILO = "h1", e = await escena(), hecho = [], pedidas = { current: { lista: false, hilo: null } }, volver = () => e.page.dispatchEvent({ type: "contratacr:app-resume" });
+  e.app.useMensajesPorCanal({ userId: ANA, hilo: HILO, leerLista: () => { pedidas.current.lista = true; hecho.push("lista"); }, leerHilo: (h) => { pedidas.current.hilo = h; hecho.push(h); }, alMarcar() {}, pedidasRef: pedidas }); await e.tick();
+  pedidas.current.lista = true; pedidas.current.hilo = HILO;
+  await e.ver("hidden"); await e.avanzar(5_000); await e.ver("visible"); volver(); await e.avanzar(1_000); assert.deepEqual(hecho.splice(0), [HILO, "lista"], "never opened: coming back reads all the same");
+  e.vivos()[0].listo(); await e.avanzar(1_000); hecho.splice(0);
+  await e.ver("hidden"); await e.avanzar(40_000); await e.ver("visible"); volver(); await e.avanzar(1_000); assert.deepEqual(hecho.splice(0), [HILO, "lista"]);
+  // Lost, with something written meanwhile: once, when it is back.
+  e.vivos()[0].cae(); await e.avanzar(1_000); assert.deepEqual(hecho.splice(0), []); e.vivos()[0].listo(); await e.avanzar(1_000); assert.deepEqual(hecho.splice(0), [HILO, "lista"]);
 });
 test("read and delivered marks: only my messages, only up to that moment, never backwards", async () => {
   const { app } = await escena(), at = (s) => new Date(1_800_000_000_000 + s * 1000).toISOString();

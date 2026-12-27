@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'propia'|'comparador'|'aparatos';
+export type Area='catalogo'|'eventos'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'estados'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'propia'|'comparador'|'aparatos';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -11,9 +11,6 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  sesiones:{sync:'SESSIONS_D1_SYNC',read:'SESSIONS_D1_READ',compareDays:1,tables:['session_accounts','session_rows']},
  catalogo:{sync:'CATALOG_D1_SYNC',read:'CATALOG_D1_READ',compareDays:1,tables:['provincias','cantones','categories','category_groups','category_suggestions','service_suggestion_requests','insurers']},
  eventos:{sync:'EVENTS_D1_SYNC',read:'EVENTS_D1_READ',compareDays:1,tables:['client_errors']},
- correo:{sync:'EMAIL_D1_SYNC',read:'EMAIL_D1_READ',compareDays:1,tables:['email_bajas']},
- // The largest table of the database: once a week.
- auditoria:{sync:'AUDIT_D1_SYNC',read:'AUDIT_D1_READ',compareDays:7,tables:['user_action_audit']},
  resenas:{sync:'REVIEWS_D1_SYNC',read:'REVIEWS_D1_READ',compareDays:1,own:true,tables:['dir_verticals','dir_places','dir_place_managers','dir_reviews','dir_review_helpful_votes','dir_review_reply_history','review_reactions']},
  // The places of the lists, and whether they are public, are those of `resenas` (docs/infra/guardados-d1.md).
  guardados:{sync:'SAVED_D1_SYNC',read:'SAVED_D1_READ',write:'SAVED_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_saved_lists','dir_saved_list_items','dir_listing_saves','dir_listings']},
@@ -43,7 +40,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // What people did, the state of what was sent and the costs (docs/infra/actividad-d1.md). The queues are still claimed only in the
  // database: these copies are for reading in the panel. Never a message, a token or a payload.
  actividad:{sync:'ACTIVITY_D1_SYNC',read:'ACTIVITY_D1_READ',compareDays:7,tables:['interaction_events','app_journey_events','growth_conversion_events']},
- envios:{sync:'SENDS_D1_SYNC',read:'SENDS_D1_READ',compareDays:1,tables:['email_deliveries','email_delivery_suppressions','email_cuota_diaria','admin_campaign_sends']},
+ envios:{sync:'SENDS_D1_SYNC',read:'SENDS_D1_READ',compareDays:1,tables:['email_deliveries','email_cuota_diaria']},
  costos:{sync:'COSTS_D1_SYNC',read:'COSTS_D1_READ',compareDays:7,tables:['admin_cost_services','admin_cost_entries']},
  // The notices of each person (docs/infra/avisos-d1.md). Written only in the database, where the push is born; the queue of the
  // push and the tokens of the phones are not copied.
@@ -64,19 +61,17 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  seguimientos:{sync:'FOLLOWUPS_D1_SYNC',read:'FOLLOWUPS_D1_READ',write:'FOLLOWUPS_D1_WRITE',compareDays:1,own:true,tables:['contact_followup_rows']},
  // Votes on the reviews of professionals (docs/infra/votos-d1.md). Their reactions are in `resenas`; their text, in the copy of professionals.
  votos:{sync:'REVIEW_VOTES_D1_SYNC',read:'REVIEW_VOTES_D1_READ',write:'REVIEW_VOTES_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['pro_review_states','pro_review_votes']},
- // The figures, the quotes and the support cases of each account (docs/infra/cuenta-d1.md). What the figures count is in the areas it needs.
+ // The figures of each account (docs/infra/cuenta-d1.md). What they count is in the areas it needs.
  estadisticas:{sync:'STATS_D1_SYNC',read:'STATS_D1_READ',compareDays:1,own:true,needs:['actividad','solicitudes','empleos'],tables:['own_offer_rows']},
- // Never the identity number of a client or the code of the public link.
- cotizaciones:{sync:'QUOTES_D1_SYNC',read:'QUOTES_D1_READ',compareDays:1,own:true,tables:['quote_rows']},
- // Never a case without an account, a file, or what an identity review says.
- soporte:{sync:'SUPPORT_D1_SYNC',read:'SUPPORT_D1_READ',compareDays:1,own:true,tables:['support_case_rows','support_message_rows']},
+ // How each quote and each support case is, and nothing of what they say (docs/infra/estados-primero-d1.md): what D1 saves first of the two. Only src/lib/account/estados-primero.ts looks at it.
+ estados:{sync:'STATES_D1_SYNC',read:'STATES_D1_READ',write:'STATES_D1_WRITE',compareDays:1,own:true,tables:['quote_states','case_states']},
  // Public: the addresses of each professional, also the earlier ones, and which profiles are now a business (docs/infra/enlaces-d1.md).
  enlaces:{sync:'LINKS_D1_SYNC',read:'LINKS_D1_READ',compareDays:7,needs:['resenas'],tables:['profile_address_rows','moved_profile_rows']},
  // What the bar of every page shows of its own account: photo and professional profile (docs/infra/barra-d1.md). Only src/lib/session/bar-copy.ts reads it.
  barra:{sync:'BAR_D1_SYNC',read:'BAR_D1_READ',compareDays:1,own:true,tables:['bar_accounts']},
  // Which professionals have the app, for the button that writes to them (docs/infra/alcance-d1.md). Who is blocked is in `chat`. Only src/lib/direct-chat/reach-copy.ts reads it.
  alcance:{sync:'REACH_D1_SYNC',read:'REACH_D1_READ',compareDays:1,own:true,needs:['chat'],tables:['app_reach']},
- // Who is on the other side of a conversation, for the list of Mensajes (docs/infra/lista-mensajes-d1.md). Its conversations are in `chat`, what they are about in
+ // Who is on the other side of a conversation, without a name or a number, for the list of Mensajes (docs/infra/lista-mensajes-d1.md). Its conversations are in `chat`, what they are about in
  // `solicitudes`. Only src/lib/direct-chat/lista-copia.ts reads it.
  personas:{sync:'PEOPLE_D1_SYNC',read:'PEOPLE_D1_READ',compareDays:1,own:true,needs:['chat','solicitudes'],tables:['chat_people']},
  // Who and what is under a sanction now, never why (docs/infra/sanciones-d1.md). Only src/lib/moderation/sanciones-copia.ts looks at it, inside what D1 saves first.
