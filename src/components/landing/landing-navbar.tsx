@@ -1952,7 +1952,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </>
                 ) : sectionActive ? (
                   <>
-                    <span className="flex min-w-0 flex-1 basis-0"><button
+                    <span className="flex min-w-9 flex-1 basis-0"><button
                       type="button"
                       onClick={() => window.dispatchEvent(new Event("ccr:section-back"))}
                       data-ccr-section-back=""

@@ -8,6 +8,7 @@ import {NotificationSchedule} from './notification-schedule';
 import {Button} from '@/components/ui/button';
 import {navigatePro,openProSection} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
+import {readableTitle} from '@/lib/pro/readable-title';
 import {proCount} from '@/lib/pro/plural';
 import {inNotificationTab,notificationTabLabels,notificationTabs,type NotificationTab} from '@/lib/pro/notification-tabs';
 import {useProSearchParams} from './use-pro-search-params';
@@ -99,7 +100,7 @@ export function NotificationCenter(){
   {loading&&!items.length&&<PanelListSkeleton compacto rows={3} />}
   {!loading&&!shownItems.length&&!error&&<div data-notification-empty><PanelEmptyState icon={Bell} tamano="compacto" title={view==='unread'?t('No tiene avisos sin leer','You have no unread notifications'):t('Todavía no hay avisos','No notifications yet')} description={t('Aquí verá los mensajes de sus clientes, las tareas por vencer y los pagos.','Messages from your customers, tasks that are due and payments appear here.')}/></div>}
   {shownItems.length>0&&<ul data-notification-list className="min-w-0 space-y-2.5">{shownItems.map(item=><li key={item.id} data-notification={item.event} data-notification-read={item.read?'':undefined} className={item.read?undefined:'[&_[data-pro-record-card]]:border-[#9fd9ea] [&_[data-pro-record-card]]:bg-[#f3fbfe]'}>
-   <ProRecordCard icon={eventIcons[item.event]} title={item.title} subtitle={<>{eventLabels[item.event][en?1:0]}{detail(item)&&<span className="block">{detail(item)}</span>}</>} meta={<>{!item.read&&<span className="font-bold text-[#0077a3]">{t('Sin leer','Unread')} · </span>}{date(item.createdAt)}{item.emailDraft?' · '+t('Borrador de correo guardado (no enviado)','Email draft saved (not sent)'):''}</>} onOpen={()=>void open(item)} openLabel={t('Abrir aviso','Open notification')} actionsLabel={t('Opciones del aviso: ','Notification options: ')+item.title} actions={busy?[]:[{label:item.read?t('Marcar sin leer','Mark unread'):t('Marcar como leído','Mark as read'),onClick:()=>void mark([item.id],item.read?'unread':'read')}]}/>
+   <ProRecordCard icon={eventIcons[item.event]} title={readableTitle(item.title,en)} subtitle={<>{eventLabels[item.event][en?1:0]}{detail(item)&&<span className="block">{readableTitle(detail(item),en)}</span>}</>} meta={<>{!item.read&&<span className="font-bold text-[#0077a3]">{t('Sin leer','Unread')} · </span>}{date(item.createdAt)}{item.emailDraft?' · '+t('Borrador de correo guardado (no enviado)','Email draft saved (not sent)'):''}</>} onOpen={()=>void open(item)} openLabel={t('Abrir aviso','Open notification')} actionsLabel={t('Opciones del aviso: ','Notification options: ')+item.title} actions={busy?[]:[{label:item.read?t('Marcar sin leer','Mark unread'):t('Marcar como leído','Mark as read'),onClick:()=>void mark([item.id],item.read?'unread':'read')}]}/>
   </li>)}</ul>}
   {next&&<Button type="button" variant="secondary" disabled={loading} onClick={()=>void load(next)}>{t('Ver más','Show more')}</Button>}
   {draft&&<FilaPlegable titulo={t('Preferencias de avisos','Notification preferences')} atributos={{'data-notification-settings':''}}><div className="min-w-0 space-y-4">

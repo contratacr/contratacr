@@ -45,11 +45,11 @@ for(const language of ['es','en'] as const){
    const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);
    await (await rowButton(row,en?'Preview':'Vista previa')).click();
    const owner=page.locator('[data-estimate-publications]');
-   await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
+   await owner.locator('[data-estimate-share-toggle]').click();
    const share=owner.locator('[data-estimate-share-form]');
    await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(client.email);
-   await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
-   await page.getByRole('dialog').last().getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
+   await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
+   await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
    await lost;
    const recovery=owner.locator('[data-estimate-publication-recovery]');
    await expect(recovery.getByRole('button',{name:en?'Check saved result':'Comprobar guardado',exact:true})).toBeEnabled();
@@ -154,10 +154,10 @@ for(const language of ['es','en'] as const){
    await page.locator('[data-private-estimate-actions]').getByRole('button',{name:en?'Save draft':'Guardar borrador',exact:true}).click();
    await expect(form).toHaveCount(0);
    await (await rowButton(row,en?'View draft':'Ver borrador')).click();
-   await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
+   await owner.locator('[data-estimate-share-toggle]').click();
    await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'existing');
-   await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
-   await page.getByRole('dialog').last().getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
+   await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
+   await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
    await expect.poll(()=>ownerPosts.filter(body=>JSON.parse(body).action==='publish').length).toBe(2);
    const latest=JSON.parse(ownerPosts.at(-1)!);
    await expect(owner.locator(`[data-estimate-publication="${latest.publicationId}"]`)).toBeVisible();

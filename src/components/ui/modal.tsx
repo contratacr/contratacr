@@ -212,7 +212,7 @@ export function Modal({
               fullscreenMobile && "max-sm:rounded-xl max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none max-sm:hover:bg-[#eef5f9] max-sm:active:scale-100",
             ),
         conFlecha || fullscreenMobile
-          ? "absolute left-4 top-1/2 -translate-y-1/2 sm:relative sm:translate-y-0"
+          ? "absolute left-4 top-1/2 -translate-y-1/2 sm:relative sm:left-0 sm:translate-y-0"
           : "absolute right-4 top-1/2 -translate-y-1/2 sm:relative sm:translate-y-0",
         // Centrada, la SALIDA se queda a la IZQUIERDA en todos los tamaños,
         // que es donde ya estaba en el teléfono: la misma ventana tenía la

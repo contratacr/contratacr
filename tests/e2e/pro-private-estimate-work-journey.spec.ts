@@ -35,11 +35,11 @@ for(const language of ['es','en'] as const){
    const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);
    await (await rowButton(row,en?'Preview':'Vista previa')).click();
    const publications=page.locator('[data-estimate-publications]');
-   await publications.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
+   await publications.locator('[data-estimate-share-toggle]').click();
    const share=publications.locator('[data-estimate-share-form]');
    await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(f.recipient.email);
-   await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
-   await page.getByRole('dialog').last().getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
+   await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
+   await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
    const handoff=publications.locator('[data-estimate-publication-code]');
    await expect(handoff.getByLabel(en?'Access code':'Código de acceso',{exact:true})).toBeVisible();
    expect(publicationBodies).toHaveLength(1);const published=JSON.parse(publicationBodies[0]),code=await handoff.getByLabel(en?'Access code':'Código de acceso',{exact:true}).inputValue();

@@ -59,15 +59,15 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   await d.getByRole('button',{name:'Guardar',exact:true}).click();await expect(d).toHaveCount(0,{timeout:20000});await page.waitForURL(/\/trabajo\//,{timeout:30000});
   // 4. quote
   await open(page,'tab=quotes');
-  await page.getByRole('button',{name:'Nueva cotización',exact:true}).first().click();d=page.getByRole('dialog',{name:'Nueva cotización privada'});
+  await page.getByRole('button',{name:'Nueva cotización',exact:true}).first().click();d=page.getByRole('dialog',{name:'Nueva cotización'});
   await elegir(d.getByLabel('Cliente',{exact:true}),{index:1});await d.getByLabel('Servicio o título').fill('Instalación eléctrica');await d.getByLabel('Descripción',{exact:true}).fill('Mano de obra');await d.getByLabel('Precio unitario',{exact:true}).fill('85000');
   await d.getByRole('button',{name:'Guardar borrador'}).click();await expect(page.getByRole('main')).toContainText('Instalación eléctrica');
   console.log('OK appointment and quote draft');
   await page.getByRole('article').filter({hasText:'Instalación eléctrica'}).getByRole('button',{name:'Vista previa'}).click();
   d=page.getByRole('dialog',{name:'Vista previa de la cotización'});
   const pdf=await page.request.get((await d.getByRole('link',{name:'Imprimir con su marca'}).getAttribute('href'))!);expect(pdf.status()).toBe(200);expect(await pdf.text()).toContain('Instalación eléctrica');
-  await d.getByRole('button',{name:'Compartir',exact:true}).click();
-  await d.getByRole('button',{name:'Compartir versión'}).click();await page.getByRole('dialog',{name:'¿Compartir esta versión?'}).getByRole('button',{name:'Compartir versión'}).click();
+  await d.locator('[data-estimate-share-toggle]').click();
+  await d.getByRole('button',{name:'Enviar cotización'}).click();await page.getByRole('dialog',{name:'¿Compartir esta versión?'}).getByRole('button',{name:'Enviar cotización'}).click();
   await expect(page.getByLabel(/^Enlace del cliente/)).toHaveValue(/cotizaciones/);const link=await page.getByLabel(/^Enlace del cliente/).inputValue(),code=await page.getByLabel('Código de acceso').inputValue();
   console.log('OK quote shared');
   // 5. the customer opens the link and accepts

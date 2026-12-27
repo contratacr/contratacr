@@ -44,13 +44,13 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
   const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);await expect(row).toBeVisible({timeout:90000});
   await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();
   const owner=page.locator('[data-estimate-publications]');
-  await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
+  await owner.locator('[data-estimate-share-toggle]').click();
   let share=owner.locator('[data-estimate-share-form]');
   await esperarElegido(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual',{timeout:60000});
   await expect(share.locator('[data-estimate-share-issuer-incomplete]')).toBeVisible();
   await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(client.account.email);
-  await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
-  await page.getByRole('dialog').last().getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
+  await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
+  await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
   const handoff=owner.locator('[data-estimate-publication-code]');
   await expect(handoff.getByLabel(en?'Access code':'Código de acceso',{exact:true})).toBeVisible({timeout:90000});
   await expect(owner.getByText(en?'Could not verify this action. Check its saved result.':'No se pudo verificar el cambio. Compruebe el resultado guardado.')).toHaveCount(0);
@@ -72,13 +72,13 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
   // B2: share again from the draft, straight to the linked account (offered first, no code).
   await page.reload();
   await (await rowButton(row,en?'View draft':'Ver borrador')).click({timeout:90000});
-  await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
+  await owner.locator('[data-estimate-share-toggle]').click();
   share=owner.locator('[data-estimate-share-form]');
   await esperarElegido(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),requestId,{timeout:60000});
   await expect(share.locator('[data-estimate-share-linked]')).toContainText(en?'No code is needed.':'No hace falta código.');
   await expectNoHorizontalOverflow(page);await share.scrollIntoViewIfNeeded();await shot(page,`lf-b2-share-linked-${language}`,project);
-  await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
-  await page.getByRole('dialog').last().getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
+  await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
+  await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
   await expect(owner.getByRole('status').filter({hasText:en?'Quote updated.':'Cotización actualizada.'})).toBeVisible({timeout:90000});
   await expect(page.locator('[data-estimate-publication-recovery]')).toHaveCount(0);
   await expect.poll(()=>page.evaluate(key=>localStorage.getItem(key),journal(f.owner.id))).toBeNull();
@@ -129,7 +129,7 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
   const billing=page.locator('[data-work-billing-lines]');await billing.locator('[data-work-billing-line] input[type="checkbox"]').first().check();
   await page.getByRole('button',{name:en?'Create invoice draft':'Crear borrador de factura',exact:true}).click();
   const warning=page.locator('[data-invoice-issuer-incomplete]').first();
-  await expect(warning).toBeVisible({timeout:90000});await expect(warning).toContainText(en?'Incomplete fiscal profile.':'Perfil fiscal incompleto.');
+  await expect(warning).toBeVisible({timeout:90000});await expect(warning).toContainText(en?'Your business details are missing.':'Faltan datos de su negocio.');
   await expectNoHorizontalOverflow(page);await warning.scrollIntoViewIfNeeded();await shot(page,`lf-invoice-issuer-warning-${language}`,project);
 
   expect(errors()).toEqual([]);expect(clientErrors()).toEqual([]);

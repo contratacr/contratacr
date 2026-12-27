@@ -56,7 +56,7 @@ for(const language of ['es','en']as const){
    await stabilizeLocalProRuntime(page.context(),baseURL!);const seen=observe(page),business=await destinationCopyBusiness(f),documents=await estimateRows(f);
    await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);const row=page.locator(`[data-sales-estimate="private_estimate:${f.estimateB.id}"]`);await expect(row).toContainText('HISTORICAL_PUBLICATION_A');
    await (await rowButton(row,en?'Quote actions':'Acciones de cotización')).click();await page.getByRole('menuitem',{name:en?'Edit draft':'Editar borrador',exact:true}).click();
-   const editor=page.getByRole('dialog',{name:en?'Edit private quote':'Editar cotización privada',exact:true}),title=editor.getByLabel(en?'Service or title':'Servicio o título',{exact:true});await expect(title).toHaveValue('CURRENT_DRAFT_B');await title.fill('LOCAL_UNSAVED_TITLE');
+   const editor=page.getByRole('dialog',{name:en?'Edit quote':'Editar cotización',exact:true}),title=editor.getByLabel(en?'Service or title':'Servicio o título',{exact:true});await expect(title).toHaveValue('CURRENT_DRAFT_B');await title.fill('LOCAL_UNSAVED_TITLE');
    const draftKey='ccr:pro:private-estimate-draft:v1:'+f.owner.id+':'+f.estimateB.id;await expect.poll(()=>page.evaluate(key=>sessionStorage.getItem(key),draftKey)).not.toBeNull();const raw=await page.evaluate(key=>sessionStorage.getItem(key),draftKey);
    await (await header(editor,en)).click();await dismissGuard(page,editor,title,'LOCAL_UNSAVED_TITLE',en);expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(raw);
    await page.keyboard.press('Escape');await dismissGuard(page,editor,title,'LOCAL_UNSAVED_TITLE',en);expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(raw);

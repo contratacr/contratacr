@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {newCompanyInviteCode} from '../../src/lib/pro/team-roles';
@@ -82,8 +82,8 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   // (2) UI: Statistics › Reports › Payables, with the shared period.
   await openPro(page,`${prefix}/dashboard/pro?tab=statistics`,en);
   const reports=page.locator('[data-pro-reports]');await expect(reports).toBeVisible({timeout:90000});
-  await reports.getByLabel(tr('Desde','From'),{exact:true}).fill(addDays(today,-60));await reports.getByLabel(tr('Hasta','To'),{exact:true}).fill(addDays(today,60));
-  await reports.locator('[data-pro-report-tab="payables"]').click();
+  await elegir(reports.locator('[data-pro-report-period]'),'fixed');await reports.getByLabel(tr('Desde','From'),{exact:true}).fill(addDays(today,-60));await reports.getByLabel(tr('Hasta','To'),{exact:true}).fill(addDays(today,60));
+  await elegir(reports.locator('[data-pro-report-select]'),'payables');
   const payables=reports.locator('[data-pro-payables]');await expect(payables).toBeVisible({timeout:60000});
   await expect(payables.locator('[data-pro-payables-open]')).toContainText(money(1500));
   await expect(payables.locator('[data-pro-payables-overdue]')).toContainText(money(1000));
@@ -124,7 +124,7 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   r=await page.request.get(`/api/pro/cash-flow?from=${addDays(today,-60)}&to=${addDays(today,60)}`,{headers});expect(r.status(),await r.text()).toBe(200);const cf=await r.json();
   expect(cf.totals).toMatchObject({actualInCents:26000,actualOutCents:13000+50000,expectedInCents:200000,expectedOutCents:100000+56500});
   expect(cf.overdue.items.map((i:{kind:string;direction:string})=>[i.direction,i.kind])).toEqual([['out','expense']]);
-  await reports.locator('[data-pro-report-tab="cashflow"]').click();
+  await elegir(reports.locator('[data-pro-report-select]'),'cashflow');
   const flow=reports.locator('[data-pro-cashflow]');await expect(flow).toBeVisible({timeout:60000});
   await expect(flow.locator('[data-pro-cashflow-period][data-current="1"] [data-pro-cashflow-overdue-out]')).toContainText(money(1000));
   await expect(flow.locator('[data-pro-cashflow-overdue-item="expense"]')).toContainText(tr('Instalación eléctrica','Electrical work'));
@@ -138,7 +138,7 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   // (4) Income statement (management report): income without IVA vs expenses without IVA + PO bill without tax.
   r=await page.request.get(`/api/pro/income-statement?from=${addDays(today,-60)}&to=${addDays(today,60)}&grain=quarter`,{headers});expect(r.status(),await r.text()).toBe(200);const is=await r.json();
   expect(is.totals).toMatchObject({incomeCents:200000,expensesCents:150000,purchaseBillsCents:50000,costCents:200000,resultCents:0,collectedCents:26000});expect(is.basis).toBe('management');
-  await reports.locator('[data-pro-report-tab="income"]').click();
+  await elegir(reports.locator('[data-pro-report-select]'),'income');
   const income=reports.locator('[data-pro-income]');await expect(income).toBeVisible({timeout:60000});
   await expect(income.locator('[data-pro-income-disclaimer]')).toContainText(tr('No es una declaración de impuestos','It is not a tax filing'));
   await expect(income.locator('[data-pro-income-line-income]')).toContainText(money(2000));

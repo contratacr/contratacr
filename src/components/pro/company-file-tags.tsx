@@ -27,7 +27,7 @@ export function CompanyFileTagChips({tags,en}:{tags?:string[];en:boolean}){
 }
 export function CompanyFileTagFilter({state,en,disabled,onPreview}:{state:TagState;en:boolean;disabled:boolean;onPreview:(file:CompanyFile)=>void}){
  if(!state.tags.length&&!state.filter)return null;
- return <section data-company-tag-filter aria-label={en?'Filter by tag':'Filtrar por etiqueta'} className="space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-3">
+ return <section data-company-tag-filter aria-label={en?'Filter by tag':'Filtrar por etiqueta'} className="space-y-3">
   <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{en?'Tags':'Etiquetas'}</span>
    {state.tags.map(item=><button key={item.tag} type="button" disabled={disabled} aria-pressed={state.filter===item.tag} onClick={()=>state.setFilter(state.filter===item.tag?null:item.tag)} className={'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-sm font-semibold '+(state.filter===item.tag?'border-[#009FD9] bg-[#e8f6fc] text-[#006c8f]':'border-[#d7e1ea] bg-white text-[#33475f]')}><Tag aria-hidden className="h-3.5 w-3.5"/>{companyFileTagLabel(item.tag,en)} <span className="font-normal text-[#68778d]">{item.count}</span></button>)}
    {state.filter&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>state.setFilter(null)}>{en?'Clear filter':'Quitar filtro'}</Button>}</div>

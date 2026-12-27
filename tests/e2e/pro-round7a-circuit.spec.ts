@@ -61,7 +61,7 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await expect(row).not.toContainText(en?'Private draft':'Borrador privado');
   await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();
   const owner=page.locator('[data-estimate-publications]');
-  await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
+  await owner.locator('[data-estimate-share-toggle]').click();
   const share=owner.locator('[data-estimate-share-form]');
   const recipient=share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true});
   await esperarElegido(recipient,requestId,{timeout:60000});
@@ -69,8 +69,8 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await expect(share.locator('[data-estimate-share-linked]')).toContainText(en?'No code is needed.':'No hace falta código.');
   await expect(share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true})).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await share.scrollIntoViewIfNeeded();await shot(page,`r7a-share-linked-${language}`,project);
-  await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
-  await page.getByRole('dialog').last().getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
+  await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
+  await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
   await expect(owner.locator('[data-estimate-publication]').first()).toContainText(en?'Shared':'Compartida',{timeout:90000});
   await expect(page.locator('[data-estimate-access-code]')).toHaveCount(0);
   const publicationId=(await f.db.from('pro_private_estimate_publications').select('id').eq('estimate_id',estimate.id).single().throwOnError()).data!.id as string;

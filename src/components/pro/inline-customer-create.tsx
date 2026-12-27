@@ -2,6 +2,7 @@
 import {useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
 import type {Client} from '@/lib/pro/business';
 import {createCustomerInline,type InlineCustomerResult} from '@/lib/pro/inline-customer';
 
@@ -10,7 +11,6 @@ import {createCustomerInline,type InlineCustomerResult} from '@/lib/pro/inline-c
  * lead <form>, so Enter is intercepted) that creates the customer through the Clientes write contract
  * and hands it back to be preselected. The lead draft stays in the lead form the whole time.
  */
-const field='mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal';
 export function InlineCustomerCreate({actor,disabled,onCreated,onBusy}:{actor:string;disabled?:boolean;onCreated:(client:Client)=>void;onBusy?:(busy:boolean)=>void}){
  const en=useLocale()==='en',[open,setOpen]=useState(false),[fields,setFields]=useState({name:'',email:'',phone:''}),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),lock=useRef(false);
  const copy=(es:string,english:string)=>en?english:es;
@@ -29,18 +29,18 @@ export function InlineCustomerCreate({actor,disabled,onCreated,onBusy}:{actor:st
  }
  const enter=(event:React.KeyboardEvent<HTMLInputElement>)=>{if(event.key==='Enter'){event.preventDefault();void create();}};
  if(!open)return <div className="space-y-1">
-  <Button type="button" variant="ghost" data-inline-customer-open disabled={disabled} onClick={()=>{setMessage('');setOpen(true);}}>{copy('Agregar cliente','Add customer')}</Button>
+  <Button type="button" variant="outline" data-inline-customer-open disabled={disabled} onClick={()=>{setMessage('');setOpen(true);}}>{copy('Agregar cliente','Add customer')}</Button>
   {message&&<p role="status" data-inline-customer-message className="text-sm text-[#1d5b33]">{message}</p>}
  </div>;
- return <div role="group" aria-label={copy('Nuevo cliente','New customer')} data-inline-customer className="space-y-3 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3">
-  <p className="text-sm font-bold">{copy('Nuevo cliente','New customer')}</p>
-  <label className="block text-sm font-semibold">{copy('Nombre','Name')}<input data-inline-customer-name aria-label={copy('Nombre del cliente','Customer name')} required maxLength={160} autoFocus value={fields.name} disabled={busy||disabled} className={field} onKeyDown={enter} onChange={event=>setFields({...fields,name:event.target.value})}/></label>
-  <label className="block text-sm font-semibold">{copy('Correo (opcional)','E-mail (optional)')}<input data-inline-customer-email aria-label={copy('Correo del cliente (opcional)','Customer e-mail (optional)')} type="email" maxLength={254} placeholder={copy('nombre@correo.com','you@email.com')} value={fields.email} disabled={busy||disabled} className={field} onKeyDown={enter} onChange={event=>setFields({...fields,email:event.target.value})}/></label>
-  <label className="block text-sm font-semibold">{copy('Teléfono (opcional)','Phone (optional)')}<input data-inline-customer-phone aria-label={copy('Teléfono del cliente (opcional)','Customer phone (optional)')} type="tel" inputMode="tel" maxLength={30} value={fields.phone} disabled={busy||disabled} className={field} onKeyDown={enter} onChange={event=>setFields({...fields,phone:event.target.value})}/></label>
+ return <div role="group" aria-label={copy('Nuevo cliente','New customer')} data-inline-customer className="space-y-3 rounded-2xl border border-[#e5e7eb] bg-white p-4">
+  <p className="text-[15px] font-extrabold text-[#162543]">{copy('Nuevo cliente','New customer')}</p>
+  <label className="block text-sm font-medium text-[#374151]">{copy('Nombre','Name')}<span className="mt-1 block font-normal"><Input data-inline-customer-name aria-label={copy('Nombre del cliente','Customer name')} required maxLength={160} autoFocus value={fields.name} disabled={busy||disabled} onKeyDown={enter} onChange={event=>setFields({...fields,name:event.target.value})}/></span></label>
+  <label className="block text-sm font-medium text-[#374151]">{copy('Correo (opcional)','E-mail (optional)')}<span className="mt-1 block font-normal"><Input data-inline-customer-email aria-label={copy('Correo del cliente (opcional)','Customer e-mail (optional)')} type="email" maxLength={254} placeholder={copy('nombre@correo.com','you@email.com')} value={fields.email} disabled={busy||disabled} onKeyDown={enter} onChange={event=>setFields({...fields,email:event.target.value})}/></span></label>
+  <label className="block text-sm font-medium text-[#374151]">{copy('Teléfono (opcional)','Phone (optional)')}<span className="mt-1 block font-normal"><Input data-inline-customer-phone aria-label={copy('Teléfono del cliente (opcional)','Customer phone (optional)')} type="tel" inputMode="tel" maxLength={30} value={fields.phone} disabled={busy||disabled} onKeyDown={enter} onChange={event=>setFields({...fields,phone:event.target.value})}/></span></label>
   {message&&<p role="alert" data-inline-customer-message className="text-sm text-red-700">{message}</p>}
-  <div className="flex flex-wrap gap-2">
-   <Button type="button" data-inline-customer-save disabled={busy||disabled||!fields.name.trim()} onClick={()=>void create()}>{busy?copy('Guardando…','Saving…'):copy('Crear cliente','Create customer')}</Button>
+  <div className="grid grid-cols-2 gap-2">
    <Button type="button" variant="outline" disabled={busy} onClick={()=>{setOpen(false);setMessage('');}}>{copy('Cancelar','Cancel')}</Button>
+   <Button type="button" data-inline-customer-save disabled={busy||disabled||!fields.name.trim()} onClick={()=>void create()}>{busy?copy('Guardando…','Saving…'):copy('Crear cliente','Create customer')}</Button>
   </div>
  </div>;
 }
