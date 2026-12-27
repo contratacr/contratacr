@@ -106,7 +106,35 @@ Con números, para decidir después. Ninguno es parte de este cambio.
 | **Con el canal del sitio y el de Supabase caídos a la vez, Mensajes abierto no tiene reloj.** El globo se confirma cada 30 s, pero la lista y la conversación abiertas solo se leen al volver a la pestaña o al reconectar | – | es así hoy y este cambio no lo mueve. **Construido y apagado** el 2026-12-26: `mensajes-repaso-de-respaldo.md` |
 | Durante 45 minutos el navegador conserva la dirección de un adjunto que ya tenía, también si en ese rato el equipo lo retuvo | – | es así hoy |
 
-## 8. Sin comprobar
+## 8. Lo que se pide dos veces al abrir y al volver (2026-12-27)
+
+Al abrir Mensajes con el canal del sitio, la conversación y la lista se piden, y se vuelven a pedir cuando el canal queda listo. La segunda vez tiene una razón: lo que salió **antes** de que el canal estuviera listo puede no traer un mensaje que llegó en medio, y de ese mensaje no hubo señal. Lo que salió **después** ya lo trae, y desde ahí todo mensaje se avisa: repetirlo sobra.
+
+Había tres repeticiones que sobraban, y se quitaron (`use-mensajes-por-canal.ts`; la bandeja apunta cada lectura cuando sale):
+
+1. El canal avisaba que estaba listo mientras la página pintaba la lista, y ese aviso se atendía después de pedir la conversación. Ahora se atiende primero.
+2. La página recién cargada también dice "volví", y eso pedía otra vez la lista. Hasta que el canal abra por primera vez, solo se pide lo que falta o lo que falló.
+3. Al volver después de 30 segundos, la página y el canal pedían cada uno la conversación. Ahora es una sola lectura.
+
+Medido con la bandeja, el canal y la recuperación reales en un navegador, contra un servidor de prueba (`node scripts/direct-chat/medir-apertura-local.mjs`; con `--antes=<commit>`, la versión anterior):
+
+| | Antes | Ahora |
+|---|---:|---:|
+| Computadora, el canal queda listo entre 80 ms antes y 80 ms después de pintar la lista: aperturas (de 17) que piden dos veces la conversación | 12 | 8 o 9 |
+| Computadora, el canal abre después: veces que se pide la lista | 3 | 2 |
+| Volver tras 31 s, sin nada nuevo: veces que se pide la conversación | 2 | 1 |
+| Volver tras 31 s, con un mensaje al llegar | 3 | 1 |
+| Perder la conexión y volver | 1 | 1 |
+
+**Lo que se sigue repitiendo, a propósito.** La lista, una vez: sale antes de que el canal esté listo. La conversación, cuando el canal queda listo después de haberla pedido; en el teléfono, si se entra directo a una conversación, eso es lo normal. Una lectura que pudo contestar la copia (`copia=1`) o que falló no cuenta como hecha.
+
+**Nada se pierde:** un mensaje puesto en 48 momentos distintos de la apertura (cada 0,1 s, con el canal antes, durante y después) quedó en pantalla las 48 veces, en computadora (Chromium) y en teléfono (WebKit, tamaño de iPhone); también el que llega sin conexión y el que llega al volver. No cambian los vistos ni el contador. El canal de Supabase, que entra cuando el del sitio falla, quedó como estaba.
+
+No lleva interruptor: es código del navegador. Para regresar, revertir el commit.
+
+## 9. Sin comprobar
+
+- En un teléfono de verdad, en la aplicación instalada, y con los tiempos del sitio alojado: ahí se ve en la pestaña de red.
 
 - La base y la D1 alojadas, y el tráfico real.
 - El canal de Supabase: que la fila sin reescribir deje de avisar se deduce de cómo funciona, no se midió.

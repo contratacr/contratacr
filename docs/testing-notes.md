@@ -23,6 +23,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: Mensajes pide menos veces lo mismo (`docs/infra/mensajes-relectura.md`, sección 8)
+
+- Computadora, `/mensajes` con una conversación: en la pestaña de red, la lista sale como mucho dos veces y la conversación una, o dos si el canal conectó después de pedirla.
+- Con Mensajes abierto, cambiar de pestaña más de 30 segundos y volver: la conversación se pide una vez. Si alguien escribió mientras tanto, el mensaje está al volver.
+- Mandar un mensaje desde otra cuenta justo cuando la primera está abriendo Mensajes, y otro con el wifi apagado: los dos aparecen solos. Los vistos y el contador, como siempre.
+
 ## 27 dic: los datos de contacto, por decidir (`docs/infra/datos-de-contacto.md`)
 
 Nada que probar a mano: es una prueba en código que ninguna ruta usa, sin base ni llave. Primero hay que decidir dónde van a vivir.
