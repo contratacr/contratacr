@@ -657,7 +657,7 @@
      "en": "Installing a mini split unit",
      "unit": "equipo",
      "currency": "CRC",
-     "count": 4,
+     "count": 5,
      "sources": [
       {
        "name": "Fix Now, solo mano de obra",
@@ -710,9 +710,23 @@
        "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Santa Teresa Home Care, solo mano de obra",
+       "url": "https://santateresahomecare.com/pricing",
+       "type": "negocio",
+       "low": 127000,
+       "high": 191000,
+       "tax": "no_indica",
+       "zone": "Cóbano",
+       "published": "2026-10",
+       "readOn": "2026-12-27"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 95000,
+     "typical": 95000,
+     "high": 113000
     },
     {
      "id": "ac-mantenimiento",
@@ -720,7 +734,7 @@
      "en": "Servicing a mini split unit",
      "unit": "equipo",
      "currency": "CRC",
-     "count": 4,
+     "count": 5,
      "sources": [
       {
        "name": "Viclima",
@@ -744,6 +758,17 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Santa Teresa Home Care, limpieza de un mini split; mínimo por visita ₡32.000",
+       "url": "https://santateresahomecare.com/pricing",
+       "type": "negocio",
+       "low": 23000,
+       "high": 34000,
+       "tax": "no_indica",
+       "zone": "Cóbano",
+       "published": "2026-10",
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Caribe Frío, equipos de 12.000 a 24.000 BTU",
        "url": "https://caribefrio.com/servicio/mantenimiento-preventivo-de-aires-acondicionados-en-caribe-frio/",
        "type": "negocio",
@@ -764,7 +789,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 28500,
+     "typical": 28500,
+     "high": 35000
     }
    ],
    "official": []
@@ -1071,8 +1099,19 @@
      "en": "Basic garden maintenance",
      "unit": "visita",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
+      {
+       "name": "Santa Teresa Home Care, jardín de menos de 500 m²",
+       "url": "https://santateresahomecare.com/services/gardening",
+       "type": "negocio",
+       "low": 16000,
+       "high": 20500,
+       "tax": "no_indica",
+       "zone": "Cóbano",
+       "published": "2026-10",
+       "readOn": "2026-12-27"
+      },
       {
        "name": "Fix Now, solo la chapea",
        "url": "https://fix-now.net/servicios/jardinero",
@@ -1481,7 +1520,7 @@
      "en": "One-hour relaxing massage",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 14,
+     "count": 15,
      "sources": [
       {
        "name": "ChayFer Centro de Estética",
@@ -1622,12 +1661,22 @@
        "zone": "Belén",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Ayana Spa",
+       "url": "https://ayanaspacr.com/",
+       "type": "negocio",
+       "low": 36500,
+       "tax": "no_indica",
+       "zone": "Liberia",
+       "published": null,
+       "readOn": "2026-12-27"
       }
      ],
      "level": "range",
-     "low": 23000,
+     "low": 23500,
      "typical": 25000,
-     "high": 29500
+     "high": 30000
     },
     {
      "id": "drenaje-linfatico",
@@ -1935,8 +1984,18 @@
      "en": "Gel or semi-permanent polish, hands",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 21,
+     "count": 25,
      "sources": [
+      {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/service-page/esmaltado-semipermanente",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
       {
        "name": "The Beauty Club",
        "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-heredia",
@@ -1986,6 +2045,16 @@
        "zone": "Coronado",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Daniels Soto, con un diseño sencillo",
+       "url": "https://daniels-soto-beauty-artist.vercel.app/",
+       "type": "negocio",
+       "low": 8500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Beauty Angel Studio",
@@ -2108,6 +2177,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "The Cool Hair Band",
+       "url": "https://thecoolhairband.com/servicios",
+       "type": "negocio",
+       "low": 12900,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Vainilla",
        "url": "https://www.vainillacr.com/servicios/unas/",
        "type": "negocio",
@@ -2116,6 +2195,16 @@
        "zone": "Costa Rica",
        "published": "2025-12-12",
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Seven House of Nails",
+       "url": "https://sevenhouseofnails.com/desmaltado-gel/",
+       "type": "negocio",
+       "low": 13900,
+       "tax": "no_indica",
+       "zone": "Escazú y Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Mia Esthetic CR, con manicure",
@@ -2149,7 +2238,7 @@
       }
      ],
      "level": "range",
-     "low": 9000,
+     "low": 8500,
      "typical": 11000,
      "high": 13000
     }
@@ -2942,7 +3031,7 @@
      "en": "First visit with a nutritionist",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 6,
+     "count": 8,
      "sources": [
       {
        "name": "2Fitness Center",
@@ -2995,6 +3084,26 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "KG Nutrición",
+       "url": "https://www.kgnutricion.com/service-page/consulta-nutricional-inicial-basic",
+       "type": "negocio",
+       "low": 36500,
+       "tax": "incluido",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "M. Pacheco Nutrición",
+       "url": "https://mpacheconutricion.com/",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Giovanna Piccolo (HuliHealth)",
        "url": "https://www.hulihealth.com/es/doctor/giovanna-piccolo-johanning",
        "type": "negocio",
@@ -3006,9 +3115,9 @@
       }
      ],
      "level": "range",
-     "low": 31500,
+     "low": 34000,
      "typical": 35000,
-     "high": 35000
+     "high": 38500
     }
    ],
    "official": []
@@ -3091,6 +3200,70 @@
    "service": "peluqueria",
    "jobs": [
     {
+     "id": "corte-hombre",
+     "es": "Corte de cabello de hombre",
+     "en": "Men's haircut",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Barbería JyK",
+       "url": "https://sites.google.com/view/wwwbarberiajyk/citas",
+       "type": "negocio",
+       "low": 3000,
+       "tax": "no_indica",
+       "zone": "Siquirres",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Visionary Studio",
+       "url": "https://www.visionarystudiobarbershop.com/",
+       "type": "negocio",
+       "low": 4000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Barber Club CR",
+       "url": "https://barberclubcr.com/",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Own Style Barbería",
+       "url": "https://ownstylecr.com/",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "San Carlos",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Dream Home",
+       "url": "https://dhbarberiacr.com/",
+       "type": "negocio",
+       "low": 7500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "range",
+     "low": 4000,
+     "typical": 5000,
+     "high": 6000
+    },
+    {
      "id": "corte-mujer",
      "es": "Corte de cabello de mujer",
      "en": "Women's haircut",
@@ -3164,47 +3337,6 @@
      "low": 11500,
      "typical": 17500,
      "high": 20000
-    },
-    {
-     "id": "corte-hombre",
-     "es": "Corte de cabello de hombre",
-     "en": "Men's haircut",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 3,
-     "sources": [
-      {
-       "name": "Visionary Studio",
-       "url": "https://www.visionarystudiobarbershop.com/",
-       "type": "negocio",
-       "low": 4000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Barber Club CR",
-       "url": "https://barberclubcr.com/",
-       "type": "negocio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "Heredia",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dream Home",
-       "url": "https://dhbarberiacr.com/",
-       "type": "negocio",
-       "low": 7500,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference"
     }
    ],
    "official": []
@@ -4177,8 +4309,18 @@
      "en": "Dental filling (composite resin)",
      "unit": "unidad",
      "currency": "CRC",
-     "count": 8,
+     "count": 9,
      "sources": [
+      {
+       "name": "Clínica Dental Belsion",
+       "url": "https://www.clinicadentalbelsioncr.com/",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
       {
        "name": "Dra. Laura Ureña (HuliHealth)",
        "url": "https://www.hulihealth.com/en/doctor/laura-urena-ramirez_5ff570",
@@ -4264,9 +4406,9 @@
       }
      ],
      "level": "range",
-     "low": 33500,
-     "typical": 38500,
-     "high": 40500
+     "low": 29000,
+     "typical": 37500,
+     "high": 40000
     },
     {
      "id": "extraccion-dental",
@@ -5124,7 +5266,7 @@
      "en": "Deep facial cleansing",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 9,
+     "count": 12,
      "sources": [
       {
        "name": "Clínica Metabólica NutriCambio",
@@ -5157,6 +5299,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Jolly Spa",
+       "url": "https://jollyspa.wixsite.com/jolly-spa/book-online",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Alajuelita",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Khen Beauty",
        "url": "https://agendapro.com/mp/cr/limpieza-facial-san-jose",
        "type": "negocio",
@@ -5165,6 +5317,16 @@
        "zone": "Ciudad Colón",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Clínica Estética Piel Sana",
+       "url": "https://www.esteticapielsana.com/",
+       "type": "negocio",
+       "low": 23000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Centro Integral Mozaico",
@@ -5207,6 +5369,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Ayana Spa",
+       "url": "https://ayanaspacr.com/",
+       "type": "negocio",
+       "low": 38500,
+       "tax": "mas_iva",
+       "zone": "Liberia",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "My Spa, para piel con acné",
        "url": "https://myspa-cr.com/faciales/",
        "type": "negocio",
@@ -5219,8 +5391,8 @@
      ],
      "level": "range",
      "low": 20000,
-     "typical": 25000,
-     "high": 30000
+     "typical": 24000,
+     "high": 32000
     }
    ],
    "official": []
@@ -7667,8 +7839,18 @@
      "en": "Gel or semi-permanent polish, hands",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 21,
+     "count": 25,
      "sources": [
+      {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/service-page/esmaltado-semipermanente",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
       {
        "name": "The Beauty Club",
        "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-heredia",
@@ -7718,6 +7900,16 @@
        "zone": "Coronado",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Daniels Soto, con un diseño sencillo",
+       "url": "https://daniels-soto-beauty-artist.vercel.app/",
+       "type": "negocio",
+       "low": 8500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Beauty Angel Studio",
@@ -7840,6 +8032,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "The Cool Hair Band",
+       "url": "https://thecoolhairband.com/servicios",
+       "type": "negocio",
+       "low": 12900,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Vainilla",
        "url": "https://www.vainillacr.com/servicios/unas/",
        "type": "negocio",
@@ -7848,6 +8050,16 @@
        "zone": "Costa Rica",
        "published": "2025-12-12",
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Seven House of Nails",
+       "url": "https://sevenhouseofnails.com/desmaltado-gel/",
+       "type": "negocio",
+       "low": 13900,
+       "tax": "no_indica",
+       "zone": "Escazú y Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Mia Esthetic CR, con manicure",
@@ -7881,7 +8093,7 @@
       }
      ],
      "level": "range",
-     "low": 9000,
+     "low": 8500,
      "typical": 11000,
      "high": 13000
     },

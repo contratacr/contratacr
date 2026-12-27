@@ -55,6 +55,6 @@ test('babysitting has no published price, and it is said without an amount',()=>
  ['es',['cuanto cobra una niñera'],/^Todavía no tengo un precio publicado/,/[₡$]\d/],
  ['es',['cuanto cobran por cortar el zacate'],/^No tengo un precio publicado solo de cortar el zacate.*₡10\.000 a ₡30\.000/s],
  ['es',['cuanto cuesta el mantenimiento de un jardin'],/₡30\.000 a ₡70\.000/,/No tengo/],
- ['es',['cuanto cuesta un corte de pelo'],/Corte de cabello de mujer: .*el típico es.*También hay precios de "Corte de cabello de hombre"/s],
+ ['es',['cuanto cuesta un corte de pelo'],/Corte de cabello de hombre: .*el típico es.*Corte de cabello de mujer: .*el típico es/s],
  ['en',['how much is a babysitter'],/^I do not have a published price/,/[₡$]\d/],
 ]));
