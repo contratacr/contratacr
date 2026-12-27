@@ -1544,7 +1544,20 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - Un trabajo contado antes ("en una soda") ya no se usa como búsqueda pendiente (`hilo.ts`).
 - **Precio sin guía** (`sin-precio.ts`): una frase corta que lo dice, sin monto, y a un toque pedir la cotización o ver quién lo hace. Dentro de la misma conversación cambia de palabras. Las veterinarias no reciben solicitudes: se dice que llame. "Y un herrero", después de preguntar un precio, también se contesta como precio.
 
+## Ronda 89 (2026-12-27): totales de cotización con conversaciones nuevas
+
+Veinte cotizaciones nuevas, diez por idioma, con el total escrito a mano antes de correrlas (`charlas/ronda89-cotizaciones.json`). **Antes de corregir: 11 de 20 con el resultado final bien**; 4 daban un total equivocado y 5 no contestaban. Después de corregir, las 20. Con otras diez, escritas después de la corrección, 8 de 10 salieron bien a la primera; las dos que fallaron también se corrigieron.
+
+- **Lo que compra el cliente no se suma** (`renglon-dudoso.ts`): "el cemento lo compra el cliente, como 40 mil" sale de la cuenta y va en las condiciones del texto. "El cliente paga 50 de adelanto" sigue siendo un pago.
+- **Dos monedas**: un subtotal en cada una, sin sumarlos ni inventar el tipo de cambio. Si la persona lo dice ("el tipo de cambio es 500"), se usa. Lo mismo dicho otra vez en la otra moneda se toma como cambio y no da cifra.
+- **Horas de varias personas** con un solo precio por hora: se suman las de todos y se muestra la suma.
+- **Dos correcciones seguidas** ("perdón, 6 puertas y a 30 mil"): cambian cantidad y precio en la misma línea (`cambia-de-idea.ts`).
+- **"3 cortinas 75 mil"**: al pedir el total se pregunta si es por todo o por unidad, y con la respuesta se calcula.
+- IVA incluido en dólares por debajo de mil, y "cuánto es de IVA" con el desglose.
+- "Cotización de un portón" y después "vale 480 mil" es la cotización de quien escribe. La primera respuesta sigue siendo la lista de profesionales.
+
 ## Abierto
+- De la ronda 89: "son 8 a 13 mil", sin decir de qué, pide esa parte de nuevo; "minus 10 percent" después de una suma de horas, también.
 - De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos.
 - De la ronda 84: lo que quedó abierto se atendió en la 85.
 - De la ronda 83: falta medir con el modelo real, y cuántas oraciones ciertas quita `solo-lo-dicho.ts`. Lo demás se atendió en la 84.

@@ -64,7 +64,7 @@ function sigue(c:Cuenta,texto:string):Cuenta|null{
  // «85 mil, no dólares», after taking 85 as 85 000.
  const tasa=/\b(\d{3}(?:\.\d+)?)(?: colones)? (?:por|per|el|x|a|for each|for a|cada) (?:dolar|dollar)\b/.exec(t);
  if(tasa&&c.ls.length&&c.dol){k.cambio=Number(tasa[1]);k.dol=true;mueve();return k;}
- if(/\b(?:iva|vat|tax) (?:ya )?(?:inclu\w*|included)\b|\b(?:con|including|incluye|includes) (?:el |the )?(?:iva|vat|tax) (?:inclu\w*)\b|\bincluye (?:el )?iva\b/.test(t)){const n=[...t.matchAll(/\d+(?:\.\d+)?/g)];if(!c.ls.length&&n.length===1&&Number(n[0]![0])>=1000){k.ls.push({q:1,u:'',p:Number(n[0]![0]),de:'total',sola:true});k.dol=k.dol??false;}if(k.ls.length){k.ivaInc=true;k.iva=false;mueve();return k;}}
+ if(/\b(?:iva|vat|tax) (?:ya )?(?:inclu\w*|included)\b|\b(?:con|including|incluye|includes) (?:el |the )?(?:iva|vat|tax) (?:inclu\w*)\b|\bincluye (?:el )?iva\b/.test(t)){const n=[...t.matchAll(/\d+(?:\.\d+)?/g)];if(!c.ls.length&&n.length===1&&(Number(n[0]![0])>=1000||k.dol===true)){k.ls.push({q:1,u:'',p:Number(n[0]![0]),de:'total',sola:true});k.dol=k.dol??false;}if(k.ls.length){k.ivaInc=true;k.iva=false;mueve();return k;}}
  if(c.ls.length&&/\b(?:cuanto|how much|what)\b.*\b(?:iva|vat|tax)\b/.test(t)&&!/\d/.test(t)){if(!c.ivaInc)k.iva=true;mueve();return k;}
  // «El adelanto del 40», without the sign.
  if(c.ls.length&&!PCT.test(t))t=t.replace(/\b((?:adelanto|anticipo|deposit) (?:del?|of)) (\d{1,2})(?= |$)/,'$1 $2 %');

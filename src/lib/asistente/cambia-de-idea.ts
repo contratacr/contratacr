@@ -29,8 +29,8 @@ const OTRO_CLIENTE=/^\W*(?:(?:ah|y|and|no|pero|but|sorry|perd[oó]n|oh|wait|actu
 const NOMBRE=/(?:(?:se llama|client[ea]|customer|name)(?:'s name)?(?: (?:es|is|se llama))?|para|for|a nombre de)\s+((?:don|do[nñ]a|mrs?\.?|ms\.?)?\s*\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,2})/u;
 export type Cambios={xs:string[];/** What the last message changed, as it is left; '' when something went out. */ultimo:string|null;/** One of them was read here. */hubo:boolean};
 export function conCambiosDeIdea(dichos:readonly string[]):Cambios{
- const xs=[...dichos];let ultimo:string|null=null,hubo=false;
- dichos.forEach((x,i)=>{
+ const doble=conDobleCambio(dichos),xs=[...doble.xs];let ultimo:string|null=null,hubo=doble.ultimo>=0;if(hubo&&doble.ultimo===dichos.length-1)ultimo=xs[doble.ultimo-1]?.trim()||xs.findLast((y,j)=>y!==dichos[j]&&!!y)||null;
+ doble.xs.forEach((x,i)=>{
   const t=plano(x);if(!i||!t||t.split(' ').length>14||/\?\s*$/.test(x))return;const antes=xs.map((y,j)=>({y,j})).filter(o=>o.j<i&&o.y.trim());
   const pone=(j:number,y:string,queda='')=>{xs[j]=y;xs[i]=queda;hubo=true;if(i===dichos.length-1)ultimo=y.trim();};
   const conMonto=antes.filter(o=>montos(o.y).length>0);
@@ -53,4 +53,18 @@ export function conCambiosDeIdea(dichos:readonly string[]):Cambios{
   {const m=SOLO_NOMBRE.exec(x.trim()),u=antes.at(-1),n=u?NOMBRE.exec(u.y)?.[1]:null;if(m&&u&&n)pone(u.j,u.y.replace(n,m[1]!));}
  });
  return {xs,ultimo,hubo};
+}
+
+/** «Perdón, 6 puertas y a 30 mil», «no sorry, 4 rooms at 95»: how many and at what price, both over the line that was told (round 89). */
+const DOBLE=/^(?:(?:no|ah|ay|oh|perdon|sorry|wait|mejor|actually|digo|mentira|espere|i mean) )+(?:(?:son|eran|its|it is|make it|serian) )?(\d{1,3}) ([a-z]{4,})(?: (?:[a-z]+ )?)?(?:y )?(?:a|at|de) ([₡$]?\d[\d.,]*(?: ?(?:mil|k|colones|dolares|dollars?|bucks))?)(?: (?:cada un[oa]|each))?$/;
+export function conDobleCambio(dichos:readonly string[]):{xs:string[];/** The last message of that kind; -1, none. */ultimo:number}{
+ const xs=[...dichos];let ultimo=-1;
+ dichos.forEach((x,i)=>{
+  const m=DOBLE.exec(plano(x));if(!m||!i||/^(?:mil|colones|dolares|dollars|bucks)$/.test(m[2]!))return;const raiz=m[2]!.replace(/(?:es|s)$/,'').slice(0,6),c=xs.map((y,j)=>({y,j})).filter(o=>o.j<i&&new RegExp(`\\d[\\d.,]* ${raiz}[a-z]*\\b.*\\d`).test(plano(o.y)));if(c.length!==1)return;
+  const o=c[0]!,re=new RegExp(`(?<![\\d.,\\p{L}])\\d{1,3} (?=${raiz}\\p{L}*)\\p{L}+`,'giu');if((o.y.match(re)??[]).length!==1)return;
+  const y=o.y.replace(re,'\u0001'),precio=/([₡$]\s?)?\d[\d.,]*(\s?(?:mil|k)\b)?(\s?(?:colones|d[oó]lares|dollars?|bucks))?/giu,ps=y.match(precio)??[];if(ps.length!==1)return;
+  const viejo=ps[0]!,nuevo=m[3]!.trim(),conUnidad=/[₡$a-z]/.test(nuevo)?nuevo:`${/^[₡$]/.test(viejo)?viejo[0]:''}${nuevo}${viejo.replace(/^[₡$]?\s?[\d.,]+/,'')}`;
+  xs[o.j]=y.replace(viejo,conUnidad).replace('\u0001',`${m[1]} ${m[2]}`);for(let j=o.j+1;j<=i;j++)if(j===i||CANT.test(plano(xs[j]!))&&plano(xs[j]!).includes(raiz))xs[j]='';ultimo=i;
+ });
+ return {xs,ultimo};
 }
