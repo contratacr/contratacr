@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: la lista de Mensajes con lo que todavía no llega, y quitar un "No se envió" (apagado; `list` en D1; `docs/infra/mensajes-do.md`, sección 22)
+Con Supabase lento o caído al guardar:
+- [ ] Mandar un mensaje, volver a la lista y recargar: la conversación queda de primera con ese mensaje y su hora. La otra persona no ve nada hasta que llega.
+- [ ] Eliminar para todos el último mensaje: las dos listas dicen "Se eliminó este mensaje", y a la otra persona le baja el número.
+- [ ] Bloquear: la conversación sale de las dos listas; quien bloqueó la encuentra en Bloqueados.
+- [ ] Abrir una conversación con algo nuevo y recargar: el número no vuelve.
+- [ ] En un mensaje que dice "No se envió", tocar "Quitar": desaparece y no vuelve al recargar. En el teléfono, el botón se toca bien y nada parpadea.
+- [ ] Apagado, y encendido sin nada en espera: todo se ve igual que hoy, sin el botón.
+
 ## 27 dic: volver después de publicar en el iPhone
 - [ ] En un iPhone, publicar un empleo o editar una promoción paso a paso y, ya en su ficha, volver atrás: regresa a la pantalla de antes, sin reabrir el formulario.
 - [ ] A medio formulario con cambios, volver desde el primer paso sigue preguntando "¿Salir sin guardar?".

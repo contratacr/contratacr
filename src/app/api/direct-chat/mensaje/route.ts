@@ -9,7 +9,8 @@ import { writeArea } from "@/lib/data-d1";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
-import { cambiarPrimeroEnObjeto } from "@/lib/direct-chat/buzon";
+import { cambiarPrimeroEnObjeto, quitarNoEnviado } from "@/lib/direct-chat/buzon";
+import { cuentaQueNoLee } from "@/lib/direct-chat/copia";
 import { mensajeParaCambiar } from "@/lib/direct-chat/permiso-copia";
 import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
 import { cambiarEnObjeto } from "@/lib/direct-chat/objeto";
@@ -110,6 +111,18 @@ async function corregirVistaPrevia(
   ]);
 }
 
+/** One that was refused ("No se envió"): it is not in Supabase, only in the object of its conversation, and only whoever wrote it sees it (docs/infra/mensajes-do.md, section 22). */
+async function quitarDeSuVista(req: Request, conversationId: string, messageId: string) {
+  const user = await knownPerson(await createClient());
+  if (!user || (await cuentaCerrada(user))) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 });
+  const rechazo = await cuentaQueNoLee(req);
+  if (rechazo) return rechazo;
+  try {
+    return await quitarNoEnviado(conversationId, user.id, messageId) ? NextResponse.json({ ok: true, scope: "unsent" })
+      : NextResponse.json({ error: mensajeDeError(req, { es: "Mensaje no encontrado", en: "Message not found" }) }, { status: 404 });
+  } catch (error) { return respuestaDeFallo(req, "direct-chat/mensaje", error); }
+}
+
 export async function PATCH(req: Request) {
   const body = await req.json().catch(() => ({}));
   const cargado = await cargar(req, String(body.messageId ?? ""));
@@ -151,7 +164,7 @@ export async function PATCH(req: Request) {
 
   const editadoEn = new Date().toISOString();
   // First in the object of the conversation (docs/infra/mensajes-do.md, section 13), which also corrects the list and the notice.
-  const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "editar", texto, datos: { id: mensaje.id } });
+  const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "editar", texto, datos: { id: mensaje.id, de: mensaje.created_at } });
   if (primero) return primero.error ? respuestaDeFallo(req, "direct-chat/mensaje", primero.error) : NextResponse.json({ ok: true, body: texto, edited_at: editadoEn });
   // Not through its object: what D1 said is not enough to write.
   if (enVivo && (no = await otraVez())) return no;
@@ -172,6 +185,7 @@ export async function PATCH(req: Request) {
 
 export async function DELETE(req: Request) {
   const body = await req.json().catch(() => ({}));
+  if (body.scope === "unsent") return quitarDeSuVista(req, String(body.conversationId ?? ""), String(body.messageId ?? ""));
   const cargado = await cargar(req, String(body.messageId ?? ""));
   if ("respuesta" in cargado) return cargado.respuesta;
   const { db, userId, enVivo } = cargado;
@@ -216,7 +230,7 @@ export async function DELETE(req: Request) {
     : [];
   const esVoz = mensaje.message_type === "voz";
   // First in the object: nobody sees it from there on, and its files go when Supabase has the deletion too.
-  const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "eliminar", datos: { id: mensaje.id, vista: TEXTO_ELIMINADO, rutas, voz: esVoz ? mensaje.voice_key : null } });
+  const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "eliminar", datos: { id: mensaje.id, de: mensaje.created_at, leida: !!mensaje.read_at, vista: TEXTO_ELIMINADO, rutas, voz: esVoz ? mensaje.voice_key : null } });
   if (primero?.error) return respuestaDeFallo(req, "direct-chat/mensaje", primero.error);
   if (primero) {
     // The one that waits is told now too: the other person already sees it deleted.

@@ -232,9 +232,9 @@ Por mensaje: 2 pedidos más al objeto y unas 6 filas escritas en él, y en D1 2 
 ### Límites conocidos
 
 - Si Supabase no contesta desde el principio, la ruta no puede leer la conversación y rechaza como hoy. El tramo cubre la caída o lentitud **al guardar**.
-- Mientras espera, la lista de conversaciones no muestra ese mensaje al recargar; la conversación sí.
+- Mientras espera, la lista de conversaciones no muestra ese mensaje al recargar; la conversación sí. Con la sección 22, también la lista.
 - Si fallan a la vez D1 y el objeto, nadie sabe si hay algo en espera y el envío se rechaza, aunque Supabase esté bien.
-- Un mensaje rechazado no se puede quitar de la pantalla: se va solo en 7 días, o al volver a enviarlo.
+- Un mensaje rechazado se va solo en 7 días, o al volver a enviarlo. Con la sección 22, también lo quita quien lo escribió.
 - El primer contacto de un cliente que llega tarde, sin su petición, no se cuenta en las estadísticas: no se sabe si aceptó que se midiera.
 
 ### Pruebas
@@ -310,7 +310,7 @@ Para quitar la 907: las dos en `off`, la cola en 0 y `docs/infra/rollback/907_co
 ### Límites conocidos
 
 - Las rutas leen la conversación y el mensaje en Supabase antes de aceptar: con Supabase caído del todo se rechaza como hoy.
-- Mientras un cambio espera, la lista de conversaciones y el aviso muestran lo de antes. Un archivo eliminado cuya dirección ya se tenía abre hasta que Supabase tenga la eliminación.
+- Mientras un cambio espera, la lista de conversaciones (hasta encender la sección 22) y el aviso muestran lo de antes. Un archivo eliminado cuya dirección ya se tenía abre hasta que Supabase tenga la eliminación.
 - Una nota de voz en espera no se puede reproducir después de recargar.
 - Las fotos se suben antes de enviar el mensaje. Si la ruta lo rechaza en ese momento, sin pasar por la cola, o si nunca se envía, quedan en el almacenamiento, como hoy.
 - Si alguien quita una conversación y la otra persona escribe mientras todo espera, vuelve a aparecer cuando Supabase lo tenga; si escribe quien la quitó, al momento.
@@ -340,7 +340,7 @@ El Worker de mensajes y el sitio se pueden desplegar en cualquier orden; la prot
 ## 15. Lo que sigue, en este orden
 
 1. **Aceptar con Supabase caído desde el principio:** leer la conversación y el mensaje de D1 ya está, apagado (sección 16). Falta encenderlo con las sesiones y cuentas en D1.
-2. **Que la lista y el contador muestren lo que espera** a quien lo escribió, y poder quitar un mensaje rechazado.
+2. **Que la lista y el contador muestren lo que espera** a quien lo escribió, y poder quitar un mensaje rechazado: hecho, apagado (sección 22).
 3. **Que mande el objeto:** cuando cuentas y avisos se escriban en Cloudflare. El aviso, el push y los no leídos nacen hoy en la transacción de Supabase. Falta mudar cada conversación con su historial. Los reportes necesitan antes una decisión de dónde viven sus datos.
 
 ## 16. De quién es la conversación, leído de D1 (2026-12-26)
@@ -574,3 +574,64 @@ Cada mensaje copiaba el chat dos veces, una al entregar lo del objeto y otra al 
 - **Si algo falla:** sin respuesta de Supabase se copia igual, porque puede tenerlo; si copiar falla, la copia queda detenida y contesta Supabase; si el objeto no contesta, el mensaje va directo y copia la ruta; si no se pudo dejar la nota, siempre se copia. Al bloquear quedan dos copias porque son dos escrituras.
 
 Prueba: `node --test tests/direct-chat/mensajes-cambios-do.test.mjs`. **Sin comprobar:** la D1 alojada. Regresar: revertir el commit; no se movió ningún dato.
+
+## 22. La lista y el contador, con lo que espera; y quitar un mensaje que no se envió (2026-12-27)
+
+**Apagado** (`list` en D1) y nada aplicado. Sin variable nueva. Necesita la sección 13 encendida y la copia del chat (`CHAT_D1_READ`): con ella la ruta ya revisó el segundo factor.
+
+| Mientras Supabase no lo tiene | Antes | Encendido |
+|---|---|---|
+| Un mensaje propio, en la lista | sale el anterior | sale el suyo, con su hora y en su lugar |
+| Ese mensaje, para la otra persona | nada | nada |
+| Eliminado para todos | la lista sigue con el texto, para los dos | "Se eliminó este mensaje" para los dos, y ya no cuenta como nuevo |
+| Bloqueada | sigue en las dos listas | sale de las dos; quien bloqueó la ve en Bloqueados |
+| Conversación quitada | sigue en su lista | sale, solo de su lado |
+| Abierta, o marcada como leída o no leída | el número de antes | el suyo |
+| Editado | el texto de antes | el nuevo, solo para quien lo escribió |
+| "No se envió" | se va en 7 días | además, el botón "Quitar" |
+
+### Pedidos, con las rutas reales (`MEDIR=1` en la prueba)
+
+Sesiones en Supabase. "Con algo" es un mensaje propio en espera; en objetos, 1 por cada conversación con algo en espera, 50 como máximo.
+
+| Lectura | Supabase antes | Supabase ahora, sin nada o con algo | D1 antes | D1 ahora | Objetos, sin nada | con algo |
+|---|---|---|---|---|---|---|
+| Lista o archivadas, desde D1 | 2 | 2 | 1 | 2 | 0 | 1 |
+| Lista, desde Supabase | 5 | 5 | 0 | 1 | 0 | 1 |
+| Bloqueados | 3 | 3 | 0 | 1 | 0 | 1 |
+| Contador, desde D1 | 2 | 2 | 1 | 2 | 0 | 1 |
+| Contador, desde Supabase | 3 | 3 | 0 | 1 | 0 | 1 |
+| Primera pintura, desde D1 | 0 | 0 | 1 | 2 | 0 | 1 |
+
+Supabase recibe un pedido más solo en dos casos: Bloqueados mientras un bloqueo propio espera (y los nombres de esa fila), y una lista de 50 cuando se escribió en una conversación más abajo. **La lectura de más en D1 se hace también con `list` en `off`**, si `MENSAJES_DO_WRITE` y la copia del chat están encendidas; no cambia la respuesta.
+
+### Cómo decide
+
+1. Primero pregunta a D1 qué conversaciones de la persona tienen algo en espera, y a cada objeto qué le toca ver. **Después** lee la lista: lo que llegue en medio está en uno de los dos lados.
+2. Si Supabase ya tiene algo más nuevo, vale lo de Supabase.
+3. Si D1 (0,5 s) o un objeto (0,8 s) no contestan, esa parte sale como hoy.
+4. **Quitar** solo vale para un mensaje rechazado. Uno que todavía puede llegar no se quita. Si se rechazó por un bloqueo que aún espera, desaparece ya, y sus archivos se borran cuando Supabase confirma. Si resulta que Supabase sí lo tenía, vuelve como un mensaje normal.
+
+### Permisos
+
+La persona sale de la sesión; D1 dice cuáles conversaciones son suyas y el objeto lo revisa otra vez. De la otra persona solo sale que eliminó o bloqueó, sin texto ni archivos. Quitar: solo quien lo escribió, sin llamar al objeto si la conversación no es suya. Nada nuevo se guarda en D1, y en el objeto solo la hora del mensaje que se cambia y si ya se había leído.
+
+### Encender y regresar
+
+1. Aplicar la 0062 (deja `list` en `off`) y desplegar: **primero el Worker de mensajes**, después el sitio. Al revés no falla: sale lo de hoy hasta que esté.
+2. `update message_object_state set v='compare' where k='list'`: contesta Supabase. A los 2 segundos se mira lo que ya llegó y se cuentan `lista_igual` y `dif_lista` en `message_shadow`; la diferencia guarda la conversación, sin texto ni persona. No se cuenta lo que sigue esperando, lo rechazado ni lo que cambió después. Se comparan el texto, el bloqueo y si se quitó; el número de nuevos no.
+3. Con días sin `dif_lista`, `v='on'`. El botón "Quitar" solo sale con `on`.
+
+**Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0062_message_list.sql`. Nada queda esperando. Lo que ya se quitó no vuelve.
+
+### Límites conocidos
+
+- Archivar mientras Supabase está caído: al recargar, la conversación sigue en la lista de antes hasta que llegue.
+- La lista tiene que poder leerse: con Supabase caído del todo hace falta que salga de D1 (`lista-mensajes-d1.md`).
+- Una eliminación que ya esperaba al publicar este código no sale en la lista hasta que llegue: no lleva la hora del mensaje.
+- Si una eliminación llega a Supabase justo entre las dos lecturas, el número puede salir uno menos hasta la lectura siguiente.
+- El aviso de la campana sigue con lo de antes: nace en Supabase.
+
+### Pruebas
+
+`node --test tests/direct-chat/lista-en-espera-d1.test.mjs`: 17 pruebas con el objeto real en workerd, las rutas y el SQL reales, con la lista desde D1 y desde Supabase. Otra cuenta, sin sesión, cuenta cerrada, sin segundo paso y bloqueada no reciben texto, número ni señal. Se quitaron 26 condiciones una por una: 25 hacen fallar una prueba; la otra repite lo que ya hace el bloqueo. **Sin comprobar:** la D1 y el objeto alojados, cuánto tarda de más, y el botón en navegadores y teléfonos.

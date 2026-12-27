@@ -91,7 +91,7 @@ type Conversation = {
   context?: { type: "project" | "proposal" | "profile"; title?: string | null; status?: string | null; proposal_status?: string | null };
 };
 type DirectAttachment = { path?: string; name: string; type: string; size: number; url?: string | null };
-type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; envio?: string | null; card?: Record<string, unknown> | null; message_type?: string | null; voice_duration_ms?: number | null; voice_src?: string };
+type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; envio?: string | null; quitable?: boolean; card?: Record<string, unknown> | null; message_type?: string | null; voice_duration_ms?: number | null; voice_src?: string };
 type SelectedAttachment = { id: string; file: File; previewUrl?: string };
 type PendingDraft = {
   professionalId?: string;
@@ -485,6 +485,25 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setMessages(antes);
       setError(json.error || tChat("deleteMessageFailed"));
     }
+  }
+
+  // Uno que no se envió: solo lo ve quien lo escribió, y lo quita de su vista.
+  async function quitarNoEnviado(id: string) {
+    const conversationId = activeId;
+    if (!conversationId) return;
+    const quitado = messages.find((m) => m.id === id);
+    setMessages((actuales) => actuales.filter((m) => m.id !== id));
+    const res = await fetchWithSessionRetry("/api/direct-chat/mensaje", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId, messageId: id, scope: "unsent" }) }).catch(() => null);
+    // 404: ya no estaba.
+    if (res?.ok || res?.status === 404) {
+      const clave = userId ? `chat:thread:${userId}:${conversationId}` : null;
+      const guardado = clave ? getDashboardCache<DirectMessage[] | { rows: DirectMessage[]; signedAt: number }>(clave) : null;
+      if (clave && guardado) setDashboardCache(clave, Array.isArray(guardado) ? guardado.filter((m) => m.id !== id) : { ...guardado, rows: guardado.rows.filter((m) => m.id !== id) });
+      return;
+    }
+    if (activeThreadRef.current !== conversationId) return;
+    if (quitado) setMessages((actuales) => confirmThreadMessage(actuales, id, quitado));
+    setError(tChat("removeUnsentFailed"));
   }
 
   async function copiarMensaje(texto: string) {
@@ -2220,6 +2239,11 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                     {message.envio === "rechazado" && <span className="mr-1 font-bold text-white">{tChat("notSent")} ·</span>}
                     {messageTime(message.created_at, locale)}
                   </time>
+                  {message.envio === "rechazado" && message.quitable && (
+                    <button type="button" data-quitar-no-enviado onClick={() => void quitarNoEnviado(message.id)} className="mt-1 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-white/15 px-3 text-[13px] font-bold text-white hover:bg-white/25">
+                      <Trash2 className="h-4 w-4" aria-hidden />{tChat("removeUnsent")}
+                    </button>
+                  )}
                 </div>
               </div>
             );
