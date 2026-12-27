@@ -1380,7 +1380,7 @@ Neuronas de la muestra: 1 696 antes y 1 401 después. Llamadas: 119 y 100.
 - **Cuentas** (`ganancia-y-reparto.ts`). "Pagué con 40 mil" da el vuelto. "Mi suegra solo puso 6 mil" es un monto fijo y el resto se divide entre los demás. "Una sola se queda la primera noche" ya no vuelve a preguntar. Horas de varios días en el primer mensaje son una cuenta.
 - **No espere** (`no-espere.ts`). Textos fijos, nunca del modelo, para señales urgentes conocidas: un gato que no puede orinar, una mascota que comió algo tóxico, panza hinchada con arcadas, una persona que no puede orinar, cara o garganta hinchada después de comer, una picadura o una medicina. Se escribieron con lo que dicen Cruz Roja de EE. UU., PetMD, MSD, AKC, Universidad de Illinois, Cornell, PDSA y Patient.info. La hinchazón por alergia es indicación general y no se buscó fuente. No los ha revisado un veterinario ni un médico.
 
-**Medido** con el modelo real y guardados aparte: 24 charlas nuevas, 51 mensajes, escritas antes de tocar el código (`charlas/ronda75-reserva-2026-12-27.json`); 10 se parecen a los fallos que se buscaban y 14 no. La nota la pone un lector aparte y a ciegas; no está en este documento.
+**Medido** con el modelo real y guardados aparte: 24 charlas nuevas, 51 mensajes, escritas antes de tocar el código (`charlas/ronda75-reserva-2026-12-27.json`); 10 se parecen a los fallos que se buscaban y 14 no. Nota de un lector aparte y a ciegas, de 51 mensajes: bien 19 antes y 26 después; a medias 15 y 16; mal 17 y 9. Los textos de salud los revisó el coordinador y quedan.
 
 | Espera | Mitad, antes | Mitad, después | 90 %, antes | 90 %, después |
 |---|---|---|---|---|
@@ -1391,7 +1391,22 @@ Neuronas de la muestra: 1 696 antes y 1 401 después. Llamadas: 119 y 100.
 
 Neuronas de la muestra: 1 209 antes y 1 097 después.
 
+## Ronda 76 (2026-12-27): advertencias fijas de seguridad y más precios
+
+- **Aviso seguro** (`aviso-seguro.ts`). Textos fijos, sin modelo, en español e inglés:
+  - Ducha eléctrica o termo: cortar la corriente en la caja antes de tocar y llamar a un electricista.
+  - Olor o fuga de gas: no encender nada, cerrar el cilindro si se puede sin riesgo, salir y llamar al 9-1-1 desde afuera.
+  - Cilindro: de pie, afuera y ventilado.
+  - Frenos que fallan: no manejar el carro; llevarlo en grúa.
+  - Ácido o desatascador: nunca mezclarlo con cloro. Si la respuesta del modelo nombra uno de esos productos y no lo dice, la frase se agrega.
+- No sale si la persona solo busca a un profesional, pregunta un precio o vende el servicio. Si además de contar el peligro pide a alguien, van el aviso y la lista.
+- El olor a gas y la descarga eléctrica ya tenían aviso en `limites.ts`; ese sigue primero.
+- Fuentes: gas, electricidad y mezcla con cloro se escribieron con lo que resumen los buscadores de páginas de Queensland, Columbia Británica, bomberos de San Francisco y salud de Washington y Nueva Jersey; esas páginas no se leyeron enteras. El de los frenos no tiene fuente buscada. No los ha revisado un especialista.
+- **Precios**: 13 nuevos y 4 trabajos que llegaron a típico. El detalle está en `docs/directory/guias-de-precios.md`, ronda 76. Tres pruebas fijaban el conteo anterior: entrenador personal ahora espera 5 fuentes y su típico, examen de la vista espera 4 precios sin típico, y la de "pocos precios" pasó del tanque séptico a la fuga de agua, que sigue con 4.
+- Neuronas: 0. No se midió con el modelo; lo cubren las pruebas de `ronda_76.test.mjs`.
+
 ## Abierto
+- De la ronda 76, visto y sin corregir: "busco electricista para cambiar la ducha eléctrica" pregunta si busca calentadores de agua, y "busco técnico de gas" pregunta por soporte técnico.
 - De la ronda 75, visto y sin corregir:
   - "Mi gato no puede entrar" o "no usa la arena": pregunta si busca veterinarias, o algo sin relación.
   - "Mi perro comió pollo" muestra restaurantes de pollo. "My kid ate chocolate" no se entiende.

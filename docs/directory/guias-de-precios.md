@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-27, ronda 72): 53 servicios y 109 trabajos, 68 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-27, ronda 76): 53 servicios y 109 trabajos, 72 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -19,7 +19,7 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): tanque séptico pequeño, reparación de una fuga de agua, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, construir con precio general en colones, mantenimiento de un mini split, frenillos metálicos y consulta de terapia de lenguaje.
+- A una fuente del precio típico (tienen 4): reparación de una fuga de agua, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, mantenimiento de un mini split, zacate dulce, visita de un electricista, examen de la vista, frenillos metálicos y consulta de terapia de lenguaje.
 - Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
@@ -39,6 +39,27 @@ La regla está en `guide-rules.mjs` y vale para todas las guías:
 Resultado: 50 trabajos con precio típico. Limpieza por hora cuenta 6 de 14 fuentes (11 eran de Puntarenas). Sin típico por esta regla: niñera (todos de Uvita y Osa) y hotel para un perro pequeño (5 de 7 precios salen de una nota de El Financiero).
 
 Para aplicarla se precisó la zona de 143 precios con lo que dice la página de cada negocio, ya leída. Algunas estaban mal: Sanitarios Los Primos es de Guanacaste, y JC Services, Fumigaciones Naturales y Destaqueos Kadosh atienden en muchas provincias. Un nombre de cantón nuevo se agrega a `CANTONS` en `guide-rules.mjs`.
+
+### Ronda 76: fuentes leídas el 27 de diciembre de 2026, de 11:17 a 11:50
+
+13 precios nuevos y 4 trabajos que llegaron a típico. Ningún monto anterior se tocó y la regla es la misma.
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Limpieza de un tanque séptico pequeño | 4 fuentes, sin típico | ₡35.000 / ₡42.500 / ₡45.000, 5 fuentes |
+| Construir, precio general en colones por m² | 4 fuentes, sin típico | ₡453.000 / ₡474.000 / ₡587.000, 6 fuentes |
+| Revisión de un electrodoméstico | 4 fuentes, sin típico | ₡15.000 / ₡15.000 / ₡15.000, 6 fuentes |
+| Sesión con un entrenador personal | 2 fuentes, sin típico | ₡10.000 / ₡12.000 / ₡15.000, 5 fuentes |
+| Zacate dulce por m² | 2 fuentes | 4 fuentes, sin típico |
+| Examen de la vista | 2 fuentes | 4 fuentes, sin típico |
+| Visita de un electricista | 3 fuentes | 4 fuentes, sin típico |
+
+- En construir, los rangos van de lo más barato a lo más caro que publica cada empresa; uno es solo materiales y mano de obra, sin honorarios ni permisos.
+- El tanque de "desde ₡30.000" lo dice la descripción de la página y no indica el tamaño; se tomó como el más pequeño.
+- La cadena de ópticas con varias sedes cuenta una vez. Una óptica que cobra el mínimo del Colegio no se anotó.
+- No se usaron por sus términos o señales: Encuentra24 y PetBacker (prohíben extraer datos), y sitios cuyo `robots.txt` o señal de contenido no lo permite. No se usaron los que bloquean la lectura.
+- No se usaron por el dato: un hotel para perros con página de 2021, un segundo autolavado del mismo dueño, cerrajerías de una misma red de teléfonos, precios que son la tarifa mínima de un colegio, y un plan que incluye solo el IVA y no la renta.
+- `reparacell-cr.com`, usado en una ronda anterior (o203 y o205), ahora señala que no quiere uso con IA. No se volvió a leer; sus dos precios se quitan en cuanto otra fuente sostenga esa guía.
 
 ### Ronda 72: fuentes leídas el 27 de diciembre de 2026, de 9:20 a 9:45
 
@@ -321,7 +342,7 @@ Se muestran aparte, como «Referencia oficial», y nunca dentro del rango típic
 
 ### 4. Clasificados
 
-- Encuentra24: su `robots.txt` permite la sección de servicios. Hay que revisar los términos antes de recolectar.
+- Encuentra24: su `robots.txt` permite la sección de servicios, pero sus términos (leídos el 27 de diciembre de 2026) prohíben extraer datos. No se usa.
 - Muchos anuncios no tienen precio o traen un precio simbólico (por ejemplo, ₡1), así que la confiabilidad es baja. Solo se usarían con filtros fuertes.
 - Facebook Marketplace pide iniciar sesión: no se usa.
 

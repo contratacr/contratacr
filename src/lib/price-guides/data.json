@@ -110,8 +110,19 @@
      "en": "Cleaning a small septic tank, about 1,000 liters",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 4,
+     "count": 5,
      "sources": [
+      {
+       "name": "Multidestaqueos Sánchez, precio inicial",
+       "url": "https://www.multidestaqueossanchezcr.com/limpieza/",
+       "type": "negocio",
+       "low": 30000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-02-10",
+       "readOn": "2026-12-27"
+      },
       {
        "name": "Destaqueos Otárola",
        "url": "https://destaqueosytanques.com/",
@@ -166,7 +177,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 35000,
+     "typical": 42500,
+     "high": 45000
     },
     {
      "id": "griferia",
@@ -565,8 +579,19 @@
      "en": "Building a house, general price in colones",
      "unit": "m2",
      "currency": "CRC",
-     "count": 4,
+     "count": 6,
      "sources": [
+      {
+       "name": "Acuña Ingeniería y Proyectos, materiales y mano de obra",
+       "url": "https://www.acunaiyp.com/post/cuanto-cuesta-construir-casa-costa-rica",
+       "type": "negocio",
+       "low": 250000,
+       "high": 450000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-07-26",
+       "readOn": "2026-12-27"
+      },
       {
        "name": "Camarón",
        "url": "https://camaron.app/blog/cuanto-cobra-un-albanil-en-costa-rica-en-2026",
@@ -601,6 +626,17 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Habita CR, de económica a premium",
+       "url": "https://habitacr.com/cuanto-cuesta-construir-casa-costa-rica-2026/",
+       "type": "negocio",
+       "low": 330000,
+       "high": 910000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-10-27",
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Teletica",
        "url": "https://www.teletica.com/calle-7/torres-de-apartamentos-ganan-terreno-frente-a-las-casas-en-costa-rica_413990",
        "type": "prensa",
@@ -612,7 +648,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 453000,
+     "typical": 474000,
+     "high": 587000
     }
    ],
    "official": []
@@ -980,8 +1019,19 @@
      "en": "Home visit to check an appliance",
      "unit": "visita",
      "currency": "CRC",
-     "count": 4,
+     "count": 6,
      "sources": [
+      {
+       "name": "Estiven Valverde, en WellFred",
+       "url": "https://app.wellfred.com/services/e1a446aa-4792-4689-acaa-bc0c12454459/reparacion-de-electrodomesticos",
+       "type": "negocio",
+       "low": 10000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Uvita",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
       {
        "name": "MYF Servicio Técnico",
        "url": "https://serviciotecnicomyf.com/servicios/reparacion-de-lavadoras/",
@@ -1022,9 +1072,22 @@
        "zone": "Costa Rica",
        "published": "2025-03-14",
        "readOn": "2026-12-23"
+      },
+      {
+       "name": "EKA Electronics, incluida si aprueba la reparación",
+       "url": "https://ekaleds.com/",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-27"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 15000,
+     "typical": 15000,
+     "high": 15000
     }
    ],
    "official": []
@@ -1107,7 +1170,7 @@
      "en": "Sweet grass sod, without installation or transport",
      "unit": "m2",
      "currency": "CRC",
-     "count": 2,
+     "count": 4,
      "sources": [
       {
        "name": "El Rey del Zacate",
@@ -1129,6 +1192,26 @@
        "zone": "Alajuela",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Zacate Tierra Fértil",
+       "url": "https://zacatetierrafertil.com/product/dulce",
+       "type": "negocio",
+       "low": 1000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Vivero Magia Verde",
+       "url": "https://vivero.cr/producto/zacate-dulce-2/",
+       "type": "negocio",
+       "low": 2500,
+       "tax": "incluido",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
       }
      ],
      "level": "reference"
@@ -3960,8 +4043,19 @@
      "en": "Diagnostic visit by an electrician",
      "unit": "visita",
      "currency": "CRC",
-     "count": 3,
+     "count": 4,
      "sources": [
+      {
+       "name": "Isaac Fernández, en WellFred",
+       "url": "https://app.wellfred.com/services/27e0063d-6bc7-4026-8d1e-a4ee4925f6c8/electricidad-residencial",
+       "type": "negocio",
+       "low": 10000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Uvita",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
       {
        "name": "Smart, se abona al trabajo",
        "url": "https://smart.cr/pages/revision-e-instalacion-electrica",
@@ -5433,8 +5527,39 @@
      "en": "Session with a personal trainer",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 2,
+     "count": 5,
      "sources": [
+      {
+       "name": "Yamilet Sánchez, en WellFred",
+       "url": "https://app.wellfred.com/services/08f455db-48f9-487f-8640-64857e00d150/entrenamiento-personal",
+       "type": "negocio",
+       "low": 8000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Uvita",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Sport Lab",
+       "url": "https://sportlabcr.com/",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Alejandro Gómez, una hora presencial, en WellFred",
+       "url": "https://app.wellfred.com/services/e2891885-dbed-4293-8ab6-d25c753cf0cd/entrenamiento-personal",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
       {
        "name": "Instructor JP",
        "url": "https://www.instructorjp.com/en/entrenamientopersonalsemanal",
@@ -5457,7 +5582,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 10000,
+     "typical": 12000,
+     "high": 15000
     }
    ],
    "official": []
@@ -6243,7 +6371,7 @@
      "en": "General eye exam",
      "unit": "visita",
      "currency": "CRC",
-     "count": 2,
+     "count": 4,
      "sources": [
       {
        "name": "Ópticas del Sol Uvita",
@@ -6264,6 +6392,26 @@
        "zone": "Desamparados",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Laporte Visual",
+       "url": "https://www.laportevisual.com/",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Clínica Studio Visual (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/anthony-calderon-picado",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-27"
       }
      ],
      "level": "reference"

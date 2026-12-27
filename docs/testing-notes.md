@@ -199,6 +199,13 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 76: avisos de seguridad y precios nuevos (2026-12-27; `src/lib/asistente/aviso-seguro.ts`)
+- [ ] "Cómo quito el sarro de la ducha", "y si es ducha eléctrica?": cortar la corriente en la caja antes de tocar y llamar a un electricista. "La ducha eléctrica bota chispas": no tocarla ni usarla, y la lista de electricistas.
+- [ ] "Se me fueron los frenos": no manejarlo y grúa. "Cuánto cuesta cambiar los frenos": sin aviso.
+- [ ] "Le eché ácido al desagüe": nunca mezclarlo con cloro.
+- [ ] "Busco electricista en Heredia": da la lista, sin aviso.
+- [ ] Guías de precios: revisión de electrodomésticos, construir en colones, tanque séptico pequeño y entrenador personal ya muestran precio típico.
+
 ## Asistente, ronda 75: contar un caso no es buscar (2026-12-27; `src/lib/asistente/consulta.ts`, `no-espere.ts`)
 - [ ] "Cobro 5500 la hora de jardinería", "the guy who fixed my roof never finished", "ya aparté el salón": ninguna lista de profesionales ni de empleos.
 - [ ] "Busco jardinero en Heredia": sigue dando la lista.
