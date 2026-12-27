@@ -1,6 +1,6 @@
 /** The words of no-se-guardo.ts, also for whoever reads the notice in English (localized-notification.ts). */
-export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto";
-const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto"];
+export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista";
+const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista"];
 export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => TODOS.includes(v);
 
 export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
@@ -29,6 +29,9 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
   if (que === "voto") return en
     ? { title: "Your vote was not saved", message: `We could not save what you marked on a review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su voto no se guardó", message: `No pudimos guardar lo que marcó en una reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };
+  if (que === "lista") return en
+    ? { title: "Your list was not saved", message: `We could not save the last change to your list${de ? ` ${de}` : ""}. Open your lists and try again.` }
+    : { title: "Su lista no se guardó", message: `No pudimos guardar el último cambio de su lista${de ? ` ${de}` : ""}. Abra sus listas e inténtelo de nuevo.` };
   return en
     ? { title: "Your review was not saved", message: `We could not save your review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su reseña no se guardó", message: `No pudimos guardar su reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };

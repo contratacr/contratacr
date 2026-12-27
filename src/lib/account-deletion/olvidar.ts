@@ -42,16 +42,8 @@ export async function olvidarVotos(userId: string): Promise<() => Promise<void>>
     { table: "dir_reviews", column: "author_id", values: [userId] },
     { table: "pro_review_states", column: "client_id", values: [userId] },
   ]);
-  if (process.env.REVIEW_VOTES_D1_SYNC !== "1") return otraVez;
   // What it wrote stays a day in what it did (first.ts): not after this.
-  const dicho = async () => {
-    const d1 = await (await import("@/lib/data-d1/copy")).database(), quien = userId.toLowerCase();
-    await d1?.batch([d1.prepare("delete from first_actions where area='votos' and owner=?1").bind(quien), d1.prepare("delete from review_tells where owner=?1").bind(quien)])
-      .catch((error) => console.warn("[account-deletion] what it wrote in D1", error instanceof Error ? error.message : error));
-    // Apart: it may not be there yet (0045).
-    await d1?.prepare("delete from refused_votes where owner=?1").bind(quien).run().catch(() => {});
-  };
-  await dicho();
+  const quien = userId.toLowerCase(), dicho = await olvidarHechos("votos", [["delete from first_actions where area='votos' and owner=?1", quien], ["delete from review_tells where owner=?1", quien], ["delete from refused_votes where owner=?1", quien]]);
   return async () => { await otraVez(); await dicho(); };
 }
 
@@ -80,7 +72,7 @@ export async function olvidarListas(userId: string): Promise<() => Promise<void>
     { table: "dir_saved_list_items", column: "list_id", values: [userId], of: ["dir_saved_lists", "owner_id"] },
     { table: "dir_saved_lists", column: "owner_id", values: [userId] },
   ]);
-  const hechos = await olvidarHechos("guardados", [["delete from first_actions where area='guardados' and owner=?1", userId.toLowerCase()]]);
+  const hechos = await olvidarHechos("guardados", [["delete from first_actions where area='guardados' and owner=?1", userId.toLowerCase()], ["delete from refused_votes where kind='list' and owner=?1", userId.toLowerCase()]]);
   return async () => { await filas(); await hechos(); };
 }
 

@@ -103,7 +103,8 @@ test("the same answers, menus and rows off, copying and with D1 first", async ()
   for (const mode of ["off", "copy", "first"]) {
     await start(); if (mode !== "off") await on({ write: mode === "first" });
     const out = await everything(), bare = async (t) => sorted((await many(`select to_jsonb(t)-'{created_at,updated_at}'::text[] j from pro_menu_${t} t`)).map((r) => r.j)); if (mode === "first") { age(); await drain(); }
-    const seen = []; for (const p of [1, 2, 3, 4, 5]) { const r = await menu(ANA, p); seen.push([r.status, canonical(r.body)]); }
+    const seen = [], q = globalThis.__d1.queries; if (mode === "copy") { await menu(ANA); await menu(ANA, 1, pro); assert.equal(globalThis.__d1.queries, q, "D1 is not asked while it was never first"); }
+    for (const p of [1, 2, 3, 4, 5]) { const r = await menu(ANA, p); seen.push([r.status, canonical(r.body)]); }
     const open = mode === "off" ? (await rpc("dir_place_menu_public", { p_slug: "soda-uno" })) : (await app.placeFromCopy("dir_place_menu_public", { p_slug: "soda-uno" })).data;
     all[mode] = [out, seen, await bare("settings"), await bare("sections"), await bare("items"), canonical({ ...open, updatedAt: null })]; if (mode !== "off") await same(mode);
     all[`${mode} history`] = sorted((await many("select place_id p,action a,entity_id e from pro_menu_history where action not in('sections_reorder','items_reorder','items_publish')")).map((r) => r));

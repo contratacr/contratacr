@@ -150,9 +150,12 @@ function told(db:D1Database,area:Area,group:readonly Taken[],refused:readonly st
   db.prepare(`insert into refused_changes(actor,part,place_id,at) select x.input->>'$.actor',coalesce(x.input->>'$.part',j.value->>'$.part'),x.owner,max(x.at) from ${each} cross join first_actions x on x.area=?2 and x.owner=j.value->>'$.owner' and x.id=i.value where x.input->>'$.actor' is not null group by 1,2,3 on conflict(actor,part,place_id) do update set at=max(at,excluded.at)`).bind(text,area),
   db.prepare(`update first_actions set refused=1 where area=?2 and (owner,id) in(select j.value->>'$.owner',i.value from ${each})`).bind(text,area)];
 }
+/** What was done over a list that Supabase refused no longer counts as done: asked again, it is not answered that it is. Only what these notes carried: they keep the time of the first one. */
+const undone=(db:D1Database,area:Area,keys:string):D1Statement[]=>area!=='guardados'?[]:[db.prepare(`delete from first_actions where area='guardados' and (owner,id) in(select x.owner,x.id from json_each(?1) j cross join pending_writes w on w.area='guardados' and w.k=j.value cross join first_actions x on x.area='guardados' and x.owner=w.owner
+  where x.at>=w.at-1 and lower(x.input->>'$.listId')=json_extract(w.k,'$[1]') and(json_extract(w.k,'$[2]') is null or x.input->>'$.slug' in(select p.slug from dir_places p where p.id=json_extract(w.k,'$[2]'))))`).bind(keys)];
 /** Whoever wrote these was told that they were saved (lib/reviews/votos-rechazados.ts). Before they leave the queue: stopped halfway, they are sent and noted again. */
 async function owe(db:D1Database,area:Area,refused:readonly Taken[],now:number):Promise<void>{
- const {owed={}}=spec(area),notes=refused.filter(t=>Object.hasOwn(owed,t.table)).map(t=>{const k=JSON.parse(t.k) as string[];return {k:t.k,owner:k[1],kind:t.table==='review_reactions'?k[2]:t.table==='pro_review_votes'?'pro':'place',review:k[owed[t.table]!]};});
+ const {owed={}}=spec(area),notes=refused.filter(t=>Object.hasOwn(owed,t.table)).map(t=>{const k=JSON.parse(t.k) as string[];return {k:t.k,owner:t.owner,kind:area==='guardados'?'list':t.table==='review_reactions'?k[2]:t.table==='pro_review_votes'?'pro':'place',review:k[owed[t.table]!]};});
  if(!notes.length)return;
  try{await db.prepare("insert into refused_votes(owner,kind,review_id,k,at,next) select j.value->>'$.owner',j.value->>'$.kind',j.value->>'$.review',j.value->>'$.k',?2,?2 from json_each(?1) j where true on conflict(owner,kind,review_id) do update set k=excluded.k").bind(JSON.stringify(notes),now).run();}
  catch(e){if(!/no such table/i.test(String(e)))throw e;}// without 0045, as before
@@ -168,7 +171,7 @@ function received(db:D1Database,area:Area,group:readonly Taken[],refused:readonl
   return [...(at?[db.prepare(`delete from pending_writes where area=?1 and json_extract(k,'$[0]')='${child}' and json_extract(k,'$[${at}]') in(select value from json_each(?2))`).bind(area,JSON.stringify(gone))]:[]),
    db.prepare(`delete from ${child} where ${column} in(select value from json_each(?1))`).bind(JSON.stringify(gone))];
  });
- return [...told(db,area,group,refused,a),db.prepare('delete from pending_writes where area=?1 and k in(select value from json_each(?2)) and n in(select value from json_each(?3))').bind(area,keys,JSON.stringify(group.map(t=>t.n))),
+ return [...told(db,area,group,refused,a),...(refused.length?undone(db,area,JSON.stringify(refused)):[]),db.prepare('delete from pending_writes where area=?1 and k in(select value from json_each(?2)) and n in(select value from json_each(?3))').bind(area,keys,JSON.stringify(group.map(t=>t.n))),
   // The account or what was saved no longer exists: it does not stay here either.
   ...(refused.length?Object.entries(tables).map(([t,unique])=>db.prepare(`delete from ${t} where _k in(select x._k from json_each(?1) j cross join ${t} x on ${unique.map((c,i)=>`x.${c}=json_extract(j.value,'$[${i+1}]')`).join(' and ')} where json_extract(j.value,'$[0]')='${t}') and ${notPending(t,unique,c=>`${t}.${c}`)}`).bind(JSON.stringify(refused))):[]),...orphans,
   ...a.tables.flatMap(t=>[...removeStatements(db,t.t,t.gone,t.at,true),...storeStatements(db,t.t,t.rows,t.at,0,true)]),

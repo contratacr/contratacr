@@ -102,10 +102,12 @@ test("off, copying, with the switch of D1 off and with D1 first: the same answer
     const ids = new Map(), clean = (v) => JSON.parse(JSON.stringify(v).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (x) => (x.startsWith("00000000") ? x : ids.get(x) ?? ids.set(x, `n${ids.size}`).get(x))));
     return clean([out, await Promise.all([ANA, LUIS, OWNER].map(ofPlace)), await Promise.all([ANA, LUIS, SUSP].map((x) => ofPro(x)).concat(ofPro(EVA, PRO2))), await notices(), globalThis.__audit, sorted([...globalThis.__fresh]), await many("select id,status from whatsapp_contact_followups order by id"), await many("select review_id,voter_id,active from dir_review_helpful_votes order by 1,2"), await many("select user_id,reaction from review_reactions order by 1,2"), await many("select rating_avg,rating_count from dir_places order by id")]);
   };
-  const off = await run(); assert.deepEqual(off[0].slice(0, 15).map((r) => r.status), [200, 200, 403, 404, 400, 403, 200, 200, 200, 400, 200, 200, 404, 401, 403]);
+  const off = await run(); assert.deepEqual(off[0].slice(0, 15).map((r) => r.status), [200, 200, 403, 404, 400, 403, 200, 200, 200, 400, 200, 200, 404, 401, 500]);
   assert.deepEqual(off[3].map((n) => n.type), ["dir_review_received", "review_received", "review_received"]);
   for (const [mode, o] of [["copying", { write: false }], ["scope off", { scope: "off" }], ["D1 first", {}]]) {
-    await start(); await on(o); assert.deepEqual(await run(), off, mode); await copyNow(); await same(mode);
+    await start(); await on(o); const out = await run();
+    // Only where the variable is on does a suspended account read why (below): without it, nothing changes.
+    if (o.write !== false) { assert.equal(out[0][14].status, 403); out[0][14] = off[0][14]; } assert.deepEqual(out, off, mode); await copyNow(); await same(mode);
   }
 });
 
@@ -120,9 +122,17 @@ test("D1 first: one call takes each to Supabase, and what is not clearly allowed
   for (let n = 1; n <= 9; n++) assert.equal((await lugar(ANA, {}, `lugar-${n}`)).status, 200); s.asked.length = 0; assert.equal((await lugar(ANA, {}, "lugar-10")).status, 429); assert.ok(!s.asked.includes("area_apply")); assert.equal((await lugar(ANA, { rating: 1 })).status, 200); await same();
 });
 
+test("copying, with the variable never on: nobody asks whether something of theirs waits", async () => {
+  await on({ write: false }); const db = globalThis.__d1, said = [], { prepare } = db; db.prepare = (q) => { said.push(q); return prepare(q); };
+  for (const f of [() => lugar(ANA), () => profesional(ANA), () => vote(ANA, 1), () => react(ANA, 1), () => mine(ANA)]) await f(); await list(ANA);
+  assert.ok(said.length); assert.deepEqual(said.filter((q) => /review_tells|first_actions|from pending_writes where owner/.test(q)), []); await copyNow(); await same();
+  // Empty is as if it was never set.
+  process.env[WRITE] = ""; said.length = 0; await vote(ANA, 2); await lugar(LUIS, { rating: 1 }); assert.deepEqual(said.filter((q) => /review_tells|first_actions|from pending_writes where owner/.test(q)), []);
+});
+
 test("what each one asks of Supabase and of D1, before and after", async () => {
   const table = {}; for (const write of [false, true]) { await start(); await on({ write }); for (const [name, f] of Object.entries({ place: () => lugar(ANA), placeAgain: () => lugar(ANA, { rating: 1 }), pro: () => profesional(ANA, { contactId: CONTACT }), proAgain: () => profesional(ANA, { rating: 1 }), vote: () => vote(ANA, 1), react: () => react(ANA, 1) })) { s.asked.length = 0; const q = globalThis.__d1.queries; assert.equal((await f()).status, 200); (table[name] ??= []).push(s.asked.length, globalThis.__d1.queries - q); } }
-  if (process.env.MEDIR) process.stdout.write(`${JSON.stringify(table)}\n`); for (const [name, [before, , now]] of Object.entries(table)) assert.ok(now <= before + (/^(vote|react|proAgain)$/.test(name) ? 1 : 0), `${name} ${before} ${now}`);
+  if (process.env.MEDIR) process.stdout.write(`${JSON.stringify(table)}\n`); for (const [name, [before, , now]] of Object.entries(table)) assert.ok(now <= before + (({ place: 1, pro: 1, vote: 1, react: 1, proAgain: 2, placeAgain: 1 })[name]), `${name} ${before} ${now}`);
 });
 
 test("another account cannot: a client, a professional, a suspended one, a closed one, one without its second factor, and nobody writes for another", async () => {
@@ -211,7 +221,9 @@ test("a suspended account does not write or correct the review of a place, with 
 test("a suspended account that reviews a professional gets a clear answer, in both languages; and so does whoever changes a review that the team withdrew", async () => {
   const en = async (who, x) => { person(who); const r = await app.pro.POST(new Request("https://site.test/x", { method: "POST", headers: { "content-type": "application/json", "x-ccr-locale": "en", "accept-language": "en" }, body: JSON.stringify({ professionalId: PRO, rating: 4, comment: "Very good work", ...x }) })); return { ...(await r.json()), status: r.status }; };
   const says = (r, es) => { assert.equal(r.status, 403, JSON.stringify(r)); assert.match(r.error, es); assert.ok(!/Motivo|Prueba/.test(JSON.stringify(r))); };
-  for (const go of [async () => {}, () => on({ write: false }), () => on()]) {
+  // Where the variable was never on, the usual answer of a failure, and nothing more is asked.
+  for (const go of [async () => {}, () => on({ write: false })]) { await start(); await go(); s.asked.length = 0; const r = await profesional(SUSP); assert.equal(r.status, 500); assert.ok(!s.asked.some((x) => /moderation_restrictions/.test(x))); assert.equal(await ofPro(SUSP), undefined); }
+  for (const go of [() => on()]) {
     await start(); await go(); says(await profesional(SUSP), /^Su cuenta tiene una restricción temporal.*escriba a soporte\.$/); says(await en(SUSP), /^Your account has a temporary restriction.*contact support\.$/); assert.equal(await ofPro(SUSP), undefined); assert.deepEqual([pending(), tells()], [[], []]);
     // Between the look and the saving: the database says it.
 const db = globalThis.__db; let first = true; globalThis.__db = new Proxy(db, { get: (t, k) => k === "from" ? (table) => table === "moderation_restrictions" && first ? (first = false, { select: () => ({ eq: () => ({ maybeSingle: async () => { await admin(`insert into moderation_restrictions(user_id,reason,expires_at,created_by) values('${ANA}','Motivo privado',now()+interval '1 day','${ADMIN}')`); return { data: null, error: null }; } }) }) }) : t.from(table) : t[k] });

@@ -8,14 +8,13 @@ import type {LedChange} from './first';
 // it without the "server-only" marker: the e-mail modules are also loaded by plain Node tests.
 // Every route that uses an area carries a copy of this file, so the rest (copy.ts) is loaded only when an area is on.
 const on=(area:Area)=>process.env[AREAS[area].sync]==='1';
-export {on as areaSync};
 
 /** Whether the pages may ask the copy of this area at all. */
 export const areaRead=(area:Area)=>on(area)&&process.env[AREAS[area].read]==='1'&&(AREAS[area].needs??[]).every(on);
 /** Whether D1 should save first in this area. It does once the cron has seen that the copy is complete (first.ts). */
 export const areaWrite=(area:Area)=>areaRead(area)&&!!AREAS[area].write&&[AREAS[area].write!,...AREAS[area].also??[]].every(k=>process.env[k]==='1');
-/** Whether D1 saves first in this area, or did before going back (its variable stays in 0): there may be something of it in D1. */
-export const areaWasFirst=(area:Area)=>on(area)&&!!AREAS[area].write&&process.env[AREAS[area].write!]!==undefined;
+/** Whether D1 saves first in this area, or did before going back (its variable stays in 0; empty is as if it was never set): there may be something of it in D1. */
+export const areaWasFirst=(area:Area)=>on(area)&&!!process.env[AREAS[area].write??''];
 /** The rows of several queries of an area, all of one moment, or null: ask the database. The caller has authorised them.
  * `shared`: for an answer that is kept for everybody; the mark of whoever asks (writeArea) is not looked at. */
 export const queryArea=async(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[],shared=false)=>areaRead(area)?import('./copy').then(m=>m.rowsOfArea(area,what,queries,shared)).catch(()=>null):null;

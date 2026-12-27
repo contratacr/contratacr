@@ -16,7 +16,7 @@ import { avisar } from "@/lib/notifications/avisar";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
 import { contactosParaResena } from "@/lib/contact/seguimientos-escritura";
-import { areaSync, areaWrite, settleArea, writeArea } from "@/lib/data-d1";
+import { areaWasFirst, areaWrite, settleArea, writeArea } from "@/lib/data-d1";
 import { noPuedeVotar } from "@/lib/directory/review-votes-write";
 import { contarResena, refrescarFicha } from "@/lib/reviews/contar-resena";
 import type { EnEspera } from "@/lib/reviews/resena-primero";
@@ -180,8 +180,9 @@ export async function POST(req: NextRequest) {
   const refused = await noPuedeVotar(supabase, user, req);
   if (refused) return refused;
 
+  // The database refuses it by itself (261): it is asked before only where D1 saves first.
   const [negada, { data: profile }] = await Promise.all([
-    restriccion(createAdminClient(), user.id),
+    areaWrite("votos") ? restriccion(createAdminClient(), user.id) : null,
     supabase
       .from("profiles")
       .select("full_name, email")
@@ -261,7 +262,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, edited: !primero.nueva });
   }
   // What this person had left in D1 is in the database before its review is looked for.
-  if (!(await settleArea("votos", [user.id])) || (areaSync("votos") && !(await (await import("@/lib/reviews/resena-primero")).terminarNota(createAdminClient(), "pro", user.id, String(professionalId))))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
+  if (areaWasFirst("votos") && (!(await settleArea("votos", [user.id])) || !(await (await import("@/lib/reviews/resena-primero")).terminarNota(createAdminClient(), "pro", user.id, String(professionalId))))) return respuestaDeFallo(req, "reviews", { message: "write pending" }, { status: 503 });
 
   // UNA RESEÑA POR PERSONA Y PROFESIONAL. Antes la búsqueda de «ya reseñó» se
   // hacía por CONTEXTO —una por cita, otra por proyecto, otra suelta desde la
@@ -280,9 +281,9 @@ export async function POST(req: NextRequest) {
 
   // Reviews are written by the server only (migration 781), always with the signed-in person as author.
   const writer = createAdminClient();
-  // The database looks at it again (261): restricted since it was asked above, or a review that the team withdrew.
+  // Where D1 was first, the database looks at it again (261): restricted since it was asked above, or a review that the team withdrew.
   const fallo = async (error: { code?: string; message: string }) => {
-    if (error.code !== "42501") return respuestaDeFallo(req, "reviews", error);
+    if (error.code !== "42501" || !areaWasFirst("votos")) return respuestaDeFallo(req, "reviews", error);
     const motivo = await restriccion(writer, user.id) ?? RETIRADA;
     return NextResponse.json({ error: mensajeDeError(req, motivo) }, { status: motivo.status });
   };

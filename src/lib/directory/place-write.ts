@@ -1,6 +1,6 @@
 import 'server-only';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {areaWasFirst,areaWrite,settleArea,writeLed} from '@/lib/data-d1';
+import {areaWasFirst,areaWrite,settleArea,writeArea,writeLed} from '@/lib/data-d1';
 import type {Act} from '@/lib/data-d1/first';
 import type {AboutWrite,EventWrite,OfferWrite} from './d1/place-first';
 
@@ -10,12 +10,14 @@ import type {AboutWrite,EventWrite,OfferWrite} from './d1/place-first';
 type Result<T=unknown>={data?:T|null;error:{code?:string;hint?:string;message:string}|null};
 const first=()=>import('./d1/place-first');
 async function change(placeId:string,act:(m:Awaited<ReturnType<typeof first>>)=>Act|null,write:()=>PromiseLike<Result>):Promise<Result>{
- const r:Result&{value?:unknown}=await writeLed<Result>('ficha',placeId,areaWasFirst('ficha')?act(await first()):null,write);
+ // Where D1 was never first nothing waits, and nothing is asked.
+ if(!areaWasFirst('ficha'))return writeArea('ficha',write);
+ const r:Result&{value?:unknown}=await writeLed<Result>('ficha',placeId,act(await first()),write);
  return r.error||r.data!==undefined?r:{data:r.value,error:null};
 }
 async function own(placeId:string,copied:((m:Awaited<ReturnType<typeof first>>)=>Promise<unknown>)|null,read:()=>PromiseLike<Result>):Promise<Result>{
  const data=copied&&areaWrite('ficha')?await first().then(copied).catch(()=>null):null;
- return data?{data,error:null}:await settleArea('ficha',[placeId])?read():{data:null,error:{message:'write pending'}};
+ return data?{data,error:null}:!areaWasFirst('ficha')||await settleArea('ficha',[placeId])?read():{data:null,error:{message:'write pending'}};
 }
 
 export const writeOffer=(db:SupabaseClient,actor:string,input:OfferWrite)=>change(input.placeId,m=>m.offerAct(actor,input),()=>db.rpc('dir_owner_offer_write',{p_actor:actor,p_member:null,p_input:input}));

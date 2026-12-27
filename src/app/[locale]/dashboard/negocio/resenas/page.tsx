@@ -1,6 +1,6 @@
 import type {Metadata} from 'next';
 import {businessPage} from '@/lib/directory/business-page';
-import {readArea} from '@/lib/data-d1';
+import {areaWasFirst,readArea} from '@/lib/data-d1';
 import {readReviews} from '@/lib/directory/d1/reviews';
 import {BusinessNav} from '@/components/directory/business-nav';
 import {UnsavedChanges} from '@/components/directory/unsaved-changes';
@@ -31,7 +31,7 @@ export default async function BusinessReviewsRoute({params,searchParams}:{params
   failed=!!list.error||!!tg.error;rows=(list.data??[]) as Row[];
   targets=new Map(((tg.data??[]) as ReplyTarget[]).map(x=>[x.reviewId,x]));
   // An answer that was given a moment ago may be only there.
-  rows=rows.map(r=>r.owner_reply||!targets.get(r.id)?.reply?r:{...r,owner_reply:targets.get(r.id)!.reply}).filter(r=>!onlyOpen||!r.owner_reply);
+  if(areaWasFirst('respuestas'))rows=rows.map(r=>r.owner_reply||!targets.get(r.id)?.reply?r:{...r,owner_reply:targets.get(r.id)!.reply}).filter(r=>!onlyOpen||!r.owner_reply);
  }
  const fmt=(iso:string)=>new Date(iso).toLocaleDateString(en?'en-US':'es-CR',{day:'numeric',month:'long',year:'numeric',timeZone:'America/Costa_Rica'});
  return <main id="contenido" data-business-reviews-page={place?.slug} className="mx-auto max-w-4xl space-y-5 px-4 py-6 text-[#162543] sm:py-10">

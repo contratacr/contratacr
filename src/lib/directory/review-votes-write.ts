@@ -1,7 +1,7 @@
 import 'server-only';
 import type {Person} from '@/lib/supabase/get-user';
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {areaWrite,queryArea,settleArea,writeLed} from '@/lib/data-d1';
+import {areaWasFirst,areaWrite,queryArea,settleArea,writeArea,writeLed} from '@/lib/data-d1';
 import type {LedChange} from '@/lib/data-d1/first';
 import type {ReviewReaction,ReviewReactionResult} from '@/lib/directory/review-reactions';
 import type {ReviewVoteResult} from '@/lib/directory/review-votes';
@@ -54,15 +54,20 @@ export async function votar(db:SupabaseClient,actor:string,{reviewId,helpful}:{r
 
 /** The same on the review of a place, which has to be public. */
 export async function votarEnLugar(db:SupabaseClient,actor:string,{slug,reviewId,helpful}:{slug:string;reviewId:string;helpful:boolean}):Promise<Result<ReviewVoteResult>>{
+ const write=()=>db.rpc('dir_review_helpful_vote',{p_actor:actor,p_slug:slug,p_review_id:reviewId,p_helpful:helpful});
+ // Where D1 was never first nothing waits, and nothing is asked.
+ if(!areaWasFirst('votos'))return writeArea('resenas',write);
  const n=await others(db,actor,reviewId,helpful,'votes',`${PLACE} and exists(select 1 from dir_places p where p.id=r.place_id and p.slug=?3 and ${PUBLIC})`,'dir_review_helpful_votes m where m.review_id=r.id and m.active=1 and m.voter_id<>?2',slug);
  // A vote that was taken back is still a row.
  const change:LedChange|null=n===null?null:helpful?{table:'dir_review_helpful_votes',put:[{review_id:reviewId,active:true}],set:['active']}:{table:'dir_review_helpful_votes',del:[reviewId]};
- return votado(await writeLed<Result<ReviewVoteResult>>('votos',actor,change,()=>db.rpc('dir_review_helpful_vote',{p_actor:actor,p_slug:slug,p_review_id:reviewId,p_helpful:helpful}),['resenas']),reviewId,n,helpful);
+ return votado(await writeLed<Result<ReviewVoteResult>>('votos',actor,change,write,['resenas']),reviewId,n,helpful);
 }
 
 export async function reaccionar(db:SupabaseClient,actor:string,{kind,reviewId,reaction,on}:{kind:'pro'|'place';reviewId:string;reaction:ReviewReaction;on:boolean}):Promise<Result<ReviewReactionResult>>{
+ const write=()=>db.rpc('review_react',{p_actor:actor,p_kind:kind,p_review_id:reviewId,p_reaction:reaction,p_on:on});
+ if(kind==='place'&&!areaWasFirst('votos'))return writeArea('resenas',write);
  const n=await others(db,actor,reviewId,on,'reactions',kind==='pro'?PRO:PLACE,`review_reactions m where m.review_kind='${kind}' and m.review_id=r.id and m.reaction=?3 and m.user_id<>?2`,reaction);
  const change:LedChange|null=n===null?null:on?{table:'review_reactions',put:[{review_kind:kind,review_id:reviewId,reaction}]}:{table:'review_reactions',del:[kind,reviewId,reaction]};
- const r:Result<ReviewReactionResult>=await writeLed<Result<ReviewReactionResult>>('votos',actor,change,()=>db.rpc('review_react',{p_actor:actor,p_kind:kind,p_review_id:reviewId,p_reaction:reaction,p_on:on}),kind==='pro'?['resenas','votos']:['resenas']);
+ const r:Result<ReviewReactionResult>=await writeLed<Result<ReviewReactionResult>>('votos',actor,change,write,kind==='pro'?['resenas','votos']:['resenas']);
  return r.error||r.data!==undefined?r:{data:{reviewId:reviewId.toLowerCase(),reaction,count:n!+Number(on),mine:on},error:null};
 }
