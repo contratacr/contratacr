@@ -1535,6 +1535,15 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - Cambiaron pruebas de 17 rondas que citaban precios retirados. Donde la guía ya no existe, ahora exigen que no se diga un monto.
 - Neuronas: 0. Lo cubre `ronda_87.test.mjs`.
 
+## Ronda 88 (2026-12-27): lo que la persona dice de sí misma y precios sin guía
+
+- **Con un currículum, carta o cotización en curso, una frase en primera persona sobre horario, transporte, licencia, idiomas o disponibilidad es un dato del documento** (`condicion-propia.ts`), en los dos idiomas. Antes "puedo turnos de noche también" recibía una respuesta sobre contratar y "solo puedo de lunes a viernes" una lista de sodas. En el currículum va al resumen, a estudios o a habilidades; en la cotización, a las condiciones. De "no tengo carro pero me muevo en bus" se pone lo que sí tiene.
+- No cuentan las preguntas, las búsquedas, un empleo ("trabajo de noche en una bodega" es experiencia) ni un asunto del día ("tengo una cita el lunes").
+- "¿Puedo poner que trabajo de noche?" abría el formulario de vacantes. Ahora contesta que sí, si es cierto.
+- "No puedo abrir la herramienta" ofrecía ferreterías. Ahora dice qué probar y lleva a soporte.
+- Un trabajo contado antes ("en una soda") ya no se usa como búsqueda pendiente (`hilo.ts`).
+- **Precio sin guía** (`sin-precio.ts`): una frase corta que lo dice, sin monto, y a un toque pedir la cotización o ver quién lo hace. Dentro de la misma conversación cambia de palabras. Las veterinarias no reciben solicitudes: se dice que llame. "Y un herrero", después de preguntar un precio, también se contesta como precio.
+
 ## Abierto
 - De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos.
 - De la ronda 84: lo que quedó abierto se atendió en la 85.

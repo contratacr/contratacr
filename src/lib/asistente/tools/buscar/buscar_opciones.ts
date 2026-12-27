@@ -1,3 +1,4 @@
+import {sinPrecioDe} from '@/lib/asistente/sin-precio';
 import {getProfessionalDisplayName} from '@/lib/display-name';
 import {z} from 'zod';
 import {isLowered} from '@/lib/contact/no-response';
@@ -138,7 +139,7 @@ export default defineTool({
   if(r.kind==='answer'&&resto){r.text=r.text.replace(/:$/,t(' y en los cantones más cercanos:',' and in the nearest cantons:'));}
   if(r.kind==='answer'&&encontrados.length&&vistosAntes.size&&repetidos)r.text=usado===lugar?t(`Estas son otras opciones de ${que} ${dondeTxt(lugar)}:`,`Here are other options for ${que} ${dondeTxt(lugar,true)}:`)
    :t(`${dondeTxt(lugar).replace(/^e/,'E')} ya le mostré lo que hay. Estas otras están en la misma provincia, ${dondeTxt(usado)}:`,`I already showed you what there is ${dondeTxt(lugar,true)}. These others are in the same province, ${usado?.etiqueta??''}:`);
-  if(r.kind==='answer'&&objetivo&&input.sin_precio)r.text=t(`Todavía no tengo un precio publicado de ${que}: cada quien cobra según el trabajo.${encontrados.length?' Puede preguntarle a quien lo hace.':''} ${r.text}`,`I do not have a published price for ${que} yet: each one charges depending on the job.${encontrados.length?' You can ask those who do it.':''} ${r.text}`);
+  if(r.kind==='answer'&&objetivo&&input.sin_precio)r.text=`${sinPrecioDe(que,en?'en':'es',puedePedir||!encontrados.length)} ${r.text}`;
   if(r.kind==='answer'&&si(input.detalle)&&encontrados.length)r.text=t(`No puedo filtrar por eso; en la página de cada lugar puede ver qué ofrece. ${r.text}`,`I cannot filter by that; the page of each place shows what it offers. ${r.text}`);
   if(r.kind==='answer'&&pideAbierto&&!abierto&&encontrados.length)r.text=t(`No encontré opciones con horario abierto confirmado en este momento. ${r.text}`,`I found none confirmed open right now. ${r.text}`);
   // Nobody found: the request is made right here, with what was said.
@@ -148,10 +149,12 @@ export default defineTool({
   // What helps after this answer, and only when it changes it: the zone, who is open, prices. Each sends a whole message.
   if(r.kind==='answer'&&objetivo&&encontrados.length){
    const en_=lugar?` ${dondeTxt(lugar,en)}`:'';
+   const pedir=puedePedir?[PUBLICAR(en,objetivo.servicio!)]:[];
    r.followUps=[
+    /* The price was asked: the quote goes first. */...(input.sin_precio?pedir:[]),
     ...(lugar?[]:[{label:t('Buscar cerca de mí','Search near me'),text:t(`${nombre} cerca de mí`,`${nombre} near me`),clave:`zona:${tema}`}]),
     ...(!pideAbierto&&encontrados.some(x=>x.abierto!==undefined)?[{label:t('Abiertos ahora','Open now'),text:t(`${nombre} con horario abierto${en_}`,`${nombre} open now${en_}`),clave:claveAbiertos}]:[]),
-    ...(puedePedir?[PUBLICAR(en,objetivo.servicio!)]:[]),
+    ...(input.sin_precio?[]:pedir),
    ].slice(0,3);
   }
   if(r.kind==='answer'&&limite)r.text+=`\n${limite}`;

@@ -66,6 +66,7 @@ import {QUE_TRABAJO,manoDeObra,sinSeparar} from '@/lib/asistente/mano-de-obra';
 import {datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
 import {areaDe,avisoDeCaro,cuentaDe,deLaCotizacionAjena,delDocumento,documentoAbierto,esDelDocumento,hayConstancia,leParecioCaro,quiereCobrar} from '@/lib/asistente/documento-y-montos';
 import {preguntaConcreta,respuestaConcreta} from '@/lib/asistente/pregunta-concreta';
+import {otraFrase} from '@/lib/asistente/sin-precio';
 import {asuntoDe,esDudaDelDocumento,dudaDelUso} from '@/lib/asistente/dudas-del-uso';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {tieneSuCaso,delCaso} from '@/lib/asistente/del-caso';
@@ -388,6 +389,7 @@ async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Respons
  const copiaApi=await getTranslations({locale:dicho.locale,namespace:'asistenteApi'});
  /* «Confirm it with the institution in charge»: which one, when it is known. */if(/^(?:Eso depende de su caso|That depends on your case)/.test(x.text)&&!('items' in x&&x.items?.length)){const g=loQueNoSe(texto);if(!['genNoSe','genCadaCuanto'].includes(g.clave))return Response.json({replies:[{kind:'answer',text:copiaApi(g.clave),followUps:masOpciones(copiaApi)}],group:'general'},{headers});}
  const l=dicho.locale,dichos=turnos.filter(t=>t.role==='assistant').map(t=>t.content),asunto=asuntoDe('',dicho.antes,dichos),ultimo=dichos.at(-1)??'',lista='items' in x&&!!x.items?.length||'busqueda' in x&&!!x.busqueda;
+ /* No published price, asked a second time: said another way. */x.text=otraFrase(x.text,dichos,l);
  const abierto=!!asunto||esVerificada(ultimo)||!/:$/.test(ultimo.trim().split('\n')[0]!)&&/ContrataCR|soporte|support|Cotizaciones|Quotes|rese[nñ]a|\breview\b|\b(?:su|mi|la) cuenta\b|\b(?:your|my|the) account\b/i.test(ultimo);
  const nombra=certezaDe(texto,l)==='segura'||!!lugarEnFrase(texto)||/* Which of their own businesses. */'items' in x&&!!x.items?.some(i=>/\/dashboard\//.test(i.href??'')),flojo=esFlojo({text:x.text,lista},{texto,dichos,abierto,nombra,fichas:textosDeFicha(l)}),deRegla=(id=>reglaDeMas(id,{text:x.text,lista})?null:id)(porRegla(texto,asunto,ultimo,turnos.map(t=>t.content))),/* Their own screen of photos is better than how it is done. */regla=deRegla==='msj_sin_respuesta'&&!flojo&&/de la lista|(?:on|in|from) the list/i.test(x.text)?null:deRegla==='per_casos'&&!flojo&&'href' in x&&/\/dashboard\//.test(x.href??'')?null:deRegla,deEso=!regla&&!abierto&&!BOTON_ESCRITO.test(fold(texto))&&(lista||/^(?:¿Busca |Are you looking for )/.test(x.text))&&preguntaDelTrabajo(texto),trabajo=!regla&&!abierto&&(deEso||esDelTrabajo({text:x.text,lista},{texto,dichos,nombra}));if(!flojo&&!regla&&!trabajo)return igual();
  const ficha=textosDeFicha(l).some(f=>x.text!.startsWith(f));

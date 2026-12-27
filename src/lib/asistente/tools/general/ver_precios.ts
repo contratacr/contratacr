@@ -1,3 +1,4 @@
+import {sinPrecioDe} from '@/lib/asistente/sin-precio';
 import {z} from 'zod';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -138,7 +139,7 @@ const herramienta=defineTool({
   if(!servicio)return respuestaFija('precios',ctx.locale);
   const guia=(resumen as unknown as Record<string,Guia>)[canonicalServiceId(deLaGuia)],nombre=getCategoryLabel(servicio,ctx.locale).toLowerCase(),donde=i.lugar?l(` en ${i.lugar}`,` in ${i.lugar}`):'';
   const followUps=[{label:l('Ver quién lo hace','See who does it'),text:l(`Busco ${nombre}${donde}`,`Find ${nombre}${donde}`),clave:`quien:${servicio}`},{label:l('Publicar una solicitud','Post a request'),text:l('Publicar una solicitud','Post a request'),clave:`publicar:${servicio}`}];
-  if(!ruta)return {kind:'answer',text:l(`Todavía no tengo un precio publicado de ${nombre}, y no quiero darle un monto que no es. Si publica una solicitud con lo que me contó, le llegan propuestas con precio para comparar. Es gratis.`,`I do not have a published price for ${nombre} yet, and I do not want to give you a wrong amount. If you post a request with what you told me, you get proposals with prices to compare. It is free.`),followUps};
+  if(!ruta)return {kind:'answer',text:sinPrecioDe(nombre,ctx.locale,true),followUps};
   const otros=guia?.others??[],todos=[...(guia?.ranges??[]),...otros],porMedida=ctx.pregunta?medidaPedida(ctx.pregunta)?.u:undefined,dicho=COMO_DICEN.reduce((x,[r,es])=>r.test(normalizeText(i.trabajo))?`${x} ${es}`:x,i.trabajo),falta=deLaGuia==='construccion'&&OTRA_OBRA.test(i.trabajo)?OTRA_OBRA.exec(i.trabajo)![0].toLowerCase():i.trabajo&&dicho===i.trabajo?sinPrecio(i.trabajo,todos,deLaGuia,ctx.locale):'';
   if(falta&&todos.length)return {kind:'answer',text:`${l(`No tengo un precio publicado de "${falta}". En esa guía están los precios de:`,`I do not have a published price for "${falta}". That guide has the prices of:`)}\n${todos.slice(0,4).map(o=>conSuPrecio(o,en,!POR_MEDIDA.test(normalizeText(falta)))).join('\n')}\n${l('Si publica una solicitud con lo que necesita, le llegan propuestas con precio para comparar.','If you post a request with what you need, you get proposals with prices to compare.')}`,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
   const etiquetas=`${getCategoryLabel(deLaGuia,'es')} ${getCategoryLabel(deLaGuia,'en')}`,contado=normalizeText(`${ctx.contado??''} ${i.trabajo}`),buscado=otra?otra[1]:dicho,enLaPregunta=buscado?trabajosNombrados(buscado,todos,etiquetas):[];

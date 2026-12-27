@@ -99,7 +99,8 @@ const PALABRAS_DE_PRECIO=['cuanto','como','esta','estan','cuesta','cuestan','cob
 const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:me )?(?:traba|cae|cierra|pega))|\b(?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve)|se (?:me |nos )?(?:traba|cae|cierra|pega|cayo|trabo|pego|cerro)) (?:la|esta) (?:pagina|app|aplicacion|plataforma)(?! (?:web|de)\b)/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
 /** Asking the price of a service, not looking for who does it. */
-const PRECIO_DE=/\b(cuanto (?:me |nos |le )?(?:pued[ae]n?|podrian?) (?:llegar a )?(?:cobrar|costar|salir)|cuanto (me |nos |le )?(cobran?|clavan?|piden?|cuesta|cuestan|sale|saldria|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what (do|does|would) .{2,40} charge|what does .{2,40} cost|(cost|price|prices) (of|for|to)|fees|hourly rate|going rate|honorarios|tarifas?|(?:me|nos) (?:cobro|cobraron|cobran|quieren cobrar|quiso cobrar) (?:como )?\d)/;
+const PRECIO_DE=/\b(cuanto (?:me |nos |le )?(?:pued[ae]n?|podrian?) (?:llegar a )?(?:cobrar|costar|salir)|cuanto (me |nos |le )?(cobran?|clavan?|piden?|cuesta|cuestan|sale|saldria|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what (do|does|would) .{2,40} charge|what does .{2,40} cost|(cost|price|prices) (of|for|to)|(?:repair|install(?:ation)?|replacement|cleaning|service|visit|job) (?:costs?|prices?)|fees|hourly rate|going rate|honorarios|tarifas?|(?:me|nos) (?:cobro|cobraron|cobran|quieren cobrar|quiso cobrar) (?:como )?\d)/;
+const Y_OTRO=/^(?:y|and|what about|how about) (?:(?:de |por |for )?(?:un|una|el|la|an?|the) )?[a-z]/;
 /** «With a pool», «que tenga parqueo»: something the place should have. The list cannot be filtered by it. */
 const QUE_TENGA=/^(?:(?:y|and|pero|but) )?(?:(?:que )?(?:tenga|tengan|con)|with|that has|has|have) (?:(?:un|una|a|an) )?(?:parqueo|estacionamiento|piscina|wifi|internet|aire( acondicionado)?|terraza|juegos|area de ninos|vista|desayuno|parking|(?:swimming )?pool|air conditioning|ac|breakfast|a view|view|outdoor seating|playground)\b/;
 /** «How much will the electrician charge me»: an exact amount nobody can give; not «cuánto cuesta un plomero», where seeing who does it also helps. */
@@ -177,7 +178,8 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
  if(!plan.objetivo&&!plan.lugar&&ERROR.test(t))return {idioma,via:'flujo',flujo:'caso_soporte',datos:{tema:'subject0',mensaje:text.trim()}};
  // «¿Cuánto cuesta un plomero?», or «¿cuánto cobran?» after it: the published price guide of that service.
  if(plan.tool==='buscar_opciones'){
-  const esPrecio=PRECIO_DE.test(t)||pidePrecio(text);
+  /* «Y un herrero», after «cuánto cobra un carpintero»: its price too. */
+  const esPrecio=PRECIO_DE.test(t)||pidePrecio(text)||Y_OTRO.test(t)&&t.split(' ').length<=6&&!!plan.objetivo?.servicio&&!!antes.length&&(PRECIO_DE.test(fold(antes.at(-1)!))||pidePrecio(antes.at(-1)!));
   if(esPrecio&&COSA.test(t)&&!ARREGLO.test(t))return {idioma,via:'fija',tema:'precios',producto:true};
   if(esPrecio&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&!CON_ESA_GUIA.has(plan.objetivo.servicio)&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
   const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?esPrecio?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
@@ -185,7 +187,7 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
   // «¿Y cuánto me sale?» about a service without a guide: said plainly, never an amount.
   if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:siNombraTrabajo(servicio,text.slice(0,200))},confianza:'alta',plan:null};
   // A price asked with a service that has no guide: who does it, after saying there is no published price.
-  if(esPrecio&&servicio&&plan.objetivo&&!plan.objetivo.pagina)plan.input.sin_precio='sí';
+  if(esPrecio&&servicio&&plan.objetivo&&(!plan.objetivo.pagina||servicio==='veterinaria'))plan.input.sin_precio='sí';
  }
  // Several small jobs: one question, and the answer keeps the zone said here.
  const eraVarios=!!o.anterior&&VARIOS.test(fold(o.anterior))&&!objetivoDe(o.anterior,idioma);
