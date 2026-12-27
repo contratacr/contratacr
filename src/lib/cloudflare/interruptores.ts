@@ -11,7 +11,7 @@ export function conInterruptores<E extends object>(env: E): E {
   if (typeof juntos !== "string" || !juntos) return env;
   const hecho = hechos.get(env);
   if (hecho) return hecho as E;
-  const todo: Record<string, unknown> = { ...env };
+  const todo = { ...env } as Record<string, unknown>;
   for (const par of juntos.split(" ")) {
     const x = UNO.exec(par);
     // One that is also set on its own wins.
