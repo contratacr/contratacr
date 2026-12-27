@@ -100,7 +100,7 @@ function sigue(c:Cuenta,texto:string):Cuenta|null{
  if(pct){const v=Number(pct[1]);if(v<=0||v>100)return null;
   if(/\b(?:iva|tax|vat)\b/.test(t)&&v===13)k.iva=true;
   else if(/\b(?:adelant\w*|anticipo|up ?front|deposit|down|prima|sena|por adelantado|in advance)\b/.test(t))k.adel=v;
-  else if(/\b(?:descuent\w*|menos|rebaj\w*|discount|off|less|quito|le hago|hago)\b/.test(t)){k.desc=v;const no=/\b(?:menos|excepto|except|but not|not) (?:al?|el|la|on|the|for)? ?(?:the |la |el )?([a-zñ]+)\b/.exec(t.replace(PCT,' '));if(no&&k.ls.some(x=>comparte(`${x.u} ${x.de}`,no[1]!)))k.descNo=no[1]!;else if(/\b(?:solo|solamente|nada mas|only|just) (?:en|a|al|on|the|de)\b/.test(t)&&k.ls.length>1)return null;else if(no&&/\btodo\b/.test(t))return null;}
+  else if(/\b(?:descuent\w*|menos|rebaj\w*|discount|off|less|quito|le hago|hago)\b/.test(t)){k.desc=v;const no=/\b(?:menos|excepto|except|but not|not) (?:al?|el|la|on|the|for)? ?(?:the |la |el )?([a-zñ]+)\b/.exec(t.replace(PCT,' '));if(no&&k.ls.some(x=>comparte(`${x.u} ${x.de}`,no[1]!)))k.descNo=no[1]!;else if(/\b(?:solo|solamente|nada mas|only|just) (?:en|a|al|on|the|de)\b|\b(?:off|en|on|of) (?:the |la |el |los |las )?[a-z]+ (?:only|solo|solamente|nada mas)\b/.test(t)&&k.ls.length>1)return null;else if(no&&/\btodo\b/.test(t))return null;}
   else return null;
   mueve();t=t.replace(PCT,' ').replace(/\b(?:antes|before) (?:del?|the)? ?(?:iva|vat|tax)\b/g,' ');
  }else if(/\b(?:mitad|half)\b/.test(t)&&/\b(?:adelant\w*|anticipo|up ?front|deposit|in advance)\b/.test(t)){k.adel=50;mueve();}
