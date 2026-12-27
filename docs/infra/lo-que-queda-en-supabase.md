@@ -53,6 +53,7 @@ Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía un
 | Cerrar o pausar un empleo | 4 | 4 | `JOBS_D1_WRITE`; no baja, deja de perderse si Supabase falla |
 | Reseñar un negocio / a un profesional | 10 / 9 | 10 / 9 | `REVIEW_VOTES_D1_WRITE` y `scope`, `votos-d1.md`, sección 6; tampoco baja |
 | "Me sirvió" o reacción en un negocio | 2 | 3 | lo mismo; se agrega revisar la cuenta |
+| Avisar a una persona con la aplicación / sin ella, hasta que suena | 10 / 7 | **2** / **1** | `push` en D1, `push-directo.md`; "sin lo último" es con la cola en objetos |
 | Preguntar en la ficha de un negocio / contestar / "Estoy aquí" | 4 / 6 / 3 | **1** / **1** / **1** | `QUESTIONS_D1_WRITE`, `comunidad-primero-d1.md` |
 | Registrarse como profesional | unas 10 | igual | una vez por persona; cuentas |
 | Un mensaje al asistente, con sesión | 2, y unas 3 más si maneja un negocio | igual | sin las de cada herramienta |
@@ -155,7 +156,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Vehículos de la versión anterior | `public_vehicle_listings` | No |
 | Archivos: a quién pertenecen | `user_media_assets` | A propósito no |
 | Archivos que retiene el equipo | `moderation_files` | Lista y apagada, `retenidos` (`archivos-retenidos-d1.md`) |
-| Correos y avisos al teléfono: colas | `claim_email_delivery`, `claim_notification_push_outbox` | A propósito no: se toman una sola vez |
+| Correos y avisos al teléfono: colas | `claim_email_delivery`, `claim_notification_push_outbox` | A propósito no: se toman una sola vez. El push de un aviso que D1 guarda primero ya no pasa por la cola, apagado (`push-directo.md`) |
 | Límites de uso | `app_rate_limit_take` | Durable Objects, `docs/pro/rate-limits.md` |
 
 ## Escrituras

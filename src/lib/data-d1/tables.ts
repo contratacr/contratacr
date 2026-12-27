@@ -114,6 +114,7 @@ export const TABLES:Record<string,Columns>={
  session_rows:columns('id:id user_id:id'),
  bar_accounts:columns('id:id avatar_url:text professional_id:id business_name:text verification_status:text whole:bool'),
  app_reach:columns('id:id seen_on:date'),
+ app_phone_accounts:columns('id:id'),
  chat_people:columns('id:id full_name:text avatar_url:text professional_id:id slug:text business_name:text public_business_name_only:bool whatsapp:text seen_on:date whole:bool'),
  sanctioned_accounts:columns('id:id until:id banned:bool'),
  held_content:columns('kind:text id:id'),
@@ -192,7 +193,9 @@ export const LED:Partial<Record<Area,Led>>={
   keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction'],dir_review_helpful_votes:['review_id','voter_id']},
   carry:{pro_review_states:"select x.input from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"},later:['dir_review_helpful_votes','dir_reviews','pro_review_states'],owed:{pro_review_votes:2,dir_review_helpful_votes:2,review_reactions:3}},
  // The notices of the people D1 is first for (lib/notifications/primero-d1.ts). The hour is in the key: a chat with another message is another notice (806).
- avisos:{apply:'area_apply',shared:true,take:50,born:true,tables:{notifications:['user_id','id','created_at']}},
+ // `carried`: whose the push of a notice is, when D1 said it (docs/infra/push-directo.md). It travels in the mark of the note, so without its migration nothing changes.
+ avisos:{apply:'area_apply',shared:true,take:50,born:true,tables:{notifications:['user_id','id','created_at']},
+  carry:{notifications:"case when p.n like 'push:%' then json_object('push',substr(p.n,6)) when p.n like 'quiet:%' then json_object('quiet',json('true')) end"}},
  // Only sending or correcting a proposal, choosing one (lib/projects/propuesta-primero.ts), closing or archiving a request (cerrar-primero.ts), and correcting it (editar-primero.ts). Its queue is by request, not by person: whoever closes one or chooses
  // waits for all of its proposals.
  solicitudes:{apply:'area_apply',shared:true,tables:{projects:['id'],proposals:['project_id','professional_id']},

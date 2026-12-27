@@ -35,6 +35,8 @@ const count=(r:{meta?:{changes?:number}}|undefined)=>r?.meta?.changes??0;
 
 /** The copy of an area can be believed: complete, of this database (`s`), with no write halfway and not older than `since`. */
 const ready=(a:string,s:string,since:number)=>`(select count(*) from copy_state c where c.area=${a} and((c.k='schema' and c.v='${COPY_SCHEMA}') or (c.k='source' and c.v=${s}) or (c.k='complete' and c.v='1') or (c.k='walk_on' and c.v<>'1') or (c.k='hold' and c.v='0') or (c.k='fresh_at' and cast(c.v as integer)>=${Math.floor(since)})))=6`;
+/** The same, as recent as a read asks, for what another area looks at. */
+export const recentCopy=(area:Area,s:string,now:number)=>ready(`'${area}'`,s,now-RECENT_MS);
 /** The same for the areas whose tables its reads join. */
 const allReady=(area:Area,s:string,since:number)=>[area,...AREAS[area].needs??[]].map(a=>ready(`'${a}'`,s,since)).join(' and ');
 

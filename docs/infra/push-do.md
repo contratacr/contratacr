@@ -90,6 +90,8 @@ Incluido al mes en Workers Paid, para toda la cuenta: 1 millón de pedidos a obj
 
 La nota de cada push, los avisos, los teléfonos y las cuentas. El siguiente paso es que `avisar()` entregue directo al objeto, y los que nacen en SQL lleguen por la copia. Los estados y la forma de enviar ya no cambian. Un recibo por teléfono (`notification_push_deliveries`) no se escribe con la variable encendida; nadie lo lee para otra cosa.
 
+**Hecho y apagado (2026-12-27):** los avisos que D1 guarda primero van directo al objeto, `push-directo.md`. Los que nacen en SQL siguen por la cola.
+
 ## 9. Pruebas
 
 `node --test tests/direct-chat/push-do.test.mjs`: el objeto en workerd, la cola real (167, 201, 806, 807) en un Postgres en memoria y el proveedor simulado. Cubre encender y apagar con envíos en curso, cada corte de la sección 1, dos teléfonos, lo que se vuelve a mirar, permisos y cuenta eliminada.

@@ -1,10 +1,13 @@
 import type { AvisoConId } from "@/lib/notifications/avisar";
 import { database, guarded, refreshCopies, refusedText, resting, sendNow, settleFirst } from "@/lib/data-d1/copy";
-import { leading } from "@/lib/data-d1/first";
+import { areaRead } from "@/lib/data-d1";
+import { leading, recentCopy } from "@/lib/data-d1/first";
 import { translate, type AreaAnswer, type Call } from "@/lib/data-d1/read";
 import { sourceHost } from "@/lib/directory/d1/sync";
 import { ONCE_NOTIFICATION_TYPES } from "@/lib/notifications/once-types";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
+import { enlaceDePush } from "@/lib/push/cola-enlace";
+import { envioDirecto } from "@/lib/push/cola-reglas";
 
 // D1 saves the notices of a person first and Supabase receives them after (docs/infra/avisos-primero-d1.md). Loaded only with NOTICES_D1_WRITE on.
 //  · Whose turn it is comes out of ONE condition (`manda`), looked at in the same transaction that reads or writes: the area leads and its copy
@@ -64,25 +67,46 @@ export async function cambiar(persona: string, que: "leer" | "borrar", cuales: {
   } catch (e) { fallo("not saved", e); return "base"; }
 }
 
+/** Whose the push of what is saved now is (docs/infra/push-directo.md). `1`: of the object of each person, when the copy says that they have the app; `compare`: of the queue, as always, and D1
+ * notes what it would have done; null, also without the queue in objects or its binding in this Worker: of the queue. */
+async function modoDelPush(db: NonNullable<Awaited<ReturnType<typeof database>>>): Promise<"1" | "compare" | null> {
+  if (process.env.PUSH_COLA_DO !== "1" || !areaRead("aparatos")) return null;
+  try {
+    const { results } = await withPromiseTimeout(db.prepare("select v from copy_state where area='avisos' and k='push'").all<{ v: string }>(), ESPERA_MS, "read timeout"), v = results[0]?.v;
+    return v === "compare" || (v === "1" && await enlaceDePush()) ? v : null;
+  } catch (e) { fallo("pushes left to the queue", e); return null; }
+}
+const callado = (data: AvisoConId["data"]) => ["true", "1", "yes", "on"].includes(String(data?.push_suppressed ?? "").toLowerCase());
+
 /** Saves the new notices of whoever has theirs in D1. `resto`: those of everybody else, for the database. All or none of the first ones. */
 export async function guardar(filas: AvisoConId[]): Promise<{ nuevos: AvisoConId[]; resto: AvisoConId[]; personas: string[] }> {
   const db = await database(), todas = { nuevos: [], resto: filas, personas: [] };
   // The database keeps the receipt of the ones that are given once in a life (236), and answers its own error to what it refuses.
   const aptas = filas.filter((f) => !(ONCE_NOTIFICATION_TYPES as readonly string[]).includes(f.type) && !refusedText(f));
   if (!db || !aptas.length || resting(AREA)) return todas;
+  const modo = await modoDelPush(db);
   const ahora = Date.now(), n = crypto.randomUUID(), created_at = new Date(ahora).toISOString().replace(/\.?0*Z$/, "+00:00");
-  const texto = JSON.stringify(aptas.map((f) => ({ ...f, id: f.id.toLowerCase(), user_id: f.user_id.toLowerCase(), created_at: f.created_at ?? created_at, _k: JSON.stringify([f.id.toLowerCase()]) })));
+  const texto = JSON.stringify(aptas.map((f) => ({ ...f, ...(modo && !callado(f.data) ? { _p: envioDirecto() } : {}), id: f.id.toLowerCase(), user_id: f.user_id.toLowerCase(), created_at: f.created_at ?? created_at, _k: JSON.stringify([f.id.toLowerCase()]) })));
   const de = (c: string) => `json_extract(j.value,'$.${c}')`, nota = `json_array('notifications',${de("user_id")},${de("id")},${de("created_at")})`;
+  // The mark of the note says whose the push is, in the same transaction: `push:<number>`, the object has it; `quiet:<number>`, there is no phone (923). Any other mark: the queue sends it.
+  const push = de("_p"), telefono = `exists(select 1 from app_phone_accounts a where a.id=${de("user_id")})`;
+  const sabe = (v: string, o: string) => `(${push} is not null and (select v from copy_state where area='avisos' and k='push')='${v}' and ${recentCopy("aparatos", o, ahora)})`;
+  const marca = modo === "1" ? `case when ${sabe("1", "?2")} then case when ${telefono} then 'push:' else 'quiet:' end||${push} else ?3 end` : "?3";
+  const mia = (m: string) => (modo === "1" ? `(w.n=${m} or w.n in('push:'||${push},'quiet:'||${push}))` : `w.n=${m}`);
+  const deuda = (cual: string, tel: string, cuando: string) => `insert into push_dues(envio,aviso,persona,nacio,k,mode,phone,next_at) select ${push},${de("id")},${de("user_id")},?2,w.k,'${cual}',${tel},?2+${cuando} from json_each(?1) j join pending_writes w on w.area='avisos' and w.k=${nota} where `;
   try {
     const [quienes, , , entraron] = await withPromiseTimeout(db.batch<{ id: string }>([
       db.prepare(`select u.id from (select distinct ${de("user_id")} id from json_each(?1) j) u where ${manda("u.id", "?2", ahora)}`).bind(texto, origen()),
-      db.prepare(`insert into pending_writes(area,k,owner,n,at) select 'avisos',${nota},${de("user_id")},?3,?4 from json_each(?1) j where not exists(select 1 from notifications t where t._k=${de("_k")}) and ${manda(de("user_id"), "?2", ahora)} on conflict(area,k) do nothing`).bind(texto, origen(), n, ahora),
+      db.prepare(`insert into pending_writes(area,k,owner,n,at) select 'avisos',${nota},${de("user_id")},${marca},?4 from json_each(?1) j where not exists(select 1 from notifications t where t._k=${de("_k")}) and ${manda(de("user_id"), "?2", ahora)} on conflict(area,k) do nothing`).bind(texto, origen(), n, ahora),
       db.prepare(`insert into notifications(_k,_h,_at,_seen,id,user_id,type,title,message,data,read,created_at) select ${de("_k")},'',0,(select cast(v as integer) from copy_state where area='avisos' and k='walk_run'),${["id", "user_id", "type", "title", "message"].map(de)},nullif(j.value->'$.data','null'),coalesce(${de("read")},0),${de("created_at")}`
-        + ` from json_each(?1) j where exists(select 1 from pending_writes w where w.area='avisos' and w.k=${nota} and w.n=?2) on conflict(_k) do nothing`).bind(texto, n),
-      db.prepare("select json_extract(k,'$[2]') id from pending_writes where area='avisos' and n=?1").bind(n),
+        + ` from json_each(?1) j where exists(select 1 from pending_writes w where w.area='avisos' and w.k=${nota} and ${mia("?2")}) on conflict(_k) do nothing`).bind(texto, n),
+      modo ? db.prepare(`select ${de("id")} id from json_each(?1) j join pending_writes w on w.area='avisos' and w.k=${nota} where ${mia("?2")}`).bind(texto, n)
+        : db.prepare("select json_extract(k,'$[2]') id from pending_writes where area='avisos' and n=?1").bind(n),
+      ...(modo === "1" ? [db.prepare(`${deuda("go", "1", "0")}w.n='push:'||${push}`).bind(texto, ahora)] : []),
+      ...(modo === "compare" ? [db.prepare(`${deuda("compare", telefono, "120000")}w.n=?3 and ${sabe("compare", "?4")}`).bind(texto, ahora, n, origen())] : []),
     ]), ESPERA_MS, "write timeout");
     const suyas = new Set(quienes!.results.map((r) => r.id)), nuevas = new Set(entraron!.results.map((r) => r.id)), enD1 = new Set(aptas.filter((f) => suyas.has(f.user_id.toLowerCase())));
-    if (nuevas.size) await sendNow(db, AREA);
+    if (nuevas.size) await sendNow(db, AREA, undefined, undefined, modo === "1" ? async () => (await import("@/lib/push/directo")).entregarDirectos(db) : undefined);
     const nuevos = [...enD1].filter((f) => nuevas.has(f.id.toLowerCase()));
     return { nuevos, resto: filas.filter((f) => !enD1.has(f)), personas: [...new Set(nuevos.map((f) => f.user_id))] };
   } catch (e) { fallo("new ones left to the database", e); return todas; }

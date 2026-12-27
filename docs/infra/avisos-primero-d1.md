@@ -37,7 +37,7 @@ Consultas a la base de Supabase, contadas en el código. "Copia" es `NOTICES_D1_
 - **Un aviso es persona, `id` y hora.** Un chat tiene una sola fila y con cada mensaje cambia de hora (806). Lo que se hizo con el mensaje anterior no toca al nuevo.
 - **"Leído" solo avanza**, y al borrar se borra esa versión. Solo se insertan en Supabase los avisos nacidos en D1: uno borrado allá no vuelve.
 - **El contador** sale de las mismas filas que la lista. No hay un número aparte que se pueda desviar.
-- **Push.** Sale de la fila de Supabase, como siempre: un aviso, una fila en la cola, con la cola en objetos encendida o apagada. Si Supabase estuvo caída más de seis horas, el aviso entra en la campana y no suena.
+- **Push.** Sale de la fila de Supabase, como siempre (o directo al objeto de la persona, apagado: `push-directo.md`): un aviso, una fila en la cola, con la cola en objetos encendida o apagada. Si Supabase estuvo caída más de seis horas, el aviso entra en la campana y no suena.
 - **Tiempo real.** Exige `TIEMPO_REAL_AVISOS=1`. La señal sale cuando D1 ya tiene el aviso.
 
 ### Los que nacen en SQL

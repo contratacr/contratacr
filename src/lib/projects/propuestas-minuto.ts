@@ -20,7 +20,10 @@ export const runReplyTells = <E extends Env, C>(handleRequest: Handle<E, C>, env
 /** The same for what somebody left on the page of a business and Supabase refused (docs/infra/comunidad-primero-d1.md). */
 export const runCommunityTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("refused_changes", "aportes", handleRequest, env, ctx, now, "part='community' and at<=?1");
 
-async function runTells<E extends Env, C>(table: "proposal_tells" | "application_tells" | "review_tells" | "refused_votes" | "reply_tells" | "refused_changes", what: "propuestas" | "postulaciones" | "resenas" | "votos" | "respuestas" | "aportes", handleRequest: Handle<E, C>, env: E, ctx: C, now = Date.now(), due = "next<=?1"): Promise<"off" | "empty" | "done"> {
+/** The pushes that D1 gave to their object and have not reached it, once Supabase has their notice (docs/infra/push-directo.md). */
+export const runPushDues = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("push_dues", "pushes", handleRequest, env, ctx, now, "next_at<=?1 and not exists(select 1 from pending_writes w where w.area='avisos' and w.k=push_dues.k)");
+
+async function runTells<E extends Env, C>(table: "proposal_tells" | "application_tells" | "review_tells" | "refused_votes" | "reply_tells" | "refused_changes" | "push_dues", what: "propuestas" | "postulaciones" | "resenas" | "votos" | "respuestas" | "aportes" | "pushes", handleRequest: Handle<E, C>, env: E, ctx: C, now = Date.now(), due = "next<=?1"): Promise<"off" | "empty" | "done"> {
   if (!env.DATOS_D1) return "off";
   try {
     const { results } = await (env.DATOS_D1 as D1).prepare(`select 1 x from ${table} where ${due} limit 1`).bind(now).all();

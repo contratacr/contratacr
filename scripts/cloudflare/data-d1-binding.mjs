@@ -15,7 +15,7 @@ if (unread.length) { console.error(`data D1 copy: not understood in D1_SWITCHES:
 for (const [, key, value] of together) process.env[key] ||= value;
 const known = new Set();
 // Each one is on only when its variable is 1.
-const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES", "STATS", "QUOTES", "SUPPORT", "LINKS", "SESSIONS", "BAR", "REACH", "PEOPLE", "SANCTIONS", "HELD_FILES", "OWN_ROWS", "COMPARE"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`])
+const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES", "STATS", "QUOTES", "SUPPORT", "LINKS", "SESSIONS", "BAR", "REACH", "PEOPLE", "SANCTIONS", "HELD_FILES", "OWN_ROWS", "COMPARE", "APP_PHONES"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`])
   .map((key) => [key, process.env[key] === "1" ? "1" : "0"])
   // The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md).
   .concat([["CRON_ONE_QUESTION", process.env.CRON_ONE_QUESTION === "1" ? "1" : "0"]])

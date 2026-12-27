@@ -28,6 +28,7 @@ const fakes = {
   "^@/lib/rate-limit$": "export const enforceRateLimit = async () => null;",
   "^@/lib/moderation/files$": "export const quarantinedPaths = async () => new Set();",
   "outside-app-notify$": "export const usersWithFreshPush = async () => new Set(); export const notifyRecipientOutsideApp = async () => {};",
+  "^@/lib/push/cola-(enlace|reglas)$": "export const enlaceDePush = async () => null, envioDirecto = () => null, EN_OBJETO = 'en_objeto', CADUCA_MS = 0;",
   "^@/lib/(push/.*|notifications/invitar-ahora|analytics/server-interactions|direct-chat/voz-r2|direct-chat/availability|projects/project-access-server)$": nothing,
 };
 const { outputFiles } = await build({

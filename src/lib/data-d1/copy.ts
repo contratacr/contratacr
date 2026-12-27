@@ -95,9 +95,10 @@ export async function refreshCopies(wanted:readonly Area[],also:readonly Area[]=
 
 /** Whether it has a zero character or half of a pair: Supabase refuses it (22P05, 22P02) and D1 would not. */
 export const refusedText=(x:unknown)=>/(?:^|[^\\])(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(JSON.stringify(x));
-/** Now, without making the person wait; what is not sent now, the cron sends. Without `owner`, whatever is due. */
-export async function sendNow(db:D1Database,area:Area,owner?:string,wait?:true):Promise<void>{
- const sending=deliver(db,sourceRpc,area,{owner}).then(()=>{},e=>{console.error('[areas-d1] left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');});
+/** Now, without making the person wait; what is not sent now, the cron sends. Without `owner`, whatever is due. `then`: what follows once it was sent, or not. */
+export async function sendNow(db:D1Database,area:Area,owner?:string,wait?:true,then?:()=>Promise<unknown>):Promise<void>{
+ const failed=(e:unknown)=>{console.error('[areas-d1] left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');};
+ const sent=deliver(db,sourceRpc,area,{owner}).then(()=>{},failed),sending=then?sent.then(then).then(()=>{},failed):sent;
  try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');getCloudflareContext().ctx.waitUntil(sending);if(!wait)return;}catch{/* no Worker */}
  await sending;
 }

@@ -110,13 +110,15 @@ const PUERTA = "src/lib/notifications/avisar.ts";
 const TELEFONO = {
   "src/lib/push/notify.ts": "what the door calls", "src/lib/push/send.ts": "the sender without the queue", "src/lib/push/worker.ts": "empties the queue", "src/lib/push/firebase-admin.ts": "the provider",
   "src/lib/push/cola.ts": "takes the queue to the objects and sends what they ask (docs/infra/push-do.md)",
+  "src/lib/push/directo.ts": "gives to the objects the pushes that the door noted in D1 (docs/infra/push-directo.md)",
 };
 /** Who may name the queue: only to read it. */
 const COLA = { ...TELEFONO, "src/app/api/admin/salud/route.ts": "counts for the panel" };
 /** Behind the door: how it saves the notice of whoever has theirs first in D1, where the table has the same name (docs/infra/avisos-primero-d1.md). */
 const EN_D1 = "src/lib/notifications/primero-d1.ts";
 /** Migrations that give notices from SQL (section 3 of the document). A new one belongs in the server, through the door. */
-const DESDE_SQL = ["010", "002", "129", "132", "149", "152", "159", "161", "202", "245", "257", "265", "266", "267", "294", "309", "581", "660", "772", "775", "798", "806", "844", "845", "857"];
+const DESDE_SQL = ["010", "002", "129", "132", "149", "152", "159", "161", "202", "245", "257", "265", "266", "267", "294", "309", "581", "660", "772", "775", "798", "806", "844", "845", "857",
+  "923"]; // 923: apply_notifications of 845 again, that only repeats in Supabase what the door saved in D1
 const sinComentarios = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
 function rodeos(ruta, texto) {
   const codigo = sinComentarios(texto), fallas = [];
