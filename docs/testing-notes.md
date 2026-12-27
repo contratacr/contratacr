@@ -261,6 +261,14 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 88: datos propios en un documento y precios sin guía (2026-12-27; `src/lib/asistente/condicion-propia.ts`, `sin-precio.ts`, `documento-en-curso.ts`, `decidir.ts`, `continuar.ts`, `hilo.ts`, `dudas-del-uso.ts`, `objetivo.ts`)
+- [ ] Currículum en curso: "puedo turnos de noche también", "tengo moto propia", "solo puedo de lunes a viernes" y "I have my own car" van en el resumen; "tengo licencia B1" en estudios.
+- [ ] Carta: "y puedo entrar ya mismo" sirve para la carta. Cotización: "puedo empezar el lunes" va en las condiciones.
+- [ ] En medio de un currículum, "ocupo un taxi de noche" muestra la lista y "¿puedo mandarlo por WhatsApp?" se contesta.
+- [ ] "Cuánto cobra un pintor" y después "cuánto cobra un carpintero": sin monto, con frases distintas, con lista y "Publicar solicitud".
+- [ ] "Cuánto vale una consulta veterinaria": dice que no hay precio publicado y muestra veterinarias para llamar.
+- [ ] "No puedo abrir la herramienta": qué probar y botón a soporte.
+
 ## Asistente, ronda 87: preguntas sin distracción y condiciones de las fuentes (2026-12-27; `src/lib/asistente/salida.ts`, `del-hilo.ts`, `tools/general/ver_precios.ts`, `src/app/api/asistente/route.ts`, `scripts/directory/service-prices/condiciones.json`)
 - [ ] "Una carta para la vecina": pregunta qué le quiere decir, sin accesos debajo. Al contestar, da el texto para copiar y ahí sí salen los accesos.
 - [ ] "Una carta para el dueño del apartamento", "se llama don Gerardo": vuelve a preguntar qué quiere decirle.

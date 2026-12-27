@@ -55,7 +55,7 @@ test('prices that go from one to three times or more are said to vary a lot, and
 });
 
 test('a service with no guide says so, without an amount',async()=>{
- for(const l of ['es','en']){const {text,href}=await precio('topografia','',l);assert.match(text,l==='en'?/do not have a published price/:/no tengo un precio publicado/);assert.doesNotMatch(text,/[₡$]\d/);assert.ok(!href);}
+ for(const l of ['es','en']){const {text,href}=await precio('topografia','',l);assert.match(text,l==='en'?/do not have a published price/:/^No tengo un precio publicado/);assert.doesNotMatch(text,/[₡$]\d/);assert.ok(!href);}
 });
 
 test('correcting only the place keeps the kind of food, even if the model names restaurants in general',async()=>{

@@ -13,6 +13,8 @@ export const PARA=/^(?:(?:y|and) )?(?:para|for) /;
 const PREGUNTA=/\?\s*$|^(?:¿|cu[aá]nt|qu[eé] |c[oó]mo|qui[eé]n|how|what|who|which)/i;
 const NUEVA=/\b(busco|ocupo|necesito|quiero|looking for|i need|i want|find)\b/;
 
+/** «Trabajé 3 años en una soda»: told of oneself for a document, never a place they look for (round 88). */
+const DE_SU_PASADO=/^(?:(?:yo|i|y|and) )*(?:trabaje|estudie|cocine|limpie|cuide|maneje|fui (?:un |una )?[a-z]+(?:er[oa]|or|ora|ista|ente)|he (?:trabajado|sido|cuidado|estudiado)|worked|studied|used to work|was an?|have (?:worked|studied))\b/;
 /** `mensajes`: what the person wrote before, oldest first. null = no need with a known category. */
 /** After «no doy consejos legales, pero puedo buscarle un abogado», the need of the thread is that lawyer. */
 const POR_LIMITE:Partial<Record<TemaFijo,{es:string;en:string}>>={'limite-legal':{es:'busco un abogado',en:'I need a lawyer'},'limite-salud':{es:'busco un médico',en:'I need a doctor'}};
@@ -22,7 +24,7 @@ export const CONDICION=/\b(barat\w*|economic\w*|cheap\w*|affordable|less expensi
 export function hiloDe(mensajes:readonly string[],idioma:'es'|'en'):Hilo|null{
  const despues:string[]=[];let lugar:Lugar|null=null;
  for(const m of [...mensajes].reverse()){
-  if(temaFijo(m)||flujoDe(m))return null;
+  if(temaFijo(m)||flujoDe(m)||DE_SU_PASADO.test(fold(m)))return null;
   const plan=planBusqueda(m,idioma),t=fold(m);
   if(plan.tool!=='buscar_opciones')return null;
   lugar??=plan.lugar;

@@ -79,6 +79,8 @@ export function deReserva(text:string,d:Decision|null,m:Memoria|null):Accion|nul
  if(m.tool==='buscar_opciones'&&d?.via==='herramienta'&&d.tool==='buscar_opciones'&&d.input.lugar&&fold(d.input.lugar)!==fold(m.input.lugar??'')&&fold(d.input.que??'')===fold(m.input.que??''))return null;
  // «Ok y el jardinero»: asked for, though its name is not the usual one.
  if(cambiaDeTema(d,m)&&d?.via==='herramienta'&&esNueva(text,d,m,true))return {a:'buscar',servicio:d.input.que!,lugar:d.input.lugar||m.input.lugar||'',elegida:true};
+ // «Cuánto cobra un carpintero», «y un herrero», after the price of another one: named, so nothing is asked (round 88).
+ if(cambiaDeTema(d,m)&&d?.via==='herramienta'&&d.input.sin_precio&&certezaDe(text,d.idioma)==='segura')return null;
  // Another trade in words that may only be passing by: which of the two is asked, instead of noting it down as a detail.
  if(cambiaDeTema(d,m)&&!esNueva(text,d!,m,true)&&!esDeLaMisma(text)&&!DETALLE.test(fold(text))&&!DATO_SUELTO.test(fold(text))&&d?.via==='herramienta'&&objetivoDe(d.input.que??'',d.idioma)&&!!objetivoDe(m.input.que??'',d.idioma)&&!/\d ?(?:mil|colones|dolares|dollars)\b/.test(fold(text)))return {a:'entre',cuales:[objetivoDe(d.input.que!,d.idioma)!.etiqueta.es,objetivoDe(m.input.que!,d.idioma)!.etiqueta.es],lugar:d.input.lugar||m.input.lugar||''};
  if(mismaBusqueda(d,m)||cambiaDeTema(d,m)&&!esNueva(text,d!,m,true))return {a:'dato'};
