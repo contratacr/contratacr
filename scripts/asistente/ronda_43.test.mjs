@@ -37,7 +37,7 @@ test('each mechanism, in other words',async()=>{for(const [l,t,re] of CASOS)asse
 const NO=[
  ['es',['necesito cambiar la clave de la cerradura'],/^Cerrajería/],['es',['la contraseña del wifi no me sirve'],/^(?!.*olvide-contrasena)/s],['es',['olvide la clave de la caja fuerte'],/^(?!.*olvide-contrasena)/s],
  ['es',['se llevó el depósito el pintor, ocupo otro pintor en heredia'],/^Pintura en Heredia/],['es',['me robaron y ocupo cambiar las cerraduras'],/^Cerrajería/],['es',['ocupo un abogado porque me estafaron con un lote'],/^(?!Lo sentimos)/],
- ['es',[COT,'cuánto cobra un pintor'],/pint/i],['es',[COT,'cliente Ana Mora','ocupo un pintor en heredia'],/^Pintura en Heredia/],['es',[COT,'Plomero en Heredia'],/^Fontanería en Heredia/],['es',[COT,'tres limpiezas a 25 mil','ya quedaria, gracias'],/^Con mucho gusto/],
+ ['es',[COT,'cuánto cobra un electricista'],/electricista/i],['es',[COT,'cliente Ana Mora','ocupo un pintor en heredia'],/^Pintura en Heredia/],['es',[COT,'Plomero en Heredia'],/^Fontanería en Heredia/],['es',[COT,'tres limpiezas a 25 mil','ya quedaria, gracias'],/^Con mucho gusto/],
  ['es',['ocupo mesa para 4 en un restaurante para un cumpleaños'],/Restaurantes/],['en',['someone to fix a chair in escazu'],/^(?!Event)/],['es',[PINTOR,'alguno con garantia?'],/Los perfiles no lo dicen/],
 ];
 test('and the same words when they look for somebody',async()=>{for(const [l,t,re] of NO)assert.match(await ultimo(t,l),re,t.join(' | '));});

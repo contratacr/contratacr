@@ -1525,6 +1525,16 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - Cambiaron dos pruebas (59 y 84): decían que el corte de hombre no tenía precio típico.
 - Neuronas: 0. Lo cubre `ronda_86.test.mjs`.
 
+## Ronda 87 (2026-12-27): condiciones de las fuentes y preguntas sin distracción
+
+- **Una pregunta que espera respuesta no lleva los accesos generales** (`esperaRespuesta`, en `salida.ts`). La causa era el relleno de "toda respuesta tiene salida". Vale para todo el asistente, no solo para la carta. Las preguntas que el mismo menú contesta ("¿es alguna de estas?", "¿qué necesita?") lo conservan, y las respuestas que terminan también.
+- **Con un currículum, carta o cotización en curso**, si algo no se entiende se pide de otra forma y se deja solo el botón de ese documento (`conSuDocumento`, en `route.ts`).
+- "Una carta para el dueño del apartamento" abría la carta de presentación para empleos. Ahora pregunta qué le quiere decir. Un nombre solo no se toma como el mensaje.
+- Con un solo precio publicado y de otro tamaño ("mi perro es un golden", y la guía es de perro pequeño), no se da ese monto.
+- **Precios:** se revisaron las condiciones de todas las fuentes publicadas; el detalle y la regla fija están en `docs/directory/guias-de-precios.md`.
+- Cambiaron pruebas de 17 rondas que citaban precios retirados. Donde la guía ya no existe, ahora exigen que no se diga un monto.
+- Neuronas: 0. Lo cubre `ronda_87.test.mjs`.
+
 ## Abierto
 - De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos.
 - De la ronda 84: lo que quedó abierto se atendió en la 85.
@@ -1623,7 +1633,7 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Guías de precios: diez trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
+- Guías de precios: once trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según un medio que ya no se cita, ₡10.400 según una óptica); falta confirmar la norma vigente.
 - Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
 - Currículum sin modelo: "con mi hermano, 3 años" se rechaza, y "PWC del 2016 al 2020 auditora junior" junta el lugar con el puesto.
 - Cotización sin modelo: con un cambio sin aplicar a la vista, "waive the rush fee" y "valid one month" tampoco se aplican; lo dice y no se puede confirmar. "Déjelos en mil quinientos" con varios trabajos pide el nombre del trabajo.

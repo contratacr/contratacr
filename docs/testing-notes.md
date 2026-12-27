@@ -199,6 +199,13 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 87: preguntas sin distracción y condiciones de las fuentes (2026-12-27; `src/lib/asistente/salida.ts`, `del-hilo.ts`, `tools/general/ver_precios.ts`, `src/app/api/asistente/route.ts`, `scripts/directory/service-prices/condiciones.json`)
+- [ ] "Una carta para la vecina": pregunta qué le quiere decir, sin accesos debajo. Al contestar, da el texto para copiar y ahí sí salen los accesos.
+- [ ] "Una carta para el dueño del apartamento", "se llama don Gerardo": vuelve a preguntar qué quiere decirle.
+- [ ] Currículum o cotización en curso: el único acceso es el de esa herramienta, también cuando no entiende algo.
+- [ ] "Busco un plomero en Heredia" en medio de un currículum: muestra la lista.
+- [ ] `/guias-de-precios`: 45 servicios. Ya no salen pintura, cámaras de seguridad, veterinaria, mecánica ni tutorías.
+
 ## Asistente, ronda 86: internet del barrio y precios nuevos (2026-12-27; `src/lib/asistente/del-caso.ts`, `objetivo.ts`, `tools/general/ver_precios.ts`, `scripts/directory/service-prices/guide-rules.mjs`)
 - [ ] "Se fue el internet en todo el barrio": proveedor de internet según el recibo, sin teléfono ni lista. "Solo mi casa está sin internet" dice qué revisar y ofrece técnico.
 - [ ] "No tengo internet en mi casa", "los vecinos sí tienen": manda al proveedor. "En Cartago" muestra técnicos de redes.

@@ -87,10 +87,10 @@ test('years as they are said; an age is not one',async()=>{
 
 test('a treatment that the guide does not have is said so, without the amounts of another one',async()=>{
  const uno=async(t,l='es')=>(await charlaLocal(ruta,[t],l)).at(-1);
- for(const [t,l,x] of [['cuánto cuesta la castración de un gato','es','castración de un gato'],['cuánto cobra un dentista por un implante','es','implante'],['how much is a dental implant?','en','dental implant']]){const r=await uno(t,l);assert.ok(r.includes(`"${x}"`),r);assert.doesNotMatch(r,/₡|\$\d/);}
+ for(const [t,l,x] of [['cuánto cobra un dentista por un implante','es','implante'],['how much is a dental implant?','en','dental implant']]){const r=await uno(t,l);assert.ok(r.includes(`"${x}"`),r);assert.doesNotMatch(r,/₡|\$\d/);}
  // Who does it, the words people use for a job of the guide, and an alias of the service.
- assert.match(await uno('cuánto cobra un dentista'),/Limpieza dental: de ₡/);assert.match(await uno('cuánto cobran por quitar una muela'),/Extracción[^\n]*: de ₡/);
- assert.match(await uno('cuánto cuesta una tutoría de química'),/Tutoría académica por hora/);
+ assert.match(await uno('cuánto cobra un dentista'),/Limpieza dental: de ₡/);/* No typical price since round 87. */assert.match(await uno('cuánto cobran por quitar una muela'),/Extracción[^\n]*₡/);
+ /* One source only since round 87. */assert.match(await uno('cuánto cuesta una tutoría de química'),/no tengo un precio publicado/i);
 });
 
 test('what is not a name, a position or a skill never goes there',async()=>{

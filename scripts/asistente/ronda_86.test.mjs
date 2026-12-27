@@ -31,6 +31,6 @@ test('the power said the other way round is also the whole neighbourhood',async(
 test('a cut of a man or of a woman is asked in many ways and the amount of the other one is not said',async()=>{
  for(const [t,si,no] of [['cuanto cuesta un corte de hombre',/Corte de cabello de hombre: .*típico/,/de mujer: /],['cuanto cobran por un corte de caballero',/Corte de cabello de hombre: .*típico/,/de mujer: /],['cuanto cuesta un corte de mujer',/Corte de cabello de mujer: .*típico/,/de hombre: /],['cuanto cobran por un corte de dama',/Corte de cabello de mujer: .*típico/,/de hombre: /]]){const r=await texto('es',t);assert.match(r,si,t);assert.doesNotMatch(r,no,t);}
 });
-test('installing and maintaining a mini split have a typical price',async()=>{
- for(const t of ['cuanto cuesta instalar un aire acondicionado','cuanto cuesta el mantenimiento de un aire'])assert.match(await texto('es',t),/mini split: .*el típico es ₡.*\(5 fuentes\)/,t);
+test('installing and maintaining a mini split: each published price, with no typical one since round 87',async()=>{
+ for(const t of ['cuanto cuesta instalar un aire acondicionado','cuanto cuesta el mantenimiento de un aire'])assert.match(await texto('es',t),/precios publicados de "[^"]*mini split.*₡.*Son pocos/s,t);
 });

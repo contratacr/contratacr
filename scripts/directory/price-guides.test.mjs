@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildGuides, lightList, checkGuideObservation, observationValue, placeOf, roundPrice, siteOf } from './service-prices/guide-rules.mjs';
+import { buildGuides, checkTerms, lightList, PENDING_LIMIT, sourceKey, checkGuideObservation, observationValue, placeOf, roundPrice, siteOf } from './service-prices/guide-rules.mjs';
 
 const today = '2026-12-23';
 const job = { id: 'visita', service: 'plomeria', unit: 'visita', currency: 'CRC', es: 'Visita', en: 'Visit' };
@@ -115,8 +115,24 @@ test('in the published guides no typical price leans on one author or one area',
     const por = (f) => Math.max(0, ...[...Map.groupBy(j.sources.filter(f), f).values()].map((l) => new Set(l.map((s) => s.name)).size));
     for (const [que, f] of [['canton', (s) => placeOf(s.zone).canton], ['editor', (s) => ['guia', 'prensa'].includes(s.type) && siteOf(s.url)]]) assert.ok(por(f) * 2 <= j.count, `${j.id}: ${que}`);
   }
-  assert.equal(de('hotel-perro').why, 'one_editor'); assert.equal(de('limpieza-hora').level, 'reference'); assert.equal(de('ninera-hora'), undefined);
+  assert.equal(de('limpieza-hora').level, 'reference'); assert.equal(de('ninera-hora'), undefined);
   for (const id of ['consulta-dermatologo', 'consulta-medico-general', 'consulta-dental', 'corona-zirconio']) assert.equal(de(id).level, 'range', id);
+});
+test('every published source has the review of its terms on record', () => {
+  const leer = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
+  const data = leer('../../src/lib/price-guides/data.json'); const registro = leer('./service-prices/condiciones.json');
+  assert.deepEqual(checkTerms(data, registro), []);
+  // The list of pending sources only gets shorter: these three are the most it can ever have.
+  assert.equal(PENDING_LIMIT.length, 3);
+  const con = (url, extra = {}) => checkTerms({ guides: [{ jobs: [{ sources: [{ url }] }], official: [] }] }, { reviewed: {}, pending: [], excluded: {}, ...extra });
+  assert.match(con('https://www.nueva.cr/precios')[0], /nueva\.cr: sin revisar/);
+  assert.deepEqual(con('https://www.nueva.cr/precios', { reviewed: { 'nueva.cr': { result: 'sin-pagina', readOn: '2026-12-27' } } }), []);
+  assert.match(con('https://nueva.cr/', { reviewed: { 'nueva.cr': { result: 'no-lo-prohiben', readOn: '2026-12-27' } } })[0], /incompleta/);
+  assert.match(con('https://nueva.cr/', { pending: ['nueva.cr'] })[0], /no puede crecer/);
+  assert.match(con('https://psicolegalcr.com/', { reviewed: { 'psicolegalcr.com': { result: 'sin-pagina', readOn: '2026-12-28' } }, pending: ['psicolegalcr.com'] })[0], /ya no está pendiente/);
+  assert.match(con('https://www.fresha.com/x', { excluded: { 'fresha.com': {} } })[0], /excluida/);
+  assert.match(checkTerms({ guides: [{ jobs: [], official: [{ url: 'https://oficial.cr/' }] }] }, { reviewed: {}, pending: [], excluded: {} })[0], /oficial\.cr/);
+  assert.equal(sourceKey('https://sites.google.com/view/uno/inicio'), 'sites.google.com/view/uno');
 });
 test('no source is of a platform whose terms forbid it or do not allow it clearly', () => {
   const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));

@@ -91,7 +91,7 @@ test('a price in the unit they ask, or that there is none',async()=>{
   ['es',['cuanto cobran por chapear un lote'],/^No tengo un precio publicado solo de cortar el zacate/],
   ['es',['cuanto cobra un plomero por destapar un inodoro'],/Destaqueo de una tubería/],
   ['es',['cuanto cobra un plomero por destapar un inodoro','cuanto mas o menos'],/^Lo más aproximado que tengo.*₡25\.000/s],
-  ['es',['ocupo mecanico a domicilio en heredia','cuanto cobran la visita','y el cambio de aceite'],/Cambio de aceite de un carro/],
+  ['es',['ocupo plomero en heredia','cuanto cobran la visita','y arreglar una fuga'],/fuga de agua/i],
  ]);
  assert.equal(medidaPedida('cuanto cobran por dia')?.u,'dia');assert.equal(medidaPedida('ocupo que venga una vez por semana a limpiar la casa'),null);assert.equal(masOMenos('cuanto mas o menos','No tengo ese precio.','es'),null);
 });

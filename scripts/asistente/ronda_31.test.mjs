@@ -75,7 +75,7 @@ test('a correction of the place needs no model, and a question or another need i
 });
 
 test('a price asked in other words, and a position without the rest of the sentence',async()=>{
- for(const t of ['cuanto me puede cobrar un contador por mes','cuánto podría costar un contador al mes'])assert.match((await charla([[t]]))[0][0].text,/precios publicados en Costa Rica/,t);
+ for(const t of ['cuanto me puede cobrar un contador por mes','cuánto podría costar un contador al mes'])assert.match((await charla([[t]]))[0][0].text,/Contabilidad mensual.*\(2 precios publicados\)/,t);
  for(const [t,l,x] of [["any place hiring cooks around heredia? that's what i do",'en','jobs for "cook" in Heredia'],['contratan cocineros en Heredia? es lo que hago','es','empleos de "cocineros" en Heredia']])assert.ok((await charla([[t]],l))[0][0].text.includes(x),t);
 });
 

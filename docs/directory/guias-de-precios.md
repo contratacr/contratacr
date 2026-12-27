@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-27, tras revisar las condiciones de las plataformas): 50 servicios y 105 trabajos, 61 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-27, tras revisar las condiciones de todas las fuentes): 45 servicios y 93 trabajos, 50 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -19,8 +19,8 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): tapicería de un carro, apertura de la puerta de una casa, zacate dulce, frenillos metálicos, consulta de terapia de lenguaje, tanque séptico pequeño, mudanza pequeña, mantenimiento de computadora, podología y lifting de pestañas.
-- Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
+- A una fuente del precio típico (tienen 4): construir en colones, mantenimiento de un mini split, curso de manejo, formateo de computadora, frenillos metálicos, consulta de terapia de lenguaje, tanque séptico pequeño, mudanza pequeña, mantenimiento de computadora, podología y lifting de pestañas.
+- Fuente que se debe confirmar: Camarón es la guía de otra plataforma, no la lista de un negocio. Se usa como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
 - No se usan: Numbeo (pide licencia para uso comercial) ni los sitios que excluyen a los lectores de IA en su `robots.txt` o rechazan la lectura (semanariouniversidad.com, ineventos.com, mabbi.app, xtremecleancostarica.com, propiedades.cr, requisitoshoy.com, c3carecarcenter.com, costaricaiphone.com, chaneados.com, costaamericanauto.com, angelesasistencia.com, cyberteccr.com, 99kph.com, compraya506.com, ahorraya.app, evisos.co.cr).
@@ -94,6 +94,51 @@ Se quitaron 10 precios de cuatro fuentes. Copia previa: `observaciones-servicios
 | Vainilla | "Modificar, re-publicar, o usar el material de este sitio para algún otro fin viola los derechos legales" https://www.vainillacr.com/terminos-y-condiciones-de-uso/ |
 | Los Odontólogos | "ningún componente de dicho contenido puede ser copiado, reproducido, distribuido o utilizado de manera alguna sin la autorización previa" https://losodontologos.com/colombia/terminos-y-condiciones/ |
 | La Maison Spa | "It is prohibited to copy, reproduce, edit, publish or distribute the information contained in this Website." https://maison-spa.com/terminos-y-condiciones/?lang=en |
+
+### Ronda 87: condiciones de todas las fuentes publicadas, 27 de diciembre de 2026, hasta las 16:31
+
+Se buscó la página de condiciones de cada fuente publicada (enlaces de la portada y de la página del precio, mapa del sitio y direcciones habituales). La regla: si prohíbe usar el contenido, extraerlo con programas o usarlo con fines comerciales, o si no queda claro, la fuente sale. Sin página de condiciones, se queda y se anota.
+
+- Registro: `scripts/directory/service-prices/condiciones.json`, con cada fuente revisada, las pendientes y las excluidas.
+- **Regla fija:** `build-price-guides.mjs` no escribe, y `--check` falla, si una fuente publicada no está revisada o está excluida. Vale también para las referencias oficiales. La lista de pendientes no puede pasar de tres (`PENDING_LIMIT`) ni conservar una que ya se revisó.
+- Pendientes: HuliHealth y AgendaPro (en revisión, no se tocan) y `psicolegalcr.com`, que respondió 503. Esta última se lee mañana a las 8:00.
+- Efecto: salen 63 precios y 3 referencias oficiales. Pierden el típico: construir en colones, instalación y mantenimiento de un mini split, fumigar una casa, revisión de un electrodoméstico, contabilidad de una empresa, constituir una sociedad, baño de un perro pequeño, formateo de computadora, cambio de aceite y curso de manejo.
+- Ya no salen las guías de pintura, cámaras de seguridad, veterinaria, mecánica y tutorías.
+- `viclimacr.com` se había anotado en la ronda 86 como sin prohibición porque su página de condiciones redirige y no se había abierto. Sí lo prohíbe.
+- Copia previa: `observaciones-servicios.antes-2026-12-27-ronda-87.json`.
+
+| Fuente excluida | Qué dice |
+|---|---|
+| alerta360.store | "No realizar scraping automatizado, copia masiva de contenidos o ingeniería inversa del sitio." https://alerta360.store/terminos/ |
+| century21costarica.com (no queda claro) | "Any rights not expressly granted herein are reserved." https://www.century21costarica.com/en/terms-of-use/ |
+| coldwellbankercr.com | "You may not use, reproduce, modify, or distribute any content from the Website without obtaining prior written permission" https://www.coldwellbankercr.com/terms |
+| crhoy.com | "no podrá ser reproducido, distribuido, transformado, comunicado públicamente, o editado, en cualquier forma, salvo para uso personal" https://crhoy.com/terminos-y-condiciones/ |
+| delfino.cr | "reproducir, distribuir, publicar, descargar, mostrar o transmitir cualquier Contenido del SITIO" https://delfino.cr/terminos-y-condiciones |
+| desarrollourbano.com | "No se permite su reproducción, distribución o uso comercial sin autorización previa por escrito." https://desarrollourbano.com/terminos |
+| dogbarcr.com | "descargar una copia del material en el sitio web para su uso personal y no comercial" https://www.dogbarcr.com/terminos |
+| elfinancierocr.com | "Los usos comerciales no están permitidos a menos que sean autorizados expresamente" https://www.nacion.com/gnfactory/especiales/gruponacion/condiciones.html |
+| escuelademanejogomeco.com | "no puede ser utilizado sin autorización previa" https://escuelademanejogomeco.com/terminos-y-condiciones-gomeco/ |
+| facturasimple.com (no queda claro) | "una licencia de uso limitada, personal, no exclusiva, intransferible y revocable" https://facturasimple.com/cr/tos |
+| fix-now.net | "Usar medios automáticos, incluyendo spiders, robots, crawlers, herramientas de captación de datos o similares para descargar datos del sitio" https://fix-now.net/terms |
+| globalmedcr.com | "No se autoriza su reproducción, modificación, distribución o explotación comercial sin autorización previa" https://globalmedcr.com/terminos-y-condiciones |
+| godinezasociados.com (no queda claro) | "Copiar, revender, sublicenciar o explotar comercialmente la plataforma sin autorización." https://godinezasociados.com/terms |
+| gopuntolegal.com | "Se permite consultar y utilizar razonablemente el contenido para fines personales e informativos" https://gopuntolegal.com/terminos-de-uso/ |
+| jrc.cr | "ni usarlas con fines comerciales sin autorización escrita" https://jrc.cr/terminos |
+| kixcar.com | "Queda prohibida la reproduccion, distribucion o uso no autorizado de cualquier elemento de la plataforma." https://www.kixcar.com/terminos |
+| merchants.rappi.com | "exclusivamente para su uso personal, privado y no lucrativo" https://legal.rappi.com.co/costa-rica/terminos-y-condiciones-rappi-3/ |
+| micarrocr.com | "No copiar o reproducir el contenido sin autorización" https://micarrocr.com/terminos |
+| nacion.com | "No está permitido, copiar, modificar o hacer ingeniería inversa, parcial o totalmente del contenido de los sitios." https://www.nacion.com/gnfactory/especiales/gruponacion/condiciones.html |
+| petsapp.uno | "No utilizar bots, scrapers u otras herramientas automatizadas sin autorizacion" https://petsapp.uno/terminos |
+| primewashcr.lovable.app | "no pueden reproducirse sin autorización" https://primewashcr.lovable.app/es/terminos |
+| psicologiahoy.com | "Utilizar cualquier software manual o automatizado, scripts, robots u otros métodos" https://docs.psicologiahoy.com/directorio/terminos/es/latest |
+| riotimesonline.com | "Use automated systems (bots, scrapers) to access the site without written permission" https://www.riotimesonline.com/terms-of-service/ |
+| smart.cr | "queda prohibido copiar, reproducir, publicar, distribuir, modificar, vender o explotar el contenido sin autorización previa y por escrito" https://smart.cr/policies/terms-of-service |
+| teletica.com | "La copia, redistribución, uso o publicación hecha por usted de cualquier material o cualquier parte de los Sitios, está estrictamente prohibido." https://www.teletica.com/terminos |
+| trumix.net | "ninguna información del sitio puede ser utilizada sin previa autorización escrita" https://trumix.net/terminos/ |
+| viclimacr.com | "Queda prohibida la reproducción, distribución, modificación o uso comercial del contenido del Sitio sin autorización previa y por escrito" https://viclimacr.com/terminos |
+| vivero.cr | "Queda prohibida su reproducción, distribución o modificación sin autorización previa por escrito de los titulares de los derechos." https://vivero.cr/terminos-y-condiciones/ |
+| camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
+| iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
 
 ### Ronda 86: páginas propias leídas el 27 de diciembre de 2026, hasta las 16:05
 

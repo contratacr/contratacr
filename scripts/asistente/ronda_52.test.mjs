@@ -70,9 +70,9 @@ test('of the site: another code, an application, the reviews, a fake profile, th
  r=await turnos(['quién hace perfiles de aluminio']);assert.ok(!/Reportar/.test(r[0]),r[0]);r=await turnos(['quiero cambiar el número de teléfono de mi perfil']);assert.match(r[0],/Datos básicos/);
 });
 test('the labor of a trade is not the price of building a house',async()=>{
- let r=await turnos(['busco pintor','cuánto cobran la mano de obra','¿y solo la mano de obra?']);for(const x of r.slice(1)){assert.ok(!/Construir una casa|Construcción/.test(x),x);assert.match(x,/pintura/i);assert.match(x,/La guía no dice aparte/);}
- r=await turnos(['cuánto es la mano de obra de pintura']);assert.match(r[0],/guias-de-precios\/pintura/);
- r=await turnos(['cuánto vale la mano de obra','de un electricista']);assert.match(r[0],/^¿De qué trabajo/);assert.match(r[1],/electricista/i);assert.ok(!/La guía no dice aparte/.test(r[1]),r[1]);
+ let r=await turnos(['busco pintor','cuánto cobran la mano de obra','¿y solo la mano de obra?']);for(const x of r.slice(1)){assert.ok(!/Construir una casa|Construcción/.test(x),x);assert.match(x,/pintura/i);assert.doesNotMatch(x,/₡/);}/* Painting has no guide since round 87; one that has it still says it. */r=await turnos(['cuánto es la mano de obra de electricidad']);assert.match(r[0],/La guía no dice aparte/);
+ r=await turnos(['cuánto es la mano de obra de pintura']);assert.match(r[0],/no tengo un precio publicado de pintura/i);
+ r=await turnos(['cuánto vale la mano de obra','de un electricista']);assert.match(r[0],/^¿De qué trabajo/);assert.match(r[1],/electricista/i);/* Since round 87 its guide has no job with the labor apart. */assert.match(r[1],/La guía no dice aparte/);
  r=await turnos(['mano de obra para construir una casa cuánto cuesta']);assert.match(r[0],/Construir una casa/);
  for(const t of ['cuánto cobro la mano de obra a mi cliente','busco mano de obra para construcción','labor law in Costa Rica'])assert.equal(manoDeObra(t,{abierta:'',antes:[],dicho:'',l:'es'}),null,t);
 });

@@ -149,3 +149,28 @@ export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
     prices: sources.map((x) => ({ low: x.low, ...(x.high ? { high: x.high } : {}), ...(x.from ? { from: true } : {}) })).sort((a, b) => a.low - b.low || (a.high ?? 0) - (b.high ?? 0)) }));
   return [g.service, { updated: g.jobs.flatMap((j) => j.sources.map((s) => s.readOn)).sort().at(-1), ranges, others }];
 }));
+
+/** How a source is named in condiciones.json: its domain without www; on Google Sites, one domain for everybody, also the page. */
+export function sourceKey(url) {
+  const { hostname, pathname } = new URL(url); const host = hostname.replace(/^www\./, '');
+  return host === 'sites.google.com' ? `${host}/${pathname.split('/').slice(1, 3).join('/')}` : host;
+}
+/** The sources still without a review of their terms on 2026-12-27. Never add one: a new source is read before it is published. */
+export const PENDING_LIMIT = Object.freeze(['agendapro.com', 'hulihealth.com', 'psicolegalcr.com']);
+/** What is wrong between the published sources (official figures too) and the record of the terms that were read. Empty when all is well. */
+export function checkTerms({ guides }, { reviewed, pending, excluded }) {
+  const urls = guides.flatMap((g) => [...g.jobs.flatMap((j) => j.sources), ...(g.official ?? [])]).map((s) => s.url);
+  const keys = [...new Set(urls.map(sourceKey))].sort(); const errs = [];
+  for (const k of keys) {
+    if (Object.keys(excluded).some((x) => k === x || k.endsWith(`.${x}`))) errs.push(`${k}: excluida por sus condiciones`);
+    else if (!reviewed[k] && !pending.includes(k)) errs.push(`${k}: sin revisar sus condiciones`);
+  }
+  for (const [k, r] of Object.entries(reviewed)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.readOn ?? '') || !(r.result === 'sin-pagina' || (r.result === 'no-lo-prohiben' && /^https:/.test(r.terms ?? '')))) errs.push(`${k}: revisión incompleta`);
+  }
+  for (const k of pending) {
+    if (!PENDING_LIMIT.includes(k)) errs.push(`${k}: la lista de pendientes no puede crecer`);
+    if (reviewed[k] || !keys.includes(k)) errs.push(`${k}: ya no está pendiente`);
+  }
+  return errs;
+}
