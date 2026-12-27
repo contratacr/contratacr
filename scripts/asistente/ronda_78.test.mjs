@@ -60,6 +60,9 @@ test('the message speaks to who gets it, and one sentence that falls does not ta
  ])assert.match((await sale(l,ts,modelo)).texto,espera,ts[0]);
  const tu=await sale('es',['mi hermana quiere venirse a vivir conmigo y no quiero','como se lo digo'],'Hola. No quiero que venga a vivir conmigo. Espero que me entiendas.');assert.doesNotMatch(tu.texto,/entiendas/);assert.match(tu.texto,/Espero que me entienda\.$/);
  // Somebody else broke it: nothing to be sorry for.
+ assert.doesNotMatch((await sale('en',['our cleaner broke a vase but we love her','what do i write to her'],['Hello.','I am very sorry that I broke a vase.','We love working with you.'])).texto,/I broke|sorry/);
+ assert.match((await sale('en',['i broke my neighbors vase','what do i write to her'],['Hello.','I am very sorry that I broke your vase.'])).texto,/I broke your vase/);
+ assert.match((await sale('es',['le quebre un florero a mi suegra','que le escribo'],'Buenas. Le quebré un florero.')).texto,/quebré un florero\. Lo siento mucho/);
  assert.doesNotMatch((await sale('en',['the plumber broke my sink','write him a message'],'Good morning. You broke my sink. Please come and fix it.')).texto,/sorry/i);
  assert.match((await sale('es',['mi hijo le quebro una ventana al vecino','escribale'],'Buenos días. Mi hijo le quebró una ventana.')).texto,/Lo siento mucho/);
 });

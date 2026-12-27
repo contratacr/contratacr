@@ -1432,9 +1432,9 @@ Neuronas de la muestra: 1 209 antes y 1 097 después.
 - **Técnico sin categoría**: ascensores y paneles solares no están en el catálogo. Lo dice y ofrece publicar una solicitud; ya no pregunta por soporte técnico. Una ducha eléctrica va a electricidad, pida a quien pida.
 - **Cuentas**: "dos ya pusieron 9 mil cada uno" y la propina contada en una sola frase.
 
-**Medido** con el modelo real: 22 charlas nuevas, 53 mensajes, escritas antes de tocar el código (`charlas/ronda78-reserva-2026-12-27.json`), 15 de ellas de escritos. La lectura a ciegas está pendiente. Las tres cuentas y los documentos de la muestra dieron los montos y datos esperados. Escritos: mitad 1,7 s antes y 1,8 s después; 90 % en 2,9 s en las dos.
+**Medido** con el modelo real: 22 charlas nuevas, 53 mensajes, escritas antes de tocar el código (`charlas/ronda78-reserva-2026-12-27.json`), 15 de ellas de escritos. La lectura a ciegas está pendiente. Después de sacar la muestra se corrigieron dos fallos vistos en ella, que por eso siguen ahí: "I broke a vase" cuando lo quebró otra persona, y "text for my hairdresser" que daba una lista. Las tres cuentas y los documentos de la muestra dieron los montos y datos esperados. Escritos: mitad 1,7 s antes y 1,8 s después; 90 % en 2,9 s en las dos.
 
-Neuronas: 1 058 antes, 838 después y unas 1 330 en pruebas sueltas. Total de la ronda: unas 3 230. Total del día 27: unas 56 200 de 60 000 (con las 53 000 que se daban por gastadas al empezar).
+Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la ronda: unas 3 280. Total del día 27: unas 56 300 de 60 000 (con las 53 000 que se daban por gastadas al empezar).
 
 ## Abierto
 - De la ronda 78, visto y sin corregir:
