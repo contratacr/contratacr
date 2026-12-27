@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-27, tras revisar las condiciones de las plataformas): 50 servicios y 105 trabajos, 62 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-27, tras revisar las condiciones de las plataformas): 50 servicios y 105 trabajos, 61 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -84,6 +84,17 @@ Quedaron sin típico: tanque séptico pequeño, instalación y mantenimiento de 
 
 **HuliHealth y AgendaPro: en revisión.** Sus condiciones admiten más de una lectura (https://www.hulihealth.com/es/terms-and-conditions y https://agendapro.com/es/terminos-y-condiciones). Mientras se decide, lo publicado sigue igual y no se lee ni se agrega nada nuevo de ellas.
 
+### Negocios excluidos por sus condiciones, leídas el 27 de diciembre de 2026
+
+Se quitaron 10 precios de cuatro fuentes. Copia previa: `observaciones-servicios.antes-2026-12-27-ronda-87.json`. Extracción dental queda con 5 fuentes, más de la mitad de una sola zona, y ya no tiene precio típico.
+
+| Fuente excluida | Qué dice |
+|---|---|
+| Pura Essenza Nails | "you may not use, alter, copy, distribute, transmit, or derive another work from any Content obtained from the Site" https://puraessenzanails.com/terms-of-use/ |
+| Vainilla | "Modificar, re-publicar, o usar el material de este sitio para algún otro fin viola los derechos legales" https://www.vainillacr.com/terminos-y-condiciones-de-uso/ |
+| Los Odontólogos | "ningún componente de dicho contenido puede ser copiado, reproducido, distribuido o utilizado de manera alguna sin la autorización previa" https://losodontologos.com/colombia/terminos-y-condiciones/ |
+| La Maison Spa | "It is prohibited to copy, reproduce, edit, publish or distribute the information contained in this Website." https://maison-spa.com/terminos-y-condiciones/?lang=en |
+
 ### Ronda 86: páginas propias leídas el 27 de diciembre de 2026, hasta las 16:05
 
 20 precios nuevos, sin tocar ninguno anterior. Solo páginas del propio negocio, con su `robots.txt` y sus condiciones (si las tienen) revisados antes de anotar el precio. Copia previa: `observaciones-servicios.antes-2026-12-27-ronda-86.json`.
@@ -105,7 +116,7 @@ Quedaron sin típico: tanque séptico pequeño, instalación y mantenimiento de 
 - Santa Teresa Home Care: es de Cóbano; cobra un mínimo por visita de ₡32.000, así que un solo equipo puede salir a más que el monto por unidad.
 - No usados por el dato: `domestihogarcr.com` (más de tres años), `adrianamobilemassagecostarica.com` (dice que hoy cobra más de lo normal), `tecnisistemascr.com` (mismo negocio que uno ya contado), promociones 2x1 y descuentos sin el precio.
 - No usados por las condiciones o `robots.txt`: `opticasdelvalle.com`, `petitesaloncr.com`, `solemiocr.com`, `alohacr.com`, `academiajuliosbarbershop.com`, `fraitechcr.com`. No responden: `monsbarberstudio.com`, `solanosepticos.com`, `doctorlizano.com`, `etiqueteando.com`.
-- **Por decidir.** Al revisar las condiciones de las fuentes que ya estaban en estos trabajos, cuatro prohíben usar su contenido: `puraessenzanails.com`, `vainillacr.com`, `losodontologos.com` y `maison-spa.com`. No se quitaron. Sin ellas, el único típico que se pierde es el de extracción dental. Las fuentes de los demás trabajos no se revisaron.
+- Cuatro fuentes que ya estaban prohíben usar su contenido y se quitaron en la ronda 87 (abajo). Los montos de la tabla son de antes de quitarlas.
 
 ### Ronda 84: fuentes leídas el 27 de diciembre de 2026, hasta las 15:30
 

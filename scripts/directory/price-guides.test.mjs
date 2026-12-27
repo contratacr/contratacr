@@ -120,6 +120,6 @@ test('in the published guides no typical price leans on one author or one area',
 });
 test('no source is of a platform whose terms forbid it or do not allow it clearly', () => {
   const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
-  const fuera = /encuentra24|petbacker|babysits|wellfred|fresha|tusclases|monitornutricional|proveedoresdecostarica|reparacell-cr|yelp/;
+  const fuera = /encuentra24|petbacker|babysits|wellfred|fresha|tusclases|monitornutricional|proveedoresdecostarica|reparacell-cr|yelp|puraessenzanails|vainillacr|losodontologos|maison-spa/;
   for (const j of guides.flatMap((g) => g.jobs)) for (const s of j.sources) { assert.ok(!fuera.test(s.url), `${j.id}: ${s.url}`); if (/camaron\.app/.test(s.url)) assert.notEqual(s.type, 'anuncio', j.id); }
 });

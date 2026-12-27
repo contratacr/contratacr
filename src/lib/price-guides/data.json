@@ -1984,7 +1984,7 @@
      "en": "Gel or semi-permanent polish, hands",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 25,
+     "count": 23,
      "sources": [
       {
        "name": "Best Style Salón & Spa",
@@ -2187,16 +2187,6 @@
        "readOn": "2026-12-27"
       },
       {
-       "name": "Vainilla",
-       "url": "https://www.vainillacr.com/servicios/unas/",
-       "type": "negocio",
-       "low": 13100,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": "2025-12-12",
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "Seven House of Nails",
        "url": "https://sevenhouseofnails.com/desmaltado-gel/",
        "type": "negocio",
@@ -2225,22 +2215,12 @@
        "zone": "Santa Cruz",
        "published": null,
        "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pura Essenza Nails",
-       "url": "https://puraessenzanails.com/",
-       "type": "negocio",
-       "low": 16000,
-       "tax": "no_indica",
-       "zone": "Zapote",
-       "published": null,
-       "readOn": "2026-12-26"
       }
      ],
      "level": "range",
      "low": 8500,
-     "typical": 11000,
-     "high": 13000
+     "typical": 10000,
+     "high": 12500
     }
    ],
    "official": []
@@ -4225,7 +4205,7 @@
      "en": "Dental cleaning",
      "unit": "visita",
      "currency": "CRC",
-     "count": 7,
+     "count": 6,
      "sources": [
       {
        "name": "Especialidades Dentales Sonrisas del Este (HuliHealth)",
@@ -4235,16 +4215,6 @@
        "tax": "no_indica",
        "zone": "Montes de Oca",
        "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Los Odontólogos",
-       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": "2026-02-27",
        "readOn": "2026-12-26"
       },
       {
@@ -4299,8 +4269,8 @@
       }
      ],
      "level": "range",
-     "low": 35000,
-     "typical": 45000,
+     "low": 37500,
+     "typical": 47500,
      "high": 50000
     },
     {
@@ -4309,7 +4279,7 @@
      "en": "Dental filling (composite resin)",
      "unit": "unidad",
      "currency": "CRC",
-     "count": 9,
+     "count": 8,
      "sources": [
       {
        "name": "Clínica Dental Belsion",
@@ -4349,17 +4319,6 @@
        "tax": "no_indica",
        "zone": "Escazú",
        "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Los Odontólogos",
-       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
-       "type": "negocio",
-       "low": 30000,
-       "high": 45000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": "2026-02-27",
        "readOn": "2026-12-26"
       },
       {
@@ -4408,81 +4367,7 @@
      "level": "range",
      "low": 29000,
      "typical": 37500,
-     "high": 40000
-    },
-    {
-     "id": "extraccion-dental",
-     "es": "Extracción de una pieza dental, sin contar cordales",
-     "en": "Tooth extraction, not counting wisdom teeth",
-     "unit": "unidad",
-     "currency": "CRC",
-     "count": 6,
-     "sources": [
-      {
-       "name": "Los Odontólogos",
-       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
-       "type": "negocio",
-       "low": 30000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": "2026-02-27",
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Karen Solano",
-       "url": "https://www.drakarensolano.com/servicios-y-precios",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Admira Dental (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central y Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Navas Dental (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
-       "type": "negocio",
-       "low": 40000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
-       "type": "negocio",
-       "low": 45000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Grupo Dental CIMA (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/oscar-arango-pietersz",
-       "type": "negocio",
-       "low": 70000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 35000,
-     "typical": 37500,
-     "high": 44000
+     "high": 40500
     },
     {
      "id": "consulta-dental",
@@ -4997,6 +4882,68 @@
      "low": 150000,
      "typical": 150000,
      "high": 150000
+    },
+    {
+     "id": "extraccion-dental",
+     "es": "Extracción de una pieza dental, sin contar cordales",
+     "en": "Tooth extraction, not counting wisdom teeth",
+     "unit": "unidad",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Admira Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central y Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Navas Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
+       "type": "negocio",
+       "low": 40000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Grupo Dental CIMA (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/oscar-arango-pietersz",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference",
+     "why": "one_area"
     }
    ],
    "official": []
@@ -5266,7 +5213,7 @@
      "en": "Deep facial cleansing",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 12,
+     "count": 11,
      "sources": [
       {
        "name": "Clínica Metabólica NutriCambio",
@@ -5359,16 +5306,6 @@
        "readOn": "2026-12-26"
       },
       {
-       "name": "La Maison Spa",
-       "url": "https://maison-spa.com/producto/deep-facial-cleansing/?lang=en",
-       "type": "negocio",
-       "low": 33000,
-       "tax": "mas_iva",
-       "zone": "Costa Rica",
-       "published": "2024-08-14",
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "Ayana Spa",
        "url": "https://ayanaspacr.com/",
        "type": "negocio",
@@ -5391,8 +5328,8 @@
      ],
      "level": "range",
      "low": 20000,
-     "typical": 24000,
-     "high": 32000
+     "typical": 23000,
+     "high": 29500
     }
    ],
    "official": []
@@ -7753,7 +7690,7 @@
      "en": "Manicure without gel polish",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 7,
+     "count": 6,
      "sources": [
       {
        "name": "Prittian Nails Salon, sin esmaltado",
@@ -7798,16 +7735,6 @@
        "readOn": "2026-12-26"
       },
       {
-       "name": "Pura Essenza Nails, manicure tradicional",
-       "url": "https://puraessenzanails.com/",
-       "type": "negocio",
-       "low": 12000,
-       "tax": "no_indica",
-       "zone": "Zapote",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "Perfect Dreams, sin esmaltado",
        "url": "https://agendapro.com/mp/cr/masaje-san-jose",
        "type": "negocio",
@@ -7829,9 +7756,9 @@
       }
      ],
      "level": "range",
-     "low": 11000,
+     "low": 10500,
      "typical": 12000,
-     "high": 13000
+     "high": 13500
     },
     {
      "id": "manicure-gel",
@@ -7839,7 +7766,7 @@
      "en": "Gel or semi-permanent polish, hands",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 25,
+     "count": 23,
      "sources": [
       {
        "name": "Best Style Salón & Spa",
@@ -8042,16 +7969,6 @@
        "readOn": "2026-12-27"
       },
       {
-       "name": "Vainilla",
-       "url": "https://www.vainillacr.com/servicios/unas/",
-       "type": "negocio",
-       "low": 13100,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": "2025-12-12",
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "Seven House of Nails",
        "url": "https://sevenhouseofnails.com/desmaltado-gel/",
        "type": "negocio",
@@ -8080,22 +7997,12 @@
        "zone": "Santa Cruz",
        "published": null,
        "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pura Essenza Nails",
-       "url": "https://puraessenzanails.com/",
-       "type": "negocio",
-       "low": 16000,
-       "tax": "no_indica",
-       "zone": "Zapote",
-       "published": null,
-       "readOn": "2026-12-26"
       }
      ],
      "level": "range",
      "low": 8500,
-     "typical": 11000,
-     "high": 13000
+     "typical": 10000,
+     "high": 12500
     },
     {
      "id": "gel-x",
@@ -8262,7 +8169,7 @@
      "en": "Pedicure without gel polish",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 3,
+     "count": 2,
      "sources": [
       {
        "name": "Lux Rosé Nails & Spa",
@@ -8281,16 +8188,6 @@
        "low": 13500,
        "tax": "no_indica",
        "zone": "Santa Ana",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pura Essenza Nails, pedicure tradicional",
-       "url": "https://puraessenzanails.com/",
-       "type": "negocio",
-       "low": 16000,
-       "tax": "no_indica",
-       "zone": "Zapote",
        "published": null,
        "readOn": "2026-12-26"
       }
