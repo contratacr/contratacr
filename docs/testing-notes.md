@@ -268,6 +268,7 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - [ ] "5 puertas a 28 mil cada una", "no, son 7 puertas", "perdón, 6 puertas y a 30 mil": ₡180.000.
 - [ ] "Demo 300 dollars, paint job 250 dollars", "the client buys the paint, about 80 dollars", "what is the total": $550, también con el precio dicho antes y en un solo mensaje.
 - [ ] "5 puertas a 28 mil cada una y 60 mil de instalación", "perdón, 6 puertas y a 30 mil": ₡240.000, sin preguntar por el 5.
+- [ ] "Quiero cobrarle a un cliente" o "I want to charge a client", y después "corte de zacate 25 mil": abre Cotizaciones y lo anota en los precios. "Corte de zacate 25 mil", solo, muestra la lista de Jardinería.
 - [ ] "3 cortinas 75 mil" y "cuánto es": pregunta si es por todo o por unidad; cada botón da su total.
 - [ ] "226 dollars tax included" y "how much of that is tax": $200 y $26.
 
