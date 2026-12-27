@@ -97714,19 +97714,6 @@
       ]
     },
     {
-      "file": "tests/e2e/categorias-individuales.spec.ts",
-      "cases": [
-        {
-          "line": 13,
-          "title": "\"cada categoría abre sola, con su nombre en toda la pantalla\""
-        },
-        {
-          "line": 66,
-          "title": "\"escribir la palabra en el buscador lleva a su categoría\""
-        }
-      ]
-    },
-    {
       "file": "tests/e2e/categorias-sin-pantalla-vieja.spec.ts",
       "cases": [
         {
@@ -102725,6 +102712,19 @@
         {
           "line": 17,
           "title": "`Mi negocio without Pro: profile, hours, menu, reservations, events, reply [${language}]`"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-dir-categorias-individuales.spec.ts",
+      "cases": [
+        {
+          "line": 13,
+          "title": "\"cada categoría abre sola, con su nombre en toda la pantalla\""
+        },
+        {
+          "line": 66,
+          "title": "\"escribir la palabra en el buscador lleva a su categoría\""
         }
       ]
     },
