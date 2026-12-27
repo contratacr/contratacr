@@ -1,0 +1,163 @@
+[
+ {
+  "id": "s01",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "cobro 5500 la hora de jardineria"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s02",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "alquilamos una cabina 4 personas, 50 mil la noche, 2 noches",
+   "una sola se queda la primera noche",
+   "como lo dividimos"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s03",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "mi inquilino pone musica muy duro de noche",
+   "como se lo digo sin pelear",
+   "mas corto"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s04",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "the painter did a nice job but left paint all over the floor",
+   "what should i say to him"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s05",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "my neighbor lent me his ladder and i broke it",
+   "help me tell him",
+   "make it shorter"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s06",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "my tutor wants to raise her price and i cant afford it",
+   "i want to say no but keep her"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s07",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "la cena salio en 62 mil y eramos 5",
+   "mi suegra solo puso 6 mil",
+   "cuanto le toca al resto"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s08",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "compre 3 bolsas de cemento a 7200 y una pala en 9500",
+   "pague con 40 mil"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s09",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "me arreglaron la lavadora y volvio a fallar a los dos dias"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s10",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "el carro me hace un ruido raro al frenar"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s11",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "my cat keeps going to the litter box and nothing comes out"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s12",
+  "tipo": "caso",
+  "l": "en",
+  "t": [
+   "i charge 15 bucks per dog walk"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s13",
+  "tipo": "caso",
+  "l": "en",
+  "t": [
+   "babysitter is 4000 colones an hour. fri 3 hrs, sat 5 hrs, sun 2 hrs"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s14",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "la muchacha que me ayuda en la casa falta mucho los lunes"
+  ],
+  "bien": "",
+  "parecida": 1
+ },
+ {
+  "id": "s15",
+  "tipo": "caso",
+  "l": "en",
+  "t": [
+   "the guy who fixed my roof never finished"
+  ],
+  "bien": "",
+  "parecida": 1
+ }
+]

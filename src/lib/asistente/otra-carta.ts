@@ -1,3 +1,4 @@
+import {cuentaSuCaso} from '@/lib/asistente/consulta';
 import {jsonDe} from '@/lib/asistente/cuenta-leida';
 import {enSuIdioma,sinLoDicho} from '@/lib/asistente/falta';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
@@ -28,7 +29,7 @@ Responda SOLO este JSON: {"tipo":"","nombre":"","idioma":"es","texto":[""],"falt
 Solo si es "otro", llene lo demás:
 - "nombre": qué documento es, de 2 a 6 palabras, sin nombres ni números, en el idioma en que escribe la persona ("carta de renuncia", "vacation request").
 - "idioma" del texto: "es" o "en". El que ella pidió; si no lo dijo, el mismo en que escribe.
-- "texto": el escrito completo y corto, listo para copiar, una oración por elemento, de 1 a 8. Si es para avisarle o pedirle algo por mensaje a un jefe, un maestro, un vecino o el casero, corto y natural, con un saludo y sin fórmulas ("Buenos días. Estoy enfermo y mañana no puedo ir a trabajar."); la fecha no va si ya dijo hoy, mañana o el día. Le habla a quien lo recibe: "su perro ladra", no "el perro de mi vecino". Lo firma quien corresponde: si recomienda a otra persona, firma quien la recomienda; si el documento lo tiene que dar otro (un médico, el patrono), el texto es para pedírselo. Use TODOS los datos que contó que van en ese escrito, con sus mismas palabras, cifras y fechas; lo que corrigió va como quedó. Trato de usted. NO agregue nada que no dijo: ni motivos, cualidades, promesas, leyes, plazos o fechas. Lo que falte y sea indispensable va entre corchetes: [nombre], [fecha], [su nombre]. Si dijo "180 mil" y luego "le doy 100", son 100 mil. El mes de un día que dijo ("el 30") sale de la fecha de hoy. Lo que le comenta a usted ("que suene firme", "corta") es el tono, no va escrito. Escríbalo completo cada vez, también si en el último mensaje solo pide el texto. En un recibo, quien firma es la persona si dice que le pagaron, y "fue doña Ana" contesta quién pagó, no quién hizo el trabajo. Si todavía no contó nada que poner, deje [].
+- "texto": el escrito completo y corto, listo para copiar, una oración por elemento, de 1 a 8. Si es para avisarle o pedirle algo por mensaje a un jefe, un maestro, un vecino o el casero, corto y natural, con un saludo y sin fórmulas ("Buenos días. Estoy enfermo y mañana no puedo ir a trabajar."); la fecha no va si ya dijo hoy, mañana o el día. Le habla a quien lo recibe: "su perro ladra", no "el perro de mi vecino"; si cuenta "my tutor wants to raise her price", el texto dice "I saw the new price", nunca "my tutor" ni "her". Si la persona dañó, perdió, olvidó o falló algo, lleva una disculpa corta. Si algo quedó mal o le molesta, dígale qué fue y termine pidiéndole con cortesía que lo corrija. "Quiero decir que no, pero que siga conmigo" es rechazar eso y pedirle seguir. Si pide más corto, hágalo más corto y conserve la disculpa y lo que se pide. Lo firma quien corresponde: si recomienda a otra persona, firma quien la recomienda; si el documento lo tiene que dar otro (un médico, el patrono), el texto es para pedírselo. Use TODOS los datos que contó que van en ese escrito, con sus mismas palabras, cifras y fechas; lo que corrigió va como quedó. Trato de usted. NO agregue nada que no dijo: ni motivos, cualidades, promesas, leyes, plazos o fechas. Lo que falte y sea indispensable va entre corchetes: [nombre], [fecha], [su nombre]. Si dijo "180 mil" y luego "le doy 100", son 100 mil. El mes de un día que dijo ("el 30") sale de la fecha de hoy. Lo que le comenta a usted ("que suene firme", "corta") es el tono, no va escrito. Escríbalo completo cada vez, también si en el último mensaje solo pide el texto. En un recibo, quien firma es la persona si dice que le pagaron, y "fue doña Ana" contesta quién pagó, no quién hizo el trabajo. Si todavía no contó nada que poner, deje [].
 - "falta": hasta 3 datos indispensables que no dijo, en pocas palabras y en el idioma de la persona.`;
 /** Words of a document that is not one of the tools. */
 const OTRO=/\b(?:renunci\w*|resign\w*|quit(?:ting)? my|preaviso|(?:weeks?|months?|days?) notice|give (?:my )?notice|permisos?|vacacion\w*|time off|days? off|leave of absence|ausen\w*|absen\w*|justific\w*|constancias?|comprobantes?|recomend\w*|recomiend\w*|recommend\w*|referencias?|reference|autoriz\w*|authori[sz]\w*|permission|quejas?|reclam\w*|complain\w*|disput\w*|agradec\w*|thank you (?:note|card|letter)|disculp\w*|apolog\w*|invitacion|invitation|contratos?|contracts?|agreement|acuerdo|pagare|promissory|iou|(?:un|el) poder|poder (?:para|notarial|especial|general)|power of attorney|recibos?|receipts?|finiquito|casero|casera|landlord|landlady|inquilin\w*|tenants?)\b/;
@@ -83,6 +84,28 @@ export const esSostenida=(x:string,fuente:string,traducido:boolean,otrasPalabras
 const CONFIA=/\b(?:confianza|confiable|doy fe|trust\w*|vouch\w*)\b/;
 /** «Mi hija», when they only said «mi hijo»: somebody else. */
 const otroHijo=(x:string,dichos:readonly string[]):boolean=>{const y=llano(x),t=llano(dichos.join(' '));return ([['hijo','hija'],['hija','hijo'],['son','daughter'],['daughter','son']] as const).some(([dijo,puso])=>new RegExp(`\\b${puso}\\b`).test(y)&&!new RegExp(`\\b${puso}\\b`).test(t)&&new RegExp(`\\b${dijo}\\b`).test(t));};
+/** «My tutor wants to raise her price», in the message for the tutor: it is told to them, not about them. */
+const PAPEL='(vecin[oa]|inquilin[oa]|jef[ea]|suegr[oa]|cunad[oa]|herman[oa]|prim[oa]|amig[oa]|client[ea]|caser[oa]|jardiner[oa]|niner[oa]|profesora?|tutora?|companer[oa]|neighbo(?:u)?r|tenant|boss|coworker|roommate|friend|cousin|brother|sister|landlord|landlady|cleaner|nanny|babysitter|gardener|client|customer|tutor|teacher|painter|contractor|plumber|mechanic)';
+function deQuienRecibe(x:string,dichos:readonly string[]):boolean{
+ if(!dichos.some(d=>DILE.test(llano(d))))return false;
+ const todo=llano(dichos.join(' . ')),roles=[...new Set([...todo.matchAll(new RegExp(`(?<!\\b(?:a|de|of|for|con|with) )\\b(?:mi|my) ${PAPEL}s?\\b`,'g'))].map(m=>m[1]!))];if(roles.length!==1)return false;
+ const t=llano(x);if(new RegExp(`\\b(?:mi|my) ${roles[0]}\\b`).test(t))return true;
+ return /\b(?:she|he|hers?|his|him)\b/.test(t)&&!/\b(?:son|daughter|kids?|child\w*|baby|mom|mother|dad|father|wife|husband|dog|cat)\b/.test(todo);
+}
+/** They broke it, lost it, forgot it: the message says sorry, also when it is made shorter. */
+const FALLE=/\b(?:(?:lo |la |le |se )?(?:quebre|rompi|dane|raye|choque|derrame|manche|perdi|olvide|extravie)|le quede mal|(?:se me|me) (?:olvido|cayo|quebro|rompio|perdio)|no (?:pude|llegue)|llegue tarde|i (?:\w+ )?(?:broke|spilled|spilt|lost|forgot|damaged|crashed|scratched|missed|dropped|ruined|stained)|i was late|i (?:couldnt|didnt) (?:make|show|go|come))\b/,DISCULPA=/\b(?:disculp\w*|perdon\w*|(?:lo )?siento|lament\w*|sorry|apolog\w*)\b/;
+function conDisculpa(x:OtroEscrito|null,dichos:readonly string[],previo:string):OtroEscrito|null{
+ if(x?.tipo!=='otro'||!x.texto||DISCULPA.test(llano(x.texto))||!dichos.some(d=>DILE.test(llano(d)))&&!DISCULPA.test(llano(previo)))return x;
+ if(!FALLE.test(llano(dichos.join(' . ')))&&!DISCULPA.test(llano(previo)))return x;
+ return {...x,texto:`${x.texto} ${/\b(?:the|and|you|your|i)\b/.test(llano(x.texto))?'I am sorry.':'Lo siento mucho.'}`};
+}
+/** «Shorter», and it came back as long as before: without the greeting and the small words. What they ask and the apology stay. */
+const MAS_CORTO=/\b(?:mas (?:cort\w*|breve|resumid\w*)|shorter|briefer|too long|muy larg[oa])\b/;
+function acortado(x:OtroEscrito|null,dichos:readonly string[],previo:string):OtroEscrito|null{
+ if(x?.tipo!=='otro'||!previo||!x.texto||!MAS_CORTO.test(llano(dichos.at(-1)??''))||x.texto.length<previo.length*.9)return x;
+ const t=x.texto.replace(/^(?:hola|buen[oa]s? ?(?:d[ií]as|tardes|noches)?|hi|hello|good (?:morning|afternoon|evening))(?: [^.,!]{1,20})?[.,!] */i,'').replace(/\b(?:very|really|just) /gi,'').replace(/\b(I am|I would|I have) /g,(_,y:string)=>({'I am':"I'm ",'I would':"I'd ",'I have':"I've "})[y]!);
+ return t.length>=15?{...x,texto:t[0]!.toUpperCase()+t.slice(1)}:x;
+}
 const SU_NOMBRE=/^(?:(?:gracias|thank you|thanks|saludos|regards|atentamente|sincerely)[,.] ?)?\[(?:su nombre|your name)\][.]?$/i;
 /** What was read, only with what they said. */
 export function comprobarEscrito(crudo:unknown,dichos:readonly string[],l:L,/** Gets the sentences that were left out. */fuera?:string[],/** Today, as «27 de diciembre de 2026, December 27, 2026». */hoy=''):OtroEscrito|null{
@@ -90,11 +113,11 @@ export function comprobarEscrito(crudo:unknown,dichos:readonly string[],l:L,/** 
  if(o.tipo==='curriculum'||o.tipo==='carta_empleo'||o.tipo==='cotizacion'||o.tipo==='ninguno')return {tipo:o.tipo};
  if(o.tipo!=='otro')return null;
  const fuente=fuenteDe(hoy?[...dichos,hoy]:dichos),traducido=(o.idioma==='en'?'en':'es')!==l,nombre=typeof o.nombre==='string'?o.nombre.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim().toLowerCase():'';
- const vale=(x:string)=>FORMULA.test(x)||esSostenida(x,fuente,traducido)&&!otroHijo(x,dichos);
- const todas=cadenas(o.texto,10,400).map(x=>x.replace(/\[(?:my|mi) (name|nombre)\]/gi,(_,n:string)=>/name/i.test(n)?'[your name]':'[su nombre]')).map(sinFechaDeMas),texto=todas.filter(x=>vale(x)||(fuera?.push(x),false)),dice=texto.filter(x=>!FORMULA.test(x)&&/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))),limpio=(x:string)=>numerosDichos(x).every(n=>n.valores[0]===1||numerosDichos(fuente).some(m=>m.valores.includes(n.valores[0]!)));
+ const vale=(x:string)=>!deQuienRecibe(x,dichos)&&(FORMULA.test(x)||esSostenida(x,fuente,traducido)&&!otroHijo(x,dichos));
+ const todas=cadenas(o.texto,10,400).map(x=>x.replace(/\[(?:my|mi) (name|nombre)\]/gi,(_,n:string)=>/name/i.test(n)?'[your name]':'[su nombre]')).map(x=>/* «[¿Cómo lo compenso?]»: a question is not a gap. */x.replace(/\[([^\]]*\?)\]\.?/g,'$1')).map(sinFechaDeMas),texto=todas.filter(x=>vale(x)||(fuera?.push(x),false)),dice=texto.filter(x=>!FORMULA.test(x)&&/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))),limpio=(x:string)=>numerosDichos(x).every(n=>n.valores[0]===1||numerosDichos(fuente).some(m=>m.valores.includes(n.valores[0]!)));
  const falta=sinLoDicho(enSuIdioma(cadenas(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(limpio),l),dichos).filter(x=>!/^(?:la fecha|the date|(?:el )?mes(?: actual)?|(?:the )?month)$/.test(x)||/\[(?:la |the )?(?:fecha|date|mes|month)\]/i.test(texto.join(' ')));
  /* A message on the phone is not signed: whoever gets it sees who it is. */const suelto=!nombraPapel(dichos);
- return {tipo:'otro',nombre:/^[\p{L} ,()/-]{4,60}$/u.test(nombre)?nombre:'',texto:dice.length?(suelto?texto.filter(x=>!SU_NOMBRE.test(x)):texto).join(' '):'',falta:suelto?falta.filter(x=>!/\b(?:nombre|name)\b/.test(x)):falta,legal:LEGAL.test(llano(dichos.join(' ')))||nombraPapel(dichos)&&LEGAL.test(llano(nombre))};
+ return {tipo:'otro',nombre:/^[\p{L} ,()/-]{4,60}$/u.test(nombre)?nombre:'',texto:dice.length?(suelto?texto.filter(x=>!SU_NOMBRE.test(x)):texto).join(' '):'',falta:suelto?/* A message with no gap in it is ready to send. */dice.length&&dichos.some(x=>DILE.test(llano(x))||cuentaSuCaso(x))&&!texto.some(x=>x.includes('[')&&!SU_NOMBRE.test(x))?[]:falta.filter(x=>!/\b(?:nombre|name)\b/.test(x)):falta,legal:LEGAL.test(llano(dichos.join(' ')))||nombraPapel(dichos)&&LEGAL.test(llano(nombre))};
 }
 const NO_HAY:Record<L,string>={es:'Aquí no hay herramienta para eso',en:'There is no tool here for that'};
 const NO_LA_HAY=(nombre:string,l:L)=>l==='es'?`${NO_HAY.es}${nombre?` (${nombre})`:''}: las que hay son de currículum, de carta de presentación para un empleo y de cotización.`:`${NO_HAY.en}${nombre?` (${nombre})`:''}: the ones here are for a resume, a cover letter for a job, and a quote.`;
@@ -130,17 +153,17 @@ export async function preguntarJson(run:AiRunner,env:Record<string,string|undefi
 export const lista=(dichos:readonly string[],l:L)=>`La persona escribe en ${l==='es'?'español':'inglés'}.${l==='en'?' "falta" goes in English.':''}\n${dichos.slice(-12).map((d,i)=>`${i+1}. ${d.replace(/\s+/g,' ').slice(0,600)}`).join('\n')}`;
 export const leerEscrito=(dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={}):Promise<unknown>=>preguntarJson(run,env,SISTEMA,lista(dichos,l),600);
 /** What they told and the text lost: written again, once, without what was not theirs. */
-export const OTRA_VEZ=(fuera:readonly string[])=>`\nYa lo escribió una vez y estas oraciones no sirven, porque traen palabras o datos que la persona no dijo:\n${fuera.map(x=>`- ${x}`).join('\n')}\nEscriba otra vez el escrito completo. Diga lo mismo que esas oraciones, pero solo con las palabras y cifras de la persona.`;
+export const OTRA_VEZ=(fuera:readonly string[])=>`\nYa lo escribió una vez y estas oraciones no sirven, porque traen palabras o datos que la persona no dijo, o hablan de quien lo recibe como si fuera otra persona:\n${fuera.map(x=>`- ${x}`).join('\n')}\nEscriba otra vez el escrito completo. Diga lo mismo que esas oraciones, pero solo con las palabras y cifras de la persona.`;
 /** Looks for somebody, asks, or closes: with that, «none» is right. */
 export const DE_OTRO_TEMA=/\b(?:busc\w*|ocup\w*|necesit\w*|recomiend\w*|quien|donde|cuant\w*|gracias|need|looking|find|who|where|how much|thanks?|thank you|bye|adios)\b/;
-export async function escritoDe(dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={},/** The last answer was already of this. */sigue=false,/** Today, in words. */hoy=''):Promise<OtroEscrito|null>{
- const deHoy=hoy?`\nHoy es ${hoy}.`:'',de=Date.now(),fuera:string[]=[],otra=(que:string,f?:string[])=>preguntarJson(run,env,SISTEMA,lista(dichos,l)+deHoy+que,600,Math.max(500,ESPERA_MS-(Date.now()-de))).then(x=>comprobarEscrito(x,dichos,l,f,hoy));let uno=await otra('',fuera);
+export async function escritoDe(dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={},/** The last answer was already of this. */sigue=false,/** Today, in words. */hoy='',/** The text that was given before. */previo=''):Promise<OtroEscrito|null>{
+ const deHoy=`${hoy?`\nHoy es ${hoy}.`:''}${previo?`\nEl texto que ya le dio: "${previo.slice(0,700)}"`:''}`,de=Date.now(),fuera:string[]=[],otra=(que:string,f?:string[])=>preguntarJson(run,env,SISTEMA,lista(dichos,l)+deHoy+que,600,Math.max(500,ESPERA_MS-(Date.now()-de))).then(x=>conDisculpa(comprobarEscrito(x,dichos,l,f,hoy),dichos,previo));let uno=await otra('',fuera);
  /* «Fue doña Carmen por lavar los sillones», in the middle of a receipt: one more fact, read as something else. */
  const ultimo=llano(dichos.at(-1)??'');if(sigue&&(!uno||uno.tipo==='ninguno')&&!/[?¿]/.test(dichos.at(-1)??'')&&ultimo.split(' ').length>2&&!DE_OTRO_TEMA.test(ultimo)){const x=await otra('\nEl último mensaje es un dato más del escrito que ya se estaba haciendo: el tipo es "otro".',fuera);if(x?.tipo==='otro')uno=x;}
  const queda=ESPERA_MS-(Date.now()-de);
- if(uno?.tipo!=='otro'||!fuera.length||queda<1500)return uno;
+ if(uno?.tipo!=='otro'||!fuera.length||queda<1500)return acortado(uno,dichos,previo);
  const mal:string[]=[],dos=await otra(OTRA_VEZ(fuera),mal);
- return dos?.tipo==='otro'&&dos.texto&&mal.length<fuera.length?dos:uno;
+ return acortado(dos?.tipo==='otro'&&dos.texto&&mal.length<fuera.length?dos:uno,dichos,previo);
 }
 /** They want to write to somebody: a message, not a paper. */
 export const pideMensaje=(x:string):boolean=>AVISA.test(llano(x));

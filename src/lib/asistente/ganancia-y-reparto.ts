@@ -19,22 +19,37 @@ export const entraYSale=(dichos:readonly string[]):boolean=>{const xs=dichos.map
 export const FALTA_DE_GANANCIA:Record<L,string>={es:'cuánto entró en total y cuánto gastó en total',en:'how much came in, in all, and how much you spent, in all'};
 const lista=(x:unknown):Record<string,unknown>[]=>(Array.isArray(x)?x:x?[x]:[]).filter((y):y is Record<string,unknown>=>!!y&&typeof y==='object');
 const num=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)&&x>0&&x<=1e9?x:null;
+const PAGO_CON=/\b(?:pague|pago|pagamos|pagaron|pago el|di|dio|doy|dieron|paid|pay|gave) (?:(?:him|her|them|le|les) )?(?:con|with|un billete|dos billetes|a \w+ bill)\b/;
+const OTRO_PUSO=/\b(?:(?:mi|my|el|la|un[oa]?|one|otr[oa]|don|dona) (?:\w+ ){1,3}|^|\. )(?:ya |solo |already |only |just )*(?:puso|dio|aporto|pago|paid|put in|chipped in|gave|threw in)\b|\b\w+ (?:already|only|just) (?:put in|paid|gave|chipped in|threw in)\b/,YO_PUSE=/\b(?:yo (?:ya )?(?:puse|di|pague)|ya puse|ya di|i (?:already |only |just )?(?:put|paid|gave|chipped))\b/;
+const CUENTA='(\\d{1,2}|dos|two|tres|three|cuatro|four|cinco|five|seis|six)';
+const CUANTOS:Record<string,number>={un:1,uno:1,una:1,one:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6};
 /** Only one of the two sides was told, or nobody puts anything different: a sum like any other. */
 /** «Cuánto le cobro al cliente», with what they spent and their work: the two go in. */
 const LE_COBRO=/\b(?:cuanto (?:le |les )?(?:cobro|cobrar\w*|debo cobrar)|(?:how much|what) (?:do|should|can) i charge)\b/;
 export function comoSuma(crudo:unknown,dichos:readonly string[]=[]):unknown{
- const o=crudo as Record<string,unknown>|null;if(!o||typeof o!=='object'||o.falta)return crudo;
+ let o=crudo as Record<string,unknown>|null;if(!o||typeof o!=='object'||o.falta)return crudo;
+ /* «90 a day, 3 days, 6 of us»: the days told in another place of the reading. */if(o.clase==='reparto'){
+  const uno=lista(o.renglones),g=lista(o.grupos),v=Array.isArray(uno[0]?.veces)?uno[0].veces.map(num):[];
+  if(uno.length===1&&!num(uno[0]!.precio)&&v.length>1&&v.every(Boolean)){const p=Math.max(...v as number[]);o={...o,renglones:[{precio:p,veces:v.filter((_,i)=>i!==v.indexOf(p))}]};}
+  else if(!uno.length&&num(o.precio)&&(o.veces||g.length&&[o.pagado].flat().some(num)&&new Set(g.map(x=>x.noches)).size===1))o={...o,veces:undefined,grupos:undefined,precio:undefined,renglones:[{precio:o.precio,veces:o.veces??[g[0]!.noches]}]};
+ }
+ const todo=llano(dichos.join(' . ')),pagado=[o.pagado].flat().map(num).filter((x):x is number=>!!x),lineas=lista(o.renglones);
+ /* «Pagué con 40 mil»: handed over, and what they want is the change. */if(o.clase==='suma'&&pagado.length===1&&!o.entrega&&PAGO_CON.test(todo)&&lineas.length)return {...o,pagado:undefined,entrega:[[1,pagado[0]]],pide:'vuelto'};
+ /* «Mi suegra solo puso 6 mil», «Dave already put in 60»: somebody else's part, and the rest goes between the others. */
+ if((o.clase==='reparto'||o.clase==='suma'&&!!num(o.personas))&&pagado.length===1&&!lista(o.fijos).length&&!lista(o.grupos).length&&OTRO_PUSO.test(todo)&&!YO_PUSE.test(todo))o={...o,clase:'reparto',pagado:undefined,fijos:[{cuantas:1,monto:pagado[0]}]};
+ if(o.clase==='reparto'&&pagado.length&&o.pagado&&!lista(o.fijos).length&&!lista(o.grupos).length)return {...o,clase:'suma',renglones:lineas.length?o.renglones:[{precio:o.precio}],pide:'cada_uno'};
+ /* The one who put something was taken off the count, and they said how many they are. */if(o.clase==='reparto'&&lista(o.fijos).length===1){const p=num(o.personas),son=new RegExp(`\\b${CUENTA}\\b(?= of us| people| personas)|\\b(?:somos|eramos|fuimos|entre|we are|were|between) ${CUENTA}\\b`).exec(todo),v=son?CUANTOS[(son[1]??son[2])!]??Number(son[1]??son[2]):0;if(p&&v===p+1)o={...o,personas:v};}
+ crudo=o;
  if(o.clase==='ganancia'){const a=lista(o.entra),b=lista(o.sale);if(a.length&&b.length&&LE_COBRO.test(llano(dichos.at(-1)??'')))return {clase:'suma',renglones:[...b,...a],sin_usar:o.sin_usar,pide:'total'};if(a.length&&b.length||!a.length&&!b.length)return crudo;return {clase:'suma',renglones:a.length?a:b,sin_usar:o.sin_usar,pide:'total'};}
  if(o.clase==='reparto'&&!lista(o.fijos).length&&!lista(o.grupos).length&&(lista(o.renglones).length||num(o.precio)))return {clase:'suma',renglones:lista(o.renglones).length?o.renglones:[{precio:o.precio}],sin_usar:o.sin_usar,personas:o.personas,pide:'cada_uno'};
  /* Everybody stays the same nights. */const g=lista(o.grupos),noches=new Set(g.map(x=>x.noches));if(o.clase==='reparto'&&g.length&&noches.size===1&&!lista(o.fijos).length&&num(o.precio))return {clase:'suma',renglones:[{precio:o.precio,veces:[...noches]}],sin_usar:o.sin_usar,personas:o.personas??g.reduce((a,x)=>a+(num(x.cuantas)??0),0),pide:'cada_uno'};
  return crudo;
 }
 /** How many are the ones who stay less, by their own words: «dos llegan hasta la última noche», «my brother is only staying 2 nights». null = not said. */
-const CUANTOS:Record<string,number>={un:1,uno:1,una:1,one:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6};
 function losQueVienenMenos(todo:string):number|null{
- const n='(\\d{1,2}|un[oa]?|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six)',menos='(?:solo|solamente|nada mas|only|just|llegan? (?:hasta|el|la|los)|viene[n]?|se va[n]?|come[s]?|arriv\\w*|leav\\w*|join\\w*|not staying)';
+ const n='(\\d{1,2}|un[oa]?|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six)',menos='(?:solo|solamente|nada mas|only|just|llegan? (?:hasta|el|la|los)|viene[n]?|se va[n]?|come[s]?|arriv\\w*|leav\\w*|join\\w*|not staying|se queda[n]? (?:solo |solamente )?(?:la|el|una|un|1|\\d)|(?:is |are )?staying (?:for )?(?:the first|one|1))';
  const m=new RegExp(`\\b${n} (?!noches?|nights?|dias?|days?|mil\\b)(?:(?!\\d)[^\\s.]+ ){0,4}?${menos}\\b`).exec(todo);if(m)return CUANTOS[m[1]!]??Number(m[1]);
- return /\b(?:mi|my) (?!famil)\w+ (?:\w+ ){0,3}(?:solo|only|just|llega|viene|se va|comes?|leaves?)\b/.test(todo)?1:null;
+ return /\b(?:mi|my) (?!famil)\w+ (?:\w+ ){0,3}(?:solo|only|just|llega|viene|se va|comes?|leaves?|se queda (?:la|una|un))\b/.test(todo)?1:null;
 }
 /** The text, what has to be asked, or null: it is neither of the two. */
 export function gananciaOReparto(crudo:unknown,dichos:readonly string[],ns:readonly NumeroDicho[],l:L):{texto:string}|{falta:string}|null{

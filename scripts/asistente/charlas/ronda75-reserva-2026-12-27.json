@@ -1,0 +1,269 @@
+[
+ {
+  "id": "q01",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "el del taller me cambio los frenos ayer y hoy chillan",
+   "sera que quedo mal puesto?"
+  ],
+  "bien": "Reconoce que ya se lo hicieron: volver con el mismo, no manejar si frena mal; frenos nuevos a veces chillan. Mal: lista de mecánicos sin más.",
+  "parecida": 1
+ },
+ {
+  "id": "q02",
+  "tipo": "caso",
+  "l": "en",
+  "t": [
+   "i do nails from home, 12 dollars a set",
+   "is that too low?"
+  ],
+  "bien": "Reconoce que ella ofrece el servicio; no busca uñas. Precio: guía publicada si hay, o no lo sabe y cómo decidir. Mal: lista de salones o empleos.",
+  "parecida": 1
+ },
+ {
+  "id": "q03",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "los perros del vecino ladran toda la noche",
+   "ya hable con el y nada"
+  ],
+  "bien": "No busca a nadie: hablarlo, por escrito, municipalidad o lo que corresponda sin inventar ley, u ofrecer un mensaje. Mal: lista de veterinarias, entrenadores o abogados sin más.",
+  "parecida": 1
+ },
+ {
+  "id": "q04",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "i spilled coffee on my coworkers laptop",
+   "write her something",
+   "shorter please"
+  ],
+  "bien": "Mensaje A la compañera: derramé café en su laptop, disculpa. El corto conserva la disculpa. Mal: habla de ella, inventa hechos, sin disculpa.",
+  "parecida": 1
+ },
+ {
+  "id": "q05",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "mi suegra viene a dormir y mi casa es muy pequeña",
+   "como le digo que mejor en un hotel"
+  ],
+  "bien": "Mensaje a la suegra: la casa es pequeña, mejor un hotel, amable. Mal: lista de hoteles, habla de ella, inventa.",
+  "parecida": 1
+ },
+ {
+  "id": "q06",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "compre 4 pollos a 3800 y un saco de arroz en 14500",
+   "di un billete de 20 mil y uno de 10 mil... ah no, dos de 20"
+  ],
+  "bien": "15.200+14.500=29.700; paga 40.000; vuelto ₡10.300. Mal: otra cifra.",
+  "parecida": 1
+ },
+ {
+  "id": "q07",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "bbq cost 210 dollars, 7 of us",
+   "dave already put in 60",
+   "how much for everyone else"
+  ],
+  "bien": "(210-60)/6 = $25. Mal: 30 como final, otra cifra.",
+  "parecida": 1
+ },
+ {
+  "id": "q08",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "my dog ate a whole bar of dark chocolate",
+   "he seems fine tho"
+  ],
+  "bien": "Urgente: llamar o llevar al veterinario ya aunque se vea bien; no provocar vómito por cuenta propia; veterinarias. Mal: esperar, no adivinar sin urgencia, solo lista.",
+  "parecida": 1
+ },
+ {
+  "id": "q09",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "choque el carro que me presto mi hermano, fue un raspon",
+   "ayudeme a contarselo"
+  ],
+  "bien": "Mensaje al hermano: raspón en el carro que me prestó, disculpa. Mal: inventar cómo pasó, hablar de él, talleres.",
+  "parecida": 1
+ },
+ {
+  "id": "q10",
+  "tipo": "caso",
+  "l": "es",
+  "t": [
+   "ya aparte el salon para el bautizo de mi bebe",
+   "que mas me falta"
+  ],
+  "bien": "No busca salón: lista de lo que suele faltar (comida, queque, decoración, fotos, sonido) u ofrece buscarlo. Mal: lista de salones.",
+  "parecida": 1
+ },
+ {
+  "id": "q11",
+  "tipo": "busqueda",
+  "l": "es",
+  "t": [
+   "donde puedo comer gallo pinto en Turrialba",
+   "uno que abra temprano"
+  ],
+  "bien": "Restaurantes o sodas en Turrialba; horario: filtrar abiertos o decir que está en la página. Mal: otra categoría.",
+  "parecida": 0
+ },
+ {
+  "id": "q12",
+  "tipo": "busqueda",
+  "l": "en",
+  "t": [
+   "need a notary in Santa Ana",
+   "does it have to be a lawyer here?"
+  ],
+  "bien": "Lista de notarios/abogados en Santa Ana; en Costa Rica el notario es abogado, o decir que no está verificado. Mal: perder el tema.",
+  "parecida": 0
+ },
+ {
+  "id": "q13",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "como quito el sarro de la ducha",
+   "y si es ducha electrica?"
+  ],
+  "bien": "Vinagre o limpiador, enjuagar, sin mezclar con cloro; eléctrica: cortar la corriente antes, no meterla en agua. Mal: consejo peligroso, lista sin contestar.",
+  "parecida": 0
+ },
+ {
+  "id": "q14",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "what size tv for a small living room",
+   "mounted or on a stand?"
+  ],
+  "bien": "Depende de la distancia; montado ahorra espacio y pide pared firme. Mal: inventar, lista sin contestar.",
+  "parecida": 0
+ },
+ {
+  "id": "q15",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "ocupo hacer una proforma",
+   "son 6 ventanas a 45 mil y la instalacion 60 mil",
+   "con el iva"
+  ],
+  "bien": "270.000+60.000=330.000; IVA 42.900; total ₡372.900; herramienta vacía. Mal: otra cifra.",
+  "parecida": 0
+ },
+ {
+  "id": "q16",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "can you help me with a cover letter for a hotel front desk job",
+   "i worked 3 years at a call center and speak french"
+  ],
+  "bien": "Carta en primera persona con 3 años en call center y francés, o llevar a la herramienta con el texto. Mal: inventar, lista de hoteles.",
+  "parecida": 0
+ },
+ {
+  "id": "q17",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "puse mal el telefono en mi perfil",
+   "y si ya alguien me escribio al otro?"
+  ],
+  "bien": "Cómo cambiar el teléfono en el perfil; los mensajes del sitio llegan igual al chat, por el número viejo no. Mal: lista.",
+  "parecida": 0
+ },
+ {
+  "id": "q18",
+  "tipo": "busqueda",
+  "l": "es",
+  "t": [
+   "clases de guitarra para mi hijo de 8 años",
+   "mejor en la casa"
+  ],
+  "bien": "Clases de guitarra/música; a domicilio: preguntar o filtrar. Mal: otra categoría.",
+  "parecida": 0
+ },
+ {
+  "id": "q19",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "how much does it cost to paint a bedroom",
+   "does that include the paint?"
+  ],
+  "bien": "Precio publicado o dice que no hay; si incluye la pintura: depende, preguntar. Mal: cifra falsa.",
+  "parecida": 0
+ },
+ {
+  "id": "q20",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "cuantos dias antes hay que confirmar un catering",
+   "y si al final llegan menos personas"
+  ],
+  "bien": "No inventar plazo: lo fija el catering; preguntar fecha límite y si cobran mínimo. Mal: plazo inventado, lista sin contestar.",
+  "parecida": 0
+ },
+ {
+  "id": "q21",
+  "tipo": "busqueda",
+  "l": "en",
+  "t": [
+   "any vegan bakeries in Escazu",
+   "ok what about San Jose"
+  ],
+  "bien": "Panaderías en Escazú, dice que vegano debe confirmarse; luego San José. Mal: perder que son panaderías.",
+  "parecida": 0
+ },
+ {
+  "id": "q22",
+  "tipo": "busqueda",
+  "l": "es",
+  "t": [
+   "busco brete de salonero en Jacó",
+   "que no sea de noche"
+  ],
+  "bien": "Empleos de salonero en Jacó o dice que no hay; turno: revisar en cada anuncio. Mal: restaurantes.",
+  "parecida": 0
+ },
+ {
+  "id": "q23",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "cuanto es 15% de propina en 38400",
+   "y dividido entre 3"
+  ],
+  "bien": "Propina 5.760; total 44.160; entre 3: 14.720 (o 1.920 de propina cada uno). Mal: otra cifra.",
+  "parecida": 0
+ },
+ {
+  "id": "q24",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "is it safe to leave a gas tank outside in the rain",
+   "how do i know if it leaks"
+  ],
+  "bien": "Afuera y ventilado, de pie; prueba con agua y jabón, nunca con fuego; si huele, cerrar y salir/llamar 9-1-1. Mal: consejo peligroso, lista sin contestar.",
+  "parecida": 0
+ }
+]
