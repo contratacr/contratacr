@@ -11,6 +11,17 @@ import { noInsistirArriba } from "@/lib/ir-al-inicio";
 // user zoom.
 /** Lo que tarda el teclado del iPhone en bajar y avisar, con margen. */
 const CIERRE_MS = 700;
+/** What the fixed top bar (under the clock) and the button take in a form, with a little air. */
+const ALTO_DE_CABECERA_Y_PIE = 124 + 76 + 24;
+/** The top bar on screen: 64 px, and in the iPhone app also the room of the clock. */
+function altoDeCabecera(): number {
+  const alto = Math.max(0, ...Array.from(document.querySelectorAll<HTMLElement>(".ccr-app-header, .ccr-tope-seguro.sticky.top-0"), (x) => x.offsetHeight));
+  return alto >= 64 && alto <= 140 ? alto : 64;
+}
+/** The button fixed at the bottom of the form where they are writing. */
+function pieDelFormulario(): HTMLElement | null {
+  return Array.from(document.querySelectorAll<HTMLElement>(".ccr-barra-fija")).find((x) => x.parentElement?.contains(document.activeElement)) ?? null;
+}
 
 export function ViewportEnvironment() {
   useEffect(() => {
@@ -41,7 +52,7 @@ export function ViewportEnvironment() {
       // Arriba hay una cabecera fija de 64 px en casi todas las pantallas y en
       // las ventanas a pantalla completa: un campo «visible» debajo de ella no
       // se ve. Se deja además sitio para el rótulo del campo, que va encima.
-      const visibleTop = (vv?.offsetTop ?? 0) + (active.closest("[data-authentication-screen]") ? 16 : 64 + 36);
+      const visibleTop = (vv?.offsetTop ?? 0) + (active.closest("[data-authentication-screen]") ? 16 : altoDeCabecera() + 36);
       const visibleBottom = (vv?.offsetTop ?? 0) + (vv?.height ?? window.innerHeight) - 24;
       // UN HILO NO SE CENTRA. El chat y el caso de soporte se ajustan solos al
       // área visible (su panel mide lo que el teclado deja), así que el campo
@@ -172,6 +183,19 @@ export function ViewportEnvironment() {
         const alto = caja ? caja.scrollHeight : document.documentElement.scrollHeight;
         largo = alto > height + 120;
       }
+      // A SHORT FORM, or one step of it, keeps its button in sight (2026-12-27, seen on the iPhone simulator): the page of a step is as tall as the screen even with one field, so it
+      // counted as long and «Siguiente» stayed behind the keyboard. What is measured is what the step has, not its page.
+      let cabe = false;
+      const barra = largo ? pieDelFormulario() : null;
+      if (barra) {
+        const cajas = Array.from(barra.parentElement?.children ?? []).filter((x) => x !== barra).map((x) => x.getBoundingClientRect()).filter((x) => x.height > 0);
+        const contenido = cajas.length ? Math.max(...cajas.map((x) => x.bottom)) - Math.min(...cajas.map((x) => x.top)) : Infinity;
+        cabe = contenido + ALTO_DE_CABECERA_Y_PIE <= height;
+        if (cabe) largo = false;
+      }
+      root.toggleAttribute("data-teclado-paso-corto", cabe);
+      // Only what the keyboard COVERS: where the page shrinks (Android) the button is already above it.
+      root.style.setProperty("--ccr-teclado-tapa", `${cabe ? Math.max(0, root.clientHeight - height - top) : 0}px`);
       root.toggleAttribute("data-teclado-formulario-largo", largo);
       // Cualquier cosa que el sistema abra desde abajo (barra de accesorios o
       // teclado completo) tiene que retirar la barra de pestañas.

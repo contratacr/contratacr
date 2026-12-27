@@ -172,7 +172,7 @@ body.ccr-native-app .ccr-app-header {
 }
 /* iPhone app with the keyboard open: iOS moves the whole page up to show the field, and the top bar went with it: the form passed under the clock and there
    was no way back in sight (seen on the simulator, 2026-12-27). It stays where it is, at the top of what can be seen. */
-html[data-keyboard-open].ccr-native-app.ccr-ios-app .ccr-app-header { transform: translate3d(0, var(--app-visual-viewport-top, 0px), 0); }
+html[data-keyboard-open].ccr-native-app.ccr-ios-app :is(.ccr-app-header, .ccr-tope-seguro.sticky.top-0) { transform: translate3d(0, var(--app-visual-viewport-top, 0px), 0); }
 
 /* iPhone app: the web view runs under the status bar (src/lib/native-status-bar.ts, owner 2026-12-09), so the clock
    area continues whatever is right under it instead of a fixed white band. --ccr-app-safe-top is that inset in the
@@ -2127,6 +2127,13 @@ html.ccr-native-app body.ccr-con-barra-accion {
 }
 html.ccr-native-app body.ccr-con-barra-accion .ccr-barra-fija.ccr-pie-formulario {
   bottom: 0 !important;
+}
+/* A short form, or step, with the keyboard open: its button goes on top of the keyboard (viewport-environment.tsx), with no room for the phone's home line. */
+@media (max-width: 639px) {
+  html[data-teclado-paso-corto][data-keyboard-open] body .ccr-barra-accion.ccr-pie-formulario.ccr-barra-fija {
+    bottom: var(--ccr-teclado-tapa, 0px) !important;
+    padding-bottom: 12px !important;
+  }
 }
 
 /* LA FRANJA DEL BOTÓN, MÁS BAJA EN LA APP. En la web lleva «borde seguro +
