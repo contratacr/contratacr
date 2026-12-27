@@ -68,6 +68,8 @@ const carWashKind=t=>t.self_service==='yes'||t.automated==='yes'?'self_service':
 /** Parking names that only describe the lot («Parqueo 2», «Parqueo de clientes», «Estacionamiento privado»). */
 const PARKING_GENERIC=/^(parqueo|parqueos|parking|parking lot|estacionamiento|car park|aparcamiento|parqueadero|parqueo publico|parqueo privado|public parking|private parking)( (de |para |del |los |las |el |la )?(clientes|visitas|visitantes|empleados|funcionarios|personal|staff|privado|publico|motos|motocicletas|carros|autos|bicicletas|buses|camiones|discapacitados|proveedores|residentes|condominos|oficiales|estudiantes|profesores|docentes|vip|norte|sur|este|oeste|principal|interno|externo|[a-z]|[0-9]+|n [0-9]+|no [0-9]+))*$/;
 export const isGenericParkingName=name=>PARKING_GENERIC.test(fold(name));
+/** 2026-12-27: a bus stop, terminal or depot is not a place to leave a car, unless its name says it has a lot. */
+export const isBusName=name=>{const n=fold(name);return /\b(parada|plantel|terminal|estacion|bus stop|bus station|bus terminal)\b/.test(n)&&/\b(bus|buses|autobus|autobuses|tren|trenes|taxi|taxis)\b/.test(n)&&!/\b(parqueos?|parking|estacionamientos?|parqueadero)\b/.test(n);};
 const HEALTH_AMENITY={clinic:'clinic',doctors:'doctors',dentist:'dentist',hospital:'hospital'};
 const HEALTHCARE={laboratory:'laboratory',physiotherapist:'physiotherapy',psychotherapist:'psychology',counselling:'psychology',optometrist:'optician',
  rehabilitation:'physiotherapy',podiatrist:'other',alternative:'other',doctor:'doctors',dentist:'dentist',clinic:'clinic',hospital:'hospital',audiologist:'other',speech_therapist:'other',nutrition_counselling:'other'};
@@ -318,7 +320,7 @@ function row(ref,tags,point,allowPhone,opts={}){
  // An ATM without its own name is named after its operator («Cajero automático BCR»): still OSM data (operator tag).
  if((!name||isGenericName(name))&&vertical==='banking'&&cls.attributes?.kind==='atm'&&cut(tags.operator,80))name=`Cajero automático ${cut(tags.operator,80)}`.slice(0,160);
  if(!name||isGenericName(name))return null;
- if(vertical==='parking'&&isGenericParkingName(name))return null;
+ if(vertical==='parking'&&(isGenericParkingName(name)||isBusName(name)))return null;
  if(vertical==='convenience'&&(tags.shop==='supermarket'||isFuelShopName(name,tags.brand)))return null;
  if(vertical==='health'&&HEALTH_EXCLUDED_REFS[ref]){opts.review?.push({ref,vertical,name,decision:'skipped_'+HEALTH_EXCLUDED_REFS[ref]});return null;}
  if(vertical==='health'&&HEALTH_RECLASS[ref])cls.attributes={...cls.attributes,...HEALTH_RECLASS[ref]};

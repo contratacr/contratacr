@@ -23,6 +23,7 @@ import {createGunzip} from 'node:zlib';
 import {createInterface} from 'node:readline';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
+import {isBusName} from './stage-import.mjs';
 import {loadScreen,screenPlan,acceptedFiles,SCREEN_DIR} from './photo-screen.mjs';
 import {planPlace,reviewIndex,sizeGuard,estimateDbBytes,mutate,saveAudit,liveState,applyPlan,encodeImages,makeLogoUrlOf,MB} from './import-collected.mjs';
 
@@ -62,6 +63,7 @@ export function pickNext({base,records,reviews,state,n,slug=null,includeUnreview
  slugs.sort((a,b)=>{const [pa,sa]=order(a),[pb,sb]=order(b);return pa-pb||sa.localeCompare(sb);});
  for(const s of slugs){
   const b=base.get(s);if(!b||!['published','closed_permanently'].includes(b.status))continue;
+  if(b.vertical_id==='parking'&&isBusName(b.name))continue;
   const fp=fingerprint(b,records.get(s),reviews.get(s),screen?acceptedFiles(screen,records.get(s)?._root,reviews.get(s)):[]);
   if(state[s]?.fp===fp)continue;
   out.push({slug:s,fp,isNew:!state[s]});
