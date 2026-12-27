@@ -55,18 +55,28 @@ export async function POST(req: Request) {
   if (file.size > MAX_BYTES) return NextResponse.json({ error: mensajeDeError(req, { es: "El archivo debe pesar 4 MB o menos.", en: "The file must be 4 MB or less." }) }, { status: 400 });
 
   const db = createAdminClient();
-  const { data: conversation, error: conversationError } = await db
+  const enVivo = () => db
     .from("direct_conversations")
     .select("id, client_id, professional_profile_id, status")
     .eq("id", conversationId)
     .maybeSingle();
-  if (conversationError) return respuestaDeFallo(req, "direct-chat/attachments", conversationError);
-  if (!conversation || !participant(conversation as ConversationRow, user.id)) {
-    return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada.", en: "Conversation not found." }) }, { status: 404 });
-  }
-  if ((conversation as ConversationRow).status === "blocked") {
-    return NextResponse.json({ error: mensajeDeError(req, { es: "Esta conversación está bloqueada.", en: "This conversation is blocked." }) }, { status: 403 });
-  }
+  /** What Supabase answers to whoever may not upload here; null: they may. */
+  const rechazo = async () => {
+    const { data: conversation, error: conversationError } = await enVivo();
+    if (conversationError) return respuestaDeFallo(req, "direct-chat/attachments", conversationError);
+    if (!conversation || !participant(conversation as ConversationRow, user.id)) {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada.", en: "Conversation not found." }) }, { status: 404 });
+    }
+    if ((conversation as ConversationRow).status === "blocked") {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Esta conversación está bloqueada.", en: "This conversation is blocked." }) }, { status: 403 });
+    }
+    return null;
+  };
+  // From D1 when it says yes, and asked again once stored (docs/infra/mensajes-do.md, section 20). Off by default.
+  const copia = process.env.CHAT_CHECK_D1 === "1" ? await import("@/lib/direct-chat/archivo-copia") : null;
+  const segunCopia = await copia?.puedeSubir(conversationId, user, enVivo) ?? false;
+  const no = segunCopia ? null : await rechazo();
+  if (no) return no;
 
   const buffer = Buffer.from(await file.arrayBuffer());
   const check = validateUpload(buffer, {
@@ -89,6 +99,13 @@ export async function POST(req: Request) {
     upsert: false,
   });
   if (uploadError) return respuestaDeFallo(req, "direct-chat/attachments", uploadError);
+  if (segunCopia && !await copia!.puedeSubir(conversationId, user, enVivo)) {
+    const yaNo = await rechazo();
+    if (yaNo) {
+      await copia!.quitarSubido(() => fileBucket(db, BUCKET).remove([path]));
+      return yaNo;
+    }
+  }
 
   const own = attachmentUrl(BUCKET, path);
   const { data: signed } = own ? { data: null } : await fileBucket(db, BUCKET).createSignedUrl(path, 60 * 60);
