@@ -8,7 +8,7 @@ Se buscó en el código qué se sigue repitiendo en el uso normal con **todo** l
 
 | Qué se repite | Consultas | Por qué sí o por qué no |
 |---|---|---|
-| Tareas programadas | 1 816 al día en total, sin importar las visitas | La pregunta del minuto no se puede quitar mientras algo nazca en Supabase |
+| Tareas programadas | 1 170 al día en total con `quiet` (967 con `hour`), sin importar las visitas | La pregunta del minuto no se puede quitar mientras algo nazca en Supabase |
 | **Si el equipo retuvo una foto**, en una conversación abierta que tiene alguna | **30 por hora y persona** | **Este paso.** Es dos tercios de lo que pide esa pantalla |
 | Volver a leer esa conversación | 15 por hora y persona | El objeto la suelta a los 10 minutos a propósito |
 | Mandar un mensaje | 6 cada uno | Va con las cuentas y los avisos |

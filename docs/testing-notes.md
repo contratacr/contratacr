@@ -23,6 +23,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: la ronda de cada hora de las tareas, desde D1 (`docs/infra/tareas-con-una-pregunta.md`, sección 11)
+
+Apagado: fila `hour` de `cron_state`, D1 0072, sin SQL en Supabase. No cambia nada a la vista. Regresar: `update cron_state set v='off' where k='hour';`
+- [ ] En `compare`, un día: `hour:wrong` en 0 o casi. En test, llamar a mano las rutas de correo, conversiones y avisos, porque GitHub llama a producción.
+- [ ] En `on`: un correo y un aviso al teléfono llegan una sola vez y tan rápido como antes. Pedir un correo justo después de una ronda: sale en uno o dos minutos.
+
 ## 27 dic: las copias en D1 con menos datos (`docs/infra/datos-personales-en-d1.md`)
 
 Sin interruptor: publicar, 926 en Supabase y enseguida 0071 en D1. Todo debe verse **igual que antes**, sin parpadeo; cambia de dónde sale. Regresar: no hace falta devolver nada, el código anterior lee de Supabase lo que la copia no tiene.

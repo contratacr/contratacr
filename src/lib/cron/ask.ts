@@ -1,5 +1,6 @@
 import type {D1Database} from '../directory/d1/read';
 import {sourceHost,supabaseRpc} from '../directory/d1/sync';
+import {compared,looksAtHour,nothingInCopy} from './hour';
 import {withPromiseTimeout} from '../promise-timeout';
 
 // Whether the scheduled jobs ask, and the question of one queue (docs/infra/tareas-con-una-pregunta.md). The one of every minute is pending.ts.
@@ -16,12 +17,15 @@ export const inTime=<T>(work:Promise<T>)=>withPromiseTimeout(work,D1_MS,'D1 did 
 export const mayAsk=(env:CronEnv)=>env.CRON_ONE_QUESTION==='1'&&!!env.DATOS_D1&&!!env.SUPABASE_SERVICE_ROLE_KEY&&!!sourceHost(env.NEXT_PUBLIC_SUPABASE_URL);
 
 /** Whether to ask, with what is written down in D1. null: it is off, or it is time to do everything without asking (written down first, so that it is once an hour). */
-export async function asks(db:D1Database,task:'minute'|'email'|'meta'|'push',now:number):Promise<Map<string,string>|null>{
- const k=`whole:${task}`,st=new Map((await db.prepare("select k,v from cron_state where k in('scope','more','calm','owed:email','owed:meta','quiet','written','still',?1)").bind(k).all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
+export async function asks(db:D1Database,task:'minute'|'email'|'meta'|'push',now:number,/** Whether this hour can do without the full round. */spare?:(st:Map<string,string>)=>Promise<boolean>):Promise<Map<string,string>|null>{
+ const k=`whole:${task}`,st=new Map((await db.prepare("select k,v from cron_state where k in('scope','more','calm','owed:email','owed:meta','quiet','written','still','hour','full:email','full:meta','whole:minute',?1)").bind(k).all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
  if(st.get('scope')!=='all')return null;
  const last=Number(st.get(k)??NaN);
  if(last<=now&&now-last<WHOLE_MS)return st;
+ const spared=!!spare&&await spare(st).catch(()=>false);
  await put(db,k,String(now)).run();
+ if(spared)return st;
+ if(looksAtHour(st)&&(task==='email'||task==='meta'))await put(db,`full:${task}`,String(now)).run();
  return null;
 }
 export const put=(db:D1Database,k:string,v:string)=>db.prepare('insert into cron_state(k,v) values(?1,?2) on conflict(k) do update set v=excluded.v').bind(k,v);
@@ -40,7 +44,13 @@ export const notAsked=(what:string,e:unknown):null=>{console.error('[cron] not a
 export async function nothingFor(queue:'email'|'meta'|'push',env:CronEnv,clock:()=>number=Date.now):Promise<boolean>{
  if(!mayAsk(env))return false;
  try{
-  const db=env.DATOS_D1!,now=clock(),st=await inTime(asks(db,queue,now));if(!st)return false;
+  const db=env.DATOS_D1!,now=clock();let compare=false;
+  const st=await inTime(asks(db,queue,now,async st=>{
+   const no=await nothingInCopy(db,env,st,queue,calm(st,queue,now),now);compare=no&&st.get('hour')==='compare';
+   return no&&!compare;
+  }));
+  if(compare)await compared(db,!yesOrNo((await question(env,{p_queues:[queue]}))?.[queue]));
+  if(!st)return false;
   if(calm(st,queue,now)){
    // What arrives after that answer does not wait for the next round: the minute that sees it does this one.
    if(queue!=='push')await inTime(put(db,`owed:${queue}`,'1').run());
