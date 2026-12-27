@@ -1,8 +1,9 @@
 import { VERTICAL_VOCABULARY, matchVerticals, normalizeIntentText, stripSearchNoise, type DirectoryVertical } from "@/lib/directory/vertical-vocabulary";
 import { idiomaDe } from "@/lib/prefijo-de-idioma";
 import { PROVINCES } from "@/lib/data/cr-geography";
+import { namedPlace } from "@/lib/search/named-place";
 import { subcategoryByKey } from "@/lib/directory/place-subcategories";
-import { placeRowsOn, SECTION_LABELS } from "@/lib/directory/group-tree";
+import { isMixedSection, isWholeSection, placeRowsOn, SECTION_LABELS } from "@/lib/directory/group-tree";
 
 // ONE SEARCH FOR EVERYTHING (owner, 2026-11-19, Yelp style): the header/home
 // search finds professional services AND the place directory. Client-safe (no
@@ -151,7 +152,7 @@ function linkScore(typedWords: string[], typed: string, labels: string[]): numbe
 
 /**
  * Directory rows of the unified search suggestions (home hero, directory on, 2026-12-09): the sections («Restaurantes»,
- * «Farmacias») and every other place row of the category tree that is on («Pizza», «Deportes y bicicletas», «Playas»,
+ * «Farmacias») and every other place row of the category tree that is on («Pizza», «Tiendas de deportes», «Playas»,
  * «Ópticas», reachable while Salud is off). Each one links to its own page. Local, no request.
  */
 export function suggestDirectoryPlaces(text: string, enabled: readonly string[], locale: string, limit = 4): DirectoryPlaceSuggestion[] {
@@ -163,12 +164,15 @@ export function suggestDirectoryPlaces(text: string, enabled: readonly string[],
   const links: (DirectoryPlaceSuggestion & { score: number })[] = [];
   // Every place row of the category tree that is on; the whole sections are already above.
   for (const { key, label, href, row } of placeRowsOn(enabled)) {
-    if (!row.link && !row.kind && !row.cuisine) continue;
+    if (isWholeSection(row)) continue;
     const score = linkScore(typedWords, typed, [label.es, label.en, ...((row.link && subcategoryByKey(row.link)?.aliases) || [])]);
     if (score > 0) links.push({ key: row.link ?? key, label: label[l], href, score });
   }
   links.sort((a, b) => b.score - a.score);
-  return [...sections, ...links].slice(0, limit).map(({ key, label, href }) => ({ key, label, href }));
+  // «panadería» is Panaderías, never the page with cafés and bars too (owner 2026-12-26): a section that mixes categories is
+  // offered only when the text names none of them (a brand, a dish).
+  const whole = sections.filter((x) => !isMixedSection(x.key.slice("section:".length)) || !(links.length || namedPlace(text, enabled)));
+  return [...whole, ...links].slice(0, limit).map(({ key, label, href }) => ({ key, label, href }));
 }
 
 /** A directory page (section, subcategory or view href) with the location in the parameters it reads (province and canton by name, lat/lng). */

@@ -27,6 +27,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return metadatosDePantalla({ locale, ruta: "/guias-de-precios", imagen: "/guias-de-precios", titulo: `${c.title} | ContrataCR`, descripcion: c.intro });
 }
 
+/** The first job already opens the page; the others go straight to their card. */
+const enLaGuia = (guide: PriceGuide, id: string) => guide.jobs[0]?.id === id ? priceGuidePath(guide.service) : `${priceGuidePath(guide.service)}#${id}`;
+
 const jobDetail = (job: PriceJob, locale: string) => job.level === "range"
   ? `${copyFor(locale).typical}: ${money(job.typical, job.currency, locale === "en")} ${unitLabel(job.unit, locale === "en")}` : copyFor(locale).reference;
 
@@ -48,7 +51,7 @@ export default async function PriceGuidesPage({ params }: { params: Promise<{ lo
   for (const g of PRICE_GUIDES) { const id = getCategoryGroupId(g.service) ?? "otras"; byGroup.set(id, [...(byGroup.get(id) ?? []), g]); }
   const groups = [...byGroup].sort(([a], [b]) => place(a) - place(b));
   const jobName = (job: PriceJob) => job[en ? "en" : "es"];
-  const items: GuideSearchItem[] = PRICE_GUIDES.flatMap((g) => g.jobs.map((job) => ({ key: `${g.service}-${job.id}`, href: `${priceGuidePath(g.service)}#${job.id}`, service: getCategoryLabel(g.service, locale), job: jobName(job), detail: jobDetail(job, locale) })));
+  const items: GuideSearchItem[] = PRICE_GUIDES.flatMap((g) => g.jobs.map((job) => ({ key: `${g.service}-${job.id}`, href: enLaGuia(g, job.id), service: getCategoryLabel(g.service, locale), job: jobName(job), detail: jobDetail(job, locale) })));
   return (
     <DirectoryShell footer="full" section={{ title: c.title }}>
       <SectionHeaderTitle title={c.title} fallbackHref="/" tambienEnLaWeb />
@@ -63,7 +66,7 @@ export default async function PriceGuidesPage({ params }: { params: Promise<{ lo
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {TOP_JOBS.map(({ guide, job }) => (
               <li key={`${guide.service}-${job.id}`}>
-                <Link href={`${priceGuidePath(guide.service)}#${job.id}`} prefetch={false} data-price-top-job={job.id} className="ccr-toque flex h-full items-start gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm hover:bg-[#f8fbfd]">
+                <Link href={enLaGuia(guide, job.id)} prefetch={false} data-price-top-job={job.id} className="ccr-toque flex h-full items-start gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm hover:bg-[#f8fbfd]">
                   <CategoryIcon id={guide.service} size="md" />
                   <span className="min-w-0 flex-1 break-words">
                     <span className="block text-[15px] font-semibold leading-5">{jobName(job)}</span>

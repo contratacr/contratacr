@@ -83,7 +83,7 @@ for(const language of ['es','en'] as const)test(`Ronda F2-D: job files formats, 
   const pdfViewer=page.getByRole('dialog',{name:'plano.pdf'});await expect(pdfViewer.locator('[data-pro-file-preview="pdf"] iframe')).toBeVisible({timeout:30000});
   await pdfViewer.getByRole('button',{name:tr('Cerrar vista previa','Close preview'),exact:true}).click();
   // (3) Row 29: sort by name.
-  await elegir(org.getByLabel(tr('Ordenar archivos','Sort files'),{exact:true}),'name');
+  await org.locator('[data-pro-filters-toggle]').click();await elegir(org.getByLabel(tr('Ordenar archivos','Sort files'),{exact:true}),'name');
   await expect.poll(async()=>(await org.locator('[data-organizer-file-name]').allTextContents())).toEqual(['avance.mp4','contrato.docx','materiales.csv','plano.pdf','presupuesto.xlsx']);
   // (4) Folder for the customer; desktop drags the file onto it, phones use the menu.
   await org.getByRole('button',{name:tr('Nueva carpeta','New folder'),exact:true}).click();const d=page.getByRole('dialog',{name:tr('Nueva carpeta','New folder'),exact:true});
@@ -120,13 +120,16 @@ for(const language of ['es','en'] as const)test(`Ronda F2-D: job files formats, 
   const otherId=(await org.page().request.get(origin+'/api/pro/work-file-organizer?'+new URLSearchParams({workId:f.workId,view:'search',q:'presupuesto'})).then(r=>r.json())).files[0].id;
   expect((await customerPage.request.get(origin+'/api/pro/work-files?'+new URLSearchParams({requestId,sharedFileId:otherId}))).status()).toBe(404);
   // (7) Row 31: library upload of Office/text files and tags with filter.
-  await openPro(page,`/${language}/dashboard/pro?tab=pro_files`,en);const lib=page.locator('[data-company-files]');await expect(lib.locator('[data-pro-drop-zone]')).toBeVisible({timeout:90000});
-  await lib.getByLabel(tr('Elegir archivos','Choose files'),{exact:true}).setInputFiles([{name:'Plantilla de presupuesto.pptx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',buffer:pptx()},{name:'Manual de seguridad.txt',mimeType:'text/plain',buffer:Buffer.from(tr('Use casco.','Wear a helmet.'))}]);
+  await openPro(page,`/${language}/dashboard/pro?tab=pro_files`,en);const lib=page.locator('[data-company-files]');await expect(lib.locator('[data-company-files-many]')).toBeVisible({timeout:90000});
+  // A phone cannot drag files: it uploads several with the button; a computer also has the drop zone.
+  if(mobile)await expect(lib.locator('[data-pro-drop-zone]')).toBeHidden();else await expect(lib.locator('[data-pro-drop-zone]')).toBeVisible();
+  const several=lib.getByLabel(mobile?tr('Subir varios archivos','Upload several files'):tr('Elegir archivos','Choose files'),{exact:true});
+  await several.setInputFiles([{name:'Plantilla de presupuesto.pptx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',buffer:pptx()},{name:'Manual de seguridad.txt',mimeType:'text/plain',buffer:Buffer.from(tr('Use casco.','Wear a helmet.'))}]);
   await expect(lib.getByRole('status').filter({hasText:tr('2 archivos subidos.','2 files uploaded.')})).toBeVisible({timeout:120000});
   // Row 28 (2026-11-29): a batch of Office, CSV and video files (MP4, MOV, WebM) in the library, one at a time with
   // progress; a file whose bytes are not what its name says is refused with its own reason and can be retried.
   await lib.getByRole('button',{name:tr('Limpiar terminados','Clear finished'),exact:true}).click();
-  await lib.getByLabel(tr('Elegir archivos','Choose files'),{exact:true}).setInputFiles([
+  await several.setInputFiles([
    {name:'Contrato marco.docx',mimeType:DOCX,buffer:docx()},{name:'Costos.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsx()},
    {name:'Lista de precios.csv',mimeType:'text/csv',buffer:Buffer.from('item,precio\ncemento,7500\n')},{name:'Recorrido.mp4',mimeType:'video/mp4',buffer:mp4()},
    {name:'Detalle.mov',mimeType:'video/quicktime',buffer:Buffer.concat([Buffer.from([0,0,0,20]),Buffer.from('ftypqt  ','latin1'),Buffer.alloc(8),Buffer.from([0,0,0,16]),Buffer.from('mdat','latin1'),Buffer.alloc(8)])},

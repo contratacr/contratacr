@@ -20,7 +20,7 @@ else {
   const url = get("NEXT_PUBLIC_SUPABASE_URL"), key = get("SUPABASE_SERVICE_ROLE_KEY");
   places = [];
   for (let last = "00000000-0000-0000-0000-000000000000"; ;) {
-    const r = await fetch(`${url}/rest/v1/dir_places?select=id,vertical_id,status,attributes&status=eq.published&id=gt.${last}&order=id&limit=1000`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+    const r = await fetch(`${url}/rest/v1/dir_places?select=id,name,vertical_id,status,attributes&status=eq.published&id=gt.${last}&order=id&limit=1000`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
     if (!r.ok) throw new Error(`dir_places: ${r.status}`);
     const rows = await r.json();
     if (!rows.length) break;
@@ -28,13 +28,13 @@ else {
   }
 }
 const bySection = new Map(PLACE_SECTIONS.map((s) => [s.section, places.filter((p) => p.vertical_id === s.id && p.status === "published")]));
-const counts = {};
+const counts = {}, fold = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 for (const h of categoryMenu([], PLACE_SECTIONS.map((s) => s.section))) for (const r of h.rows) {
   if (r.type !== "place") continue;
   const q = new URL(r.href, "http://x").searchParams, list = (n) => q.get(n)?.split(",");
-  const kinds = list("kind"), cuisines = list("cuisine"), soda = q.has("soda");
-  const n = (bySection.get(r.section) ?? []).filter(({ attributes: a }) =>
-    (!kinds || kinds.includes(a?.kind)) && (!cuisines || cuisines.some((c) => a?.cuisines?.includes(c))) && (!soda || a?.soda === true || a?.cuisines?.includes("comida-tipica"))).length;
+  const kinds = list("kind"), cuisines = list("cuisine"), soda = q.has("soda"), word = q.get("q");
+  const n = (bySection.get(r.section) ?? []).filter(({ attributes: a, name }) =>
+    (!word || fold(name).includes(word)) && (!kinds || kinds.includes(a?.kind)) && (!cuisines || cuisines.some((c) => a?.cuisines?.includes(c))) && (!soda || a?.soda === true || a?.cuisines?.includes("comida-tipica"))).length;
   if (n) counts[r.key] = n;
 }
 fs.writeFileSync(path.join(root, "src/lib/data/home-place-counts.ts"),

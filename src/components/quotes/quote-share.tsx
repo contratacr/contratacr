@@ -10,6 +10,12 @@ import { pdfDeCotizacion } from "@/lib/quote-pdf";
 import { saveFile } from "@/lib/file-download";
 import { useNativeApp } from "@/hooks/use-native-app";
 
+/** Whether this device has the system's share sheet: phones do, computers only download. */
+export function useHojaParaCompartir(): boolean {
+  const hojaWeb = useNativeShare(), app = useNativeApp();
+  return app || hojaWeb;
+}
+
 /**
  * Mandar una cotización es mandar el DOCUMENTO: el PDF, no un enlace.
  *
@@ -25,9 +31,7 @@ import { useNativeApp } from "@/hooks/use-native-app";
 function useCompartirCotizacion({ quote, proName, proSlug, activo = true }: { quote: Quote; proName: string; proSlug?: string | null; activo?: boolean }) {
   const t = useTranslations("quotes");
   const locale = useLocale();
-  const hojaWeb = useNativeShare();
-  const app = useNativeApp();
-  const nativo = app || hojaWeb;
+  const nativo = useHojaParaCompartir();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);

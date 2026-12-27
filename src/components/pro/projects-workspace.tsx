@@ -6,7 +6,7 @@ import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {ProRecordCard} from './record-card';
 import {useIsSmallPhone} from './pro-phone-kit';
 import {BarraDeLista} from '@/components/ui/barra-de-lista';
-import {ChevronDown,ClipboardList} from 'lucide-react';
+import {ChevronDown,ClipboardList,Search} from 'lucide-react';
 import {ProPhoneFilters} from './pro-phone-filters';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -92,7 +92,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
  const stamp=(value:string|null,empty:string)=>value?day(value,en):empty;
  const boardColumns=customStatuses.length?[{key:'none',label:c.noStatus,badgeClass:'bg-[#f1f3f6] text-[#52627a]',match:(project:HubRow)=>!project.customStatusId||!customStatuses.some(status=>status.id===project.customStatusId),color:null as string|null},...customStatuses.map(status=>({key:status.id,label:status.name,badgeClass:'bg-[#eaf7fb] text-[#162543]',match:(project:HubRow)=>project.customStatusId===status.id,color:projectColorHex[status.color]}))]
   :projectStatuses.map(state=>({key:state,label:c.states[state],badgeClass:badge[state],match:(project:HubRow)=>project.status===state,color:null as string|null}));
- const searchField=<label className="block text-sm font-medium text-[#374151]"><span className="max-sm:sr-only">{c.search}</span><span className="mt-1 block font-normal"><Input type="search" data-projects-search disabled={disabled} placeholder={small?c.search:c.searchHint} value={search} onChange={event=>setSearch(event.target.value)}/></span></label>;
+ const searchField=<label className="block text-sm font-medium text-[#374151]"><span className="max-sm:sr-only">{c.search}</span><span className="mt-1 block font-normal"><Input type="search" leftIcon={<Search aria-hidden className="h-5 w-5"/>} data-projects-search disabled={disabled} placeholder={small?c.search:c.searchHint} value={search} onChange={event=>setSearch(event.target.value)}/></span></label>;
  const statusField=<div className="relative text-sm font-semibold"><span id="projects-status-label">{c.status}</span>
     <button type="button" data-projects-status-toggle aria-labelledby="projects-status-label" aria-expanded={statusOpen} disabled={disabled} onClick={()=>{setDraftStatuses(statuses);setStatusOpen(value=>!value);}} className="mt-1 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-[#cbd8e3] bg-white py-2 pl-3 text-left text-base font-normal"><span className="min-w-0 break-words">{statusSummary}</span><ChevronDown aria-hidden className="mr-3 h-4 w-4 shrink-0 text-[#68778d]"/></button>
     {statusOpen&&<fieldset data-projects-status-panel className="absolute left-0 right-0 z-20 mt-1 min-w-0 space-y-1 rounded-xl border border-[#d7e1ea] bg-white p-3 shadow-lg sm:min-w-[16rem]"><legend className="sr-only">{c.status}</legend>
@@ -143,7 +143,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
    {mode==='list'&&<ul className="space-y-2">{page.items.map(project=>{const name=project.name||c.project,picked=selected.includes(project.id);return <li key={project.id} data-project-card={project.id} data-project-pinned={project.pinned?'on':'off'} className="flex min-w-0 items-center gap-1">
     {selected.length>0&&<label className="grid h-11 w-11 shrink-0 place-items-center"><input type="checkbox" data-project-select={project.id} className="h-5 w-5 accent-[#009fd9]" checked={picked} onChange={()=>toggleSelected(project.id)}/><span className="sr-only">{c.select}: {name}</span></label>}
     <div className="min-w-0 flex-1"><ProRecordCard keyboardNavigation icon={ClipboardList} title={name} disabled={disabled} onOpen={()=>open(project)} openLabel={c.open} subtitle={project.client}
-     meta={<><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><ProjectSwatch project={project} en={en}/><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badge[project.status]}`}>{c.states[project.status]}</span>{project.pinned&&<span className="font-semibold text-[#006f93]">{c.pinnedOne}</span>}<span>{period(project)}</span></span>{details(project)&&<span data-project-card-meta className="mt-0.5 block">{details(project)}</span>}</>}
+     meta={<><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="max-sm:hidden"><ProjectSwatch project={project} en={en}/></span><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badge[project.status]}`}>{c.states[project.status]}</span>{project.pinned&&<span className="font-semibold text-[#006f93]">{c.pinnedOne}</span>}<span>{period(project)}</span></span>{details(project)&&<span data-project-card-meta className="mt-0.5 block max-sm:hidden">{details(project)}</span>}</>}
      actionsLabel={`${c.more_}: ${name}`} actions={[{label:project.pinned?c.unpin:c.pin,onClick:()=>void act({action:'pin',workId:project.id,pinned:!project.pinned})},{label:c.changeManagers,onClick:()=>setManagersOf(project.id)},{label:picked?c.unselect:c.select,onClick:()=>toggleSelected(project.id)}]}/></div>
    </li>;})}</ul>}
    {error&&error.after&&<div className="mt-3">{retryBox(c.moreError,error.after)}</div>}

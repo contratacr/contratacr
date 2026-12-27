@@ -8,9 +8,9 @@ import {gotoOK,expectNoHorizontalOverflow,esperarElegido} from './helpers';
 
 type Language='es'|'en';
 const copyFor=(language:Language)=>language==='en'?{
- prepare:'Prepare quote',send:'Send quote',description:'Description',price:'Price (₡)',back:'Back to request',accept:'Accept quote',acceptTitle:'Accept this quote?',backConfirm:'Back',finish:'Complete project',finishTitle:'Complete this job?',finishConfirm:'Yes, complete',close:'Close',review:'Review quote',extra:'Optional visit material',privateQuote:'New private quote',customer:'Customer',estimateTitle:'Service or title',unitPrice:'Unit price',saveDraft:'Save draft',
+ prepare:'Prepare quote',send:'Send quote',description:'Description',price:'Price (₡)',back:'Back to request',accept:'Accept quote',acceptTitle:'Accept this quote?',backConfirm:'Back',finish:'Complete project',finishTitle:'Complete this job?',finishConfirm:'Yes, complete',close:'Close',review:'Review quote',extra:'Optional visit material',privateQuote:'New quote',customer:'Customer',estimateTitle:'Service or title',unitPrice:'Unit price',saveDraft:'Save draft',
 }: {
- prepare:'Preparar cotización',send:'Enviar cotización',description:'Descripción',price:'Precio (₡)',back:'Volver a la solicitud',accept:'Aceptar cotización',acceptTitle:'¿Aceptar esta cotización?',backConfirm:'Volver',finish:'Finalizar proyecto',finishTitle:'¿Finalizar este proyecto?',finishConfirm:'Sí, finalizar',close:'Cerrar',review:'Revisar cotización',extra:'Material opcional de la visita',privateQuote:'Nueva cotización privada',customer:'Cliente',estimateTitle:'Servicio o título',unitPrice:'Precio unitario',saveDraft:'Guardar borrador',
+ prepare:'Preparar cotización',send:'Enviar cotización',description:'Descripción',price:'Precio (₡)',back:'Volver a la solicitud',accept:'Aceptar cotización',acceptTitle:'¿Aceptar esta cotización?',backConfirm:'Volver',finish:'Finalizar proyecto',finishTitle:'¿Finalizar este proyecto?',finishConfirm:'Sí, finalizar',close:'Cerrar',review:'Revisar cotización',extra:'Material opcional de la visita',privateQuote:'Nueva cotización',customer:'Cliente',estimateTitle:'Servicio o título',unitPrice:'Precio unitario',saveDraft:'Guardar borrador',
 };
 
 function deviceFor(testInfo:TestInfo){const {viewport,isMobile,hasTouch,userAgent,deviceScaleFactor}=testInfo.project.use;return {viewport,isMobile,hasTouch,userAgent,deviceScaleFactor};}
@@ -92,7 +92,7 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
   page.on('request',request=>{const url=new URL(request.url());if(request.method()==='PATCH'&&url.pathname==='/api/pro/agenda')agendaPatches.push({afterAutomaticLink:automaticLinkVerified,body:request.postDataJSON()});if(request.method()==='POST'&&['/api/quotes','/api/pro/quote-create','/api/pro/quote-link'].includes(url.pathname))retiredWrites.push(url.pathname);});
   await gotoOK(page,prefix+'/dashboard/profesional?tab=pro_agenda&citaSolicitud='+f.requestId);const requestPath=page.url();const requestDialog=()=>page.getByRole('dialog',{name:appointment.detailTitle,exact:true});await readyWithRecovery(page,requestDialog(),language);await requestDialog().getByRole('button',{name:copy.prepare,exact:true}).click();
   // 2026-12-12 (owner decision): the Pro «quote with link» editor is retired. «Preparar cotización» on a request opens the Pro space's
-  // «Nueva cotización privada» for the request's customer, and the editor returns to the request (volverEstimacion). The retired
+  // «Nueva cotización» for the request's customer, and the editor returns to the request (volverEstimacion). The retired
   // editor's description prefill, price draft across reload and «Enviar cotización» → cotizacion=… detail were deleted, not faked.
   await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:90000}).toMatch(/^[0-9a-f-]{36}$/);const estimateId=new URL(page.url()).searchParams.get('nuevaEstimacion')!;
   expect(new URL(page.url()).pathname).toMatch(language==='en'?/^\/en\/dashboard\/(?:pro|profesional)$/:/^(?:\/es)?\/dashboard\/(?:pro|profesional)$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe(f.contactId);expect(new URL(page.url()).searchParams.get('volverEstimacion')).toContain('citaSolicitud='+f.requestId);
@@ -173,5 +173,5 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
 
 // 2026-12-12 (owner decision): «Request quote lost acknowledgement survives reload and retries one exact creation» covered only the
 // retired Pro «quote with link» editor (its /api/quotes lost ACK, «Comprobar guardado» replay and ccr:pro:quote-draft session journal).
-// A request now opens «Nueva cotización privada» (asserted above); lost-acknowledgement recovery of private estimate writes is covered by
+// A request now opens «Nueva cotización» (asserted above); lost-acknowledgement recovery of private estimate writes is covered by
 // pro-private-estimates-journey.spec.ts. The test was deleted, not faked.

@@ -13,10 +13,10 @@ for(const language of ['es','en'] as const)test(`Round 13: help center, training
   await gotoOK(page,url('ayuda'));
   const help=page.locator('[data-help-center]');await expect(help).toBeVisible({timeout:90000});
   const all=await help.locator('[data-help-article]').count();expect(all).toBeGreaterThanOrEqual(12);
-  await help.getByRole('searchbox').fill(t('cotización','quote'));
+  await help.getByRole('textbox').fill(t('cotización','quote'));
   await expect(help.locator('[data-help-article="first_quote"]')).toBeVisible();expect(await help.locator('[data-help-article]').count()).toBeLessThan(all);
-  await help.getByRole('searchbox').fill('zzzz-sin-resultado');await expect(help.locator('[data-help-empty]')).toBeVisible();
-  await help.getByRole('searchbox').fill(t('plan de pagos','payment plan'));
+  await help.getByRole('textbox').fill('zzzz-sin-resultado');await expect(help.locator('[data-help-empty]')).toBeVisible();
+  await help.getByRole('textbox').fill(t('plan de pagos','payment plan'));
   await help.locator('[data-help-article="invoices"]').getByRole('button').first().click();
   await expect(help.locator('[data-help-article="invoices"]')).toContainText(t('plan de pagos sin intereses','interest-free payment plan'));
   await expectNoHorizontalOverflow(page);

@@ -45,9 +45,11 @@ test("the pages point to their own image", () => {
     "cotizar/page.tsx": /"\/cotizar"\)/, "publicar-solicitud/page.tsx": /"\/publicar-solicitud"\)/, "asistente/page.tsx": /rutaDeImagenDeSeccion\('asistente'\)/, "herramientas/page.tsx": /rutaDeImagenDeSeccion\("herramientas"\)/,
   };
   for (const [file, pattern] of Object.entries(uses)) assert.match(read(join(APP, file)), pattern, `${file} does not point to its own image`);
-  // Each directory section: its page names its own section.
+  // Each directory section: its page names its own section, directly or through the shared metadata of the sections.
+  assert.match(read("src/lib/seo/section-metadata.ts"), /\.\.\.tarjetaSocial\(locale, full, about, rutaDeImagenDeSeccion\(section\)\)/);
   for (const [, section] of read("src/lib/directory/place-verticals.ts").matchAll(/^\s*\{section:'([a-z-]+)'/gm)) {
-    assert.ok(read(join(APP, section, "page.tsx")).includes(`rutaDeImagenDeSeccion('${section}')`), `/${section} does not point to its own image`);
+    const source = read(join(APP, section, "page.tsx"));
+    assert.ok(source.includes(`rutaDeImagenDeSeccion('${section}')`) || source.includes(`return sectionMetadata('${section}',`), `/${section} does not point to its own image`);
   }
 });
 

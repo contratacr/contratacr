@@ -51,6 +51,9 @@ export function reviewCv(source: string): CvImportReview {
         else if (role.test(keyOf(split[0]))) [title, organization] = split;
         else warnings.add('ambiguous');
       }
+      // «Cajera — Supermercado La Esquina»: how our own PDF and many templates write it.
+      const guion = organization ? null : /^(.{2,}?)\s+[—–]\s+(.{2,})$/.exec(title);
+      if (guion) { title = guion[1]; organization = guion[2]; }
       if (!organization && lines.length && !/^[•●▪]/.test(lines[0]) && !lines[0].includes(':')) organization = lines.shift()!;
       const description = lines.reduce<string[]>((out, line) => {
         if (/^[•●▪]/.test(line) || !out.length) out.push(line);
@@ -70,7 +73,7 @@ export function reviewCv(source: string): CvImportReview {
       : /^(experiencia(?: laboral| profesional)?|work experience|employment history|professional experience)$/.test(heading) ? 'experience'
       : /^(habilidades(?: tecnicas)?|competencias|skills|technical skills|aptitudes)$/.test(heading) ? 'skills' : null;
     if (next) { flush(); section = next; continue; }
-    if (/^(referencias.*|references.*|contacto|contact|datos personales|personal.*|perfil.*|profile|summary|resumen|idiomas|languages|intereses|interests)$/.test(heading)) { flush(); section = null; continue; }
+    if (/^(referencias.*|references.*|contacto|contact|datos personales|personal.*|perfil.*|profile|summary|resumen(?: profesional)?|professional summary|sobre mi|about me|idiomas|languages|intereses|interests)$/.test(heading)) { flush(); section = null; continue; }
     if (/@|https?:|www\.|\b(?:cedula|telefono|phone|email|direccion|address)\b/i.test(keyOf(line))) { flush(); continue; }
     if (!line) { flush(); continue; }
     if (section === 'skills') {

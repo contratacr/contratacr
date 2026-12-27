@@ -32,7 +32,7 @@ test('local workspace keeps clients in the session and links agenda and quotatio
  // The local preview keeps records in memory only (reload clears them, see the banner), so the flow continues in the same session.
  await page.getByRole('button',{name:'Agenda',exact:true}).click();await page.getByRole('button',{name:'Nueva cita',exact:true}).click();
  await elegir(page.getByLabel('Cliente',{exact:true}),{label:'Cliente de prueba'});await page.getByLabel('Proyecto',{exact:true}).fill('Reparación');
- await page.getByLabel('Inicio · Costa Rica').fill('2026-11-01T09:00');await page.getByLabel('Final · Costa Rica').fill('2026-11-01T10:00');await page.getByRole('button',{name:'Guardar',exact:true}).click();
+ await page.getByLabel('Empieza').fill('2026-11-01T09:00');await page.getByLabel('Termina').fill('2026-11-01T10:00');await page.getByRole('button',{name:'Guardar',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Cliente de prueba · Reparación'})).toBeVisible();
  await page.getByRole('button',{name:'Cotizaciones',exact:true}).click();await page.getByRole('button',{name:'Nueva cotización',exact:true}).click();
  await elegir(page.getByLabel('Cliente',{exact:true}),{label:'Cliente de prueba'});await page.getByLabel('Título',{exact:true}).fill('Reparación');await page.getByLabel('Válida hasta').fill('2026-11-30');await page.getByLabel('Descripción',{exact:true}).fill('Servicio');await page.getByLabel('Precio ₡',{exact:true}).fill('1000');await page.getByRole('button',{name:'Guardar',exact:true}).click();

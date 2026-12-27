@@ -1,4 +1,5 @@
 import { verticalName } from "@/lib/directory/section-name";
+import {placeTypeName} from '@/lib/directory/group-tree';
 import type {Metadata} from 'next';
 import {cache,Suspense} from 'react';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
@@ -149,7 +150,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const {locale,slug}=await params,place=await load(slug),en=locale==='en';
  if(!place)return {title:en?'Place not available':'Lugar no disponible',robots:{index:false,follow:false}};
  const path='/negocios/'+slug,area=[place.address.locality,place.address.adminArea1].filter(Boolean).join(', ');
- const vertical=verticalName(place.vertical.id,en,place.vertical.nameEs),description=`${vertical}${area?' · '+area:''}`;
+ const vertical=placeTypeName(place.vertical.id,place.attributes?.kind,en,place.vertical.nameEs,place.name),description=`${vertical}${area?' · '+area:''}`;
  // Indexing rule (feature-flags.ts placeIndexable, DIR_INDEX_IMPORTED): claimed/verified places are indexed; imported
  // unclaimed ones only with a phone, opening hours or a website. Permanently closed places stay out of the index.
  const index=place.status==='published'&&placeIndexable({verificationLevel:place.verificationLevel,hasPhone:!!place.phone,hasHours:place.hours.length>0,hasWebsite:!!place.website});

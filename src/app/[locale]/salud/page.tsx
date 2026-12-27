@@ -1,6 +1,5 @@
 import type {Metadata} from 'next';
-import {rutaDeImagenDeSeccion,tarjetaSocial} from '@/lib/seo/imagen-social';
-import {alternativasDeIdioma} from '@/lib/seo/alternates';
+import {sectionMetadata} from '@/lib/seo/section-metadata';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
 import type {SearchPageParams} from '@/lib/directory/search-server';
@@ -16,16 +15,14 @@ export const dynamic='force-dynamic';
 export async function generateMetadata({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
  const sp=await searchParams;
  if(!DIR_ENABLED||!served(sp))return {};
- const {locale}=await params,en=locale==='en',path='/salud';
+ const {locale}=await params,en=locale==='en';
  if(!DIR_HEALTH_ENABLED){
   // Opticians only (the section stays off): a filtered view, never indexed.
   const title=en?'Opticians in Costa Rica':'Ópticas en Costa Rica',description=en?'Opticians in Costa Rica with location and hours.':'Ópticas de Costa Rica con ubicación y horario.';
   return {title:`${title} | ContrataCR`,description,robots:{index:false,follow:true}};
  }
  const title=en?'Clinics and practices in Costa Rica':'Clínicas y consultorios en Costa Rica',description=en?'Clinics, practices, laboratories and opticians in Costa Rica with location and hours. No medical advice.':'Clínicas, consultorios, laboratorios y ópticas de Costa Rica con ubicación y horario. Sin consejo médico.';
- // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
- const filtered=Object.keys(sp).length>0;
- return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description,rutaDeImagenDeSeccion('salud'))};
+ return sectionMetadata('salud',locale,sp,title,description);
 }
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  const sp=await searchParams;

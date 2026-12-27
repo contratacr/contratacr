@@ -51,7 +51,7 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
   <div className="mt-2 grid grid-cols-3 gap-2 font-normal">
    <SelectMenu value={Number.isFinite(hour12)?String(hour12):''} onChange={v=>set({h12:v})} placeholder={en?'Hour':'Hora'} options={Array.from({length:12},(_,i)=>({value:String(i+1),label:String(i+1)}))}/>
    <SelectMenu value={mm??''} onChange={v=>set({min:v})} placeholder="Min." options={minutes.map(v=>({value:v,label:v}))}/>
-   <SelectMenu value={Number.isFinite(hour24)?(pm?'pm':'am'):''} onChange={v=>set({pm:v==='pm'})} placeholder="a. m./p. m." options={[{value:'am',label:'a. m.'},{value:'pm',label:'p. m.'}]}/>
+   <SelectMenu value={Number.isFinite(hour24)?(pm?'pm':'am'):''} onChange={v=>set({pm:v==='pm'})} placeholder="a. m." options={[{value:'am',label:'a. m.'},{value:'pm',label:'p. m.'}]}/>
   </div>
   {preview?<p className="mt-2 whitespace-normal break-words text-[13px] font-normal text-[#52627a]">{preview}{en?' · Costa Rica time':' · hora de Costa Rica'}</p>:<p className="mt-2 text-[13px] font-normal text-[#68778d]">{required?(en?'Choose date and time.':'Elija la fecha y la hora.'):(en?'No date set.':'Sin fecha definida.')}</p>}
   {!required&&value&&<button type="button" onClick={()=>setValue('')} className="mt-1 min-h-11 text-[13px] font-semibold text-[#52627a]">{en?'Clear date':'Quitar fecha'}</button>}

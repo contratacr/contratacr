@@ -81,7 +81,7 @@ test('Pro calendar compatibility: free client legacy API books atomically, new U
         await proAppointmentFilter(ownerPage,'all').click();
         await expect(ownerPage.locator('[data-pro-record-card]').filter({has:ownerPage.getByRole('heading',{name:'Desarrollo web',exact:true})}).first()).toBeVisible();
         await ownerPage.getByRole('button',{name:'Nueva cita',exact:true}).click();
-        await expect(ownerPage.getByLabel('Inicio · Costa Rica')).toHaveValue(day+'T09:00');
+        await expect(ownerPage.getByLabel('Empieza')).toHaveValue(day+'T09:00');
         await ownerPage.getByRole('dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
         await ownerPage.getByRole('button', { name: 'Editar disponibilidad del día', exact: true }).click();
         await ownerPage.getByLabel('Fecha disponible').fill(day);

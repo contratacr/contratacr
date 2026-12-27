@@ -17,7 +17,7 @@ import {InfiniteMore} from '@/components/search/infinite-more';
 import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
-import {placeViewLabel,servicesOfView,treeSubcategories} from '@/lib/directory/group-tree';
+import {placeViewLabel,sectionTypes,servicesOfView,sharedServicesOfView,viewRow} from '@/lib/directory/group-tree';
 import {accountsNotListed} from '@/lib/directory/section-accounts';
 import {SectionAccountCard} from './section-account-card';
 import {sectionList} from '@/lib/directory/section-list';
@@ -28,7 +28,7 @@ import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,typ
 import {CUISINE_LABELS,MIN_VALUE_PLACES,narrows,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {freshPlaces} from '@/lib/directory/open-now';
 import type {SectionPageData} from '@/lib/directory/section-page-data';
-import {activeSubcategory,subcategoryParams} from '@/lib/directory/place-subcategories';
+import {activeSubcategory,pinVisual} from '@/lib/directory/place-subcategories';
 import {DIR_HEALTH_ENABLED,HEALTH_PUBLIC_KINDS} from '@/lib/directory/feature-flags';
 
 /**
@@ -61,14 +61,14 @@ const COPY:Record<PlaceSection,Copy>={
  supermercados:{title:['Supermercados en Costa Rica','Supermarkets in Costa Rica']},
  gasolineras:{title:['Gasolineras en Costa Rica','Fuel stations in Costa Rica']},
  cafes:{title:['Cafeterías, panaderías y bares en Costa Rica','Coffee shops, bakeries and bars in Costa Rica']},
- pulperias:{title:['Pulperías y minisúper en Costa Rica','Corner stores in Costa Rica']},
- ferreterias:{title:['Ferreterías en Costa Rica','Hardware stores in Costa Rica']},
+ pulperias:{title:['Pulperías y minisúper en Costa Rica','Corner stores and mini-markets in Costa Rica']},
+ ferreterias:{title:['Ferreterías y pinturas en Costa Rica','Hardware and paint stores in Costa Rica']},
  hospedaje:{title:['Hospedaje en Costa Rica','Lodging in Costa Rica']},
- salud:{title:['Clínicas y consultorios en Costa Rica','Clinics and practices in Costa Rica']},
- veterinarias:{title:['Veterinarias y tiendas de mascotas en Costa Rica','Vets and pet shops in Costa Rica']},
- talleres:{title:['Talleres mecánicos en Costa Rica','Auto repair in Costa Rica']},
- belleza:{title:['Salones de belleza y barberías en Costa Rica','Beauty salons and barbers in Costa Rica']},
- gimnasios:{title:['Gimnasios en Costa Rica','Gyms in Costa Rica']},
+ salud:{title:['Centros de salud en Costa Rica','Health centers in Costa Rica']},
+ veterinarias:{title:['Veterinarias y tiendas de mascotas en Costa Rica','Vets and pet stores in Costa Rica']},
+ talleres:{title:['Talleres y repuestos en Costa Rica','Auto repair and parts in Costa Rica']},
+ belleza:{title:['Belleza en Costa Rica','Beauty in Costa Rica']},
+ gimnasios:{title:['Gimnasios y deporte en Costa Rica','Gyms and sports in Costa Rica']},
  tours:{title:['Tours y museos en Costa Rica','Tours and museums in Costa Rica']},
  bancos:{title:['Bancos y cajeros en Costa Rica','Banks and ATMs in Costa Rica']},
  parqueos:{title:['Parqueos en Costa Rica','Parking in Costa Rica']},
@@ -113,23 +113,22 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const rated=sectionRatingSort(section),defSort:SearchSort=rated?'best_rated':'relevance';
  const sorts=([defSort,'distance',...(priceSorts?['price_asc','price_desc'] as const:[])] as SearchSort[]);
  const sort=(values.sort as SearchSort|undefined)??defSort;
- // /tiendas (owner 2026-12-22): its types are a group of «Filtros», as «Tipo de comida» in Restaurantes, never chips inside the
- // list. The rows are the ones of the category tree; a finer kind opened from Categorías (Joyerías) shows as chosen too.
- const storeTypes=section==='tiendas'?treeSubcategories(section).map(x=>({key:x.key,label:en?x.en:x.es,kind:subcategoryParams(x).kind})):[];
- const storeType=storeTypes.length&&values.kind?activeSubcategory(section,values):null;
- if(storeTypes.length&&values.kind&&!storeType){const v=placeViewLabel(section,values);if(v)storeTypes.push({key:`tiendas:${values.kind}`,label:en?v.en:v.es,kind:values.kind});}
- const shownStoreTypes=byCount(storeTypes,x=>x.kind,x=>!!values.kind&&(storeType?x.key===storeType.key:x.kind===values.kind));
- const shownKinds=byCount(kinds,k=>k.value,k=>k.value===values.kind);
- const isStoreType=(x:{key:string;kind?:string})=>!!values.kind&&(storeType?x.key===storeType.key:x.kind===values.kind);
+ // «Tipo» (owner 2026-12-26: every category is one kind of business): the rows of the category tree for this section, one by one,
+ // and the types without a row. A group of an old address (Moda) shows as chosen while it is on, and is never offered.
+ const row=viewRow(section,values),chosen=row?.q??values.kind;
+ const types=sectionTypes(section).filter(x=>!opticasOnly||HEALTH_PUBLIC_KINDS.includes(x.kind??'')).map(x=>({...x,name:x.label[en?'en':'es']}));
+ const isType=(x:{kind?:string;q?:string})=>row?.q?x.q===row.q:!!values.kind&&x.kind===values.kind;
+ if(values.kind&&!types.some(isType)){const v=placeViewLabel(section,values);if(v)types.push({key:values.kind,label:v,name:v[en?'en':'es'],kind:values.kind,q:undefined});}
+ // A category by name has no count of its own: offered over the whole country only, where it always has places.
+ const shownTypes=byCount(types.filter(x=>!x.q||isType(x)||(!values.province&&!values.canton&&!values.bbox&&!values.kind&&countOf(kinds.map(k=>k.value).join(','))>MIN_VALUE_PLACES)),x=>x.kind,x=>!!x.q||isType(x));
+ const typeText=(x:{q?:string})=>x.q??(row?.q?undefined:values.q);
  const menus:ChipMenu[]=[
   {key:'sort',label:sortLabel(sorts.includes(sort)?sort:defSort,en),active:false,options:sorts.map(s=>({value:`sort-${s}`,label:sortLabel(s,en),href:link({sort:s===defSort?undefined:s,...(s==='distance'?{bbox:undefined}:{})}),current:s===sort,...(s==='distance'&&!values.lat?{needsLocation:true}:{})}))},
   {key:'province',label:values.province??t('Provincia','Province'),active:!!values.province,options:[{value:'province-all',label:t('Todo el país','Whole country'),href:link({province:undefined,canton:undefined,bbox:undefined}),current:!values.province},
    ...CR_PROVINCES.filter(p=>!found?.province||p===values.province||found.province.some(x=>String(x.value)===p&&x.count>0)).map(p=>({value:p,label:p,href:link({province:p,canton:undefined,bbox:undefined}),current:values.province===p}))]},
-  ...(shownStoreTypes.length>1||(shownStoreTypes.length&&values.kind)?[{key:'kind',label:storeTypes.find(isStoreType)?.label??t('Tipo de tienda','Type of store'),active:!!values.kind,
-   options:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind},
-    ...shownStoreTypes.map(x=>({value:`kind-${x.key.slice('tiendas:'.length)}`,label:x.label,href:link({kind:x.kind}),current:isStoreType(x)}))]}]
-  :!storeTypes.length&&(shownKinds.length>1||(shownKinds.length&&values.kind&&!opticasOnly))?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
-   options:[...(opticasOnly?[]:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind}]),...shownKinds.map(k=>({value:`kind-${k.value}`,label:en?k.en:k.es,href:link({kind:k.value}),current:values.kind===k.value}))]}]:[]),
+  ...(shownTypes.length>1||(shownTypes.length&&chosen&&!opticasOnly)?[{key:'kind',label:types.find(isType)?.name??(section==='tiendas'?t('Tipo de tienda','Type of store'):t('Tipo','Type')),active:!!chosen,
+   options:[...(opticasOnly?[]:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined,q:typeText({})}),current:!chosen}]),
+    ...shownTypes.map(x=>({value:`kind-${x.key}`,label:x.name,href:link({kind:x.kind,q:typeText(x)}),current:isType(x)}))]}]:[]),
  ];
  const on=(k:string)=>values[k]==='1'||values[k]==='true';
  const facets=page.ok?page.facets:null;
@@ -226,11 +225,9 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
   // mostly led to an empty page, e.g. in Bancos). Bring it back per section once there are places with promotions.
   ...(on('offers')?[{key:'offers',label:t('Promociones','Promotions'),href:link({offers:undefined}),active:true}]:[]),
  ];
- // «Cafés y bares» is shown as two tiles (owner 2026-11-26): with the kind filter the title says which one.
- const kindsOn=String(values.kind??'').split(',');
- // Taxonomy step 1 (2026-12-09): a page filtered to exactly one row of the category tree (Moda, Pizza, Playas...) carries its name.
- const sub=activeSubcategory(section,values),view=sub??(opticasOnly?null:placeViewLabel(section,values)),subTitle=view?(en?view.en:view.es):null;
- const cafesTitle=section==='cafes'?(kindsOn.some(k=>k==='bar'||k==='pub')&&!kindsOn.includes('cafe')?t('Bares','Bars'):kindsOn.includes('cafe')?t('Cafeterías','Coffee shops'):null):null;
+ // A page filtered to one row of the category tree (Panaderías, Pizza, Playas...) carries its name everywhere.
+ const sub=activeSubcategory(section,values),view=placeViewLabel(section,values),subTitle=view?(en?view.en:view.es):null;
+ const place=values.canton??values.province,title=subTitle?`${subTitle} ${t('en','in')} ${place??'Costa Rica'}`:c.title[i];
  const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
@@ -240,7 +237,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const gone=new Set<string>();
  const [extras,allAccounts]=await Promise.all([placeCardExtras(listed.map(p=>p.slug),gone),data.accounts]);
  const places=freshPlaces(listed,page.ok?page.stale:false,extras,gone);
- const {accounts,viewerId}=await accountsNotListed(allAccounts,places),services=servicesOfView(section,values);
+ const {accounts,viewerId}=await accountsNotListed(allAccounts,places),services=[...servicesOfView(section,values),...(sharedServicesOfView(section,values)?.services??[])];
  // One list, one numbering (section-list.ts, owner 2026-12-22): never a block of its own above the results.
  const entries=sectionList(places,accounts,rated&&sort==='best_rated'),rankOf=new Map(entries.flatMap((e,n)=>e.kind==='place'?[[e.place.slug,n+1] as const]:[]));
  const total=facets?.total==null?null:facets.total+accounts.length,where=values.canton??values.province;
@@ -248,16 +245,12 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const area=parseBbox(values.bbox);
  const widenedKm=page.ok?page.widenedKm:undefined;
  // One-line heading (owner 2026-12-11), computers and phones: «6.646 restaurantes en Costa Rica», «12 farmacias en Heredia».
- // A one-subcategory page (Pizza, Bares…) says «N resultados de Pizza en …»; the widened-search notice stays as it was.
- const kindNoun=(es1:string,es:string,en1:string,en2:string):HeadlineWhat=>({kind:'noun',noun:{es:{one:es1,other:es},en:{one:en1,other:en2}}});
- const headlineWhat:HeadlineWhat=subTitle?{kind:'label',label:subTitle}
-  :cafesTitle?(kindsOn.includes('cafe')?kindNoun('cafetería','cafeterías','coffee shop','coffee shops'):kindNoun('bar','bares','bar','bars'))
-  :opticasOnly?kindNoun('óptica','ópticas','optician','opticians')
-  :sectionWhat(section,DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]);
+ // A page of one category says its own noun («12 panaderías en Atenas») or «N resultados de Pizza en …»; the widened-search notice stays as it was.
+ const headlineWhat:HeadlineWhat=sectionWhat(section,DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],values,en);
  const count=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
   :resultsHeadline({count:total,en,area:!!area,where,what:headlineWhat});
  // The pins carry the number of their card.
- const points=placeMapPoints(places,locale,1,true,sub,extras).map(p=>({...p,rank:rankOf.get(p.id)??p.rank}));
+ const points=placeMapPoints(places,locale,1,true,pinVisual(section,values,sub),extras).map(p=>({...p,rank:rankOf.get(p.id)??p.rank}));
  const filtersLabel=t('Filtros','Filters');
  // Group headings of the phone filters sheet (the desktop chips show the current value instead).
  const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:section==='tiendas'?t('Tipo de tienda','Type of store'):t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
@@ -300,7 +293,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  return <div className="ccr-buscar-pagina flex min-h-screen flex-col bg-white" data-places-home={section}>
   <LandingNavbar forceCompactSearch mobileSearch/>
   <div className="ccr-navbar-spacer hidden h-16 lg:block" aria-hidden/>
-  <DirectoryQuickNav floating={{title:subTitle??cafesTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],subtitle:'Costa Rica',back:t('Volver al inicio','Back to home'),listToggle:{list:t('Ver lista','Show list'),map:t('Ver mapa','Show map')}}}/>
+  <DirectoryQuickNav floating={{title:subTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],subtitle:'Costa Rica',back:t('Volver al inicio','Back to home'),listToggle:{list:t('Ver lista','Show list'),map:t('Ver mapa','Show map')}}}/>
   {/* Title row: the same strip as /profesionales (accent bar · H1 · count · chips). Phones carry the title in the sheet. */}
   <div className="hidden bg-white lg:block">
    <div className="mx-auto max-w-[1920px] px-4 pb-2.5 pt-3 sm:px-6 lg:px-8">
@@ -309,7 +302,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
      <div className="flex min-w-0 shrink items-baseline gap-x-2">
       {count&&!widenedKm
        ?<h1 className="break-words text-lg font-bold leading-tight text-[#162543]" data-places-count={total}>{count}</h1>
-       :<><h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{c.title[i]}</h1>
+       :<><h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{title}</h1>
         {count&&<p className="break-words text-[13px] leading-tight text-[#6b7280]" data-places-count={total}>· {count}</p>}</>}
      </div>
      {/* No chips here (owner 2026-12-11): every filter lives in the «Filtros» sidebar on the left. */}
@@ -323,7 +316,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
      limpiar={clear} resetKey={JSON.stringify(values)} sinResultados={entries.length===0}
      // Phones: only «Filtros» (owner 2026-12-11: no filters outside Filtros, so no «Abierto ahora» chip over the map).
      sidebar={<PlacesFiltersSidebar panel={phone} title={filtersLabel} count={activeFilters} clear={clear} en={en}/>}
-     quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
+     quickFilters={<><h1 className="sr-only">{title}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
       {banner&&<div className="-mx-4 border-b border-[#eef2f6] px-4 py-3 lg:mx-0 lg:border-0 lg:p-0">{banner}</div>}
       {page.ok&&page.result.priceProduct&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product={page.result.priceProduct.slug}>{t('Precios de: ','Prices for: ')}

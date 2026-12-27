@@ -25,7 +25,7 @@ test('one list, best rated first, wherever each one comes from',async()=>{
 test('English: text, category, open state and links',async()=>{
  pon(()=>[],()=>[lugar('Ferreteria Ejemplo',4.6,90,true)]);
  const r=await pedir('hardware store','Heredia',{locale:'en'});
- assert.match(r.text,/^Hardware stores in Heredia:/i);assert.match(r.items[0].subtitle,/Open now$/);assert.match(r.items[0].href,/^\/en\/negocios\//);assert.match(r.href,/^\/en\/ferreterias\?province=Heredia/);
+ assert.match(r.text,/^Hardware stores in Heredia:/i);assert.match(r.items[0].subtitle,/Open now$/);assert.match(r.items[0].href,/^\/en\/negocios\//);assert.match(r.href,/^\/en\/ferreterias\?kind=hardware.*&province=Heredia/);
  if(process.env.VER)console.log(JSON.stringify(r,null,1));
 });
 test('a list that could not be read is never reported as empty',async()=>{

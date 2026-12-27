@@ -2,7 +2,8 @@ import {sinCondiciones} from '@/lib/asistente/condiciones';
 import {getAllCategories,getCategoryLabel,getCustomCategories,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
 import {VERTICAL_VOCABULARY,type DirectoryVertical} from '@/lib/directory/vertical-vocabulary';
 import {CATEGORY_TREE} from '@/lib/directory/category-tree';
-import {TREE_SECTIONS,headingRows,placeRowHref,placeRowLabel,treeServicePlace,type Bilingual} from '@/lib/directory/group-tree';
+import {TREE_SECTIONS,headingRows,placeRowHref,placeRowLabel,treeServicePlace,type Bilingual,isMixedSection,mainRowOf,SECTION_LABELS,type TreeRow} from '@/lib/directory/group-tree';
+import {placeOfWord} from '@/lib/search/named-place';
 import {PLACE_SUBCATEGORIES} from '@/lib/directory/place-subcategories';
 import {LEGACY_BUSINESS_CATEGORIES,businessIdsForView,businessLinksForCategory} from '@/lib/directory/service-business-sections';
 import {canonicalServiceId} from '@/lib/data/service-id-aliases';
@@ -137,20 +138,21 @@ const DICHOS:Record<string,string[]>={
  '@restaurantes?cuisine=pollo':['pollo frito','pollo a la lena','fried chicken'],
  '@restaurantes?cuisine=carnes':['parrillada','steakhouse','barbecue'],
  '@restaurantes?soda=1':['soda'],
- '@cafes?kind=bar,pub':['bar','cantina','tomar algo','birra','cerveza','cocktail','nightlife'],
- '@cafes?kind=cafe,coffee_shop':['cafecito','coffee','coffee shop'],
- '@cafes?kind=bakery,pastry,ice_cream':['bread','panaderia','pan','bakery'],
+ '@cafes?kind=bar':['bar','cantina','tomar algo','birra','cerveza','cocktail','nightlife'],
+ '@cafes?kind=cafe':['cafecito','coffee','coffee shop'],
+ '@cafes?kind=bakery':['bread','panaderia','pan','bakery'],
  '@cafes?kind=ice_cream':['helado','ice cream'],
  '@tiendas?kind=florist':['flores','ramo de flores','flowers','florist'],
  '@tiendas?kind=copyshop':['copias','sacar copias','fotocopias','imprimir','print documents','photocopies','copies'],
  '@mercados-y-carnicerias?kind=natural':['tienda organica','productos organicos','organic food','organic food store','health food store'],
  '@veterinarias?kind=pet_shop':['comida al perro','comida al gato','comida del perro','comida del gato','alimento para perro','alimento para gato','comida para perro','comida para gato','dog food','cat food','tienda de mascotas','pet store'],
- '@ferreterias':['cemento','cement','materiales de construccion','building materials'],
- '@pulperias':['pulpe','abastecedor'],
+ '@ferreterias?kind=hardware,building_materials,diy,trade':['cemento','cement','materiales de construccion','building materials'],
+ '@pulperias?kind=pulperia':['pulpe','abastecedor'],
  '@supermercados':['super','grocery store','groceries'],
  '@gasolineras':['bomba de gasolina','echar gasolina','gas station'],
- '@bancos':['cajero','atm','bank'],
- '@talleres':['repair shop','auto shop','taller'],
+ '@bancos?kind=atm':['cajero','atm'],
+ '@bancos?kind=bank':['bank'],
+ '@talleres?kind=repair':['repair shop','auto shop','taller'],
  '@talleres?kind=motorcycle_repair':['taller de moto'],
  '@tiendas?kind=shoes':['tienda de zapato','comprar zapato','shoe store'],
  '@tiendas?kind=second_hand':['ropa americana','thrift store'],
@@ -168,7 +170,9 @@ const FILAS=CATEGORY_TREE.flatMap(h=>headingRows(h)).flatMap(row=>{
  const [,query='']=href.split('?');
  return [{row,label:placeRowLabel(row),vista:{section:row.section,filtro:Object.fromEntries(new URLSearchParams(query))} as Vista,href}];
 });
-const filaDe=(ref:string)=>FILAS.find(f=>f.href===`/${ref}`);
+/** A section that mixes categories (Tours y museos) has no row: what is said of all of it still opens its page. */
+const MEZCLAS=TREE_SECTIONS.filter(isMixedSection).map(section=>({row:{key:`p-${section}`,y:'',section} as TreeRow,label:SECTION_LABELS[section]!,vista:{section,filtro:{}} as Vista,href:`/${section}`}));
+const filaDe=(ref:string)=>FILAS.find(f=>f.href===`/${ref}`)??MEZCLAS.find(f=>f.href===`/${ref}`);
 const comoDestino=(ref:string):Destino|null=>{
  if(!ref.startsWith('@'))return {servicio:ref};
  const f=filaDe(ref.slice(1));return f?{fila:{...f.vista,...f.label}}:null;
@@ -200,7 +204,8 @@ function terminos(){
   const f=negocio?FILAS.find(x=>x.row.legacy?.includes(canonicalServiceId(c.id)))??filaDe(negocio.section):undefined;
   const d:Destino=f?{fila:{...f.vista,...f.label}}:{servicio:c.id};
   for(const n of [c.label,getCategoryLabel(c.id,'en')]){nombra(n,d);pon(n,3,d);if(!f)for(const p of partesDeNombre(n))pon(p,2,d);}
-  for(const k of c.keywords??[])pon(k,1,d);
+  // «verduras» of the old «Carnicerías y verdulerías» is a greengrocer's.
+  for(const k of c.keywords??[]){const propia=f&&placeOfWord(k,f.vista.section,TREE_SECTIONS),x=propia&&FILAS.find(y=>y.href===propia.href);pon(k,1,x?{fila:{...x.vista,...x.label}}:d);}
  }
  for(const f of FILAS){
   // The row of a whole section is its best name; two rows may share a word («Masajes»): the service keeps it (priority 3).
@@ -210,7 +215,9 @@ function terminos(){
  }
  for(const [section,palabras] of Object.entries(VERTICAL_VOCABULARY) as [DirectoryVertical,readonly string[]][]){
   if(!SECCIONES.has(section))continue;
-  const f=filaDe(section);if(f)for(const w of palabras)pon(w,1.5,{fila:{...f.vista,...f.label}});
+  // Each word names one category of the section («aeropuerto», not Transporte), or its main business (owner 2026-12-26). Tours has none loaded yet.
+  const mezcla=isMixedSection(section),f=mezcla&&section!=='tours'?FILAS.find(x=>x.row===mainRowOf(section)):filaDe(section);
+  for(const w of palabras){const propia=mezcla?placeOfWord(w,section,TREE_SECTIONS):null,x=(propia&&FILAS.find(y=>y.href===propia.href))||f;if(x)pon(w,1.5,{fila:{...x.vista,...x.label}});}
  }
  indice={de,entradas,nombres,cosas,max:6};
  return indice;
@@ -321,7 +328,7 @@ const HECHOS:[RegExp,string][]=[
  // A vaccine for a cat is the vet's, not the paediatrician's.
  [new RegExp(`^(?=.*\\b(?:vacun\\w*|vaccin\\w*|castr\\w*|desparasit\\w*|deworm\\w*|neuter\\w*|spay\\w*)\\b)(?=.*\\b(?:perr\\w*|gat[oa]s?|gatit\\w*|cachorr\\w*|mascotas?|conej\\w*|dogs?|pupp\\w*|cats?|kitten\\w*|pets?|rabbits?)\\b)`),'@veterinarias?kind=veterinary'],
  // Medicine for an animal is not sold for people.
- [new RegExp(`\\b${MEDICINA}\\b(?!.{0,30}\\b(?:alergi|allerg|mord|bit|rasgu))(?: \\w+){0,4} (?:para|pa|de|del|al?|for|my|the) (?:(?:el|la|los|las|mi|mis|un|una|a|my|the|our) )?${ANIMAL}\\b`),'@veterinarias'],
+ [new RegExp(`\\b${MEDICINA}\\b(?!.{0,30}\\b(?:alergi|allerg|mord|bit|rasgu))(?: \\w+){0,4} (?:para|pa|de|del|al?|for|my|the) (?:(?:el|la|los|las|mi|mis|un|una|a|my|the|our) )?${ANIMAL}\\b`),'@veterinarias?kind=veterinary'],
  // A contract is written or read by a lawyer, whatever it is about.
  [/\bcontratos? de (?:alquiler|arrendamiento|arriendo|compraventa|compra venta|trabajo|confidencialidad|prestacion|servicios profesionales)\b|\b(?:lease|rental|tenancy|employment) (?:agreements?|contracts?)\b/,'legal'],
  // Lights that come and go are the wiring; the ones of a car are not.
@@ -341,7 +348,7 @@ const HECHOS:[RegExp,string][]=[
  // A kitchen hood that is missing is ventilation, not a chef.
  [/\b(?:ocup\w*|necesit\w*|instal\w*|pon(?:er|gan?)|need|install)\b.{0,16}\b(?:extractor(?:es)?|campana extractora|exhaust fan|kitchen hood)\b(?! de (?:jugos?|leche))/,'aire_acondicionado'],
  [/\b(?:fotos?|fotografias|photos?|pictures) (?:de|of|para|for) (?:(?:los|las|mis|the|my|our) )?(?:platos|platillos|comida|menu|productos?|dishes|food|products?)\b/,'fotografia'],
- [/\b(?:buy|rent|used|borrow|compr\w*|alquil\w*|vend\w*|usad\w*)\b.{0,12}\b(?:surf ?boards?|tablas? de surf)\b(?! (?:lessons?|class\w*))/,'@tiendas?kind=sports,outdoor,bicycle'],
+ [/\b(?:buy|rent|used|borrow|compr\w*|alquil\w*|vend\w*|usad\w*)\b.{0,12}\b(?:surf ?boards?|tablas? de surf)\b(?! (?:lessons?|class\w*))/,'@tiendas?kind=sports'],
  [/\b(?:an?|the|our|my|store|shop|neon|lit up|business|outdoor|make|makes|making) (?:new |lit up |neon |outdoor )?signs?\b(?! (?:of|up|language|in|for (?:it|me))\b)/,'rotulacion'],
  // The logo goes on something: who prints or stamps it, not who draws it.
  [/\b(?:camisetas?|camisas?|gorras?|tazas?|t ?shirts?|shirts?|mugs?|caps)\b.{0,20}\b(?:logos?|estamp\w*|personaliz\w*|print\w*)\b|\b(?:logos?|estamp\w*|personaliz\w*|print\w*)\b.{0,14}\b(?:camisetas?|camisas?|gorras?|tazas?|t ?shirts?|shirts?|mugs?|caps)\b/,'sublimaciones'],
@@ -379,7 +386,7 @@ const HECHOS:[RegExp,string][]=[
  // Water that comes in with the rain is the roof, not a pipe.
  [/\b(?:agua|gotea|gotas|moja|filtra\w*|water|leaks?|drip\w*)\b.{0,30}\b(?:cuando|si|con|al|when|with|if)\b.{0,12}\b(?:llueve|llover|lluvias?|aguacero|rains?|raining)\b|\b(?:cuando llueve|when it rains)\b.{0,30}\b(?:agua|gotea|moja|filtra|water|leaks?|drips?)\b/,'techos'],
  // To buy the material is not to hire who installs it.
- [new RegExp(`\\b(?:compr\\w*|venden?|venta de|consigo|buy|sells?)\\b.{0,14}\\b${MATERIAL}\\b`),'@ferreterias'],
+ [new RegExp(`\\b(?:compr\\w*|venden?|venta de|consigo|buy|sells?)\\b.{0,14}\\b${MATERIAL}\\b`),'@ferreterias?kind=hardware,building_materials,diy,trade'],
 ];
 /** A fact counts only where its category exists: some were approved later and are not in every site. */
 const hechoDe=(t:string)=>HECHOS.find(([r,ref])=>r.test(t)&&(ref.startsWith('@')||getAllCategories().some(c=>c.id===ref)))?.[1];

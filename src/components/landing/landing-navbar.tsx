@@ -14,7 +14,7 @@ import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder, withDirectoryLocation } from "@/lib/search/directory-search";
 import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { useSiteFeatures } from "@/components/site-features";
-import { treeGroup, treeGroupLabel, treeGroupOfService } from "@/lib/directory/group-tree";
+import { placeViewName, treeGroup, treeGroupLabel, treeGroupOfService, viewRow } from "@/lib/directory/group-tree";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter as useRouterDeNext } from "next/navigation";
@@ -621,6 +621,14 @@ function contextoDeBusquedaDesdeUrl(params: { get(name: string): string | null }
   };
 }
 
+/** «Panaderías» for /cafes?kind=bakery: the category on screen, never the name of the page that mixes several. A typed text goes first. */
+function nombreDeVista(section: string, params: { get(name: string): string | null }, locale: string) {
+  const valores = Object.fromEntries(["kind", "cuisine", "soda", "q"].map((k) => [k, params.get(k) ?? undefined]));
+  const fila = viewRow(section, valores);
+  if (valores.q && !fila?.q) return "";
+  return placeViewName(section, valores, locale) ?? "";
+}
+
 // Directory section pages (/farmacias?q=&province=&canton=) are searches too: the sheet opens with their text and place.
 function contextoDeDirectorioDesdeUrl(pathname: string | null | undefined, params: { get(name: string): string | null }, locale: string) {
   const section = (pathname ?? "").replace(/^\/(?:es|en)(?=\/|$)/, "").split("/")[1] ?? "";
@@ -628,7 +636,7 @@ function contextoDeDirectorioDesdeUrl(pathname: string | null | undefined, param
   const canton = params.get("canton")?.trim() ?? "";
   const province = params.get("province")?.trim() ?? "";
   return {
-    servicio: params.get("q")?.trim() || directorySectionLabel(section, locale),
+    servicio: nombreDeVista(section, params, locale) || params.get("q")?.trim() || directorySectionLabel(section, locale),
     ubicacion: canton && province ? `${canton}, ${province}` : canton || province,
   };
 }
@@ -1944,7 +1952,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </>
                 ) : sectionActive ? (
                   <>
-                    <span className="flex min-w-0 flex-1 basis-0"><button
+                    <span className="flex min-w-9 flex-1 basis-0"><button
                       type="button"
                       onClick={() => window.dispatchEvent(new Event("ccr:section-back"))}
                       data-ccr-section-back=""

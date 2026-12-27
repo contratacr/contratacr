@@ -38,7 +38,7 @@ export function FutureDatePicker({ value, onChange, yearsAhead = 3, yearsBack = 
   return (
     <div>
       {label && <input aria-label={label} value={value} tabIndex={-1} autoComplete="off" onChange={(event) => { const next = event.target.value; if (!next || /^\d{4}-\d{2}-\d{2}$/.test(next)) onChange(next); }} className="sr-only" />}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,5fr)_minmax(0,4fr)] gap-2">
         <SelectMenu value={day} onChange={(next) => update(next, month, year)} options={dayOptions} placeholder={copia.day} />
         <SelectMenu value={month} onChange={(next) => update(day, next, year)} options={monthOptions} placeholder={copia.month} />
         <SelectMenu value={year} onChange={(next) => update(day, month, next)} options={yearOptions} placeholder={copia.year} />

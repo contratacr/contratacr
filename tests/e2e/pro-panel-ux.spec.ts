@@ -109,12 +109,12 @@ test("connected panel lists reveal next twenty, search, translate and retire soc
     await expect(page.getByRole("dialog")).toContainText("Crear cotización");
     await expectNoHorizontalOverflow(page);
     // 2026-12-12: the Pro «quote with link» editor («Cliente guardado») is retired. «Crear cotización» opens the
-    // Pro space's «Nueva cotización privada» for the same customer (SalesWorkspace: nueva=1 → nuevaEstimacion).
+    // Pro space's «Nueva cotización» for the same customer (SalesWorkspace: nueva=1 → nuevaEstimacion).
     await page.getByRole('button',{name:'Crear cotización',exact:true}).click();
     await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:60000}).toMatch(/^[0-9a-f-]{36}$/);
     expect(new URL(page.url()).pathname).toMatch(/\/dashboard\/(?:pro|profesional)$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe('c-44');
     const estimateEditor=page.locator('[data-private-estimate-editor]');
-    await expect(page.getByRole('dialog',{name:'Nueva cotización privada'})).toBeVisible({timeout:60000});
+    await expect(page.getByRole('dialog',{name:'Nueva cotización'})).toBeVisible({timeout:60000});
     await esperarElegido(estimateEditor.getByRole('combobox',{name:'Cliente',exact:true}),'c-44',{timeout:60000});
     // The editor is left open: the next step navigates away (closing an editor opened without an origin is pro-navigation's concern).
     await page.screenshot({

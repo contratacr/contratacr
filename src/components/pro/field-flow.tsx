@@ -11,6 +11,7 @@ import {MessageCircle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {PanelListSkeleton,PanelEmptyState} from '@/components/ui/content-loading';
 import {CifraQueCambia} from '@/components/dashboard/movimiento-panel';
+import {ProQuickContact} from './pro-phone-kit';
 import {navigatePro} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
 import {DEFAULT_WHATSAPP_TEMPLATES,FLOW_LABELS,FLOW_STEPS,WHATSAPP_TEMPLATE_KEYS,WHATSAPP_TEMPLATE_LABELS,fillTemplate,firstName,nextReviewDate,whatsappLogLine,whatsappUrl,type FlowStep,type TemplateVars,type TimelineRow,type WhatsAppTemplateKey,type WhatsAppTemplates} from '@/lib/pro/field-flow';
@@ -53,9 +54,12 @@ export function WhatsAppSend({clientId,phone,template,vars,workId,label,primary=
  return <a href={url} target="_blank" rel="noopener noreferrer" data-pro-whatsapp-template={template} onClick={log} className={look}><MessageCircle aria-hidden className="h-4 w-4 shrink-0"/>{name}</a>;
 }
 
+/** Call or WhatsApp the customer of a record that only knows who they are (a request). */
+export function ClientQuickContact({clientId}:{clientId:string}){const {info}=useInfo(clientId);return <ProQuickContact phone={info?.client?.phone}/>;}
+
 /** Where the record is: Solicitud → Cotización → Trabajo → Factura → Pagado. */
-export function FlowSteps({step,pending}:{step:FlowStep;/** Earlier steps that did not happen: no check. */pending?:readonly FlowStep[]}){
- const en=useLocale()==='en',current=FLOW_STEPS.indexOf(step),done=(index:number)=>index<current&&!pending?.includes(FLOW_STEPS[index]!);
+export function FlowSteps({step,pending,finished=false}:{step:FlowStep;/** The current step is done too: nothing is left. */finished?:boolean;/** Earlier steps that did not happen: no check. */pending?:readonly FlowStep[]}){
+ const en=useLocale()==='en',current=FLOW_STEPS.indexOf(step),done=(index:number)=>(index<current||finished&&index===current)&&!pending?.includes(FLOW_STEPS[index]!);
  return <ol data-flow-steps data-flow-step={step} aria-label={en?'Progress':'Avance del proceso'} className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
   {FLOW_STEPS.map((item,index)=><li key={item} aria-current={index===current?'step':undefined} className={'flex items-center gap-1 '+(index===current?'font-bold text-[#007aa0]':done(index)?'text-[#162543]':'text-[#8a96a8]')}>
    <span aria-hidden className={'grid h-5 w-5 place-items-center rounded-full text-[11px] '+(index===current||done(index)?'bg-[#008bb5] text-white':'bg-[#e8edf3] text-[#52627a]')}>{done(index)?'✓':index+1}</span>{en?FLOW_LABELS[item].en:FLOW_LABELS[item].es}{index<FLOW_STEPS.length-1&&<span aria-hidden className="px-1 text-[#c3cfdc]">›</span>}
@@ -124,13 +128,13 @@ export function FieldFlowSettings(){
  if(error)return <div className="space-y-2"><p role="alert">{t('No se pudo cargar la configuración.','Could not load settings.')}</p><Button variant="secondary" onClick={reload}>{t('Reintentar','Retry')}</Button></div>;
  if(!texts)return <PanelListSkeleton rows={3} compacto/>;
  return <section data-field-flow-settings className="space-y-5">
-  <div className="space-y-3">
+  <div className="space-y-2.5">
    <h3 className="font-bold">{t('Mensajes de WhatsApp','WhatsApp messages')}</h3>
-   <p className="text-sm text-[#52627a]">{t('Puede usar {cliente}, {negocio}, {monto}, {fecha}, {enlace} y {estado}; se reemplazan al enviar.','You can use {cliente}, {negocio}, {monto}, {fecha}, {enlace} and {estado}.')}</p>
-   {WHATSAPP_TEMPLATE_KEYS.map(key=><label key={key} className="block space-y-1"><span className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold"><span>{WHATSAPP_TEMPLATE_LABELS[key]}</span>{texts[key]!==DEFAULT_WHATSAPP_TEMPLATES[key]&&<button type="button" className="text-sm font-semibold text-[#007aa0]" onClick={()=>setTexts({...texts,[key]:DEFAULT_WHATSAPP_TEMPLATES[key]})}>{t('Restablecer','Reset')}</button>}</span><span className="mt-1 block font-normal"><Textarea data-whatsapp-template-field={key} rows={3} maxLength={1000} value={texts[key]} onChange={event=>setTexts({...texts,[key]:event.target.value})}/></span></label>)}
+   <p className="text-sm text-[#52627a]">{t('Toque un mensaje para cambiarlo. Lo que está entre llaves, como {cliente} o {monto}, se llena solo al enviar.','Tap a message to change it. What is in braces, such as {cliente} or {monto}, is filled in when you send it.')}</p>
+   {WHATSAPP_TEMPLATE_KEYS.map(key=><FilaPlegable key={key} montada titulo={WHATSAPP_TEMPLATE_LABELS[key]}><Textarea aria-label={WHATSAPP_TEMPLATE_LABELS[key]} data-whatsapp-template-field={key} rows={5} maxLength={1000} value={texts[key]} onChange={event=>setTexts({...texts,[key]:event.target.value})}/>{texts[key]!==DEFAULT_WHATSAPP_TEMPLATES[key]&&<button type="button" className="min-h-11 text-sm font-semibold text-[#007aa0]" onClick={()=>setTexts({...texts,[key]:DEFAULT_WHATSAPP_TEMPLATES[key]})}>{t('Volver al mensaje original','Back to the original message')}</button>}</FilaPlegable>)}
   </div>
-  <label className="block space-y-1"><span className="font-bold">{t('Estados del seguimiento','Tracking statuses')}</span><span className="block text-sm text-[#52627a]">{t('Uno por línea, en orden. El último es "entregado"; el penúltimo, "listo para entregar".','One per line, in order. The last one means delivered; the one before, ready.')}</span><span className="mt-1 block font-normal"><Textarea data-tracking-statuses-field rows={6} value={statuses} onChange={event=>setStatuses(event.target.value)}/></span></label>
-  <div className="flex flex-wrap items-center gap-3"><Button disabled={saving} onClick={()=>void save()}>{saving?t('Guardando…','Saving…'):t('Guardar configuración','Save settings')}</Button>{message&&<p role="status" className="text-sm">{message}</p>}</div>
+  <FilaPlegable montada titulo={t('Estados del seguimiento','Tracking statuses')}><p className="mb-2 text-sm text-[#52627a]">{t('Lo que ve el cliente sobre su trabajo. Uno por línea, en orden: el penúltimo es "listo para entregar" y el último, "entregado".','What the customer sees about the work. One per line, in order: the one before last means ready and the last one, delivered.')}</p><Textarea aria-label={t('Estados del seguimiento','Tracking statuses')} data-tracking-statuses-field rows={6} value={statuses} onChange={event=>setStatuses(event.target.value)}/></FilaPlegable>
+  <div className="flex flex-wrap items-center gap-3"><Button disabled={saving} onClick={()=>void save()}>{saving?t('Guardando…','Saving…'):t('Guardar mensajes y estados','Save messages and statuses')}</Button>{message&&<p role="status" className="text-sm">{message}</p>}</div>
  </section>;
 }
 

@@ -182,13 +182,15 @@ for(const language of ['es','en'] as const)test(`F1-C: document templates with p
   // (3) Settings: options and live preview before saving.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_company&empresa=documentos`,en);const brand=page.locator('[data-document-branding-settings]');await expect(brand).toBeVisible({timeout:90000});
   const settings=brand.locator('[data-document-template-settings]');await expect(settings).toBeVisible();
+  // The layout, what is shown and the terms wait in closed rows: a closed row opens with one tap.
+  await expect(settings.locator('[data-document-template-terms]')).toBeHidden();for(const row of await settings.locator('[data-plegable] > button').all())await row.click();
   await brand.getByLabel(tr('Nombre del negocio en el encabezado','Company name in the header'),{exact:true}).fill('Remodelaciones '+id);
   const frame=page.frameLocator('[data-document-preview-frame]');
   await expect(frame.locator('main[data-quote-print]')).toBeVisible({timeout:30000});await expect(frame.locator('main')).not.toHaveAttribute('data-document-template',/./);
   await expectNoHorizontalOverflow(page);await brand.locator('[data-document-branding-preview]').scrollIntoViewIfNeeded();await shot(page,`f1c-settings-preview-classic-${language}`,project);
   await settings.getByRole('radio',{name:tr('Moderna','Modern'),exact:true}).check();
   await settings.getByRole('radio',{name:tr('Derecha','Right'),exact:true}).check();
-  await elegir(settings.locator('[data-document-template-option="accent"] select'),'terracota');
+  await elegir(settings.locator('[data-document-template-option="accent"] [role="combobox"]'),'terracota');
   await settings.getByRole('radio',{name:'A4',exact:true}).check();
   await settings.locator('[data-document-template-show="unitPrices"]').uncheck();await settings.locator('[data-document-template-show="signature"]').uncheck();
   const terms=tr('50 % de adelanto y 50 % al entregar.','50% upfront and 50% on delivery.');await settings.locator('[data-document-template-terms]').fill(terms);

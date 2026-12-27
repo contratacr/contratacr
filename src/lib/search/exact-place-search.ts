@@ -7,18 +7,17 @@ import { namedPlace } from "@/lib/search/named-place";
 
 // HOME AND NAVBAR (owner, 2026-12-10): those two match services before places, so «pulpería» opened Supermercados,
 // «la bomba» Bombas de agua and «bac» dance classes. When the WHOLE search is one of these place words or brands, it
-// opens the places. A short explicit list on purpose: with any other word, or a word that also names a trade
+// opens the places. Only WHOLE sections and brands are here; the words of one category («banco», «hotel», «cafetería»)
+// are in named-place.ts and open that category alone (owner 2026-12-26). A short explicit list on purpose: with any other word, or a word that also names a trade
 // («bomba», «panadería», «veterinaria», «pintura»), the search stays as it was.
 const EXACT_PLACE_WORDS: Record<string, readonly string[]> = {
-  bancos: ["banco", "bancos", "cajero", "cajeros", "cajero automatico", "cajeros automaticos", "atm", "bac", "bac credomatic", "bn", "bcr", "banco nacional", "banco de costa rica", "banco popular", "scotiabank", "davivienda", "promerica"],
+  bancos: ["bac", "bac credomatic", "bn", "bcr", "banco nacional", "banco de costa rica", "banco popular", "scotiabank", "davivienda", "promerica"],
   gasolineras: ["gasolinera", "gasolineras", "gasolineria", "gasolina", "la bomba", "bomba de gasolina", "servicentro", "servicentros", "estacion de servicio"],
   farmacias: ["farmacia", "farmacias", "farmasia", "botica", "boticas", "drogueria", "droguerias", "fischel", "farmacia fischel", "farmacia sucre"],
-  pulperias: ["pulperia", "pulperias", "pulperida", "pulpe", "pulpes", "minisuper", "minisupers", "mini super", "abastecedor", "abastecedores"],
   supermercados: ["supermercado", "supermercados", "super", "super mercado", "automercado", "auto mercado", "pali", "maxi pali", "maxipali", "masxmenos", "mas x menos", "walmart", "megasuper", "mega super", "perimercados", "pricesmart", "price smart"],
-  restaurantes: ["soda", "sodas", "restaurante", "restaurantes", "restaurant"],
-  cafes: ["cafeteria", "cafeterias", "bar", "bares"],
-  ferreterias: ["ferreteria", "ferreterias", "epa", "el lagar"],
-  hospedaje: ["hotel", "hoteles", "hostal", "hostales", "hostel", "motel", "moteles"],
+  restaurantes: ["restaurante", "restaurantes", "restaurant"],
+  ferreterias: ["epa", "el lagar"],
+  hospedaje: ["hospedaje", "hospedajes", "alojamiento", "lodging"],
   parqueos: ["parqueo", "parqueos"],
   "centros-comerciales": ["centro comercial", "centros comerciales", "mall", "malls"],
 };

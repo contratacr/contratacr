@@ -31,7 +31,7 @@ import { cleanId, isValidId } from "@/lib/cedula";
 import { sacudirCampo } from "@/lib/motion/campo";
 import { Totales } from "@/components/quotes/quote-detail-modal";
 import { idiomaDeQuote, quoteTotals, QUOTE_MAX_ITEMS, type Quote, type QuoteItem, type QuoteLang, type QuoteTaxMode } from "@/lib/quotes";
-import { formatColones } from "@/lib/pricing";
+import { formatColones, pricingLocale } from "@/lib/pricing";
 import { borrarBorrador, guardarBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 
@@ -51,6 +51,22 @@ type Fallo = { paso: PasoCotizacion; campo: string; texto: string };
 
 type Row = { id: number; description: string; quantity: string; unit_price: string };
 let seq = 1;
+/** The price as it will read on the quote, with its thousands (45.000): six digits in a row were easy to get wrong. */
+const conMiles = (precio: string, locale: string) => (/^\d+$/.test(precio) ? formatColones(Number(precio), locale).slice(1) : precio);
+/** The phone as people read it: +506 8888-7777. */
+const telefonoLegible = (telefono: string) => {
+  const d = telefono.replace(/\D/g, "");
+  return !d ? "" : /^506\d{8}$/.test(d) ? `+506 ${d.slice(3, 7)}-${d.slice(7)}` : `+${d}`;
+};
+/** Thousands come and go while typing: the caret stays after the same digit. */
+function escribirPrecio(campo: HTMLInputElement, alCambiar: (digitos: string) => void) {
+  const despues = campo.value.slice(campo.selectionStart ?? campo.value.length).replace(/\D/g, "").length;
+  const digitos = campo.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12);
+  flushSync(() => alCambiar(digitos));
+  let i = campo.value.length;
+  for (let quedan = despues; quedan > 0 && i > 0; i--) if (/\d/.test(campo.value[i - 1])) quedan--;
+  campo.setSelectionRange(i, i);
+}
 const nuevaFila = (): Row => ({ id: seq++, description: "", quantity: "1", unit_price: "" });
 
 /** Lo que se guarda al «enviar» sin sesión (ver borrador-sin-sesion.ts). */
@@ -123,7 +139,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   const [documentLang, setDocumentLang] = useState<QuoteLang>(inicial?.documentLang ?? idiomaDeQuote({}, locale));
   // La vigencia se dice como fecha, que es lo que el cliente va a leer.
   const [openedAt] = useState(() => Date.now());
-  const validaHasta = new Date(quoteValidUntil(validDays,openedAt)+"T12:00:00-06:00").toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { timeZone:"America/Costa_Rica", day: "numeric", month: "short" });
+  const validaHasta = new Date(quoteValidUntil(validDays,openedAt)+"T12:00:00-06:00").toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { timeZone:"America/Costa_Rica", day: "numeric", month: proForm ? "short" : "long" });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasProCreate=!!onProCreate;
@@ -264,7 +280,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     if (porPasos && paso > 1 && !sending && window.matchMedia("(max-width: 639px)").matches) atras(); else closeEditor();
   }
   function alTeclear(e: KeyboardEvent) {
-    if (!porPasos || enRevision || e.key !== "Enter" || e.defaultPrevented || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
+    if (!porPasos || enRevision || e.key !== "Enter" || e.defaultPrevented || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement || (e.target instanceof HTMLTextAreaElement && e.target.rows === 1))) return;
     e.preventDefault(); siguiente();
   }
   // Cada paso empieza arriba y con el foco en su título, para el teclado y los lectores de pantalla.
@@ -346,6 +362,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     } catch { setError(t("errorTitle")); } finally { submitLock.current=false;setSending(false); }
   }
 
+  const conComa = (n: string) => (pricingLocale(locale) === "en" ? n : n.replace(".", ","));
   const campo = "w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] placeholder:text-[#8f9aaa] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]";
   const rotulo = "mb-1.5 block text-sm font-medium text-[#374151]";
   // `shadow-sm`: la MISMA tarjeta que publicar empleo y publicar promoción. Sin
@@ -358,16 +375,17 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   // Lo que va a decir la cotización, con «Editar» en cada fila.
   const filasDelResumen: FilaDeResumen[] = porPasos && enRevision ? [
     suelta
-      ? { id: "cliente", label: t("forWhomLabel"), value: [clientName.trim() || t("notSpecified"), cedula.trim(), clientPhone.trim() && `+${clientPhone.replace(/\D/g, "")}`, clientEmail.trim()].filter(Boolean).join("\n"), paso: numero("cliente") }
+      ? { id: "cliente", label: t("forWhomLabel"), value: [clientName.trim() || t("notSpecified"), cedula.trim(), telefonoLegible(clientPhone), clientEmail.trim()].filter(Boolean).join("\n"), paso: numero("cliente") }
       : null,
     { id: "titulo", label: t("titleLabel"), value: title.trim() || t("notSpecified"), paso: numero("trabajo") },
-    { id: "lineas", label: t("itemsLabel"), value: items.map((it) => `${it.quantity} × ${it.description}: ${formatColones(Math.round(it.quantity * it.unit_price))}`).join("\n") || t("notSpecified"), paso: numero("trabajo") },
+    { id: "lineas", label: t("itemsLabelFull"), value: items.map((it) => `${conComa(String(it.quantity))} × ${it.description}: ${formatColones(Math.round(it.quantity * it.unit_price), locale)}`).join("\n") || t("notSpecified"), paso: numero("trabajo") },
     { id: "impuesto", label: t("taxLabel"), value: taxMode === "incluido" ? t("taxIncludedShort") : taxMode === "mas_iva" ? t("taxAddShort") : t("taxExemptShort"), paso: numero("condiciones") },
     { id: "vigencia", label: t("validLabel"), value: `${t("days", { count: validDays })}, ${t("validUntilShort", { date: validaHasta })}`, paso: numero("condiciones") },
     { id: "idioma", label: t("documentLanguage"), value: documentLang === "en" ? "English" : "Español", paso: numero("condiciones") },
     { id: "nota", label: t("notesLabel"), value: notes.trim() || t("notSpecified"), paso: numero("condiciones") },
   ].filter((f) => f !== null) : [];
 
+  const totales = <Totales quote={{ ...totals, tax_mode: taxMode, ...(proForm ? {} : { items: items.map((it) => ({ ...it, lang: pricingLocale(locale) })) }) }} />;
   return (
     <ModalComponent className="ccr-ventana-pagina" historial={false} open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
       footerNotice={error ? <p role={proForm?"alert":undefined} className="text-sm font-semibold text-red-600">{error}</p> : undefined}
@@ -439,10 +457,10 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
             </div>:<>
             <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2 sm:gap-x-4">
               <div className="sm:col-span-2">
-                <p className="mb-2 text-xs leading-5 text-[#52627a]">{t("clientCedulaLookupNotice")}</p>
                 <CedulaInput value={cedula} onChange={setCedula} labelText={t("clientCedulaLabel")} />
-                {buscandoCedula && <p className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0089bb]"><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("clientCedulaSearching")}</p>}
-                {cedulaSinRegistro && <p className="mt-1.5 text-[12px] text-[#68778d]">{t("clientCedulaNotFound")}</p>}
+                <p className="mt-1.5 text-[13px] leading-5 text-[#52627a]">{t("clientCedulaHint")} {t("clientCedulaLookupNotice")}</p>
+                {buscandoCedula && <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#007fae]"><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("clientCedulaSearching")}</p>}
+                {cedulaSinRegistro && <p className="mt-1.5 text-[13px] text-[#52627a]">{t("clientCedulaNotFound")}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label className="block">
@@ -459,7 +477,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
                 </label>
                 {avisoDe("correo")}
               </div>
-              <p className="-mt-1 text-[12px] leading-snug text-[#68778d] sm:col-span-2 sm:mt-0">{t("clientContactHint")}</p>
+              <p className="-mt-1 text-[13px] leading-5 text-[#52627a] sm:col-span-2 sm:mt-0">{t("clientContactHint")}</p>
             </div>
             </>}
           </section>
@@ -481,7 +499,8 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
             {proForm&&<p className="mb-3 text-xs text-[#68778d]">{t("proWholePriceHint")}</p>}
             {catalogPriceNotice&&<p role="status" className="mb-3 text-sm text-[#68778d]">{t("proCatalogPriceRounded")}</p>}
             {proRemote&&<ServicePackagePicker disabled={sending||!!createdQuote||proCreationPending} priceLabel={t('proPackagePreviewPrice')} previewPrice={line=>formatColones(Number(packageQuoteRows([line],taxMode)[0].unit_price))} note={t(taxMode==='incluido'?'proPackageIncluded':'proPackageBase')} onApply={lines=>{if(sending||createdQuote||proCreationPending)return false;const blank=rows.length===1&&!rows[0].description.trim()&&!rows[0].unit_price.trim()&&rows[0].quantity==='1';if((blank?0:rows.length)+lines.length>QUOTE_MAX_ITEMS){setError(t('proPackageLimit'));return false;}const added=packageQuoteRows(lines,taxMode).map(line=>({...nuevaFila(),...line}));setRows(previous=>blank?added:[...previous,...added]);setError(null);return true;}}/>}
-            <span className={rotulo}><EtiquetaObligatoria>{t("itemsLabel")}</EtiquetaObligatoria></span>
+            <span className={rotulo}><EtiquetaObligatoria>{t(proForm ? "itemsLabel" : "itemsLabelFull")}</EtiquetaObligatoria></span>
+            {!proForm && <p className="-mt-0.5 mb-2 text-[13px] leading-5 text-[#52627a]">{t("itemsHint")}</p>}
             <div className="flex flex-col gap-2.5">
               {rows.map((r, indice) => {
                 const cantidad = Number(String(r.quantity).replace(",", ".")) || 0;
@@ -490,48 +509,56 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
                 return (
                   <div key={r.id} className="rounded-2xl border border-[#e5e7eb] bg-white p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#9aa8ba]">{t("itemNumber", { n: indice + 1 })}</span>
+                      <span className="text-[13px] font-bold text-[#52627a]">{t("itemNumber", { n: indice + 1 })}</span>
                       <button
                         type="button"
                         aria-label={t("removeItem")}
                         disabled={rows.length === 1}
                         onClick={() => setRows((prev) => prev.filter((x) => x.id !== r.id))}
-                        className="grid h-8 w-8 place-items-center rounded-full text-[#8f9aaa] transition-colors hover:bg-[#fef2f2] hover:text-red-600 disabled:opacity-40"
+                        className="-mr-2 -mt-1.5 grid h-11 w-11 place-items-center rounded-full text-[#68778d] transition-colors hover:bg-[#fef2f2] hover:text-red-600 disabled:invisible"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                    <input value={r.description} onChange={(e) => setRow(r.id, { description: e.target.value })} maxLength={140} placeholder={t("itemDescription")} aria-label={t("itemDescription")} aria-invalid={malo(`descripcion-${r.id}`)} data-campo={`descripcion-${r.id}`} className={campo} />
+                    {proForm
+                      ? <input value={r.description} onChange={(e) => setRow(r.id, { description: e.target.value })} maxLength={140} placeholder={t("itemDescription")} aria-label={t("itemDescription")} aria-invalid={malo(`descripcion-${r.id}`)} data-campo={`descripcion-${r.id}`} className={campo} />
+                      : (
+                        <label className="block">
+                          <span className="mb-1 block text-[13px] font-semibold text-[#52627a]">{t("itemDescription")}</span>
+                          {/* Grows with the text: a long description was cut at the edge of the field. Enter goes on, as in the other fields. */}
+                          <textarea rows={1} value={r.description} onChange={(e) => setRow(r.id, { description: e.target.value.replace(/\s*\n\s*/g, " ") })} maxLength={140} placeholder={t("itemDescriptionExample")} aria-label={t("itemDescription")} aria-invalid={malo(`descripcion-${r.id}`)} data-campo={`descripcion-${r.id}`} className={`${campo} block min-h-[46px] resize-none [field-sizing:content]`} />
+                        </label>
+                      )}
                     {/* Rótulos a la vista en vez de dentro del campo: «Precio (₡)»
                         no cabía como marcador y se cortaba en el teléfono. */}
-                    <div className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)] items-end gap-2">
+                    <div className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)] items-end gap-3">
                       <label className="block">
-                        <span className="mb-1 block text-[11px] font-bold text-[#68778d]">{t("itemQty")}</span>
-                        <input inputMode="decimal" aria-invalid={malo(`cantidad-${r.id}`)} data-campo={`cantidad-${r.id}`} value={r.quantity} onChange={(e) => setRow(r.id, { quantity: e.target.value.replace(/[^\d.,]/g, "").replace(",", ".") })} className={campo} />
+                        <span className="mb-1 block text-[13px] font-semibold text-[#52627a]">{t(proForm ? "itemQty" : "itemQtyFull")}</span>
+                        <input inputMode="decimal" aria-invalid={malo(`cantidad-${r.id}`)} data-campo={`cantidad-${r.id}`} value={proForm ? r.quantity : conComa(r.quantity)} onChange={(e) => setRow(r.id, { quantity: e.target.value.replace(/[^\d.,]/g, "").replace(",", ".") })} className={campo} />
                       </label>
                       <label className="block">
-                        <span className="mb-1 block text-[11px] font-bold text-[#68778d]">{t("itemPrice")}</span>
-                        <input inputMode="numeric" value={r.unit_price} onChange={(e) => setRow(r.id, { unit_price: proForm ? e.target.value.slice(0,32) : e.target.value.replace(/[^\d]/g, "") })} placeholder="0" data-campo={`precio-${r.id}`} aria-invalid={malo(`precio-${r.id}`) || !!r.description.trim() && !r.unit_price.trim() || undefined} className={r.description.trim() && !r.unit_price.trim() ? `${campo} border-[#f0b429] bg-[#fffbeb]` : campo} />
+                        <span className="mb-1 block text-[13px] font-semibold text-[#52627a]">{t("itemPrice")}</span>
+                        <input inputMode="numeric" value={proForm ? r.unit_price : conMiles(r.unit_price, locale)} onChange={(e) => (proForm ? setRow(r.id, { unit_price: e.target.value.slice(0,32) }) : escribirPrecio(e.currentTarget, (unit_price) => setRow(r.id, { unit_price })))} placeholder="0" data-campo={`precio-${r.id}`} aria-invalid={malo(`precio-${r.id}`) || !!r.description.trim() && !r.unit_price.trim() || undefined} className={r.description.trim() && !r.unit_price.trim() ? `${campo} border-[#f0b429] bg-[#fffbeb]` : campo} />
                       </label>
                     </div>
                     {avisoDe(`descripcion-${r.id}`) ?? avisoDe(`cantidad-${r.id}`) ?? avisoDe(`precio-${r.id}`)}
                     <p className="mt-2 flex items-baseline justify-between text-[13px]">
                       <span className="text-[#68778d]">{t("itemLineTotal")}</span>
-                      <span className="font-extrabold text-[#162543]">{formatColones(totalLinea)}</span>
+                      <span className="font-extrabold text-[#162543]">{formatColones(totalLinea, proForm ? undefined : locale)}</span>
                     </p>
                   </div>
                 );
               })}
             </div>
             {rows.length < QUOTE_MAX_ITEMS && (
-              <button type="button" onClick={() => setRows((prev) => [...prev, nuevaFila()])} className="mt-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-dashed border-[#c7d5e2] px-4 text-[13px] font-bold text-[#0089bb] transition-colors hover:border-[#009FD9] hover:bg-[#f2fbfe]"><Plus className="h-4 w-4" />{t("addItem")}</button>
+              <button type="button" onClick={() => setRows((prev) => [...prev, nuevaFila()])} className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-[#c7d5e2] px-4 text-[14px] font-bold text-[#007fae] transition-colors hover:border-[#009FD9] hover:bg-[#f2fbfe]"><Plus className="h-4 w-4" />{t("addItem")}</button>
             )}
           </div>
 
           {/* El total acompaña mientras se escriben las líneas. */}
           {porPasos && (
             <p className="sticky -bottom-5 z-[1] -mx-1 after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-white mt-4 flex items-baseline justify-between border-t border-[#e5e7eb] bg-white px-1 py-3 text-[17px] font-extrabold text-[#162543]" data-testid="cotizacion-total-parcial">
-              <span>{t("total")}</span><span>{formatColones(totals.total)}</span>
+              <span>{t("total")}</span><span>{formatColones(totals.total, proForm ? undefined : locale)}</span>
             </p>
           )}
           </GrupoDePaso>
@@ -548,7 +575,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
               <label htmlFor="cotizacion-vigencia" className={rotulo}>{t("validLabel")}</label>
               <SelectMenu id="cotizacion-vigencia" campo="vigencia" value={String(validDays)} onChange={(v) => setValidDays(Number(v))}
                 options={[7, 15, 30].map((d) => ({ value: String(d), label: t("days", { count: d }) }))} />
-              <span className="mt-1.5 block text-[13px] font-semibold text-[#52627a]">{t("validUntilShort", { date: validaHasta })}</span>
+              <span className="mt-1.5 block text-[13px] font-semibold text-[#52627a]">{t(proForm ? "validUntilShort" : "validUntil", { date: validaHasta })}</span>
             </div>
             {!proForm && (
               <div className="sm:col-span-2">
@@ -571,8 +598,10 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
           </GrupoDePaso>
         </section>
 
+        {/* In the review the total goes first: it is what one checks before creating it. */}
+        {porPasos && enRevision && !proForm && totales}
         {porPasos && enRevision && <ResumenDePasos en={locale === "en"} onEditar={(n) => irA(n, true)} filas={filasDelResumen} />}
-        {(!porPasos || pasoActual === "condiciones" || enRevision) && <Totales quote={{ ...totals, tax_mode: taxMode }} />}
+        {(!porPasos || pasoActual === "condiciones" || (enRevision && proForm)) && totales}
       </fieldset>
       </div>
       {/* /cotizar es una pantalla suelta: cerrar (equis, Escape, clic fuera, «atrás») sale a otra página. */}

@@ -15,15 +15,15 @@ import {ClauseForm,ClauseListEditor,ContractText,card,contractsApi,field,label,p
 
 export type ContractTemplatesState=ContractState;
 function copy(en:boolean){
- return en?{title:'Contract templates',intro:'Reusable contracts with ordered clauses and merge fields such as {{cliente.nombre}} or {{cotizacion.total}}. You use them when you create a contract in a project.',
+ return en?{title:'Contract templates',intro:'Contracts ready to use in your projects. The customer name and the quote total are filled in for you.',
   disclaimer:'Sample wording is generic and is not legal advice. Have a lawyer review your templates.',templates:'Templates',library:'Clause library',archivedView:'Show archived',activeView:'Show active',
   newTemplate:'New template',newClause:'New clause',empty:'You have no contract templates yet.',libraryEmpty:'Your clause library is empty.',open:'Open',archive:'Archive',restore:'Restore',edit:'Edit',
   templateTitle:'Template title',description:'Description (optional)',deposit:'Default deposit (%)',startWith:'Start with these library clauses (optional)',create:'Create template',creating:'Creating…',cancel:'Cancel',
   save:'Save',saving:'Saving…',back:'All templates',clauses:(n:number)=>n===1?'1 clause':`${n} clauses`,samples:'Add sample clauses',samplesHelp:'Adds generic sample clauses to your library (Spanish and English). Edit them to fit your business.',
   samplesDone:'Sample clauses added to your library.',loading:'Loading…',loadError:'Could not load the templates.',retry:'Retry',conflict:'This changed in another window. It was reloaded.',uncertain:'We could not confirm the operation. Retry the same operation; it will not be applied twice.',retrySame:'Retry',failed:'Could not complete the operation.',
   titleRequired:'Write the title.',depositInvalid:'Use a percentage between 0.01 and 100 with up to two decimals.',removeClause:'Remove this clause from the template?',leave:'Save or discard the template changes before leaving.',remove:'Remove',archived:'Archived'}
- :{title:'Plantillas de contrato',intro:'Contratos reutilizables con cláusulas ordenadas y campos combinables como {{cliente.nombre}} o {{cotizacion.total}}. Se usan al crear un contrato en un proyecto.',
-  disclaimer:'Los textos de ejemplo son genéricos y no constituyen asesoría legal. Haga revisar sus plantillas por un abogado.',templates:'Plantillas',library:'Biblioteca de cláusulas',archivedView:'Ver archivadas',activeView:'Ver activas',
+ :{title:'Plantillas de contrato',intro:'Contratos listos para usar en sus proyectos. El nombre del cliente y el total de la cotización se llenan solos.',
+  disclaimer:'Los textos de ejemplo son generales y no son asesoría legal. Pida a un abogado que los revise antes de usarlos.',templates:'Plantillas',library:'Biblioteca de cláusulas',archivedView:'Ver archivadas',activeView:'Ver activas',
   newTemplate:'Nueva plantilla',newClause:'Nueva cláusula',empty:'Todavía no tiene plantillas de contrato.',libraryEmpty:'Su biblioteca de cláusulas está vacía.',open:'Abrir',archive:'Archivar',restore:'Restaurar',edit:'Editar',
   templateTitle:'Título de la plantilla',description:'Descripción (opcional)',deposit:'Anticipo predeterminado (%)',startWith:'Comenzar con estas cláusulas de la biblioteca (opcional)',create:'Crear plantilla',creating:'Creando…',cancel:'Cancelar',
   save:'Guardar',saving:'Guardando…',back:'Todas las plantillas',clauses:(n:number)=>n===1?'1 cláusula':`${n} cláusulas`,samples:'Agregar cláusulas de ejemplo',samplesHelp:'Agrega a su biblioteca cláusulas de ejemplo genéricas (en español e inglés). Edítelas según su negocio.',

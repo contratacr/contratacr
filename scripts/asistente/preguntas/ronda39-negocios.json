@@ -146,7 +146,7 @@
 {"c":"C","l":"es","g":"floristerías","e":"florist|floristeria","t":"un ramo como el que venden en la floristeria pero mas barato"},
 {"c":"C","l":"es","g":"llantas","e":"llantas","t":"llantas baratas en cartago"},
 {"c":"C","l":"es","g":"ópticas","e":"optic|optometr","t":"anteojos con graduacion"},
-{"c":"C","l":"es","g":"verduras / proveedor","e":"mercados","t":"proveedor de verduras para un restaurante"},
+{"c":"C","l":"es","g":"verduras / proveedor","e":"mercados|verduler","t":"proveedor de verduras para un restaurante"},
 {"c":"C","l":"es","g":"café / proveedor","e":"cafe-gourmet|café gourmet","t":"cafe en grano por mayor para mi cafeteria"},
 {"c":"C","l":"es","g":"restaurantes","e":"/restaurantes|busca restaurantes","t":"comida para llevar cerca"},
 {"c":"C","l":"en","g":"bakeries","e":"panaderias|cafes","t":"where can i buy a birthday cake"},

@@ -1,4 +1,5 @@
 import { MapPin, Star } from "lucide-react";
+import { placeTypeName } from "@/lib/directory/group-tree";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ScrollRow } from "@/components/landing/scroll-row";
@@ -9,7 +10,6 @@ import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { outOfTime } from "@/lib/edge-cache/out-of-time";
 import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { getCategoryLabel } from "@/lib/data/categories";
-import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { formatBusinessName, nombreVisible } from "@/lib/display-name";
 
 type Item = { key: string; kind: "pro" | "place"; group: string; href: string; name: string; photo: string; avg: number; count: number; category: string; area: string };
@@ -60,7 +60,7 @@ async function computeRows(locale: string): Promise<Rows> {
     ? [{ key: `p:${p.id}`, kind: "pro" as const, group: `c:${p.categoryId}`, href: `/profesionales/${p.slug}`, name: nombreVisible(p.fullName, p.businessName), photo: p.avatarUrl, avg: p.ratingAvg, count: p.reviewCount, category: getCategoryLabel(p.categoryId, locale), area: p.cantonName || p.provinceName }]
     : []);
   const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0
-    ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
+    ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, avg: p.average, count: p.count, category: placeTypeName(p.vertical, p.kind, locale === "en", "", p.name), area: p.area }]
     : []);
   const rows = { items: pickRow([...proItems, ...placeItems]), partial: !proItems.length || !placeItems.length, at: Date.now() };
   // Nothing at all is an error, so it is not kept and the next visit tries again. A list with only one kind is kept: it can be

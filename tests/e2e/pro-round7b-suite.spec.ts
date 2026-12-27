@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,proOpenFromHome,proSpaceUrl} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,proOpenFromHome,proSpaceUrl,elegir} from './helpers';
 import {ownerFixture,local,headersFor,origin,isMobile} from './pro-round2-fixture';
 import {proReportSchema,proCsv} from '../../src/lib/pro/reports';
 import {proMoney} from '../../src/lib/pro/money';
@@ -49,7 +49,7 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   await expect(reports.locator('[data-pro-report-invoiced]')).toContainText(proMoney(0,en),{timeout:60000});
   await expect(reports.locator('[data-pro-report-profitability]')).toContainText('Remodelación de cocina '+id);
   await expectNoHorizontalOverflow(page);await reports.scrollIntoViewIfNeeded();await shot(page,`r7b-reports-financial-${language}`,project);
-  await reports.locator('[data-pro-report-tab="jobs"]').click();await expect(reports.locator('[data-pro-report-jobs]')).toContainText(proMoney(100000,en));
+  await elegir(reports.locator('[data-pro-report-select]'),'jobs');await expect(reports.locator('[data-pro-report-jobs]')).toContainText(proMoney(100000,en));
   await shot(page,`r7b-reports-jobs-${language}`,project);
   const [download]=await Promise.all([page.waitForEvent('download'),reports.locator('[data-pro-report-export]').click()]);
   expect(download.suggestedFilename()).toMatch(/^reporte-trabajos-\d{4}-\d{2}-\d{2}\.csv$/);
