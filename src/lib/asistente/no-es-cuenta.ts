@@ -22,8 +22,8 @@ const OTROS:RegExp[]=[
  /\b(?:en|desde|hasta|del?|in|since|from|until|ano|year|para el|modelo) (?:el (?:ano )?|the year )?(?:19|20)(?!00)\d\d\b(?! ?(?:mil|colones|crc))/g,/\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|dia|navidad) (?:the |el )?\d{1,2}\b(?!(?:[.,]\d| ?(?:mil|k\b|colones|dolar)))/g,
  /\b(?:a|de|desde|hasta|para|entre|antes de|despues de|sobre|tipo) las? \d{1,2}(?::?[0-5]\d)?(?: ?(?:y media|am|pm|a\.?m\.?|p\.?m\.?))?(?: (?:a|y|o|hasta) (?:las? )?\d{1,2}(?::?[0-5]\d)?(?: ?(?:am|pm|a\.?m\.?|p\.?m\.?))?)?/g,/\b\d{1,2}(?::[0-5]\d)? ?(?:am|pm|a\.m\.?|p\.m\.?|oclock)\b/g,/\b\d{1,2}:[0-5]\d\b/g,/\b(?:at|by|around|before|after|until) \d{1,2}(?![.,]\d)(?= ?(?:$|[.,?!]|and\b|or\b|in the\b|tomorrow|tonight|today))/g,
  /\b(?:de|from) \d{1,2}(?::?\d\d)? (?:a|to|until|hasta) \d{1,2}(?::?\d\d)?(?= ?(?:$|[.,?!]|y\b|and\b|de lunes|todos))/g,
- /\b(?:de |hace |por |tiene |tengo |con |im |am |is |are |of )?\d{1,3}(?: y medio)? (?:anos|anitos|ano|years?|yrs?)(?: old| de (?:edad|uso|experiencia|garantia|viej[oa]|casad[oa]s?))?\b(?: (?:warranty|guarantee))?/g,/\b(?:tengo|tiene|cumpl\w*|cumplio|im|shes|hes|is|turning|aged?|edad de) \d{1,2}(?= ?(?:$|[.,?!]|y\b|and\b|but\b|pero\b))/g,
- /\b\d+(?:[.,]\d+)?(?: ?(?:mil|k))? ?(?:km|kms|kilometros?|cuadras?|millas?|miles|blocks away|minutos?|minutes?|mins?|segundos?|grados?|kilos? de peso|btu|litros?|voltios?|volts?|watts?|pulgadas?|inch\w*|cm|mm|centimetros?|caballos|cc|estrellas?|stars?)\b/g,/\b(?:km|kilometro) \d+(?: de la \d+)?/g,/\b\d+ ?(?:metros?|mts?|m) (?:al? |del? )?(?:norte|sur|este|oeste|del? (?:parque|iglesia|escuela|super))\b/g,
+ /\b(?:de |hace |por |tiene |tengo |con |im |am |is |are |of )?\d{1,3}(?: y medio)? (?:anos|anitos|ano|years?|yrs?)(?: old| de (?:edad|uso|experiencia|garantia|viej[oa]|casad[oa]s?))?\b(?: (?:warranty|guarantee))?/g,/\b(?:tengo|tiene|cumpl\w*|cumplio|im|shes|hes|is|turning|aged?|edad de) \d{1,2}(?= ?(?:$|[.,?!](?!\d)|y\b|and\b|but\b|pero\b))/g,
+ /\b\d+(?:[.,]\d+)?(?: ?(?:mil|k))? ?(?:km|kms|kilometros?|cuadras?|millas?|miles|blocks away|minutos?|minutes?|mins?|segundos?|grados?|kilos? de peso|btu|litros?|voltios?|volts?|watts?|pulgadas?|inch\w*|cm|mm|centimetros?|caballos|cc|estrellas?|stars?)\b/g,/\b(?:cable|alambre|calibre|awg|gauge) \d{1,2}(?![\d.,]*\d| ?(?:mil|k|colones|metros|mts|m)\b)/g,/\b(?:km|kilometro) \d+(?: de la \d+)?/g,/\b\d+ ?(?:metros?|mts?|m) (?:al? |del? )?(?:norte|sur|este|oeste|del? (?:parque|iglesia|escuela|super))\b/g,
  /\b\d+ (?:dias|semanas|meses|days|weeks|months) (?:de garantia|de atraso|tarde|late|of warranty|warranty|ago|atras|para (?:que|la|el))\b/g,/\b(?:hace|en|dentro de|faltan|me atrase|tarda\w*|dura\w*|in|for|garantia de|le doy|esperar) \d+ (?:dias|semanas|meses|days|weeks|months)\b/g,
 ];
 /** The same message without what is not an amount, for whoever reads it line by line (cuenta-de-la-charla.ts). */
@@ -52,7 +52,7 @@ const DUDAS:RegExp[]=[
  // Money changed from one currency to another, for a fee.
  /\b(?:comision|(?:exchange|wire|transfer) fee|transferencia|remesa|western|tipo de cambio|exchange rate)\b/,/\b(?:almuerzo|almorzar|lunch|break|descanso)\b/,
  // Wanted or offered, not agreed; and what comes after «but».
- /\b(?:pero|but|aunque|although|sin embargo)\b(?!.*(?:%|\biva\b|\btax\b|descuent|discount|adelant|deposit|menos|gratis|free|regal))/,/\b(?:mi |my )?(?:presupuesto|budget) (?:es|is|de|of|maximo)\b/,
+ /\b(?:pero|but|aunque|although|sin embargo)\b(?!.*(?:%|\biva\b|\btax\b|descuent|discount|adelant|deposit|menos|gratis|free|regal|rebaj))/,/\b(?:mi |my )?(?:presupuesto|budget) (?:es|is|de|of|maximo)\b/,
 ];
 /**
  * What a sum is told with. A list of what is NOT a sum never ends («la vecina las vende a 700», «my water bill was 63000»), so the other way too:
