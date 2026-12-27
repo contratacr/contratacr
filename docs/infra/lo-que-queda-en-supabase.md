@@ -20,7 +20,7 @@ Con **todo** lo construido encendido: copias, sesiones, barra, alcance, lista de
 | # | Qué sigue pidiendo | Cuándo | Consultas | De qué depende |
 |---|---|---|---|---|
 | 1 | Tareas programadas | siempre, sin visitas | 1 816 al día (2 408 sin `more`) | Es el piso mientras Supabase guarde algo (`tareas-con-una-pregunta.md`) |
-| 2 | Conversación abierta | cada 2 minutos y con cada mensaje | 15 por hora sin nada nuevo; 30 más si hay fotos. Hoy, con la lista, de 390 a 480 | permiso, bloqueos y leídos: van con la mudanza de Mensajes (`mensajes-do.md`) |
+| 2 | Conversación abierta | cada 2 minutos y con cada mensaje | 15 por hora sin nada nuevo. Las 30 más de las que tienen fotos ya tienen copia, apagada (`archivos-retenidos-d1.md`). Hoy, con la lista, de 390 a 480 | permiso, bloqueos y leídos: van con la mudanza de Mensajes (`mensajes-do.md`) |
 | 3 | Rol y negocio para la barra | cada 5 minutos de navegar; al cargar una página, ya no | 0 (4 sin encender nada) | Resuelto: `cuenta-sin-repetir.md`. El equipo sigue preguntando |
 | 4 | Permiso del canal al momento (`/api/tiempo-real`) | cada carga completa, cada 30 minutos y al volver a la pestaña | 0 (3 sin las sesiones en D1) | Resuelto: `cuenta-sin-repetir.md` |
 | 5 | Ficha y perfil propios, completos | una vez por pestaña y cada vez que se abre Mi panel | 3 cada vez | Cuentas: llevan datos de contacto y no van a D1 (`cuenta-sin-repetir.md`) |
@@ -152,7 +152,8 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 |---|---|---|
 | Comparador de precios | `public_price_search`, `public_price_compare`, `public_price_history`, `price_offers_current` | No |
 | Vehículos de la versión anterior | `public_vehicle_listings` | No |
-| Archivos: a quién pertenecen | `user_media_assets`, `moderation_files` | A propósito no |
+| Archivos: a quién pertenecen | `user_media_assets` | A propósito no |
+| Archivos que retiene el equipo | `moderation_files` | Lista y apagada, `retenidos` (`archivos-retenidos-d1.md`) |
 | Correos y avisos al teléfono: colas | `claim_email_delivery`, `claim_notification_push_outbox` | A propósito no: se toman una sola vez |
 | Límites de uso | `app_rate_limit_take` | Durable Objects, `docs/pro/rate-limits.md` |
 

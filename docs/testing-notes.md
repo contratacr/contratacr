@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Archivos retenidos por el equipo y cuentas eliminadas (2026-12-26, apagado; `HELD_FILES_D1_READ` y `scope` de `retenidos` en D1; `docs/infra/archivos-retenidos-d1.md` y `docs/infra/mensajes-do.md`, sección 14)
+
+Apagado y encendido debe verse igual:
+
+- [ ] Una conversación con fotos y un PDF: se ven y se abren para las dos personas. Con otra cuenta, el mismo enlace no abre.
+- [ ] Desde un reporte del panel, retener una foto: deja de verse enseguida para las dos personas, también al recargar. Al devolverla, vuelve.
+- [ ] Adjuntos de un caso de soporte: se ven para la persona y para el equipo.
+- [ ] Eliminar una cuenta de prueba mientras la otra persona tiene abierta la conversación y le escribe: después no queda nada de lo escrito por la cuenta eliminada, y la otra persona no ve errores raros.
+
 ## Mi negocio: respuestas, horario y servicios guardados primero en D1, y aviso de lo que no se guardó (2026-12-26, apagado; `PLACE_D1_WRITE` y su interruptor en D1; `docs/infra/lo-del-dueno-primero-d1.md`, secciones 6 a 8)
 
 - [ ] Responder una reseña y corregir la respuesta: se ve enseguida en Mi negocio y en la página pública. La persona recibe un solo aviso, por la primera.

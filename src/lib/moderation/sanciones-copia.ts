@@ -39,20 +39,25 @@ export async function marcarSancion(db: Pick<SupabaseClient, "from">, tipo: Tipo
     if (error) return false;
     if (data?.profile_id) ids.push(String(data.profile_id));
   }
+  return dejarMarca("sanction_stops", ids.map((x) => x.toLowerCase()));
+}
+
+/** Also for the files that are held back (archivos-copia.ts). */
+export async function dejarMarca(tabla: "sanction_stops" | "held_file_stops", ids: string[]): Promise<boolean> {
   const d1 = await (await import("@/lib/data-d1/copy")).database();
   if (!d1) return true;
   for (let i = 0; i < 3; i++) {
     try {
       const ahora = Date.now();
       await withPromiseTimeout(d1.batch([
-        ...ids.map((x) => d1.prepare("insert into sanction_stops(id,until) values(?1,?2) on conflict(id) do update set until=max(until,excluded.until)").bind(x.toLowerCase(), ahora + MARCA_MS)),
-        d1.prepare("delete from sanction_stops where until<?1").bind(ahora),
+        ...ids.map((x) => d1.prepare(`insert into ${tabla}(id,until) values(?1,?2) on conflict(id) do update set until=max(until,excluded.until)`).bind(x, ahora + MARCA_MS)),
+        d1.prepare(`delete from ${tabla} where until<?1`).bind(ahora),
       ]), ESPERA_MS, "write timeout");
       return true;
     } catch (error) {
-      // Without 0042 the condition above fails too, and nothing is saved first.
+      // Without its migration (0042, 0054) nobody can read the copy either, and the database decides.
       if (error instanceof Error && /no such table/i.test(error.message)) return true;
-      console.error("[sanciones-d1] not marked", error instanceof Error ? error.message.slice(0, 160) : "failed");
+      console.error("[sanciones-d1] not marked", tabla, error instanceof Error ? error.message.slice(0, 160) : "failed");
     }
   }
   return false;
