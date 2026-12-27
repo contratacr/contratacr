@@ -5,6 +5,7 @@ import {BusinessPlaceSwitch} from '@/components/directory/business-place-switch'
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
 import {PLACE_ACTIVITY_LABELS,PLACE_ACTIVITY_METRICS,type PlaceActivityMetric} from '@/lib/directory/place-activity';
 import {placeStatsFrom} from '@/lib/counters/server';
+import {areaWasFirst} from '@/lib/data-d1';
 
 // Yelp parity Y30 (migration 580): «Mi negocio › Estadísticas». Visits to the public page and the contact actions used on
 // it (calls, WhatsApp, website, directions, menu, «Pedir», «Reservar»), plus new messages and quote requests, for the
@@ -25,6 +26,8 @@ export default async function BusinessStatsRoute({params,searchParams}:{params:P
  const r=place?await db.rpc('dir_owner_place_stats',{p_actor:user.id,p_member:null,p_place:place.id,p_days:days}):null;
  // The database authorised the person above; with the counters in Durable Objects, the counts come from there.
  const s=r&&!r.error?await placeStatsFrom(r.data as Stats,place!.id):null;
+ // Without those just answered in D1 (docs/infra/lo-del-dueno-primero-d1.md, section 7).
+ if(s&&areaWasFirst('respuestas'))s.reviews={...s.reviews,unanswered:await (await import('@/lib/directory/reply-write')).unansweredNow(db,place!.id,s.reviews.unanswered)};
  const fmtDay=(d:string)=>new Date(d+'T12:00:00Z').toLocaleDateString(en?'en-US':'es-CR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
  const change=(m:PlaceActivityMetric)=>{if(!s)return null;const a=s.totals[m],b=s.previous[m];if(!b)return a?t('nuevo en este período','new in this period'):null;
   const pct=Math.round((a-b)/b*100);return pct===0?t('igual que el período anterior','same as the previous period'):pct>0?t(`${pct} % más que el período anterior`,`${pct}% more than the previous period`):t(`${-pct} % menos que el período anterior`,`${-pct}% less than the previous period`);};

@@ -80,7 +80,7 @@ Vale para el menú y para todo lo de esta página. Necesita la `0051` de D1.
 - **Al borrar una cuenta** se envía lo que tenga pendiente y se borra su identificador de las colas y de los avisos. Si no se puede enviar, el borrado se detiene y se intenta otra vez.
 - Si un aviso lleva varios cambios seguidos y se rechaza el último, el aviso habla de todos.
 
-**No cubre las listas de negocios** (`guardados-d1.md`, sección 7): ahí un rechazo tardío todavía no avisa, y repetir esa acción puede contestar que sí.
+Las listas de negocios (`guardados-d1.md`, sección 7) avisan por la campana, no en esta pantalla.
 
 ## 7. Respuestas a reseñas
 
@@ -90,7 +90,7 @@ La reseña es de quien la escribió y la manda otra cola. Por eso la respuesta t
 - Las páginas toman la respuesta de revisión más alta. Sin la copia de reseñas encendida para leer, manda Supabase.
 - Una reseña que todavía va en camino a Supabase la contesta Supabase.
 - El aviso a la persona sale una vez, cuando Supabase ya tiene la respuesta; si no se pudo, lo termina la tarea del minuto (`reply_tells`).
-- Mientras una respuesta espera, el contador de reseñas sin contestar y la cola del equipo todavía no la cuentan.
+- Mientras una respuesta espera, ya cuenta como contestada en Estadísticas y el equipo la ve en su cola. Si el equipo decide sobre ella, antes se envía a Supabase. Apagado no se pregunta nada.
 
 ## 8. Horario y servicios, sin el contacto
 

@@ -14,7 +14,7 @@ const b = await business({ part: "replies", area: "respuestas", areas: ["resenas
   seed: `insert into dir_place_contacts(id,place_id,channel,visitor_hash) values('${uid(901)}','${P(1)}','whatsapp','${HASH}');${review(1, EVA)}${review(2, MARTA, answered("De antes"))}${review(3, uid(8), answered("Corregida", { owner_reply_revision: 2 }))}${review(4, ANA)}${review(5, uid(9), { moderation_status: "hidden", moderation_reason: "Motivo", moderated_by: ADMIN, moderated_at: "2026-05-11" })}
    ${review(6, null, { guest_contact_id: uid(901), guest_visitor_hash: HASH })}${review(7, EVA, { place_id: P(5) })}${review(8, uid(6), answered("Escondida", { owner_reply_status: "hidden", owner_reply_revision: 1 }))}
    insert into dir_review_reply_history(review_id,revision,reply,edited_by,action_id,at) values('${R(3)}',1,'Primera','${ANA}','${uid(902)}','2026-05-10'),('${R(3)}',2,'Corregida','${ANA}','${uid(903)}','2026-05-12');`,
-  more: `export * as pro from './src/app/api/pro/review-replies/route';export {readReviews,reviewsByFromCopy} from './src/lib/directory/d1/reviews';export {tellRepliesLeft} from './src/lib/directory/reply-write';export {unsavedChanges} from './src/lib/directory/unsaved-changes';export {olvidarNegocios} from './src/lib/account-deletion/olvidar';export * from './src/lib/projects/propuestas-minuto';` });
+  more: `export * as pro from './src/app/api/pro/review-replies/route';export {readReviews,reviewsByFromCopy} from './src/lib/directory/d1/reviews';export {tellRepliesLeft,unansweredNow,withWaitingReplies,replyArrives} from './src/lib/directory/reply-write';export {unsavedChanges} from './src/lib/directory/unsaved-changes';export {olvidarNegocios} from './src/lib/account-deletion/olvidar';export * from './src/lib/projects/propuestas-minuto';` });
 const { s, call, on, start, same, drain, minute, age, set, state, pending, count, many, admin, lose, asked } = b, d1 = (q, ...v) => globalThis.__d1.sql.prepare(q).all(...v);
 beforeEach(() => start()); after(() => s.pg?.close());
 let acts = 0; const reply = (who, n, replyRevision, text, more = {}) => { const { from, headers, ...body } = more; return call(who, "POST", { from, headers, body: { actionId: uid(9000 + ++acts), reviewId: R(n), reply: text, replyRevision, ...body } }); };
@@ -41,6 +41,20 @@ test("the same answers, texts, versions, notices and pages off, copying, with th
     all[mode] = [out, now, (await many("select id,comment,rating,revision,moderation_status,owner_reply,owner_reply_by,owner_reply_status,owner_reply_revision from dir_reviews order by id")).map(canonical), (await many("select review_id,revision,reply,edited_by,member_id from dir_review_reply_history order by review_id,revision")).map(canonical), (await told()).map((x) => `${x.u} ${x.m}`).sort(), await count("dir_place_actions")]; if (mode !== "off") await same(mode);
   }
   assert.deepEqual(all.copy, all.off); assert.deepEqual(all.part, all.off); assert.deepEqual(all.first, all.off); assert.deepEqual(all.off[0].map((r) => r[0]), [200, 409, 400, 200, 409, 409, 200, 200, 200, 200, 403, 404, 403, 404, 400, 400, 400, 400, 400]); assert.deepEqual(all.off[4], [`${EVA} "Lugar 1" respondió su reseña.`]);
+});
+
+test("one that is on its way counts as answered, the team sees it, and it can be hidden at once", async () => {
+  const waiting = () => count(`dir_reviews where place_id='${P(1)}' and moderation_status='published' and owner_reply is null`), now = async () => b.app.unansweredNow(globalThis.__db, P(1), await waiting());
+  const queue = async () => (await b.app.withWaitingReplies(await b.rpc("dir_admin_review_queue", { p_filter: "recent", p_limit: 100 }))).filter((x) => [R(1), R(3), R(8)].includes(x.reviewId)).map((x) => `${x.reviewId.slice(-1)} ${x.ownerReply} ${x.replyStatus} ${x.replyRevision}`).sort();
+  const usual = ["1 null null null", "3 Corregida published 2", "8 Escondida hidden 1"];
+  // Off, or only copying, nothing is asked.
+  for (const go of [async () => {}, () => on({ write: false, part: false })]) { await start(); await go(); const q = globalThis.__d1.queries, n = await waiting(); s.asked.length = 0; assert.equal(await b.app.unansweredNow(globalThis.__db, P(1), n), n); assert.deepEqual(s.asked, []); assert.deepEqual(await queue(), usual); await b.app.replyArrives(R(1)); assert.equal(globalThis.__d1.queries, q); }
+  await start(); await on(); const n = await waiting(); assert.equal(await now(), n);
+  lose(); assert.equal((await reply(ANA, 1, 0, "Gracias")).status, 200); assert.equal(await waiting(), n); assert.equal(await now(), n - 1); lose(); await reply(ANA, 3, 2, "Tercera"); assert.equal(await now(), n - 1, "one that is corrected was answered already");
+  assert.deepEqual(await queue(), ["1 Gracias published 1", "3 Tercera published 3", "8 Escondida hidden 1"]); assert.equal(await b.app.unansweredNow(globalThis.__db, P(5), 1), 1, "of another business");
+  globalThis.__d1.down = true; assert.equal(await now(), n); assert.deepEqual(await queue(), usual); globalThis.__d1.down = false;
+  age(); await b.app.replyArrives(R(1)); await b.rpc("dir_admin_review_moderate", { p_actor: ADMIN, p_input: { actionId: uid(951), reviewId: R(1), target: "reply", decision: "hide", reason: "No cumple", expectedStatus: "published" } });
+  assert.equal(await waiting(), n - 1); assert.equal(await now(), n - 1); await minute(); await settle(); await same(); assert.equal(await open(1), null);
 });
 
 test("the earlier answers are all there, and none has who wrote it", async () => {

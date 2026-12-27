@@ -9,6 +9,7 @@ import {photoDbError} from '@/lib/directory/place-photos-server';
 import {FEATURE_STAFF_QUEUES,FEATURE_STAFF_RPC,featureStaffDecisionSchema} from '@/lib/directory/place-features';
 import {hideFromDirectoryCopy} from '@/lib/directory/d1';
 import {areaWasFirst,readArea,settleArea,writeArea} from '@/lib/data-d1';
+import type {InQueue} from '@/lib/directory/reply-write';
 import {staffSearchFromCopy} from '@/lib/directory/d1/business';
 import {readClaimQueues} from '@/lib/directory/d1/claims';
 import {placeRequestsFromCopy,readQueues} from '@/lib/directory/d1/queues';
@@ -57,7 +58,8 @@ export async function GET(req:Request){
   }
   case 'reviews':{
    const filter=z.enum(['flagged','hidden','recent']).catch('flagged').parse(sp.get('filter')??'flagged');
-   const r=await queues.rpc('dir_admin_review_queue',{p_filter:filter,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
+   const r=await queues.rpc('dir_admin_review_queue',{p_filter:filter,p_limit:100});if(r.error)return dirDbError(r.error);
+   return dirOk({items:areaWasFirst('respuestas')?await (await import('@/lib/directory/reply-write')).withWaitingReplies(r.data as InQueue[]):r.data});
   }
   case 'prices':{
    const status=z.enum(['pending','published']).catch('pending').parse(sp.get('status')??'pending');
@@ -129,6 +131,8 @@ export async function POST(req:Request){
  const body=staffDecisionSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise los datos.',reason:body.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const {kind,...input}=body.data;
+ // The answer of a business that the queue shows may still be on its way (docs/infra/lo-del-dueno-primero-d1.md, section 7).
+ if('target' in input&&input.target==='reply'&&areaWasFirst('respuestas'))await (await import('@/lib/directory/reply-write')).replyArrives(input.reviewId);
  const result=await writeArea(['resenas','negocio','preguntas','reclamos','precios','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
  if(result.error)return dirDbError(result.error);
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
