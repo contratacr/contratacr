@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26",
+ "updated": "2026-12-27",
  "guides": [
   {
    "service": "plomeria",
@@ -5999,6 +5999,71 @@
      "high": 19500
     },
     {
+     "id": "pestanas-volumen",
+     "es": "Extensiones de pestañas, volumen medio",
+     "en": "Lash extensions, medium volume",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Condes Barbería y Salón, volumen hawaiano",
+       "url": "https://agendapro.com/mp/cr/salones-belleza-cartago",
+       "type": "negocio",
+       "low": 17000,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Salón de Belleza Alas de Fe",
+       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
+       "type": "negocio",
+       "low": 19000,
+       "tax": "no_indica",
+       "zone": "Santa Bárbara",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa",
+       "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 22000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "New Concept",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 23000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Muy Frida by Royner Campos",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "range",
+     "low": 19000,
+     "typical": 22000,
+     "high": 23000
+    },
+    {
      "id": "laminado-cejas",
      "es": "Laminado de cejas",
      "en": "Brow lamination",
@@ -6165,58 +6230,6 @@
      "low": 17000,
      "typical": 20000,
      "high": 23000
-    },
-    {
-     "id": "pestanas-volumen",
-     "es": "Extensiones de pestañas, volumen medio",
-     "en": "Lash extensions, medium volume",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 4,
-     "sources": [
-      {
-       "name": "Salón de Belleza Alas de Fe",
-       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
-       "type": "negocio",
-       "low": 19000,
-       "tax": "no_indica",
-       "zone": "Santa Bárbara",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Lux Rosé Nails & Spa",
-       "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 22000,
-       "tax": "no_indica",
-       "zone": "Curridabat",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "New Concept",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 23000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Muy Frida by Royner Campos",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference"
     }
    ],
    "official": []
@@ -6679,6 +6692,972 @@
      "low": 66500,
      "typical": 72000,
      "high": 75000
+    },
+    {
+     "id": "consulta-urologo",
+     "es": "Consulta con urólogo",
+     "en": "Urologist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 19,
+     "sources": [
+      {
+       "name": "Danilo Enrique Garzona Meseguer (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/danilo-enrique-garzona-meseguer",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "David Gerardo Sibaja Herrera (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/david-gerardo-sibaja-herrera",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Alajuela, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Francisco José Cordero Ocampo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/francisco-jose-cordero-ocampo",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "José Pablo Carrillo Porras (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-pablo-carrillo-porras",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Santa Ana y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Johnny Ng Yip (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/johnny-ng-yip_4e88ef",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Luis Recinos Mejías (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/luis-recinos-mejias",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Cartago, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Johniel Jolly Beitia (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/johniel-jolly-beitia",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Tibás y Santa Ana y Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Mauricio Vargas Howell (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/mauricio-vargas-howell",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Elsa María Reyes Naranjo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/elsa-maria-reyes-naranjo",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "San Rafael y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Konrad Roberto Jiménez Vega (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/konrad-roberto-jimenez-vega",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Manuel Jara Calderón (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manuel-jara-calderon",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Pablo Ariel Quesada Alvarado (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/pablo-ariel-quesada-alvarado",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Curridabat y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Osvaldo Murcia Quirós, Centro Médico Avanzado de Urología (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/osvaldo-murcia-quiros",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Curridabat y San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Mario González Salas, Centro Médico Avanzado de Urología (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/mario-gonzalez-salas",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Tibás",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Avelino Hernández Osti (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/avelino-hernandez-osti",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Natalia Vargas Quesada (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/natalia-vargas-quesada",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Alajuela, cantón central y Goicoechea y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Carlos Eduardo León Solano (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/carlos-eduardo-leon-solano",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Edward Cardoza Sánchez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/edward-cardoza-sanchez",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Goicoechea y Cartago, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Natalia Mora González (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/natalia-mora-gonzalez",
+       "type": "negocio",
+       "low": 72800,
+       "tax": "no_indica",
+       "zone": "Alajuela, cantón central y Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Andrea Guevara Moya (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/andrea-guevara-moya",
+       "type": "negocio",
+       "low": 75000,
+       "tax": "no_indica",
+       "zone": "Curridabat y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 62500,
+     "typical": 65000,
+     "high": 70000
+    },
+    {
+     "id": "consulta-otorrino",
+     "es": "Consulta con otorrinolaringólogo",
+     "en": "Ear, nose and throat doctor (ENT) visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 8,
+     "sources": [
+      {
+       "name": "Carlos Luis Quirós Meléndez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/carlos-luis-quiros-melendez_e9eced",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Wendy Monge Aguilar (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/wendy-monge-aguilar",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Herson David Rivas Alvarado (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/herson-david-rivas-alvarado",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Jennifer María Hernández Solís, Clínica Sinus Center (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jennifer-maria-hernandez-solis",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Cartago, cantón central y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Edgar Zúñiga Alvarado, Clínica Sinus Center (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/edgar-zuniga-alvarado",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Goicoechea y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Rodolfo Prestinary Esquivel, Clínica Sinus Center (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/rodolfo-prestinary-esquivel",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Escazú y San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Angie Carolina Díaz Muñoz (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/angie-carolina-diaz-munoz",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Curridabat y Cartago, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Enrique Muñoz Hernández (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/enrique-munoz-hernandez",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Mario Ulate Arce, Clínica Sinus Center (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/mario-ulate-arce_1044c2",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Goicoechea y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Roy Francisco Acosta Valerín (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/roy-francisco-acosta-valerin",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Rebeca González Fennell (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/rebeca-gonzalez-fennell",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 60000,
+     "typical": 60000,
+     "high": 65000
+    },
+    {
+     "id": "consulta-ortopedista",
+     "es": "Consulta con ortopedista",
+     "en": "Orthopedist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Ivette García La Hoz (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/ivette-garcia-la-hoz",
+       "type": "negocio",
+       "low": 55000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Jaime Ulloa Gil (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jaime-ulloa-gil",
+       "type": "negocio",
+       "low": 57200,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Jimmy Francisco Angulo De La O (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jimmy-francisco-angulo-de-la-o",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Israel Eduardo Morales Llubere (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/israel-eduardo-morales-llubere",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Orlando Daly Mullins (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/orlando-daly-mullins",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Tibás",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Jorge Gutiérrez Murillo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jorge-gutierrez-murillo",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Harvin Antonio Villalobos Núñez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/harvin-antonio-villalobos-nunez",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 58500,
+     "typical": 60000,
+     "high": 62500
+    },
+    {
+     "id": "consulta-neurologo",
+     "es": "Consulta con neurólogo",
+     "en": "Neurologist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "José David Villegas Reyes (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-david-villegas-reyes",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Mónica Garro Zúñiga (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/monica-garro-zuniga_d0ffcd",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Pablo Odio Zúñiga (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/pablo-odio-zuniga",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Curridabat y Goicoechea y Cartago, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Dennis Chinchilla Weinstok (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/dennis-chinchilla-weinstok",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Luis Guillermo Rosales Bravo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/luis-guillermo-rosales-bravo",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Puntarenas, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Mario Eduardo Gutiérrez Sáenz (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/mario-eduardo-gutierrez-saenz",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 65000,
+     "typical": 67500,
+     "high": 70000
+    },
+    {
+     "id": "consulta-gastroenterologo",
+     "es": "Consulta con gastroenterólogo",
+     "en": "Gastroenterologist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 9,
+     "sources": [
+      {
+       "name": "Daniel Jesus Mondragón Bustos (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/daniel-jesus-mondragon-bustos_e72d09",
+       "type": "negocio",
+       "low": 55000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Manfred Aguilar Güendel, Equilibrium (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manfred-aguilar-guendel",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Herbert Burgos Quirós (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/herbert-burgos-quiros",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Tibás",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Aldo Carvajal González (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/aldo-carvajal-gonzalez_b9f8d9",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Goicoechea y San Ramón",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Jorge Vargas Madrigal (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jorge-vargas-madrigal",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Liberia y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Laureen Valerio Valerio (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/laureen-valerio-valerio",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Cartago, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Alejandra María Cruz Brenes (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/alejandra-maria-cruz-brenes",
+       "type": "negocio",
+       "low": 67000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Roberto Cruz Sibaja (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/roberto-cruz-sibaja",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Henry Davidovich Rose (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/henry-davidovich-rose",
+       "type": "negocio",
+       "low": 77000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 60000,
+     "typical": 65000,
+     "high": 67000
+    },
+    {
+     "id": "consulta-endocrinologo",
+     "es": "Consulta con endocrinólogo",
+     "en": "Endocrinologist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 9,
+     "sources": [
+      {
+       "name": "Juan Daniel Sibaja Jiménez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/juan-daniel-sibaja-jimenez",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Liberia y Santo Domingo y Santa Cruz",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Grace De Los Ángeles Yung Li (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/grace-de-los-angeles-yung-li",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Goicoechea y Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Adriana María Sáenz Bonilla (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/adriana-maria-saenz-bonilla",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Oscar Andrés Arce Castillo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/oscar-andres-arce-castillo_e9f805",
+       "type": "negocio",
+       "low": 62000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Christopher Jesús Mora Aguilar (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/christopher-jesus-mora-aguilar",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Alejandro Cob Guillén (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/alejandro-cob-guillen",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Heilyn Montiel Castillo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/heilyn-montiel-castillo",
+       "type": "negocio",
+       "low": 68000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Luis Guillermo Elizondo Herrera (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/luis-guillermo-elizondo-herrera",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "José Guillermo Jiménez Montero (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-guillermo-jimenez-montero",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 60000,
+     "typical": 65000,
+     "high": 68000
+    },
+    {
+     "id": "colonoscopia",
+     "es": "Colonoscopia",
+     "en": "Colonoscopy",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Daniel Jesus Mondragón Bustos (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/daniel-jesus-mondragon-bustos_e72d09",
+       "type": "negocio",
+       "low": 175000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Manfred Aguilar Güendel, Equilibrium (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manfred-aguilar-guendel",
+       "type": "negocio",
+       "low": 193000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Roberto Cruz Sibaja (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/roberto-cruz-sibaja",
+       "type": "negocio",
+       "low": 195000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Jorge Vargas Madrigal (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jorge-vargas-madrigal",
+       "type": "negocio",
+       "low": 195000,
+       "tax": "no_indica",
+       "zone": "Liberia y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Laureen Valerio Valerio (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/laureen-valerio-valerio",
+       "type": "negocio",
+       "low": 196000,
+       "tax": "no_indica",
+       "zone": "Cartago, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Herbert Burgos Quirós (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/herbert-burgos-quiros",
+       "type": "negocio",
+       "low": 208000,
+       "tax": "no_indica",
+       "zone": "Tibás",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Henry Davidovich Rose (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/henry-davidovich-rose",
+       "type": "negocio",
+       "low": 258000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 194000,
+     "typical": 195000,
+     "high": 202000
+    },
+    {
+     "id": "gastroscopia",
+     "es": "Gastroscopia (endoscopia del estómago)",
+     "en": "Gastroscopy (upper endoscopy)",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Daniel Jesus Mondragón Bustos (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/daniel-jesus-mondragon-bustos_e72d09",
+       "type": "negocio",
+       "low": 75000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Manfred Aguilar Güendel, Equilibrium (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manfred-aguilar-guendel",
+       "type": "negocio",
+       "low": 86500,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Roberto Cruz Sibaja (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/roberto-cruz-sibaja",
+       "type": "negocio",
+       "low": 95000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Jorge Vargas Madrigal (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jorge-vargas-madrigal",
+       "type": "negocio",
+       "low": 97000,
+       "tax": "no_indica",
+       "zone": "Liberia y Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Herbert Burgos Quirós (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/herbert-burgos-quiros",
+       "type": "negocio",
+       "low": 98000,
+       "tax": "no_indica",
+       "zone": "Tibás",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Henry Davidovich Rose (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/henry-davidovich-rose",
+       "type": "negocio",
+       "low": 195000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 88500,
+     "typical": 96000,
+     "high": 98000
+    },
+    {
+     "id": "vasectomia",
+     "es": "Vasectomía",
+     "en": "Vasectomy",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 9,
+     "sources": [
+      {
+       "name": "Natalia Mora González (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/natalia-mora-gonzalez",
+       "type": "negocio",
+       "low": 200000,
+       "tax": "no_indica",
+       "zone": "Alajuela, cantón central y Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "David Gerardo Sibaja Herrera (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/david-gerardo-sibaja-herrera",
+       "type": "negocio",
+       "low": 200000,
+       "tax": "no_indica",
+       "zone": "Alajuela, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Konrad Roberto Jiménez Vega (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/konrad-roberto-jimenez-vega",
+       "type": "negocio",
+       "low": 200000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Manuel Jara Calderón (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manuel-jara-calderon",
+       "type": "negocio",
+       "low": 200000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Elsa María Reyes Naranjo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/elsa-maria-reyes-naranjo",
+       "type": "negocio",
+       "low": 245000,
+       "tax": "no_indica",
+       "zone": "San Rafael y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Johniel Jolly Beitia (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/johniel-jolly-beitia",
+       "type": "negocio",
+       "low": 250000,
+       "tax": "no_indica",
+       "zone": "Tibás y Santa Ana y Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Mario González Salas, Centro Médico Avanzado de Urología (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/mario-gonzalez-salas",
+       "type": "negocio",
+       "low": 275000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Tibás",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Francisco José Cordero Ocampo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/francisco-jose-cordero-ocampo",
+       "type": "negocio",
+       "low": 285000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Mauricio Vargas Howell (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/mauricio-vargas-howell",
+       "type": "negocio",
+       "low": 320000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central y Goicoechea",
+       "published": null,
+       "readOn": "2026-12-27"
+      }
+     ],
+     "level": "range",
+     "low": 200000,
+     "typical": 245000,
+     "high": 275000
     }
    ],
    "official": []
@@ -7652,8 +8631,18 @@
      "en": "Acrylic nails, new set",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 4,
+     "count": 6,
      "sources": [
+      {
+       "name": "Sofenails.studio",
+       "url": "https://agendapro.com/mp/cr/centros-estetica-heredia",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
       {
        "name": "Pelcor",
        "url": "https://agendapro.com/mp/cr/masaje-relajante-san-jose",
@@ -7663,6 +8652,16 @@
        "zone": "San José",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Nails Salon by Laura Castro, Uñas Jimena",
+       "url": "https://agendapro.com/mp/cr/salones-belleza-cartago",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "La Unión",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Perfect Dreams",
@@ -7695,7 +8694,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 15000,
+     "typical": 15500,
+     "high": 17000
     }
    ],
    "official": []

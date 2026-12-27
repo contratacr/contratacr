@@ -152,6 +152,18 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 72: precios de especialistas, el último dato y pendientes (2026-12-27; `src/lib/asistente/lo-ultimo.ts`, `cotizacion-dictada.ts`, `respuestas-generales.ts`)
+- [ ] `/guias-de-precios/medico-especialista`: 13 trabajos, cada uno con sus fuentes y su fecha. Revisar que se vea bien en teléfono.
+- [ ] "Cuánto cobra un urólogo", "how much is an ENT doctor", "cuánto cuesta una colonoscopia": da ese precio y no el de otro médico. "Cuánto cobra un reumatólogo": dice que no tiene precio.
+- [ ] "Una carta pa un brete de bodeguero", "ayudé a mi tío descargando camiones", "tengo licencia de moto no de carro": la carta lo trae, o dice que falta. Nunca pasa de 6 s.
+- [ ] "Need a resume", "chef, 14 yrs, ran my own food truck": no dice 14 años con el food truck.
+- [ ] "Quote: garden cleanup 85, tree trimming 140", "thats in usd", "plus 13% tax": $254.25, y Cotizaciones se abre vacía.
+- [ ] "Whats 13% on 46500": 6,045 y 52,545.
+- [ ] "Hasta cuándo se paga el marchamo", "y si me atraso?": 31 de diciembre de 2026, con recargos y sin montos inventados.
+- [ ] "Cómo se llama el que arregla techos": "hojalatero", con botón. "Busco quien arregle techos": la lista.
+- [ ] "Le pago en dólares o en colones al pintor?", "how long does it take to paint a house": contesta, sin lista.
+- [ ] "El inodoro no deja de correr": qué revisar y un botón para buscar fontanero. "Busco fontanero, el inodoro no deja de correr": la lista.
+
 ## Asistente, ronda 71: tiempos verbales, esperas y preguntas generales (2026-12-27; `src/lib/asistente/tiempo-verbal.ts`, `a-tiempo.ts`, `respuestas-generales.ts`)
 - [ ] "Ocupo un currículum", "trabaje en una soda", "tambien cuide a mi abuela", "no termine el cole": dice "Cuidé a mi abuela" y ya no pide estudios.
 - [ ] "What do i send my boss? im sick tomorrow and cant go": da el mensaje corto, nunca "I cannot help with that".

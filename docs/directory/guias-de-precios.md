@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-26, ronda 63): 53 servicios y 100 trabajos, 57 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-27, ronda 72): 53 servicios y 109 trabajos, 68 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -19,7 +19,7 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): tanque séptico pequeño, reparación de una fuga de agua, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, construir con precio general en colones, mantenimiento de un mini split, pestañas de volumen medio, uñas acrílicas, frenillos metálicos y consulta de terapia de lenguaje.
+- A una fuente del precio típico (tienen 4): tanque séptico pequeño, reparación de una fuga de agua, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, construir con precio general en colones, mantenimiento de un mini split, frenillos metálicos y consulta de terapia de lenguaje.
 - Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
@@ -39,6 +39,30 @@ La regla está en `guide-rules.mjs` y vale para todas las guías:
 Resultado: 50 trabajos con precio típico. Limpieza por hora cuenta 6 de 14 fuentes (11 eran de Puntarenas). Sin típico por esta regla: niñera (todos de Uvita y Osa) y hotel para un perro pequeño (5 de 7 precios salen de una nota de El Financiero).
 
 Para aplicarla se precisó la zona de 143 precios con lo que dice la página de cada negocio, ya leída. Algunas estaban mal: Sanitarios Los Primos es de Guanacaste, y JC Services, Fumigaciones Naturales y Destaqueos Kadosh atienden en muchas provincias. Un nombre de cantón nuevo se agrega a `CANTONS` en `guide-rules.mjs`.
+
+### Ronda 72: fuentes leídas el 27 de diciembre de 2026, de 9:20 a 9:45
+
+80 precios nuevos: 9 trabajos nuevos en Médico especialista y 2 trabajos que llegaron a típico. Ningún monto anterior se tocó.
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Consulta con urólogo | sin trabajo | ₡62.500 / ₡65.000 / ₡70.000, 19 fuentes |
+| Consulta con otorrinolaringólogo | sin trabajo | ₡60.000 / ₡60.000 / ₡65.000, 8 fuentes |
+| Consulta con ortopedista | sin trabajo | ₡58.500 / ₡60.000 / ₡62.500, 7 fuentes |
+| Consulta con neurólogo | sin trabajo | ₡65.000 / ₡67.500 / ₡70.000, 6 fuentes |
+| Consulta con gastroenterólogo | sin trabajo | ₡60.000 / ₡65.000 / ₡67.000, 9 fuentes |
+| Consulta con endocrinólogo | sin trabajo | ₡60.000 / ₡65.000 / ₡68.000, 9 fuentes |
+| Colonoscopia | sin trabajo | ₡194.000 / ₡195.000 / ₡202.000, 7 fuentes |
+| Gastroscopia | sin trabajo | ₡88.500 / ₡96.000 / ₡98.000, 6 fuentes |
+| Vasectomía | sin trabajo | ₡200.000 / ₡245.000 / ₡275.000, 9 fuentes |
+| Uñas acrílicas, juego nuevo | 4 fuentes, sin típico | ₡15.000 / ₡15.500 / ₡17.000, 6 fuentes |
+| Pestañas de volumen medio | 4 fuentes, sin típico | ₡19.000 / ₡22.000 / ₡23.000, 5 fuentes |
+
+- Fuentes: HuliHealth (cada médico publica su precio) y AgendaPro. Los médicos de una misma clínica, con el mismo consultorio, cuentan una vez: cuatro de una clínica de otorrinos y dos de un centro de urología. De una clínica digestiva con tres médicos y los mismos montos se anotó uno.
+- Las páginas no dicen si la colonoscopia, la gastroscopia o la vasectomía incluyen sedación, sala, biopsias o control. La guía lo pide como pregunta.
+- "Volumen hawaiano" se tomó como volumen medio.
+- No se usaron: neurocirujanos (otra especialidad), un segundo dentista del mismo consultorio, una cuota de frenillos que no es el tratamiento completo, y anuncios de WellFred en dólares, con varios servicios juntos o de una sola provincia.
+- Sin cambio: frenillos y terapia de lenguaje siguen con 4. Sin precios de Costa Rica que se pudieran usar: veterinaria, cerrajería, tanque séptico, fugas, revisión de electrodomésticos, mini split, tapicería de carros, alineado, adultos mayores y paneles solares.
 
 ### Ronda 63: fuentes leídas el 26 de diciembre de 2026, de 15:56 a 16:12
 

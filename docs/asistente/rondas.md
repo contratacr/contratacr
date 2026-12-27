@@ -1308,11 +1308,29 @@ A ciegas: había una reserva de 48 (`ronda71-reserva`, hash `cce2d971…`). La c
 - Neuronas: unas 4.400. Total del día 27: unas 36.000 de 60.000.
 - Sin comprobar: las otras 32 de la reserva, en pantalla, en test y en GitHub.
 
+## Ronda 72 (2026-12-27): precios de especialistas, el último dato y ocho pendientes
+
+- **Precios** (`docs/directory/guias-de-precios.md`, ronda 72). 80 precios leídos el 27-dic de 9:20 a 9:45. Nueve trabajos nuevos, todos con típico: urólogo (19 fuentes), otorrino (8), ortopedista (7), neurólogo (6), gastroenterólogo (9), endocrinólogo (9), colonoscopia (7), gastroscopia (6) y vasectomía (9). Llegan a típico las uñas acrílicas (6) y las pestañas de volumen medio (5). El asistente los encuentra como los dice la gente ("otorrino", "ENT", "traumatólogo", "un gastro").
+- **El último dato** (`lo-ultimo.ts`). Si la lectura no llega, sale el texto que ya había y dice qué le falta; si llegó pero dejó algo por fuera, también lo dice. No avisa de salud, de por qué dejó un trabajo ni de lo que dijo que no tiene. El límite de tiempo no cambió.
+- **"Chef, 14 yrs, ran my own food truck"** (`documento-leido.ts`). Un tiempo dicho solo es de lo que va antes; si el modelo lo pega a lo siguiente, se corrige.
+- **"Quote: garden cleanup 85, tree trimming 140"** (`cotizacion-dictada.ts`). El código suma los renglones y sigue con el cliente, la moneda y el IVA. Lo que no es claro se deja a las otras reglas. Abre la herramienta vacía.
+- **Generales** (`respuestas-generales.ts`): un porcentaje suelto, el marchamo y qué pasa si se atrasa, el nombre del oficio, dólares o colones, el inodoro que no deja de correr y cuánto se tarda en pintar.
+- Fuentes, leídas el 27-dic: marchamo, larepublica.net y diarioextra.com (corte del INS); moneda, nacion.com, sobre el artículo 48 de la ley del Banco Central; inodoro, epa.gov y nyc.gov; pintura, bobvila.com (de Estados Unidos; no se halló un dato de Costa Rica ni de una casa entera, y se dice). "Hojalatero" sale de anuncios del oficio, no de una fuente oficial.
+
+Con el modelo real, 18 conversaciones de la reserva de la 71: las 8 que se corregían y 10 al azar. Las leyó quien hizo los cambios, así que **no es una nota a ciegas**. De las 8, h09, h31, h35 y h38 salieron bien. En h02 la lectura no llegó en ningún mensaje. En h41, h43 y h47 falló la segunda pregunta; se corrigió después y se probó sin modelo. El mensaje más lento tardó 5,7 s, el primero, con la conexión nueva; los demás, 5,2 s o menos.
+
+- Pruebas viejas que cambiaron, porque ahora hay precio: en la 40, el especialista sin precio es un reumatólogo y no un neurólogo; en la 63, las uñas acrílicas tienen típico; en la 64, "extensiones de pestañas" da las clásicas y las de volumen, las dos con típico.
+- Neuronas: unas 1.220. Total del día 27: unas 37.200 de 60.000.
+- Sin comprobar: en pantalla, en test y en GitHub.
+
 ## Abierto
-- De la ronda 71, visto en la muestra y sin corregir:
-  - Cuentas: "whats 13% on 46500" dice que no puede (h35). "Quote: garden cleanup 85, tree trimming 140" muestra jardineros y arma un mensaje al revés (h31).
-  - Currículum: "chef, 14 yrs, ran my own food truck" termina en "I ran my own food truck for 14 years" (h09). Con el modelo lento, la carta no trae el último dato (h02).
-  - Generales: hasta cuándo se paga el marchamo, cómo se llama el oficio de quien arregla techos, pagar en dólares o colones, y un inodoro que no deja de correr (h41, h38, h43, h47). "How long does it take to paint a house" habla de medidas.
+- De la ronda 72, visto en la muestra y sin corregir:
+  - "Split the electric bill 37,400 colones", "3 of us but one was away half the month" muestra contadores y no reparte (h36).
+  - "Una clienta me debe 45 mil", "como se lo cobro sin que se enoje": no da el mensaje (h18).
+  - Mini split en la playa: "whats it usually cost" y "for the fridge too?" pierden el hilo (h45).
+  - "Y no me han dado nada", después del aguinaldo, muestra abogados y no dice qué hacer (h37).
+  - "Chef, 14 yrs" puede quedar "I was a chef", en pasado, sin que lo dijera.
+- De la ronda 71: lo que quedó abierto se atendió en la 72.
 - De la ronda 70, visto y sin corregir:
   - "Cuide dos chiquitos 3 años, de 2 y 5" puede quedar "dos chiquitos de 3 años, de 2 y 5" (g29).
   - "Adjunto la factura" puede salir cuando solo dijo que la tiene (g03).

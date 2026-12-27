@@ -43,7 +43,7 @@ test('each new price is said without the model: the typical one, or each publish
 });
 test('what has no price is never answered with a neighbour',async()=>{
  const {sinPrecio}=await import(src+'asistente/tools/general/ver_precios.ts'),{default:resumen}=await import(src+'price-guides/summary.json',{with:{type:'json'}}),de=s=>[...resumen[s].ranges,...resumen[s].others];
- assert.equal(sinPrecio('cuánto cobra un neurólogo',de('medico_especialista'),'medico_especialista'),'neurologo');
+ assert.equal(sinPrecio('cuánto cobra un reumatólogo',de('medico_especialista'),'medico_especialista'),'reumatologo');
  assert.equal(sinPrecio('cuánto cobra un dermatólogo',de('medico_especialista'),'medico_especialista'),'');
  assert.match((await texto('cuánto cuesta sacarse una muela')).text,/sin contar cordales/);assert.doesNotMatch((await texto('cuánto cuesta sacarse una muela')).text,/con cirugía/);
  assert.doesNotMatch((await texto('cuánto cuesta sacarse una cordal')).text,/sin contar cordales/);
