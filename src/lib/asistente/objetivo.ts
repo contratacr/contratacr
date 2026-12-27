@@ -326,7 +326,12 @@ const LAVAR='(?:lav\\w+|limpi\\w+|desinfect\\w*|vaci\\w+|clean\\w*|wash\\w*|empt
 const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas?|brochas?|cables? electricos?|laminas? de zinc|zinc|perling|blocks?|pipes?|nails|screws|lumber|plywood|pintura|paint|barniz|(?:wood )?stain)';
 const MEDICINA='(?:pastillas?|medicinas?|medicamentos?|remedios?|jarabes?|antibioticos?|pills?|prescriptions?|meds|medications?|medicines?|antibiotics?)',CONSEGUIR='(?:consig\\w*|consegu\\w*|compr\\w*|venden?|encuentro|surt\\w+|despach\\w+|fill(?:ed)?|buy|get|find|sells?)';
 const ANIMAL='(?:perr(?:o|a|it[oa])s?|gat(?:o|a|it[oa])s?|mascotas?|cachorr[oa]s?|dogs?|cats?|pets?|pupp(?:y|ies)|kittens?)',LUCES='(?:lights?|luz|luces|bombillos?|lamparas?|focos?)',PARPADEA='(?:flicker\\w*|parpade\\w*|titil\\w*|blink\\w*|(?:keep|keeps) (?:going|turning|cutting) (?:off|out|on)|(?:go|goes) (?:off|out|on and off) (?:all|every|by)|se (?:me |nos )?(?:apagan|van|prenden y))';
+/** Somebody of the gas, or work on it: «gas» alone is too loose to count (also gasoline, soda and the one of an air conditioner). */
+const DE_GAS='(?:tecnic[oa]s?|instalador(?:es|a)?|especialistas?|gasfiteros?|repar\\w*|arregl\\w*|revis\\w*|instal\\w*|mantenimiento|tuberias?|manguera|regulador|servicio)';
 const HECHOS:[RegExp,string][]=[
+ // A stove that works with gas is an appliance.
+ [/\b(?:tecnic[oa]s?|repar\w*|arregl\w*|revis\w*|instal\w*|mantenimiento|conect\w*|technicians?|fix\w*|repair\w*|install\w*|service)\b.{0,20}\b(?:(?:cocina|estufa|plantilla|horno)s? (?:de|a) gas|gas (?:stove|range|cooktop|oven|hob)s?)\b/,'reparacion_electrodomesticos'],
+ [new RegExp(`^(?!.*\\b(?:aires?|minisplit|mini split|refri\\w*|nevera|carro|moto|freon|ac|fridge|car|truck|secadora|dryer)\\b)(?:.*\\b${DE_GAS} (?:(?:de|del|para|en) )?(?:(?:el|la|mi|una?) )?(?:(?:tuberias?|lineas?|instalacion|tanques?|cilindros?|manguera|regulador) (?:de|del) )?gas\\b|.*\\bgas ?(?:technicians?|installers?|installation|fitters?|plumbers?|engineers?|lines?|pipes?|piping|guy|repairs?|service)\\b)`),'servicio_gas'],
  // Bars to hold on to in the bathroom: whoever drills and fits them.
  [/\b(?:agarraderas?|agarradores|barras? (?:de (?:apoyo|seguridad|sujecion)|para (?:sostenerse|agarrarse))|pasamanos (?:para|en|de) (?:el |un )?(?:bano|ducha)|grab ?(?:bars?|rails?)|handrails? (?:in|for) (?:the |a |my )?(?:bath\w*|shower|toilet))\b(?!.{0,24}\b(?:puertas?|gavetas?|cajones|muebles?|bus|carro|doors?|drawers?|cabinets?|car)\b)/,'remodelacion'],
  // Lessons of a sport with no category of its own: sports training, and condiciones.ts says so.
@@ -410,12 +415,18 @@ const ALREDEDOR=[
 ];
 const foco=(t:string)=>ALREDEDOR.reduce((x,r)=>x.replace(r,' '),t).replace(/\s+/g,' ').trim();
 
+/** «Un electricista para cambiar la ducha eléctrica»: whom they ask for is said, and the rest is the work. The longest name in the sentence was
+ *  the work («ducha eléctrica», a water heater), so another trade was offered. Only trades that say by themselves what they do: a «técnico» or a
+ *  «doctor» depends on what follows. The wiring of a car is another trade. */
+const CON_OFICIO=/^(.*\b(?:electricistas?|fontaner[oa]s?|plomer[oa]s?|carpinter[oa]s?|albaniles|albanil|soldador(?:es)?|jardiner[oa]s?|cerrajer[oa]s?|electricians?|plumbers?|carpenters?|welders?|gardeners?|locksmiths?|masons?)(?: (?:industrial(?:es)?|residencial(?:es)?|buen[oa]|barat[oa]|certificad[oa]|de confianza|urgente))?) (?:(?:para|pa) (?:que )?(?:(?:me|nos|le) )?[a-z]*(?:[aei]r(?:me|nos|l[oae]s?|se)?|[ae]n?)\b|que (?:me |nos |le )?\w+|(?:to|who|that) (?:can )?\w+)/;
+const elOficio=(text:string):string|null=>{const t=fold(text),x=CON_OFICIO.exec(t);return x&&!/\b(?:y|and|o|or|carros?|autos?|motos?|cars?|trucks?|vehicul\w*)\b/.test(t)&&!/\b(?:no|not|ni)\b/.test(x[1]!)&&frase(x[1]!)?x[1]!:null;};
 /** How much a match can be trusted. `dudosa`: a loose keyword or a guessed spelling inside a longer message («clean my airbnb», «puedo
  *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
 export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
  // «No, perdón, un plomero»: what they correct with is not part of the need.
  const text=sinCondiciones(dice).replace(/^\s*(?:(?:no|perd[oó]n|disculpe|digo|mejor|sorry|wait|actually|i mean|not (?:that|those)(?: one)?|es[oae]s?)[\s,.]+)+(?=(?:una?|an?|el|la)\s)/i,'');
  if(!objetivoDe(text,locale))return null;
+ if(elOficio(text))return 'segura';
  const t=fold(text).replace(/\b(?:para|for) (?:unas? |about )?\d+ (?:personas?|people|guests|pax)\b/g,' ').replace(/\s+/g,' ').trim();if(hechoDe(t))return 'segura';
  const base=fold(conUnas(t)),e=frase(foco(base)||base);
  if(!e){const w=t.split(' ').filter(x=>!SUELTAS.has(x));return w.length<=2||!frase(text,true)&&!mismaFamilia(text)&&!conError(text)?'segura':'dudosa';}
@@ -437,7 +448,7 @@ const SUELTAS=new Set('ocup necesit neces busc quier alguien quien hay donde alg
 
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
 export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
- const text=sinReserva(sinCondiciones(dice));
+ const entero=sinReserva(sinCondiciones(dice)),oficio=elOficio(entero),text=oficio??entero;
  if(fold(text).length<2)return null;
  // The name of a category is that category, whatever words it has («Tours and museums» is not a museum).
  const exacta=terminos().nombres.get(fold(text));if(exacta)return exacta.fila?deFila(exacta.fila):deServicio(exacta.servicio!);
@@ -450,7 +461,7 @@ export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
  if(/\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|grandm\w+|grandp\w+|grandfather|elderly)\b.{0,50}\b(cuide|cuiden|cuidarl[oa]|take care of|look after)\b|\b(cuid(?:e|en|ar|ando)|take care of|look after|caring for)\b.{0,14}\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|mother|father|mom|dad|grandm\w+|grandp\w+|elderly)\b/.test(fold(text)))return deServicio('cuidado_adultos');
  // «It» is not the trade «IT».
  const dicho=/[A-Z]{2}/.test(text)?text:text.replace(/\bit\b/g,' ');
- const hecho=hechoDe(fold(text)),destino=hecho?comoDestino(hecho):null;
+ const hecho=hechoDe(fold(oficio??entero)),destino=hecho?comoDestino(hecho):null;
  if(destino)return destino.fila?deFila(destino.fila):deServicio(hecho!);
  const base=fold(conUnas(dicho)),solo=foco(base),todo=frase(dicho),e=(solo&&solo!==base?frase(solo)??mismaFamilia(solo):null)??(solo&&solo!==base&&todo&&CUARTOS.has(todo.clave)?null:todo)??mismaFamilia(dicho)??conError(dicho)??frase(dicho,true);
  if(e)return e.destino.fila?deFila(e.destino.fila):deServicio(e.destino.servicio!);

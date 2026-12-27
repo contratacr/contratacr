@@ -17,8 +17,9 @@ test('20 price questions in Spanish and English',async t=>{
 });
 
 const uno=async(t,l='es')=>(await charlaLocal(ruta,[t],l)).at(-1);
-test('another model is not answered with the price of one that the guide has',async()=>{
- for(const t of ['cuánto cuesta cambiar la pantalla de un iphone 12','cuánto cuesta cambiar la pantalla de un samsung']){const r=await uno(t);assert.match(r,/Todavía no hay precios suficientes/,t);assert.doesNotMatch(r,/Encontré/,t);assert.doesNotMatch(r,/₡/,t);}
+test('another model or another job is not answered with the price of one that the guide has',async()=>{
+ // Round 77: one of the two shops of the phone guide asked not to be used, so that guide is not published. A guide that is published holds the rule too.
+ for(const t of ['cuánto cuesta cambiar la pantalla de un iphone 12','cuánto cuesta cambiar la pantalla de un samsung','cuánto cuesta cambiar la pantalla de un iphone 13','cuánto cuesta cambiar la batería de una laptop']){const r=await uno(t);assert.match(r,/[Nn]o tengo un precio publicado/,t);assert.doesNotMatch(r,/Encontré/,t);assert.doesNotMatch(r,/₡/,t);}
 });
 test('a legal minimum is never said as what the market charges',async()=>{
  const {default:resumen}=await import('../../src/lib/price-guides/summary.json',{with:{type:'json'}});
