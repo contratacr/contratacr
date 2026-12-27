@@ -324,7 +324,20 @@ Para quitar la 907: las dos en `off`, la cola en 0 y `docs/infra/rollback/907_co
 
 **Sin comprobar:** Cloudflare y Supabase alojados, el tiempo que agrega, navegadores y teléfonos.
 
-## 14. Lo que sigue, en este orden
+## 14. Una cuenta eliminada, y lo que llega tarde (2026-12-26)
+
+Al eliminar una cuenta se vacían los objetos de sus conversaciones. Una llamada que ya iba en camino, o que el sitio dejó de esperar, podía llegar después y volver a crear las tablas. Casi siempre quedaban vacías; pero una lectura cruzada con la eliminación **sí podía dejar otra vez el texto** hasta una hora, y un mensaje en camino, quedarse en la cola del objeto sin nota en D1.
+
+- Cada llamada que puede crear algo (`leer`, `cambiar`, `escribir`, `abrir`) dice **cuándo empezó**, antes de mirar D1 (`pedida`).
+- Al vaciarse por una cuenta, el objeto guarda solo la hora (tabla `cierre`, sin personas ni texto) durante una hora. Lo que empezó antes no crea nada: una lectura va a Supabase y un mensaje se guarda ahí como siempre.
+- Queda cerrado hasta que D1 también olvidó la conversación (`reabrir`), o un minuto si ese aviso se pierde. Lo que empieza después funciona como siempre.
+- Un cambio atrasado hace que durante un minuto se lea de Supabase.
+
+El Worker de mensajes y el sitio se pueden desplegar en cualquier orden; la protección rige con los dos. Compara la hora de dos máquinas de Cloudflare: una diferencia de reloj mayor que lo que tarda la llamada no estaría cubierta.
+
+**Los demás objetos.** La cola de avisos al teléfono puede volver a crearse con una oferta tardía: solo números, sin texto; al minuto pregunta de quién es y se vacía. Los contadores de visitas los limpia otra vez la revisión del día. Límites, tiempo real y el contador en vivo no guardan nada de una cuenta. Una nota tardía en `message_objects` (solo números) puede quedar en D1 después de la segunda limpieza: no se corrigió.
+
+## 15. Lo que sigue, en este orden
 
 1. **Aceptar con Supabase caído desde el principio:** falta leer la conversación y el mensaje de D1 o del objeto, y las sesiones y cuentas en D1.
 2. **Que la lista y el contador muestren lo que espera** a quien lo escribió, y poder quitar un mensaje rechazado.
