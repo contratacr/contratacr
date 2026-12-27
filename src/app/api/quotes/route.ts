@@ -20,7 +20,7 @@ import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { quoteValidUntil } from "@/lib/quote-validity";
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 import { cotizacionesDeLaCopia, cuentaQueNoLee } from "@/lib/account/copia";
-import { writeArea } from "@/lib/data-d1";
+import { areaWasFirst, settleArea, writeArea } from "@/lib/data-d1";
 
 /**
  * Cotizaciones: el profesional las crea desde su sección (a cualquier cliente,
@@ -97,7 +97,9 @@ export async function GET(req: NextRequest) {
     if (tableMissing(error.message)) return NextResponse.json({ quotes: [], unavailable: true });
     return respuestaDeFallo(req, "quotes", error);
   }
-  const filas = (data ?? []) as Array<Record<string, unknown>>;
+  // What D1 saved and Supabase does not have yet (docs/infra/estados-primero-d1.md).
+  const leidas = (data ?? []) as Array<Record<string, unknown>>;
+  const filas = areaWasFirst("estados") ? (await (await import("@/lib/account/estados-primero")).quotesNow(leidas, me.user.id)).filter((row) => !projectId || row.project_id === projectId) : leidas;
   const ajenos = [...new Set(
     filas.map((row) => row.professional_id as string | null)
       .filter((id): id is string => !!id && id !== me.proId),
@@ -204,6 +206,8 @@ export async function POST(req: NextRequest) {
   const documentId = typeof body.documentId === "string" ? body.documentId : null;
   if (documentId !== null) {
     if (!UUID.test(documentId) || projectId) return NextResponse.json({ error: mensajeDeError(req, { es: "Revise los datos de la cotización.", en: "Check the quote details." }) }, { status: 400 });
+    // What was done with it reaches Supabase first: a change of what it says never goes over it.
+    if (!await settleArea("estados", [documentId])) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 503 });
     const previa = await me.admin.from("quotes").select(`${SELECT}, deleted_at`).eq("id", documentId).maybeSingle();
     if (previa.error) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 503 });
     if (previa.data) {
@@ -282,11 +286,35 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ quote: { ...data, professional_name: me.proDisplayName, professional_full_name: me.proFullName, professional_photo: me.proPhoto } });
 }
 
+type Cambio = { id?: string; action?: string; projectId?: string; clientActionId?:string; expectedUpdatedAt?:string };
+/** Retirar, quitar, borrar, aceptar y rechazar cambian solo el estado: con D1 primero (docs/infra/estados-primero-d1.md) se guardan ahí. Lo demás, y todo con eso apagado, como siempre. */
 export async function PATCH(req: NextRequest) {
+  const body = await req.json().catch(() => ({})) as Cambio;
+  const comoSiempre = () => cambiarCotizacion(req, body);
+  const user = areaWasFirst("estados") ? await safeGetUser(await createClient()) : null;
+  if (!user) return comoSiempre();
+  const { changeState, quoteAct } = await import("@/lib/account/estados-primero");
+  const id = String(body.id ?? "").toLowerCase(), action = String(body.action ?? "");
+  const propia = action === "withdraw" || action === "detach" || action === "delete";
+  // Quien responde lo hace desde el sitio, como lo pide la ruta con Pro.
+  const responde = (action === "accept" || action === "decline") && req.headers.get("origin") === `${req.nextUrl.protocol}//${req.headers.get("host") || req.nextUrl.host}`;
+  const r = await changeState("quotes", user.id, id, propia || responde ? (row) => (row.updated_at ? quoteAct(user.id.toLowerCase(), id, action as Parameters<typeof quoteAct>[2], String(row.updated_at)) : null) : null, comoSiempre);
+  if (r instanceof Response) return r;
+  if (!r) return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos guardar el cambio. Inténtelo de nuevo.", en: "We could not save the change. Please try again." }) }, { status: 503 });
+  const { before, at, again } = r;
+  const patch = action === "withdraw" ? { status: "withdrawn" } : action === "detach" ? { project_id: null, proposal_id: null, client_id: null } : action === "delete" ? { deleted_at: at }
+    : action === "accept" ? { status: "accepted", accepted_at: at } : { status: "declined", declined_at: at };
+  const admin = createAdminClient();
+  if (!again) await auditUserAction(admin, req, { actorUserId: user.id, actorRole: propia ? "professional" : "client", action: `quote.${action}`, entityTable: "quotes", entityId: id, entityOwnerUserId: action === "withdraw" || !propia ? before.client_id as string | null : user.id, afterData: { ...patch, updated_at: at } });
+  if (action === "accept" && before.maker_id) await recordGrowthConversion(req, "professional_project_accepted", `project:${before.project_id}`, String(before.maker_id), { metaAllowed: false });
+  // Lo que la cotización dice no está en D1: la pantalla ya lo tiene, y le suma esto.
+  return NextResponse.json(action === "delete" ? { deleted: true } : { quote: { id, ...patch, updated_at: at } });
+}
+
+async function cambiarCotizacion(req: NextRequest, body: Cambio) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
   if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
-  const body = await req.json().catch(() => ({})) as { id?: string; action?: string; projectId?: string; clientActionId?:string; expectedUpdatedAt?:string };
   const id = String(body.id ?? ""); const action = String(body.action ?? "");
   if (!id || !["accept", "decline", "withdraw", "attach", "detach", "delete"].includes(action)) return NextResponse.json({ error: mensajeDeError(req, { es: "Acción no válida.", en: "Invalid action." }) }, { status: 400 });
   const { data: q, error } = await me.admin.from("quotes").select(SELECT).eq("id", id).is("deleted_at", null).maybeSingle();

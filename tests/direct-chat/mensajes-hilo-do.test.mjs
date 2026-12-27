@@ -146,7 +146,7 @@ test("many at once with the reads in between: never one less than what was alrea
   await encender(); await calentar(); let listo = false, delObj = 0;
   const lee = (async () => { while (!listo) { const antes = (await many("select id from direct_messages where conversation_id=$1 order by created_at,id", [C1])).map((x) => x.id); const h = await mod.hiloDelObjeto(C1, ANA);
     if (h?.mensajes) { delObj++; const ids = h.mensajes.map((x) => x.id); assert.equal(new Set(ids).size, ids.length); assert.ok(antes.every((x) => ids.includes(x)), "something saved is missing"); }
-    else if (h?.llenar) { const c = (await many("select to_jsonb(c) j from direct_conversations c where id=$1", [C1]))[0].j, mensajes = (await many("select to_jsonb(m) j from direct_messages m where conversation_id=$1 order by created_at,id", [C1])).map((x) => ({ ...x.j, read_at: "x", delivered_at: "x" })); h.llenar({ conversacion: { ...c, client_unread_count: 0, professional_unread_count: 0 }, confirma: {}, mensajes }); }
+    else if (h?.llenar) { const c = (await many("select to_jsonb(c) j from direct_conversations c where id=$1", [C1]))[0].j, mensajes = (await many("select to_jsonb(m) j from direct_messages m where conversation_id=$1 order by created_at,id", [C1])).map((x) => ({ ...x.j, read_at: "x", delivered_at: "x" })); h.llenar({ conversacion: { ...c, client_unread_count: 0, professional_unread_count: 0 }, confirma: { [ANA]: true, [BETO]: true }, mensajes }); }
     await new Promise((r) => setTimeout(r, 1)); } })();
   for (let i = 0; i < 8; i++) { await Promise.all([0, 1, 2].map((j) => mod.cambiandoHilo(C1, () => rpc("send_direct_message_atomic", { p_conversation_id: C1, p_sender_id: j % 2 ? ANA : BETO, p_body: `${i}-${j}`, p_attachment_urls: [] })))); await new Promise((r) => setTimeout(r, 150)); }
   // On a busy machine one of the notes may have gone by D1, or its end may be missing: a minute goes by.
@@ -182,7 +182,11 @@ test("who turns read receipts off or on: their ticks change at once in all their
   const ruta = read("src/app/api/me/profile/route.ts"); assert.match(ruta, /"confirmaciones_de_lectura" in values \? cambiandoHilosDe\(userId, null, update\)/);
   // Not kept if they could not be asked.
   await mod.cambiandoHilo(C1, async () => {}); await settle(); const db = globalThis.__db; globalThis.__db = { ...db, from: (t) => { const q = db.from(t); if (t !== "profiles") return q; const s = q.select; q.select = (c) => (/confirmaciones/.test(c) ? { in: async () => ({ data: null, error: { message: "down" } }) } : s(c)); return q; } };
-  for (let i = 0; i < 3; i++) await releer(ANA); globalThis.__db = db; assert.deepEqual((await de().guarda()).partes, []);
+  for (let i = 0; i < 3; i++) { const { r } = await releer(ANA); assert.equal(r.vistos, false); assert.ok(r.messages.filter((m) => m.sender_id === ANA).every((m) => m.read_at === null)); } globalThis.__db = db; assert.deepEqual((await de().guarda()).partes, []);
+  // Nor if one of the two is missing; and once it is known, it is kept as always.
+  globalThis.__db = { ...db, from: (t) => { const q = db.from(t); if (t !== "profiles") return q; const s = q.select; q.select = (c) => (/confirmaciones/.test(c) ? { in: async (_, ids) => ({ data: [{ id: ids[0], confirmaciones_de_lectura: true }], error: null }) } : s(c)); return q; } };
+  for (let i = 0; i < 3; i++) for (const quien of [ANA, BETO]) assert.equal((await releer(quien)).r.vistos, false); globalThis.__db = db; assert.deepEqual((await de().guarda()).partes, []);
+  sql().exec("update message_objects set read_hold=0"); await guardado("known again"); assert.equal((await releer(ANA)).r.vistos, true);
 });
 
 test("the object gives nothing when reading would mark something, one reason at a time; nor who hid what", () => {

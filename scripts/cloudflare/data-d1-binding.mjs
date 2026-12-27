@@ -15,7 +15,7 @@ if (unread.length) { console.error(`data D1 copy: not understood in D1_SWITCHES:
 for (const [, key, value] of together) process.env[key] ||= value;
 const known = new Set();
 // Each one is on only when its variable is 1.
-const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES", "STATS", "QUOTES", "SUPPORT", "LINKS", "SESSIONS", "BAR", "REACH", "PEOPLE", "SANCTIONS", "HELD_FILES", "OWN_ROWS", "COMPARE", "APP_PHONES"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`])
+const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES", "STATS", "QUOTES", "SUPPORT", "LINKS", "SESSIONS", "BAR", "REACH", "PEOPLE", "SANCTIONS", "HELD_FILES", "OWN_ROWS", "COMPARE", "APP_PHONES", "STATES"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`])
   .map((key) => [key, process.env[key] === "1" ? "1" : "0"])
   // The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md).
   .concat([["CRON_ONE_QUESTION", process.env.CRON_ONE_QUESTION === "1" ? "1" : "0"]])
@@ -34,7 +34,7 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   // Mensajes open with both realtime channels down reads again on a clock (docs/infra/mensajes-repaso-de-respaldo.md).
   .concat([["CHAT_FALLBACK_POLL", process.env.CHAT_FALLBACK_POLL === "1" ? "1" : "0"]])
   // D1 saves first (docs/infra/escrituras-d1.md), and the notices that the site gives instead of a trigger (docs/infra/avisos-del-sitio.md). Never set is not the same as 0: with 0 there may still be something in the queue, or noted.
-  .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "PLACE_D1_WRITE", "QUESTIONS_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE", "VISITS_D1_WRITE", "NOTICES_D1_WRITE", "REQUESTS_D1_WRITE", "JOBS_D1_WRITE", "NOTICES_FROM_SITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]))
+  .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "PLACE_D1_WRITE", "QUESTIONS_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE", "VISITS_D1_WRITE", "NOTICES_D1_WRITE", "REQUESTS_D1_WRITE", "JOBS_D1_WRITE", "STATES_D1_WRITE", "NOTICES_FROM_SITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]))
   .map((pair) => { known.add(pair[0]); return pair; })
   // Only what says something is written, and all of it in one value: Cloudflare accepts 128 text values in a Worker, secrets included, and one for each switch went
   // over it (2026-12-27). Each Worker opens it again (src/lib/cloudflare/interruptores.ts). A D1 first that was set to 0 is still written, since it may have something in the queue.

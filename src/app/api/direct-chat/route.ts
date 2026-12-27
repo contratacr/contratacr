@@ -28,6 +28,7 @@ import { porMarcar, relecturaCorta, sinFila, visibles as losVisibles } from "@/l
 import { listaDeLaCopia, type ListaDeLaCopia } from "@/lib/direct-chat/lista-copia";
 import { bloqueadasConLoQueEspera, bloqueadasEnCamino, compararLista, esperaEnLista, listaConLoQueEspera, masAbajo } from "@/lib/direct-chat/lista-en-espera";
 import { anunciarCambio, cambiandoHilo, hiloDelObjeto, hilosEnObjeto } from "@/lib/direct-chat/hilo-objeto";
+import { quienesConfirman } from "@/lib/direct-chat/objeto-reglas";
 import { conversacionParaEscribir } from "@/lib/direct-chat/permiso-copia";
 import { avisarCambio, cambioHecho, sinLeerDeLaCopia, type Aviso } from "@/lib/direct-chat/sin-leer-copia";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
@@ -87,15 +88,18 @@ const ALLOWED_ATTACHMENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp
 
 const NO_SE_ENVIO = { es: "No se pudo enviar el mensaje. Inténtelo de nuevo.", en: "The message could not be sent. Please try again." };
 
+/** A retry gives back a message that may have been read since: whether that is shown is only for the reading of the conversation. */
+const sinVisto = (m: DirectMessageRow) => ("read_at" in m ? { ...m, read_at: null } : m);
+
 // CONFIRMACIONES DE LECTURA, recíprocas (migración 226). Quien las apagó no marca «visto» lo que lee, y quien habla con
-// alguien que las apagó —o las apagó él— no ve el «visto» de sus mensajes. Sin la columna, todos encendidos.
+// alguien que las apagó —o las apagó él— no ve el «visto» de sus mensajes. Si no se sabe de los dos (`seSabe`), ni se marca ni se muestra
+// en esta respuesta, y nada de eso se guarda: la próxima lectura lo vuelve a preguntar.
 async function confirmaciones(db: ReturnType<typeof createAdminClient>, userId: string, otraParte: string) {
-  const { data, error } = await db.from("profiles").select("id, confirmaciones_de_lectura").in("id", [userId, otraParte]);
-  const confirma = (quien: string) => (data as { id: string; confirmaciones_de_lectura?: boolean }[] | null)
-    ?.find((fila) => fila.id === quien)?.confirmaciones_de_lectura !== false;
-  const marcoVisto = confirma(userId);
-  // `otraConfirma` null: it could not be asked, and that is not kept anywhere.
-  return { marcoVisto, veoVistos: marcoVisto && confirma(otraParte), otraConfirma: error ? null : confirma(otraParte) };
+  const partes = [userId, otraParte] as const;
+  const { data, error } = await db.from("profiles").select("id, confirmaciones_de_lectura").in("id", [...partes]);
+  const confirman = error ? null : quienesConfirman(data, partes);
+  const [marcoVisto, otraConfirma] = confirman ?? [false, false];
+  return { seSabe: confirman !== null, marcoVisto, otraConfirma, veoVistos: marcoVisto && otraConfirma };
 }
 
 // The copy in D1 learns of a send right after the answer; it never delays nor fails it (docs/infra/chat-d1.md).
@@ -324,10 +328,10 @@ export async function GET(req: Request) {
     if (copia?.modo === "on") {
       const suya = conversacionConLoQueEspera(copia.conversacion as ConversationRow, espera, user.id);
       if (suya?.status === "open" && participant(suya, user.id)) {
-        const { marcoVisto, veoVistos, otraConfirma } = await confirmaciones(db, user.id, suya.client_id === user.id ? suya.professional_profile_id : suya.client_id);
+        const { seSabe, marcoVisto, veoVistos } = await confirmaciones(db, user.id, suya.client_id === user.id ? suya.professional_profile_id : suya.client_id);
         const todos = copia.mensajes as Leido[], suyos = losVisibles(todos, user.id) as Leido[];
         const { avisa, hasta } = alAbrir(suya, user.id, todos, suyos, suya.client_id === user.id ? suya.client_unread_count : suya.professional_unread_count, veoVistos);
-        const primero = otraConfirma === null ? undefined : await cambiarPrimeroEnObjeto(db, suya, user.id, { tipo: "leido", datos: { visto: marcoVisto, avisa, hasta } });
+        const primero = !seSabe ? undefined : await cambiarPrimeroEnObjeto(db, suya, user.id, { tipo: "leido", datos: { visto: marcoVisto, avisa, hasta } });
         if (primero && !primero.error) {
           const visibles = suyos.map((m) => ({ ...Object.fromEntries(COLUMNS.map((k) => [k, m[k as keyof Leido]])), ...(!veoVistos && m.sender_id === user.id ? { read_at: null } : {}) }) as Leido);
           return NextResponse.json({ conversation: copia.lista ? (await enrichConversations(db, [suya], copia.lista))[0] : undefined, messages: await signMessageAttachments(db, conLoQueEspera(visibles, espera, user.id), true), vistos: veoVistos });
@@ -352,8 +356,8 @@ export async function GET(req: Request) {
     const fila = async () => (conFila ? (await enrichConversations(db, [conversation]))[0] : undefined);
     // The history from the copy: only when opening it would mark nothing, so this answer writes nothing (chat-d1.md).
     if (porCopia && !hilo?.llenar) {
-      const { marcoVisto, veoVistos } = await confirmaciones(db, user.id, otraParte);
-      const copiados = await hiloDeLaCopia(conversation, user.id, marcoVisto, veoVistos);
+      const { seSabe, marcoVisto, veoVistos } = await confirmaciones(db, user.id, otraParte);
+      const copiados = seSabe ? await hiloDeLaCopia(conversation, user.id, marcoVisto, veoVistos) : null;
       if (copiados) {
         const enriched = await fila();
         const visibles = (copiados as unknown as DirectMessageRow[]).map((m) => (!veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m));
@@ -382,9 +386,9 @@ export async function GET(req: Request) {
     const falta = corta ? porMarcar((messages ?? []) as unknown as Record<string, unknown>[], user.id, sinLeer) : { leer: true, recibir: true, contar: true };
     const todos = messages;
     if (corta) messages = losVisibles((messages ?? []) as unknown as Record<string, unknown>[], user.id) as unknown as typeof messages;
-    const { marcoVisto, veoVistos, otraConfirma } = await confirmaciones(db, user.id, otraParte);
+    const { seSabe, marcoVisto, veoVistos, otraConfirma } = await confirmaciones(db, user.id, otraParte);
     const escribe = falta.contar || falta.recibir || (marcoVisto && falta.leer);
-    if (!escribe && otraConfirma !== null) hilo?.llenar?.({ conversacion: conversation, confirma: { [user.id]: marcoVisto, [otraParte]: otraConfirma }, mensajes: (todos ?? []) as unknown as Record<string, unknown>[] });
+    if (!escribe && seSabe) hilo?.llenar?.({ conversacion: conversation, confirma: { [user.id]: marcoVisto, [otraParte]: otraConfirma }, mensajes: (todos ?? []) as unknown as Record<string, unknown>[] });
     const { avisa, hasta } = alAbrir(conversation, user.id, (todos ?? []) as unknown as Leido[], (messages ?? []) as unknown as Leido[], sinLeer, veoVistos);
     if (copia?.modo === "compare") abrir!.compararAbierta(id, user.id, copia, { conversacion: data, mensajes: (messages ?? []) as unknown as Record<string, unknown>[] }, async () => {
       const [c, m] = await Promise.all([db.from("direct_conversations").select("*").eq("id", id).maybeSingle(), db.from("direct_messages").select("*").eq("conversation_id", id).order("created_at", { ascending: true })]);
@@ -764,7 +768,7 @@ export async function POST(req: Request) {
     if (!seCopia) copiarChat(aviso);
     await invitarAResenaAhora(user.id);
     const [firmado] = attachmentUrls.length ? await signMessageAttachments(db, [msg as DirectMessageRow]) : [msg];
-    return NextResponse.json({ ok: true, conversationId: conversation.id, message: firmado, created: conversationCreated });
+    return NextResponse.json({ ok: true, conversationId: conversation.id, message: sinVisto(firmado as DirectMessageRow), created: conversationCreated });
   }
   // RESPONDER CITANDO (migración 228). Solo se acepta citar un mensaje de esta
   // misma conversación. Si algo falla —la columna aún no existe, el citado no
@@ -785,7 +789,7 @@ export async function POST(req: Request) {
   });
   const [signedMessage] = await signMessageAttachments(db, [msg as DirectMessageRow]);
   await invitarAResenaAhora(user.id);
-  return NextResponse.json({ ok: true, conversationId: conversation.id, message: signedMessage, created: conversationCreated });
+  return NextResponse.json({ ok: true, conversationId: conversation.id, message: sinVisto(signedMessage), created: conversationCreated });
 }
 
 export async function PATCH(req: Request) {

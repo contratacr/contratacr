@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AppIntlProvider } from "@/components/app-intl-provider";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { areaWasFirst } from "@/lib/data-d1";
 import { PublicQuote, type PublicQuoteData } from "@/components/quotes/public-quote";
 import { proDisplayName } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
@@ -32,9 +33,11 @@ async function cargar(tramo: string, locale: string): Promise<PublicQuoteData | 
   const code = codigoDeEnlace(tramo);
   if (!/^[a-z0-9]{8,20}$/i.test(code)) return null;
   const admin = createAdminClient();
-  const { data: q } = await admin.from("quotes")
+  const { data: guardada } = await admin.from("quotes")
     .select("id, professional_id, client_id, client_name, client_phone, public_code, quote_number, project_id, proposal_id, title, items, tax_mode, subtotal, tax_amount, total, notes, valid_until, status, accepted_at, declined_at, created_at")
     .eq("public_code", code.toLowerCase()).is("deleted_at", null).maybeSingle();
+  // Retirada, respondida o borrada hace un momento: puede estar solo en D1 (docs/infra/estados-primero-d1.md).
+  const q = guardada && areaWasFirst("estados") ? (await (await import("@/lib/account/estados-primero")).quotesNow([guardada], null))[0] : guardada;
   if (!q) return null;
   const { data: pro } = await admin.from("professionals")
     .select("slug, business_name, whatsapp, verification_status, category_id, professions, profiles(full_name, avatar_url)")

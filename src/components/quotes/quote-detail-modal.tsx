@@ -74,7 +74,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
       const res = await fetch("/api/quotes", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: quote.id, action }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) { await showMessage({ title: t("errorTitle"), description: d.error ?? "", confirmLabel: t("close"), tone: "danger" }); return; }
-      onChanged(action === "delete" ? { ...quote, deleted_at: new Date().toISOString() } : (d.quote as Quote));
+      onChanged(action === "delete" ? { ...quote, deleted_at: new Date().toISOString() } : { ...quote, ...(d.quote as Partial<Quote>) });
       onClose();
     } finally { setBusy(false); }
   }
@@ -95,7 +95,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
         await showMessage({title:t('errorTitle'),description:projectCopy('responseError'),confirmLabel:t('close'),tone:'danger'});return;
       }
       if(body.quote?.id!==quote.id)throw Error();
-      pendingResponse.current=null;setUncertain(false);onChanged(body.quote);onClose();
+      pendingResponse.current=null;setUncertain(false);onChanged({...quote,...body.quote});onClose();
     }catch{if(requestQuote)setUncertain(true);await showMessage({title:t('errorTitle'),description:projectCopy('responseError'),confirmLabel:t('close'),tone:'danger'});}
     finally{responseLock.current=false;setBusy(false);}
   }

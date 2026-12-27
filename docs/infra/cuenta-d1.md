@@ -105,3 +105,5 @@ Leen Supabase para decidir: el panel y sus contadores, el cierre por silencio, q
 - Colas de correo, avisos y push en Cloudflare (`escrituras-d1.md`, sección 11), con el efecto anotado en la misma transacción que el mensaje.
 
 Con eso, soporte es una conversación entre dos partes: conviene mudarlo **con los mensajes**, no antes.
+
+**2026-12-27:** lo único que no lleva texto ni datos de contacto, el estado de un caso ("sí se resolvió" y "sigue el problema") y el de una cotización, ya se puede guardar primero en D1: `estados-primero-d1.md`, apagado. Todo lo demás de esta sección sigue igual.

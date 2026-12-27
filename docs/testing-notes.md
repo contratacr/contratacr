@@ -24,6 +24,17 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: "Visto" cuando no se sabe, y estado de cotizaciones y casos primero en D1 (lo segundo, apagado; `STATES_D1_*` en `D1_SWITCHES`, `quotes` y `cases` de `estados`; `docs/infra/estados-primero-d1.md`)
+
+"Visto" no lleva interruptor (`docs/infra/mensajes-do.md`, sección 24). Lo otro: 925, después 0070, los dos en `compare`, y en `1`. Regresar: los dos en `0`, sin desplegar.
+- [ ] Mensajes, las dos cuentas con confirmación de lectura: sale "Visto". Una la apaga: ninguna de las dos lo ve. La vuelve a encender: aparece otra vez.
+- [ ] Como profesional: retirar una cotización, quitar otra de una solicitud y eliminar una suelta. Cada cambio se ve al momento, sin perder el nombre del cliente ni las líneas, y sigue igual al recargar.
+- [ ] Como cliente: aceptar una cotización y rechazar otra. El profesional lo ve al recargar.
+- [ ] Tocar dos veces "Aceptar": una sola respuesta. Una cotización vencida o ya cerrada dice lo mismo que hoy.
+- [ ] Abrir el enlace público de una cotización eliminada: no abre.
+- [ ] Soporte, en un caso resuelto, con cuenta de cliente y con cuenta de profesional: "sí se resolvió" en uno y "sigue el problema" en otro. El segundo queda abierto, con un solo mensaje, y el equipo lo ve.
+- [ ] Con otra cuenta, ninguna de esas cotizaciones ni casos aparece.
+
 ## 27 dic: conversación abierta y tareas con menos consultas (apagado; `renew` de `message_object_state` y `quiet` de `cron_state`; `docs/infra/mensajes-do.md`, sección 23, y `docs/infra/tareas-con-una-pregunta.md`, sección 10)
 
 Encender: 0068 y 0069 en `datos`, y desplegar (primero el Worker de mensajes). Cada uno en `compare`; con `dif_renovar` en 0 y `rest:late` bajo, en `on`. Regresar: en `off`, sin desplegar.

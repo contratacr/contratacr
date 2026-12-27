@@ -68,9 +68,12 @@ export async function hiloDelObjeto(conversacion: string, persona: string): Prom
       if (renueva === "compare" && renovable) otra!.compararRenovar(conversacion, persona, huella!);
       despuesDeResponder((async () => {
         const partes: [string, string] = [String(c.client_id), String(c.professional_profile_id)];
+        const de = partes.map((p) => confirma[p]);
+        // Not known of one of the two: not kept as an answer.
+        if (!de.every((x) => typeof x === "boolean")) return;
         const texto = JSON.stringify(mensajes);
         if (texto.length > HILO_MAX) return;
-        await objeto.llenar({ conversacion, sello, vuelta, leido: desde, huella, marcas, partes, confirma: partes.map((p) => confirma[p] !== false) as [boolean, boolean], mensajes: texto,
+        await objeto.llenar({ conversacion, sello, vuelta, leido: desde, huella, marcas, partes, confirma: de as [boolean, boolean], mensajes: texto,
           estado: String(c.status), borrada: [!!c.client_deleted_at, !!c.professional_deleted_at], sinLeer: [Number(c.client_unread_count ?? 0), Number(c.professional_unread_count ?? 0)] });
       })().catch((error) => console.warn("[mensajes-do] not kept", motivo(error))), "mensajes-do:llenar");
     } };
