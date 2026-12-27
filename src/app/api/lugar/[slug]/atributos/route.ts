@@ -8,6 +8,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {ATTR_ANSWERS} from '@/lib/directory/place-questions';
+import {refuseClosed} from '@/lib/session/closed';
 
 // LOCAL (548, 2026-11-27): «¿Sabe si este lugar…?». POST {key, answer: yes|no|unsure} → dir_place_attribute_answer
 // (signed in, not the place's managers, 60 a day). Answers {ok, state:{confirmed, answered}}.
@@ -19,6 +20,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const limited=await enforceRateLimit(req,'dir-attr-answer',30,60_000);if(limited)return limited;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  let raw:unknown;try{raw=await proBoundedJson(req,512);}catch{return dirFail(400,'invalid');}
  const body=bodySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  const r=await writeArea('negocio',()=>createAdminClient().rpc('dir_place_attribute_answer',{p_actor:user.id,p_input:{slug,key:body.data.key,answer:body.data.answer}}));

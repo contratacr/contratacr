@@ -13,6 +13,7 @@ import { loadProjectExtras } from "@/lib/projects/proposals-server";
 import { sendKey } from "@/lib/direct-chat/envio";
 import { contarEleccion, contarPropuesta } from "@/lib/projects/contar-propuesta";
 import { isStartWhen, PROPOSAL_MESSAGE_MAX, PROPOSAL_PRICE_MAX } from "@/lib/projects/guided-questions";
+import { refuseClosed } from "@/lib/session/closed";
 
 /**
  * Propuestas estructuradas a una solicitud (migración 650).
@@ -81,11 +82,12 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient();
   const [{ data: proData }, negada] = await Promise.all([
-    admin.from("professionals").select("id, profile_id, is_banned, business_name, profiles(full_name, email)").eq("profile_id", user.id).maybeSingle(),
+    admin.from("professionals").select("id, profile_id, is_banned, business_name, profiles(full_name, email, is_disabled)").eq("profile_id", user.id).maybeSingle(),
     restriccion(admin, user.id),
   ]);
-  const pro = proData as { id: string; profile_id: string; is_banned?: boolean | null; business_name?: string | null; profiles?: { full_name?: string | null } | { full_name?: string | null }[] | null } | null;
+  const pro = proData as { id: string; profile_id: string; is_banned?: boolean | null; business_name?: string | null; profiles?: { full_name?: string | null; is_disabled?: boolean | null } | { full_name?: string | null; is_disabled?: boolean | null }[] | null } | null;
   if (!pro || pro.is_banned) return sinCuentaProfesional(req);
+  if ((Array.isArray(pro.profiles) ? pro.profiles[0] : pro.profiles)?.is_disabled) return sinCuentaProfesional(req);
   if (negada) return conRestriccion(req, negada);
 
   const profile = Array.isArray(pro.profiles) ? pro.profiles[0] : pro.profiles;
@@ -170,6 +172,8 @@ export async function PATCH(req: NextRequest) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+  const refused = await refuseClosed(user, req);
+  if (refused) return refused;
   const admin = createAdminClient();
 
   const tope = () => NextResponse.json({ error: mensajeDeError(req, { es: "Ya eligió varias veces en esta solicitud hoy. Intente de nuevo mañana.", en: "You have already chosen several times on this request today. Try again tomorrow." }) }, { status: 429 });

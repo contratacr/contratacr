@@ -253,7 +253,7 @@ test("off: the same client, the same questions as today, and the copy untouched"
   const step = async (work, want) => { asked.length = 0; await work(); assert.deepEqual(asked, want); }, LIST = ["dir_place_managers", "dir_places"];
   as(ANA); await step(businesses, ["profiles", "dir_place_managers", "dir_place_claims", "dir_places"]); as(LUIS); await step(businesses, ["profiles", ...LIST]); await step(() => app.profile.GET(get()), ["profiles", ...LIST]); await step(() => app.businessPage("es", ""), LIST); await step(() => app.managedPlaces(db, LUIS), LIST);
   as(ADMIN); asked.length = 0; await queue("brand_claims"); assert.ok(asked.includes("dir_admin_brand_claim_queue")); as(SARA); asked.length = 0; await ok(await app.brand.GET(get())); assert.ok(asked.includes("dir_brand_manager_read"));
-  as(EVA); await step(async () => ok(await app.claim.POST(post({ actionId: act(), claimId: uid(560), method: "email_listed" }), params({ slug: "libre" }))), ["dir_claim_open"]); assert.equal(globalThis.__d1.uses, 0);
+  as(EVA); await step(async () => ok(await app.claim.POST(post({ actionId: act(), claimId: uid(560), method: "email_listed" }), params({ slug: "libre" }))), ["profiles", "dir_claim_open"]); assert.equal(globalThis.__d1.uses, 0);
 });
 
 test("incomplete, old, foreign, held back or failing, its copy or the one of the places: the database answers", async () => {

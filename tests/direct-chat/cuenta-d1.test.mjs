@@ -269,7 +269,7 @@ test("a closed account and a missing second factor read nothing; an account that
   await on();
   const all = async (who) => [await figures(who), await quotes(who), await cases(who), await thread(who, 301)].map((r) => r.status);
   assert.deepEqual(await all({ id: ANA, totp: true }), [403, 403, 403, 403]); assert.deepEqual(await all({ id: ANA, totp: true, aal: "aal2" }), [200, 200, 200, 200]); assert.deepEqual((await all(ADMIN)).slice(0, 3), [403, 403, 403]);
-  await pg.exec(`update profiles set is_disabled=true where id='${ANA}'`); assert.deepEqual(await all(ANA), [401, 401, 401, 401]);
+  await pg.exec(`update profiles set is_disabled=true where id='${ANA}'`); assert.deepEqual(await all(ANA), [401, 403, 401, 401]);
   await pg.exec("reset role;alter table profiles rename column is_disabled to gone;set role service_role"); assert.deepEqual(await all(LUIS), [503, 503, 503, 503]);
 });
 

@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { readArea, refreshAreas } from "@/lib/data-d1";
 import { serviceSuggestionEditorLink } from "@/lib/service-suggestion-request";
 import { mensajeDeError } from "@/lib/api-errors";
+import { refuseClosed } from "@/lib/session/closed";
 
 export async function GET(req: Request) {
   const user = await knownPerson(await createClient());
@@ -37,6 +38,8 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
   const body = await req.json().catch(() => null);
   if (typeof body?.suggestionId !== "string") return NextResponse.json({ error: mensajeDeError(req, { es: "Datos inválidos", en: "Invalid data" }) }, { status: 400 });
   const { error } = await createAdminClient().from("service_suggestion_requests").update({ dismissed: true })

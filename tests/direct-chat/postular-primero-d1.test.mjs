@@ -228,7 +228,7 @@ test("the job of an account that is deleted leaves D1, with what was left to tel
 });
 
 test("closing a job asks Supabase the same, one of them for the account", async () => {
-  const cost = async (first) => { await begin(); await lead(first); await apply(LUIS); asked.length = 0; assert.equal((await set(EVA, DE_PRO, "closed")).status, 200); return asked; }; assert.equal((await cost(false)).length, 4); assert.deepEqual([...await cost(true)].sort(), ["area_apply", "area_sync_changes", "professionals", "profiles"]);
+  const cost = async (first) => { await begin(); await lead(first); await apply(LUIS); asked.length = 0; assert.equal((await set(EVA, DE_PRO, "closed")).status, 200); return asked; }; assert.equal((await cost(false)).length, 5); assert.deepEqual([...await cost(true)].sort(), ["area_apply", "area_sync_changes", "professionals", "profiles", "profiles"]);
 });
 
 test("900 by itself, for jobs: only its employer, and only out of sight", async () => {
@@ -246,7 +246,7 @@ test("going back: at once from D1, or with the variable; what was waiting arrive
 });
 
 test("the queries of applying, and the deployment carries the variable", async () => {
-  const cost = async (first) => { await begin(); await lead(first); await apply(LUIS); return asked.filter((a) => !a.startsWith("session")).concat(asked.filter((a) => a === "session cv_documents")).length; }; const [a, b] = [await cost(false), await cost(true)]; assert.deepEqual([a, b], [14, 10]); assert.ok(b < a);
+  const cost = async (first) => { await begin(); await lead(first); await apply(LUIS); return asked.filter((a) => !a.startsWith("session")).concat(asked.filter((a) => a === "session cv_documents")).length; }; const [a, b] = [await cost(false), await cost(true)]; assert.deepEqual([a, b], [15, 11]); assert.ok(b < a);
   assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /JOBS_D1_WRITE: \$\{\{ vars\.JOBS_D1_WRITE \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"JOBS_D1_WRITE"/); const w = read("cloudflare-worker.js"); assert.match(w, /runApplicationTells\(handler\.fetch, env, ctx\)/); assert.equal(w.match(/applied === "done"/g).length, 2);
   assert.equal((await app.drainRoute.POST(new Request("https://x.test", { method: "POST", body: '{"postulaciones":true}' }))).status, 401); assert.ok(ADMIN && rpc);
 });

@@ -13,6 +13,7 @@ import { THUMB_MAX_BYTES, checkThumbForMain } from "@/lib/media/photo-thumb-chec
 import { pairedKeys, type PairMainExt } from "@/lib/r2-image-url";
 import { stripFailureText, stripImageMetadata, verifyStripped } from "@/lib/media/strip-image-metadata";
 import { scanMetadata } from "@/lib/directory/photo-pipeline";
+import { refuseClosed } from "@/lib/session/closed";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
 
   const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para subir imágenes.", en: "Sign in to upload images." }) }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
 
   try {
     const formData = await req.formData();

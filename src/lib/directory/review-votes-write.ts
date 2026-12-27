@@ -1,3 +1,4 @@
+import {refuseClosed} from '@/lib/session/closed';
 import 'server-only';
 import type {Person} from '@/lib/supabase/get-user';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -19,7 +20,7 @@ export const SCOPE="exists(select 1 from copy_state s where s.area='votos' and s
 
 /** While D1 saves first nobody else looks at the account after this: closed, deleted or without its second factor. */
 export const noPuedeVotar=async(client:SupabaseClient,user:Person,req:Request):Promise<Response|null>=>
- areaWrite('votos')?(await import('@/lib/notifications/copia')).cuentaNoPuedeEscribir(client,user,req):null;
+ areaWrite('votos')?(await import('@/lib/notifications/copia')).cuentaNoPuedeEscribir(client,user,req):refuseClosed(user,req);
 
 /** The review `r` that this person, `?2`, may mark. */
 const PRO='pro_review_states r where r.id=?1 and r.published=1 and r.held=0 and r.client_id is not ?2 and r.owner_id is not ?2';

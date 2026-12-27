@@ -1,3 +1,4 @@
+import { refuseClosed } from "@/lib/session/closed";
 import {requestQuoteCreateSchema,requestQuoteResponseSchema,requestQuoteDto,requestQuoteFailure,isRequestQuote} from '@/lib/pro/request-quotes';
 import {proApiAccess} from '@/lib/pro/api-access';
 import {crTodayISO} from '@/lib/time-cr';
@@ -70,6 +71,8 @@ export async function GET(req: NextRequest) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
   if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
+  const closed = await refuseClosed(me.user, req);
+  if (closed) return closed;
   // La cuenta cerrada y el segundo paso se miran igual que en los números de la cuenta, con su mismo interruptor.
   const negada = await cuentaQueNoLee("estadisticas", req);
   if (negada) return negada;
@@ -145,6 +148,8 @@ export async function POST(req: NextRequest) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
   if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
+  const closed = await refuseClosed(me.user, req);
+  if (closed) return closed;
   if (!me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo los profesionales envían cotizaciones.", en: "Only professionals send quotes." }) }, { status: 403 });
   const limited = await enforceRateLimit(req, `quotes-${me.user.id}`, 40, 3_600_000);
   if (limited) return limited;
@@ -293,6 +298,9 @@ export async function PATCH(req: NextRequest) {
   const comoSiempre = () => cambiarCotizacion(req, body);
   const user = areaWasFirst("estados") ? await safeGetUser(await createClient()) : null;
   if (!user) return comoSiempre();
+  // With the database down D1 still keeps the change (docs/infra/estados-primero-d1.md): only an account known to be closed stops here.
+  const closed = await refuseClosed(user, req);
+  if (closed?.status === 403) return closed;
   const { changeState, quoteAct } = await import("@/lib/account/estados-primero");
   const id = String(body.id ?? "").toLowerCase(), action = String(body.action ?? "");
   const propia = action === "withdraw" || action === "detach" || action === "delete";
@@ -315,6 +323,8 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
   if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
+  const closed = await refuseClosed(me.user, req);
+  if (closed) return closed;
   const id = String(body.id ?? ""); const action = String(body.action ?? "");
   if (!id || !["accept", "decline", "withdraw", "attach", "detach", "delete"].includes(action)) return NextResponse.json({ error: mensajeDeError(req, { es: "Acción no válida.", en: "Invalid action." }) }, { status: 400 });
   const { data: q, error } = await me.admin.from("quotes").select(SELECT).eq("id", id).is("deleted_at", null).maybeSingle();

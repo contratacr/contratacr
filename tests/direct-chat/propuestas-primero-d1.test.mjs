@@ -219,10 +219,10 @@ test("choosing: the same answers, rows, notices, e-mails and audit off, copying 
 });
 
 // With the board copied too (`tableros`), one more in each.
-test("choosing asks Supabase three times instead of eight", async () => {
+test("choosing asks Supabase four times instead of nine", async () => {
   const count = async (write) => { await start(); await on({ write }); await send(BETO); await send(CARLA); const { proposalId } = await send(BETO, OPEN, { price: 1 }); s.asked.length = 0; assert.equal((await choose(ANA, proposalId)).status, 200); return s.asked.filter((a) => a.startsWith("admin:") || !a.includes(":")).slice(0, -1); };
-  assert.deepEqual(await count(false), ["admin:proposals", "admin:projects", "admin:update:projects", "area_sync_changes", "admin:update:proposals", "admin:update:proposals", "area_sync_changes", "admin:professionals"]);
-  assert.deepEqual(await count(true), ["area_apply", "area_sync_changes", "admin:professionals"]);
+  assert.deepEqual(await count(false), ["admin:profiles", "admin:proposals", "admin:projects", "admin:update:projects", "area_sync_changes", "admin:update:proposals", "admin:update:proposals", "area_sync_changes", "admin:professionals"]);
+  assert.deepEqual(await count(true), ["admin:profiles", "area_apply", "area_sync_changes", "admin:professionals"]);
 });
 
 test("two choices at once, of two people or twice the same: one is chosen, and each one hears it once", async () => {

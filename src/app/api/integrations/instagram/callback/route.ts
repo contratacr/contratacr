@@ -1,3 +1,4 @@
+import {refuseClosed} from '@/lib/session/closed';
 import {cookies} from 'next/headers';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
@@ -17,6 +18,7 @@ export async function GET(req:Request){
  const go=(result:string)=>{const to=new URL(back,url);to.searchParams.set('instagram',result);return new Response(null,{status:303,headers:{...igHeaders,Location:to.toString()}});};
  const user=await safeGetUser(await createClient());
  if(!user||!saved.state||saved.user!==user.id||url.searchParams.get('state')!==saved.state)return go('error');
+ if(await refuseClosed(user,req))return go('error');
  if(url.searchParams.get('error'))return go('cancelado');
  const code=url.searchParams.get('code');if(!code||code.length>2048)return go('error');
  try{

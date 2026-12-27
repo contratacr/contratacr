@@ -14,6 +14,7 @@ before(async () => {
   await s.pg.exec(migration(140)); const f = migration(167);
   await s.pg.exec("alter table user_push_tokens add column if not exists transport text not null default 'fcm'"); await s.pg.exec(part(f, /create or replace function public\.deactivate_user_push_token[\s\S]*?\$\$;/)); await s.pg.exec(migration(807));
   await s.pg.query("insert into auth.users values($1),($2)", [ANA, BETO]);
+  await s.pg.exec("create table profiles(id uuid primary key,is_disabled boolean not null default false);insert into profiles(id) select id from auth.users;grant select on profiles to service_role");
 });
 beforeEach(async () => {
   Object.assign(process.env, { SUPABASE_SERVICE_ROLE_KEY: "llave-local", PHONE_SEEN_D1: "1" }); globalThis.__d1 = d1(["0073_phone_seen"]); globalThis.__db = client(s, "service", null); s.down = false;

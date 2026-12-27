@@ -23,9 +23,9 @@ const invalida = (req: Request) => ownFail(400, "Solicitud inválida.", req);
 type Item = { tipo: string; id: string; snapshot?: unknown };
 const esItem = (v: unknown): v is Item => isObject(v) && TIPOS.includes(String(v.tipo)) && isUuid(v.id);
 
-/** While the copy is read, a closed account writes nothing; when D1 saves first, neither does whoever lacks the second factor. */
+/** A closed account writes nothing (asked here, not by ownWriter); when D1 saves first, neither does whoever lacks the second factor. */
 const noPuede = async ({ db, person }: Exclude<Awaited<ReturnType<typeof ownWriter>>, Response>, req: Request) =>
-  guardadosMandanEnD1() ? cuentaNoPuedeEscribir(db, person, req) : favoritosEnCopia() ? cuentaCerrada(person, req) : null;
+  guardadosMandanEnD1() ? cuentaNoPuedeEscribir(db, person, req) : cuentaCerrada(person, req);
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
@@ -68,7 +68,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const mio = await ownWriter(req, "favoritos", { maxBytes: 524_288 });
+  const mio = await ownWriter(req, "favoritos", { maxBytes: 524_288, closedToo: true });
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
   const negada = await noPuede(mio, req);
@@ -85,7 +85,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const mio = await ownWriter(req, "favoritos");
+  const mio = await ownWriter(req, "favoritos", { closedToo: true });
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
   const negada = await noPuede(mio, req);

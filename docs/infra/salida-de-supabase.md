@@ -174,6 +174,26 @@ Al pasar `profiles` y `professionals` a D1, la ruta tiene que poner lo que hoy p
 
 La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`).
 
+### Cuentas cerradas y suspendidas (2026-12-27)
+
+La regla, para toda ruta nueva: antes de escribir en nombre de una cuenta, o de darle un teléfono o un archivo de otra persona, la ruta revisa que la cuenta esté abierta. Se hace con `refuseClosed` (`src/lib/session/closed.ts`) o con la puerta que ya trae la parte: `ownWriter`, `businessContext`, `cuentaNoPuedeEscribir`, `proActor`. Contesta 403 (en Mensajes y Guardados, 401); si no se puede saber, 503 y no se guarda nada.
+
+| Qué | Cuenta cerrada | Profesional suspendido |
+|---|---|---|
+| Teléfono del cliente (`contact/project-lead`, `contact/whatsapp-link`) | no | no en `project-lead`; en `whatsapp-link` manda la propuesta aceptada |
+| Cotizaciones (traen el contacto del cliente) | no | lee las suyas; con Pro no envía |
+| Currículum y carta de quien se postuló | no | no; cada persona sigue viendo los suyos |
+| Teléfono y correo en la ficha de un profesional | como una visita sin cuenta | igual que cualquiera |
+| Archivos de Mensajes y notas de voz | no | igual que cualquiera |
+| Publicar o cambiar promociones y empleos | no | no publica; sí puede detener o eliminar |
+| Publicar o cambiar solicitudes y propuestas | no | no envía propuestas |
+| Reseñas, votos, reacciones, listas, guardados, reservas, reclamos, fotos, "Mi negocio", ficha y perfil propios, currículum, subir archivos, Instagram, registrar el teléfono | no | igual que cualquiera |
+| Pro y panel | no (`proActor`, `getAdminAccess`) | según cada módulo |
+
+Una cuenta cerrada sí puede: volver a abrirse, eliminarse, escribir a soporte, apelar, elegir sobre sus datos, quitar su Instagram, y lo que hace cualquiera sin cuenta. La lista, con su motivo, está en `tests/direct-chat/cuentas-sin-acceso.test.mjs`: la prueba recorre todas las rutas y falla si aparece una que escribe y no revisa.
+
+**Lo que cuesta:** una pregunta corta a Supabase por escritura mientras las sesiones no estén en D1. Con ellas en D1, ninguna en las rutas que usan `knownPerson`; las que confirman la cuenta en vivo (solicitudes, cotizaciones, reclamos, identidad) la siguen haciendo.
+
 ## 9. Ensayo de la noche del cambio (2026-12-27, solo en local)
 
 ```

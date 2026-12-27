@@ -1,3 +1,4 @@
+import {refuseClosed} from '@/lib/session/closed';
 import 'server-only';
 import type {Person} from '@/lib/supabase/get-user';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -13,7 +14,7 @@ type Result={data?:unknown;error:{code?:string;hint?:string;message:string}|null
 
 /** While D1 saves first nobody else looks at the account after this: closed, deleted or without its second factor. */
 export const noPuedeCambiarListas=async(client:SupabaseClient,user:Person,req:Request):Promise<Response|null>=>
- areaWrite('guardados')?(await import('@/lib/notifications/copia')).cuentaNoPuedeEscribir(client,user,req):null;
+ areaWrite('guardados')?(await import('@/lib/notifications/copia')).cuentaNoPuedeEscribir(client,user,req):refuseClosed(user,req);
 
 export async function cambiarLista(db:SupabaseClient,actor:string,body:ListChange):Promise<Result>{
  const input=JSON.parse(JSON.stringify(body)) as ListChange;

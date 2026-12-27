@@ -8,6 +8,7 @@ import { createClient as createServerClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runIdentityVerification } from "@/lib/verification/run-verification";
+import { refuseClosed } from "@/lib/session/closed";
 
 // POST /api/add-cedula { cedula }
 // A no-CR-identification professional (e.g. a Nicaraguan who later receives a
@@ -20,6 +21,8 @@ export async function POST(req: Request) {
   const session = await createServerClient();
   const user = await safeGetUser(session);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
 
   const body = await req.json().catch(() => ({}));
   const raw = typeof body.cedula === "string" ? body.cedula : "";

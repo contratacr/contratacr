@@ -241,7 +241,7 @@ test("a place that is not public, and what the copy does not know, goes to the d
 test("off: the same client, the same questions as today, and the copy untouched", async () => {
   const db = client(); assert.equal(app.readReviews(db), db); assert.equal(app.readArea("resenas", db), db);
   process.env.REVIEWS_D1_READ = "1"; assert.equal(app.readReviews(db), db, "reading needs the copy to be kept too"); delete process.env.REVIEWS_D1_READ;
-  as(EVA); await app.vote.POST(post({ reviewId: R(1), helpful: true }), params("soda-uno")); assert.deepEqual(asked, ["dir_review_helpful_vote"]);
+  as(EVA); await app.vote.POST(post({ reviewId: R(1), helpful: true }), params("soda-uno")); assert.deepEqual(asked, ["profiles", "dir_review_helpful_vote"]);
   asked.length = 0; await app.list.GET(new Request("https://site.test/x?orden=utiles"), params("soda-uno")); assert.deepEqual(asked, ["dir_place_reviews_sorted"]);
   asked.length = 0; globalThis.__admin = { id: ADMIN }; await app.staff.POST(post({ kind: "review", actionId: uid(500), reviewId: R(1), target: "review", decision: "hide", reason: "No cumple", expectedStatus: "published" })); assert.deepEqual(asked, ["dir_admin_review_moderate"]);
   assert.equal(globalThis.__d1.uses, 0);

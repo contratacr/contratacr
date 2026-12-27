@@ -1,3 +1,4 @@
+import {refuseClosed} from '@/lib/session/closed';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {writeArea} from '@/lib/data-d1';
 import {readContacts} from '@/lib/directory/d1/contacts';
@@ -43,6 +44,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const body=reservationRequestSchema.safeParse(raw);
  if(!body.success)return dirFail(400,body.error.issues.some(i=>i.message==='contact_required')?'contact_required':'invalid');
  const user=await knownPerson(await createClient());
+ const closed=user&&await refuseClosed(user,req);if(closed)return closed;
  let visitorHash:string|undefined;
  if(!user){const pepper=dirPepper('DIR_VISITOR_PEPPER');if(!pepper)return dirFail(503,'unavailable');visitorHash=await hmacHex(pepper,'device:'+await dirDeviceId(true));}
  const {kind,...rest}=body.data;

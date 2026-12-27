@@ -6141,3 +6141,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Verificar la cédula y volver al panel: sale el resultado enseguida.
 - [ ] Salir y entrar con otra cuenta en la misma pestaña: solo se ven los datos de esa cuenta.
 - [ ] Apagado: todo como hoy.
+
+## Cuentas cerradas y suspendidas (2026-12-27; `docs/infra/salida-de-supabase.md`, sección 8)
+
+- [ ] Con una cuenta de cliente y una de profesional abiertas en dos aparatos: desactivar la cuenta en uno. En el otro, publicar, guardar, subir una foto o pedir un WhatsApp de una solicitud dice que la cuenta no tiene acceso.
+- [ ] Volver a entrar: la cuenta se reactiva y todo funciona como antes.
+- [ ] Con las cuentas abiertas: publicar una promoción, un empleo y una solicitud, postularse, reseñar, votar y guardar. Igual que siempre.
