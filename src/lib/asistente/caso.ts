@@ -4,8 +4,8 @@
  * nobody, gets what to do now and the offer to write the message. Each rule is what happened, never the noun. Pure.
  */
 type L='es'|'en';
-export type ClaveDeCaso='casoPedido'|'casoCobro'|'casoCita'|'casoEscuela'|'casoCochera'|'casoLlave'|'casoAlguien';
-export type CasoCon={clave:ClaveDeCaso;/** A trade that also solves it. */busca?:string}|{hecho:string};
+export type ClaveDeCaso='casoPedido'|'casoCobro'|'casoCita'|'casoEscuela'|'casoCochera'|'casoLlave'|'casoAlguien'|'casoVarado';
+export type CasoCon={clave:ClaveDeCaso;/** A trade that also solves it. */busca?:string;/** Another one, and nobody to write to. */tambien?:string}|{hecho:string};
 const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim();
 /** They ask for somebody, a place or a price: that is a search, whatever they tell with it. */
 const PIDE=/\b(?:busc(?:o|a|amos|ando)|(?:ocup|necesit)(?:o|amos|aria) (?:un[oa]?s?|alguien|a alguien|quien|ayuda de|contratar)|quien|quienes|donde|recomiend\w*|cuanto (?:cuesta|cobran?|sale|vale)|precio|alguien que|looking for|need (?:an?|someone|somebody)|someone (?:to|who)|who|where|find|hire|how much|recommend\w*|anyone|abogad[oa]|lawyer|attorney)\b/;
@@ -32,6 +32,8 @@ const REGLAS:[RegExp,CasoCon][]=[
  [/\b(?:me toca|tengo que|tengo|have to|i have) (?:exponer|(?:una )?exposicion|(?:un )?examen|present|(?:a |an )?(?:presentation|exam))\b.{0,40}\b(?:no (?:voy a poder|puedo|podre)|(?:cant|cannot|wont) (?:make|go|be|do))\b/,{clave:'casoCita'}],
  // The car in front of the gate.
  [/\b(?:carro|auto|moto|camion|vehiculo|vecin[oa]s?)\b.{0,40}\b(?:tap(?:a|an|o|aron|ando)|bloque\w+|obstruy\w+|estorb\w+|se (?:parque\w+|estacion\w+)|parque\w+)\b.{0,20}\b(?:cochera|garaje|garage|porton|entrada|salida)\b|\b(?:car|truck|motorcycle|neighbo(?:ur|r)s?|someone|somebody)\b.{0,40}\b(?:block(?:s|ing|ed)?|parks?|parked|parking)\b.{0,20}\b(?:driveway|garage|gate|entrance)\b/,{clave:'casoCochera'}],
+ // «Mi carro no sale de la cochera»: it does not start or it is stuck, and they look for no parking (round 81).
+ [/\b(?:mi|el|la|my|the|our) (?:\w+ )?(?:carro|auto|moto|vehiculo|camion|car|truck|motorcycle|van)\b.{0,24}\b(?:no (?:me )?(?:sale|quiere salir|arranca|enciende|prende|se mueve)|(?:esta |quedo |is |got )?(?:varad[oa]|atascad[oa]|pegad[oa]|atorad[oa]|stuck)|(?:wont|doesnt|cant|will not) (?:get out|come out|start|move|leave))\b.{0,30}\b(?:cochera|garaje|parqueo|garage|driveway|parking(?: lot)?)\b|\b(?:no (?:puedo|logro|he podido) sacar|(?:cant|cannot|couldnt) get)\b.{0,8}\b(?:mi|el|la|my|the) (?:carro|auto|moto|vehiculo|car|truck|motorcycle|van)\b.{0,16}\b(?:cochera|garaje|parqueo|garage|driveway|parking(?: lot)?)\b|\b(?:carro|auto|moto)\b.{0,30}\b(?:cochera|garaje|parqueo)\b.{0,16}\b(?:varad[oa]|no (?:arranca|enciende|prende))\b|\b(?:carro|auto|moto|car|truck)\b.{0,8}\b(?:no (?:arranca|enciende|prende)|wont start)\b.{0,24}\b(?:cochera|garaje|parqueo|garage|driveway)\b/,{clave:'casoVarado',busca:'mecanica automotriz',tambien:'servicio de grua'}],
  // The key of somebody else.
  [new RegExp(`\\b(?:perdi|se me (?:perdio|perdieron|extravio|quedo)|deje botad[oa]s?)\\b.{0,12}\\bllaves?\\b.{0,24}\\b(?:del|de la|de mi|de un|de una|de los) (?:\\w+ ){0,3}${GENTE}\\b|\\b(?:i )?lost\\b.{0,8}\\b(?:my|the) ${GENTE} (?:\\w+ ){0,2}keys?\\b`),{clave:'casoLlave',busca:'cerrajeria'}],
  // Somebody of theirs.
@@ -50,6 +52,7 @@ export function casoCon(text:string,l:L):CasoCon|null{
 /** After the offer, «sí» is that. */
 export const aceptaEscribir=(text:string):boolean=>/^(?:(?:si|dale|claro|ok|okay|bueno|va|yes|yeah|sure|please|por favor|porfa|gracias|thanks|hagalo|escribalo|escribamelo|ayudeme|do it|write it|help me|go ahead) ?)+$/.test(llano(text));
 const FIN:Record<ClaveDeCaso,Record<L,string>>={
+ casoVarado:{es:'Mi carro no sale de donde está. ¿Me puede ayudar, por favor?',en:'My car is stuck where it is. Could you help me, please?'},
  casoPedido:{es:'¿Cómo me lo pueden resolver?',en:'How can you fix this for me?'},
  casoCobro:{es:'¿Me lo pueden revisar y devolverme lo que sobra?',en:'Can you check it and give me back the extra charge?'},
  casoCita:{es:'Disculpe el inconveniente, y gracias por entender.',en:'I am sorry for the trouble, and thank you for understanding.'},

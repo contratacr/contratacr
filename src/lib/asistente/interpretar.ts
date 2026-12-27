@@ -70,7 +70,7 @@ export function esNegocioPropio(text:string):boolean{const t=sinDiminutivos(fold
 /** «Para doña Marta, pintar 3 cuartos a 40 mil cada uno»: who it is for and what the person charges. */
 const COTIZA=/\b(?:cotiz\w*|cotic\w*|proforma|quote|quotation|estimate)\b/,SU_CLIENTE=/\b(?:(?:para|pa|a|al|de|for|to) )?(?:un|una|mi|mis|el|la|otro|otra|a|my|the) (?:client[ea]s?|clients?|customers?)\b/;
 /** «Cotizarle a un señor», «pasarle un precio a una clienta»: to somebody else. */
-const LE_COTIZA=/\b(?:coticele|cotizarle|(?:pasar|dar|mandar|hacer|enviar|preparar)le (?:un |una |el |la )?(?:precio|cotizacion|proforma|presupuesto))\b.{0,30}\b(?:a|al|para|pa) (?:un|una|don|dona|mi|la|el|una|senor|senora)?\b/;
+const LE_COTIZA=/\b(?:coticele|cotizarle|(?:pasar|dar|mandar|hacer|enviar|preparar)le (?:un |una |el |la )?(?:precio|cotizacion|proforma|presupuesto))\b.{0,30}\b(?:a|al|para|pa) (?:un|una|don|dona|mi|la|el|una|senor|senora)?\b|\b(?:help me (?:to )?|i (?:need|have|want) to )quote (?:an?|the|this|my|some) (?:\w+ )?(?:job|work|client|customer|project)\b/;
 const ME_COTIZAN=/\b(?:me (?:cotic\w*|cotiz\w*|pas\w* (?:un )?precio)|cotizacion(?:es)? de (?:un|una|algun) (?:profesional|proveedor)|que me|quote me|from (?:a|some) (?:pro|professional|contractor)s?)\b/;
 /** Their own prices for a work: «25 mil por visita», «8 mil cada uno», «mano de obra 180 mil». */
 /** «Cotización para Soda La Esquina»: two words with capitals that are not a place. */
@@ -185,6 +185,11 @@ export function laDeAntes(text:string,turnos:readonly Turno[],publica=false):Acc
  /* «Primero lo de herrería», and nobody had said that word: a category named by its name is looked for, where they said (round 80). */
  const l=lugarEnFrase(text),nombre=(l?m[1]!.replace(new RegExp(` (?:en|in|at|por|de) ${fold(l.lugar.etiqueta)}.*$`),''):m[1]!).trim(),o=!publica&&certezaDe(nombre)==='segura'?objetivoDe(nombre,'es'):null;
  return o?{a:'buscar',servicio:o.etiqueta.es,lugar:lugarDado(text,turnos)}:null;
+}
+/** «Herrería», alone, when the browser sent no list: the place is the one of the chat (round 81). */
+export function nombradaSola(text:string,turnos:readonly Turno[]):Accion|null{
+ if(!turnos.length||text.trim().split(/\s+/).length>4||lugarEnFrase(text)||certezaDe(text)!=='segura')return null;
+ const o=objetivoDe(text,'es'),lugar=o?lugarDado(text,turnos):'';return o&&lugar?{a:'buscar',servicio:o.etiqueta.es,lugar}:null;
 }
 /** The place of this message or, when only the text of the chat is left, the one of the last list («Jardinería en Santa Ana:»). '' = the one of the list. */
 function lugarDado(text:string,turnos:readonly Turno[]):string{

@@ -199,6 +199,14 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 81: documentos sin datos inventados (2026-12-27; `src/lib/asistente/solo-lo-dicho.ts`, `documento-en-curso.ts`, `cuenta-de-la-charla.ts`, `src/lib/quote-ai.ts`)
+- [ ] Currículum con "trabajo en una ferretería en Grecia": no salen años, títulos ni el nombre del negocio.
+- [ ] Mensaje al plomero por una fuga: no sale garantía, fecha ni pago que no se dijo.
+- [ ] Cotización "material 54 mil y mano de obra 36 mil", "con 10% de descuento", "escríbalo": total ₡81.000. Con "el cliente quiere que le baje 10%": avisa que falta confirmarlo y no lo pone.
+- [ ] "2 days at 35000 a day", "half day more": ₡87,500. "El acarreo va gratis": sale de la cuenta.
+- [ ] "No tengo el nombre del cliente": queda en blanco y no lo vuelve a preguntar. "¿Cómo queda?" da el texto.
+- [ ] "Mi carro no sale de la cochera": mecánica o grúa. "Rent a storage unit": Real estate. "Herrería" después de una lista en Santa Ana: Santa Ana.
+
 ## Asistente, ronda 80: construir, y lo segundo por su nombre (2026-12-27; `src/lib/asistente/objetivo.ts`, `interpretar.ts`, `aviso-seguro.ts`)
 - [ ] "Ocupo cortar el zacate y también arreglar un portón eléctrico en Santa Ana", "primero lo de herrería": Herrería en Santa Ana. "Primero lo del portón": Portones eléctricos en Santa Ana.
 - [ ] "Quiero hacer una cochera", "build a pool": construcción. "Hacer un gimnasio en casa": remodelación. "Busco cochera", "gimnasio en Heredia": el lugar.

@@ -360,6 +360,10 @@ const HECHOS:[RegExp,string][]=[
  // «Un rancho para una fiesta»: a place to rent. «Alquilar una bodega»: a property.
  [/\b(?:rancho|ranchito|quinta|finca) para (?:una? |la |mi |hacer )*(?:fiestas?|eventos?|bodas?|cumple\w*|quince|baby shower)\b|\b(?:fiesta|boda|evento|cumple\w*|quince anos|baby shower) en (?:un |una )?(?:rancho|quinta|finca)\b/,'organizacion_eventos'],
  [/\b(?:alquil\w*|arriend\w*|rent(?:ar|ing)?|lease)\b (?:\w+ ){0,2}(?:bodegas?|warehouses?)\b/,'bienes_raices'],
+ // «Rent a storage unit», «where can I store my furniture»: the same as a «bodega» to rent.
+ [/\b(?:self ?storage|storage (?:units?|space|room|locker|facility|place)|mini ?bodegas?|place to store|ofibodegas?)\b|\bstore (?:my|our|some) (?:furniture|things|stuff|boxes|belongings)\b|\b(?:lugar|espacio|bodega) (?:para|donde) (?:guardar|almacenar)\b/,'bienes_raices'],
+ // The door of the garage, and not a place to park.
+ [/\bgarage door\b|\b(?:porton|puerta) (?:electric[oa] )?(?:de|del) (?:la |el |mi )?(?:cochera|garaje)\b/,'portones_electricos'],[/\bgarage door\b/,'herreria'],
  // To put in an electric shower is of an electrician, whoever they ask for; selling one is not.
  [/\b(?:instal\w*|conect\w*|cambi\w*|pong\w*|pon(?:er|ga)|repar\w*|arregl\w*|install\w*|wire|hook up|replace|fix\w*|put in)\b.{0,20}\b(?:(?:termo ?)?duchas? electricas?|termoduchas?|electric showers?)\b/,'electricidad'],
  // A stove that works with gas is an appliance.

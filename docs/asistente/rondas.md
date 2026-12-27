@@ -1459,11 +1459,23 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - Precios: el mantenimiento de un mini split y el examen de la vista ya tienen precio típico, con cinco fuentes. Celulares sigue sin guía (ver `docs/directory/guias-de-precios.md`).
 - Neuronas: 0. Lo cubre `ronda_80.test.mjs`. Desde esta ronda se corren también `tests/direct-chat/asistente*.test.mjs`.
 
+## Ronda 81 (2026-12-27): en un documento no sale nada que la persona no dijo
+
+- **Datos falsos.** Una oración del modelo pasaba con dos o tres palabras que nadie dijo, y la lista de palabras de trámite se comparaba por tres letras. Ahora `solo-lo-dicho.ts` revisa cada oración de currículum, carta, mensaje y cotización: años, títulos, empresas, fechas, garantía, gratis, motivos, pagos y cualidades necesitan que la persona lo haya dicho. De un renglón de cotización queda solo la parte dicha.
+- Costo: contra 262 respuestas reales guardadas quita unas 20 oraciones que antes pasaban. La mayoría eran inventos; unas pocas eran ciertas dichas de otra forma ("me gradué en 2023" por "salí en 2023").
+- **Total con descuento.** El texto de la cotización ponía el total sin el descuento. Ahora pone el que queda. Lo que el cliente pide y nadie ha aceptado ("quiere que le baje 10%") se avisa aparte y no va en el texto.
+- **Cambios a mitad**: "medio día más", "el acarreo va gratis" y "no, sin IVA" entran en la cuenta y en el texto. Quitar una parte de un renglón ya no borra todo el renglón.
+- **"No tengo el nombre", "no degree", "dont have the dates"** quedan en blanco y no se vuelven a preguntar. "¿Cómo queda?" y "show me" dan el texto; antes decían dónde se guarda.
+- "Volvamos a la cotización" después de una búsqueda retoma lo contado. "Cotización de fumigar una bodega" y luego "son 120 mil" es de quien hace el trabajo.
+- "Mi carro no sale de la cochera" dice qué hacer si está varado o tapado, con mecánica y grúa. "Rent a storage unit" va a bienes raíces. Un oficio solo toma el lugar del chat aunque el navegador no mande la lista. "The garage door won't open" ya no se lee como un horario.
+- Muestra para medir con el modelo, sin usar: `scripts/asistente/charlas/ronda81-noche-2026-12-27.json` (50); lo esperado, aparte, en `ronda81-noche-2026-12-27-esperado.json`.
+- Neuronas: 0. Lo cubre `ronda_81.test.mjs`, con 10 recorridos de cotización y 10 de currículum.
+
 ## Abierto
-- De la ronda 80, visto y sin corregir: con historial sin la lista del navegador, "herrería" sola pierde el lugar. "Rent a storage unit" no se entiende.
+- De la ronda 81: sin medir con el modelo real cuántas oraciones ciertas quita la revisión nueva. "Fecha: 15 de febrero" puede salir "el 15". Una pregunta ajena en media cotización ("the capital of France") solo dice que no lo sabe.
+- De la ronda 80: lo que quedó abierto se atendió en la 81.
 - De la ronda 79, visto y sin corregir:
   - El primer mensaje de un caso se reconoce por reglas: un problema contado de una forma que no está en `caso.ts` todavía puede dar una lista.
-  - "Mi carro no sale de la cochera" pregunta si busca parqueos.
   - Los nombres muy generales o retirados del catálogo ("freelance", "mantenimiento", "servicios profesionales") no llevan a un servicio seguro.
   - La fecha se corrige cuando el número y la unidad son los que dijo la persona ("a los 3 días", "after 3 days"). Con días de la semana no se revisa.
 - De la ronda 78: lo que quedó abierto se atendió en la 79.

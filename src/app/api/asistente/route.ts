@@ -49,7 +49,7 @@ import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {conCondiciones,delViaje} from '@/lib/asistente/condiciones';
 import {flujosDelChat,laHerramienta,paraUnCliente,sigueElDocumento,sigueLaResena,textosDeFicha,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
 import {cotizaAqui,cotizacionSinDueno,respondeQueEsSuya,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
-import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
+import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,nombradaSola,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
@@ -299,8 +299,9 @@ function enCursoAReply(d:RespuestaEnCurso,l:'es'|'en'):Response{
 /** What the amounts of the quote add up to; null if one of them has no sure place, or something else changes the total. */
 function totalDicho(todo:readonly string[],l:'es'|'en'):string|null{
  /* Something that goes free is not in the sum for sure. */if(todo.some(x=>/\b(?:gratis|por cuenta (?:mia|nuestra)|cortesia|sin costo|se l[oa]s? regalo|no (?:se )?l[eoa]s? (?:la )?cobro|waive\w*|on me|on the house|for free|free of charge|no charge)\b/.test(fold(x))))return null;
- const c=cuentaDeLaCharla([...todo,l==='es'?'cuánto es el total':'how much is the total'],l,false);
- return c&&'texto' in c&&/[+×]/.test(c.texto)&&(c.texto.match(/=/g)??[]).length===1?c.suma:null;
+ const c=cuentaDeLaCharla([...conPorcentajes(todo),l==='es'?'cuánto es el total':'how much is the total'],l,false);
+ /* With a percent off, what is left is the total. */const menos=c&&'texto' in c?/(?:Con [\d,]+ % menos|With [\d.]+% off) \([^)]*\): ([₡$][\d.,]*\d)\.$/.exec(c.texto)?.[1]:null;if(menos)return menos;
+ return c&&'texto' in c&&!/(?:% menos|% off|Con la rebaja|With the discount)/.test(c.texto)&&/[+×]/.test(c.texto)&&(c.texto.match(/=/g)??[]).length===1?c.suma:null;
 }
 /** An answer that took one word of what they were telling: a list, the menu, «in which province?», the same button again. */
 /** Only «I did not understand»: what is said of a list, or of what was noted, is an answer. */
@@ -347,7 +348,7 @@ function deEstaCuenta<T extends {role:string;content:string}>(todo:readonly T[],
 function sigueLaCuenta(x:string):boolean{
  const t=fold(x).replace(/['’]/g,'').replace(/[.,!]+$/,'').trim();if(t.split(/\s+/).length>11||esPregunta(x)||/\b(?:no|not|mejor|perdon|sorry|actually|digo|wait|son|eran?|cobraba|busco|necesito|i need|si|if)\b/.test(t.replace(/^(?:ya|already) /,'')))return false;
  const n=numerosDichos(x).length;
- return n===1&&/^(?:y|and|mas|plus|also|tambien|ademas|agreg\w+|add|sum\w+) .*\b(?:de|por|for|en|del?)\b/.test(t)||n===1&&/\b(?:ya|already|adelant\w*|anticipo|deposit\w*|up front|sena|abono)\b/.test(t)&&/\b(?:me|they|he|she|client[ea]?|customer|le)\b.*\b(?:dio|dieron|pag\w+|gave|paid|deposit\w*|adelant\w*|abon\w*)\b/.test(t)||n===1&&/(?:%|por ?ciento|percent)/.test(t)&&/\b(?:descuento|rebaj\w*|discount|off|menos)\b/.test(t)||!n&&/\b(?:en|in|son) (?:dolares|dollars|usd|bucks)\b/.test(t);
+ return n===1&&/^(?:y|and|mas|plus|also|tambien|ademas|agreg\w+|add|sum\w+) .*\b(?:de|por|for|en|del?)\b/.test(t)||n===1&&/\b(?:ya|already|adelant\w*|anticipo|deposit\w*|up front|sena|abono)\b/.test(t)&&/\b(?:me|they|he|she|client[ea]?|customer|le)\b.*\b(?:dio|dieron|pag\w+|gave|paid|deposit\w*|adelant\w*|abon\w*)\b/.test(t)||n===1&&/(?:%|por ?ciento|percent)/.test(t)&&/\b(?:descuento|rebaj\w*|discount|off|menos|baj(?:e|ar|arle|o)|lower)\b/.test(t)||!n&&/\b(?:en|in|son) (?:dolares|dollars|usd|bucks)\b/.test(t);
 }
 async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
  const turnos=dicho.turnos,texto=dicho.texto.trim();
@@ -665,7 +666,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!ofrecio&&!dicho.leyoCarta&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio)){
    const crudo=String(raw.text??''),/* «Quiero poner una queja de un negocio»: that is of the site. */c=/\b(?:quejas?|denunci\w*|report\w*|complain\w*)\b/.test(fold(anteriores.at(-1)??''))?null:casoCon(crudo,locale);
    if(c&&'hecho' in c){if(certezaDe(c.hecho,locale)==='segura')return suCaso('hecho',c.hecho);}
-   else if(c){const que=c.busca?objetivoDe(c.busca,'es')?.etiqueta[locale]:undefined;dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'caso_con',clave:c.clave}));return Response.json({replies:[{kind:'answer',text:copia(c.clave),followUps:[{label:copia('casoEscribirle'),text:copia('casoEscribirleTexto')},...(que?[{label:copia('buscarOtra',{que}),text:copia('buscoQue',{que})}]:[])]}],group:'general'},{headers});}
+   else if(c){const que=c.busca?objetivoDe(c.busca,'es')?.etiqueta[locale]:undefined,otra=c.tambien?objetivoDe(c.tambien,'es')?.etiqueta[locale]:undefined,z=lugarEnFrase(crudo)?.lugar.etiqueta,enZona=(x:string)=>z?`${x} ${locale==='es'?'en':'in'} ${z}`:x;dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'caso_con',clave:c.clave}));return Response.json({replies:[{kind:'answer',text:copia(c.clave),followUps:[...(c.tambien?[]:[{label:copia('casoEscribirle'),text:copia('casoEscribirleTexto')}]),...[que,otra].flatMap(x=>x?[{label:copia('buscarOtra',{que:x}),text:enZona(copia('buscoQue',{que:x}))}]:[])]}],group:'general'},{headers});}
   }
   // Several jobs for a handyman, each of its own trade: which one first (dos-pedidos.ts).
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))){
@@ -1245,7 +1246,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(puesto)return Response.json({replies:[{kind:'question',text:copia('buscaEmpleoDe',{puesto}),chips:[{label:copia('siEmpleo'),text:copia('empleoDe',{puesto})},{label:copia('ofrecerServicios'),text:copia('textoOfrecerServicios')},{label:copia('otraCosa'),text:copia('otraCosa')}]}],group:'buscar'},{headers});
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
   if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
-   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??queSeConserva(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history):null)??laDeAntes(text,history)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??queSeConserva(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history):null)??laDeAntes(text,history)??(memoria?null:nombradaSola(text,history))??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!loPide&&!vuelta)accion=comprobar(accion,text,memoria,completos,false);
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    const segunReglas=accion;

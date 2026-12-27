@@ -57,3 +57,63 @@ test('by the real route: what the model makes up does not reach the answer',asyn
  t=(await charla(ruta,['the plumber left a leak in my kitchen','what do i text him'],'en')).at(-1).texto;
  assert.match(t,/left a leak in the kitchen/);assert.doesNotMatch(t,/warranty/);da=null;
 });
+/** The last answer of each conversation, by the real route and with no model. */
+const fin=async(l,...xs)=>(await charla(ruta,xs,l)).at(-1),texto=async(l,...xs)=>(await fin(l,...xs)).texto;
+test('a car that does not leave the garage is not somebody who looks for parking',async()=>{
+ for(const [l,x] of [['es','Mi carro no sale de la cochera'],['es','no puedo sacar el carro de la cochera'],['es','el carro no me sale del parqueo, esta varado'],['en',"my car won't get out of the garage"],['en','my car is stuck in the garage']]){
+  const r=await fin(l,x);assert.match(r.texto,/mecánico.*grúa.*tapa|mechanic.*tow truck.*blocking/,x);assert.deepEqual(r.replies[0].followUps.map(f=>f.label),l==='es'?['Buscar Mecánica automotriz','Buscar Servicio de grúa']:['Find Auto mechanics','Find Tow truck service']);
+ }
+ assert.match((await fin('es','mi carro no arranca y esta en la cochera, en Heredia')).replies[0].followUps[0].text,/Heredia/);
+ assert.match(await texto('es','un carro me tapa la cochera y no puedo salir'),/^Si sabe de quién es/);
+ assert.match(await texto('es','busco cochera para mi carro en Heredia'),/parqueos/i);
+ assert.match(await texto('es','el porton de la cochera no abre'),/^Portones eléctricos/);
+ assert.match(await texto('en','the garage door wont open'),/^Electric gates/);
+});
+test('a place to store things is a property to rent',async()=>{
+ for(const x of ['rent a storage unit','i need a storage unit in Escazu','where can i store my furniture for 3 months'])assert.match(await texto('en',x),/^Real estate/,x);
+ assert.match(await texto('es','alquilar una bodega para guardar muebles'),/^Bienes raíces/);
+});
+test('a trade alone takes the place of the chat when the browser sent no list',async()=>{
+ const {conNegocio}=await import('./_negocios.mjs'),pide=async(l,a,b,text)=>{const history=[{role:'user',content:a},{role:'assistant',content:b}];return (await conNegocio('visita',async()=>(await ruta.pedir({action:'propose',text,locale:l,platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},charla:history,history})).json())).replies[0].text;};
+ assert.match(await pide('es','ocupo cortar el zacate en santa ana','Jardinería en Santa Ana y en los cantones más cercanos:','herrería'),/^Herrería en Santa Ana/);
+ assert.match(await pide('en','I need my lawn mowed','Gardening in Santa Ana and in the nearest cantons:','welding'),/^Welding in Santa Ana/);
+ assert.match(await pide('es','ocupo cortar el zacate','Jardinería en todo Costa Rica:','herrería'),/^Herrería en todo Costa Rica/);
+});
+test('quotes: what changes halfway is in the sum, and what they do not have stays blank',async()=>{
+ for(const [l,re,...xs] of [
+  ['es',/₡212\.000/,'quiero hacer una cotizacion','instalar 4 ventanas a 38 mil cada una y sellarlas 22 mil','mejor 5 ventanas','cuanto queda'],
+  ['es',/₡53\.000/,'ocupo cotizar un trabajo','podar 3 arboles 45 mil todo','no tengo el nombre del cliente','sumele 8 mil del acarreo','el total?'],
+  ['es',/^Seguimos con su cotización[\s\S]*Total: ₡60\.000/,'hacer una cotizacion para doña Ligia','lavar 2 tanques de agua a 30 mil cada uno','oiga y donde consigo un electricista en Grecia','volvamos a la cotizacion'],
+  ['es',/₡135\.600/,'cotizacion de fumigar una bodega','son 120 mil mas iva'],
+  ['es',/Precio: 120 mil\.\nCondiciones: Sin iva\./,'cotizacion de fumigar una bodega','son 120 mil mas iva','no, sin iva','escribalo'],
+  ['es',/Con 10 % menos \(₡9\.000\): ₡81\.000/,'quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','el cliente quiere que le baje 10%','total'],
+  ['es',/Total: ₡81\.000/,'quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','con 10% de descuento','escribalo'],
+  ['es',/4,5 × ₡40\.000 \+ ₡25\.000 = ₡205\.000/,'ocupo cotizar un trabajo','3 dias a 40 mil el dia y materiales 25 mil','medio dia mas','y otro dia mas','cuanto es'],
+  ['en',/₡62,000/,'i want to make a quote','replace 3 faucets at 25 thousand each and 12 thousand for parts','make it 2 faucets','whats the total'],
+  ['en',/\$73\.45/,'help me quote a job','trim hedges 40 dollars, haul it away 25','i dont have the clients address','add 13% tax','total?'],
+  ['en',/Job and price: Trim hedges 40 dollars; haul it away 25\.\nTotal: \$65/,'help me quote a job','trim hedges 40 dollars, haul it away 25','write it'],
+  ['en',/₡155,000/,'quote for fixing a fence','labor 90 thousand colones, wood 65 thousand','wait whats the capital of france','ok back to the quote'],
+  ['en',/₡180,000/,'quote for a wedding cake','180 thousand, delivery 15 thousand','actually delivery is free','total'],
+  ['en',/Price: 180 thousand\.\nTerms: Delivery is free/,'quote for a wedding cake','180 thousand, delivery 15 thousand','actually delivery is free','write it'],
+  ['en',/2\.5 × ₡35,000 = ₡87,500/,'make a quote','2 days at 35000 a day','half day more','so how much'],
+ ])assert.match(await texto(l,...xs),re,xs.join(' / '));
+ const r=await texto('es','ocupo cotizar un trabajo','podar 3 arboles 45 mil todo','no tengo el nombre del cliente');assert.match(r,/en blanco/);assert.doesNotMatch(r,/Cómo se llama el cliente|descripción del trabajo/);
+ // What the client asks for is not agreed yet: it is told apart, and never in the text for the client.
+ const t=await texto('es','quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','el cliente quiere que le baje 10%','escribalo');assert.doesNotMatch(t.split('"')[1],/10|Total/);assert.match(t,/falta confirmarlo/);
+});
+test('résumés: they get to the text, and what they do not have is not asked again',async()=>{
+ for(const [l,re,...xs] of [
+  ['es',/"Soy soldador, tengo 8 años en esto\."/,'quiero hacer mi curriculum','soy soldador y tengo 9 años en esto','no tengo estudios','perdon, 8 años','como queda'],
+  ['es',/^Todavía no[\s\S]*lecheria en Zarcero[\s\S]*tractor/,'ayudeme con el curriculum','trabaje en una lecheria en Zarcero de 2015 a 2020 y se manejar tractor','no tengo telefono ahorita','ya esta?'],
+  ['es',/"Cocino para eventos\. Tengo sexto grado\."/,'hacer curriculum','me llamo Dunia, cocino para eventos','oiga cuanto cobra un fotografo','sigamos con el curriculum','tengo sexto grado','deme el texto'],
+  ['es',/salir del cole en Nicoya[\s\S]*Se inglés/,'ocupo un curriculum para mi primer trabajo','acabo de salir del cole en Nicoya','nunca he trabajado','se ingles','que falta'],
+  ['es',/"Fui miscelánea en una escuela 3 años\."/,'quiero curriculum','fui miscelanea en una escuela 3 años y tambien cuide un señor','quite lo del señor','asi queda bien?'],
+  ['en',/"Dental assistant, 7 years in Heredia\."/,'i need a resume','dental assistant, 6 years, in Heredia','no degree','sorry its 7 years','show me'],
+  ['en',/- I drove a school bus\n- I speak English and Spanish/,'help with my cv','i drove a school bus and speak english and spanish','dont have the dates','is it done?'],
+  ['en',/"I paint houses\. I do drywall\."/,'make a resume','my name is Tara, i paint houses','who can fix my roof in Jaco','back to my resume','also i do drywall','give me the text'],
+  ['en',/- I can swim\n- I am a lifeguard/,'resume for my first job','just finished high school in Liberia','never worked','i can swim, am a lifeguard','whats missing'],
+  ['en',/"Bartender 4 years\."/,'write my cv','bartender 4 years and barista 1','take out the barista part','final version please'],
+ ])assert.match(await texto(l,...xs),re,xs.join(' / '));
+ assert.doesNotMatch(await texto('en','i need a resume','dental assistant, 6 years, in Heredia','no degree'),/studies or courses/);
+ assert.doesNotMatch(await texto('en','help with my cv','i drove a school bus','dont have the dates'),/what years/);
+});
