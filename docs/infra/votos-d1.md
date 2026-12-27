@@ -73,7 +73,7 @@ Ensayo local (1 170 reseñas y 2 430 votos): 0 diferencias. Los votos de un perf
 
 1. Las lecturas de `votos` y `resenas` encendidas y `compare.mjs --areas=resenas,votos` en `0 differences`.
 2. Desplegar este código, apagado. Después la `0026` en D1 (necesita la `0021` y la `0024`), y la 837 y la 838 en Supabase, en ese orden.
-3. `REVIEW_VOTES_D1_WRITE=1` y desplegar. En uno o dos minutos `leads` de `votos` es `1`. El de `resenas` se queda en `0` siempre: solo protege lo que está en la cola.
+3. `REVIEW_VOTES_D1_WRITE=1` y desplegar. En uno o dos minutos `leads` de `votos` es `1`. El de `resenas` se queda en `0` siempre: solo protege lo que está en la cola. Es así en el código, no una falla: el área no tiene interruptor de escritura y la tarea del minuto no la mira. **No ponerlo en `1` a mano:** esa copia se leería aunque estuviera atrasada. Para saber si las reseñas van primero a D1 se mira `votos`: `select k,v from copy_state where area='votos' and k in('leads','scope');`, con `leads` en `1` y `scope` en `all` (sección 6).
 
 Regresar: `REVIEW_VOTES_D1_WRITE=0` (en `0`, sin borrarla hasta que la cola esté vacía) y desplegar, con las demás en `1` hasta que la cola de `votos` esté vacía. De inmediato, `schema='apagada'` del área `votos` en D1; lo pendiente se envía igual. La reversa de la 838, con la cola vacía, antes que la de la 837 y la de la 833.
 

@@ -23,6 +23,10 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: los datos de contacto, por decidir (`docs/infra/datos-de-contacto.md`)
+
+Nada que probar a mano: es una prueba en código que ninguna ruta usa, sin base ni llave. Primero hay que decidir dónde van a vivir.
+
 ## 27 dic: la ronda de cada hora de las tareas, desde D1 (`docs/infra/tareas-con-una-pregunta.md`, sección 11)
 
 Apagado: fila `hour` de `cron_state`, D1 0072, sin SQL en Supabase. No cambia nada a la vista. Regresar: `update cron_state set v='off' where k='hour';`
