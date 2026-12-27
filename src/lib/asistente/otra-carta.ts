@@ -1,5 +1,5 @@
 import {jsonDe} from '@/lib/asistente/cuenta-leida';
-import {enSuIdioma} from '@/lib/asistente/falta';
+import {enSuIdioma,sinLoDicho} from '@/lib/asistente/falta';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
 import {valeEnCarta,valeTraducida} from '@/lib/asistente/flujos/documentos/entero';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
@@ -28,10 +28,10 @@ Responda SOLO este JSON: {"tipo":"","nombre":"","idioma":"es","texto":[""],"falt
 Solo si es "otro", llene lo demás:
 - "nombre": qué documento es, de 2 a 6 palabras, sin nombres ni números, en el idioma en que escribe la persona ("carta de renuncia", "vacation request").
 - "idioma" del texto: "es" o "en". El que ella pidió; si no lo dijo, el mismo en que escribe.
-- "texto": el escrito completo y corto, listo para copiar, una oración por elemento, de 3 a 8. Lo firma quien corresponde: si recomienda a otra persona, firma quien la recomienda; si el documento lo tiene que dar otro (un médico, el patrono), el texto es para pedírselo. Use TODOS los datos que contó que van en ese escrito, con sus mismas palabras, cifras y fechas; lo que corrigió va como quedó. Trato de usted. NO agregue nada que no dijo: ni motivos, cualidades, promesas, leyes, plazos o fechas. Lo que falte y sea indispensable va entre corchetes: [nombre], [fecha], [su nombre]. Lo que le comenta a usted ("que suene firme", "corta") es el tono, no va escrito. Escríbalo completo cada vez, también si en el último mensaje solo pide el texto. En un recibo, quien firma es la persona si dice que le pagaron, y "fue doña Ana" contesta quién pagó, no quién hizo el trabajo. Si todavía no contó nada que poner, deje [].
+- "texto": el escrito completo y corto, listo para copiar, una oración por elemento, de 1 a 8. Si es para avisarle o pedirle algo por mensaje a un jefe, un maestro, un vecino o el casero, corto y natural, con un saludo y sin fórmulas ("Buenos días. Estoy enfermo y mañana no puedo ir a trabajar."); la fecha no va si ya dijo hoy, mañana o el día. Le habla a quien lo recibe: "su perro ladra", no "el perro de mi vecino". Lo firma quien corresponde: si recomienda a otra persona, firma quien la recomienda; si el documento lo tiene que dar otro (un médico, el patrono), el texto es para pedírselo. Use TODOS los datos que contó que van en ese escrito, con sus mismas palabras, cifras y fechas; lo que corrigió va como quedó. Trato de usted. NO agregue nada que no dijo: ni motivos, cualidades, promesas, leyes, plazos o fechas. Lo que falte y sea indispensable va entre corchetes: [nombre], [fecha], [su nombre]. Si dijo "180 mil" y luego "le doy 100", son 100 mil. El mes de un día que dijo ("el 30") sale de la fecha de hoy. Lo que le comenta a usted ("que suene firme", "corta") es el tono, no va escrito. Escríbalo completo cada vez, también si en el último mensaje solo pide el texto. En un recibo, quien firma es la persona si dice que le pagaron, y "fue doña Ana" contesta quién pagó, no quién hizo el trabajo. Si todavía no contó nada que poner, deje [].
 - "falta": hasta 3 datos indispensables que no dijo, en pocas palabras y en el idioma de la persona.`;
 /** Words of a document that is not one of the tools. */
-const OTRO=/\b(?:renunci\w*|resign\w*|quit(?:ting)? my|preaviso|(?:weeks?|months?|days?) notice|give (?:my )?notice|permisos?|vacacion\w*|time off|days? off|leave of absence|ausen\w*|absen\w*|justific\w*|constancias?|comprobantes?|recomend\w*|recomiend\w*|recommend\w*|referencias?|reference|autoriz\w*|authori[sz]\w*|permission|quejas?|reclam\w*|complain\w*|disput\w*|agradec\w*|thank you (?:note|card|letter)|disculp\w*|apolog\w*|invitacion|invitation|contratos?|contracts?|agreement|acuerdo|pagare|promissory|iou|poder|power of attorney|recibos?|receipts?|finiquito|casero|casera|landlord|landlady|inquilin\w*|tenants?)\b/;
+const OTRO=/\b(?:renunci\w*|resign\w*|quit(?:ting)? my|preaviso|(?:weeks?|months?|days?) notice|give (?:my )?notice|permisos?|vacacion\w*|time off|days? off|leave of absence|ausen\w*|absen\w*|justific\w*|constancias?|comprobantes?|recomend\w*|recomiend\w*|recommend\w*|referencias?|reference|autoriz\w*|authori[sz]\w*|permission|quejas?|reclam\w*|complain\w*|disput\w*|agradec\w*|thank you (?:note|card|letter)|disculp\w*|apolog\w*|invitacion|invitation|contratos?|contracts?|agreement|acuerdo|pagare|promissory|iou|(?:un|el) poder|poder (?:para|notarial|especial|general)|power of attorney|recibos?|receipts?|finiquito|casero|casera|landlord|landlady|inquilin\w*|tenants?)\b/;
 /** They want something written. */
 const ESCRITO=/\b(?:(?:el|un) texto|cartas?|cartica|letters?|notas?|notes?|papel(?:es|ito|illo)?|paper|documentos?|documents?|escritos?|por escrito|in writing|written|escrib(?!en\b|io\b)\w*|write|writing|redact\w*|draft\w*|plantilla|template|formulario|tarjeta|card|few words|unas palabras|one pager|comunicado|mensajitos?|(?:algo|something|smthing|sth) (?:formal|firme|firm|serio|polite|clear|nice|official)|(?:mand|hac|hag|pon|dej)\w* un (?:reclamo|aviso)|ask (?:my|the) boss|machote|formato|firm(?:ar?|e|o|ad\w*)|sign(?:ed)?)\b/;
 /** «What do i send my landlord», «qué le pongo a la maestra»: something to write to somebody who is not of a trade. The model says whether it is. */
@@ -49,7 +49,7 @@ export function valeLeerEscrito(dichos:readonly string[],/** The last answer was
  return xs.some(x=>ESCRITO.test(x)||SOLO_ESO.test(x)||algoPara.test(x)||AVISA.test(x));
 }
 const cadenas=(v:unknown,n:number,max:number)=>(Array.isArray(v)?v:typeof v==='string'?v.split(/(?<=[.!?])\s+|\n+/):[]).filter((x):x is string=>typeof x==='string').map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<=max).slice(0,n);
-const LEGAL=/\b(?:contratos?|contracts?|agreement|acuerdo|pagares?|promissory|iou|poder|power of attorney|testamento|will|finiquito|salida (?:del pais|de menor\w*)|loan|prestamo)\b/;
+const LEGAL=/\b(?:contratos?|contracts?|agreement|(?<!de )acuerdo|pagares?|promissory|iou|(?:un|el) poder|poder (?:para|notarial|especial|general)|power of attorney|testamento|(?:a|my|last) will|finiquito|salida (?:del pais|de menor\w*)|loan|prestamo)\b/;
 /** Not of the person: how letters open and close. */
 const FORMULA=/^(?:(?:estimad[oa]s?|se[ñn]or(?:a|es)?|hola|buen[oa]s? \p{L}+|dear|hello|hi|to whom it may concern|a quien (?:corresponda|interese))(?:\([oa]s?\))?(?: \[[^\]]+\])?[,:.]?|(?:atentamente|saludos|cordialmente|sincerely|regards|best regards|kind regards|thank you|thanks|gracias|muchas gracias)[,.:]?(?: \[[^\]]+\])*\.?)$/iu;
 /** What each of these papers does, said in any of them: it is not a fact of the person. */
@@ -67,6 +67,8 @@ const cifrasLimpias=(x:string)=>x.replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').repla
 const CORTESIA=/\b(?:de (?:la|una) manera m[aá]s (?:amable|atenta|cordial)|de (?:manera|forma) (?:amable|atenta|cordial)|(?:muy )?(?:amable|atenta|cordial|respetuosa|sincera)mente|kindly|respectfully)\b/giu;
 /** Praise of a person, also with words that elsewhere are plain («responsable de caja»). */
 const CALIDAD=/\b(?:responsables?|responsible|puntual\w*|punctual|honrad\w*|honest\w*|confiables?|reliable|trabajador[ae]?s?|hardworking|hard working|excelentes?|excellent|dedicad\w*|dedicated|amables?|respetuos\w*|respectful|proactiv\w*|organizad\w*|organized|comprometid\w*|committed|eficientes?|efficient)\b(?! (?:de|for|del|of)\b)/g;
+/** «Tomorrow, [date]»: they already said the day. */
+const sinFechaDeMas=(x:string):string=>x.replace(/\b(today|tomorrow|tonight|yesterday|(?:mon|tues|wednes|thurs|fri|satur|sun)day|hoy|mañana|ayer|lunes|martes|miércoles|jueves|viernes|sábado|domingo)(?:,? (?:on |el |the )?)?[([]?\[(?:the |la )?(?:date|fecha)\][)\]]?,?/giu,'$1');
 /** Whether a sentence has only what they said (`fuente`, from fuenteDe). */
 export const fuenteDe=(dichos:readonly string[]):string=>cifrasLimpias(`${conMeses(dichos.join('\n'))}\n${conCortos(dichos.join(' . '))}`);
 export const esSostenida=(x:string,fuente:string,traducido:boolean,otrasPalabras=3):boolean=>{
@@ -75,27 +77,31 @@ export const esSostenida=(x:string,fuente:string,traducido:boolean,otrasPalabras
 };
 /** To vouch for somebody is of the person, not of the text. */
 const CONFIA=/\b(?:confianza|confiable|doy fe|trust\w*|vouch\w*)\b/;
+/** «Mi hija», when they only said «mi hijo»: somebody else. */
+const otroHijo=(x:string,dichos:readonly string[]):boolean=>{const y=llano(x),t=llano(dichos.join(' '));return ([['hijo','hija'],['hija','hijo'],['son','daughter'],['daughter','son']] as const).some(([dijo,puso])=>new RegExp(`\\b${puso}\\b`).test(y)&&!new RegExp(`\\b${puso}\\b`).test(t)&&new RegExp(`\\b${dijo}\\b`).test(t));};
+const SU_NOMBRE=/^(?:(?:gracias|thank you|thanks|saludos|regards|atentamente|sincerely)[,.] ?)?\[(?:su nombre|your name)\][.]?$/i;
 /** What was read, only with what they said. */
-export function comprobarEscrito(crudo:unknown,dichos:readonly string[],l:L,/** Gets the sentences that were left out. */fuera?:string[]):OtroEscrito|null{
+export function comprobarEscrito(crudo:unknown,dichos:readonly string[],l:L,/** Gets the sentences that were left out. */fuera?:string[],/** Today, as «27 de diciembre de 2026, December 27, 2026». */hoy=''):OtroEscrito|null{
  const o=crudo as Record<string,unknown>|null;if(!o||typeof o!=='object')return null;
  if(o.tipo==='curriculum'||o.tipo==='carta_empleo'||o.tipo==='cotizacion'||o.tipo==='ninguno')return {tipo:o.tipo};
  if(o.tipo!=='otro')return null;
- const fuente=fuenteDe(dichos),traducido=(o.idioma==='en'?'en':'es')!==l,nombre=typeof o.nombre==='string'?o.nombre.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim().toLowerCase():'';
- const vale=(x:string)=>FORMULA.test(x)||esSostenida(x,fuente,traducido);
- const todas=cadenas(o.texto,10,400).map(x=>x.replace(/\[(?:my|mi) (name|nombre)\]/gi,(_,n:string)=>/name/i.test(n)?'[your name]':'[su nombre]')),texto=todas.filter(x=>vale(x)||(fuera?.push(x),false)),dice=texto.filter(x=>!FORMULA.test(x)&&/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))),limpio=(x:string)=>numerosDichos(x).every(n=>n.valores[0]===1||numerosDichos(fuente).some(m=>m.valores.includes(n.valores[0]!)));
- const falta=enSuIdioma(cadenas(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(limpio),l);
- return {tipo:'otro',nombre:/^[\p{L} ,()/-]{4,60}$/u.test(nombre)?nombre:'',texto:dice.length?texto.join(' '):'',falta,legal:LEGAL.test(llano(`${nombre} ${dichos.join(" ")}`))};
+ const fuente=fuenteDe(hoy?[...dichos,hoy]:dichos),traducido=(o.idioma==='en'?'en':'es')!==l,nombre=typeof o.nombre==='string'?o.nombre.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim().toLowerCase():'';
+ const vale=(x:string)=>FORMULA.test(x)||esSostenida(x,fuente,traducido)&&!otroHijo(x,dichos);
+ const todas=cadenas(o.texto,10,400).map(x=>x.replace(/\[(?:my|mi) (name|nombre)\]/gi,(_,n:string)=>/name/i.test(n)?'[your name]':'[su nombre]')).map(sinFechaDeMas),texto=todas.filter(x=>vale(x)||(fuera?.push(x),false)),dice=texto.filter(x=>!FORMULA.test(x)&&/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))),limpio=(x:string)=>numerosDichos(x).every(n=>n.valores[0]===1||numerosDichos(fuente).some(m=>m.valores.includes(n.valores[0]!)));
+ const falta=sinLoDicho(enSuIdioma(cadenas(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(limpio),l),dichos).filter(x=>!/^(?:la fecha|the date|(?:el )?mes(?: actual)?|(?:the )?month)$/.test(x)||/\[(?:la |the )?(?:fecha|date|mes|month)\]/i.test(texto.join(' ')));
+ /* A message on the phone is not signed: whoever gets it sees who it is. */const suelto=!nombraPapel(dichos);
+ return {tipo:'otro',nombre:/^[\p{L} ,()/-]{4,60}$/u.test(nombre)?nombre:'',texto:dice.length?(suelto?texto.filter(x=>!SU_NOMBRE.test(x)):texto).join(' '):'',falta:suelto?falta.filter(x=>!/\b(?:nombre|name)\b/.test(x)):falta,legal:LEGAL.test(llano(dichos.join(' ')))||nombraPapel(dichos)&&LEGAL.test(llano(nombre))};
 }
 const NO_HAY:Record<L,string>={es:'Aquí no hay herramienta para eso',en:'There is no tool here for that'};
 const NO_LA_HAY=(nombre:string,l:L)=>l==='es'?`${NO_HAY.es}${nombre?` (${nombre})`:''}: las que hay son de currículum, de carta de presentación para un empleo y de cotización.`:`${NO_HAY.en}${nombre?` (${nombre})`:''}: the ones here are for a resume, a cover letter for a job, and a quote.`;
-const COPIE:Record<L,string>={es:'Puede copiar este texto. Lleva solo lo que me contó; cambie lo que va entre corchetes:',en:'You can copy this text. It has only what you told me; change what is in brackets:'};
+const COPIE:Record<L,string>={es:'Puede copiar este texto. Lleva solo lo que me contó',en:'You can copy this text. It has only what you told me'},CORCHETES:Record<L,string>={es:'; cambie lo que va entre corchetes:',en:'; change what is in brackets:'};
 /** Whether an answer was one of these. */
-export const esOtroEscrito=(d:string):boolean=>[NO_HAY.es,NO_HAY.en,COPIE.es,COPIE.en].some(x=>d.startsWith(x));
+export const esOtroEscrito=(d:string):boolean=>[NO_HAY.es,NO_HAY.en,COPIE.es,COPIE.en,'Puede copiar este mensaje y cambiar','You can copy this message and change'].some(x=>d.startsWith(x));
 /** What would complete the text, and what happens when they tell it. */
 export const loQueQueda=(falta:readonly string[],l:L):string=>{const n=falta.length>1,xs=n?`${falta.slice(0,-1).join(', ')} ${l==='es'?/^h?i/i.test(falta.at(-1)!)?'e':'y':'and'} ${falta.at(-1)}`:falta[0];return l==='es'?`Para dejarlo completo solo falta${n?'n estos datos':' un dato'}: ${xs}. Si me ${n?'los':'lo'} escribe, ${n?'los':'lo'} agrego.`:`To finish it, ${n?'these details are':'one detail is'} missing: ${xs}. Write ${n?'them':'it'} to me and I add ${n?'them':'it'}.`;};
-export function decirEscrito(x:Extract<OtroEscrito,{tipo:'otro'}>,l:L,/** It was already said that there is no tool. */ya:boolean):string{
+export function decirEscrito(x:Extract<OtroEscrito,{tipo:'otro'}>,l:L,/** It was already said that there is no tool, or it is a message and nobody asked for a document. */ya:boolean):string{
  const es=l==='es',out:string[]=ya&&x.texto?[]:[NO_LA_HAY(x.nombre,l)],falta=x.falta.join('; ');
- if(x.texto)out.push(`${COPIE[l]}\n"${x.texto}"`);
+ if(x.texto)out.push(`${COPIE[l]}${x.texto.includes('[')?CORCHETES[l]:':'}\n"${x.texto}"`);
  if(falta)out.push(es?x.texto?loQueQueda(x.falta,l):`Le ayudo con un texto corto para copiar. Cuénteme: ${falta}.`:x.texto?loQueQueda(x.falta,l):`I can help you with a short text to copy. Tell me: ${falta}.`);
  else if(!x.texto)out.push(es?'Le ayudo con un texto corto para copiar: cuénteme para quién es y qué debe decir.':'I can help you with a short text to copy: tell me who it is for and what it should say.');
  if(x.legal&&x.texto)out.push(es?'Antes de firmarlo, pídale a un abogado o notario que lo revise.':'Before anyone signs it, ask a lawyer or notary to check it.');
@@ -108,7 +114,7 @@ export function escritoSinModelo(dichos:readonly string[],l:L,sigue:boolean):str
  const t=dichos.slice(-3).map(llano).join(' . ');if(PROPIO.test(t)||/\b(?:puesto|vacante|empleo|aplicar|postular\w*|apply\w*|position|hiring)\b/.test(t))return null;
  return sigue||OTRO.test(t)&&ESCRITO.test(t)?`${NO_LA_HAY('',l)}\n${l==='es'?'Puede copiar este y completarlo: "[Lugar y fecha]. Estimado(a) [nombre]: Le escribo para [lo que pide o avisa]. [El motivo, en una o dos líneas]. Atentamente, [su nombre]".':'You can copy this one and fill it in: "[Place and date]. Dear [name]: I am writing to [what you ask or announce]. [The reason, in one or two lines]. Sincerely, [your name]".'}`:null;
 }
-const ESPERA_MS=6000;
+export const ESPERA_MS=4600;
 /** A question that was not answered in time, or whose answer cannot be read, is asked once more if there is time left. */
 export async function preguntarJson(run:AiRunner,env:Record<string,string|undefined>,system:string,user:string,max_tokens:number,espera=ESPERA_MS):Promise<unknown>{
  const {model,extra}=chooseModel('crear',env);let reloj:ReturnType<typeof setTimeout>|undefined;
@@ -123,12 +129,28 @@ export const leerEscrito=(dichos:readonly string[],l:L,run:AiRunner,env:Record<s
 export const OTRA_VEZ=(fuera:readonly string[])=>`\nYa lo escribió una vez y estas oraciones no sirven, porque traen palabras o datos que la persona no dijo:\n${fuera.map(x=>`- ${x}`).join('\n')}\nEscriba otra vez el escrito completo. Diga lo mismo que esas oraciones, pero solo con las palabras y cifras de la persona.`;
 /** Looks for somebody, asks, or closes: with that, «none» is right. */
 export const DE_OTRO_TEMA=/\b(?:busc\w*|ocup\w*|necesit\w*|recomiend\w*|quien|donde|cuant\w*|gracias|need|looking|find|who|where|how much|thanks?|thank you|bye|adios)\b/;
-export async function escritoDe(dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={},/** The last answer was already of this. */sigue=false):Promise<OtroEscrito|null>{
- const de=Date.now(),fuera:string[]=[],otra=(que:string,f?:string[])=>preguntarJson(run,env,SISTEMA,lista(dichos,l)+que,600,Math.max(1500,ESPERA_MS-(Date.now()-de))).then(x=>comprobarEscrito(x,dichos,l,f));let uno=comprobarEscrito(await leerEscrito(dichos,l,run,env),dichos,l,fuera);
+export async function escritoDe(dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={},/** The last answer was already of this. */sigue=false,/** Today, in words. */hoy=''):Promise<OtroEscrito|null>{
+ const deHoy=hoy?`\nHoy es ${hoy}.`:'',de=Date.now(),fuera:string[]=[],otra=(que:string,f?:string[])=>preguntarJson(run,env,SISTEMA,lista(dichos,l)+deHoy+que,600,Math.max(500,ESPERA_MS-(Date.now()-de))).then(x=>comprobarEscrito(x,dichos,l,f,hoy));let uno=await otra('',fuera);
  /* «Fue doña Carmen por lavar los sillones», in the middle of a receipt: one more fact, read as something else. */
  const ultimo=llano(dichos.at(-1)??'');if(sigue&&(!uno||uno.tipo==='ninguno')&&!/[?¿]/.test(dichos.at(-1)??'')&&ultimo.split(' ').length>2&&!DE_OTRO_TEMA.test(ultimo)){const x=await otra('\nEl último mensaje es un dato más del escrito que ya se estaba haciendo: el tipo es "otro".',fuera);if(x?.tipo==='otro')uno=x;}
  const queda=ESPERA_MS-(Date.now()-de);
  if(uno?.tipo!=='otro'||!fuera.length||queda<1500)return uno;
  const mal:string[]=[],dos=await otra(OTRA_VEZ(fuera),mal);
  return dos?.tipo==='otro'&&dos.texto&&mal.length<fuera.length?dos:uno;
+}
+/** They want to write to somebody: a message, not a paper. */
+export const pideMensaje=(x:string):boolean=>AVISA.test(llano(x));
+/** They named a paper («carta», «recibo»): only then does it matter that there is no tool for it. */
+export const nombraPapel=(dichos:readonly string[]):boolean=>dichos.slice(-5).some(x=>/\b(?:cartas?|cartica|letters?|documentos?|documents?|contratos?|contracts?|recibos?|receipts?|constancias?|comprobantes?|pagare|poder|formulario|form|machote|plantilla|template|renunci\w*|resign\w*|autoriz\w*|authori[sz]\w*|acuerdo|agreement)\b/.test(llano(x)));
+/**
+ * The model did not come in time, or could not be used, and somebody is waiting for two lines for their boss (round 71): the ones everybody writes are here,
+ * with nothing but what they said; for any other one, a short one to fill in. The key of messages/*.json and its day.
+ */
+const DIA:readonly (readonly [RegExp,string,string])[]=[[/\b(?:hoy|today)\b/,'hoy','today'],[/\b(?<!(?:la|esta|de la|por la|en la) )manana\b|\b(?:tomorrow|tmrw|tmr)\b/,'mañana','tomorrow'],[/\b(?:lunes|monday)\b/,'el lunes','on Monday'],[/\b(?:martes|tuesday)\b/,'el martes','on Tuesday'],[/\b(?:miercoles|wednesday)\b/,'el miércoles','on Wednesday'],[/\b(?:jueves|thursday)\b/,'el jueves','on Thursday'],[/\b(?:viernes|friday)\b/,'el viernes','on Friday'],[/\b(?:sabado|saturday)\b/,'el sábado','on Saturday'],[/\b(?:domingo|sunday)\b/,'el domingo','on Sunday']];
+const AL_TRABAJO=/\b(?:jef[ea]s?|patron(?:a|es)?|supervisor[ae]?|encargad[oa]|gerente|recursos humanos|rrhh|boss|manager|supervisor|hr|employer|work|trabajo|brete)\b/;
+export function mensajeCorto(dichos:readonly string[],l:L):{clave:'msjEnfermo'|'msjTarde'|'msjNoVoy'|'msjCompletar';dia:string}|null{
+ const xs=dichos.slice(-4).map(llano),i=xs.findIndex(x=>AVISA.test(x));if(i<0)return null;
+ const t=xs.slice(i).join(' . '),d=DIA.filter(([r])=>r.test(t)),dia=d.length===1?` ${l==='es'?d[0]![1]:d[0]![2]}`:'';
+ if(d.length>1||!AL_TRABAJO.test(t)||/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|kid|son|daughter|baby|mom|dad|wife|husband|espos\w*)\b/.test(t))return {clave:'msjCompletar',dia:''};
+ return {clave:/\b(?:tarde|atras\w*|late|running behind)\b/.test(t)?'msjTarde':/\b(?:enferm\w*|calentura|fiebre|gripe|mal de salud|me siento mal|vomit\w*|diarrea|sick|ill|flu|fever|not feeling well)\b/.test(t)?'msjEnfermo':/\b(?:no (?:puedo|voy a|podre|llego)|cant (?:go|come|make)|cannot|wont (?:be|make)|not (?:coming|going))\b/.test(t)?'msjNoVoy':'msjCompletar',dia};
 }

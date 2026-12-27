@@ -11,10 +11,10 @@ export const LECTURA_POR_MINUTO = 6, LECTURA_POR_DIA = 20;
  */
 export const LECTURA_TOPE_DIARIO = 40;
 
-/** Aura-2 voices as Cloudflare lists them: Celeste (Colombian, clear and friendly) and Luna (American, friendly and natural). */
+/** The assistant speaks with a man's voice (owner 2026-12-27). Aura-2 as Cloudflare lists them: Aquila (Latin American, expressive and confident) and Orion (American). */
 export const VOCES = {
-  es: { modelo: "@cf/deepgram/aura-2-es", speaker: "celeste" },
-  en: { modelo: "@cf/deepgram/aura-2-en", speaker: "luna" },
+  es: { modelo: "@cf/deepgram/aura-2-es", speaker: "aquila" },
+  en: { modelo: "@cf/deepgram/aura-2-en", speaker: "orion" },
 } as const;
 
 const RESTO = { es: " El resto está en la pantalla.", en: " The rest is on the screen." };

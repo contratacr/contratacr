@@ -60,7 +60,7 @@ test("ruta: devuelve el audio con la voz del idioma y sin guardar", async () => 
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("content-type"), "audio/mpeg");
   assert.match(r.headers.get("cache-control"), /no-store/);
-  assert.deepEqual(m.pedidos[0], ["@cf/deepgram/aura-2-es", { text: "Hola 5 000 colones.", speaker: "celeste", encoding: "mp3" }, { returnRawResponse: true }]);
+  assert.deepEqual(m.pedidos[0], ["@cf/deepgram/aura-2-es", { text: "Hola 5 000 colones.", speaker: "aquila", encoding: "mp3" }, { returnRawResponse: true }]);
   assert.deepEqual(m.limites, [["asistente-lectura", 6], ["asistente-lectura-dia", 20], ["asistente-lectura-global", 40]]);
   await llamar({ text: "Hi", lang: "en" });
   assert.equal(m.pedidos[1][0], "@cf/deepgram/aura-2-en");

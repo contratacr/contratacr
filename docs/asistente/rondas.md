@@ -1281,13 +1281,41 @@ A ciegas: 48 conversaciones escritas por un agente que no vio el código (`ronda
 - Neuronas: unas 8.900. Total del día 27: unas 31.500 de 60.000.
 - Sin comprobar: en pantalla, en test, en GitHub y cuánto tarda de verdad.
 
+## Ronda 71 (2026-12-27): el tiempo de los verbos, lo que ya se dijo, y no esperar de más
+
+- **Tiempo verbal** (`tiempo-verbal.ts`). "Cuide a mi abuela" ya no queda "Cuido": la causa era un ejemplo de las instrucciones, y la revisión miraba palabras y no tiempos. Cada verbo se compara con el mismo verbo en lo que contó, en español y en inglés; si solo cambió el tiempo, se corrige.
+- **Lo ya dicho** (`falta.ts`). No se pide lo que contó, tampoco si dijo que no lo tiene ("no termine el cole", "never had a job").
+- **"What do i send my boss"** (`otra-carta.ts`). Fue tiempo agotado: la lectura esperaba 6 s, seguía otra desde cero, y esa contestaba "I cannot help with that". No fue la regla de salud. Si el modelo no llega, hay un mensaje corto listo; las reglas de peligro siguen primero. Un mensaje ya no lleva la nota de que no hay herramienta.
+- **Tiempo** (`a-tiempo.ts`). Las lecturas de un mensaje comparten 4,7 s; la que tarda se pide otra vez y vale la primera que llegue. Una lectura colgada contesta en unos 4,7 s (antes 8).
+- **Cuentas** (`cuenta-leida.ts`). Con una cuenta abierta, "dollars btw", "y con iva" o "the doors are free" la siguen. Se leen "a third" y "90 cents".
+- **Generales** (`respuestas-generales.ts`). Aguinaldo con su cuenta, SINPE de visita, tanque séptico, "a guy for stuff around the house", el nombre en español. Lo que no se sabe se dice, con quién lo sabe.
+- Fuentes, leídas el 27-dic: aguinaldo, Ley 2412, artículos 1 a 4 (texto en costa-rica.justia.com); SINPE Móvil y cuenta de expediente simplificado, bccr.fi.cr; tanque séptico, epa.gov (de Estados Unidos; no se encontró un plazo de Costa Rica).
+
+A ciegas: había una reserva de 48 (`ronda71-reserva`, hash `cce2d971…`). La corrida se colgó al suspenderse el equipo y no dejó resultados. Se corrió una **muestra al azar de 16** (4 por tipo, mitad en cada idioma), con un solo lector. Bien / a medias / mal, y conversaciones con un dato falso:
+
+| Tipo (4 cada uno) | Antes | Después |
+|---|---|---|
+| Cuentas | 1 / 0 / 3, falso 1 | 2 / 0 / 2, falso 1 |
+| Currículum y carta de empleo | 2 / 1 / 1, falso 1 | 1 / 2 / 1, falso 1 |
+| Escritos | 3 / 1 / 0, falso 0 | 3 / 1 / 0, falso 1 |
+| Generales | 0 / 1 / 3, falso 0 | 0 / 1 / 3, falso 0 |
+| **Total** | **6 / 3 / 7, falso 2** | **6 / 4 / 6, falso 3** |
+
+- 5 mejores, 9 iguales, 2 peores. **No demuestra una mejora general**: la muestra es chica, y las generales nuevas no mejoraron porque eran de otros temas. Los casos de la lista sí quedaron resueltos, pero en conversaciones propias.
+- Las dos peores: en h02 el límite de tiempo nuevo cortó la lectura y contestaron las reglas; en h14 el modelo puso "mi hija" por "mi hijo". Lo segundo se corrigió después de la nota, **sin nota a ciegas**.
+- Tiempos en la muestra (44 mensajes): el más lento bajó de 7,4 s a 4,6 s. "Antes" corrió después y reutilizó respuestas guardadas, así que pudo tardar más. Es en local, no en test.
+- Pruebas viejas que cambiaron: en la 69 y la 70, un mensaje ya no lleva la nota de las herramientas; en la 44, una lectura colgada se pide dos veces, y las dos son iguales.
+- Neuronas: unas 4.400. Total del día 27: unas 36.000 de 60.000.
+- Sin comprobar: las otras 32 de la reserva, en pantalla, en test y en GitHub.
+
 ## Abierto
+- De la ronda 71, visto en la muestra y sin corregir:
+  - Cuentas: "whats 13% on 46500" dice que no puede (h35). "Quote: garden cleanup 85, tree trimming 140" muestra jardineros y arma un mensaje al revés (h31).
+  - Currículum: "chef, 14 yrs, ran my own food truck" termina en "I ran my own food truck for 14 years" (h09). Con el modelo lento, la carta no trae el último dato (h02).
+  - Generales: hasta cuándo se paga el marchamo, cómo se llama el oficio de quien arregla techos, pagar en dólares o colones, y un inodoro que no deja de correr (h41, h38, h43, h47). "How long does it take to paint a house" habla de medidas.
 - De la ronda 70, visto y sin corregir:
-  - Cotización en dólares dicha al final ("dollars btw", g16): el total ya salió en colones, y no agrega el IVA pedido. Es el dato falso que queda.
-  - Cotización en inglés por pie cuadrado con centavos y "a third up front" (g22), y "son 45 y 20", "cuánto es", sin decir de qué (g17): no se resuelven.
-  - "Cuide dos chiquitos 3 años, de 2 y 5" puede quedar "dos chiquitos de 3 años, de 2 y 5" (g29). "Le puedo dar 100 el 30", de 180 mil, queda "100" (g05).
+  - "Cuide dos chiquitos 3 años, de 2 y 5" puede quedar "dos chiquitos de 3 años, de 2 y 5" (g29).
   - "Adjunto la factura" puede salir cuando solo dijo que la tiene (g03).
-  - Generales: aguinaldo por días, SINPE siendo turista, cada cuánto se vacía un tanque séptico, "i need a guy for stuff around the house": salen listas o el menú.
   - "Handyman" con un enchufe en la lista va solo a electricidad.
   - La nota de ausencia por vómito o calentura lleva también la lista de hospitales (regla de salud; se dejó a propósito).
 - De la ronda 69, visto y sin corregir:

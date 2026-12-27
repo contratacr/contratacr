@@ -152,6 +152,17 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 71: tiempos verbales, esperas y preguntas generales (2026-12-27; `src/lib/asistente/tiempo-verbal.ts`, `a-tiempo.ts`, `respuestas-generales.ts`)
+- [ ] "Ocupo un currículum", "trabaje en una soda", "tambien cuide a mi abuela", "no termine el cole": dice "Cuidé a mi abuela" y ya no pide estudios.
+- [ ] "What do i send my boss? im sick tomorrow and cant go": da el mensaje corto, nunca "I cannot help with that".
+- [ ] Ninguna respuesta tarda más de unos 6 s.
+- [ ] "I did 420 of labor for a client, 15% off, plus 85 of parts, whats the total", "dollars btw", "and with vat?": $499.46.
+- [ ] "Cómo le calculo el aguinaldo a la señora que me limpia 2 días por semana", "15 mil por día", "entró en marzo": ₡97.500, con la operación a la vista.
+- [ ] "Can i use sinpe as a tourist", "ok then how do i pay the plumber": contesta las dos, sin lista.
+- [ ] "How often do i pump the septic tank": de 3 a 5 años como guía, dice que no es un dato de Costa Rica, y que no lo abra.
+- [ ] "Need a guy for stuff around the house": pregunta qué hay que hacer primero.
+- [ ] "Mi hijo convulsiona, qué le digo a la maestra": 9-1-1 primero.
+
 ## Asistente, ronda 70: el currículum que se termina y lo que se le escribe a alguien (2026-12-27; `ASISTENTE_DOCUMENTO_LEIDO=off` apaga lo del currículum; `src/lib/asistente/documento-leido.ts`, `otra-carta.ts`, `cuenta-leida.ts`)
 - [ ] "Ayúdeme con el currículum", "fui salonera en una soda 2 años", "hablo un poquito de inglés": cada respuesta trae el texto como va, y el botón abre la herramienta vacía.
 - [ ] Luego "ponga que hablo inglés avanzado": no lo pone. "Escríbalo": dice "un poquito de inglés".
@@ -1250,7 +1261,7 @@ Necesita las migraciones 806 y 807. Inventario y destinos: `docs/notificaciones.
 - [ ] Opciones de elegir una entre tres o más, en lista desplegable: precio y cuándo puede empezar (propuesta), impuesto y vigencia (cotización), tipo de salario y tipo de pregunta (empleo), preguntas con opciones (postularme). "Sí / No" queda en dos botones iguales.
 - [ ] Ficha de un empleo, una promoción o una solicitud: flecha a la izquierda y título al centro. En las secciones el título sigue a la izquierda.
 - [ ] En currículum, carta, cotizaciones, ayuda y Cómo funciona se dice "asistente" y no "IA". Términos, Privacidad y las autorizaciones de datos conservan "inteligencia artificial".
-- [ ] Asistente, "Escuchar respuesta": en español suena una voz natural (Celeste) y en inglés otra (Luna). Mientras llega, el botón gira sin cambiar de tamaño ni mover nada; otro toque la detiene.
+- [ ] Asistente, "Escuchar respuesta": en español suena una voz masculina (Aquila) y en inglés otra (Orion). Mientras llega, el botón gira sin cambiar de tamaño ni mover nada; otro toque la detiene.
 - [ ] Escuchar otra respuesta corta la anterior; nunca suenan dos voces. Repetir la misma respuesta empieza de inmediato y no hace otra petición a `/api/asistente/lectura`.
 - [ ] Sin conexión, con el servidor lento (más de 4 segundos) o pasado el tope (6 por minuto, 20 por día por conexión, 40 por día en total), lee la voz del teléfono.
 - [ ] iPhone real, Safari y app: la primera lectura suena, también la de la voz del teléfono; probar con el interruptor de silencio, al bloquear la pantalla y al dictar justo después (la lectura se detiene).

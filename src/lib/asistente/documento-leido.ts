@@ -1,5 +1,6 @@
-import {enSuIdioma} from '@/lib/asistente/falta';
-import {esSostenida,fuenteDe,lista,OTRA_VEZ,preguntarJson} from '@/lib/asistente/otra-carta';
+import {enSuIdioma,sinLoDicho} from '@/lib/asistente/falta';
+import {enSuTiempo} from '@/lib/asistente/tiempo-verbal';
+import {ESPERA_MS,esSostenida,fuenteDe,lista,OTRA_VEZ,preguntarJson} from '@/lib/asistente/otra-carta';
 import {preguntaDelDocumento,CUIDA,SALIDA,SALUD} from '@/lib/asistente/documento-en-curso';
 import type {AiRunner} from '@/lib/asistente/router';
 
@@ -21,7 +22,7 @@ Responda SOLO este JSON: {"quiere":"","texto":[""],"falta":[""],"confirmar":[""]
   "estado": pregunta si ya está, si es suficiente o qué falta, o dice que ya terminó.
   "pregunta": pregunta otra cosa: cómo se hace, si lleva foto, dónde se guarda, qué se pone en una parte.
   "otra": ya habla de otra cosa: busca a alguien, un negocio, un precio o empleos.
-- "texto": ${doc==='cv'?'el resumen para el currículum, listo para copiar':'la carta completa y corta, lista para copiar, con saludo y despedida'}, una oración por elemento, de 1 a ${doc==='cv'?'6':'8'}, en primera persona${doc==='carta'?'. Lo indispensable que no dijo va entre corchetes: [nombre de la empresa], [su nombre]':''}. Use TODOS los datos de trabajo, estudios, idiomas, licencias y horario que contó, con sus mismas palabras, cifras y lugares. Si corrigió algo, va solo lo último; una corrección cambia solo ese dato. En orden, bien escrito y sin faltas. Un estudio sin terminar se dice sin terminar; un curso que está llevando, que lo está llevando. Cuidar a un familiar sí va, dicho tal cual ("Cuido a mi abuela"), sin hacerlo un empleo. NO agregue cualidades, logros, tareas, niveles, títulos, fechas ni nombres que no dijo. No van: su salud, asuntos de familia, por qué dejó un trabajo, lo que no sabe ni lo que no ha hecho. Si pide exagerar algo o poner lo que antes dijo que no tiene, no lo haga: deje lo que había dicho antes. Escríbalo completo cada vez, sea cual sea el último mensaje.
+- "texto": ${doc==='cv'?'el resumen para el currículum, listo para copiar':'la carta completa y corta, lista para copiar, con saludo y despedida'}, una oración por elemento, de 1 a ${doc==='cv'?'6':'8'}, en primera persona${doc==='carta'?'. Lo indispensable que no dijo va entre corchetes: [nombre de la empresa], [su nombre]':''}. Use TODOS los datos de trabajo, estudios, idiomas, licencias y horario que contó, con sus mismas palabras, cifras y lugares. Si corrigió algo, va solo lo último; una corrección cambia solo ese dato. En orden, bien escrito y sin faltas. Un estudio sin terminar se dice sin terminar; un curso que está llevando, que lo está llevando. Cuidar a un familiar sí va, dicho tal cual, sin hacerlo un empleo. No cambie el tiempo de los verbos: "cuide a mi abuela" es "Cuidé a mi abuela", ya pasó; "cuido a mi abuela" es "Cuido a mi abuela", todavía. Igual en inglés: worked no es work. NO agregue cualidades, logros, tareas, niveles, títulos, fechas ni nombres que no dijo. No van: su salud, asuntos de familia, por qué dejó un trabajo, lo que no sabe ni lo que no ha hecho. Si pide exagerar algo o poner lo que antes dijo que no tiene, no lo haga: deje lo que había dicho antes. Escríbalo completo cada vez, sea cual sea el último mensaje.
 - "falta": hasta 3 datos importantes que todavía no dijo, en pocas palabras y en el idioma de la persona (su nombre, teléfono, en qué años, qué hacía, estudios). No pida lo que ya dijo ni lo que dijo que no tiene o no recuerda, ni cosas vagas como logros o detalles.
 - "confirmar": solo si dijo que no está segura o no se acuerda de un dato ("como un año, no estoy seguro"): ese dato, con sus palabras. Si no, []. En "texto" ese dato va aproximado, como lo dijo ("cerca de un año"), o no va.`;
 /** A title, a level or a rank: only with their own word. */
@@ -40,10 +41,10 @@ export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fu
  const xs=(v:unknown,n:number,max:number)=>(Array.isArray(v)?v:typeof v==='string'?v.split(/(?<=[.!?])\s+/):[]).filter((x):x is string=>typeof x==='string').map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<=max).slice(0,n);
  const fuente=fuenteDe(dichos),suyo=llano(dichos.join(' . ')),aMedias=SIN_TERMINAR.test(suyo);
  const vale=(x:string)=>{const t=llano(x.replace(/\[[^\]]*\]/g,' '));return !/^(?:no tengo|i (?:have no|dont have)|sin) /.test(t)&&!(SALUD.test(t)&&!CUIDA.test(t)||SALIDA.test(t))&&esSostenida(x,fuente,false,2)&&(t.match(RANGO)??[]).every(w=>suyo.includes(w.slice(0,6)))&&!(aMedias&&ESTUDIO.test(t)&&!LO_DICE.test(t)&&!/\b(?:trabaj|work|licencia)/.test(t));};
- const texto=xs(o.texto,9,320).filter(x=>vale(x)||(fuera?.push(x),false));
+ const texto=xs(o.texto,9,320).map(x=>[x,enSuTiempo(x,dichos,l)] as const).flatMap(([x,y])=>y!==null&&vale(y)?[y]:(fuera?.push(x),[]));
  if(!texto.some(x=>/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))))return null;
  const dudas=xs(o.confirmar,2,90).filter(x=>dichos.some(d=>DUDA.test(llano(d))&&llano(d).includes(llano(x).split(' ').slice(-2).join(' ')))&&llano(x).split(/[^a-z0-9]+/).filter(w=>w.length>3).every(w=>suyo.includes(w.slice(0,5))));
- return {quiere,texto:texto.map(x=>/[.!?:,\]]$/.test(x)?x:`${x}.`).join(' '),falta:enSuIdioma(xs(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(x=>!/\d|\b(?:specific|especific\w*|achievements?|logros|detail\w*|detalles?)\b/i.test(x)),l),confirmar:dudas};
+ return {quiere,texto:texto.map(x=>/[.!?:,\]]$/.test(x)?x:`${x}.`).join(' '),falta:sinLoDicho(enSuIdioma(xs(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(x=>!/\d|\b(?:specific|especific\w*|achievements?|logros|detail\w*|detalles?)\b/i.test(x)),l),dichos),confirmar:dudas};
 }
 const HERRAMIENTA={cv:{es:'Currículum',en:'Resume'},carta:{es:'Carta de presentación',en:'Cover letter'}} as const;
 /** The text so far, what would make it better, and what to check first. */
@@ -64,7 +65,6 @@ export function pideElTexto(dichos:readonly string[]):'cv'|'carta'|null{
  return /\b(?:mensaj\w*|message|mandar\w*|enviar\w*|send)\b/.test(u)?'carta':'cv';
 }
 export const esDocLeido=(d:string):boolean=>/^(?:Listo\. Así va el texto, solo|Got it\. This is the text so far|Este es el texto, solo con lo que me contó|This is the text, with only what you told me)/.test(d);
-const ESPERA_MS=6000;
 export async function leerDocumento(doc:'cv'|'carta',dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={}):Promise<DocLeido|null>{
  const de=Date.now(),fuera:string[]=[],s=SISTEMA(doc),uno=comprobarDocumento(await preguntarJson(run,env,s,lista(dichos,l),600),dichos,l,fuera),queda=ESPERA_MS-(Date.now()-de);
  if(!fuera.length||queda<1500)return uno;

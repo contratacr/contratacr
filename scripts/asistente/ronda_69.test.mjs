@@ -82,5 +82,5 @@ test('found in the reserve: tax inside the price, 10 off in dollars, things and 
  assert.deepEqual(jsonDe('{"a":[{"b":1}] ways}],"c":2}'),{a:[{b:1}]});assert.equal(jsonDe('{"a":"b'),null);
  // The rules would open the tool of cover letters: it is asked first.
  suma=null;escrito={tipo:'otro',nombre:'vacation request',idioma:'en',texto:['I would like to request a week off.','[Your name]'],falta:['the dates']};
- const r=(await charla(ruta,['how do i ask my boss for a week off'],'en')).at(-1);assert.match(r.texto,/There is no tool here for that/);assert.doesNotMatch(JSON.stringify(r),/tab=carta/);
+ const r=(await charla(ruta,['how do i ask my boss for a week off'],'en')).at(-1);/* Round 71: a message names no document, so the text comes first and nothing is said of tools. */assert.match(r.texto,/^You can copy this text.*week off/s);assert.doesNotMatch(r.texto,/There is no tool/);assert.doesNotMatch(JSON.stringify(r),/tab=carta/);
 });
