@@ -114,3 +114,39 @@ Con seis conexiones registrando cuentas sin parar (Postgres 17 de Supabase, loca
 - La D1 y el Supabase alojados: el permiso para vigilar las tablas de cuentas, la llave que firma hoy y los tiempos reales.
 - El middleware compilado y el tamaño de los Workers.
 - Navegadores, teléfonos y las aplicaciones.
+
+## 8. Las últimas rutas que preguntaban por su cuenta (2026-12-27)
+
+**Apagado** (`SESSION_DOORS_D1`, y `doors` en D1) y nada aplicado. Necesita la sección 5 encendida. No mueve ni copia ningún dato.
+
+Estas rutas le preguntaban a Supabase quién es la persona aunque las sesiones ya estuvieran en D1. Ahora usan la misma puerta (`personAtDoor`, `src/lib/session/gateway.ts`). Pedidos a Supabase solo para saber quién es, con las rutas reales (`SESSION_COUNT=1` en la prueba):
+
+| Acción con sesión | Hoy | Encendido |
+|---|---|---|
+| Cada tanda de 20 al bajar en la búsqueda | 1 | 0 |
+| Estadísticas de Mi panel, cada vez y cada período | 1 | 0 |
+| Escribir a soporte desde el formulario | 2 | 0; 1 si al perfil le falta el nombre o el correo |
+| Sugerir un servicio | 1 | 0 |
+| Con el asistente: guardar un documento, publicar un empleo como profesional, cambiar la descripción o el nombre del negocio | 1 por paso | 0 |
+
+Sin sesión, igual que hoy. En D1 es 1 lectura por pregunta. Lo que se repite de verdad es la búsqueda; lo demás pesa poco. No se midió el tráfico.
+
+### Cómo decide
+
+1. **D1 solo puede decir que sí,** con las reglas de la sección 1. Una cuenta cerrada o bloqueada, el equipo, un segundo factor pendiente, una sesión ajena o que no conoce, D1 vieja, lenta o caída: contesta Supabase, como hoy.
+2. **Solo dice quién es.** El nombre y el correo de un caso de soporte salen del perfil; si faltan, de la cuenta en Supabase. Nunca de D1.
+3. **"No se pudo preguntar" no es "nadie":** cada ruta contesta el mismo error que hoy.
+4. El segundo factor lo sigue revisando antes el middleware en toda `/api`.
+5. Con Supabase caída, la búsqueda sigue; quien la persona bloqueó no se puede leer y sale en la lista, como ya pasa en la primera página de `buscar`.
+
+**Siguen en vivo a propósito:** las elecciones de privacidad, el regreso de inicio de sesión, y el currículum y la carta que el asistente llena con el correo de la cuenta.
+
+### Encender y regresar
+
+1. Aplicar la 0063 en `contratacr-datos-test` (deja `doors` en `off`) y desplegar con `SESSION_DOORS_D1=1` (variable de GitHub; viaja dentro de `DATOS_D1_INTERRUPTORES`).
+2. Comparar: `update copy_state set v='compare' where area='sesiones' and k='doors'`. Contesta Supabase y en `message_shadow` se cuentan `puerta_igual` y `dif_puerta` (D1 dice que sí y Supabase que no, también 2 segundos después), sin decir de quién. Un no de D1 no se cuenta. Una sesión cerrada **fuera del sitio** puede dar una diferencia hasta que la copia la tenga (sección 2): eso es lo esperado.
+3. Con días sin `dif_puerta`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar. También `SESSION_DOORS_D1=0`, o `docs/infra/rollback/d1_0063_session_doors.sql`. Apagar `scope` (sección 5) apaga también esto. Nada queda esperando.
+
+Prueba: `node --test tests/direct-chat/sesion-en-d1.test.mjs`, las que empiezan por "the last doors", "support", "comparing" y "the privacy choices": otra cuenta, sesión de otro, token alterado, equipo, cerrada, bloqueada, eliminada, sin segundo factor, y D1 y Supabase caídas. **Sin comprobar:** la D1 alojada y cuánto tarda, navegadores y teléfonos.

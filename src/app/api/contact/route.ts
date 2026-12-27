@@ -7,6 +7,7 @@ import { correoValido, escaparHtml } from "@/lib/email/escape";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { personAtDoor, safeGetUser } from "@/lib/supabase/get-user";
 import { rechazoEnIngles, validateUpload, IMAGE_KINDS, DOC_KINDS } from "@/lib/upload-validation";
 import { cleanImageUpload } from "@/lib/media/clean-image-upload";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
@@ -144,8 +145,7 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
     let userId: string | null = null;
     try {
       const supa = await createClient();
-      const { data } = await supa.auth.getUser();
-      userId = data.user?.id ?? null;
+      userId = (await personAtDoor(supa)).person?.id ?? null;
     } catch { /* guest — no session */ }
     const admin = createAdminClient();
     const audit = (id: string) => auditUserAction(admin, req, {
@@ -217,8 +217,7 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
 async function resolveRequester(input: { name: string; email: string }) {
   try {
     const supa = await createClient();
-    const { data } = await supa.auth.getUser();
-    const user = data.user;
+    const { person: user } = await personAtDoor(supa);
     if (!user) return input;
 
     const admin = createAdminClient();
@@ -227,10 +226,12 @@ async function resolveRequester(input: { name: string; email: string }) {
       .select("full_name, email")
       .eq("id", user.id)
       .maybeSingle();
+    // D1 has no name or e-mail: when the profile lacks one, the accounts server says it, as before.
+    const account = user.live ?? (profile?.full_name && profile?.email ? null : await safeGetUser(supa));
 
     return {
-      name: limitTrimmedText(profile?.full_name || (user.user_metadata?.full_name as string) || input.name, NAME_MAX_LENGTH),
-      email: limitTrimmedText(profile?.email || user.email || input.email, SHORT_TEXT_MAX_LENGTH),
+      name: limitTrimmedText(profile?.full_name || (account?.user_metadata?.full_name as string) || input.name, NAME_MAX_LENGTH),
+      email: limitTrimmedText(profile?.email || account?.email || input.email, SHORT_TEXT_MAX_LENGTH),
     };
   } catch {
     return input;

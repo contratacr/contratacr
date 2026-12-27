@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
+import { personAtDoor } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAreas } from "@/lib/data-d1";
 import { slugifyCategory } from "@/lib/data/categories";
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
     // registration before the session exists). Attach the user id when present.
     const supabase = await createClient();
     const admin = createAdminClient();
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    const { person: user, error: userError } = await personAtDoor(supabase);
 
     const resolvedUserId = !userError ? user?.id ?? null : null;
 

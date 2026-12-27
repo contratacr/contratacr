@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { personAtDoor } from "@/lib/supabase/get-user";
 import { actividadDeLaCopia, cuentaQueNoLee } from "@/lib/account/copia";
 import { areaRead } from "@/lib/data-d1";
 import { cuentaQueNoLeeSolicitudes, solicitudesEnCopia } from "@/lib/projects/copia";
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
   if (![0, 7, 30, 90].includes(days)) return NextResponse.json({ error: "Invalid period." }, { status: 400 });
 
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { person: user, error: authError } = await personAtDoor(supabase);
   if (authError || !user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const negada = await cuentaQueNoLeeSolicitudes(req) ?? (solicitudesEnCopia() ? null : await cuentaQueNoLee("estadisticas", req));
   if (negada) return negada;

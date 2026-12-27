@@ -120,7 +120,7 @@ export default definirFlujo({
    ...(d.whatsapp?{contact_whatsapp:d.whatsapp}:{}),...(d.contratante?{employer_name:d.contratante}:{})};
   if(ctx.user?.isProfessional){
    const db=await servidor.db();
-   const {data:{user}}=await db.auth.getUser();
+   const user=await servidor.persona(db);
    if(!user||user.id!==ctx.user.id)return {ok:false,error:SESION(ctx)};
    const {data:pro}=await db.from('professionals').select('id').eq('profile_id',user.id).maybeSingle();
    if(!pro?.id)return {ok:false,error:SIN_PERFIL(ctx)};

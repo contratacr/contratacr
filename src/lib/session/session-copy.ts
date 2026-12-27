@@ -14,7 +14,7 @@ const READ_TIMEOUT_MS = 800, REST_MS = 30_000, WRITE_TIMEOUT_MS = 1_500;
 
 type Statement = { bind(...values: unknown[]): Statement; first<T>(): Promise<T | null> };
 type Database = { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> };
-export type KnownState = { /** Never "admin": the team is always asked about in Supabase. */ role: string | null; enrolled: boolean; onboarded: boolean };
+export type KnownState = { /** Never "admin": the team is always asked about in Supabase. */ role: string | null; enrolled: boolean; onboarded: boolean; /** `doors` in D1 (0063): whether personAtDoor may use this answer. */ doors: string | null };
 
 /** Off unless both are "1". Going back without a deployment: `scope` in D1. */
 export const sessionCopyOn = () => process.env.SESSIONS_D1_SYNC === "1" && process.env.SESSIONS_D1_READ === "1";
@@ -28,7 +28,7 @@ function database(): Database | null {
 const source = () => new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
 
 // One statement, one moment: the state of the copy, the account, its session and its stop are never of different times.
-const QUESTION = `select a.role role,a.enrolled enrolled,a.onboarded onboarded from session_rows s join session_accounts a on a.id=s.user_id
+const QUESTION = `select a.role role,a.enrolled enrolled,a.onboarded onboarded,(select v from copy_state where area='sesiones' and k='doors') doors from session_rows s join session_accounts a on a.id=s.user_id
  where s.id=?1 and s.user_id=?2 and a.is_disabled=0 and a.blocked=0 and a.role in('client','professional') and (a.enrolled=0 or ?3='aal2')
  and not exists(select 1 from session_stops x where x.user_id=?2 and x.until>?4)
  and (select count(*) from copy_state c where c.area='sesiones' and ((c.k='schema' and c.v='1') or (c.k='source' and c.v=?5) or (c.k='complete' and c.v='1')
@@ -46,8 +46,8 @@ export async function knownState(claims: SessionClaims | null): Promise<KnownSta
     const db = database();
     if (!db) return null;
     const row = await withPromiseTimeout(db.prepare(QUESTION).bind(claims.session_id.toLowerCase(), claims.sub.toLowerCase(), claims.aal, now, source(), now - MAX_AGE_MS)
-      .first<{ role: string; enrolled: number; onboarded: number }>(), READ_TIMEOUT_MS, "session copy: read timeout");
-    return row && { role: row.role, enrolled: row.enrolled === 1, onboarded: row.onboarded === 1 };
+      .first<{ role: string; enrolled: number; onboarded: number; doors: string | null }>(), READ_TIMEOUT_MS, "session copy: read timeout");
+    return row && { role: row.role, enrolled: row.enrolled === 1, onboarded: row.onboarded === 1, doors: row.doors ?? null };
   } catch (error) {
     // D1 failed a moment ago: nobody waits for it now.
     restUntil = now + REST_MS;

@@ -19,6 +19,10 @@ export const servidor={
   const {createClient}=await import('@/lib/supabase/server');
   return createClient();
  },
+ /** The person of the session, for what only needs to know who it is. Whoever needs the e-mail asks `auth.getUser`. */
+ async persona(db:ClienteDb):Promise<{id:string}|null>{
+  return process.env.SESSION_DOORS_D1==='1'?(await (await import('@/lib/session/gateway')).personAtDoor(db)).person:(await db.auth.getUser()).data.user;
+ },
  /**
   * Llama un handler de ruta EXISTENTE (el mismo código que usa el formulario) con la sesión de la petición del asistente.
   * Así publicar una solicitud o un empleo desde el asistente pasa por las mismas validaciones, RLS y auditoría.
