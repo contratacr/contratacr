@@ -20,6 +20,8 @@ Con Supabase lento o caído al guardar:
 - [ ] En un paso corto (el nombre del CV), "Siguiente" se ve encima del teclado; en un paso largo se esconde mientras se escribe y vuelve al cerrar el teclado.
 - [ ] En una cotización, tocar "Siguiente" sin el nombre deja ese campo a la vista, sin que el botón ni el teclado lo tapen.
 - [ ] El aviso de perfil suspendido no menciona herramientas Pro.
+- [ ] En la app, deslizar desde el borde izquierdo sobre la lista de resultados vuelve a la pantalla anterior. Sobre el mapa, solo mueve el mapa.
+- [ ] En el teléfono, en el asistente y en Mensajes, la tecla de enviar del teclado envía siempre, también después de un punto. En computadora, Shift+Enter sigue bajando de línea.
 - [ ] Publicar un empleo sin el WhatsApp lleva a ese campo; al escribir el número, el aviso rojo desaparece. Igual en una promoción.
 - [ ] El aviso de que un administrador revisará el empleo sale solo en el primer paso y en el último.
 - [ ] Con una cuenta que no ofrece servicios, Mi panel tiene la fila "Mis empleos"; se ve lo publicado y la flecha vuelve al panel. Con una cuenta profesional, "Empleos" sigue igual, con sus dos pestañas.

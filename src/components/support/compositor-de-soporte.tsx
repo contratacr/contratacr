@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { teclaEnvia } from "@/lib/tecla-enviar";
 import { ajustarCampo } from "@/lib/ui/ajustar-campo";
 import { abrirArchivos, CAMPO_SOBRE_EL_BOTON } from "@/lib/ui/abrir-archivos";
 import { FileText, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
@@ -189,7 +190,7 @@ export function CompositorDeSoporte({
           aria-describedby={cercaDelLimite ? contadorId : undefined}
           onChange={(e) => { setTexto(e.target.value); if (!e.target.value && !elegidos.length) llaves.forget(ticketId); ajustarAlto(e.currentTarget); }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void enviar(); }
+            if (teclaEnvia(e)) { e.preventDefault(); void enviar(); }
           }}
           placeholder={placeholder}
           className="max-h-36 min-h-12 min-w-0 flex-1 resize-none overflow-hidden rounded-[20px] border border-[#d8e5ee] px-4 py-2.5 text-[15px] leading-6 outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"

@@ -29,7 +29,7 @@ export function installNativeEdgeBackGesture(onBack: (control: HTMLElement) => v
     if (touch.clientX > 40 || touch.clientY < 24 || touch.clientY > innerHeight - 48) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    if (target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], canvas, [data-no-back-gesture]')) return;
+    if (target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], canvas, .gm-style, .maplibregl-map, [data-no-back-gesture]')) return;
     // Horizontally scrollable content keeps its own gestures, even at the edge.
     for (let element: Element | null = target; element && element !== document.body; element = element.parentElement) {
       const style = getComputedStyle(element);

@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { teclaEnvia } from "@/lib/tecla-enviar";
 import { cn } from "@/lib/utils";
 
 /** What the server reads of one message (FLUJO_TEXTO_MAX in /api/asistente): a job description or a pasted list fits. */
@@ -11,7 +12,7 @@ export function CajaDeTexto({ caja, value, onChange, placeholder, className }: {
   return (
     <textarea ref={caja} rows={1} value={value} maxLength={MENSAJE_MAX} placeholder={placeholder} aria-label={placeholder} enterKeyHint="send"
       onChange={(event) => onChange(event.target.value)}
-      onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
+      onKeyDown={(event) => { if (teclaEnvia(event)) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
       className={cn("max-h-36 min-w-0 flex-1 resize-none overflow-y-auto [field-sizing:content]", className)} />
   );
 }

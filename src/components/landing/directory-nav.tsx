@@ -256,7 +256,7 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
         {/* Search and map screens (owner 2026-11-26 and 2026-12-23): ← goes back to the section the person came from, never to a
             profile (it was a loop); straight in, to the home. */}
         {floating ? (
-          <button type="button" data-quick-nav-back aria-label={floating.back ?? "Volver"}
+          <button type="button" data-quick-nav-back data-native-back="results" aria-label={floating.back ?? "Volver"}
             onClick={() => volverDeLosResultados(esPantallaDeResultados, () => router.push("/"))}
             className="ccr-boton-tactil grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
             <ArrowLeft className="h-6 w-6" strokeWidth={2.5} aria-hidden />

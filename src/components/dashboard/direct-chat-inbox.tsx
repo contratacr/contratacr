@@ -2,6 +2,7 @@
 import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { Contador } from "@/components/ui/contador";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { teclaEnvia } from "@/lib/tecla-enviar";
 import { volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 import { flushSync } from "react-dom";
 import { withBar } from "@/components/layout/tap-feedback";
@@ -2405,7 +2406,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               }}
               onFocus={keepComposerVisible}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (teclaEnvia(e)) {
                   e.preventDefault();
                   e.currentTarget.form?.requestSubmit();
                 }

@@ -35,26 +35,39 @@ for (const environment of ['native app'] as const) {
   test(`${environment}: edge swipe walks back through the service picker without selecting a service`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await native(page, baseURL!);
-    await gotoOK(page, '/publicar-solicitud?returnTo=%2Fsolicitudes');
-    await page.getByRole('button', { name: /Ej\.: plomería, electricista, pintura/ }).first().click();
+    await gotoOK(page, '/empleos/publicar');
+    await page.getByRole('button', { name: /Ej\.: plomería/ }).first().click();
     const sheet = page.getByTestId('category-picker-sheet');
     await expect(sheet.getByText('Elija el servicio')).toBeVisible();
     await expect(sheet.locator('[data-native-back="category-picker"]')).toBeVisible();
 
     // Rows are buttons: a horizontal swipe must go back, not choose Agro.
-    await swipe(page, 8, 360, 180, 365, '[data-testid="category-picker-options"] button');
+    await swipe(page, 8, 560, 180, 565, '[data-testid="category-picker-options"] button');
     await expect(sheet).toHaveCount(0);
-    await expect(page).toHaveURL(/\/publicar-solicitud/);
+    await expect(page).toHaveURL(/\/empleos\/publicar/);
 
-    await page.getByRole('button', { name: /Ej\.: plomería, electricista, pintura/ }).first().click();
+    await page.getByRole('button', { name: /Ej\.: plomería/ }).first().click();
     const category = sheet.getByTestId('category-picker-options').getByRole('button').first();
     const categoryLabel = (await category.innerText()).replace(/\s+/g, ' ').trim();
     await category.click();
     await expect(sheet.getByTestId('category-picker-options').getByRole('button', { name: 'Volver a servicios' })).toBeVisible();
-    await swipe(page, 8, 360, 180, 365, '[data-testid="category-picker-options"]');
+    await swipe(page, 8, 560, 180, 565, '[data-testid="category-picker-options"]');
     await expect(sheet.getByRole('button', { name: categoryLabel, exact: true })).toBeVisible();
-    await swipe(page, 8, 360, 180, 365, '[data-testid="category-picker-options"] button');
+    await swipe(page, 8, 560, 180, 565, '[data-testid="category-picker-options"] button');
     await expect(sheet).toHaveCount(0);
+  });
+
+  test(`${environment}: the results go back by swipe, and the map only moves`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await native(page, baseURL!);
+    await gotoOK(page, '/servicios');
+    await gotoOK(page, '/buscar?service=electricidad');
+    await waitForInteractivePage(page);
+    await expect(page.locator('[data-native-back="results"]')).toBeVisible();
+    await swipe(page, 8, 200, 180, 205, '.maplibregl-map');
+    await expect(page).toHaveURL(/service=electricidad/);
+    await swipe(page, 8, 600, 180, 605, '.ccr-search-bottom-sheet');
+    await expect(page).not.toHaveURL(/service=electricidad/);
   });
 
   test(`${environment}: service categories return to the index by swipe`, async ({ page, baseURL }) => {
@@ -78,6 +91,8 @@ for (const environment of ['native app'] as const) {
       [`/empleos/${seed.publishedJobId}`, 'job-detail', /\/empleos$/],
       [`/promociones/${seed.publishedOfferId}`, 'offer-detail', /\/promociones$/],
     ] as const) {
+      // Back is where they came from: the board first (2026-12-25).
+      await gotoOK(page, path.replace(/\/[^/]+$/, ''));
       await gotoOK(page, path);
       await waitForInteractivePage(page);
       await expect(page.locator(`[data-native-back="${backControl}"]`)).toBeVisible();
