@@ -1481,8 +1481,21 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - **Preguntas generales.** 20 nuevas sin modelo, en los dos idiomas. Lo que no está verificado (la propina, la diferencia entre dos oficios, un plazo) se dice así, sin inventar.
 - Neuronas: 0. Lo cubre `ronda_82.test.mjs`. La prueba de la 81 sobre la rebaja cambió de texto, porque ahora es otro aviso.
 
+## Ronda 83 (2026-12-27): cambiar de idea a medio documento, y tres problemas de la casa
+
+- **Cambiar de idea.** 20 conversaciones nuevas (10 por idioma) sobre currículum, carta y cotización. La causa común: el cambio se contestaba o se sumaba aparte, y el texto seguía con lo de antes. Ahora se escribe sobre lo ya contado, y el texto y el total leen lo mismo.
+  - Cotización (`cambia-de-idea.ts`): precio, cantidad, un renglón que ya no va, lo que compra el cliente, un regalo, el nombre del cliente y el trabajo.
+  - Currículum y carta (`cambiaPersona` en `documento-en-curso.ts`): puesto, lugar, años, horario y estudios. "Olvídelo, mejor una cotización" y luego "volvamos al currículum": cada uno conserva lo suyo.
+  - Si el cambio calza en dos lugares ("mejor 230 mil" con dos precios), no se toca nada.
+- **Un total falso que ya existía.** "Debo 40 mil y pagué 10 mil" sumaba ₡50.000. Ahora resta: quedan ₡30.000.
+- **Día de la semana que nadie dijo.** "Viernes 15 de enero" queda "15 de enero", en mensajes, currículum, carta y notas de cotización. "El fin de semana" por "el sábado" se sigue quitando.
+- **La casa.** "Se me fue la luz solo en un cuarto", "mi casa se llena de humedad" y "my dog got sprayed by a skunk" explican algo útil y luego ofrecen el servicio (`del-caso.ts`). Con agua, chispas o olor a quemado, no se dan pasos para la caja.
+- **Fuentes leídas el 2026-12-27, con robots permitido:** EPA, guía breve de moho (secar en 24 a 48 horas, corregir el agua, ventilar): https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home. Southern California Edison (desenchufar, pasar el breaker a apagado y a encendido; si se repite, electricista): https://www.sce.com/outages-safety/outage-preparedness/outage-tips/resetting-breakers. Cornell, medicina veterinaria (mezcla, ojos, señales de 1 a 3 días, mordida y rabia): https://www.vet.cornell.edu/departments/riney-canine-health-center/canine-health-information/what-do-when-your-dog-gets-skunked. Que una persona mordida se atienda hoy es una remisión, no un dato de esas páginas.
+- Neuronas: 0. Lo cubre `ronda_83.test.mjs`. En la prueba de la 72 cambió "tio" por "tío": ahora el texto lleva la tilde.
+
 ## Abierto
-- De la ronda 82: sin medir con el modelo real. "Fin de semana" por "sábado" se quita aunque es cierto, y "viernes 15 de enero" pierde la oración si la persona no dijo el viernes. "¿Busca electricidad?" es lo único que recibe "se me fue la luz solo en un cuarto". "My dog got sprayed by a skunk" no se entiende. "Mi casa se llena de humedad, por qué será" pregunta si busca impermeabilización, sin explicar.
+- De la ronda 83: falta medir con el modelo real, y cuántas oraciones ciertas quita `solo-lo-dicho.ts`. "Se fue la luz en todo el barrio" da electricistas, y le toca a la compañía eléctrica. "Carta para una panadería", como primer mensaje, no se entiende. "Mejor 4 mesas" en una búsqueda pregunta la provincia.
+- De la ronda 82: lo que quedó abierto se atendió en la 83; "fin de semana" por "sábado" se quita a propósito.
 - De la ronda 81: la fecha, la pregunta ajena y las oraciones ciertas se atendieron en la 82; falta medir con el modelo real.
 - De la ronda 80: lo que quedó abierto se atendió en la 81.
 - De la ronda 79, visto y sin corregir:

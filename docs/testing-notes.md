@@ -199,6 +199,15 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 83: cambiar de idea y problemas de la casa (2026-12-27; `src/lib/asistente/cambia-de-idea.ts`, `documento-en-curso.ts`, `del-caso.ts`, `solo-lo-dicho.ts`)
+- [ ] Cotización "3 paredes a 40 mil cada una", "mejor cobro 35 mil", "y una más, son 4", "escríbalo": 4 paredes a 35 mil, total ₡140.000.
+- [ ] Cotización para don Luis, "no es para don Luis, es para doña Marta": el texto saluda a doña Marta.
+- [ ] Currículum para mesero, "mejor que sea para recepcionista", "quite lo de cobrar": sale recepcionista y no sale cobrar.
+- [ ] Currículum, "olvídelo, mejor una cotización", "volvamos al currículum": conserva la experiencia y no trae la cotización.
+- [ ] "Debo 40 mil y pagué 10 mil", "¿cuánto debo?": ₡30.000.
+- [ ] "Se me fue la luz solo en un cuarto": explica y ofrece electricista. Con agua en el piso: dice que no toque la caja.
+- [ ] "My dog got sprayed by a skunk", "he got it in the eyes": manda al veterinario.
+
 ## Asistente, ronda 82: fechas, palabras parecidas y rebaja (2026-12-27; `src/lib/asistente/solo-lo-dicho.ts`, `otra-carta.ts`, `rebaja.ts`, `documento-en-curso.ts`, `dudas-del-uso.ts`)
 - [ ] Renuncia con "el último día es el 15 de enero": la carta dice 15 de enero. Con "el 15", no agrega mes.
 - [ ] Currículum con "hice un curso de uñas" y "mi jefe me enseñó a soldar": no salen título, técnico, encargado ni supervisor.

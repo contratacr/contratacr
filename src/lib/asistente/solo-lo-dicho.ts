@@ -81,6 +81,14 @@ const JUNTO:readonly {si:RegExp;a:readonly string[]}[]=[
 /** A fact given with its year: «estudié en el colegio, salí en 2023» is «me gradué en 2023», with that year and no other. */
 const SALIO_EN=/\b(?:cole|colegio|liceo|high ?school|universidad|la u|college)\b.*?\b(?:sali|egrese|got out|finished|termine)\b(?: \w+){0,4}? (?:en|in)(?: el)? ((?:19|20)\d\d)\b/;
 const seGraduo=(t:string,f:string)=>{const a=SALIO_EN.exec(f)?.[1];return !!a&&/\b(?:me gradue|graduated)\b/.test(t)&&(t.match(/\b(?:19|20)\d\d\b/g)??[]).join()===a;};
+/** «El viernes 15 de enero», when they only said the 15th: the day of the week goes out, not the sentence (round 83). */
+const DIAS_SEMANA=['lunes|monday|mon','martes|tuesday|tues?','miercoles|wednesday|wed','jueves|thursday|thu(?:rs)?','viernes|friday|fri','sabado|saturday|sat','domingo|sunday|sun'],SEMANA_ES='lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo',SEMANA_EN='monday|tuesday|wednesday|thursday|friday|saturday|sunday';
+export function sinDiaDeMas(x:string,dichos:readonly string[]):string{
+ const t=llano(dichos.join(' . ')),dijo=(w:string)=>{const g=DIAS_SEMANA.find(y=>new RegExp(`^(?:${y})$`).test(llano(w)));return !g||new RegExp(`\\b(?:${g})s?\\b`).test(t);};
+ return x.replace(new RegExp(`(?<!\\p{L})(${SEMANA_ES}),? (?=(?:el )?(?:d[íi]a )?\\d{1,2}(?:\\b(?! ?(?::|a\\.? ?m|p\\.? ?m))))`,'giu'),(y,w:string)=>dijo(w)?y:'')
+  .replace(new RegExp(`(?<!\\p{L})(${SEMANA_EN}),? (?=(?:the )?\\d{1,2}(?:st|nd|rd|th)\\b|(?:january|february|march|april|may|june|july|august|september|october|november|december) \\d)`,'giu'),(y,w:string)=>dijo(w)?y:'')
+  .replace(/\b(el|del|al) el (?=\d)/giu,'$1 ').replace(/\bthe the (?=\d)/giu,'the ').replace(/^\p{Ll}/u,y=>/^\p{Lu}/u.test(x)?y.toUpperCase():y);
+}
 /** The day and its month, as they were said: [15, 1]. «15/2» is of February, and «3/4» in English can be of two months. */
 const MES_N:Record<string,number>=Object.fromEntries(['ene enero january jan','feb febrero february','mar marzo march','abr abril april apr','mayo may','jun junio june','jul julio july','ago agosto august aug','sep sept setiembre septiembre september','oct octubre october','nov noviembre november','dic diciembre december dec'].flatMap((x,i)=>x.split(' ').map(y=>[y,i+1])));
 const MES='(?:'+Object.keys(MES_N).sort((a,b)=>b.length-a.length).join('|')+')',DIA='(\\d{1,2}|primero|quince|veinte|treinta|diez|cinco)(?:st|nd|rd|th)?',DIA_N:Record<string,number>={primero:1,cinco:5,diez:10,quince:15,veinte:20,treinta:30};

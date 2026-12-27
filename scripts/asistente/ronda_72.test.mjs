@@ -60,7 +60,7 @@ test('the last fact is never lost in silence, with a slow model or with one that
  assert.deepEqual(sinPoner('Cuidé niños.','tengo curso de primeros auxilios pero se me vencio'),['tengo curso de primeros auxilios pero se me vencio']);
  for(const x of ['y ahora en ingles','mas corto','make it shorter'])assert.deepEqual(sinPoner('Cuidé niños.',x),[],x);
  // With no model, the rules write it all.
- r=await ultimo(['una carta pa un brete de bodeguero','nunca he trabajado en bodega, si ayude a mi tio descargando camiones','tengo licencia de moto no de carro','escribala']);assert.match(r,/puesto de bodeguero\. Ayudé a mi tio.*licencia de moto no de carro/);
+ r=await ultimo(['una carta pa un brete de bodeguero','nunca he trabajado en bodega, si ayude a mi tio descargando camiones','tengo licencia de moto no de carro','escribala']);assert.match(r,/puesto de bodeguero\. Ayudé a mi tío.*licencia de moto no de carro/);
 });
 test('the marchamo, the name of the trade, the currency, the toilet and how long painting takes',async()=>{
  assert.match(await ultimo(['hasta cuando se paga el marchamo']),/2027 se paga a más tardar el 31 de diciembre de 2026/);assert.match(await ultimo(['when is the marchamo due'],'en'),/by December 31, 2026/);assert.equal(general('cuando se paga el marchamo',{hoy:'2027-02-03'}).clave,'genMarchamoLuego');
