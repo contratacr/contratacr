@@ -1,6 +1,7 @@
 import type {SupabaseClient,User} from '@supabase/supabase-js';
 import {headers} from 'next/headers';
 import {safeGetUser as baseSafeGetUser} from '@/lib/supabase/get-user';
+import {rememberPerson} from './request-known';
 import {PRO_WS_HEADERS,proWorkspaceSignatureValid} from './workspace-gate';
 
 /**
@@ -24,6 +25,7 @@ async function gateHeaders(){
 }
 export async function safeGetUser(client:SupabaseClient):Promise<User|null>{
  const user=await baseSafeGetUser(client);if(!user)return null;
+ await rememberPerson(user);
  const gate=await gateHeaders();
  if(gate&&gate.member===user.id)return{...user,id:gate.owner,email:undefined,email_confirmed_at:undefined,phone:undefined,phone_confirmed_at:undefined};
  return user;

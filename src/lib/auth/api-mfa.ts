@@ -2,14 +2,17 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSessionCookie } from "@/lib/session/cookie";
 import { sessionOfRequest } from "@/lib/session/local-person";
+import type { GateFacts } from "@/lib/pro/request-gate";
 
 /** Service-role API handlers must also respect live account MFA enrollment. */
-export async function enforceApiMfa(request: NextRequest): Promise<NextResponse | null> {
+export async function enforceApiMfa(request: NextRequest, facts?: GateFacts | null): Promise<NextResponse | null> {
   if (["/api/auth/session-mfa", "/api/auth/admin-mfa"].includes(request.nextUrl.pathname)) return null;
   if (!request.cookies.getAll().some(cookie => isSessionCookie(cookie.name))) return null;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;
+  // Asked with the rest of this request to /api/pro (src/lib/pro/request-gate.ts).
+  if (facts?.enough) return null;
   // Open session of an active account, not of the team, with its second factor passed or without one: the copy in D1 says it (off by default).
   if (await sessionOfRequest(request.nextUrl.pathname, request.cookies.getAll())) return null;
   const supabase = createServerClient(url, key, { cookies: { getAll: () => request.cookies.getAll(), setAll: () => {} } });

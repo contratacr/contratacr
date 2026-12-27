@@ -122,11 +122,54 @@ Vale desde el pedido siguiente. Para quitarlo del todo: la variable en `0`, desp
 
 No conviene dejar el paso 3 sin el 4 mucho tiempo: es un pedido más a la base por cada pedido a Pro.
 
-## 8. Sin comprobar
+## 8. Medido en cinco pantallas (2026-12-27)
+
+`node scripts/pro/measure-pro-requests-local.mjs`, con el middleware y las rutas reales sobre una base local, y los parámetros que manda cada pantalla al abrir. No hay datos de uso de Pro: las cinco se eligieron por peso y por ser las del día a día. Cada número es una llamada a Supabase: al servidor de cuentas, por el permiso, y por los datos.
+
+| Pantalla (pedidos al abrir) | Administrador del sitio: hoy | con la 851 | con la 927 | Dueño, hoy → 927 | Miembro, hoy → 927 |
+|---|---:|---:|---:|---:|---:|
+| Resumen de un trabajo (16) | 102 | 85 | **53** | 71 → 53 | 87 → 53 |
+| Facturación (5) | 36 | 26 | **16** | 31 → 16 | 36 → 16 |
+| Solicitudes (6) | 37 | 31 | **19** | 25 → 19 | 31 → 19 |
+| Citas (6) | 42 | 32 | **20** | 34 → 20 | 40 → 20 |
+| Tareas (5) | 30 | 25 | **15** | 20 → 15 | 25 → 15 |
+| Dos cambios: una tarea y una nota | 12 | 10 | **6** | 8 → 6 | 10 → 6 |
+| **Total** | **259** | **209** | **129** | 189 → 129 | 229 → 129 |
+
+Hoy solo entran administradores: vale la primera parte. "Dueño" y "miembro" son con Pro abierto. Queda un pedido al servidor de cuentas, una pregunta por el permiso, y los datos. Una escritura suma el límite de uso (no contado aquí; su paso a Durable Objects está listo y apagado).
+
+## 9. Todo lo del pedido en una sola pregunta (927)
+
+La 851 juntó lo que pregunta la **ruta**. Faltaba lo que pregunta antes el **middleware**: si es del equipo del sitio, si le falta el segundo paso y su rol en el negocio de otra persona. Con la 927 (`pro_request_gate`) el middleware hace una pregunta por todo, y la ruta usa esa respuesta.
+
+- **Se pregunta en cada pedido.** Nada se guarda de uno a otro: quitar a un miembro, deshabilitar una cuenta o vencer un permiso vale en el siguiente.
+- **Decide el mismo código.** Cada comprobación recibe la respuesta en lugar de ir por ella. Las reglas en SQL son las funciones que ya había.
+- **La identidad** se sigue confirmando en vivo con el servidor de cuentas, una vez por pedido y no dos.
+- **De un paso al otro** la respuesta va en un encabezado que el middleware borra de todo pedido que entra. Va firmado, vale 10 segundos, sirve una vez y solo para la cuenta que la ruta confirmó.
+- **La nota del equipo** (qué hizo cada miembro) se escribe igual que hoy. Si la respuesta se pierde en el camino, el pedido se rechaza con 503, como hoy cuando falla esa pregunta: volver a preguntar la escribiría dos veces.
+- **Sin respuesta** (apagado, sin la función, con error), se pregunta como antes.
+
+**Comprobado en local:** 288 rutas y 500 métodos, con 20 personas y los dos modos de acceso: 20 000 comparaciones con las respuestas de hoy, 0 diferencias, nada escrito al rechazar y las mismas notas. Entre ellas: dueño, los roles del equipo, miembro retirado, invitado, otra cuenta, cuentas deshabilitadas y suspendidas, y administrador sin el segundo paso. Además, `tests/direct-chat/pro-permiso-en-el-middleware.test.mjs`.
+
+**Encender**
+
+1. Desplegar el código. Sin la variable no cambia nada.
+2. Aplicar la `927`, después de la `404` y la `851`. No enciende nada. Si termina en "lock timeout", repetirla.
+3. `PRO_PERMISSION_ONE_QUESTION=1` y `PRO_PERMISSION_GATE=1`, y desplegar.
+4. `update public.pro_permission_state set v='gate' where k='scope';`. `gate` incluye lo de `all`.
+
+**Regresar, desde el pedido siguiente y sin desplegar:** `v='all'` deja solo la 851; `v='off'` apaga las dos. Después, `PRO_PERMISSION_GATE=0` y desplegar: con la variable en 1 y otro valor, cada pedido hace una pregunta de más. Para quitarlo del todo, `docs/infra/rollback/927_pro_request_gate.sql`, antes que la de la 851.
+
+"Mi negocio" sigue visible solo para administradores: esto no toca quién entra.
+
+**Lo que queda por bajar.** El Resumen pide 16 cosas, 3 de ellas la misma cabecera del trabajo; juntarlas quitaría 2 pedidos y unas 7 llamadas. Es un cambio de la pantalla y no se hizo.
+
+## 10. Sin comprobar
 
 - El Supabase alojado: tiempos reales, y que la función y la tabla queden con los permisos esperados allí. Aquí se vio en Postgres 15 con PostgREST y en un Postgres en memoria.
 - Cuánto tarda la pregunta única frente a las tres de hoy. Las de hoy salen dos a la vez; la nueva es una sola ida, pero no se midió el tiempo.
 - El Worker compilado y que la variable llegue a los tres.
+- La 927 alojada, y su tiempo frente a las preguntas que reemplaza.
 - Un navegador: no se abrió ninguna pantalla de Pro. Se sirvieron las rutas con pedidos armados en la prueba.
 - Los métodos que revisan lo que reciben antes que la cuenta (parte de los 57 de la sección 4), con datos válidos: pasan por la misma puerta, pero no se sirvieron hasta ella.
 - El cliente vinculado, más allá de tener una cita en el negocio: no se armó un trabajo completo con su cliente.
