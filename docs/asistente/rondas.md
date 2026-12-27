@@ -1323,13 +1323,39 @@ Con el modelo real, 18 conversaciones de la reserva de la 71: las 8 que se corre
 - Neuronas: unas 1.220. Total del día 27: unas 37.200 de 60.000.
 - Sin comprobar: en pantalla, en test y en GitHub.
 
+## Ronda 73 (2026-12-27): una pregunta se lee con toda la charla
+
+La causa común de lo que fallaba en charlas nuevas: la segunda pregunta ("y eso es malo?", "cuánto sale", "y para la refri?") se leía sola. Una palabra suelta la mandaba a una lista, a un consejo de otro tema o a "Anotado".
+
+- **Una lectura** (`consulta.ts`). Cuando las reglas no saben el mensaje completo, el modelo lee la charla y dice qué quiere el último mensaje: saber, buscar, un precio, una cuenta o escribirle a alguien. El precio y la búsqueda siguen por donde siempre, con el oficio de la charla. La cuenta y el escrito van a lo que ya existía.
+- **Nada inventado.** A la respuesta se le quitan las oraciones con cifras no dichas, plazos, leyes, oficinas, dinero, remedios, arreglos peligrosos o promesas. Si se quita la primera, no se usa ninguna y se dice que no se sabe. Lo de salud y lo legal nunca lo contesta el modelo.
+- Si el modelo no llega a tiempo en una pregunta que sigue a otra, lo dice y da un botón para preguntar otra vez.
+- Una pregunta no se guarda como dato de la búsqueda, si la lectura la puede contestar.
+- **Cuentas:** partes desiguales (1 + 1 + 0,5) y cuántas cajas o galones se ocupan (`cuantas-unidades.ts`).
+- "Chef, 14 yrs" ya no queda en pasado si nadie lo dijo. "Y no me han dado nada", tras el aguinaldo, dice qué hacer según la fecha.
+- No se quitó ninguna regla vieja: la lectura va antes de algunas, y ellas quedan de respaldo cuando no hay modelo. `ASISTENTE_CONSULTA=off` la apaga.
+
+**Medido** con el modelo real, 24 charlas nuevas (67 mensajes), escritas antes de tocar el código y corridas después una sola vez (`charlas/ronda73-reserva-2026-12-27.json`):
+
+| Mensajes | Bien | A medias | Mal | Con cifra falsa |
+|---|---|---|---|---|
+| Antes | 20 | 19 | 28 | 7 |
+| Después | 34 | 18 | 15 | 3 |
+
+- Cambiaron 27 mensajes: 24 mejor y 3 peor. Charlas con todo bien: 4 antes y 5 después.
+- Bien por tipo, antes y después: generales 5 y 15 de 31; cuentas 5 y 7 de 17; escritos 1 y 3 de 10; currículum 9 y 9 de 9.
+- Las charlas, los cambios y la nota son de la misma persona. Se calificó con el orden de las dos versiones al azar, pero algunas se reconocen: no es una lectura independiente.
+- La espera subió: en generales, la mitad de los mensajes tardó hasta 1,7 s antes y 2,1 s después; el 90 % hasta 2,8 s y 3,9 s. Parte de las llamadas de la segunda corrida salió de lo guardado, así que la diferencia real puede ser mayor.
+- Después de medir solo se corrigió el plural ("8 galon", ahora "8 galones"). Ese cambio no está en los números.
+
 ## Abierto
-- De la ronda 72, visto en la muestra y sin corregir:
-  - "Split the electric bill 37,400 colones", "3 of us but one was away half the month" muestra contadores y no reparte (h36).
-  - "Una clienta me debe 45 mil", "como se lo cobro sin que se enoje": no da el mensaje (h18).
-  - Mini split en la playa: "whats it usually cost" y "for the fridge too?" pierden el hilo (h45).
-  - "Y no me han dado nada", después del aguinaldo, muestra abogados y no dice qué hacer (h37).
-  - "Chef, 14 yrs" puede quedar "I was a chef", en pasado, sin que lo dijera.
+- De la ronda 73, visto en la muestra y sin corregir:
+  - Cuentas: "vendí 14 almuerzos a 3200" y "gasté 21 mil" se suma en vez de restarse; "worked 3 hrs and 5 hrs" y luego un adelanto multiplica las horas; con montos fijos o noches distintas por persona, pide un dato y no termina.
+  - Dos preguntas no alcanzaron el tiempo ("y lo puedo arreglar yo mismo?", "por qué pasa eso"). Quedaron peor que antes la primera de esas, "y si no puede arreglarlo me cobra igual?" (da el precio de destaqueo) y la madera gris del deck (dice que no lo tiene verificado).
+  - "Le pago igual?", después de una pared mal pintada, muestra pintores. "Cuál sale más barata", entre zinc y teja, da el precio de construir una casa.
+  - "What do I text her" y "quiero decírselo pero que no se me vaya" no dan el mensaje. Tras un despido, "¿me toca algo?" solo dice que no lo tiene verificado.
+  - La respuesta del modelo a veces es vaga ("depende, consulte el manual").
+- De la ronda 72: lo que quedó abierto se atendió en la 73. La primera frase sola ("split the electric bill 37,400 colones") todavía muestra contadores; al decir entre cuántos, reparte.
 - De la ronda 71: lo que quedó abierto se atendió en la 72.
 - De la ronda 70, visto y sin corregir:
   - "Cuide dos chiquitos 3 años, de 2 y 5" puede quedar "dos chiquitos de 3 años, de 2 y 5" (g29).

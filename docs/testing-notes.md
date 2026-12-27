@@ -164,6 +164,16 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 73: la segunda pregunta no pierde el hilo (2026-12-27; `ASISTENTE_CONSULTA=off` lo apaga; `src/lib/asistente/consulta.ts`, `cuantas-unidades.ts`)
+- [ ] "How often should I service a mini split", "and whats it usually cost", "and for the fridge?": orienta sin inventar plazos, da el precio publicado y después habla de la refri.
+- [ ] "My AC drips water inside", "is that bad", "can I keep using it": contesta de ese aire, con un solo botón.
+- [ ] "Mi perro se rasca mucho", "será el shampoo?": no adivina la causa; ofrece veterinarias.
+- [ ] "Entre 3 alquilamos un carro en 84 mil", "uno paga la mitad", "cuánto pone cada uno": ₡33.600, ₡33.600 y ₡16.800.
+- [ ] "Un galón rinde 35 metros y tengo 140", "son dos manos", "cada galón vale 18500": 8 galones y ₡148.000.
+- [ ] "Me toca aguinaldo?", el monto, "y no me han dado nada": qué hacer si no se lo pagaron, sin lista de abogados.
+- [ ] "Ocupo un electricista en Heredia", "cómo publico una solicitud": igual que antes, sin espera nueva.
+- [ ] Con el internet lento: si dice que no alcanzó a leer la pregunta, el botón "Preguntar otra vez" la envía de nuevo.
+
 ## Asistente, ronda 72: precios de especialistas, el último dato y pendientes (2026-12-27; `src/lib/asistente/lo-ultimo.ts`, `cotizacion-dictada.ts`, `respuestas-generales.ts`)
 - [ ] `/guias-de-precios/medico-especialista`: 13 trabajos, cada uno con sus fuentes y su fecha. Revisar que se vea bien en teléfono.
 - [ ] "Cuánto cobra un urólogo", "how much is an ENT doctor", "cuánto cuesta una colonoscopia": da ese precio y no el de otro médico. "Cuánto cobra un reumatólogo": dice que no tiene precio.
