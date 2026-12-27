@@ -231,6 +231,35 @@ Probado en local, con los motores de verdad (`--bench`): 105 tablas, 74 821 fila
 
 **No ensayado:** archivos, claves y formas de entrar, el Worker y las pantallas de verdad, tráfico durante el cambio, y tamaños y tiempos alojados. Del buscador se comparó la cantidad; su contenido lo comparan `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
 
+### Qué escritura todavía no manda D1 (2026-12-27)
+
+Leído en el código. "Contacto": la fila lleva teléfono, correo o datos de otra persona, y por decisión no van a D1. "Permiso": quién puede, o el registro de quién lo hizo, se decide dentro de la base. "SQL": la función cuenta topes o cambia varias tablas a la vez. Con todo encendido, lo demás (favoritos, listas sin compartir, avisos, propuestas, postulaciones, votos, preguntas, menú, ofertas, eventos, horario) ya se guarda primero en D1.
+
+| Área | Lo que sigue yendo primero a Supabase | Por qué |
+|---|---|---|
+| Cuentas | entrar, registrarse, perfil, ficha profesional, identidad, eliminar la cuenta | contacto, permiso, archivos |
+| Solicitudes, empleos y promociones | crear, volver a publicar, eliminar; editar empleos y promociones | contacto |
+| Seguimientos | contestar "¿lo contrató?", pasar lo anónimo a la cuenta | SQL: cierra también otros contactos |
+| Reseñas | sin cuenta; sus fotos | contacto, archivos |
+| Mensajes | con `MENSAJES_DO_WRITE`, ninguno común; el reporte de un bloqueo | contacto |
+| Soporte y cotizaciones | crear y escribir (su estado ya va primero a D1) | contacto, archivos |
+| Directorio | reclamos, reservas, mensajes a un negocio, su contacto, crear uno | contacto, permiso |
+| Directorio | fotos; "¿Sabe si este lugar...?"; reportes de reseñas, fotos y preguntas | archivos; SQL; permiso |
+| Guardados | compartir una lista; guardar un vehículo o inmueble | permiso: el enlace muere al instante, y nadie guarda lo propio |
+| Anuncios | todo lo del vendedor | contacto |
+| Precios | cargar, reportar, decidir | permiso, SQL |
+| Servicios sugeridos | sugerir y aprobar | SQL: cambia el catálogo |
+| Teléfonos con la aplicación | anotar y quitar | el código del teléfono identifica a la persona |
+| Privacidad y consentimientos | todo | permiso: es un registro legal |
+| Currículums | todo | contacto, archivos |
+| Correo | cola, cupo y resultados | contacto |
+| Panel del equipo | moderar, sancionar, reportes, identidad, permisos | permiso (`estados-primero-d1.md`, sección 9) |
+| Pro | todo | SQL: necesita otro Postgres |
+
+**No queda ninguna que D1 pueda mandar, sin contacto ni Postgres, y que baje la carga.** Las que se podrían (compartir una lista, sugerir un servicio, el dato de un lugar) son raras, y Supabase recibiría la misma escritura un momento después.
+
+Lo que sí se repetía era una escritura **de más**: la aplicación anotaba su teléfono en cada arranque. Construido y apagado (`push-directo.md`, sección 8; 0073 en D1): una por día y teléfono.
+
 ## 10. Lo que falta para apagar Supabase, sin contar cuentas ni Pro
 
 En orden. Publicar solicitudes, empleos y promociones no está en la lista: se muda con las cuentas, porque los datos de contacto no van a D1.

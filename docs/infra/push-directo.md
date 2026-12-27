@@ -87,3 +87,17 @@ Antes: `NOTICES_D1_WRITE=1` con `scope` de `avisos` en `chosen` o `all`, y `PUSH
 ## 7. Sin comprobar
 
 Supabase y D1 alojadas, sus tiempos y dos conexiones de verdad a la vez; teléfonos; el Worker compilado y su tamaño; cuántos avisos por día pasan por aquí.
+
+## 8. No volver a anotar el mismo teléfono (0073)
+
+La aplicación anota su teléfono en Supabase cada vez que arranca, casi siempre con lo que Supabase ya tiene. Lo único que cambia es la fecha, y todo lo que la lee cuenta por día. Con esto, el primer arranque del día llega a Supabase y los demás no: **de 1 escritura por arranque a 1 por día y teléfono.** Cuántos arranques hay por día no se midió.
+
+- **D1 no manda aquí.** El código del teléfono y a dónde se envía siguen solo en Supabase. D1 guarda una marca que solo el servidor puede calcular (`phone_seen`): ni la cuenta, ni el código, ni el modelo, ni la versión se pueden leer. Se borra a los dos días.
+- **Se anota de nuevo** si cambia la cuenta, el teléfono, la versión o el idioma; si alguien más usó ese teléfono; al cerrar sesión; si un aviso no llegó y Supabase apagó el teléfono; si la cuenta anotó más de diez en un día; al día siguiente; y con D1 lenta o caída.
+- **Queda así:** si D1 no contesta justo cuando otra persona entra en el mismo teléfono, quien vuelva a entrar ese día podría no recibir avisos ahí hasta el día siguiente. Se intenta dos veces.
+
+**Encender:** aplicar la 0073 (deja `scope` en `off`), agregar `PHONE_SEEN_D1=1` a `D1_SWITCHES` y desplegar los tres Workers. Nada cambia todavía. Después, en `contratacr-datos-test`: `update phone_seen_state set v='on' where k='scope'`. Con un teléfono: abrir la aplicación dos veces; en `user_push_tokens`, `last_seen_at` solo cambia con la primera. Cerrar sesión, entrar de nuevo y comprobar que llega un aviso.
+
+**Regresar:** el mismo `update` con `'off'`, de inmediato y sin desplegar. Para quitarlo, la variable en `0`, desplegar y `docs/infra/rollback/d1_0073_phone_seen.sql`.
+
+Pruebas: `tests/direct-chat/telefono-visto-d1.test.mjs`, con las funciones reales de la base. Sin comprobar: un teléfono de verdad y la D1 alojada.

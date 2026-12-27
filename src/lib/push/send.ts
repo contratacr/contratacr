@@ -1,3 +1,4 @@
+import { olvidarTelefonosDe } from "@/lib/push/telefono-visto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getFirebaseMessaging } from "@/lib/push/firebase-admin";
 import { isMissingPushTransportColumn } from "@/lib/push/migration-compat";
@@ -74,6 +75,7 @@ export async function sendUserPush({ userId, title, body, url = "/notificaciones
 
   if (invalidIds.length > 0) {
     await db.from("user_push_tokens").update({ is_active: false }).in("id", invalidIds);
+    await olvidarTelefonosDe([userId]);
   }
 
   return {

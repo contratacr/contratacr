@@ -153,6 +153,7 @@ Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_REA
 | 38 | `OWN_ROWS_D1_SYNC` | `OWN_ROWS_D1_READ` y `scope`='all' | `propia` (`ficha-propia-d1.md`, sección 5): solo con la 918 y después de la 32 |
 | 39 | `COMPARE_D1_SYNC` | `COMPARE_D1_READ` y `scope`='compare', luego 'all' | `comparador` (`comparador-d1.md`, sección 6; necesita `precios`): solo con la 919 |
 | 40 | `APP_PHONES_D1_SYNC` | `APP_PHONES_D1_READ` y `push` de `avisos`='compare', luego '1' | `aparatos` (`push-directo.md`, sección 5; necesita `NOTICES_D1_WRITE` y `PUSH_COLA_DO`): solo con la 923 |
+| 41 | `PHONE_SEEN_D1` | `scope`='on' en `phone_seen_state` | anotar el teléfono una vez al día (`push-directo.md`, sección 8): solo con la 0073. No es un área y no se compara |
 
 - Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4; la 39, las de la 4, la 7 y la 24. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30, la 32, la 37, la 38 y la 40 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
 - Antes de la 14, limpiar la auditoría de más de 90 días: la primera copia la descarga entera.

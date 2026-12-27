@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { isMissingPushRpc } from "@/lib/push/migration-compat";
+import { anotarTelefono, olvidarTelefono, yaVistoHoy } from "@/lib/push/telefono-visto";
 import { mensajeDeError } from "@/lib/api-errors";
 
 const bodySchema = z.object({
@@ -32,6 +33,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Las notificaciones para iPhone no están disponibles en este momento.", en: "Notifications for iPhone are not available right now." }) }, { status: 422 });
   }
 
+  // Off by default: Supabase already has exactly this since earlier today.
+  if (await yaVistoHoy(user.id, parsed.data)) return NextResponse.json({ ok: true });
+  await olvidarTelefono(token);
   const registro = {
     p_token: token,
     p_platform: platform,
@@ -58,6 +62,7 @@ export async function POST(req: NextRequest) {
     if (!legacyError) return NextResponse.json({ ok: true, compatibility: "migration-140" });
   }
   if (error) return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos registrar las notificaciones", en: "We could not turn on notifications" }) }, { status: 500 });
+  await anotarTelefono(user.id, parsed.data);
   return NextResponse.json({ ok: true });
 }
 
@@ -70,6 +75,7 @@ export async function DELETE(req: NextRequest) {
     .safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud no válida.", en: "Invalid request." }) }, { status: 400 });
 
+  await olvidarTelefono(parsed.data.token);
   const { error } = await supabase.rpc("deactivate_user_push_token", {
     p_token: parsed.data.token,
     p_transport: "fcm",

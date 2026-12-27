@@ -23,6 +23,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: el teléfono con la aplicación se anota una vez al día (apagado; `PHONE_SEEN_D1` y `scope` de `phone_seen_state` en D1; `docs/infra/push-directo.md`, sección 8)
+
+- [ ] Encendido en test, con un teléfono: cerrar y abrir la aplicación varias veces y recibir un aviso, que suena una sola vez.
+- [ ] Cerrar sesión y entrar con otra cuenta en el mismo teléfono: los avisos son de la segunda. Volver a la primera el mismo día: los avisos vuelven a ser de la primera.
+- [ ] Cambiar el idioma de la aplicación: los avisos llegan en el idioma nuevo.
+
 ## 27 dic: la cabecera de un trabajo se pide una vez (`docs/infra/pro-permiso-una-pregunta.md`, sección 9)
 
 - Abrir un trabajo en Pro: en la pestaña de red, `work-header` sale una vez, con y sin fechas.
