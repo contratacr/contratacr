@@ -1,3 +1,4 @@
+import {pctDe,rebajaPedida,rebajaResuelta} from '@/lib/asistente/rebaja';
 import {plano} from '@/lib/asistente/del-hilo';
 import {esPregunta as conSignos} from '@/lib/asistente/es-pregunta';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
@@ -14,7 +15,7 @@ export type Doc='cv'|'carta'|'cotizacion'|'oferta';
 type Parte='experiencia'|'estudios'|'habilidades'|'disponibilidad'|'persona'|'cliente'|'trabajo'|'monto'|'condicion';
 type Dato={parte:Parte;/** As it goes in the text. */texto:string;/** A place or a date came with it. */completo?:boolean};
 type Falta='nombre'|'contacto'|'fechas'|'estudios';
-export type EnCurso={doc:Doc;datos:Dato[];nombre:string|null;puesto:string|null;/** Said with a doubt: asked, never written. */dudas:string[];/** Where the letter goes: «a hotel in Tamarindo». */lugar:string|null;/** «La empresa es Hotel Bahía Azul», to write to it by its name. */empresa:string|null;/** Something told was corrected or taken out: the amounts are not added up here. */cambio?:boolean;/** They asked to take something out, in the last message. */quito?:string;/** What they said they do not have: not asked again (round 81). */noTiene?:Falta[];/** What the ad asks for and they do not have. */leFalta?:string[];/** Who can speak for them, as they told it. */refs?:string[];/** Does not go in the document. */fuera:string[];/** What they said they have not done. */sinHacer:string[];/** It was named in this very message, and nothing before is of it. */abre?:boolean;/** The document is of somebody of theirs. */deOtro:boolean};
+export type EnCurso={/** The discount that was settled: its percent, or «no». */rebaja?:string;/** Settled with the last message. */rebajaAhora?:boolean;doc:Doc;datos:Dato[];nombre:string|null;puesto:string|null;/** Said with a doubt: asked, never written. */dudas:string[];/** Where the letter goes: «a hotel in Tamarindo». */lugar:string|null;/** «La empresa es Hotel Bahía Azul», to write to it by its name. */empresa:string|null;/** Something told was corrected or taken out: the amounts are not added up here. */cambio?:boolean;/** They asked to take something out, in the last message. */quito?:string;/** What they said they do not have: not asked again (round 81). */noTiene?:Falta[];/** What the ad asks for and they do not have. */leFalta?:string[];/** Who can speak for them, as they told it. */refs?:string[];/** Does not go in the document. */fuera:string[];/** What they said they have not done. */sinHacer:string[];/** It was named in this very message, and nothing before is of it. */abre?:boolean;/** The document is of somebody of theirs. */deOtro:boolean};
 export type RespuestaEnCurso={caso:string;texto:string;doc:Doc;/** Buttons with what comes next. */seguir?:string[]};
 /** «Did the first aid course» is told, not asked; «por cierto, se puede mandar por whatsapp» is asked. */
 export const preguntaDelDocumento=(x:string):boolean=>!/^\W*y que (?:me|le|nos|se) (?!pued)[^?]*$/i.test(x)&&!/^\W*puedo (?:empezar|trabajar|entrar|viajar|iniciar|rolar|cubrir)\b[^?]*$/i.test(x)&&!/^\W*(?:did|does|have) (?!(?:you|i|he|she|they|we|it|the|my|this|that)\b)/i.test(x)&&(conSignos(x)||/^\W*(?:(?:y|and|pero|but)\s+)?(?:eso|esto|that|does that)\s+(?:cuenta|sirve|vale|counts?)\b/i.test(x)||conSignos(x.replace(/^\W*(?:(?:despu[eé]s|luego|then|por cierto|by the way|btw|una pregunta|oiga|hold on|wait|espere|oh|ah|uy|mae|hey)[\s,]+)+/i,'')));
@@ -145,6 +146,7 @@ function leeTodo(doc:Doc,xs:readonly string[],l:L):EnCurso{
   // «Dale Whitcomb, handyman, 8888 0921», «Xinia Barboza estilista tengo mi salón»: who it is, and then the job.
   if(doc!=='cotizacion'&&!k.nombre&&i>0&&i<4){const m=/^\s*(?:(?:[Ss]oy|[Mm]e llamo|I'?m|[Mm]y name is)\s+)?(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){1,3})(\s*,\s*|\s+(?!(?:from|at|in|on|to|de|en|desde|del|y|and|since|es|is|was|s)\s)(?=\p{Ll}))/u.exec(x),n=m?corta(m[1]!,l):null;if(n&&/ /.test(n)&&!NEGOCIO.test(plano(n))&&!(l==='en'?TRABAJO_EN:TRABAJO_ES).test(plano(n))&&!ESTUDIO.test(plano(n))&&!IDIOMA.test(plano(n))){k.nombre=n;x=x.slice(x.indexOf(n)+n.length).replace(/^[\s,]+/,'');if(!/\p{L}{3}/u.test(x))continue;if(plano(x).split(' ').length<=5&&!/\d{4}/.test(x)&&!(l==='en'?TRABAJO_EN:TRABAJO_ES).test(plano(x))&&doc==='cv'&&!ESTUDIO.test(plano(x))&&!PERSONA.test(plano(x))){const y=enLimpio(x,l);if(y.length>2)k.datos.push({parte:'experiencia',texto:y});}}}
   if(doc==='carta'&&!k.empresa&&i>0&&/^\s*\p{Lu}[\p{L}&.]*(?:\s+(?:de|del|la|el|los|las|y|and|of|the)?\s*\p{Lu}[\p{L}&.]*){0,5}\s*$/u.test(x)&&NEGOCIO.test(t)){k.empresa=x.trim();continue;}
+  /* «Hágale la rebaja» is an answer, not «write it». */if(doc==='cotizacion'){const p=k.dudas.find(rebajaPedida);if(p&&rebajaResuelta(x,p)){deCotizacion(k,x,l);if(i===xs.length-1)k.rebajaAhora=true;continue;}}
   if(x.length<90&&(ESTADO.test(t)||pideTexto(t)&&!/,|\p{L}{3}[.;]\s+\p{L}/u.test(x)||APARTE.test(t)&&!/\d/.test(t)))continue;
   k.nombre=(doc==='cotizacion'?null:nombreDe(x,l))??k.nombre;
   // The ad of the job, pasted: what they ask for is not what the person has.
@@ -284,7 +286,12 @@ const sinNombre=(c:string)=>c.replace(/^\W*(?:[Mm]e llamo|[Mm]i nombre es|[Mm]y 
 export const ES_GRATIS=/^(?:(?:actually|no|mejor|perdon|sorry|ah|oh|y|and|wait|al final|ok) )*(?:(?:el|la|the|los|las) )?([a-z]{4,}) (?:is|are|va|van|sale|es|son|queda|will be|goes) (?:for )?(?:free|gratis|sin costo|de gratis|sin cobro)$/;
 /** An amount is asked, with or without the sign. */
 export const PIDE_CUENTA=/^(?:(?:ok|y|and|so|entonces|el|the|grand) )*total$|\b(?:cuanto|how much)\b(?: \w+){0,5} (?:iva|vat|tax|impuesto|total|vuelto|change|falta|debe|owes?|left|queda)\b|\b(?:iva|vat|tax|total)\b(?: \w+){0,3} (?:cuanto|how much)\b/;
+/** «Que hora es en España», «whats the weather tomorrow»: a question that is not of the quote, with or without its signs. */
+const PREGUNTA_SUELTA=/^(?:(?:y|and|but|pero|oiga|hey) )*(?:whats|what (?:is|are|time|day)|who (?:is|are|won)|whos|when (?:is|does)|where (?:is|can)|que (?:hora|dia|temperatura|clima)|cual es|quien (?:es|gano)|donde (?:queda|esta)|como (?:esta|estara|va) (?:el|la)|do (?:i|you)|can (?:i|you)|is there|will it)\b/;
 function deCotizacion(k:EnCurso,x:string,l:L):void{
+ if(PREGUNTA_SUELTA.test(plano(x))&&!/[,;]|\. /.test(x))return;
+ {const p=k.dudas.find(rebajaPedida),r=rebajaResuelta(x,p);if(r){k.dudas=k.dudas.filter(d=>d!==p);k.rebaja=r;if(r!=='no')k.datos.push({parte:'condicion',texto:l==='es'?`Rebaja del ${r}%`:`${r}% off`});return;}}
+ if(rebajaPedida(x)&&!/[;]|\. |,\s/.test(x)){const c=x.replace(/["“”]/g,'').trim();if(!k.dudas.includes(c))k.dudas.push(c);return;}
  const c0=CLIENTE.exec(x.replace(/(?:(?:mi|el|la|my|the)\s+)?(?:taller|empresa|negocio|local|compañ[ií]a|business|company|shop)\s+(?:se llama|es|is(?: called)?)\s+[^,.;]+/iu,' ')),para=!k.nombre&&!c0?/^\s*(?:es |it'?s )?(?:para|for) (?:(?:la|el|the) )?(\p{Lu}[\p{L}.&]*(?:\s+(?:(?:de|del|la|el|los|las|y)\s+)?\p{Lu}[\p{L}.&]*){0,4})\s*$/u.exec(x)?.[1]:null;if(para){k.nombre=para;return;}
  if(edita(k,x,l)||/^\W*(?:(?:no|perd[oó]n|ah|sorry|oh|mejor|actually) ?,? ?)*(?:son|eran|it'?s|there(?:'s| are)|they are) \d+ \p{L}+\W*$/iu.test(x)&&cambiaCantidad(k,x)||corrige(k,x))return;
  if(!k.nombre&&/^\s*\p{Lu}\p{L}+(?:\s+(?:de\s+|la\s+)?\p{Lu}\p{L}+){1,3}\s*$/u.test(x)&&!TRABAJO_ES.test(plano(x))&&!TRABAJO_EN.test(plano(x))){k.nombre=x.trim();return;}
@@ -357,7 +364,7 @@ function falta(k:EnCurso,l:L):string[]{
 }
 const NOTAS=(k:EnCurso,l:L)=>{const es=l==='es',n:string[]=[];
  if(k.leFalta?.length)n.push(es?`No puse ${citas(k.leFalta)}: el anuncio lo pide y usted me dijo que no lo tiene. Si lo puede sacar, dígalo así, con la fecha.`:`I did not put ${citas(k.leFalta)}: the ad asks for it and you told me you do not have it. If you can get it, say so, with the date.`);
- if(k.dudas.length)n.push(es?`No lo puse, porque falta confirmarlo: ${citas(k.dudas)}.`:`I left this out because it needs confirming: ${citas(k.dudas)}.`);
+ {const reb=k.dudas.filter(rebajaPedida),ot=k.dudas.filter(d=>!rebajaPedida(d));if(reb.length)n.push(es?'La rebaja que pide el cliente no la puse, porque usted no la ha aceptado.':'I left out the discount the client asks for, because you have not agreed to it.');if(ot.length)n.push(es?`No lo puse, porque falta confirmarlo: ${citas(ot)}.`:`I left this out because it needs confirming: ${citas(ot)}.`);}
  if(k.sinHacer.length&&k.doc!=='cotizacion')n.push(es?`Tampoco lleva ${citas(k.sinHacer)}: si se lo preguntan, dígalo así.`:`It does not say ${citas(k.sinHacer)} either: if they ask, tell them so.`);
  if(k.fuera.length)n.push(es?`Dejé fuera ${citas(k.fuera)}: no hace falta en ${k.doc==='cotizacion'?'la cotización':'el documento'}.`:`I left out ${citas(k.fuera)}: it does not need to be in ${k.doc==='cotizacion'?'the quote':'the document'}.`);
  return n;};
@@ -379,11 +386,15 @@ export function textoEnCurso(k:EnCurso,l:L,total:string|null):string{
  return [`${c.includes('[')?COPIE[k.doc][l]:`${sinCorchetes(COPIE[k.doc][l])}:`}\n"${c.replace(/ {2,}/g,' ').replace(/\.\./g,'.')}"`,otra,...NOTAS(k,l)].filter(Boolean).join('\n');
 }
 const LISTA=(k:EnCurso,l:L)=>[...(k.nombre?[k.nombre]:[]),...(k.puesto?[l==='es'?`puesto: ${k.puesto}`:`job: ${k.puesto}`]:[]),...(k.lugar?[l==='es'?`para: ${k.lugar}`:`for: ${k.lugar}`]:[]),...(k.empresa?[`${l==='es'?'empresa':'company'}: ${k.empresa}`]:[]),...k.datos.map(d=>d.texto),...(k.refs??[]).map(x=>`${l==='es'?'referencia':'reference'}: ${x}`)].slice(-9).map(x=>`- ${x}`).join('\n');
+/** Its own words: there is nothing to look up, it is up to them. */
+export const avisoDeRebaja=(k:EnCurso,l:L):string=>{const p=pctDe(k.dudas.find(rebajaPedida)??'');return l==='es'?`La rebaja del ${p}% la pide el cliente, así que no la puse. Si la acepta, dígame "hágale la rebaja"; si no, dígame "sin rebaja" y el precio queda igual.`:`The ${p}% off is what the client asks for, so I did not put it. If you agree, tell me "apply the discount"; if not, tell me "no discount" and the price stays the same.`;};
+/** Another matter in the middle of the quote: what was told is still there. */
+export const vuelveALaCotizacion=(k:EnCurso,l:L):string=>{const n=k.datos.length;return n?`${l==='es'?'Su cotización sigue igual':'Your quote is still the same'}: ${k.datos.map(d=>d.texto).join('; ')}. ${siguiente(k,l)}`:'';};
 function estado(k:EnCurso,l:L,total:string|null,dijo:'ya'|'sigue'):string{
  const es=l==='es',van=LISTA(k,l),f=falta(k,l),cual=NOMBRE_DE[k.doc][l];
  return [dijo==='ya'?es?`Todavía no: aquí no guardo nada, usted lo pasa a la herramienta.`:'Not yet: nothing is saved here, you enter it in the tool.':es?`Seguimos con ${cual}.`:`Back to ${cual}.`,
   van?`${es?'Lo que me ha contado:':'What you have told me:'}\n${van}${total?`\n- Total: ${total}`:''}`:'',
-  `${es?'Le falta':'Still missing'}: ${f.join('; ')}.`,...(k.dudas.length?[es?`Confirme antes: ${citas(k.dudas)}.`:`Confirm first: ${citas(k.dudas)}.`]:[]),
+  `${es?'Le falta':'Still missing'}: ${f.join('; ')}.`,...(k.dudas.some(d=>!rebajaPedida(d))?(ot=>[es?`Confirme antes: ${citas(ot)}.`:`Confirm first: ${citas(ot)}.`])(k.dudas.filter(d=>!rebajaPedida(d))):[]),...(k.dudas.some(rebajaPedida)?[avisoDeRebaja(k,l)]:[]),
   es?'Si quiere el texto para copiar, dígame "escríbalo".':'If you want the text to copy, tell me "write it".'].filter(Boolean).join('\n');
 }
 /** «Make it shorter», and nothing more was told: the same words, and why. */
@@ -393,6 +404,7 @@ const PIDE_BOTON:Record<L,string>={es:'Escríbalo',en:'Write it'};
 /** Before the other readers: the text, how it is going, and what they had said it is not so. */
 export function sigueElDocumentoEnCurso(k:EnCurso,texto:string,o:{dichos:readonly string[];/** The total of the amounts told, only when every one has its place. */total:()=>string|null;l:L}):RespuestaEnCurso|null{
  const l=o.l,es=l==='es',t=plano(texto),hay=k.datos.length>0||!!k.nombre||!!k.puesto||!!k.lugar,ultimo=o.dichos.at(-1)??'';
+ if(k.rebajaAhora)return null;
  const ex=k.doc!=='cotizacion'?exagera(t,{datos:k.datos,sinHacer:k.sinHacer}):null;
  if(ex&&!pideTexto(t.replace(/^.*?\b(?:pong\w*|put|say|diga)\b/,'')))return {caso:'curso_exagera',doc:k.doc,seguir:[PIDE_BOTON[l]],texto:es?`Eso no lo pongo, porque antes me dijo "${ex}", y se lo pueden comprobar en la entrevista. Ponga lo cierto, que también cuenta: qué sí ha hecho, dónde lo aprendió y que tiene ganas de aprender, si es así.`:`I will not put that, because you told me "${ex}" and they can check it in the interview. Put what is true, which also counts: what you have done, where you learned it and that you want to learn, if so.`};
  const p=PREGUNTAS.slice(0,5).find(([re,,docs])=>(!docs||docs.includes(k.doc))&&re.test(t));if(p)return {caso:'curso_pregunta',doc:k.doc,texto:p[1][l]};
@@ -449,6 +461,8 @@ export function anotaEnCurso(k:EnCurso,texto:string,o:{antes:EnCurso|null;dichos
  if(nuevos.length&&k.doc==='carta')xs.push(es?`Eso sirve para la carta: ${citas(nuevos.map(d=>d.texto))}.`:`That helps in the letter: ${citas(nuevos.map(d=>d.texto))}.`);
  else for(const p of [...new Set(nuevos.map(d=>d.parte))]){const suyos=citas(nuevos.filter(d=>d.parte===p).map(d=>d.texto));xs.push(es?`Va en ${PARTE[p].es}: ${suyos}.`:`It goes in ${PARTE[p].en}: ${suyos}.`);}
  {const rs=(k.refs??[]).slice(o.antes?.refs?.length??0);if(rs.length)xs.push(es?`Eso es una referencia: ${citas(rs)}. Ponga el nombre, qué fue de usted y el teléfono, y avísele antes.`:`That is a reference: ${citas(rs)}. Put the name, who they were to you and the phone, and let them know first.`);}
+ if(k.doc==='cotizacion'&&k.rebaja&&!o.antes?.rebaja)return {caso:'curso_dato',doc:k.doc,seguir,texto:`${k.rebaja==='no'?es?'Bien, sin rebaja: el precio queda igual.':'All right, no discount: the price stays the same.':es?`Listo, va con la rebaja del ${k.rebaja}%.`:`Done, it goes with ${k.rebaja}% off.`} ${sigue}`};
+ if(duda.length&&duda.every(rebajaPedida))return {caso:'curso_dato',doc:k.doc,seguir,texto:avisoDeRebaja(k,l)};
  if(duda.length)xs.push(es?`Confírmelo antes de ponerlo: ${citas(duda)}. Si no lo logra, déjelo sin la fecha o la cantidad.`:`Confirm it before you put it: ${citas(duda)}. If you cannot, leave out the date or the amount.`);
  if(fuera.length)xs.push(es?`Eso no hace falta ponerlo (${citas(fuera)}).`:`There is no need to put that (${citas(fuera)}).`);
  if(!no.length&&(k.noTiene?.length??0)>(o.antes?.noTiene?.length??0))xs.push(es?'Está bien, eso puede quedar en blanco por ahora.':'That is fine, it can stay blank for now.');
@@ -459,8 +473,9 @@ export function anotaEnCurso(k:EnCurso,texto:string,o:{antes:EnCurso|null;dichos
  // «5 años», «en casas particulares»: it went with the job of before.
  {const u=k.datos[n-1],v=o.antes?.datos[n-1];if(!xs.length&&u&&v&&u.texto!==v.texto)xs.push(es?`Va en ${PARTE[u.parte].es}: "${u.texto}".`:`It goes in ${PARTE[u.parte].en}: "${u.texto}".`);}
  if(!xs.length&&o.antes&&NADA.test(t)&&(k.datos.length||k.nombre||k.puesto))return {caso:'curso_nada',doc:k.doc,seguir,texto:`${es?'Está bien.':'All right.'} ${sigue}`};
- const pregunta=preguntaDelDocumento(texto)||DE_OTRO.test(texto)&&/^(?:what|whats|who|how|when|where|why|que|cual|cuando|quien|como|por que|donde) /.test(plano(texto.replace(DE_OTRO,'')));
+ const pregunta=preguntaDelDocumento(texto)||k.doc==='cotizacion'&&PREGUNTA_SUELTA.test(t)||DE_OTRO.test(texto)&&/^(?:what|whats|who|how|when|where|why|que|cual|cuando|quien|como|por que|donde) /.test(plano(texto.replace(DE_OTRO,'')));
  if(!xs.length&&!pregunta&&o.antes&&k.datos.length&&texto.length<90)return {caso:'curso_nose',doc:k.doc,seguir,texto:es?`No me quedó claro si "${texto.replace(/["“”]/g,'').trim()}" va en ${cual}. Si va, dígamelo con una frase completa. ${sigue}`:`It is not clear to me if "${texto.replace(/["“”]/g,'').trim()}" goes in ${cual}. If it does, tell me in a full sentence. ${sigue}`};
+ if(!xs.length&&pregunta&&k.doc==='cotizacion'&&k.datos.length&&!nuevos.length)return {caso:'curso_ajena',doc:k.doc,seguir,texto:`${es?'Eso no se lo puedo contestar aquí con seguridad.':'I cannot answer that here for sure.'} ${vuelveALaCotizacion(k,l)}`};
  if(!xs.length)return pregunta?{caso:'curso_nose',doc:k.doc,seguir,texto:es?`Eso no lo sé con seguridad para ${cual}. ¿Me lo pregunta de otra forma? ${sigue}`:`I am not sure about that for ${cual}. Can you ask it another way? ${sigue}`}:null;
  return {caso:'curso_dato',doc:k.doc,seguir,texto:`${xs.join(' ')} ${sigue}`};
 }

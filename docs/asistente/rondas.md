@@ -1471,8 +1471,19 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - Muestra para medir con el modelo, sin usar: `scripts/asistente/charlas/ronda81-noche-2026-12-27.json` (50); lo esperado, aparte, en `ronda81-noche-2026-12-27-esperado.json`.
 - Neuronas: 0. Lo cubre `ronda_81.test.mjs`, con 10 recorridos de cotización y 10 de currículum.
 
+## Ronda 82 (2026-12-27): la fecha con su mes, y palabras parecidas que no son lo mismo
+
+- **La fecha que perdía el mes.** Si la persona dijo "15 de enero" y el modelo escribía "15 de febrero", salía "el 15". Ahora sale "15 de enero": cada día se compara con el mes con que se dijo, también "15/2" y "del 9 al 13 de febrero". Sin mes dicho, sale solo el día. En inglés, "3/4" vale por los dos meses posibles.
+- **Palabras que no son lo mismo.** Los grupos de `solo-lo-dicho.ts` se revisaron uno por uno: si la persona dijo uno, ¿el otro es siempre cierto? Si no, salió del grupo o va solo de lo específico a lo general ("aguacero" permite "lluvia", al revés no). Curso no es título; "mi jefe me enseñó" no hace jefa a nadie; "me cobraron" no es "pagué"; manejar no es tener licencia ni ser chofer; enferma no es fiebre; ayudar no es trabajar; un idioma no es otro; moto no es camión.
+- Contra las 262 respuestas reales guardadas quitaba 16 oraciones: 6 eran ciertas y se recuperaron ("me gradué en 2023" por "salí en 2023", con ese mismo año; "construcción de casas" por "haciendo casas"). Las 10 que quita ahora tienen algo que nadie dijo.
+- **Pregunta ajena en media cotización.** Se contesta corto si hay respuesta; si no, lo dice. En los dos casos vuelve con lo contado: "Su cotización sigue igual: ...". "Whats the weather tomorrow" ya no entra como trabajo.
+- **Rebaja que pide el cliente.** Tiene su propio aviso y la persona decide: "hágale la rebaja" la pone y cambia el total; "sin rebaja" la quita (`rebaja.ts`).
+- **Preguntas generales.** 20 nuevas sin modelo, en los dos idiomas. Lo que no está verificado (la propina, la diferencia entre dos oficios, un plazo) se dice así, sin inventar.
+- Neuronas: 0. Lo cubre `ronda_82.test.mjs`. La prueba de la 81 sobre la rebaja cambió de texto, porque ahora es otro aviso.
+
 ## Abierto
-- De la ronda 81: sin medir con el modelo real cuántas oraciones ciertas quita la revisión nueva. "Fecha: 15 de febrero" puede salir "el 15". Una pregunta ajena en media cotización ("the capital of France") solo dice que no lo sabe.
+- De la ronda 82: sin medir con el modelo real. "Fin de semana" por "sábado" se quita aunque es cierto, y "viernes 15 de enero" pierde la oración si la persona no dijo el viernes. "¿Busca electricidad?" es lo único que recibe "se me fue la luz solo en un cuarto". "My dog got sprayed by a skunk" no se entiende. "Mi casa se llena de humedad, por qué será" pregunta si busca impermeabilización, sin explicar.
+- De la ronda 81: la fecha, la pregunta ajena y las oraciones ciertas se atendieron en la 82; falta medir con el modelo real.
 - De la ronda 80: lo que quedó abierto se atendió en la 81.
 - De la ronda 79, visto y sin corregir:
   - El primer mensaje de un caso se reconoce por reglas: un problema contado de una forma que no está en `caso.ts` todavía puede dar una lista.

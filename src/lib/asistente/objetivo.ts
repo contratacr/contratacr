@@ -66,7 +66,7 @@ const DICHOS:Record<string,string[]>={
  transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','ride from the airport','taxi from the airport','airport transfer','airport pickup','transporte del aeropuerto','taxi del aeropuerto','transporte desde el aeropuerto','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
  mudanzas:['pasarme de casa','pasando de casa','paso de casa','pasarnos de casa','cambio de casa','cambiarme de casa','mudarme','mudarnos','me mudo','nos mudamos','im moving','i am moving','moving to a new house','moving house','trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
- fumigacion:['fumigar','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites','avispa','avispero','panal de avispas','murcielago','wasp','wasps','wasp nest','hornet nest','bats in the attic','bats in my roof'],
+ fumigacion:['fumigar','ants in my kitchen','ants all over','full of ants','ants in the house','ants everywhere','hormigas en la cocina','lleno de hormigas','llena de hormigas','plaga de hormigas','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites','avispa','avispero','panal de avispas','murcielago','wasp','wasps','wasp nest','hornet nest','bats in the attic','bats in my roof'],
  techos:['techo','gotera','canoa','zinc','roof','roofer','roof is leaking','leaking roof'],
  herreria:['porton','verja','reja','herrero'],
  soldadura:['soldador','soldar','welder'],

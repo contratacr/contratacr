@@ -1,3 +1,4 @@
+import {conRebajaResuelta} from '@/lib/asistente/rebaja';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {ES_GRATIS} from '@/lib/asistente/documento-en-curso';
 import {repartidos} from '@/lib/asistente/cuentas-claras';
@@ -288,7 +289,7 @@ function conCambios(xs0:readonly string[]):string[]{
  return xs;
 }
 export function conPorcentajes(xs1:readonly string[]):string[]{
- const xs=conCambios(xs1).map(enMetros);
+ const xs=conCambios(conRebajaResuelta(xs1)).map(enMetros);
  const iva=xs.some(x=>/\b(?:iva|vat|tax|impuesto)\b/i.test(x)),no='(?![\\d.,]*\\d|\\s*(?:%|por ?ciento|percent|pct|mil|k\\b|rojos?|colones|d[oó]lar|dollar|usd|horas?|hours?|d[ií]as?|days?|metros?|cuotas?|pagos?))';
  /* Round 69: «falta agregarle el 13», with no word for the tax, was ₡13 000. A bare 13 that is added is the tax; «13 mil» or «13 metros» are not. */const SUMA_13=new RegExp(`\\b((?:agreg|sum|p[oó]ng|pon[eg]|falta|aplic|c[aá]rg|add|plus)\\w*(?: \\w+){0,3} (?:el|the) )13${no}(?! (?:de|of|\\p{L}+s)\\b)`,'iu');
  return xs.map(x0=>{const x=iva?x0:x0.replace(SUMA_13,'$113 % de iva');let y=x.replace(new RegExp(`\\b((?:un|el|con|a|del?|the|hago) )(\\d{1,2})${no}(?= (?:de |in |of )?(?:descuento|rebaja|menos|off|discount)\\b)`,'gi'),'$1$2 %').replace(new RegExp(`\\b((?:descuento|discount|rebaja) (?:del?|of) (?:un )?)(\\d{1,2})${no}`,'gi'),'$1$2 %');if(iva&&!/%/.test(y))y=y.replace(new RegExp(`\\b((?:con|m[aá]s|plus|with|el|the) (?:el |the )?)13${no}(?! \\p{L}+s\\b)`,'iu'),/\b(?:iva|vat|tax)\b/i.test(x)?'$113 %':'$113 % de iva');return y;});

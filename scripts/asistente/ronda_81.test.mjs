@@ -99,7 +99,7 @@ test('quotes: what changes halfway is in the sum, and what they do not have stay
  ])assert.match(await texto(l,...xs),re,xs.join(' / '));
  const r=await texto('es','ocupo cotizar un trabajo','podar 3 arboles 45 mil todo','no tengo el nombre del cliente');assert.match(r,/en blanco/);assert.doesNotMatch(r,/Cómo se llama el cliente|descripción del trabajo/);
  // What the client asks for is not agreed yet: it is told apart, and never in the text for the client.
- const t=await texto('es','quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','el cliente quiere que le baje 10%','escribalo');assert.doesNotMatch(t.split('"')[1],/10|Total/);assert.match(t,/falta confirmarlo/);
+ const t=await texto('es','quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','el cliente quiere que le baje 10%','escribalo');assert.doesNotMatch(t.split('"')[1],/10|Total/);/* Round 82: the discount has its own words, because there is nothing to confirm: it is up to them. */assert.match(t,/La rebaja que pide el cliente no la puse, porque usted no la ha aceptado/);
 });
 test('résumés: they get to the text, and what they do not have is not asked again',async()=>{
  for(const [l,re,...xs] of [
