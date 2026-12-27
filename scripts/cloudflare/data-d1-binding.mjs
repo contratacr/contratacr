@@ -21,6 +21,8 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   .concat([["CHAT_CHECK_D1", process.env.CHAT_CHECK_D1 === "1" ? "1" : "0"]])
   // Whether an account was already invited to review ContrataCR on Google (the same document, section 17).
   .concat([["REVIEW_INVITE_D1", process.env.REVIEW_INVITE_D1 === "1" ? "1" : "0"]])
+  // The search, the activity, support and what the assistant saves know who it is by the sessions in D1 (docs/infra/sesion-en-d1.md, section 8).
+  .concat([["SESSION_DOORS_D1", process.env.SESSION_DOORS_D1 === "1" ? "1" : "0"]])
   // The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md).
   .concat([["PRO_PERMISSION_ONE_QUESTION", process.env.PRO_PERMISSION_ONE_QUESTION === "1" ? "1" : "0"]])
   // Mensajes open with both realtime channels down reads again on a clock (docs/infra/mensajes-repaso-de-respaldo.md).

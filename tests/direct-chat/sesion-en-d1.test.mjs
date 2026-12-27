@@ -21,8 +21,13 @@ const FAKE = {
   react: `export const cache = (fn) => (...a) => { const r = globalThis.render; if (!r) return fn(...a); if (!r.has(fn)) r.set(fn, fn(...a)); return r.get(fn); };`,
   "next/headers": `export const cookies = async () => globalThis.jar; export const headers = async () => new Headers(globalThis.address ? { "x-ccr-app-path": globalThis.address } : {});`,
   "next-intl/middleware": `import { NextResponse } from "next/server"; export default () => () => NextResponse.next();`,
-  "server-only": "", "@/lib/realtime/emitir": "export const cerrarCanales = () => {};", "@/lib/cache/professional-revision": "export const invalidateProfessionalCache = async () => {};",
-  "@/lib/rate-limit": "export const enforceRateLimit = async () => null;",
+  "server-only": "", "@/lib/realtime/emitir": "export const cerrarCanales = () => {}, avisar = cerrarCanales, avisarBandeja = avisar, avisarHilo = avisar, avisarMensaje = avisar;", "@/lib/cache/professional-revision": "export const invalidateProfessionalCache = async () => {}, professionalRevision = async () => 1;",
+  "@/lib/rate-limit": "export const enforceRateLimit = async () => null, enforceRateLimitKey = enforceRateLimit;",
+  // The search and the translation, without their catalogue: what matters here is whose the answer is.
+  "@/lib/search/query-core": "const pro={id:'p1',profileId:'x'};export const RESULTS_PER_PAGE=20,cardData=(p)=>p,locationDecisions=()=>({shouldShowContactOnly:()=>false,shouldPreferVideoLocation:()=>false}),resolveSearchResults=async()=>({filters:{},ordered:[pro],workHours:{statusById:{}}});",
+  "@/lib/queries/bloqueos": "export const perfilesBloqueadosPor=async(id)=>{globalThis.__seen.push(['blocked',id??null]);return new Set();};", "@/lib/queries/contactos-del-mes": "export const contactosDelMes=async()=>({});",
+  "@/lib/direct-chat/availability": "export const FRESH_PUSH_DAYS=30;export const contactAvailability=async(id)=>{globalThis.__seen.push(['contact',id]);return {p1:true};};",
+  "@/lib/translation/service-labels": "export const normalizeServiceDisplayName=(n)=>n.trim(),suggestEnglishServiceLabel=async(n)=>n,suggestSpanishServiceLabel=suggestEnglishServiceLabel;",
 };
 const { outputFiles } = await build({
   stdin: { resolveDir: process.cwd(), loader: "ts", contents: `
@@ -30,7 +35,9 @@ const { outputFiles } = await build({
     export { createClient } from "@/lib/supabase/server"; export { middleware } from "@/middleware"; export { resetSupabaseBreaker } from "@/lib/supabase/bounded-fetch"; export { resetSessionKeys } from "@/lib/session/local-verify";
     export * from "@/lib/session/session-copy"; export { syncArea } from "@/lib/data-d1/sync"; export { AREAS, AREA_NAMES, TABLES } from "@/lib/data-d1/tables"; export { ownReader } from "@/lib/session/own-rows"; export { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
     export * as disable from "@/app/api/account/disable/route"; export * as recheck from "@/app/api/auth/session-recheck/route";
-    export * as ficha from "@/app/api/me/professional/route"; export * as cuenta from "@/app/api/me/profile/route"; export * as canal from "@/app/api/tiempo-real/route";` },
+    export * as ficha from "@/app/api/me/professional/route"; export * as cuenta from "@/app/api/me/profile/route"; export * as canal from "@/app/api/tiempo-real/route";
+    export * as buscar from "@/app/api/buscar/results/route"; export * as actividad from "@/app/api/dashboard/activity/route"; export * as sugerir from "@/app/api/categories/suggest/route"; export * as soporte from "@/app/api/contact/route";
+    export * as privacidad from "@/app/api/privacy/choices/route"; export { servidorDeDocumentos } from "@/lib/asistente/flujos/documentos/servidor"; export { servidor } from "@/lib/asistente/tools/crear/_comun";` },
   bundle: true, write: false, format: "cjs", platform: "node", logLevel: "error", external: ["next/server"],
   plugins: [{ name: "app", setup(b) {
     b.onResolve({ filter: /.*/ }, ({ path }) => Object.hasOwn(FAKE, path) ? { path, namespace: "fake" } : /server-category-catalog$/.test(path) ? { path: "catalog", namespace: "fake" } : /i18n\/routing$/.test(path) ? { path: "routing", namespace: "fake" } : path.startsWith("@/") ? { path: join(process.cwd(), file(join("src", path.slice(2)))) } : undefined);
@@ -296,7 +303,7 @@ test("the sensitive paths always ask, with everything on", async () => {
   const files = (dir) => existsSync(dir) ? readdirSync(dir, { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => join(dir, f)) : [];
   const own = ["admin", "pro", "account", "auth", "register", "internal", "webhooks", "integrations", "quotes", "privacy", "add-cedula", "cedula", "cedula-available", "verify-identity", "verification", "reclamos", "appeals", "negocio/crear", "projects/proposals", "lugar/[slug]/reclamo"].flatMap((d) => files(`src/app/api/${d}`));
   assert.ok(own.length > 40);
-  for (const f of [...own, ...["admin", "dashboard/pro", "eliminar-cuenta", "pagar"].flatMap((d) => files(`src/app/[locale]/${d}`)), "src/lib/auth/admin.ts", "src/lib/moderation/admin.ts", "src/lib/pro/workspace-user.ts", "src/lib/pro/server-access.ts"]) assert.doesNotMatch(readFileSync(f, "utf8"), /\b(?:knownPerson|knownSession|readingPerson|pageUser)\b/, f);
+  for (const f of [...own, ...["admin", "dashboard/pro", "eliminar-cuenta", "pagar"].flatMap((d) => files(`src/app/[locale]/${d}`)), "src/lib/auth/admin.ts", "src/lib/moderation/admin.ts", "src/lib/pro/workspace-user.ts", "src/lib/pro/server-access.ts"]) assert.doesNotMatch(readFileSync(f, "utf8"), /\b(?:knownPerson|knownSession|readingPerson|pageUser|personAtDoor)\b/, f);
 });
 test("the copy has only what it needs: the same columns in the three places, private, and nothing personal", async () => {
   for (const t of app.AREAS.sesiones.tables) {
@@ -392,4 +399,83 @@ test("the own rows, unchanged since the browser read them: nothing is asked; and
   // Disabled from the site a second ago, and deleted.
   await beto(); await app.askSupabaseAbout(BETO); assert.equal((await whole(REV)).body?.igual, undefined); db.sql.exec("delete from session_stops"); assert.equal((await whole(REV)).body.igual, true); db.sql.prepare("delete from own_row_stamps where id=?").run(BETO); assert.equal((await whole(REV)).body.igual, undefined);
   delete process.env.OWN_ROWS_D1_SYNC; delete process.env.OWN_ROWS_D1_READ;
+});
+
+// ── The routes that asked on their own (docs/infra/sesion-en-d1.md, section 8) ──
+const D0063 = read("cloudflare/d1/datos/migrations/0063_session_doors.sql"), doors = (v) => state("doors", v), BODY = { "content-type": "application/json", origin: SITE, "sec-fetch-site": "same-origin" };
+const get = (path) => new NextRequest(`${SITE}${path}`), post = (path, body) => new NextRequest(`${SITE}${path}`, { method: "POST", headers: BODY, body: JSON.stringify(body) });
+/** What each route left in the database, and with whose name; and what it asked. */
+const DOORS = {
+  search: { path: "/api/buscar/results", go: () => app.buscar.GET(get("/api/buscar/results?offset=0")), who: (r) => r.body.contactAvailability?.viewerId || null },
+  activity: { path: "/api/dashboard/activity", go: () => app.actividad.GET(get("/api/dashboard/activity?days=30")), who: (r) => (r.status === 200 ? r.bearer : null) },
+  suggest: { path: "/api/categories/suggest", go: () => app.sugerir.POST(post("/api/categories/suggest", { name: "Afinar pianos", locale: "es", userId: BETO })), who: (r) => r.sent["rest:category_suggestions"]?.suggested_by ?? null },
+  support: { path: "/api/contact", go: () => app.soporte.POST(post("/api/contact", { name: "Escrito", email: "escrito@example.test", subject: "Ayuda", message: "Hola", userId: BETO })), who: (r) => r.sent["rest:support_tickets"]?.user_id ?? null },
+  letter: { path: "/api/asistente", go: async () => Response.json(await app.servidorDeDocumentos.guardarDocumento({ id: uid(90), tipo: "cv", titulo: "x", cv: {}, carta: {} }, { locale: "es", user: { id: ANA } })), who: (r) => (r.body.ok ? r.sent["rest:cv_documents"] && r.bearer : null) },
+};
+async function door(name, { middleware = false } = {}) {
+  const real = globalThis.fetch, sent = {}; let bearer = null; globalThis.__seen = []; calls.length = 0;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(typeof input === "string" ? input : input.url ?? input.href), key = url.pathname.replace("/rest/v1/", "rest:");
+    if (init?.method === "POST" && key.startsWith("rest:")) { const b = JSON.parse(init.body ?? "null"); sent[key] ??= Array.isArray(b) ? b[0] : b; try { bearer = claimsOf(new Headers(init.headers).get("authorization").slice(7)).sub; } catch { /* the service key */ } }
+    if (key === "rest:profiles" && /full_name/.test(url.search)) { calls.push(key); return net.down ? Promise.reject(new TypeError("network")) : json(net.unnamed ? [{ full_name: null, email: null }] : [{ full_name: `Perfil ${url.searchParams.get("id").slice(3)}`, email: "perfil@example.test" }]); }
+    if (key === "rest:support_tickets" && !net.down) { calls.push(key); return json({ id: uid(91), created_at: null, case_number: 1 }); }
+    return real(input, init);
+  };
+  try {
+    if (middleware) { const gate = await app.enforceApiMfa(request(DOORS[name].path)); if (gate) return { status: gate.status, who: null, seen: [], n: asked().length }; }
+    const res = await DOORS[name].go(), r = { status: res.status, body: await res.json(), sent, bearer }; return { ...r, who: DOORS[name].who(r), seen: globalThis.__seen, auth: asked().filter((c) => c === "auth:user").length };
+  } finally { globalThis.fetch = real; }
+}
+const onDoors = async (v = "on") => { process.env.SESSION_DOORS_D1 = "1"; await on(); db.sql.exec(D0063); doors(v); }, offDoors = () => { delete process.env.SESSION_DOORS_D1; };
+const TODAY = { search: 1, activity: 1, suggest: 1, support: 2, letter: 1 }, tally = (what) => db.sql.prepare("select n from message_shadow where what=?").get(what)?.n ?? 0;
+
+test("the last doors: whose it is, and what each asks, off and on; the same answer", async () => {
+  const count = {}, all = async (label, auth) => { const out = {}; for (const name of Object.keys(DOORS)) { const r = await door(name); assert.equal(r.status, 200, `${label} ${name}`); assert.equal(r.who, ANA, `${label} ${name}`); assert.equal(r.auth, auth[name], `${label} ${name}`); (count[name] ??= {})[label] = r.auth; out[name] = JSON.parse(JSON.stringify({ ...r, auth: 0 }).replace(/"(resolvedAt|created_at|last_reply_at)":("[^"]*"|\d+)/g, '"$1":0')); } return out; };
+  const today = await all("today", TODAY), none = Object.fromEntries(Object.keys(TODAY).map((k) => [k, 0]));
+  assert.deepEqual(today.search.seen, [["blocked", ANA], ["contact", ANA]]); assert.equal(today.support.sent["rest:support_tickets"].email, "perfil@example.test");
+  // Off in each way of being off: without the variable, without the sessions, without 0063, and with `off`.
+  await on(); assert.deepEqual(await all("sessions only", TODAY), today); process.env.SESSION_DOORS_D1 = "1"; assert.deepEqual(await all("without 0063", TODAY), today); db.sql.exec(D0063); assert.deepEqual(await all("0063 leaves it off", TODAY), today);
+  doors("on"); assert.deepEqual(await all("on", none), today); offDoors(); assert.deepEqual(await all("on in D1 without the variable", TODAY), today); process.env.SESSION_DOORS_D1 = "1"; envs("1", "0"); assert.deepEqual(await all("sessions not read", TODAY), today); envs("1", "1");
+  // Back at once, and with its undo.
+  doors("off"); assert.deepEqual(await all("off again", TODAY), today); doors("on"); db.sql.exec(read("docs/infra/rollback/d1_0063_session_doors.sql")); assert.deepEqual(await all("undone", TODAY), today); await alone("the other pages do not change");
+  if (process.env.SESSION_COUNT) console.log(count); offDoors();
+});
+test("the last doors: another account, a session of somebody else, closed, blocked, deleted, of the team, or without the second factor", async () => {
+  const names = Object.keys(DOORS), closedTo = async (label, id = null) => { for (const name of names) { const r = await door(name); assert.equal(r.who, name === "letter" && id !== ANA ? null : id, `${label} ${name}`); if (name !== "letter") assert.equal(r.auth, TODAY[name], `${label} ${name}: Supabase decides`); } };
+  await onDoors();
+  // The assistant was told that it is Ana, and the session is of Beto: nothing is saved.
+  signIn(await token({ sub: BETO, session_id: S.beto })); for (const name of names) { const r = await door(name); assert.equal(r.who, name === "letter" ? null : BETO, name); assert.equal(r.auth, 0, name); if (name === "letter") assert.equal(r.sent["rest:cv_documents"], undefined); }
+  signIn(await token({ sub: BETO, session_id: S.ana })); await closedTo("the session of another");
+  const valid = await token(), [h, , sign] = valid.split("."); signIn(`${h}.${b64({ ...claimsOf(valid), sub: BETO, session_id: S.beto })}.${sign}`); await closedTo("altered");
+  signIn(await token({ sub: TEAM, session_id: S.team, aal: "aal2" })); await closedTo("the team", TEAM);
+  signIn(null); for (const name of names) { const r = await door(name); assert.equal(r.who, null); assert.equal(r.status, name === "activity" ? 401 : 200, name); }
+  signIn(await token()); await app.askSupabaseAbout(ANA); await closedTo("noted a second ago, still open", ANA); await run("update auth.users set banned_until=now()+interval '1 day' where id=$1", [ANA]); await closedTo("blocked"); await run("delete from auth.users where id=$1", [ANA]); await closedTo("deleted");
+  signIn(await token({ sub: BETO, session_id: S.beto })); await run("insert into auth.mfa_factors values($1,$2,'totp','verified','x')", [uid(503), BETO]); await minute(); for (const name of names) assert.equal((await door(name, { middleware: true })).status, 403, `second factor ${name}`); offDoors();
+});
+test("the last doors: D1 or Supabase down", async () => {
+  await onDoors(); db.down = true; for (const name of Object.keys(DOORS)) { app.resetSessionCopy(); const r = await door(name); assert.deepEqual([r.status, r.who, r.auth], [200, ANA, TODAY[name]], name); }
+  // Both down: as today, an error and not somebody else's answer; the search does not show as a visitor what this person hid.
+  net.down = true; app.resetSessionCopy(); const both = await door("search"); assert.deepEqual([both.status, both.seen], [500, []]); assert.equal((await door("activity")).status, 401); assert.equal((await door("letter")).body.ok, false);
+  // Only Supabase down: who it is is known, and what has a copy goes on.
+  db.down = false; app.resetSessionCopy(); app.resetSupabaseBreaker(); const r = await door("search"); assert.deepEqual([r.status, r.who], [200, ANA]); offDoors();
+});
+test("support: with D1, the name and the e-mail that the profile lacks still come from the account, never from what was written", async () => {
+  net.unnamed = true; const today = await door("support"); await onDoors(); const r = await door("support"), { name, email } = r.sent["rest:support_tickets"];
+  assert.deepEqual([name, email, r.who, r.auth], ["De Supabase", "x@example.test", ANA, 1]); assert.deepEqual([today.sent["rest:support_tickets"].name, today.sent["rest:support_tickets"].email, today.auth], [name, email, 2]); offDoors();
+});
+test("comparing the last doors: Supabase answers always, and only a yes that it denies is a difference", async () => {
+  db.sql.exec(read("cloudflare/d1/datos/migrations/0029_message_objects.sql")); await onDoors("compare"); const rest = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  for (const name of Object.keys(DOORS)) { const r = await door(name); assert.deepEqual([r.who, r.auth], [ANA, TODAY[name]], name); } await rest(100); assert.deepEqual([tally("puerta_igual"), tally("dif_puerta")], [6, 0]);
+  doors("off"); await door("activity"); await rest(100); assert.equal(tally("puerta_igual"), 6, "off counts nothing"); doors("compare");
+  // Supabase down says nothing. Closed by another way, and the copy does not know yet: a difference, and the answer is the one of Supabase.
+  net.down = true; await door("activity"); net.down = false; app.resetSupabaseBreaker(); await run("update auth.users set banned_until=now()+interval '1 day' where id=$1", [ANA]);
+  const no = await door("activity"); assert.equal(no.status, 401); await rest(2_200); assert.deepEqual([tally("puerta_igual"), tally("dif_puerta")], [6, 1]);
+  // Seen in the copy before two seconds: it was the moment, not a difference.
+  await door("activity"); await minute(); await rest(2_200); assert.equal(tally("dif_puerta"), 1);
+  assert.deepEqual(db.sql.prepare("select name from pragma_table_info('message_shadow')").all().map((c) => c.name), ["day", "what", "n"]); offDoors();
+});
+test("the privacy choices always ask the accounts server; what the assistant writes with an e-mail, too", async () => {
+  await onDoors(); calls.length = 0; assert.equal((await app.privacidad.GET()).status, 200); assert.ok(asked().includes("auth:user")); signIn(null); assert.equal((await app.privacidad.GET()).status, 401);
+  signIn(await token()); calls.length = 0; assert.equal((await app.servidorDeDocumentos.cuenta({ locale: "es", user: { id: ANA } })).correo, "x@example.test"); assert.ok(asked().includes("auth:user")); offDoors();
+  assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /SESSION_DOORS_D1: \$\{\{ vars\.SESSION_DOORS_D1 \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"SESSION_DOORS_D1"/);
 });

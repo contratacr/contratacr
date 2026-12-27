@@ -518,7 +518,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const crudo=String(raw.text??''),todo=[...(dicho.todo??[]).slice(-11),crudo],ultima=larga.findLast(h=>h.role==='assistant')?.content??'',sigue=esOtroEscrito(ultima);
    if(valeLeerEscrito(todo,sigue)&&!(pideCifra(crudo)&&valeLeerla(todo))){dicho.leyoCarta=true;
     const run=await modeloDeFlujo(req)(),leido=run?await leerEscrito(todo,locale,run,modelEnv):null,x=comprobarEscrito(leido,todo,locale),texto=x?.tipo==='otro'?decirEscrito(x,locale,larga.slice(-7).some(h=>h.role==='assistant'&&esOtroEscrito(h.content))):null;if(!x)dicho.sinCarta=escritoSinModelo(todo,locale,sigue);
-    if(texto){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'otro_escrito',modelo:!!x}));return Response.json({replies:[{kind:'answer',text:texto,followUps:masOpciones(locale)}],group:'general'},{headers});}
+    if(texto){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'otro_escrito',modelo:!!x}));return Response.json({replies:[{kind:'answer',text:texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
     // It is one of the tools, and their words do not name it.
     const suya=x?.tipo==='curriculum'?'cv':x?.tipo==='carta_empleo'?'carta':null;
     if(suya&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio)&&!limpiarHistorial(raw.history).some(h=>h.role==='assistant'&&abreElDocumento(h.content))){dicho.sigue=true;return Response.json({replies:[laHerramienta(`hacer_${suya}`,ctx)],group:'general'},{headers});}
@@ -528,7 +528,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&process.env.ASISTENTE_CUENTA_LEIDA?.trim()!=='off'&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
    const turnos=limpiarHistorial(raw.history),dichos=turnos.filter(h=>h.role==='assistant').map(h=>h.content),{dichos:aclarados}=conAclaraciones(deEstaCuenta(larga,turnos),String(raw.text??'')),doc=documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio)?.doc;
    if(doc!=='cv'&&doc!=='carta'&&valeLeerla(aclarados,/ = [₡$]/.test(dichos.at(-1)??''))){
-    const run=await modeloDeFlujo(req)(),crudo=run?(dicho.leyo=true,await leerCuenta(aclarados,run,modelEnv,locale)):null,leida=comprobarLectura(crudo,aclarados,false,locale),da=(text:string,que:string,h?:ReturnType<typeof laHerramienta>|null)=>{dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_leida',que}));return Response.json({replies:[{kind:'answer',text,...(h?{href:h.href,ctaLabel:h.ctaLabel}:{followUps:masOpciones(locale)})}],group:'general'},{headers});};
+    const run=await modeloDeFlujo(req)(),crudo=run?(dicho.leyo=true,await leerCuenta(aclarados,run,modelEnv,locale)):null,leida=comprobarLectura(crudo,aclarados,false,locale),da=(text:string,que:string,h?:ReturnType<typeof laHerramienta>|null)=>{dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_leida',que}));return Response.json({replies:[{kind:'answer',text,...(h?{href:h.href,ctaLabel:h.ctaLabel}:{followUps:masOpciones(copia)})}],group:'general'},{headers});};
     if(leida&&'falta' in leida)return da(pideLoQueFalta(leida.falta,locale),'falta');
     if(leida&&'ofertas' in leida)return da(hacerComparacion(leida,locale),'comparar');
     const texto=leida?hacerCuenta(leida,locale):null;

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { AuthError, SupabaseClient, User } from "@supabase/supabase-js";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sessionCookieName, userFromCookies } from "./cookie";
@@ -18,6 +18,7 @@ import { sessionCopyOn } from "./session-copy";
 //  knownPerson    the ordinary pages and routes. With the sessions in D1 on (docs/infra/sesion-en-d1.md): the token is checked here and D1
 //                 says that the session is still open and the account active, without a call. Off, or with any doubt, it is livePerson.
 //                 Never for the team, the account and its keys, identity, claims, payments or Pro (isAlwaysLivePath; a test looks).
+//  personAtDoor   knownPerson for the routes that came last, with a switch of their own and the error of the accounts server.
 //  knownSession   the same with role and second factor; pageUser, the same with what the page paints of that person.
 
 type LiveChecks = Map<string, { expiresAt: number; check: Promise<User | null> }>;
@@ -86,6 +87,19 @@ export async function knownPerson(supabase: SupabaseClient, timeoutMs?: number):
   if (known) return { id: known.id, open: true };
   const live = await livePerson(supabase, timeoutMs);
   return live && { id: live.id, live };
+}
+
+/**
+ * Who this is, for the routes that asked the accounts server on their own (docs/infra/sesion-en-d1.md, section 8): the search, the activity of the account, a
+ * message to support, a suggested service and what the assistant saves. As knownPerson, with a switch of their own: SESSION_DOORS_D1 and, in D1, `doors`
+ * (`off`, `compare` or `on`). The error is kept: "could not ask" is not "nobody", and each route answers it as before.
+ */
+export async function personAtDoor(supabase: SupabaseClient): Promise<{ person: Person | null; error: AuthError | null }> {
+  const known = process.env.SESSION_DOORS_D1 === "1" ? await inCopy(supabase) : null;
+  if (known?.state.doors === "on") return { person: { id: known.id, open: true }, error: null };
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (known?.state.doors === "compare") await import("./door-check").then(({ compareDoor }) => compareDoor(known, user, error)).catch(() => {});
+  return { person: error || !user ? null : { id: user.id, live: user }, error };
 }
 
 /** Person, role and level: from D1, or live. A "yes" of D1 is never an administrator, a closed account or a missing second factor. */

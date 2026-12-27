@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: las últimas pantallas que preguntaban quién es usted (apagado; `SESSION_DOORS_D1` y `doors` en D1; `docs/infra/sesion-en-d1.md`, sección 8)
+Encender: 0063, la variable en 1 y desplegar; `doors` en `compare` y después `on`. Regresar: `doors` en `off`, sin desplegar. Mirar `puerta_igual` y `dif_puerta` en `message_shadow`. Todo se tiene que ver igual que hoy:
+- [ ] Con sesión, buscar profesionales y bajar más allá de los primeros 20: siguen saliendo, sin repetidos, con el botón de mensaje correcto y sin quien usted bloqueó.
+- [ ] Mi panel, estadísticas: los números son de esa cuenta; cambiar el período y entrar con otra cuenta.
+- [ ] Escribir a soporte con sesión: el caso queda en esa cuenta, con el nombre y el correo del perfil. Sin sesión, con lo que se escribió.
+- [ ] Sugerir un servicio con y sin sesión.
+- [ ] Con el asistente: guardar un currículum, cambiar la descripción del negocio y publicar un empleo como profesional.
+- [ ] Cerrar sesión en un aparato y repetir lo anterior ahí: pide entrar, o se ve como visitante.
+- [ ] Privacidad: ver y cambiar una elección.
+
 ## 27 dic: la lista de Mensajes con lo que todavía no llega, y quitar un "No se envió" (apagado; `list` en D1; `docs/infra/mensajes-do.md`, sección 22)
 Con Supabase lento o caído al guardar:
 - [ ] Mandar un mensaje, volver a la lista y recargar: la conversación queda de primera con ese mensaje y su hora. La otra persona no ve nada hasta que llega.

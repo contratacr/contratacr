@@ -188,6 +188,8 @@ jobs:
       CHAT_CHECK_D1: ${{ vars.CHAT_CHECK_D1 }}
       # Whether an account was already invited to review ContrataCR on Google (the same document, section 17), off unless 1.
       REVIEW_INVITE_D1: ${{ vars.REVIEW_INVITE_D1 }}
+      # The search, the activity, support and what the assistant saves by the sessions in D1 (docs/infra/sesion-en-d1.md, section 8), off unless 1.
+      SESSION_DOORS_D1: ${{ vars.SESSION_DOORS_D1 }}
       # The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md), off unless 1.
       PRO_PERMISSION_ONE_QUESTION: ${{ vars.PRO_PERMISSION_ONE_QUESTION }}
       # Mensajes open with both realtime channels down reads again every 30 s (docs/infra/mensajes-repaso-de-respaldo.md), off unless 1.

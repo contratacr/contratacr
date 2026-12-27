@@ -73,8 +73,8 @@ test('seen in the blind reading: another\'s messages, who are you, what is this,
   const j=await dice(text,{locale});assert.equal(j.replies.length,2,text);assert.match(j.replies[0].href,a);assert.match(j.replies[1].href,b);}
 });
 test('una respuesta completa lleva un solo botón de salida, no el menú general debajo',()=>{
- for(const l of ['es','en']){
-  const r=[{kind:'answer',text:'"Solicito permiso para ausentarme el viernes."',followUps:masOpciones(l)}],t=k=>k;
+ const t=k=>k;for(const l of ['es','en']){
+  const r=[{kind:'answer',text:'"Solicito permiso para ausentarme el viernes."',followUps:masOpciones(t)}];
   assert.equal(r[0].followUps.length,1);assert.deepEqual(conSalida(r,opciones(l,t,true)),r);
  }
 });

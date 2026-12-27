@@ -36,7 +36,7 @@ function revisar(i:Entrada,ctx:Pick<ToolContext,'locale'>):{campo:'bio'|'busines
 
 async function miFicha(ctx:ToolContext){
  const db=await servidor.db();
- const {data:{user}}=await db.auth.getUser();
+ const user=await servidor.persona(db);
  if(!user||user.id!==ctx.user?.id)return {db,id:null as string|null};
  const {data}=await db.from('professionals').select('id').eq('profile_id',user.id).maybeSingle();
  return {db,id:(data?.id as string|undefined)??null};

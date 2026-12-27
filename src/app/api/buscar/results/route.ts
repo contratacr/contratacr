@@ -1,5 +1,6 @@
 import { contactAvailability } from "@/lib/direct-chat/availability";
 import { createClient } from "@/lib/supabase/server";
+import { personAtDoor } from "@/lib/supabase/get-user";
 import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { cardData, locationDecisions, resolveSearchResults, RESULTS_PER_PAGE, type SearchPageParams } from "@/lib/search/query-core";
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
     const { filters, ordered: all, workHours } = await resolveSearchResults(params);
     const decisions = locationDecisions(params, filters);
     const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const { person: user, error: authError } = await personAtDoor(supabase);
     if (authError && authError.name !== "AuthSessionMissingError") throw authError;
     // Same list as the page: without the people this viewer blocked, or the cards after the first 20 would repeat or skip.
     const blocked = await perfilesBloqueadosPor(user?.id);

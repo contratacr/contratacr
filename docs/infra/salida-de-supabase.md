@@ -73,7 +73,7 @@ Producción no se revisó para esta tabla. "En test" es lo confirmado al escribi
 | 6 | código | sin confirmar | avisos que solo escribe SQL | S |
 | 7 | copias de todas las áreas; primero en D1: favoritos, propuestas, postulaciones, cerrar y corregir | encendido: favoritos, propuestas, postulaciones, cerrar y corregir (900 a 904 aplicadas), sanciones, alcance, y los avisos de postulaciones y del equipo dados por el sitio | publicar, junto con las cuentas; mensajes completos; cotizaciones y soporte | L |
 | 8 | inventario y plan | — | todo. Son 4 a 5 consultas por lectura y 6 a 7 por escritura | L (B: M) |
-| 8b | la puerta; la verificación local, en código | sin confirmar | encender | S |
+| 8b | la puerta, completa; la verificación local y las últimas rutas (`sesion-en-d1.md`, sección 8; 0063 en D1), en código y apagadas | sin confirmar | encender | S |
 | 9 | plan y ensayo local | — | conectar y probar cada forma de entrar. **Es lo que más pesa** en lo que se repite: sesión. La ficha y el perfil propios no se copian (llevan datos de contacto y no bajaría nada: de 3 pedidos a 3); en su lugar, no se vuelven a pedir si no cambiaron: de 3 a 0 al volver a la pestaña, listo y apagado, 918 y 0061 (`ficha-propia-d1.md`) | L |
 | 10 | ensayo local, ida y regreso (sección 9) | — | que D1 mande siempre, y la noche del cambio | M y S |
 
@@ -130,7 +130,7 @@ Aparte, cada instancia del Worker descarga las llaves públicas cada 10 minutos.
 
 **Llaves:** el proyecto de test publica una llave ES256. Que esté publicada no prueba que sea la que firma: puede estar en espera. Si en Supabase, "JWT Keys", la llave actual sigue siendo la secreta heredada (HS256), nada falla, pero no se ahorra ninguna llamada; el dueño tendría que rotar para que la ES256 sea la actual. Producción no se revisó.
 
-**Falta pasar por la puerta:** asistente, `ai-assistant`, `buscar` (página y resultados), `contact`, `privacy/choices`, `dashboard/activity`, `categories/suggest` y el regreso de inicio de sesión. Siguen preguntando en vivo.
+**Puerta terminada (2026-12-27).** El asistente, `ai-assistant` y la página de `buscar` ya pasaban. Ahora también los resultados de `buscar`, `contact`, `dashboard/activity`, `categories/suggest` y lo que el asistente guarda sin necesitar el correo, con interruptor propio y apagado: `sesion-en-d1.md`, sección 8. `privacy/choices` pasa por la puerta y pregunta siempre en vivo. **Se queda fuera a propósito** el regreso de inicio de sesión: ahí nace la sesión y se muda con las cuentas. Lo que el asistente escribe con el correo de la cuenta (currículum, carta) también pregunta en vivo: el correo no va a D1.
 
 **El paso siguiente** (2026-12-25, apagado): con lo que un token no dice en D1, ninguna página ni API corriente llama a Supabase para saber quién es, y un cierre se ve en minutos y no en una hora. `sesion-en-d1.md`.
 

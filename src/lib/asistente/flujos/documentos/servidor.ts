@@ -78,7 +78,7 @@ export const servidorDeDocumentos = {
   async guardarDocumento(o: { id: string; tipo: "cv" | "carta"; titulo: string; cv: CvDocumento; carta: Carta }, ctx: ToolContext): Promise<{ ok: true } | Fallo> {
     if (!UUID.test(o.id)) return NO_GUARDADO(ctx);
     const db = await servidor.db();
-    const { data: { user } } = await db.auth.getUser();
+    const user = await servidor.persona(db);
     if (!user || user.id !== ctx.user?.id) return { ok: false, error: di(ctx, "Su sesión expiró. Entre de nuevo; lo que contestó sigue aquí.", "Your session expired. Sign in again; your answers are still here.") };
     const contenido = { cv: o.cv, carta: o.carta }, datos = { ...contenido, ...(o.tipo === "cv" ? { etiqueta: o.titulo } : {}), asistente: huella(contenido) };
     const previo = await db.from("cv_documents").select("tipo, datos").eq("id", o.id).eq("user_id", user.id).maybeSingle();
