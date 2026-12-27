@@ -3,6 +3,7 @@ import {copyReady as professionalsReady,copyQuiet as professionalsQuiet} from '.
 import {areasOn,markQuiet,readyAreas} from '../data-d1/sync';
 import type {Area} from '../data-d1/areas';
 import {hayAvisosDelSitio} from '../notifications/del-sitio-minuto';
+import {after,canRest} from './still';
 import {asks,inTime,mayAsk,more,notAsked,put,question,yesOrNo,type CronEnv} from './ask';
 
 // The jobs of every minute ask the database once whether there is work, instead of each one looking (docs/infra/tareas-con-una-pregunta.md).
@@ -11,7 +12,8 @@ import {asks,inTime,mayAsk,more,notAsked,put,question,yesOrNo,type CronEnv} from
 
 /** What this minute has nothing to do in. `areas`: the copies that are up to date, already marked so. */
 export type Quiet={push:boolean;professionals:boolean;directory:boolean;areas:Area[];/** Only with NOTICES_FROM_SITE in 1 or 0. */notices?:boolean;
- /** With `more`: the jobs of the calendar that this minute has nothing for, and the rounds of ten minutes left for this one. */reminders?:boolean;digest?:boolean;late?:('email'|'meta')[]};
+ /** With `more`: the jobs of the calendar that this minute has nothing for, and the rounds of ten minutes left for this one. */reminders?:boolean;digest?:boolean;late?:('email'|'meta')[];
+ /** This minute did not ask (still.ts): it says nothing of whether the database is up. */rested?:true};
 
 /** The first thing of every minute (cloudflare-worker.js). An answer also proves that the database is up (outage-watch.ts). `due`: the jobs of the calendar whose minute this is. */
 export async function askMinute(env:CronEnv,push:boolean,due:readonly ('reminders'|'digest')[]=[],clock:()=>number=Date.now):Promise<Quiet|null>{
@@ -24,12 +26,15 @@ export async function askMinute(env:CronEnv,push:boolean,due:readonly ('reminder
   // A copy that is being filled or compared, paused or off is not asked about: its job goes on as always.
   const [areas,professionals,directory]=await inTime(Promise.all([readyAreas(db,areasOn(env),source,now),
    !!dir&&env.PROFESSIONALS_D1_SYNC==='1'&&professionalsReady(dir,source,now),!!dir&&env.DIRECTORY_D1_SYNC==='1'&&directoryReady(dir,source,now)]));
+  const about=JSON.stringify([areas,professionals,directory,push,notices,rounds]),rest=!due.length&&canRest(st,about,now);
+  if(rest&&st.get('quiet')==='on')return {...notices&&{notices:true},push,professionals,directory,areas,rested:true};
   const at=clock(),a=await question(env,{p_areas:areas,p_professionals:professionals,p_directory:directory,p_queues:[...push?['push']:[],...notices?['notices']:[],...rounds,...calendar]}),changed=areas.length?a?.areas:[];
   if(!a||!Array.isArray(changed)||changed.some(x=>!areas.includes(x)))throw new Error('cron_pending answer');
   const no=(q:'push'|'email'|'meta'|'reminders'|'digest')=>!yesOrNo(a[q]),late=rounds.filter(q=>!no(q)&&st.get(`owed:${q}`)==='1');
   const quiet:Quiet={...notices&&{notices:!yesOrNo(a.notices)},push:push&&no('push'),professionals:professionals&&!yesOrNo(a.professionals),directory:directory&&!yesOrNo(a.directory),areas:areas.filter(x=>!changed.includes(x)),
    ...Object.fromEntries(calendar.map(q=>[q,no(q)])),...late.length&&{late}};
-  await inTime(Promise.all([markQuiet(db,quiet.areas,at),quiet.professionals&&professionalsQuiet(dir!,at),quiet.directory&&directoryQuiet(dir!,at),
+  const nothing=!changed.length&&!(professionals&&!quiet.professionals)&&!(directory&&!quiet.directory)&&!(push&&!quiet.push)&&quiet.notices!==false&&rounds.every(no)&&calendar.every(no);
+  await inTime(Promise.all([...after(db,st,about,at,nothing,rest),markQuiet(db,quiet.areas,at),quiet.professionals&&professionalsQuiet(dir!,at),quiet.directory&&directoryQuiet(dir!,at),
    rounds.length&&put(db,'calm',JSON.stringify({at,no:['push' as const,...rounds].filter(no)})).run(),...late.map(q=>put(db,`owed:${q}`,'0').run())]));
   return quiet;
  }catch(e){return notAsked('minute',e);}

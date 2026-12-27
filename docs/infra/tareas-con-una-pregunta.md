@@ -126,8 +126,43 @@ insert into cron_state(k,v) values('more','all') on conflict(k) do update set v=
 
 **Regresar, al instante:** `delete from cron_state where k='more'`. La reversa de la 903 va después de eso y antes que la de la 857.
 
-**Lo que no se puede quitar todavía:** la pregunta de cada minuto. Un aviso o un cambio puede nacer en Supabase sin pasar por el sitio (un disparador, GitHub, el SQL del proyecto), y nada fuera de la base sabe que nació. Preguntar cada 5 minutos ahorraría 1 130 al día, pero atrasaría avisos hasta 5 minutos y las copias dejarían de contar como recientes. Se va cuando esas escrituras vivan en D1.
+**Lo que no se puede quitar todavía:** la pregunta de cada minuto (la sección 10 la baja a casi la mitad). Un aviso o un cambio puede nacer en Supabase sin pasar por el sitio (un disparador, GitHub, el SQL del proyecto), y nada fuera de la base sabe que nació. Preguntar cada 5 minutos ahorraría 1 130 al día, pero atrasaría avisos hasta 5 minutos y las copias dejarían de contar como recientes. Se va cuando esas escrituras vivan en D1.
 
-## 10. Sin comprobar
+## 10. Preguntar un minuto sí y otro no, cuando no pasa nada (2026-12-27)
 
-La base y la D1 alojadas, el tiempo real de la pregunta, cuánto se atrasa GitHub, y el tamaño del Worker compilado.
+Tercer escalón, apagado, sin variable nueva: la fila `quiet` de `cron_state` (D1 `0069`). El mismo día sin visitas, medido igual:
+
+| | Con `more` | Con `quiet` |
+|---|---|---|
+| La pregunta del minuto | 1 413 | 767 |
+| Lo demás | 403 | 403 |
+| **Total al día** | **1 816** | **1 170 (−36 %)** |
+
+**La señal que sí puede venir de D1** es que alguien envió algo al sitio. El Worker anota en D1 solo la hora, como mucho cada 20 segundos, con cualquier pedido que no sea de lectura. No cuentan las tareas de `/api/internal/`.
+
+El minuto descansa solo si las dos últimas preguntas no encontraron nada, la última fue hace un minuto y sobre lo mismo, nadie ha enviado nada en 3 minutos y no le toca a una tarea del calendario ni a la ronda de la hora. **Nunca dos descansos seguidos.** Cualquier duda es preguntar.
+
+| | |
+|---|---|
+| Lo que se escribe desde el sitio | se atiende en su minuto, como antes |
+| Lo que nace en la base sin pasar por el sitio (GitHub, la consola, un reintento que vence) | puede esperar **un minuto más**. La ronda de GitHub vale 2 minutos y medio, no uno y medio |
+| Las copias | siguen siendo recientes: 2 minutos como máximo, y el límite es 3 |
+| Lo que espera en D1 (mensajes, avisos, visitas) | sale cada minuto, también en los que descansa |
+| Caída de la base | un minuto que no preguntó no dice que esté arriba. La página se cierra a la tercera falla, hasta un minuto después que antes |
+
+**Cuánto baja depende del movimiento:** con gente enviando cosas todo el día no descansa. El número es de un día sin nadie.
+
+**Encender:** con `more` en `all`, aplicar la 0069 en `datos` y desplegar.
+
+1. `update cron_state set v='compare' where k='quiet';` Pregunta cada minuto y cuenta en `rest:right` y `rest:late` si no preguntar habría estado bien.
+2. Mirar `select k,v from cron_state where k like 'rest:%'`. `rest:late` es lo que habría esperado un minuto. Si es poco, `v='on'`.
+
+**Regresar, al instante:** `update cron_state set v='off' where k='quiet';`, o `docs/infra/rollback/d1_0069_cron_quiet.sql`.
+
+**Las 403 que quedan** son la ronda completa de cada hora (correos 168, base y copias 124, conversiones 48, avisos 51) y el calendario (12). Se dejaron a propósito: son lo que corrige un error en la pregunta. Hacerla cada 3 horas quitaría unas 260 más, y ese error tardaría 3 horas en corregirse.
+
+**Las 767 no se pueden quitar** mientras algo nazca en Supabase sin pasar por el sitio.
+
+## 11. Sin comprobar
+
+La base y la D1 alojadas, el tiempo real de la pregunta, y cuánto se atrasa GitHub. El Worker compilado entero, sin separar por rutas, creció 3,1 KiB comprimido con la sección 10 y la 23 de `mensajes-do.md` (de 12 359,9 a 12 362,9), y el de mensajes 0,3; el de cada parte, contra su límite, lo mide el despliegue.

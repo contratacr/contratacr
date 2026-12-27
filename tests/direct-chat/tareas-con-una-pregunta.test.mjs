@@ -16,7 +16,7 @@ const app = await bundler({
   "@/lib/push/firebase-admin": "export const getFirebaseMessaging=()=>({sendEachForMulticast:(m)=>globalThis.__phone(m)});export const verifyFirebasePushCredentials=async()=>{};export class FirebasePushReadinessError extends Error{};",
   "@/lib/privacy/marketing-consent": "export const hasMarketingConsent=async()=>true;", "@/lib/verification/documents": "export const hasVerificationDocuments=async()=>false;",
   "./revalidate-campaign": "export const queuedCampaignEligible=async()=>true,queuedActivityEligible=async()=>true;",
-})(`export {default as worker} from './cloudflare-worker.js';export {resetOutageMemory} from './src/lib/outage-watch';export {AREAS} from './src/lib/data-d1/areas';
+})(`export {default as worker} from './cloudflare-worker.js';export {resetOutageMemory} from './src/lib/outage-watch';export {noteWrite} from './src/lib/cron/written';export {AREAS} from './src/lib/data-d1/areas';
  export {POST as push} from './src/app/api/internal/push/drain/route';export {POST as email} from './src/app/api/internal/email/drain/route';export {POST as meta} from './src/app/api/internal/meta/drain/route';`);
 
 const AREAS = ["catalogo", "eventos", "correo"], COPIES = ["PROFESSIONALS_D1_SYNC", "DIRECTORY_D1_SYNC", ...AREAS.map((a) => app.AREAS[a].sync)];
@@ -79,7 +79,7 @@ beforeEach(async () => {
   await s?.pg.close(); offset = 0; Date.now = () => realNow() + offset; logs.length = 0; app.resetOutageMemory();
   s = { pg: new PGlite({ loadDataDir: base, parsers: { 1184: (t) => new Date(t).toISOString() } }), asked: [], rung: [], mails: [], sold: [], phone: () => ({ success: true, messageId: "m" }), broken: () => null, r2: new Map() };
   await s.pg.exec("set timezone='UTC'");
-  s.datos = d1(["0001_areas", "0028_event_queue", "0032_cron"]); s.dir = d1(["0001_directory", "0002_pages", "0003_professionals"].map((f) => `../../directorio/migrations/${f}`));
+  s.datos = d1(["0001_areas", "0028_event_queue", "0032_cron", "0069_cron_quiet"]); s.dir = d1(["0001_directory", "0002_pages", "0003_professionals"].map((f) => `../../directorio/migrations/${f}`));
   // Every copy complete, compared a moment ago and read by the cron.
   const now = String(realNow());
   for (const [k, v] of [["complete", "1"], ["source", HOST], ["fresh_at", String(realNow() - 90_000)], ["walk_done_at", now]]) {
@@ -355,6 +355,55 @@ test("`more`: nothing is skipped with an answer that is not clear, without its S
   for (const role of ["anon", "authenticated"]) { await s.pg.exec(migration("903")); await s.pg.exec(`set role ${role}`); await assert.rejects(many("select cron_pending(p_queues=>'{reminders}')"), /permission denied for function cron_pending/); await s.pg.exec("reset role"); }
 });
 
+const quieto = (v = "on") => { cron("quiet", v); cron("more", "all"); cron("written", 0); s.datos.sql.exec("delete from cron_state where k='still'"); for (const x of ["push", "email", "meta"]) cron(`whole:${x}`, realNow()); };
+/** Minute `m` from now, and what it asks. */
+const alMinuto = async (m, at = QUIET_MINUTE) => { offset = m * 60_000; return during(() => minute(at)); };
+const NADA = [], UNA = ["cron_pending"];
+
+test("`quiet`: with nothing to do it asks every other time, after two questions without anything; off and at once, every time", async () => {
+  quieto(); for (const [m, asked] of [[0, UNA], [1, UNA], [2, NADA], [3, UNA], [4, NADA], [5, UNA], [6, NADA]]) assert.deepEqual(await alMinuto(m), asked, String(m));
+  // The copies go on being recent: two minutes at most.
+  assert.ok(Date.now() - Number(state.datos("catalogo", "fresh_at")) < 125_000); cron("quiet", "off"); for (const m of [7, 8, 9, 10]) assert.deepEqual(await alMinuto(m), UNA);
+  quieto(); for (const m of [11, 12]) await alMinuto(m); await s.pg.exec("select 1"); s.datos.sql.exec(read("docs/infra/rollback/d1_0069_cron_quiet.sql")); for (const m of [13, 14, 15]) assert.deepEqual(await alMinuto(m), UNA, "undone");
+});
+test("`quiet`: what somebody sends to the site is asked about in its minute; a reading, a job and an old one do not count", async () => {
+  const pide = (method, path = "/api/x") => { const p = []; app.noteWrite(new Request(`https://contratacr.com${path}`, { method, ...(method === "GET" ? {} : { body: "x" }) }), env, { waitUntil: (x) => p.push(x) }); return Promise.all(p); }, dicho = () => Number(s.datos.sql.prepare("select v from cron_state where k='written'").get().v);
+  quieto(); await alMinuto(0); await alMinuto(1); offset = 100_000; await pide("GET"); await pide("POST", "/api/internal/email/drain"); assert.equal(dicho(), 0); await pide("POST"); assert.ok(dicho() >= realNow() + 99_000); const primero = dicho(); offset = 110_000; { const { prepare } = s.datos; let n = 0; s.datos.prepare = (x) => { n++; return prepare(x); }; await pide("DELETE"); s.datos.prepare = prepare; assert.equal(n, 0); } assert.equal(dicho(), primero, "not one for each request");
+  // Nor one for each copy of the Worker: another one said it a moment ago. And it is the Worker who says it, of any request.
+  offset = 125_000; const otro = Date.now() - 5_000; cron("written", otro); await pide("POST"); assert.equal(dicho(), otro); offset = 150_000; cron("written", 0); const p = []; await app.worker.fetch(new Request("https://contratacr.com/api/x", { method: "POST", body: "x" }), env, { waitUntil: (x) => p.push(x) }).catch(() => {}); await Promise.allSettled(p); assert.ok(dicho() > 0); cron("written", primero); offset = 110_000;
+  await notice(60); assert.equal(s.rung.length, 0); assert.ok((await alMinuto(2)).includes("claim_notification_push_outbox")); assert.equal(s.rung.length, 1, "in the same minute"); for (const m of [3, 4]) assert.deepEqual(await alMinuto(m), UNA, "for three minutes"); assert.deepEqual([await alMinuto(5), await alMinuto(6)], [NADA, UNA]);
+  // Nothing is written while it is off, nor when it cannot be known when it was.
+  cron("quiet", "off"); offset += 60_000; await pide("POST"); assert.equal(dicho(), primero); for (const malo of ["x", String(Date.now() + 1e9)]) { quieto(); await alMinuto(20); await alMinuto(21); cron("written", malo); assert.deepEqual(await alMinuto(22), UNA, malo); }
+  env.DATOS_D1 = { prepare: () => { throw new Error("down"); } }; offset += 60_000; await pide("POST"); env.DATOS_D1 = s.datos;
+});
+test("`quiet`: what is born in the database by itself waits one minute more at most, once, and is never lost", async () => {
+  quieto(); await alMinuto(0); await alMinuto(1); await notice(61); await mailed("sola");
+  assert.deepEqual(await alMinuto(2), NADA); offset = 2 * 60_000; await call("push"); await call("email"); assert.deepEqual([s.rung.length, s.mails.length], [0, 0], "the rounds of GitHub see the same minute"); await alMinuto(3); assert.deepEqual([s.rung.length, s.mails.length], [1, 1]); for (const m of [4, 5, 6]) await alMinuto(m); assert.deepEqual([s.rung.length, s.mails.length], [1, 1], "once");
+  // With the minute stopped, the second way does it after two and a half.
+  quieto(); await alMinuto(10); await alMinuto(11); await notice(62); offset = 11 * 60_000 + 149_000; await call("push"); assert.equal(s.rung.length, 1); offset += 2_000; await call("push"); assert.equal(s.rung.length, 2);
+});
+test("`quiet`: never two in a row, nor after work, a failure, another thing to ask about, or in the minute of the calendar and of the hour", async () => {
+  quieto(); await alMinuto(0); await alMinuto(1); assert.deepEqual(await alMinuto(2, REMINDERS), UNA, "the calendar"); assert.deepEqual(await alMinuto(3), NADA); assert.deepEqual(await alMinuto(4), UNA);
+  await notice(63); await alMinuto(5); await alMinuto(6); assert.equal(s.rung.length, 1); assert.deepEqual([await alMinuto(7), await alMinuto(8), await alMinuto(9)], [UNA, UNA, NADA], "twice without anything, again");
+  quieto(); await alMinuto(20); await alMinuto(21); env[COPIES[0]] = "0"; assert.ok((await alMinuto(22)).includes("cron_pending")); env[COPIES[0]] = "1";
+  quieto(); await alMinuto(30); await alMinuto(31); cron("whole:minute", 0); assert.ok((await alMinuto(32)).includes("provincias"), "the hour");
+  for (const malo of ["x", "{}", "[]", `{"at":${realNow() + 1e9},"of":"","n":9}`]) { quieto(); await alMinuto(40); await alMinuto(41); cron("still", malo); assert.deepEqual(await alMinuto(42), UNA, malo); }
+  // Noted by a clock that is ahead, and a cron that stopped for a while: two questions again.
+  const nota = () => JSON.parse(s.datos.sql.prepare("select v from cron_state where k='still'").get().v); quieto(); await alMinuto(50); await alMinuto(51); cron("still", JSON.stringify({ ...nota(), at: Date.now() + 5 * 60_000 })); assert.deepEqual(await alMinuto(52), UNA);
+  quieto(); await alMinuto(53); await alMinuto(54); assert.equal(nota().n, 2); await alMinuto(57); assert.equal(nota().n, 1); assert.deepEqual([await alMinuto(58), await alMinuto(59)], [UNA, NADA]);
+  // A copy that changed is also work.
+  await alMinuto(60); await s.pg.exec("insert into provincias(id,name) values('sj','San José')"); await alMinuto(61); await alMinuto(62); assert.ok(s.datos.sql.prepare("select 1 from provincias where id='sj'").get()); assert.ok(nota().n < 2);
+});
+test("`quiet`: a minute that did not ask does not say that the database is up", async () => {
+  const abajo = () => JSON.parse([...s.r2.values()][0] ?? "null"); quieto(); await alMinuto(0); await alMinuto(1); s.down = true; assert.deepEqual(await alMinuto(2), NADA); assert.equal(abajo(), null);
+  for (const m of [3, 4, 5]) await alMinuto(m).catch(() => {}); assert.equal(abajo().down, true, "the third one that asks"); s.down = false; await alMinuto(6); assert.equal(abajo().down, true); await alMinuto(7); assert.equal(abajo().down, false, "the second, and it was asked");
+  quieto(); await alMinuto(10); await alMinuto(11); const k = [...s.r2.keys()][0]; s.r2.set(k, JSON.stringify({ down: true, fails: 0, oks: 1, checkedAt: Date.now(), since: 1 })); assert.deepEqual(await alMinuto(12), NADA); assert.equal(abajo().down, true);
+});
+test("`quiet` comparing: it asks every minute, and counts when not asking would have been late", async () => {
+  const cuenta = () => ["rest:right", "rest:late"].map((k) => Number(s.datos.sql.prepare("select v from cron_state where k=?").get(k).v)); quieto("compare"); for (const m of [0, 1, 2, 3]) assert.deepEqual(await alMinuto(m), UNA); assert.deepEqual(cuenta(), [2, 0]);
+  await notice(64); await alMinuto(4); assert.equal(s.rung.length, 1, "in its minute, as before"); assert.deepEqual(cuenta(), [2, 1]);
+});
+
 /** Every request to Supabase of the scheduled jobs in `minutes`, with nobody using the site. */
 const quietDay = async (minutes, value) => {
   env.CRON_ONE_QUESTION = process.env.CRON_ONE_QUESTION = value; const start = Date.UTC(2026, 11, 26, 6), total = {}; offset = start - realNow(); for (const t of ["state", "pro_state"]) s.dir.sql.prepare(`update ${t} set v=? where k in('walk_done_at','fresh_at')`).run(String(start - 21 * 3_600_000)); s.datos.sql.prepare("update copy_state set v=? where k in('walk_done_at','fresh_at')").run(String(start - 21 * 3_600_000));
@@ -365,6 +414,7 @@ const quietDay = async (minutes, value) => {
 test("an hour without anybody costs less than a third", { timeout: 600_000 }, async () => {
   const minutes = process.env.COUNT ? 1440 : 60, before = await quietDay(minutes, "0"); for (const t of ["minute", "email", "meta"]) cron(`whole:${t}`, 0); const now = await quietDay(minutes, "1");
   for (const t of ["minute", "email", "meta", "push"]) cron(`whole:${t}`, 0); cron("more", "all"); const least = await quietDay(minutes, "1");
-  if (process.env.COUNT) process.stderr.write(`${JSON.stringify({ before, now, least }, null, 1)}\n`);
-  assert.ok(now.all < before.all / 3, `${before.all} -> ${now.all}`); assert.ok(least.all < now.all - 15, `${now.all} -> ${least.all}`);
+  for (const t of ["minute", "email", "meta", "push"]) cron(`whole:${t}`, 0); cron("quiet", "on"); const rested = await quietDay(minutes, "1");
+  if (process.env.COUNT) process.stderr.write(`${JSON.stringify({ before, now, least, rested }, null, 1)}\n`);
+  assert.ok(now.all < before.all / 3, `${before.all} -> ${now.all}`); assert.ok(least.all < now.all - 15, `${now.all} -> ${least.all}`); assert.ok(rested.all < least.all * 0.75, `${least.all} -> ${rested.all}`);
 });

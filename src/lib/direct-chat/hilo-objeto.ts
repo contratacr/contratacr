@@ -34,6 +34,9 @@ export type HiloDelObjeto = HiloLeido & {
   llenar?: (leido: { conversacion: Fila; confirma: Record<string, boolean>; mensajes: Fila[] }) => void;
 };
 
+/** The object has nothing to give now, and will take what is read with this `sello`. */
+type PorLeer = { objeto: ObjetoDeConversacion; vuelta: string; sello: string; renovable: HiloLeido["renovable"]; partes: [string, string]; renueva: "on" | "compare" | null };
+
 /** The messages of the conversation for this person, or what to call with those of the database. Null: as always. */
 export async function hiloDelObjeto(conversacion: string, persona: string): Promise<HiloDelObjeto | null> {
   // With the copy of the chat on, the route already asked for the second factor of whoever has one (cuentaQueNoLee).
@@ -41,9 +44,9 @@ export async function hiloDelObjeto(conversacion: string, persona: string): Prom
   const ahora = Date.now(), { MENSAJES, DATOS_D1: d1 } = await entorno();
   if (!MENSAJES || !d1) return null;
   try {
-    return await withPromiseTimeout((async () => {
-      const { results: [r] } = await d1.prepare(`select (select v from message_object_state where k='read') alcance,(select v from message_object_state where k='read_round') general,o.reads elegida,coalesce(o.read_round,0) propia,coalesce(o.read_hold,0) espera,o.client_id cliente,o.professional_profile_id profesional
-        from (select 1) left join message_objects o on o.conversation_id=?1`).bind(conversacion).all<{ alcance: string; general: string; elegida: number | null; propia: number; espera: number; cliente: string | null; profesional: string | null }>();
+    const visto = await withPromiseTimeout((async (): Promise<HiloDelObjeto | PorLeer | null> => {
+      const { results: [r] } = await d1.prepare(`select (select v from message_object_state where k='read') alcance,(select v from message_object_state where k='read_round') general,(select v from message_object_state where k='renew') renueva,o.reads elegida,coalesce(o.read_round,0) propia,coalesce(o.read_hold,0) espera,o.client_id cliente,o.professional_profile_id profesional
+        from (select 1) left join message_objects o on o.conversation_id=?1`).bind(conversacion).all<{ alcance: string; general: string; renueva: string | null; elegida: number | null; propia: number; espera: number; cliente: string | null; profesional: string | null }>();
       if (!r || !(r.alcance === "all" ? r.elegida !== 0 : r.alcance === "chosen" && r.elegida === 1) || r.espera > ahora) return null;
       // Noted in D1 first, and kept from the next time: whoever deletes their account, blocks or changes their receipts finds this conversation from now on.
       // Without that no object is called: the route has not looked yet at whose it is.
@@ -52,15 +55,25 @@ export async function hiloDelObjeto(conversacion: string, persona: string): Prom
       const objeto = MENSAJES.get(MENSAJES.idFromName(conversacion)), vuelta = `${r.general}.${r.propia}`;
       const leido = await objeto.leer({ conversacion, persona, vuelta, pedida: ahora });
       if (leido.mensajes || !leido.sello) return leido.mensajes ? leido : null;
-      const { sello } = leido;
-      return { llenar: ({ conversacion: c, confirma, mensajes }) => despuesDeResponder((async () => {
+      return { objeto, vuelta, sello: leido.sello, renovable: leido.renovable, partes: [r.cliente, String(r.profesional)], renueva: process.env.CHAT_CHECK_D1 === "1" && (r.renueva === "on" || r.renueva === "compare") ? r.renueva : null };
+    })(), LEER_MS, "mensajes-do: read timeout");
+    if (!visto || !("objeto" in visto)) return visto;
+    // More than ten minutes old, and nobody told a change: if the copy in D1 says the same, Supabase is not read (section 23).
+    const { objeto, vuelta, sello, renovable, renueva, partes: dos } = visto, otra = renueva ? await import("./hilo-renovar") : null;
+    const renovado = renueva === "on" && renovable ? await otra!.renovarHilo({ objeto, conversacion, persona, partes: dos, sello, vuelta, marcas: renovable.marcas }) : null;
+    if (renovado) return renovado;
+    const marcas = renueva === "on" ? await otra!.marcasDeAntes(dos) : null, desde = Date.now();
+    return { llenar: ({ conversacion: c, confirma, mensajes }) => {
+      const huella = otra?.huellaDelHilo(c, mensajes);
+      if (renueva === "compare" && renovable) otra!.compararRenovar(conversacion, persona, huella!);
+      despuesDeResponder((async () => {
         const partes: [string, string] = [String(c.client_id), String(c.professional_profile_id)];
         const texto = JSON.stringify(mensajes);
         if (texto.length > HILO_MAX) return;
-        await objeto.llenar({ conversacion, sello, vuelta, leido: ahora, partes, confirma: partes.map((p) => confirma[p] !== false) as [boolean, boolean], mensajes: texto,
+        await objeto.llenar({ conversacion, sello, vuelta, leido: desde, huella, marcas, partes, confirma: partes.map((p) => confirma[p] !== false) as [boolean, boolean], mensajes: texto,
           estado: String(c.status), borrada: [!!c.client_deleted_at, !!c.professional_deleted_at], sinLeer: [Number(c.client_unread_count ?? 0), Number(c.professional_unread_count ?? 0)] });
-      })().catch((error) => console.warn("[mensajes-do] not kept", motivo(error))), "mensajes-do:llenar") };
-    })(), LEER_MS, "mensajes-do: read timeout");
+      })().catch((error) => console.warn("[mensajes-do] not kept", motivo(error))), "mensajes-do:llenar");
+    } };
   } catch (error) {
     if (!/no such (table|column)/i.test(motivo(error))) console.warn("[mensajes-do] not read", motivo(error));
     return null;

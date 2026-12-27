@@ -635,3 +635,46 @@ La persona sale de la sesión; D1 dice cuáles conversaciones son suyas y el obj
 ### Pruebas
 
 `node --test tests/direct-chat/lista-en-espera-d1.test.mjs`: 17 pruebas con el objeto real en workerd, las rutas y el SQL reales, con la lista desde D1 y desde Supabase. Otra cuenta, sin sesión, cuenta cerrada, sin segundo paso y bloqueada no reciben texto, número ni señal. Se quitaron 26 condiciones una por una: 25 hacen fallar una prueba; la otra repite lo que ya hace el bloqueo. **Sin comprobar:** la D1 y el objeto alojados, cuánto tarda de más, y el botón en navegadores y teléfonos.
+
+## 23. La conversación abierta sin nada nuevo: una lectura completa por hora (2026-12-27)
+
+**Apagado** (`renew` en D1; usa la variable de la sección 16, `CHAT_CHECK_D1`) y nada aplicado. Sin variable nueva y sin SQL en Supabase. Necesita la sección 11 encendida, la copia del chat y las notas de `sin-leer-d1.md` (`CHAT_UNREAD_D1`).
+
+### Qué eran las 15 por hora, y por qué seguían
+
+Lo que guarda el objeto valía 10 minutos. Al vencer, la ruta volvía a leer todo de Supabase: la conversación, sus mensajes y quién confirma lecturas, **3 consultas cada 10 minutos**. Ningún otro interruptor las quita: `open` solo contesta si hay algo sin leer, y `check` es para escribir.
+
+El vencimiento está por los cambios que no pasan por el sitio (la consola, un disparador). Los demás se le avisan al objeto antes de escribirlos.
+
+Pedidos a Supabase en una hora, un repaso cada 2 minutos, con las rutas reales y los interruptores como están en test (`MEDIR=1` en la prueba; las sesiones en D1 son supuestas):
+
+| | Antes | `compare` | `on` |
+|---|---|---|---|
+| Conversación, mensajes y quién confirma lecturas | 18 | 18 | **3** |
+
+Las 15 de antes eran la cuenta del código para la primera hora: la que empieza con el objeto recién lleno. Seguida, son 18. Sin las sesiones en D1 se suman 2 por repaso, la revisión de la cuenta, antes y después. Sin la copia `propia` (`ficha-propia-d1.md`) en `all`, quedan 8 en vez de 3.
+
+### Cómo decide
+
+1. Al vencer los 10 minutos, la copia de D1 dice qué tiene de esa conversación. Se calcula una **huella** de todo lo que decide qué ve cada quien, y se compara con la de lo guardado. Iguales: no pasó nada, y vale 10 minutos más. Distintas, aunque sea en un dato: Supabase, como siempre.
+2. Los 10 minutos cuentan **desde lo que la copia sabía**, no desde que se preguntó: un cambio por fuera del sitio se ve igual de rápido que antes.
+3. No sirve una copia de más de 3 minutos, detenida o con un cambio de esa persona en camino.
+4. El objeto acepta solo si nada cambió mientras se comparaba (el mismo sello de la sección 11), sin nada esperando.
+5. **Quién confirma lecturas** no está en D1. La marca de cada cuenta (`propia`) dice si algo suyo cambió; si cambió, o no se sabe, se pregunta solo eso.
+6. **El repaso completo a Supabase queda como respaldo, una vez por hora,** diga lo que diga la copia. Por eso el texto sigue sin quedarse más de una hora en el objeto.
+
+Un mensaje nuevo no pasa por aquí: suelta lo guardado antes de escribirse, como en la sección 11.
+
+### Permisos
+
+No cambian: la sesión, la cuenta y el segundo factor antes; D1 dice de quién es la conversación, la copia se pide con la persona, y el objeto lo revisa otra vez. Al objeto no viaja ningún texto, solo la huella. Una conversación ajena contesta igual que una que no existe, sin llamar al objeto.
+
+### Encender y regresar
+
+1. Aplicar la 0068 en `contratacr-datos-test` (deja `renew` en `off`) y desplegar: **primero el Worker de mensajes**, después el sitio. Al revés no falla: contesta Supabase.
+2. `update message_object_state set v='compare' where k='renew'`: contesta Supabase y en `message_shadow` se cuentan `renovar_igual`, `renovar_tarde` (la copia iba atrás) y `dif_renovar` (sigue distinta ya puesta al día).
+3. Con conversaciones abiertas más de 10 minutos y sin `dif_renovar`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0068_message_renew.sql`. Nada queda esperando.
+
+Prueba: `node --test tests/direct-chat/conversacion-abierta-d1.test.mjs`, 13 pruebas: lo que lee cada persona contra lo que tiene la base, al reconectar, con el objeto o D1 caídos y con cada llamada cortada; otra cuenta, sin sesión, cerrada, sin segundo paso, bloqueada y eliminada. **Sin comprobar:** la D1 y el objeto alojados (en especial, que las fechas de la copia y las de Supabase salgan escritas igual: eso lo dice `compare`), navegadores y teléfonos.
