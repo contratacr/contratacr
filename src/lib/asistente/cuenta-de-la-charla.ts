@@ -16,7 +16,7 @@ type Lectura={ls:Linea[];pagado:number;dado:number;adel:number;extra:number;desc
 export type DeLaCharla={/** What was not understood, in their words. */falta:string}|{texto:string;/** What the lines add up to, as it is written. */suma:string;/** The prices that another one took the place of. */cambiados:string[];billetes:boolean;/** Split in payments or between people: the other readers may leave it out. */partes:number};
 const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 /** Money as it is said here: «dos tucanes» are 10 000, «cinco tejas» 500, «un rojo» 1000, «twenty grand». */
-const conJerga=(x:string,tomados:string[])=>x
+export const conJerga=(x:string,tomados:string[])=>x
  .replace(/\b(daughters?|my|her|mi|su|la|fiesta de) quince(?:s|anera)?\b(?! (?:mil|colones|dias|dolares|horas|metros|tejas?|rojos?|tucanes|personas|cada))/g,'$1 fiesta').replace(/\bthou\b/g,'thousand').replace(/\brojitos\b/g,'rojos').replace(/(\d) ?mil ?(\d{3})(?!\d)/g,'$1$2').replace(/\b(\d{1,2}) hundred(?: (?:and|n|&) (\d{1,2}))? (?:thousand|k|mil)\b/g,(_,a:string,b?:string)=>String((Number(a)*100+Number(b??0))*1000)).replace(/\b(\d{1,3}) (?:mil|thousand) (\d) hundred\b/g,(_,a:string,b:string)=>String(Number(a)*1000+Number(b)*100))
  .replace(/\b(\d{1,3}) (quinientos|doscientos|trescientos|cuatrocientos|seiscientos|setecientos|ochocientos|novecientos)\b/g,(_,a:string,b:string)=>String(Number(a)*1000+numerosDichos(b)[0]!.valores[0]!))
  // «7 rojos y 5 tejas».
