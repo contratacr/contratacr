@@ -110383,11 +110383,11 @@
       ]
     },
     {
-      "file": "tests/e2e/zz-renueva.spec.ts",
+      "file": "tests/e2e/zz-clics.spec.ts",
       "cases": [
         {
-          "line": 7,
-          "title": "\"renueva\""
+          "line": 6,
+          "title": "\"clics\""
         }
       ]
     }

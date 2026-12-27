@@ -1,4 +1,6 @@
+import {conRebajaResuelta} from '@/lib/asistente/rebaja';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {ES_GRATIS} from '@/lib/asistente/documento-en-curso';
 import {repartidos} from '@/lib/asistente/cuentas-claras';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {enDuda,palabrasDeMas,sinOtros} from '@/lib/asistente/no-es-cuenta';
@@ -148,7 +150,7 @@ function lee(k:Lectura,texto0:string,ultima:string,esUltimo:boolean):void{
   for(const {n,i} of pcts){usa(i);
    if(/\b(?:iva|vat|tax|impuesto)\b/.test(p.t)&&n.v===13){k.iva=true;continue;}
    if(ADEL.test(p.t.replace(/\b(?:antes|before) (?:del?|the)? ?(?:iva|vat|tax)\b/g,' '))&&!REBAJA.test(p.t.replace(/\bmenos\b/,''))||YA.test(p.t)&&!REBAJA.test(p.t)&&!/\b(?:propina|tip|extra|bono)\b/.test(p.t)){if(k.adel&&k.adel!==n.v&&!CORRIGE.test(p.t)&&!/\b(?:pero|but|solo|only)\b/.test(p.t)){pendiente(p.x);continue;}k.adel=n.v;continue;}
-   if(REBAJA.test(p.t)){if((k.ls.length>1||montos.length>1)&&/\b(?:solo|only|just|nada mas)\b|(?:off|en|on|sobre|a) (?:the |la |el |l[oa]s )(?!total|todo)[a-z]/.test(p.t)){pendiente(p.x);continue;}if(k.desc){k.viejos.push(k.desc);if(!llevaCorrige){pendiente(p.x);continue;}}k.desc=n.v;continue;}
+   if(REBAJA.test(p.t)||/\b(?:baj(?:e|ar|arle|o|amos)|lower)\b/.test(p.t)){if((k.ls.length>1||montos.length>1)&&/\b(?:solo|only|just|nada mas)\b|(?:off|en|on|sobre|a) (?:the |la |el |l[oa]s )(?!total|todo)[a-z]/.test(p.t)){pendiente(p.x);continue;}if(k.desc){k.viejos.push(k.desc);if(!llevaCorrige){pendiente(p.x);continue;}}k.desc=n.v;continue;}
    if(EXTRA.test(p.t)||/\b(?:propina|tip|extra|bono|recargo|comision)\b/.test(ultima)){k.extra=n.v;continue;}
    if(ADEL.test(ultima)||/\b(?:rest|resto|demas|saldo|balance)\b/.test(ultima)||/\b(?:book|reserve|hold|secure|apartar|reservar|separar)\b/.test(p.t)||/\b(?:pide\w*|wants?|asks?|quiere|exige|cobra)\b/.test(p.t)&&!k.adel){k.adel=n.v;continue;}
    if(esUltimo||/^(?:(?:y |and )?(?:el |the )?#\d+ ?(?:de eso|of (?:that|it))?)$/.test(p.t)){k.pct=n.v;continue;}
@@ -246,7 +248,7 @@ export function cuentaDeLaCharla(dichos:readonly string[],l:L,aclaro=false,/** A
  const suma=k.ls.reduce((s,x)=>s+x.q*x.p,0);if(!(suma>0)||!Number.isFinite(suma)||suma>1e10)return null;
  let T=suma;const out:string[]=[];
  const reparte=REPARTE.test(pide)||k.entre>1,algo=k.desc||k.rebaja||k.iva||k.adel||k.extra||k.pagado||k.dado||k.cuotas||k.pct||reparte&&k.entre>1;
- if(k.ls.length===1&&k.ls[0]!.q===1){if(!algo&&!aclaro&&!soloIva&&!k.resta)return null;out.push(es?`Monto: ${m(T)}.`:`Amount: ${m(T)}.`);}else out.push(`${k.ls.map(x=>x.q===1?m(x.p):`${n(x.q)} × ${m(x.p)}`).join(' + ')} = ${m(T)}.`);
+ if(k.ls.length===1&&k.ls[0]!.q===1){if(!algo&&!aclaro&&!soloIva&&!k.resta&&/* Something was taken out, and one is left. */!dichos.includes(''))return null;out.push(es?`Monto: ${m(T)}.`:`Amount: ${m(T)}.`);}else out.push(`${k.ls.map(x=>x.q===1?m(x.p):`${n(x.q)} × ${m(x.p)}`).join(' + ')} = ${m(T)}.`);
  for(const x of k.ls)if(x.junto)out.push(es?`Tomé ${m(x.p)} como el precio de ${x.junto} en total, no por unidad.`:`I took ${m(x.p)} as the price of ${x.junto} in all, not of each one.`);
  if(k.resta){out.push(es?`Menos ese gasto (${m(k.resta)}): ${m(T-k.resta)}.`:`Less that expense (${m(k.resta)}): ${m(T-k.resta)}.`);T-=k.resta;if(T<=0)return null;}
  if(k.desc){const d=T*k.desc/100;T-=d;out.push(es?`Con ${n(k.desc)} % menos (${m(d)}): ${m(T)}.`:`With ${n(k.desc)}% off (${m(d)}): ${m(T)}.`);}
@@ -273,8 +275,21 @@ export const SOLO_IVA=/\b(?:(?:solo|solamente|nada mas|only|just)(?: \w+){0,3} (
 /** «Con el 13», «un 10 de descuento»: percentages, when the chat speaks of the tax or of a discount, and nothing says thousands. */
 /** Square feet are a measure like meters («$2.50 per sq ft», «its 120 sq ft» was $122.50): the readers below know meters. Only to work it out, never shown. */
 const enMetros=(x:string)=>x.replace(/\b(an?|per|each|the|every) (?:sq(?:uare|\.)? ?(?:ft|feet|foot|footage)|sqft|ft2)\b\.?/gi,'$1 meter').replace(/\bpie cuadrado\b/gi,'metro').replace(/\b(?:sq(?:uare|\.)? ?(?:ft|feet|foot|footage)|sqft|ft2)\b\.?/gi,'meters').replace(/\bpies? cuadrados?\b/gi,'metros');
-export function conPorcentajes(xs0:readonly string[]):string[]{
- const xs=xs0.map(enMetros);
+/** What another message said, changed by a later one (round 81): «half day more» is of the days told before, and «delivery is free» takes its price out. '' = a message that is already applied. */
+const UNO_MAS=/^(?:(?:ah|ok|y|and|oh|actually|mejor|perdon|sorry|es|son|fue|it was|plus|mas) )*(?:(half|medi[oa]|an?|one|un[oa]?|otr[oa]|another|\d{1,2}) (?:(half) )?(?:an? |medi[oa] )?(dia|day|hora|hour)s? (?:mas|more|extra)|(?:another|otr[oa]) (half|medi[oa]) (dia|day|hora|hour))$/;
+const TOTAL={es:'cuánto es el total',en:'how much is the total'};
+function conCambios(xs0:readonly string[]):string[]{
+ const xs=[...xs0];
+ xs.forEach((x,i)=>{
+  const t=llano(x).replace(/[¿?¡!.,]+/g,' ').replace(/\s+/g,' ').trim(),m=i?UNO_MAS.exec(t):null,g=i&&!m?ES_GRATIS.exec(t)?.[1]:undefined,en=/\b(?:day|hour|half|more|is|are|free|for)s?\b/.test(t),ya=i===xs.length-1?TOTAL[en?'en':'es']:'';
+  if(m){const suma=/^(?:half|medi)/.test(m[1]??m[4]!)||!!m[2]||/ medi[oa] /.test(` ${t} `)?0.5:/^\d/.test(m[1]!)?Number(m[1]):1,re=new RegExp(`(?<![\\d.,])(\\d{1,3}(?:[.,]5)?)(?= (?:${/^(?:dia|day)$/.test(m[3]??m[5]!)?'d[ií]as?|days?':'horas?|hours?'})\\b)`,'i'),j=xs.findLastIndex((y,k)=>k<i&&re.test(y));
+   if(j>=0){xs[j]=xs[j]!.replace(re,y=>String(Number(y.replace(',','.'))+suma).replace('.',en?'.':','));xs[i]=ya;}return;}
+  if(g){const w=g.slice(0,6),de=xs.slice(0,i).flatMap((y,k)=>y.split(/,\s+|;\s*|\s(?:y|and|mas|más|plus)\s/i).filter(p=>/\d/.test(p)&&llano(p).split(/[^a-z]+/).some(z=>z.startsWith(w))).map(p=>({k,p})));if(de.length===1){xs[de[0]!.k]=xs[de[0]!.k]!.replace(de[0]!.p,' ').replace(/(?:[,;]|\s(?:y|and|mas|más|plus))\s*$/i,'').trim();xs[i]=ya;}}
+ });
+ return xs;
+}
+export function conPorcentajes(xs1:readonly string[]):string[]{
+ const xs=conCambios(conRebajaResuelta(xs1)).map(enMetros);
  const iva=xs.some(x=>/\b(?:iva|vat|tax|impuesto)\b/i.test(x)),no='(?![\\d.,]*\\d|\\s*(?:%|por ?ciento|percent|pct|mil|k\\b|rojos?|colones|d[oó]lar|dollar|usd|horas?|hours?|d[ií]as?|days?|metros?|cuotas?|pagos?))';
  /* Round 69: «falta agregarle el 13», with no word for the tax, was ₡13 000. A bare 13 that is added is the tax; «13 mil» or «13 metros» are not. */const SUMA_13=new RegExp(`\\b((?:agreg|sum|p[oó]ng|pon[eg]|falta|aplic|c[aá]rg|add|plus)\\w*(?: \\w+){0,3} (?:el|the) )13${no}(?! (?:de|of|\\p{L}+s)\\b)`,'iu');
  return xs.map(x0=>{const x=iva?x0:x0.replace(SUMA_13,'$113 % de iva');let y=x.replace(new RegExp(`\\b((?:un|el|con|a|del?|the|hago) )(\\d{1,2})${no}(?= (?:de |in |of )?(?:descuento|rebaja|menos|off|discount)\\b)`,'gi'),'$1$2 %').replace(new RegExp(`\\b((?:descuento|discount|rebaja) (?:del?|of) (?:un )?)(\\d{1,2})${no}`,'gi'),'$1$2 %');if(iva&&!/%/.test(y))y=y.replace(new RegExp(`\\b((?:con|m[aá]s|plus|with|el|the) (?:el |the )?)13${no}(?! \\p{L}+s\\b)`,'iu'),/\b(?:iva|vat|tax)\b/i.test(x)?'$113 %':'$113 % de iva');return y;});

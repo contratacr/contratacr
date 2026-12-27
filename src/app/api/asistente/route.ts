@@ -49,7 +49,7 @@ import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {conCondiciones,delViaje} from '@/lib/asistente/condiciones';
 import {flujosDelChat,laHerramienta,paraUnCliente,sigueElDocumento,sigueLaResena,textosDeFicha,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
 import {cotizaAqui,cotizacionSinDueno,respondeQueEsSuya,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
-import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
+import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,nombradaSola,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
@@ -78,7 +78,8 @@ import {esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asis
 import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
 import {afinar,avisoSolo,soloBusca,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
-import {PIDE_CUENTA,abreElDocumento,anotaEnCurso,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
+import {conRebajaAcordada,conRebajaResuelta,rebajaPedida} from '@/lib/asistente/rebaja';
+import {PIDE_CUENTA,abreElDocumento,anotaEnCurso,avisoDeRebaja,vuelveALaCotizacion,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
 import {DE_VARIOS,numerosDeLaCuenta,RESULTADO,cifraLeida,comprobarLectura,daUnTotal,hacerComparacion,hacerCuenta,leerCuenta,pideLoQueFalta,SIN_TOTAL,valeLeerla} from '@/lib/asistente/cuenta-leida';
 import {pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroEscrito,mensajeCorto,nombraPapel,pideCifra,pideMensaje,valeLeerEscrito} from '@/lib/asistente/otra-carta';
 import {aTiempo,PLAZO_MS} from '@/lib/asistente/a-tiempo';
@@ -299,8 +300,9 @@ function enCursoAReply(d:RespuestaEnCurso,l:'es'|'en'):Response{
 /** What the amounts of the quote add up to; null if one of them has no sure place, or something else changes the total. */
 function totalDicho(todo:readonly string[],l:'es'|'en'):string|null{
  /* Something that goes free is not in the sum for sure. */if(todo.some(x=>/\b(?:gratis|por cuenta (?:mia|nuestra)|cortesia|sin costo|se l[oa]s? regalo|no (?:se )?l[eoa]s? (?:la )?cobro|waive\w*|on me|on the house|for free|free of charge|no charge)\b/.test(fold(x))))return null;
- const c=cuentaDeLaCharla([...todo,l==='es'?'cuánto es el total':'how much is the total'],l,false);
- return c&&'texto' in c&&/[+×]/.test(c.texto)&&(c.texto.match(/=/g)??[]).length===1?c.suma:null;
+ const c=cuentaDeLaCharla([...conPorcentajes(conRebajaAcordada(todo,l)),l==='es'?'cuánto es el total':'how much is the total'],l,false);
+ /* With a percent off, what is left is the total. */const menos=c&&'texto' in c?/(?:Con [\d,]+ % menos|With [\d.]+% off) \([^)]*\): ([₡$][\d.,]*\d)\.$/.exec(c.texto)?.[1]:null;if(menos)return menos;
+ return c&&'texto' in c&&!/(?:% menos|% off|Con la rebaja|With the discount)/.test(c.texto)&&/[+×]/.test(c.texto)&&(c.texto.match(/=/g)??[]).length===1?c.suma:null;
 }
 /** An answer that took one word of what they were telling: a list, the menu, «in which province?», the same button again. */
 /** Only «I did not understand»: what is said of a list, or of what was noted, is an answer. */
@@ -332,6 +334,11 @@ async function conEnCurso(r:Response,dicho:Dicho,tarde=false):Promise<Response>{
  /* «Cuánto me tiene que dar en total», when it cannot be added up: that is the answer. */const cuentan=PIDE_CUENTA.test(fold(dicho.texto))||/^(?:y |and |entonces |so )*(?:cuanto|how much)\b/.test(fold(dicho.texto));if(cuentan&&/^(?:No se lo puedo sumar|I cannot add)/.test(x.text))return igual();
  const lista=esLista(x),ficha=textosDeFicha(l).some(f=>x.text!.startsWith(f))||/^(?:Las cotizaciones para sus clientes|Quotes for your clients)/.test(x.text),primera=!dicho.todo?.length,antes=primera?null:documentoEnCurso((dicho.todo??[]).slice(0,-1),dicho.todo!.at(-1)!,l,dicho.abrio);
  /* «Cuido adultos mayores» is one more fact: the advice for another matter does not take it. */const dato=!!antes&&!cuentan&&(k.datos.length>antes.datos.length||k.dudas.length>antes.dudas.length&&/^(?:No se lo puedo|I cannot add)/.test(x.text))&&!esPregunta(dicho.texto)&&/^(?:Eso cuenta como experiencia|That counts as experience|Siga en este orden|Go on in this order|Ponga solo el a[nñ]o|Put only the year|No se lo puedo sumar con seguridad: alg|I cannot add it up safely: some)/.test(x.text);
+ /* Another matter in the middle of the quote: its answer, and back to what was told, which is still there (round 82). */
+ if(k.doc==='cotizacion'&&antes?.datos.length&&!lista&&!SIN_LEER.test(x.text)&&x.kind==='answer'){
+  const vuelve=k.dudas.length>antes.dudas.length&&rebajaPedida(dicho.texto)?avisoDeRebaja(k,l):esPregunta(dicho.texto)&&k.datos.length===antes.datos.length&&!/=|[₡$]\d|(?:cotizaci[oó]n sigue|quote is still|escríbalo|write it)/.test(x.text)?vuelveALaCotizacion(k,l):'';
+  if(vuelve&&!x.text.includes(vuelve)){const {opciones:_,...y}=x as typeof x&{opciones?:unknown};void _;return Response.json({...c,replies:[{...y,text:`${x.text}\n${vuelve}`,href:x.href??`${prefijoDeIdioma(l)}${PESTANA.cotizacion[0]}`,ctaLabel:x.href?x.ctaLabel:PESTANA.cotizacion[1][l]}]},{headers});}
+ }
  if(!lista&&!SIN_LEER.test(x.text)&&!(ficha&&antes&&!esPregunta(dicho.texto))&&!dato)return igual();
  /* «Plomero en Heredia», right after the button: that is what they are looking for. */if(lista&&x.kind==='answer'&&!antes?.datos.length&&/^\s*\p{L}+(?: \p{L}+)? (?:en|in) \p{Lu}\p{L}+(?: \p{L}+)?\s*$/u.test(dicho.texto))return igual();
  const d=anotaEnCurso(k,dicho.texto,{antes,dichos:dicho.turnos.filter(t=>t.role==='assistant').map(t=>t.content),l});if(!d||(d.caso==='curso_nose')!==tarde||d.caso==='curso_nose'&&'busqueda' in x&&!!x.busqueda&&x.kind==='answer')return igual();
@@ -347,7 +354,7 @@ function deEstaCuenta<T extends {role:string;content:string}>(todo:readonly T[],
 function sigueLaCuenta(x:string):boolean{
  const t=fold(x).replace(/['’]/g,'').replace(/[.,!]+$/,'').trim();if(t.split(/\s+/).length>11||esPregunta(x)||/\b(?:no|not|mejor|perdon|sorry|actually|digo|wait|son|eran?|cobraba|busco|necesito|i need|si|if)\b/.test(t.replace(/^(?:ya|already) /,'')))return false;
  const n=numerosDichos(x).length;
- return n===1&&/^(?:y|and|mas|plus|also|tambien|ademas|agreg\w+|add|sum\w+) .*\b(?:de|por|for|en|del?)\b/.test(t)||n===1&&/\b(?:ya|already|adelant\w*|anticipo|deposit\w*|up front|sena|abono)\b/.test(t)&&/\b(?:me|they|he|she|client[ea]?|customer|le)\b.*\b(?:dio|dieron|pag\w+|gave|paid|deposit\w*|adelant\w*|abon\w*)\b/.test(t)||n===1&&/(?:%|por ?ciento|percent)/.test(t)&&/\b(?:descuento|rebaj\w*|discount|off|menos)\b/.test(t)||!n&&/\b(?:en|in|son) (?:dolares|dollars|usd|bucks)\b/.test(t);
+ return n===1&&/^(?:y|and|mas|plus|also|tambien|ademas|agreg\w+|add|sum\w+) .*\b(?:de|por|for|en|del?)\b/.test(t)||n===1&&/\b(?:ya|already|adelant\w*|anticipo|deposit\w*|up front|sena|abono)\b/.test(t)&&/\b(?:me|they|he|she|client[ea]?|customer|le)\b.*\b(?:dio|dieron|pag\w+|gave|paid|deposit\w*|adelant\w*|abon\w*)\b/.test(t)||n===1&&/(?:%|por ?ciento|percent)/.test(t)&&/\b(?:descuento|rebaj\w*|discount|off|menos|baj(?:e|ar|arle|o)|lower)\b/.test(t)||!n&&/\b(?:en|in|son) (?:dolares|dollars|usd|bucks)\b/.test(t);
 }
 async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
  const turnos=dicho.turnos,texto=dicho.texto.trim();
@@ -381,7 +388,7 @@ async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Respons
   if(trabajo&&ya&&(!mas||dicha)&&!esPregunta(texto))return lista?da(copiaDe(l,texto),null,null):igual();
   return da(!ya?v.texto:mas&&!dicha?mas:comoLeDecia(v.texto,l),v.ruta,v.ir);}
  // Nothing here answers it: said as it is, with who does know, instead of the menu or of «which service?».
- /* It has to do with that work, and nothing here answers it: that is said first, and the search stays below. */if(deEso&&!!run&&!documento&&(lista||/^(?:¿Busca |Are you looking for )/.test(x.text))){const dice=copiaApi('genNoSeOficio');if(!dichos.slice(-6).some(d=>d.startsWith(dice)))return Response.json({...cuerpo,replies:[{...x,text:`${dice} ${x.text}`}]},{headers});}
+ /* It has to do with that work, and nothing here answers it: that is said first, and the search stays below. */if(deEso&&!!run&&!documento&&(lista||/^(?:¿Busca |Are you looking for )/.test(x.text))){const dice=copiaApi('genNoSeOficio');if(!dichos.slice(-6).some(d=>d.startsWith(dice)))return Response.json({...cuerpo,replies:[{...x,text:/* Not «I did not get that» after an answer. */NO_LEYO.test(x.text)?dice:`${dice} ${x.text}`}]},{headers});}
  if((trabajo||flojo==='no_supo')&&!documento&&!lista&&(esPregunta(texto)||/^(?:is|are|does|do|can|es|son|hay|se puede)\b/.test(fold(texto)))&&NO_LEYO.test(x.text)&&!/:$/.test(ultimo.trim().split('\n')[0]!)){const dice=copiaApi(loQueNoSe(texto).clave);if(!dichos.slice(-6).includes(dice))return da(dice,null,null);}
  // «Y si no tengo…» goes on with what was being told; and makers of resumes, because of the word that was already on the table: nobody asked for one.
  const deLaPalabra=flojo==='suelta'&&!!run&&(/^(?:y|and|pero|but) (?:si|que pasa si|if|what if) /.test(fold(texto))||!!documento&&/curr[ií]culum|resume|cover letter|carta/i.test(x.text)&&!/curr|\bcv\b|hoja de vida|resume|letter|carta/i.test(texto));
@@ -665,7 +672,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!ofrecio&&!dicho.leyoCarta&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio)){
    const crudo=String(raw.text??''),/* «Quiero poner una queja de un negocio»: that is of the site. */c=/\b(?:quejas?|denunci\w*|report\w*|complain\w*)\b/.test(fold(anteriores.at(-1)??''))?null:casoCon(crudo,locale);
    if(c&&'hecho' in c){if(certezaDe(c.hecho,locale)==='segura')return suCaso('hecho',c.hecho);}
-   else if(c){const que=c.busca?objetivoDe(c.busca,'es')?.etiqueta[locale]:undefined;dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'caso_con',clave:c.clave}));return Response.json({replies:[{kind:'answer',text:copia(c.clave),followUps:[{label:copia('casoEscribirle'),text:copia('casoEscribirleTexto')},...(que?[{label:copia('buscarOtra',{que}),text:copia('buscoQue',{que})}]:[])]}],group:'general'},{headers});}
+   else if(c){const que=c.busca?objetivoDe(c.busca,'es')?.etiqueta[locale]:undefined,otra=c.tambien?objetivoDe(c.tambien,'es')?.etiqueta[locale]:undefined,z=lugarEnFrase(crudo)?.lugar.etiqueta,enZona=(x:string)=>z?`${x} ${locale==='es'?'en':'in'} ${z}`:x;dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'caso_con',clave:c.clave}));return Response.json({replies:[{kind:'answer',text:copia(c.clave),followUps:[...(c.tambien?[]:[{label:copia('casoEscribirle'),text:copia('casoEscribirleTexto')}]),...[que,otra].flatMap(x=>x?[{label:copia('buscarOtra',{que:x}),text:enZona(copia('buscoQue',{que:x}))}]:[])]}],group:'general'},{headers});}
   }
   // Several jobs for a handyman, each of its own trade: which one first (dos-pedidos.ts).
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))){
@@ -784,6 +791,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    {const una=deUnaParte(aclarados,locale);if(una)return decirCuenta(una,'parte');}
    /* «Me pagaron con un billete de 20 mil», with a sum open: the change. */const conCuenta=dichos.slice(-3).some(d=>!!deLaCuentaDicha(d)||/[₡$×] ?[\d.,]+.* = /.test(d)),pagoCon=conCuenta&&!esPregunta(crudo)&&/\b(?:billetes?|bills?|notes?)\b/i.test(crudo)&&/\b(?:pag\w*|dio|dieron|di|doy|gave|paid|hand\w*|con|with)\b/i.test(crudo);
    const conPct=conPorcentajes(aclarados),charla=temaFijo(crudo)?null:pagoCon?cuentaDeLaCharla([...conPct,locale==='es'?'cuánto es el vuelto':'how much is the change'],locale):cuentaDeLaCharla(conPct,locale,aclaro),laCharla=()=>!charla?null:'falta' in charla?/* Asked again and still not clear: the tool, line by line. */aclaro&&dichos.at(-1)===preguntaPorLaParte(charla.falta,locale)?null:decirCuenta(preguntaPorLaParte(charla.falta,locale),'falta'):decirCuenta(charla.texto,'charla');
+   /* The discount was settled with this message: the sum with it, or without it. */if(charla&&'texto' in charla&&conRebajaResuelta(aclarados).at(-1)!==aclarados.at(-1)){const r=laCharla();if(r)return r;}
    /** What another reader is about to say, unless it leaves out something they told. */
    const siCuadra=(texto:string,deMas=0)=>{const parte=charla&&'texto' in charla&&charla.partes;if(parte&&!abierta&&!new RegExp(`(?<!\\d)${parte}(?!\\d)`).test(texto.replace(/[\d.,]{4,}/g,' ')))return decirCuenta((charla as {texto:string}).texto,'charla');if(!/\d/.test(texto)||!abierta&&montosQueFaltan(aclarados,texto)<=deMas&&(!charla||'falta' in charla||texto.includes(charla.suma)||!charla.cambiados.some(x=>texto.includes(x))))return null;const c=abierta?{falta:abierta}:charla??cuentaDeLaCharla(conPct,locale,aclaro,true);return c?decirCuenta('falta' in c?preguntaPorLaParte(c.falta,locale):c.texto,'falta' in c?'falta':'charla'):null;};
    if(charla&&(aclaro||pagoCon||'texto' in charla&&(charla.billetes||SOLO_IVA.test(fold(crudo))||/\b(?:me (?:queda|falta) debiendo|quedan? debiendo|debe|still owe\w*|whats? left|left to pay)\b/.test(fold(crudo))&&/\b(?:quedan?|left)\b/.test(charla.texto)||/\b(?:total|sum[ae]\w*)\b.*\b(?:mand\w*|envi\w*|send\w*|pas[ae]\w*)\b/.test(fold(crudo))))){const r=laCharla();if(r)return r;}
@@ -1245,7 +1253,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(puesto)return Response.json({replies:[{kind:'question',text:copia('buscaEmpleoDe',{puesto}),chips:[{label:copia('siEmpleo'),text:copia('empleoDe',{puesto})},{label:copia('ofrecerServicios'),text:copia('textoOfrecerServicios')},{label:copia('otraCosa'),text:copia('otraCosa')}]}],group:'buscar'},{headers});
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
   if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
-   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??queSeConserva(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history):null)??laDeAntes(text,history)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??queSeConserva(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history):null)??laDeAntes(text,history)??(memoria?null:nombradaSola(text,history))??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!loPide&&!vuelta)accion=comprobar(accion,text,memoria,completos,false);
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    const segunReglas=accion;
