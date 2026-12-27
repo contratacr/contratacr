@@ -2599,7 +2599,12 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   visibility: visible;
   transition: opacity 280ms var(--ease-ccr), visibility 0s;
 }
-.ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; }
+.ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; container-type: size; }
+/* All the rows the same height, sharing what the screen has (27-dic-2026): from 49 px, when the list scrolls, to 72 px.
+   !important: the app gives every button without a label 44 px, and the rows that are buttons were lower than the links. */
+.ccr-menu-completo .ccr-menu-fila { min-height: clamp(49px, calc((100cqh - 1px) / var(--filas, 11)), 72px) !important; }
+/* The foot already has its line. */
+.ccr-menu-completo [data-menu-filas] > .ccr-menu-fila:last-child, .ccr-menu-completo [data-menu-filas] > :last-child > .ccr-menu-fila { border-bottom-color: transparent; }
 html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-fondo { transition: none !important; }
 /* Cada fila lleva su icono mejorado (10-dic-2026) y la flecha «›» al final. */
 .ccr-menu-completo .ccr-menu-fila:not([aria-expanded])::after {

@@ -48,3 +48,16 @@ export function sinBarraDeAbajo(pathname: string | null | undefined, search = ""
   // ese servicio: esa sí lleva la barra.
   return RUTA_DE_ADMIN.test(ruta) || RUTA_DE_PANTALLA_COMPLETA.test(ruta) || (RUTA_DE_DETALLE.test(ruta) && !esRutaDeBusqueda(ruta, esServicioDelCatalogo));
 }
+
+/**
+ * WHERE THE BAR SLIDES AWAY WHILE READING (owner 2026-12-27: «hay que investigar dónde más deberíamos de agregarlo»). It was only on
+ * the home page, the three boards and the search. Everything that is read by scrolling down (sections, guides, the page of a
+ * business, prices, help and legal texts) gives the bar's room to the content; it comes back on a quick move up or at the top.
+ * IT STAYS where a person works or moves between things: the panel, messages, the assistant (its box rests on the bar), tools and
+ * every form, where a button that comes and goes under the thumb is worse than the 44 px it takes.
+ */
+const CONSERVA_LA_BARRA = /^\/(?:(?:es|en)\/)?(?:dashboard|mensajes|mis-mensajes|mis-reservas|asistente|herramientas|login|reset-password|onboarding|completar-perfil|continuar-perfil|mejorar-mi-perfil|confirmar-pro|verificacion-de-identidad|eliminar-cuenta|cotizacion|reserva|pagar|seguimiento|orden-proveedor|licitacion-proveedor|formulario-contacto|contacto|soporte|integraciones|baja-correos|baja-pro|yo|sitio|pro-preview)(?:\/|$)|\/(?:editar|postular|solicitar|reclamar)\/?$/;
+
+export function laBarraSeRetira(pathname: string | null | undefined): boolean {
+  return !CONSERVA_LA_BARRA.test(pathname || "/");
+}

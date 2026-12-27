@@ -1911,6 +1911,8 @@
     "pDoneEmptySub": "Requests you resolved or cancelled stay here.",
     "viewProject": "View request",
     "editProject": "Edit",
+    "proposalsReceived": "{n, plural, one {1 proposal} other {# proposals}}",
+    "viewProposals": "{n, plural, one {View proposal} other {View proposals}}",
     "fueraDelTablero": "This request is not on the public board",
     "fueraDelTableroAyuda": "It was posted before the board existed, when only professionals in its category could see it. Post it there and anyone who opens Requests will see it.",
     "publicarEnTablero": "Post it on the board",
@@ -3142,6 +3144,8 @@
     "myJobs": "My jobs"
   },
   "directChat": {
+    "moreOptions": "More options for this conversation",
+    "viewProfile": "View profile",
     "whatsappRequestText": "Hi, I sent you a quote request on ContrataCR. Were you able to see it?",
     "whatsappFollowText": "Hi, I wrote to you on ContrataCR and wanted to follow up.",
     "whatsappAfterRequest": "Your request was sent. You can also let them know on WhatsApp.",

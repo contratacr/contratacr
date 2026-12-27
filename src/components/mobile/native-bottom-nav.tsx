@@ -3,7 +3,7 @@ import { Contador } from "@/components/ui/contador";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { withBar } from "@/components/layout/tap-feedback";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
-import { sinBarraDeAbajo } from "@/lib/rutas-sin-barra";
+import { laBarraSeRetira, sinBarraDeAbajo } from "@/lib/rutas-sin-barra";
 import { seEstaReponiendo } from "@/lib/volver-por-historial";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { esRutaDeBusqueda } from "@/lib/buscar-url";
@@ -229,7 +229,7 @@ export function NativeBottomNav() {
   // fuera del inicio hace falta subir con intención: al menos 12px a 0,4px/ms
   // en una ventana de 100ms. Desde ahí sube ligada al scroll, a 1,5 veces su
   // recorrido. Un regreso lento o el rebote inferior no inicia la entrada.
-  const permiteRetirarse = /^\/(?:promociones|empleos|solicitudes)?\/?$/.test(pathname ?? "/") || esRutaDeBusqueda(pathname, esServicioDelCatalogo);
+  const permiteRetirarse = laBarraSeRetira(pathname);
 
   useEffect(() => {
     const nav = navRef.current;
@@ -301,6 +301,8 @@ export function NativeBottomNav() {
       const objetivo = event.target;
       if (ocultaPorHoja || !permiteRetirarse || !(objetivo instanceof Element) || !objetivo.matches(selector)) return;
       const maximo = Math.max(0, objetivo.scrollHeight - objetivo.clientHeight);
+      // A page that barely scrolls gains nothing: the bar would leave with a nudge and there is hardly any way up to bring it back.
+      if (retirada === 0 && maximo < 160) return;
       const actual = Math.max(0, Math.min(maximo, objetivo.scrollTop));
       const ahora = performance.now();
       const posicion = posiciones.get(objetivo) ?? { anterior: 0, instante: ahora, desde: ahora, subida: 0, revelando: false };

@@ -24,7 +24,7 @@ import { repasoDeRespaldo, repasoDeRespaldoEncendido, sinCanales } from "@/lib/d
 
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
-import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
+import { CardActionsMenu, type CardAction } from "@/components/dashboard/card-actions-menu";
 import { sinPrefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 
@@ -33,7 +33,7 @@ import { createPortal } from "react-dom";
 import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/display-name";
 import { downloadChatAttachment } from "@/lib/chat-download";
 import { abrirArchivos, CAMPO_SOBRE_EL_BOTON } from "@/lib/ui/abrir-archivos";
-import { Archive, ArchiveRestore, ArrowLeft, Ban, Check, ChevronRight, Copy, Download, FileText, Flag, Loader2, MessageSquareMore, MessageSquareText, MoreHorizontal, Paperclip, Pencil, Reply, Search, SendHorizontal, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Ban, Check, ChevronRight, Copy, Download, FileText, Flag, Loader2, MessageSquareMore, MessageSquareText, MoreHorizontal, Paperclip, Pencil, Reply, Search, SendHorizontal, Trash2, UserRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { useSearchParams } from "next/navigation";
@@ -1614,9 +1614,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // En computadora el «···» de la fila pregunta con la ventana del app (antes era
   // el cuadro del navegador, y como además pasaba por el segundo toque de la
   // hoja, el primer «Aceptar» no borraba nada).
-  async function preguntarYBorrarFila(id: string) {
+  async function preguntarYBorrarFila(id: string, antes?: () => void) {
     const respuesta = await confirm({ title: isEn ? "Delete this conversation?" : "¿Eliminar esta conversación?", confirmLabel: tChat("delete"), cancelLabel: tChat("cancel"), tone: "danger" });
-    if (respuesta.confirmed) await borrarFila(id);
+    if (respuesta.confirmed) { antes?.(); await borrarFila(id); }
   }
 
   async function borrarFila(id: string) {
@@ -1934,6 +1934,15 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       },
     };
   })();
+  // The options of the open conversation. A blocked one has its own «Desbloquear» below, and a draft does not exist yet.
+  const hiloArchivado = conversacionAbierta?.status === "archived" || showArchived;
+  const accionesDelHilo: CardAction[] = !conversacionAbierta || conversacionAbierta.id === DRAFT_CONVERSATION_ID ? [] : [
+    ...(whatsappSeguimiento ? [{ label: tChat("whatsappFollow"), icon: <WhatsAppLogo className="h-4 w-4 text-[#1a9e4b]" />, href: whatsappSeguimiento.href, onClick: whatsappSeguimiento.registrar }] : []),
+    ...(activePerson?.profileHref ? [{ label: tChat("viewProfile"), icon: <UserRound className="h-4 w-4 text-[#009FD9]" />, onClick: openActiveProfile }] : []),
+    ...(!conversacionBloqueada ? [{ label: hiloArchivado ? tChat("unarchive") : tChat("archive"), icon: hiloArchivado ? <ArchiveRestore className="h-4 w-4 text-[#009FD9]" /> : <Archive className="h-4 w-4 text-[#009FD9]" />, onClick: () => { if (mobileThread) closeThread(); void archivarFila(conversacionAbierta.id, !hiloArchivado); } }] : []),
+    ...(!conversacionBloqueada ? [{ label: tChat("reportAndBlock"), icon: <Flag className="h-4 w-4" />, destructive: true, onClick: () => { setReportMessageId(null); setReportOpen(true); } }] : []),
+    { label: tChat("delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, onClick: () => void preguntarYBorrarFila(conversacionAbierta.id, () => { if (mobileThread) closeThread(); }) },
+  ];
   return (
     <div data-realtime={realtimeState} className={cn(
       "direct-chat-shell grid h-[calc(100dvh-153px)] min-h-[360px] grid-cols-[minmax(0,1fr)] overflow-hidden bg-white lg:h-[min(760px,calc(100dvh-220px))] lg:min-h-[500px] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]",
@@ -2063,18 +2072,14 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             )}
 
           </div>
-          {whatsappSeguimiento && (
-            <a href={whatsappSeguimiento.href} onClick={whatsappSeguimiento.registrar} target="_blank" rel="noopener noreferrer" data-chat-whatsapp
-              aria-label={tChat("whatsappFollow")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#1a9e4b] transition hover:bg-[#eefaf2]">
-              <WhatsAppLogo className="h-6 w-6" />
-            </a>
-          )}
+          {/* One «···» with everything of this conversation, WhatsApp first (owner 2026-12-27): what was only in the row of the list is here too. */}
+          <CardActionsMenu label={tChat("moreOptions")} placement="down" actions={accionesDelHilo} triggerClassName="h-10 w-10 border-transparent text-[#162543] hover:border-transparent" menuClassName="min-w-[245px]" />
         </header>
         {/* Orígenes del hilo: la conversación es de la persona y cada solicitud,
             proyecto o propuesta se va anclando aquí. Se muestra el más reciente
             y, si hay más, se despliegan hasta cuatro como en los fijados de
             WhatsApp. */}
-        <div ref={scrollRef} className="ccr-direct-chat-thread-scroll min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:px-6">
+        <div ref={scrollRef} data-quietos-hijos className="ccr-direct-chat-thread-scroll min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:px-6">
           {threadLoading ? (
             <div className="ccr-delayed-loading space-y-3 py-2" aria-busy="true" role="status">
               <span className="sr-only">{tChat("loadingMessages")}</span>

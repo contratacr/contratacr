@@ -216,3 +216,42 @@ test('a section with two navbars adds a single history entry for the menu', asyn
   await page.evaluate(() => history.back());
   await expect.poll(() => new URL(page.url()).pathname).toBe('/ayuda');
 });
+
+// 27-Dec-2026: under «Ayuda y soporte» there was an empty band before the networks, and the rows that are buttons were lower than the links.
+for (const native of [false, true]) for (const signedIn of [false, true]) {
+  test(`the rows of the menu are one height and fill it (${native ? 'native' : 'web'}, ${signedIn ? 'signed in' : 'visitor'})`, async ({ page, context, baseURL }) => {
+    test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'Mobile menu');
+    test.skip(signedIn && !canRunSeededRegression(), 'Isolated TEST account required');
+    if (native) {
+      await context.addCookies([{ name: 'ccr_platform', value: 'native', url: baseURL! }]);
+      await page.addInitScript(() => localStorage.setItem('ccr:native-first-run-onboarding:v12', '1'));
+    }
+    const account = signedIn ? await createDisposableAccount({ prefix: 'menu-rows' }) : null;
+    try {
+      if (account) await loginAs(page, account.email, account.password);
+      await gotoOK(page, '/'); await waitForInteractivePage(page);
+      await page.getByRole('button', { name: 'Abrir menú', exact: true }).filter({ visible: true }).first().click();
+      const menu = page.getByRole('dialog', { name: 'Menú', exact: true }); await expect(menu).toBeVisible();
+      // A long name takes two lines on a narrow phone, it is never cut: only then may the account row be taller.
+      const medir = () => menu.evaluate(el => {
+        const rows = [...el.querySelectorAll('.ccr-menu-fila')].filter(f => { if (!f.matches('[data-menu-account]')) return true; const r = document.createRange(); r.selectNodeContents(f); return new Set([...r.getClientRects()].filter(x => x.width > 0 && x.height > 8 && x.height < 32).map(x => Math.round(x.top / 12))).size <= 1; }).map(f => f.getBoundingClientRect()), body = el.querySelector('.ccr-menu-cuerpo')!;
+        return { n: rows.length, min: Math.min(...rows.map(r => r.height)), max: Math.max(...rows.map(r => r.height)), gap: el.querySelector('[data-menu-pie]')!.getBoundingClientRect().top - rows.at(-1)!.bottom, scrolls: body.scrollHeight > body.clientHeight };
+      });
+      for (const [width, height] of [[402, 874], [375, 667], [440, 956], [320, 568]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(async () => { const m = await medir(); return m.max - m.min; }).toBeLessThan(1);
+        const m = await medir();
+        expect(m.min).toBeGreaterThanOrEqual(47.5);
+        // With no scroll the last row reaches the foot, unless every row already is at its top height.
+        if (!m.scrolls && m.max < 71) expect(m.gap).toBeLessThan(6);
+        if (process.env.MENU_SHOTS) await page.screenshot({ path: `${process.env.MENU_SHOTS}/${native ? 'app' : 'web'}-${signedIn ? 'cuenta' : 'visita'}-${width}.png` });
+        console.log(native, signedIn, width, JSON.stringify(m));
+      }
+      // Unfolding the help does not move the rows above it.
+      await page.setViewportSize({ width: 402, height: 874 });
+      const before = await medir(); await menu.getByRole('button', { name: 'Ayuda y soporte' }).click();
+      await expect(menu.getByText('Términos de uso')).toBeVisible();
+      expect(Math.abs((await medir()).max - before.max)).toBeLessThan(0.5);
+    } finally { if (account) await cleanupDisposableAccount(account); }
+  });
+}

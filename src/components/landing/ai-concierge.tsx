@@ -932,7 +932,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
             (cabecera.ts): fila de 64, menú de 40 a 16 px del borde, marca de 32
             y título de 17. Con medidas propias el logo y el título salían más
             chicos y corridos al pasar de otra sección al Asistente. */}
-        <header className={cn("relative flex shrink-0 items-center border-b border-[#e5e7eb] bg-white", nativeApp && "ccr-tope-seguro", barraDeIndice ? "min-h-16 gap-2 px-4 sm:gap-3 sm:px-5 sm:py-4" : ventanaDePc ? "min-h-16 gap-2 px-4" : "gap-1.5 px-2.5 py-3 sm:gap-3 sm:px-5 sm:py-4")}>
+        <header data-quieto className={cn("relative z-[1] flex shrink-0 items-center border-b border-[#e5e7eb] bg-white", nativeApp && "ccr-tope-seguro", barraDeIndice ? "min-h-16 gap-2 px-4 sm:gap-3 sm:px-5 sm:py-4" : ventanaDePc ? "min-h-16 gap-2 px-4" : "gap-1.5 px-2.5 py-3 sm:gap-3 sm:px-5 sm:py-4")}>
           {barraDeIndice && (
             <>
               <button
@@ -1002,7 +1002,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
           </div>
         </header>
 
-        <div ref={scrollRef} data-ai-concierge-messages className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6", ventanaDePc && "sm:px-4")}>
+        <div ref={scrollRef} data-ai-concierge-messages data-quietos-hijos className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6", ventanaDePc && "sm:px-4")}>
           {messages.map((message, index) => (
             <AssistantMessageBubble key={`${message.role}-${index}`} message={message} index={index} copy={copy} lang={lang} nativeApp={nativeApp} suggestingIndex={suggestingIndex} onNavigate={navigate} onSuggest={suggestService}
               busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={!loading && index === mensajeDelFlujo(messages)}
@@ -1013,16 +1013,16 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               the assistant covers and the example question it answers with app data. */}
           {messages.length === 0 && (
             <div className="flex min-h-full flex-col justify-center space-y-4">
-              <div className="flex flex-col items-center px-2 text-center">
+              <div data-quieto className="flex flex-col items-center px-2 text-center">
                 {/* La cara del asistente vive en el saludo: se ve una vez, grande,
                     y el encabezado queda para ubicarte. */}
                 <div className="h-24 w-24"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={128} height={128} className="h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(0,99,189,0.18)]" /></div>
                 {/* Weight 800, already on screen in every header: 900 is a separate font file that arrived one frame late (measured in WebKit: the greeting went from 182 to 171 px wide). */}
                 <h3 className="mt-1 text-[19px] font-extrabold leading-tight text-[#102746]">{copy.emptyTitle}</h3>
               </div>
-              {starters.length > 0 && <StarterChips starters={starters} disabled={loading} onPick={(text) => {
+              {starters.length > 0 && <div data-quieto><StarterChips starters={starters} disabled={loading} onPick={(text) => {
                 if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
-              }} />}
+              }} /></div>}
             </div>
           )}
 

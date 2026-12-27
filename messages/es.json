@@ -1911,6 +1911,8 @@
     "pDoneEmptySub": "Aquí quedan las solicitudes que ya resolvió o canceló.",
     "viewProject": "Ver solicitud",
     "editProject": "Editar",
+    "proposalsReceived": "{n, plural, one {1 propuesta} other {# propuestas}}",
+    "viewProposals": "{n, plural, one {Ver propuesta} other {Ver propuestas}}",
     "fueraDelTablero": "Esta solicitud no sale en el tablero público",
     "fueraDelTableroAyuda": "Se publicó antes de que existiera el tablero, cuando solo la veían los profesionales de su categoría. Publíquela ahí y la verá cualquiera que entre a Solicitudes.",
     "publicarEnTablero": "Publicar en el tablero",
@@ -3142,6 +3144,8 @@
     "myJobs": "Mis empleos"
   },
   "directChat": {
+    "moreOptions": "Más opciones de la conversación",
+    "viewProfile": "Ver perfil",
     "whatsappRequestText": "Hola, le envié una solicitud de cotización por ContrataCR. ¿La pudo ver?",
     "whatsappFollowText": "Hola, le escribí por ContrataCR y quería dar seguimiento.",
     "whatsappAfterRequest": "Le enviamos su solicitud. También puede avisarle por WhatsApp.",

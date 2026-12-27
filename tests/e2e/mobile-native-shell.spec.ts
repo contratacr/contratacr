@@ -679,7 +679,7 @@ const navigationOffset = (page: Page) => page.locator("nav.ccr-native-bottom-nav
 test("native bottom navigation follows each downward pixel and requires a fast upward gesture", async ({ page }) => {
   await mountScrollNavigation(page);
   const body = page.locator("body");
-  for (const [path, selector] of [["/", "#home-scroll"], ["/solicitudes", "#board-scroll"], ["/buscar", "#search-scroll"]] as const) {
+  for (const [path, selector] of [["/", "#home-scroll"], ["/solicitudes", "#board-scroll"], ["/buscar", "#search-scroll"], ["/guias-de-precios", "#home-scroll"], ["/restaurantes", "#board-scroll"], ["/negocios/soda-prueba", "#home-scroll"]] as const) {
     await page.evaluate(pathname => (window as unknown as { __setTestNavPath: (path: string) => void }).__setTestNavPath(pathname), path);
     await expect(page.locator("[data-current-path]")).toHaveAttribute("data-current-path", path);
     await expect(body).not.toHaveClass(/ccr-native-bottom-nav-hidden/);
@@ -719,10 +719,13 @@ test("native bottom navigation follows each downward pixel and requires a fast u
     await expect.poll(() => navigationOffset(page)).toBeCloseTo(0, 1);
     await page.evaluate(() => window.dispatchEvent(new Event("touchend")));
   }
-  await page.evaluate(() => (window as unknown as { __setTestNavPath: (path: string) => void }).__setTestNavPath("/mensajes"));
-  await expect(page.locator("[data-current-path]")).toHaveAttribute("data-current-path", "/mensajes");
-  await scrollValues(page, "#home-scroll", [60, 100, 150]);
-  expect(await navigationOffset(page)).toBe(0);
+  // It stays where the person works: panel, messages, assistant and forms.
+  for (const path of ["/mensajes", "/dashboard/profesional", "/asistente", "/soporte", "/en/dashboard/profesional"]) {
+    await page.evaluate(pathname => (window as unknown as { __setTestNavPath: (path: string) => void }).__setTestNavPath(pathname), path);
+    await expect(page.locator("[data-current-path]")).toHaveAttribute("data-current-path", path);
+    await scrollValues(page, "#home-scroll", [0, 60, 100, 150]);
+    expect(await navigationOffset(page)).toBe(0);
+  }
 });
 
 test("native bottom navigation ignores the simulated iOS bottom bounce", async ({ page }) => {

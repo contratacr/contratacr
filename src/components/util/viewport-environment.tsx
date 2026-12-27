@@ -3,6 +3,7 @@ import { APP_RESUME_EVENT } from "@/lib/app-events";
 
 import { useEffect } from "react";
 import { noInsistirArriba } from "@/lib/ir-al-inicio";
+import { conLaPantallaQuieta } from "@/lib/mobile/quieto-al-cerrar-teclado";
 
 // Keeps CSS aware of the *visual* viewport. Mobile browsers can leave the layout
 // viewport unchanged while the keyboard covers the screen, so fixed sheets that
@@ -265,7 +266,7 @@ export function ViewportEnvironment() {
         timers.delete(id);
         if (!habia || isEditable(document.activeElement) || !elTecladoTapa()) return;
         cerrandoHasta = performance.now() + CIERRE_MS;
-        update();
+        conLaPantallaQuieta(update);
       }, 0);
       timers.add(id);
       remedirAlSoltar();

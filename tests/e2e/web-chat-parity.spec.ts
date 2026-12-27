@@ -73,6 +73,12 @@ test("web and native resume the same conversation for the same account", async (
     expect(data.messages).toHaveLength(2);
     await gotoOK(page, `/mensajes?conversation=${conversationId}`);
     await expect(page.getByRole("paragraph").filter({ hasText: /^Este seguimiento llega desde la misma cuenta\.$/ })).toBeVisible();
+    // 2026-12-27: the options of the conversation are in one "···" of its bar, not only a WhatsApp icon.
+    await page.getByRole("button", { name: "Más opciones de la conversación", exact: true }).filter({ visible: true }).last().click();
+    for (const name of ["Archivar", "Reportar y bloquear", "Eliminar"]) await expect(page.getByRole("menuitem", { name, exact: true }).filter({ visible: true })).toBeVisible();
+    // No WhatsApp of the other person: the option is not offered.
+    await expect(page.getByRole("menuitem", { name: /WhatsApp/ })).toHaveCount(0);
+    await page.keyboard.press("Escape");
     if (test.info().project.name === "chromium-desktop") {
       const header = page.locator(".ccr-direct-chat-thread-header");
       await expect(header.getByRole("button", { name: /^(Archivar|Desarchivar)$/ })).toHaveCount(0);

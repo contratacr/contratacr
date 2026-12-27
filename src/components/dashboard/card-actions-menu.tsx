@@ -24,6 +24,8 @@ export type CardAction = {
    */
   primary?: boolean;
   icon?: ReactNode;
+  /** Opens this address in another tab or app; `onClick` runs too. */
+  href?: string;
 };
 
 export function CardActionsMenu({ actions, label, placement = "up", triggerClassName, menuClassName, itemClassName, keyboardNavigation = false }: { actions: CardAction[]; label: string; placement?: "up" | "down"; triggerClassName?: string; menuClassName?: string; itemClassName?: string; keyboardNavigation?: boolean }) {
@@ -39,7 +41,7 @@ export function CardActionsMenu({ actions, label, placement = "up", triggerClass
 
   useLayoutEffect(() => {
     if (!open || !keyboardNavigation || actions.length === 0) return;
-    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
   }, [open, keyboardNavigation, actions.length]);
 
   useLayoutEffect(() => {
@@ -107,7 +109,7 @@ export function CardActionsMenu({ actions, label, placement = "up", triggerClass
         return;
       }
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-      const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+      const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
       if (!items.length) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -159,26 +161,30 @@ export function CardActionsMenu({ actions, label, placement = "up", triggerClass
             menuClassName,
           )}
         >
-          {actions.map((a, i) => (
-            <button
-              key={i}
-              role="menuitem"
-              type="button"
-              onClick={() => { setOpen(false); if (keyboardNavigation) focusTrigger(); a.onClick(); }}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-bold transition-colors",
-                a.destructive
-                  ? "text-red-700 hover:bg-red-50"
-                  : a.primary
-                    ? "text-[#008fc3] hover:bg-[#f0f9fc]"
-                    : "text-[#162543] hover:bg-[#f4f8fb]",
-                itemClassName,
-              )}
-            >
+          {actions.map((a, i) => {
+            const clase = cn(
+            "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-bold transition-colors",
+            a.destructive
+              ? "text-red-700 hover:bg-red-50"
+              : a.primary
+                ? "text-[#008fc3] hover:bg-[#f0f9fc]"
+                : "text-[#162543] hover:bg-[#f4f8fb]",
+            itemClassName,
+          );
+            const elegir = () => { setOpen(false); if (keyboardNavigation) focusTrigger(); a.onClick(); };
+            // A place outside the app is a link: the phone opens it in its own app, and no pop-up blocker is in the way.
+            return a.href ? (
+              <a key={i} role="menuitem" href={a.href} target="_blank" rel="noopener noreferrer" onClick={elegir} className={clase}>
               {a.icon}
               {a.label}
-            </button>
-          ))}
+              </a>
+            ) : (
+              <button key={i} role="menuitem" type="button" onClick={elegir} className={clase}>
+              {a.icon}
+              {a.label}
+              </button>
+            );
+          })}
         </div>,
         document.body,
       )}

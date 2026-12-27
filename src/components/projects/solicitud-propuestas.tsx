@@ -205,7 +205,7 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
   }
 
   return (
-    <section id="propuestas" data-propuestas data-propuestas-count={lista.length}>
+    <section id="propuestas" className="scroll-mt-24" data-propuestas data-propuestas-count={lista.length}>
       {elegida && <Elegido p={elegida} projectId={vista.projectId} title={vista.title} t={t} locale={locale} />}
       <h3 className="text-lg font-bold text-[#162543]">{t.propuestas(lista.length)}</h3>
       {lista.length === 0 ? (

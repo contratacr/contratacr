@@ -66,6 +66,8 @@ type Project = {
   allow_direct_contact?: boolean;
   /** Asked privately to one professional. */
   target_professional_id?: string | null;
+  /** Proposals received; null = could not be counted now. */
+  proposals_count?: number | null;
   for_someone_else?: boolean;
   beneficiary_name?: string | null;
   beneficiary_dob?: string | null;
@@ -451,6 +453,8 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
                         </div>
                         <div className="min-w-0 flex-1">
                           <h3 className="text-[15px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere] sm:text-base">{project.title}</h3>
+                          {/* A proposal waiting was nowhere in the list (owner 2026-12-27). */}
+                          {!!project.proposals_count && <p data-proposals-received className="mt-1 text-[13px] font-bold text-[#0083b0]">{t("proposalsReceived", { n: project.proposals_count })}</p>}
                           {headline && <p className={cn("mt-1 text-[13px] font-semibold", headlineClass)}>{headline}</p>}
                           <p className="mt-0.5 text-[12px] text-[#68778d]">{formatRelativeOrDate(project.created_at, locale)}{zone ? ` · ${zone}` : ""}</p>
                         </div>
@@ -523,10 +527,11 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
                                   primero, que es el orden de las otras dos:
                                   primero mirar, después actuar. */}
                               <Link
-                                href={`${rutaProyecto(project)}?from=${volverAqui}`}
-                                className={cn(actionButtonClass, "inline-flex items-center justify-center border border-[#d7e1ea] bg-white text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb]")}
+                                href={`${rutaProyecto(project)}?from=${volverAqui}${project.proposals_count ? "#propuestas" : ""}`}
+                                // With proposals, seeing them is what one comes to do: it takes the blue, and «Editar» the outline.
+                                className={cn(actionButtonClass, "inline-flex items-center justify-center transition", project.proposals_count ? "bg-[#009FD9] text-white hover:bg-[#0089bb]" : "border border-[#d7e1ea] bg-white text-[#162543] hover:border-[#b9c8d6] hover:bg-[#f6f9fb]")}
                               >
-                                {t("viewProject")}
+                                {project.proposals_count ? t("viewProposals", { n: project.proposals_count }) : t("viewProject")}
                               </Link>
                               {/* Editar, aquí mismo: en Empleos y Promociones el
                                   panel edita sin salir, y un proyecto obligaba a
@@ -543,7 +548,7 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
                               <button
                                 type="button"
                                 onClick={() => setEditandoProyecto(project)}
-                                className={cn(actionButtonClass, "inline-flex items-center justify-center bg-[#009FD9] text-white transition-colors hover:bg-[#0089bb]")}
+                                className={cn(actionButtonClass, "inline-flex items-center justify-center transition-colors", project.proposals_count ? "border border-[#d7e1ea] bg-white text-[#162543] hover:border-[#b9c8d6] hover:bg-[#f6f9fb]" : "bg-[#009FD9] text-white hover:bg-[#0089bb]")}
                               >
                                 {t("editProject")}
                               </button>

@@ -3,6 +3,7 @@
 import { ViewTransition, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { CLAVE_VT_SESION, TIPO_NAVEGAR, admiteTransiciones, limpiarTransicion, marcarOrigen } from "@/lib/motion/transiciones";
+import { entregarToquesDuranteTransicion } from "@/lib/motion/toque-durante-transicion";
 
 /** Ficha de profesional o de negocio (con o sin /en): el destino de una tarjeta de resultado. */
 const FICHA = /^\/(?:en\/|es\/)?(?:profesionales|negocios)\/[^/]+\/?$/;
@@ -86,6 +87,8 @@ export function TransicionDePagina() {
       window.removeEventListener("error", alError, true);
     };
   }, []);
+
+  useEffect(() => entregarToquesDuranteTransicion(), []);
 
   // Ya en la pantalla nueva: las marcas se quitan cuando terminó la animación.
   useEffect(() => {

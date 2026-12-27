@@ -242,6 +242,11 @@ test("el cliente compara lado a lado y elige; al otro profesional se le avisa", 
   test.setTimeout(180_000);
   expect(projectId).toBeTruthy();
   await signIn(page, baseURL!, client);
+  // Owner 2026-12-27 («¿por qué no veo la propuesta aquí?»): Mis solicitudes says how many arrived and its button leads to them.
+  await page.goto("/dashboard/profesional?tab=sent_projects&mode=use");
+  await expect(page.locator("[data-proposals-received]").filter({ visible: true }).first()).toHaveText(/2 (propuestas|proposals)/);
+  await page.locator("[data-proposals-received]").filter({ visible: true }).first().click();
+  await expect(page.locator('a[href*="#propuestas"]').filter({ visible: true }).first()).toHaveText(/Ver propuestas|View proposals/);
   await expectInstantLoad(page, `/solicitudes/${projectId}`);
   const list = page.locator("[data-propuestas-lista] > li");
   await expect(page.locator("[data-propuestas]")).toHaveAttribute("data-propuestas-count", "2");

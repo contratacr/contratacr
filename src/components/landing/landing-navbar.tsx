@@ -1387,6 +1387,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     return currentLocationSuggestions?.length ? currentLocationSuggestions : provinceSuggestions();
   }, [currentLocationSuggestions, navLocation]);
 
+  // The rows share the height of the menu (globals.css), so the networks follow the last option with no empty band. How many
+  // there are depends on the session and the app; the unfolded options of «Ayuda» do not count, or the rows would move.
+  const filasDelMenu = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = filasDelMenu.current;
+    if (nav) nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
+  });
   // Lock body scroll while the mobile drawer is open (no scrolling behind it).
   useEffect(() => {
     if (!mobileOpen) return;
@@ -3000,8 +3007,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </button>
               </div>
             </div>
-            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pb-3 pt-1">
-              <nav className="flex flex-col">
+            <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pt-1">
+              <nav ref={filasDelMenu} data-menu-filas className="flex flex-col">
                 {user ? (
                   <>
                     <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} className={mobileDrawerItemClass} data-menu-account aria-label={`${t("myPanel")}: ${accountDisplayName || t("myPanel")}`}>
@@ -3149,7 +3156,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
                 <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />
 
-                <div className="mt-1">
+                <div>
                   <button
                     type="button"
                     onClick={() => setMobileHelpOpen((open) => !open)}

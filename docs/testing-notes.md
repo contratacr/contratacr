@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: toques, teclado, barra de abajo y menú del app
+- [ ] En el app, entrar a Mi panel y tocar una sección apenas aparece, varias veces y en varias secciones: abre con un solo toque (antes se perdía si la pantalla todavía estaba cambiando). Prueba: `toque-durante-transicion.spec.ts`.
+- [ ] Abrir el asistente, tocar el campo y después tocar afuera: el robot y "¿En qué le ayudo?" bajan junto con el teclado, sin saltar. Igual la barra de arriba de un chat.
+- [ ] Abrir el app desde cero: el logo y después la pantalla, sin un segundo logo ni parpadeo.
+- [ ] Bajar en Guías de precios, Categorías, Ayuda, la ficha de un negocio y Términos: la barra de abajo se va; vuelve al subir rápido o al llegar arriba. En Mi panel, Mensajes, el asistente y los formularios se queda. En una pantalla que casi no baja, también se queda.
+- [ ] Menú: las filas miden lo mismo y llegan hasta las redes, con y sin cuenta. El logo del menú lleva a Inicio.
+- [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
+- [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
+
 ## 27 dic: las últimas pantallas que preguntaban quién es usted (apagado; `SESSION_DOORS_D1` y `doors` en D1; `docs/infra/sesion-en-d1.md`, sección 8)
 Encender: 0063, la variable en 1 y desplegar; `doors` en `compare` y después `on`. Regresar: `doors` en `off`, sin desplegar. Mirar `puerta_igual` y `dif_puerta` en `message_shadow`. Todo se tiene que ver igual que hoy:
 - [ ] Con sesión, buscar profesionales y bajar más allá de los primeros 20: siguen saliendo, sin repetidos, con el botón de mensaje correcto y sin quien usted bloqueó.

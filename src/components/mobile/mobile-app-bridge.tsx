@@ -12,6 +12,7 @@ import { esRutaDeBusqueda } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { isNativeAppRuntime, useNativeApp } from "@/hooks/use-native-app";
 import { NATIVE_ONBOARDING_COMPLETED_KEY } from "@/lib/mobile-onboarding";
+import { levantarPortada } from "@/lib/mobile/levantar-portada";
 import { applyAppStatusBar } from "@/lib/native-status-bar";
 
 // The first history entry of a WebView session is tagged so the hardware back
@@ -206,12 +207,8 @@ export function MobileAppBridge() {
       window.clearTimeout(maxTimer);
       window.cancelAnimationFrame(firstFrame);
       window.cancelAnimationFrame(secondFrame);
-      // iPhone: the web view goes under the status bar (src/lib/native-status-bar.ts) BEFORE the splash lifts, so the
-      // first screen never shifts down by the inset in view.
-      void applyAppStatusBar()
-        .then(() => import("@capacitor/splash-screen"))
-        .then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 220 }))
-        .catch(() => {});
+      // iPhone: the web view goes under the status bar BEFORE the splash lifts, and the page is painted at that size.
+      void levantarPortada(220).catch(() => {});
     };
     // Hide once the page has painted AND the mark has shown for the minimum time.
     const hideWhenReady = () => {

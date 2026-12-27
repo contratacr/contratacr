@@ -66,6 +66,16 @@ async function resolveCategoryIsHealth(admin: any, categoryId: string | null | u
  * so `categories(name)` style embeds error out and return zero rows.
  * We look up the name from the real `categories` table + static geography.
  */
+/** How many proposals each of MY requests has, the same ones its page shows (not the withdrawn). null = not known now: the list goes without them. */
+async function propuestasPorSolicitud(ids: string[]): Promise<Map<string, number> | null> {
+  if (!ids.length) return new Map();
+  const { data, error } = await lectorDeSolicitudes().from("proposals").select("project_id").in("project_id", ids).is("withdrawn_at", null);
+  if (error) { console.error("[GET /api/projects] proposals:", error.message); return null; }
+  const cuenta = new Map<string, number>();
+  for (const p of (data ?? []) as { project_id: string }[]) cuenta.set(p.project_id, (cuenta.get(p.project_id) ?? 0) + 1);
+  return cuenta;
+}
+
 async function enrichProjects(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   rows: any[]
@@ -558,7 +568,9 @@ export async function GET(req: NextRequest) {
       return respuestaDeFallo(req, "projects", error);
     }
     const confirmed = await autoCloseStale(admin, data ?? []);
-    return NextResponse.json({ projects: await enrichProjects(confirmed.filter((project) => !project.archived_by_client)) });
+    const propios = confirmed.filter((project) => !project.archived_by_client);
+    const [listos, recibidas] = await Promise.all([enrichProjects(propios), propuestasPorSolicitud(propios.map((p) => String(p.id)))]);
+    return NextResponse.json({ projects: listos.map((p) => ({ ...p, proposals_count: recibidas?.get(String(p.id)) ?? (recibidas ? 0 : null) })) });
   }
 
   // Professional: browse open projects that match ANY of their professions.
