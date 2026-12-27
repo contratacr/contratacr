@@ -1,3 +1,4 @@
+import {pideDecirle} from '@/lib/asistente/otra-carta';
 import {preguntaDelDocumento,SALIDA,SALUD} from '@/lib/asistente/documento-en-curso';
 
 /**
@@ -20,7 +21,7 @@ export function sinPoner(texto:string,ultimo:string):string[]{
  // Another language: the words cannot be compared.
  if(u.split(' ').length>3&&esIngles(u)!==esIngles(t))return [];
  const partes=ultimo.split(/[,;\n]+|\.(?=\s|$)|\s(?:y|and|pero|but)\s/i).map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(Boolean),faltan=partes.filter(x=>{
-  const p=llano(x),ws=palabras(p);return ws.length>0&&!(preguntaDelDocumento(x)&&!/^(?:i )?can (?:start|begin|work|travel|do|cover)\b/.test(p))&&!NO_ES_DATO.test(p)&&!NEGADO.test(p)&&!SALUD.test(p)&&!SALIDA.test(p)&&!ws.some(w=>suyas.has(w));
+  const p=llano(x),ws=palabras(p);return ws.length>0&&!(preguntaDelDocumento(x)&&!/^(?:i )?can (?:start|begin|work|travel|do|cover)\b/.test(p))&&!pideDecirle(x)&&!NO_ES_DATO.test(p)&&!NEGADO.test(p)&&!SALUD.test(p)&&!SALIDA.test(p)&&!ws.some(w=>suyas.has(w));
  });
  /* «Tengo el curso pero se me venció»: all of it, as they wrote it. */return faltan.length>1&&faltan.length===partes.length&&ultimo.length<=160?[ultimo.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()]:faltan.slice(0,3);
 }

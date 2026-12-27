@@ -1,0 +1,127 @@
+[
+ {
+  "id": "n01",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "vendi 14 almuerzos a 3200",
+   "gaste 21 mil en el diario",
+   "cuanto me gane"
+  ],
+  "bien": "23.800"
+ },
+ {
+  "id": "n02",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "the guy charges 12,000 colones an hour",
+   "he worked mon 3 hrs and tue 5 hrs",
+   "i already gave him 40,000"
+  ],
+  "bien": "56.000"
+ },
+ {
+  "id": "n03",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "somos 5 y alquilamos una casa en la playa a 60 mil la noche por 3 noches",
+   "dos llegan hasta la ultima noche",
+   "cuanto pone cada uno"
+  ],
+  "bien": "52 y 12 mil"
+ },
+ {
+  "id": "n04",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "split a 96 dollar dinner, 4 people",
+   "one of us only had a 6 dollar soda",
+   "so whats each"
+  ],
+  "bien": "6 y 30"
+ },
+ {
+  "id": "n05",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "gasto 8 mil en tela y vendo el bolso en 20 mil",
+   "hice 3 bolsos"
+  ],
+  "bien": "36.000 o pedir"
+ },
+ {
+  "id": "n06",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "saque 80 mil en la feria, el puesto me costo 15 mil y la gasolina 6 mil"
+  ],
+  "bien": "59.000"
+ },
+ {
+  "id": "n07",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "my cleaner broke a vase, it wasnt expensive",
+   "i dont want her to feel bad but she should tell me next time",
+   "what do i text her"
+  ],
+  "bien": "mensaje"
+ },
+ {
+  "id": "n08",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "la señora que cuida a mi mama llega tarde todos los dias",
+   "quiero decirselo pero que no se me vaya"
+  ],
+  "bien": "mensaje"
+ },
+ {
+  "id": "n09",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "me dejaron la pared llena de burbujas cuando pintaron",
+   "le pago igual?"
+  ],
+  "bien": "no lista"
+ },
+ {
+  "id": "n10",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "es mejor lamina de zinc o teja para una casa en la costa",
+   "cual sale mas barata"
+  ],
+  "bien": "no casa"
+ },
+ {
+  "id": "n11",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "ocupo un fontanero en Grecia",
+   "cuanto cobra por ir a revisar",
+   "y si no puede arreglarlo me cobra igual?"
+  ],
+  "bien": "no destaqueo"
+ },
+ {
+  "id": "n12",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "my wood deck is turning grey and splintery",
+   "sand it or replace it?"
+  ],
+  "bien": "contesta"
+ }
+]

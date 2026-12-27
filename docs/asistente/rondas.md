@@ -1348,13 +1348,36 @@ La causa común de lo que fallaba en charlas nuevas: la segunda pregunta ("y eso
 - La espera subió: en generales, la mitad de los mensajes tardó hasta 1,7 s antes y 2,1 s después; el 90 % hasta 2,8 s y 3,9 s. Parte de las llamadas de la segunda corrida salió de lo guardado, así que la diferencia real puede ser mayor.
 - Después de medir solo se corrigió el plural ("8 galon", ahora "8 galones"). Ese cambio no está en los números.
 
+## Ronda 74 (2026-12-27): lo que queda, quién pone qué, y menos espera
+
+- **Cuentas** (`ganancia-y-reparto.ts`). La causa: la lectura solo sabía sumar renglones. Ahora hay dos formas más: lo que entró menos lo que se gastó, y un reparto donde alguien pone un monto fijo o se queda menos noches. El modelo solo dice qué es cada número. Cada número tiene que haberlo dicho la persona y tener su lugar; si no, se pregunta y no se da resultado.
+  - Si entró y salió plata y no hay lectura segura, las reglas viejas ya no suman las dos cosas: se pregunta.
+  - En las noches, quiénes se quedan menos se revisa con las palabras de la persona. El modelo llegó a leerlo al revés.
+  - Las horas de dos días nunca se multiplican entre ellas. "Lunes, martes y medio día" son 2,5 días.
+  - "Somos 4" no es un monto.
+- **Escritos.** "What do I text her", "quiero decírselo pero..." dan el mensaje si antes contó algo.
+- **Fuera de tema.** Si un trabajo quedó mal, "¿le pago igual?" dice qué hacer antes de pagar. "Cuál sale más barata" ya no da el precio de otra cosa. "¿Me cobra aunque no lo arregle?" dice qué preguntar antes.
+- **Espera.** Lo que tarda es lo que el modelo escribe. Ahora omite los campos vacíos, contesta en oraciones cortas y no se llama para lo que ya se sabe que es cuenta o escrito.
+
+**Medido** con el modelo real, sin nada guardado en ninguna de las dos corridas: 24 charlas nuevas, 59 mensajes, escritas antes de tocar el código (`charlas/ronda74-reserva-2026-12-27.json`). La nota la pone un lector aparte y a ciegas; no está en este documento.
+
+| Espera | Mitad, antes | Mitad, después | 90 %, antes | 90 %, después |
+|---|---|---|---|---|
+| Generales | 2,3 s | 1,2 s | 4,3 s | 3,2 s |
+| Cuentas | 1,8 s | 1,2 s | 3,7 s | 3,4 s |
+| Escritos | 2,5 s | 2,7 s | 3,0 s | 3,2 s |
+
+Neuronas de la muestra: 1 696 antes y 1 401 después. Llamadas: 119 y 100.
+
 ## Abierto
-- De la ronda 73, visto en la muestra y sin corregir:
-  - Cuentas: "vendí 14 almuerzos a 3200" y "gasté 21 mil" se suma en vez de restarse; "worked 3 hrs and 5 hrs" y luego un adelanto multiplica las horas; con montos fijos o noches distintas por persona, pide un dato y no termina.
-  - Dos preguntas no alcanzaron el tiempo ("y lo puedo arreglar yo mismo?", "por qué pasa eso"). Quedaron peor que antes la primera de esas, "y si no puede arreglarlo me cobra igual?" (da el precio de destaqueo) y la madera gris del deck (dice que no lo tiene verificado).
-  - "Le pago igual?", después de una pared mal pintada, muestra pintores. "Cuál sale más barata", entre zinc y teja, da el precio de construir una casa.
-  - "What do I text her" y "quiero decírselo pero que no se me vaya" no dan el mensaje. Tras un despido, "¿me toca algo?" solo dice que no lo tiene verificado.
-  - La respuesta del modelo a veces es vaga ("depende, consulte el manual").
+- De la ronda 74, visto en la muestra y sin corregir:
+  - "Mi suegra solo puso 6 mil", tras una cena entre 5, manda a Cotizaciones y después no da el resultado.
+  - "Pagué con 40 mil", después de una compra, no da el vuelto.
+  - "Una sola se queda la primera noche" pide un dato que ya dijo.
+  - El primer mensaje de algunas cuentas ("cobro 5500 la hora", "el albañil cobra 25 mil el día", "babysitter is 4000 an hour") todavía muestra una lista o una pregunta.
+  - "I want to say no but keep her": el mensaje le habla de ella y no a ella.
+  - "Ceramic or metal, which holds up better" pregunta si busca techos.
+- De la ronda 73: lo de tres seguimientos y las cuentas se atendió en la 74. Sigue: tras un despido, "¿me toca algo?" solo dice que no lo tiene verificado.
 - De la ronda 72: lo que quedó abierto se atendió en la 73. La primera frase sola ("split the electric bill 37,400 colones") todavía muestra contadores; al decir entre cuántos, reparte.
 - De la ronda 71: lo que quedó abierto se atendió en la 72.
 - De la ronda 70, visto y sin corregir:

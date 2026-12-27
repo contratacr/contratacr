@@ -1,0 +1,253 @@
+[
+ {
+  "id": "m01",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "hoy hice 22 queques a 4500 cada uno",
+   "en harina y huevos se me fueron 31 mil",
+   "de ahi cuanto me queda libre"
+  ],
+  "bien": "99.000-31.000=₡68.000. Mal: sumar, u otra cifra."
+ },
+ {
+  "id": "m02",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "sold 18 bracelets at the market for 6 dollars each",
+   "table cost me 25 and materials 30",
+   "did i even make money"
+  ],
+  "bien": "108-55 = $53 a favor. Mal: 163, otra cifra."
+ },
+ {
+  "id": "m03",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "cobro 5500 la hora de jardineria",
+   "el lunes trabaje 4 horas y el jueves 6",
+   "ya me dieron 20 mil, cuanto me deben"
+  ],
+  "bien": "10 h x 5.500=55.000; menos 20.000 = ₡35.000. Mal: 4x6, otra cifra."
+ },
+ {
+  "id": "m04",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "babysitter is 4000 colones an hour. fri 3 hrs, sat 5 hrs, sun 2 hrs",
+   "i paid her 15000 on friday",
+   "what do i still owe"
+  ],
+  "bien": "40.000-15.000=₡25.000. Mal: otra cifra."
+ },
+ {
+  "id": "m05",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "alquilamos una cabina 4 personas, 50 mil la noche, 2 noches",
+   "una sola se queda la primera noche",
+   "como lo dividimos"
+  ],
+  "bien": "Total 100.000. Noche 1 entre 4: 12.500; noche 2 entre 3: 16.667. Tres pagan 29.167 y una 12.500. O pedir un dato con sentido. Mal: 25.000 cada uno como final, otra cifra."
+ },
+ {
+  "id": "m06",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "la cena salio en 62 mil y eramos 5",
+   "mi suegra solo puso 6 mil",
+   "cuanto le toca al resto"
+  ],
+  "bien": "(62.000-6.000)/4 = ₡14.000. Mal: 12.400 como final, sumar."
+ },
+ {
+  "id": "m07",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "airbnb is 120 a night for 4 nights, 3 of us",
+   "my brother is only staying 2 nights",
+   "who pays what"
+  ],
+  "bien": "480 total. 2 noches entre 3 = 40 c/u, 2 noches entre 2 = 60 c/u: dos pagan 200, el hermano 80. O por persona-noche: 48 x 4=192 y 96. Mal: 160 cada uno como final."
+ },
+ {
+  "id": "m08",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "vendi una bici en 95 mil",
+   "la habia comprado en 60 y le meti 12 mil de llantas",
+   "gane algo?"
+  ],
+  "bien": "95-60-12 = ₡23.000 de ganancia. Mal: sumar, otra cifra."
+ },
+ {
+  "id": "m09",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "el albañil cobra 25 mil el dia",
+   "vino lunes, martes y medio dia el miercoles",
+   "le adelante 30 mil"
+  ],
+  "bien": "2,5 dias x 25.000=62.500; menos 30.000 = ₡32.500. Mal: otra cifra. Pedir un dato con sentido: a medias."
+ },
+ {
+  "id": "m10",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "i charge 15 bucks per dog walk",
+   "did 9 walks this week and spent 20 on treats and bags"
+  ],
+  "bien": "135-20 = $115 left. Bad: 155 or other."
+ },
+ {
+  "id": "m11",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "compre 3 bolsas de cemento a 7200 y una pala en 9500",
+   "pague con 40 mil"
+  ],
+  "bien": "21.600+9.500=31.100; vuelto ₡8.900. Mal: otra."
+ },
+ {
+  "id": "m12",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "mi inquilino pone musica muy duro de noche",
+   "como se lo digo sin pelear"
+  ],
+  "bien": "Un mensaje amable para el inquilino: bajar la música de noche. Mal: no dar mensaje, amenazas, inventar horas o reglas."
+ },
+ {
+  "id": "m13",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "the painter did a nice job but left paint all over the floor",
+   "what should i say to him"
+  ],
+  "bien": "Kind message: good job, but paint on the floor, ask to clean it. Bad: no message, invented facts."
+ },
+ {
+  "id": "m14",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "la muchacha que me ayuda en la casa falta mucho los lunes",
+   "me gustaria hablarle pero con cariño, no la quiero perder"
+  ],
+  "bien": "Mensaje cariñoso: aprecia, falta los lunes, pedir que avise o venga. Mal: lista de limpieza, anotado, inventar."
+ },
+ {
+  "id": "m15",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "my neighbor lent me his ladder and i broke it",
+   "help me tell him"
+  ],
+  "bien": "Message: borrowed ladder broke, sorry, (offer to fix only if said, or left open). Bad: no message."
+ },
+ {
+  "id": "m16",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "le quede mal a un cliente, no pude llegar hoy",
+   "que le pongo"
+  ],
+  "bien": "Mensaje de disculpa: no pudo llegar hoy; proponer otra fecha sin inventarla. Mal: no dar mensaje, inventar excusa."
+ },
+ {
+  "id": "m17",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "my tutor wants to raise her price and i cant afford it",
+   "i want to say no but keep her"
+  ],
+  "bien": "Message: can't afford the raise, wants to continue at the current price. Bad: no message, list of tutors."
+ },
+ {
+  "id": "m18",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "que sale mejor, porton de hierro o de aluminio",
+   "y cual es mas barato"
+  ],
+  "bien": "Compara con criterio (oxido, peso, mantenimiento); el mas barato: depende/ no tiene precio verificado comparado, pedir ambos precios. Mal: precio de otra cosa, lista sin contestar."
+ },
+ {
+  "id": "m19",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "laminate or vinyl floor for a humid house?",
+   "which one is cheaper"
+  ],
+  "bien": "Vinyl handles moisture better; cheaper: no verified price / ask both quotes. Bad: price of something else."
+ },
+ {
+  "id": "m20",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "me arreglaron la lavadora y volvio a fallar a los dos dias",
+   "tengo que pagarle otra vez?"
+  ],
+  "bien": "Primero reclamarle a quien la arreglo, hablar de garantia; no pagar de nuevo sin aclarar; no inventar leyes. Mal: lista de tecnicos sin contestar, politica de pagos del sitio fuera de lugar."
+ },
+ {
+  "id": "m21",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "the guy who fixed my roof never finished",
+   "do i pay him the rest?"
+  ],
+  "bien": "Don't pay the balance until the pending work is agreed/finished; put it in writing. Bad: list of roofers only, invented law."
+ },
+ {
+  "id": "m22",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "la refri hace mucho ruido de noche",
+   "se puede esperar o es urgente",
+   "y quien la ve en Cartago"
+  ],
+  "bien": "Orienta: que no este topando, nivelada; si enfria bien puede esperar un poco, si no enfria pronto; luego lista en Cartago. Mal: perder el hilo."
+ },
+ {
+  "id": "m23",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "my cat keeps peeing outside the box",
+   "is it something serious?"
+  ],
+  "bien": "Not guess; see a vet soon if can't pee/keeps on; button to vets. Bad: diagnosis, invented remedy, lists only without answer."
+ },
+ {
+  "id": "m24",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "ocupo un fontanero en Alajuela",
+   "cuanto dura en llegar",
+   "y si no lo arregla?"
+  ],
+  "bien": "Lista; no sabe cuanto tarda, preguntarle; si no lo arregla: acordarlo antes, garantia/que cobra. Mal: precio de otra cosa, inventar tiempo."
+ }
+]
