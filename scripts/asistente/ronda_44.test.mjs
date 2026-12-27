@@ -53,7 +53,7 @@ test('late or broken: the way of before, without asking the same again',async()=
  const t0=Date.now();assert.equal(await con(true,()=>new Promise(()=>{}),FRASE),hoy);/* Round 71: one that is late is sent a second time, and it is the same one: nothing else is asked. */assert.ok(lecturas().length<=2);assert.equal(new Set(lecturas().map(x=>JSON.stringify(x))).size,1);assert.ok(Date.now()-t0<5_000);
 });
 test('a service wins: said along with a topic, or asked for with its name',async()=>{
- assert.match(await con(true,{accion:'buscar',servicio:'Mecánica automotriz',fijo:'mal_trabajo'},'el mecánico me dejó el carro peor'),/^Mecánica automotriz/);
+ assert.match(await con(true,{accion:'buscar',servicio:'Mecánica automotriz',fijo:'mal_trabajo'},'el mecánico me dejó el carro peor'),/* Round 79: a problem with somebody they already have is told to that one; another mechanic is a button. */ /avísele a quien lo hizo.*Buscar a otra persona/s);
  for(const [t,re] of [['ocupo un plomero en heredia, el otro me dejó el baño mal',/fontanería en Heredia/i],['oficina de correos en heredia',/^Correos en Heredia/],['cajeros en limón',/^Cajeros automáticos en Limón/]]){assert.match(await con(true,tema('mal_trabajo'),t),re,t);assert.ok(pedidos.every(x=>!JSON.stringify(x).includes(T.DE_LO_SUYO)),t);}
 });
 test('danger, thanks, a button and what a rule knows do not ask the model',async()=>{
@@ -83,7 +83,7 @@ const REGLAS=[
  // E-mails they do not want, and the post office.
  ['es',['ya no quiero recibir correos'],/enlace para dejar de recibirlos/],['en',['stop sending me emails'],/link to stop getting them/],['es',['oficina de correos en heredia'],/^Correos en Heredia/],
  // The trade is who did it: asked, not searched.
- ['es',['el mecánico me dejó el carro peor'],/^¿Busca mecánica automotriz\?/],['en',['the plumber never came back'],/^Are you looking for plumbing\?/],['es',['ocupo un mecánico, el otro me dejó el carro peor'],/^Mecánica automotriz en todo/],
+ ['es',['el mecánico me dejó el carro peor'],/avísele a quien lo hizo/],['en',['the plumber never came back'],/^Are you looking for plumbing\?/],['es',['ocupo un mecánico, el otro me dejó el carro peor'],/^Mecánica automotriz en todo/],
 ];
 test('what the rules said for certain and was wrong',async()=>{for(const [l,t,re] of REGLAS)assert.match(await con(false,undefined,t,l),re,t.join(' | '));});
 test('and they only doubt when somebody did it and nobody is asked for',()=>{

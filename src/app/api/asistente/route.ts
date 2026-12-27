@@ -2,7 +2,8 @@ import {accionDe,decideAhora,leerAhora,type Paso} from '@/lib/asistente/ahora';
 import {cabe,nombreDe} from '@/lib/asistente/cabe';
 import {elegirCategoria,resolverCategoria} from '@/lib/asistente/categoria';
 import {comprobar,deSuSolicitud} from '@/lib/asistente/comprobar';
-import {catalogoAntesDeBuscar} from '@/lib/data/server-category-catalog';
+import {getCustomCategories} from '@/lib/data/categories';
+import {catalogoAntesDeBuscar,ensureServerCategoryCatalog} from '@/lib/data/server-category-catalog';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {getTranslations} from 'next-intl/server';
@@ -83,10 +84,11 @@ import {pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroE
 import {aTiempo,PLAZO_MS} from '@/lib/asistente/a-tiempo';
 import {avisoSinPoner,conLoDeAntes,esDeAntes,sinPoner,textoDado} from '@/lib/asistente/lo-ultimo';
 import {decirDictada,leerDictada} from '@/lib/asistente/cotizacion-dictada';
-import {avisoSeguro,conNoMezcle} from '@/lib/asistente/aviso-seguro';
+import {aparatoQuemado,avisoPara,avisoSeguro,conNoMezcle,reparaAparato} from '@/lib/asistente/aviso-seguro';
 import {noEspere} from '@/lib/asistente/no-espere';
 import {cuantasUnidades} from '@/lib/asistente/cuantas-unidades';
 import {comoSuma,entraYSale,FALTA_DE_GANANCIA,gananciaOReparto} from '@/lib/asistente/ganancia-y-reparto';
+import {aceptaEscribir,casoCon,mensajeDelCaso} from '@/lib/asistente/caso';
 import {yaLoTiene,casoPorReglas,cuentaSuCaso,type Caso,leerConsulta,soloApunta,valeConsulta,type Consulta} from '@/lib/asistente/consulta';
 import {loQueNoSe,respuestaGeneral,type General} from '@/lib/asistente/respuestas-generales';
 import {decirDocumento,esDocLeido,leerDocumento,pideElTexto} from '@/lib/asistente/documento-leido';
@@ -395,7 +397,7 @@ async function enUrgencia(r:Response,dicho:Dicho):Promise<Response>{
  const cuerpo=await r.json() as {replies?:AsistenteReply[]};if(!cuerpo.replies)return Response.json(cuerpo,{headers});
  const riesgo=riesgoDe(dicho.texto,dicho.antes),lugar=cuerpo.replies.map(x=>'busqueda' in x?x.busqueda?.input.lugar:'').find(Boolean)||lugarEnFrase(dicho.texto)?.lugar.etiqueta||dicho.lugar||'';
  const solas=(['emergencia','cierre','gracias'] as const).map(t=>{const x=respuestaFija(t,dicho.locale);return x.kind==='answer'?x.text:'';}).concat(solasDePeligro(dicho.locale));
- return Response.json({...cuerpo,replies:sinPublicar(cuerpo.replies,{locale:dicho.locale,lugar,textos:[...dicho.antes.slice(-4),dicho.texto],avisos:`${dicho.avisos}\n${riesgo?avisoDeSeguridad(riesgo,dicho.locale):''}`,solas,secciones:seccionesDelAsistente()})},{headers});
+ return Response.json({...cuerpo,replies:sinPublicar(cuerpo.replies,{locale:dicho.locale,lugar,textos:[...dicho.antes.slice(-4),dicho.texto],avisos:`${dicho.avisos}\n${riesgo?avisoPara(riesgo,dicho.texto,dicho.locale):''}`,solas,secciones:seccionesDelAsistente()})},{headers});
 }
 /** Topics where «I already did that» goes to the team. */
 const CON_SOPORTE:readonly string[]=['codigo','correo_olvidado','entrar','otro_aparato','eliminar_cuenta'];
@@ -422,7 +424,7 @@ const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|wa
 export async function POST(req:Request){
  const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conEnCurso(await conDocumento(await conOpciones(await conSentido(await conEnCurso(await conVerificada(req,await conCuentaSegura(req,atendida,dicho),dicho),dicho),dicho),dicho),dicho),dicho,true),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
- const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',solo=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)?avisoSolo(riesgo as Peligro,dicho.texto,dicho.locale,!deRegla):null,grave=!!solo,aviso=riesgo?solo??conHumo(avisoDeSeguridad(riesgo,dicho.locale),dicho.texto,dicho.locale):temaFijo(dicho.texto)==='emergencia'?(dicho.texto?enHerida(dicho.texto,{antes:dicho.antes,dichos:[],peligro:t=>!!peligroDe(t),certera:()=>false,l:dicho.locale})?.texto:null)??fija:'';
+ const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',solo=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)?avisoSolo(riesgo as Peligro,dicho.texto,dicho.locale,!deRegla):null,grave=!!solo,aviso=riesgo?solo??conHumo(avisoPara(riesgo,dicho.texto,dicho.locale),dicho.texto,dicho.locale):temaFijo(dicho.texto)==='emergencia'?(dicho.texto?enHerida(dicho.texto,{antes:dicho.antes,dichos:[],peligro:t=>!!peligroDe(t),certera:()=>false,l:dicho.locale})?.texto:null)??fija:'';
  /* It already says to go now: «take it today» on top would say less. */if(dicho.urgente&&(!riesgo||/^animal/.test(riesgo)))return r;
  if(!aviso&&dicho.seguro&&(r.ok||r.status===429||r.status===503)){const c=r.ok?await r.json() as {replies?:AsistenteReply[]}:{replies:[],group:'general'};return Response.json({...c,replies:[{kind:'answer',text:dicho.seguro},...(c.replies??[])]},{headers});}
  if(!aviso||dicho.avisos.includes(aviso))return r;
@@ -605,7 +607,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   }
   // Somebody may get hurt (peligro.ts): what to do now goes first and then who fixes it, there. The questions about it have their answer.
   if(contexto==='publico'&&!enFlujo){
-   const dicho=String(raw.text??''),m=memoriaDe(raw.lista),x=enPeligro(dicho,{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),lista:m?.tool==='buscar_opciones'?{que:m.input.que??'',lugar:m.input.lugar??''}:null,certera:()=>dicho.length<=200&&certezaDe(dicho,locale)==='segura',l:locale,deAntes:riesgoDe}),oficio=x?.que??x?.oficio,que=oficio?oficioDelCatalogo(oficio,locale):'';
+   const dicho=String(raw.text??''),m=memoriaDe(raw.lista),x=enPeligro(dicho,{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),lista:m?.tool==='buscar_opciones'?{que:m.input.que??'',lugar:m.input.lugar??''}:null,certera:()=>dicho.length<=200&&certezaDe(dicho,locale)==='segura',l:locale,deAntes:riesgoDe}),oficio=/* «La tele huele a quemado»: who repairs it, not an electrician. */x&&aparatoQuemado(dicho)?reparaAparato(dicho):x?.que??x?.oficio,que=oficio?oficioDelCatalogo(oficio,locale):'';
    if(x){
     console.log('[asistente] propose',JSON.stringify({path:'peligro',abre:x.abre,busca:!!x.que}));
     if(!x.que)return Response.json({replies:[x.texto?{kind:'answer',text:x.texto,...(que?{followUps:[{label:copia('quienLoArregla'),text:conZona(que,x.lugar,locale)}]}:{})}:respuestaFija('emergencia',locale)],group:'general'},{headers});
@@ -624,13 +626,16 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio)){
    const a=avisoSeguro(String(raw.text??''),anteriores,limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),locale);
    if(a)console.log('[asistente] propose',JSON.stringify({path:'aviso_seguro',caso:a.caso,busca:a.busca}));
-   if(a?.busca)dicho.seguro=a.texto;
+   if(a&&(a.busca||a.caso==='aparato'&&casoCon(String(raw.text??''),locale)))dicho.seguro=a.texto;
    else if(a){dicho.sigue=true;const que=objetivoDe(a.oficio,'es')?.etiqueta[locale];return Response.json({replies:[{kind:'answer',text:a.texto,followUps:que?[{label:copia('buscarOtra',{que}),text:conZona(que,lugarEnFrase(String(raw.text??''))?.lugar.etiqueta,locale)}]:masOpciones(copia)}],group:'general'},{headers});}
   }
   if(contexto==='publico'&&!enFlujo){
    const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),/* «In Quepos»: where they are, not something they look for. */certera:()=>!lugarSolo(dicho.texto,locale)&&dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',lugar:!!lugarSolo(dicho.texto,locale)||!!lugarSolo(dicho.texto.replace(/^(?:nosotros |ahorita |we |i )?(?:estamos|estoy|vivimos|vive|esta|está|are|am|we're|were|i'm|im|he's|she's|hes|shes)\s+(?=(?:en|in|at)\s)/i,''),locale),l:locale});
    if(h){console.log('[asistente] propose',JSON.stringify({path:'herida',abre:h.abre}));return Response.json({replies:[{kind:'answer',text:h.texto,...(h.leve?{followUps:[{label:locale==='es'?'Ver hospitales y clínicas':'See hospitals and clinics',text:`${locale==='es'?'hospitales':'hospitals'}${(z=>z?` ${locale==='es'?'en':'in'} ${z}`:'')([...anteriores.slice(-4),dicho.texto].map(x=>lugarEnFrase(x)?.lugar.etiqueta).findLast(Boolean))}`}]}:{})}],group:'general'},{headers});}
   }
+  // «Sí», after the offer to write it (caso.ts).
+  const ofrecio=(['casoPedido','casoCobro','casoCita','casoEscuela','casoCochera','casoLlave','casoAlguien'] as const).some(k=>limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content.startsWith(copia(k).slice(0,40)));
+  if(contexto==='publico'&&!enFlujo&&ofrecio&&aceptaEscribir(String(raw.text??'')))raw={...raw,text:copia('casoEscribirleTexto')};
   // Which document they ask for: only a resume, a cover letter and a quote have a tool here (otra-carta.ts). For any other, a short text with what they told.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&process.env.ASISTENTE_OTRA_CARTA?.trim()!=='off'&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
    const crudo=String(raw.text??''),todo=[...(dicho.todo??[]).slice(-11),crudo],ultima=larga.findLast(h=>h.role==='assistant')?.content??'',sigue=esOtroEscrito(ultima)||esDeAntes(ultima)&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio);
@@ -651,6 +656,17 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
     }
    }
   }
+  // They accepted, and nothing wrote it: a message ready to send, with their own sentence and nothing added.
+  if(contexto==='publico'&&!enFlujo&&ofrecio&&fold(String(raw.text??''))===fold(copia('casoEscribirleTexto'))){
+   const crudo=anteriores.at(-1)??'',c=casoCon(crudo,locale),m=c&&'clave' in c?mensajeDelCaso(c.clave,crudo,locale):null;
+   if(m){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'caso_mensaje'}));return Response.json({replies:[{kind:'answer',text:`${copia('msjCopie')}\n"${m}"\n${copia('msjMas')}`,followUps:masOpciones(copia)}],group:'general'},{headers});}
+  }
+  // «Pedí dos pizzas y llegó solo una»: what happened with somebody, and not a search (caso.ts).
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!ofrecio&&!dicho.leyoCarta&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio)){
+   const crudo=String(raw.text??''),/* «Quiero poner una queja de un negocio»: that is of the site. */c=/\b(?:quejas?|denunci\w*|report\w*|complain\w*)\b/.test(fold(anteriores.at(-1)??''))?null:casoCon(crudo,locale);
+   if(c&&'hecho' in c){if(certezaDe(c.hecho,locale)==='segura')return suCaso('hecho',c.hecho);}
+   else if(c){const que=c.busca?objetivoDe(c.busca,'es')?.etiqueta[locale]:undefined;dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'caso_con',clave:c.clave}));return Response.json({replies:[{kind:'answer',text:copia(c.clave),followUps:[{label:copia('casoEscribirle'),text:copia('casoEscribirleTexto')},...(que?[{label:copia('buscarOtra',{que}),text:copia('buscoQue',{que})}]:[])]}],group:'general'},{headers});}
+  }
   // Several jobs for a handyman, each of its own trade: which one first (dos-pedidos.ts).
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))){
    const xs=tareasDeTodero(String(raw.text??''),anteriores,locale);
@@ -658,9 +674,11 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   }
   // «Técnico de ascensores»: there is no category for it, and it is not IT support (tecnicoSinCategoria). And «what about solar panels», right after.
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio)){
-   const crudo=String(raw.text??''),ultima=limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',tras=ultima.startsWith(copia('sinTecnico',{que:'|'}).split('|')[0]!)?/^(?:(?:ok|bueno|and|y|entonces|then) )*(?:(?:what|how) about|(?:y )?(?:de|para|uno de)|y) (?:(?:el|la|los|las) )?(.+)$/.exec(fold(crudo).replace(/[?¿!.,]+/g,' ').trim())?.[1]:undefined,
-    z=lugarEnFrase(crudo),que=tecnicoSinCategoria(z?` ${fold(crudo)} `.replace(` ${z.frase} `,' '):crudo,locale)??(tras?tecnicoSinCategoria(locale==='es'?`tecnico de ${tras}`:`${tras} technician`,locale):null);
-   if(que){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sin_tecnico'}));return Response.json({replies:[{kind:'answer',text:copia('sinTecnico',{que}),followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}]}],group:'buscar'},{headers});}
+   const crudo=String(raw.text??''),ultima=limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',tras=(['sinTecnico','sinTecnicoSinLista'] as const).some(k=>ultima.startsWith(copia(k,{que:'|'}).split('|')[0]!))?/^(?:(?:ok|bueno|and|y|entonces|then) )*(?:(?:what|how) about|(?:y )?(?:de|para|uno de)|y) (?:(?:el|la|los|las) )?(.+)$/.exec(fold(crudo).replace(/[?¿!.,]+/g,' ').trim())?.[1]:undefined,
+    z=lugarEnFrase(crudo),cual=()=>tecnicoSinCategoria(z?` ${fold(crudo)} `.replace(` ${z.frase} `,' '):crudo,locale)??(tras?tecnicoSinCategoria(locale==='es'?`tecnico de ${tras}`:`${tras} technician`,locale):null);
+   // Before saying that there is none, the list is read as it is now; without it, that is what is said (tecnicoSinCategoria knows only the first list).
+   let que=cual();if(que){await ensureServerCategoryCatalog();que=cual();}
+   if(que){const leida=getCustomCategories().length>0;dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sin_tecnico',leida}));return Response.json({replies:[{kind:'answer',text:copia(leida?'sinTecnico':'sinTecnicoSinLista',{que}),followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}]}],group:'buscar'},{headers});}
   }
   // «Quote: garden cleanup 85, tree trimming 140»: their lines, added up, and the empty tool (cotizacion-dictada.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)){

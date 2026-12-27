@@ -74,7 +74,7 @@ test('something broken by who works at home, and put out of a rented home',()=>v
  ['en',['the plumber broke my pipe and i need another one in heredia'],/Plumbing in Heredia/],
  ['en',['my landlord wants me out by the end of the month','is that allowed'],/lawyer has to confirm/],
  ['en',['my landlord wants me out by the end of the month','we never signed anything','who helps with this in tamarindo'],/Lawyers.*Tamarindo/],
- ['es',['mi casero no arregla el techo'],/Techos/],
+ /* Round 79: it is said to the landlord. */['es',['mi casero no arregla el techo'],/le ayudo a escribirle/],
 ]));
 test('who offers: work, cost, photo and zone, never jobs',()=>van([
  ['es',['soy fontanero','como hago para que me lleguen trabajos'],/Cree su perfil gratis/],

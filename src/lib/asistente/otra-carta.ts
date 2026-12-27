@@ -90,11 +90,14 @@ const CONFIA=/\b(?:confianza|confiable|doy fe|trust\w*|vouch\w*)\b/;
 /** «Mi hija», when they only said «mi hijo»: somebody else. */
 const otroHijo=(x:string,dichos:readonly string[]):boolean=>{const y=llano(x),t=llano(dichos.join(' '));return ([['hijo','hija'],['hija','hijo'],['son','daughter'],['daughter','son']] as const).some(([dijo,puso])=>new RegExp(`\\b${puso}\\b`).test(y)&&!new RegExp(`\\b${puso}\\b`).test(t)&&new RegExp(`\\b${dijo}\\b`).test(t));};
 /** «My tutor wants to raise her price», in the message for the tutor: it is told to them, not about them. */
-const PAPEL='(vecin[oa]|inquilin[oa]|jef[ea]|suegr[oa]|cunad[oa]|herman[oa]|prim[oa]|amig[oa]|client[ea]|caser[oa]|jardiner[oa]|niner[oa]|profesora?|tutora?|companer[oa]|neighbo(?:u)?r|tenant|boss|coworker|roommate|friend|cousin|brother|sister|landlord|landlady|cleaner|nanny|babysitter|gardener|client|customer|tutor|teacher|painter|contractor|plumber|mechanic)';
+const PAPEL='(vecin[oa]|inquilin[oa]|jef[ea]|suegr[oa]|cunad[oa]|herman[oa]|prim[oa]|amig[oa]|client[ea]|caser[oa]|jardiner[oa]|niner[oa]|profesora?|tutora?|companer[oa]|neighbo(?:u)?r|tenant|boss|coworker|roommate|friend|cousin|brother|sister|landlord|landlady|cleaner|nanny|babysitter|gardener|client|customer|tutor|teacher|painter|contractor|plumber|mechanic|plomer[oa]|fontaner[oa]|pintora?|mecanic[oa]|electricista|contratista|maestr[oa]|dentista|peluquer[oa])';
+/** The same person, in the other language: the message for «the gardener» may be asked for in Spanish. */
+const EN_EL_OTRO:readonly (readonly [RegExp,string])[]=[[/^gardener$|^jardiner/,'gardener|jardiner[oa]'],[/^neighbo|^vecin/,'neighbo(?:ur|r)|vecin[oa]'],[/^landl|^caser/,'landlord|landlady|caser[oa]'],[/^tenant$|^inquilin/,'tenant|inquilin[oa]'],[/^boss$|^jef/,'boss|jef[ea]'],[/^(?:nanny|babysitter)$|^niner/,'nanny|babysitter|ni[nñ]er[oa]'],[/^teacher$|^profesor|^maestr/,'teacher|profesora?|maestr[oa]'],[/^tutor/,'tutora?'],[/^plumber$|^plomer|^fontaner/,'plumber|plomer[oa]|fontaner[oa]'],[/^painter$|^pintor/,'painter|pintora?'],[/^mechanic$|^mecanic/,'mechanic|mec[aá]nic[oa]'],[/^contractor$|^contratista$/,'contractor|contratista'],[/^cleaner$/,'cleaner|empleada|muchacha|se[nñ]ora de la limpieza'],[/^friend$|^amig/,'friend|amig[oa]'],[/^cousin$|^prim/,'cousin|prim[oa]'],[/^brother$|^hermano/,'brother|hermano'],[/^sister$|^hermana/,'sister|hermana'],[/^(?:client|customer)$|^client/,'client[ea]?|customer'],[/^(?:coworker|roommate)$|^companer/,'coworker|roommate|compa[nñ]er[oa]']];
+const susNombres=(p:string):string=>EN_EL_OTRO.find(([r])=>r.test(p))?.[1]??p.replace(/^cunad/,'cu[nñ]ad');
 /** The one the message is for, when only one person was named and the text goes to them: «escríbale algo», «message for her», «qué le digo». null = a paper, or two people. */
 function elQueRecibe(dichos:readonly string[]):string|null{
  const xs=dichos.map(llano),todo=xs.join(' . ');if(nombraPapel(dichos))return null;
- /* Nobody asked for it yet, and only one person was named: it is for them. */const callado=!xs.some(x=>AVISA.test(x)||ESCRITO.test(x));if(!callado&&!xs.some(x=>DILE.test(x)||/\b(?:escrib|mand|redact|pon|diga|dig|contest|respond|envi|hag|cobr|pid)\w*(?:l[ea]s?|sel[oa])\b|\b(?:para|a|to|for) (?:ella?|ellos|him|her|them)\b|\b(?:write|text|tell|send|ask|message|remind) (?:him|her|them)\b/.test(x)||AVISA.test(x)||new RegExp(`\\b(?:para|a|to|for|write|text|tell|message) (?:mi|la|el|al|my|the|our) ?${PAPEL}\\b`).test(x)))return null;
+ /* Nobody asked for it yet, and only one person was named: it is for them. */const callado=!xs.some(x=>AVISA.test(x)||ESCRITO.test(x));if(!callado&&!xs.some(x=>DILE.test(x)||/\b(?:escrib|mand|redact|pon|diga|dig|contest|respond|envi|hag|cobr|pid)\w*(?:l[ea]s?|sel[oa])\b|\b(?:para|a|to|for) (?:ella?|ellos|him|her|them)\b|\b(?:write|text|tell|send|ask|message|remind) (?:him|her|them)\b|\b(?:write|say|put) (?:it|this|that)\b|\b(?:escribalo|pongalo|digalo)\b/.test(x)||AVISA.test(x)||new RegExp(`\\b(?:para|a|to|for|write|text|tell|message) (?:mi|la|el|al|my|the|our) ?${PAPEL}\\b`).test(x)))return null;
  const roles=[...new Set([...todo.matchAll(new RegExp(`\\b(?:mi|my|our|nuestr[oa]|la|el|del|al|the|una?|an?) ${PAPEL}s?\\b`,'g'))].map(m=>m[1]!))];
  return roles.length===1?roles[0]!:null;
 }
@@ -104,13 +107,13 @@ const A_USTED:Record<string,string>={wants:'want',has:'have',hasnt:"haven't",is:
 function alQueRecibe(x0:string,dichos:readonly string[]):string{
  const p=elQueRecibe(dichos),neg=p||nombraPapel(dichos)?null:new RegExp(`\\b(?:the|a|my) (${NEGOCIO})\\b|^(${NEGOCIO})\\b`).exec(dichos.map(llano).join(' . ')),quien=p??neg?.[1]??neg?.[2];
  /* «The hotel lost my reservation», to the hotel: «You lost my reservation». */const x=!quien?x0:x0.replace(new RegExp(`^(?:The|My|Our) ${quien} ([a-z]+(?:[’']t)?)(?= )`,'u'),(todo,v:string)=>{const k=v.replace(/[’']/g,'');return A_USTED[k]?`You ${A_USTED[k]}`:/ed$|^(?:lost|sent|broke|gave|did|didnt|never|told|took|left|forgot|made|had|put|cut|came|said|went|kept|sold|hit|let)$/.test(k)?`You ${v}`:todo;});
- if(!p)return x;const w=p.replace(/^cunad/,'cu[nñ]ad').replace(/^niner/,'ni[nñ]er').replace(/^companer/,'compa[nñ]er').replace(/^neighbo(?:u)?r$/,'neighbo(?:ur|r)');
+ if(!p)return x;const w=`(?:${susNombres(p)})`;
  return x.replace(new RegExp(`\\b([Ee]l|[Ll][ao]s?) (\\p{L}+) (?:de (?:mi|su|la)|del) ${w}(?!\\p{L})`,'gu'),(_,a:string,cosa:string)=>`${a[0]===a[0]!.toUpperCase()?'S':'s'}u${/s$/.test(a)?'s':''} ${cosa}`)
   .replace(new RegExp(`\\b([Mm]y|[Oo]ur|[Tt]he|[Yy]our) ${w}[’']?s (?=\\p{L})`,'gu'),(_,a:string)=>a[0]===a[0]!.toUpperCase()?'Your ':'your ');
 }
 function deQuienRecibe(x:string,dichos:readonly string[]):boolean{
  const papel=elQueRecibe(dichos);if(!papel)return false;const todo=llano(dichos.join(' . ')),t=llano(x);
- if(new RegExp(`\\b(?:mi|my|our|nuestr[oa]|su|your|el|la|the) ${papel}\\b(?! (?:tiene|que)\\b)`).test(t))return true;
+ if(new RegExp(`\\b(?:mi|my|our|nuestr[oa]|su|your|el|la|the) (?:${susNombres(papel).replace(/ñ/g,'')})\\b(?! (?:tiene|que)\\b)`).test(t))return true;
  return /\b(?:she|he|hers?|his|him)\b/.test(t)&&!/\b(?:son|daughter|kids?|child\w*|baby|mom|mother|dad|father|wife|husband|dog|cat)\b/.test(todo);
 }
 /** They broke it, lost it, forgot it: the message says sorry, also when it is made shorter. */
@@ -124,18 +127,40 @@ function conDisculpa(x:OtroEscrito|null,dichos:readonly string[],previo:string):
 const MAS_CORTO=/\b(?:mas (?:cort\w*|breve|resumid\w*)|shorter|briefer|too long|muy larg[oa])\b/;
 const SALUDO=/^(?:hola|buen[oa]s?(?: (?:d[ií]as|tardes|noches))?|hi|hello|hey|good (?:morning|afternoon|evening))(?:(?:,? [^.,!]{1,25})?[.!] |,? (?=\p{L}))/iu;
 const CORTESIA_FINAL=/^(?:(?:muchas )?gracias|thank you|thanks|(?:le |se lo )?agradezco|quedo (?:atent|a la)|espero (?:su comprension|que (?:lo )?entienda|que este)|i (?:would )?(?:really )?appreciate|i hope)\b/;
-function masBreve(texto:string):string{
- const xs=oraciones([texto]),sin=xs.filter(y=>!CORTESIA_FINAL.test(llano(y))||DISCULPA.test(llano(y))),t=(sin.length?sin:xs).join(' ').replace(SALUDO,'')
+/** They asked for the thanks or the goodbye, and why it happens: what is shorter keeps both. */
+const DESPEDIDA=/\b(?:gracias|agradez\w*|agradec\w*|despedid\w*|despid\w*|bendicion\w*|saludos|abrazos?|thanks?|thank|goodbye|farewell|regards|all the best|wish\w*)\b/,MOTIVO=/\b(?:porque|ya que|por (?:motivo|razones|un|una|mi|el|la|los|las)|debido a|como|because|since|due to|as i|so that)\b/;
+const quitaDeMas=(nuevo:string,antes:string,dichos:readonly string[]):boolean=>{const n=llano(nuevo),a=llano(antes);return MOTIVO.test(a)&&!MOTIVO.test(n)||DESPEDIDA.test(llano(dichos.join(' . ')))&&DESPEDIDA.test(a)&&!DESPEDIDA.test(n);};
+function masBreve(texto:string,pidioDespedida=false):string{
+ const xs=oraciones([texto]),sin=xs.filter(y=>!CORTESIA_FINAL.test(llano(y))||DISCULPA.test(llano(y))||pidioDespedida),t=(sin.length?sin:xs).join(' ').replace(SALUDO,'')
   .replace(/\b(?:le escribo|quer[ií]a|quisiera) (?:para )?(?:avisarle|decirle|contarle|informarle) que /gi,'').replace(/\bi am (?:writing|texting)(?: you)? to (?:let you know|tell you|inform you) that /gi,'').replace(/\b(?:very|really|just|muy) /gi,'').replace(/\b(I am|I would|I have) /g,(_,y:string)=>({'I am':"I'm ",'I would':"I'd ",'I have':"I've "})[y]!);
  return t.length>=15?t[0]!.toUpperCase()+t.slice(1):texto;
 }
 function acortado(x:OtroEscrito|null,dichos:readonly string[],previo:string):OtroEscrito|null{
- if(x?.tipo!=='otro'||!previo||!x.texto||!MAS_CORTO.test(llano(dichos.at(-1)??''))||x.texto.length<previo.length*.9)return x;
- /* It came back as long or longer: the one they had, shortened here. */const a=masBreve(x.texto),b=masBreve(previo);return {...x,texto:a.length<=b.length?a:b};
+ if(x?.tipo!=='otro'||!previo||!x.texto||!MAS_CORTO.test(llano(dichos.at(-1)??'')))return x;
+ const pidio=DESPEDIDA.test(llano(dichos.join(' . '))),pierde=quitaDeMas(x.texto,previo,dichos);if(x.texto.length<previo.length*.9&&!pierde)return x;
+ /* It came back as long or longer: the one they had, shortened here. */const a=masBreve(x.texto,pidio),b=masBreve(previo,pidio);return {...x,texto:!pierde&&a.length<=b.length?a:b};
 }
 /** «I am sorry that I broke a vase», when it was the cleaner: the writer did not do it. Each verb has to be theirs. */
-const LO_HICE:readonly (readonly [RegExp,RegExp])[]=[[/\bi (?:\w+ )?(broke|damaged|lost|spilled|scratched|ruined|forgot|stained|missed)\b/g,/\bi (?:\w+ ){0,2}/],[/\b(rompi|quebre|dane|perdi|raye|manche|arruine|olvide|derrame)\b/g,/\b/]];
-const seCulpa=(x:string,dichos:readonly string[]):boolean=>{const t=llano(x),d=dichos.map(llano).join(' . ');return LO_HICE.some(([r,antes])=>[...t.matchAll(r)].some(m=>!new RegExp(`${antes.source}${m[1]}\\b`).test(d)&&new RegExp(`\\b${m[1]!.slice(0,4)}`).test(d)));};
+const ES_MI_CULPA=/\b(?:(?:fue|es) (?:mi culpa|culpa mia)|por mi (?:culpa|descuido)|(?:it was|its|is) my (?:fault|mistake|bad))\b/;
+/** «Dejé la fuga», when they said that the plumber «dejó la fuga»: the same verb, and it was theirs only for somebody else. */
+const loHizoOtro=(x:string,d:string):boolean=>[...x.normalize('NFC').matchAll(/(?<!\p{L})(\p{L}{3,}[éí])(?!\p{L})/gu)].some(m=>{
+ const yo=llano(m[1]!),raiz=yo.slice(0,-1),el=m[1]!.endsWith('í')?[`${raiz}io`,`${raiz}yo`]:[`${raiz}o`,...(/qu$/.test(raiz)?[`${raiz.slice(0,-2)}co`]:/gu$/.test(raiz)?[`${raiz.slice(0,-1)}o`]:/c$/.test(raiz)?[`${raiz.slice(0,-1)}zo`]:[])],dice=(w:string)=>new RegExp(`\\b${w}\\b`).test(d);
+ return !dice(yo)&&el.some(dice);});
+/** «A los tres días se quemó» is counted from the purchase and «hace tres días» from today: in a complaint that is another date. The number stays, and each
+ *  sentence says it as they did. Round 79. */
+const CUENTA:Record<string,number>={un:1,una:1,one:1,a:1,an:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10,once:11,eleven:11,doce:12,twelve:12,quince:15,fifteen:15,veinte:20,twenty:20};
+const UNIDAD:readonly (readonly [string,string])[]=[['d','dias?|days?'],['s','semanas?|weeks?'],['m','mes|meses|months?'],['h','horas?|hours?'],['a','anos?|years?']],N='(\\d{1,3}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)',U='(dias?|semanas?|mes|meses|horas?|anos?|days?|weeks?|months?|hours?|years?)';
+const DESDE_HOY=[new RegExp(`\\bhace (?:unos |unas |como |ya )?${N} ${U}\\b`,'g'),new RegExp(`\\b${N} ${U} ago\\b`,'g')],DESDE_ENTONCES=[new RegExp(`\\b(?:a|al|a los|a las|en|despues de|tras|duro|(?:solo )?me duro|after|within|in|lasted|only lasted) (?:solo |apenas |only |just |like |about )?(?:(?:los|las) )?${N} ${U}\\b`,'g'),new RegExp(`\\b${N} ${U} (?:despues|later|after|mas tarde)\\b`,'g')];
+const plazos=(t:string,rs:readonly RegExp[]):Set<string>=>new Set([...rs.flatMap(r=>[...t.matchAll(r)].map(m=>`${CUENTA[m[1]!]??Number(m[1])}${UNIDAD.find(([,u])=>new RegExp(`^(?:${u})$`).test(m[2]!))?.[0]}`)),...(rs===DESDE_ENTONCES?[...t.matchAll(/\b(?:a la|al) (semana|mes|ano|hora|dia)\b(?: siguiente)?/g)].map(m=>`1${m[1]![0]}`):[])]);
+export function conSuPlazo(x:string,dichos:readonly string[]):string{
+ const d=dichos.map(llano).join(' . '),hoy=plazos(d,DESDE_HOY),entonces=plazos(d,DESDE_ENTONCES),de=(todo:string,rs:readonly RegExp[])=>[...plazos(llano(todo),rs)][0]??'';
+ const uno=/^(?:un|una|an?|one|1)$/i,LETRA='(\\d{1,3}|\\p{L}+)',ES='(d[ií]as?|semanas?|mes(?:es)?|horas?|años?)',EN='(days?|weeks?|months?|hours?|years?)';
+ return x.replace(new RegExp(`(?<!\\p{L})([Hh])ace (?:unos |unas |como |ya )?${LETRA} ${ES}(?!\\p{L})`,'gu'),(todo,h:string,n:string,u:string)=>{const k=de(todo,DESDE_HOY);if(!k||hoy.has(k)||!entonces.has(k))return todo;const a=h==='H'?'A':'a',fem=/^(?:semana|hora)/i.test(u);return uno.test(n)?fem?`${a} la ${u}`:`${a}l ${u}`:`${a} ${fem?'las':'los'} ${n} ${u}`;})
+  .replace(new RegExp(`\\b${LETRA} ${EN} ago\\b`,'gu'),(todo,n:string,u:string)=>{const k=de(todo,DESDE_HOY);return !k||hoy.has(k)||!entonces.has(k)?todo:`after ${n.toLowerCase()} ${u}`;})
+  .replace(new RegExp(`(?<!\\p{L})(A|a) (?:los|las) ${LETRA} ${ES}(?!\\p{L})`,'gu'),(todo,a:string,n:string,u:string)=>{const k=de(todo,DESDE_ENTONCES);return !k||entonces.has(k)||!hoy.has(k)?todo:`${a==='A'?'H':'h'}ace ${n} ${u}`;});
+}
+const LO_HICE:readonly (readonly [RegExp,RegExp])[]=[[/\bi (?:\w+ )?(broke|damaged|lost|spilled|spilt|scratched|ruined|forgot|stained|missed|burned|burnt|cracked|dented|flooded|dropped|crashed|tore|killed|knocked|left)\b/g,/\bi (?:\w+ ){0,2}/],[/\b(rompi|quebre|dane|perdi|raye|manche|arruine|olvide|derrame)\b/g,/\b/]];
+const seCulpa=(x:string,dichos:readonly string[]):boolean=>{const t=llano(x),d=dichos.map(llano).join(' . ');return ES_MI_CULPA.test(t)&&!ES_MI_CULPA.test(d)||loHizoOtro(x,d)||LO_HICE.some(([r,antes])=>[...t.matchAll(r)].some(m=>!new RegExp(`${antes.source}${m[1]}\\b`).test(d)&&new RegExp(`\\b${m[1]!.slice(0,4)}`).test(d)));};
 /** To pay for it is an offer that only the person makes. */
 const PAGARLO=/\b(?:compens\w*|reimburse\w*|cover (?:the |any )?(?:costs?|damages?|repairs?)|(?:will|ill|can|could|happy to|willing to|gladly) (?:\w+ )?pay|(?:hacerme|me hago|me hare) cargo|(?:pagar\w*|pago|cubrir\w*|asumir\w*) (?:el|la|los|las|por) (?:arreglo|dano|danos|costos?|reparacion|gastos?)|repon\w*|replace it)\b/;
 /** The texts are of usted. */
@@ -163,7 +188,7 @@ export function comprobarEscrito(crudo:unknown,dichos:readonly string[],l:L,/** 
  if(o.tipo!=='otro')return null;
  const fuente=fuenteDe(hoy?[...dichos,hoy]:dichos),traducido=(o.idioma==='en'?'en':'es')!==l,nombre=typeof o.nombre==='string'?o.nombre.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim().toLowerCase():'';
  const vale=(x:string)=>!seCulpa(x,dichos)&&!(o.idioma!=='en'&&TUTEA.test(llano(x).replace(/\ba ti\b/,'ti')))&&!(PAGARLO.test(llano(x))&&!PAGARLO.test(llano(dichos.join(' '))))&&!deQuienRecibe(x,dichos)&&(FORMULA.test(x)||esSostenida(x,fuente,traducido)&&!otroHijo(x,dichos));
- const todas=oraciones(cadenas(o.texto,10,700)).slice(0,14).map(x=>alQueRecibe(x,dichos)).map(x=>x.replace(/\[(?:my|mi) (name|nombre)\]/gi,(_,n:string)=>/name/i.test(n)?'[your name]':'[su nombre]')).map(x=>/* «[¿Cómo lo compenso?]»: a question is not a gap. */x.replace(/\[([^\]]*\?)\]\.?/g,'$1')).map(sinFechaDeMas).map(x=>/* Without the day of today, only in a message. */sinMesDeMas(x,nombraPapel(dichos)?fuente:conMeses(dichos.join(' . ')),!nombraPapel(dichos))),texto=todas.filter(x=>vale(x)||(fuera?.push(x),false)),dice=texto.filter(x=>!FORMULA.test(x)&&/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))),limpio=(x:string)=>numerosDichos(x).every(n=>n.valores[0]===1||numerosDichos(fuente).some(m=>m.valores.includes(n.valores[0]!)));
+ const todas=oraciones(cadenas(o.texto,10,700)).slice(0,14).map(x=>conSuPlazo(alQueRecibe(x,dichos),dichos)).map(x=>x.replace(/\[(?:my|mi) (name|nombre)\]/gi,(_,n:string)=>/name/i.test(n)?'[your name]':'[su nombre]')).map(x=>/* «[¿Cómo lo compenso?]»: a question is not a gap. */x.replace(/\[([^\]]*\?)\]\.?/g,'$1')).map(sinFechaDeMas).map(x=>/* Without the day of today, only in a message. */sinMesDeMas(x,nombraPapel(dichos)?fuente:conMeses(dichos.join(' . ')),!nombraPapel(dichos))),texto=todas.filter(x=>vale(x)||(fuera?.push(x),false)),dice=texto.filter(x=>!FORMULA.test(x)&&/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))),limpio=(x:string)=>numerosDichos(x).every(n=>n.valores[0]===1||numerosDichos(fuente).some(m=>m.valores.includes(n.valores[0]!)));
  const falta=sinLoDicho(enSuIdioma(cadenas(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(limpio),l),dichos).filter(x=>!/^(?:la fecha|the date|(?:el )?mes(?: actual)?|(?:the )?month)$/.test(x)||/\[(?:la |the )?(?:fecha|date|mes|month)\]/i.test(texto.join(' ')));
  /* A message on the phone is not signed: whoever gets it sees who it is. */const suelto=!nombraPapel(dichos);
  return {tipo:'otro',nombre:/^[\p{L} ,()/-]{4,60}$/u.test(nombre)?nombre:'',texto:dice.length?(suelto?texto.filter(x=>!SU_NOMBRE.test(x)):texto).join(' '):'',falta:suelto?/* A message with no gap in it is ready to send. */dice.length&&!texto.some(x=>x.includes('[')&&!SU_NOMBRE.test(x))?[]:falta.filter(x=>!/\b(?:nombre|name)\b/.test(x)):falta,legal:LEGAL.test(llano(dichos.join(' ')))||nombraPapel(dichos)&&LEGAL.test(llano(nombre))};

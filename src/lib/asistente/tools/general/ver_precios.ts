@@ -24,7 +24,8 @@ function publicados(o:Suelto,en:boolean):string{
  return `${xs.length<2?xs.join(''):`${xs.slice(0,-1).join(coma)} ${l('y','and')} ${xs.at(-1)}`} ${unitLabel(o.unit,en)}`;
 }
 /** Categories whose price is one line of the guide of another («dermatología» is in the one of medical specialists), and that line. */
-const EN_OTRA_GUIA:Record<string,[guia:string,trabajo:string]>={dermatologia:['medico_especialista','dermatólogo'],ginecologia:['medico_especialista','ginecólogo'],oftalmologia:['medico_especialista','oftalmólogo'],cardiologia:['medico_especialista','cardiólogo']};
+export const EN_OTRA_GUIA:Record<string,[guia:string,trabajo:string]>={dermatologia:['medico_especialista','dermatólogo'],ginecologia:['medico_especialista','ginecólogo'],oftalmologia:['medico_especialista','oftalmólogo'],cardiologia:['medico_especialista','cardiólogo'],urologia:['medico_especialista','urólogo'],neurologia:['medico_especialista','neurólogo'],ortopedia:['medico_especialista','ortopedista'],
+ limpieza_de_tanques_septicos:['plomeria','limpieza de un tanque séptico'],drenajes_y_alcantarillados:['plomeria','destaqueo de una tubería'],reparacion_de_televisores:['reparacion_electrodomesticos','revisión a domicilio']};
 const VACIAS=new Set('cuanto cuesta cuestan cobra cobran precio precios sale vale para como persona hacer much does cost price charge should would with from this that casa house costa rica'.split(' '));
 /** Numbers count: an iPhone 13 is not an iPhone 11. */
 const raices=(t:string)=>new Set(normalizeText(t).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>/^\d+$/.test(w)||w.length>=4&&!VACIAS.has(w)).map(w=>w.slice(0,5)));

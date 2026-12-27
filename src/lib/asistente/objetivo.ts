@@ -1,12 +1,13 @@
 import {sinCondiciones} from '@/lib/asistente/condiciones';
-import {getAllCategories,getCategoryLabel,getCustomCategories,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
+import {ALL_CATEGORIES,getAllCategories,getCategoryLabel,getCustomCategories,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
 import {VERTICAL_VOCABULARY,type DirectoryVertical} from '@/lib/directory/vertical-vocabulary';
 import {CATEGORY_TREE} from '@/lib/directory/category-tree';
 import {TREE_SECTIONS,headingRows,placeRowHref,placeRowLabel,treeServicePlace,type Bilingual,isMixedSection,mainRowOf,SECTION_LABELS,type TreeRow} from '@/lib/directory/group-tree';
 import {placeOfWord} from '@/lib/search/named-place';
 import {PLACE_SUBCATEGORIES} from '@/lib/directory/place-subcategories';
 import {LEGACY_BUSINESS_CATEGORIES,businessIdsForView,businessLinksForCategory} from '@/lib/directory/service-business-sections';
-import {canonicalServiceId} from '@/lib/data/service-id-aliases';
+import {SERVICE_ID_ALIASES,canonicalServiceId} from '@/lib/data/service-id-aliases';
+import {SERVICE_SEARCH_ALIASES} from '@/lib/data/service-search-aliases';
 
 /**
  * What the person needs → ONE category (docs/asistente/plan.md, «Una sola búsqueda»). People only know categories: whether the
@@ -53,7 +54,8 @@ const DICHOS:Record<string,string[]>={
  depilacion:['depilacion de ceja','perfilado de ceja','sacar ceja','sacarse ceja','sacarme ceja','eyebrow wax','eyebrow waxing','eyebrow threading','depilacion de axila','depilacion con cera','waxing','bikini wax','laser hair removal'],
  medicina_domicilio:['doctor','medico','medico a domicilio','physician'],
  odontologia:['dentista','muela','calza','dentist','diente','tooth','teeth','toothache','dental crown','tooth crown','crown fell','corona dental','corona de diente','root canal','endodoncia','tratamiento de nervio','dental filling','resina dental','blanqueamiento dental','teeth whitening','implante dental','dental implant','cordal','cordales','wisdom tooth','wisdom teeth'],
- medico_especialista:['oftalmologo','oftalmologa','ophthalmologist','dermatologist','gynecologist','cardiologist',/* Round 72: the guide has their prices. */'urologo','urologa','urologist','otorrino','otorrinolaringologo','otorrinolaringologa','ent doctor','ear nose and throat','otolaryngologist','ortopedista','orthopedist','orthopedic','traumatologo','traumatologa','neurologo','neurologa','neurologist','gastroenterologo','gastroenterologa','gastroenterologist','un gastro','al gastro','endocrinologo','endocrinologa','endocrinologist','colonoscopia','colonoscopy','gastroscopia','gastroscopy','endoscopia','endoscopy','vasectomia','vasectomy'],
+ medico_especialista:['oftalmologo','oftalmologa','ophthalmologist','dermatologist','gynecologist',/* Round 72: the guide has their prices. */'urologo','urologa','urologist','otorrino','otorrinolaringologo','otorrinolaringologa','ent doctor','ear nose and throat','otolaryngologist','ortopedista','orthopedist','orthopedic','traumatologo','traumatologa','neurologo','neurologa','neurologist','gastroenterologo','gastroenterologa','gastroenterologist','un gastro','al gastro','endocrinologo','endocrinologa','endocrinologist','colonoscopia','colonoscopy','gastroscopia','gastroscopy','endoscopia','endoscopy','vasectomia','vasectomy'],
+ cardiologia:['cardiologo','cardiologa','cardiologist'],
  psicologia:['psicologo','ansiedad','psychologist','therapist'],
  carpinteria:['carpintero','armar muebles','arme muebles','furniture assembly','mueblero','mueble de cocina','crown molding','carpenter'],
  pintura:['quien pinta','la pintada','una pintada','pintada de','me pinten','me pinte','pinten la casa','pinte la casa','pintarme','paint','pintor','pintar','house painter','painter','paint my house'],
@@ -213,6 +215,16 @@ function terminos(){
   // «verduras» of the old «Carnicerías y verdulerías» is a greengrocer's.
   for(const k of c.keywords??[]){const propia=f&&placeOfWord(k,f.vista.section,TREE_SECTIONS),x=propia&&FILAS.find(y=>y.href===propia.href);pon(k,1,x?{fila:{...x.vista,...x.label}}:d);}
  }
+ // DICHOS and the keywords were written with the first list of services. What was approved later has its own name and phrases, and there they are of that
+ // one: the dermatologist is not «Médico especialista», nor the motorcycle mechanic the one of cars.
+ const primeros=new Set(ALL_CATEGORIES.map(c=>c.id));
+ for(const c of getCustomCategories())if(!primeros.has(c.id)&&canonicalServiceId(c.id)===c.id)for(const n of [c.label,getCategoryLabel(c.id,'en'),...(SERVICE_SEARCH_ALIASES[c.id]??[])]){
+  const k=clave(n),e=entradas.get(k);if((e?.prioridad===4||e?.prioridad===1)&&e.destino.servicio&&primeros.has(e.destino.servicio))entradas.set(k,{...e,destino:{servicio:c.id}});
+ }
+ // A duplicate is hidden and its people are found by the live service: its name and phrases bring to that one («quiropodia» → Podología).
+ for(const [repetida,viva] of Object.entries(SERVICE_ID_ALIASES))if(ids.has(viva)&&!ids.has(repetida)){
+  pon(repetida.replace(/_/g,' '),1,{servicio:viva});for(const f of SERVICE_SEARCH_ALIASES[repetida]??[])pon(f,1,{servicio:viva});
+ }
  for(const f of FILAS){
   // The row of a whole section is its best name; two rows may share a word («Masajes»): the service keeps it (priority 3).
   const d:Destino={fila:{...f.vista,...f.label}};
@@ -362,6 +374,7 @@ const HECHOS:[RegExp,string][]=[
  // Who runs the social networks is not who installs a network.
  [/\b(?:manej\w*|llev[ae]\w*|administr\w*|public\w*|run|manage|handle)\b.{0,16}\b(?:redes|instagram|facebook|tiktok|social media)\b(?! (?:electric|de (?:internet|datos|agua)))/,'marketing_digital'],
  [/\b(?:repar\w*|arregl\w*|fix\w*|repairs?|mantenimiento)\b.{0,16}\b(?:maquinas? de (?:cafe|espresso|hielo)|(?:coffee|espresso|ice) machines?)\b/,'reparacion_electrodomesticos'],
+ [/\b(?:repar\w*|arregl\w*|revis\w*|fix\w*|repairs?)\b.{0,16}\b(?:licuadoras?|batidoras?|freidoras?(?: de aire)?|air ?fryers?|arroceras?|cafeteras?|tostador(?:es)?|blenders?|mixers?|toasters?|coffee ?makers?|vacuum cleaners?|aspiradoras?)\b/,'reparacion_electrodomesticos'],
  // A kitchen hood that is missing is ventilation, not a chef.
  [/\b(?:ocup\w*|necesit\w*|instal\w*|pon(?:er|gan?)|need|install)\b.{0,16}\b(?:extractor(?:es)?|campana extractora|exhaust fan|kitchen hood)\b(?! de (?:jugos?|leche))/,'aire_acondicionado'],
  [/\b(?:fotos?|fotografias|photos?|pictures) (?:de|of|para|for) (?:(?:los|las|mis|the|my|our) )?(?:platos|platillos|comida|menu|productos?|dishes|food|products?)\b/,'fotografia'],
@@ -370,6 +383,10 @@ const HECHOS:[RegExp,string][]=[
  // The logo goes on something: who prints or stamps it, not who draws it.
  [/\b(?:camisetas?|camisas?|gorras?|tazas?|t ?shirts?|shirts?|mugs?|caps)\b.{0,20}\b(?:logos?|estamp\w*|personaliz\w*|print\w*)\b|\b(?:logos?|estamp\w*|personaliz\w*|print\w*)\b.{0,14}\b(?:camisetas?|camisas?|gorras?|tazas?|t ?shirts?|shirts?|mugs?|caps)\b/,'sublimaciones'],
  [/^(?:(?:busco|ocupo|necesito|quiero|hola|buenas|i need|we need|looking for) )*uniform(?:e?s)\W*$|\buniformes (?:para|de)\b|\buniforms for\b|\b(?:hac\w*|haga\w*|confeccion\w*|cos(?:er|a|an|en)|makes?|sew\w*)\b.{0,12}\buniform\w*/,'costura_y_arreglos_de_ropa'],
+ // The photo for a paper is of the photographer; the paper, of who does those errands.
+ [/\b(?:fotos?|fotografias?|photos?|pictures?) (?:tamano )?(?:de|para|for) (?:(?:el|la|un|una|mi|a|my|the) )?(?:pasaporte|visa|cedula|licencia|passport|id card|id|license)\b|\b(?:passport|visa|id) (?:photos?|pictures?)\b/,'fotografia'],
+ // A home that has one, not who repairs it.
+ [/\b(?:apartamentos?|aptos?|casas?|condominios?|apartments?|condos?|house)\b.{0,20}\b(?:con|with|que tenga)\b.{0,10}\b(?:ascensor|elevador|elevator)\b/,'bienes_raices'],
  // «Fotos de mi restaurante», with the restaurant set aside.
  [/^(?:(?:quiero|ocupo|necesito|busco|i need|we need|i want) )*(?:unas |some )?(?:fotos|fotografias|photos|pictures)(?: (?:nuevas|profesionales|new))?$/,'fotografia'],
  // «Un salón para un té de canastilla»: a room for a party, not a beauty salon.
@@ -379,10 +396,12 @@ const HECHOS:[RegExp,string][]=[
  [/\b(?:pisos?|floor)\b.{0,14}\b(?:quebrad\w*|levantad\w*|danad\w*|floj\w*|cracked|broken)\b/,'pisos'],
  // «Que me lave el carro» is a car wash, not the mechanic; whoever cuts the grass is the gardener, also with branches to take away.
  [/\b(?:lav(?:ar|e|en|arme|arlo|o)|wash(?:es|ed|ing)?|clean) (?:me )?(?:el|mi|un|the|my|a) (?:carro|auto|car|truck|camioneta)\b/,'@lavacar'],
- [/\b(?:cort(?:ar|e|en|arme)|chape(?:ar|e|en)|mow\w*|cut\w*) (?:me )?(?:el |the |my )?(?:[sz]acate|cesped|lawn|grass)\b/,'jardineria'],
+ [/\b(?:cort(?:ar|e|en|arme)|chape(?:ar|e|en)|mow\w*|cut\w*) (?:me )?(?:el |the |my )?(?:[sz]acate|cesped|pasto|lawn|grass)\b/,'jardineria'],
  // «El doctor me mandó unas pastillas, dónde las consigo»: who sells them, not another doctor.
  [new RegExp(`\\b${MEDICINA}\\b.{0,30}\\b(?:donde|where)\\b.{0,20}\\b${CONSEGUIR}\\b|\\b(?:donde|where)\\b.{0,20}\\b${CONSEGUIR}\\b.{0,20}\\b${MEDICINA}\\b|\\b${CONSEGUIR}\\b.{0,14}\\b${MEDICINA}\\b`),'@farmacias'],
  [new RegExp(`\\b${TAPADO}\\b.{0,25}\\b${DESAGUE}\\b|\\b${DESAGUE}\\b.{0,25}\\b${TAPADO}\\b`),'plomeria'],
+ // The septic tank has who empties it; the one of water is the plumber's.
+ [/\b(?:tanques?|fosas?) septic[oa]s?\b|\bseptic\b/,'limpieza_de_tanques_septicos'],
  [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b${TANQUE}\\b|\\bwater tank cleaning\\b`),'plomeria'],
  [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b(?:sillon(?:es)?|sofas?|muebles|colchon(?:es)?|couch(?:es)?|mattress(?:es)?)\\b`),'lavado_muebles'],
  // What broke is the appliance, not the pipe.
@@ -429,6 +448,7 @@ const elOficio=(text:string):string|null=>{const t=fold(text),x=CON_OFICIO.exec(
 /** How much a match can be trusted. `dudosa`: a loose keyword or a guessed spelling inside a longer message («clean my airbnb», «puedo
  *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
 export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
+ if(nombreEntero(dice))return 'segura';
  // «No, perdón, un plomero»: what they correct with is not part of the need.
  const text=sinCondiciones(dice).replace(/^\s*(?:(?:no|perd[oó]n|disculpe|digo|mejor|sorry|wait|actually|i mean|not (?:that|those)(?: one)?|es[oae]s?)[\s,.]+)+(?=(?:una?|an?|el|la)\s)/i,'');
  if(!objetivoDe(text,locale))return null;
@@ -455,17 +475,27 @@ const SUELTAS=new Set('ocup necesit neces busc quier alguien quien hay donde alg
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
 /** «Técnico de ascensores», «solar panel technician»: «técnico» alone is IT support, and what follows is of no category here. Gives what they asked for, in
  *  their words; null = there is a category for it, or it is of computers. */
-export function tecnicoSinCategoria(dice:string,l:'es'|'en'='es'):string|null{
+/** «Técnico de ascensores», «gate technician»: of what. null = it does not say it, or it is of computers. */
+function loDelTecnico(dice:string):string|null{
  const t=fold(dice).replace(/[.!?¿¡]+/g,' ').replace(/\s+/g,' ').trim();if(t.split(' ').length>14||/\b(?:trabaj\w*|empleo|brete|vacante|job|hiring|soy|i am|im|curso|estudi\w*|curriculum|resume|cuanto|how much)\b/.test(t))return null;
  const es=/\b(?:tecnic[oa]s?|instalador(?:es|a)?) (?:de|en|para) (?:(?:el|la|los|las|mi|mis|un|una) )?((?:(?!en\b|que\b|para\b|cerca\b|por\b|urgente\b|hoy\b)[a-z]+ ?){1,4})/.exec(t),en=/(?:^|\b(?:an?|the|for|need|find|what about|how about) )((?:(?!an?\b|the\b|for\b|need\b|find\b|looking\b|i\b)[a-z]+ ){1,3})(?:technicians?|techs?|installers?)\b/.exec(t),de=(es?.[1]??en?.[1]??'').trim();
- if(!de||/\b(?:compu\w*|laptops?|pc|redes?|wifi|internet|sistemas?|software|informatica|soporte|it|tech|network\w*|printers?|impresoras?|servidor\w*|servers?|windows|equipos?|confianza|gas|experiencia|verdad|good|local|certified|licensed|cheap)\b/.test(de)||objetivoDe(de,l))return null;
+ if(!de||/\b(?:compu\w*|laptops?|pc|redes?|wifi|internet|sistemas?|software|informatica|soporte|it|tech|network\w*|printers?|impresoras?|servidor\w*|servers?|windows|equipos?|confianza|gas|experiencia|verdad|good|local|certified|licensed|cheap)\b/.test(de))return null;
+ return de;
+}
+export function tecnicoSinCategoria(dice:string,l:'es'|'en'='es'):string|null{
+ const de=loDelTecnico(dice),suyo=de&&objetivoDe(de,l);if(!de||suyo&&suyo.servicio!=='musica')return null;
  const o=objetivoDe(dice,l);return !o||o.servicio==='soporte_tecnico'?de:null;
 }
+/** «Busco consultoría para negocios de alimentos»: the whole of what they ask for is the name of a category, before any piece of it is set aside. */
+const nombreEntero=(dice:string):Destino|null=>{const t=fold(dice);return terminos().nombres.get(t)??terminos().nombres.get(t.replace(/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|i need|we need|looking for|un|una|an?|el|la|los|las|the) )+/,''))??null;};
 export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
+ const nombre=nombreEntero(dice);if(nombre)return nombre.fila?deFila(nombre.fila):deServicio(nombre.servicio!);
  const entero=sinReserva(sinCondiciones(dice)),oficio=elOficio(entero),text=oficio??entero;
  if(fold(text).length<2)return null;
  // The name of a category is that category, whatever words it has («Tours and museums» is not a museum).
  const exacta=terminos().nombres.get(fold(text));if(exacta)return exacta.fila?deFila(exacta.fila):deServicio(exacta.servicio!);
+ // «Técnico de elevadores»: of elevators; «técnico» alone is IT support.
+ const del=frase(text)?.destino.servicio==='soporte_tecnico'?loDelTecnico(text):null,suyo=del&&objetivoDe(del,locale);if(suyo&&suyo.servicio!=='musica')return suyo;
  // «Un cerrajero en Escazú y también alguien que lave muebles»: one thing at a time, the first one first.
  const [primera,...resto]=text.split(/[,.;]?\s+(?:(?:y|and)\s+)?(?:tambi[eé]n|adem[aá]s|also)\s+/i);
  if(resto.length){const o=objetivoDe(primera!,locale);if(o)return o;}

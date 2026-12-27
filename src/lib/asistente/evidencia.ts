@@ -101,7 +101,9 @@ export function esOtraNecesidad(que:string,actual:string,text:string,l:'es'|'en'
  const cat=nombreDe(que),abierta=nombreDe(actual);if(cat===abierta)return true;
  const e=evidenciaDe(cat,text,l);if(!e)return false;
  if(PIDE.test(fold(text)))return true;
- const v=suyas(cat),a=suyas(abierta);return loNombrado(text).some(w=>v.has(raizDe(w))&&!a.has(raizDe(w)));
+ // Its own name counts though the open one is also told with it: «cualquier restaurante», after «restaurante de mariscos».
+ const v=suyas(cat),a=suyas(abierta),de=(x:string,r:string)=>fold(x).split(' ').some(w=>w.length>3&&r.length>3&&(raizDe(w).startsWith(r)||r.startsWith(raizDe(w))));
+ return loNombrado(text).some(w=>{const r=raizDe(w);return v.has(r)&&(!a.has(r)||de(cat,r)&&!de(abierta,r));});
 }
 /** «How do I call the first one»: that one of the list. */
 const DE_UNO=/\b(?:llam\w*|escrib\w*|contact\w*|call|text|reach|message)\b.{0,16}\b(primer|segund|tercer|first|second|third)/;

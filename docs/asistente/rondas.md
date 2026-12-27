@@ -1429,18 +1429,33 @@ Neuronas de la muestra: 1 209 antes y 1 097 después.
   - "Más corto" nunca sale más largo; "más fuerte" o "nicer" cambian el texto.
   - Lleva disculpa si el daño lo hizo el hijo o la mascota.
   - "Redácteme un mensaje" ya no aparece como un dato que faltó, y un mensaje sin huecos no pide más datos.
-- **Técnico sin categoría**: ascensores y paneles solares no están en el catálogo. Lo dice y ofrece publicar una solicitud; ya no pregunta por soporte técnico. Una ducha eléctrica va a electricidad, pida a quien pida.
+- **Técnico sin categoría**: lo dice y ofrece publicar una solicitud; ya no pregunta por soporte técnico. Aquí se puso como ejemplo que ascensores y paneles solares no estaban en el catálogo, y era falso: están en la tabla `categories`. Corregido en la ronda 79. Una ducha eléctrica va a electricidad, pida a quien pida.
 - **Cuentas**: "dos ya pusieron 9 mil cada uno" y la propina contada en una sola frase.
 
-**Medido** con el modelo real: 22 charlas nuevas, 53 mensajes, escritas antes de tocar el código (`charlas/ronda78-reserva-2026-12-27.json`), 15 de ellas de escritos. La lectura a ciegas está pendiente. Después de sacar la muestra se corrigieron dos fallos vistos en ella, que por eso siguen ahí: "I broke a vase" cuando lo quebró otra persona, y "text for my hairdresser" que daba una lista. Las tres cuentas y los documentos de la muestra dieron los montos y datos esperados. Escritos: mitad 1,7 s antes y 1,8 s después; 90 % en 2,9 s en las dos.
+**Medido** con el modelo real: 22 charlas nuevas, 53 mensajes, escritas antes de tocar el código (`charlas/ronda78-reserva-2026-12-27.json`), 15 de ellas de escritos. Lectura a ciegas de los 53: bien de 25 a 33, a medias de 14 a 9, mal de 14 a 11. Después de sacar la muestra se corrigieron dos fallos vistos en ella, que por eso siguen ahí: "I broke a vase" cuando lo quebró otra persona, y "text for my hairdresser" que daba una lista. Las tres cuentas y los documentos de la muestra dieron los montos y datos esperados. Escritos: mitad 1,7 s antes y 1,8 s después; 90 % en 2,9 s en las dos.
 
 Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la ronda: unas 3 280. Total del día 27: unas 56 300 de 60 000 (con las 53 000 que se daban por gastadas al empezar).
 
+## Ronda 79 (2026-12-27): el catálogo completo, y un problema con alguien no es una búsqueda
+
+- **Dato falso corregido.** El asistente decía que no había categoría para ascensores ni paneles solares, y las dos existen. El código trae solo la primera lista; la completa vive en la tabla `categories`. Las pruebas corrían con la primera y por eso no se vio.
+  - Las pruebas del asistente corren ahora con el catálogo completo (`scripts/asistente/catalogo-completo.json`, 337 nombres). Con `CATALOGO_COMPLETO=no` corren con la primera lista: ahí fallan 4 (rondas 6, 8, 61 y 77), porque esperan servicios que esa lista no trae.
+  - Antes de decir que no hay categoría, la ruta vuelve a pedir el catálogo. Si no se pudo leer, dice que no pudo revisarlo y no afirma nada. El texto pasó de "no hay" a "no encontré".
+  - Pasada de todos los nombres, "busco X" y "I need X", sin modelo. Una categoría aprobada después gana a la palabra parecida de la primera lista (dermatología, urología, mecánica de motos, televisores, portones, tanques sépticos), y el nombre de un duplicado escondido lleva al servicio vigente. Los especialistas conservan su precio.
+- **Primer mensaje de un caso** (`caso.ts`). Pedido incompleto, cobro doble, cita, falta a la escuela, cochera tapada, llave perdida o algo que hablar con alguien: dice qué hacer y ofrece escribir el mensaje, sin lista. "Sí" lo escribe aunque el modelo no conteste, con la frase de la persona. Si pide a alguien, un lugar o un precio, sigue siendo búsqueda. Una reserva hecha aquí y una queja del sitio conservan su respuesta.
+- **Hechos** (`otra-carta.ts`). "A los 3 días se quemó" ya no pasa a "hace tres días", ni al revés. Se bota la oración que culpa a quien escribe de lo que hizo otro, también con "dejé", "choqué" o "fue mi culpa".
+- **A quien lo recibe** se le dice "su servicio", también si el mensaje se pide en el otro idioma. "Más corto" conserva el motivo y la despedida o las gracias que pidieron.
+- **Aparato quemado o con olor a quemado**: desenchufarlo solo si se puede sin peligro, y lleva a quien repara ese aparato. Si da corriente, sigue el aviso de no tocarlo. El texto se escribió con resúmenes de buscadores; no se abrió completa ninguna fuente.
+- Pruebas que cambiaron de respuesta esperada: "el mecánico me dejó el carro peor" (ronda 44) y "mi casero no arregla el techo" (ronda 62) ya no dan lista; las de gas, tanque séptico y categoría inexistente (rondas 6, 8, 45, 46, 77 y 78) esperan el servicio propio o el texto nuevo.
+- Neuronas: 0. No se midió con el modelo ni hubo muestra ciega; lo cubre `ronda_79.test.mjs`.
+
 ## Abierto
-- De la ronda 78, visto y sin corregir:
-  - El primer mensaje de un caso ("mi hermana quiere venirse a vivir conmigo y no quiero", "se me perdió la llave", "mi hijo faltó a la escuela") todavía puede dar una lista o "no le entendí"; al pedir el mensaje, sí lo escribe.
-  - Un mensaje pedido en otro idioma puede nombrar a quien lo recibe ("el servicio del jardinero").
-  - "A los 3 días se quemó" puede salir como "hace tres días".
+- De la ronda 79, visto y sin corregir:
+  - El primer mensaje de un caso se reconoce por reglas: un problema contado de una forma que no está en `caso.ts` todavía puede dar una lista.
+  - "Mi carro no sale de la cochera" y "quiero hacer una cochera" dan parqueos.
+  - Los nombres muy generales o retirados del catálogo ("freelance", "mantenimiento", "servicios profesionales") no llevan a un servicio seguro.
+  - La fecha se corrige cuando el número y la unidad son los que dijo la persona ("a los 3 días", "after 3 days"). Con días de la semana no se revisa.
+- De la ronda 78: lo que quedó abierto se atendió en la 79.
 - De la ronda 77: "plomero para el calentador de agua", sin verbo, da calentadores; con verbo ("que me arregle el calentador") da fontanería.
 - De la ronda 75, visto y sin corregir:
   - "Mi gato no puede entrar" o "no usa la arena": pregunta si busca veterinarias, o algo sin relación.
