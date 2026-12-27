@@ -8,7 +8,7 @@ import {photoStaffDecisionSchema} from '@/lib/directory/place-photos';
 import {photoDbError} from '@/lib/directory/place-photos-server';
 import {FEATURE_STAFF_QUEUES,FEATURE_STAFF_RPC,featureStaffDecisionSchema} from '@/lib/directory/place-features';
 import {hideFromDirectoryCopy} from '@/lib/directory/d1';
-import {readArea,writeArea} from '@/lib/data-d1';
+import {areaWasFirst,readArea,settleArea,writeArea} from '@/lib/data-d1';
 import {staffSearchFromCopy} from '@/lib/directory/d1/business';
 import {readClaimQueues} from '@/lib/directory/d1/claims';
 import {placeRequestsFromCopy,readQueues} from '@/lib/directory/d1/queues';
@@ -102,6 +102,8 @@ export async function POST(req:Request){
  // 2026-11-27: publish or reject a requested place (draft → published / removed) with the ordinary status action.
  if(rawKind==='place_request'){
   const f=placeRequestDecisionSchema.safeParse(raw);if(!f.success)return dirFail(400,'invalid','Revise los datos.');
+  // Its hours or services that D1 saved first have the same revision: they go before (docs/infra/lo-del-dueno-primero-d1.md, section 8).
+  if(areaWasFirst('horarios'))await settleArea('horarios',[f.data.placeId],true);
   const r=await writeArea(['resenas','negocio','colas'],()=>createAdminClient().rpc('dir_place_mutate',{p_actor:admin.id,p_input:{action:'status',actionId:f.data.actionId,placeId:f.data.placeId,revision:f.data.revision,
    source:{id:'contratacr'},status:f.data.decision==='publish'?'published':'removed'}}));
   if(r.error)return dirDbError(r.error);

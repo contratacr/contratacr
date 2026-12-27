@@ -49,7 +49,7 @@ export async function writeArea<T>(area:Area|readonly Area[],write:()=>PromiseLi
 /** For an area that D1 may save first (docs/infra/escrituras-d1.md). `change`: what to leave saved in D1 (null: this write is only for the database); `write`: the write to the
  * database, as always, that is made instead while D1 is not the one that knows. Off: only `write`, as in writeArea. After D1 was
  * first and no longer is, what this person still had pending reaches the database before `write`; if it cannot, or D1 does not say, nothing is written.
- * `copies`: the areas that `write` changes. */
+ * `copies`: the areas that `write` changes; none when it goes through writeArea itself. */
 export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,write:()=>PromiseLike<T>,copies:readonly Area[]=[area]):Promise<T|{error:{code?:string;message:string}|null;/** The row that `one` left. */id?:string;/** The answer of an action. */value?:unknown}>{
  if(!on(area))return writeArea(copies,write);
  const copy=await import('./copy').catch(()=>null),pending={error:{message:'write pending'}};
@@ -58,7 +58,8 @@ export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,w
  if(!await copy.settleFirst(area,owner))return pending;
  // Asked again after going back: what D1 already did and told is not done twice.
  const before=change&&'act' in change?await copy.answeredFirst(area,owner,change):false;
- return before==='failed'?pending:before?{error:null,...before}:copy.writeBoth(copies.filter(on),write);
+ const areas=copies.filter(on);
+ return before==='failed'?pending:before?{error:null,...before}:areas.length?copy.writeBoth(areas,write):write();
 }
 
 /** Before reading or writing in the database what these owners may have saved first in D1: it is there already. False: it could not be sent,

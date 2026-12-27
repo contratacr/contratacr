@@ -47,6 +47,7 @@ export const TABLES:Record<string,Columns>={
  dir_place_offers:columns('id:id place_id:id title:text terms:text starts_on:id ends_on:id on_checkin:bool status:text created_at:id'),
  dir_place_about:columns('place_id:id about:text revision:num'),
  dir_place_order_links:columns('place_id:id channel:text value:text'),
+ dir_place_facts:columns('place_id:id revision:num updated_at:id hours:json attributes:json'),
  dir_place_replies:columns('review_id:id place_id:id reply:text reply_at:id reply_status:text revision:num edited_at:id'),
  pro_menu_settings:columns('place_id:id prices_include_iva:bool prices_include_service:bool service_charge:bool iva_bps:num service_bps:num updated_at:id revision:num menu_version:num'),
  pro_menu_sections:columns('id:id place_id:id name_es:text name_en:text description_es:text description_en:text sort:num status:text created_at:id revision:num'),
@@ -167,9 +168,11 @@ export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:[
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
 export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review is in the key of the note. */owed?:Record<string,number>;
  /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart;empty?:string}>};
-export type RefusedPart='menu'|'offers'|'events'|'about'|'replies';
+export type RefusedPart='menu'|'offers'|'events'|'about'|'replies'|'hours'|'attributes';
 /** Who changed it, and what they did. */
 const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
+/** Every change that a note carries, in order. */
+const EACH_CHANGE="select json_group_array(json_object('turn',i.key,'actor',x.input->>'$.actor','change',json(x.input->'$.change'))) from json_each(p.acts) i join first_actions x on x.area=p.area and x.owner=p.owner and x.id=i.value";
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
@@ -199,7 +202,9 @@ export const LED:Partial<Record<Area,Led>>={
  // The public answer of a business to a review (lib/directory/d1/replies-first.ts), in a row and a queue of its own: the review itself belongs to whoever wrote it (`votos`). Supabase keeps
  // every version, so it is told each change that the note carries, in order.
  respuestas:{apply:'area_apply',shared:true,take:50,tables:{dir_place_replies:['review_id']},told:{dir_place_replies:{part:'replies'}},
-  carry:{dir_place_replies:"select json_group_array(json_object('turn',i.key,'actor',x.input->>'$.actor','change',json(x.input->'$.change'))) from json_each(p.acts) i join first_actions x on x.area=p.area and x.owner=p.owner and x.id=i.value"}},
+  carry:{dir_place_replies:EACH_CHANGE}},
+ // The hours and the services of a business (lib/directory/d1/facts-first.ts). They share their revision, so they travel together, in order; what was done says of which of the two it was.
+ horarios:{apply:'area_apply',shared:true,take:50,tables:{dir_place_facts:['place_id']},told:{dir_place_facts:{part:'hours'}},carry:{dir_place_facts:EACH_CHANGE}},
 };
 /** What Supabase decides on its own: it does not say whether a change arrived. */
 const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason','reply_at','edited_at','reply_status']);

@@ -26,7 +26,7 @@ export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
 export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
 const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As one call to Supabase (copy.ts) and a little more. */SETTLE_MS=5_000,ASK_MS=1_500,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
-export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/(no such (table|column)|has no column named).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells|reply_tells|dir_place_replies|revision|menu_version|origin|created_at|acts|refused)/i.test(e.message);
+export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/(no such (table|column)|has no column named).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells|reply_tells|dir_place_replies|dir_place_facts|revision|menu_version|origin|created_at|acts|refused)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
 /** area_apply (837) serves several areas: it is told the tables, only those that are sent, so that one whose function is not there yet does not hold back the others. */
 const named=(area:Area,tables:readonly string[])=>spec(area).apply==='area_apply'?{p_tables:tables}:{};
@@ -147,7 +147,7 @@ function told(db:D1Database,area:Area,group:readonly Taken[],refused:readonly st
  const {told:parts}=spec(area),lost=parts?group.filter(t=>t.acts.length&&!taken(area,t,refused,a)).map(t=>({owner:t.owner,part:parts[t.table]!.part,acts:t.acts})):[];if(!lost.length)return [];
  const text=JSON.stringify(lost),each="json_each(?1) j cross join json_each(j.value,'$.acts') i";
  return [db.prepare('delete from refused_changes where at<?1').bind(Date.now()-90*DAY_MS),
-  db.prepare(`insert into refused_changes(actor,part,place_id,at) select x.input->>'$.actor',j.value->>'$.part',x.owner,max(x.at) from ${each} cross join first_actions x on x.area=?2 and x.owner=j.value->>'$.owner' and x.id=i.value where x.input->>'$.actor' is not null group by 1,2,3 on conflict(actor,part,place_id) do update set at=max(at,excluded.at)`).bind(text,area),
+  db.prepare(`insert into refused_changes(actor,part,place_id,at) select x.input->>'$.actor',coalesce(x.input->>'$.part',j.value->>'$.part'),x.owner,max(x.at) from ${each} cross join first_actions x on x.area=?2 and x.owner=j.value->>'$.owner' and x.id=i.value where x.input->>'$.actor' is not null group by 1,2,3 on conflict(actor,part,place_id) do update set at=max(at,excluded.at)`).bind(text,area),
   db.prepare(`update first_actions set refused=1 where area=?2 and (owner,id) in(select j.value->>'$.owner',i.value from ${each})`).bind(text,area)];
 }
 /** Whoever wrote these was told that they were saved (lib/reviews/votos-rechazados.ts). Before they leave the queue: stopped halfway, they are sent and noted again. */
