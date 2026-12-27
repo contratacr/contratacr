@@ -125,6 +125,8 @@ Después de las secciones anteriores, con `ficha` ya primero en D1. El orden imp
 2. **Respuestas:** 913 en Supabase y **después** `0052` en D1, que es la que empieza a copiar. Esperar `complete` de `respuestas` en `1` y `compare.mjs --areas=resenas,respuestas` en 0. Entonces `update copy_state set v='1' where area='respuestas' and k='replies'`. Necesita `REVIEWS_D1_READ=1`.
 3. **Horario y servicios:** 914 y **después** `0053`. La misma espera, con `--areas=resenas,ficha,negocio,horarios`. Entonces `hours` en `1` (`area='horarios'`) y, unos días después, `attributes`. Necesita `BUSINESS_D1_SYNC=1` y `BUSINESS_D1_READ=1`.
 
+Si la `0052` y la `0053` entran antes que su SQL (wrangler aplica todas las pendientes juntas), esas dos áreas no se copian hasta que llegue; después se completan solas (`encender-d1-en-test.md`, sección 3).
+
 **Regresar:** el interruptor en `0`; es inmediato y lo pendiente se envía igual. Las reversas de 914 y 913 van con su interruptor en `0`, la cola sin filas de esa tabla y `schema` de su área en `0`.
 
 **Pruebas:** `node --test tests/direct-chat/{cambio-sin-guardar,respuestas-primero,horarios-primero}-d1.test.mjs`: 27 pruebas, con lo mismo que la sección 5 y las cinco cuentas que no pueden.
