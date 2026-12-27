@@ -10,6 +10,18 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 64: dudas del documento, cuentas que siguen y problemas de trabajo y pago (2026-12-26, sin interruptor; `src/lib/asistente/por-asunto.ts`, `cuenta-corrida.ts`)
+
+- [ ] "Cuánto es 35 metros de cerámica a 6500 el metro", "y si le meto el iva", "ahora con 40% de adelanto": ₡257.075, adelanto de ₡102.830.
+- [ ] "El jardinero cobra 3500 la hora y estuvo de 7 a 1130", "le di 20 mil, cuánto me tiene que dar de vuelto": ₡4.250.
+- [ ] "Hago queques, me piden 3 a 14500 cada uno y 40 cupcakes a 650", "el envío son 3000", "le quito 5% a todo menos al envío": ₡69.025.
+- [ ] Con una cuenta abierta, "le voy a hacer descuento de diez mil" nunca suma diez mil.
+- [ ] Currículum: "puse que terminé el bachillerato pero me quedaron 2 materias": en curso, no terminado. "Mi licencia se venció" y "pongo que está en trámite": solo si ya empezó.
+- [ ] Currículum abierto: "he ayudado en el taller de mi tío" no muestra talleres.
+- [ ] "El de la refri la vino a ver, cobró 15 mil y sigue sin enfriar", "ayúdeme con un mensaje": el mensaje es de quien pagó. No envía nada.
+- [ ] "Cómo le digo al casero que el calentador no sirve", "más suave", "y si no contesta": texto para copiar, y después qué hacer.
+- [ ] "Cuánto cuesta el gelx" da las uñas Gel X. "Extensiones de pestañas" nombra también las de volumen; "de volumen" da solo esas.
+
 ## Guías de precios, ronda 63: 114 precios nuevos y cuatro trabajos (2026-12-26, sin interruptor; `src/lib/price-guides/data.json`)
 
 - [ ] /guias-de-precios/psicologia: "Sesión de terapia de pareja", típico ₡45.000, 12 fuentes. Abrir dos enlaces y comparar el monto.

@@ -109,6 +109,12 @@ test('a sum: hours by the clock, change, what is not discounted, VAT included, p
  ['es',['ocupo cotizar un piso, son 42 metros a 6500 el metro','sumele iva','ah no, son 38 metros, y le hago 10% al trabajo antes del iva'],/₡222\.300.*₡251\.199/s],
  ['en',['quote says 180,000 colones iva included for a fence','if i pay 60k upfront and split the rest in 3 payments?'],/₡159,292.*₡40,000 each/s],
  ['en',['i charge $25 an hour for plumbing, job took 3.5 hrs, parts were $46','add the 13% tax on everything','client wants to pay in colones, use 500 per dollar'],/\$150\.86.*₡75,430/s],
+ // The third half, already scored: only what gave a wrong amount or a wrong matter was corrected.
+ ['en',['cleaner charges 4500 colones an hour, 4 hours, twice a week. monthly?'],/₡36,000 a week.*₡144,000/s],
+ ['es',['corto 6 zacates al mes a 15 rojos cada uno, les hago 10% de descuento','lo parto con el ayudante, yo 60 y el 40'],/./,/60\.000|171\.000/],
+ ['es',['son 85 metros de pared a 3500 el metro, cuanto','perdon son 92','sumele el iva y digame el adelanto del 40'],/₡363\.860.*₡145\.544/s],
+ ['en',['6 hours at $35 plus $84 in parts, add 13% tax on everything','client pays half upfront, how much is that','in colones pls, use 500 per dollar'],/the total is ₡166,110.*₡83,055/s],
+ ['es',['estoy haciendo el cv de chofer y me quede en lo de licencias','tengo b1 y la de moto, pongo las dos?'],/./,/estado civil/],
  ['es',['somos 3 hermanos pagando el arreglo del techo de mami, son 485 mil','y si el mayor pone 200 mil y los otros 2 se reparten el resto'],/₡285\.000.*₡142\.500/s],
 ]));
 test('a document: what is not finished, what sounds better, what was done without a contract, and where one gets stuck',()=>van([

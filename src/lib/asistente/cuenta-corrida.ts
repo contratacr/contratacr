@@ -50,7 +50,6 @@ function lineas(t:string,sigue=false):{ls:Linea[];resto:string}{
  return {ls,resto:r};
 }
 const DOL=/\$|\b(?:dolares|dollars?|usd|bucks)\b/,COL=/\b(?:colones|crc)\b/,PCT=/(\d+(?:\.\d+)?) ?(?:%|por ?ciento|percent)/;
-const EMPIEZA=/^(?:(?:y|and|pero|but|ok|okay|ah|oh|no|perdon|sorry|digo|mejor|actually|bueno|well|wait|espere|mentira|ay|si|yes|yeah|ahora|now|entonces|so|then) |, ?)*/;
 /** One more message on the sum. null = something in it has no place. */
 function sigue(c:Cuenta,texto:string):Cuenta|null{
  texto=texto.replace(/\b(?:de|from) (?:las )?(\d{1,2})(?::?(\d{2}))?(?: ?(am|pm|a\.m\.|p\.m\.))? (?:a|to|until|hasta) (?:las )?(\d{1,2})(?::?([0-5]\d))?(?: ?(am|pm|a\.m\.|p\.m\.))?(?![\d.,]*\d| ?(?:mil|colones|%))/i,(x,a,b,_c,d,e)=>{if(!/\b(?:hora|hour|estuvo|trabaj\w*|worked|vino)\b/i.test(texto))return x;let h=Number(d)+Number(e??0)/60-Number(a)-Number(b??0)/60;if(h<=0)h+=12;return h>0&&h<=14?`${Math.round(h*100)/100} horas`:x;});
@@ -63,6 +62,8 @@ function sigue(c:Cuenta,texto:string):Cuenta|null{
  if(tasa&&c.ls.length&&c.dol){k.cambio=Number(tasa[1]);k.dol=true;mueve();return k;}
  if(/\b(?:iva|vat|tax) (?:ya )?(?:inclu\w*|included)\b|\b(?:con|including|incluye|includes) (?:el |the )?(?:iva|vat|tax) (?:inclu\w*)\b|\bincluye (?:el )?iva\b/.test(t)){const n=[...t.matchAll(/\d+(?:\.\d+)?/g)];if(!c.ls.length&&n.length===1&&Number(n[0]![0])>=1000){k.ls.push({q:1,u:'',p:Number(n[0]![0]),de:'total',sola:true});k.dol=k.dol??false;}if(k.ls.length){k.ivaInc=true;k.iva=false;mueve();return k;}}
  if(c.ls.length&&/\b(?:cuanto|how much|what)\b.*\b(?:iva|vat|tax)\b/.test(t)&&!/\d/.test(t)){if(!c.ivaInc)k.iva=true;mueve();return k;}
+ // «El adelanto del 40», without the sign.
+ if(c.ls.length&&!PCT.test(t))t=t.replace(/\b((?:adelanto|anticipo|deposit) (?:del?|of)) (\d{1,2})(?= |$)/,'$1 $2 %');
  // «If I pay 60k up front and split the rest in 3 payments», «le di 20 mil, cuánto me da de vuelto».
  if(c.ls.length){const cu=/\b(?:en|in|into) (\d+) (?:pagos|tractos|cuotas|partes|payments|installments|parts)\b/.exec(t);if(cu){k.cuotas=Number(cu[1]);mueve();t=t.replace(cu[0],' ');}
   const da=/\b(?:le |les )?(?:di|doy|dimos|pago|pague|dejo|adelanto|abono|me (?:dio|dan|pago|adelanto)|i? ?(?:pay|paid|gave|put))\b[^\d%]{0,12}\$? ?(\d+(?:\.\d+)?)(?! ?(?:%|\d))/.exec(t);if(da){const v=Number(da[1]);if(v<1000&&k.dol!==true)return null;k.dado=v;k.vuelto=/\b(?:vuelto|change|devolver|dar de vuelta)\b/.test(t);mueve();t=t.replace(da[0],' ');}
@@ -76,6 +77,8 @@ function sigue(c:Cuenta,texto:string):Cuenta|null{
  if(c.ls.length&&/\b(?:resto|rest|lo demas|what is left|whats left|remaining)\b/.test(t)&&/\b(?:repart\w*|divid\w*|split\w*|share)\b/.test(t)&&!k.cuotas){const g=/\b(?:otr[oa]s|other|demas|others|entre|between) (\d+)\b/.exec(t),v=ene.filter(x=>x!==Number(g?.[1]));if(g&&v.length===1&&(v[0]!>=1000||c.dol)){k.dado=v[0]!;k.vuelto=false;k.entre=Number(g[1]);mueve();return k;}}
  const nums=()=>[...t.matchAll(/\d+(?:\.\d+)?/g)].map(m=>Number(m[0]));
  if(nums().length===1&&c.miles.includes(nums()[0]!)&&!/%/.test(t)){k.miles=k.miles.filter(x=>x!==nums()[0]);mueve();return k;}
+ // «Twice a week»: so many times the same.
+ const veces=/\b(?:(\d+) (?:veces|times)|(twice)) (?:a la|por|a|per|each|every) (?:semana|week)\b/.exec(t),porSemana=veces?veces[2]?2:Number(veces[1]):0;if(veces){if(k.ls.length)return null;t=t.replace(veces[0],' ');}
  const pct=PCT.exec(t);
  if(pct){const v=Number(pct[1]);if(v<=0||v>100)return null;
   if(/\b(?:iva|tax|vat)\b/.test(t)&&v===13)k.iva=true;
@@ -86,7 +89,7 @@ function sigue(c:Cuenta,texto:string):Cuenta|null{
  }else if(/\b(?:mitad|half)\b/.test(t)&&/\b(?:adelant\w*|anticipo|up ?front|deposit|in advance)\b/.test(t)){k.adel=50;mueve();}
  if(/\b(?:iva|vat|sales tax|tax)\b/.test(t)){k.iva=!/\b(?:dont|do not|no (?:le |lo |la )?(?:pong\w*|agreg\w*|sum\w*|cobr\w*|llev\w*|incluy\w*)|not (?:add|charg\w*|includ\w*))\b/.test(t)&&!/\b(?:sin|without|no|quit\w*|minus|remove)\b (?:el |the )?(?:iva|vat|tax|sales tax)\b/.test(t);if(/\bno (?:se|estoy)\b|\bnot sure\b/.test(t))return null;mueve();t=t.replace(/\b(?:sin|con|mas|plus|without|with|y|and)? ?(?:el |the )?(?:iva|vat|sales tax|tax)\b/g,' ');}
  // Among how many it is split.
- const parte=/\b(?:entre|dividid[oa] (?:entre|en)|split (?:\w+ )?(?:between|by|in|among)|divided by|among) (?:los |las |the |nosotros |us )*(\d+)\b/.exec(t);
+ const parte=/\bsomos (\d+)\b(?=.*\b(?:pagando|cada uno|cuanto)\b)/.exec(t)??/\b(?:entre|dividid[oa] (?:entre|en)|split (?:\w+ )?(?:between|by|in|among)|divided by|among) (?:los |las |the |nosotros |us )*(\d+)\b/.exec(t);
  if(parte){k.entre=Number(parte[1]);mueve();t=t.replace(parte[0],' ');}
  else if(/\b(?:a medias|entre (?:los |las )?dos|mitad y mitad|half each|50 ?\/ ?50|split (?:it |that )?with (?:my|a|the|one) \w+|(?:divid\w*|part\w*|compart\w*) (?:\w+ )?con (?:mi|el|la|un|una) \w+)\b/.test(t)){k.entre=2;mueve();}
  const p=PERIODO(t);
@@ -118,12 +121,14 @@ function sigue(c:Cuenta,texto:string):Cuenta|null{
   if(!k.ls.length&&(!a.ls.some(x=>!x.sola)||BUSCA.test(t)))return null;
   const grandes=[...k.ls,...a.ls].some(x=>x.p>=1000);
   const cada=/\b\d+ [a-z]+ (?:a la|por|al?|cada|per|every|each) (?:semana|week|dia|day|mes|month)\b/.test(t);
-  for(const x of a.ls){x.cada=x.sola||!cada||/^(?:mes|month|semana|week|dia|day)/.test(x.u)?undefined:p;if(k.dol!==true&&grandes&&x.p<=250&&!d.altos.has(x.p)){if(x.p<5||x.q>=20)return null;k.miles.push(x.p*1000);x.p*=1000;}}
+  for(const x of a.ls){x.cada=x.sola||!cada||/^(?:mes|month|semana|week|dia|day)/.test(x.u)?undefined:p;if(k.dol!==true&&grandes&&x.p<=250&&!d.altos.has(x.p)){if(x.p<5||x.q>=20||x.sola&&k.ls.length)return null;k.miles.push(x.p*1000);x.p*=1000;}}
   // Alone, on a sum that is open: only with its whole amount, and nothing in the message that changes or takes off.
   if(k.ls.length&&a.ls.every(x=>x.sola)&&(NO_SUMA.test(t)||a.ls.some(x=>x.p<1000&&k.dol!==true&&!d.altos.has(x.p))))return null;
   if(k.ls.length&&a.ls.some(x=>x.sola&&x.de&&k.ls.some(y=>comparte(`${y.u} ${y.de}`,x.de))))return null;
   if(a.ls.some(x=>x.sola&&!x.de)&&!/\b(?:mas|plus|\+)/.test(t))return null;
   if(k.dol===null&&grandes)k.dol=false;
+  if(porSemana){if(a.ls.length!==1||a.ls[0]!.sola)return null;a.ls[0]!.q*=porSemana;a.ls[0]!.cada='semana';if(/\b(?:al mes|por mes|mensual\w*|a month|per month|monthly)\b/.test(t))k.cada='mes';}
+  else if(!k.ls.length&&/\b(?:al mes|mensual\w*|monthly|a month)\b/.test(t)&&/\b(?:semana|week)\b/.test(t)&&a.ls.every(x=>!x.cada))return null;
   k.ls.push(...a.ls);mueve();
  }
  return k;
@@ -170,7 +175,8 @@ export function cuentaCorrida(textos:readonly string[],l:L):string|null{
  if(c.adel){const a=T*c.adel/100;out.push(es?`El ${n(c.adel)} % de adelanto es ${m(a)}, y después quedan ${m(redondo(T,dol||sinMoneda)-redondo(a,dol||sinMoneda))}.`:`${c.adel}% up front is ${m(a)}, and then ${m(redondo(T,dol||sinMoneda)-redondo(a,dol||sinMoneda))} is left.`);}
  if(c.dado){const q=T-c.dado;if(c.vuelto){if(q>0)out.push(es?`Con ${m(c.dado)} no alcanza: faltan ${m(q)}.`:`${m(c.dado)} is not enough: ${m(q)} is missing.`);else out.push(es?`Vuelto: ${m(c.dado)} − ${m(T)} = ${m(-q)}.`:`Change: ${m(c.dado)} − ${m(T)} = ${m(-q)}.`);}else{if(q<=0)return null;out.push(es?`Menos ${m(c.dado)}: quedan ${m(q)}.`:`Less ${m(c.dado)}: ${m(q)} is left.`);if(c.cuotas>1)out.push(es?`En ${c.cuotas} pagos: ${m(q/c.cuotas)} cada uno.`:`In ${c.cuotas} payments: ${m(q/c.cuotas)} each.`);}}
  else if(c.cuotas>1)out.push(es?`En ${c.cuotas} pagos: ${m(T/c.cuotas)} cada uno.`:`In ${c.cuotas} payments: ${m(T/c.cuotas)} each.`);
- if(c.cambio&&dol)out.push(es?`A ${n(c.cambio)} por dólar, que es lo que usted me dijo: ${enCifras(Math.round(redondo(T,true)*c.cambio),false,l)}.`:`At ${c.cambio} per dollar, the rate you gave me: ${enCifras(Math.round(redondo(T,true)*c.cambio),false,l)}.`);
+ if(c.cambio&&dol)out.push(es?`A ${n(c.cambio)} por dólar, que es lo que usted me dijo, el total son ${enCifras(Math.round(redondo(T,true)*c.cambio),false,l)}.`:`At ${c.cambio} per dollar, the rate you gave me, the total is ${enCifras(Math.round(redondo(T,true)*c.cambio),false,l)}.`);
+ if(c.cambio&&dol&&c.adel)out.push(es?`El adelanto, a ese cambio: ${enCifras(Math.round(redondo(T*c.adel/100,true)*c.cambio),false,l)}.`:`The advance, at that rate: ${enCifras(Math.round(redondo(T*c.adel/100,true)*c.cambio),false,l)}.`);
  if(c.entre>1)out.push(es?`Entre ${c.entre}: ${m((T-(c.vuelto?0:c.dado))/c.entre)} cada persona.`:`Split between ${c.entre}: ${m((T-(c.vuelto?0:c.dado))/c.entre)} each.`);
  for(const v of new Set(c.miles))out.push(es?`Tomé ${v/1000} como ${enCifras(v,false,l)}; si no es así, dígamelo.`:`I took ${v/1000} as ${enCifras(v,false,l)}; tell me if that is not right.`);
  if(falto)out.push(es?'Esto es solo de lo último: lo que dijo antes va aparte.':'This is only for the last part: what you said before goes separately.');

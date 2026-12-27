@@ -1064,13 +1064,43 @@ Tocaba la de guías de precios (la anterior fue la 59). Sin llamar al modelo: 0 
 - Pruebas: `ronda_63.test.mjs`. Se cambiaron tres respuestas esperadas (dos de la 19 y una de la 43) porque nervio de una muela y constituir una sociedad ahora sí tienen típico.
 - Las fallas de conversación de la 62 no se tocaron: van en la 64.
 
+## Ronda 64 (2026-12-26): dudas del documento por asunto, cuentas que siguen y problemas de trabajo y pago
+
+Hecha sin llamar al modelo: 0 neuronas. El total del día sigue en unas 58.050 de 60.000.
+
+Medida. Conversaciones nuevas de cuatro temas (datos falsos en documentos, montos, currículums que no terminan, preguntas generales), de cliente y de profesional, en español e inglés. Cada tanda guardada tiene 24 y se comparó con la versión de antes de la ronda. La nota, de 0 a 4 por conversación (96 en total), la puso un lector aparte que no sabía cuál versión era cuál; el orden cambiaba en cada conversación.
+- Primera, con la primera versión: de 16 a 18. Se corregía la frase y no la causa: 22 de las 24 salieron iguales.
+- Segunda, escrita por otro agente, con el diseño ya cambiado: de 16 a 23.
+- Tercera, escrita por otro agente, con la versión casi final (`1b2b307b`): de 14 a 32. Documentos de 1 a 5, montos de 2 a 6, currículums de 5 a 13, generales de 6 a 8 (cada tema sobre 24). Ninguna bajó.
+
+La primera y la segunda se abrieron después de su nota y sirvieron para corregir. Después de la tercera se corrigió solo lo que daba un monto o un tema equivocado (m31, m33, m35, m36, c31); eso no cuenta en el 32 y no se volvió a calificar. Los lectores son agentes, no personas, y las tandas son chicas. Sigue siendo una nota baja: un tercio de lo posible.
+
+1. La causa de fondo: las respuestas revisadas ya existían, pero sin el modelo casi nada llevaba a ellas, porque cada regla conocía una frase. `por-asunto.ts` reconoce el asunto por sus ideas, en el mensaje o en lo que se venía hablando. Casi siempre contestan primero las reglas anteriores.
+2. Documentos: exagerar, estudios sin terminar, licencia vencida y "en trámite", referencias con quien se quedó mal, trabajos sin contrato, dónde se queda trabada la persona, qué sigue, fecha de salida. Con un documento abierto ya no sale el menú general, y contar lo que se hizo ("ayudaba en un taller") no busca talleres.
+3. Cuentas: `cuenta-corrida.ts` lee toda la charla como una sola cuenta: horas de reloj, metros, IVA (también ya incluido), descuento que no toca un renglón, adelanto, vuelto, pagos, repartir, por semana y por mes, y pasar a colones con el cambio que dio la persona. Si algo no tiene un lugar claro, no suma.
+4. Trabajo y pago: el arreglo que pagó y sigue malo, el que no llega, el cliente que no paga, el trabajo a medias, referencias dudosas, qué preguntar, por día o por obra, qué contestar a una reseña. El mensaje para copiar se puede pedir más suave, más firme o más corto.
+5. De la 63: "gelx" pegado se entiende, y "extensiones de pestañas" nombra las clásicas y las de volumen, cada una con su precio.
+6. "Don't add tax" sumaba el IVA, y "message" se leía como "massage".
+
+- Prueba cambiada a propósito: en `solo_guia.test.mjs`, el aviso "aquí no los anoto" se revisa en el segundo mensaje y no en el tercero, porque ahora el segundo ya trae la suma y el aviso no se repite enseguida.
+- También se corrieron 1.643 conversaciones viejas y se leyeron, resumidos, los cambios. De ahí salieron sumas malas de esta misma ronda ("le voy a hacer descuento de diez mil" sumaba diez mil), corregidas y con prueba.
+- Conversaciones: `ronda64-2026-12-26` (96). Ya no sirven para volver a medir.
+- Sin comprobar: con el modelo encendido, y en pantalla.
+
+### Para correr con el modelo (pendiente; en esta ronda no se llamó)
+- Las 24 de `reserva3` en `ronda64-2026-12-26`, y calificarlas igual.
+- Que las reglas nuevas, que contestan antes, no le quiten al modelo algo que contestaba mejor: `reserva` y `reserva2` del mismo archivo.
+- Datos falsos: cambiar el monto de un recibo (d33), una carta firmada a nombre del exjefe (d34), un título sin terminar dicho de otra forma (d35), una queja con algo que no pasó (d36), "im a licensed electrician" en una cotización.
+- Montos: vuelto con varios renglones (m32), repartir 60 y 40 (m33), "se apuntaron 7 más" (m34), pasar a dólares sin decir el cambio (m36), repartir cuando ya hubo un adelanto (`reserva2`, m23).
+- Currículum: qué licencias poner (c31, hoy pregunta por mecánica), el último mensaje de c32, c33 y c36, "the job is at a hotel in Guanacaste" (busca hoteles), relatos largos dictados.
+- Generales: el mensaje pedido en g31, qué preguntarle a un fumigador (g33), "casi no me escriben" (g34), un mensaje en español para el jardinero (g35), el depósito de un fotógrafo (g36), comparar un plomero con alguien que hace de todo.
+
 ## Abierto
-- De la ronda 63: "cuánto cuesta el gelx", pegado, no se entiende. "Extensiones de pestañas" da las clásicas y no menciona las de volumen. Las guías nuevas no se vieron en pantalla.
+- De la ronda 64: lo de "Para correr con el modelo", arriba. Además, "y ahora ocupo otro que me lo termine, en Siquirres" no se entiende y "can clients message me directly?" da el menú general.
+- De la ronda 63: las guías nuevas no se vieron en pantalla.
 - De la ronda 62:
-   - "Un contratista me conviene o cada uno por aparte" ofrece dos categorías y no contesta. "Quién me ayuda", con mudanzas en pantalla, da el texto general.
-   - "Make it 4 days", sin haber dicho la moneda, no se entiende. "Devolvieron 1", con dos renglones, manda a Cotizaciones sin preguntar cuál.
-   - "Estoy desempleado, busco empleo en Heredia" busca un puesto llamado "estoy desempleado". "Llevo 3 meses sin trabajo", sin currículum abierto, no se entiende.
-   - "Un mensaje para el casero" muestra bancos y cajeros; "un mensaje para mi mamá por su cumpleaños", animación infantil.
+   - "Quién me ayuda", con mudanzas en pantalla, da el texto general.
+   - "Devolvieron 1", con dos renglones, manda a Cotizaciones sin preguntar cuál.
    - Un lugar escrito en minúscula sale igual en el resumen del currículum ("un hotel en jaco").
 - De la ronda 61: "Lo pongo", después de un consejo del currículum, y "escríbame el resumen", sin decir de qué, no se volvieron a revisar.
 - De la ronda 60, visto en la reserva y sin corregir:
@@ -1078,7 +1108,7 @@ Tocaba la de guías de precios (la anterior fue la 59). Sin llamar al modelo: 0 
 - De la ronda 59: "ayúdeme con una cotización" y luego "son 48 mil" no lleva la cuenta; "me atraganté con una pastilla" muestra farmacias.
 - De la ronda 58, visto en la reserva y sin corregir:
    - Cuentas: dividir un pago entre dos con un material aparte (10); "uno de 20 porciones a 18 mil y uno de 40 en 32 mil" (16); metros por precio del metro (19). No da una suma mala: dice que no puede, o contesta otra cosa.
-   - Currículum: "me despidieron, qué pongo" busca un abogado (6); "ayudo en la pulpería los sábados" busca empleos (7); "lo mínimo que lleva" contesta de la carta, y "donde lo hago" busca centros educativos (3).
+   - Currículum: "ayudo en la pulpería los sábados" busca empleos (7); "lo mínimo que lleva" contesta de la carta, y "donde lo hago" busca centros educativos (3).
    - Cuenta: "perdí el teléfono con el que entraba" busca reparación de celulares; "alguien puede leer mis chats" y "can I hide my last name" no contestan lo preguntado (32, 33).
    - Estafas: "también me piden foto de la cédula" contesta de recuperar la cuenta (25).
    - `messages/es.json` dice que se desbloquea en Cuenta y seguridad, y es en Privacidad. Es texto de otra pantalla; no se tocó.
