@@ -1,4 +1,4 @@
-# Lo que escribe el negocio, guardado primero en D1: ofertas, eventos, descripción, respuestas, horario y servicios
+# Lo que escribe el negocio, guardado primero en D1: ofertas, eventos, descripción, respuestas, horario, servicios y preguntas
 
 Fecha: 2026-12-26. Sigue a `menu-primero-d1.md`, con el mismo mecanismo (`escrituras-d1.md`), la misma cola por negocio y la copia de `ficha-d1.md`. **Todo apagado por defecto.** Código: `src/lib/directory/place-write.ts` y `src/lib/directory/d1/place-first.ts`.
 
@@ -12,18 +12,19 @@ Fecha: 2026-12-26. Sigue a `menu-primero-d1.md`, con el mismo mecanismo (`escrit
 | Respuestas a reseñas | `replies`, área `respuestas` | `0052` | 913 | `/api/negocio/respuestas` (sección 7) |
 | Horario | `hours`, área `horarios` | `0053` | 914 | `/api/negocio/perfil` (sección 8) |
 | Servicios y facilidades | `attributes`, área `horarios` | `0053` | 914 | `/api/negocio/perfil` (sección 8) |
+| Respuestas a preguntas | `answers`, área `preguntas`, con `QUESTIONS_D1_WRITE` | `0055` | 916 | `/api/lugar/[slug]/preguntas` (sección 9) |
 
 **La `0051` va antes que todas**, también antes de encender el menú: sin ella nada de `ficha` se guarda primero en D1 (sección 6).
 
-Cada parte necesita `PLACE_D1_WRITE=1`, la misma variable del menú, y su propio interruptor en `copy_state` (`area='ficha'`, salvo las tres últimas). No hay variables nuevas en los Workers. Con el interruptor en `0`, esa parte escribe y se lee como antes, después de enviar lo pendiente del negocio.
+Cada parte necesita `PLACE_D1_WRITE=1`, la misma variable del menú, y su propio interruptor en `copy_state` (`area='ficha'`, salvo las cuatro últimas). Solo las respuestas a preguntas tienen variable propia. Con el interruptor en `0`, esa parte escribe y se lee como antes, después de enviar lo pendiente del negocio.
 
 **Se quedan en Supabase:**
 
 | Qué | Por qué |
 |---|---|
 | Teléfono, correo, sitio web y dirección | falta decidir dónde viven los datos de contacto |
-| Respuesta a una reseña desde Pro | los permisos por rol no están en D1 |
-| Respuesta a una pregunta | **se puede, y no está hecha.** Pide un área de escritura nueva para `preguntas`, con los topes diarios y los permisos del equipo en D1. Quita una consulta de una acción poco frecuente |
+| Respuesta a una reseña o a una pregunta desde el espacio Pro de otra cuenta | los permisos por rol no están en D1 |
+| Preguntar, y la respuesta de quien no maneja el negocio | llevan el nombre de una persona |
 | Botón "Pedir" | lleva teléfono o un enlace de WhatsApp |
 | Eventos de alguien del equipo en Pro | los permisos por rol no están en D1 |
 
@@ -129,3 +130,31 @@ Después de las secciones anteriores, con `ficha` ya primero en D1. El orden imp
 **Pruebas:** `node --test tests/direct-chat/{cambio-sin-guardar,respuestas-primero,horarios-primero}-d1.test.mjs`: 27 pruebas, con lo mismo que la sección 5 y las cinco cuentas que no pueden.
 
 **Sin comprobar:** lo mismo de la sección 5, con la 913 y la 914.
+
+## 9. Respuestas a las preguntas de la ficha
+
+Solo la respuesta **del negocio**: de quien lo maneja, con el nombre del negocio. Va en la tabla que ya se copiaba (`dir_answers`: texto, nombre del negocio, fecha y estado). **No lleva quién contestó ni quién preguntó.** Quien lo hizo va aparte, como en la sección 1, y D1 lo borra al día siguiente.
+
+- D1 revisa que la persona maneje el negocio, que la ficha sea pública y que la pregunta sea de ella y esté publicada. También cuenta: tres respuestas del negocio por pregunta y veinte al día. Lo que no está claro lo contesta la función de siempre (`dir_answer_post`, 285).
+- **Supabase vuelve a preguntar todo al recibirla** (`apply_dir_answers`, 916), también lo que D1 no sabe: si la pregunta era de la misma persona, y sus topes. Quien contesta espera ese envío: si no se acepta, recibe el error de siempre en ese momento.
+- Si Supabase no contesta, la respuesta queda en D1, se ve en la ficha y se envía después. Si entonces la rechaza, sale de la ficha y se avisa en Mi negocio (sección 6).
+- Quien dejó de manejar el negocio mientras su respuesta esperaba: **se rechaza**, no queda como respuesta de una persona con el nombre del negocio.
+- **Si D1 no contesta, guarda Supabase**, como siempre. Una respuesta nunca cae encima de otra, y la misma acción es una sola por su recibo.
+- Antes de reportar una respuesta que todavía va en camino, se envía. La cola del equipo la muestra cuando Supabase ya la tiene.
+
+| Consultas a Supabase, sin la revisión de la sesión | Apagado | Con la copia | D1 primero |
+|---|---|---|---|
+| El negocio contesta | 4 | 6 | **1** |
+| Contesta otra persona | 4 | 6 | 6 |
+
+**Encender,** con `preguntas` ya copiada y leída (`QUESTIONS_D1_SYNC` y `_READ`), sin depender de las secciones anteriores:
+
+1. Desplegar este código en los tres Workers. Las variables siguen igual.
+2. `0055` en D1 (necesita la `0051`) y 916 en Supabase. Ninguna copia de nuevo ni enciende nada.
+3. `compare.mjs --areas=resenas,preguntas` en 0.
+4. `QUESTIONS_D1_WRITE=1` y desplegar. En un minuto, `leads` de `preguntas` pasa a `1`.
+5. `update copy_state set v='1' where area='preguntas' and k='answers'`.
+
+**Regresar:** el mismo `update` con `v='0'`; es inmediato y lo pendiente se envía igual. Después, `QUESTIONS_D1_WRITE=0` (no borrarla: vacía es como si nunca se hubiera usado). Las reversas, `916_answers_from_d1.sql` y `d1_0055_answers_first.sql`, con el interruptor en `0` y la cola sin filas de `dir_answers`.
+
+**Pruebas:** `node --test tests/direct-chat/respuestas-a-preguntas-primero-d1.test.mjs`: 9 pruebas con la ruta y el SQL reales. **Sin comprobar:** lo mismo de la sección 5, con la 916.

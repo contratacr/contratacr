@@ -6,7 +6,7 @@ import {withPromiseTimeout} from '@/lib/promise-timeout';
 // What somebody was told that was saved in Mi negocio and the database refused later (docs/infra/lo-del-dueno-primero-d1.md, section 6). Only the person of the session reads or closes
 // their own. Nothing, not even a question, while D1 was never first.
 export type UnsavedChange={part:RefusedPart;placeId:string;place:string|null;at:number};
-const database=async()=>areaWasFirst('ficha')?(await import('@/lib/data-d1/copy')).database():null;
+const database=async()=>areaWasFirst('ficha')||areaWasFirst('preguntas')?(await import('@/lib/data-d1/copy')).database():null;
 
 /** Of the screen that somebody opens, also when they no longer manage that business. Never holds it back. */
 export async function unsavedChanges(actor:string,parts:readonly RefusedPart[]):Promise<UnsavedChange[]>{

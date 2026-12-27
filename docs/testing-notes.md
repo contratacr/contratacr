@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Respuestas del negocio a las preguntas de su ficha, guardadas primero en D1 (2026-12-26, apagado; `QUESTIONS_D1_WRITE` y `answers` de `preguntas` en D1; `docs/infra/lo-del-dueno-primero-d1.md`, sección 9)
+
+Apagado y encendido debe verse igual:
+
+- [ ] Con la cuenta que maneja el negocio, contestar una pregunta: sale enseguida, de primera, con el nombre del negocio, y sigue al recargar y desde otra cuenta.
+- [ ] La cuarta respuesta a la misma pregunta: dice que se alcanzó el límite.
+- [ ] Con una cuenta de cliente y con otro profesional: la respuesta sale con su propio nombre, nunca como del negocio.
+- [ ] Reportar una respuesta recién escrita, y ocultarla desde el panel: deja de verse.
+
 ## Archivos retenidos por el equipo y cuentas eliminadas (2026-12-26, apagado; `HELD_FILES_D1_READ` y `scope` de `retenidos` en D1; `docs/infra/archivos-retenidos-d1.md` y `docs/infra/mensajes-do.md`, sección 14)
 
 Apagado y encendido debe verse igual:

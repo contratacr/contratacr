@@ -169,7 +169,7 @@ export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:[
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
 export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review, or the list, is in the key of the note. */owed?:Record<string,number>;
  /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart;empty?:string}>};
-export type RefusedPart='menu'|'offers'|'events'|'about'|'replies'|'hours'|'attributes';
+export type RefusedPart='menu'|'offers'|'events'|'about'|'replies'|'hours'|'attributes'|'answers';
 /** Who changed it, and what they did. */
 const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
 /** Every change that a note carries, in order. */
@@ -206,6 +206,8 @@ export const LED:Partial<Record<Area,Led>>={
   carry:{dir_place_replies:EACH_CHANGE}},
  // The hours and the services of a business (lib/directory/d1/facts-first.ts). They share their revision, so they travel together, in order; what was done says of which of the two it was.
  horarios:{apply:'area_apply',shared:true,take:50,tables:{dir_place_facts:['place_id']},told:{dir_place_facts:{part:'hours'}},carry:{dir_place_facts:EACH_CHANGE}},
+ // The answer of a business to a question of its page (lib/directory/d1/answers-first.ts). It is never corrected: one change for each. The questions, and the answers of anybody else, are written in Supabase.
+ preguntas:{apply:'area_apply',shared:true,take:50,tables:{dir_answers:['id']},told:{dir_answers:{part:'answers'}},carry:{dir_answers:EACH_CHANGE}},
 };
 /** What Supabase decides on its own: it does not say whether a change arrived. */
 const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason','reply_at','edited_at','reply_status']);

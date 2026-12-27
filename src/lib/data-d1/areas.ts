@@ -28,8 +28,8 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // The hours and the services of each claimed business, never its contact (docs/infra/lo-del-dueno-primero-d1.md, section 8). As `respuestas`: nothing until its migration (0053) is in D1.
  // After `negocio`, which carries the same revision with its contact. Only src/lib/directory/d1/facts-first.ts reads it.
  horarios:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',write:'PLACE_D1_WRITE',compareDays:1,own:true,needs:['resenas','negocio'],tables:['dir_place_facts']},
- // Questions and visits of a place, and the reports that wait for the team (docs/infra/preguntas-d1.md).
- preguntas:{sync:'QUESTIONS_D1_SYNC',read:'QUESTIONS_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_questions','dir_answers','dir_place_checkins','dir_reports','dir_review_flags']},
+ // Questions and visits of a place, and the reports that wait for the team (docs/infra/preguntas-d1.md). Written first: only the answer of a business (lo-del-dueno-primero-d1.md, section 9).
+ preguntas:{sync:'QUESTIONS_D1_SYNC',read:'QUESTIONS_D1_READ',write:'QUESTIONS_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_questions','dir_answers','dir_place_checkins','dir_reports','dir_review_flags']},
  // The queues of the team (docs/infra/colas-d1.md): only what the four areas above do not carry. Administrators only.
  colas:{sync:'QUEUES_D1_SYNC',read:'QUEUES_D1_READ',compareDays:7,own:true,needs:['resenas','ficha','negocio','preguntas'],tables:['dir_open_reports','dir_open_review_flags','dir_open_photo_flags','dir_open_qa_flags','dir_review_decisions','dir_question_details','dir_answer_details','dir_event_details','dir_photo_details','dir_brand_details','dir_place_brand_sources','dir_place_requests','dir_moderation_log']},
  // Table reservations and conversations with a business (docs/infra/contactos-d1.md). Its places are in `resenas`, the hours for reservations in `ficha`.
