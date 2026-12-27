@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { TEXTO_MENSAJE_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { localizedNotificationCopy } from "@/lib/localized-notification";
 import { alObjeto, enlaceDePush } from "@/lib/push/cola-enlace";
+import { EN_OBJETO, esDirecto } from "@/lib/push/cola-reglas";
 import { getFirebaseMessaging } from "@/lib/push/firebase-admin";
 import { classifyFirebaseFailure, isPushDeliveryEnabled, pushRetryAt } from "@/lib/push/retry";
 import { CHAT_TYPES, chunkPushItems, defaultRepository, defaultSender, PushWorkerError, type PushMulticastSender, type PushOutboxJob } from "@/lib/push/worker";
@@ -12,7 +13,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 //   1. reserve it, as always (claim: nobody else can take it);  2. offer it to the object, which does not send it yet;
 //   3. close it in the database with EN_OBJETO;                  4. tell the object that it is now its own.
 // Step 3 is the only moment that matters. Before it the database owns the push and may send it; after it, only the object.
-const EN_OBJETO = "en_objeto";
 const RESERVA_S = 300;
 /** Older than any request can live, and less than the reservation: nobody takes one of these before it is set aside. */
 const COLGADO_MS = 240_000;
@@ -118,31 +118,51 @@ async function anotar(db: Db, envio: string, status: "suppressed" | "failed", mo
 /** Nobody knows whether these reached the phone: they are not repeated. */
 const SIN_SABER = new Set(["messaging/app/network-timeout", "messaging/app/network-error", "messaging/unknown-error", "messaging/internal-error"]);
 
+type Telefono = { id: string; token: string; locale?: string | null };
+type Noticia = { type: string; title: string; message: string; data: Record<string, unknown> | null; read: boolean };
+type Leido = { noticia: Noticia | null; cuenta: { role: string | null; is_disabled: boolean | null } | null; registrados: Telefono[]; foto(actor: unknown): Promise<string | null> };
+
+async function leerPorPartes(db: Db, aviso: string, persona: string, repositorio: ReturnType<typeof defaultRepository>): Promise<Leido | "fallo"> {
+  const [leido, cuenta, registrados] = await Promise.all([
+    db.from("notifications").select("type,title,message,data,read").eq("id", aviso).eq("user_id", persona).maybeSingle(),
+    db.from("profiles").select("role,is_disabled").eq("id", persona).maybeSingle(),
+    repositorio.activeFcmTokens(persona),
+  ]);
+  if (leido.error || cuenta.error) return "fallo";
+  return { noticia: leido.data as Noticia | null, cuenta: cuenta.data, registrados, foto: async (actor) => {
+    if (typeof actor !== "string") return null;
+    const { data } = await db.from("profiles").select("avatar_url").eq("id", actor).maybeSingle();
+    return (data?.avatar_url as string | null | undefined) ?? null;
+  } };
+}
+/** The same in one question (923), for a push that D1 gave to its object. It also says whether it is really of the object: `ajeno`, the queue has it, or its notice is gone. */
+async function preguntar(db: Db, { envio, aviso, persona }: { envio: string; aviso: string; persona: string }): Promise<Leido | "fallo" | "ajeno" | "sin_funcion"> {
+  const { data, error } = await db.rpc("push_ask", { p_push: envio, p_notice: aviso, p_person: persona });
+  if (error) return ["PGRST202", "42883"].includes(error.code ?? "") ? "sin_funcion" : "fallo";
+  const r = data as { own?: boolean; role: string | null; closed: boolean; notice: Noticia; photo: string | null; phones: Telefono[] } | null;
+  if (typeof r?.own !== "boolean") return "fallo";
+  if (!r.own) return "ajeno";
+  return { noticia: r.notice, cuenta: { role: r.role, is_disabled: r.closed }, registrados: r.phones.filter((t) => typeof t.token === "string" && t.token.length > 10), foto: async () => r.photo };
+}
+
 async function enviar(db: Db, { envio, aviso, persona, saltar }: { envio: string; aviso: string; persona: string; saltar: Set<unknown> }, enviarATelefonos: PushMulticastSender) {
   const repositorio = defaultRepository();
   const callar = async (motivo: string) => { await anotar(db, envio, "suppressed", motivo).catch(() => {}); return { suprimido: motivo }; };
   let telefonos, noticia, foto: string | null = null;
   try {
     if (enviarATelefonos === defaultSender) getFirebaseMessaging(); // without its credentials nothing leaves: say so before starting
-    const [leido, cuenta, registrados] = await Promise.all([
-      db.from("notifications").select("type,title,message,data,read").eq("id", aviso).eq("user_id", persona).maybeSingle(),
-      db.from("profiles").select("role,is_disabled").eq("id", persona).maybeSingle(),
-      repositorio.activeFcmTokens(persona),
-    ]);
-    if (leido.error || cuenta.error) return { antes: true };
-    noticia = leido.data;
+    const leido = esDirecto(envio) ? await preguntar(db, { envio, aviso, persona }) : await leerPorPartes(db, aviso, persona, repositorio);
+    if (typeof leido === "string") return leido === "ajeno" ? { suprimido: "de_la_cola" } : leido === "sin_funcion" ? { sinAtender: true } : { antes: true };
+    noticia = leido.noticia;
     const datos = (noticia?.data ?? null) as Record<string, unknown> | null;
     // Everything the queue of always looked at, and the account. A chat that was read or deleted takes its notice with it (806).
     if (!noticia) return callar("sin_aviso");
-    if (!cuenta.data || cuenta.data.is_disabled) return callar("cuenta_cerrada");
-    if (datos?.admin_attention === true && cuenta.data.role !== "admin") return callar("sin_permiso");
+    if (!leido.cuenta || leido.cuenta.is_disabled) return callar("cuenta_cerrada");
+    if (datos?.admin_attention === true && leido.cuenta.role !== "admin") return callar("sin_permiso");
     if (CHAT_TYPES.has(noticia.type) && (noticia.read === true || noticia.message === TEXTO_MENSAJE_ELIMINADO)) return callar("ya_no_aplica");
-    telefonos = registrados.filter((t) => !saltar.has(t.id));
+    telefonos = leido.registrados.filter((t) => !saltar.has(t.id));
     if (!telefonos.length) return callar("sin_telefono");
-    if (typeof datos?.actor_profile_id === "string") {
-      const { data } = await db.from("profiles").select("avatar_url").eq("id", datos.actor_profile_id).maybeSingle();
-      foto = (data?.avatar_url as string | null | undefined) ?? null;
-    }
+    foto = await leido.foto(datos?.actor_profile_id);
   } catch { return { antes: true }; }
 
   const resultado: { id: string; como: "llego" | "duda" | "reintentar" | "rechazado" }[] = [], bajas: string[] = [];

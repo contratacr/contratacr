@@ -78,7 +78,8 @@ test.describe("Filtros de los tableros", () => {
     if (await zona.count()) {
       await zona.locator('[data-province-option]:not([data-province-option="all"])').first().click();
       await expect.poll(() => new URL(page.url()).searchParams.get("location")).toBeTruthy();
-      await expect(filtros(page).locator("[data-filters-clear]")).toHaveCount(0);
+      // On phones the button of the sheet always shows, off while there is nothing to clear.
+      await expect(filtros(page).locator("[data-filters-clear]:not([disabled])")).toHaveCount(0);
       await zona.locator('[data-province-option="all"]').click();
       await expect.poll(() => new URL(page.url()).searchParams.get("location")).toBeNull();
     }
@@ -130,7 +131,7 @@ test.describe("Filtros de los tableros", () => {
       await expect(page.locator("[data-filters-clear]").filter({ visible: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: /^(Limpiar filtros|Filtros.*\d)/ }).filter({ visible: true })).toHaveCount(0);
     }
-    await gotoOK(page, "/empleos?location=Alajuela&workplace=on_site");
+    await gotoOK(page, "/empleos?location=Alajuela&workplace=onsite");
     await abrirFiltros(page);
     await filtros(page).locator("[data-filters-clear]").click();
     await expect.poll(() => new URL(page.url()).searchParams.get("workplace")).toBeNull();

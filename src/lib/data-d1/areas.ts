@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'propia'|'comparador';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'propia'|'comparador'|'aparatos';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -88,5 +88,8 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // What the price comparator reads besides `precios` (docs/infra/comparador-d1.md): catalogue, stores, the price that each one publishes today, and the prices of a place that were replaced.
  // Read only by src/lib/directory/d1/comparator-copy.ts, and only with `scope` in D1.
  comparador:{sync:'COMPARE_D1_SYNC',read:'COMPARE_D1_READ',compareDays:1,own:true,needs:['resenas','negocio','precios'],tables:['price_catalog','price_stores','price_offers_current','price_replaced']},
+ // Which accounts have the app with its notices on (docs/infra/push-directo.md): only the account, never a token, a device or an hour. Only src/lib/notifications/primero-d1.ts looks at it,
+ // to know whether a push is born in D1. Whether something is sent, and where, is decided in the database.
+ aparatos:{sync:'APP_PHONES_D1_SYNC',read:'APP_PHONES_D1_READ',compareDays:1,own:true,tables:['app_phone_accounts']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

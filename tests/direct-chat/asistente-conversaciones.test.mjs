@@ -52,7 +52,7 @@ test('what the model proposes counts only as far as it is in the list or in the 
 });
 test('two needs in one message: the second is offered',async()=>{
  const c=await chat(),r=await c.di('ocupo un fontanero en barva y tambien alguien que pinte la casa');
- assert.match(r.text,/plomería en Barva/i);assert.match(r.text,/pintura/);assert.ok(r.followUps.some(f=>/pintura/i.test(f.label)));
+ assert.match(r.text,/fontanería en Barva/i);assert.match(r.text,/pintura/);assert.ok(r.followUps.some(f=>/pintura/i.test(f.label)));
 });
 test('English on the Spanish page stays in English',async()=>{const c=await chat();await c.di('i need a painter in escazu');await c.di('any others?');assert.match((await c.di('cheaper')).text,/^I cannot sort by price/);});
 test('the owner of a business is helped to list it',async()=>{

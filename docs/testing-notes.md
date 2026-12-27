@@ -19,6 +19,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: el aviso al teléfono, de D1 directo a su objeto (apagado; `APP_PHONES_D1_SYNC`, `APP_PHONES_D1_READ` y `push` de `avisos` en D1; `docs/infra/push-directo.md`)
+Encender: 0066 y 923, las dos variables en `D1_SWITCHES` y desplegar; `push` en `compare`, mirar las cuentas `push_…` en `copy_state`, y después en `1`. Regresar: en `0`, sin desplegar. Con la aplicación en un teléfono:
+- [ ] Publicar un empleo de una categoría que esa cuenta atiende: suena una vez, en segundos, y al tocarlo abre el empleo. La campana lo muestra una vez.
+- [ ] Con dos teléfonos en la misma cuenta: suena una vez en cada uno, cada uno en su idioma.
+- [ ] Quitar los avisos en el teléfono: no suena y la campana sí lo muestra. Volver a activarlos y repetir de inmediato: suena.
+- [ ] Entrar con otra cuenta en el mismo teléfono: solo suenan los avisos de la cuenta nueva.
+- [ ] Mensajes, respuestas de soporte y avisos del equipo: suenan igual que hoy, por la cola de siempre.
+- [ ] Con `push` en `0` después de probar: el aviso siguiente suena una vez.
+
 ## 27 dic: preguntar, contestar y "Estoy aquí" en la ficha de un negocio, primero en D1 (apagado; `QUESTIONS_D1_WRITE`, y `asks` y `visits` en D1; `docs/infra/comunidad-primero-d1.md`)
 Encender: 0065, 920 y 921; `visits` y `asks` en `compare`, mirar las cuentas `asks_…` y `visits_…` en `copy_state`, y después en `1`. Regresar: en `0`, sin desplegar. Todo se tiene que ver igual que hoy:
 - [ ] Preguntar en un negocio con una cuenta de cliente: sale de inmediato, con el nombre de la cuenta, y una sola vez aunque se toque dos veces.

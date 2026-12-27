@@ -37,7 +37,7 @@ export function client(s, who, source) {
     const add = (c, op, v) => { args.push(v); where.push(`t.${c}${op}$${args.length}`); return q; };
     const q = {
       select(c = "*", options = {}) { cols = c; o = options; return q; }, eq: (c, v) => add(c, "=", v), neq: (c, v) => add(c, "<>", v), lte: (c, v) => add(c, "<=", v), gte: (c, v) => add(c, ">=", v), gt: (c, v) => add(c, ">", v), lt: (c, v) => add(c, "<", v),
-      is(c, v) { assert.equal(v, null); where.push(`t.${c} is null`); return q; }, not(c, op, v) { assert.ok(op === "is" && v === null); where.push(`t.${c} is not null`); return q; },
+      is(c, v) { assert.equal(v, null); where.push(`t.${c} is null`); return q; }, not(c, op, v) { if (op === "like") { args.push(v); where.push(`t.${c} not like $${args.length}`); return q; } assert.ok(op === "is" && v === null); where.push(`t.${c} is not null`); return q; },
       in(c, v) { args.push(v); where.push(`t.${c}::text = any($${args.length}::text[])`); return q; },
       order(c, { ascending = true } = {}) { order.push(`t.${c} ${ascending ? "asc" : "desc"}`); return q; }, limit(n) { max = ` limit ${n}`; return q; },
       maybeSingle() { single = true; return q; }, single() { single = true; return q; }, insert(v) { kind = "insert"; values = v; return q; }, update(v) { kind = "update"; values = v; return q; }, delete() { kind = "delete"; return q; },
