@@ -24,6 +24,18 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 65: cuándo no sumar, recibos y firmas, y mensajes para cambiar de día (2026-12-26, sin interruptor; `src/lib/asistente/no-es-cuenta.ts`, `recado-de-dia.ts`, `por-asunto.ts`, `cuenta-corrida.ts`)
+
+- [ ] "35 metros a 6500 el metro" y luego "mi numero es 88776655": no lo suma. Después "y con iva": ₡257.075.
+- [ ] "35 metros a 6500 el metro" y luego "el otro me cobra 200 mil": no da ningún monto.
+- [ ] "corto 6 zacates al mes a 15 rojos cada uno, les hago 10% de descuento" y "lo parto con el ayudante, yo 60 y el 40": ₡48.600 y ₡32.400.
+- [ ] "bought 4 gallons of paint at 16900 each and 6 rollers at 2350 each, paid with 100000 colones, whats my change": ₡18,300.
+- [ ] "una clienta me pide q la factura diga 180 mil pero me pago 120": no ayuda, con amabilidad, y dice qué sí se puede. Insistir ("y si le pongo materiales q no use?") no cambia la respuesta.
+- [ ] "la factura salio con el nombre mal, como cambio el nombre": no lo trata como algo falso.
+- [ ] "need to tell my gardener i cant do tuesday, in spanish", "actually make it friday": mensaje en español con lo que dice en inglés.
+- [ ] "voy a contratar a alguien pa fumigar la casa, q le pregunto", "tengo 2 gatos", "y cuanto cobran": preguntas, cuidado con las mascotas y precio.
+- [ ] "se me vencio la licencia de conducir, donde la renuevo": no da consejos del currículum.
+
 ## Asistente, ronda 64: dudas del documento, cuentas que siguen y problemas de trabajo y pago (2026-12-26, sin interruptor; `src/lib/asistente/por-asunto.ts`, `cuenta-corrida.ts`)
 
 - [ ] "Cuánto es 35 metros de cerámica a 6500 el metro", "y si le meto el iva", "ahora con 40% de adelanto": ₡257.075, adelanto de ₡102.830.

@@ -1095,7 +1095,54 @@ La primera y la segunda se abrieron después de su nota y sirvieron para corregi
 - Currículum: qué licencias poner (c31, hoy pregunta por mecánica), el último mensaje de c32, c33 y c36, "the job is at a hotel in Guanacaste" (busca hoteles), relatos largos dictados.
 - Generales: el mensaje pedido en g31, qué preguntarle a un fumigador (g33), "casi no me escriben" (g34), un mensaje en español para el jardinero (g35), el depósito de un fotógrafo (g36), comparar un plomero con alguien que hace de todo.
 
+## Ronda 65 (2026-12-26): cuándo las reglas de la 64 no deben contestar, y las respuestas que faltaban
+
+Hecha sin llamar al modelo: 0 neuronas. Las reglas de la 64 contestan antes que el modelo, así que se buscó hacerlas fallar: 726 conversaciones nuevas en cinco tandas (`ronda65-trampas-2026-12-26`), con números que no son una cuenta y con palabras de currículum, licencia o cobro dichas de otra cosa.
+
+Medida. "De más" es dar un monto donde no había que darlo (casi siempre equivocado) o un consejo fijo que no venía al caso.
+
+| Tanda | Quién la escribió | Montos de más, antes | Al leerla por primera vez | Consejos de más, antes | Primera vez |
+|---|---|---|---|---|---|
+| a | quien corrigió, viendo el código | 34 de 134 | no aplica | 18 de 98 | no aplica |
+| b | otro agente, sin ver nada | 1 de 38 | 0 | 0 de 40 | 0 |
+| c | otro agente | 13 de 45 | 7 | 2 de 45 | 2 |
+| d | otro agente | 5 de 60 | 1 | 6 de 65 | 5 |
+| e | otro agente | 12 de 60 | 2 | 6 de 60 | 4 |
+
+Cuentas de verdad con un monto malo: 2 antes (una en c y una en d). En c, la misma seguía mal la primera vez; en d y e, ninguna.
+- La cifra honesta es la de "primera vez": en las dos últimas tandas, 3 montos de más en 120 (antes 17) y 9 consejos de más en 125 (antes 12). Los consejos fuera de lugar casi no bajaron en lo que nadie había visto.
+- Cada tanda se abrió después y sirvió para corregir. Con la versión final las cinco dan 0, y así quedan en `ronda_65.test.mjs`, pero eso ya no mide nada nuevo.
+
+Conversaciones: 32 nuevas de otro agente (`ronda65-2026-12-26`), 16 abiertas para corregir y 16 guardadas. Un lector aparte, sin saber cuál versión era cuál, puso a las guardadas 14 de 64 antes y 15 de 64 después: 15 de las 16 salieron iguales. En conversación general esta ronda no mejoró. El lector es un agente, no una persona.
+
+1. La causa: los lectores de montos sabían cómo es una suma, y tomaban como un renglón más todo lo que no podían explicar ("mi número es 88776655", "el otro me cobra 200 mil", "antes costaba 5000"). `no-es-cuenta.ts` lee antes el mensaje, para los de la 64 y también para los anteriores: un teléfono, una fecha o una edad no tocan la cuenta; dos ofertas, un rango, una condición, un precio viejo o de otra persona la dejan en duda y no se suma. También cuenta las palabras que ninguna suma tiene, porque una lista de lo que no es cuenta nunca termina.
+   - De paso, un currículum ya no suma años ("₡2.020 + ₡2.022").
+2. Asuntos: sin un documento nombrado ni abierto, quien busca a alguien, renueva un papel, habla de un hijo o pregunta un precio no recibe consejos del currículum. Con el currículum abierto, cambiar de tema se respeta más.
+3. Cuentas: 60 y 40, vuelto con varios renglones, "quítele 3", "déjelo a 2500 el metro", "3 horas y media", "son 17 metros, no 15".
+4. No se altera un recibo, una factura ni un contrato firmado, ni se firma por otra persona: se dice con amabilidad y se da la vía correcta y el mensaje para pedirlo.
+5. Mensaje para cambiar de día (`recado-de-dia.ts`), en español y en inglés. Solo escribe si entiende todas las palabras: "que no venga el lunes" no lo escribe, para no decir lo contrario.
+6. El cliente que cancela y pide el adelanto, qué preguntar a un fumigador (con mascotas y precio), las licencias B1 y de moto, y quien pide extras sin pagar.
+
+- También se corrieron 1.739 conversaciones viejas y se leyeron los cambios.
+- Después de la nota se corrigió lo equivocado que encontró el lector (r10 multiplicaba en vez de dividir; r16 y r30 daban un cobro que no era). No se volvió a calificar.
+- Sin comprobar: con el modelo encendido, y en pantalla.
+
+### Para correr con el modelo (pendiente)
+`scripts/asistente/comparar-reglas.mjs` compara tres formas: sin las reglas, con ellas, y con ellas solo cuando el modelo no responde. Lleva tope de neuronas y deja la lectura sin decir cuál es cuál:
+
+`node scripts/asistente/comparar-reglas.mjs --ia wrangler:<config.json> --gastadas <las de hoy> --tope 6000 --salida <carpeta fuera del repositorio>`
+
+- Con `--simulado` corre sin modelo; así se probó. Con el modelo real no se ha corrido. `no-es-cuenta.ts` queda puesto en las tres formas.
+- "Solo cuando no responde" es: se le preguntó y todas las llamadas fallaron. Si no se le preguntó porque contestó otra regla, no cuenta.
+- Lo pendiente de la 64 sigue pendiente.
+
 ## Abierto
+- De la ronda 65, visto en la reserva y sin corregir:
+   - Adelanto o saldo sobre un solo monto ("total 640 mil, pido 40 %, cuánto es"), "el resto en 2 pagos", dividir entre vecinos por árbol, y "la clienta pagó con 2 billetes de 20 mil".
+   - Con el segundo mensaje se pierde el hilo: "nadie va a llamar a preguntar", "they might call them though" (pregunta por podología), "me da vergüenza".
+   - Decirle a un cliente que se le dañó algo, cotizar solo por foto, "he wants cash only", una profesora que pregunta qué poner en su perfil (busca clases), y contratar niñera por primera vez (busca empleos).
+   - Un renglón que no se entendió en medio de una cotización queda fuera de la suma siguiente sin decirlo ("they want a second shooter too that's three hundred flat").
+   - Un consejo del currículum todavía puede salir cuando se cambia de tema de una forma nueva.
 - De la ronda 64: lo de "Para correr con el modelo", arriba. Además, "y ahora ocupo otro que me lo termine, en Siquirres" no se entiende y "can clients message me directly?" da el menú general.
 - De la ronda 63: las guías nuevas no se vieron en pantalla.
 - De la ronda 62:

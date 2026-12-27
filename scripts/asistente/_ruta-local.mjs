@@ -35,7 +35,7 @@ const D={
 };
 process.env.DIR_ENABLED??='true';process.env.ASISTENTE_COTIZACIONES??='on';
 /** `ia`: URL of a worker that runs {model,inputs} on Workers AI, or a function in its place; without it there is no model, as on a day over the limit. */
-export async function rutaLocal({ia,vacios,guiada}={}){
+export async function rutaLocal({ia,vacios,guiada,/** More modules replaced, as in D (comparar-reglas.mjs). */otros={}}={}){
  if(vacios)globalThis.__asistente.vacios=vacios;
  let cerrar=async()=>{};
  globalThis.__asistente.ia=typeof ia==='function'?{run:ia}:null;
@@ -48,7 +48,7 @@ export async function rutaLocal({ia,vacios,guiada}={}){
  if(cache&&run){mkdirSync(cache,{recursive:true});G.ia.run=async(model,inputs)=>{const f=`${cache}/${createHash('sha256').update(JSON.stringify([model,inputs])).digest('hex')}.json`;if(existsSync(f)){G.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,guardada:true});return JSON.parse(readFileSync(f,'utf8'));}const x=await run(model,inputs);writeFileSync(f,JSON.stringify(x));return x;};}
  // `guiada`: the real guided answers about ContrataCR in place of the mark the tests look for.
  const dobles=guiada?{...Object.fromEntries(Object.entries(D).filter(([k])=>k!=='@/app/api/ai-assistant/route')),'next/server':`export class NextResponse extends Response{};`,'@/lib/edge-cache/clean-cache':`export const cleanCache=f=>f;`,'@/lib/analytics/server-events':`export const recordServerInteraction=async()=>{};`,'@/lib/work-hours-server':`export const workHoursIndex=async()=>({});`}:D;
- const {POST}=await cargar(raiz,dobles)('app/api/asistente/route.ts');
+ const {POST}=await cargar(raiz,{...dobles,...otros})('app/api/asistente/route.ts');
  // CATALOGO=<file>: the answer of /api/categories/approved of a site; without it, only the built-in services.
  if(process.env.CATALOGO){const {setCustomCategories,setCategoryFeatureOverrides}=await import(new URL('src/lib/data/categories.ts',raiz).href),c=JSON.parse(readFileSync(process.env.CATALOGO,'utf8'));setCategoryFeatureOverrides(c.categoryFlags);setCustomCategories(c.categories,c.groups);}
  return {cerrar,llamadas:globalThis.__asistente.llamadas,pedir:cuerpo=>POST(new Request('http://localhost/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost'},body:JSON.stringify(cuerpo)}))};
