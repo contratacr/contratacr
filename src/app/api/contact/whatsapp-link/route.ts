@@ -22,8 +22,9 @@ type ProfessionalContact = {
   profile_id: string;
   whatsapp?: string | null;
   business_name?: string | null;
-  profiles?: { full_name?: string | null } | { full_name?: string | null }[] | null;
+  profiles?: ProfessionalPerson | ProfessionalPerson[] | null;
 };
+type ProfessionalPerson = { full_name?: string | null; is_disabled?: boolean | null };
 
 type ClientProfile = { full_name?: string | null; phone?: string | null };
 type ProjectContactRow = {
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
   if (proposalId) {
     const { data: proposal, error } = await db
       .from("proposals")
-      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, profiles(full_name)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
+      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, profiles(full_name, is_disabled)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
       .eq("id", proposalId)
       .maybeSingle();
     if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
@@ -127,6 +128,10 @@ export async function POST(req: NextRequest) {
     if (!proposal || !professional || !project) return NextResponse.json({ error: "Propuesta no encontrada." }, { status: 404 });
 
     if (userId && userId === professional.profile_id) {
+      // Anybody may ask for the number of a professional, without an account; the one of a client is only for an open account.
+      if (firstRelated(professional.profiles)?.is_disabled) {
+        return NextResponse.json({ error: { es: "Su cuenta no tiene acceso.", en: "Your account has no access." }[locale] }, { status: 403 });
+      }
       // El teléfono del cliente solo llega al profesional que el cliente ELIGIÓ (migración 650). Una propuesta
       // pendiente o rechazada no abre su WhatsApp.
       if ((proposal as { status?: string }).status !== "accepted") {
