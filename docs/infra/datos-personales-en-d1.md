@@ -23,9 +23,11 @@ La lista sale de D1 y lo privado se lee de Supabase solo cuando la pantalla lo m
 
 Los interruptores `QUOTES_D1_*`, `SUPPORT_D1_*`, `EMAIL_D1_*` y `AUDIT_D1_*` ya no hacen nada. El despliegue los sigue aceptando para no fallar con los que estén puestos; se pueden borrar después.
 
-## 2. Falta decidir
+## 2. El texto que la gente escribe
 
-La columna "por decidir" de la tabla 3 es **texto que escribe una persona** (o su foto), y ahí puede haber un teléfono o un nombre: mensajes directos, avisos, solicitudes, propuestas, postulaciones y tarjetas guardadas (la tarjeta es la que mandó el navegador, entera). No es una excepción aceptada. Sin esas columnas esas áreas no sirven y habría que apagarlas; es decisión del dueño, no de este cambio.
+El dueño pidió mudar solicitudes, empleos, reseñas, avisos y chat (2026-12-24). El texto que las personas escriben ahí se queda en D1 por ese pedido: mensajes directos, avisos, solicitudes, propuestas, postulaciones y tarjetas guardadas (la tarjeta es la que mandó el navegador, entera). Es la columna "texto de la gente" de las tablas 3 y 4.
+
+**No es permiso para copiar columnas de contacto.** Teléfonos, correos, cédulas, direcciones y nombres de terceros siguen fuera de D1 hasta que él decida dónde van a vivir, también en esas cinco partes. Una columna nueva de contacto no se acepta por estar en una tabla de esta lista.
 
 También caen ahí las colas de lo que D1 guarda primero (tabla 4): llevan lo mismo mientras Supabase lo recibe, y se borran solas.
 
@@ -37,7 +39,7 @@ Otras bases: `directorio` solo tiene lo publicado por negocios y profesionales. 
 
 Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, moneda), fechas, números e identificadores. **Esta tabla es la lista de permitidas**: la prueba la lee y falla si una tabla lleva una columna de texto que no está aquí, o un dato de contacto fuera de "público".
 
-| Área | Tabla | Público | Por decidir | Sin datos de una persona |
+| Área | Tabla | Público | Texto de la gente | Sin datos de una persona |
 |---|---|---|---|---|
 | catalogo | `provincias` | `name` | — | `id` |
 | catalogo | `cantones` | `name` | — | `id` |
@@ -118,7 +120,7 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 
 ## 4. Tablas de D1 que no son copias
 
-| Tabla | Público | Por decidir | Sin datos de una persona |
+| Tabla | Público | Texto de la gente | Sin datos de una persona |
 |---|---|---|---|
 | `copy_gone` | — | — | `tbl` `k` |
 | `copy_state` | — | — | `area` `k` `v` |
@@ -170,7 +172,7 @@ El código anterior funciona sin nada más: lo que la copia no tiene lo lee de S
 
 | Consultas a Supabase | Antes de la 926 | Con la 926 |
 |---|---|---|
-| Lista de Mensajes, 30 repasos | 60 consultas a Supabase | 120 (hoy, sin copia: 210) |
+| Lista de Mensajes, 30 repasos | 60 consultas a Supabase | 62 (sin copia: 210): los nombres, solo al abrirla o si cambia alguien (`lista-mensajes-d1.md`, sección 1) |
 | Abrir una conversación con algo nuevo | ninguna del chat | dos cortas, a la vez |
 | Listas guardadas | ninguna | una, solo si la persona comparte alguna |
 | Cotizaciones y soporte, abrir la lista | 0 o 1 | las de siempre |

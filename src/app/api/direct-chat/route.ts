@@ -482,12 +482,13 @@ export async function GET(req: Request) {
   }
 
   // From the copy, only while it is as good as the database for this person (docs/infra/lista-mensajes-d1.md).
-  const copiada = await listaDeLaCopia(db, user.id, archived);
+  const copiada = await listaDeLaCopia(db, user.id, archived, searchParams.get("nombres"));
   if (copiada && !masAbajo(copiada.conversaciones, espera).length) {
     const filas = listaConLoQueEspera(copiada.conversaciones as ConversationRow[], espera, user.id);
     compararLista(db, copiada.conversaciones, espera, user.id);
     marcarRecibidos(db, user.id, siguen(copiada.sinRecibir, filas));
-    return NextResponse.json({ conversations: await enrichConversations(db, filas, copiada) });
+    // The names are not in D1: whoever says which ones they hold, and still are, is not given them again (nombres-cliente.ts).
+    return NextResponse.json({ conversations: await enrichConversations(db, filas, copiada), nombres: copiada.marca, mismos: copiada.mismos || undefined });
   }
 
   const buildConversationsQuery = (filterDeleted: boolean, ids?: string[]) => {

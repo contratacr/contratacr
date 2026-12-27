@@ -108,7 +108,14 @@ No se tocó ninguna de las 45 rutas de `/api/admin`, ni la verificación de dos 
 | Cifras, costos, campañas, cobertura, salud | eventos, costos, envíos, bajas, errores | costos, envíos | sí, casi todo ya se lee de D1 |
 | Permisos del equipo | `admin_staff_directory` | `admin_set_staff` | no debe, hasta mudar las cuentas |
 
-**Qué se puede mudar primero:** los reportes y las retenciones, sin el texto del reporte ni quién reportó. Sancionar, identidad, usuarios y permisos van con las cuentas.
+**Reportes y retenciones: revisado el 2026-12-27, no se mudan todavía.** Decidir un caso, sancionar y retener un archivo (`admin_case_update`, `moderate_content`, `moderate_reported_file`, 261) no se pueden separar de su función:
+
+- **El permiso está dentro.** La función comprueba la sesión de quien decide, su segundo paso y su permiso de moderar, y de esa sesión toma quién firma. Repetirla después desde una cola pide otra función que le crea a la llave de servicio quién fue: una segunda puerta, sin esa comprobación.
+- **La auditoría va en la misma transacción, con el motivo.** El motivo es obligatorio y es texto sobre el caso de una persona. Sin guardarlo en D1 no se puede repetir la decisión, y guardarlo es lo que no se quiere.
+- **Depende de lo que hay en ese momento.** Ocultar guarda el estado anterior para poder restaurarlo; retener comprueba, con el caso abierto, que el archivo sea de ese reporte; la persona puede apelar y reabrirlo. Una decisión que llega tarde podría pisar eso, y el equipo ya la habría visto guardada. El aviso a la persona sale con el número de la auditoría.
+- **No quita viajes.** La cola muestra lo que dice el reporte y de quién es, que solo están en Supabase: con Supabase caído no hay nada que decidir.
+
+Lo que sí hacía falta que fuera inmediato ya lo es: el resultado se anota en D1 antes de decidir y se copia al terminar (`sanciones-d1.md`, `archivos-retenidos-d1.md`). Esto se muda cuando las cuentas y los permisos del equipo vivan en Cloudflare, y con ellos la auditoría. Identidad, usuarios y permisos, igual.
 
 ## 10. Prueba
 
