@@ -54,6 +54,7 @@ import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
 import { FilaDeslizable, iconoDeAccion, vibrarSuave } from "@/components/ui/fila-deslizable";
 import { dentroDeLaVentanaDeEdicion } from "@/lib/direct-chat/edicion-de-mensajes";
 import { getImageUploadPreparationErrorCode, prepareImageForUpload } from "@/lib/client-image-upload";
+import { pedirLista } from "@/lib/direct-chat/nombres-cliente";
 import { readCachedConversations, storeConversations } from "@/lib/direct-chat/conversations-cache";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
@@ -759,8 +760,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     // A quiet reload follows a signal, a resume or the safety poll: it asks the database, and so do the next ones.
     if (quiet) marcarCambioDeChat();
     try {
-      const res = await fetchWithSessionRetry(rutaDeChat(`/api/direct-chat${showArchived ? "?status=archived" : ""}`), { cache: "no-store" });
-      const json = await res.json();
+      const { res, json } = await pedirLista(rutaDeChat(`/api/direct-chat${showArchived ? "?status=archived" : ""}`), showArchived ? "archived" : "open", quiet, (url) => fetchWithSessionRetry(url, { cache: "no-store" }));
       if (!isCurrent()) return;
       if (!res.ok) throw new Error(json.error || "Error");
       setListaFallida(false);

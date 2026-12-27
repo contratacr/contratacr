@@ -27,6 +27,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 Sin interruptor: publicar, 926 en Supabase y enseguida 0071 en D1. Todo debe verse **igual que antes**, sin parpadeo; cambia de dónde sale. Regresar: no hace falta devolver nada, el código anterior lee de Supabase lo que la copia no tiene.
 - [ ] Mensajes, las dos cuentas: cada conversación con su nombre, su foto y "Seguir en WhatsApp" si el profesional publica su número. Cambiar el nombre en una cuenta: la otra lo ve al volver a entrar a la lista.
+- [ ] Mensajes abierto en una cuenta por varios minutos: los nombres no desaparecen ni parpadean en cada repaso. La otra persona cambia su nombre o su WhatsApp: se ve solo, sin recargar. Archivar, eliminar o recibir una conversación nueva, igual. Cerrar sesión y entrar con otra cuenta: ningún nombre de la anterior.
 - [ ] Negocio: un día con reservas muestra nombre, teléfono, correo y nota; un día sin reservas abre vacío. Responder un mensaje de un cliente: su nombre sigue ahí y el globo de sin leer baja.
 - [ ] Cliente: Mis reservas y sus conversaciones con negocios. Otra cuenta no ve ninguna de las dos.
 - [ ] Guardados: compartir una lista, abrir el enlace sin sesión, dejar de compartir y abrirlo otra vez (ya no existe). Una lista sin compartir no muestra enlace.

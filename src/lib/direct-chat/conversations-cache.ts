@@ -8,6 +8,8 @@
 // esqueleto aunque no hubiera nada nuevo. sessionStorage muere con la pestaña
 // y se vacía al cerrar sesión, igual que la caché del panel.
 
+import { olvidarNombres } from "./nombres-cliente";
+
 type CachedConversations = { rows: unknown[]; fetchedAt: number };
 
 const TTL_MS = 5 * 60_000;
@@ -54,6 +56,7 @@ export function storeConversations(rows: unknown[]) {
 }
 
 export function clearConversationsCache() {
+  olvidarNombres();
   cached = null;
   escribirAlmacen(null);
 }
