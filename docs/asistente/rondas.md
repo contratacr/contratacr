@@ -1371,14 +1371,32 @@ La causa común de lo que fallaba en charlas nuevas: la segunda pregunta ("y eso
 
 Neuronas de la muestra: 1 696 antes y 1 401 después. Llamadas: 119 y 100.
 
+## Ronda 75 (2026-12-27): contar un caso no es buscar
+
+- **Cuenta su caso** (`consulta.ts`, `cuentaSuCaso`). La causa: un oficio nombrado con seguridad abría la lista antes de leer el mensaje. Si la persona cuenta algo suyo y no pide a nadie, primero se lee qué quiere. Hay cuatro respuestas fijas: lo que ella ofrece o cobra, un trabajo que quedó mal, un problema con alguien que ya conoce, y algo que ya tiene. Si el modelo no llega a tiempo, deciden las reglas.
+  - El ruido del vecino vale también para el inquilino y la gente de arriba.
+  - Un ruido raro en un aparato o en el carro: qué anotar y cuándo no usarlo, con un botón para buscar.
+- **Escritos** (`otra-carta.ts`). El texto le habla a quien lo recibe; una oración que habla de esa persona como si fuera otra se quita. Si la persona rompió, perdió u olvidó algo, lleva disculpa, también al acortarlo. "Mientras hacía el trabajo" ya no sale si el objeto era prestado. Un mensaje sin huecos no pide más datos.
+- **Cuentas** (`ganancia-y-reparto.ts`). "Pagué con 40 mil" da el vuelto. "Mi suegra solo puso 6 mil" es un monto fijo y el resto se divide entre los demás. "Una sola se queda la primera noche" ya no vuelve a preguntar. Horas de varios días en el primer mensaje son una cuenta.
+- **No espere** (`no-espere.ts`). Textos fijos, nunca del modelo, para señales urgentes conocidas: un gato que no puede orinar, una mascota que comió algo tóxico, panza hinchada con arcadas, una persona que no puede orinar, cara o garganta hinchada después de comer, una picadura o una medicina. Se escribieron con lo que dicen Cruz Roja de EE. UU., PetMD, MSD, AKC, Universidad de Illinois, Cornell, PDSA y Patient.info. La hinchazón por alergia es indicación general y no se buscó fuente. No los ha revisado un veterinario ni un médico.
+
+**Medido** con el modelo real y guardados aparte: 24 charlas nuevas, 51 mensajes, escritas antes de tocar el código (`charlas/ronda75-reserva-2026-12-27.json`); 10 se parecen a los fallos que se buscaban y 14 no. La nota la pone un lector aparte y a ciegas; no está en este documento.
+
+| Espera | Mitad, antes | Mitad, después | 90 %, antes | 90 %, después |
+|---|---|---|---|---|
+| Generales | 1,7 s | 1,9 s | 3,3 s | 3,3 s |
+| Caso | 2,0 s | 1,8 s | 3,4 s | 3,8 s |
+| Cuentas | 1,1 s | 1,4 s | 4,5 s | 4,7 s |
+| Escritos | 3,0 s | 2,3 s | 4,8 s | 4,4 s |
+
+Neuronas de la muestra: 1 209 antes y 1 097 después.
+
 ## Abierto
-- De la ronda 74, visto en la muestra y sin corregir:
-  - "Mi suegra solo puso 6 mil", tras una cena entre 5, manda a Cotizaciones y después no da el resultado.
-  - "Pagué con 40 mil", después de una compra, no da el vuelto.
-  - "Una sola se queda la primera noche" pide un dato que ya dijo.
-  - El primer mensaje de algunas cuentas ("cobro 5500 la hora", "el albañil cobra 25 mil el día", "babysitter is 4000 an hour") todavía muestra una lista o una pregunta.
-  - "I want to say no but keep her": el mensaje le habla de ella y no a ella.
-  - "Ceramic or metal, which holds up better" pregunta si busca techos.
+- De la ronda 75, visto y sin corregir:
+  - "Mi gato no puede entrar" o "no usa la arena": pregunta si busca veterinarias, o algo sin relación.
+  - "Mi perro comió pollo" muestra restaurantes de pollo. "My kid ate chocolate" no se entiende.
+  - "Más corto" a veces quita muy poco si el mensaje ya era de dos oraciones.
+- De la ronda 74: las cuentas, los primeros mensajes y "keep her" se atendieron en la 75. Sigue sin revisar: "Ceramic or metal, which holds up better" pregunta si busca techos.
 - De la ronda 73: lo de tres seguimientos y las cuentas se atendió en la 74. Sigue: tras un despido, "¿me toca algo?" solo dice que no lo tiene verificado.
 - De la ronda 72: lo que quedó abierto se atendió en la 73. La primera frase sola ("split the electric bill 37,400 colones") todavía muestra contadores; al decir entre cuántos, reparte.
 - De la ronda 71: lo que quedó abierto se atendió en la 72.

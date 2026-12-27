@@ -179,6 +179,15 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 75: contar un caso no es buscar (2026-12-27; `src/lib/asistente/consulta.ts`, `no-espere.ts`)
+- [ ] "Cobro 5500 la hora de jardinería", "the guy who fixed my roof never finished", "ya aparté el salón": ninguna lista de profesionales ni de empleos.
+- [ ] "Busco jardinero en Heredia": sigue dando la lista.
+- [ ] "My neighbor lent me his ladder and I broke it", "help me tell him", "make it shorter": pide disculpas en los dos y no habla de un trabajo.
+- [ ] "Compré 3 bolsas a 7200 y una pala en 9500", "pagué con 40 mil": vuelto de ₡8.900.
+- [ ] "La cena salió en 62 mil y éramos 5", "mi suegra solo puso 6 mil": ₡14.000 cada uno de los otros cuatro.
+- [ ] "Cabina para 4, 50 mil la noche, 2 noches", "una sola se queda la primera noche": ₡29.167 y ₡12.500.
+- [ ] "Mi gato va a la arena y no le sale nada": que no espere y vaya ya al veterinario. "Busque veterinaria en Heredia" después da la lista.
+
 ## Asistente, ronda 74: ganancia, repartos y mensajes (2026-12-27; `src/lib/asistente/ganancia-y-reparto.ts`, `consulta.ts`)
 - [ ] "Vendí 14 almuerzos a 3200", "gasté 21 mil": quedan ₡23.800. Nunca ₡65.800.
 - [ ] "Somos 5, casa a 60 mil la noche por 3 noches", "dos llegan hasta la última noche": ₡52.000 y ₡12.000.

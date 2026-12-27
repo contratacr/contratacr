@@ -56,9 +56,9 @@ const DE_DANO:Record<'abre'|'paga'|'decir',Record<L,string>>={
 };
 
 // ---- The noise of a neighbour: not the vet of that dog.
-const RUIDO=/\b(?:vecin[oa]s?|neighbou?rs?)\b.*\b(?:ladra\w*|bark\w*|ruido|noise|noisy|musica|music|bulla|fiestas?|parties|loud)\b|\b(?:ladra\w*|bark\w*|ruido|noise|musica|music|bulla|loud)\b.*\b(?:vecin[oa]s?|neighbou?rs?)\b/,QUE_HAGO=/\b(?:que (?:puedo |debo )?(?:hacer|hago)|what (?:can|should|do) i do|a quien (?:llamo|le digo)|who (?:do|can) i (?:call|tell)|denunci\w*|report)\b/,ESCRIBO=/\b(?:(?:le|les) escribo|escribo algo|mensaje|write (?:them|him|her|something)|message|que le digo|what do i say)\b/;
+const RUIDO=/\b(?:vecin[oa]s?|neighbou?rs?|inquilin[oa]s?|tenants?|roommates?|(?:los|the people|people) (?:de arriba|upstairs))\b.*\b(?:ladra\w*|bark\w*|ruido|noise|noisy|musica|music|bulla|fiestas?|parties|loud)\b|\b(?:ladra\w*|bark\w*|ruido|noise|musica|music|bulla|loud)\b.*\b(?:vecin[oa]s?|neighbou?rs?|inquilin[oa]s?|tenants?)\b/,QUE_HAGO=/\b(?:que (?:puedo |debo )?(?:hacer|hago)|what (?:can|should|do) i do|a quien (?:llamo|le digo)|who (?:do|can) i (?:call|tell)|denunci\w*|report)\b/,ESCRIBO=/\b(?:(?:le|les) escribo|escribo algo|mensaje|write (?:them|him|her|something)|message|que le digo|what do i say)\b/;
 const DE_RUIDO:Record<'abre'|'decir',Record<L,string>>={
- abre:{es:'Empiece por hablarlo con calma: puede que no sepan que se oye. Anote los días y las horas. Si sigue, la denuncia por ruido se pone en el Ministerio de Salud. ¿Le armo un mensaje para el vecino?',en:'Start by talking about it calmly: they may not know it can be heard. Write down the days and times. If it goes on, noise complaints are filed with the Ministry of Health. Shall I write a message for the neighbor?'},
+ abre:{es:'Empiece por hablarlo con calma: puede que no sepan que se oye. Anote los días y las horas. Si sigue, la denuncia por ruido se pone en el Ministerio de Salud. ¿Le armo un mensaje?',en:'Start by talking about it calmly: they may not know it can be heard. Write down the days and times. If it goes on, noise complaints are filed with the Ministry of Health. Shall I write a message?'},
  decir:{es:'Puede copiar este y mandarlo usted:\n"Hola. Le escribo por el ruido de las noches, que se oye hasta mi casa y no me deja dormir. ¿Me ayuda a buscar una solución? Muchas gracias."',en:'You can copy this one and send it yourself:\n"Hello. I am writing about the noise at night: it can be heard in my house and I cannot sleep. Could you help me find a solution? Thank you very much."'},
 };
 
@@ -76,6 +76,8 @@ const PIENSA_TEXTO:Record<L,string>={es:'Vaya con calma. Puedo decirle qué preg
 const BUENO=/^(?:(?:ah|ok|ya) )*bueno$/,COBRO_DESPUES=/\b(?:(?:me|nos) (?:va a |van a |vaya a )?(?:lleg\w*|cobr\w*|sal\w*)(?: \w+){0,3} (?:cobro|cargo|despues|luego)|(?:charged?|bill(?:ed)?|fee) (?:me )?(?:later|after\w*)|surprise (?:charge|bill|fee))\b/,PUBLICO=/^(?:(?:ok|bueno|entonces|y|then|so|and|listo) )*(?:(?:ya )?(?:publico|voy a publicar|quiero publicar|mejor publico)|(?:ill|i will|let me|i want to) post) (?:lo|el trabajo|la solicitud|the|my|it|a)\b(?!.*\b(?:empleo|vacante|puesto|promocion|job opening|vacancy|promotion|resena|review)\b)/;
 const HABLA_DE_COSTO=/\b(?:comision|gratis|cobr\w*|cuesta|plata|commission|free|fee|charge\w*|cost)\b/;
 
+/** Somebody already hired, a neighbour, the owner of the home: it has its checked answer here. */
+export const tieneSuCaso=(x:string):boolean=>{const t=f(x);return RUIDO.test(t)||SACAN.test(t)||MOHO.test(t)&&!NO_MOHO.test(t)||ROMPIO.test(t)&&!OTRA_COSA.test(t);};
 export function delCaso(texto:string,o:Contexto):DelCaso|null{
  if(texto.length>220)return null;
  const t=f(texto),l=o.l,a=o.antes.slice(-6).map(f),en=l==='es'?'en':'in';
