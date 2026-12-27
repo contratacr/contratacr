@@ -396,4 +396,28 @@ En D1 es 1 pedido más por acción.
 ### Sin comprobar
 
 - En Cloudflare: el tiempo real de la lectura en D1 y cuántas veces la copia está detenida cuando se escribe seguido.
-- La subida de archivos, oír una nota y abrir con algo nuevo no cambian: son lo que sigue.
+- La subida de archivos, oír una nota y abrir con algo nuevo no cambian aquí.
+
+## 17. La invitación a reseñar ContrataCR, sin preguntar en cada envío (2026-12-27)
+
+**Apagado** (`REVIEW_INVITE_D1`, y `invite` en D1) y nada aplicado. No depende de las demás secciones: solo de la 0029.
+
+Cada mensaje enviado le pregunta a Supabase si esa cuenta ya recibió la invitación a dejar una reseña en Google. Se da una sola vez, así que casi siempre la respuesta es "ya la tiene". Aquí esa respuesta se anota en D1 (`review_invites`: la cuenta y la hora) y no se vuelve a preguntar en 90 días. Vale también para publicar una solicitud, un empleo o una oferta, cotizar, contactar por WhatsApp y reseñar, que hacen la misma pregunta.
+
+| Pedidos a Supabase por esta pregunta | Hoy | Encendido |
+|---|---|---|
+| Cada envío de una cuenta que ya la tiene | 1 | 0 |
+| El primero después de encender, y uno cada 90 días | 1 | 1 |
+| Una cuenta que todavía no la tiene | 1, y darla | igual |
+
+En D1: 1 lectura por envío, y 1 escritura al anotar. Medio segundo de espera como máximo; después se pregunta a Supabase.
+
+- **D1 solo puede decir "ya la tiene",** y solo porque Supabase lo dijo antes. No se anota al darla, sino cuando Supabase lo confirma la vez siguiente.
+- **No se repite nunca:** quien la da sigue siendo Supabase, con su recibo permanente. Si D1 se equivocara, la tarea diaria se la da a quien le falte.
+- **Otra cuenta:** la persona sale de la sesión. Al eliminar una cuenta se borra su nota, también con esto apagado.
+
+**Encender:** aplicar la 0057 (deja `invite` en `off`) y desplegar con `REVIEW_INVITE_D1=1`. Después `update message_object_state set v='compare' where k='invite'`: contesta Supabase y se cuentan `invitacion_igual` y `dif_invitacion` en `message_shadow`, sin decir de quién. Sin `dif_invitacion`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente envío y sin desplegar. Del todo: la variable en `0`, desplegar y `docs/infra/rollback/d1_0057_review_invites.sql`.
+
+Prueba: `node --test tests/direct-chat/invitacion-d1.test.mjs`. **Sin comprobar:** la D1 alojada y cuánto tarda.

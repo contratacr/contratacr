@@ -5817,3 +5817,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Mandar, editar, eliminar, archivar, marcar y bloquear funcionan igual que antes, desde las dos cuentas.
 - [ ] Bloquear desde una cuenta y escribir enseguida desde la otra: el mensaje no se entrega.
 - [ ] Apagado: todo como hoy.
+
+## La invitación a reseñar ContrataCR (2026-12-27, apagado; `REVIEW_INVITE_D1` e `invite` en D1; `docs/infra/mensajes-do.md`, sección 17)
+
+- [ ] Con una cuenta nueva, mandar dos mensajes: en la campana sale una sola invitación a dejar una reseña en Google. Si se borra, no vuelve.

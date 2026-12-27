@@ -20,7 +20,7 @@ npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudfla
 npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
 ```
 
-La primera aplica `0001` a `0003`; la segunda, **todas las que falten, de una vez**, hasta la `0056`: no se puede parar a la mitad para aplicar un SQL. La `0024`, la `0025` y la `0026` solo con el código que las conoce ya desplegado (`escrituras-d1.md`). La `0056` (`check` en `off`) no necesita SQL: va después de la `0029` y la `0040`, y se enciende al final, con la 907 y `changes` ya funcionando (`mensajes-do.md`, sección 16).
+La primera aplica `0001` a `0003`; la segunda, **todas las que falten, de una vez**, hasta la `0057`: no se puede parar a la mitad para aplicar un SQL. La `0024`, la `0025` y la `0026` solo con el código que las conoce ya desplegado (`escrituras-d1.md`). La `0056` (`check` en `off`) no necesita SQL: va después de la `0029` y la `0040`, y se enciende al final, con la 907 y `changes` ya funcionando (`mensajes-do.md`, sección 16). La `0057` (`invite` en `off`) tampoco necesita SQL; solo la `0029` (sección 17).
 
 ## 3. SQL de Supabase
 
