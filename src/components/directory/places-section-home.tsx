@@ -1,3 +1,4 @@
+import {boxOfPlace} from '@/lib/data/canton-centers';
 import {filtersOn,narrowedBy,searchedKeys} from '@/lib/directory/filters-on';
 import {Fragment,type ReactNode} from 'react';
 import {DirectoryQuickNav} from '@/components/landing/directory-nav';
@@ -228,6 +229,8 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const sub=activeSubcategory(section,values),view=placeViewLabel(section,values),subTitle=view?(en?view.en:view.es):null;
  const place=values.canton??values.province,title=subTitle?`${subTitle} ${t('en','in')} ${place??'Costa Rica'}`:c.title[i];
  const clearLabel=t('Limpiar filtros','Clear filters'),clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...Object.fromEntries(searchedKeys(section,values).map(k=>[k,values[k]]))}),label:clearLabel}:undefined;
+ // Nothing chosen in the panel: an empty page speaks of what was searched, not of filters nobody put (owner 2026-12-27).
+ const onlySearched=activeFilters===0&&!values.q&&!values.bbox;
  const clearAll=hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})});
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
@@ -288,12 +291,14 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
            {n===Math.min(5,entries.length)-1&&<li className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></li>}
           </Fragment>);
  // With a map area the map stays even without results, so the person can move it and search again.
- const map=points.length||area?<PlacesMap cluster bare cooperative={false} searchArea area={area} points={points} locale={locale} zoom={14} className="h-full w-full"
+ // A place without results shows that place, not San José.
+ const mapArea=area??(points.length?null:boxOfPlace(values.province,values.canton));
+ const map=points.length||mapArea?<PlacesMap cluster bare cooperative={false} searchArea area={mapArea} points={points} locale={locale} zoom={14} className="h-full w-full"
   label={t(`Mapa de ${points.length} resultados`,`Map of ${points.length} results`)}/>:null;
  return <div className="ccr-buscar-pagina flex min-h-screen flex-col bg-white" data-places-home={section}>
   <LandingNavbar forceCompactSearch mobileSearch/>
   <div className="ccr-navbar-spacer hidden h-16 lg:block" aria-hidden/>
-  <DirectoryQuickNav floating={{title:subTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],subtitle:'Costa Rica',back:t('Volver al inicio','Back to home'),listToggle:{list:t('Ver lista','Show list'),map:t('Ver mapa','Show map')}}}/>
+  <DirectoryQuickNav floating={{title:subTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],subtitle:where??'Costa Rica',back:t('Volver al inicio','Back to home'),listToggle:{list:t('Ver lista','Show list'),map:t('Ver mapa','Show map')}}}/>
   {/* Title row: the same strip as /profesionales (accent bar · H1 · count · chips). Phones carry the title in the sheet. */}
   <div className="hidden bg-white lg:block">
    <div className="mx-auto max-w-[1920px] px-4 pb-2.5 pt-3 sm:px-6 lg:px-8">
@@ -328,11 +333,12 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
        ?(page.reason==='unavailable'?<div data-search-problem={page.reason}><LoadFailed what="businesses"/></div>:<p role="alert" data-search-problem={page.reason} className="my-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#162543]">{searchProblemText(page.reason,en)}</p>)
        :entries.length===0
         ?<><div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
-          <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
-          <p className="mt-1 text-sm text-[#526277]">{t('Pruebe con menos filtros u otra zona.','Try fewer filters or another area.')}</p>
+          <p className="text-base font-bold">{onlySearched?`${resultsHeadline({count:0,en,where,what:headlineWhat}).replace(/^0 /,en?'We found no ':'No encontramos ')}.`:t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
+          <p className="mt-1 text-sm text-[#526277]">{onlySearched?(where?t('Puede buscar en otra zona o en todo el país.','You can search another area or the whole country.'):t('Pruebe con otra búsqueda.','Try another search.')):t('Pruebe con menos filtros u otra zona.','Try fewer filters or another area.')}</p>
           {area&&<EnlaceDeFiltro href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</EnlaceDeFiltro>}
           {on('openNow')&&narrowed>1&&<EnlaceDeFiltro href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</EnlaceDeFiltro>}
-          {narrowed>0&&<EnlaceDeFiltro href={clearAll} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</EnlaceDeFiltro>}
+          {onlySearched&&where&&<EnlaceDeFiltro href={link({province:undefined,canton:undefined})} data-empty-remove="place" className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Buscar en todo el país','Search the whole country')}</EnlaceDeFiltro>}
+          {!onlySearched&&narrowed>0&&<EnlaceDeFiltro href={clearAll} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</EnlaceDeFiltro>}
          </div>
          {/* Below the message, in its own band like in the list (owner 2026-12-09). */}
          <div className="-mx-4 border-t border-[#eef2f6] lg:mx-0 lg:mt-3 lg:border-t-0"><AddListingCard kind="business" locale={locale}/></div></>

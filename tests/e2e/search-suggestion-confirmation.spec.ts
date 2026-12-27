@@ -253,3 +253,15 @@ test("the same thing is suggested once, and a denied location leaves the places 
   await panel.getByRole("option").filter({ hasText: /^Heredia/ }).first().click();
   await expect(page).toHaveURL(/\/veterinarias.*Heredia/);
 });
+
+test("a category with no businesses in a place speaks of that place, not of filters", async ({ page }) => {
+  await gotoOK(page, "/tours?kind=gallery&province=Lim%C3%B3n&canton=Talamanca");
+  const empty = page.locator('[role="status"]').filter({ hasText: /^No encontramos/ }).filter({ visible: true });
+  test.skip((await empty.count()) === 0, "This database has some there.");
+  await expect(empty).toContainText("en Talamanca.");
+  await expect(empty).not.toContainText("filtros");
+  await expect(page.locator("[data-map-canvas], .maplibregl-map, .ccr-buscar-pagina canvas").first()).toBeAttached();
+  if ((page.viewportSize()?.width ?? 1280) < 1024) await expect(page.locator("[data-floating-title]").first()).toContainText("Talamanca");
+  await empty.getByRole("link", { name: "Buscar en todo el país" }).click();
+  await expect(page).toHaveURL(/\/tours\?kind=gallery$/);
+});
