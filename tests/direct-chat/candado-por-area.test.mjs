@@ -2,6 +2,7 @@
 // One lock per area (843, docs/infra/escrituras-d1.md, section 11): the real SQL of 808, 809, 836, 837, 843 and its undo on an in-memory Postgres
 // (PGlite). It has one connection: what several do at the same time was measured apart, with a real server (section 10). Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import test, { after, before } from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
@@ -25,7 +26,7 @@ let old, oldAnswers;
 
 before(async () => {
   await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;");
-  for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "favoritos"]) for (const t of app.AREAS[a].tables) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "favoritos"]) for (const t of tablasDe(app.AREAS, a)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   for (const n of ["808", "809", "836", "837"]) await pg.exec(migration(n));
   await pg.exec(`insert into area_sync_tables(tbl,area,keys) select x,'favoritos','{id}' from unnest(array['saved_item_rows','saved_professional_rows']) x;insert into area_sync_state(area) values('favoritos');update area_sync_state set read_at=now();
    create function apply_insurers(jsonb,jsonb) returns text language sql as $$select $1::text$$;create function apply_email_bajas(jsonb,jsonb) returns text language sql as $$select $1::text$$;

@@ -3,6 +3,7 @@
 // 808 and 824 as shipped on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the chat routes with the switches
 // off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { aplicar0071, enLaFuente, sinLoRetirado, tablasDe } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -84,8 +85,8 @@ export const base = await (async () => {
   await pg.exec(migration("776_notas_de_voz_chat"));
   await pg.exec("grant all on all tables in schema public to service_role;");
   // 808 needs the tables of its own areas to exist; their shape does not matter here.
-  const { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
+  const { TABLES, AREAS, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(AREAS, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   await pg.exec(migration("808_area_copies"));
   await pg.exec(m824);
   await pg.exec(read("supabase/migrations/823_notice_copies.sql"));
@@ -157,6 +158,7 @@ export const session = () => {
 export function d1() {
   const sql = new DatabaseSync(":memory:");
   for (const f of ["0001_areas", "0014_notices", "0015_chat", "0019_favorites", "0024_favorites_first", "0030_notices_first"]) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
+  aplicar0071(sql);
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*(select|with)\b/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -167,7 +169,7 @@ export const TABLE_NAMES = ["direct_conversations", "direct_messages", "user_blo
 export const copy = (table) => globalThis.__d1.sql.prepare(`select * from ${table}`).all().map((r) => app.decodeRow(table, r));
 export const source = async (table) => (await many(`select to_jsonb(t) j from ${table} t`)).map((r) => r.j);
 export const sorted = (rows) => rows.map((r) => JSON.stringify(Object.keys(r).sort().map((k) => [k, r[k]]))).sort();
-export const same = async () => { for (const t of TABLE_NAMES) assert.deepEqual(sorted(copy(t)), sorted(await source(t)), t); };
+export const same = async () => { for (const t of TABLE_NAMES) assert.deepEqual(sorted(copy(t)), sorted((await source(t)).map((r) => sinLoRetirado(app.WITHDRAWN_COLUMNS, t, r))), t); };
 export const count = async (sql) => Number((await many(sql))[0].n);
 export const settle = async () => { for (let i = 0; i < 4; i++) { await Promise.all(globalThis.__later); await new Promise((r) => setTimeout(r, 1)); } };
 

@@ -11,8 +11,8 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { despuesDeResponder } from "@/lib/after-response";
-import { casoDeLaCopia, casosDeLaCopia, cuentaQueNoLee } from "@/lib/account/copia";
-import { areaWasFirst, settleArea, writeArea } from "@/lib/data-d1";
+import { areaWasFirst, settleArea } from "@/lib/data-d1";
+import { cuentaQueNoLee } from "@/lib/account/copia";
 import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
 import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
@@ -55,21 +55,14 @@ export async function GET(req: Request) {
   const user = await safeGetUser(supa);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
-  const negada = await cuentaQueNoLee("soporte", req);
+  // La cuenta cerrada y el segundo paso se miran igual que en los números de la cuenta, con su mismo interruptor.
+  const negada = await cuentaQueNoLee("estadisticas", req);
   if (negada) return negada;
 
   const db = createAdminClient();
   const id = new URL(req.url).searchParams.get("id");
 
   if (id) {
-    // From its copy when it is on and can answer (docs/infra/cuenta-d1.md); anything else, exactly as before.
-    const copied = await casoDeLaCopia(user.id, id);
-    if (copied) {
-      const contact = await getCanonicalProfileContact(db, user);
-      despuesDeResponder(syncUserTicketEmail(db, user, contact.email), "support.sync-email");
-      const messages = copied.messages.map((m) => (m.sender_role === "user" ? { ...m, sender_name: contact.name } : m));
-      return NextResponse.json({ ticket: (await comoEstan([copied.ticket]))[0], messages }, { headers: { "Cache-Control": "no-store" } });
-    }
     await claimGuestTickets(db, user);
     const contact = await getCanonicalProfileContact(db, user);
     if (contact.email && contact.email !== user.email) {
@@ -86,9 +79,6 @@ export async function GET(req: Request) {
     const current = await withCurrentSupportNames(db, ticket ? [ticket] : [], messages ?? []);
     return NextResponse.json({ ticket: (await comoEstan(current.tickets))[0] ?? null, messages: await firmarAdjuntos(db, current.messages) }, { headers: { "Cache-Control": "no-store" } });
   }
-
-  const copiedCases = await casosDeLaCopia(user.id);
-  if (copiedCases) return NextResponse.json({ tickets: await comoEstan(copiedCases) }, { headers: { "Cache-Control": "no-store" } });
 
   const selectUserTickets = () => db
     .from("support_tickets")
@@ -179,7 +169,7 @@ async function contestar(req: Request, user: User, { ticketId: pedido, body, act
 
   // CONFIRM — the user agrees the ticket is resolved (finalizes it).
   if (action === "confirm") {
-    await writeArea("soporte", () => db.from("support_tickets").update({ user_confirmed: true, status: "resolved" }).eq("id", ticketId));
+    await db.from("support_tickets").update({ user_confirmed: true, status: "resolved" }).eq("id", ticketId);
     despuesDeResponder(auditUserAction(db, req, {
       actorUserId: user.id,
       actorRole: "user",
@@ -196,7 +186,7 @@ async function contestar(req: Request, user: User, { ticketId: pedido, body, act
   // With the key of the send (docs/infra/envio-una-vez.md) a second tap or a retry is the same message: null, as before.
   const key = sendKey(sentKey);
   const once = async (input: { body: string; attachments?: ReturnType<typeof adjuntosValidos>; reopen?: boolean }) => {
-    const saved = key ? await writeArea("soporte", () => replyOnce(db, { side: "account", sender: user.id, key, ticketId, name: senderName, ...input })) : null;
+    const saved = key ? await replyOnce(db, { side: "account", sender: user.id, key, ticketId, name: senderName, ...input }) : null;
     if (!saved) return null;
     if (saved.data) return { data: saved.data, failed: null };
     if (keyOfAnotherMessage(saved.error)) return { data: null, failed: NextResponse.json({ error: mensajeDeError(req, { es: "No se envió el mensaje. Inténtelo de nuevo.", en: "The message was not sent. Try again." }), code: "send-key-reused" }, { status: 409 }) };
@@ -213,9 +203,9 @@ async function contestar(req: Request, user: User, { ticketId: pedido, body, act
     if (saved?.data?.replayed) return NextResponse.json({ ok: true });
     if (!saved) {
       await db.from("support_tickets").update({ status: "in_progress", user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId);
-      await writeArea("soporte", () => db.from("support_ticket_messages").insert({
+      await db.from("support_ticket_messages").insert({
         ticket_id: ticketId, sender_role: "user", sender_id: user.id, sender_name: senderName, body: reason,
-      }));
+      });
     }
     despuesDeResponder(auditUserAction(db, req, {
       actorUserId: user.id,
@@ -248,7 +238,7 @@ async function contestar(req: Request, user: User, { ticketId: pedido, body, act
 
   // A user reply re-opens a resolved ticket into "En proceso" (same thread).
   const nextStatus = saved ? saved.data.status : ticket.status === "resolved" ? "in_progress" : ticket.status;
-  if (!saved) await writeArea("soporte", () => db.from("support_tickets").update({ status: nextStatus, user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId));
+  if (!saved) await db.from("support_tickets").update({ status: nextStatus, user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId);
 
   // El correo a la bandeja de soporte (una llamada HTTP a Brevo, ~0,5-1,7 s) y
   // la auditoría no pintan nada en pantalla: salen del camino de la respuesta

@@ -2,6 +2,7 @@
 // D1 saves the favourites first and Supabase receives them after (docs/infra/escrituras-d1.md): the route /api/saved, the queue and the
 // cron, over 808, 831 and 836 as shipped on an in-memory Postgres (PGlite) and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -50,8 +51,8 @@ const base = await (async () => {
   await pg.exec(part(migration("207_proyectos_tablero_publico"), /alter table public\.saved_items drop constraint[\s\S]*?'project'\)\);/));
   await pg.exec(`create table audit(who uuid,what text);create function note_audit() returns trigger language plpgsql security definer as $$begin insert into audit values(auth.uid(),tg_op);return null;end$$;
    create trigger audit_saved after insert or update or delete on saved_professionals for each row execute function note_audit();grant all on all tables in schema public to service_role`);
-  const { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
+  const { TABLES, AREAS, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(AREAS, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   await pg.exec(migration("808_area_copies"));
   await pg.exec(part(migration("814_queue_contact_copies"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/));
   await pg.exec(part(migration("813_business_copies"), /create function public\.area_sync_pending\(p_areas text\[\]\)[\s\S]*?\nend \$\$;/) + "grant execute on function area_sync_pending(text[]) to service_role;");

@@ -2,6 +2,7 @@
 // Migration 830: the price reports of an account that was deleted keep the price and not who sent it. The real SQL of the directory and of the prices
 // with 819 and the copies of 829, on an in-memory Postgres (PGlite). Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,10 +14,10 @@ const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, [AN
 const migration = (n) => readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"), NAME = "830_price_reports_end_with_the_account.sql";
 const SQL = readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${NAME}`).find((f) => existsSync(f)), "utf8"), UNDO = readFileSync(`docs/infra/rollback/${NAME}`, "utf8");
 const out = await build({ entryPoints: ["src/lib/data-d1/tables.ts"], bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json" }), file = join(mkdtempSync(join(tmpdir(), "precios-de-cuenta-")), "app.mjs");
-writeFileSync(file, out.outputFiles[0].text); const { TABLES } = await import(file);
+writeFileSync(file, out.outputFiles[0].text); const { TABLES, WITHDRAWN_COLUMNS } = await import(file);
 
 const base = await (async () => {
-  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" }, table = (t, more = "") => `create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)}${more})`;
+  const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" }, table = (t, more = "") => `create table ${t}(${Object.entries(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)}${more})`;
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;create schema auth;create schema storage;
    create table auth.users(id uuid primary key,email text);create table storage.objects(bucket_id text,name text,owner_id text);
    create function auth.uid() returns uuid language sql as $$select null::uuid$$;create function auth.role() returns text language sql as $$select 'service_role'::text$$;

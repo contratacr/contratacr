@@ -2,6 +2,7 @@
 // D1 saves a new contact first and Supabase receives it after (docs/infra/seguimientos-d1.md, section 6): the real routes over 134, 808, 832
 // and 837 on an in-memory Postgres and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import test, { after, beforeEach } from "node:test";
@@ -29,8 +30,8 @@ const base = await (async () => {
   await pg.exec(part(migration("134"), /create table if not exists[\s\S]*?enable row level security;/));
   for (const n of ["137", "168"]) await pg.exec(migration(n));
   await pg.exec(part(migration("234"), /do \$\$[\s\S]*?'no_response'\)\);/)); await pg.exec("grant all on all tables in schema public to service_role;");
-  const { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
+  const { TABLES, AREAS, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(AREAS, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   await pg.exec(migration("808")); await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/));
   await pg.exec(migration("832"));
   const before = await pg.dumpDataDir("none"); await pg.exec(migration("837"));

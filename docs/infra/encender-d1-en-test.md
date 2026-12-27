@@ -96,6 +96,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 921 | que una cuenta deshabilitada no marque "Estoy aquí", como ya pasa al preguntar. Sin D1 y **sin interruptor: rige al aplicarla**. Sin orden con la 920 |
 | 923 | que el push de un aviso que D1 guardó primero sea de su objeto sin pasar por la cola (`push-directo.md`), con la 0066 de D1. Va después de la 845 y la 848; sin la 807 o la 848 se detiene. No enciende nada |
 | 924 | que Supabase reciba en grupo las visitas a negocios y anuncios que D1 recibió primero (`visitas-en-grupo.md`), con la 0067 de D1. Necesita la 580 y la 599. No enciende nada; luego `VISITS_D1_WRITE=1`, `mode` en `compare` y en `on`, y `profiles` en `on` |
+| 926 | las copias con menos: sin datos de contacto ni nombres de terceros (`datos-personales-en-d1.md`, sección 5). Va después del código, y **enseguida** la 0071 de D1, que borra lo ya copiado. Necesita la 808, la 809 y la 843 |
 
 **De la 905 a la 917, en este orden:** código desplegado, D1 de la `0044` a la `0056`, y después el SQL por número. La 913, la 914 y la 915 deberían ir antes de la `0052`, la `0053` y la `0054`, pero wrangler las aplica juntas. Con las `_SYNC` de esas áreas encendidas, `respuestas`, `horarios` y `retenidos` no se copian hasta que llega su SQL (`area_sync_changes 400` en los registros); luego se completan solas y las demás áreas siguen. Mejor aplicar ese SQL el mismo rato.
 
@@ -127,8 +128,6 @@ Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_REA
 | 10 | `CONTACTS_D1_SYNC` | `CONTACTS_D1_READ` | `contactos` |
 | 11 | `CLAIMS_D1_SYNC` | `CLAIMS_D1_READ` | `reclamos` |
 | 12 | `EVENTS_D1_SYNC` | `EVENTS_D1_READ` | `eventos` |
-| 13 | `EMAIL_D1_SYNC` | `EMAIL_D1_READ` | `correo` |
-| 14 | `AUDIT_D1_SYNC` | `AUDIT_D1_READ` | `auditoria` |
 | 15 | `LISTINGS_D1_SYNC` | `LISTINGS_D1_READ` | `anuncios` |
 | 16 | `BOARDS_D1_SYNC` | `BOARDS_D1_READ` | `tableros` |
 | 17 | `COSTS_D1_SYNC` | `COSTS_D1_READ` | `costos` |
@@ -143,8 +142,6 @@ Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_REA
 | 26 | `FOLLOWUPS_D1_SYNC` | `FOLLOWUPS_D1_READ` | `seguimientos` |
 | 27 | `REVIEW_VOTES_D1_SYNC` | `REVIEW_VOTES_D1_READ` | `votos` (necesita `resenas`) |
 | 28 | `STATS_D1_SYNC` | `STATS_D1_READ` | `estadisticas` (necesita `actividad`, `solicitudes` y `empleos`) |
-| 29 | `QUOTES_D1_SYNC` | `QUOTES_D1_READ` | `cotizaciones` |
-| 30 | `SUPPORT_D1_SYNC` | `SUPPORT_D1_READ` | `soporte` |
 | 31 | `LINKS_D1_SYNC` | `LINKS_D1_READ` | `enlaces` (necesita `resenas`) |
 | 32 | `SESSIONS_D1_SYNC` | `SESSIONS_D1_READ` y `scope`='all' | `sesiones` (`sesion-en-d1.md`, sección 5): de última y sola |
 | 33 | `BAR_D1_SYNC` | `BAR_D1_READ` y `scope`='all' | `barra` (`barra-d1.md`, sección 5): solo con la 848 |
@@ -192,6 +189,6 @@ Supabase siempre está completo: volver no pierde nada.
 | Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
 | Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
 | Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 11, la 24 y la 39; apagar `PLACE_D1_SYNC`, la 7, la 9, la 10 y la 11; apagar `BUSINESS_D1_SYNC`, la 9, la 24 y la 39; apagar `PRICES_D1_SYNC`, la 39; apagar `QUESTIONS_D1_SYNC`, la 9 |
-| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 40 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 924 (`mode` en `off` y `visit_queue` vacía), 923 (`push` en `0`, `push_dues` vacía y 6 horas después), 921 (en cualquier momento), 920 (`asks` y `visits` en `0` y `preguntas` sin cola), 919 (en cualquier momento antes de la 848 y la 829), 917 y 916 (`preguntas` sin cola), 915 (en cualquier momento), 914 y 913 (`horarios` y `respuestas` sin cola y con `schema` en `0`), 912, 911, 910 y 909 (`PLACE_D1_WRITE` en `0` y `ficha` sin cola), 908 (en cualquier momento), 907 (`files` y `changes` en `off` y `message_outbox` sin `waits`), 906 (en cualquier momento), 905 (`votos` sin cola), 904, 903 (sin `more` en `cron_state`), 902, 901 (`solicitudes` sin cola), 900 (`solicitudes` y `empleos` sin cola), 859, 858 (`empleos` sin cola), 857 (sin avisos anotados), 856, 855 (`solicitudes` sin cola), 854 (`write` en `off` y sin cola), 853, 850, 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 40 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 926, 924 (`mode` en `off` y `visit_queue` vacía), 923 (`push` en `0`, `push_dues` vacía y 6 horas después), 921 (en cualquier momento), 920 (`asks` y `visits` en `0` y `preguntas` sin cola), 919 (en cualquier momento antes de la 848 y la 829), 917 y 916 (`preguntas` sin cola), 915 (en cualquier momento), 914 y 913 (`horarios` y `respuestas` sin cola y con `schema` en `0`), 912, 911, 910 y 909 (`PLACE_D1_WRITE` en `0` y `ficha` sin cola), 908 (en cualquier momento), 907 (`files` y `changes` en `off` y `message_outbox` sin `waits`), 906 (en cualquier momento), 905 (`votos` sin cola), 904, 903 (sin `more` en `cron_state`), 902, 901 (`solicitudes` sin cola), 900 (`solicitudes` y `empleos` sin cola), 859, 858 (`empleos` sin cola), 857 (sin avisos anotados), 856, 855 (`solicitudes` sin cola), 854 (`write` en `off` y sin cola), 853, 850, 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
 
 Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.

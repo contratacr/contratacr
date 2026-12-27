@@ -3,6 +3,7 @@
 // database (826, 840, 853, 854 and 907 as shipped) on an in-memory Postgres and the real tables of D1. Each answer, and what is left in Supabase, must be the ones of today.
 // Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { build, transformSync } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -26,8 +27,8 @@ beforeEach(async () => {
   for (const k of [...V, "MENSAJES_DO_READ", "MENSAJES_DO"]) delete process.env[k];
   llamadas = []; corte = base = null; Object.assign(globalThis, { __env: { MENSAJES: enlace }, __signals: [], __counted: [] });
   for (const id of [C1, C2]) await de(id).borrar();
-  const more = (t) => Object.entries(app.TABLES[t]).map(([c, k]) => `add column if not exists ${c} ${/_at$/.test(c) ? "timestamptz" : KINDS[k]}`).join(), sm = (n) => read(`supabase/migrations/${n}.sql`);
-  await admin(`${app.AREAS.resenas.tables.map((t) => `create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${KINDS[k]}`)});`).join("")}`); await admin(sm("809_review_copies"));
+  const more = (t) => Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `add column if not exists ${c} ${/_at$/.test(c) ? "timestamptz" : KINDS[k]}`).join(), sm = (n) => read(`supabase/migrations/${n}.sql`);
+  await admin(`${app.AREAS.resenas.tables.map((t) => `create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${KINDS[k]}`)});`).join("")}`); await admin(sm("809_review_copies"));
   await admin(`alter table projects ${more("projects")};alter table proposals ${more("proposals")};create table user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id) on delete cascade,token text,is_active boolean default true,last_seen_at timestamptz default now());grant all on user_push_tokens to service_role;`);
   await admin(sm("826_request_copies")); await admin(part(sm("813_business_copies"), /create function public\.area_sync_pending[\s\S]*?\nend \$\$;/)); await admin(part(sm("848_bar_copies"), /create or replace function public\.area_sync_pending[\s\S]*?\nend \$\$;/)); await admin(sm("853_chat_people_copies"));
   await admin(sm("840_message_sent_once").replace(/-- Conversations with a business: as in 581[\s\S]*?(?=notify pgrst)/, "")); await admin(sm("854_messages_from_their_object")); await admin(sm("907_conversation_changes_from_their_object"));
@@ -55,7 +56,7 @@ test("on, the same answer and the same left in Supabase as today, for the two, w
   await encender(); await many("update direct_messages set hidden_for=array[$1]::uuid[] where sender_id=$2", [ANA, BETO]); await alDia();
   for (const [quien, otro] of [[BETO, ANA], [ANA, BETO]]) for (const fila of ["", LIST]) {
     await nuevo(otro, `para ${quien} "${fila}" ñ`); const antes = await hoy(quien, C1, fila); globalThis.__signals = [];
-    const { r, base: b } = await abre(quien, C1, fila); assert.deepEqual(r, antes.r); assert.deepEqual(b.filter((t) => t !== "profiles"), [], "neither the chat nor who is in it"); assert.deepEqual(await queda(), antes.queda);
+    const { r, base: b } = await abre(quien, C1, fila); assert.deepEqual(r, antes.r); assert.deepEqual(b.filter((t) => t !== "profiles" && t !== "professionals"), [], "only how who is in it is called"); assert.deepEqual(await queda(), antes.queda);
     assert.deepEqual(canon(globalThis.__signals.map(([q, a, x]) => [q, a, x?.que ?? x])).sort(), antes.dice.sort()); assert.ok(!/voice_key|hidden_for|secreto/.test(JSON.stringify(r)));
     if (!fila) assert.deepEqual([r.conversation.context.title, r.conversation.professional_has_app, r.conversation.professionals.business_name], ["Puerta nueva", true, "Taller Beto"]);
     // Opened again at once: Supabase answers, and there is nothing left to mark.

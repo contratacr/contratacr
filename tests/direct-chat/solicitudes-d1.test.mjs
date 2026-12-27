@@ -3,6 +3,7 @@
 // 809 and 826 as shipped, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the application's own page and routes with the
 // switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -53,11 +54,11 @@ const base = await (async () => {
    create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid,title text,message text,data jsonb,type text);create table user_blocks(blocker_id uuid,blocked_id uuid);create table direct_conversations(id uuid primary key default gen_random_uuid(),client_id uuid,professional_id uuid,last_message_at timestamptz,created_at timestamptz default now());
    create table interaction_events(id uuid,professional_id uuid,viewer_user_id uuid,event_type text,created_at timestamptz);create table whatsapp_contact_followups(id uuid,professional_id uuid,client_id uuid,contacted_at timestamptz);`);
   const take = (n, ...res) => res.map((re) => { const m = migration(n).match(re); assert.ok(m, `${n} ${re}`); return m.join("\n"); }).join("\n");
-  const cat = migration("808"); for (const [, t] of cat.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  const cat = migration("808"); for (const [, t] of cat.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec([take("011", /CREATE TABLE IF NOT EXISTS public\.projects \([\s\S]*?\n\);/, /CREATE TABLE IF NOT EXISTS public\.proposals \([\s\S]*?\n\);/), take("024", /ALTER TABLE public\.projects[\s\S]*?;/g), take("070", /alter table public\.projects\s+add column[\s\S]*?;/), take("079", /ALTER TABLE public\.(?:projects|proposals)[\s\S]*?;/g), take("083", /ALTER TABLE public\.projects[\s\S]*?;/),
     take("100", /alter table public\.(?:projects|proposals)[\s\S]*?;/g), take("190", /alter table public\.proposals[\s\S]*?;/), take("207", /alter table public\.projects[\s\S]*?;/), take("221", /alter table public\.projects[\s\S]*?;/), take("650", /alter table public\.(?:projects|proposals)\n[\s\S]*?;/g), "grant all on all tables in schema public to service_role;"].join("\n"));
   // The tables of 809 are of the directory; only its functions matter here.
-  await pg.exec(cat); for (const t of app.AREAS.resenas.tables) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`); await pg.exec(migration("809"));
+  await pg.exec(cat); for (const t of app.AREAS.resenas.tables) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`); await pg.exec(migration("809"));
   const before = await pg.dumpDataDir("none"); await pg.exec(readFileSync(SQL826, "utf8")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
 
@@ -169,8 +170,8 @@ const askedRequests = () => asked.filter((t) => /(^|\s)(projects|proposals)$/.te
 
 test("the columns are the same in the application, D1 and the migration, and what is private never leaves the database", async () => {
   for (const { tbl, cols } of await many("select tbl,cols from area_sync_tables where area='solicitudes'")) {
-    assert.deepEqual(cols, Object.keys(app.TABLES[tbl])); assert.deepEqual(d1().sql.prepare(`select name from pragma_table_info('${tbl}')`).all().map((r) => r.name).filter((c) => !c.startsWith("_")), cols);
-    for (const { c, d } of await many(`select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name='${tbl}'`)) if (cols.includes(c)) assert.equal(app.TABLES[tbl][c], d === "boolean" ? "bool" : d === "integer" ? "num" : d === "jsonb" || d === "ARRAY" ? "json" : d === "text" ? "text" : "id", `${tbl}.${c}`);
+    const kept = cols.filter((c) => !app.WITHDRAWN_COLUMNS[tbl]?.includes(c)); assert.deepEqual(kept, Object.keys(app.TABLES[tbl])); assert.deepEqual(d1().sql.prepare(`select name from pragma_table_info('${tbl}')`).all().map((r) => r.name).filter((c) => !c.startsWith("_")), kept);
+    for (const { c, d } of await many(`select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name='${tbl}'`)) if (kept.includes(c)) assert.equal(app.TABLES[tbl][c], d === "boolean" ? "bool" : d === "integer" ? "num" : d === "jsonb" || d === "ARRAY" ? "json" : d === "text" ? "text" : "id", `${tbl}.${c}`);
   }
   await on(); await same(); const all = JSON.stringify(TABLES.map((t) => globalThis.__d1.sql.prepare(`select * from ${t}`).all())); for (const x of PRIVATE) assert.ok(!all.includes(x), x);
 });
@@ -189,6 +190,13 @@ test("on: every person sees the same as before in every list and page, without a
   // The board has its own copy (tableros), off here: one question of each page is of the board. The third: "is it Carla's own?", which the
   // copy denies and the database confirms.
   assert.deepEqual(askedRequests(), ["projects", "projects", "projects"]);
+});
+
+test("an account without a name of its own shows the one kept with the request, which is read from the database only then", async () => {
+  await on(); const views = async () => [await page(ANA, 103), await page(CARLA, 103)];
+  asked.length = 0; await views(); const named = askedRequests().length;
+  await admin(`update projects set client_name_snapshot='Nombre Guardado' where id='${uid(103)}';update profiles set full_name=null where id='${ANA}'`); asked.length = 0;
+  const [now, extra] = [await views(), askedRequests().length - named], today = await fromDatabase(views); assert.deepEqual(now, today); assert.ok(today.every((x) => JSON.stringify(x).includes("Nombre")), JSON.stringify(today)); assert.ok(extra > 0 && extra <= 2);
 });
 
 test("another account sees nothing that is not theirs, off and on", async () => {
@@ -283,7 +291,7 @@ test("without 826 or its tables of D1 nothing changes; it can be undone and appl
   const objects = async () => (await many("select (select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid where t.tgname like 'area_sync_note%' and c.relname in('projects','proposals'))::int t,(select count(*) from area_sync_tables where area='solicitudes')::int a"))[0], undo = readFileSync(UNDO826, "utf8");
   assert.deepEqual(await objects(), { t: 6, a: 2 }); for (let i = 0; i < 2; i++) { await admin(undo); assert.deepEqual(await objects(), { t: 0, a: 0 }); } await admin(`update projects set title='Sin copia' where id='${uid(101)}'`); await admin(readFileSync(SQL826, "utf8")); assert.deepEqual(await objects(), { t: 6, a: 2 });
   process.env.REQUESTS_D1_SYNC = process.env.REQUESTS_D1_READ = "1"; await start(base.before); await run().catch(() => {}); assert.equal((await mine(ANA)).projects.length, 4);
-  await start(base.after); globalThis.__d1 = d1(FILES.filter((f) => !/^(0016|0041)/.test(f))); await run().catch(() => {}); assert.equal((await mine(ANA)).projects.length, 4); assert.equal((await call(ANA, "requests", "PATCH", { body: { id: uid(102), status: "cancelled" } })).status, 200);
+  await start(base.after); globalThis.__d1 = d1(FILES.filter((f) => !/^(0016|0041|0071)/.test(f))); await run().catch(() => {}); assert.equal((await mine(ANA)).projects.length, 4); assert.equal((await call(ANA, "requests", "PATCH", { body: { id: uid(102), status: "cancelled" } })).status, 200);
 });
 
 test("only these files read the copy, every write of the site passes through it, and the deploy carries its switches", () => {

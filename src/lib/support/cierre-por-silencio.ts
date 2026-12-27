@@ -1,4 +1,3 @@
-import { writeArea } from "@/lib/data-d1";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyUserOfReply } from "@/lib/support-notify";
 import { avisar } from "@/lib/notifications/avisar";
@@ -67,12 +66,12 @@ export async function cerrarCasosSinRespuesta(dias = DIAS_DE_SILENCIO): Promise<
       // Alguien contestó o ya lo cerró: no se cerró aquí, y no se dice nada.
       if (!cerrado?.length) continue;
 
-      await writeArea("soporte", () => db.from("support_ticket_messages").insert({
+      await db.from("support_ticket_messages").insert({
         ticket_id: caso.id,
         sender_role: "admin",
         sender_name: "Soporte ContrataCR",
         body: cuerpo,
-      }));
+      });
 
       let panel: "cliente" | "profesional" = "cliente";
       if (caso.user_id) {

@@ -19,8 +19,8 @@ import { QUOTE_MAX_CLIENT, hastaPalabra, quoteTotals, sanitizeQuoteItems, type Q
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { quoteValidUntil } from "@/lib/quote-validity";
 import {PRO_ENABLED} from '@/lib/pro/enabled';
-import { cotizacionesDeLaCopia, cuentaQueNoLee } from "@/lib/account/copia";
-import { areaWasFirst, settleArea, writeArea } from "@/lib/data-d1";
+import { areaWasFirst, settleArea } from "@/lib/data-d1";
+import { cuentaQueNoLee } from "@/lib/account/copia";
 
 /**
  * Cotizaciones: el profesional las crea desde su sección (a cualquier cliente,
@@ -70,7 +70,8 @@ export async function GET(req: NextRequest) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
   if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
-  const negada = await cuentaQueNoLee("cotizaciones", req);
+  // La cuenta cerrada y el segundo paso se miran igual que en los números de la cuenta, con su mismo interruptor.
+  const negada = await cuentaQueNoLee("estadisticas", req);
   if (negada) return negada;
   const url = new URL(req.url);
   const projectId = url.searchParams.get("projectId");
@@ -90,9 +91,8 @@ export async function GET(req: NextRequest) {
   }
   // Solo lo propio: lo que envié como profesional o lo que me enviaron como cliente.
   q = me.proId ? q.or(`client_id.eq.${me.user.id},professional_id.eq.${me.proId}`) : q.eq("client_id", me.user.id);
-  // From their copy when it is on and can answer (docs/infra/cuenta-d1.md): the same rows and the same owner.
-  const copied = await cotizacionesDeLaCopia(me.admin, { userId: me.user.id, proId: me.proId }, { projectId, id: soloId });
-  const { data, error } = copied ? { data: copied, error: null } : await q;
+  // Siempre de Supabase: el nombre, el teléfono y el correo del cliente salen en la lista y no van a D1 (docs/infra/datos-personales-en-d1.md).
+  const { data, error } = await q;
   if (error) {
     if (tableMissing(error.message)) return NextResponse.json({ quotes: [], unavailable: true });
     return respuestaDeFallo(req, "quotes", error);
@@ -195,7 +195,7 @@ export async function POST(req: NextRequest) {
     const access=await proApiAccess(req);if(access.error)return access.error;
     const parsed=requestQuoteCreateSchema.safeParse({sourceRequestId:body.sourceRequestId,clientActionId:body.clientActionId,clientName,clientPhone,clientCedula,clientEmail,title,items,taxMode,notes,validDays});
     if(!parsed.success)return NextResponse.json({error:mensajeDeError(req, { es: "Revise la solicitud y los datos de la cotización.", en: "Check the request and the quote details." })},{status:400});
-    const saved=await writeArea('cotizaciones',()=>access.db.rpc('pro_request_quote_create',{p_actor:access.user.id,p_input:parsed.data,p_source:{...writeSourceColumns(req),public_code:codigoPublico()}}));
+    const saved=await access.db.rpc('pro_request_quote_create',{p_actor:access.user.id,p_input:parsed.data,p_source:{...writeSourceColumns(req),public_code:codigoPublico()}});
     if(saved.error)return requestQuoteFailure(saved.error);
     if(!saved.data?.quote||typeof saved.data.sourceRequestId!=='string')return requestQuoteFailure(null);
     return NextResponse.json({quote:{...requestQuoteDto(saved.data.quote,saved.data.sourceRequestId),professional_name:me.proDisplayName,professional_full_name:me.proFullName}},{headers:{'Cache-Control':'no-store, private'}});
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
       const antes = (p.items as QuoteItem[] | null)?.find((i) => i.lang)?.lang;
       if (antes && !items.some((i) => i.lang)) items = items.map((i) => ({ ...i, lang: antes }));
       const cambio = { client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, title, items, tax_mode: taxMode, ...enterosDe(quoteTotals(items, taxMode)), notes, valid_until: quoteValidUntil(validDays), updated_at: new Date().toISOString() };
-      const { data: nueva, error: fallo } = await writeArea("cotizaciones", () => me.admin.from("quotes").update(cambio).eq("id", documentId).eq("professional_id", me.proId).eq("status", "sent").is("project_id", null).is("client_id", null).is("deleted_at", null).select(SELECT).maybeSingle());
+      const { data: nueva, error: fallo } = await me.admin.from("quotes").update(cambio).eq("id", documentId).eq("professional_id", me.proId).eq("status", "sent").is("project_id", null).is("client_id", null).is("deleted_at", null).select(SELECT).maybeSingle();
       if (fallo) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 500 });
       if (!nueva) return cerrada();
       await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.update", entityTable: "quotes", entityId: documentId, entityOwnerUserId: me.user.id, afterData: cambio });
@@ -250,7 +250,7 @@ export async function POST(req: NextRequest) {
   let data: Record<string, unknown> | null = null; let error: { message: string } | null = null;
   for (let intento = 0; intento < 3 && !data; intento++) {
     const numero = await siguienteNumero();
-    const res = await writeArea("cotizaciones", () => me.admin.from("quotes").insert({ ...insert, quote_number: numero }).select(SELECT).single());
+    const res = await me.admin.from("quotes").insert({ ...insert, quote_number: numero }).select(SELECT).single();
     // Dos toques a la vez con el mismo id: la segunda encuentra la que ya se guardó.
     if (res.error && documentId && /quotes_pkey/i.test(res.error.message)) {
       const ya = await me.admin.from("quotes").select(SELECT).eq("id", documentId).eq("professional_id", proId).is("deleted_at", null).maybeSingle();
@@ -329,7 +329,7 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio) {
       if(req.headers.get('origin')!==expected)return NextResponse.json({error:mensajeDeError(req, { es: "Origen no autorizado", en: "Origin not allowed" })},{status:403});
       const parsed=requestQuoteResponseSchema.safeParse({id,action,clientActionId:body.clientActionId,expectedUpdatedAt:body.expectedUpdatedAt});
       if(!parsed.success)return NextResponse.json({error:mensajeDeError(req, { es: "Actualice la cotización antes de responder.", en: "Refresh the quote before answering." })},{status:400});
-      const response=await writeArea('cotizaciones',()=>me.admin.rpc('pro_request_quote_respond',{p_actor:me.user.id,p_input:parsed.data}));
+      const response=await me.admin.rpc('pro_request_quote_respond',{p_actor:me.user.id,p_input:parsed.data});
       if(response.error)return requestQuoteFailure(response.error);
       if(!response.data?.quote||typeof response.data.sourceRequestId!=='string')return requestQuoteFailure(null);
       return NextResponse.json({quote:requestQuoteDto(response.data.quote,response.data.sourceRequestId)},{headers:{'Cache-Control':'no-store, private'}});
@@ -359,7 +359,7 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio) {
     if (q.professional_id !== me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien la hizo puede borrarla.", en: "Only the person who made it can delete it." }) }, { status: 403 });
     if (q.project_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Está en una solicitud: quítela de ahí primero.", en: "It belongs to a request: remove it from there first." }) }, { status: 409 });
     const patch = { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-    const { error: upErr } = await writeArea("cotizaciones", () => me.admin.from("quotes").update(patch).eq("id", id));
+    const { error: upErr } = await me.admin.from("quotes").update(patch).eq("id", id);
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
     await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.delete", entityTable: "quotes", entityId: id, entityOwnerUserId: me.user.id, afterData: patch });
     return NextResponse.json({ deleted: true });
@@ -374,7 +374,7 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio) {
     const patch = { project_id: null, proposal_id: null, client_id: null, updated_at: new Date().toISOString() };
     let update=me.admin.from("quotes").update(patch).eq("id", id);
   if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
-  const { data: updated, error: upErr } = await writeArea("cotizaciones", () => update.select(SELECT).maybeSingle());
+  const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
     await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.detach", entityTable: "quotes", entityId: id, entityOwnerUserId: me.user.id, afterData: patch });
@@ -396,7 +396,7 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio) {
     const patch = { project_id: projectId, client_id: clientId, updated_at: new Date().toISOString() };
     let update=me.admin.from("quotes").update(patch).eq("id", id);
   if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
-  const { data: updated, error: upErr } = await writeArea("cotizaciones", () => update.select(SELECT).maybeSingle());
+  const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
     await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.attach", entityTable: "quotes", entityId: id, entityOwnerUserId: me.user.id, afterData: patch });
@@ -414,7 +414,7 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio) {
   }
   let update=me.admin.from("quotes").update(patch).eq("id", id);
   if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
-  const { data: updated, error: upErr } = await writeArea("cotizaciones", () => update.select(SELECT).maybeSingle());
+  const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
   if (upErr) return respuestaDeFallo(req, "quotes", upErr);
   await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: action === "withdraw" ? "professional" : "client", action: `quote.${action}`, entityTable: "quotes", entityId: id, entityOwnerUserId: q.client_id, afterData: patch });

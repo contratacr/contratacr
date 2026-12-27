@@ -3,6 +3,7 @@
 // (listings) and 599 with 808, 809, 810 and 812 as shipped, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the
 // application's own routes and page with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { SQL926, aplicar0071, enLaFuente } from "./_fuente.mjs";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -60,10 +61,10 @@ const base = await (async () => {
   await pg.exec(readFileSync("docs/pro/sql/vehicles-catalog-local.sql", "utf8"));
   await pg.exec(migration("310").split("-- ===== dir-listing-photos-bucket-local.sql")[0]); await pg.exec(migration("599"));
   const other = readFileSync("supabase/migrations/808_area_copies.sql", "utf8");
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on profiles to service_role");
   await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
-  const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
+  await pg.exec(SQL926); const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
 let pg, asked;
@@ -99,6 +100,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 function d1() {
   const sql = new DatabaseSync(":memory:");
   for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  aplicar0071(sql);
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -150,7 +152,9 @@ const plain = (x) => JSON.parse(JSON.stringify(x ?? null));
 const same = async (name, args) => {
   const want = await client().rpc(name, args); assert.equal(want.error, null, want.error?.message); asked.length = 0;
   const got = await app.readSaved(client()).rpc(name, args);
-  assert.deepEqual(asked, [], `${name} ${JSON.stringify(args)} asked the database`); assert.deepEqual(plain(got.data), plain(want.data), JSON.stringify(args));
+  // The link of a shared list is only in the database: whoever has it asks there, and its owner only for it.
+  const link = name === "dir_saved_list_public" ? [name] : name === "dir_saved_lists_mine" && want.data.some((l) => l.shareToken) ? ["dir_saved_lists"] : [];
+  assert.deepEqual(asked, link, `${name} ${JSON.stringify(args)} asked the database`); assert.deepEqual(plain(got.data), plain(want.data), JSON.stringify(args));
   return plain(got.data);
 };
 /** Only the database knows: the copy hands the question over. */
@@ -175,7 +179,7 @@ test("the three lists of tables and columns are the same, and what is not needed
   }
   await fill();
   const all = JSON.stringify([...TABLES, "dir_places"].map((t) => globalThis.__d1.sql.prepare(`select * from ${t}`).all()));
-  for (const secret of [SELLER, SECRET_ACTION, "Descripción que no se copia", "84.123456", "dueno@correo.test", "2222-3333"]) assert.ok(!all.includes(secret), secret);
+  for (const secret of [SELLER, SECRET_ACTION, "Descripción que no se copia", "84.123456", "dueno@correo.test", "2222-3333", TOKEN]) assert.ok(!all.includes(secret), secret);
 });
 
 test("the first load copies every row with the same content, and counts both sides", async () => {
@@ -211,14 +215,21 @@ test("the copy answers as the functions of the database, for every person, place
   for (const p_actor of [ANA, LUIS, EVA]) for (const p_code of ["aaaaa2", "AAAAA4 ", "aaaaa7", "zzzzz9"]) await same("dir_listing_saved_mine", { p_actor, p_code });
 });
 
-test("the routes and the shared page show the same with the copy on, without asking the database", async () => {
+test("the routes and the shared page show the same with the copy on, asking the database only for the link", async () => {
   const all = async () => {
     const out = { page: await page(TOKEN), title: (await app.generateMetadata({ params: Promise.resolve({ locale: "es", token: TOKEN }) })).title };
     for (const id of [null, ANA, LUIS, EVA]) { as(id); out[id] = [await mine(), await mine("?slug=soda-dos"), await savedListings(), await (await app.save.GET(null, code("aaaaa2"))).json()]; }
     return out;
   };
   const before = await all(); assert.deepEqual(before[ANA][2].map((l) => l.code), ["aaaaa3", "aaaaa2"]); assert.ok(JSON.stringify(before.page).includes("Escazú, San José")); assert.deepEqual(before.null.slice(0, 3), [401, 401, 401]);
-  await on(); assert.deepEqual(await all(), before); assert.deepEqual(asked, []);
+  await on(); assert.deepEqual(await all(), before); assert.deepEqual(asked, ["dir_saved_list_public", "dir_saved_list_public", "dir_saved_lists", "dir_saved_lists"], "the shared page, and the link of who shares; who shares nothing, no question");
+});
+
+test("between the code and 0071, D1 without the new column: the database answers the lists, and every change is saved", async () => {
+  as(ANA); const before = await mine(); await on(); globalThis.__d1.sql.exec("alter table dir_saved_lists drop column shared"); assert.deepEqual(await mine(), before);
+  assert.equal((await change({ action: "create", listId: uid(930), name: "En el medio" })).status, 200); assert.ok((await mine()).some((l) => l.name === "En el medio"));
+  // And with it, before the lists were copied again: not known is not "not shared".
+  globalThis.__d1 = d1(); await fill(); globalThis.__d1.sql.exec("update dir_saved_lists set shared=null"); asked.length = 0; assert.ok((await mine()).some((l) => l.shareToken === TOKEN)); assert.ok(asked.includes("dir_saved_lists_mine"));
 });
 
 test("off: the same client, the same questions as today, and the copy untouched", async () => {
@@ -233,7 +244,7 @@ test("off: the same client, the same questions as today, and the copy untouched"
 });
 
 test("incomplete, old, foreign, held back or failing, its copy or that of the places: the database answers", async () => {
-  await on(); as(ANA); const read = async () => { asked.length = 0; assert.equal((await mine()).length, 7); return asked.length === 0; };
+  await on(); as(ANA); const read = async () => { asked.length = 0; assert.equal((await mine()).length, 7); return !asked.includes("dir_saved_lists_mine"); };
   assert.equal(await read(), true);
   for (const area of AREAS) for (const [k, bad] of [["complete", "0"], ["source", "otra.supabase.co"], ["hold", "5"], ["schema", "apagada"], ["fresh_at", Date.now() - 601_000]]) { const good = state(k, area); setState(k, bad, area); assert.equal(await read(), false, `${area} ${k}`); setState(k, good, area); assert.equal(await read(), true); }
   const real = globalThis.__d1; let tries = 0; globalThis.__d1 = { prepare: real.prepare, batch: async () => { tries++; throw new Error("down"); } };
@@ -249,7 +260,7 @@ test("whoever writes sees it at once: lists, places, the link and listings", asy
   await step({ action: "add", slug: "soda-uno" }); assert.deepEqual((await now("soda-uno")).map((l) => [l.count, l.hasPlace, l.revision]), [[1, true, 2]]);
   await step({ action: "remove", slug: "soda-uno" }); assert.deepEqual((await now("soda-uno")).map((l) => [l.count, l.hasPlace]), [[0, false]]);
   await step({ action: "add", slug: "soda-uno" }); await step({ action: "rename", name: "Domingos" }); assert.deepEqual((await now()).map((l) => [l.name, l.count]), [["Domingos", 1]]);
-  const { shareToken } = await step({ action: "share_on" }); asked.length = 0; assert.ok(JSON.stringify(await page(shareToken)).includes("Domingos")); assert.deepEqual(asked, []);
+  const { shareToken } = await step({ action: "share_on" }); asked.length = 0; assert.ok(JSON.stringify(await page(shareToken)).includes("Domingos")); assert.deepEqual(asked, ["dir_saved_list_public"]); assert.equal((await mine())[0].shareToken, shareToken);
   await step({ action: "share_off" }); assert.equal(await page(shareToken), null, "the old link stops working at once");
   const again = (await step({ action: "share_on" })).shareToken; assert.equal(await page(shareToken), null); assert.ok(await page(again));
   await step({ action: "delete" }); assert.deepEqual(await now(), []); assert.equal(await page(again), null);
@@ -271,7 +282,7 @@ test("what stops being public leaves the lists and the saved listings in the sam
   // The place, taken down by the team from the panel.
   globalThis.__admin = { id: ADMIN }; const { revision } = await one("select revision from dir_places where slug='soda-uno'");
   const r = await app.staff.POST(post({ kind: "place_request", actionId: uid(921), placeId: uid(101), revision, decision: "reject" })); assert.equal(r.status, 200, await r.clone().text());
-  asked.length = 0; assert.ok(!JSON.stringify(await mine()).includes("soda-uno")); assert.ok(!JSON.stringify(await page(TOKEN)).includes("soda-uno")); assert.deepEqual(asked, []);
+  asked.length = 0; assert.ok(!JSON.stringify(await mine()).includes("soda-uno")); assert.ok(!JSON.stringify(await page(TOKEN)).includes("soda-uno")); assert.deepEqual(asked, ["dir_saved_lists", "dir_saved_list_public"]);
 });
 
 test("held back before the write; if copying fails the database answers until the next minute", async () => {

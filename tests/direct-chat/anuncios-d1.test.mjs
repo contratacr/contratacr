@@ -3,6 +3,7 @@
 // shipped, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the application's own pages and routes with the switches off and on.
 // Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -60,7 +61,7 @@ const base = await (async () => {
   await pg.exec(readFileSync("docs/pro/sql/vehicles-catalog-local.sql", "utf8"));
   await pg.exec(migration("310").split("-- ===== dir-listing-photos-bucket-local.sql")[0]); await pg.exec(migration("590")); await pg.exec(migration("599"));
   const other = readFileSync("supabase/migrations/808_area_copies.sql", "utf8");
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on profiles to service_role");
   await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies", "814_queue_contact_copies"]) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
   const before = await pg.dumpDataDir("none"); await pg.exec(readFileSync(SQL818, "utf8")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };

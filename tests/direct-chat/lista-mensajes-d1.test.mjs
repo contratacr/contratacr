@@ -3,6 +3,7 @@
 // _chat.mjs, 826 and 853 as shipped, and the real tables of D1. After every change of anybody, both lists of each person must be the ones that Supabase gives at
 // that instant, whoever answers. Never a hosted database.
 import assert from "node:assert/strict";
+import { SQL926, aplicar0071, enLaFuente, sinLoRetirado } from "./_fuente.mjs";
 import test, { beforeEach } from "node:test";
 import { transformSync } from "esbuild";
 import { ANA, BETO, C1, C2, CARLA, HOST, PRO_BETO, PRO_CARLA, SOURCE, STUBS, app, asked, bundle, call, client, count, fill, many, minute, on as copyOn, part, pg, read, rpc, send, settle, sorted, thread, uid } from "./_chat.mjs";
@@ -20,15 +21,16 @@ const admin = async (text) => { await pg.exec("reset role"); try { await pg.exec
 const KINDS = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
 beforeEach(async () => {
   V.forEach((k) => delete process.env[k]); delete process.env.CHAT_LEAN_REREAD;
-  const more = (t) => Object.entries(app.TABLES[t]).map(([c, k]) => `add column if not exists ${c} ${/_at$/.test(c) ? "timestamptz" : KINDS[k]}`).join();
+  const more = (t) => Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `add column if not exists ${c} ${/_at$/.test(c) ? "timestamptz" : KINDS[k]}`).join();
   // The tables of 809 are of the directory; only its functions matter here.
-  await admin(`${app.AREAS.resenas.tables.map((t) => `create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${KINDS[k]}`)});`).join("")}`); await admin(read("supabase/migrations/809_review_copies.sql"));
+  await admin(`${app.AREAS.resenas.tables.map((t) => `create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${KINDS[k]}`)});`).join("")}`); await admin(read("supabase/migrations/809_review_copies.sql"));
   await admin(`alter table projects ${more("projects")};alter table proposals ${more("proposals")};
    create table user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id) on delete cascade,token text,is_active boolean default true,last_seen_at timestamptz default now());grant all on user_push_tokens to service_role;`);
   await admin(read("supabase/migrations/826_request_copies.sql"));
   await admin(part(read("supabase/migrations/813_business_copies.sql"), /create function public\.area_sync_pending[\s\S]*?\nend \$\$;/)); await admin(part(read("supabase/migrations/848_bar_copies.sql"), /create or replace function public\.area_sync_pending[\s\S]*?\nend \$\$;/));
-  await admin(read("supabase/migrations/853_chat_people_copies.sql"));
+  await admin(read("supabase/migrations/853_chat_people_copies.sql")); await admin(SQL926);
   for (const f of ["0016_requests", "0037_chat_unread", "0039_chat_people"]) sql().exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
+  aplicar0071(sql());
   await admin(`insert into projects(id,client_id,title,status) values('${P1}','${ANA}','Puerta nueva','open'),('${P2}','${ANA}','Pintar','closed');insert into proposals(id,status) values('${T1}','sent');
    update direct_conversations set project_id='${P1}',proposal_id='${T1}',contexts='[{"projectId":"${P1}","proposalId":"${T1}","title":"a"},{"projectId":"${P2}","at":"2026-01-01"},{"title":"sola"}]' where id='${C1}';
    insert into user_push_tokens(user_id,token,last_seen_at) values('${BETO}','secreto',now()),('${ANA}','secreto-2',now()-interval '40 days');`);
@@ -37,7 +39,7 @@ beforeEach(async () => {
 const copyAll = async () => { for (const a of ["chat", "solicitudes", "personas"]) assert.equal((await app.syncArea(globalThis.__d1, rpc, a, HOST)).reason, undefined); };
 const on = async () => { await copyOn(); V.forEach((k) => { process.env[k] = "1"; }); await fill("solicitudes"); await fill("personas"); scope("all"); await copyAll(); asked.length = 0; };
 const ARCHIVE = "?status=archived";
-const list = async (who, query = "") => { asked.length = 0; const r = await call(who, "chat", "GET", { query }); assert.equal(r.status, 200); return { rows: r.conversations, asked: asked.filter((t) => t !== "profiles") }; };
+const list = async (who, query = "") => { asked.length = 0; const r = await call(who, "chat", "GET", { query }); assert.equal(r.status, 200); return { rows: r.conversations, asked: asked.filter((t) => t !== "profiles" && t !== "professionals") }; };
 /** The same request answered by Supabase. */
 const real = async (who, query = "") => { process.env.CHAT_UNREAD_D1 = "0"; const later = globalThis.__later.length; try { const db = globalThis.__db; globalThis.__db = { ...db, from: (t) => { const q = db.from(t), u = q.update; q.update = (v) => ("delivered_at" in v ? db.from("direct_messages").select("id").is("id", null) : u(v)); q.update.length; return q; } }; const r = await list(who, query); globalThis.__db = db; return r.rows; } finally { process.env.CHAT_UNREAD_D1 = "1"; void later; } };
 /** The unread number of the OTHER person, and when they last touched it, travel in the row and nobody shows them: they may be a minute behind. */
@@ -51,9 +53,11 @@ const minutes = async () => { await ahead(2 * 60_000, copyAll); for (const a of 
 
 test("the columns are the same in the three places, and only what the list already shows is copied", async () => {
   await on(); const spec = Object.keys(app.TABLES.chat_people).sort();
-  assert.deepEqual((await many("select column_name c from information_schema.columns where table_name='chat_people'")).map((r) => r.c).sort(), spec);
+  assert.deepEqual((await many("select column_name c from information_schema.columns where table_name='chat_people'")).map((r) => r.c).sort(), [...spec, ...app.WITHDRAWN_COLUMNS.chat_people].sort());
+  // Neither the name nor the number leaves the database.
+  assert.deepEqual((await many("select cols from area_sync_tables where tbl='chat_people'"))[0].cols.toSorted(), spec); assert.ok(!/Ana|Beto|Carla|full_name|whatsapp/.test(JSON.stringify(sql().prepare("select * from chat_people").all().map((r) => ({ ...r, business_name: null, slug: null })))));
   assert.deepEqual(sql().prepare("select name from pragma_table_info('chat_people')").all().map((r) => r.name).filter((n) => !n.startsWith("_")).sort(), spec);
-  const same = async () => assert.deepEqual(sorted(sql().prepare("select * from chat_people").all().map((r) => app.decodeRow("chat_people", r))), sorted((await many("select to_jsonb(t) j from chat_people t")).map((r) => r.j)));
+  const same = async () => assert.deepEqual(sorted(sql().prepare("select * from chat_people").all().map((r) => app.decodeRow("chat_people", r))), sorted((await many("select to_jsonb(t) j from chat_people t")).map((r) => sinLoRetirado(app.WITHDRAWN_COLUMNS, "chat_people", r.j))));
   await same(); assert.equal(sql().prepare("select count(*) n from chat_people").get().n, 3); assert.ok(!/secreto|T\d\d:/.test(JSON.stringify(sql().prepare("select * from chat_people").all())));
   // Without a conversation, nothing of that account travels; with the first one, it does.
   const D = uid(4); await admin(`insert into auth.users values('${D}');insert into profiles(id,full_name) values('${D}','Dora')`); await copyAll(); await same(); assert.equal(sql().prepare("select count(*) n from chat_people").get().n, 3);
@@ -76,7 +80,7 @@ test("an hour with the list open: what it asks today and from D1", async () => {
   const hour = async (who) => { let n = 0; for (let i = 0; i < 30; i++) { await call(who, "chat", "GET", {}); } n = asked.length; asked.length = 0; return n; };
   asked.length = 0; const today = await hour(ANA); await on(); assert.equal(await right("start"), 6); asked.length = 0; const now = await hour(ANA);
   if (process.env.LIST_COUNT) process.stdout.write(`${JSON.stringify({ today, now })}\n`);
-  asked.length = 0; await call(ANA, "chat", "GET", {}); assert.deepEqual([...new Set(asked)], ["profiles"], "only whether the account is open: with the sessions in D1, nothing"); assert.deepEqual([today, now], [210, 60]);
+  asked.length = 0; await call(ANA, "chat", "GET", {}); assert.deepEqual([...new Set(asked)], ["profiles", "professionals"], "whether the account is open, and how these people are called"); assert.deepEqual([today, now], [210, 120]);
 });
 
 test("of the moment: after each change of anybody, both lists of each person are the ones of Supabase at that instant", async () => {
@@ -113,7 +117,7 @@ test("many at once with the lists read in between: never without a message that 
   await on(); let saved = 0, seen = 0, stop = false;
   const work = Array.from({ length: 12 }, (_, i) => mod.avisarCambio([ANA, BETO]).then(async (a) => { await rpc("send_direct_message_atomic", { p_conversation_id: C1, p_sender_id: BETO, p_body: `m${i}`, p_attachment_urls: [] }); saved++; await mod.cambioHecho(a, true); }));
   const start = Number((await many(`select client_unread_count n from ${QUEUE} where id='${C1}'`))[0].n) - saved;
-  const watch = (async () => { while (!stop) { const before = saved, l = await mod.listaDeLaCopia(ANA, false); if (l) { seen++; assert.ok(Number(l.conversaciones.find((c) => c.id === C1).client_unread_count) >= start + before); } await new Promise((r) => setTimeout(r, 1)); } })();
+  const watch = (async () => { while (!stop) { const before = saved, l = await mod.listaDeLaCopia(globalThis.__db, ANA, false); if (l) { seen++; assert.ok(Number(l.conversaciones.find((c) => c.id === C1).client_unread_count) >= start + before); } await new Promise((r) => setTimeout(r, 1)); } })();
   await Promise.all(work); await settle(); for (let i = 0; i < 50; i++) await new Promise((r) => setTimeout(r, 1)); stop = true; await watch; assert.ok(seen > 0); assert.equal(await right("end"), 6);
 });
 
@@ -145,7 +149,7 @@ test("another account cannot: each list is of the session; nobody, a closed acco
   await on(); const mine = (await list(CARLA)).rows.map((c) => c.id); assert.deepEqual(mine, [C2]);
   for (const k of ["userId", "user", "client_id", "id_cliente"]) assert.deepEqual((await list(CARLA, `?${k}=${ANA}`)).rows.map((c) => c.id), mine);
   assert.equal((await call(null, "chat", "GET", {})).status, 401); assert.equal((await call({ id: ANA, totp: true, aal: "aal1" }, "chat", "GET", {})).status, 403); await many("update profiles set is_disabled=true where id=$1", [ANA]).catch(() => {}); assert.equal((await call(ANA, "chat", "GET", {})).status, 401);
-  assert.equal(await mod.listaDeLaCopia("x' or 1=1--", false), null); assert.deepEqual((await mod.listaDeLaCopia(uid(77), false)).conversaciones, []);
+  assert.equal(await mod.listaDeLaCopia(globalThis.__db, "x' or 1=1--", false), null); assert.deepEqual((await mod.listaDeLaCopia(globalThis.__db, uid(77), false)).conversaciones, []);
 });
 
 test("the latest 50 in the same order; and 853 goes back whole", async () => {

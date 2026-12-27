@@ -150,6 +150,15 @@ function resumenDeRespuestas(categoryId: string | null, respuestas: unknown, tit
     .slice(0, 3);
 }
 
+// The name kept with the request is not in the copy (docs/infra/datos-personales-en-d1.md): with the copy on it is read from the database, and only
+// for an account without a name of its own.
+const nombreEnLaFila = () => (solicitudesEnCopia() ? "" : ", client_name_snapshot");
+async function conSuNombre(db: SupabaseClient, fila: Record<string, unknown>, nombre: string | null | undefined): Promise<Record<string, unknown>> {
+  if (nombre || "client_name_snapshot" in fila) return fila;
+  const { data } = await db.from("projects").select("client_name_snapshot").eq("id", String(fila.id)).maybeSingle();
+  return { ...fila, client_name_snapshot: (data as { client_name_snapshot?: string | null } | null)?.client_name_snapshot ?? null };
+}
+
 /**
  * UN proyecto, el de su dueño, en cualquier estado.
  *
@@ -169,7 +178,7 @@ export async function cargarProyectoDelDueno(tramo: string, userId: string | nul
   if ((!clave.id && !clave.prefijo) || !userId) return null;
   const locale = await getLocale();
   const db = createAdminClient();
-  const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_name_snapshot, client_id, status";
+  const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_id, status" + nombreEnLaFila();
   const consulta = (extra: string) => unaSolicitud<unknown>((copia) => {
     const base = copia.from("projects").select(`${columnas}${extra}`).eq("client_id", userId);
     if (clave.id) return base.eq("id", clave.id).maybeSingle();
@@ -186,7 +195,7 @@ export async function cargarProyectoDelDueno(tramo: string, userId: string | nul
   const { data: perfil } = await db.from("profiles").select("full_name, avatar_url, client_identity_status").eq("id", userId).maybeSingle();
   const p = perfil as { full_name?: string | null; avatar_url?: string | null; client_identity_status?: string | null } | null;
   return {
-    ...aProyectoPublico(fila, {
+    ...aProyectoPublico(await conSuNombre(db, fila, p?.full_name), {
       nombre: p?.full_name ? repairVisibleText(String(p.full_name)) : null,
       foto: p?.avatar_url ? String(p.avatar_url) : null,
       verificada: p?.client_identity_status === "verified",
@@ -226,7 +235,7 @@ export async function cargarProyectoParaProfesional(tramo: string, userId: strin
   if (proError) throw new Error(`pro-project-unavailable: ${proError.code}`);
   const proId = (pro as { id?: string } | null)?.id;
   if (!proId) return null;
-  const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_name_snapshot, client_id, status, allow_direct_contact, contact_mode, target_professional_id";
+  const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_id, status, allow_direct_contact, contact_mode, target_professional_id" + nombreEnLaFila();
   const { data, error } = await unaSolicitud<unknown>((copia) => {
     const base = copia.from("projects").select(columnas);
     return clave.id
@@ -250,7 +259,7 @@ export async function cargarProyectoParaProfesional(tramo: string, userId: strin
   const { data: perfil } = await db.from("profiles").select("full_name, avatar_url, client_identity_status").eq("id", String(fila.client_id ?? "")).maybeSingle();
   const p = perfil as { full_name?: string | null; avatar_url?: string | null; client_identity_status?: string | null } | null;
   return {
-    ...aProyectoPublico(fila, {
+    ...aProyectoPublico(await conSuNombre(db, fila, p?.full_name), {
       nombre: p?.full_name ? repairVisibleText(String(p.full_name)) : null,
       foto: p?.avatar_url ? String(p.avatar_url) : null,
       verificada: p?.client_identity_status === "verified",

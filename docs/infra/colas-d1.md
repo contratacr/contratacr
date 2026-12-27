@@ -9,7 +9,7 @@ Fecha: 2026-12-24. Sexto grupo del paso 2 de `salida-de-supabase.md`. **Apagado 
 | Colas de `GET /api/admin/directorio` | reseñas, reportes, fotos, preguntas y respuestas, eventos, marcas, farmacias y registro de moderación | la misma ruta: sus cinco escrituras refrescan esta copia en la misma acción |
 | Solicitudes de los dueños (negocio nuevo o cambios) | la misma ruta, con `placeRequestQueue` | `/api/negocio/solicitud` |
 
-**Datos copiados** (área `colas`, 13 tablas): doce vistas con solo lo que muestran las colas y `dir_moderation_log` sin el antes ni el después. De los reportes van **solo los abiertos**: el texto, el correo de contacto que dejó la persona y si tenía sesión. Al resolverlo, el reporte sale de la copia con su texto y su correo.
+**Datos copiados** (área `colas`, 13 tablas): doce vistas con solo lo que muestran las colas y `dir_moderation_log` sin el antes ni el después. De los reportes van **solo los abiertos**: su motivo y si tenía sesión, nunca lo que dice ni un correo (`datos-personales-en-d1.md`). La cola que tiene un reporte la contesta Supabase entera.
 
 **No salen de Supabase:** la cuenta y el equipo de quien reporta, quién resolvió y su nota, los recibos de idempotencia de otras acciones, y el nombre y correo de quien pide un negocio (se leen de `profiles` como hoy).
 
@@ -40,7 +40,7 @@ Pruebas en `tests/direct-chat/colas-d1.test.mjs`, con la comprobación real de a
 
 ## 4. Regresar
 
-`QUEUES_D1_READ=0` y desplegar. De inmediato: `update copy_state set v='apagada' where area='colas' and k='schema'` en D1; vuelve con `v='1'`. Apagado total: `QUEUES_D1_SYNC=0`; si no se va a volver a usar, vaciar las 13 tablas, que llevan textos y correos de reportes. La reversa de la 814 va antes que la de la 813 y quita también las reservas y los mensajes.
+`QUEUES_D1_READ=0` y desplegar. De inmediato: `update copy_state set v='apagada' where area='colas' and k='schema'` en D1; vuelve con `v='1'`. Apagado total: `QUEUES_D1_SYNC=0`; si no se va a volver a usar, vaciar las 13 tablas. La reversa de la 814 va antes que la de la 813 y quita también las reservas y los mensajes.
 
 ## 5. Consumo (estimación)
 

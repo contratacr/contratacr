@@ -1,6 +1,7 @@
 // The jobs and their applications over the tables and permissions of 150, 660 and 775, with 808, 809 and 828 as shipped, on an in-memory Postgres (PGlite),
 // the real D1 tables on SQLite and the application's own page and routes; not a test. A session asks as `authenticated`. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -61,9 +62,9 @@ export const base = await (async () => {
    alter default privileges in schema public grant all on tables to service_role;grant select on all tables in schema public to anon,authenticated;grant all on all tables in schema public to service_role;`);
   for (const n of ["150", "153", "154", "156", "157", "209"]) await pg.exec(migration(n)); await pg.exec("grant select,insert,update,delete on job_posts,job_applications to anon,authenticated;");
   await pg.exec(migration("660")); await pg.exec(migration("775")); await pg.exec("create trigger moderation_jobs before insert or update on public.job_posts for each row execute function public.enforce_moderation_write()");
-  const cat = migration("808"); for (const [, t] of cat.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  const cat = migration("808"); for (const [, t] of cat.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   // The tables of 809 are of the directory; only its functions matter here.
-  await pg.exec(cat); for (const t of app.AREAS.resenas.tables) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`); await pg.exec(migration("809"));
+  await pg.exec(cat); for (const t of app.AREAS.resenas.tables) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`); await pg.exec(migration("809"));
   const before = await pg.dumpDataDir("none"); await pg.exec(readFileSync(SQL828, "utf8")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
 

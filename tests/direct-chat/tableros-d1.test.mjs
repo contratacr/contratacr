@@ -3,6 +3,7 @@
 // on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the application's own lists, pages, pictures of a link and routes with the
 // switches off and on. Never a hosted database. The permissions of a session are imitated by the client below.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -66,7 +67,7 @@ const base = await (async () => {
     "grant all on all tables in schema public to service_role;"].join("\n"));
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "278", "280", "282", "283", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "582", "603", "604", "680", "720", "750", "770"]) await pg.exec(migration(n));
   await pg.exec(readFileSync("docs/pro/sql/vehicles-catalog-local.sql", "utf8")); await pg.exec(migration("310").split("-- ===== dir-listing-photos-bucket-local.sql")[0]); await pg.exec(migration("590")); await pg.exec(migration("599"));
-  const other = migration("808"); for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  const other = migration("808"); for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   for (const n of ["808", "809", "810", "812", "813", "814"]) await pg.exec(migration(n));
   const before = await pg.dumpDataDir("none"); await pg.exec(readFileSync(SQL820, "utf8")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
