@@ -1,4 +1,4 @@
-# Estadísticas, cotizaciones y soporte de cada cuenta, en Cloudflare D1
+# Estadísticas de cada cuenta, en Cloudflare D1
 
 Fecha: 2026-12-25. Es el décimo de `lo-que-queda-en-supabase.md`. **Apagado por defecto** y sin nada aplicado: sin las variables, todo se consulta como antes. Mismo diseño que `areas-d1.md`: Supabase sigue mandando y D1 es una copia para leer, en la base privada `contratacr-datos(-test)`.
 
@@ -7,25 +7,18 @@ Fecha: 2026-12-25. Es el décimo de `lo-que-queda-en-supabase.md`. **Apagado por
 | Área | Variables | Tablas en D1 | Lee de la copia |
 |---|---|---|---|
 | `estadisticas` | `STATS_D1_SYNC`, `STATS_D1_READ` | `own_offer_rows`: el título de cada promoción, en cualquier estado | Mi panel → Estadísticas (`/api/dashboard/activity`), lo que contesta `get_account_activity`. Las visitas, solicitudes y empleos ya se copian: **necesita `ACTIVITY_D1_SYNC`, `REQUESTS_D1_SYNC` y `JOBS_D1_SYNC` en `1`** |
-| `cotizaciones` | `QUOTES_D1_SYNC`, `QUOTES_D1_READ` | `quote_rows`: las que no están borradas | hechas y recibidas (`/api/quotes` GET), también las de una solicitud y la del asistente |
-| `soporte` | `SUPPORT_D1_SYNC`, `SUPPORT_D1_READ` | `support_case_rows`, `support_message_rows` | Mi panel → Soporte: la lista y cada conversación (`/api/support` GET) |
 
 Código: `src/lib/account/copia.ts`. SQL: `supabase/migrations/834_account_copies.sql` (después de la 814, la 822, la 826 y la 828); reversa en `docs/infra/rollback`. D1: `cloudflare/d1/datos/migrations/0022_account.sql`, con cuatro índices nuevos sobre las visitas.
 
-**Escribe:** en Supabase primero, como antes. Las rutas que tocan cotizaciones o casos copian antes de contestar, y las del equipo antes de avisarle a la persona. Lo que cambia por SQL, y las visitas, llegan en la corrida del minuto.
+**Escribe:** en Supabase primero, como antes. Las visitas y lo que cambia por SQL llegan en la corrida del minuto.
 
 ## 2. Qué no se copia
 
 | Dato | Cómo lo recibe la pantalla |
 |---|---|
-| Cédula del cliente en una cotización | en vivo, solo de las cotizaciones que la tienen |
-| Código del enlace público de una cotización | es una llave: en vivo, si la cotización no tiene número o si Pro está encendido y es propia |
-| Archivos de soporte, sus rutas y nombres | la copia solo sabe si hay. Una conversación con archivos la contesta Supabase entera |
 | Revisión de identidad (casos con documentos o apelación) | la copia solo sabe que existe. Quien tiene una recibe su lista y esa conversación de Supabase |
-| Casos escritos sin cuenta | Supabase; pasan a la copia cuando la cuenta de ese correo los recibe |
-| Correo del caso, quién lo atiende, notas de origen | ninguna pantalla de la persona los muestra; con la copia tampoco viajan en la respuesta |
 
-**Sí se copian, porque la pantalla los muestra:** nombre, teléfono y correo del cliente en la cotización (salen en el documento), y el texto de los casos.
+**Cotizaciones y soporte no se copian:** muestran datos de contacto y lo que escribió la persona, y salen de Supabase. Ver `datos-personales-en-d1.md`. Lo que sigue en este documento sobre ellas es historia, salvo el inventario del final. Su estado, sin lo demás: `estados-primero-d1.md`.
 
 ## 3. Qué sigue en Supabase, y por qué
 
@@ -49,7 +42,7 @@ Si la copia, o una que necesita, está vieja, incompleta o falla, contesta Supab
 
 1. Los pasos 1 a 4 de `encender-d1-en-test.md`; la base `datos` debe tener la 0022 y Supabase la 834. La 0022 antes de copiar `actividad`: con esa tabla ya llena, crear los índices tarda más.
 2. Una por una: su `_SYNC` en `1`, desplegar, esperar `complete = 1`.
-3. `node scripts/data-d1/compare.mjs --project=<ref> --areas=estadisticas,cotizaciones,soporte` debe dar `0 differences`.
+3. `node scripts/data-d1/compare.mjs --project=<ref> --areas=estadisticas` debe dar `0 differences`.
 4. Su `_READ` en `1`, desplegar y revisar (`docs/testing-notes.md`).
 
 ## 6. Regresar

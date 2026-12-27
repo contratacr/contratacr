@@ -10,7 +10,7 @@
 | `support_tickets` | `name`, `email`, `handled_by_name` | `subject`, `message` |
 | `support_ticket_messages` | `sender_name`, `attachments` (ruta y nombre de cada archivo) | `body` |
 
-Ninguna está en lo que esto agrega. **La copia de lectura anterior (`cuenta-d1.md`, 834) sí lleva** nombre, teléfono y correo del cliente y el texto de los casos, porque la pantalla los muestra. Es anterior a esa regla y aquí no se tocó: hay que decidir si se queda.
+Ninguna está en lo que esto agrega. Las filas de cotizaciones y de soporte no se copian: `datos-personales-en-d1.md`.
 
 ## 2. Qué se guarda primero en D1
 
@@ -99,9 +99,9 @@ No se tocó ninguna de las 45 rutas de `/api/admin`, ni la verificación de dos 
 | Reportes | `reports`, `reviews`, `professionals`, `profiles` | `admin_case_update`, `reports` | no |
 | Archivos retenidos | `moderation_files`, `moderation_retention_state` | `moderate_reported_file` | `held_files` |
 | Directorio | reclamos, fotos, reportes, reseñas y negocios | esas mismas tablas | colas, fotos, reportes y reseñas; los reclamos solo sin el contacto |
-| Soporte | `support_tickets`, `support_ticket_messages`, `profiles` | mensaje, estado, quién atiende | la de lectura de la persona, sin correo ni quién atiende |
+| Soporte | `support_tickets`, `support_ticket_messages`, `profiles` | mensaje, estado, quién atiende | solo el estado (`case_states`) |
 | Proveedores e identidad | `professionals`, `provider_verification_log`, `provider_appeals`, documentos | decisión, bitácora | no; lleva documentos |
-| Usuarios y cuentas | `profiles`, `professionals`, `account_deletion_requests`, `user_action_audit` | datos de la cuenta, eliminación | solo la auditoría |
+| Usuarios y cuentas | `profiles`, `professionals`, `account_deletion_requests`, `user_action_audit` | datos de la cuenta, eliminación | no |
 | Publicaciones, empleos y solicitudes | `projects`, `job_posts`, `professional_offers`, `moderation_holds` | esas mismas tablas | `projects` y `job_posts` |
 | Conversaciones | funciones `admin_chat_*` | registro de cada acceso | no debe: cada apertura queda registrada en Supabase |
 | Servicios sugeridos | catálogo y `category_suggestions` | esas mismas tablas y soporte | catálogo y sugerencias |

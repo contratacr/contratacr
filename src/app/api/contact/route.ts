@@ -1,6 +1,5 @@
 export const runtime = "nodejs";
 
-import { writeArea } from "@/lib/data-d1";
 import { NextRequest, NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { correoValido, escaparHtml } from "@/lib/email/escape";
@@ -159,10 +158,10 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
       metadata: { message_length: message.length, locale },
     });
     if (send) {
-      const opened = await writeArea("soporte", () => openCaseOnce(admin, {
+      const opened = await openCaseOnce(admin, {
         ...send, userId, reply: supportTicketCreatedAutoMessage(locale),
         case: { name: name || null, email, subject, message, topic: topic || null, ...writeSourceColumns(req) },
-      }));
+      });
       if (opened) {
         if (keyOfAnotherMessage(opened.error)) return { ticket: null, reused: true };
         if (opened.error || !opened.data) { console.error("[contact] ticket once:", opened.error?.message); return NOT_SAVED; }
@@ -188,7 +187,7 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
     // support acknowledgement. Keep last_reply_role as "user" so admin queues still
     // treat the new ticket as needing attention.
     if (ticket?.id) {
-      const { error: msgErr } = await writeArea("soporte", () => admin.from("support_ticket_messages").insert([
+      const { error: msgErr } = await admin.from("support_ticket_messages").insert([
         {
           ticket_id: ticket.id,
           sender_role: "user",
@@ -202,7 +201,7 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
           sender_name: "Soporte ContrataCR",
           body: supportTicketCreatedAutoMessage(locale),
         },
-      ]));
+      ]);
       if (msgErr) console.error("[contact] ticket messages insert:", msgErr.message);
       await audit(ticket.id);
     }

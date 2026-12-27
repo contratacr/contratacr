@@ -103,8 +103,6 @@ export async function changeState(part: Part, actor: string, id: string, make: (
   if (r.error?.code === "22023") return usual();
   if (r.error || !change || !row) return null;
   if (await refusedNow(actor, part, id, change.act.act)) return usual();
-  // The copies that the screens read, when they are on: as after any other write.
-  await refreshAreas(part === "quotes" ? "cotizaciones" : "soporte");
   const at = String((r.value as Row).at);
   return { before: row, at, again: at !== change.act.args.at };
 }

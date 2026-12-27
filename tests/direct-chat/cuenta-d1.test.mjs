@@ -3,6 +3,7 @@
 // 808, 809, 822, 826, 828 and 834 as they would be applied, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the real routes with
 // the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { SQL926, aplicar0071, enLaFuente, tablasDe } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,11 +44,11 @@ let app = await load();
 const read = (f) => readFileSync(f, "utf8"), migration = (n) => read(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`);
 const part = (sql, pattern) => { const m = pattern.exec(sql); assert.ok(m, String(pattern)); return m[0]; };
 const SQL834 = ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/834_account_copies.sql`).find((f) => existsSync(f)), UNDO = "docs/infra/rollback/834_account_copies.sql";
-const AREAS = ["estadisticas", "cotizaciones", "soporte"], NEEDS = ["actividad", "solicitudes", "empleos"], VIEWS = AREAS.flatMap((a) => app.AREAS[a].tables);
+const AREAS = ["estadisticas"], NEEDS = ["actividad", "solicitudes", "empleos"], VIEWS = AREAS.flatMap((a) => app.AREAS[a].tables);
 
 const base = await (async () => {
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb", date: "date" };
-  const like = (t, more = "") => `create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${k === "id" && /_at$|_en$|^at$/.test(c) ? "timestamptz" : kinds[k]}${c === "id" ? " primary key default gen_random_uuid()" : c === "created_at" ? " default now()" : ""}`)}${more});`;
+  const like = (t, more = "") => `create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${k === "id" && /_at$|_en$|^at$/.test(c) ? "timestamptz" : kinds[k]}${c === "id" ? " primary key default gen_random_uuid()" : c === "created_at" ? " default now()" : ""}`)}${more});`;
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;create schema auth;grant usage on schema auth to anon,authenticated,service_role;create table auth.users(id uuid primary key);
    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.person',true),'')::uuid$$;create function gen_random_bytes(int) returns bytea language sql as $$select '\\x00'::bytea$$;
    create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -56,12 +57,12 @@ const base = await (async () => {
    create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid,type text,title text,message text,data jsonb);create table bookings(id uuid primary key);create table direct_conversations(id uuid,professional_id uuid,created_at timestamptz);
    create table professional_offers(id uuid primary key,professional_id uuid references professionals(id) on delete cascade,title text,status text default 'published',created_at timestamptz default now());`);
   for (const a of NEEDS) for (const t of app.AREAS[a].tables) await pg.exec(like(t));
-  for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "envios", "costos"]) for (const t of app.AREAS[a].tables) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "envios", "costos"]) for (const t of tablasDe(app.AREAS, a)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   for (const n of ["191", "192", "193", "194", "195", "197", "039", "040", "041", "078", "227", "242", "243"]) await pg.exec(migration(n));
   await pg.exec("alter table quotes add created_source_host text,add created_app_environment text,add created_supabase_project_ref text".replace(/add created/g, "add column if not exists created")); await pg.exec("alter table support_tickets add column created_source_host text,add column created_app_environment text,add column created_supabase_project_ref text;alter table support_tickets add column detail text;grant all on all tables in schema public to service_role;grant usage on all sequences in schema public to service_role;alter default privileges in schema public grant all on tables to service_role;grant execute on function get_account_activity(integer) to service_role;");
   for (const n of ["808", "809", "822", "826", "828"]) await pg.exec(migration(n));
   await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/)); await pg.exec(part(migration("813"), /create function public\.area_sync_pending\([\s\S]*?\nend \$\$;/)); await pg.exec("grant execute on function area_sync_pending(text[]) to service_role");
-  const before = await pg.dumpDataDir("none"); await pg.exec(read(SQL834));
+  const before = await pg.dumpDataDir("none"); await pg.exec(read(SQL834)); await pg.exec(SQL926);
   const dir = await pg.dumpDataDir("none"); await pg.close(); return { before, after: dir };
 })();
 
@@ -116,6 +117,7 @@ const session = () => {
 const FILES = ["0001_areas", "0013_activity_sends_costs", "0016_requests", "0017_jobs", "0022_account"];
 function d1(files = FILES) {
   const sql = new DatabaseSync(":memory:"); for (const f of files) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
+  aplicar0071(sql);
   // As D1 binds them: each ?N is one value.
   const prepare = (text, values = []) => ({ bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }), all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }) });
   const db = { sql, reads: 0, prepare: (t) => prepare(t), batch: async (list) => { db.reads++; sql.exec("begin"); try { const r = list.map((s) => s.now()); sql.exec("commit"); return r; } catch (e) { sql.exec("rollback"); throw e; } } };
@@ -149,7 +151,7 @@ const start = async (dir = base.after, files) => {
   await pg?.close(); pg = new PGlite({ loadDataDir: dir }); await pg.exec("set timezone='UTC'"); await pg.exec(SEED); await pg.exec("set role service_role");
   const jar = new Map(); asked = [];
   Object.assign(globalThis, { __d1: d1(files), __db: client(), __who: null, __admin: ADMIN, __session: session, __later: [], __told: [], __mail: [], __audit: [], __jar: { set: (k, v) => jar.set(k, v), has: (k) => jar.has(k), get: (k) => (jar.has(k) ? { value: jar.get(k) } : undefined), getAll: () => [] },
-    __state: () => copy("support_message_rows").length + copy("support_case_rows").filter((r) => r.includes('"resolved"')).length * 100 });
+    __state: () => 1 });
   app = await load();
 };
 beforeEach(() => start());
@@ -197,23 +199,20 @@ test("the figures are the same from the copy as from the function, for every per
 
 test("the events of one publication are found by their index, and nothing reads a whole table", async () => {
   await on(); const asks = [], { prepare } = globalThis.__d1; globalThis.__d1.prepare = (t) => { asks.push(t); return prepare(t); };
-  await figures(OWNER); await quotes(OWNER); await cases(ANA); await thread(ANA, 301);
+  await figures(OWNER);
   const plans = asks.filter((t) => t.startsWith("select") && !t.includes("copy_state")).map((t) => globalThis.__d1.sql.prepare(`explain query plan ${t}`).all().map((r) => r.detail).join("|"));
-  assert.equal(plans.length, 12); for (const p of plans) assert.ok(!/SCAN (?!json_each|LIST)/.test(p), p);
+  assert.ok(plans.length); for (const p of plans) assert.ok(!/SCAN (?!json_each|LIST)/.test(p), p);
   for (const index of ["project_view", "project_contact", "job", "offer"]) assert.ok(plans.some((p) => p.includes(`interaction_events_${index} `)), `${index}: ${plans.join("\n")}`);
 });
 
-test("quotes made and received are the same from the copy, and only what is not copied is asked for", async () => {
-  const all = async () => { const out = []; for (const who of PEOPLE) for (const query of ["", `?projectId=${uid(201)}`, `?id=${uid(102)}`, `?id=${uid(105)}`, "?id=x"]) out.push(await quotes(who, query)); return out; };
-  const before = await all();
-  assert.deepEqual([before[0].quotes.map((r) => r.id), before[10].quotes.map((r) => r.id)], [[uid(105), uid(102)], [uid(106), uid(102), uid(101)]]);
-  await on();
-  // A quote that has a number is not named after its code, which stays in the database unless something else is read with it.
-  const plain = (answers) => answers.map((a) => ({ ...a, quotes: a.quotes.map(({ public_code: _code, ...r }) => r) }));
-  const now = await all(); assert.deepEqual(plain(now), plain(before)); await same();
-  assert.equal(now[10].quotes[0].public_code, "codigo106"); assert.equal(now[10].quotes[2].client_cedula, "101110111");
-  asked.length = 0; await quotes(LUIS); assert.ok(!asked.includes("quotes"), "nothing to ask for");
-  asked.length = 0; await quotes(ANA); assert.equal(asked.filter((t) => t === "quotes").length, 1);
+test("quotes and cases carry the contact of a person: they are read in the database, with every switch on, and no copy has them", async () => {
+  const all = async () => { const out = []; for (const who of PEOPLE) { for (const query of ["", `?projectId=${uid(201)}`, `?id=${uid(102)}`, `?id=${uid(105)}`, "?id=x"]) out.push(await quotes(who, query)); out.push(shown(await cases(who))); for (const n of [301, 302, 303, 304, 306]) out.push(shown(await thread(who, n))); } return out; };
+  const before = await all(); assert.deepEqual([before[0].quotes.map((r) => r.id), before[5].tickets.map((t) => t.id), before[6].messages.map((m) => m.sender_name)], [[uid(105), uid(102)], [uid(301), uid(306), uid(302)], ["Ana Nueva", "Equipo"]]);
+  await on(); for (const n of ["QUOTES", "SUPPORT", "EMAIL", "AUDIT"]) for (const k of ["SYNC", "READ"]) process.env[`${n}_D1_${k}`] = "1";
+  try { const reads = globalThis.__d1.reads; assert.deepEqual(await all(), before); assert.equal(globalThis.__d1.reads, reads); } finally { for (const n of ["QUOTES", "SUPPORT", "EMAIL", "AUDIT"]) for (const k of ["SYNC", "READ"]) delete process.env[`${n}_D1_${k}`]; }
+  const kept = globalThis.__d1.sql.prepare("select name from sqlite_master where type='table'").all().map((t) => JSON.stringify(globalThis.__d1.sql.prepare(`select * from ${t.name}`).all())).join("\n");
+  for (const secret of ["50688887777", "@correo.test", "101110111", "codigo10", "secreto.pdf", "Asunto 30", "Texto 40", "Mensaje "]) assert.ok(!kept.includes(secret), secret);
+  assert.equal(Number((await many("select count(*) n from area_sync_tables where area in('cotizaciones','soporte','correo','auditoria')"))[0].n), 0);
 });
 
 test("whoever does not take part gets no quote, off and on: another professional, another client, nobody", async () => {
@@ -227,23 +226,12 @@ test("whoever does not take part gets no quote, off and on: another professional
   }
 });
 
-test("a quote that is made, answered or deleted is in the copy when the answer leaves", async () => {
+test("a quote that is made, answered or deleted is seen when the answer leaves", async () => {
   await on();
   const made = await call(OTHER, "quotes", "POST", "quotes", { clientName: "Cliente", clientCedula: "303330333", items: [{ description: "Obra", quantity: 1, unit_price: 5000 }] });
-  assert.equal(made.status, 200); await same("made"); assert.equal((await quotes(OTHER)).quotes[0].id, made.quote.id); assert.equal((await quotes(OTHER)).quotes[0].client_cedula, "303330333");
-  assert.equal((await call(ANA, "quotes", "PATCH", "quotes", { id: uid(102), action: "accept" })).status, 200); await same("accepted");
-  assert.equal((await quotes(OWNER, `?id=${uid(102)}`)).quotes[0].status, "accepted");
-  assert.equal((await call(OTHER, "quotes", "PATCH", "quotes", { id: made.quote.id, action: "delete" })).status, 200); await same("deleted"); assert.equal((await quotes(OTHER)).quotes.some((r) => r.id === made.quote.id), false);
-});
-
-test("the cases and their messages look the same from the copy, which answers without asking for them", async () => {
-  const all = async () => { const out = []; for (const who of PEOPLE) { out.push(shown(await cases(who))); for (const n of [301, 302, 303, 304, 306]) out.push(shown(await thread(who, n))); } return out; };
-  const before = await all();
-  assert.deepEqual([before[0].tickets.map((t) => t.id), before[1].messages.map((m) => m.sender_name)], [[uid(301), uid(306), uid(302)], ["Ana Nueva", "Equipo"]]);
-  await on();
-  assert.deepEqual(await all(), before); await same();
-  asked.length = 0; await cases(ANA); await thread(ANA, 301); assert.deepEqual(asked.filter((t) => /support/.test(t)), ["update:support_tickets"], "only the address of the account is kept up to date");
-  assert.ok(!(await cases(ANA)).tickets.some((t) => "email" in t || "user_id" in t));
+  assert.equal(made.status, 200); assert.equal((await quotes(OTHER)).quotes[0].id, made.quote.id); assert.equal((await quotes(OTHER)).quotes[0].client_cedula, "303330333");
+  assert.equal((await call(ANA, "quotes", "PATCH", "quotes", { id: uid(102), action: "accept" })).status, 200); assert.equal((await quotes(OWNER, `?id=${uid(102)}`)).quotes[0].status, "accepted");
+  assert.equal((await call(OTHER, "quotes", "PATCH", "quotes", { id: made.quote.id, action: "delete" })).status, 200); assert.equal((await quotes(OTHER)).quotes.some((r) => r.id === made.quote.id), false);
 });
 
 test("another account, a guest's case and nobody: no case and no message, off and on", async () => {
@@ -257,33 +245,24 @@ test("another account, a guest's case and nobody: no case and no message, off an
   }
 });
 
-test("files, identity reviews, guests, addresses, identity numbers and codes never reach the copy; those screens ask the database", async () => {
-  await on();
-  const all = VIEWS.flatMap(copy).join("\n");
-  for (const secret of ["secreto.pdf", "Asunto 304", "Texto 404", "Asunto 305", "Texto 405", `${ANA}@correo.test`, "101110111", "202220222", "codigo10", "Nombre viejo"]) assert.ok(!all.includes(secret), secret);
-  asked.length = 0; assert.equal((await thread(ANA, 306)).messages[0].attachments[0].name, "secreto.pdf"); assert.ok(asked.includes("support_ticket_messages"));
-  asked.length = 0; assert.equal((await thread(OWNER, 304)).messages.length, 1); assert.equal((await cases(OWNER)).tickets[0].subject, "Asunto 304"); assert.ok(asked.includes("support_ticket_messages"));
-});
-
-test("a case that is opened, answered, closed or deleted is in the copy when the answer leaves, and before the person is told", async () => {
+test("a case that is opened, answered, closed or deleted is seen when the answer leaves", async () => {
   await on(); globalThis.__who = { id: LUIS };
-  assert.equal((await call(LUIS, "contact", "POST", "contact", { name: "Luis", email: "x@correo.test", subject: "Nuevo", message: "Ayuda", topic: "subject5" })).ok, true); await same("opened");
+  assert.equal((await call(LUIS, "contact", "POST", "contact", { name: "Luis", email: "x@correo.test", subject: "Nuevo", message: "Ayuda", topic: "subject5" })).ok, true);
   const [mine] = (await cases(LUIS)).tickets; assert.equal(mine.subject, "Nuevo");
   const opened = await call(LUIS, "support", "GET", `support?id=${mine.id}`); assert.deepEqual(opened.messages.map((m) => m.sender_role), ["user", "admin"]);
-  const rows = copy("support_message_rows").length, closed = copy("support_case_rows").filter((r) => r.includes('"resolved"')).length;
-  assert.equal((await call(ADMIN, "team", "POST", "admin/support", { id: uid(303), body: "Respuesta" })).status, 200); await same("replied"); assert.deepEqual(globalThis.__told, [rows + 1 + closed * 100]);
-  assert.equal((await call(LUIS, "support", "POST", "support", { ticketId: uid(303), body: "Gracias" })).status, 200); await same("answered");
+  assert.equal((await call(ADMIN, "team", "POST", "admin/support", { id: uid(303), body: "Respuesta" })).status, 200); assert.equal(globalThis.__told.length, 1);
+  assert.equal((await call(LUIS, "support", "POST", "support", { ticketId: uid(303), body: "Gracias" })).status, 200);
   assert.equal((await thread(LUIS, 303)).messages.at(-1).body, "Gracias");
-  assert.equal((await call(ADMIN, "team", "PATCH", "admin/support", { id: uid(303), status: "resolved", reason: "no_reply" })).status, 200); await same("closed"); assert.deepEqual(globalThis.__told[1], rows + 3 + (closed + 1) * 100);
-  assert.equal((await call(LUIS, "support", "POST", "support", { ticketId: uid(303), action: "reopen" })).status, 200); await same("reopened");
-  assert.equal((await call(LUIS, "support", "POST", "support", { ticketId: uid(303), action: "confirm" })).status, 200); await same("confirmed");
-  assert.equal((await call(ADMIN, "team", "DELETE", `admin/support?id=${uid(303)}`)).status, 200); await same("deleted"); assert.equal((await thread(LUIS, 303)).status, 404);
+  assert.equal((await call(ADMIN, "team", "PATCH", "admin/support", { id: uid(303), status: "resolved", reason: "no_reply" })).status, 200); assert.equal(globalThis.__told.length, 2);
+  assert.equal((await call(LUIS, "support", "POST", "support", { ticketId: uid(303), action: "reopen" })).status, 200);
+  assert.equal((await call(LUIS, "support", "POST", "support", { ticketId: uid(303), action: "confirm" })).status, 200);
+  assert.equal((await call(ADMIN, "team", "DELETE", `admin/support?id=${uid(303)}`)).status, 200); assert.equal((await thread(LUIS, 303)).status, 404);
 });
 
 test("a case written without an account passes, with its messages, to the account of that address", async () => {
   await on(); await pg.exec(`update support_tickets set email='${NEW}@correo.test' where id='${uid(305)}'`);
-  assert.deepEqual((await cases(NEW)).tickets.map((t) => t.id), [uid(305)]); await same();
-  asked.length = 0; assert.equal((await thread(NEW, 305)).messages[0].body, "Texto 405"); assert.ok(!asked.includes("support_ticket_messages"));
+  assert.deepEqual((await cases(NEW)).tickets.map((t) => t.id), [uid(305)]);
+  asked.length = 0; assert.equal((await thread(NEW, 305)).messages[0].body, "Texto 405");
 });
 
 test("a closed account and a missing second factor read nothing; an account that cannot be checked, neither", async () => {
@@ -294,7 +273,7 @@ test("a closed account and a missing second factor read nothing; an account that
   await pg.exec("reset role;alter table profiles rename column is_disabled to gone;set role service_role"); assert.deepEqual(await all(LUIS), [503, 503, 503, 503]);
 });
 
-test("an account that is deleted leaves the three copies", async () => {
+test("an account that is deleted leaves the copy", async () => {
   await on();
   // What the deletion does with the support of the account (166), and the rest by cascade.
   await pg.exec(`reset role;update support_ticket_messages set sender_id=null,sender_name='Cuenta eliminada',body='[Contenido eliminado]' where ticket_id in(select id from support_tickets where user_id='${ANA}');update support_tickets set user_id=null,name='Cuenta eliminada',email='eliminada@anonimo.invalid',subject='Cuenta eliminada',message='x' where user_id='${ANA}';
@@ -321,24 +300,21 @@ test("only a change that is shown is noted, and nothing while the areas are off"
   const notes = async () => Number((await many("select count(*) n from area_sync_log where area=any($1)", [AREAS]))[0].n), touch = "update quotes set created_source_host='x';update support_tickets set email='y@correo.test',handled_by_name='z',reviewed_at=now();update professional_offers set status='closed'";
   await pg.exec("update quotes set notes='a'"); assert.equal(await notes(), 0);
   await on(); const before = await notes(); await pg.exec(touch); assert.equal(await notes(), before);
-  await pg.exec(`update professional_offers set title='Otra' where id='${uid(221)}';update support_tickets set topic='verification_appeal' where id='${uid(301)}';update quotes set client_cedula=null where id='${uid(101)}'`); assert.equal(await notes(), before + 5);
-  for (const a of AREAS) await minute(a); await same(); assert.ok(!copy("support_message_rows").join().includes("Texto 401"));
+  await pg.exec(`update professional_offers set title='Otra' where id='${uid(221)}';update support_tickets set topic='verification_appeal' where id='${uid(301)}';update quotes set client_name='x' where id='${uid(101)}'`); assert.equal(await notes(), before + 1);
+  for (const a of AREAS) await minute(a); await same();
 });
 
 test("the browser roles cannot read the views, and undoing 834 leaves the screens working", async () => {
   await pg.exec("reset role");
   for (const role of ["anon", "authenticated"]) for (const v of VIEWS) assert.equal((await many(`select has_table_privilege('${role}','${v}','select') p`))[0].p, false);
-  await pg.exec(read(UNDO));
+  await pg.exec(read("docs/infra/rollback/926_copies_with_less.sql")); assert.equal(Number((await many("select count(*) n from pg_views where viewname in('quote_rows','support_case_rows','support_message_rows')"))[0].n), 3); await pg.exec(SQL926); await pg.exec(read("docs/infra/rollback/926_copies_with_less.sql")); await pg.exec(read(UNDO));
   assert.equal(Number((await many(`select (select count(*) from pg_trigger where tgname like 'area_sync_account%')+(select count(*) from area_sync_tables where area=any($1))+(select count(*) from area_sync_state where area=any($1))+(select count(*) from pg_views where viewname=any($2))+(select count(*) from pg_proc where proname='area_sync_note_support_thread') n`, [AREAS, VIEWS]))[0].n), 0);
   await pg.exec("set role service_role"); assert.equal((await quotes(OWNER)).quotes.length, 3); assert.equal((await call(ANA, "support", "POST", "support", { ticketId: uid(301), body: "Hola" })).status, 200);
 });
 
-test("the switches travel in the deploy, every write of a route also copies, and what decides a write or a permission asks the database", () => {
+test("the switches travel in the deploy, and what decides a write or a permission asks the database", () => {
   const workflow = read(".github/workflows/cloudflare-compatibility.yml"), names = /const switches = \[([^\]]*)\]/.exec(read("scripts/cloudflare/data-d1-binding.mjs"))[1];
   for (const n of ["STATS", "QUOTES", "SUPPORT"]) { assert.ok(names.includes(`"${n}"`)); for (const k of ["SYNC", "READ"]) assert.ok(workflow.includes(`${n}_D1_${k}: \${{ vars.${n}_D1_${k} }}`)); }
-  const writes = (f, area) => (read(f).match(new RegExp(`(writeArea|refreshAreas)\\((["']catalogo["'], )?["']${area}["']`, "g")) ?? []).length;
-  for (const [f, n] of [["app/api/quotes/route.ts", 8], ["app/api/pro/quote-create/route.ts", 1], ["app/api/pro/quote-choices/route.ts", 1], ["app/api/pro/manual-lead-quotes/route.ts", 1], ["lib/asistente/tools/negocio/crear_cotizacion.ts", 1]]) assert.equal(writes(`src/${f}`, "cotizaciones"), n, f);
-  for (const [f, n] of [["app/api/support/route.ts", 4], ["app/api/contact/route.ts", 2], ["app/api/admin/support/route.ts", 5], ["app/api/admin/providers/[id]/decision/route.ts", 1], ["app/api/admin/categories/clarification/route.ts", 1], ["app/api/pro/company-support/route.ts", 1], ["app/api/verification/documents/route.ts", 1], ["lib/verification/manual-review.ts", 1], ["lib/support/cierre-por-silencio.ts", 1], ["lib/support/claim-guest-tickets.ts", 1]]) assert.equal(writes(`src/${f}`, "soporte"), n, f);
   for (const f of ["lib/files/access.ts", "lib/projects/project-access-server.ts", "lib/pro/quote-links-server.ts", "app/[locale]/cotizacion/[code]/page.tsx", "app/api/support/guest/[id]/route.ts", "app/api/support/adjuntos/route.ts", "app/api/verification/documents/route.ts"]) assert.ok(!read(`src/${f}`).includes("account/copia"), f);
 });
 
@@ -464,9 +440,4 @@ test("before the migration, and after undoing it, everything is saved as always;
   await call(ADMIN, "team", "DELETE", `admin/support?id=${uid(305)}`); assert.equal(await n("select count(*) n from support_sends where side='guest'"), 0);
   await pg.exec(`reset role;delete from auth.users where id='${ANA}';set role service_role`); assert.equal(await n(`select count(*) n from support_sends where sender='${ANA}'`), 0); assert.equal(await total("support_sends"), 1);
   await start(); Object.assign(globalThis, { __mail: [], __audit: [] }); await with844(); await pg.exec(`reset role;${read("docs/infra/rollback/844_support_sent_once.sql")};set role service_role`); await all();
-});
-
-test("with the copy on, a case opened or answered with its key is in the copy when the answer leaves", async () => {
-  await with844(); await on();
-  assert.equal((await open(ANA, { sendKey: K(30) })).ok, true); await same("opened"); assert.equal((await answer(ANA, { sendKey: K(31) })).status, 200); await same("answered"); assert.equal((await team({ sendKey: K(32) })).status, 200); await same("team");
 });

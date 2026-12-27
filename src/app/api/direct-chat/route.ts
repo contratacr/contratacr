@@ -323,7 +323,7 @@ export async function GET(req: Request) {
     }
     // With something new, from the copy too: what was read goes first to its object (docs/infra/mensajes-do.md, section 18).
     const abrir = process.env.CHAT_CHECK_D1 === "1" && objetoPrimero() ? await import("@/lib/direct-chat/abrir-copia") : null;
-    const copia = await abrir?.abrirDeLaCopia(id, user.id, !(await cortaPedida && sinFila(searchParams)));
+    const copia = await abrir?.abrirDeLaCopia(db, id, user.id, !(await cortaPedida && sinFila(searchParams)));
     let sinObjeto = false;
     if (copia?.modo === "on") {
       const suya = conversacionConLoQueEspera(copia.conversacion as ConversationRow, espera, user.id);
@@ -482,7 +482,7 @@ export async function GET(req: Request) {
   }
 
   // From the copy, only while it is as good as the database for this person (docs/infra/lista-mensajes-d1.md).
-  const copiada = await listaDeLaCopia(user.id, archived);
+  const copiada = await listaDeLaCopia(db, user.id, archived);
   if (copiada && !masAbajo(copiada.conversaciones, espera).length) {
     const filas = listaConLoQueEspera(copiada.conversaciones as ConversationRow[], espera, user.id);
     compararLista(db, copiada.conversaciones, espera, user.id);

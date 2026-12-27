@@ -45,12 +45,14 @@ async function ownerDay(a:Args){
  const got=await queryArea('contactos','reservations of a place',[
   {sql:`select p.id,p.slug,p.name,${DINING} allowed,(select count(*) from dir_reservation_book r where r.place_id=p.id and r.kind='booking' and r.status='pending' and r.day>=?3) waiting from dir_places p where p.id=?2 and ${MANAGED}`,args:[actor,place,today]},
   {sql:`select s.enabled,s.waitlist_enabled,s.party_max,s.horizon_days,s.min_notice_minutes,s.slots,v.revision from dir_reservation_settings s left join dir_reservation_revisions v on v._k=s._k where s.place_id=${mine}`,args:[actor,place]},
-  {sql:`select r.* from dir_reservation_book r where r.place_id=${mine} and r.day=?3 order by r.kind,r.slot_time is null,r.slot_time,r.created_at,r.id`,args:[actor,place,day]}]);
+  {sql:`select 1 x from dir_reservation_book r where r.place_id=${mine} and r.day=?3 limit 1`,args:[actor,place,day]}]);
  const p=got?.[0]![0],s=got?.[1]![0];if(!p||(s&&s.revision===null))return undefined;
+ // Who reserved is not here: a day with somebody in it is read whole in the database.
+ if(got![2]!.length)return undefined;
  const settings:ReservationSettings=s?{enabled:s.enabled===1,waitlistEnabled:s.waitlist_enabled===1,partyMax:s.party_max as number,horizonDays:s.horizon_days as number,minNoticeMinutes:s.min_notice_minutes as number,slots:JSON.parse(s.slots as string),revision:s.revision as number}
   :{enabled:false,waitlistEnabled:false,partyMax:8,horizonDays:30,minNoticeMinutes:60,slots:[],revision:0};
  return {placeId:p.id,slug:p.slug,name:p.name,allowed:p.allowed===1,day,today,settings,pendingUpcoming:p.waiting,
-  items:got![2]!.map(r=>({id:r.id,kind:r.kind,reference:r.reference,day:r.day,time:hhmm(r.slot_time),partySize:r.party_size,name:r.name,phone:r.phone,email:r.email,note:r.note,status:r.status,revision:r.revision,createdAt:r.created_at}) as OwnerReservation)} as OwnerReservationDay;
+  items:[] as OwnerReservation[]} as OwnerReservationDay;
 }
 
 /** dir_reservation_mine, with what my-reservations.ts uses of it: the steps of each reservation are only in its private link. */
@@ -63,18 +65,19 @@ async function mine(a:Args){
   canCancel:r.kind==='booking'?['pending','confirmed'].includes(r.status as string)&&`${r.day}T${r.slot_time}`>now:['waiting','notified'].includes(r.status as string)&&r.day===today}));
 }
 
-const thread=(t:Row,side:'customer'|'business')=>({threadId:t.id,kind:t.kind,subject:t.subject,placeSlug:t.slug,placeName:t.name,customerName:side==='business'?t.customer_name:null,lastMessageAt:t.last_message_at,
- requestGroup:side==='customer'?t.request_group:null,unread:t[side==='business'?'business_unread':'customer_unread']===1,last:t.last_sender===null?null:{sender:t.last_sender,body:t.last_body}}) as PlaceThreadSummary;
+/** As the customer sees it. A business sees the name of who writes, which is not here: the database answers it. */
+const thread=(t:Row)=>({threadId:t.id,kind:t.kind,subject:t.subject,placeSlug:t.slug,placeName:t.name,customerName:null,lastMessageAt:t.last_message_at,
+ requestGroup:t.request_group,unread:t.customer_unread===1,last:t.last_sender===null?null:{sender:t.last_sender,body:t.last_body}}) as PlaceThreadSummary;
 const THREADS='select t.*,p.slug,p.name,p.vertical_id from dir_place_inbox t join dir_places p on p.id=t.place_id';
 
 /** dir_place_threads_list: the conversations of a person, or those of a place for who manages it. */
 async function threads(a:Args){
  const actor=uuid(a.p_actor);
- if(a.p_side==='customer')return (await queryArea('contactos','own conversations',[{sql:`${THREADS} where t.customer_id=?1 order by t.last_message_at desc`,args:[actor]}]))?.[0]!.map(t=>thread(t,'customer'));
+ if(a.p_side==='customer')return (await queryArea('contactos','own conversations',[{sql:`${THREADS} where t.customer_id=?1 order by t.last_message_at desc`,args:[actor]}]))?.[0]!.map(thread);
  if(a.p_side!=='business')throw new Ask();
  const got=await queryArea('contactos','conversations of a place',[{sql:`select p.id from dir_places p where p.id=?2 and ${MANAGED}`,args:[actor,uuid(a.p_place)]},
-  {sql:`${THREADS} where t.place_id=?2 and ${MANAGED} order by t.last_message_at desc`,args:[actor,uuid(a.p_place)]}]);
- return got?.[0]![0]?got[1]!.map(t=>thread(t,'business')):undefined;
+  {sql:`select 1 x from dir_place_inbox t join dir_places p on p.id=t.place_id where t.place_id=?2 and ${MANAGED} limit 1`,args:[actor,uuid(a.p_place)]}]);
+ return got?.[0]![0]&&!got[1]!.length?[]:undefined;
 }
 
 /** dir_place_quote_candidates: up to 5 more businesses of the section and province that can be written to, nearest first. With the country and
@@ -105,7 +108,8 @@ export async function unreadThreadsFromCopy(actor:string):Promise<number|null>{
 /** See contacts.ts: the single inbox of /api/mis-mensajes, newest first. The logo as in the result cards: the lowest `sort`, then the newest. */
 export async function inboxFromCopy(actor:string):Promise<PlaceInboxThread[]|null>{
  const logo="(select m.url from dir_place_media m where m.place_id=t.place_id and m.kind='logo' and m.status='active' order by m.sort,m.created_at desc limit 1) logo",from=THREADS.replace(' from ',`,${logo} from `),id=uuid(actor);
- const got=await queryArea('contactos','inbox',[{sql:`${from} where t.customer_id=?1`,args:[id]},{sql:`${from} where t.place_id in(select p.id from ${MY_PLACES})`,args:[id]}]);
- return got&&(['customer','business'] as const).flatMap((side,i)=>got[i]!.map(t=>({...thread(t,side),side,placeVertical:t.vertical_id as string,placeLogo:t.logo as string|null})))
-  .sort((x,y)=>y.lastMessageAt.localeCompare(x.lastMessageAt));
+ const got=await queryArea('contactos','inbox',[{sql:`${from} where t.customer_id=?1`,args:[id]},{sql:`select 1 x from dir_place_inbox t where t.place_id in(select p.id from ${MY_PLACES}) limit 1`,args:[id]}]);
+ // Somebody wrote to a business of theirs: with names, so from the database.
+ return got&&!got[1]!.length?got[0]!.map(t=>({...thread(t),side:'customer' as const,placeVertical:t.vertical_id as string,placeLogo:t.logo as string|null}))
+  .sort((x,y)=>y.lastMessageAt.localeCompare(x.lastMessageAt)):null;
 }

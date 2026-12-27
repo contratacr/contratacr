@@ -1,4 +1,5 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { queryArea, refreshAreas } from "@/lib/data-d1";
 import { despuesDeResponder } from "@/lib/after-response";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
@@ -22,7 +23,7 @@ const SUYA = `select * from direct_conversations where id=?2 and status='open'
   and (client_id=?1 and client_deleted_at is null and client_unread_count>0 or professional_profile_id=?1 and client_id<>?1 and professional_deleted_at is null and professional_unread_count>0)`;
 const MENSAJES = `select m.* from direct_messages m where m.conversation_id=(select id from(${SUYA})) order by m.created_at limit ${LARGA + 1}`;
 
-export async function abrirDeLaCopia(id: string, persona: string, conFila: boolean): Promise<AbiertaEnCopia | null> {
+export async function abrirDeLaCopia(db: Pick<SupabaseClient, "from">, id: string, persona: string, conFila: boolean): Promise<AbiertaEnCopia | null> {
   const alDia = UUID.test(id) && UUID.test(persona) ? alDiaPara(persona) : null;
   if (!alDia) return null;
   const args = [persona, id];
@@ -39,7 +40,7 @@ export async function abrirDeLaCopia(id: string, persona: string, conFila: boole
   // The newest message is the one that the conversation names: none is missing at the end.
   if (!mensajes.length || mensajes.length > LARGA || mensajes.at(-1)!.created_at !== conversacion.last_message_at) return null;
   if (!conFila) return { modo, conversacion, mensajes };
-  const lista = await conQuienes(filas[3]!, filas.slice(5));
+  const lista = await conQuienes(db, filas[3]!, filas.slice(5));
   return lista && { modo, conversacion: lista.conversaciones[0]!, mensajes, lista };
 }
 

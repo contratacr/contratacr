@@ -2,6 +2,7 @@
 // The push of a notice that D1 saved first, straight to the object of its person (docs/infra/push-directo.md): the one door, the route of the queue and the real object in workerd, over 167, 201,
 // 806, 807, 808, 823, 837, 843, 845 and 923 on an in-memory Postgres and the real D1 tables on SQLite. Only the provider is invented. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { build } from "esbuild";
@@ -36,7 +37,7 @@ const base = await (async () => {
    create table user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid references profiles(id) on delete cascade,token text,platform text,device_id text,app_version text,is_active boolean default true,last_seen_at timestamptz,updated_at timestamptz,created_at timestamptz default now(),unique(user_id,platform,token));`);
   for (const n of ["167", "201", "806", "807"]) await pg.exec(migration(n));
   await pg.exec("grant all on all tables in schema public to service_role;");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of app.AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(app.TABLES[t]).map((c) => `${c} text`)})`);
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(app.AREAS, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   await pg.exec(migration("808")); const m809 = migration("809");
   for (const x of [/alter table public\.area_sync_tables add column cols text\[\];/, /drop function public\.area_sync_sql\(text\);/, /create function public\.area_sync_sql[\s\S]*?\nend \$\$;/]) await pg.exec(part(m809, x));
   await pg.exec(part(migration("813"), /create function public\.area_sync_pending[\s\S]*?\$\$;/)); await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/));

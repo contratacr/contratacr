@@ -1,4 +1,3 @@
-import {writeArea} from '@/lib/data-d1';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proSameOrigin,proRouteHeaders as headers} from '@/lib/pro/route-common';
@@ -30,7 +29,7 @@ export async function POST(req:Request){
  try{
   const {sendKey:key,...ticket}=input;
   // With the key of the send, a second tap or a retry is the same case (docs/infra/envio-una-vez.md).
-  const r=await writeArea('soporte',async()=>(key?await openProCaseOnce(a.db,{key:key.toLowerCase(),actor:a.user.id,case:ticket}):null)??await a.db.rpc('pro_support_create',{p_actor:a.user.id,p_input:ticket}));
+  const r=(key?await openProCaseOnce(a.db,{key:key.toLowerCase(),actor:a.user.id,case:ticket}):null)??await a.db.rpc('pro_support_create',{p_actor:a.user.id,p_input:ticket});
   if(keyOfAnotherMessage(r.error))return proFail(409,'No se pudo enviar la consulta. Reintente.');
   if(r.error){if(r.error.code==='54000')return proFail(429,'Ya tiene 5 consultas abiertas. Espere la respuesta o ciérrelas.');return proDbError(r.error,'Los datos cambiaron.');}
   return Response.json(r.data,{headers});

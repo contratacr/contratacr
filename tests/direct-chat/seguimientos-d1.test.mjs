@@ -2,6 +2,7 @@
 // The copy of whom each person contacted in D1 (docs/infra/seguimientos-d1.md): 808 and 832 as they would be applied on an in-memory
 // Postgres (PGlite) with the real table, the real D1 tables on SQLite, and the real routes with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -57,8 +58,8 @@ const base = await (async () => {
   await pg.exec(part(read("supabase/migrations/234_seguimiento_sin_respuesta_y_trabajos_reportados.sql"), /do \$\$[\s\S]*?'no_response'\)\);/));
   await pg.exec("grant all on all tables in schema public to service_role;");
   // 808 needs the tables of its own areas to exist; their shape does not matter here.
-  const { TABLES, AREAS } = await bundle("export * from './src/lib/data-d1/tables';");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
+  const { TABLES, AREAS, WITHDRAWN_COLUMNS } = await bundle("export * from './src/lib/data-d1/tables';");
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(AREAS, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   await pg.exec(read("supabase/migrations/808_area_copies.sql"));
   await pg.exec(part(read("supabase/migrations/814_queue_contact_copies.sql"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/));
   const before = await pg.dumpDataDir("none");

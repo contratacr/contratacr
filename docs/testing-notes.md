@@ -24,6 +24,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: las copias en D1 con menos datos (`docs/infra/datos-personales-en-d1.md`)
+
+Sin interruptor: publicar, 926 en Supabase y enseguida 0071 en D1. Todo debe verse **igual que antes**, sin parpadeo; cambia de dónde sale. Regresar: no hace falta devolver nada, el código anterior lee de Supabase lo que la copia no tiene.
+- [ ] Mensajes, las dos cuentas: cada conversación con su nombre, su foto y "Seguir en WhatsApp" si el profesional publica su número. Cambiar el nombre en una cuenta: la otra lo ve al volver a entrar a la lista.
+- [ ] Negocio: un día con reservas muestra nombre, teléfono, correo y nota; un día sin reservas abre vacío. Responder un mensaje de un cliente: su nombre sigue ahí y el globo de sin leer baja.
+- [ ] Cliente: Mis reservas y sus conversaciones con negocios. Otra cuenta no ve ninguna de las dos.
+- [ ] Guardados: compartir una lista, abrir el enlace sin sesión, dejar de compartir y abrirlo otra vez (ya no existe). Una lista sin compartir no muestra enlace.
+- [ ] Cotizaciones (hechas y recibidas) y Soporte: lista, detalle, aceptar, contestar. Con una cuenta deshabilitada no contestan.
+- [ ] Panel: la cola de reportes con uno abierto dice lo que escribió la persona; resolverlo lo quita. Historial de datos de una cuenta, campañas y Salud, con las cantidades de siempre.
+
 ## 27 dic: "Visto" cuando no se sabe, y estado de cotizaciones y casos primero en D1 (lo segundo, apagado; `STATES_D1_*` en `D1_SWITCHES`, `quotes` y `cases` de `estados`; `docs/infra/estados-primero-d1.md`)
 
 "Visto" no lleva interruptor (`docs/infra/mensajes-do.md`, sección 24). Lo otro: 925, después 0070, los dos en `compare`, y en `1`. Regresar: los dos en `0`, sin desplegar.

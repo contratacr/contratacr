@@ -3,6 +3,7 @@
 // and 720 with 808 to 813 and 833 as they would be applied, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the two
 // routes with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -53,10 +54,10 @@ const base = await (async () => {
   await pg.exec("create function content_is_held(p_kind text,p_id uuid) returns boolean language sql stable as $$ select exists(select 1 from moderation_holds where target_type=p_kind and target_id=p_id and active) $$;");
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "603", "604", "720"]) await pg.exec(migration(n));
   const other = migration("808");
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on all tables in schema public to service_role;grant all on profiles,professionals,reviews,moderation_holds to service_role;grant execute on all functions in schema public to service_role;");
   // The listings only have the columns that 810 copies.
-  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`);
+  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`);
   await pg.exec(other); for (const n of ["809", "810", "812", "813"]) await pg.exec(migration(n));
   await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/));
   const before = await pg.dumpDataDir("none"); await pg.exec(read(SQL833));

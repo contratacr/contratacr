@@ -3,6 +3,7 @@
 // process of the site (src/lib/account-deletion/process.ts, 165, 166) over the real directory with 815 and 817, and the copies of 808 to 818, on an
 // in-memory Postgres (PGlite). Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,7 +53,7 @@ const base = await (async () => {
   await pg.exec(readFileSync("docs/pro/sql/vehicles-catalog-local.sql", "utf8")); await pg.exec(migration("310").split("-- ===== dir-listing-photos-bucket-local.sql")[0]); for (const n of ["590", "599"]) await pg.exec(migration(n));
   // The tables of 808 that belong to the rest of the site, with the columns the deletion names.
   const extra = { user_action_audit: "entity_owner_user_id uuid,actor_role text,entity_table text,entity_id text,request_method text,request_path text,request_host text,request_ip text,user_agent text,referer text,before_data jsonb,after_data jsonb,metadata jsonb,actor_user_id uuid" };
-  for (const [, t] of migration("808").matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) { await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`); for (const c of (extra[t] ?? "").split(/,(?=\w+ )/).filter(Boolean)) await pg.exec(`alter table ${t} add column if not exists ${c}`); }
+  for (const [, t] of migration("808").matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) { await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`); for (const c of (extra[t] ?? "").split(/,(?=\w+ )/).filter(Boolean)) await pg.exec(`alter table ${t} add column if not exists ${c}`); }
   for (const n of ["808", "809", "810", "811", "812", "813", "814", "815", "816", "817", "818", "906"]) await pg.exec(migration(n));
   await pg.exec("alter table notifications drop constraint notifications_type_check;update dir_claim_settings set sms_enabled=true;grant all on all tables in schema public to service_role");
   await pg.exec(Object.entries({ [ANA]: "Ana Solano", [LUIS]: "Luis Mora", [EVA]: "Eva Rojas", [NADA]: "Nadie Más", [ADMIN]: "Equipo" }).map(([id, name], i) => `insert into auth.users values('${id}','p${i}@correo.test');insert into profiles(id,full_name,email) values('${id}','${name}','p${i}@correo.test')`).join(";"));

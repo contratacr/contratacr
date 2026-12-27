@@ -2,6 +2,7 @@
 // How a quote or a support case is, saved first in D1, and Supabase after (docs/infra/estados-primero-d1.md): the real routes, 925 over the real SQL of quotes, support and the private copy
 // (PGlite), and 0070 over the real tables of D1 (SQLite). Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import { AsyncLocalStorage } from "node:async_hooks";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
@@ -32,7 +33,7 @@ const base = await (async () => {
    create table profiles(id uuid primary key references auth.users(id) on delete cascade,role text default 'client',is_disabled boolean default false,full_name text,email text,avatar_url text);
    create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text);create table professional_offers(id uuid primary key,professional_id uuid,title text,created_at timestamptz);
    create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid,type text,title text,message text,data jsonb);create table bookings(id uuid primary key);`);
-  for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "envios", "costos", "actividad", "solicitudes", "empleos"]) for (const t of app.AREAS[a].tables) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}${c === "id" ? " primary key" : ""}`)})`);
+  for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "envios", "costos", "actividad", "solicitudes", "empleos"]) for (const t of tablasDe(app.AREAS, a)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}${c === "id" ? " primary key" : ""}`)})`);
   for (const n of ["191", "192", "193", "194", "195", "197", "039", "040", "041", "078", "227"]) await pg.exec(migration(n));
   // Of Pro (294), only what says that a quote is of there.
   await pg.exec(`create table pro_request_quotes(quote_id uuid primary key references quotes(id) on delete cascade,request_id uuid);create table pro_quote_choices(quote_id uuid primary key references quotes(id) on delete cascade);

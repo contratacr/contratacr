@@ -2,6 +2,7 @@
 // The list of Mensajes and the unread number with what waits in the objects, and taking away a message that was refused (docs/infra/mensajes-do.md, section 22): the real object in
 // workerd, the real routes, the real functions of the database (826, 840, 853, 854 and 907 as shipped) on an in-memory Postgres and the real tables of D1. Never a hosted database.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { build, transformSync } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -30,8 +31,8 @@ beforeEach(async () => {
   for (const k of [...V, "MENSAJES_DO_READ", "MENSAJES_DO"]) delete process.env[k];
   llamadas = []; corte = base = null; tarda = {}; Object.assign(globalThis, { __sinLimite: false, __env: { MENSAJES: enlace }, __signals: [], __counted: [], __removed: [] });
   for (const id of [C1, C2]) await de(id).borrar();
-  const more = (t) => Object.entries(app.TABLES[t]).map(([c, k]) => `add column if not exists ${c} ${/_at$/.test(c) ? "timestamptz" : KINDS[k]}`).join(), sm = (n) => read(`supabase/migrations/${n}.sql`);
-  await admin(`${app.AREAS.resenas.tables.map((t) => `create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${KINDS[k]}`)});`).join("")}`); await admin(sm("809_review_copies"));
+  const more = (t) => Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `add column if not exists ${c} ${/_at$/.test(c) ? "timestamptz" : KINDS[k]}`).join(), sm = (n) => read(`supabase/migrations/${n}.sql`);
+  await admin(`${app.AREAS.resenas.tables.map((t) => `create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${KINDS[k]}`)});`).join("")}`); await admin(sm("809_review_copies"));
   await admin(`alter table projects ${more("projects")};alter table proposals ${more("proposals")};create table user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id) on delete cascade,token text,is_active boolean default true,last_seen_at timestamptz default now());grant all on user_push_tokens to service_role;`);
   await admin(sm("826_request_copies")); await admin(part(sm("813_business_copies"), /create function public\.area_sync_pending[\s\S]*?\nend \$\$;/)); await admin(part(sm("848_bar_copies"), /create or replace function public\.area_sync_pending[\s\S]*?\nend \$\$;/)); await admin(sm("853_chat_people_copies"));
   await admin(sm("840_message_sent_once").replace(/-- Conversations with a business: as in 581[\s\S]*?(?=notify pgrst)/, "")); await admin(sm("854_messages_from_their_object")); await admin(sm("907_conversation_changes_from_their_object"));

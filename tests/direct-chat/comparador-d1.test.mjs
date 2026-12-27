@@ -2,6 +2,7 @@
 // The price comparator from its private copy (docs/infra/comparador-d1.md): the real SQL of the prices with 829 and 919 as shipped, on an in-memory
 // Postgres (PGlite), the real D1 tables on SQLite, and the real functions of /precios, the menu and the assistant, off, comparing and on.
 import assert from "node:assert/strict";
+import { enLaFuente } from "./_fuente.mjs";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,9 +45,9 @@ const base = await (async () => {
    create function pro_entitled(p_actor uuid) returns boolean language sql as 'select true';create function pro_has_module(p_owner uuid,p_module text) returns boolean language sql as 'select true';`);
   for (const n of [270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 282, 283, 284, 285, 286, 287, 288, 289, 290, 538, 540, 541, 547, 548, 581, 582, 603, 604, 680, 720, 750, 761, 770, 797]) await pg.exec(migration(n));
   const other = migration(808);
-  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
+  for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on all tables in schema public to service_role;grant all on profiles,professionals,reviews to service_role;grant execute on all functions in schema public to service_role;");
-  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
+  for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
   await pg.exec(other); for (const n of [809, 810, 812, 813, 814, 829]) await pg.exec(migration(n));
   // Of 848, only the question that it widens.
   await pg.exec(/create or replace function public\.area_sync_pending[\s\S]*?end \$\$;/.exec(migration(848))[0]);

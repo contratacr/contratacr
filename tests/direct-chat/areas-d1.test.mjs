@@ -1,8 +1,9 @@
 // Run: node --test tests/direct-chat/areas-d1.test.mjs
-// The copies of the catalogue, events, e-mail and audit in D1 (docs/infra/areas-d1.md): migration 808 as shipped on an in-memory
+// The copies of the catalogue and events in D1 (docs/infra/areas-d1.md): migration 808 as shipped on an in-memory
 // Postgres (PGlite) with the columns of the real migrations, the real D1 tables on SQLite, and the application's own routes with
 // the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
+import { LEFT, aplicar0071, enLaFuente, sinLoRetirado } from "./_fuente.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,14 +43,14 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as salud from './src/app/api/admin/salud/route';export * as datos from './src/app/api/admin/users/[id]/datos/route';`;
 let app = await bundle(SOURCE);
 // The areas of the directory (809 to 820), those of 822, the notices (823), the chat (824), the requests (826), the jobs (828) the prices (829), the favourites (831) the contacts to confirm (832), the votes (833) and those of each account (834) and the public links (835) and the sessions (846) have their own tests: respuestas-primero-d1 (913), horarios-primero-d1 (914), lista-mensajes-d1, alcance-d1, barra-d1, sesion-en-d1, enlaces-d1, cuenta-d1, votos-d1, seguimientos-d1, favoritos-d1, precios-d1, empleos-d1, solicitudes-d1, chat-d1, avisos-d1, actividad-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, preguntas-d1, colas-d1, contactos-d1, reclamos-d1, anuncios-d1 and tableros-d1.
-const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas", "colas", "contactos", "reclamos", "anuncios", "tableros", "actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos", "estadisticas", "cotizaciones", "soporte", "estados", "enlaces", "sesiones", "barra", "alcance", "personas", "sanciones", "respuestas", "horarios", "retenidos", "propia", "comparador", "aparatos"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
+const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas", "colas", "contactos", "reclamos", "anuncios", "tableros", "actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos", "estadisticas", "estados", "enlaces", "sesiones", "barra", "alcance", "personas", "sanciones", "respuestas", "horarios", "retenidos", "propia", "comparador", "aparatos"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
 
 // ── Supabase: the real columns, read from the migrations ──
 function realTables() {
   const all = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort().map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"));
   // References to tables that are not here and checks do not change the shape of a row.
   const bare = (sql) => sql.replace(/\s+references\s+[\w.]+\s*(\(\w+\))?(\s+on delete (set null|cascade))?/gi, "").replace(/uuid_generate_v4/g, "gen_random_uuid");
-  return HERE.flatMap((t) => all.flatMap((sql) => [
+  return [...HERE, "email_bajas", "user_action_audit"].flatMap((t) => all.flatMap((sql) => [
     ...[...sql.matchAll(new RegExp(`create table (?:if not exists )?(?:public\\.)?${t}\\s*\\([\\s\\S]*?\\n\\s*\\);`, "gi"))].map((m) => bare(m[0])),
     ...[...sql.matchAll(new RegExp(`alter table (?:public\\.)?${t}\\s+(?:add|drop) column[^;]*;`, "gi"))].map((m) => bare(m[0])),
   ])).join("\n");
@@ -105,7 +106,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 // ── The part of D1 that the copy uses ──
 function d1() {
   const sql = new DatabaseSync(":memory:");
-  sql.exec(readFileSync("cloudflare/d1/datos/migrations/0001_areas.sql", "utf8"));
+  sql.exec(readFileSync("cloudflare/d1/datos/migrations/0001_areas.sql", "utf8")); aplicar0071(sql);
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -156,22 +157,26 @@ test("the three lists of tables and columns are the same: application, D1 and mi
   for (const table of HERE) {
     const spec = app.TABLES[table];
     const source = (await pg.query("select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name=$1", [table])).rows;
-    assert.deepEqual(source.map((r) => r.c).sort(), Object.keys(spec).sort(), `${table} in Supabase`);
+    assert.deepEqual(source.map((r) => r.c).sort(), Object.keys(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, table)).sort(), `${table} in Supabase`);
     assert.deepEqual(globalThis.__d1.sql.prepare(`select name from pragma_table_info('${table}')`).all().map((r) => r.name).filter((n) => !n.startsWith("_")).sort(), Object.keys(spec).sort(), `${table} in D1`);
-    for (const { c, d } of source) assert.equal(spec[c], d === "boolean" ? "bool" : d === "jsonb" ? "json" : d === "integer" ? "num" : d === "text" ? "text" : "id", `${table}.${c}`);
+    for (const { c, d } of source) if (spec[c]) assert.equal(spec[c], d === "boolean" ? "bool" : d === "jsonb" ? "json" : d === "integer" ? "num" : d === "text" ? "text" : "id", `${table}.${c}`);
   }
   const listed = (await pg.query("select area,array_agg(tbl order by tbl) t from area_sync_tables group by area")).rows;
-  assert.deepEqual(Object.fromEntries(listed.map((r) => [r.area, r.t])), Object.fromEntries(NAMES.map((a) => [a, [...app.AREAS[a].tables].sort()])));
+  assert.deepEqual(Object.fromEntries(listed.map((r) => [r.area, r.t])), { ...Object.fromEntries(NAMES.map((a) => [a, [...app.AREAS[a].tables].sort()])), correo: ["email_bajas"], auditoria: ["user_action_audit"] });
+  // The two that left (926): nothing of them is in D1.
+  for (const t of Object.keys(LEFT)) assert.ok(!app.TABLES[t] && !globalThis.__d1.sql.prepare("select 1 from sqlite_master where name=?").get(t), t);
 });
 
 test("the first load copies every row with the same content, and counts both sides", async () => {
   await fill();
   for (const area of NAMES) for (const table of app.AREAS[area].tables) {
     const sort = (l) => l.map((r) => JSON.stringify(Object.keys(r).sort().map((k) => [k, r[k]]))).sort();
-    const want = (await pg.query(`select to_jsonb(t) j from public.${table} t`)).rows.map((r) => r.j);
+    const want = (await pg.query(`select to_jsonb(t) j from public.${table} t`)).rows.map((r) => sinLoRetirado(app.WITHDRAWN_COLUMNS, table, r.j));
     assert.ok(want.length > 1, table); assert.deepEqual(sort(rowsOf(table)), sort(want), table);
     const c = JSON.parse(state(area, `compared_${table}`)); assert.deepEqual([c.source, c.copy], [want.length, want.length], table);
   }
+  // The source still gives the whole row, as before 926: what was withdrawn is not kept.
+  assert.ok((await one("select area_sync_list('client_errors')::text j")).j); assert.ok(!JSON.stringify(rowsOf("client_errors")).includes("Falla"));
 });
 
 test("each statement notes the rows it changed, and one minute copies them", async () => {
@@ -186,56 +191,56 @@ test("each statement notes the rows it changed, and one minute copies them", asy
 });
 
 test("a key that changes leaves with its old name", async () => {
-  await fill(["correo"]);
-  await pg.exec("update email_bajas set correo='c@correo.test' where correo='b@correo.test'");
-  await minute("correo");
-  assert.deepEqual(rowsOf("email_bajas").map((r) => r.correo).sort(), ["ana_perez@correo.test", "c@correo.test"]);
+  await fill(["catalogo"]);
+  await pg.exec("update insurers set id='tres' where id='dos'");
+  await minute("catalogo");
+  assert.deepEqual(rowsOf("insurers").map((r) => r.id).sort(), ["tres", "uno"]);
 });
 
-test("the comparison finds what no note said, also in the long columns of the audit", async () => {
+test("the comparison finds what no note said", async () => {
   await fill();
-  await pg.exec("reset role;alter table insurers disable trigger all;alter table user_action_audit disable trigger all;update insurers set label='Sin nota' where id='uno';delete from insurers where id='dos';update user_action_audit set before_data='{\"email\":null}' where action='admin_edit_user_data' and before_data is not null;set role service_role");
+  await pg.exec("reset role;alter table insurers disable trigger all;alter table client_errors disable trigger all;update insurers set label='Sin nota' where id='uno';delete from insurers where id='dos';update client_errors set origen='sin nota';set role service_role");
   const walk = async (area) => { globalThis.__d1.sql.prepare("update copy_state set v='0' where area=? and k='complete'").run(area); return minute(area); };
-  assert.equal((await walk("catalogo")).removed, 1); await walk("auditoria");
+  assert.equal((await walk("catalogo")).removed, 1); await walk("eventos");
   assert.deepEqual(rowsOf("insurers").map((r) => r.label), ["Sin nota"]);
-  assert.ok(!JSON.stringify(rowsOf("user_action_audit")).includes("antes@correo.test"));
+  assert.deepEqual(rowsOf("client_errors").map((r) => r.origen), ["sin nota", "sin nota"]);
 });
 
 test("a comparison that would remove too much is not believed", async () => {
-  await fill(["correo"]);
-  for (let i = 0; i < 60; i++) globalThis.__d1.sql.prepare("insert into email_bajas(_k,_h,_at,_seen,correo) values(?,'h',1,0,?)").run(`["x${i}"]`, `x${i}@correo.test`);
-  globalThis.__d1.sql.exec("update copy_state set v='0' where area='correo' and k='complete'");
-  const r = await minute("correo");
-  assert.deepEqual([r.complete, r.removed, rowsOf("email_bajas").length], [false, 0, 62]);
+  await fill(["catalogo"]);
+  for (let i = 0; i < 60; i++) globalThis.__d1.sql.prepare("insert into insurers(_k,_h,_at,_seen,id) values(?,'h',1,0,?)").run(`["x${i}"]`, `x${i}`);
+  globalThis.__d1.sql.exec("update copy_state set v='0' where area='catalogo' and k='complete'");
+  const r = await minute("catalogo");
+  assert.deepEqual([r.complete, r.removed, rowsOf("insurers").length], [false, 0, 62]);
 });
 
 test("after two days without being read the source stops noting, and everything is compared before the copy is used again", async () => {
-  await fill(["correo"]);
-  await pg.exec("update area_sync_state set read_at=now()-interval '3 days';insert into email_bajas(correo) values('tarde@correo.test')");
+  await fill(["catalogo"]);
+  await pg.exec("update area_sync_state set read_at=now()-interval '3 days';insert into insurers(id,label) values('tarde','Tarde')");
   assert.equal(Number((await one("select count(*) n from area_sync_log")).n), 0);
-  assert.equal((await minute("correo")).complete, false);
-  const later = Date.now() + 60_000; await app.syncArea(globalThis.__d1, rpc, "correo", HOST, () => later);
-  assert.equal(state("correo", "complete"), "1"); assert.ok(rowsOf("email_bajas").some((r) => r.correo === "tarde@correo.test"));
+  assert.equal((await minute("catalogo")).complete, false);
+  const later = Date.now() + 60_000; await app.syncArea(globalThis.__d1, rpc, "catalogo", HOST, () => later);
+  assert.equal(state("catalogo", "complete"), "1"); assert.ok(rowsOf("insurers").some((r) => r.id === "tarde"));
 });
 
 test("an older answer neither brings back a row nor undoes a newer one", async () => {
-  const db = globalThis.__d1, row = (motivo) => ({ k: '["a@b.test"]', h: motivo, r: { correo: "a@b.test", motivo, dado_de_baja_en: null } });
-  await app.applyRows(db, "email_bajas", { at: 20, rows: [row("nuevo")], gone: [] }, 1);
-  await app.applyRows(db, "email_bajas", { at: 10, rows: [row("viejo")], gone: [] }, 1);
-  assert.equal(rowsOf("email_bajas")[0].motivo, "nuevo");
-  await app.applyRows(db, "email_bajas", { at: 30, rows: [], gone: ['["a@b.test"]'] }, 1);
-  await app.applyRows(db, "email_bajas", { at: 25, rows: [row("viejo")], gone: [] }, 1);
-  assert.equal(rowsOf("email_bajas").length, 0);
-  await app.applyRows(db, "email_bajas", { at: 40, rows: [row("otra vez")], gone: [] }, 1);
-  assert.equal(rowsOf("email_bajas").length, 1);
+  const db = globalThis.__d1, row = (motivo) => ({ k: '["a"]', h: motivo, r: { ...Object.fromEntries(Object.keys(app.TABLES.insurers).map((c) => [c, null])), id: "a", label: motivo } });
+  await app.applyRows(db, "insurers", { at: 20, rows: [row("nuevo")], gone: [] }, 1);
+  await app.applyRows(db, "insurers", { at: 10, rows: [row("viejo")], gone: [] }, 1);
+  assert.equal(rowsOf("insurers")[0].label, "nuevo");
+  await app.applyRows(db, "insurers", { at: 30, rows: [], gone: ['["a"]'] }, 1);
+  await app.applyRows(db, "insurers", { at: 25, rows: [row("viejo")], gone: [] }, 1);
+  assert.equal(rowsOf("insurers").length, 0);
+  await app.applyRows(db, "insurers", { at: 40, rows: [row("otra vez")], gone: [] }, 1);
+  assert.equal(rowsOf("insurers").length, 1);
 });
 
 test("a new column in the source stops the copy instead of answering without it", async () => {
-  await on(["correo"]);
-  await pg.exec("reset role;alter table email_bajas add column nueva text;update email_bajas set motivo='x';set role service_role");
-  assert.match((await minute("correo")).reason, /other columns/);
-  await app.refreshAreas("correo");
-  assert.equal((await app.readArea("correo", client()).from("email_bajas").select("correo")).data.length, 2); assert.ok(asked.includes("email_bajas"), "the database answered");
+  await on(["catalogo"]);
+  await pg.exec("reset role;alter table insurers add column nueva text;update insurers set label='x';set role service_role");
+  assert.match((await minute("catalogo")).reason, /other columns/);
+  await app.refreshAreas("catalogo");
+  assert.equal((await app.readArea("catalogo", client()).from("insurers").select("id")).data.length, 2); assert.ok(asked.includes("insurers"), "the database answered");
 });
 
 // ── Reading ──
@@ -258,9 +263,8 @@ test("the copy answers the queries of the application as the database does", asy
   await same("catalogo", (d) => d.from("categories").select("id,is_active").eq("id", "zeta").maybeSingle());
   await same("catalogo", (d) => d.from("categories").select("id").eq("id", "nadie").maybeSingle());
   await same("eventos", (d) => d.from("client_errors").select("id", { count: "exact", head: true }).gte("created_at", since));
-  for (const e of ["ANA_perez@correo.test", "anaXperez@correo.test", "B@correo.test", "nadie@correo.test"]) await same("correo", (d) => d.from("email_bajas").select("correo").ilike("correo", e));
-  await same("correo", (d) => d.from("email_bajas").select("correo").in("correo", ["b@correo.test", "z@correo.test"]));
-  await same("auditoria", (d) => d.from("user_action_audit").select("id, before_data, after_data, metadata").eq("entity_owner_user_id", ANA).in("action", ["admin_edit_user_data", "admin_password_reset_link"]).order("created_at", { ascending: false }).order("id").range(0, 499));
+  for (const e of ["SEGUROS_uno", "seguros uno", "Seguros Dos", "nadie"]) await same("catalogo", (d) => d.from("insurers").select("id").ilike("label", e));
+  await same("catalogo", (d) => d.from("insurers").select("id").in("id", ["dos", "nadie"]));
 });
 test("times compare as times: with and without a fraction, in either writing", async () => {
   await on(["catalogo"]);
@@ -273,17 +277,17 @@ test("what the copy does not know goes to the database, writes always", async ()
   await r((d) => d.from("categories").select("id, profiles(name)"))(); await r((d) => d.from("categories").select("id").or("id.eq.a"))(); await r((d) => d.from("professionals").select("id"))();
   await r((d) => d.from("category_suggestions").select("id").eq("suggested_by", "no-es-uuid"))(); await r((d) => d.from("insurers").update({ label: "Escrito" }).eq("id", "uno"))();
   assert.equal((await one("select label from insurers where id='uno'")).label, "Escrito");
-  for (const p of ["a%", "a*", "ñ", "a_".repeat(30)]) assert.throws(() => app.translate("email_bajas", [["select", ["correo"]], ["ilike", ["correo", p]]]), app.NotInCopy);
-  assert.throws(() => app.translate("user_action_audit", [["select", ["id"]], ["is", ["before_data", null]]]), app.NotInCopy);
+  for (const p of ["a%", "a*", "ñ", "a_".repeat(30)]) assert.throws(() => app.translate("insurers", [["select", ["id"]], ["ilike", ["label", p]]]), app.NotInCopy);
+  assert.throws(() => app.translate("projects", [["select", ["id"]], ["is", ["guided_answers", null]]]), app.NotInCopy);
 });
 test("off, incomplete, old, foreign, half refreshed or failing: the database answers", async () => {
-  const db = client(), read = async () => { asked.length = 0; const r = await app.readArea("correo", client()).from("email_bajas").select("correo"); assert.equal(r.data.length, 2); return asked.length === 0; };
-  assert.equal(app.readArea("correo", db), db, "off: the very same client"); assert.equal(await read(), false); assert.equal(globalThis.__d1.reads, 0);
-  process.env.EMAIL_D1_READ = "1"; assert.equal(app.readArea("correo", db), db, "reading needs the copy to be kept too");
-  await on(["correo"]); assert.equal(await read(), true);
+  const db = client(), read = async () => { asked.length = 0; const r = await app.readArea("catalogo", client()).from("insurers").select("id"); assert.equal(r.data.length, 2); return asked.length === 0; };
+  assert.equal(app.readArea("catalogo", db), db, "off: the very same client"); assert.equal(await read(), false); assert.equal(globalThis.__d1.reads, 0);
+  process.env.CATALOG_D1_READ = "1"; assert.equal(app.readArea("catalogo", db), db, "reading needs the copy to be kept too");
+  await on(["catalogo"]); assert.equal(await read(), true);
   const good = { complete: "1", source: HOST, hold: "0", schema: "1", fresh_at: String(Date.now()) };
   for (const [k, v] of [["complete", "0"], ["source", "otra.supabase.co"], ["hold", "5"], ["schema", "9"], ["fresh_at", String(Date.now() - 601_000)], ["fresh_at", "x"]]) {
-    const set = (x) => globalThis.__d1.sql.prepare("update copy_state set v=? where area='correo' and k=?").run(x, k);
+    const set = (x) => globalThis.__d1.sql.prepare("update copy_state set v=? where area='catalogo' and k=?").run(x, k);
     set(v); assert.equal(await read(), false, k); set(good[k]); assert.equal(await read(), true);
   }
   const real = globalThis.__d1; let tries = 0;
@@ -322,7 +326,8 @@ test("the pages that read the copy show the same as before", async () => {
   const before = await all(); assert.ok(before.requests.invitations.length && before.datos.historial.length === 2 && before.errors.count === 1);
   await on(); const after = await all();
   assert.deepEqual(stable(after), stable(before));
-  const mine = new Set(HERE); assert.deepEqual(asked.filter((t) => mine.has(t)), []);
+  // The history of an account has its earlier contact: it is read in the database.
+  const mine = new Set(HERE); assert.ok(asked.includes("user_action_audit")); assert.deepEqual(asked.filter((t) => mine.has(t)), []);
 });
 
 // ── Permissions: the copy has none of its own ──
@@ -371,7 +376,7 @@ test("the deploy adds the switches off unless each one is 1", () => {
   assert.doesNotMatch(run({ CATALOG_D1_READ: "1" }), /D1_/);
   const plain = run(id); assert.doesNotMatch(plain, /D1_(SYNC|READ|WRITE)|CHAT_|CRON_/); // 128 text values are the most a Worker accepts: what is off is not written
   assert.match(plain, /contratacr-datos-test/);
-  const one = run({ ...id, EFFECTIVE_TARGET_ENVIRONMENT: "production", EMAIL_D1_SYNC: "1" }); assert.match(one, /"DATOS_D1_INTERRUPTORES": "EMAIL_D1_SYNC=1"/); assert.doesNotMatch(one, /EMAIL_D1_READ/); assert.match(one, /"contratacr-datos"/);
+  const one = run({ ...id, EFFECTIVE_TARGET_ENVIRONMENT: "production", EVENTS_D1_SYNC: "1" }); assert.match(one, /"DATOS_D1_INTERRUPTORES": "EVENTS_D1_SYNC=1"/); assert.doesNotMatch(one, /EVENTS_D1_READ/); assert.match(one, /"contratacr-datos"/);
   // Never set is not 0: with 0 the queue may still have something (docs/infra/escrituras-d1.md).
   for (const v of ["0", "1"]) assert.match(run({ ...id, FAVORITES_D1_WRITE: v }), new RegExp(`"DATOS_D1_INTERRUPTORES": "FAVORITES_D1_WRITE=${v}"`));
   assert.throws(() => run({ DATA_D1_DATABASE_ID: "00000000-0000-4000-8000-000000000001" }));

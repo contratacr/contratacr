@@ -3,6 +3,7 @@
 // real queues (167, 201, 237, 245) and notes of the copies (782, 793, 808, 813) with 847 on an in-memory Postgres, and the real D1 tables on SQLite.
 // Contracts: only a clear "no" skips a job; nothing leaves later, twice or never; no failure leaves a job asleep.
 import assert from "node:assert/strict";
+import { enLaFuente, tablasDe } from "./_fuente.mjs";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { HOST, bundler, client, d1, migration, part, read, uid } from "./_d1-primero.mjs";
@@ -19,7 +20,7 @@ const app = await bundler({
 })(`export {default as worker} from './cloudflare-worker.js';export {resetOutageMemory} from './src/lib/outage-watch';export {noteWrite} from './src/lib/cron/written';export {AREAS} from './src/lib/data-d1/areas';
  export {POST as push} from './src/app/api/internal/push/drain/route';export {POST as email} from './src/app/api/internal/email/drain/route';export {POST as meta} from './src/app/api/internal/meta/drain/route';`);
 
-const AREAS = ["catalogo", "eventos", "correo"], COPIES = ["PROFESSIONALS_D1_SYNC", "DIRECTORY_D1_SYNC", ...AREAS.map((a) => app.AREAS[a].sync)];
+const AREAS = ["catalogo", "eventos"], COPIES = ["PROFESSIONALS_D1_SYNC", "DIRECTORY_D1_SYNC", ...AREAS.map((a) => app.AREAS[a].sync)];
 const base = await (async () => {
   const pg = new PGlite();
   await pg.exec(`set check_function_bodies=off;create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;create schema auth;grant usage on schema auth to public;
@@ -29,8 +30,8 @@ const base = await (async () => {
    create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,type text,title text,message text,data jsonb,read boolean not null default false,created_at timestamptz default now());
    create table user_push_tokens(id uuid primary key default gen_random_uuid(),user_id uuid references profiles(id) on delete cascade,token text,platform text,device_id text,app_version text,is_active boolean default true,last_seen_at timestamptz,updated_at timestamptz,created_at timestamptz default now(),unique(user_id,platform,token));
    create table admin_campaign_sends(campana text,email text,status text,enviado_en timestamptz default now());create table email_cuota_diaria(dia date,nivel text,enviados int,primary key(dia,nivel));`);
-  const { AREAS: all, TABLES } = await bundler({})("export * from './src/lib/data-d1/tables';");
-  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of all[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
+  const { AREAS: all, TABLES, WITHDRAWN_COLUMNS } = await bundler({})("export * from './src/lib/data-d1/tables';");
+  for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(all, area)) await pg.exec(`create table ${t}(${Object.keys(enLaFuente(TABLES, WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`);
   for (const n of ["167", "201", "807", "245", "808"]) await pg.exec(migration(n));
   await pg.exec(migration("237").split("-- Seed previous")[0]);
   await pg.exec(part(migration("813"), /create function public\.area_sync_pending[\s\S]*?\nend \$\$;/));
@@ -117,11 +118,11 @@ test("off, without its database or at once with `scope`: every job looks for its
 });
 
 test("a minute without work is one question, and the copies are up to date as of that question", async () => {
-  s.datos.sql.exec("update copy_state set v='5' where area='correo' and k='hold'"); s.dir.sql.exec("update pro_state set v='5' where k='hold'");
+  s.datos.sql.exec("update copy_state set v='5' where area='catalogo' and k='hold'"); s.dir.sql.exec("update pro_state set v='5' where k='hold'");
   const later = String(realNow() + 60_000); s.datos.sql.prepare("update copy_state set v=? where area='eventos' and k='hold'").run(later);
   const begun = realNow(); assert.deepEqual(await during(() => minute(QUIET_MINUTE)), ["cron_pending"]);
   for (const v of [...AREAS.map((a) => state.datos(a, "fresh_at")), state.of("state", "fresh_at"), state.of("pro_state", "fresh_at")]) assert.ok(Number(v) >= begun && Number(v) <= realNow());
-  assert.equal(state.datos("correo", "hold"), "0"); assert.equal(state.of("pro_state", "hold"), "0"); assert.equal(state.datos("eventos", "hold"), later, "an edit that began after the question");
+  assert.equal(state.datos("catalogo", "hold"), "0"); assert.equal(state.of("pro_state", "hold"), "0"); assert.equal(state.datos("eventos", "hold"), later, "an edit that began after the question");
   s.dir.sql.prepare("update pro_state set v=? where k='hold'").run(later); await minute(QUIET_MINUTE); assert.equal(state.of("pro_state", "hold"), later, "also of a professional");
   assert.deepEqual(await during(() => call("email")), ["cron_pending"]); assert.deepEqual(await during(() => call("meta")), ["cron_pending"]);
   assert.deepEqual(await (await call("email")).json(), { ok: true, sent: 0, queued: 0, stopped: 0, uncertain: 0 });
@@ -153,15 +154,15 @@ test("a copy that is being filled, compared, paused, off, of another database or
       if (["complete", "walk_on"].includes(k)) assert.ok(given, `${t} ${k}`); else assert.equal(state.of(t, "fresh_at"), fresh, `${t} ${k}`);
       s.broken = () => null; for (const [a, b] of [["complete", "1"], ["walk_on", "0"], [k, old ?? "0"]]) s.dir.sql.prepare(`update ${t} set v=? where k=?`).run(b, a); s.dir.sql.prepare(`update ${t} set v=? where k='fresh_at'`).run(fresh);
     }
-    const old = state.datos("correo", k) ?? "0", fresh = state.datos("correo", "fresh_at"); s.datos.sql.prepare("insert into copy_state(area,k,v) values('correo',?,?) on conflict(area,k) do update set v=excluded.v").run(k, v);
-    const asked = await during(() => minute(QUIET_MINUTE)); assert.equal(asked.includes("area_sync_changes"), ["complete", "walk_on"].includes(k), `${k} ${asked}`); if (!["complete", "walk_on"].includes(k)) assert.equal(state.datos("correo", "fresh_at"), fresh, k);
-    for (const [a, b] of [["complete", "1"], ["walk_on", "0"], [k, old]]) s.datos.sql.prepare("update copy_state set v=? where area='correo' and k=?").run(b, a); s.datos.sql.prepare("update copy_state set v=? where area='correo' and k='fresh_at'").run(fresh);
+    const old = state.datos("catalogo", k) ?? "0", fresh = state.datos("catalogo", "fresh_at"); s.datos.sql.prepare("insert into copy_state(area,k,v) values('catalogo',?,?) on conflict(area,k) do update set v=excluded.v").run(k, v);
+    const asked = await during(() => minute(QUIET_MINUTE)); assert.equal(asked.includes("area_sync_changes"), ["complete", "walk_on"].includes(k), `${k} ${asked}`); if (!["complete", "walk_on"].includes(k)) assert.equal(state.datos("catalogo", "fresh_at"), fresh, k);
+    for (const [a, b] of [["complete", "1"], ["walk_on", "0"], [k, old]]) s.datos.sql.prepare("update copy_state set v=? where area='catalogo' and k=?").run(b, a); s.datos.sql.prepare("update copy_state set v=? where area='catalogo' and k='fresh_at'").run(fresh);
   }
   // A page of the directory that waits to be copied: only D1 knows.
   s.dir.sql.exec("insert into page_todo(slug) values('soda')"); assert.ok((await during(() => minute(QUIET_MINUTE))).includes("dir_sync_changes"));
   // Nobody read for two days: the source was not noting.
   s.dir.sql.exec("delete from page_todo"); s.dir.sql.exec("update state set v='0' where k in('pause_until','pages_pause_until')");
-  await s.pg.exec("update area_sync_state set read_at=now()-interval '3 days' where area='correo';update prof_sync_state set read_at=now()-interval '3 days';update dir_sync_state set read_at=now()-interval '3 days'");
+  await s.pg.exec("update area_sync_state set read_at=now()-interval '3 days' where area='catalogo';update prof_sync_state set read_at=now()-interval '3 days';update dir_sync_state set read_at=now()-interval '3 days'");
   const asked = await during(() => minute(QUIET_MINUTE)); for (const x of ["area_sync_changes", "prof_sync_changes", "dir_sync_changes"]) assert.ok(asked.includes(x), x);
 });
 

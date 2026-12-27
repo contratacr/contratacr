@@ -3,7 +3,7 @@ import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { NextResponse } from "next/server";
 import { getIdentityAdmin as getApiAdmin } from "@/lib/moderation/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { readArea, refreshAreas } from "@/lib/data-d1";
+import { refreshAreas } from "@/lib/data-d1";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { whatsappDigits } from "@/lib/quotes";
 import { enviarEnlaceDeContrasena, requestOrigin } from "@/lib/auth/enlace-de-contrasena";
@@ -49,9 +49,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!admin) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const { id } = await params;
   const db = createAdminClient();
-  const audit = readArea("auditoria", db);
 
-  const { data: filas, error } = await readAllAdminRows((from, to) => audit
+  const { data: filas, error } = await readAllAdminRows((from, to) => db
     .from("user_action_audit")
     .select("id, created_at, action, actor_user_id, before_data, after_data, metadata")
     .eq("entity_owner_user_id", id)
@@ -248,7 +247,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   await invalidateProfessionalCache();
 
-  await refreshAreas("auditoria", "barra", "personas", "propia");
+  await refreshAreas("barra", "personas", "propia");
   return NextResponse.json({ ok: true, cambios: Object.keys(despues), empleos, promociones });
 }
 
@@ -281,6 +280,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     source: "admin",
     afterData: { enlace_solicitado_a: perfil.email, estado_correo: resultado === "en_cola" ? "en_cola" : "aceptado" },
   });
-  await refreshAreas("auditoria");
   return NextResponse.json({ ok: true, correo: perfil.email, queued: resultado === "en_cola" });
 }
