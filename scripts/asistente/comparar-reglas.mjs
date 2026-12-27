@@ -10,6 +10,7 @@
 //   node scripts/asistente/comparar-reglas.mjs --ia wrangler:<config.json> --gastadas 1200 --tope 6000 --salida <folder outside the repository>
 //
 // --gastadas: neurons already spent today (calendar day of Costa Rica), as the panel of Cloudflare says. With --tope it cannot go over 60 000.
+// --formas con,leida: only those ways.
 // It stops by itself before a conversation that could go over --tope. Each conversation is run in all its ways before the next one, so that all
 // of them have the same ones wherever it stops. It writes lectura.json (A, B, C and D in another order each time, for a reader who must not know which
 // is which), clave.json (which is which: not for the reader) and resumen.json.
@@ -24,7 +25,7 @@ if(!simulado){
  if(gastadas+tope>DIA){console.error(`${gastadas} + ${tope} pasa de ${DIA}: baje --tope`);process.exit(1);}
 }
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
-const src=new URL('../../src/lib/asistente/',import.meta.url).href,VARIANTES=['sin','con','respaldo','leida'],formasDe=c=>VARIANTES.filter(v=>v!=='leida'||c.tipo==='cuentas');
+const src=new URL('../../src/lib/asistente/',import.meta.url).href,VARIANTES=opcion('formas','sin,con,respaldo,leida').split(','),formasDe=c=>VARIANTES.filter(v=>v!=='leida'||c.tipo==='cuentas');
 globalThis.__reglas='con';globalThis.__conto=0;globalThis.__cuenta=x=>{if(x)globalThis.__conto++;return x;};
 // Each module as it is, with a switch: nothing of the application changes for this. Off, each one says what it says when it knows nothing.
 const REGLAS={
@@ -74,8 +75,8 @@ const archivos=args.flatMap((a,i)=>a==='--charlas'?[args[i+1]]:[]),lista=(archiv
 const orden=x=>createHash('sha256').update('65'+x).digest('hex'),charlas=lista.map(c=>({c,k:orden(JSON.stringify(c.t))})).sort((a,b)=>a.k<b.k?-1:1).map(x=>x.c).slice(0,simulado?12:undefined);
 const CUENTAN=['preguntados','sinRespuesta','regla','respaldo','llamadas','errores','neuronas','ms'],lectura=[],clave=[],tiempos={},suma=Object.fromEntries(VARIANTES.map(v=>[v,{charlas:0,mensajes:0,...Object.fromEntries(CUENTAN.map(k=>[k,0]))}]));let mayor=0,paro='';
 for(const [i,c] of charlas.entries()){
- // The most expensive so far, and at the start 60 for each message and way: it is never known only after going over.
- const falta=Math.max(mayor,c.t.length*formasDe(c).length*60);if(!simulado&&gasto()+falta>tope){paro=`tope: van ${Math.round(gasto())} de ${tope}`;break;}
+ // Half more than the most expensive so far, and in the first ten 60 for each message and way: it is never known only after going over.
+ const falta=Math.max(mayor*1.5,i<10?c.t.length*formasDe(c).length*60:0);if(!simulado&&gasto()+falta>tope){paro=`tope: van ${Math.round(gasto())} de ${tope}`;break;}
  guardadas=new Map();const de=gasto(),r={};for(const v of formasDe(c).sort((a,b)=>orden(i+a)<orden(i+b)?-1:1)){r[v]=await charla(c,v);const s=suma[v];s.charlas++;s.mensajes+=c.t.length;for(const k of CUENTAN)s[k]+=r[v][k];((tiempos[c.tipo??'todas']??={})[v]??=[]).push(...r[v].tiempos);}
  mayor=Math.max(mayor,gasto()-de);
  const letras=formasDe(c).sort((a,b)=>orden(a+i+c.t[0])<orden(b+i+c.t[0])?-1:1);

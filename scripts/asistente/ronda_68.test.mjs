@@ -22,7 +22,7 @@ test('a number nobody said, or one left out, and there is no total',()=>{
  assert.equal(cuenta({renglones:[R[0],{que:'transporte',veces:[1],precio:15000}],descuento_pct:10,iva:'sumar'}),null);
  assert.equal(cuenta({renglones:[R[0]],descuento_pct:10,iva:'sumar'}),null);
  assert.equal(cuenta({renglones:R,iva:'sumar'}),null);
- assert.equal(cuenta({renglones:[{que:'clases',veces:[9],precio:11000,rebaja:12}]},['9 clases a 11000 cada una','12 de descuento','cuánto es']),null);
+ assert.match(cuenta({renglones:[{que:'clases',veces:[9],precio:11000,rebaja:12}]},['9 clases a 11000 cada una','12 de descuento','cuánto es']),/9 × ₡11\.000 × 88 % = ₡87\.120/);
  assert.equal(cuenta({renglones:[{que:'pintura',veces:[1],precio:50000}],iva:'sumar'},['pintura 50 mil','cuánto es el total']),null);
 });
 test('a count that was corrected, or that is not multiplied, is told',()=>{
@@ -30,6 +30,13 @@ test('a count that was corrected, or that is not multiplied, is told',()=>{
  assert.match(cuenta({renglones:r},d),/6 × ₡35\.000 = ₡210\.000\.\nNo multipliqué por 4/);
  // One price for the three hours.
  assert.equal(cuenta({renglones:[{que:'horas',veces:[3],precio:9000}]},['3 horas que fueron 9000','cuánto es']),null);
+});
+test('a percentage off one line only, a tax that is not told as left out, and one amount more of an open sum',()=>{
+ // 120000 − 10 % = 108000; + 48500 = 156500; + 13 % = 176845.
+ const t=cuenta({renglones:[{que:'mano de obra',precio:120000,rebaja_pct:10},{que:'materiales',precio:48500}],iva:'sumar'},['materiales 48500','la mano de obra 120mil','a la mano de obra 10% de descuento','le pone el 13 de iva, cuánto es']);assert.match(t,/₡120\.000 × 90 % \+ ₡48\.500 = ₡156\.500/);assert.match(t,/₡176\.845\.$/);
+ assert.equal(valeLeerla(['tela 8 metros a 3200','pongo 3000 de hilo'],true),true);assert.equal(valeLeerla(['tela 8 metros a 3200','pongo 3000 de hilo']),false);
+ // «Sin IVA» is never added, and a sum between three says so.
+ const u=[{que:'a',precio:50000}];assert.equal(cuenta({renglones:u,iva:'sumar'},['son 50000 sin iva','cuánto queda']),null);assert.equal(cuenta({renglones:u,pagado:10000},['entre tres pagamos 50000','mi primo ya puso 10000','cuánto le falta']),null);
 });
 test('what is left, the change and each one',()=>{
  assert.match(cuenta({renglones:[{que:'a',veces:[1],precio:90000}],pagado:40000,pide:'saldo'},['el trabajo son 90 mil','ya me dio 40 mil','cuánto falta']),/quedan ₡50\.000/);
