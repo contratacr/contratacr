@@ -14,6 +14,20 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Aviso "no se guardó" (se prepara en la base): se lee completo en teléfono y en computadora, en español y en inglés; al cerrarlo no vuelve; otra cuenta no lo ve.
 - [ ] Con una cuenta de cliente, con otro profesional y con alguien que ya no maneja el negocio: no pueden responder ni cambiar nada.
 
+## Revisión antes de unir el traspaso a D1 a test (2026-12-26)
+
+Apagado (es como se une): todo debe verse y contestar igual que antes.
+
+- [ ] Mi negocio: abrir y guardar menú, ofertas, eventos, descripción, horario, servicios y respuestas. Igual que antes, sin avisos nuevos.
+- [ ] Reseñar un negocio y un profesional, votar "Me sirvió" y reaccionar. Igual que antes.
+- [ ] Solicitudes y empleos (ya guardan primero en D1 en test): cerrar, corregir, proponer y postular. Si algo no se pudo guardar al final, llega un aviso y no sale dos veces.
+
+Con los interruptores encendidos:
+
+- [ ] Responder una reseña: en Estadísticas baja enseguida el número de "sin responder", y la respuesta sale en la cola de reseñas del panel del equipo.
+- [ ] El equipo oculta una respuesta recién escrita: deja de verse en la página pública.
+- [ ] Aviso "Su lista no se guardó" (se prepara en la base): se lee completo, en español y en inglés, y abre Mis listas.
+
 ## Mi negocio: ofertas, eventos y descripción guardados primero en D1 (2026-12-26, apagado; `PLACE_D1_WRITE` y su interruptor en D1; `docs/infra/lo-del-dueno-primero-d1.md`)
 
 - [ ] Ofertas: crear, corregir, pausar y quitar una. Al recargar Mi negocio y la página pública sale igual, enseguida.
