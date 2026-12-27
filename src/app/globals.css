@@ -2134,6 +2134,8 @@ html.ccr-native-app body.ccr-con-barra-accion .ccr-barra-fija.ccr-pie-formulario
     bottom: var(--ccr-teclado-tapa, 0px) !important;
     padding-bottom: 12px !important;
   }
+  /* The same in a window: with the keyboard under it there is no home line to leave room for. */
+  html[data-keyboard-open] body .ccr-pie-ventana.ccr-pie-modal { padding-bottom: 12px; }
 }
 
 /* LA FRANJA DEL BOTÓN, MÁS BAJA EN LA APP. En la web lleva «borde seguro +

@@ -6,12 +6,12 @@ export function suspensionNoticeCopy(locale: string, reason?: string | null): Su
   const why = typeof reason === 'string' ? reason.trim() : '';
   if (locale === 'en') return {
     title: 'Your profile is suspended',
-    body: 'It does not appear in search results or on the map, and nobody can see your contact details. Pro tools are unavailable while the suspension lasts.' + (why ? ` Reason: ${why}` : ''),
+    body: 'It does not appear in search results or on the map, and nobody can see your contact details.' + (why ? ` Reason: ${why}` : ''),
     cta: 'If you think this is a mistake, write to us',
   };
   return {
     title: 'Su perfil está suspendido',
-    body: 'No aparece en las búsquedas ni en el mapa, y nadie puede ver sus datos de contacto. Las herramientas Pro no están disponibles mientras dure la suspensión.' + (why ? ` Motivo: ${why}` : ''),
+    body: 'No aparece en las búsquedas ni en el mapa, y nadie puede ver sus datos de contacto.' + (why ? ` Motivo: ${why}` : ''),
     cta: 'Si cree que es un error, escríbanos',
   };
 }

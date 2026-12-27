@@ -18,6 +18,8 @@ Con Supabase lento o caído al guardar:
 - [ ] A medio formulario con cambios, volver desde el primer paso sigue preguntando "¿Salir sin guardar?".
 - [ ] En la app de iPhone, con el teclado abierto en un formulario, la barra de arriba con la flecha sigue fija y nada pasa por debajo del reloj.
 - [ ] En un paso corto (el nombre del CV), "Siguiente" se ve encima del teclado; en un paso largo se esconde mientras se escribe y vuelve al cerrar el teclado.
+- [ ] En una cotización, tocar "Siguiente" sin el nombre deja ese campo a la vista, sin que el botón ni el teclado lo tapen.
+- [ ] El aviso de perfil suspendido no menciona herramientas Pro.
 - [ ] Publicar un empleo sin el WhatsApp lleva a ese campo; al escribir el número, el aviso rojo desaparece. Igual en una promoción.
 - [ ] El aviso de que un administrador revisará el empleo sale solo en el primer paso y en el último.
 - [ ] Con una cuenta que no ofrece servicios, Mi panel tiene la fila "Mis empleos"; se ve lo publicado y la flecha vuelve al panel. Con una cuenta profesional, "Empleos" sigue igual, con sus dos pestañas.

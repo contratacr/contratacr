@@ -53,7 +53,10 @@ export function ViewportEnvironment() {
       // las ventanas a pantalla completa: un campo «visible» debajo de ella no
       // se ve. Se deja además sitio para el rótulo del campo, que va encima.
       const visibleTop = (vv?.offsetTop ?? 0) + (active.closest("[data-authentication-screen]") ? 16 : altoDeCabecera() + 36);
-      const visibleBottom = (vv?.offsetTop ?? 0) + (vv?.height ?? window.innerHeight) - 24;
+      // The button of the form is above the keyboard: a field under it is not seen either.
+      const pie = (active.closest("[role=dialog]")?.querySelector<HTMLElement>(".ccr-pie-ventana") ?? pieDelFormulario())?.getBoundingClientRect();
+      const fondo = (vv?.offsetTop ?? 0) + (vv?.height ?? window.innerHeight);
+      const visibleBottom = Math.min(fondo, pie?.height ? pie.top : fondo) - 24;
       // UN HILO NO SE CENTRA. El chat y el caso de soporte se ajustan solos al
       // área visible (su panel mide lo que el teclado deja), así que el campo
       // de escribir ya queda encima del teclado. Centrarlo además lo arrastraba
