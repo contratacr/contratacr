@@ -185,7 +185,8 @@ export const SWITCHES = ["CHAT_D1_SYNC", "CHAT_D1_READ"], NOTICES = ["NOTICES_D1
 beforeEach(async () => {
   [...SWITCHES, ...NOTICES].forEach((k) => delete process.env[k]);
   await pg?.close(); pg = new PGlite({ loadDataDir: base }); await pg.exec("set timezone='UTC'");
-  for (const statement of SEED.split(";\n").filter((s) => s.trim())) await pg.exec(statement);
+  // The clock of PGlite counts in milliseconds: without the pause two messages can have the same hour, and any order.
+  for (const statement of SEED.split(";\n").filter((s) => s.trim())) { await pg.exec(statement); if (statement.includes("send_direct_message_atomic(")) await new Promise((r) => setTimeout(r, 2)); }
   await pg.exec("set role service_role");
   asked = []; Object.assign(globalThis, { __d1: d1(), __db: client("admin"), __who: null, __session: session, __later: [], __quarantined: [], __r2: { delete: async () => {} } });
   app = await bundle(SOURCE);

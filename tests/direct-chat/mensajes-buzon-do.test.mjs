@@ -91,7 +91,7 @@ test("on, Supabase ends with the same as today: the message, the conversation, t
   await many("delete from notification_push_outbox"); const antes = hoy.push; encender(); const ahora = await pasos(); assert.ok(antes > 0); assert.deepEqual({ ...ahora, push: 0, avisos: 0 }, { ...hoy, push: 0, avisos: 0 }); assert.deepEqual(ahora.avisos, [2, 1]); assert.ok(ahora.push >= 2);
   assert.ok(llamadas.includes("escribir")); assert.equal(nota(), undefined); assert.equal(nota(C2), undefined); assert.ok((await de().guarda()).filas.every((f) => f.estado === "guardado" && f.texto === ""), "its text leaves");
   // The first message ever of a client is counted, once.
-  await admin(`delete from direct_messages where conversation_id='${C1}'`); globalThis.__counted = []; const s = llave(); const a = await send(ANA, { conversationId: C1, message: "primero", sendKey: s }); assert.deepEqual(globalThis.__counted, [a.message.id]);
+  await admin(`delete from direct_messages where conversation_id='${C1}';update direct_conversations set last_message_at=null where id='${C1}'`); globalThis.__counted = []; const s = llave(); const a = await send(ANA, { conversationId: C1, message: "primero", sendKey: s }); assert.deepEqual(globalThis.__counted, [a.message.id]);
 });
 
 test("the same key is one message, also at once; with something else it is refused; one that Supabase had from before is found", async () => {

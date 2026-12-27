@@ -27,6 +27,7 @@ import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/
 import { porMarcar, relecturaCorta, sinFila, visibles as losVisibles } from "@/lib/direct-chat/relectura";
 import { listaDeLaCopia, type ListaDeLaCopia } from "@/lib/direct-chat/lista-copia";
 import { anunciarCambio, cambiandoHilo, hiloDelObjeto, hilosEnObjeto } from "@/lib/direct-chat/hilo-objeto";
+import { conversacionParaEscribir } from "@/lib/direct-chat/permiso-copia";
 import { avisarCambio, cambioHecho, sinLeerDeLaCopia, type Aviso } from "@/lib/direct-chat/sin-leer-copia";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { validateDirectMessage } from "@/lib/moderation/messages";
@@ -104,6 +105,12 @@ async function currentUser() {
   const supabase = await createClient();
   const user = await knownPerson(supabase);
   return user && !(await cuentaCerrada(user)) ? user : null;
+}
+
+/** The conversation to which this person writes. `copiada`: D1 said that it is theirs and open; whoever does not go on through its object reads it again (`enVivo`). */
+async function paraEscribir(db: ReturnType<typeof createAdminClient>, id: string, userId: string) {
+  const enVivo = async () => (await db.from("direct_conversations").select("*").eq("id", id).maybeSingle()).data as ConversationRow | null;
+  return { ...await conversacionParaEscribir(id, userId, enVivo), enVivo };
 }
 
 function participant(row: ConversationRow, userId: string) {
@@ -498,9 +505,11 @@ export async function POST(req: Request) {
   let conversationCreated = false;
   let aviso: Aviso = null;
 
+  let otraVez: (() => Promise<ConversationRow | null>) | null = null;
   if (conversationId) {
-    const { data } = await db.from("direct_conversations").select("*").eq("id", conversationId).maybeSingle();
-    conversation = data as ConversationRow | null;
+    const { fila, copiada, enVivo } = await paraEscribir(db, conversationId, user.id);
+    conversation = fila;
+    if (copiada) otraVez = enVivo;
   } else {
     let clientId = user.id;
     const resolvedProfessionalId = professionalId;
@@ -681,7 +690,12 @@ export async function POST(req: Request) {
   const replyToId = typeof body.replyToId === "string" && /^[0-9a-f-]{36}$/i.test(body.replyToId) ? body.replyToId : null;
   const { message: msg, replayed, error: msgError, porObjeto } = await sendDirectMessage(db, {
     conversationId: conversation.id, senderId: user.id, body: messageToSend, key: sendKey(body.sendKey), attachments: attachmentUrls, voice,
-    primero: { conversacion: conversation, responde: replyToId, req },
+    primero: { conversacion: conversation, responde: replyToId, req, ...(otraVez ? { enVivo: async () => {
+      const ahora = await otraVez();
+      if (!ahora || !participant(ahora, user.id) || ahora.status === "blocked") return false;
+      conversation = ahora;
+      return true;
+    } } : {}) },
   });
   if (keyOfAnotherMessage(msgError)) return NextResponse.json({ error: mensajeDeError(req, NO_SE_ENVIO), code: "send-key-reused" }, { status: 409 });
   if (msgError && voice) {
@@ -763,8 +777,8 @@ export async function PATCH(req: Request) {
   const reportReason = limitTrimmedText(body.reason, 1000);
   if (conversationId && action) {
     const db = createAdminClient();
-    const { data } = await db.from("direct_conversations").select("*").eq("id", conversationId).maybeSingle();
-    const conversation = data as ConversationRow | null;
+    const { fila, copiada, enVivo } = await paraEscribir(db, conversationId, user.id);
+    let conversation = fila;
     if (!conversation || !participant(conversation, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
     if (reportReason.length < 3) return NextResponse.json({ error: mensajeDeError(req, { es: "Explique brevemente el motivo del reporte.", en: "Briefly explain why you are reporting." }) }, { status: 400 });
 
@@ -778,6 +792,8 @@ export async function PATCH(req: Request) {
     // First in its object: from here on neither of the two writes to the other, also if Supabase cannot save it now. The report goes only to Supabase, because it
     // carries an e-mail address and what somebody says of another person.
     const primero = await cambiarPrimeroEnObjeto(db, conversation, user.id, { tipo: "bloquear", datos: {} }), bloqueada = !!primero && !primero.error;
+    if (copiada && !bloqueada) conversation = await enVivo();
+    if (!conversation || !participant(conversation, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
     const { error: reportError } = await db.from("reports").insert({
       professional_id: reportingAsClient ? conversation.professional_id ?? null : null,
       reported_client_id: reportingAsClient ? null : conversation.client_id,
@@ -837,12 +853,13 @@ export async function PATCH(req: Request) {
   const archived = body.status === "archived" ? true : body.status === "open" ? false : null;
   if (!conversationId || (archived === null && leido === null)) return NextResponse.json({ error: mensajeDeError(req, { es: "Acción inválida.", en: "Invalid action." }) }, { status: 400 });
   const db = createAdminClient();
-  const { data } = await db.from("direct_conversations").select("*").eq("id", conversationId).maybeSingle();
-  const conversation = data as ConversationRow | null;
+  const { fila: conversation, copiada, enVivo } = await paraEscribir(db, conversationId, user.id);
   if (!conversation || !participant(conversation, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
   const now = new Date().toISOString();
   const primero = await cambiarPrimeroEnObjeto(db, conversation, user.id, leido !== null ? { tipo: "marcar", datos: { leido } } : { tipo: "archivar", datos: { si: archived === true } });
   if (primero) return primero.error ? respuestaDeFallo(req, "direct-chat", primero.error) : NextResponse.json({ ok: true, ...(leido !== null ? { read: leido } : {}) });
+  // Not through its object: whose it is, from Supabase. Who takes part never changes, so the rest of this goes on with the same row.
+  if (copiada) { const ahora = await enVivo(); if (!ahora || !participant(ahora, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 }); }
   if (leido !== null) {
     const campo = conversation.client_id === user.id ? "client_unread_count" : "professional_unread_count";
     const aviso = await avisarCambio([user.id]);
@@ -869,8 +886,7 @@ export async function DELETE(req: Request) {
   if (!conversationId) return NextResponse.json({ error: mensajeDeError(req, { es: "Acción inválida.", en: "Invalid action." }) }, { status: 400 });
 
   const db = createAdminClient();
-  const { data } = await db.from("direct_conversations").select("*").eq("id", conversationId).maybeSingle();
-  const conversation = data as ConversationRow | null;
+  const { fila: conversation, copiada, enVivo } = await paraEscribir(db, conversationId, user.id);
   if (!conversation || !participant(conversation, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
 
   const isClient = conversation.client_id === user.id;
@@ -882,6 +898,8 @@ export async function DELETE(req: Request) {
 
   const primero = await cambiarPrimeroEnObjeto(db, conversation, user.id, { tipo: "borrar", datos: {} });
   if (primero) return primero.error ? respuestaDeFallo(req, "direct-chat", primero.error) : NextResponse.json({ ok: true });
+  // Not through its object: whose it is, from Supabase. Who takes part never changes, so the rest of this goes on with the same row.
+  if (copiada) { const ahora = await enVivo(); if (!ahora || !participant(ahora, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 }); }
   const now = new Date().toISOString();
   const { error } = await cambiandoHilo(conversationId, () => writeArea("chat", () => db.from("direct_conversations").update({ [deleteField]: now, updated_at: now }).eq("id", conversationId)));
   if (error) return respuestaDeFallo(req, "direct-chat", error);

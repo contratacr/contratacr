@@ -81,7 +81,7 @@ async function cerrarNota({ d1 }: Entorno, conversacion: string, v: string, rech
   await d1.prepare(rechazados ? "update message_outbox set waits=0,tries=0 where conversation_id=?1 and v=?2 and at<=?3" : "delete from message_outbox where conversation_id=?1 and v=?2 and at<=?3").bind(conversacion, v, Math.min(desde, Number.MAX_SAFE_INTEGER)).run();
 }
 
-type Pedido = { conversacion?: Conversada; req?: Request | null; /** Set here: the object was told what Supabase did with them. */ cierre?: Promise<void> };
+type Pedido = { conversacion?: Abierta; req?: Request | null; /** Set here: the object was told what Supabase did with them. */ cierre?: Promise<void> };
 /**
  * Takes to Supabase all the ones that wait, from the first. Gives back what Supabase did with each; throws if it did not answer, and they go on waiting.
  * `cola`: what the object just said that waits. `desde`: the note is of somebody else, and one later than this may be of a message on its way to the object.
@@ -111,6 +111,7 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
       await quitarArchivos(db, mensajes, resultados);
       const { quedan, rechazados } = await e.objeto.entregado({ conversacion, resultados: resultados.map(({ id, rechazo }): Entrega => ({ id, ...(rechazo ? { rechazo } : {}) })) });
       if (!quedan) await cerrarNota(e, conversacion, v, rechazados, desde);
+      if (resultados.some((r) => r.rechazo === "falta")) await olvidarSiNoExiste(db, e, conversacion);
     };
     despuesDeResponder(Promise.all([contar(db, conversacion, partes, mensajes, resultados, pedido), contarCambios(db, e, conversacion, partes, mensajes, resultados)]).finally(() => cambioHecho(nota, copia)), "mensajes-do:avisar");
     // The usual one: nothing else waits, so nobody waits for this. If it is lost, they are taken again and Supabase already has them.
@@ -119,6 +120,14 @@ async function llevar(db: Db, e: Entorno, conversacion: string, v: string, pedid
     cola = await withPromiseTimeout(e.objeto.pendientes({ conversacion }), OBJETO_MS, "queue timeout");
   }
   return hecho;
+}
+
+/** Somebody wrote to a conversation that an account took with it when it was deleted, and the copy did not know yet: nothing of it is left behind. */
+async function olvidarSiNoExiste(db: Db, { d1, objeto }: Entorno, conversacion: string): Promise<void> {
+  const { data, error } = await db.from("direct_conversations").select("id").eq("id", conversacion).maybeSingle();
+  if (error || data) return;
+  await objeto.borrar();
+  await d1.batch(["message_objects", "message_outbox"].map((t) => d1.prepare(`delete from ${t} where conversation_id=?1`).bind(conversacion)));
 }
 
 const SIN_TAPAR: readonly string[] = ["mensaje", "leido", "marcar"];
@@ -176,7 +185,7 @@ async function contar(db: Db, conversacion: string, partes: [string, string], me
   for (const r of nuevos) {
     const m = mensajes.find((x) => x.id === r.id)!;
     avisarMensaje(c, m.persona);
-    await trasEnviar(db, c, { id: m.id, senderId: m.persona, text: m.texto, replayed: false, unread: Number(r.antes ?? 0), req });
+    await trasEnviar(db, c, { id: m.id, senderId: m.persona, text: m.texto, replayed: false, unread: Number(r.antes ?? 0), req, siguiente: !!fila?.last_message_at });
   }
 }
 

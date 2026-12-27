@@ -30,7 +30,7 @@ type SendInput = {
   /** What tells this message from another one, when it is not its text (a card). */
   content?: unknown;
   /** Only a message of a conversation that the route has just read: its object may save it first. */
-  primero?: { conversacion: Conversada & { last_message_at?: string | null }; responde: string | null; req: Request };
+  primero?: { conversacion: Conversada & { last_message_at?: string | null }; responde: string | null; req: Request; /** The conversation came from D1: before it is saved without the object, Supabase says whether it may be. */ enVivo?: () => Promise<boolean> };
 };
 type Sent = { message: SentMessage | null; replayed: boolean; error: SendError | null; /** The other person is told from there (buzon.ts), and what it answers to is already saved. */ porObjeto?: true };
 
@@ -51,6 +51,7 @@ export async function sendDirectMessage(db: Db, input: SendInput): Promise<Sent>
       return sent;
     }
   }
+  if (input.primero?.enVivo && !await input.primero.enVivo()) { const no: Sent = { message: null, replayed: false, error: { code: "42501", message: "not theirs, or not open" } }; seen?.(no); return no; }
   // And what it keeps to be read again stops being given before this is saved.
   const done = await anunciarCambio(input.conversationId);
   try {

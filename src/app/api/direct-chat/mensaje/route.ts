@@ -10,6 +10,7 @@ import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
 import { cambiarPrimeroEnObjeto } from "@/lib/direct-chat/buzon";
+import { mensajeParaCambiar } from "@/lib/direct-chat/permiso-copia";
 import { cambiandoHilo } from "@/lib/direct-chat/hilo-objeto";
 import { cambiarEnObjeto } from "@/lib/direct-chat/objeto";
 import { validateDirectMessage } from "@/lib/moderation/messages";
@@ -51,7 +52,11 @@ type Mensaje = {
   voice_key?: string | null;
 };
 
-async function cargar(req: Request, messageId: string) {
+type Cargado = { mensaje: Mensaje; conversacion: Conversacion };
+type Revisado = Cargado & { db: ReturnType<typeof createAdminClient>; userId: string };
+type Rechazado = { respuesta: NextResponse };
+
+async function cargar(req: Request, messageId: string): Promise<Rechazado | Revisado & { /** Only when it came from D1. */ enVivo: (() => Promise<Revisado | Rechazado>) | null }> {
   const supabase = await createClient();
   const user = await knownPerson(supabase);
   if (!user || (await cuentaCerrada(user))) return { respuesta: NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 }) };
@@ -59,17 +64,24 @@ async function cargar(req: Request, messageId: string) {
   if (!messageId) return { respuesta: noEncontrado };
   const db = createAdminClient();
   const COLUMNAS = "id, conversation_id, sender_id, body, attachment_urls, read_at, created_at, deleted_at, hidden_for";
-  // Notas de voz (migración 776): sin las columnas, como antes.
-  const primera = await db.from("direct_messages").select(`${COLUMNAS}, message_type, voice_key`).eq("id", messageId).maybeSingle();
-  let mensaje: unknown = primera.data;
-  if (primera.error && /message_type|voice_key/.test(primera.error.message)) ({ data: mensaje } = await db.from("direct_messages").select(COLUMNAS).eq("id", messageId).maybeSingle());
-  if (!mensaje) return { respuesta: noEncontrado };
-  const { data: conversacion } = await db.from("direct_conversations")
-    .select("id, client_id, professional_profile_id, status, last_message_at")
-    .eq("id", (mensaje as Mensaje).conversation_id).maybeSingle();
-  const c = conversacion as Conversacion | null;
-  if (!c || (c.client_id !== user.id && c.professional_profile_id !== user.id)) return { respuesta: noEncontrado };
-  return { db, userId: user.id, mensaje: mensaje as Mensaje, conversacion: c };
+  const leer = async () => {
+    // Notas de voz (migración 776): sin las columnas, como antes.
+    const primera = await db.from("direct_messages").select(`${COLUMNAS}, message_type, voice_key`).eq("id", messageId).maybeSingle();
+    let mensaje: unknown = primera.data;
+    if (primera.error && /message_type|voice_key/.test(primera.error.message)) ({ data: mensaje } = await db.from("direct_messages").select(COLUMNAS).eq("id", messageId).maybeSingle());
+    if (!mensaje) return null;
+    const { data: conversacion } = await db.from("direct_conversations")
+      .select("id, client_id, professional_profile_id, status, last_message_at")
+      .eq("id", (mensaje as Mensaje).conversation_id).maybeSingle();
+    return { mensaje: mensaje as Mensaje, conversacion: conversacion as Conversacion | null };
+  };
+  const revisado = (leido: Awaited<ReturnType<typeof leer>>): Revisado | Rechazado => {
+    const c = leido?.conversacion;
+    return leido && c && (c.client_id === user.id || c.professional_profile_id === user.id) ? { db, userId: user.id, mensaje: leido.mensaje, conversacion: c } : { respuesta: noEncontrado };
+  };
+  const { fila, copiada } = await mensajeParaCambiar(messageId, user.id, leer), cargado = revisado(fila);
+  // From D1 it may only be a yes: a no, and what does not go through the object, is read in Supabase (docs/infra/mensajes-do.md, section 16).
+  return "respuesta" in cargado ? cargado : { ...cargado, enVivo: copiada ? async () => revisado(await leer()) : null };
 }
 
 function dentroDeLaVentana(mensaje: Mensaje) {
@@ -102,57 +114,81 @@ export async function PATCH(req: Request) {
   const body = await req.json().catch(() => ({}));
   const cargado = await cargar(req, String(body.messageId ?? ""));
   if ("respuesta" in cargado) return cargado.respuesta;
-  const { db, userId, mensaje, conversacion } = cargado;
-  const idioma = idiomaDeLaPeticion(req);
-
-  if (mensaje.sender_id !== userId || mensaje.deleted_at) {
-    return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede editar sus propios mensajes.", en: "You can only edit your own messages." }) }, { status: 403 });
-  }
-  if (mensaje.message_type === "voz") {
-    return NextResponse.json({ error: mensajeDeError(req, { es: "Las notas de voz no se pueden editar.", en: "Voice notes cannot be edited." }) }, { status: 400 });
-  }
-  if (conversacion.status === "blocked") {
-    return NextResponse.json({ error: mensajeDeError(req, { es: "Esta conversación está bloqueada.", en: "This conversation is blocked." }) }, { status: 403 });
-  }
-  if (!dentroDeLaVentana(mensaje)) {
-    return NextResponse.json({ error: mensajeDeError(req, { es: "Solo se puede editar durante los primeros 15 minutos.", en: "Messages can only be edited within 15 minutes." }) }, { status: 403 });
-  }
-  const moderacion = validateDirectMessage(body.body, idioma);
-  if (!moderacion.ok) return NextResponse.json({ error: moderacion.error }, { status: 400 });
-  const tieneAdjuntos = Array.isArray(mensaje.attachment_urls) && mensaje.attachment_urls.length > 0;
-  if (!moderacion.message && !tieneAdjuntos) {
-    return NextResponse.json({ error: mensajeDeError(req, { es: "El mensaje no puede quedar vacío.", en: "The message cannot be empty." }) }, { status: 400 });
-  }
-  if (moderacion.message === mensaje.body.trim()) return NextResponse.json({ ok: true, unchanged: true });
+  const { db, userId, enVivo } = cargado;
+  let { mensaje, conversacion } = cargado;
+  const moderacion = validateDirectMessage(body.body, idiomaDeLaPeticion(req));
+  const texto = moderacion.ok ? moderacion.message : "";
+  const revisar = ({ mensaje: m, conversacion: c }: Cargado): NextResponse | null => {
+    if (m.sender_id !== userId || m.deleted_at) {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede editar sus propios mensajes.", en: "You can only edit your own messages." }) }, { status: 403 });
+    }
+    if (m.message_type === "voz") {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Las notas de voz no se pueden editar.", en: "Voice notes cannot be edited." }) }, { status: 400 });
+    }
+    if (c.status === "blocked") {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Esta conversación está bloqueada.", en: "This conversation is blocked." }) }, { status: 403 });
+    }
+    if (!dentroDeLaVentana(m)) {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Solo se puede editar durante los primeros 15 minutos.", en: "Messages can only be edited within 15 minutes." }) }, { status: 403 });
+    }
+    if (!moderacion.ok) return NextResponse.json({ error: moderacion.error }, { status: 400 });
+    const tieneAdjuntos = Array.isArray(m.attachment_urls) && m.attachment_urls.length > 0;
+    if (!texto && !tieneAdjuntos) {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "El mensaje no puede quedar vacío.", en: "The message cannot be empty." }) }, { status: 400 });
+    }
+    if (texto === m.body.trim()) return NextResponse.json({ ok: true, unchanged: true });
+    return null;
+  };
+  const otraVez = async () => {
+    const ahora = await enVivo!();
+    if ("respuesta" in ahora) return ahora.respuesta;
+    ({ mensaje, conversacion } = ahora);
+    return revisar(ahora);
+  };
+  let no = revisar(cargado);
+  if (no && enVivo) no = await otraVez();
+  if (no) return no;
 
   const editadoEn = new Date().toISOString();
   // First in the object of the conversation (docs/infra/mensajes-do.md, section 13), which also corrects the list and the notice.
-  const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "editar", texto: moderacion.message, datos: { id: mensaje.id } });
-  if (primero) return primero.error ? respuestaDeFallo(req, "direct-chat/mensaje", primero.error) : NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
+  const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "editar", texto, datos: { id: mensaje.id } });
+  if (primero) return primero.error ? respuestaDeFallo(req, "direct-chat/mensaje", primero.error) : NextResponse.json({ ok: true, body: texto, edited_at: editadoEn });
+  // Not through its object: what D1 said is not enough to write.
+  if (enVivo && (no = await otraVez())) return no;
   // In the database first, then in the copies, before answering: the previous text does not stay readable there. The unread
   // notice of the other person carries the same text (corregirVistaPrevia), so its copy goes too.
   const error = await cambiandoHilo(conversacion.id, () => writeArea(["chat", "avisos"], async () => {
     const { error: fallo } = await db.from("direct_messages")
-      .update({ body: moderacion.message, edited_at: editadoEn })
+      .update({ body: texto, edited_at: editadoEn })
       .eq("id", mensaje.id);
-    if (!fallo) await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
+    if (!fallo) await corregirVistaPrevia(db, conversacion, mensaje, texto || "Archivo adjunto");
     return fallo;
   }));
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
-  cambiarEnObjeto(conversacion.id, userId, mensaje.id, { body: moderacion.message, files: mensaje.attachment_urls });
+  cambiarEnObjeto(conversacion.id, userId, mensaje.id, { body: texto, files: mensaje.attachment_urls });
   avisarHilo(conversacion, userId);
-  return NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
+  return NextResponse.json({ ok: true, body: texto, edited_at: editadoEn });
 }
 
 export async function DELETE(req: Request) {
   const body = await req.json().catch(() => ({}));
   const cargado = await cargar(req, String(body.messageId ?? ""));
   if ("respuesta" in cargado) return cargado.respuesta;
-  const { db, userId, mensaje, conversacion } = cargado;
+  const { db, userId, enVivo } = cargado;
+  let { mensaje, conversacion } = cargado;
+  const otraVez = async () => {
+    const ahora = await enVivo!();
+    if ("respuesta" in ahora) return ahora.respuesta;
+    ({ mensaje, conversacion } = ahora);
+    return null;
+  };
 
   if (body.scope === "me") {
     const primero = await cambiarPrimeroEnObjeto(db, conversacion, userId, { tipo: "ocultar", datos: { id: mensaje.id } });
     if (primero) return primero.error ? respuestaDeFallo(req, "direct-chat/mensaje", primero.error) : NextResponse.json({ ok: true, scope: "me" });
+    // Not through its object: what D1 said is not enough to write.
+    const no = enVivo && await otraVez();
+    if (no) return no;
     const ocultos = new Set(mensaje.hidden_for ?? []);
     ocultos.add(userId);
     const { error } = await cambiandoHilo(conversacion.id, () => writeArea("chat", () => db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id)));
@@ -187,6 +223,9 @@ export async function DELETE(req: Request) {
     if (primero.espera) avisarHilo(conversacion, userId);
     return NextResponse.json({ ok: true, scope: "everyone" });
   }
+  const no = enVivo && await otraVez();
+  if (no) return no;
+  if (mensaje.deleted_at) return NextResponse.json({ ok: true, scope: "everyone" });
   if (rutas.length) await fileBucket(db, ATTACHMENT_BUCKET).remove(rutas);
   // La nota de voz también: se borra el audio de R2 y la fila ya no apunta a él.
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);

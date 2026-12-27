@@ -19,6 +19,8 @@ export async function trasEnviar(db: Db, conversation: Conversada, sent: {
   id: string; senderId: string; text: string; replayed: boolean;
   /** What the other person had unread before this message; in a retry, now. */
   unread: number;
+  /** The conversation already had messages: this one is not its first contact, and they are not counted. */
+  siguiente?: boolean;
   /** Null when nobody is waiting: without the request nobody knows whether this person lets their visit be counted, so it is not. */
   req: Request | null;
 }): Promise<void> {
@@ -27,7 +29,7 @@ export async function trasEnviar(db: Db, conversation: Conversada, sent: {
   // llamada, y no se medía: el chat solo existe en la app, así que sin esto
   // no había forma de saber si la app sirve para algo. Solo el primero de la
   // conversación cuenta como contacto; los demás son la conversación.
-  if (req && conversation.client_id === senderId) {
+  if (req && !sent.siguiente && conversation.client_id === senderId) {
     const { count } = await db
       .from("direct_messages")
       .select("id", { count: "exact", head: true })

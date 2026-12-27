@@ -5805,3 +5805,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Preguntas de la ficha con una cuenta deshabilitada (2026-12-26)
 
 - [ ] Con la sesión abierta de una cuenta deshabilitada, preguntar o contestar en la ficha de un negocio: dice que la cuenta está deshabilitada y no se publica nada. Con una cuenta normal sigue igual, en español y en inglés.
+
+## Mensajes: de quién es la conversación, leído de D1 (2026-12-26, apagado; `CHAT_CHECK_D1` y `check` en D1; `docs/infra/mensajes-do.md`, sección 16)
+
+- [ ] Mandar, editar, eliminar, archivar, marcar y bloquear funcionan igual que antes, desde las dos cuentas.
+- [ ] Bloquear desde una cuenta y escribir enseguida desde la otra: el mensaje no se entrega.
+- [ ] Apagado: todo como hoy.

@@ -339,6 +339,61 @@ El Worker de mensajes y el sitio se pueden desplegar en cualquier orden; la prot
 
 ## 15. Lo que sigue, en este orden
 
-1. **Aceptar con Supabase caído desde el principio:** falta leer la conversación y el mensaje de D1 o del objeto, y las sesiones y cuentas en D1.
+1. **Aceptar con Supabase caído desde el principio:** leer la conversación y el mensaje de D1 ya está, apagado (sección 16). Falta encenderlo con las sesiones y cuentas en D1.
 2. **Que la lista y el contador muestren lo que espera** a quien lo escribió, y poder quitar un mensaje rechazado.
 3. **Que mande el objeto:** cuando cuentas y avisos se escriban en Cloudflare. El aviso, el push y los no leídos nacen hoy en la transacción de Supabase. Falta mudar cada conversación con su historial. Los reportes necesitan antes una decisión de dónde viven sus datos.
+
+## 16. De quién es la conversación, leído de D1 (2026-12-26)
+
+**Apagado** y nada aplicado. Necesita la sección 13 encendida y la copia del chat (`CHAT_D1_SYNC` y `CHAT_D1_READ`). No mueve nada: esas filas ya están en la copia.
+
+### Qué depende todavía de Supabase, con lo anterior encendido
+
+| Qué | Qué le pide a Supabase | Aquí |
+|---|---|---|
+| Mandar | cuenta activa, conversación, guardar, y contar si es el primer contacto | conversación y conteo, fuera |
+| Editar, eliminar, ocultar | cuenta activa, mensaje, conversación, guardar | mensaje y conversación, fuera |
+| Marcar, archivar, quitar, bloquear | cuenta activa, conversación, guardar (bloquear, además el reporte) | conversación, fuera |
+| Leer: lista, contador, conversación sin nada nuevo | nada, con sus interruptores | — |
+| Abrir con algo nuevo | conversación, mensajes, invitaciones, guardar lo leído y nombres | sigue |
+| Subir foto o voz; oír una nota | cuenta y conversación; al oír, también el mensaje | sigue |
+| Avisos | la cola del push; con el primer mensaje sin leer, también a quién escribirle por fuera; en cada envío, si toca invitar a una reseña | sigue |
+| Reportes | guardar el reporte: lleva un correo | sigue, a propósito |
+| Borrar la cuenta | todo: Supabase es quien la borra, y después las copias y los objetos | sigue |
+
+La cuenta activa deja de costar con las sesiones en D1 (`sesion-en-d1.md`).
+
+### Cómo decide
+
+1. **D1 solo puede decir que sí:** conversación abierta, de quien pide, y mensaje que sigue ahí. Si dice que no, está vieja, detenida, tarda más de 800 ms o falla, se lee Supabase y contesta Supabase.
+2. **Ese sí no es la última palabra.** El objeto revisa quién escribe y la función de Supabase vuelve a revisar persona, bloqueo, autor y los 15 minutos.
+3. **Si no pasa por el objeto,** se lee Supabase otra vez antes de escribir.
+4. **El primer contacto** no se cuenta si la conversación ya tenía mensajes. Vale para todo lo que pasa por el objeto, también con `check` apagado: una consulta menos.
+5. **Una conversación que ya no existe** (cuenta eliminada, copia sin enterarse): el mensaje se rechaza y se borra lo que quedó en el objeto y en D1.
+
+### Pedidos por acción
+
+Mismo conteo de la sección 13, con las sesiones en Supabase y la copia encendida. Incluye 1 pedido para refrescar la copia (marcar no lo hace). No incluye el push ni la invitación a una reseña.
+
+| Acción | Antes de esta sección | Con la sección apagada | Encendida | Encendida y sesiones en D1 (calculado) |
+|---|---|---|---|---|
+| Texto, foto o voz | 6 | 5 | 4 | 3 |
+| Editar, eliminar, ocultar | 6 | 6 | 4 | 3 |
+| Marcar | 3 | 3 | 2 | 1 |
+| Archivar, quitar | 5 | 5 | 4 | 3 |
+| Bloquear | 8 | 8 | 7 | 6 |
+
+En D1 es 1 pedido más por acción.
+
+### Encender y regresar
+
+1. Aplicar la 0056 en `contratacr-datos-test` (deja `check` en `off`) y desplegar con `CHAT_CHECK_D1=1`.
+2. `update message_object_state set v='compare' where k='check'`: contesta Supabase y se cuentan `copia_igual` y `dif_copia` en `message_shadow`. Lo distinto se vuelve a mirar a los 2 segundos antes de contarlo, y queda en `message_shadow_differences` como `copia`, sin texto ni persona.
+3. Con días sin `dif_copia`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar. También `CHAT_CHECK_D1=0`, o `docs/infra/rollback/d1_0056_message_check.sql`. Nada queda esperando.
+
+### Sin comprobar
+
+- En Cloudflare: el tiempo real de la lectura en D1 y cuántas veces la copia está detenida cuando se escribe seguido.
+- La subida de archivos, oír una nota y abrir con algo nuevo no cambian: son lo que sigue.
