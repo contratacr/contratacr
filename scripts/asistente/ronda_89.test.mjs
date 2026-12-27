@@ -77,3 +77,30 @@ test('a long quote keeps its first lines',async()=>{
  const x=await ultima('es',ES,'pintar 100 mil','la puerta 50 mil','la ventana 40 mil','el portón 200 mil','el piso 80 mil','la grada 30 mil','la pintura la compra el cliente, como 40 mil','total');
  assert.match(x,/₡500\.000/,x);
 });
+
+test('"quiero cobrarle a un cliente" opens a quote, and the work told next is its amount',async()=>{
+ const abre=/^(?:Las cotizaciones para sus clientes se hacen|Quotes for your clients are made)/;
+ for(const x of ['quiero cobrarle a un cliente','tengo que pasarle un precio a un cliente','voy a cobrarle a un cliente un trabajo','necesito cobrar un trabajo','le tengo que decir a un cliente cuánto le sale','un cliente me pidió precio','quiero ponerle precio a un trabajo']){
+  const r=await turnos('es',x,'corte de zacate 25 mil','y 8 mil de transporte','cuánto es');
+  assert.match(r[0],abre,x);assert.match(r[1],/^Va en los precios: "Corte de zacate 25 mil"/,x);assert.match(r[2],/^Va en los precios: "8 mil de transporte"/,x);assert.match(r[3],/₡33\.000/,x);
+ }
+ for(const x of ['I need to bill a customer','I want to charge a client','I have to give a client a price','a customer asked me for a price','I need to price a job for a client','I need to send a client the price']){
+  const r=await turnos('en',x,'grass cutting 60 dollars','plus 15 for gas','total');
+  assert.match(r[0],abre,x);assert.match(r[1],/^It goes in the prices: "Grass cutting 60 dollars"/,x);assert.match(r[2],/^It goes in the prices: "15 for gas"/,x);assert.match(r[3],/\$75\b/,x);
+ }
+});
+test('how much to charge: no figure of ours, and their own price goes on as a quote',async()=>{
+ for(const [l,x,y,obra] of [['es','cuánto le cobro a un cliente por cortar el zacate','corte de zacate 25 mil','Cortar el zacate'],['en','how much do I charge a client for cutting grass','grass cutting 60 dollars','Cutting grass']]){
+  const r=await turnos(l,x,y);assert.match(r[0],/^(?:El monto lo pone usted|You set the amount)/);assert.doesNotMatch(r[0],/[₡$]\s?\d/);assert.ok(r[1].includes(`"${obra}"`),r[1]);assert.doesNotMatch(r[1],/Jardinería|Gardening/);
+ }
+});
+test('"what is left" is the money when something was paid, and the name in the first message is kept',async()=>{
+ assert.match(await ultima('en','I need to bill a client for dog walking','did 6 walks this week','25 bucks each','she already sent me 50','whats left'),/\$100\b/);
+ assert.match(await ultima('es','ocupo mandarle precio a un cliente se llama Randall Chinchilla','la visita 15 mil','escríbalo'),/Randall Chinchilla/);
+ assert.match(await ultima('en','help me price a job'),/Is the quote for a client of yours/);
+});
+test('who looks for a gardener keeps the list, and a debt is not a quote',async()=>{
+ for(const t of [['es','corte de zacate 25 mil'],['es','busco un jardinero'],['es','quiero cobrarle a un cliente','busco un jardinero'],['en','I need a gardener'],['en','I want to charge a client','I need a gardener'],['en','a gardener wants to charge me 60 dollars']])assert.match(await ultima(...t),/^(?:Jardinería en|Gardening in)/,t.at(-1));
+ assert.doesNotMatch(await ultima('es','busco un jardinero','corte de zacate 25 mil'),/Va en los precios/);
+ for(const t of [['es','quiero cobrarle a un cliente que me debe'],['es','cómo le cobro a un cliente que no paga'],['en','a client owes me money']])assert.match(await ultima(...t),/^(?:Yo no envío mensajes|I do not send messages)/,t.at(-1));
+});

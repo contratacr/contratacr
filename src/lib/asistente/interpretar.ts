@@ -1,3 +1,4 @@
+import {cobraACliente} from '@/lib/asistente/cobra-a-cliente';
 import {juntarMonto,numerosEnteros} from '@/lib/quote-ai';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {pideFactura,temaDeCharla,temaDeContratacr,type TemaDeContratacr} from '@/lib/asistente/limites';
@@ -82,6 +83,7 @@ const CON_SU_LOGO=/\b(?:cotizacion(?:es)?|proforma|quotes?|estimates?) (?:(?:con
 /** The person makes the quote for a client of theirs; they are not looking for who does the work. */
 export function cotizaASuCliente(text:string,anteriores:readonly string[]=[]):boolean{
  const t=fold(text);if(ME_COTIZAN.test(t))return false;
+ if(cobraACliente(text)?.como==='abre')return true;
  if(LE_COBRO.test(t)&&!/\b(?:cuanto|que precio|how much|what (?:price|should))\b/.test(t))return true;
  if(COTIZA.test(t)&&(SU_CLIENTE.test(t)||COBRA.test(t))||LE_COTIZA.test(t))return true;
  if(PARA_NOMBRE.test(text))return true;

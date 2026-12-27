@@ -15,7 +15,7 @@ const OTRA_COSA = /\?|\b(?:busco|buscando|ocupo|necesito|quiero|quien|donde|cuan
 const DE_CLIENTE = /\b(?:client[ea]|customer|client|familia|family|don|dona|senora?|sra?|mrs?|para (?:el|la) (?:soda|casa de)|cobro|le sale|les sale)\b/;
 
 /** «45 dollars», «$45»: an amount too, whatever it is. */
-const enDolares = (text: string, n: { index: number; end: number }): boolean => /^\s*(?:d[oó]lares|dollars?|usd|bucks)\b/i.test(text.slice(n.end)) || /\$\s*$/.test(text.slice(0, n.index));
+export const enDolares = (text: string, n: { index: number; end: number }): boolean => /^\s*(?:d[oó]lares|dollars?|usd|bucks)\b/i.test(text.slice(n.end)) || /\$\s*$/.test(text.slice(0, n.index));
 
 export function cotizacionSinDueno(text: string): 'sola' | 'dictada' | null {
   const t = fold(text);

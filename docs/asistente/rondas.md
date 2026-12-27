@@ -1554,6 +1554,7 @@ Veinte cotizaciones nuevas, diez por idioma, con el total escrito a mano antes d
 - **Dos correcciones seguidas** ("perdón, 6 puertas y a 30 mil"): cambian cantidad y precio en la misma línea (`cambia-de-idea.ts`).
 - **Con la conversación completa, como la manda la pantalla**, el modelo lee la cuenta antes que las reglas: volvía a sumar lo que compra el cliente ($630 en vez de $550) y preguntaba por cifras ya cambiadas. Ahora estos casos se resuelven primero y al modelo le llegan los mensajes con esa parte ya resuelta. También se entiende con el precio antes ("la pintura vale 40 mil y la compra el cliente").
 - **Una cotización larga perdía los primeros renglones** en estos casos: se leían solo los últimos mensajes. Ahora se lee toda la cuenta abierta.
+- **"Quiero cobrarle a un cliente" abre una cotización** (`cobra-a-cliente.ts`), igual que "un cliente me pidió precio" o "I need to bill a customer". Antes no se entendía y "corte de zacate 25 mil" mostraba jardineros. "¿Cuánto le cobro a un cliente por…?" sigue sin dar una cifra; el precio que la persona diga después entra en la cotización. Quien busca un jardinero conserva la lista, y cobrar una deuda sigue siendo un mensaje para copiar.
 - **"3 cortinas 75 mil"**: al pedir el total se pregunta si es por todo o por unidad, y con la respuesta se calcula.
 - IVA incluido en dólares por debajo de mil, y "cuánto es de IVA" con el desglose.
 - "Cotización de un portón" y después "vale 480 mil" es la cotización de quien escribe. La primera respuesta sigue siendo la lista de profesionales.
