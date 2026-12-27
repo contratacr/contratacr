@@ -43,6 +43,9 @@ Con los interruptores encendidos:
 - [ ] Al quitar la suspensión, puede reseñar.
 - [ ] Reseñar y corregir de seguido, en un negocio y en un profesional: el dueño recibe un solo aviso, de reseña nueva.
 - [ ] Marcar "Me sirvió" en una reseña recién escrita por otra persona: sigue marcado al recargar.
+## 26 dic: el asistente contesta más rápido
+- El mismo mensaje se lee una sola vez para los temas delicados, y los nombres del catálogo se preparan una sola vez. Ninguna respuesta cambia: comprobar emergencias, temas legales y búsquedas de un servicio.
+
 ## Cada categoría por separado (2026-12-26, dentro del directorio; `src/lib/directory/category-tree.ts`)
 
 Regla del dueño: quien busca panaderías ve solo panaderías. Una fila es un solo tipo de negocio. Las páginas que juntan varios (`/cafes`, `/bancos`, `/talleres`...) siguen abriendo, pero ninguna búsqueda de una sola cosa lleva ahí.

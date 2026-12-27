@@ -1458,42 +1458,37 @@ export function resolveStrongCategoryIntent(
 }
 
 type CatalogCategory = CategoryItem & { groupId: string; groupLabel: string };
-let strongIntents: { custom: object; catalog: object; features: object; byQuery: Map<string, CatalogCategory | null> } | null = null;
+type IntentTerms = { item: CatalogCategory; labels: string[]; aliases: string[]; scenarios: string[]; contained: string[] };
+let strongIntents: { custom: object; catalog: object; features: object; byQuery: Map<string, CatalogCategory | null>; terms?: Map<string, IntentTerms[]> } | null = null;
+
+/** Every service with its terms ready to compare. Built once per catalogue and language, not once per phrase. */
+function intentTerms(locale?: string): IntentTerms[] {
+  const byLocale = (strongIntents!.terms ??= new Map());
+  let known = byLocale.get(locale ?? "");
+  if (!known) {
+    known = getAllCategories().map((item) => {
+      const labels = [item.label, getCategoryLabel(item.id, locale)].map(comparableTerm);
+      const aliases = [...item.keywords, ...(NATURAL_QUERY_ALIASES[item.id] ?? [])].map(comparableTerm);
+      const scenarios = (NATURAL_SERVICE_SCENARIOS[item.id] ?? []).map(comparableTerm);
+      const contained = [...labels, ...aliases, ...scenarios].filter((term) => term.length >= 4 && (term.includes(" ") || labels.includes(term)));
+      return { item, labels, aliases, scenarios, contained };
+    });
+    byLocale.set(locale ?? "", known);
+  }
+  return known;
+}
 
 function findStrongCategoryIntent(raw: string, locale?: string): CatalogCategory | null {
-  const pool = getAllCategories();
-  const comparable = comparableTerm;
+  const pool = intentTerms(locale);
   const q = normalizeText(raw).replace(/[^a-z0-9ñ\s]/g, " ").replace(/\s+/g, " ").trim();
 
-  for (const item of pool) {
-    const labels = [item.label, getCategoryLabel(item.id, locale)];
-    if (labels.some((term) => comparable(term) === q)) return item;
-  }
-  for (const item of pool) {
-    const aliases = [...item.keywords, ...(NATURAL_QUERY_ALIASES[item.id] ?? [])];
-    if (aliases.some((term) => comparable(term) === q)) return item;
-  }
-  for (const item of pool) {
-    const scenarios = NATURAL_SERVICE_SCENARIOS[item.id] ?? [];
-    if (scenarios.some((term) => comparable(term) === q)) return item;
-  }
+  for (const { item, labels } of pool) if (labels.includes(q)) return item;
+  for (const { item, aliases } of pool) if (aliases.includes(q)) return item;
+  for (const { item, scenarios } of pool) if (scenarios.includes(q)) return item;
 
   const paddedQuery = ` ${q} `;
   const containedMatch = pool
-    .map((item) => {
-      const canonicalLabels = [item.label, getCategoryLabel(item.id, locale)].map(comparable);
-      const terms = [
-        ...canonicalLabels,
-        ...item.keywords.map(comparable),
-        ...(NATURAL_QUERY_ALIASES[item.id] ?? []).map(comparable),
-        ...(NATURAL_SERVICE_SCENARIOS[item.id] ?? []).map(comparable),
-      ].filter((term) =>
-        term.length >= 4
-        && (term.includes(" ") || canonicalLabels.includes(term))
-        && paddedQuery.includes(` ${term} `),
-      );
-      return { item, terms };
-    })
+    .map(({ item, contained }) => ({ item, terms: contained.filter((term) => paddedQuery.includes(` ${term} `)) }))
     .filter((candidate) => candidate.terms.length > 0)
     .sort((a, b) =>
       Math.max(...b.terms.map((term) => term.length))
