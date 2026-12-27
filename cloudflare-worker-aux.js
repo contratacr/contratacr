@@ -1,4 +1,5 @@
 import handler from "./.open-next/worker.js";
+import { conInterruptores } from "./src/lib/cloudflare/interruptores";
 
 // Aux Worker (docs/infra/prod-worker-split.md): routes that draw no page. /api/pro, the assistant
 // and the three server PDFs (public CV, application document, own CV or letter). The main Worker forwards those paths here through the
@@ -8,7 +9,8 @@ let isolateRequests = 0;
 export * from "./.open-next/worker.js";
 
 const worker = {
-  async fetch(request, env, ctx) {
+  async fetch(request, crudo, ctx) {
+    const env = conInterruptores(crudo);
     if (env?.CCR_SERVER_TIMING !== "1") return handler.fetch(request, env, ctx);
     // Same test-only timing as the main and Pro Workers, named "aux" (the test smoke step reads it).
     const started = Date.now();

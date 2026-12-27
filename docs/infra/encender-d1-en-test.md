@@ -99,6 +99,8 @@ La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (me
 
 En el ambiente `test` de GitHub crear `DIRECTORY_D1_DATABASE_ID`, `DIRECTORY_D1_DATABASE_NAME=contratacr-directorio-test` y `DATA_D1_DATABASE_ID`. Desplegar. Nada debe cambiar.
 
+En el Worker, todas las variables de estas copias van juntas en una sola, `DATOS_D1_INTERRUPTORES` (`scripts/cloudflare/data-d1-binding.mjs`), porque Cloudflare acepta 128 valores de texto por Worker, secretos incluidos. En GitHub siguen siendo una por una. Los tres Workers la abren al recibir cada pedido (`src/lib/cloudflare/interruptores.ts`): una variable nueva solo se agrega en ese guion y en el flujo.
+
 ## 5. Copiar, y después leer
 
 Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_READ` en `1`, desplegar y revisar las pantallas (`docs/testing-notes.md`). Las `_SYNC` ya encendidas se quedan encendidas.

@@ -1,4 +1,5 @@
 import handler from "./.open-next/worker.js";
+import { conInterruptores } from "./src/lib/cloudflare/interruptores";
 
 // Pro Worker on test (docs/infra/pro-worker-split.md): serves the Pro space (/dashboard/pro, /pro-preview), /api/pro and
 // its own build files under /_pro (next.config.ts assetPrefix). No crons here (they stay in the main Worker) and no
@@ -20,7 +21,8 @@ async function serve(request, env, ctx) {
 }
 
 const worker = {
-  async fetch(request, env, ctx) {
+  async fetch(request, crudo, ctx) {
+    const env = conInterruptores(crudo);
     if (env?.CCR_SERVER_TIMING !== "1") return serve(request, env, ctx);
     // Same test-only timing as the main Worker (cloudflare-worker.js), named "pro".
     const started = Date.now();

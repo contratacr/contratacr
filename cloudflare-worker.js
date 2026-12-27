@@ -1,4 +1,5 @@
 import handler from "./.open-next/worker.js";
+import { conInterruptores } from "./src/lib/cloudflare/interruptores";
 import { drainsHere, runScheduledPushDrain } from "./src/lib/push/scheduled";
 import { digestDue, runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
 import { remindersDue, runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
@@ -168,10 +169,14 @@ const worker = {
 // throws; without the EN_VIVO binding it does nothing.
 const workerConContador = {
   ...worker,
-  async fetch(request, env, ctx) {
+  async fetch(request, crudo, ctx) {
+    const env = conInterruptores(crudo);
     const response = await worker.fetch(request, env, ctx);
     anotarVisita(request, response, env, ctx);
     return response;
+  },
+  scheduled(event, env, ctx) {
+    return worker.scheduled(event, conInterruptores(env), ctx);
   },
 };
 export default workerConContador;
