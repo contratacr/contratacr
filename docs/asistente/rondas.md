@@ -1516,8 +1516,17 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - 20 recorridos nuevos sin modelo (10 en español y 10 en inglés), en `charlas/ronda85-curriculums.json`: todos llegan al texto, sin preguntas repetidas y sin palabras que nadie dijo. Los escribió quien hizo los cambios, así que no es una muestra a ciegas.
 - Neuronas: 0. Lo cubre `ronda_85.test.mjs`. Cambió una prueba de la 84: "carta para el casero" pregunta qué decirle en vez de dar una carta para completar.
 
+## Ronda 86 (2026-12-27): el internet del barrio y precios de páginas propias
+
+- **El internet de todo el barrio** (`del-caso.ts`): le toca al proveedor, según el recibo, sin nombres ni teléfono. Si es solo en su casa, dice qué revisar (router, cables, otro aparato), después el proveedor y después un técnico. "Los vecinos sí tienen" o "ya lo reinicié" pasan al proveedor. Quien pide un técnico, un plan o una carta no recibe el consejo del router.
+- "La luz se fue en todo el barrio" se entiende igual que "se fue la luz".
+- **"¿Cuánto cuesta un corte de hombre?"** decía que no había precio, aunque la guía lo tiene. Ahora lo da, también con mujer, caballero y dama.
+- **Precios:** 20 nuevos, todos de la página propia de cada negocio. Llegan a típico la instalación y el mantenimiento de un mini split y el corte de hombre. El detalle está en `docs/directory/guias-de-precios.md`.
+- Cambiaron dos pruebas (59 y 84): decían que el corte de hombre no tenía precio típico.
+- Neuronas: 0. Lo cubre `ronda_86.test.mjs`.
+
 ## Abierto
-- De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos. "Se fue el internet en todo el barrio" muestra técnicos de redes, y sería del proveedor.
+- De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos.
 - De la ronda 84: lo que quedó abierto se atendió en la 85.
 - De la ronda 83: falta medir con el modelo real, y cuántas oraciones ciertas quita `solo-lo-dicho.ts`. Lo demás se atendió en la 84.
 - De la ronda 82: lo que quedó abierto se atendió en la 83; "fin de semana" por "sábado" se quita a propósito.
@@ -1614,7 +1623,7 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Guías de precios: doce trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
+- Guías de precios: diez trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
 - Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
 - Currículum sin modelo: "con mi hermano, 3 años" se rechaza, y "PWC del 2016 al 2020 auditora junior" junta el lugar con el puesto.
 - Cotización sin modelo: con un cambio sin aplicar a la vista, "waive the rush fee" y "valid one month" tampoco se aplican; lo dice y no se puede confirmar. "Déjelos en mil quinientos" con varios trabajos pide el nombre del trabajo.

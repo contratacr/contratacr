@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-27, tras revisar las condiciones de las plataformas): 50 servicios y 105 trabajos, 59 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-27, tras revisar las condiciones de las plataformas): 50 servicios y 105 trabajos, 62 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -19,7 +19,7 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): tapicería de un carro, apertura de la puerta de una casa, zacate dulce, frenillos metálicos, consulta de terapia de lenguaje, tanque séptico pequeño, instalación y mantenimiento de aire acondicionado, mudanza pequeña, mantenimiento de computadora, podología y lifting de pestañas.
+- A una fuente del precio típico (tienen 4): tapicería de un carro, apertura de la puerta de una casa, zacate dulce, frenillos metálicos, consulta de terapia de lenguaje, tanque séptico pequeño, mudanza pequeña, mantenimiento de computadora, podología y lifting de pestañas.
 - Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
@@ -83,6 +83,29 @@ Se quitaron 83 precios de plataformas de anuncios y reservas. `robots.txt` lo pe
 Quedaron sin típico: tanque séptico pequeño, instalación y mantenimiento de aire acondicionado, jardín, limpieza por hora, mudanza pequeña, corte de hombre, mantenimiento de computadora, entrenador, podología, lifting y volumen de pestañas, tutoría y pedicure sin gel. Ya no salen: niñera y maquillaje social.
 
 **HuliHealth y AgendaPro: en revisión.** Sus condiciones admiten más de una lectura (https://www.hulihealth.com/es/terms-and-conditions y https://agendapro.com/es/terminos-y-condiciones). Mientras se decide, lo publicado sigue igual y no se lee ni se agrega nada nuevo de ellas.
+
+### Ronda 86: páginas propias leídas el 27 de diciembre de 2026, hasta las 16:05
+
+20 precios nuevos, sin tocar ninguno anterior. Solo páginas del propio negocio, con su `robots.txt` y sus condiciones (si las tienen) revisados antes de anotar el precio. Copia previa: `observaciones-servicios.antes-2026-12-27-ronda-86.json`.
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Instalación de un mini split | 4 fuentes, sin típico | ₡95.000 / ₡95.000 / ₡113.000, 5 fuentes |
+| Mantenimiento de un mini split | 4 fuentes, sin típico | ₡28.500 / ₡28.500 / ₡35.000, 5 fuentes |
+| Corte de cabello de hombre | 3 fuentes, sin típico | ₡4.000 / ₡5.000 / ₡6.000, 5 fuentes |
+| Mantenimiento de un jardín | 2 fuentes | 3 fuentes, sin típico |
+| Masaje de una hora | 14 fuentes | 15 fuentes, típico ₡25.000 |
+| Resina dental | 8 fuentes | 9 fuentes, típico ₡37.500 |
+| Primera consulta de nutrición | 6 fuentes | 8 fuentes, típico ₡35.000 |
+| Limpieza facial profunda | 9 fuentes | 12 fuentes, típico ₡24.000 |
+| Esmaltado en gel | 21 fuentes | 25 fuentes, típico ₡11.000 |
+
+- Si salen HuliHealth y AgendaPro, masaje, nutrición, limpieza facial y gel conservan precio típico. Resina queda con 4 fuentes y examen de la vista con 3.
+- Sin otra fuente que sirva: tanque séptico, limpieza por hora, mudanza pequeña, mantenimiento de computadora y examen de la vista (casi todas las ópticas lo dan gratis).
+- Santa Teresa Home Care: es de Cóbano; cobra un mínimo por visita de ₡32.000, así que un solo equipo puede salir a más que el monto por unidad.
+- No usados por el dato: `domestihogarcr.com` (más de tres años), `adrianamobilemassagecostarica.com` (dice que hoy cobra más de lo normal), `tecnisistemascr.com` (mismo negocio que uno ya contado), promociones 2x1 y descuentos sin el precio.
+- No usados por las condiciones o `robots.txt`: `opticasdelvalle.com`, `petitesaloncr.com`, `solemiocr.com`, `alohacr.com`, `academiajuliosbarbershop.com`, `fraitechcr.com`. No responden: `monsbarberstudio.com`, `solanosepticos.com`, `doctorlizano.com`, `etiqueteando.com`.
+- **Por decidir.** Al revisar las condiciones de las fuentes que ya estaban en estos trabajos, cuatro prohíben usar su contenido: `puraessenzanails.com`, `vainillacr.com`, `losodontologos.com` y `maison-spa.com`. No se quitaron. Sin ellas, el único típico que se pierde es el de extracción dental. Las fuentes de los demás trabajos no se revisaron.
 
 ### Ronda 84: fuentes leídas el 27 de diciembre de 2026, hasta las 15:30
 

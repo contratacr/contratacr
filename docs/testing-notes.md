@@ -244,6 +244,13 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 86: internet del barrio y precios nuevos (2026-12-27; `src/lib/asistente/del-caso.ts`, `objetivo.ts`, `tools/general/ver_precios.ts`, `scripts/directory/service-prices/guide-rules.mjs`)
+- [ ] "Se fue el internet en todo el barrio": proveedor de internet según el recibo, sin teléfono ni lista. "Solo mi casa está sin internet" dice qué revisar y ofrece técnico.
+- [ ] "No tengo internet en mi casa", "los vecinos sí tienen": manda al proveedor. "En Cartago" muestra técnicos de redes.
+- [ ] "Necesito un técnico de internet en Heredia": muestra la lista de una vez.
+- [ ] "¿Cuánto cuesta un corte de hombre?" (y de caballero, mujer o dama): da el precio típico de ese corte.
+- [ ] `/guias-de-precios/aire-acondicionado` y `/guias-de-precios/peluqueria`: instalación, mantenimiento y corte de hombre con precio típico.
+
 ## Asistente, ronda 85: agua del barrio, papeles cortos y currículum de a poco (2026-12-27; `src/lib/asistente/documento-por-partes.ts`, `documento-en-curso.ts`, `del-hilo.ts`, `del-caso.ts`, `lo-suyo.ts`, `src/app/api/asistente/route.ts`)
 - [ ] "Se fue el agua en todo el barrio": AyA, ASADA o municipalidad según el recibo, sin teléfono ni lista. "Solo mi casa está sin agua" ofrece fontanero.
 - [ ] "Ocupo alquilar 50 sillas", "mejor 60 sillas": alquiler de mobiliario, y el mensaje dice 60.

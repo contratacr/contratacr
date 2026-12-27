@@ -107,7 +107,7 @@ const DICHOS:Record<string,string[]>={
  alquiler_mobiliario:['toldo','sillas para fiesta','mesas y sillas','sillas y mesas','inflable','party rental'],
  animacion_infantil:['payaso','pintacarita','clown'],
  poda_arboles:['cortar un arbol','podar','tree trimming','tree removal'],
- peluqueria:['corte de pelo','cortar el pelo','haircut','hairdresser','hair salon'],
+ peluqueria:['corte de pelo','corte de hombre','corte de mujer','corte de caballero','corte de dama','corte de nino','cortar el pelo','haircut','hairdresser','hair salon'],
  optometria:['examen de la vista','eye doctor','eye exam'],
  musica:['clases de guitarra','clases de piano','clases de canto','guitar lessons','piano lessons'],
  sistemas_contra_incendio:['extintor','fire extinguisher','sistema contra incendio'],

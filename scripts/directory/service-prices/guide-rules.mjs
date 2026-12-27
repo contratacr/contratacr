@@ -61,15 +61,15 @@ export const spread = (list, n) => (n >= list.length ? list : Array.from({ lengt
 /** Cantons by the names used in the observations. "San José", "Heredia", "Alajuela" and "Cartago" alone may be the city or the province, so they
  *  say no canton; "San José, cantón central" does. */
 const CANTONS = {
-  'San José': ['San José, cantón central', 'Zapote', 'Sabana Sur', 'Barrio Escalante', 'Escazú', 'Desamparados', 'Santa Ana', 'Curridabat', 'Montes de Oca', 'Goicoechea', 'Tibás', 'Moravia', 'Mora', 'Ciudad Colón', 'Tarrazú', 'Pérez Zeledón', 'Coronado'],
+  'San José': ['San José, cantón central', 'Zapote', 'Sabana Sur', 'Barrio Escalante', 'Escazú', 'Desamparados', 'Santa Ana', 'Alajuelita', 'Curridabat', 'Montes de Oca', 'Goicoechea', 'Tibás', 'Moravia', 'Mora', 'Ciudad Colón', 'Tarrazú', 'Pérez Zeledón', 'Coronado'],
   Heredia: ['Heredia, cantón central', 'Barva', 'Belén', 'Santo Domingo', 'San Rafael', 'San Rafael de Heredia', 'Flores', 'San Joaquín de Flores', 'Santa Bárbara', 'San Pablo'],
-  Alajuela: ['Alajuela, cantón central', 'Grecia', 'Poás', 'Atenas', 'San Ramón', 'Ciudad Quesada', 'Upala'],
+  Alajuela: ['Alajuela, cantón central', 'Grecia', 'Poás', 'Atenas', 'San Ramón', 'San Carlos', 'Ciudad Quesada', 'Upala'],
   Cartago: ['Cartago, cantón central', 'Tres Ríos', 'La Unión', 'Alvarado'],
   Guanacaste: ['Liberia', 'Santa Cruz', 'Tilarán'],
-  Puntarenas: ['Puntarenas, cantón central', 'Uvita', 'Uvita y Osa', 'Uvita y Dominical', 'Corredores', 'Coto Brus', 'San Vito', 'Parrita', 'Quepos'],
-  Limón: ['Limón, cantón central', 'Pococí', 'Talamanca', 'Puerto Viejo'],
+  Puntarenas: ['Puntarenas, cantón central', 'Cóbano', 'Uvita', 'Uvita y Osa', 'Uvita y Dominical', 'Corredores', 'Coto Brus', 'San Vito', 'Parrita', 'Quepos'],
+  Limón: ['Limón, cantón central', 'Pococí', 'Siquirres', 'Talamanca', 'Puerto Viejo'],
 };
-const SAME = { Zapote: 'San José, cantón central', 'Sabana Sur': 'San José, cantón central', 'Barrio Escalante': 'San José, cantón central', 'Ciudad Colón': 'Mora', 'San Rafael de Heredia': 'San Rafael', 'San Joaquín de Flores': 'Flores', 'Tres Ríos': 'La Unión', 'Ciudad Quesada': 'San Carlos', Uvita: 'Osa', 'Uvita y Osa': 'Osa', 'Uvita y Dominical': 'Osa', 'San Vito': 'Coto Brus', 'Puerto Viejo': 'Talamanca' };
+const SAME = { Zapote: 'San José, cantón central', 'Sabana Sur': 'San José, cantón central', 'Barrio Escalante': 'San José, cantón central', 'Ciudad Colón': 'Mora', 'San Rafael de Heredia': 'San Rafael', 'San Joaquín de Flores': 'Flores', 'Tres Ríos': 'La Unión', 'Ciudad Quesada': 'San Carlos', Cóbano: 'Puntarenas, cantón central', Uvita: 'Osa', 'Uvita y Osa': 'Osa', 'Uvita y Dominical': 'Osa', 'San Vito': 'Coto Brus', 'Puerto Viejo': 'Talamanca' };
 const PROVINCE_OF = new Map(Object.entries(CANTONS).flatMap(([province, names]) => names.map((name) => [name, province])));
 const OUTSIDE_GAM = ['Guanacaste', 'Puntarenas', 'Limón'];
 /** Where a price is from: { canton, province }, each only when the zone says it. Somebody with offices in several cantons is of none. */
