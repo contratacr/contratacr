@@ -182,6 +182,12 @@ const partesDeNombre=(label:string)=>[label,...label.split(/\s*,\s*|\s+(?:y|e|an
 /** Section words that inside a sentence nearly always say something else. */
 const MUY_SUELTAS=new Set(['tienda','shop','center','centro','comer','electronica','delivery','a domicilio','casa','cuarto','ice','aya','ins','ina','caja','la caja','cena','parque','park','cita','menu','regular','gas','pintura','cemento','hogar','house','home','diseno','servicio','service','tecnologia','diseño','consulta','control','personal','especialista','lessons','classes','clase','academia','lavado','alquiler','venta','reparacion','repair','rental','instalacion','equipo','agencia','centro','boda','fiesta'].map(clave));
 
+/** The group of each category, once per catalogue, like the index: getAllCategories() builds every one again on each call. */
+let grupos:{de:object;por:Map<string,string>}|null=null;
+export function gruposDelCatalogo():Map<string,string>{
+ const de=getCustomCategories();if(grupos?.de!==de)grupos={de,por:new Map(getAllCategories().map(c=>[c.id,c.groupId]))};
+ return grupos.por;
+}
 let indice:{de:object;entradas:Map<string,Entrada>;/** The whole name of a category, as the lists show it. */nombres:Map<string,Destino>;cosas:Set<string>;max:number}|null=null;
 function terminos(){
  // One array per catalogue: getAllCategories() makes new objects on every call, and the index was built again each time.
@@ -293,7 +299,7 @@ function conError(text:string):Entrada|null{
 function deServicio(id:string):Objetivo{
  const lugar=treeServicePlace(id),fila=lugar&&lugar.category.services?.includes(id)?FILAS.find(f=>f.row===lugar.category):undefined;
  const nombre={es:getCategoryLabel(id,'es'),en:getCategoryLabel(id,'en')};
- const grupo=getAllCategories().find(c=>c.id===id)?.groupId;
+ const grupo=gruposDelCatalogo().get(id);
  const vistas:Vista[]=[
   ...(fila?[fila.vista]:[]),
   // Without a row of its own, a linked section only counts with the places whose text names the service: a workshop is not a
@@ -389,7 +395,7 @@ const HECHOS:[RegExp,string][]=[
  [new RegExp(`\\b(?:compr\\w*|venden?|venta de|consigo|buy|sells?)\\b.{0,14}\\b${MATERIAL}\\b`),'@ferreterias?kind=hardware,building_materials,diy,trade'],
 ];
 /** A fact counts only where its category exists: some were approved later and are not in every site. */
-const hechoDe=(t:string)=>{let ids:Set<string>|undefined;return HECHOS.find(([r,ref])=>r.test(t)&&(ref.startsWith('@')||(ids??=new Set(getAllCategories().map(c=>c.id))).has(ref)))?.[1];};
+const hechoDe=(t:string)=>HECHOS.find(([r,ref])=>r.test(t)&&(ref.startsWith('@')||gruposDelCatalogo().has(ref)))?.[1];
 /** The room of the house, already set aside by `foco`: alone it is not the need («la pila de la cocina» is not a chef). */
 const CUARTOS=new Set(['cocina','bano','sala','cuarto','dormitorio','patio','cochera','kitchen','bathroom','bedroom','garage'].map(clave));
 

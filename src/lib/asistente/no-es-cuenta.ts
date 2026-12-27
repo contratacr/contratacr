@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 
 /**
@@ -66,7 +67,9 @@ export function palabrasDeMas(t:string):number{
  return u.split(/[^a-zñ0-9]+/).filter(w=>w.length>1&&!/\d/.test(w)&&!DE_CUENTA.test(w)).length;
 }
 /** What a message with numbers is, when it is not one sum. null = it can be read as one (or it has no numbers). */
-export function noEsCuenta(texto:string):NoEs|null{
+export const noEsCuenta=(texto:string):NoEs|null=>(leida??=unaVezPorTexto(leerNoEs))(texto);
+let leida:((texto:string)=>NoEs|null)|undefined;
+function leerNoEs(texto:string):NoEs|null{
  let y='',i=0;const ns=numerosDichos(texto).filter(n=>!/^(?:un[oa]?|an?|one)$/i.test(texto.slice(n.index,n.end).trim()));
  for(const n of ns){const s=texto.slice(n.index,n.end);y+=texto.slice(i,n.index)+(/\d/.test(s)?s:String(n.valores[0]));i=n.end;}
  const t=llano(y+texto.slice(i));if(/\b(?:pays?|paga|pagan|pone|ponen) (?:solo |only )?(?:la mitad|half|menos|less|double|el doble|nothing|nada)(?: (?:de|of) (?:lo que|what)\b|$)|\b(?:half the time|la mitad del tiempo|half of what|la mitad de lo que)\b|\b(?:que sea|seria|repartid[oa]) por (?:arbol|casa|persona|metro|familia|cuarto|uso)\b/.test(t))return 'dudoso';

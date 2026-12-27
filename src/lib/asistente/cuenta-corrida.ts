@@ -162,7 +162,7 @@ const PIDE_TOTAL=/\b(?:cuanto (?:es|seria|son|va|queda|da|sale|sale todo|sería|
 const redondo=(v:number,dol:boolean)=>dol?Math.round(v*100+1e-6)/100:Math.round(v+1e-6);
 /** The whole chat read as one sum. null = there is none, or a number has no sure place. */
 export function cuentaCorrida(textos:readonly string[],l:L):string|null{
- const es=l==='es',ultimo=textos.at(-1)??'';if(!ultimo||ultimo.length>220||noEsCuenta(ultimo))return null;
+ const es=l==='es',ultimo=textos.at(-1)??'';if(!ultimo||ultimo.length>220||!textos.some(x=>numerosDichos(x).length)||noEsCuenta(ultimo))return null;
  // A change that was corrected: «ah no, eran 38700».
  const t=enDigitos(ultimo)?.t??'',previo=textos.at(-2)??'';
  if(previo&&/^(?:(?:ah|ay|no|perdon|sorry|digo|mentira|oh|wait|ups|oops|espere|actually|bueno)[ ,]+)*(?:eran?|son|fueron|es|it was|its|it is|they were|i mean|digo)? ?\$? ?\d+(?:\.\d+)?(?: (?:colones|dollars|dolares))?$/.test(t)&&!/^\$? ?\d+$/.test(t)){
