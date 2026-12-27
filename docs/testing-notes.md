@@ -199,6 +199,12 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 80: construir, y lo segundo por su nombre (2026-12-27; `src/lib/asistente/objetivo.ts`, `interpretar.ts`, `aviso-seguro.ts`)
+- [ ] "Ocupo cortar el zacate y también arreglar un portón eléctrico en Santa Ana", "primero lo de herrería": Herrería en Santa Ana. "Primero lo del portón": Portones eléctricos en Santa Ana.
+- [ ] "Quiero hacer una cochera", "build a pool": construcción. "Hacer un gimnasio en casa": remodelación. "Busco cochera", "gimnasio en Heredia": el lugar.
+- [ ] "Cuánto cuesta hacer una piscina": dice que no tiene ese precio, no da el de una casa.
+- [ ] "Se me quemó la licuadora": desenchufar o cortar la luz solo si es seguro, y nunca echarle agua.
+
 ## Asistente, ronda 79: catálogo completo y problemas con alguien (2026-12-27; `src/lib/asistente/objetivo.ts`, `caso.ts`, `otra-carta.ts`)
 - [ ] "Busco técnico de ascensores", "solar panel installer": la lista de su categoría, nunca que no existe.
 - [ ] "Busco dermatólogo", "mecánico de motos", "limpiar tanque séptico": su propia categoría. "Cuánto cobra un urólogo": con precio.

@@ -342,7 +342,24 @@ const ANIMAL='(?:perr(?:o|a|it[oa])s?|gat(?:o|a|it[oa])s?|mascotas?|cachorr[oa]s
 const DE_GAS='(?:tecnic[oa]s?|instalador(?:es|a)?|especialistas?|gasfiteros?|repar\\w*|arregl\\w*|revis\\w*|instal\\w*|mantenimiento|tuberias?|manguera|regulador)';
 /** Whoever works on the gas, and not who sells the cylinder. */
 const DE_TECNICO_DE_GAS=new RegExp(`^(?!.*\\b(?:recarg\\w*|compr\\w*|vend\\w*|ventas?|llen\\w*|domicilio|delivery|deliver|refill\\w*|buy|sell|aires?|minisplit|mini split|refri\\w*|nevera|carro|moto|freon|ac|fridge|car|truck|secadora|dryer)\\b)(?:.*\\b${DE_GAS} (?:(?:de|del|para|en) )?(?:(?:el|la|mi|una?) )?(?:(?:tuberias?|lineas?|instalacion|tanques?|cilindros?|manguera|regulador) (?:de|del) )?gas\\b|.*\\bgas ?(?:technicians?|installers?|installation|fitters?|plumbers?|engineers?|lines?|pipes?|piping|guy|repairs?)\\b)`);
+/** To build something is not to look for that place: «hacer una cochera» gave parking lots, «hacer una piscina» who cleans them and «hacer una cancha» sports
+ *  centres (round 80). The verb goes right before the thing, so «hacer una fiesta en un rancho» and «hacer ejercicio en un gimnasio» stay out. */
+const HACE='(?:(?:que |quien |quienes )?(?:me |nos |le )?(?:hac(?:er|en|e|erme|ernos)|hag(?:a|an|amos)|constru\\w+|levant(?:ar|en|e)|build(?:s|ing)?|builds?|make|put(?:ting)? in|add(?:ing)?))',UNA='(?:una?|unas|unos|otra?|mi|an?|another|my|our)',COMO_ES='(?:(?:nuev[oa]|pequen[oa]|buen|buena|mini|gran|small|new|big|home|swimming|tennis|soccer|football|basketball|covered|two car|2 car) )*';
+const LUGAR_QUE_SE_HACE='(?:cocheras?|garajes?|garages?|carports?|parqueos?|parking lots?|piscinas?|(?:swimming )?pools?|bodegas?|bodeguitas?|warehouses?|sheds?|canchas?|(?:tennis |soccer |football |basketball )?(?:courts?|fields?)|local(?:es)?|apartamentos?|apartments?|cabinas?|cabins?|hotel|iglesia|church|terrazas?|cuartos?|cuartito|habitacion|bedroom|garage)';
+const EN_CASA='(?:.{0,20}\\b(?:en|at|in) (?:(?:la|mi|una|my|the|our) )?(?:casa|home|house|patio|sotano|cochera|garage|basement|backyard)\\b)';
 const HECHOS:[RegExp,string][]=[
+ // A party in a place is not that place to be built; and a kitchen, a bar or a gym at home is work in the house.
+ [/\b(?:turn(?:ing)?|convert\w*|transform\w*|conviert\w*) (?:\w+ ){0,2}(?:garage|basement|attic|bedroom|room|shed|cochera|garaje|bodega|cuarto|sala|terraza|sotano|patio) (?:into|en|a|to)\b/,'remodelacion'],
+ [new RegExp(`\\b(?:${HACE}|arm(?:ar|en)|pon(?:er|gan)|mont(?:ar|en)|set(?:ting)? up) ${UNA} ${COMO_ES}(?:gimnasio|gym|bar)\\b${EN_CASA}|\\b(?:build|make|set up) (?:an?|my|our) home (?:gym|bar)\\b`),'remodelacion'],
+ [new RegExp(`\\b${HACE} ${UNA} ${COMO_ES}(?:cocina|bano|kitchen|bathroom) ?(?:nuev[oa])?$|\\bampli(?:ar|en|acion de) (?:la |el |mi |una? )?(?:cochera|garaje|casa|cocina|bodega|cuarto|bano|terraza|sala|local)\\b`),'remodelacion'],
+ [/\btech(?:ar|en|e|ado de) (?:la |el |mi |una? )?(?:cochera|garaje|patio|terraza|cancha|parqueo|piscina|rancho|pila|corredor)\b/,'techos'],
+ [new RegExp(`\\b(?:${HACE}|arm(?:ar|en)) ${UNA} ${COMO_ES}(?:ranch(?:o|ito)s?|pergolas?|gazebos?)\\b`),'pergolas'],
+ [new RegExp(`\\b${HACE} (?:${UNA} )?${COMO_ES}${LUGAR_QUE_SE_HACE}\\b|\\b(?:quiero|quisiera|queremos|want|wed like|id like) (?:una?|an?) (?:swimming )?(?:piscina|pool)\\b${EN_CASA}`),'construccion'],
+ // A table is reserved; a nature reserve is another thing.
+ [/\b(?:hacer|hago|haga|make|quiero|ocupo|want|need)\b.{0,6}\b(?:una |a )?(?:reserva\w*|reservation) (?:en|in|at|para|for) (?:un |una |a |el |the )?(?:restaurante?s?|soda|marisqueria)\b/,'@restaurantes'],
+ // «Un rancho para una fiesta»: a place to rent. «Alquilar una bodega»: a property.
+ [/\b(?:rancho|ranchito|quinta|finca) para (?:una? |la |mi |hacer )*(?:fiestas?|eventos?|bodas?|cumple\w*|quince|baby shower)\b|\b(?:fiesta|boda|evento|cumple\w*|quince anos|baby shower) en (?:un |una )?(?:rancho|quinta|finca)\b/,'organizacion_eventos'],
+ [/\b(?:alquil\w*|arriend\w*|rent(?:ar|ing)?|lease)\b (?:\w+ ){0,2}(?:bodegas?|warehouses?)\b/,'bienes_raices'],
  // To put in an electric shower is of an electrician, whoever they ask for; selling one is not.
  [/\b(?:instal\w*|conect\w*|cambi\w*|pong\w*|pon(?:er|ga)|repar\w*|arregl\w*|install\w*|wire|hook up|replace|fix\w*|put in)\b.{0,20}\b(?:(?:termo ?)?duchas? electricas?|termoduchas?|electric showers?)\b/,'electricidad'],
  // A stove that works with gas is an appliance.
