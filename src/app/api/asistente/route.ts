@@ -299,6 +299,17 @@ const PESTANA:Record<Doc,[string,Record<'es'|'en',string>]>={cv:['/dashboard/pro
 function enCursoAReply(d:RespuestaEnCurso,l:'es'|'en'):Response{
  const [ruta,ir]=PESTANA[d.doc];return Response.json({replies:[{kind:'answer',text:d.texto,href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir[l],...(d.seguir?{followUps:d.seguir.map(x=>({label:x,text:x}))}:{})}],group:'general'},{headers});
 }
+/** Round 87: with a resume, a letter or a quote under way, what goes under an answer is that document, not the general menu, and «is it one of these?» asks
+ *  for what they were telling. The last step: nothing else changes the answer after it. */
+async function conSuDocumento(r:Response,dicho:Dicho):Promise<Response>{
+ if(!dicho.publico||!r.ok)return r;
+ const l=dicho.locale,todo=dicho.todo??[],ahora=documentoEnCurso(todo,dicho.texto,l,dicho.abrio,dicho.pidio)?.doc,/* A message that nobody understood does not close it. */antes=ahora||!todo.length?undefined:documentoEnCurso(todo.slice(0,-1),todo.at(-1)!,l,dicho.abrio?.slice(0,-1),dicho.pidio?.slice(0,-1))?.doc;if(!ahora&&!antes)return r;
+ const cuerpo=await r.json() as {replies?:AsistenteReply[]},copia=await getTranslations({locale:l,namespace:'asistenteApi'}),menu=opciones(l,copia,PRO_ENABLED).map(x=>x.href).join(),x=cuerpo.replies?.at(-1);
+ if(x?.kind!=='answer'||x.items?.map(i=>i.href).join()!==menu)return Response.json(cuerpo,{headers});
+ const perdido=[copia('noEntendiOpciones'),copia('queBuscaOtra')].includes(x.text),doc=ahora??(perdido?antes:undefined);if(!doc||doc==='oferta')return Response.json(cuerpo,{headers});
+ const [ruta,ir]=PESTANA[doc],resto={kind:x.kind,...(x.busqueda?{busqueda:x.busqueda}:{}),...(x.followUps&&!perdido?{followUps:x.followUps}:{})};
+ return Response.json({...cuerpo,replies:[...cuerpo.replies!.slice(0,-1),{...resto,text:perdido?copia('noEntendiDocumento'):x.text,href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir[l]}]},{headers});
+}
 /** What the amounts of the quote add up to; null if one of them has no sure place, or something else changes the total. */
 function totalDicho(todo:readonly string[],l:'es'|'en'):string|null{
  /* Something that goes free is not in the sum for sure, unless it is only a gift with no price. */if(conRegalo([...conCambiosDeIdea(todo).xs,'']).some(x=>/\b(?:gratis|por cuenta (?:mia|nuestra)|cortesia|sin costo|se l[oa]s? regalo|no (?:se )?l[eoa]s? (?:la )?cobro|waive\w*|on me|on the house|for free|free of charge|no charge)\b/.test(fold(x))))return null;
@@ -431,7 +442,7 @@ function oficioDelCatalogo(oficio:string,l:'es'|'en'):string{
 }
 const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|want|a|an|un|una|algun|looking for|el|the) )*(?:tecnicos?|reparador|technicians?|repair(?:man| guy| person)|tech)(?: (?:por favor|please|en|in|urgente?) ?.*)?$/;
 export async function POST(req:Request){
- const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conEnCurso(await conDocumento(await conOpciones(await conSentido(await conEnCurso(await conVerificada(req,await conCuentaSegura(req,atendida,dicho),dicho),dicho),dicho),dicho),dicho),dicho,true),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
+ const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conSuDocumento(await conEnCurso(await conDocumento(await conOpciones(await conSentido(await conEnCurso(await conVerificada(req,await conCuentaSegura(req,atendida,dicho),dicho),dicho),dicho),dicho),dicho),dicho,true),dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
  const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',solo=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)?avisoSolo(riesgo as Peligro,dicho.texto,dicho.locale,!deRegla):null,grave=!!solo,aviso=riesgo?solo??conHumo(avisoPara(riesgo,dicho.texto,dicho.locale),dicho.texto,dicho.locale):temaFijo(dicho.texto)==='emergencia'?(dicho.texto?enHerida(dicho.texto,{antes:dicho.antes,dichos:[],peligro:t=>!!peligroDe(t),certera:()=>false,l:dicho.locale})?.texto:null)??fija:'';
  /* It already says to go now: «take it today» on top would say less. */if(dicho.urgente&&(!riesgo||/^animal/.test(riesgo)))return r;

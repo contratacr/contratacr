@@ -68,7 +68,7 @@
 {"l":"es","g":"precio","t":["cuanto vale una limpieza dental","y en san jose donde la hacen"],"e":[["guias-de-precios/odontologia|precio|₡"],["profesionales/odontologia","San José"]]},
 {"l":"es","g":"precio","t":["jardinero en la garita","como cuanto cobran por dia","esta caro, no hay algo mas comodo"],"e":[["profesionales/jardineria","Garita|Alajuela"],["guias-de-precios|precio"],["barat|solicitud|precio"]]},
 {"l":"en","g":"price","t":["how much does a locksmith cost","who does it in cartago"],"e":[["guias-de-precios/cerrajeria"],["profesionales/cerrajeria","Cartago"]]},
-{"l":"en","g":"price","t":["cost of painting a house","ok find me one in atenas","the first one, whats the number"],"e":[["guias-de-precios/pintura"],["profesionales/pintura","Atenas"],["@1"]]},
+{"l":"en","g":"price","t":["cost of painting a house","ok find me one in atenas","the first one, whats the number"],"e":[["do not have a published price for painting"],["profesionales/pintura","Atenas"],["@1"]]},
 {"l":"es","g":"precio","t":["cuanto cuesta un masaje","y uno a domicilio en rohrmoser"],"e":[["guias-de-precios/masajes|precio"],["profesionales/masajes","Rohrmoser|San José"]]},
 {"l":"en","g":"price","t":["electrician in heredia","is it expensive?"],"e":[["profesionales/electricidad","Heredia"],["guias-de-precios/electricidad|price"]]},
 {"l":"es","g":"solicitud","t":["publique una solicitud ayer","nadie me ha escrito","como la cierro"],"e":[["solicitud"],["solicitud|notific|mensaj|soporte"],["cerr|cierr|solicitud"]]},

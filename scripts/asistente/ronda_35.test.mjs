@@ -21,12 +21,11 @@ const PREGUNTAS=[
  ['plomeria','fuga',['cuánto cuesta arreglar una fuga de agua'],['how much does it cost to fix a water leak?']],
  ['plomeria','deteccion-fuga',['cuánto cuesta la detección de una fuga oculta'],['how much is leak detection']],
  ['optometria','examen-vista',['cuánto cuesta un examen de la vista'],['how much is an eye exam']],
- ['veterinaria','consulta-vet',['cuánto cuesta una consulta veterinaria'],['how much is a vet visit']],
  ['podologia','consulta-podologia',['cuánto cuesta la consulta con un podólogo'],['how much is a podiatrist visit?']],
  ['peluqueria_canina','grooming-pequeno',['cuánto cuesta el grooming de un perro pequeño'],['how much is dog grooming']],
  ['lavado_vehiculos','lavado-completo',['cuánto cuesta lavar el carro'],['how much is a car wash']],
  ['musica','musica-mes',['cuánto cobran por clases de música'],['how much are piano lessons']],
- ['electricidad','electricista-visita',['cuánto cobra un electricista por la visita'],[]],
+ ['electricidad','electricista-hora',['cuánto cobra un electricista por hora'],[]],
 ];
 test('each guide answers in both languages without the model: its typical price, or each published price and no typical one',async()=>{
  for(const [servicio,id,es,en] of PREGUNTAS)for(const [locale,lista] of [['es',es],['en',en]])for(const q of lista){
@@ -37,21 +36,20 @@ test('each guide answers in both languages without the model: its typical price,
  }
 });
 test('an accountant by the month: the company price is not said as the only one',async()=>{
- assert.match((await pregunta('cuánto cobra un contador por mes','es')).text,/En la guía también hay precios de: Declaraciones de IVA y renta, sin estados financieros\./);
- assert.match((await pregunta('how much does an accountant cost','en')).text,/The guide also has prices for: VAT and income tax returns, without financial statements\./);
+ assert.match((await pregunta('cuánto cobra un contador por mes','es')).text,/Declaraciones de IVA y renta, sin estados financieros: .*2 precios publicados/);
+ assert.match((await pregunta('how much does an accountant cost','en')).text,/VAT and income tax returns, without financial statements: .*2 published prices/);
 });
 test('the model is skipped only when every word is in the guide',()=>{
- assert.ok(todoEnLaGuia('cuánto cuesta una consulta veterinaria','veterinaria'));
- for(const [q,s] of [['cuánto cuesta la castración de una perra','veterinaria'],['cuánto cuesta una consulta general','veterinaria'],['cuánto cuesta una consulta','podologia'],['cuánto cuesta una casa para mi perro','peluqueria_canina'],['cuánto cuesta una consulta veterinaria','no_existe']])assert.equal(todoEnLaGuia(q,s),false,q);
+ assert.ok(todoEnLaGuia('cuánto cuesta una consulta con un podólogo','podologia'));
+ for(const [q,s] of [['cuánto cuesta una plantilla para un podólogo','podologia'],['cuánto cuesta una consulta','podologia'],['cuánto cuesta una casa para mi perro','peluqueria_canina'],['cuánto cuesta una consulta veterinaria','no_existe']])assert.equal(todoEnLaGuia(q,s),false,q);
 });
 test('a regulated minimum is apart: the store that publishes it as such is not a market price',()=>{
  const g=guia('optometria'),fuentes=g.jobs.flatMap(j=>j.sources);
- assert.ok(!fuentes.some(s=>/opticasdelvalle/.test(s.url)));assert.equal(g.official[0].low,5200);assert.equal('validFrom' in g.official[0],false);
- assert.equal(guia('veterinaria').official[0].low,21000);
+ // Since round 87 the figure of the eye exam is not shown: the paper that published it does not allow it. The one of the lawyers stays apart.
+ assert.ok(!fuentes.some(s=>/opticasdelvalle/.test(s.url)));assert.equal(g.official.length,0);
+ assert.equal(guia('legal').official[0].low,90750);assert.ok(!guia('legal').jobs.flatMap(j=>j.sources).some(s=>s.low===90750));
 });
 test('sources that share a company or a platform count once, and accounting is not mixed',()=>{
  assert.equal(guia('lavado_vehiculos').jobs.flatMap(j=>j.sources).filter(s=>/autolavadocronosplaza/.test(s.url)).length,0);
- assert.equal(trabajo('veterinaria','consulta-vet').sources.filter(s=>/wellfred/.test(s.url)).length,0);// Since round 84: its terms forbid the use of what it publishes.
  assert.ok(!guia('contabilidad').jobs.some(j=>j.id==='contabilidad-mes'));
- const jrc=id=>trabajo('contabilidad',id).sources.find(s=>/jrc\.cr/.test(s.url)).low;assert.deepEqual([jrc('declaraciones-mes'),jrc('contabilidad-empresa')],[45000,99500]);
 });

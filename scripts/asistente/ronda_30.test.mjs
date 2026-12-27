@@ -91,6 +91,6 @@ test('fever in a baby: the warning first, and the pediatrician after it',async()
 test('what the person has is not the name of the job, and a price keeps its category',async()=>{
  const r=await pedir('busco brete de lo que sea, tengo moto propia',{accion:'empleo'},{categorias:[],segura:true});
  assert.doesNotMatch(todo(r),/moto propia/);
- await pedir('cuanto me cobra un pintor por el cuarto de la chiquita',{accion:'buscar',servicio:'pintor'},{categorias:['Construcción'],segura:true});
+ await pedir('cuanto me cobra un electricista por el cuarto de la chiquita',{accion:'buscar',servicio:'electricista'},{categorias:['Construcción'],segura:true});
  assert.equal(eleccionesPedidas,0);
 });

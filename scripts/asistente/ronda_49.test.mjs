@@ -97,7 +97,7 @@ test('the new answers: short, with "usted", straight quotes',()=>{
 });
 test('only the visit: the guide of that trade when it has it, and nothing of the installation',async()=>{
  dice=null;
- let r=await turnos(['ocupo un electricista en Heredia','cuanto cobran la visita']);assert.match(r[1],/Visita de diagnóstico de un electricista/);
+ let r=await turnos(['ocupo un podólogo en Heredia','cuanto cobran la consulta']);assert.match(r[1],/Consulta[^\n]*podol/i);
  r=await turnos(['ocupo un plomero en Heredia','cuanto sale la visita']);assert.match(r[1],/^No tengo un precio publicado solo de la visita/);
- assert.doesNotMatch((await turnos(['cuánto cobra un electricista por la visita']))[0],/^No tengo un precio publicado solo de la visita/);
+ /* The electrician has none since round 87; the appliance technician does. */assert.doesNotMatch((await turnos(['cuánto cobra un podólogo por la visita']))[0],/^No tengo un precio publicado solo de la visita/);
 });

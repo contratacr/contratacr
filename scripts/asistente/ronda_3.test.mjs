@@ -63,7 +63,7 @@ test('without a price for a product, the answer does not talk about a job that w
 });
 test('a price guide only answers for what it prices, and "printing" is not "painting"',()=>{
  for(const [t,l] of [['cuánto cuesta un tatuaje','es'],['how much does a tattoo cost','en'],['cuánto cuesta la comida para perros','es']])assert.notEqual(d(t,[],l).tool,'ver_precios',t);
- assert.equal(d('cuánto cuesta un barbero').tool,'ver_precios');assert.equal(d('cuánto cuesta un veterinario').tool,'ver_precios');
+ assert.equal(d('cuánto cuesta un barbero').tool,'ver_precios');assert.equal(d('cuánto cuesta un notario').tool,'ver_precios');
  for(const t of ['commercial printing in Heredia','how much is business card printing'])assert.doesNotMatch(JSON.stringify(d(t,[],'en')),/paint|pintura/i,t);
  assert.match(d('house paintin in Heredia',[],'en').input.que,/paint/i);
 });

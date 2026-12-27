@@ -40,7 +40,7 @@ test('the problem, not the room or the piece of furniture named with it',()=>{
 test('a price without a guide is said plainly, with who does it; with a guide, the guide answers',async()=>{
  for(const l of ['cuánto cobra un carpintero en Heredia','en|how much is a welder per day'])assert.equal(di(l).input.sin_precio,'sí',l);
  for(const l of ['un carpintero en Heredia','cuánto cuesta un hotel en Jacó'])assert.ok(!di(l).input.sin_precio,l);
- for(const l of ['cuanto me cobran por pintar un cuarto','en|what are the fees for a notary'])assert.equal(di(l).tool,'ver_precios',l);
+ for(const l of ['cuanto me cobran por un electricista','en|what are the fees for a notary'])assert.equal(di(l).tool,'ver_precios',l);
  const r=await verPrecios.propose({servicio:'carpinteria',lugar:'',trabajo:''},ctx());assert.match(r.text,/no tengo un precio publicado de carpintería/i);assert.doesNotMatch(r.text,/₡|\d/);assert.ok(!r.href);
 });
 test('a job with few published prices: each one as it is, never a typical one',async()=>{

@@ -19,7 +19,7 @@ export function priceGuide(service: string): PriceGuide | null {
   return PRICE_GUIDES.find((g) => g.service === service) ?? null;
 }
 /** Guides that were public and have no prices left (docs/directory/guias-de-precios.md). One that comes back is shown again by itself. */
-export const RETIRED_GUIDES: readonly string[] = ["cuidado_infantil", "maquillaje"];
+export const RETIRED_GUIDES: readonly string[] = ["camaras_seguridad", "cuidado_infantil", "maquillaje", "mecanica", "pintura", "tutorias", "veterinaria"];
 export const priceGuideId = (slug: string): string => idDesdeDireccion(slug);
 export function priceGuideFromSlug(slug: string): PriceGuide | null {
   return priceGuide(priceGuideId(slug));
