@@ -1258,13 +1258,41 @@ A ciegas, un lector aparte por tanda, bien / a medias / mal y conversaciones con
 - Neuronas: unas 13.900 de 15.000. Total del día 27: unas 22.550 de 60.000.
 - Sin comprobar: en pantalla, en test y en GitHub. Tampoco cuánto tarda de verdad: parte de las respuestas estaban guardadas.
 
+## Ronda 70 (2026-12-27): el currículum que se termina, y lo que se le escribe a alguien
+
+- **Currículum y carta de empleo** (`documento-leido.ts`). El modelo lee toda la charla y escribe el texto; el código deja solo las oraciones que se sostienen en lo que la persona dijo: sin títulos, niveles ni cualidades que no dijo, sin un curso sin terminar como hecho, sin salud ni despido. Cada respuesta trae el texto como va. Pedir exagerar lo siguen contestando las reglas. `ASISTENTE_DOCUMENTO_LEIDO=off` lo apaga.
+- **Otros escritos** (`otra-carta.ts`). Se reconoce por el destinatario ("what do i send my boss", "qué le pongo a la maestra"), aunque no diga "carta". Horas, miles y palabras de cortesía ya no se botan; si se bota una oración, se vuelve a pedir una vez. Lo que falta sale en el idioma de la charla (`falta.ts`).
+- **Cuentas** (`cuenta-leida.ts`, `cuenta-de-la-charla.ts`). Pies cuadrados, el que no paga, lo que ya puso en su parte y el precio corregido. Un monto suelto se pregunta. Si pide un total y nadie pudo ubicar los números, no sale una lista: se piden de nuevo.
+- Varios arreglos para un todero: pregunta cuál va primero. "Do I need to pay the marchamo" ya no contesta que ContrataCR es gratis.
+
+A ciegas: 48 conversaciones escritas por un agente que no vio el código (`ronda70-reserva`, hash `71b088b6…`), sin abrir hasta congelar el código. Dos lectores, la mitad cada uno, con las versiones en orden al azar. Bien / a medias / mal, y conversaciones con un dato falso:
+
+| Tipo (12 cada uno) | Antes | Después |
+|---|---|---|
+| Documentos | 2 / 3 / 7, falso 1 | 6 / 3 / 3, falso 0 |
+| Cuentas | 4 / 3 / 5, falso 1 | 4 / 6 / 2, falso 1 |
+| Currículum y carta de empleo | 0 / 3 / 9, falso 2 | 8 / 1 / 3, falso 0 |
+| Generales | 2 / 7 / 3, falso 0 | 2 / 7 / 3, falso 0 |
+| **Total** | **8 / 16 / 24, falso 4** | **20 / 17 / 11, falso 1** |
+
+- 20 mejores, 28 iguales, ninguna peor. Las generales no mejoraron.
+- Después de la nota se abrieron los fallos y se corrigieron dos causas: el escrito que empieza por "al casero:", un reclamo a la tienda o una justificación; y pedir el texto cuando ya contó su trabajo sin decir "currículum" (`pideElTexto`). Cambian seis charlas de la reserva (g03, g05, g07, g29, g34, g35) y ninguna otra. Eso lo revisó quien lo escribió, **sin nota a ciegas**.
+- 28 conversaciones más (`ronda70-2026-12-27`, hash `165237fe…`) se usaron para corregir y no cuentan. Los hashes son de los archivos antes de copiarlos aquí, con otro formato. La tanda es chica y los lectores son agentes.
+- Neuronas: unas 8.900. Total del día 27: unas 31.500 de 60.000.
+- Sin comprobar: en pantalla, en test, en GitHub y cuánto tarda de verdad.
+
 ## Abierto
+- De la ronda 70, visto y sin corregir:
+  - Cotización en dólares dicha al final ("dollars btw", g16): el total ya salió en colones, y no agrega el IVA pedido. Es el dato falso que queda.
+  - Cotización en inglés por pie cuadrado con centavos y "a third up front" (g22), y "son 45 y 20", "cuánto es", sin decir de qué (g17): no se resuelven.
+  - "Cuide dos chiquitos 3 años, de 2 y 5" puede quedar "dos chiquitos de 3 años, de 2 y 5" (g29). "Le puedo dar 100 el 30", de 180 mil, queda "100" (g05).
+  - "Adjunto la factura" puede salir cuando solo dijo que la tiene (g03).
+  - Generales: aguinaldo por días, SINPE siendo turista, cada cuánto se vacía un tanque séptico, "i need a guy for stuff around the house": salen listas o el menú.
+  - "Handyman" con un enchufe en la lista va solo a electricidad.
+  - La nota de ausencia por vómito o calentura lleva también la lista de hospitales (regla de salud; se dejó a propósito).
 - De la ronda 69, visto y sin corregir:
-   - Si nunca dice que quiere un escrito ("what do i send my boss", "admin says i need to ask formally"), sigue buscando negocios. "La maestra quiere algo firmado", después de un vómito, da hospitales.
-   - Un monto suelto ("vacuna 14 mil y 6"; "35,000 / 12 / 35,000"): avisa que no lo usó, pero no pregunta qué es.
-   - Antes de la pregunta final, las reglas todavía pueden sumar mal ("$2.50 per sq ft", "120 sq ft").
+   - Lo de "what do i send my boss", el monto suelto, los pies cuadrados y el dato que falta en otro idioma se atendieron en la 70. "Admin says i need to ask formally" no se volvió a revisar.
    - "Por lavar los sillones son 20 / mil, veinte mil / cada uno, y tengo 3": pide la cuenta otra vez, no la resuelve.
-   - En una charla en inglés, el dato que falta puede salir en español.
 - De la ronda 68: la carta de renuncia, el 13 de IVA y las dos ofertas se atendieron en la 69. "Jueves 6", de horas, no se volvió a revisar.
 - De la ronda 67, visto en las tandas y sin corregir:
    - Cuentas dichas en varios mensajes: descuento y después IVA ("les prometí 10 % menos y le sumo el IVA" no da el IVA), saldo del adelanto, por hora con gasto fijo, 60/40 después de un descuento, familias que se retiran.

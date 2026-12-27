@@ -1,6 +1,6 @@
-import {pideFactura} from '@/lib/asistente/limites';
+import {pideFactura,VARIOS} from '@/lib/asistente/limites';
 import {cotizaASuCliente} from '@/lib/asistente/interpretar';
-import {certezaDe} from '@/lib/asistente/objetivo';
+import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {planBusqueda,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {documentoNombrado,flujoDe} from '@/lib/asistente/flujos/registro';
 
@@ -20,6 +20,13 @@ const COMPLETA:Record<'es'|'en',Record<string,string>>={
  es:{busca:'necesito',donde:'en',hacer_cv:'Hacer mi currículum',hacer_carta:'Hacer mi carta de presentación'},
  en:{busca:'I need',donde:'in',hacer_cv:'Make my resume',hacer_carta:'Write my cover letter'},
 };
+/** «Son varias cosas, una llave que gotea y colgar unas repisas», asked for a handyman: jobs of different trades. The first one does not decide for the others: which goes first is asked. */
+const INICIO=/^(?:(?:es que|es q|son|serian|tengo|hay|varias cosas|varios arreglos|a few things|several things|couple of things|its|there are|i have|i need|ocupo|necesito|need) ?[,:]? ?)+/i;
+export function tareasDeTodero(text:string,antes:readonly string[],locale:'es'|'en'):string[]|null{
+ if(text.length>200||!antes.slice(-2).some(x=>VARIOS.test(fold(x)))&&!VARIOS.test(fold(text)))return null;
+ const xs=text.replace(/^.*\b(?:handy ?m[ae]n|toderos?|mil ?usos)\b(?: (?:que|para|to|for))?/i,'').split(CORTE).flatMap(x=>x.split(/\s*,\s*/)).map(x=>x.replace(INICIO,'').replace(/[.!?]+$/,'').trim()).filter(x=>x.split(/\s+/).length>1&&!lugarEnFrase(x));
+ const de=xs.map(x=>objetivoDe(x,locale)?.etiqueta.es);return xs.length>1&&xs.length<5&&new Set(de).size>1?xs:null;
+}
 type Parte={clase:string;texto:string;lugar?:boolean};
 
 function parteDe(t:string,locale:'es'|'en',antes:Parte|null):Parte|null{

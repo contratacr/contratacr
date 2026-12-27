@@ -271,7 +271,10 @@ const EN_DOLARES=/\b(?:(?:in|en|son|its|its all|esta en|thats|those are|eran|fue
 /** «¿Cuánto es solo el IVA?»: the tax alone. */
 export const SOLO_IVA=/\b(?:(?:solo|solamente|nada mas|only|just)(?: \w+){0,3} (?:iva|vat|tax|impuesto)|(?:iva|vat|tax|impuesto) (?:solo|solito|nada mas|alone|only|by itself)|(?:cuanto|how much) (?:es|seria|is|would)(?: be)? (?:el|de|the|del) (?:iva|vat|tax|impuesto))\b/;
 /** «Con el 13», «un 10 de descuento»: percentages, when the chat speaks of the tax or of a discount, and nothing says thousands. */
-export function conPorcentajes(xs:readonly string[]):string[]{
+/** Square feet are a measure like meters («$2.50 per sq ft», «its 120 sq ft» was $122.50): the readers below know meters. Only to work it out, never shown. */
+const enMetros=(x:string)=>x.replace(/\b(an?|per|each|the|every) (?:sq(?:uare|\.)? ?(?:ft|feet|foot|footage)|sqft|ft2)\b\.?/gi,'$1 meter').replace(/\bpie cuadrado\b/gi,'metro').replace(/\b(?:sq(?:uare|\.)? ?(?:ft|feet|foot|footage)|sqft|ft2)\b\.?/gi,'meters').replace(/\bpies? cuadrados?\b/gi,'metros');
+export function conPorcentajes(xs0:readonly string[]):string[]{
+ const xs=xs0.map(enMetros);
  const iva=xs.some(x=>/\b(?:iva|vat|tax|impuesto)\b/i.test(x)),no='(?![\\d.,]*\\d|\\s*(?:%|por ?ciento|percent|pct|mil|k\\b|rojos?|colones|d[oó]lar|dollar|usd|horas?|hours?|d[ií]as?|days?|metros?|cuotas?|pagos?))';
  /* Round 69: «falta agregarle el 13», with no word for the tax, was ₡13 000. A bare 13 that is added is the tax; «13 mil» or «13 metros» are not. */const SUMA_13=new RegExp(`\\b((?:agreg|sum|p[oó]ng|pon[eg]|falta|aplic|c[aá]rg|add|plus)\\w*(?: \\w+){0,3} (?:el|the) )13${no}(?! (?:de|of|\\p{L}+s)\\b)`,'iu');
  return xs.map(x0=>{const x=iva?x0:x0.replace(SUMA_13,'$113 % de iva');let y=x.replace(new RegExp(`\\b((?:un|el|con|a|del?|the|hago) )(\\d{1,2})${no}(?= (?:de |in |of )?(?:descuento|rebaja|menos|off|discount)\\b)`,'gi'),'$1$2 %').replace(new RegExp(`\\b((?:descuento|discount|rebaja) (?:del?|of) (?:un )?)(\\d{1,2})${no}`,'gi'),'$1$2 %');if(iva&&!/%/.test(y))y=y.replace(new RegExp(`\\b((?:con|m[aá]s|plus|with|el|the) (?:el |the )?)13${no}(?! \\p{L}+s\\b)`,'iu'),/\b(?:iva|vat|tax)\b/i.test(x)?'$113 %':'$113 % de iva');return y;});

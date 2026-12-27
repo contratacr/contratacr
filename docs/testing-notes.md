@@ -122,6 +122,17 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 70: el currículum que se termina y lo que se le escribe a alguien (2026-12-27; `ASISTENTE_DOCUMENTO_LEIDO=off` apaga lo del currículum; `src/lib/asistente/documento-leido.ts`, `otra-carta.ts`, `cuenta-leida.ts`)
+- [ ] "Ayúdeme con el currículum", "fui salonera en una soda 2 años", "hablo un poquito de inglés": cada respuesta trae el texto como va, y el botón abre la herramienta vacía.
+- [ ] Luego "ponga que hablo inglés avanzado": no lo pone. "Escríbalo": dice "un poquito de inglés".
+- [ ] "Tengo el título del INA", "no, el curso no lo terminé": el texto no dice que tiene el título.
+- [ ] "Soy niñera", "cuidé dos chiquitos 3 años", "póngalo en texto": da el texto, no una lista de niñeras.
+- [ ] En inglés, "what do i send my boss, im not coming in tomorrow": da un texto corto y lo que falta sale en inglés. "Thanks": se despide, no repite el texto.
+- [ ] "The tile guy charges $2.50 per sq ft", "its 120 sq ft", "plus 80 for grout": $380.
+- [ ] "Vacuna 14 mil y 6", "cuánto es": pregunta si el 6 son 6 mil más o una cantidad.
+- [ ] "Ocupo un todero", "una llave que gotea y colgar unas repisas": pregunta con cuál empezar.
+- [ ] "Do i need to pay the marchamo": no contesta que ContrataCR es gratis.
+
 ## Asistente, ronda 69: el escrito que pidió y ningún total dudoso (2026-12-27; `ASISTENTE_OTRA_CARTA=off` y `ASISTENTE_CUENTA_LEIDA=off` lo apagan; `src/lib/asistente/otra-carta.ts`, `cuenta-leida.ts`)
 - [ ] "ocupo pedir unos días en el brete", "del 9 al 13 de febrero": dice que no hay herramienta para eso y da un texto corto solo con lo dicho, sin abrir la carta de presentación.
 - [ ] "carta para un puesto de cajera": sigue abriendo la carta de presentación, vacía.
