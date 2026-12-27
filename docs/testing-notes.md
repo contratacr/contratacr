@@ -204,6 +204,7 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - [ ] "Quiero hacer una cochera", "build a pool": construcción. "Hacer un gimnasio en casa": remodelación. "Busco cochera", "gimnasio en Heredia": el lugar.
 - [ ] "Cuánto cuesta hacer una piscina": dice que no tiene ese precio, no da el de una casa.
 - [ ] "Se me quemó la licuadora": desenchufar o cortar la luz solo si es seguro, y nunca echarle agua.
+- [ ] "Cuánto cuesta un examen de la vista": ₡5.000, 5 fuentes. "Mantenimiento de un mini split": típico ₡28.500, 5 fuentes.
 
 ## Asistente, ronda 79: catálogo completo y problemas con alguien (2026-12-27; `src/lib/asistente/objetivo.ts`, `caso.ts`, `otra-carta.ts`)
 - [ ] "Busco técnico de ascensores", "solar panel installer": la lista de su categoría, nunca que no existe.

@@ -780,7 +780,7 @@
      "en": "Servicing a mini split unit",
      "unit": "equipo",
      "currency": "CRC",
-     "count": 4,
+     "count": 5,
      "sources": [
       {
        "name": "Comfort Solutions CR",
@@ -814,6 +814,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Caribe Frío, equipos de 12.000 a 24.000 BTU",
+       "url": "https://caribefrio.com/servicio/mantenimiento-preventivo-de-aires-acondicionados-en-caribe-frio/",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Limón",
+       "published": "2025-09-27",
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Lambda Refrigeración",
        "url": "https://tecnolambda.com/store",
        "type": "negocio",
@@ -824,7 +834,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 28000,
+     "typical": 28500,
+     "high": 35000
     }
    ],
    "official": []
@@ -6303,7 +6316,7 @@
      "en": "General eye exam",
      "unit": "visita",
      "currency": "CRC",
-     "count": 4,
+     "count": 5,
      "sources": [
       {
        "name": "Ópticas del Sol Uvita",
@@ -6344,9 +6357,22 @@
        "zone": "Cartago",
        "published": null,
        "readOn": "2026-12-27"
+      },
+      {
+       "name": "Mariana Torres, optometrista (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/mariana-torres-gutierrez",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-27"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 5000,
+     "typical": 5000,
+     "high": 5000
     }
    ],
    "official": [

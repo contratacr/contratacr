@@ -1456,6 +1456,7 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - **"Quiero hacer una cochera"** daba parqueos. Con un verbo de construir justo antes de la cosa, va a quien la hace: construcción (cochera, piscina, bodega, cancha, parqueo), remodelación (gimnasio o bar en casa, cocina nueva, ampliar), pérgolas (rancho) o techos (techar). Quien busca el lugar o su limpieza recibe lo de siempre.
 - De paso: "rancho para fiestas" va a organización de eventos, "alquilar bodega" a bienes raíces y "hacer una reserva en un restaurante" a restaurantes, no a reservas naturales.
 - El precio de una piscina o una cochera ya no se contesta con el de una casa por m².
+- Precios: el mantenimiento de un mini split y el examen de la vista ya tienen precio típico, con cinco fuentes. Celulares sigue sin guía (ver `docs/directory/guias-de-precios.md`).
 - Neuronas: 0. Lo cubre `ronda_80.test.mjs`. Desde esta ronda se corren también `tests/direct-chat/asistente*.test.mjs`.
 
 ## Abierto
