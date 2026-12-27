@@ -1,8 +1,8 @@
 // Rehearsal of the night of the change (docs/infra/salida-de-supabase.md, section 9), only on this computer:
-//   node scripts/cambio/ensayo.mjs [--from=supabase_db_contratacr-local] [--extra=20000] [--detail] [--break=copia|buscador|cuentas]
+//   node scripts/cambio/ensayo.mjs [--from=supabase_db_contratacr-local] [--extra=20000] [--detail] [--break=copia|buscador|cuentas|archivos]
 // It stops by itself at the first thing that is not as it must be, and says in which step. `--break`: something wrong on purpose, to see it stop.
-// The local stack is only read, once, with pg_dump. Everything else is made for this run and deleted at the end: a Postgres and a PostgREST in Docker (names
-// `cambio-ensayo-*`, ports 55994 and 55995) and a local D1 (workerd). It takes no address, no key and no env file: it cannot reach a hosted database. It prints quantities and names of
+// The local stack is only read, once, with pg_dump. Its files are copied once, without writing in them. Everything else is made for this run and deleted at the end: a Postgres, a PostgREST and a
+// storage in Docker (names `cambio-ensayo-*`, ports 55994 to 55996) and a local D1 and R2 (workerd). It takes no address, no key and no env file: it cannot reach a hosted database. It prints quantities and names of
 // tables, never a row. `--extra`: rows that are added to the events, half before the first copy and half after it, so that the speed means something.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -13,16 +13,16 @@ import { createInterface } from "node:readline";
 
 const arg = (k, or) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? or;
 const root = resolve(import.meta.dirname, "../.."), FROM = arg("from", "supabase_db_contratacr-local"), EXTRA = Number(arg("extra", 20_000));
-const [DB, REST_NAME] = ["cambio-ensayo-db", "cambio-ensayo-rest"], NET = "cambio-ensayo", REST = "http://127.0.0.1:55995", SOURCE = "127.0.0.1", SECRET = "ensayo-local-".repeat(4);
+const [DB, REST_NAME, FILES] = ["cambio-ensayo-db", "cambio-ensayo-rest", "cambio-ensayo-files"], NET = "cambio-ensayo", REST = "http://127.0.0.1:55995", SOURCE = "127.0.0.1", SECRET = "ensayo-local-".repeat(4);
 if (!/^[a-zA-Z0-9_.-]+$/.test(FROM) || FROM === DB || !Number.isInteger(EXTRA)) throw new Error("--from: the container of a local Postgres; --extra: a number");
 refuse();
-const BREAK = arg("break", ""); if (!["", "copia", "buscador", "cuentas"].includes(BREAK)) throw new Error("--break: copia, buscador or cuentas");
+const BREAK = arg("break", ""); if (!["", "copia", "buscador", "cuentas", "archivos"].includes(BREAK)) throw new Error("--break: copia, buscador, cuentas or archivos");
 // Nothing else is even loaded before it has refused what it has to refuse.
 const { build } = await import("esbuild"), { Miniflare, convertV4MiniflareOptions } = await import("miniflare"), { tableComparer } = await import("../data-d1/_tabla.mjs");
-const { compareDirectory, compareProfessionals, readAsEveryone, writeByArea } = await import("./_pruebas.mjs"), { openSite } = await import("./_sitio.mjs");
+const { compareDirectory, compareProfessionals, readAsEveryone, writeByArea } = await import("./_pruebas.mjs"), { breakable, openFiles } = await import("./_archivos.mjs"), { openSite } = await import("./_sitio.mjs");
 const docker = (args, input) => execFileSync("docker", args, { encoding: "utf8", input, maxBuffer: 2 ** 29, stdio: ["pipe", "pipe", "pipe"] }).trim();
 const quiet = (f) => { try { return f(); } catch { return null; } }, pause = (ms) => new Promise((r) => setTimeout(r, ms));
-const down = () => { for (const n of [REST_NAME, DB]) quiet(() => docker(["rm", "-f", "-v", n])); quiet(() => docker(["network", "rm", NET])); };
+const down = () => { for (const n of [FILES, REST_NAME, DB]) quiet(() => docker(["rm", "-f", "-v", n])); quiet(() => docker(["volume", "rm", FILES])); quiet(() => docker(["network", "rm", NET])); };
 const until = async (f) => { for (let i = 0; i < 120; i++) { try { if (await f()) return; } catch { /* not yet */ } await pause(500); } throw new Error("did not start"); };
 // Only for the database of this run.
 const psql = (name, q, user = "supabase_admin") => docker(["exec", "-i", "-e", "PGPASSWORD=ensayo", name, "psql", "-X", "-U", user, "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt"], q);
@@ -80,12 +80,18 @@ async function run() {
 
   const part = (x) => Buffer.from(JSON.stringify(x)).toString("base64url"), head = `${part({ alg: "HS256", typ: "JWT" })}.${part({ role: "service_role", exp: Math.floor(Date.now() / 1000) + 7_200 })}`, key = `${head}.${createHmac("sha256", SECRET).update(head).digest("base64url")}`;
   docker(["run", "-d", "--name", REST_NAME, "--network", NET, "-p", "127.0.0.1:55995:3000", "-e", `PGRST_DB_URI=postgres://authenticator:ensayo@${DB}:5432/postgres`, "-e", "PGRST_DB_SCHEMAS=public", "-e", "PGRST_DB_ANON_ROLE=anon", "-e", `PGRST_JWT_SECRET=${SECRET}`, "public.ecr.aws/supabase/postgrest:v16.5"]);
+  // The storage: the version of the local stack, with a copy of its files (with their attributes: the type of each one is there).
+  sql("alter role supabase_storage_admin with login password 'ensayo'");
+  docker(["run", "--rm", "--entrypoint", "bash", "-v", `${FROM.replace("_db_", "_storage_")}:/from:ro`, "-v", `${FILES}:/to`, "public.ecr.aws/supabase/postgres:15.8.1.085", "-c", "cp -a /from/. /to/"]);
+  docker(["run", "-d", "--name", FILES, "--network", NET, "-p", "127.0.0.1:55996:5000", "-v", `${FILES}:/mnt`, ...Object.entries({ ANON_KEY: key, SERVICE_KEY: key, AUTH_JWT_SECRET: SECRET, DATABASE_URL: `postgres://supabase_storage_admin:ensayo@${DB}:5432/postgres`, FILE_SIZE_LIMIT: 20_971_520,
+    STORAGE_BACKEND: "file", FILE_STORAGE_BACKEND_PATH: "/mnt", TENANT_ID: "stub", STORAGE_S3_REGION: "local", GLOBAL_S3_BUCKET: "stub", ENABLE_IMAGE_TRANSFORMATION: "false" }).flatMap(([k, v]) => ["-e", `${k}=${v}`]), docker(["inspect", "-f", "{{.Config.Image}}", FROM.replace("_db_", "_storage_")])]);
+  await until(async () => (await fetch("http://127.0.0.1:55996/bucket", { headers: { authorization: `Bearer ${key}` } })).ok);
   // The application's own caller; the path of the API is the one of PostgREST by itself.
   let calls = 0, cut = false; const doFetch = (url, o) => { calls++; if (cut) throw new Error("Supabase does not answer"); return fetch(String(url).replace("/rest/v1", ""), o); };
   const rpc = code.supabaseRpc({ NEXT_PUBLIC_SUPABASE_URL: REST, SUPABASE_SERVICE_ROLE_KEY: key }, doFetch);
   await until(async () => (await fetch(`${REST}/provincias?limit=1`, { headers: { authorization: `Bearer ${key}` } })).ok);
 
-  mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "x", modules: true, script: "export default{fetch(){return new Response()}}", compatibilityDate: "2026-07-29", d1Databases: { DATOS: "ensayo-datos", DIRECTORIO: "ensayo-directorio" } }] }));
+  mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "x", modules: true, script: "export default{fetch(){return new Response()}}", compatibilityDate: "2026-07-29", d1Databases: { DATOS: "ensayo-datos", DIRECTORIO: "ensayo-directorio" }, r2Buckets: { ARCHIVOS: "ensayo-archivos" } }] }));
   const db = await mf.getD1Database("DATOS"), dir = await mf.getD1Database("DIRECTORIO"), ask = async (q, ...v) => (await db.prepare(q).bind(...v).all()).results;
   await step("Crear las tablas en D1", async () => {
     let n = 0; for (const [d, name] of [[db, "datos"], [dir, "directorio"]]) for (const f of readdirSync(`${root}/cloudflare/d1/${name}/migrations`).sort()) { n++; try { await d.batch(statements(readFileSync(`${root}/cloudflare/d1/${name}/migrations/${f}`, "utf8")).map((x) => d.prepare(x))); } catch (e) { throw new Error(`${name}/${f}: ${e.message}`); } } return `${n} archivos`;
@@ -106,7 +112,12 @@ async function run() {
   more(Math.ceil(EXTRA / 2)); sql("update public.notifications set read=not read where id in(select id from public.notifications order by id limit 100);update public.projects set updated_at=clock_timestamp() where id in(select id from public.projects order by id limit 20);update public.dir_places set status='hidden' where id in(select id from public.dir_places where status='published' order by id limit 5)");
 
   // ── The night ──
-  let site; await step("Preparar el sitio con el código de hoy", async () => { site = await openSite({ root, rest: 55995, port: 55994, secret: SECRET, datos: db, directorio: dir }); closing.push(site.close); return "rutas y lecturas de verdad, sin servidor"; });
+  const r2 = await mf.getR2Bucket("ARCHIVOS"), local = breakable(r2);
+  let site; await step("Preparar el sitio con el código de hoy", async () => { site = await openSite({ root, rest: 55995, storage: 55996, port: 55994, secret: SECRET, datos: db, directorio: dir, archivos: local.r2 }); closing.push(site.close); return "rutas y lecturas de verdad, sin servidor"; });
+  // Days before too, once each upload is already written in both; here because the copier goes through the door of the site.
+  const files = openFiles({ site, rows, sql, r2, local });
+  await step("Días antes: escribir los archivos en los dos lados, copiarlos y comparar", files.copy);
+  await step("Archivos con errores puestos a propósito: se encuentran y se corrigen", files.wrong);
   const gate = (flag, cookie, pathname = "/es/empleos") => site.libs.mantenimiento.decideMaintenance({ flag, secret: "paso-del-ensayo", pathname, cookie, query: null });
   await step("Poner mantenimiento y vaciar las colas de D1", async () => {
     assert.deepEqual([gate("1"), gate("1", "otra"), gate("1", "paso-del-ensayo"), gate("1", undefined, "/api/health"), gate("1", undefined, "/api/projects")], ["block", "block", "pass", "pass", "block"]);
@@ -162,6 +173,10 @@ async function run() {
   for (const k of Object.keys(env)) process.env[k] = env[k]; await db.prepare("update copy_state set v='1' where area in('ficha','respuestas','horarios','preguntas','estados') and v in('0','off') and k not in('schema','complete','fresh_at','lease','hold','walk_on','walk_run','walk_done_at','leads','scope')").run();
   const send = async () => { await db.prepare("update pending_writes set lease=0,next_at=0").run(); await code.first.drainFirst(db, rpc, SOURCE, env); };
   await step("Pruebas cortas: un cambio en cada área, con las dos cuentas y con otra", async () => { return right(await writeByArea({ site, rows, sql, send, areas: LEDS })); }, "las mismas cuentas: publicar una prueba, contestar, guardar, y borrarla");
+  if (BREAK === "archivos") await files.breakOne();
+  await step("Archivos: comparar otra vez por cantidad y huella", () => (BREAK === "archivos" ? files.check() : files.last()), "leer el resultado; `extra` no es 0 si algo se borró sin pasar por el sitio");
+  await step("Archivos: encender la lectura de R2, con Supabase de respaldo", files.on, "`FILES_R2_READ` en los tres Workers");
+  await step("Pruebas cortas: ver, subir y borrar archivos, con las dos cuentas y con otra", files.use, "las mismas cuentas: una foto y un PDF en Mensajes y en Soporte, un CV, y abrir con la otra cuenta la dirección copiada");
   await step("Abrir", async () => { assert.deepEqual([gate(undefined), gate("0"), gate(undefined, undefined, "/api/projects")], ["pass", "pass", "pass"]); return "entra todo el mundo"; }, "quitar `MAINTENANCE` y desplegar; desde aquí, volver ya no es solo cambiar variables");
 
   // ── Something is written, Supabase fails, and everything goes back ──
@@ -178,6 +193,7 @@ async function run() {
   await step("Regresar: apagar la lectura sin desplegar", async () => {
     await db.prepare("update copy_state set v='apagada' where k='schema'").run(); for (const a of ["resenas", "empleos", "favoritos"]) assert.equal(await code.answerFromCopy(db, a, AREAS[a].tables[0], [["select", [Object.keys(TABLES[AREAS[a].tables[0]])[0]]], ["limit", [1]]], options()), null, a); await db.prepare("update copy_state set v='1' where k='schema'").run(); return "contesta Supabase";
   }, "un `update` en D1; después, las variables en `0` y desplegar");
+  await step("Regresar: archivos de Supabase, y todo apagado", files.back, "quitar `FILES_R2_READ` y dejar `FILES_R2_WRITE`");
   await step("Después de regresar, los dos lados siguen iguales", async () => { for (const [, f] of copyOthers) await f(); for (const a of order) await copyArea(a)(); assert.deepEqual(await all(), []); return `${total("filas")} filas, 0 diferencias`; });
   await step("Después de regresar, el sitio sin D1 contesta lo mismo", async () => { for (const a of LEDS) process.env[AREAS[a].write] = "0"; await db.prepare("update copy_state set v=?1 where k='fresh_at'").bind(String(Date.now())).run(); const r = right(await readAsEveryone({ site, rows, set, copied: new Set(Object.keys(TABLES.projects)) })); set(false); return r; }, "las mismas pruebas cortas");
 

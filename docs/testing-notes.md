@@ -25,6 +25,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: archivos en el ensayo, carga grande del directorio y número de un cliente (`docs/infra/archivos-r2.md`, sección 7; `docs/infra/directorio-d1.md`, sección 11)
+
+- [ ] Con el arreglo en test: cargar 200 negocios y buscar uno nuevo. Aparece en un minuto o dos, y su ficha abre completa. Repetir con 1 000.
+- [ ] Mientras entra una tanda: `/buscar` y una sección siguen rápidas, y en los registros no sale `[directorio-d1] sync stopped`.
+- [ ] Un profesional elegido en una propuesta toca WhatsApp y le abre el número del cliente, como siempre. Una cuenta cerrada ya no lo recibe ("Su cuenta no tiene acceso.").
+- [ ] Contactar a un profesional desde su perfil, sin cuenta: igual que antes.
+- El ensayo ahora incluye los archivos: `node scripts/cambio/ensayo.mjs`. No cambia el sitio.
+
 ## 27 dic: ensayo de la noche del cambio, y una copia del directorio que se detenía (`docs/infra/salida-de-supabase.md`, sección 9; `docs/infra/directorio-d1.md`, sección 10)
 
 - El ensayo es local y no cambia el sitio: `node scripts/cambio/ensayo.mjs`. Si algo difiere, la última línea dice en qué paso se detuvo.

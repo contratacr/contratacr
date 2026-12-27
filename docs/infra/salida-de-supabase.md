@@ -75,7 +75,7 @@ Producción no se revisó para esta tabla. "En test" es lo confirmado al escribi
 | 8 | inventario y plan; el permiso en una sola pregunta, apagado (851 y 927, `pro-permiso-una-pregunta.md`): de 4 a 5 consultas por lectura a 3, y de 6 a 7 por escritura a 3 más el límite de uso | sin confirmar | encender eso; después, todo Pro a la base nueva: sus tablas siguen en Supabase | L (B: M) |
 | 8b | la puerta, completa; la verificación local y las últimas rutas (`sesion-en-d1.md`, sección 8; 0063 en D1), en código | `sesiones` en `all`; la verificación local, sin confirmar | encender lo que falte | S |
 | 9 | plan y ensayo local | la ficha y el perfil propios (`propia`), en `all` | conectar y probar cada forma de entrar. **Es lo que más pesa** en lo que se repite: sesión. La ficha y el perfil propios no se copian (llevan datos de contacto y no bajaría nada: de 3 pedidos a 3); en su lugar, no se vuelven a pedir si no cambiaron: de 3 a 0 al volver a la pestaña, 918 y 0061 (`ficha-propia-d1.md`) | L |
-| 10 | ensayo local completo, ida y regreso, en un solo guion con reloj, con todas las cuentas y un cambio en cada área (sección 9); el comparador por tabla de esa noche | — | que D1 mande siempre, y la noche del cambio | M y S |
+| 10 | ensayo local completo, ida y regreso, en un solo guion con reloj, con todas las cuentas y un cambio en cada área (sección 9); los archivos, ida y regreso; el comparador por tabla de esa noche | — | que D1 mande siempre, y la noche del cambio | M y S |
 
 **Cuánto baja la carga:** con las copias encendidas, una visita sin sesión pide casi 0 y una de diez minutos con sesión pasa de unas 35 consultas a unas 4. El piso son las tareas programadas: en un día sin nadie, 1 170 con `more` y `quiet`, ya encendidos en test, y 967 con `hour`, construido y apagado (`tareas-con-una-pregunta.md`, sección 11). Guardar primero en D1 baja propuestas, cierres y correcciones; en reseñas y en cerrar un empleo **no baja**, solo evita perderlas si Supabase falla. Son cuentas en el código, no tráfico medido: `lo-que-queda-en-supabase.md`.
 
@@ -177,20 +177,22 @@ La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`)
 ## 9. Ensayo de la noche del cambio (2026-12-27, solo en local)
 
 ```
-node scripts/cambio/ensayo.mjs [--extra=20000] [--detail] [--break=copia|buscador|cuentas]
+node scripts/cambio/ensayo.mjs [--extra=20000] [--detail] [--break=copia|buscador|cuentas|archivos]
 ```
 
-Un solo guion, de principio a fin y con reloj. Lee una vez la Supabase local, con un respaldo de un solo momento, y trabaja en copias propias que borra al final: Postgres, su API y una D1 local. **Se detiene solo en la primera diferencia y dice en qué paso.** Con `--break` se le pone un error a propósito: se detuvo en el paso esperado las tres veces.
+Un solo guion, de principio a fin y con reloj. Lee una vez la Supabase local, con un respaldo de un solo momento, y trabaja en copias propias que borra al final: Postgres, su API, el almacén de archivos, y una D1 y un R2 locales. **Se detiene solo en la primera diferencia y dice en qué paso.** Con `--break` se le pone un error a propósito: se detuvo en el paso esperado las cuatro veces.
 
 **No corre contra producción ni contra ninguna base alojada.** Se niega antes de empezar si ve su dirección en lo que se le pide o en el entorno, y no recibe llaves. `--production` está reservada: hoy solo contesta que esa noche se hace a mano, con esta lista.
 
-Resultado: **completo, ida y regreso, 0 diferencias, en 2 minutos y 16 segundos.**
+Resultado: **completo, ida y regreso, 0 diferencias, en unos 3 minutos.**
 
 | Paso | Tiempo | Resultado | A mano esa noche |
 |---|---|---|---|
 | Respaldo completo y restaurarlo en otra base | 42 s (de 24 a 88) | 823 tablas y 99 951 filas, iguales. No aplicó una orden, de una función del proveedor que el sitio no usa | guardar el respaldo fuera de Supabase |
 | Aplicar el SQL que falta, y crear las tablas en D1 | 3 s | 855 a 859 y 900 a 927; 77 archivos de D1 | días antes |
 | **Días antes:** primera copia, con el sitio abierto | 7 s | 39 áreas, 436 llamadas | días antes |
+| **Días antes:** archivos escritos en los dos lados, copiados y comparados | 17 s (hasta 44) | 19 depósitos, 1 791 archivos; cortada y seguida, mismas huellas SHA-256 | `archivos-r2.md`, pasos 1 a 5 |
+| Tres errores puestos en los archivos, encontrados y corregidos | 10 s | uno cambiado, uno perdido, uno de más | no se hace |
 | **Mantenimiento** y colas de D1 vacías | 0 s | nadie entra, el equipo sí; 0 en cola | `MAINTENANCE=1` en los tres Workers, y ver la pantalla en un teléfono |
 | Última copia, solo lo que cambió | 4 s | 190 llamadas | — |
 | Comparador, `--areas=todas` | 3 s | 108 tablas, 24 438 filas, 116 sumas, 0 diferencias | leerlo |
@@ -201,10 +203,13 @@ Resultado: **completo, ida y regreso, 0 diferencias, en 2 minutos y 16 segundos.
 | **Pruebas cortas: leer** | 22 s | 3 811 lecturas de 56 cuentas, de lo propio y de lo ajeno: iguales con D1 y sin D1 | las cuentas de prueba, en el teléfono |
 | Encender que D1 guarde primero | 0 s | 12 áreas | `D1_SWITCHES` y desplegar |
 | **Pruebas cortas: cambiar algo** | 12 s | 24 cambios en las 12 áreas, con cliente y con profesional (solicitudes, solo cliente; empleos, solo profesional). Otra cuenta, una cerrada y sin sesión, rechazadas donde corresponde. Todo pasó por D1 y llegó a Supabase | las mismas cuentas |
+| Archivos: comparar otra vez, y leer de R2 con respaldo | 8 s | 0 diferencias | `FILES_R2_READ` en los tres Workers |
+| **Pruebas cortas: archivos** | 10 s | subir, ver, borrar y negar lo ajeno (`archivos-r2.md`, sección 7) | una foto y un PDF en Mensajes y Soporte, un CV |
 | **Abrir** | 0 s | entra todo el mundo | quitar `MAINTENANCE` y desplegar |
 | Escribir con Supabase caída | 0 s | 25 guardadas en D1 y en cola | no se hace |
 | **Regresar:** vaciar colas y devolver el mando | 0 s | las 25 llegaron a Supabase, 0 en cola | variables en `0` y desplegar |
 | Regresar: apagar la lectura con un valor en D1 | 0 s | contesta Supabase | un `update` en D1 |
+| Regresar: archivos de Supabase, y todo apagado | 18 s | las mismas pruebas, 0 diferencias | quitar `FILES_R2_READ`, dejar `FILES_R2_WRITE` |
 | Comparar otra vez, y otra vez las lecturas de todos | 29 s | 0 diferencias; 3 808 lecturas iguales | leerlo |
 
 **Cuánto tardaría de verdad: no se sabe.** Aquí todo está en la misma computadora. Pesan la cantidad de llamadas, el respaldo y, sobre todo, lo que es a mano: cada despliegue de los tres Workers y las pruebas en el teléfono. Conviene medirlo en test. La primera copia no ocurre esa noche, y la última crece con lo que cambió, no con el total.
@@ -242,7 +247,7 @@ node scripts/data-d1/compare.mjs --project=<ref> --areas=todas [--max=50]
 
 Probado en local, con los motores de verdad (`--bench`): 105 tablas, 74 821 filas y 112 sumas, 0 diferencias. Con diferencias puestas a propósito (`--bench --break`): una fila de menos, una de más y dos cambiadas; encontró las cuatro, con su tabla, su id y sus columnas. También `tests/direct-chat/comparar-cambio.test.mjs`.
 
-**No ensayado:** archivos, claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
+**No ensayado:** archivos de Pro en sus pantallas, claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
 
 ### Qué escritura todavía no manda D1 (2026-12-27)
 
