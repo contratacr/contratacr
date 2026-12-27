@@ -1418,11 +1418,30 @@ Neuronas de la muestra: 1 209 antes y 1 097 después.
 - **Tres cuentas sin modelo** (`cuenta-en-el-texto.ts`): vuelto, propina entre personas y aporte de una persona. Cada número debe tener su lugar; si sobra uno, no contesta y sigue el camino de antes.
 - Neuronas: 0. No se midió con el modelo; lo cubre `ronda_77.test.mjs`.
 
+## Ronda 78 (2026-12-27): mensajes que se pueden enviar tal cual
+
+- **Emergencia por una búsqueda** (`soloBusca`, `peligro.ts`). "Busco técnico de gas en Heredia" recibía "salgan todos y llamen al 9-1-1" porque lo decía la lectura del modelo. Ahora, si todas las palabras son de pedir a alguien, del oficio o del lugar, el modelo no puede poner el aviso. Una palabra más ("huele", "fuga", "urgente") y el aviso se queda. "Necesito una ambulancia", sin decir privada o traslado, también.
+- **Gas**: quien instala, revisa o repara es "Instalación de redes de GLP"; `servicio_gas` es venta y recarga de cilindros. Los botones de los avisos llevan al que repara. Si el catálogo no trae el primero, queda el segundo.
+- **Escritos** (`otra-carta.ts`). La causa principal: el modelo manda todo el texto en un solo elemento, y una palabra que la persona no dijo botaba el texto entero. Ahora se revisa oración por oración. Además:
+  - "El perro de su vecina" pasa a "su perro", y "the hotel lost" a "you lost", cuando el mensaje es para esa persona o ese negocio.
+  - Sale en usted; si tutea, se pide otra vez.
+  - No ofrece pagar algo que la persona no ofreció, ni agrega el mes a "antes del 15".
+  - "Más corto" nunca sale más largo; "más fuerte" o "nicer" cambian el texto.
+  - Lleva disculpa si el daño lo hizo el hijo o la mascota.
+  - "Redácteme un mensaje" ya no aparece como un dato que faltó, y un mensaje sin huecos no pide más datos.
+- **Técnico sin categoría**: ascensores y paneles solares no están en el catálogo. Lo dice y ofrece publicar una solicitud; ya no pregunta por soporte técnico. Una ducha eléctrica va a electricidad, pida a quien pida.
+- **Cuentas**: "dos ya pusieron 9 mil cada uno" y la propina contada en una sola frase.
+
+**Medido** con el modelo real: 22 charlas nuevas, 53 mensajes, escritas antes de tocar el código (`charlas/ronda78-reserva-2026-12-27.json`), 15 de ellas de escritos. La lectura a ciegas está pendiente. Las tres cuentas y los documentos de la muestra dieron los montos y datos esperados. Escritos: mitad 1,7 s antes y 1,8 s después; 90 % en 2,9 s en las dos.
+
+Neuronas: 1 058 antes, 838 después y unas 1 330 en pruebas sueltas. Total de la ronda: unas 3 230. Total del día 27: unas 56 200 de 60 000 (con las 53 000 que se daban por gastadas al empezar).
+
 ## Abierto
-- De la ronda 77, visto y sin corregir:
-  - "Busco quien instale una ducha eléctrica" pregunta si busca calentadores de agua; "técnico de ascensores" y "técnico de paneles solares" preguntan por soporte técnico.
-  - "Plomero para el calentador de agua", sin verbo, da calentadores; con verbo ("que me arregle el calentador") da fontanería.
-  - Dos personas que ya pusieron ("dos ya pusieron 9 mil cada uno") quedan para el modelo.
+- De la ronda 78, visto y sin corregir:
+  - El primer mensaje de un caso ("mi hermana quiere venirse a vivir conmigo y no quiero", "se me perdió la llave", "mi hijo faltó a la escuela") todavía puede dar una lista o "no le entendí"; al pedir el mensaje, sí lo escribe.
+  - Un mensaje pedido en otro idioma puede nombrar a quien lo recibe ("el servicio del jardinero").
+  - "A los 3 días se quemó" puede salir como "hace tres días".
+- De la ronda 77: "plomero para el calentador de agua", sin verbo, da calentadores; con verbo ("que me arregle el calentador") da fontanería.
 - De la ronda 75, visto y sin corregir:
   - "Mi gato no puede entrar" o "no usa la arena": pregunta si busca veterinarias, o algo sin relación.
   - "Mi perro comió pollo" muestra restaurantes de pollo. "My kid ate chocolate" no se entiende.

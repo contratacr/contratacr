@@ -25,7 +25,7 @@ type L='es'|'en';
 export type CasoSeguro='ducha'|'cilindro'|'fuga'|'frenos'|'frenos_ruido'|'acido';
 const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const PRECIO=/\b(?:cuanto (?:cuesta\w*|cobra\w*|vale\w*|sale|seria|me)|precios?|tarifas?|cotiz\w*|how much|prices?|cost|rates?|quote)\b/;
-const BUSCA=/\b(?:busc\w*|busqu\w*|ocup\w*|necesit\w*|recomiend\w*|donde (?:hay|consigo|compro|venden?)|(?:me |lo |la )?venden?|quien (?:repara|instala|arregla|cambia|vende|hace)|need|looking for|find|recommend\w*|where (?:can i (?:buy|get)|do they sell)|who (?:can|fixes|installs|does|sells))\b/;
+const BUSCA=/\b(?:busc\w*|busqu\w*|ocup\w*|necesit\w*|recomiend\w*|donde (?:hay|consigo|compro|venden?)|(?:me |lo |la )?venden?|quien(?:es)? (?:me |nos )?(?:instale|repare|arregle|cambie|ponga)|alguien (?:que|para)|some(?:one|body) (?:to|who|that)|quien (?:repara|instala|arregla|cambia|vende|hace)|need|looking for|find|recommend\w*|where (?:can i (?:buy|get)|do they sell)|who (?:can|fixes|installs|does|sells))\b/;
 const VENDE=/\b(?:vendo|se venden?|instalo|reparo|ofrezco|for sale|i (?:sell|install|fix|repair)|curso|curriculum|resume|cv|carta|letter)\b/;
 /** The name of a job, and nothing that happened: «instalación de ducha eléctrica», «brake repair in Escazú». */
 const SOLO_OFICIO=/^(?:an? )?(?:electrician|plumber|mechanic|(?:gas )?(?:technician|installer|fitter))s? (?:to|for|who|that|in|near)\b|^(?:instalacion|cambio|reparacion|limpieza|mantenimiento|venta|servicio|revision|tecnicos?|electricistas?|mecanicos?|fontaner[oa]s?|plomer[oa]s?)(?: (?:y \w+|a domicilio))? (?:de|del|en|para|que)\b(?!.*\b(?:como|puedo|yo mism[oa]|no (?:calienta|sirve|funciona)|ayer|hoy)\b)|^(?:\w+ ){1,4}(?:installation|installers?|repairs?|replacement|service|technicians?|mechanics?|electricians?)(?: (?:in|near) .+)?$/;
@@ -52,7 +52,7 @@ const TEXTO:Record<CasoSeguro|'grua'|'taller',Record<L,string>>={
 };
 const NO_MEZCLE:Record<L,string>={es:'Nunca mezcle ácido, vinagre, amoníaco ni destapador con cloro: salen gases tóxicos.',en:'Never mix acid, vinegar, ammonia or drain cleaner with bleach: the gases are toxic.'};
 /** Who does it, for the button. */
-const OFICIO:Record<CasoSeguro,string>={ducha:'electricidad',cilindro:'servicio de gas',fuga:'servicio de gas',frenos:'mecánica',frenos_ruido:'mecánica',acido:'plomería'};
+const OFICIO:Record<CasoSeguro,string>={ducha:'electricidad',/* Who checks and repairs it, not who sells the cylinder. */cilindro:'técnico de gas',fuga:'técnico de gas',frenos:'mecánica',frenos_ruido:'mecánica',acido:'plomería'};
 export type AvisoSeguro={caso:CasoSeguro;texto:string;oficio:string;/** They ask for somebody too: it goes before the list. */busca:boolean};
 export function avisoSeguro(texto:string,antes:readonly string[],dichos:readonly string[],l:L):AvisoSeguro|null{
  const t=llano(texto),previo=llano(antes.at(-1)??''),dado=(c:CasoSeguro)=>dichos.some(d=>d.includes(TEXTO[c][l])),da=(c:CasoSeguro,x=TEXTO[c][l]):AvisoSeguro=>({caso:c,texto:x,oficio:OFICIO[c],busca:BUSCA.test(t)});

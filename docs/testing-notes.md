@@ -199,6 +199,14 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 78: mensajes para enviar y avisos de emergencia (2026-12-27; `src/lib/asistente/otra-carta.ts`, `peligro.ts`)
+- [ ] "Busco técnico de gas en Heredia": sin aviso de emergencia, y quien instala redes de GLP. "Huele a gas y busco un técnico": aviso primero. "Recarga de gas": cilindros.
+- [ ] "El perro de la vecina se hace en mi jardín", "escríbale algo": dice "su perro".
+- [ ] "I backed into my neighbor's fence", "write him something", "shorter": con disculpa en los dos, y el segundo más corto.
+- [ ] "Un cliente me debe 85 mil de una pintada desde octubre", "mándele un cobro", "más fuerte": cambia el texto, sin datos nuevos ni notas debajo.
+- [ ] "Busco técnico de paneles solares": dice que no hay categoría y ofrece publicar una solicitud.
+- [ ] "La cuenta fue 48000, somos 6 y queremos dejar 10% de propina, cuánto cada uno": ₡8.800.
+
 ## Asistente, ronda 77: oficio nombrado, frenos y cuentas (2026-12-27; `src/lib/asistente/cuenta-en-el-texto.ts`, `aviso-seguro.ts`, `objetivo.ts`)
 - [ ] "Busco electricista para cambiar la ducha eléctrica": lista de electricistas. "Busco técnico de gas", "gas technician": servicio de gas.
 - [ ] "Los frenos chillan": al mecánico lo antes posible. "Los frenos raspan", "botan líquido": no manejarlo. "Dónde venden cilindros de gas": sin aviso.

@@ -4549,6 +4549,7 @@
     "sinOficioZona": "Noted: {lugar}. I do not have a category that does that, so the best is to post a request with what you need and that area: it is free, and whoever can do it will write to you.",
     "sinOficioPrecio": "I do not have published prices for that job, and I do not want to give you those of another one. If you post a request, those who do it answer with their price.",
     "porDia": "I cannot filter the list by day or time. The hours are on the page of each one, if they published them; on holidays they may change. Which one do you want to see?",
+    "sinTecnico": "ContrataCR does not have a category for \"{que}\" yet. Post a request with what you need and the area, it is free, and whoever can do it writes to you. Or tell me another service and I look for it.",
     "sinCategoria": "That is not among the things I can search on ContrataCR. Tell me what kind of professional or business would do it and I will look for it.",
     "esteOficio": "That falls under {que}: write to any of the ones above and tell them what is going on.",
     "quienLoArregla": "See who fixes it",

@@ -4549,6 +4549,7 @@
     "sinOficioZona": "Anotado: {lugar}. No tengo una categoría que haga eso, así que lo mejor es publicar una solicitud con lo que necesita y esa zona: es gratis y le escribe quien pueda hacerlo.",
     "sinOficioPrecio": "No tengo precios publicados de ese trabajo, y no quiero darle los de otro. Si publica una solicitud, quienes lo hacen le responden con su precio.",
     "porDia": "No puedo filtrar la lista por día ni por hora. El horario está en la página de cada uno, si lo publicó; en feriados puede cambiar. ¿Cuál quiere ver?",
+    "sinTecnico": "En ContrataCR todavía no hay una categoría para \"{que}\". Publique una solicitud con lo que necesita y la zona, es gratis, y le escribe quien pueda hacerlo. O dígame otro servicio y se lo busco.",
     "sinCategoria": "Eso no está entre lo que puedo buscar en ContrataCR. Dígame qué tipo de profesional o de negocio lo haría y se lo busco.",
     "esteOficio": "Eso corresponde a {que}: puede escribirle a cualquiera de la lista de arriba y contarle qué pasa.",
     "quienLoArregla": "Ver quién lo arregla",
