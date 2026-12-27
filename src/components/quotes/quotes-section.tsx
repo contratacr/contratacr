@@ -8,7 +8,7 @@ import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Plus, FileSignature, PenLine, Sparkles } from "lucide-react";
+import { ChevronRight, Plus, FileSignature, PenLine, RotateCcw, Sparkles } from "lucide-react";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -89,7 +89,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // «Nueva cotización» asks first how to make it (owner 2026-12-23). It stays under the editor: back from the editor returns
   // here, and a created quote closes both. Links, «Continuar» and «Duplicar» go straight to the editor.
   const [eligiendo, setEligiendo] = useState(false);
-  const nueva = () => (HACERLO_CON_EL_ASISTENTE && hazloConElAsistente ? setEligiendo(true) : setEditor(true));
+  const empezar = () => (HACERLO_CON_EL_ASISTENTE && hazloConElAsistente ? setEligiendo(true) : setEditor(true));
   const [inicial, setInicial] = useState<BorradorDeCotizacion | null>(null);
   // La copia de una cotización enviada abre el editor lleno, sin el aviso de borrador.
   const [esCopia, setEsCopia] = useState(false);
@@ -110,14 +110,32 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   const claveLocal = user?.id ? `ccr:cotizacion-borrador:${user.id}` : "";
   const [pendiente, setPendiente] = useState<{ datos: BorradorDeCotizacion; actualizado: number } | null>(null);
   const leerPendiente = () => {
-    if (!claveLocal) { setPendiente(null); return; }
+    let hay: typeof pendiente = null;
     try {
-      const p = JSON.parse(window.localStorage.getItem(claveLocal) ?? "null") as { datos?: BorradorDeCotizacion; actualizado?: number } | null;
-      setPendiente(p?.datos && Array.isArray(p.datos.rows) ? { datos: p.datos, actualizado: Number(p.actualizado) || 0 } : null);
-    } catch { setPendiente(null); }
+      const p = JSON.parse((claveLocal && window.localStorage.getItem(claveLocal)) || "null") as { datos?: BorradorDeCotizacion; actualizado?: number } | null;
+      if (p?.datos && Array.isArray(p.datos.rows)) hay = { datos: p.datos, actualizado: Number(p.actualizado) || 0 };
+    } catch { /* sin almacenamiento */ }
+    setPendiente(hay);
+    return hay;
   };
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- se lee al entrar y al cerrar el editor
   useEffect(() => { if (!editor) leerPendiente(); }, [editor, claveLocal]);
+  // This device keeps ONE unfinished quote and writing another replaces it: ask before (27-dic-2026).
+  const [antesDeOtra, setAntesDeOtra] = useState<{ seguir: () => void } | null>(null);
+  const sinPerderLaPendiente = (seguir: () => void) => (pendiente ? setAntesDeOtra({ seguir }) : seguir());
+  const nueva = () => sinPerderLaPendiente(empezar);
+  const [vuelta, setVuelta] = useState(0);
+  const continuarPendiente = () => { if (!pendiente) return; setInicial(pendiente.datos); setEsCopia(true); setVuelta((v) => v + 1); setEditor(true); };
+  // A link opens the empty editor at once: the question goes over it.
+  const enlaceRevisado = useRef(false);
+  useEffect(() => {
+    if (!claveLocal || !editor || enlaceRevisado.current) return;
+    enlaceRevisado.current = true;
+    if (!abiertoPorEnlace.current || searchParams.get("borrador") === "1") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on entering by a link
+    if (leerPendiente()) setAntesDeOtra({ seguir: () => undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on entering by a link
+  }, [claveLocal, editor]);
   const descartarPendiente = () => { try { if (claveLocal) window.localStorage.removeItem(claveLocal); } catch { /* sin almacenamiento */ } setPendiente(null); };
   // Abrir un documento por su id guardado (14-dic-2026).
   useEffect(() => {
@@ -180,7 +198,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           </span>
           <span className="grid shrink-0 grid-cols-2 gap-2">
             <button type="button" onClick={descartarPendiente} className="min-h-11 rounded-full border border-[#f5d58b] bg-white px-4 text-[14px] font-bold text-[#7a4b00] hover:bg-[#fff7e0]">{t("pendingDiscard")}</button>
-            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-11 rounded-full bg-[#162543] px-4 text-[14px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
+            <button type="button" onClick={continuarPendiente} className="min-h-11 rounded-full bg-[#162543] px-4 text-[14px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
           </span>
         </div>
       )}
@@ -248,12 +266,20 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
       {editor && (
         <>
         {inicial && !esCopia && <AvisoDeBorrador texto={tBorrador("cotizacion")} />}
-        <QuoteEditorModal open inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEligiendo(false); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
+        <QuoteEditorModal key={vuelta} open inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEligiendo(false); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
         </>
+      )}
+      {antesDeOtra && pendiente && (
+        <Modal open onClose={() => setAntesDeOtra(null)} title={t("pendingTitle")} closeLabel={t("close")} size="md" mobilePresentation="sheet-compact">
+          <div className="grid gap-3" data-testid="cotizacion-antes-de-otra">
+            <OpcionDeInicio testid="cotizacion-seguir-pendiente" icono={RotateCcw} titulo={t("pendingContinueThis")} texto={pendiente.datos.clientName?.trim() || pendiente.datos.title?.trim() || t("pendingNoClient")} onClick={() => { setAntesDeOtra(null); continuarPendiente(); }} />
+            <OpcionDeInicio testid="cotizacion-empezar-otra" icono={Plus} titulo={t("pendingStartOther")} texto={t("pendingStartOtherHint")} onClick={() => { const { seguir } = antesDeOtra; setAntesDeOtra(null); descartarPendiente(); seguir(); }} />
+          </div>
+        </Modal>
       )}
       {detalle && (
         <QuoteDetailModal quote={detalle.quote} role="pro" open proName={proName} proSlug={proSlug} recienCreada={detalle.recien} onClose={() => setDetalle(null)}
-          onDuplicar={(q) => { setDetalle(null); setInicial(borradorDesde(q)); setEsCopia(true); setEditor(true); }}
+          onDuplicar={(q) => { setDetalle(null); sinPerderLaPendiente(() => { setInicial(borradorDesde(q)); setEsCopia(true); setEditor(true); }); }}
           onChanged={(q) => { setQuotes((prev) => (prev ?? []).filter((x) => !(x.id === q.id && q.deleted_at)).map((x) => (x.id === q.id ? { ...x, ...q } : x))); setDetalle(null); }} />
       )}
     </div>

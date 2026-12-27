@@ -3476,7 +3476,10 @@
     "pendingTitle": "Cotización sin terminar",
     "pendingNoClient": "Todavía sin cliente",
     "pendingDiscard": "Descartar",
-    "pendingContinue": "Continuar"
+    "pendingContinue": "Continuar",
+    "pendingContinueThis": "Continuar con esta",
+    "pendingStartOther": "Empezar otra",
+    "pendingStartOtherHint": "La que está sin terminar se descarta."
   },
   "menuFicha": {
     "more": "Más opciones",

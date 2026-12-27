@@ -3476,7 +3476,10 @@
     "pendingTitle": "Unfinished quote",
     "pendingNoClient": "No client yet",
     "pendingDiscard": "Discard",
-    "pendingContinue": "Continue"
+    "pendingContinue": "Continue",
+    "pendingContinueThis": "Continue with this one",
+    "pendingStartOther": "Start another",
+    "pendingStartOtherHint": "The unfinished one is discarded."
   },
   "menuFicha": {
     "more": "More options",

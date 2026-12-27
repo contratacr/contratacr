@@ -3,12 +3,12 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1681,
-    "controls": 7112,
+    "controls": 7114,
     "pages": 163,
     "handlers": 500,
     "components": 921,
     "hooks": 40,
-    "specs": 785
+    "specs": 786
   },
   "dashboardTabs": [
     "pro_tools",
@@ -89768,7 +89768,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 171,
+          "line": 189,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{nueva}",
@@ -89776,7 +89776,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 182,
+          "line": 200,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{descartarPendiente}",
@@ -89784,15 +89784,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 183,
+          "line": 201,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }}",
+          "handler": "{continuarPendiente}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 202,
+          "line": 220,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{nueva}",
@@ -89800,7 +89800,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 211,
+          "line": 229,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setDetalle({ quote: q, recien: false })}",
@@ -89808,7 +89808,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 241,
+          "line": 259,
           "tag": "OpcionDeInicio",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { if (window.matchMedia(\"(min-width: 1024px)\").matches) setEligiendo(false); }}",
@@ -89816,7 +89816,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 244,
+          "line": 262,
           "tag": "OpcionDeInicio",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setEditor(true)}",
@@ -89824,7 +89824,23 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 255,
+          "line": 275,
+          "tag": "OpcionDeInicio",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => { setAntesDeOtra(null); continuarPendiente(); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 276,
+          "tag": "OpcionDeInicio",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => { const { seguir } = antesDeOtra; setAntesDeOtra(null); descartarPendiente(); seguir(); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 281,
           "tag": "QuoteDetailModal",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89837,13 +89853,15 @@
         "cotizacion-sin-terminar",
         "cotizacion-continuar",
         "cotizacion-nueva",
-        "cotizacion-como"
+        "cotizacion-como",
+        "cotizacion-antes-de-otra"
       ],
       "relatedSpecs": [
         "tests/e2e/cotizaciones.spec.ts"
       ],
       "directReferences": [
         "tests/e2e/cotizacion-con-ia.spec.ts",
+        "tests/e2e/cotizacion-sin-terminar.spec.ts",
         "tests/e2e/herramientas-faciles.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
@@ -98145,6 +98163,23 @@
         {
           "line": 29,
           "title": "\"the quote starts in the app's language and only the document changes to English\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/cotizacion-sin-terminar.spec.ts",
+      "cases": [
+        {
+          "line": 20,
+          "title": "!canRunSeededRegression()"
+        },
+        {
+          "line": 26,
+          "title": "\"Nueva cotización pregunta; cerrar no borra, continuar la trae y empezar otra la descarta\""
+        },
+        {
+          "line": 49,
+          "title": "\"un enlace que abre el formulario también pregunta\""
         }
       ]
     },
