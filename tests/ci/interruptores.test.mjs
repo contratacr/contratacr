@@ -5,10 +5,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { build } from "esbuild";
 
-const js = (await build({ entryPoints: ["src/lib/cloudflare/interruptores.ts"], bundle: true, write: false, format: "esm" })).outputFiles[0].text;
-const { conInterruptores } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+// Without esbuild: this step of CI runs before the packages are installed.
+const { conInterruptores } = await import("../../src/lib/cloudflare/interruptores.ts");
 const ponerlos = (env) => {
   const f = join(mkdtempSync(join(tmpdir(), "interruptores-")), "w.jsonc"); writeFileSync(f, '{"d1_databases": [], "vars": {"OTRA": "x"}}');
   execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, ...env, DATA_D1_DATABASE_ID: "f5fe9046-89fd-4753-8cf7-a0b6ac6de7db" } });
