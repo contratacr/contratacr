@@ -221,7 +221,7 @@ const SOBRE_LO_SUYO=/\b(?:cancel|cerr|cierr|elimin|borr|clos|delet)\w*\b.{0,30}\
 const CANCELA_ALGO=/\b(?:cancel(?:ar|o|e)?|anul(?:ar|o|e))\s+(?:la|el|las|los|mi|una?|the|my|our)\s+(?!(?:whole|solicitud|curr[ií]cul\w*|cv|carta|cotizaci[oó]n|publicaci[oó]n|pedido|formulario|request|resume|letter|cover|quote|post)\b)\p{L}{3,}/iu;
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
 const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:(?:yo )?(?:(?:la|lo|voy a|vamos a|quiero|prefiero) )?(?:publi(?:co|car|carl[oa]|quel[oa]|quemosl[oa]|quemos|que(?: eso)?))(?: (?:mejor|la solicitud|una solicitud))?|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:(?:lets|let us|let me|ill|i will|id rather|i would rather|can i|i want to|i can) )?(?:just )?(?:post|publish)(?: (?:it|that|one|what i need))?(?: instead)?|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
-type Dicho={/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean;/** A danger that no rule knew, read by the model in the question it was already asked. */peligro?:Peligro|null;/** The chat as it goes, only when there is no form open. */turnos?:{role:'user'|'assistant';content:string}[];profesional?:boolean;sesion?:boolean};
+type Dicho={/** Answered from what was open (sigue-lo-abierto.ts): nothing more general takes its place. */sigue?:boolean;/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean;/** A danger that no rule knew, read by the model in the question it was already asked. */peligro?:Peligro|null;/** The chat as it goes, only when there is no form open. */turnos?:{role:'user'|'assistant';content:string}[];profesional?:boolean;sesion?:boolean};
 /** The chat of the browser forgets the old form, unless this answer opens a search of its own. */
 async function conFinDeFlujo(r:Response):Promise<Response>{
  if(!r.ok)return r;
@@ -257,7 +257,7 @@ async function conDocumento(r:Response,dicho:Dicho):Promise<Response>{
 }
 async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
  const turnos=dicho.turnos,texto=dicho.texto.trim();
- if(!dicho.publico||!r.ok||!turnos||texto.length<4||texto.length>400||process.env.ASISTENTE_ELEGIR?.trim()==='off')return r;
+ if(dicho.sigue||!dicho.publico||!r.ok||!turnos||texto.length<4||texto.length>400||process.env.ASISTENTE_ELEGIR?.trim()==='off')return r;
  // «Está en la cama», with somebody hurt or not answering: how they are, never a shop that sells beds. What was said about 9-1-1 stands.
  const auxilio=turnos.filter(t=>t.role==='assistant').slice(-2).findLast(t=>t.content.includes('9-1-1'));
  if(auxilio&&!dicho.peligro&&COMO_ESTA.test(fold(texto))&&!/\b(?:busco|ocupo|necesito|quiero|looking for|i need)\b/.test(fold(texto))){
@@ -437,7 +437,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const h=sigueLoAbierto(String(raw.text??''),deLoAbierto());
    if(h?.di!==undefined)raw={...raw,text:h.di};
    else if(h){
-    console.log('[asistente] propose',JSON.stringify({path:'sigue_abierto',caso:h.caso}));const cot=h.ir==='cotizar'?laHerramienta('hacer_cotizacion',ctx):null;
+    dicho.sigue=/^(?:ninera|dano|nino)/.test(h.caso);console.log('[asistente] propose',JSON.stringify({path:'sigue_abierto',caso:h.caso}));const cot=h.ir==='cotizar'?laHerramienta('hacer_cotizacion',ctx):null;
     return Response.json({replies:[{kind:'answer',text:h.texto,...(cot?.kind==='answer'?{href:cot.href,ctaLabel:cot.ctaLabel}:h.ir==='registro'?{href:`${prefijoDeIdioma(locale)}/registro/profesional`,ctaLabel:copia('ofrezcoServicios')}:{}),...(h.busca?{followUps:[{label:locale==='es'?'Buscar niñera':'Find a nanny',text:h.busca}]}:{})}],group:'general'},{headers});
    }
   }
@@ -517,6 +517,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const cuenta=dudoso,area=cuenta?null:areaDe(crudo,anteriores.slice(-5),locale),suyo=cuenta||area?null:delDocumento(crudo,{sigue:dichos.slice(-3).some(esDelDocumento),doc:doc??(cobra?'cotizacion':null),constancia:hayConstancia(anteriores),previos:anteriores,l:locale}),ajena=cuenta||area||suyo||doc==='cotizacion'?null:deLaCotizacionAjena(crudo,anteriores,locale);
    const abrir=deOtro?null:cuenta?.dictado?'cotizacion':suyo?.abrir??null,h=abrir?laHerramienta(`hacer_${abrir}`,ctx):null;
    const texto=cuenta?.dictado?`${cuenta.texto}${/(?:montos que usted me dio|amounts you gave me)/.test(dichos.at(-1)??'')?'':`\n${copia(deOtro?'montosAjenos':'montosSuyos')}`}`:cuenta?.texto??area??suyo?.texto??ajena;
+   if(cuenta?.dictado&&!deOtro){const otra=siCuadra(cuenta.texto);if(otra)return otra;}
    if(texto){console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:cuenta?'cuenta':area?'area':suyo?'documento':'cotizacion_ajena'}));return Response.json({replies:[{kind:'answer',text:texto,...(h?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
    // The matter they ask about, when nothing above had the answer (por-asunto.ts).
    const asunto=porRegla(crudo,asuntoDe('',anteriores,dichos),dichos.at(-1)??'',turnos.map(t=>t.content))?null:porAsunto(String(raw.text??''),{antes:anteriores,dichos,lista:!!memoriaDe(raw.lista)?.items.length,l:locale});

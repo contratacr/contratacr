@@ -82,3 +82,17 @@ test('«otra cosa», at the start, leaves the rest behind; two requests in one m
  assert.equal(loNuevo('got it. new thing, my kitchen sink is flooding'),'my kitchen sink is flooding');
  assert.equal(loNuevo('necesito un jardinero en Escazú, y de paso me dice si ustedes cobran comisión?'),null);
 });
+test('seen in the last unseen batch: an amount next to a word of a place, «I had 4», the other parent of a correction',()=>{
+ for(const [d,suma] of [
+  [['add up my quote. fix the gate 35000','replace 2 faucets at 12500 each','paint the small bedroom 60k','whats the total'],'₡120,000'],
+  [['weekly cleaning 14000, i had 4 this month','chlorine 9800','how much do I owe him'],'₡65,800'],
+  [['queque 85 mil','48 cupcakes a 900 cada uno','ah no, los cupcakes al final son 60, no 48. deme el total'],'₡139,000'],
+  [['photographer for my daughters quince. session 90 mil','album 28000','how much is it all together'],'₡118,000'],
+  [['visita 15 mil','y la mano de obra 2 tucanes y medio no mentira, pongale 27500. cuanto le cobro?'],'₡42,500'],
+ ])assert.equal(cuentaDeLaCharla(d,'en')?.suma,suma,d.join(' | '));
+ assert.ok(cuentaDeLaCharla(['cleaning 25000 x 3 times','restock 8200','oh and the last cleaning was 30000 not 25000. total?'],'en')?.falta);
+});
+test('a small child alone behind a closed door is 9-1-1 first; a room that is locked is not',()=>van([
+ ['es',['necesito un cerrajero','estoy afuera de la casa y adentro quedo el chiquito dormido'],/9-1-1/],
+ ['es',['se me quedo la llave adentro del apartamento','estoy en Zapote','trabajan de noche? son casi las 10'],/./,/9-1-1/],
+]));

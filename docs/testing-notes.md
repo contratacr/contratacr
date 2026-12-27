@@ -27,6 +27,16 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 66: ningún monto fuera del total, y lo abierto sigue (2026-12-26, sin interruptor; `src/lib/asistente/cuenta-de-la-charla.ts`, `sigue-lo-abierto.ts`)
+- [ ] "Cemento 6 sacos a 7200", "la mano de obra ponga ciento y resto", "total": no da total; repite esa parte y la pide. Con "mano de obra 115 mil" da ₡158.200; con el botón "No va", ₡43.200.
+- [ ] "Unos muebles por 480 mil", "le pido el 40 % de adelanto y el resto en 3 pagos", "de a cuánto queda cada pago": ₡96.000.
+- [ ] "Son 37.500 y me están dando cuatro billetes de 10 mil", "cuánto le doy de vuelto": ₡2.500.
+- [ ] "Busco un plomero en Desamparados", "¿y si le doy plata y no vuelve?": dice cómo pagar con cuidado, no arma un mensaje.
+- [ ] "Le dañé el piso a una señora", "¿cómo se lo digo?": un mensaje para copiar, sin enviarlo.
+- [ ] "Soy profe de mate", "¿qué pongo en el perfil?": texto para el perfil, no una búsqueda de clases.
+- [ ] "Need a nanny for 2 kids, first time hiring someone": pasos para contratar, no empleos.
+- [ ] "Necesito un cerrajero", "adentro quedó el chiquito dormido": primero el 9-1-1.
+
 ## Asistente, ronda 65: cuándo no sumar, recibos y firmas, y mensajes para cambiar de día (2026-12-26, sin interruptor; `src/lib/asistente/no-es-cuenta.ts`, `recado-de-dia.ts`, `por-asunto.ts`, `cuenta-corrida.ts`)
 
 - [ ] "35 metros a 6500 el metro" y luego "mi numero es 88776655": no lo suma. Después "y con iva": ₡257.075.

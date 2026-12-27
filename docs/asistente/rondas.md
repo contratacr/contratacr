@@ -1136,13 +1136,44 @@ Conversaciones: 32 nuevas de otro agente (`ronda65-2026-12-26`), 16 abiertas par
 - "Solo cuando no responde" es: se le preguntó y todas las llamadas fallaron. Si no se le preguntó porque contestó otra regla, no cuenta.
 - Lo pendiente de la 64 sigue pendiente.
 
+## Ronda 66 (2026-12-26): ningún renglón fuera de la suma en silencio, y lo abierto sigue
+
+- **La falla:** un renglón que no se entendía quedaba fuera del total sin decirlo. Ahora cada número del chat tiene un lugar (renglón, abono, billete, parte, cuántas personas). Si a uno no se le encuentra, no hay total: se repite esa parte con las palabras de la persona y se le pide. Puede escribirla de nuevo o decir "No va". `cuenta-de-la-charla.ts`.
+   - Los demás lectores de montos pasan por la misma revisión antes de dar un total (`siCuadra` en la ruta).
+   - También: adelanto en porcentaje, "el resto en 3 pagos", "ya me hizo 3", vuelto con billetes, uno que se echa para atrás, "eso era el 35 %", y correcciones ("no perdón, 12.500", "son 60, no 48").
+- **El hilo:** un mensaje que no pide nada nuevo sigue lo abierto: miedo a dar un adelanto, precio inflado, llaves, sin reseñas, idioma, sin título, la edad, sin contrato, la cotización que no contestan. `sigue-lo-abierto.ts`.
+- **Ayudas nuevas:** avisarle a un cliente que se le dañó algo, perfil de quien enseña, y primera niñera (qué preguntar, prueba, pago, salud, reglas).
+- **Seguridad:** un niño pequeño solo detrás de una puerta cerrada: primero el 9-1-1, y no la provincia.
+- **Rapidez:** el catálogo se armaba de nuevo varias veces por mensaje, y los números de cada texto se leían varias veces. Ahora una sola. "Soy pintor y" (1190, historial 8), en la misma corrida: filtros 14,0 ms, asistente 11,7 ms. Otros mensajes con historial quedan entre 2 % y 5 % más lentos que filtros ("eso no" 10,2 y 10,4; "San José" 12,7 y 13,3). El tope de `ronda_41.test.mjs` no se tocó.
+
+Medido con conversaciones escritas por agentes que no leen el código. "Primera vez" es antes de abrir la tanda para corregir.
+
+| Cuentas | Antes | Primera vez | Al final |
+|---|---|---|---|
+| B (46) | 7 bien, 6 mal | 27 bien, 10 mal, 2 pregunta | 41 bien, 0 mal, 5 pregunta |
+| C (46) | 2 bien, 6 mal | 15 bien, 6 mal, 11 pregunta | 40 bien, 0 mal, 5 pregunta |
+| D (36) | 3 bien, 5 mal | 21 bien, 7 mal, 6 pregunta | 29 bien, 0 mal, 5 pregunta |
+
+Lo que falta en cada fila no dio cifra ni preguntó.
+
+| Hilo y ayudas, nota de otro lector | Antes | Primera vez | Al final |
+|---|---|---|---|
+| B y C (68) | 7 bien, 9 a medias, 52 mal | 16 bien, 14 a medias, 38 mal | 42 bien, 20 a medias, 6 mal |
+| D (24) | 2 bien, 1 a medias, 21 mal | 6 bien, 10 a medias, 8 mal | 12 bien, 6 a medias, 6 mal |
+
+- La cifra que dice cómo irá con gente nueva es la de "Primera vez". En "Antes" y "Primera vez" el lector no sabía cuál versión era cuál; la nota final la puso otro, solo con la versión final.
+- 2.497 conversaciones viejas: cambiaron 130 respuestas y se leyeron. Empeoran algunas de más de cuatro mensajes atrás ("40 % de adelanto", después de muchos renglones, se anota).
+- Sin comprobar: con el modelo encendido, en pantalla, y los tiempos en GitHub.
+
 ## Abierto
-- De la ronda 65, visto en la reserva y sin corregir:
-   - Adelanto o saldo sobre un solo monto ("total 640 mil, pido 40 %, cuánto es"), "el resto en 2 pagos", dividir entre vecinos por árbol, y "la clienta pagó con 2 billetes de 20 mil".
-   - Con el segundo mensaje se pierde el hilo: "nadie va a llamar a preguntar", "they might call them though" (pregunta por podología), "me da vergüenza".
-   - Decirle a un cliente que se le dañó algo, cotizar solo por foto, "he wants cash only", una profesora que pregunta qué poner en su perfil (busca clases), y contratar niñera por primera vez (busca empleos).
-   - Un renglón que no se entendió en medio de una cotización queda fuera de la suma siguiente sin decirlo ("they want a second shooter too that's three hundred flat").
-   - Un consejo del currículum todavía puede salir cuando se cambia de tema de una forma nueva.
+- De la ronda 66, visto en las tandas y sin corregir:
+   - Una forma nueva de decir un monto todavía puede leerse mal: en la última tanda sin ver, 7 de 36 dieron un total equivocado (esas ya se corrigieron).
+   - "Cuánto es solo el IVA", "el IVA es 13, verdad" y "y el último día, cuánto" no dan cifra.
+   - "My kitchen sink is flooding" pregunta por pisos; "la mía es de dos pisos", también. "Me siento mal, cómo se lo cuento" muestra hospitales.
+   - "He hasn't shown up", tras pagarle a un jardinero, y "like a really bad one", de una alergia, preguntan la provincia.
+   - "Muerde cuando le tocan las patas" (baño de perro), la leche materna en una refri dañada, "no sé cuántos metros son, me da pena" y un cocinero sin título no se atienden.
+   - "Cómo hago una factura para un trabajo mío" no tiene respuesta.
+- De la ronda 65: cotizar solo por foto y "he wants cash only" no se volvieron a revisar. Un consejo del currículum todavía puede salir cuando se cambia de tema de una forma nueva. Lo demás se atendió en la 66.
 - De la ronda 64: lo de "Para correr con el modelo", arriba. Además, "y ahora ocupo otro que me lo termine, en Siquirres" no se entiende y "can clients message me directly?" da el menú general.
 - De la ronda 63: las guías nuevas no se vieron en pantalla.
 - De la ronda 62:
