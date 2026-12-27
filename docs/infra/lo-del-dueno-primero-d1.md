@@ -138,6 +138,7 @@ Solo la respuesta **del negocio**: de quien lo maneja, con el nombre del negocio
 - D1 revisa que la persona maneje el negocio, que la ficha sea pública y que la pregunta sea de ella y esté publicada. También cuenta: tres respuestas del negocio por pregunta y veinte al día. Lo que no está claro lo contesta la función de siempre (`dir_answer_post`, 285).
 - **Supabase vuelve a preguntar todo al recibirla** (`apply_dir_answers`, 916), también lo que D1 no sabe: si la pregunta era de la misma persona, y sus topes. Quien contesta espera ese envío: si no se acepta, recibe el error de siempre en ese momento.
 - Si Supabase no contesta, la respuesta queda en D1, se ve en la ficha y se envía después. Si entonces la rechaza, sale de la ficha y se avisa en Mi negocio (sección 6).
+- **Una cuenta deshabilitada no pregunta ni contesta** (403). La ruta lo ve en el perfil que ya leía. Guardada primero en D1 nadie ha leído ese perfil: lo revisa Supabase al recibirla (917) y la persona recibe el mismo 403, sin una consulta más. Reportar un texto no lee el perfil y sigue igual.
 - Quien dejó de manejar el negocio mientras su respuesta esperaba: **se rechaza**, no queda como respuesta de una persona con el nombre del negocio.
 - **Si D1 no contesta, guarda Supabase**, como siempre. Una respuesta nunca cae encima de otra, y la misma acción es una sola por su recibo.
 - Antes de reportar una respuesta que todavía va en camino, se envía. La cola del equipo la muestra cuando Supabase ya la tiene.
@@ -150,11 +151,11 @@ Solo la respuesta **del negocio**: de quien lo maneja, con el nombre del negocio
 **Encender,** con `preguntas` ya copiada y leída (`QUESTIONS_D1_SYNC` y `_READ`), sin depender de las secciones anteriores:
 
 1. Desplegar este código en los tres Workers. Las variables siguen igual.
-2. `0055` en D1 (necesita la `0051`) y 916 en Supabase. Ninguna copia de nuevo ni enciende nada.
+2. `0055` en D1 (necesita la `0051`), y 916 y 917 en Supabase, en ese orden. Ninguna copia de nuevo ni enciende nada.
 3. `compare.mjs --areas=resenas,preguntas` en 0.
 4. `QUESTIONS_D1_WRITE=1` y desplegar. En un minuto, `leads` de `preguntas` pasa a `1`.
 5. `update copy_state set v='1' where area='preguntas' and k='answers'`.
 
-**Regresar:** el mismo `update` con `v='0'`; es inmediato y lo pendiente se envía igual. Después, `QUESTIONS_D1_WRITE=0` (no borrarla: vacía es como si nunca se hubiera usado). Las reversas, `916_answers_from_d1.sql` y `d1_0055_answers_first.sql`, con el interruptor en `0` y la cola sin filas de `dir_answers`.
+**Regresar:** el mismo `update` con `v='0'`; es inmediato y lo pendiente se envía igual. Después, `QUESTIONS_D1_WRITE=0` (no borrarla: vacía es como si nunca se hubiera usado). Las reversas, `917_closed_accounts_do_not_answer.sql`, `916_answers_from_d1.sql` y `d1_0055_answers_first.sql`, con el interruptor en `0` y la cola sin filas de `dir_answers`.
 
-**Pruebas:** `node --test tests/direct-chat/respuestas-a-preguntas-primero-d1.test.mjs`: 9 pruebas con la ruta y el SQL reales. **Sin comprobar:** lo mismo de la sección 5, con la 916.
+**Pruebas:** `node --test tests/direct-chat/respuestas-a-preguntas-primero-d1.test.mjs`: 10 pruebas con la ruta y el SQL reales. **Sin comprobar:** lo mismo de la sección 5, con la 916.

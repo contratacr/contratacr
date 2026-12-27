@@ -1,6 +1,6 @@
 // Run: node --test tests/direct-chat/respuestas-a-preguntas-primero-d1.test.mjs
 // D1 saves the answer of a business to a question of its page first, and Supabase receives it after (docs/infra/lo-del-dueno-primero-d1.md, section 9): the real route and readers over the real
-// functions (_negocio.mjs) and 916. Never a hosted database.
+// functions (_negocio.mjs), 916 and 917. Never a hosted database.
 import assert from "node:assert/strict";
 import test, { after, beforeEach } from "node:test";
 import { ADMIN, ANA, EVA, LUIS, MARTA, P, business } from "./_negocio.mjs";
@@ -19,7 +19,7 @@ const { s, start: begin, same, drain, minute, age, set, state, pending, count, m
 const inside = { dir_questions: "select jsonb_build_object('dir_places',jsonb_build_object('slug',p.slug)) j from dir_questions t join dir_places p on p.id=t.place_id where t.id=$1", dir_answers: "select jsonb_build_object('dir_questions',jsonb_build_object('dir_places',jsonb_build_object('slug',p.slug))) j from dir_answers t join dir_questions q on q.id=t.question_id join dir_places p on p.id=q.place_id where t.id=$1",
   dir_places: "select jsonb_build_object('id',p.id,'name',p.name) j from dir_places p join dir_place_managers m on m.place_id=p.id where p.slug=$1 and m.user_id=$2 and m.status=$3" };
 async function start(o) {
-  await begin(o); globalThis.__jar = {}; const db = globalThis.__db;
+  await begin(o); if (o?.sql !== false) await admin(migration("917")); globalThis.__jar = {}; const db = globalThis.__db;
   globalThis.__db = { ...db, from: (t) => ({ select: (cols, ...more) => {
     if (!/!inner/.test(cols)) return db.from(t).select(cols, ...more);
     const args = [], q = { eq: (_c, v) => { args.push(v); return q; }, maybeSingle: async () => { s.asked.push(`admin:${t}`); if (s.down) return { data: null, error: { message: "down" } }; return { data: (await many(inside[t], args))[0]?.j ?? null, error: null }; } }; return q;
@@ -82,6 +82,22 @@ test("another account cannot answer as the business, nor change or take away an 
   }
 });
 
+test("a closed account neither asks nor answers, with D1 off, copying and first; it costs nothing more, and whoever is not closed goes on", async () => {
+  const close = (who, yes = true) => admin(`update profiles set is_disabled=${yes} where id='${who}'`), ask = (who) => send(who, { type: "question", actionId: uid(9000 + ++acts), questionId: uid(8000 + acts), body: "¿Tienen parqueo?" }, "soda-uno"), questions = () => many("select id from dir_questions order by id");
+  for (const mode of ["off", "copy", "first"]) {
+    await start(); if (mode !== "off") await on({ write: mode === "first" }); await close(ANA); await close(EVA); const was = await rows(), before = await questions();
+    for (const r of [await answer(ANA, 1, "Una"), await answer(EVA, 7, "Una"), await ask(EVA)]) assert.deepEqual([r.status, r.body.reason], [403, "account_disabled"], mode);
+    s.asked.length = 0; await ask(EVA); assert.deepEqual(s.asked.filter((x) => !x.startsWith("session:")), ["admin:profiles"], "one question, the one of always");
+    assert.deepEqual(await rows(), was); assert.deepEqual(await questions(), before); if (mode !== "off") { await minute(); await same(mode); } assert.deepEqual(mode === "first" ? await b.app.unsavedChanges(ANA, ["answers"]) : [], [], "said now, not again later");
+    await close(ANA, false); await close(EVA, false); assert.equal((await answer(ANA, 1, "Una")).status, 200); assert.equal((await ask(EVA)).status, 200);
+  }
+  // In their language, with "usted". And when nobody can say whether it is closed, nothing is published.
+  await start(); await close(EVA); person(EVA); const said = async (en) => (await (await b.app.qa.POST(new Request("https://site.test/x", { method: "POST", headers: { "content-type": "application/json", "accept-language": en ? "en" : "es" }, body: JSON.stringify({ type: "question", actionId: uid(9999), questionId: uid(8999), body: "¿Abren hoy?" }) }), { params: Promise.resolve({ slug: "soda-uno" }) })).json()).error;
+  assert.match(await said(false), /^Su cuenta está deshabilitada/); assert.match(await said(true), /^Your account is disabled/); await close(EVA, false); s.down = true; assert.equal((await ask(EVA)).status, 503); s.down = false;
+  // Closed while the answer waits in D1: it does not arrive, and leaves the page.
+  await start(); await on(); lose(); const late = await answer(ANA, 1, "Tarde"); assert.equal(late.status, 200); await close(ANA); await settle(); await minute(); await same(); assert.equal(await count(`dir_answers where id='${late.body.answerId}'`), 0); assert.ok(!(await shown(1)).some((x) => x.includes("Tarde")));
+});
+
 test("Supabase asks again who may, and what; refused, it goes back and they are told", async () => {
   await on(); lose(); const late = await answer(ANA, 1, "Tarde"); assert.equal(late.status, 200); assert.ok((await shown(1)).includes("negocio Lugar 1: Tarde")); await leaves(); await settle(); await minute(); await same();
   assert.equal(await count(`dir_answers where id='${late.body.answerId}'`), 0, "nor as an answer of anybody"); assert.ok(!(await shown(1)).some((x) => x.includes("Tarde")));
@@ -132,7 +148,7 @@ test("before 916 or 0055 everything goes on as it was; undone, too; only the ser
     set("answers", "1"); await drain(); assert.notEqual(state("leads"), "1"); s.asked.length = 0; assert.equal((await answer(ANA, 1, "Una")).status, 200); assert.ok(asked("dir_answer_post")); assert.deepEqual(pending(), []);
   }
   await start(); await s.pg.exec("reset role"); for (const role of ["anon", "authenticated"]) assert.equal((await many(`select has_function_privilege('${role}','apply_dir_answers(jsonb,jsonb)','execute') p`))[0].p, false); await s.pg.exec("set role service_role");
-  await on(); await answer(ANA, 1, "Una"); const was = await rows(), sql = (f) => globalThis.__d1.sql.exec(read(f)); set("answers", "0"); await admin(read("docs/infra/rollback/916_answers_from_d1.sql")); sql("docs/infra/rollback/d1_0055_answers_first.sql"); assert.deepEqual(await rows(), was); assert.equal((await answer(ANA, 1, "Al regresar")).status, 200);
-  sql("cloudflare/d1/datos/migrations/0055_answers_first.sql"); await admin(migration("916")); await on(); assert.equal((await answer(ANA, 7, "Otra vez")).status, 200); await same();
+  await on(); await answer(ANA, 1, "Una"); const was = await rows(), sql = (f) => globalThis.__d1.sql.exec(read(f)); set("answers", "0"); await admin(read("docs/infra/rollback/917_closed_accounts_do_not_answer.sql")); await admin(read("docs/infra/rollback/916_answers_from_d1.sql")); sql("docs/infra/rollback/d1_0055_answers_first.sql"); assert.deepEqual(await rows(), was); assert.equal((await answer(ANA, 1, "Al regresar")).status, 200);
+  sql("cloudflare/d1/datos/migrations/0055_answers_first.sql"); await admin(migration("916")); await admin(migration("917")); await on(); assert.equal((await answer(ANA, 7, "Otra vez")).status, 200); await same();
   assert.match(read(".github/workflows/cloudflare-compatibility.yml"), /QUESTIONS_D1_WRITE: \$\{\{ vars\.QUESTIONS_D1_WRITE \}\}/); assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"QUESTIONS_D1_WRITE"/);
 });

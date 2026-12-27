@@ -9,7 +9,7 @@ import {cookies} from 'next/headers';
 import type {z} from 'zod';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {placeSlugSchema} from '@/lib/directory/schemas';
-import {qaPostSchema} from '@/lib/directory/place-features';
+import {featureReasonText,qaPostSchema} from '@/lib/directory/place-features';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // LOCAL PRO ONLY (place features round, development only): questions & answers of a place.
@@ -61,10 +61,13 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  }
  return askOrAnswer(db,user.id,slug,body.data,en);
 }
-/** A question, or an answer: who writes, with what name, and the function of the database. */
+/** A question, or an answer: who writes, with what name, and the function of the database. A closed account can still hold an open session: it publishes nothing (saved first in D1, the
+ * database refuses it, 917, and the answer comes from here). */
 async function askOrAnswer(db:ReturnType<typeof createAdminClient>,userId:string,slug:string,input:Exclude<z.infer<typeof qaPostSchema>,{type:'flag'}>,en:boolean){
- const profile=await db.from('profiles').select('full_name').eq('id',userId).maybeSingle();
- const authorName=(profile.data?.full_name as string|null)?.trim().slice(0,80)||(en?'ContrataCR user':'Persona usuaria de ContrataCR');
+ const profile=await db.from('profiles').select('full_name,is_disabled').eq('id',userId).maybeSingle();
+ if(profile.error)return dirFail(503,'unavailable',featureReasonText('unavailable',en));
+ if(!profile.data||profile.data.is_disabled)return dirFail(403,'account_disabled',featureReasonText('account_disabled',en));
+ const authorName=(profile.data.full_name as string|null)?.trim().slice(0,80)||(en?'ContrataCR user':'Persona usuaria de ContrataCR');
  if(input.type==='question'){
   const {type:_t,...q}=input;void _t;
   const r=await writeArea('preguntas',()=>db.rpc('dir_question_ask',{p_actor:userId,p_input:{...q,slug,authorName}}));

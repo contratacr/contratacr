@@ -117,6 +117,7 @@ export const FEATURE_STAFF_QUEUES=['questions','events','brands','brand_claims']
 export const FEATURE_REASON_TEXT:Record<string,[string,string]>={
  login:['Inicie sesión para continuar.','Please sign in to continue.'],
  invalid:['Revise los datos.','Please check the details.'],
+ account_disabled:['Su cuenta está deshabilitada, por eso no puede publicar. Si necesita ayuda, escriba a soporte.','Your account is disabled, so you cannot post. If you need help, please contact support.'],
  contact_required:['Indique un teléfono o un correo.','Please give a phone number or an e-mail.'],
  reservation_full:['Ese horario ya está lleno. Elija otro.','That time is full. Please choose another one.'],
  reservation_slot:['Ese horario no está disponible.','That time is not available.'],
