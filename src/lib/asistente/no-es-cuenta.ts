@@ -15,15 +15,18 @@ const MES='(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p)?tiembre|
 /** What a number can be besides an amount; each one is taken out of the message. */
 const OTROS:RegExp[]=[
  /(?:\+?506[ -]?)?(?<!\d)[2-8]\d{3}[ -]?\d{4}(?!\d)/g,/(?<!\d)[2-8]\d(?:[ -]\d\d){3}(?!\d)/g,/(?<!\d)\d[ -]\d{3,4}[ -]\d{3,4}(?!\d)/g,/(?<!\d)\d(?: \d\d?){4,}(?!\d)/g,
- /\b(?:telefono|tel|cel|celular|whatsapp|phone|numero|number|cedula|placa|modelo|model|codigo|code|pin|sinpe|cuenta (?:iban|numero)|iban|gate|vuelo|flight|ruta|route|casa|apto|apartamento|apartment|unit|piso|floor|talla|size|articulo|ley|grado|grade)(?: (?:es|is|de|del|al?|no|numero|number|#))* ?#?\d[\d -]*/g,
- new RegExp(`\\b(?:el |del |al |para el |on |the |on the )?\\d{1,2}(?:st|nd|rd|th)?(?: ?(?:de|of|/|-) ?| )${MES}\\b(?:(?: del?| of|,)? ?(?:19|20)\\d\\d)?`,'g'),new RegExp(`\\b${MES} (?:the )?\\d{1,2}(?:st|nd|rd|th)?(?!\\d)(?:,? (?:19|20)\\d\\d)?`,'g'),/\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})\b/g,/\b\d{1,2}(?:st|nd|rd|th)\b/g,
- /\b(?:en|desde|hasta|del?|in|since|from|until|ano|year|para el|modelo) (?:el (?:ano )?|the year )?(?:19|20)\d\d\b(?! ?(?:mil|colones|crc))/g,/\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|dia|navidad) (?:the |el )?\d{1,2}\b(?! ?(?:mil|colones|dolar))/g,
+ /\b(?:telefono|tel|cel|celular|whatsapp|phone|numero|number|cedula|placa|modelo|model|codigo|code|pin|cuenta (?:iban|numero)|iban|gate|vuelo|flight|ruta|route)(?: (?:es|is|de|del|al?|no|numero|number|#))* ?#?\d[\d -]*/g,
+ /* Round 66: «limpieza de la casa 40 000» is a price, and it was taken out as the number of the house. */ /\b(?:casa|apto|apartamento|apartment|unit|piso|floor|talla|size|articulo|ley|grado|grade|sinpe)(?: (?:es|is|no|numero|number|#))* ?#?\d{1,3}(?![\d.,]*\d| ?(?:mil|k|colones|dolar|\d{3}\b))\b/g,
+ new RegExp(`\\b(?:el |del |al |para el |on |the |on the )?\\d{1,2}(?:st|nd|rd|th)?(?: ?(?:de|of|/|-) ?| )${MES}\\b(?:(?: del?| of|,)? ?(?:19|20)\\d\\d)?`,'g'),new RegExp(`\\b${MES} (?:the )?\\d{1,2}(?:st|nd|rd|th)?(?![.,]?\\d| ?(?:mil|k)\\b)(?:,? (?:19|20)\\d\\d)?`,'g'),/\b\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})\b/g,/\b\d{1,2}(?:st|nd|rd|th)\b/g,
+ /\b(?:en|desde|hasta|del?|in|since|from|until|ano|year|para el|modelo) (?:el (?:ano )?|the year )?(?:19|20)(?!00)\d\d\b(?! ?(?:mil|colones|crc))/g,/\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|dia|navidad) (?:the |el )?\d{1,2}\b(?!(?:[.,]\d| ?(?:mil|k\b|colones|dolar)))/g,
  /\b(?:a|de|desde|hasta|para|entre|antes de|despues de|sobre|tipo) las? \d{1,2}(?::?[0-5]\d)?(?: ?(?:y media|am|pm|a\.?m\.?|p\.?m\.?))?(?: (?:a|y|o|hasta) (?:las? )?\d{1,2}(?::?[0-5]\d)?(?: ?(?:am|pm|a\.?m\.?|p\.?m\.?))?)?/g,/\b\d{1,2}(?::[0-5]\d)? ?(?:am|pm|a\.m\.?|p\.m\.?|oclock)\b/g,/\b\d{1,2}:[0-5]\d\b/g,/\b(?:at|by|around|before|after|until) \d{1,2}(?= ?(?:$|[.,?!]|and\b|or\b|in the\b|tomorrow|tonight|today))/g,
  /\b(?:de|from) \d{1,2}(?::?\d\d)? (?:a|to|until|hasta) \d{1,2}(?::?\d\d)?(?= ?(?:$|[.,?!]|y\b|and\b|de lunes|todos))/g,
  /\b(?:de |hace |por |tiene |tengo |con |im |am |is |are |of )?\d{1,3}(?: y medio)? (?:anos|anitos|ano|years?|yrs?)(?: old| de (?:edad|uso|experiencia|garantia|viej[oa]|casad[oa]s?))?\b/g,/\b(?:tengo|tiene|cumpl\w*|cumplio|im|shes|hes|is|turning|aged?|edad de) \d{1,2}(?= ?(?:$|[.,?!]|y\b|and\b|but\b|pero\b))/g,
  /\b\d+(?:[.,]\d+)?(?: ?(?:mil|k))? ?(?:km|kms|kilometros?|cuadras?|millas?|miles|blocks away|minutos?|minutes?|mins?|segundos?|grados?|kilos? de peso|btu|litros?|voltios?|volts?|watts?|pulgadas?|inch\w*|cm|mm|centimetros?|caballos|cc|estrellas?|stars?)\b/g,/\b(?:km|kilometro) \d+(?: de la \d+)?/g,/\b\d+ ?(?:metros?|mts?|m) (?:al? |del? )?(?:norte|sur|este|oeste|del? (?:parque|iglesia|escuela|super))\b/g,
  /\b\d+ (?:dias|semanas|meses|days|weeks|months) (?:de garantia|de atraso|tarde|late|of warranty|warranty|ago|atras|para (?:que|la|el))\b/g,/\b(?:hace|en|dentro de|faltan|me atrase|tarda\w*|dura\w*|in|for|garantia de|le doy|esperar) \d+ (?:dias|semanas|meses|days|weeks|months)\b/g,
 ];
+/** The same message without what is not an amount, for whoever reads it line by line (cuenta-de-la-charla.ts). */
+export const sinOtros=(x:string):string=>{let q=x;for(const r of OTROS)q=q.replace(r,' ');return q;};
 /** Two offers, a range, a condition, a price of another time or person, what is not charged, and a question that is not the total. */
 const DUDAS:RegExp[]=[
  // Either one or the other.
@@ -79,6 +82,8 @@ export function noEsCuenta(texto:string):NoEs|null{
  const demas=palabrasDeMas(t);
  return demas>=2&&OTRA_PREGUNTA.test(t)||demas>=3&&/\?/.test(t)&&!/\b(?:cuanto|how much|total|how many)\b/.test(t)?'dudoso':null;
 }
+/** Whether the amounts of a message are of two offers, a range, a condition or another person's. */
+export const enDuda=(t:string):boolean=>DUDAS.some(r=>r.test(t));
 /** What was told before that still counts for a sum: without the numbers that are of nothing, and only what came after the last doubt. */
 export function deLaMismaCuenta(mensajes:readonly string[]):string[]{
  const que=mensajes.map(noEsCuenta),i=que.lastIndexOf('dudoso');
