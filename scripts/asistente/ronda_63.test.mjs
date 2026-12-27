@@ -18,8 +18,8 @@ test('each question gets its own job of the guide',()=>van([
  ['es',['cuanto cuestan unas uñas acrilicas'],/* Six sources since round 72. */ /Uñas acrílicas, juego nuevo: .*típico.*6 fuentes/],
  ['es',['cuanto cuesta un drenaje linfatico'],/drenaje linfático, 1 hora: .*típico/],
  ['es',['cuanto cuesta hacer una sociedad'],/Constituir una sociedad, costo total: .*típico/],
- ['es',['cuanto cuesta una tutoria'],/Tutoría académica por hora: .*típico/],
- ['es',['cuanto cobran por hora de tutoria'],/Tutoría académica por hora: .*típico/],
+ ['es',['cuanto cuesta una tutoria'],/* Three sources since round 84. */ /Tutoría académica por hora: .*3 precios publicados/],
+ ['es',['cuanto cobran por hora de tutoria'],/3 precios publicados de "Tutoría académica por hora"/],
 ]));
 test('a low and a high that are the same amount have nothing between them',()=>van([
  ['es',['cuanto cuesta un tratamiento de nervio de una muela'],/₡150\.000 por trabajo \(5 fuentes\)\nLa mayoría publica ese monto/,/entre esos montos/],

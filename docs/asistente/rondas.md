@@ -1493,8 +1493,33 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - **Fuentes leídas el 2026-12-27, con robots permitido:** EPA, guía breve de moho (secar en 24 a 48 horas, corregir el agua, ventilar): https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home. Southern California Edison (desenchufar, pasar el breaker a apagado y a encendido; si se repite, electricista): https://www.sce.com/outages-safety/outage-preparedness/outage-tips/resetting-breakers. Cornell, medicina veterinaria (mezcla, ojos, señales de 1 a 3 días, mordida y rabia): https://www.vet.cornell.edu/departments/riney-canine-health-center/canine-health-information/what-do-when-your-dog-gets-skunked. Que una persona mordida se atienda hoy es una remisión, no un dato de esas páginas.
 - Neuronas: 0. Lo cubre `ronda_83.test.mjs`. En la prueba de la 72 cambió "tio" por "tío": ahora el texto lleva la tilde.
 
+## Ronda 84 (2026-12-27): la luz del barrio, la carta para un lugar y cambiar la cantidad
+
+- **La luz de todo el barrio** (`del-caso.ts`): le toca a la compañía eléctrica (ICE, CNFL u otra; el nombre sale en el recibo) y no a un electricista. Se dice que el ICE y la CNFL tienen "Reporte de averías" en su página, leídas el 2026-12-27 con robots permitido: https://www.grupoice.com y https://www.cnfl.go.cr/averias. No se da teléfono: no se leyó ninguno ahí. Si es solo su casa, ofrece electricista.
+- **"Carta para una panadería", como primer mensaje**, se leía como un servicio para un negocio. Ahora empieza la carta y pregunta el puesto; "soda" u "hotel" son el lugar y no el puesto. "Para ayudante de cocina", como respuesta, es el puesto y no una experiencia. "Carta para el casero" daba cajeros automáticos: ahora dice que no hay herramienta y da un texto para completar.
+- **"Mejor 4 mesas" fuera de una cotización** cambia la cantidad en el mensaje para copiar y no pregunta la provincia.
+- **Notas de cotización:** la fecha tiene su prueba. Un día de la semana que nadie dijo sale, y la nota se queda.
+- **Guías de precios:** salieron 83 precios de plataformas cuyas condiciones lo prohíben o no lo aclaran; detalle en `docs/directory/guias-de-precios.md`. "Men's haircut" ya no se contesta con el de mujer.
+- Neuronas: 0. Lo cubre `ronda_84.test.mjs`. Cambiaron las pruebas que fijaban montos o cantidades de las fuentes que salieron; la regla de una sola zona sigue probada en `price-guides.test.mjs`.
+
+## Ronda 85 (2026-12-27): el agua del barrio, la carta para la vecina y currículums contados de a poco
+
+- **El agua de todo el barrio** (`del-caso.ts`): le toca a quien la da (AyA, ASADA o municipalidad, según el recibo) y no a un fontanero. No se da teléfono. Si es solo su casa, ofrece fontanería. La luz y el agua usan la misma regla.
+- **"Mejor 60 sillas":** lo que se pide en alquiler (sillas, mesas, toldos) es alquiler de mobiliario, y otra cantidad sigue ahí; ya no pregunta por tapicería.
+- **"Una carta para la vecina", como primer mensaje.** La causa común: solo se reconocía "mensaje para" y unas pocas personas. Ahora cualquier papel corto (carta, nota, correo, mensaje) con para quién es pregunta qué quiere decirle, en los dos idiomas y sin gastar modelo (`papelParaQuien`, en `del-hilo.ts`). Con un lugar ("carta para el banco") pregunta si es para pedir trabajo o para otra cosa. "Y que es urgente", después, se agrega al texto. "His dog barks" sale como "your dog".
+- **Currículums que no terminaban** (`documento-por-partes.ts`, nuevo). La causa: cada mensaje se leía sin saber qué se había preguntado, así que una respuesta de dos palabras se perdía o abría una búsqueda, y la misma pregunta volvía en cada turno. Ahora:
+  - cada pregunta se hace una sola vez, y al final se pregunta el nombre;
+  - "como un año", "de una vecina", "2 summers" completan el trabajo anterior;
+  - "paso", "skip", "no sé qué más poner" siguen a la próxima; "eso no lo quiero poner" quita lo último;
+  - "ama de casa", "crié 4 hijos", "dog walking" son experiencia, y "looking for mechanic work" es el puesto;
+  - "ya", "listo" o "done" dan el texto. "Hablo un poco de inglés" se leía como que no hablaba.
+- 20 recorridos nuevos sin modelo (10 en español y 10 en inglés), en `charlas/ronda85-curriculums.json`: todos llegan al texto, sin preguntas repetidas y sin palabras que nadie dijo. Los escribió quien hizo los cambios, así que no es una muestra a ciegas.
+- Neuronas: 0. Lo cubre `ronda_85.test.mjs`. Cambió una prueba de la 84: "carta para el casero" pregunta qué decirle en vez de dar una carta para completar.
+
 ## Abierto
-- De la ronda 83: falta medir con el modelo real, y cuántas oraciones ciertas quita `solo-lo-dicho.ts`. "Se fue la luz en todo el barrio" da electricistas, y le toca a la compañía eléctrica. "Carta para una panadería", como primer mensaje, no se entiende. "Mejor 4 mesas" en una búsqueda pregunta la provincia.
+- De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos. "Se fue el internet en todo el barrio" muestra técnicos de redes, y sería del proveedor.
+- De la ronda 84: lo que quedó abierto se atendió en la 85.
+- De la ronda 83: falta medir con el modelo real, y cuántas oraciones ciertas quita `solo-lo-dicho.ts`. Lo demás se atendió en la 84.
 - De la ronda 82: lo que quedó abierto se atendió en la 83; "fin de semana" por "sábado" se quita a propósito.
 - De la ronda 81: la fecha, la pregunta ajena y las oraciones ciertas se atendieron en la 82; falta medir con el modelo real.
 - De la ronda 80: lo que quedó abierto se atendió en la 81.

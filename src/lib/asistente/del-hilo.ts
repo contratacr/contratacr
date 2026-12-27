@@ -1,6 +1,6 @@
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
-import {dicta,esTextoDeDocumento,YO_NO_ENVIO} from '@/lib/asistente/texto-para-copiar';
+import {PEDIDO_ES,dicta,esTextoDeDocumento,YO_NO_ENVIO} from '@/lib/asistente/texto-para-copiar';
 
 /**
  * WHAT THEY WERE TELLING US (26-Dec-2026, round 64). A message told of oneself («estaba cuidando a mi mamá», «son como 3 la verdad», «me faltan 8
@@ -138,6 +138,25 @@ const NORMAL:Par={es:'No es lo recomendable. Es común que pidan una parte antes
 const QUIEN_PAGA=/\b(?:quien (?:lo |la )?(?:paga|pone|cubre)|who (?:pays|covers)|(?:tengo que|le tengo que|debo|se l[oa]|do i (?:have to|owe)) (?:pag\w*|pay\w*))\b/;
 const PAGA_CANCELADO:Par={es:'Eso lo acuerdan entre ustedes: yo no puedo decidirlo. Si esa persona ya había gastado por el trabajo que usted canceló, lo justo es ofrecerle pagar ese gasto. Puede decirle: "Si ya compró algo para ese día, dígame cuánto fue y se lo pago."',en:'That is between the two of you: I cannot decide it. If they had already spent money for the job you cancelled, it is fair to offer to cover it. You can say: "If you already bought something for that day, tell me how much it was and I will pay you."'};
 
+// ---- «Una carta para la vecina», «email to a client», alone (round 85): what kind of paper and who it is for, and not a word of what it says. That is
+// asked first. A place («carta para el banco») may be where they want to work: both are asked. «Carta para una panadería» is of a job and stays there.
+const TIPO_PAPEL='(?:carta|cartica|nota|notita|correo|e ?mail|mensaj\\w*|texto|letter|note|text|message)',A_PERSONA='(?:caser[oa]|duen[oa]|vecin[oa]s?|jef[ea]s?|patron[a]?|supervisor[a]?|senora?|muchach[oa]|niner[oa]|empleada|client[ea]s?|mama|papa|espos[oa]|novi[oa]|hij[oa]s?|herman[oa]|prim[oa]|tio|tia|abuel[oa]|suegr[oa]|cunad[oa]|amig[oa]|inquilin[oa]s?|companer[oa]|profe|profesora?|maestr[oa]|jardiner[oa]|fontanero|plomero|pintor|electricista|albanil|landlord|landlady|owner|neighbou{0,1}rs?|boss|manager|supervisor|cleaner|nanny|babysitter|dog ?(?:walker|sitter)|gardener|plumber|painter|contractor|customers?|clients?|mom|mother|dad|father|son|daughter|wife|husband|girlfriend|boyfriend|brother|sister|cousin|uncle|aunt|friend|tenants?|roommate|coworker|teacher)',SITIO='(?:escuela|cole|colegio|kinder|guarderia|universidad|banco|muni|municipalidad|aseguradora|condominio|administracion|embajada|school|daycare|university|bank|city hall|municipality|insurance(?: company)?|hoa|condo|embassy)';
+const SOLO_PAPEL=new RegExp(`^${EMPIEZA}(?:(?:hola|buenas|hi|hello|hey|por favor|please|porfa) )*(?:(?:me ayuda a|ayudeme a|ayudame a|help me|can you|i need to|i want to|quiero|necesito|ocupo|quisiera|i need|i want|hacer|haga|hagame|haceme|escribir|escriba|escribame|redactar|redacte|mandar|deme|write|make|send) ){0,3}(?:(?:una?|la|el|an?|the|my|mi) )?${TIPO_PAPEL} (?:para|pa|al?|to|for) (?:(?:el|la|los|las|mis?|una?|the|my|our|an?) )?(?:(${A_PERSONA})|(${SITIO}))(?: (?:por favor|please|porfa))?$`);
+const QUE_O_EMPLEO:Par={es:'¿Es para pedir trabajo ahí o para otra cosa? Si es para otra cosa, dígame en una frase qué quiere decir y le doy el texto para copiar.',en:'Is it to ask for a job there, or for something else? If it is for something else, tell me in one sentence what you want to say and I give you the text to copy.'};
+/** Only what kind of paper and who it is for: what to ask. null = they said more, or something else. */
+export function papelParaQuien(texto:string,l:L):{texto:string;empleo:string|null}|null{
+ const m=SOLO_PAPEL.exec(plano(texto));if(!m)return null;
+ return m[1]?{texto:QUE_DICE[l],empleo:null}:{texto:QUE_O_EMPLEO[l],empleo:l==='es'?'Es para pedir trabajo':'It is to ask for a job'};
+}
+/** «Y que es urgente», after the text of two lines was given: it goes in the text. Only over the one of the rules, that ends in «Gracias». */
+export function masDelRecado(texto:string,ultimo:string,l:L):{texto:string;empleo:null}|null{
+ const es=l==='es',abre=`${YO_NO_ENVIO[l]}\n"${es?'Hola. Le escribo para ':'Hello. I am writing to '}`,fin=es?' Gracias."':' Thank you."';if(!ultimo.startsWith(abre)||!ultimo.endsWith(fin)||/[?¿\n]/.test(texto)||PIDE_A_OTRO.test(plano(texto)))return null;
+ const m=(es?/^(?:y |ah y |y tambi[eé]n |tambi[eé]n |adem[aá]s |agr[eé]guele |p[oó]ngale |d[ií]gale )+(?:que )?(.{4,160})$/i:/^(?:and |also |oh and |add |tell (?:him|her|them) )+(?:that )?(.{4,160})$/i).exec(texto.trim().replace(/["“”]/g,'').replace(/[.\s]+$/,''));if(!m||/^(?:gracias|thanks|thank you|ya|listo|eso es todo|busco|ocupo|necesito|quiero|cuanto|how)\b/.test(plano(m[1]!)))return null;
+ const dice=alQueLee(m[1]!,l);return {texto:`${ultimo.slice(0,-fin.length)} ${es?PEDIDO_ES.test(plano(dice))?`También le pido que ${dice}`:`Además, ${dice}`:`Also, ${dice.replace(/^i /i,'I ')}`}.${fin}`,empleo:null};
+}
+/** «His dog barks», in the message for him: it is «your dog». */
+const alQueLee=(x:string,l:L)=>l==='en'?x.replace(/^(?:his|her|their) /i,'your ').replace(/^(?:to )?(?:tell|ask) (?:him|her|them) (?:to |that )?/i,m=>/ to $/i.test(m)?'please ':''):x;
+
 /** What is open, read from what THEY said. null = nothing of this. */
 export function delHilo(texto:string,o:Hilo):DelHilo|null{
  const t=plano(texto),n=t.split(' ').length,l=o.l,es=l==='es',antes=o.antes.slice(-6),ultimo=o.dichos.at(-1)??'',p=antes.map(plano);if(!t||texto.length>260||n>40)return null;
@@ -214,7 +233,8 @@ export function delHilo(texto:string,o:Hilo):DelHilo|null{
   if(!ahora&&NO_HACE_CASO.test(t)&&(tema==='casero'||tema==='adelanto'))return {caso:'no_hace_caso',texto:(tema==='casero'?NO_HACE:NO_ACEPTA)[l]};
   if(!ahora&&tema==='cancela'&&QUIEN_PAGA.test(t))return {caso:'cancelado_paga',texto:PAGA_CANCELADO[l]};
  }
- if(ultimo===QUE_DICE[l]&&n>=2&&!PIDE_A_OTRO.test(t)&&!/[?¿]/.test(texto))return {caso:'mensaje_dicho',texto:copie(`${es?'Hola.':'Hello.'} ${dicta(texto.trim().replace(/["“”]/g,'').replace(/[.\s]+$/,'').replace(/^(?:que|that) /i,''),l)} ${es?'Gracias.':'Thank you.'}`)};
+ if(ultimo===QUE_O_EMPLEO[l]&&/^(?:(?:si|yes|es|it is|its|para|to|for|quiero|i want|ask|pedir|a|un|una|the) )*(?:trabaj\w*|empleo|puesto|job|work|primera|first)\b/.test(t))return {caso:'carta_empleo',di:es?'carta de presentación':'cover letter'};
+ if((ultimo===QUE_DICE[l]||ultimo===QUE_O_EMPLEO[l])&&n>=2&&!PIDE_A_OTRO.test(t)&&!/[?¿]/.test(texto))return {caso:'mensaje_dicho',texto:copie(`${es?'Hola.':'Hello.'} ${dicta(alQueLee(texto.trim().replace(/["“”]/g,'').replace(/[.\s]+$/,'').replace(/^(?:que|that) /i,''),l),l)} ${es?'Gracias.':'Thank you.'}`)};
  if(!o.lista&&n<=8&&new RegExp(`^${EMPIEZA}(?:(?:por favor|please) )?(?:${PIDE_MSJ.source}) (?:para|a|al|to|for) (?:el |la |mi |my |the )?\\w+$`).test(t)&&A_QUIEN.test(t))return {caso:'mensaje_que',texto:QUE_DICE[l]};
 
  // ---- Choosing, reviews, a profile, one contractor or several.

@@ -8,7 +8,7 @@
     "handlers": 500,
     "components": 922,
     "hooks": 40,
-    "specs": 789
+    "specs": 788
   },
   "dashboardTabs": [
     "pro_tools",
@@ -110379,15 +110379,6 @@
         {
           "line": 4,
           "title": "\"native home shows nearby professionals even if scroll observers never fire\""
-        }
-      ]
-    },
-    {
-      "file": "tests/e2e/zz-nombres.spec.ts",
-      "cases": [
-        {
-          "line": 6,
-          "title": "\"nombres\""
         }
       ]
     }

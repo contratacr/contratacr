@@ -41,6 +41,28 @@ const DE_LUZ:Record<'abre'|'vuelve'|'ninguno'|'peligro',Record<L,string>>={
  ninguno:{es:'Entonces no es solo el breaker, y no conviene abrir nada: tiene que revisarlo un electricista. ¿Quiere que le busque uno?',en:'Then it is not just the breaker, and it is better not to open anything: an electrician has to check it. Do you want me to find one?'},
 };
 
+// ---- The whole neighbourhood is dark (round 84): it is the network, and not a job for an electrician. Both companies have «Reporte de averías» on their
+// own page (grupoice.com and cnfl.go.cr/averias, read on 2026-12-27). No phone is given: none was read there.
+const BARRIO='(?:barrio|cuadra|calle|vecindario|urbanizacion|residencial|pueblo|zona|neighbou{0,1}rhood|street|block|area|town)',VECINOS='(?:los vecinos|las vecinas|la vecina|el vecino|(?:the |my )?neighbou{0,1}rs?)',HAY_APAGON=/\b(?:hay|hubo|es|there is|theres|we have) (?:un |una |a )?(?:apagon|power outage|blackout)\b|^(?:un )?(?:apagon|power outage|blackout)$/;
+const TODO_BARRIO=new RegExp(`\\b(?:tod[oa]|enter[oa]|whole|entire|all)\\b.{0,8}\\b${BARRIO}\\b|\\b${BARRIO} (?:enter[oa]|complet[oa])\\b|\\ben (?:el|la|mi) (?:barrio|cuadra|vecindario|urbanizacion|residencial)\\b|\\ben (?:mi|nuestra) calle\\b|\\bin (?:the|my|our) neighbou{0,1}rhood\\b|\\bon (?:my|our) (?:street|block)\\b|\\b(?:ni|tampoco|neither|nor)\\b.{0,24}\\b${VECINOS}|${VECINOS}.{0,16}\\b(?:tampoco|igual|either|too)\\b`),SE_FUE=new RegExp(`\\b(?:${SIN_LUZ}|se fue la luz|(?:lost|has no|have no) (?:power|electricity))\\b`),SOLO_CASA=new RegExp(`\\b(?:solo|solamente|only|just)\\b.{0,16}\\b(?:casa|house|home|apartamento|apartment)\\b|${VECINOS} (?:si|do|have)\\b`);
+const DE_BARRIO:Record<'abre'|'quien'|'casa',Record<L,string>>={
+ abre:{es:'Si se fue en todo el barrio, le toca a la compañía eléctrica de su zona y no a un electricista: puede ser el ICE, la CNFL u otra, y el nombre sale en el recibo de la luz. Repórtelo ahí: el ICE y la CNFL tienen "Reporte de averías" en su página. Si vuelve en el barrio y en su casa no, ahí sí lo revisa un electricista.',en:'If the whole neighborhood is out, it is up to the electricity company of your area and not an electrician: it may be ICE, CNFL or another one, and the name is on your electricity bill. Report it there: ICE and CNFL have "Reporte de averías" (outage reports) on their websites. If it comes back in the neighborhood but not in your home, then an electrician should check it.'},
+ quien:{es:'La compañía eléctrica de su zona: el nombre sale en el recibo de la luz. En la página del ICE y en la de la CNFL se reporta en "Reporte de averías". Cuándo vuelve solo lo saben ellos.',en:'The electricity company of your area: the name is on your electricity bill. On the ICE and CNFL websites you report it under "Reporte de averías". Only they know when it will be back.'},
+ casa:{es:'Entonces no parece del barrio, y lo revisa un electricista. ¿Quiere que le busque uno?',en:'Then it does not look like the neighborhood, and an electrician should check it. Do you want me to find one?'},
+};
+const SOLO_MIA:Record<L,string>={es:'Solo mi casa está sin luz',en:'Only my home has no power'};
+// The same with the water (round 85): the network is of the AyA, of an ASADA or of the municipality, and the bill says which. No phone is given.
+const SE_FUE_AGUA=/\b(?:(?:se (?:me |nos )?)?(?:fue|va|corto|cortaron|quitaron|quede sin|quedo sin|quedamos sin)(?: el)? agua|no (?:hay|tengo|tenemos|tiene|tienen|llega|cae|sale)(?: el)? agua|sin agua|agua (?:se fue|no llega)|(?:no|lost(?: the)?|without|have no|has no|out of) (?:running )?water|water (?:is |went |has been |got )?(?:out|off|gone|cut|shut off)|(?:dont|doesnt|do not|does not) have (?:any )?water)\b(?! (?:caliente|leak|heater|pressure))/;
+const AGUA_BARRIO:typeof DE_BARRIO={
+ abre:{es:'Si se fue en todo el barrio, le toca a quien le da el agua y no a un fontanero: puede ser el AyA, la ASADA de su comunidad o la municipalidad, y el nombre sale en el recibo del agua. Repórtelo ahí y pregunte cuándo vuelve. Si vuelve en el barrio y en su casa no, ahí sí lo revisa un fontanero.',en:'If the whole neighborhood is out, it is up to whoever supplies your water and not a plumber: it may be AyA, the local ASADA (community water association) or the municipality, and the name is on your water bill. Report it there and ask when it will be back. If it comes back in the neighborhood but not in your home, then a plumber should check it.'},
+ quien:{es:'A quien le da el agua: el AyA, la ASADA de su comunidad o la municipalidad, según lo que diga su recibo. Cuándo vuelve solo lo saben ellos.',en:'Whoever supplies your water: AyA, the local ASADA (community water association) or the municipality, whichever is on your bill. Only they know when it will be back.'},
+ casa:{es:'Entonces no parece del barrio. Revise que la llave de paso esté abierta; si lo está, lo revisa un fontanero. ¿Quiere que le busque uno?',en:'Then it does not look like the neighborhood. Check that the main shut-off valve is open; if it is, a plumber should check it. Do you want me to find one?'},
+};
+const REDES=[
+ {caso:'luz',se:(x:string)=>SE_FUE.test(x)||LUZ_PARTE.test(x),todos:(x:string)=>TODO_BARRIO.test(x)&&SE_FUE.test(x)&&!SOLO_CASA.test(x)||HAY_APAGON.test(x),tx:DE_BARRIO,mia:SOLO_MIA,boton:{es:'Buscar electricista',en:'Find an electrician'},oficio:{es:'electricista',en:'electrician'}},
+ {caso:'agua',se:(x:string)=>SE_FUE_AGUA.test(x),todos:(x:string)=>TODO_BARRIO.test(x)&&SE_FUE_AGUA.test(x)&&!SOLO_CASA.test(x),tx:AGUA_BARRIO,mia:{es:'Solo mi casa está sin agua',en:'Only my home has no water'},boton:{es:'Buscar fontanero',en:'Find a plumber'},oficio:{es:'fontanero',en:'plumber'}},
+] as const;
+
 // ---- A dog sprayed by a skunk (round 83). Cornell University, College of Veterinary Medicine (vet.cornell.edu, «What to do when your dog gets skunked», read on 2026-12-27).
 const ZORRILLO=/\b(?:skunk\w*|zorrillos?|zorros? hediond\w*|mofetas?)\b/,ANIMAL=/\b(?:perr\w*|gat[oa]s?|mascota|cachorr\w*|dogs?|pupp\w*|cats?|kittens?|pets?)\b/,MORDIO=/\b(?:mordi\w*|muerde|arano|herida|bit|bite|bitten|scratched|wound)\b/,OJOS=/\b(?:ojos?|cara|boca|eyes?|face|mouth)\b/,DEBIL=/\b(?:debil|decaid\w*|no (?:quiere )?com\w*|vomit\w*|encias|weak|letharg\w*|not eating|wont eat|gums|throwing up)\b/;
 const DE_ZORRILLO:Record<'abre'|'vet',Record<L,string>>={
@@ -117,6 +139,17 @@ export function delCaso(texto:string,o:Contexto):DelCaso|null{
   if(!ahora&&(QUIEN.test(t)||ultima&&(SI.test(t)||!!lugar))){const z=lugar||dichoAntes;return {caso:'moho_quien',di:`${l==='es'?'impermeabilización':'waterproofing'}${z?` ${en} ${z}`:''}`};}
   const que=PELIGRO.test(t)?'peligro':CLORO.test(t)?'cloro':VUELVE.test(t)?'vuelve':!ahora&&(CAUSA.test(t)||/\b(?:humedad|damp)\b/.test(t)||ultima&&/\b(?:pared|patio|techo|tubo|bano|llueve|lluvia|afuera|wall|roof|pipe|bathroom|rains?|outside)\b/.test(t))?'causa':ahora?/\b(?:moho|mold|mould|mildew|hongos?|manchas?|spots?|stains?)\b/.test(t)||!HUMEDA.test(t)?'abre':'humeda':null;
   if(que)return {caso:`moho_${que}`,texto:DE_MOHO[que][l],boton:l==='es'?'Buscar quién revise la humedad':'Find someone to check the damp'};
+ }
+ // The neighbourhood: before the breaker, that is of one home.
+ if(!o.documento&&t.split(' ').length<=24){
+  const ult=o.dichos.at(-1)??'';
+  for(const r of REDES){
+   const {tx}=r,dijeBarrio=ult===tx.abre[l]||ult===tx.quien[l],suya=r.se(t)||dijeBarrio||a.slice(-2).some(r.se);
+   if(r.todos(t)||a.slice(-2).some(r.se)&&TODO_BARRIO.test(t)&&/\b(?:tampoco|igual|ni|either|neither|nor|too|tod[oa]|whole)\b/.test(t)&&!SOLO_CASA.test(t))return {caso:`${r.caso}_barrio`,texto:tx.abre[l],boton:r.mia[l]};
+   if(suya&&SOLO_CASA.test(t)&&(dijeBarrio||a.slice(-2).some(x=>r.se(x)||r.todos(x))))return {caso:`${r.caso}_casa`,texto:tx.casa[l],boton:r.boton[l]};
+   if(ult===tx.casa[l]&&(SI.test(t)||QUIEN.test(t)||!!lugar)){const z=lugar||dichoAntes;return {caso:`${r.caso}_quien`,di:`${r.oficio[l]}${z?` ${en} ${z}`:''}`};}
+   if(dijeBarrio&&(QUIEN.test(t)||/\b(?:quien|a donde|donde|cuando|numero|telefono|llam\w*|report\w*|who|where|when|number|phone|call)\b/.test(t)))return {caso:`${r.caso}_barrio_quien`,texto:tx.quien[l],boton:r.mia[l]};
+  }
  }
  if((tema==='luz'||tema==='zorrillo')&&t.split(' ').length<=24){
   const T=tema==='luz'?DE_LUZ:DE_ZORRILLO,/* A long answer comes back cut in the history. */ultima=Object.values(T).some(x=>x[l].slice(0,60)===(o.dichos.at(-1)??'').slice(0,60)),oficio=tema==='luz'?l==='es'?'electricista':'electrician':l==='es'?'veterinaria':'vet',boton=l==='es'?tema==='luz'?'Buscar electricista':'Buscar veterinaria':tema==='luz'?'Find an electrician':'Find a vet';

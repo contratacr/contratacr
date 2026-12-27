@@ -102,8 +102,12 @@ export function loContado(antes:readonly string[],o:{que:string;lugar:string;ya:
  return out.filter(Boolean).slice(-4);
 }
 const GENTE='(?:personas?|gente|invitad[oa]s|adultos|people|guests|persons|pax)',N_FINAL=new RegExp(`^(?:(?:y|and|pero|but|mejor|perdon|sorry|ahora|now|al final|en realidad|actually|serian|ya) )*(?:son|somos|seriamos|seremos|eramos|van a ser|vamos a ser|vamos|van|its|it is|it will be|were|we are|well be|we will be|make it|theyre|there will be) (?:como )?(\\d{1,4}|${NUM})(?: (${GENTE}))?(?: (?:al final|en total|total|now|in total|mejor|nada mas|instead|after all|actually|ahora))?$`);
+/** «Mejor 4 mesas», «actually 4 tables»: how many of the same thing. */
+const OTRA_CUENTA=new RegExp(`^(?:(?:no|ay|perdon|sorry|bueno|ok|y|and|ahora|al final|en realidad|wait) )*(?:mejor|actually|make it|que sean|serian|son|rather|better|al final|en realidad)(?: (?:son|que sean|serian|make it|its))? (\\d{1,4}|${NUM}) (\\w{3,}?)(?: (?:mejor|instead|en total|in total|please|por favor))?$`);
+export const esOtraCuenta=(x:string):boolean=>OTRA_CUENTA.test(fold(x));
 /** «Somos 95 al final», after «para 80 personas»: the number is another one, and the message says only that. */
 export function conOtraCantidad(textos:readonly string[],nuevo:string):{textos:string[];cambio:boolean}{
+ const c=OTRA_CUENTA.exec(fold(nuevo));if(c){const raizDe=c[2]!.replace(/e?s$/,''),una=new RegExp(`(?<![\\d.,])(?:\\d{1,4}|${NUM})(?= ${raizDe}(?:e?s)?(?![a-z]))`,'i');if(textos.some(x=>una.test(x)))return {textos:textos.map(x=>x.replace(una,c[1]!)),cambio:true};}
  const m=N_FINAL.exec(fold(nuevo)),re=new RegExp(`(?<![\\d.,])(?:\\d{1,4}|${NUM})(?= ${GENTE}(?![a-z]))`,'i');if(!m||!textos.some(x=>re.test(x)))return {textos:[...textos],cambio:false};
  return {textos:textos.map(x=>x.replace(re,m[1]!)),cambio:true};
 }

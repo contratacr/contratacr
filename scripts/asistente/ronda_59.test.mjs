@@ -50,10 +50,11 @@ test('to one person who already works for them: a message, never a job letter no
  ['es',['necesito un jardinero que corte el zacate'],/Jardinería/,/Yo no envío/],
  ['en',['write a message to a cleaner, i need someone thursday'],/./,/ask you not/],
 ]));
-test('babysitting has a guide without a typical price: its ads are of one area, and it is said',()=>van([
- ['es',['cuanto cobra una niñera'],/10 precios publicados de "Niñera por hora": de ₡2\.500 a ₡6\.000 por hora \(por ejemplo.*Todos son de Uvita y Osa, así que no hay un precio típico/,/típico es/],
- ['es',['cuanto cobran por cortar el zacate'],/^No tengo un precio publicado solo de cortar el zacate.*₡20\.000/s],
- ['es',['cuanto cuesta el mantenimiento de un jardin'],/₡20\.000/,/No tengo/],
- ['es',['cuanto cuesta un corte de pelo'],/Corte de cabello de hombre: .*el típico es.*Corte de cabello de mujer: .*el típico es/s],
- ['en',['how much is a babysitter'],/"Babysitter by the hour": ₡2,500 to ₡6,000 per hour.*all from Uvita and Osa, so there is no typical price/,/the typical price is/],
+// Since round 84 there is no guide of babysitting: its only prices were ads of platforms whose terms forbid it or do not say. «All from one area» is still tried in price-guides.test.mjs.
+test('babysitting has no published price, and it is said without an amount',()=>van([
+ ['es',['cuanto cobra una niñera'],/^Todavía no tengo un precio publicado/,/[₡$]\d/],
+ ['es',['cuanto cobran por cortar el zacate'],/^No tengo un precio publicado solo de cortar el zacate.*₡10\.000 a ₡30\.000/s],
+ ['es',['cuanto cuesta el mantenimiento de un jardin'],/₡30\.000 a ₡70\.000/,/No tengo/],
+ ['es',['cuanto cuesta un corte de pelo'],/Corte de cabello de mujer: .*el típico es.*También hay precios de "Corte de cabello de hombre"/s],
+ ['en',['how much is a babysitter'],/^I do not have a published price/,/[₡$]\d/],
 ]));

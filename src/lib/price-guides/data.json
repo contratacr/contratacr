@@ -10,7 +10,7 @@
      "en": "Unclogging one pipe (starting price)",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 7,
+     "count": 6,
      "sources": [
       {
        "name": "Destaqueos Rayo",
@@ -57,17 +57,6 @@
        "readOn": "2026-12-26"
       },
       {
-       "name": "Destaqueos Kadosh, en WellFred",
-       "url": "https://app.wellfred.com/services/0b95f4d0-a032-4b0a-a229-4eedb3e0d285/destaqueos-profesionales-de-tuberias",
-       "type": "negocio",
-       "low": 30000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "Técnicos a Domicilio CR",
        "url": "https://tecnicosadomiciliocr.com/destaqueos",
        "type": "negocio",
@@ -101,8 +90,8 @@
      ],
      "level": "range",
      "low": 25000,
-     "typical": 30000,
-     "high": 35000
+     "typical": 27500,
+     "high": 37500
     },
     {
      "id": "tanque-pequeno",
@@ -110,7 +99,7 @@
      "en": "Cleaning a small septic tank, about 1,000 liters",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 5,
+     "count": 4,
      "sources": [
       {
        "name": "Multidestaqueos Sánchez, precio inicial",
@@ -164,23 +153,9 @@
        "zone": "Tres Ríos",
        "published": "2024-12-09",
        "readOn": "2026-12-26"
-      },
-      {
-       "name": "Sanitarios Los Primos, precio inicial, en WellFred",
-       "url": "https://app.wellfred.com/services/540be026-1cf2-4541-b020-5d2056588fb5/limpieza-de-tanques-septicos",
-       "type": "negocio",
-       "low": 60000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Guanacaste",
-       "published": null,
-       "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 35000,
-     "typical": 42500,
-     "high": 45000
+     "level": "reference"
     },
     {
      "id": "griferia",
@@ -231,7 +206,7 @@
      "en": "Repairing a water leak",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 4,
+     "count": 3,
      "sources": [
       {
        "name": "Fontaneros 506",
@@ -242,17 +217,6 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-11-30",
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "R&R Soluciones, en WellFred",
-       "url": "https://app.wellfred.com/services/64060138-2af1-424c-8cd2-07524757afc6/fontaneria-reparacion-de-fugas",
-       "type": "negocio",
-       "low": 30000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Puntarenas",
-       "published": null,
        "readOn": "2026-12-26"
       },
       {
@@ -285,7 +249,7 @@
      "en": "Leak detection: finding where it is",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 3,
+     "count": 2,
      "sources": [
       {
        "name": "Clean Live Costa Rica",
@@ -295,17 +259,6 @@
        "from": true,
        "tax": "no_indica",
        "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "R&R Soluciones, en WellFred",
-       "url": "https://app.wellfred.com/services/955a913c-35d3-4b5e-a467-7c8b4defbeb4/deteccion-de-fugas-de-agua-potable",
-       "type": "negocio",
-       "low": 75000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Puntarenas",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -704,7 +657,7 @@
      "en": "Installing a mini split unit",
      "unit": "equipo",
      "currency": "CRC",
-     "count": 5,
+     "count": 4,
      "sources": [
       {
        "name": "Fix Now, solo mano de obra",
@@ -712,16 +665,6 @@
        "type": "guia",
        "low": 40000,
        "high": 80000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/categories/appliance-ac-repair/installation/mini-split-ac-installation",
-       "type": "anuncio",
-       "low": 70000,
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
@@ -769,10 +712,7 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 70000,
-     "typical": 95000,
-     "high": 95000
+     "level": "reference"
     },
     {
      "id": "ac-mantenimiento",
@@ -780,18 +720,8 @@
      "en": "Servicing a mini split unit",
      "unit": "equipo",
      "currency": "CRC",
-     "count": 5,
+     "count": 4,
      "sources": [
-      {
-       "name": "Comfort Solutions CR",
-       "url": "https://www.proveedoresdecostarica.com/producto/servicio-de-mantenimeinto-a-c/11616755",
-       "type": "negocio",
-       "low": 22600,
-       "tax": "incluido",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
       {
        "name": "Viclima",
        "url": "https://viclimacr.com/mantenimiento-aire-acondicionado",
@@ -834,10 +764,7 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 28000,
-     "typical": 28500,
-     "high": 35000
+     "level": "reference"
     }
    ],
    "official": []
@@ -851,7 +778,7 @@
      "en": "Fumigating a house for common insects (starting price)",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 6,
+     "count": 5,
      "sources": [
       {
        "name": "Trumix",
@@ -862,17 +789,6 @@
        "tax": "incluido",
        "zone": "GAM",
        "published": "2026-12-09",
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Fumigaciones Naturales, en WellFred",
-       "url": "https://app.wellfred.com/services/db63fd42-2aae-4f5e-9e7e-56cd1f89333e/fumigacion",
-       "type": "negocio",
-       "low": 35000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
        "readOn": "2026-12-26"
       },
       {
@@ -919,8 +835,8 @@
       }
      ],
      "level": "range",
-     "low": 35500,
-     "typical": 39000,
+     "low": 38000,
+     "typical": 40000,
      "high": 40000
     },
     {
@@ -1032,19 +948,8 @@
      "en": "Home visit to check an appliance",
      "unit": "visita",
      "currency": "CRC",
-     "count": 6,
+     "count": 5,
      "sources": [
-      {
-       "name": "Estiven Valverde, en WellFred",
-       "url": "https://app.wellfred.com/services/e1a446aa-4792-4689-acaa-bc0c12454459/reparacion-de-electrodomesticos",
-       "type": "negocio",
-       "low": 10000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Uvita",
-       "published": null,
-       "readOn": "2026-12-27"
-      },
       {
        "name": "MYF Servicio Técnico",
        "url": "https://serviciotecnicomyf.com/servicios/reparacion-de-lavadoras/",
@@ -1109,75 +1014,6 @@
    "service": "jardineria",
    "jobs": [
     {
-     "id": "jardin-visita",
-     "es": "Mantenimiento básico de un jardín",
-     "en": "Basic garden maintenance",
-     "unit": "visita",
-     "currency": "CRC",
-     "count": 5,
-     "sources": [
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/21a6dfeb-ed2a-4c5c-8ba3-a893383f3be4/gardening-landscaping",
-       "type": "anuncio",
-       "low": 15000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Puntarenas",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en Camarón, mantenimiento y poda",
-       "url": "https://camaron.app/servicio/0796798b-5f7f-4751-b615-816c33ff8839",
-       "type": "anuncio",
-       "low": 15000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Santa Cruz",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Fix Now, solo la chapea",
-       "url": "https://fix-now.net/servicios/jardinero",
-       "type": "guia",
-       "low": 10000,
-       "high": 30000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "JC Services, anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/11cb0357-1ebd-43f5-8146-bebb8397bf8c/landscaping-garden-maintenance",
-       "type": "anuncio",
-       "low": 25000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Camarón",
-       "url": "https://camaron.app/blog/servicios-de-jardineria-en-costa-rica-que-incluyen-y-cuanto-cuestan",
-       "type": "guia",
-       "low": 30000,
-       "high": 70000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": "2026-06-13",
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 15000,
-     "typical": 20000,
-     "high": 25000
-    },
-    {
      "id": "zacate",
      "es": "Zacate dulce, sin instalación ni transporte",
      "en": "Sweet grass sod, without installation or transport",
@@ -1228,6 +1064,39 @@
       }
      ],
      "level": "reference"
+    },
+    {
+     "id": "jardin-visita",
+     "es": "Mantenimiento básico de un jardín",
+     "en": "Basic garden maintenance",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Fix Now, solo la chapea",
+       "url": "https://fix-now.net/servicios/jardinero",
+       "type": "guia",
+       "low": 10000,
+       "high": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/servicios-de-jardineria-en-costa-rica-que-incluyen-y-cuanto-cuestan",
+       "type": "guia",
+       "low": 30000,
+       "high": 70000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-06-13",
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
     }
    ],
    "official": []
@@ -1241,18 +1110,8 @@
      "en": "House cleaning by the hour",
      "unit": "hora",
      "currency": "CRC",
-     "count": 6,
+     "count": 3,
      "sources": [
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/c80a984b-08b5-4c63-8db1-0c2e8e12a56d/limpieza-de-casas",
-       "type": "anuncio",
-       "low": 2000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
       {
        "name": "Q Costa Rica",
        "url": "https://qcostarica.com/costa-ricas-domestic-workers-to-receive-5-88-minimum-wage-increase-in-2027/",
@@ -1261,77 +1120,6 @@
        "tax": "no_indica",
        "zone": "GAM",
        "published": "2026-11-05",
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/categories/cleaning-laundry/house-cleaning?page=4",
-       "type": "anuncio",
-       "low": 2700,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/488083d3-040c-4622-9a90-d57c0ba020ce/limpieza-de-propiedades",
-       "type": "anuncio",
-       "low": 3000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/7d0d84cd-84b0-4f77-9427-3eac2b7b0481/servicio-de-limpieza",
-       "type": "anuncio",
-       "low": 3000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/categories/cleaning-laundry/house-cleaning",
-       "type": "anuncio",
-       "low": 3500,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Sunny Side Cleaning, anuncio en WellFred",
-       "url": "https://app.wellfred.com/categories/cleaning-laundry/house-cleaning?page=3",
-       "type": "anuncio",
-       "low": 3500,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/3265a36c-bb79-46fd-b0b8-e643e85623d9/limpieza-del-hogar",
-       "type": "anuncio",
-       "low": 3800,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Cleaner More Health, anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/1273b560-d497-4f07-8cfb-e6f5651445a9/hourly-cleaning",
-       "type": "anuncio",
-       "low": 4000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Puntarenas",
-       "published": null,
        "readOn": "2026-12-26"
       },
       {
@@ -1355,43 +1143,9 @@
        "zone": "Costa Rica",
        "published": "2025-06-13",
        "readOn": "2026-12-26"
-      },
-      {
-       "name": "Ojoche Cleanning Services, anuncio en WellFred",
-       "url": "https://app.wellfred.com/categories/cleaning-laundry/house-cleaning?page=3",
-       "type": "anuncio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/categories/cleaning-laundry/house-cleaning?page=3",
-       "type": "anuncio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/3e14ec3d-45a8-4f41-b5ec-e2576b0dc66f/limpieza-de-casas",
-       "type": "anuncio",
-       "low": 6000,
-       "tax": "no_indica",
-       "zone": "Puntarenas",
-       "published": null,
-       "readOn": "2026-12-26"
       }
      ],
-     "total": 14,
-     "level": "range",
-     "low": 2900,
-     "typical": 4300,
-     "high": 5000
+     "level": "reference"
     },
     {
      "id": "limpieza-profunda",
@@ -1499,7 +1253,7 @@
      "en": "Small move or hauling (starting price)",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 5,
+     "count": 4,
      "sources": [
       {
        "name": "Mudanzas Cartago, camión por 2 horas",
@@ -1509,17 +1263,6 @@
        "from": true,
        "tax": "no_indica",
        "zone": "Cartago",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en Camarón",
-       "url": "https://camaron.app/servicio/f3356611-6956-475d-ab1e-4b2c562d82f6",
-       "type": "anuncio",
-       "low": 25000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "San José",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -1557,10 +1300,7 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 25000,
-     "typical": 32500,
-     "high": 40000
+     "level": "reference"
     },
     {
      "id": "mudanza-casa",
@@ -1568,7 +1308,7 @@
      "en": "Moving an apartment or a small house",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
       {
        "name": "Destino CR, mudanza pequeña",
@@ -1580,6 +1320,17 @@
        "zone": "GAM",
        "published": "2026-12-04",
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Mudanzas MyH, casa de una o dos habitaciones",
+       "url": "https://www.mudanzasmyh.com/es-es/Servicios/MudanzasenSanJose",
+       "type": "negocio",
+       "low": 120000,
+       "high": 145000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Arpo Movers",
@@ -1730,7 +1481,7 @@
      "en": "One-hour relaxing massage",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 15,
+     "count": 14,
      "sources": [
       {
        "name": "ChayFer Centro de Estética",
@@ -1853,16 +1604,6 @@
        "readOn": "2026-12-26"
       },
       {
-       "name": "The Spa Sabana",
-       "url": "https://www.fresha.com/lp/en/bt/massage/in/cr-san-jos%C3%A9",
-       "type": "negocio",
-       "low": 32000,
-       "tax": "no_indica",
-       "zone": "San José, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "Salterra Wellness",
        "url": "https://www.salterrawellnes.com/body-wellness-massage-san-jose",
        "type": "negocio",
@@ -1884,9 +1625,9 @@
       }
      ],
      "level": "range",
-     "low": 23500,
+     "low": 23000,
      "typical": 25000,
-     "high": 30000
+     "high": 29500
     },
     {
      "id": "drenaje-linfatico",
@@ -2194,7 +1935,7 @@
      "en": "Gel or semi-permanent polish, hands",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 22,
+     "count": 21,
      "sources": [
       {
        "name": "The Beauty Club",
@@ -2405,21 +2146,11 @@
        "zone": "Zapote",
        "published": null,
        "readOn": "2026-12-26"
-      },
-      {
-       "name": "Moments The Nails Place, con manicure",
-       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 16000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
       }
      ],
      "level": "range",
-     "low": 9100,
-     "typical": 11500,
+     "low": 9000,
+     "typical": 11000,
      "high": 13000
     }
    ],
@@ -3211,7 +2942,7 @@
      "en": "First visit with a nutritionist",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 7,
+     "count": 6,
      "sources": [
       {
        "name": "2Fitness Center",
@@ -3231,16 +2962,6 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Monitor Nutricional, directorio",
-       "url": "https://www.monitornutricional.com/nutriologo/nutricionista-en-heredia-costa-rica/",
-       "type": "anuncio",
-       "low": 30000,
-       "tax": "no_indica",
-       "zone": "Heredia",
-       "published": "2026-05-29",
        "readOn": "2026-12-26"
       },
       {
@@ -3285,113 +3006,9 @@
       }
      ],
      "level": "range",
-     "low": 30000,
+     "low": 31500,
      "typical": 35000,
      "high": 35000
-    }
-   ],
-   "official": []
-  },
-  {
-   "service": "maquillaje",
-   "jobs": [
-    {
-     "id": "maquillaje-social",
-     "es": "Maquillaje para un evento, sin peinado",
-     "en": "Makeup for an event, hairstyle not included",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 8,
-     "sources": [
-      {
-       "name": "Glow Studio",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica/p-2",
-       "type": "negocio",
-       "low": 13000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Poás",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Krla Salon",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 20000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Pococí",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Olaizza's Studio Salon",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 20000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Chic Beauty",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica/p-2",
-       "type": "negocio",
-       "low": 25000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Limón",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Almivar Beauty Center",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica/p-2",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Juvens Salón, maquillaje básico",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 28250,
-       "tax": "no_indica",
-       "zone": "Desamparados",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dushi Salón",
-       "url": "https://dushisaloncr.com/servicios/maquillaje-y-peinado",
-       "type": "negocio",
-       "low": 30000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Rivalbo",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 30000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Grecia",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 20000,
-     "typical": 25000,
-     "high": 28500
     }
    ],
    "official": []
@@ -3474,108 +3091,13 @@
    "service": "peluqueria",
    "jobs": [
     {
-     "id": "corte-hombre",
-     "es": "Corte de cabello de hombre",
-     "en": "Men's haircut",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 7,
-     "sources": [
-      {
-       "name": "Visionary Studio",
-       "url": "https://www.visionarystudiobarbershop.com/",
-       "type": "negocio",
-       "low": 4000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Barber Club CR",
-       "url": "https://barberclubcr.com/",
-       "type": "negocio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "Heredia",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Krla Salon",
-       "url": "https://www.fresha.com/lp/en/bt/barbers/in/costa-rica",
-       "type": "negocio",
-       "low": 5000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Pococí",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Maynor Barber Studio",
-       "url": "https://www.fresha.com/lp/en/bt/barbers/in/costa-rica",
-       "type": "negocio",
-       "low": 7000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Karlita HairStyles",
-       "url": "https://www.fresha.com/lp/en/bt/barbers/in/costa-rica",
-       "type": "negocio",
-       "low": 7000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dream Home",
-       "url": "https://dhbarberiacr.com/",
-       "type": "negocio",
-       "low": 7500,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Hibiscus Barbería & Salón",
-       "url": "https://www.fresha.com/lp/en/bt/barbers/in/costa-rica",
-       "type": "negocio",
-       "low": 10000,
-       "tax": "no_indica",
-       "zone": "Alajuela, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 5000,
-     "typical": 7000,
-     "high": 7300
-    },
-    {
      "id": "corte-mujer",
      "es": "Corte de cabello de mujer",
      "en": "Women's haircut",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 7,
+     "count": 6,
      "sources": [
-      {
-       "name": "Keratin Experts",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 8000,
-       "tax": "no_indica",
-       "zone": "Santo Domingo",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
       {
        "name": "Vellísimas by Glenda",
        "url": "https://agendapro.com/mp/cr/corte-dama-san-jose",
@@ -3639,9 +3161,50 @@
       }
      ],
      "level": "range",
-     "low": 10000,
-     "typical": 15000,
+     "low": 11500,
+     "typical": 17500,
      "high": 20000
+    },
+    {
+     "id": "corte-hombre",
+     "es": "Corte de cabello de hombre",
+     "en": "Men's haircut",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Visionary Studio",
+       "url": "https://www.visionarystudiobarbershop.com/",
+       "type": "negocio",
+       "low": 4000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Barber Club CR",
+       "url": "https://barberclubcr.com/",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dream Home",
+       "url": "https://dhbarberiacr.com/",
+       "type": "negocio",
+       "low": 7500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
     }
    ],
    "official": []
@@ -3744,19 +3307,8 @@
      "en": "General visit for a dog or cat",
      "unit": "visita",
      "currency": "CRC",
-     "count": 4,
+     "count": 3,
      "sources": [
-      {
-       "name": "Centro Veterinario Costa Ballena, en WellFred",
-       "url": "https://app.wellfred.com/providers/ab3b4b85-6eb8-4b31-84ff-3b5b6085ef95/centro-veterinario-costa-ballena-uvita-provincia-de-puntarenas-cr",
-       "type": "anuncio",
-       "low": 24500,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Uvita",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
       {
        "name": "PetsApp, guía de precios",
        "url": "https://petsapp.uno/blog/cuanto-cuesta-veterinario-costa-rica",
@@ -3833,7 +3385,7 @@
        "url": "https://www.fmp.cr/tarifas.html",
        "type": "negocio",
        "low": 30,
-       "tax": "no_indica",
+       "tax": "mas_iva",
        "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-26"
@@ -3853,7 +3405,7 @@
      "en": "Wiping and reinstalling a computer",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 6,
+     "count": 5,
      "sources": [
       {
        "name": "Pavas Computer",
@@ -3898,17 +3450,6 @@
        "readOn": "2026-12-26"
       },
       {
-       "name": "Compuservicios, con Office y antivirus, en WellFred",
-       "url": "https://app.wellfred.com/services/02a68763-cd60-4199-b9f9-3c5888d48759/formateo-instalacion-de-windows-office-antivirus-y-programas-basicos",
-       "type": "negocio",
-       "low": 20000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Pérez Zeledón",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "Fix Now",
        "url": "https://fix-now.net/servicios/tecnico-computadora",
        "type": "guia",
@@ -3922,7 +3463,7 @@
      ],
      "level": "range",
      "low": 15000,
-     "typical": 17500,
+     "typical": 15000,
      "high": 20000
     },
     {
@@ -3931,19 +3472,8 @@
      "en": "Computer maintenance",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 6,
+     "count": 4,
      "sources": [
-      {
-       "name": "Compuservicios, limpieza interna y pasta térmica, en WellFred",
-       "url": "https://app.wellfred.com/services/30689ba6-c70b-468d-8c6a-d6ab5f56a7cf/limpieza-interna-con-cambio-de-pasta-termica-para-computadora-basica",
-       "type": "negocio",
-       "low": 10000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Pérez Zeledón",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
       {
        "name": "Reparación de Computadoras CR, limpieza y pasta térmica",
        "url": "https://www.reparaciondecomputadorascr.com/",
@@ -3976,17 +3506,6 @@
        "readOn": "2026-12-26"
       },
       {
-       "name": "Anuncio en Camarón",
-       "url": "https://camaron.app/servicio/65c5e90f-beb2-4612-b5a8-3d207d77b3f7",
-       "type": "anuncio",
-       "low": 15000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "San Isidro",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "TecniSistemas",
        "url": "https://tecnisistemas.com/producto/mantenimiento-preventivo-y-correctivo-para-laptops-servicio-tecnico-profesional/",
        "type": "negocio",
@@ -4007,10 +3526,7 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 15000,
-     "typical": 15000,
-     "high": 17000
+     "level": "reference"
     },
     {
      "id": "virus-compu",
@@ -4056,19 +3572,8 @@
      "en": "Diagnostic visit by an electrician",
      "unit": "visita",
      "currency": "CRC",
-     "count": 4,
+     "count": 3,
      "sources": [
-      {
-       "name": "Isaac Fernández, en WellFred",
-       "url": "https://app.wellfred.com/services/27e0063d-6bc7-4026-8d1e-a4ee4925f6c8/electricidad-residencial",
-       "type": "negocio",
-       "low": 10000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Uvita",
-       "published": null,
-       "readOn": "2026-12-27"
-      },
       {
        "name": "Smart, se abona al trabajo",
        "url": "https://smart.cr/pages/revision-e-instalacion-electrica",
@@ -5472,19 +4977,8 @@
      "en": "Session with a personal trainer",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 5,
+     "count": 3,
      "sources": [
-      {
-       "name": "Yamilet Sánchez, en WellFred",
-       "url": "https://app.wellfred.com/services/08f455db-48f9-487f-8640-64857e00d150/entrenamiento-personal",
-       "type": "negocio",
-       "low": 8000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Uvita",
-       "published": null,
-       "readOn": "2026-12-27"
-      },
       {
        "name": "Sport Lab",
        "url": "https://sportlabcr.com/",
@@ -5492,16 +4986,6 @@
        "low": 10000,
        "tax": "no_indica",
        "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-27"
-      },
-      {
-       "name": "Alejandro Gómez, una hora presencial, en WellFred",
-       "url": "https://app.wellfred.com/services/e2891885-dbed-4293-8ab6-d25c753cf0cd/entrenamiento-personal",
-       "type": "negocio",
-       "low": 12000,
-       "tax": "no_indica",
-       "zone": "Montes de Oca",
        "published": null,
        "readOn": "2026-12-27"
       },
@@ -5527,10 +5011,7 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 10000,
-     "typical": 12000,
-     "high": 15000
+     "level": "reference"
     }
    ],
    "official": []
@@ -5538,71 +5019,6 @@
   {
    "service": "podologia",
    "jobs": [
-    {
-     "id": "consulta-podologia",
-     "es": "Consulta de podología",
-     "en": "Podiatry consultation",
-     "unit": "visita",
-     "currency": "CRC",
-     "count": 5,
-     "sources": [
-      {
-       "name": "Dr. Andrés Herrera (HuliHealth)",
-       "url": "https://www.hulihealth.com/es/doctor/andres-herrera-montes-de-oca",
-       "type": "negocio",
-       "low": 32500,
-       "tax": "no_indica",
-       "zone": "San José, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Noelia Aguilar (HuliHealth)",
-       "url": "https://www.hulihealth.com/es/doctor/noelia-aguilar-quiros_eba493",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "San José, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Adriana Mora (HuliHealth)",
-       "url": "https://www.hulihealth.com/es/doctor/adriana-mora-barrantes_acc8b3",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "Goicoechea",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Vargas Medical Center, en WellFred",
-       "url": "https://app.wellfred.com/categories/health-medical-services/health-practitioners/podiatrist-consultation",
-       "type": "anuncio",
-       "low": 40000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Ivonne Martínez (HuliHealth)",
-       "url": "https://www.hulihealth.com/es/doctor/ivonne-martinez-gonzalez",
-       "type": "negocio",
-       "low": 45000,
-       "tax": "no_indica",
-       "zone": "San Rafael",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 35000,
-     "typical": 35000,
-     "high": 40000
-    },
     {
      "id": "una-encarnada",
      "es": "Tratamiento de una uña encarnada (precio inicial)",
@@ -5639,6 +5055,57 @@
        "low": 41500,
        "tax": "no_indica",
        "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "consulta-podologia",
+     "es": "Consulta de podología",
+     "en": "Podiatry consultation",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Dr. Andrés Herrera (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/andres-herrera-montes-de-oca",
+       "type": "negocio",
+       "low": 32500,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Noelia Aguilar (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/noelia-aguilar-quiros_eba493",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José, cantón central",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Adriana Mora (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/adriana-mora-barrantes_acc8b3",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Ivonne Martínez (HuliHealth)",
+       "url": "https://www.hulihealth.com/es/doctor/ivonne-martinez-gonzalez",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "San Rafael",
        "published": null,
        "readOn": "2026-12-26"
       }
@@ -5841,30 +5308,8 @@
      "en": "Eyebrow waxing or shaping",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 14,
+     "count": 11,
      "sources": [
-      {
-       "name": "Krla Salon, con hilo",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 2500,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Pococí",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Âmepure",
-       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-heredia",
-       "type": "negocio",
-       "low": 3000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Santo Domingo",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
       {
        "name": "Centro Integral Mozaico",
        "url": "https://agendapro.com/mp/cr/pedicure-san-jose",
@@ -5956,16 +5401,6 @@
        "readOn": "2026-12-26"
       },
       {
-       "name": "Keratin Experts",
-       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 7000,
-       "tax": "no_indica",
-       "zone": "Santo Domingo",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
        "name": "Lux Studio, con cera",
        "url": "https://agendapro.com/mp/cr/pedicure-heredia",
        "type": "negocio",
@@ -5987,7 +5422,7 @@
       }
      ],
      "level": "range",
-     "low": 5000,
+     "low": 5500,
      "typical": 6000,
      "high": 7000
     }
@@ -5997,145 +5432,6 @@
   {
    "service": "pestanas",
    "jobs": [
-    {
-     "id": "lifting-pestanas",
-     "es": "Lifting de pestañas con tinte",
-     "en": "Lash lift with tint",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 6,
-     "sources": [
-      {
-       "name": "The Lashes Study",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 15000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pelcor",
-       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 15000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Estética Minerva",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 16000,
-       "tax": "no_indica",
-       "zone": "Alajuela, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Lux Rosé Nails & Spa",
-       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 18000,
-       "tax": "no_indica",
-       "zone": "Curridabat",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Khen Beauty",
-       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 20000,
-       "tax": "no_indica",
-       "zone": "Ciudad Colón",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Xiny Huertas Esthetic",
-       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 15500,
-     "typical": 17000,
-     "high": 19500
-    },
-    {
-     "id": "pestanas-volumen",
-     "es": "Extensiones de pestañas, volumen medio",
-     "en": "Lash extensions, medium volume",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 5,
-     "sources": [
-      {
-       "name": "Condes Barbería y Salón, volumen hawaiano",
-       "url": "https://agendapro.com/mp/cr/salones-belleza-cartago",
-       "type": "negocio",
-       "low": 17000,
-       "tax": "no_indica",
-       "zone": "Cartago",
-       "published": null,
-       "readOn": "2026-12-27"
-      },
-      {
-       "name": "Salón de Belleza Alas de Fe",
-       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
-       "type": "negocio",
-       "low": 19000,
-       "tax": "no_indica",
-       "zone": "Santa Bárbara",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Lux Rosé Nails & Spa",
-       "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 22000,
-       "tax": "no_indica",
-       "zone": "Curridabat",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "New Concept",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 23000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Muy Frida by Royner Campos",
-       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 19000,
-     "typical": 22000,
-     "high": 23000
-    },
     {
      "id": "laminado-cejas",
      "es": "Laminado de cejas",
@@ -6303,6 +5599,98 @@
      "low": 17000,
      "typical": 20000,
      "high": 23000
+    },
+    {
+     "id": "lifting-pestanas",
+     "es": "Lifting de pestañas con tinte",
+     "en": "Lash lift with tint",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Pelcor",
+       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa",
+       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 18000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Khen Beauty",
+       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Ciudad Colón",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Xiny Huertas Esthetic",
+       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "pestanas-volumen",
+     "es": "Extensiones de pestañas, volumen medio",
+     "en": "Lash extensions, medium volume",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Condes Barbería y Salón, volumen hawaiano",
+       "url": "https://agendapro.com/mp/cr/salones-belleza-cartago",
+       "type": "negocio",
+       "low": 17000,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Salón de Belleza Alas de Fe",
+       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
+       "type": "negocio",
+       "low": 19000,
+       "tax": "no_indica",
+       "zone": "Santa Bárbara",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa",
+       "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 22000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
     }
    ],
    "official": []
@@ -6436,7 +5824,7 @@
      "en": "Academic tutoring per hour",
      "unit": "hora",
      "currency": "CRC",
-     "count": 5,
+     "count": 3,
      "sources": [
       {
        "name": "Fix Now",
@@ -6446,26 +5834,6 @@
        "high": 10000,
        "tax": "no_indica",
        "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Educación Con Propósito PT5, anuncio en WellFred",
-       "url": "https://app.wellfred.com/categories/education-tutoring/academic-tutoring",
-       "type": "anuncio",
-       "low": 9500,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Profesor de química, anuncio en Tusclases",
-       "url": "https://www.tusclases.co.cr/profesores/quimica/",
-       "type": "anuncio",
-       "low": 10000,
-       "tax": "no_indica",
-       "zone": "Heredia",
        "published": null,
        "readOn": "2026-12-26"
       },
@@ -6492,10 +5860,7 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 9500,
-     "typical": 10000,
-     "high": 11000
+     "level": "reference"
     }
    ],
    "official": []
@@ -8297,128 +7662,12 @@
      "high": 13000
     },
     {
-     "id": "pedicure-sin-gel",
-     "es": "Pedicure sin esmaltado en gel",
-     "en": "Pedicure without gel polish",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 10,
-     "sources": [
-      {
-       "name": "Beauty and Elegance, sin esmaltado",
-       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 6000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Grecia",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Spazio CR, sin esmaltado",
-       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 6000,
-       "tax": "no_indica",
-       "zone": "Grecia",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Lux Rosé Nails & Spa",
-       "url": "https://agendapro.com/mp/cr/depilacion-bikini-san-jose",
-       "type": "negocio",
-       "low": 8000,
-       "tax": "no_indica",
-       "zone": "Curridabat",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Olaizza's Studio Salon, sin esmaltado",
-       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 10000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "New Concept, sin esmaltado",
-       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 12000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Mary Nails Art",
-       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-san-jos%C3%A9",
-       "type": "negocio",
-       "low": 12000,
-       "tax": "no_indica",
-       "zone": "San José, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Hairapist Vegan Beauty",
-       "url": "https://agendapro.com/mp/cr/keratina-san-jose",
-       "type": "negocio",
-       "low": 13500,
-       "tax": "no_indica",
-       "zone": "Santa Ana",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Almivar Beauty Center",
-       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-heredia",
-       "type": "negocio",
-       "low": 14000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Patricia Villarroel Nail Artist",
-       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-heredia",
-       "type": "negocio",
-       "low": 15000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Pura Essenza Nails, pedicure tradicional",
-       "url": "https://puraessenzanails.com/",
-       "type": "negocio",
-       "low": 16000,
-       "tax": "no_indica",
-       "zone": "Zapote",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "range",
-     "low": 8500,
-     "typical": 12000,
-     "high": 14000
-    },
-    {
      "id": "manicure-gel",
      "es": "Esmaltado de manos en gel o semipermanente",
      "en": "Gel or semi-permanent polish, hands",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 22,
+     "count": 21,
      "sources": [
       {
        "name": "The Beauty Club",
@@ -8629,21 +7878,11 @@
        "zone": "Zapote",
        "published": null,
        "readOn": "2026-12-26"
-      },
-      {
-       "name": "Moments The Nails Place, con manicure",
-       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
-       "type": "negocio",
-       "low": 16000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
       }
      ],
      "level": "range",
-     "low": 9100,
-     "typical": 11500,
+     "low": 9000,
+     "typical": 11000,
      "high": 13000
     },
     {
@@ -8804,126 +8043,47 @@
      "low": 15000,
      "typical": 15500,
      "high": 17000
-    }
-   ],
-   "official": []
-  },
-  {
-   "service": "cuidado_infantil",
-   "jobs": [
+    },
     {
-     "id": "ninera-hora",
-     "es": "Niñera por hora",
-     "en": "Babysitter by the hour",
-     "unit": "hora",
+     "id": "pedicure-sin-gel",
+     "es": "Pedicure sin esmaltado en gel",
+     "en": "Pedicure without gel polish",
+     "unit": "sesion",
      "currency": "CRC",
-     "count": 10,
-     "area": "Uvita y Osa",
+     "count": 3,
      "sources": [
       {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/5bded0c6-db12-448c-94e2-53832759e1e5/servicio-de-ninera",
-       "type": "anuncio",
-       "low": 2500,
+       "name": "Lux Rosé Nails & Spa",
+       "url": "https://agendapro.com/mp/cr/depilacion-bikini-san-jose",
+       "type": "negocio",
+       "low": 8000,
        "tax": "no_indica",
-       "zone": "Uvita y Osa",
+       "zone": "Curridabat",
        "published": null,
        "readOn": "2026-12-26"
       },
       {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/e51a92fa-3448-4b84-bb6d-952fdb3ef7f7/servicio-de-ninera-a-domicilio",
-       "type": "anuncio",
-       "low": 2500,
+       "name": "Hairapist Vegan Beauty",
+       "url": "https://agendapro.com/mp/cr/keratina-san-jose",
+       "type": "negocio",
+       "low": 13500,
        "tax": "no_indica",
-       "zone": "Uvita y Osa",
+       "zone": "Santa Ana",
        "published": null,
        "readOn": "2026-12-26"
       },
       {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/a0c928e6-524e-4ced-b6a5-104f374aeadd/cuidado-de-ninos",
-       "type": "anuncio",
-       "low": 3000,
+       "name": "Pura Essenza Nails, pedicure tradicional",
+       "url": "https://puraessenzanails.com/",
+       "type": "negocio",
+       "low": 16000,
        "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/316d0c70-91b4-4a01-9957-cd0add73aeb7/servicio-de-ninera",
-       "type": "anuncio",
-       "low": 3000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/76fcc8d6-1875-4f0e-a711-fdbf0d35bce2/servicio-de-ninera",
-       "type": "anuncio",
-       "low": 3000,
-       "from": true,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/ab049e83-47b6-4d84-8840-42fde1675359/nanny-service",
-       "type": "anuncio",
-       "low": 3000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/1e7d4575-484d-4211-a685-c2d8cae7fd25/cuidado-de-ninos",
-       "type": "anuncio",
-       "low": 3800,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/68db5bef-11b3-4d35-871d-11a0af34fc5a/cuidado-de-ninos-y-apoyo-en-el-hogar",
-       "type": "anuncio",
-       "low": 4000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/d075954e-b860-4985-827b-e8172af82f8e/servicio-de-ninera",
-       "type": "anuncio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Anuncio en WellFred",
-       "url": "https://app.wellfred.com/services/e0e7ca56-0032-4170-8b27-235c32be003e/babysitting",
-       "type": "anuncio",
-       "low": 6000,
-       "tax": "no_indica",
-       "zone": "Uvita y Osa",
+       "zone": "Zapote",
        "published": null,
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_area"
+     "level": "reference"
     }
    ],
    "official": []
