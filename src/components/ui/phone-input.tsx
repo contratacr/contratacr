@@ -188,7 +188,8 @@ export function PhoneInput({ value, onChange, label, error, required, optional, 
           {language === "en" ? `${countryName(country)} uses ${country.len} digits (${national.length}/${country.len}).` : `${country.name} usa ${country.len} dígitos (${national.length}/${country.len}).`}
         </p>
       )}
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {/* data-campo-con-error: a form that publishes takes the person to it; without it the button seemed to do nothing (2026-12-27). */}
+      {error && <p data-campo-con-error="" className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
   );
 }

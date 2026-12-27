@@ -40,7 +40,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows } from "@/components/projects/guided-request-fields";
 import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
-import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
+import { iniciarSeccionArriba, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { readMyProfessional } from "@/lib/session/my-account";
 
 type OfferFormProps = {
@@ -472,6 +472,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
   function llevarAlError() {
     // El primer error A LA VISTA: por pasos, el orden del documento no es el de los pasos y uno oculto no se desplaza.
     requestAnimationFrame(() => {
+      // A step just opened insists on its top for half a second: pressing the button at once undid this move.
+      noInsistirArriba();
       const visibles = Array.from(formRef.current?.querySelectorAll<HTMLElement>("[data-campo-con-error]") ?? []);
       visibles.find((el) => el.offsetParent !== null)?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
@@ -792,7 +794,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
             </GrupoDePaso>
             <GrupoDePaso activo={porPasos} paso={PASO_REVISAR} actual={paso} className={GRUPO}>
             <div className="sm:col-span-2">
-              <PhoneInput label={<RequiredLabel>{copy.whatsapp}</RequiredLabel>} value={whatsapp} onChange={setWhatsapp} error={fieldErrors.whatsapp} />
+              <PhoneInput label={<RequiredLabel>{copy.whatsapp}</RequiredLabel>} value={whatsapp} onChange={(numero) => { setWhatsapp(numero); setFieldErrors((e) => (e.whatsapp ? { ...e, whatsapp: undefined } : e)); }} error={fieldErrors.whatsapp} />
               {porPasos && <p className="mt-1.5 text-[13px] leading-relaxed text-[#52627a]">{copy.notaContacto}</p>}
             </div>
             </GrupoDePaso>

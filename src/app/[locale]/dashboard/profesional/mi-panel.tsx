@@ -242,12 +242,12 @@ const USE_ONLY = new Set<Tab>([]);
 // «Servicios» vive dentro de «Mi perfil», que es donde se ven; empleos y
 // promociones comparten «Mis publicaciones», que es lo mismo: algo que publico.
 // WHAT CLIENTS ASK OF ME and WHAT I ASKED FOR are apart (owner 2026-12-24), as the two tabs of one «Solicitudes» row for
-// who offers services; who only hires has the row «Mis solicitudes». The applications a person sent are the second tab of «Empleos»; who offers no services has
-// no vacancies there, so «Mis postulaciones» is a row of its own.
+// who offers services; who only hires has the row «Mis solicitudes». The applications a person sent are the second tab of «Empleos»; who offers no services
+// has «Mis postulaciones» and «Mis empleos» as rows of their own: anyone can publish a vacancy, and the form says it is seen in «Mis empleos» (2026-12-27).
 const OFFER_TABS: Tab[] = ([
   "received_requests", "jobs", "offers", "tools", "photos", "services", "statistics", "profile", "saved", "sent_projects", "soporte", "guides",
 ] as Tab[]).filter((tab) => EMPLEOS_VISIBLE || tab !== "jobs");
-const USE_TABS: Tab[] = (["sent_projects", "applications", "tools", "statistics", "saved", "profile", "soporte", "guides"] as Tab[]).filter((tab) => EMPLEOS_VISIBLE || tab !== "applications");
+const USE_TABS: Tab[] = (["sent_projects", "applications", "jobs", "tools", "statistics", "saved", "profile", "soporte", "guides"] as Tab[]).filter((tab) => EMPLEOS_VISIBLE || (tab !== "applications" && tab !== "jobs"));
 // «Mis publicaciones» reúne TODO lo que uno saca a un tablero público: el
 // proyecto que pide un trabajo, el empleo que ofrece uno y la promoción. Son el
 // mismo acto —publicar— y antes vivían en dos paneles distintos, con un
@@ -429,6 +429,7 @@ export default function DashboardPage() {
   const locale = useLocale();
   const pc = useTranslations("ProPanelCopy");
   const tRoutes = useTranslations("directoryRoutes");
+  const tSecciones = useTranslations("sectionTitles");
   const proAccessPlaceholder = <div data-pro-access-placeholder>{proAccessReady
     ? <p className="p-4">{pc("toolsUnavailable")}</p>
     : proAccessError ? <div role="alert" className="space-y-3 p-4"><p>{pc("accessCheckFailed")}</p><Button type="button" variant="secondary" onClick={retryProAccess}>{pc("retry")}</Button></div>
@@ -1760,7 +1761,7 @@ export default function DashboardPage() {
   // Directory on: «Mis reservas» goes right after Guardados (the old /mis-reservas page, owner 2026-11-27).
   // «Mis reservas» solo con alguna reserva o lista de espera (o si se llegó por su enlace).
   const conReservas = tieneReservas || activeTab === "mis_reservas";
-  const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS).flatMap((tab): Tab[] => tab === "saved" && directoryOn && conReservas ? ["saved", "mis_reservas"] : [tab]);
+  const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS.filter((tab) => tab !== "jobs" || !esProfesional)).flatMap((tab): Tab[] => tab === "saved" && directoryOn && conReservas ? ["saved", "mis_reservas"] : [tab]);
   // Mi panel is production's list plus ONE row, «Mi negocio», after Herramientas (owner 2026-12-12). Every
   // business group and section (Citas included) lives on that screen (tab=pro_tools), never in this list. A team member
   // with Pro access who does not offer services gets the row too (it was the only way in, besides links).
@@ -1814,10 +1815,13 @@ export default function DashboardPage() {
     if(labels[tab]&&(proEnabled||tab.startsWith("pro_")))return simpleCopy(labels[tab]);
     // Quien ofrece servicios tiene una sola sección «Solicitudes» con dos pestañas (dueño, 2026-12-24: «como Empleos»).
     if(tab==="received_requests"||(tab==="sent_projects"&&esProfesional))return t("solicitudes");
+    if(tab==="jobs"&&!esProfesional)return tSecciones("myJobs");
     return PANEL_TAB_LABELS[tab]?.[idiomaDe(locale)] ?? t(`tabs.${tab}`);
   }
 
   function openPanelDestination(tab: Tab) {
+    // Who offers no services administers their vacancies on their own page, which also brings the applicants' contact.
+    if (tab === "jobs" && !esProfesional) { router.push(withBar("/empleos/mis-empleos")); return; }
     // Inside a screen of the section (a Herramientas group, Mis listas), its row goes back to the section's root.
     if(tab===activeTab&&(toolsGroup||savedListsOpen)){const raiz=`${window.location.pathname}?tab=${tab}`;if(proEnabled)pushProPath(raiz);else window.history.pushState(null,"",raiz);scrollDashboardToPageTop();return;}
     if(tab===activeTab)return;
@@ -1826,7 +1830,7 @@ export default function DashboardPage() {
 
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.
   // «Mi negocio» stays marked on its groups and sections.
-  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications") || (tab === "received_requests" && activeTab === "sent_projects" && esProfesional) || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
+  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications" && esProfesional) || (tab === "received_requests" && activeTab === "sent_projects" && esProfesional) || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
 
   // Every row, «Mi negocio» included, is its name alone (owner 2026-12-16: no subtitle). Wraps, never cut.
   // The admin panel opens from here only, not from the header menus (owner 2026-12-22). The page checks the role itself.
@@ -1846,6 +1850,7 @@ export default function DashboardPage() {
         data-panel-fila-activa={tabActiva(tab) ? "" : undefined}
         onClick={() => {
           if (tab === "guides") { setGuiasAbiertas(true); return; }
+          if (tab === "jobs" && !esProfesional) { requestUnsavedAction(() => openPanelDestination(tab)); return; }
           // Movimiento fase 2: en computadora el menú lateral se queda; la sección cambia con un fundido corto.
           requestUnsavedAction(() => conTransicion("fila", null, () => openPanelDestination(tab)));
         }}
@@ -2034,6 +2039,7 @@ export default function DashboardPage() {
             return;
           }
           if (tab === "guides") { setGuiasAbiertas(true); return; }
+          if (tab === "jobs" && !esProfesional) { requestUnsavedAction(() => openPanelDestination(tab)); return; }
           // Movimiento fase 2: la fila tocada se transforma en la cabecera de su pantalla.
           const fila = e.currentTarget;
           requestUnsavedAction(() => conTransicion("fila", fila, () => openPanelDestination(tab)));

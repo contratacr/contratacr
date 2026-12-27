@@ -49,7 +49,7 @@ import { borrarBorrador, guardarBorrador, rutaParaEntrar } from "@/lib/borrador-
 import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows } from "@/components/projects/guided-request-fields";
 import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
-import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
+import { iniciarSeccionArriba, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { readMyProfessional } from "@/lib/session/my-account";
 
 type FieldErrors = Partial<Record<"title" | "service" | "location" | "description" | "responsibilities" | "requirements" | "salary" | "openings" | "deadline" | "whatsapp" | "employerName", string>>;
@@ -548,6 +548,8 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
   function llevarAlError() {
     // El primer error A LA VISTA: por pasos, el orden del documento no es el de los pasos y uno oculto no se desplaza.
     requestAnimationFrame(() => {
+      // A step just opened insists on its top for half a second: pressing the button at once undid this move.
+      noInsistirArriba();
       const visibles = Array.from(formRef.current?.querySelectorAll<HTMLElement>("[data-campo-con-error]") ?? []);
       visibles.find((el) => el.offsetParent !== null)?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
@@ -838,7 +840,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
             {clientEmployer && (
               <label className="text-sm font-medium text-[#374151] sm:col-span-2">
                 <RequiredLabel>{tCliente("employerName")}</RequiredLabel>
-                <input name="employer_name" value={employerName} onChange={(event) => setEmployerName(event.target.value)} maxLength={120} autoComplete="organization" className="mt-1 block w-full rounded-lg border border-[#d1d5db] px-3 py-2.5 text-base font-normal text-[#111827] outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/20" />
+                <input name="employer_name" value={employerName} onChange={(event) => { setEmployerName(event.target.value); setFieldErrors((e) => (e.employerName ? { ...e, employerName: undefined } : e)); }} maxLength={120} autoComplete="organization" className="mt-1 block w-full rounded-lg border border-[#d1d5db] px-3 py-2.5 text-base font-normal text-[#111827] outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/20" />
                 <span className="mt-1.5 block text-[13px] font-normal leading-relaxed text-[#52627a]">{tCliente("employerNameHelp")}</span>
                 <FieldError>{fieldErrors.employerName}</FieldError>
               </label>
@@ -848,7 +850,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
                 // Obligatorio solo para un cliente; con perfil profesional, vacío significa «el de mi cuenta» (ver validar).
                 label={clientEmployer ? <RequiredLabel>{copy.whatsapp}</RequiredLabel> : copy.whatsapp}
                 value={whatsapp}
-                onChange={setWhatsapp}
+                onChange={(numero) => { setWhatsapp(numero); setFieldErrors((e) => (e.whatsapp ? { ...e, whatsapp: undefined } : e)); }}
                 error={fieldErrors.whatsapp}
               />
               {porPasos && <p className="mt-1.5 text-[13px] leading-relaxed text-[#52627a]">{clientEmployer ? copy.notaContacto : `${copy.notaContacto} ${copy.notaContactoVacio}`}</p>}
@@ -917,8 +919,9 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
             onChange={(valor) => setShowSalary(valor)}
           />
           </GrupoDePaso>
+          {/* Said when starting and before publishing, not in each of the eight steps. */}
           {clientEmployer
-            ? <p data-empleo-cliente-revision className="mt-5 rounded-lg border border-[#cfe3ee] bg-[#f4f9fc] px-4 py-3 text-[13px] leading-relaxed text-[#32465f]">{tCliente("reviewNotice")}</p>
+            ? (!porPasos || paso === 1 || paso === PASO_REVISAR) && <p data-empleo-cliente-revision className="mt-5 rounded-lg border border-[#cfe3ee] bg-[#f4f9fc] px-4 py-3 text-[13px] leading-relaxed text-[#32465f]">{tCliente("reviewNotice")}</p>
             : <AvisoSinVerificar professionalId={professionalId} que="empleo" />}
           {error && <p role="alert" className={cn("rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700", !porPasos && "mt-5")}>{error}</p>}
           </div>

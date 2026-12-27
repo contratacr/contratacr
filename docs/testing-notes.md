@@ -7,6 +7,11 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 ## 27 dic: volver después de publicar en el iPhone
 - [ ] En un iPhone, publicar un empleo o editar una promoción paso a paso y, ya en su ficha, volver atrás: regresa a la pantalla de antes, sin reabrir el formulario.
 - [ ] A medio formulario con cambios, volver desde el primer paso sigue preguntando "¿Salir sin guardar?".
+- [ ] En la app de iPhone, con el teclado abierto en un formulario, la barra de arriba con la flecha sigue fija y nada pasa por debajo del reloj.
+- [ ] Publicar un empleo sin el WhatsApp lleva a ese campo; al escribir el número, el aviso rojo desaparece. Igual en una promoción.
+- [ ] El aviso de que un administrador revisará el empleo sale solo en el primer paso y en el último.
+- [ ] Con una cuenta que no ofrece servicios, Mi panel tiene la fila "Mis empleos"; se ve lo publicado y la flecha vuelve al panel. Con una cuenta profesional, "Empleos" sigue igual, con sus dos pestañas.
+- [ ] Buscar "todero" o "mantenimiento general" ofrece electricidad, plomería, pintura, remodelación e instalaciones.
 
 ## 26 dic: "Sugerir categoría", un solo nombre y sin repetidas
 - [ ] En Categorías, el registro, los servicios del perfil, publicar solicitud y empleo: siempre dice "Sugerir categoría" ("Suggest a category" en inglés). "Solicitar servicio" queda solo para contratar a alguien.
