@@ -57,7 +57,7 @@ Solo cuenta el paso 3. Antes es de Supabase; después, del objeto. No hace falta
 ## 5. Encender (primero test; producción, de noche)
 
 1. Publicar este código con la variable apagada. Tiene que estar en línea **antes**, porque el objeto le pide al sitio.
-2. GitHub, *Settings* → *Environments* → `test` → *Environment variables*: `PUSH_COLA_DO=1`. Desplegar. El paso "Push queue: deploy the Durable Object Worker" crea `contratacr-push-preview` (producción: `contratacr-push`), y cada Worker debe decir `push queue: … bound`. Si falla, avisa y todo sigue en Supabase.
+2. GitHub, *Settings* → *Environments* → `test` → *Environment variables*: `PUSH_COLA_DO=1`, o dentro de `D1_SWITCHES`, separada por espacios (la variable propia manda si existe). Desplegar. El paso "Push queue: deploy the Durable Object Worker" crea `contratacr-push-preview` (producción: `contratacr-push`), y cada Worker debe decir `push queue: … bound`. Si falla, avisa y todo sigue en Supabase.
 3. Comprobar con un teléfono: un mensaje, un aviso, un sonido. En `notification_push_outbox`, la fila queda `delivered` con `en_objeto`.
 
 Lo que se esté enviando en ese momento lo termina quien lo empezó. Una fila que un envío viejo dejó a medias hace más de 4 minutos queda `failed` con `dudoso`: no se repite.

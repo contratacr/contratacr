@@ -58,7 +58,7 @@ La que queda siempre es guardar el aviso. Con muchos a la vez, la cola reparte p
 
 ## 5. Encender en test
 
-Antes: `NOTICES_D1_WRITE=1` con `scope` de `avisos` en `chosen` o `all`, y `PUSH_COLA_DO=1`, funcionando.
+Antes: `NOTICES_D1_WRITE=1` con `scope` de `avisos` en `chosen` o `all`, y `PUSH_COLA_DO=1`, funcionando. Esta última puede ir dentro de `D1_SWITCHES` (`push-do.md`).
 
 1. Desplegar este código en los tres Workers.
 2. `0066` en D1 y 923 en Supabase (necesita 807, 813, 845 y 848). Nada cambia.

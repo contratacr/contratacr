@@ -1,6 +1,6 @@
 import { requestStatisticsAllowed } from "@/lib/privacy/measurement-request";
 import { analyticsActor } from "@/lib/analytics/admin-activity";
-import { saveInteraction } from "@/lib/analytics/event-store";
+import { saveInteraction, saveProfileVisit } from "@/lib/analytics/event-store";
 import { requestAnalyticsPlatform } from "@/lib/analytics/platform";
 import { peticionAutomatizada } from "@/lib/analytics/trafico-automatizado";
 import { createHash, randomUUID } from "node:crypto";
@@ -67,16 +67,8 @@ export async function POST(req: NextRequest) {
 
   const supabase = await createClient();
   const user = await knownPerson(supabase);
-  if ((await analyticsActor(user?.id ?? null)).excluded) return new NextResponse(null, { status: 204 });
-  const db = createAdminClient();
-
-  if (professionalId) {
-    const { data: professional } = await db.from("professionals").select("id, profile_id").eq("id", professionalId).maybeSingle();
-    if (!professional) return NextResponse.json({ error: "Professional not found." }, { status: 404 });
-    if (professional.profile_id === user?.id) return new NextResponse(null, { status: 204 });
-  }
-
-  const { error } = await saveInteraction(db, {
+  const event = {
+    id: randomUUID(),
     event_type: String(body.type) as InteractionEventType,
     professional_id: professionalId,
     viewer_user_id: user?.id ?? null,
@@ -85,7 +77,19 @@ export async function POST(req: NextRequest) {
     locale,
     category_id: categoryId,
     metadata: { ...cleanMetadata(body.metadata), ...requestAnalyticsPlatform(req) },
-  });
+  };
+  // `open`: D1 has just said that this account is not of the team (get-user.ts).
+  let { error }: Awaited<ReturnType<typeof saveInteraction>> = { error: null };
+  if (!professionalId || (user && !user.open) || !await saveProfileVisit(event)) {
+    if ((await analyticsActor(user?.id ?? null)).excluded) return new NextResponse(null, { status: 204 });
+    const db = createAdminClient();
+    if (professionalId) {
+      const { data: professional } = await db.from("professionals").select("id, profile_id").eq("id", professionalId).maybeSingle();
+      if (!professional) return NextResponse.json({ error: "Professional not found." }, { status: 404 });
+      if (professional.profile_id === user?.id) return new NextResponse(null, { status: 204 });
+    }
+    ({ error } = await saveInteraction(db, event));
+  }
 
   if (error) {
     console.error("[analytics] interaction insert failed", error.message);
