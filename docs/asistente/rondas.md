@@ -1445,14 +1445,25 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - **Primer mensaje de un caso** (`caso.ts`). Pedido incompleto, cobro doble, cita, falta a la escuela, cochera tapada, llave perdida o algo que hablar con alguien: dice qué hacer y ofrece escribir el mensaje, sin lista. "Sí" lo escribe aunque el modelo no conteste, con la frase de la persona. Si pide a alguien, un lugar o un precio, sigue siendo búsqueda. Una reserva hecha aquí y una queja del sitio conservan su respuesta.
 - **Hechos** (`otra-carta.ts`). "A los 3 días se quemó" ya no pasa a "hace tres días", ni al revés. Se bota la oración que culpa a quien escribe de lo que hizo otro, también con "dejé", "choqué" o "fue mi culpa".
 - **A quien lo recibe** se le dice "su servicio", también si el mensaje se pide en el otro idioma. "Más corto" conserva el motivo y la despedida o las gracias que pidieron.
-- **Aparato quemado o con olor a quemado**: desenchufarlo solo si se puede sin peligro, y lleva a quien repara ese aparato. Si da corriente, sigue el aviso de no tocarlo. El texto se escribió con resúmenes de buscadores; no se abrió completa ninguna fuente.
+- **Aparato quemado o con olor a quemado**: desenchufarlo solo si se puede sin peligro, y lleva a quien repara ese aparato. Si da corriente, sigue el aviso de no tocarlo. El texto se escribió con resúmenes de buscadores; en la ronda 80 se leyeron las fuentes y se corrigió.
 - Pruebas que cambiaron de respuesta esperada: "el mecánico me dejó el carro peor" (ronda 44) y "mi casero no arregla el techo" (ronda 62) ya no dan lista; las de gas, tanque séptico y categoría inexistente (rondas 6, 8, 45, 46, 77 y 78) esperan el servicio propio o el texto nuevo.
 - Neuronas: 0. No se midió con el modelo ni hubo muestra ciega; lo cubre `ronda_79.test.mjs`.
 
+## Ronda 80 (2026-12-27): lo que se construye no es un lugar que se busca
+
+- **"Primero lo de herrería"** busca Herrería aunque esa palabra no estuviera antes, en el lugar ya dicho. Antes solo buscaba entre lo que la persona había contado y preguntaba cuál. Con solo el texto del chat, el lugar es el de la última lista.
+- **Aparato quemado**: el texto sigue ahora fuentes leídas enteras (están en `aviso-seguro.ts`): bomberos de Cambridgeshire y de Cornwall, LG y AEG. Desenchufar o ir a la caja de breakers, solo si es seguro; nunca echarle agua; si hay fuego, salir, no volver a entrar y llamar. Se quitó lo de manos y piso secos y lo de "sin chispas ni humo", que ninguna dice. Los bomberos hablan de un fuego eléctrico y los fabricantes, del olor a quemado.
+- **"Quiero hacer una cochera"** daba parqueos. Con un verbo de construir justo antes de la cosa, va a quien la hace: construcción (cochera, piscina, bodega, cancha, parqueo), remodelación (gimnasio o bar en casa, cocina nueva, ampliar), pérgolas (rancho) o techos (techar). Quien busca el lugar o su limpieza recibe lo de siempre.
+- De paso: "rancho para fiestas" va a organización de eventos, "alquilar bodega" a bienes raíces y "hacer una reserva en un restaurante" a restaurantes, no a reservas naturales.
+- El precio de una piscina o una cochera ya no se contesta con el de una casa por m².
+- Precios: el mantenimiento de un mini split y el examen de la vista ya tienen precio típico, con cinco fuentes. Celulares sigue sin guía (ver `docs/directory/guias-de-precios.md`).
+- Neuronas: 0. Lo cubre `ronda_80.test.mjs`. Desde esta ronda se corren también `tests/direct-chat/asistente*.test.mjs`.
+
 ## Abierto
+- De la ronda 80, visto y sin corregir: con historial sin la lista del navegador, "herrería" sola pierde el lugar. "Rent a storage unit" no se entiende.
 - De la ronda 79, visto y sin corregir:
   - El primer mensaje de un caso se reconoce por reglas: un problema contado de una forma que no está en `caso.ts` todavía puede dar una lista.
-  - "Mi carro no sale de la cochera" y "quiero hacer una cochera" dan parqueos.
+  - "Mi carro no sale de la cochera" pregunta si busca parqueos.
   - Los nombres muy generales o retirados del catálogo ("freelance", "mantenimiento", "servicios profesionales") no llevan a un servicio seguro.
   - La fecha se corrige cuando el número y la unidad son los que dijo la persona ("a los 3 días", "after 3 days"). Con días de la semana no se revisa.
 - De la ronda 78: lo que quedó abierto se atendió en la 79.

@@ -17,3 +17,18 @@ test('with only the text of the chat, the place is the one of the last list',asy
  assert.match(await pide('ocupo cortar el zacate','Jardinería en Santa Ana y en los cantones más cercanos:','primero lo de herreria'),/^Herrería en Santa Ana/);
  assert.match(await pide('ocupo cortar el zacate','Jardinería en todo Costa Rica:','primero lo de herreria'),/^Herrería en todo Costa Rica/);
 });
+const {objetivoDe}=await import('../../src/lib/asistente/objetivo.ts');
+test('to build something is not to look for that place, in both languages',()=>{
+ const van=(l,s,ts)=>{for(const t of ts)assert.equal(objetivoDe(t,l)?.servicio,s,t);};
+ van('es','construccion',['quiero hacer una cochera','hacer una piscina','quiero una piscina en mi casa','quien hace piscinas','hacer una bodega en el patio','hacer una cancha de futbol','hacer un parqueo de cemento','hacer una terraza']);
+ van('en','construccion',['i want to build a garage','build a pool','put in a swimming pool','build a soccer field','i want to build a tennis court','build a warehouse']);
+ van('es','remodelacion',['hacer un gimnasio en casa','quiero hacer un bar en la casa','quiero hacer una cocina nueva','ampliar la cochera','convertir la cochera en un cuarto']);van('en','remodelacion',['build a home gym','turn my garage into a room']);
+ van('es','pergolas',['hacer un rancho en el patio','construir un rancho']);van('es','techos',['techar la cochera']);
+});
+test('and who looks for the place, or for its upkeep, still gets that',()=>{
+ for(const [t,l,re] of [['busco cochera','es',/Parqueos/],['parking in san jose','en',/Parking/],['gimnasio en heredia','es',/Gimnasios/],['hacer ejercicio en un gimnasio','es',/Gimnasios/],['poner un gimnasio','es',/Gimnasios/],['cancha de futbol 5 en heredia','es',/Centros deportivos/],['limpiar la piscina','es',/Limpieza de piscinas/],['reparar la piscina','es',/Limpieza de piscinas/],['quiero hacer una pizza','es',/Pizza/],['convertir mi logo a vector','es',/Diseño/],['quiero hacer una fiesta en un rancho','es',/eventos/],['alquilar bodega','es',/Bienes/],['quiero hacer una reserva en un restaurante','es',/Restaurantes/],['quiero hacer una reserva en un hotel','es',/Hoteles/]])assert.match(objetivoDe(t,l)?.etiqueta[l]??'',re,t);
+});
+test('a pool is not told at the price of a house',async()=>{
+ assert.match(await dice(['cuanto cuesta hacer una piscina']),/No tengo un precio publicado de "piscina"/);assert.match(await dice(['how much to build a pool'],'en'),/do not have a published price for "pool"/);
+ assert.match(await dice(['cuanto cuesta construir una casa']),/por m²/);
+});

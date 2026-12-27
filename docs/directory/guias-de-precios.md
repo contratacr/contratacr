@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-27, ronda 77): 52 servicios y 107 trabajos, 72 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-27, ronda 80): 52 servicios y 107 trabajos, 74 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -19,7 +19,7 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): reparación de una fuga de agua, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, mantenimiento de un mini split, zacate dulce, visita de un electricista, examen de la vista, frenillos metálicos y consulta de terapia de lenguaje.
+- A una fuente del precio típico (tienen 4): reparación de una fuga de agua, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, zacate dulce, visita de un electricista, frenillos metálicos y consulta de terapia de lenguaje.
 - Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
@@ -65,6 +65,21 @@ Para aplicarla se precisó la zona de 143 precios con lo que dice la página de 
 
 - Sin o203 y o205, las pantallas de iPhone 11 y 13 quedan con una sola fuente y la guía no sale. Los precios que quedan siguen en el archivo privado, por si aparece otra.
 - Buscado sin resultado: `gizmo.cr` y varios talleres ya no publican precio, solo cotizan; una tienda publica en dólares el aparato o el repuesto, no el trabajo en colones; `costaricaiphone.com` vende el mismo producto de la fuente que ya está; `yidro.online` es el mismo negocio que se quitó; otros no permiten la lectura o la bloquean. Un precio visto solo en Facebook no se usó.
+
+### Ronda 80: fuentes leídas el 27 de diciembre de 2026, de 14:00 a 14:20
+
+2 precios nuevos y 2 trabajos que llegaron a típico. Ningún monto anterior se tocó y la regla es la misma. Copia previa: `observaciones-servicios.antes-2026-12-27-ronda-80.json`.
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Mantenimiento de un mini split | 4 fuentes, sin típico | ₡28.000 / ₡28.500 / ₡35.000, 5 fuentes |
+| Examen de la vista | 4 fuentes, sin típico | ₡5.000 / ₡5.000 / ₡5.000, 5 fuentes |
+
+- Mini split: Caribe Frío publica ₡35.000 para equipos de 12.000 a 24.000 BTU; los tamaños mayores no se anotaron.
+- Examen de la vista: es la consulta de una optometrista en San José, con el mismo criterio de la que ya estaba en HuliHealth. Otras optometristas de esa plataforma son de una óptica ya contada o no dicen dónde atienden.
+- **Celulares: sigue sin segunda fuente en colones y la guía no sale.** iShop, servicio autorizado de Apple, publica en dólares y con repuesto original; la regla no mezcla monedas. Samsung tiene una tabla para Costa Rica que se carga con un programa: no se leyeron sus montos y son de otros modelos.
+- `todoresuelto.com` permite la lectura y enlaza de dónde sale cada precio. Sus medianas no se anotan, porque repiten fuentes que ya están; sirve para encontrar páginas originales. `multiservicios.cr`, que cita en varios oficios, respondió 502 cuatro veces: es la primera por volver a probar.
+- No usados por el dato: anuncios "desde" que mezclan varios trabajos, fugas "fáciles", limpieza de sillones con vehículos, consulta veterinaria de fisioterapia y perfiles que ya no existen.
 
 ### Ronda 72: fuentes leídas el 27 de diciembre de 2026, de 9:20 a 9:45
 

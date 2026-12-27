@@ -44,8 +44,8 @@ test('«sí» writes it, also without the model, and with nothing added',()=>van
  ['es',['compre una licuadora y a los 3 dias se quemo','si'],/"Buenas\. Compre una licuadora y a los 3 dias se quemo\. ¿Cómo me lo pueden resolver\?"/,/hace/],['es',['un carro me tapa la cochera','dale'],/Si es suyo, ¿lo puede mover, por favor\?/],['en',['my daughter missed school yesterday','yes please'],/"Hello\. My daughter missed school yesterday\./],
 ]));
 test('a burnt appliance is unplugged if it is safe; who feels a shock does not touch it',()=>van([
- ['es',['compre una licuadora y a los 3 dias se quemo'],/desenchúfelo solo si puede hacerlo sin peligro.*Dígaselo hoy/s],['es',['la secadora huele a quemado'],/desenchúfelo solo si puede.*Reparación de electrodomésticos/s],['es',['se quemo el microondas'],/desenchúfelo/],['en',['my blender burned out'],/unplug it only if it is safe/],
- ['es',['la refri me pega corriente'],/^Antes que nada: no lo toque/,/desenchúf/],['es',['se me quemo el arroz'],/./,/desenchúf/],['es',['me queme con la plancha'],/agua fresca/,/desenchúf/],
+ ['es',['compre una licuadora y a los 3 dias se quemo'],/Desenchúfelo.*solo si puede hacerlo sin peligro.*Nunca le eche agua.*Dígaselo hoy/s],['es',['la secadora huele a quemado'],/Desenchúfelo.*solo si puede.*Reparación de electrodomésticos/s],['es',['se quemo el microondas'],/Desenchúfelo/],['en',['my blender burned out'],/Unplug it.*only if it is safe.*Never put water/s],
+ ['es',['la refri me pega corriente'],/^Antes que nada: no lo toque/,/desenchúf/i],['es',['se me quemo el arroz'],/./,/desenchúf/i],['es',['me queme con la plancha'],/agua fresca/,/desenchúf/i],
 ]));
 test('the button of that notice is who repairs that appliance',async()=>{
  for(const [t,l,re] of [['la tele huele a quemado','es',/televisores/],['se me quemo la compu','es',/computadoras/],['se me quemo la licuadora','es',/electrodomésticos/],['my blender burned out','en',/appliance/i]]){const r=(await charla(ruta,[t],l)).at(-1);assert.match(JSON.stringify(r),re,t);assert.doesNotMatch(r.texto,/Electricidad/,t);}
