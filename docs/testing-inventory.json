@@ -109993,27 +109993,27 @@
           "title": "hay === 0"
         },
         {
-          "line": 87,
+          "line": 88,
           "title": "\"Empleos: Modalidad, Tipo de empleo y Experiencia primero, solo con resultados, y filtran\""
         },
         {
-          "line": 99,
+          "line": 100,
           "title": "!primeros.includes(\"workplace\") || !primeros.includes(\"employment\")"
         },
         {
-          "line": 109,
+          "line": 110,
           "title": "\"Promociones: los órdenes que cambian algo, y Categoría o Zona cambian los resultados\""
         },
         {
-          "line": 117,
+          "line": 118,
           "title": "!(await categoria.count()) && !(await zona.count())"
         },
         {
-          "line": 127,
+          "line": 128,
           "title": "\"A place searched on a board does not count as a filter, and clearing a filter keeps it\""
         },
         {
-          "line": 140,
+          "line": 141,
           "title": "\"Sin desplazamiento lateral con los filtros a la vista\""
         }
       ]

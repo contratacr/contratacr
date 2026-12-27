@@ -23,6 +23,7 @@ const MESES=['enero|january|jan','febrero|february|feb','marzo|march','abril|apr
 const POR_DIA=/^ ?(?:(?:mil|k|colones|dolares|dollars?|bucks|usd) ?)*(?:por|al|el|la|a|an|per|each|cada|\/) ?(?:dia|day|visita|visit|vez|time)\b/,POR_MES=/^ ?(?:(?:mil|k|colones|dolares|dollars?|bucks|usd) ?)*(?:por|al|el|a|per|each|cada|\/) ?(?:mes|month)\b/,POR_SEMANA=/^ ?(?:(?:mil|k|colones|dolares|dollars?|bucks|usd) ?)*(?:por|al|a la|la|a|per|each|cada|\/) ?(?:semana|week)\b/,DIAS_SEMANA=/^ ?(?:dias?|days?|veces|times) (?:por|a|a la|per|each|cada|\/|de la|in the) ?(?:semana|week)\b/;
 /** The month they came in, as its place in the year; -1 = not said. */
 const SE_LO_DAN=/\b(?:dar|den|dan|pagar|paguen|pagan|pay|paid|give|get|recib\w*)\b(?: \w+){0,3} (?:en|in|hasta|until) (?:enero|febrero|diciembre|january|february|december)\b/;
+const NO_LO_DIERON=/\b(?:(?:no|nunca|ni) (?:me |nos |le |se )?(?:l[oa]s? )?(?:han?|quieren?|quiso|quisieron|pag\w*|dieron|dio|dan|dep\w*)|(?:havent|hasnt|didnt|dont|wont|never|not) (?:\w+ ){0,3}(?:pa(?:id|y)|given?|got\w*|received?)|me l[oa] deben|nothing yet)\b/;
 const ENTRO=(t:string)=>SE_LO_DAN.test(t)?-1:MESES.findIndex(x=>new RegExp(`\\b(?:desde(?: el)?|en|since|in|from|entre|entro|started|empec\\w*|empezo)(?: \\w+){0,3} (?:${x})\\b`).test(t));
 /** What they earned from 1 December to 30 November, divided by 12. null = something is missing (`falta`). */
 function cuentaDeAguinaldo(dichos:readonly string[],l:L):{texto:string}|{falta:('monto'|'dias'|'desde')[]}{
@@ -117,6 +118,7 @@ export function respuestaGeneral(text:string,o:{antes:readonly string[];/** What
  if(t.length>280||OTRA_COSA.test(t))return null;
  const r72=deRonda72(t,o.hoy,o.l,era);if(r72)return r72;
  const deAguinaldo=['genAguinaldo','genAguinaldoFalta','genAguinaldoCuenta','genAguinaldoCuando'].some(era);
+ /* «Y no me han dado nada»: what to do when it was not paid. */if((deAguinaldo||AGUINALDO.test(t))&&NO_LO_DIERON.test(t)&&!numerosDichos(t).length)return {clave:/-12-(?:2[1-9]|3[01])$/.test(o.hoy)?'genAguinaldoTarde':'genAguinaldoCuando'};
  if(AGUINALDO.test(t)||deAguinaldo&&(CUANDO.test(t)||SE_LO_DAN.test(t)||numerosDichos(t).length>0||/\b(?:semana|week|desde|since|ano|year|lunes|martes|miercoles|jueves|viernes|monday|tuesday|wednesday|thursday|friday)\b/.test(t)||ENTRO(t)>=0)){
   const pasado=/-12-(?:2[1-9]|3[01])$/.test(o.hoy),cuando=(CUANDO.test(t)||SE_LO_DAN.test(t))&&!/\b(?:cuant[oa]|how much)\b/.test(t);
   if(cuando&&!numerosDichos(t).length)return {clave:pasado?'genAguinaldoTarde':'genAguinaldoCuando'};

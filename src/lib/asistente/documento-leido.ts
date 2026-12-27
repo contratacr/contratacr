@@ -51,6 +51,16 @@ export function conSuTiempo(texto:readonly string[],dichos:readonly string[],l:L
  }
  return out;
 }
+/** «Chef, 14 yrs» has no tense: «I was a chef for 14 years» says it is over, and nobody said so. The years go as experience. Round 73. */
+const YA_PASO=/\b(?:was|were|used to|ex|former\w*|before|b4|previous\w*|worked|did|until|no longer|retired|fui|era|estuve|antes|hasta|trabaj(?:e|aba)|ya no|pensionad\w*|hace)\b/;
+export function sinPasadoInventado(texto:readonly string[],dichos:readonly string[]):string[]{
+ const partes=dichos.flatMap(d=>llano(d).split(/[,;.\n]+/));
+ return texto.map(x=>{
+  const m=/^(?:I was an? (.{3,40}?) for|(?:Fui|Era) (?:una? )?(.{3,40}?) (?:durante|por)) ((?:(?:about|over|cerca de|unos|más de) )?\S+ (?:years?|months?|años?|meses|mes))(?=[ ,.]|$)/u.exec(x);if(!m)return x;
+  const oficio=m[1]??m[2]!,en=partes.filter(p=>p.includes(llano(oficio).slice(0,8)));if(!en.length||en.some(p=>YA_PASO.test(p)))return x;
+  const resto=x.slice(m[0].length);return m[1]?`I have ${m[3]} of experience as ${/^[aeiou]/i.test(oficio)?'an':'a'} ${oficio}${resto.replace(/^ and (?=(?:ran|owned|had|worked|managed|also)\b)/,' and I ')}`:`Tengo ${m[3]} de experiencia como ${oficio}${resto}`;
+ });
+}
 /** What was read, only with their words. `fuera` gets the sentences that were left out. */
 export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fuera?:string[]):DocLeido|null{
  const o=crudo as Record<string,unknown>|null;if(!o||typeof o!=='object'||/otra/.test(String(o.quiere)))return null;
@@ -60,7 +70,7 @@ export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fu
  const fuente=fuenteDe(dichos),suyo=llano(dichos.join(' . ')),aMedias=SIN_TERMINAR.test(suyo);
  const vale=(x:string)=>{const t=llano(x.replace(/\[[^\]]*\]/g,' '));return !/^(?:no tengo|i (?:have no|dont have)|sin) /.test(t)&&!(SALUD.test(t)&&!CUIDA.test(t)||SALIDA.test(t))&&esSostenida(x,fuente,false,2)&&(t.match(RANGO)??[]).every(w=>suyo.includes(w.slice(0,6)))&&!(aMedias&&ESTUDIO.test(t)&&!LO_DICE.test(t)&&!/\b(?:trabaj|work|licencia)/.test(t));};
  const leido=xs(o.texto,9,320).map(x=>[x,enSuTiempo(x,dichos,l)] as const).flatMap(([x,y])=>y!==null&&vale(y)?[y]:(fuera?.push(x),[]));
- const texto=conSuTiempo(leido,dichos,l);
+ const texto=sinPasadoInventado(conSuTiempo(leido,dichos,l),dichos);
  if(!texto.some(x=>/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))))return null;
  const dudas=xs(o.confirmar,2,90).filter(x=>dichos.some(d=>DUDA.test(llano(d))&&llano(d).includes(llano(x).split(' ').slice(-2).join(' ')))&&llano(x).split(/[^a-z0-9]+/).filter(w=>w.length>3).every(w=>suyo.includes(w.slice(0,5))));
  return {quiere,texto:texto.map(x=>/[.!?:,\]]$/.test(x)?x:`${x}.`).join(' '),falta:sinLoDicho(enSuIdioma(xs(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(x=>!/\d|\b(?:specific|especific\w*|achievements?|logros|detail\w*|detalles?)\b/i.test(x)),l),dichos),confirmar:dudas};
