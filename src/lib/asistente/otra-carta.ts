@@ -40,13 +40,17 @@ const AVISA=new RegExp(`\\b(?:(?:que|como|q|k) (?:le |les )?(?:pongo|digo|escrib
 /** Said on its own, it already is a document they have to hand in. */
 const SOLO_ESO=/\b(?:tengo que renunciar|quiero renunciar|voy a renunciar|i(?: need| want| have|m going|ll have)(?: to)? (?:resign|quit)|preaviso|pagare|promissory note|(?:pedir|solicitar|ask\w*|request\w*)\b.*\b(?:permiso|vacaciones|(?:unos |\d+ |dos |tres )?dias|time off|days? off|vacation|leave)|(?:quier\w*|ocup\w*|necesit\w*|pid\w*|hag\w*|need\w*|want\w*|write|make)\b.*\b(?:comprobante|recibo|receipt))\b/;
 const PROPIO=/\b(?:curr[ií]cul\w*|cv|hoja de vida|resume|cover letter|carta de presentacion|cotiza\w*|proforma|quotes?|estimates?)\b/;
+/** «What do i text her», «cómo se lo digo», «quiero decírselo pero que no se me vaya»: who it is for was said before. */
+const DILE=/\b(?:que|como|q|k) (?:se )?(?:le|les|lo|la|se l[oa]s?) (?:pongo|digo|escribo|mando|explico|aviso|contesto|respondo|pido|cobro|reclamo)\b(?! (?:a|en|de|cuando|si) (?:un|una|contratacr|soporte))|\b(?:quiero|quisiera|me gustaria|necesito|ocupo|tengo que|ayud\w* a) (?:decir|hablar|pedir|explicar|avisar|reclamar|escribir)(?:selo|sela|le|les|lo)\b|\bwhat (?:do|should|can|could|would) i (?:say|text|tell|write|send|reply|answer)\b(?: to)? (?:to )?(?:him|her|them)\b|\bhow (?:do|should|can|could) i (?:tell|ask|text|say (?:it|that|this|no) to) (?:him|her|them)\b|\bhelp me (?:tell|text|ask|write (?:to )?)(?: to)? ?(?:him|her|them)\b|\b(?:want|need|like|have) to (?:tell|ask|text) (?:him|her|them)\b|\b(?:want|need) to say no\b/;
+/** The asking itself: it is not a fact that the text lost. */
+export const pideDecirle=(x:string):boolean=>DILE.test(llano(x));
 const algoPara=/^(?:(?:hola|buenas|hi|hello|ocupo|necesito|quiero|i need|need|want) )*(?:algo|something) (?:para|for|to) (?:el|la|mi|my|the)\b/;
 /** Whether it is worth asking: in the last messages they want something written, or what they tell is one of those documents. Clear cases of a tool stay as they were. */
 const CIERRA=/^(?:(?:muchas |mil |ok |okay |listo |perfecto |bueno |many )*(?:gracias|thanks|thank you|thx)|ok|okay|listo|perfecto|perfect|great|buenisimo|excelente|chao|bye)(?: (?:muchas|gracias|a lot|so much|pura vida|bye|asi esta bien))*[.! ]*$/;
 export function valeLeerEscrito(dichos:readonly string[],/** The last answer was already of this. */sigue:boolean):boolean{
  if(CIERRA.test(llano(dichos.at(-1)??'')))return false;if(sigue)return true;const xs=dichos.slice(-5).map(x=>llano(x).replace(/\b(?:escrib\w*|write|writing) (?:a|to) (?:soporte|support)\b/g,' ')),t=xs.join(' . ');
  if(PROPIO.test(t)&&!OTRO.test(t))return false;
- return xs.some(x=>ESCRITO.test(x)||SOLO_ESO.test(x)||algoPara.test(x)||AVISA.test(x));
+ return xs.some(x=>ESCRITO.test(x)||SOLO_ESO.test(x)||algoPara.test(x)||AVISA.test(x))||dichos.length>1&&DILE.test(xs.at(-1)!);
 }
 const cadenas=(v:unknown,n:number,max:number)=>(Array.isArray(v)?v:typeof v==='string'?v.split(/(?<=[.!?])\s+|\n+/):[]).filter((x):x is string=>typeof x==='string').map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<=max).slice(0,n);
 const LEGAL=/\b(?:contratos?|contracts?|agreement|(?<!de )acuerdo|pagares?|promissory|iou|(?:un|el) poder|poder (?:para|notarial|especial|general)|power of attorney|testamento|(?:a|my|last) will|finiquito|salida (?:del pais|de menor\w*)|loan|prestamo)\b/;
