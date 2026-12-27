@@ -1,8 +1,11 @@
 import type { jsPDF as JsPdf, jsPDF as JsPdfCtor } from "jspdf";
-import { bloquesDelCv, encabezadoDeEntrada, partesDeLaCarta, fechasAts, lineasDeReferencia, type Bloque, type Carta, type CvDocumento } from "./documento";
+import { bloquesDelCv, encabezadoDeEntrada, partesDeLaCarta, fechasAts, lineasDeReferencia, telefonoEscrito, type Bloque, type Carta, type CvDocumento } from "./documento";
 import { aclarar, disenoDe, ESPACIOS, INTERLINEADOS, MARGENES, PAGINA, rgb, TAMANOS, TINTA, type Diseno, type Fuente, type Rgb } from "./diseno";
 import { lineasRicas, type Trozo } from "./texto-rico";
 import type { CvEntry } from "./model";
+
+/** The PDF writes letters without kerning: measured with it, a justified line ran past the right edge. */
+const SIN_AJUSTE = { doKerning: false };
 
 /**
  * LA MAQUETA: dónde va cada palabra, línea y caja, página por página
@@ -64,10 +67,10 @@ class Maquetador {
     this.doc.setFont(this.d.fuente, negrita ? "bold" : "normal");
     this.doc.setFontSize(tam);
   }
-  medir(s: string, negrita = false, tam = this.base) { this.fuente(negrita, tam); return this.doc.getTextWidth(s); }
+  medir(s: string, negrita = false, tam = this.base) { this.fuente(negrita, tam); return (this.doc.getStringUnitWidth(s, SIN_AJUSTE) * tam) / this.doc.internal.scaleFactor; }
   partir(s: string, ancho: number, negrita = false, tam = this.base): string[] {
     this.fuente(negrita, tam);
-    return this.doc.splitTextToSize(s, Math.max(ancho, 10)) as string[];
+    return this.doc.splitTextToSize(s, Math.max(ancho, 10), SIN_AJUSTE) as string[];
   }
   pagina(i: number): Op[] {
     while (this.paginas.length <= i) this.paginas.push([...this.fondo(this.paginas.length)]);
@@ -331,7 +334,7 @@ class Maquetador {
       this.parrafo(col, nombre, { tam: tamNombre, negrita: true, interlineado: 1.15, color: this.acento, centro });
       if (titular) this.parrafo(col, titular, { tam: tamTitular, color: GRIS, centro });
     }
-    const contacto = [cv.correo, cv.telefono, cv.ubicacion, ...(conEnlace ? [cv.enlace] : [])].filter((v) => v.trim()).join("  |  ");
+    const contacto = [cv.correo, telefonoEscrito(cv.telefono), cv.ubicacion, ...(conEnlace ? [cv.enlace] : [])].filter((v) => v.trim()).join("  |  ");
     if (contacto) { col.y += 2; this.parrafo(col, contacto, { tam: this.base - 1, color: GRIS, centro }); }
     this.seccion = undefined;
     return col;

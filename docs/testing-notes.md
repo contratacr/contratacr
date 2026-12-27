@@ -33,6 +33,25 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - [ ] Asistente: "cuánto cuestan las uñas gel x", "cuánto cuesta hacer una sociedad", "cuánto cobran por hora de tutoría": cada una da su trabajo.
 - [ ] Asistente: "mi vecino pone música a todo volumen" nombra el Ministerio de Salud, sin el Área Rectora. "Mi hija quiere estudiar enfermería" y "no podemos pagar": la UCR como ejemplo y CONAPE. Con el currículum abierto, "no me acuerdo de las fechas" no menciona la Caja.
 
+## Herramientas gratis: ronda de uso real (2026-12-26, sin interruptor; `src/components/quotes`, `src/components/dashboard/cv-*.tsx`, `src/lib/cv`)
+
+- [ ] Cotización nueva: el precio se separa solo ("20.000"), el teléfono se lee "8888-7777" y el trabajo largo se ve entero, sin cortarse.
+- [ ] Al crearla dice "Cotización creada". Descargar el PDF y abrirlo; abrir el enlace como cliente, sin sesión.
+- [ ] En la lista, en 320 px: nombre del cliente entero y el monto debajo. Un borrador ofrece Continuar y Descartar del mismo ancho.
+- [ ] CV por preguntas: agregar primero el trabajo actual y luego uno viejo. El actual queda arriba, y "Escribirlo por mí" habla del actual.
+- [ ] Un estudio con solo el año final sale "2014", sin guion suelto, en la lista, la vista previa y el PDF.
+- [ ] CV: importar un PDF hecho en ContrataCR. Trae puesto y empresa separados, teléfono, dónde vive, resumen e idiomas. Lo ya escrito no cambia.
+- [ ] CV, "Orden de las secciones" en 320 px: ninguna palabra partida; subir, bajar, ocultar y cambiar nombre.
+- [ ] PDF del CV y de la carta: los párrafos justificados terminan en el mismo borde que la línea del título.
+- [ ] Carta: "Descargar PDF" con texto entre [corchetes] vuelve a Contenido y dice qué hacer. "Quitar esta parte" lo resuelve sin escribir.
+- [ ] Carta: una empresa que termina en "S.A." no sale con dos puntos. "Volver al texto de ejemplo" pide confirmar.
+- [ ] Carta importada: toma el puesto y la empresa de la carta; si no los dice, el puesto queda vacío.
+- [ ] CV por preguntas: con un trabajo o estudio a medio escribir, el botón de abajo dice "Guardar este trabajo" y lo agrega; no se puede saltar.
+- [ ] CV y carta, Diseño: a la vista quedan plantilla y color; lo demás está en "Más opciones de diseño".
+- [ ] Carta sin terminar: el botón principal dice "Completar lo que falta" en vez de "Descargar PDF".
+- [ ] PDF de la cotización: arriba a la derecha, el número y la fecha en que se hizo; "Válida hasta" lleva el año. En Revisar, el total va de primero.
+- [ ] Mi panel, Herramientas, con cuenta de cliente y de profesional: aparece "Guías de precios" y abre.
+
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
 
 - [ ] Con el currículum abierto: "soy guarda", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbame el resumen": dice 2 años.

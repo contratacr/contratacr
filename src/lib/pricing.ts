@@ -134,7 +134,7 @@ const PRICING_COPY: Record<"es" | "en", Record<PricingType, { fallback: string; 
   },
 };
 
-function pricingLocale(locale?: string): "es" | "en" {
+export function pricingLocale(locale?: string): "es" | "en" {
   return locale?.startsWith("en") ? "en" : "es";
 }
 

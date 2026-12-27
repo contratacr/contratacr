@@ -100,11 +100,11 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
             {/* Desktop title (parity audit 2026-12-11): the phone bar says «Herramientas»; the computer showed the rows alone. */}
             <h2 data-tools-heading className="!mb-3 hidden items-center gap-2.5 text-lg font-bold leading-tight text-[#162543] lg:flex"><span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden />{title}</h2>
             <ul className="space-y-2" data-tools-free>
-              {freeTools(en, true).map(({ key, label, href, icon: Icon }) => (
+              {freeTools(en, true).map(({ key, label, help, href, icon: Icon }) => (
                 <li key={key}>
                   <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>
                     <span className={rowIconTono("hielo")}><Icon aria-hidden /></span>
-                    <span className="min-w-0 flex-1 break-words">{label}</span>
+                    <span className="min-w-0 flex-1 break-words">{label}{help && <span className="mt-0.5 hidden text-[13px] font-normal leading-5 text-[#52627a] lg:block">{help}</span>}</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
                   </Link>
                 </li>

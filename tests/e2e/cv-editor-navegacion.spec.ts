@@ -131,6 +131,7 @@ test.describe("editor de currículum", () => {
     await page.getByTestId("cv-plantilla-lateral").click();
     await expect(page.getByTestId("cv-plantilla-lateral")).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText(/algunos filtros automáticos \(ATS\) leen mejor una sola/)).toBeVisible();
+    await page.getByTestId("cv-mas-opciones").locator("summary").click();
     await page.getByRole("radio", { name: "A4" }).click();
     await pestana("Vista previa").click();
     await expect(hoja.getByText("PROYECTOS", { exact: true })).toBeVisible();
@@ -166,7 +167,7 @@ test.describe("editor de currículum", () => {
     await page.getByLabel("Cargo (opcional)").fill("Jefa de Recursos Humanos");
     await page.getByLabel("Dirigida a").fill("Laura Solís");
     await page.locator("[data-pasos-siguiente]").click();
-    await expect(page.getByLabel("Asunto")).toHaveAttribute("placeholder", "Postulación al puesto de Electricista de mantenimiento");
+    await expect(page.getByText('Si lo deja vacío, ponemos: "Postulación al puesto de Electricista de mantenimiento".')).toBeVisible();
     await page.getByRole("button", { name: "Estimada Laura Solís:" }).click();
     await expect(page.getByLabel("Saludo", { exact: true })).toHaveValue("Estimada Laura Solís:");
     await page.getByRole("button", { name: "Dibujar mi firma" }).click();

@@ -110,6 +110,9 @@ test.describe("@seeded herramientas más fáciles", () => {
     // Si el perfil ya trae trabajos se agrega otro; si no, el formulario ya está abierto.
     if (await page.getByTestId("cv-asistente-otro").isVisible()) await page.getByTestId("cv-asistente-otro").click();
     await page.getByLabel("Puesto").fill("Cajera");
+    // Con algo escrito no se puede saltar: el botón de abajo guarda ese trabajo.
+    await expect(page.getByTestId("cv-asistente-saltar")).toHaveCount(0);
+    await expect(siguiente).toHaveCount(0);
     await page.getByLabel("Empresa o lugar").fill("Súper Prueba");
     await page.getByLabel("Desde (año)").fill("2021");
     await page.getByLabel("Trabajo aquí actualmente").check();
@@ -170,10 +173,11 @@ test.describe("@seeded herramientas más fáciles", () => {
     await page.locator("[data-pasos-siguiente]").click();
     // Los párrafos sin tocar siguen al puesto y a la empresa.
     await expect(page.getByRole("textbox", { name: "¿A qué puesto se postula?" })).toContainText("Recepcionista de prueba fácil en Hotel Prueba");
-    await page.getByLabel("Asunto").fill("Postulación de prueba");
+    await page.getByLabel("Asunto (opcional)").fill("Postulación de prueba");
     await page.locator("[data-pasos-siguiente]").click();
     await expect(page.getByTestId("cv-panel-diseno")).toBeVisible();
     // Elegir una plantilla no cambia de paso.
+    await page.getByTestId("cv-mas-opciones").locator("summary").click();
     await page.getByTestId("cv-panel-diseno").getByRole("radio", { name: "A4" }).click();
     await page.waitForTimeout(600);
     await expect(page.getByTestId("cv-paso-diseno")).toBeVisible();
@@ -182,7 +186,7 @@ test.describe("@seeded herramientas más fáciles", () => {
     await expect(revisar.locator('[data-resumen-fila="empresa"]')).toContainText("Hotel Prueba");
     await expect(revisar.getByRole("button", { name: "Copiar como texto" })).toBeVisible();
     await revisar.locator('[data-resumen-editar="contenido"]').click();
-    await expect(page.getByLabel("Asunto")).toHaveValue("Postulación de prueba");
+    await expect(page.getByLabel("Asunto (opcional)")).toHaveValue("Postulación de prueba");
     await page.waitForTimeout(1_500);
     await borrarPorTitulo(page, "Recepcionista de prueba fácil");
   });

@@ -137,7 +137,7 @@ test.describe("@seeded cotizaciones", () => {
     await atras.click();
     await expect(nombre).toHaveValue("Cliente por pasos");
     await siguiente.click();
-    await expect(editor.getByLabel("Precio (₡)")).toHaveValue("20000");
+    await expect(editor.getByLabel("Precio (₡)")).toHaveValue("20.000");
     await siguiente.click();
 
     // Elegir una opción no cambia de paso.
@@ -159,6 +159,7 @@ test.describe("@seeded cotizaciones", () => {
     try {
       expect(Number(quote.total)).toBe(22600);
       await expect(page.getByRole("dialog").getByRole("button", { name: /Descargar PDF/ })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("cotizacion-lista")).toContainText("Cotización creada");
     } finally {
       await apiJson(page, "/api/quotes", { method: "PATCH", body: { id: quote.id, action: "delete" } });
     }

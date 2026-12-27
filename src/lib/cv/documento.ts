@@ -3,6 +3,7 @@ import { parseCvDates } from "./dates";
 import { PLACEHOLDER } from "./por-completar";
 import type { Diseno } from "./diseno";
 import { sinVineta, textoPlano } from "./texto-rico";
+import type { DatosSueltos } from "./datos-sueltos";
 
 /**
  * GENERADOR DE CV Y CARTA DE PRESENTACIÓN (panel → «Mi CV»).
@@ -198,6 +199,9 @@ export function opcionales(cv: CvDocumento) {
   };
 }
 
+/** «88887777» is read as «8888-7777»; any other way of writing it stays as the person typed it. */
+export const telefonoEscrito = (t: string) => t.trim().replace(/^(\+?506[ -]?)?(\d{4})(\d{4})$/, (_, pais, a, b) => `${pais ? "+506 " : ""}${a}-${b}`);
+
 const MESES_CORTOS = { es: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"], en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] };
 /**
  * «03/2021 – Actualidad»: el formato que los ATS leen sin dudas, igual en todo
@@ -206,7 +210,7 @@ const MESES_CORTOS = { es: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ag
  */
 export function fechasAts(periodo: string, idioma: Idioma, formato: Diseno["formatoFecha"] = "numero"): string {
   const d = parseCvDates(periodo);
-  if (!d || !d.startYear) return periodo.trim();
+  if (!d || !(d.startYear || d.endYear)) return periodo.trim();
   const parte = (anio: string, mes: string) => !anio ? ""
     : formato === "anio" || !mes ? anio
     : formato === "mes" ? `${MESES_CORTOS[idioma][Number(mes) - 1] ?? ""} ${anio}`.trim()
@@ -221,7 +225,7 @@ export function fechasAts(periodo: string, idioma: Idioma, formato: Diseno["form
 function clave(periodo: string): number {
   // «Hasta 2022»: se ordena por el año de salida.
   const d = parseCvDates(typeof periodo === "string" ? periodo.replace(/^(?:hasta|until)\s+/i, "") : periodo);
-  if (!d || !d.startYear) return 0;
+  if (!d || !(d.startYear || d.endYear)) return 0;
   if (d.current) return 999_999;
   const anio = Number(d.endYear || d.startYear), mes = Number(d.endMonth || d.startMonth || 0);
   return anio * 12 + mes;
@@ -267,6 +271,8 @@ const unicas = (lista: string[]) => [...new Map(lista.map((h) => h.trim()).filte
  */
 export function sumarDesdeArchivo(actual: CvDocumento, leido: unknown): { cv: CvDocumento; agregadas: number } {
   const cv = normalizeCv(leido);
+  const sueltos = ((leido as { sueltos?: DatosSueltos } | null)?.sueltos ?? {}) as DatosSueltos;
+  const falta = { telefono: !actual.telefono.trim() && sueltos.telefono, ubicacion: !actual.ubicacion.trim() && sueltos.ubicacion, resumen: !actual.resumen.trim() && sueltos.resumen, idiomas: !actual.idiomas.length && sueltos.idiomas };
   const nuevas = (base: CvEntry[], extra: CvEntry[]) => extra.filter((e, i) => e.title.trim() && !base.some((x) => sameCvEntry(x, e)) && !extra.slice(0, i).some((x) => sameCvEntry(x, e)));
   const experiencia = nuevas(actual.experiencia, cv.experience);
   const estudios = cv.education.filter((e) => !esCertificacion(e.title, e.organization));
@@ -281,6 +287,7 @@ export function sumarDesdeArchivo(actual: CvDocumento, leido: unknown): { cv: Cv
   return {
     cv: {
       ...actual,
+      ...Object.fromEntries(Object.entries(falta).filter(([, v]) => v)),
       titular: actual.titular.trim() || todasExp[0]?.title || "",
       experiencia: todasExp,
       educacion: masRecientePrimero([...actual.educacion, ...educacion]).slice(0, LIMITES.entradas),
@@ -288,7 +295,7 @@ export function sumarDesdeArchivo(actual: CvDocumento, leido: unknown): { cv: Cv
       habilidades: [...actual.habilidades, ...habilidadesNuevas.slice(0, espacio)],
       sugeridas: unicas([...habilidadesNuevas.slice(espacio), ...actual.sugeridas]).slice(0, LIMITES.sugeridas),
     },
-    agregadas: experiencia.length + educacion.length + certificaciones.length + habilidadesNuevas.length,
+    agregadas: experiencia.length + educacion.length + certificaciones.length + habilidadesNuevas.length + Object.values(falta).filter(Boolean).length,
   };
 }
 
@@ -370,8 +377,8 @@ export function cartaInicial(cv: CvDocumento, vacante: { puesto?: string; empres
     empresa,
     puesto,
     apertura: en
-      ? `I am writing to apply for the ${puesto || "[position]"} position${empresa ? ` at ${empresa}` : ""}.`
-      : `Les escribo para postularme al puesto de ${puesto || "[puesto]"}${empresa ? ` en ${empresa}` : ""}.`,
+      ? `I am writing to apply for the ${puesto || "[position]"} position${empresa ? ` at ${empresa.replace(/\.$/, "")}` : ""}.`
+      : `Les escribo para postularme al puesto de ${puesto || "[puesto]"}${empresa ? ` en ${empresa.replace(/\.$/, "")}` : ""}.`,
     porQueEncajo: logro
       ? (en
         ? `In my role as ${logro.title}${logro.organization ? (porCuentaPropia(logro.organization) ? " (self-employed)" : ` at ${logro.organization}`) : ""}, I [main achievement, ideally with a number]. ${cv.habilidades.slice(0, 3).length ? `I also have experience with ${enLista(cv.habilidades.slice(0, 3), "en")}.` : ""}`
@@ -463,7 +470,7 @@ export function palabrasClave(vacante: string, cv: CvDocumento): { estan: string
 
 // ── TEXTO ── el mismo contenido que el PDF, para pegar en un formulario.
 export function cvComoTexto(cv: CvDocumento): string {
-  const contacto = [cv.correo, cv.telefono, cv.ubicacion, cv.enlace].filter((v) => v.trim()).join(" | ");
+  const contacto = [cv.correo, telefonoEscrito(cv.telefono), cv.ubicacion, cv.enlace].filter((v) => v.trim()).join(" | ");
   const bloque = (titulo: string, lineas: string[]) => lineas.length ? [`${titulo.toUpperCase()}`, ...lineas, ""] : [];
   const entrada = (e: CvEntry) => [
     encabezadoDeEntrada(e) + (e.period ? ` (${fechasAts(e.period, cv.idioma)})` : ""),
@@ -577,7 +584,7 @@ export function cuerpoDeLaCarta(cv: CvDocumento, carta: Carta, hoy = new Date())
 }
 
 export function cartaComoTexto(cv: CvDocumento, carta: Carta, hoy = new Date()): string {
-  const contacto = [cv.correo, cv.telefono, cv.ubicacion].filter((v) => v.trim()).join(" | ");
+  const contacto = [cv.correo, telefonoEscrito(cv.telefono), cv.ubicacion].filter((v) => v.trim()).join(" | ");
   return [cv.nombre, contacto, "", cuerpoDeLaCarta(cv, carta, hoy)].filter((l) => l !== undefined).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
