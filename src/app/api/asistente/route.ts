@@ -81,7 +81,7 @@ import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
 import {afinar,avisoSolo,soloBusca,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
 import {casoDeCotizacion,sinLoQuePoneElCliente} from '@/lib/asistente/casos-de-cotizacion';
-import {conCambiosDeIdea} from '@/lib/asistente/cambia-de-idea';
+import {conCambiosDeIdea,conDobleCambio} from '@/lib/asistente/cambia-de-idea';
 import {conRebajaAcordada,conRebajaResuelta,rebajaPedida} from '@/lib/asistente/rebaja';
 import {PIDE_CUENTA,abreElDocumento,anotaEnCurso,avisoDeRebaja,vuelveALaCotizacion,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
 import {DE_VARIOS,numerosDeLaCuenta,RESULTADO,cifraLeida,comprobarLectura,daUnTotal,hacerComparacion,hacerCuenta,leerCuenta,pideLoQueFalta,SIN_TOTAL,valeLeerla} from '@/lib/asistente/cuenta-leida';
@@ -561,8 +561,16 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   function losDeLaCuenta():string[]{return conAclaraciones(deEstaCuenta(larga,limpiarHistorial(raw.history)),String(raw.text??'')).dichos;}
   /** The sum read by the model and made by the code. null = not sure: the rules. */
   const daUnaCifra=(xs:string[])=>numerosDeLaCuenta(xs).filter(n=>n.v>=5).length>1;
-  async function porCuenta(aclarados:string[]):Promise<Response|null>{
+  /** In a quote, what the rules are sure of (casos-de-cotizacion.ts) goes before any other reading of its amounts. */
+  function elCaso(dichos:readonly string[]):Response|null{
+   const c=casoDeCotizacion(losDeLaCuenta(),locale);if(!c)return null;console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:c.caso}));
+   if(c.chips)return Response.json({replies:[{kind:'question',text:c.texto,chips:c.chips.map(x=>({label:x,text:x}))}],group:'general'},{headers});
+   const h=laHerramienta('hacer_cotizacion',ctx);return Response.json({replies:[{kind:'answer',text:h.kind==='answer'&&!dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d))?`${c.texto}\n${copia('montosSuyos')}`:c.texto,...(h.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});
+  }
+  async function porCuenta(todos:string[]):Promise<Response|null>{
     const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content);
+    if(documentoAbierto(dichos)==='cotizacion'||anteriores.slice(-6).some(quiereCobrar)||cotizaAqui(anteriores.slice(-8))){const c=elCaso(dichos);if(c){dicho.sigue=true;return c;}}
+    /* What the client buys and a figure that was changed are explained already: nobody reads them again as loose numbers. */const limpios=conDobleCambio(sinLoQuePoneElCliente(todos)).xs.filter(x=>x.trim()),aclarados=limpios.length?limpios:todos;
     const run=await modeloDeFlujo(req)(),crudo=run?(dicho.leyo=true,comoSuma(await leerCuenta(aclarados,run,modelEnv,locale),aclarados)):null,leida=comprobarLectura(crudo,aclarados,false,locale),da=(text:string,que:string,h?:ReturnType<typeof laHerramienta>|null)=>{dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_leida',que}));return Response.json({replies:[{kind:'answer',text,...(h?{href:h.href,ctaLabel:h.ctaLabel}:{followUps:masOpciones(copia)})}],group:'general'},{headers});};
     // What came in less what went out, and a split that is not equal (ganancia-y-reparto.ts).
     const otra=gananciaOReparto(crudo,aclarados,numerosDeLaCuenta(aclarados),locale);if(otra)return 'falta' in otra?da(pideLoQueFalta(otra.falta,locale),'falta'):da(otra.texto,'ganancia');
@@ -721,7 +729,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   }
   // The change, a tip between people, what one of them already put: with every number in its place, no model is asked (cuenta-en-el-texto.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
-   const texto=cuentaEnElTexto(losDeLaCuenta(),locale);if(texto){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_en_el_texto'}));return Response.json({replies:[{kind:'answer',text:texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
+   const texto=cuentaEnElTexto(sinLoQuePoneElCliente(losDeLaCuenta()),locale);if(texto){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_en_el_texto'}));return Response.json({replies:[{kind:'answer',text:texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // A sum of their own numbers: the model reads the lines and the code adds them up (cuenta-leida.ts); without a sure reading, or with no model, the rules below. Measured in rounds 68 and 69.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&process.env.ASISTENTE_CUENTA_LEIDA?.trim()!=='off'&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
@@ -811,7 +819,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    // Every amount of the chat has a place, or there is no total: the part that was not understood is asked (cuenta-de-la-charla.ts).
    const {dichos:aclarados,aclaro,abierta}=conAclaraciones(deEstaCuenta(larga,turnos).map(h=>h.role==='user'?{...h,content:sinLoQuePoneElCliente([h.content])[0]!}:h),String(raw.text??'')),decirCuenta=(texto:string,que:string)=>{const h=/\b(?:me (?:cobran?|cotizar?on|pid(?:e|en))|charges?|they want|le (?:pago|di|doy)|voy a pagar|cobra|somos|nos)\b/.test(fold(aclarados.join(' ')))||que==='falta'||/(?:Vuelto|Change|Menos ₡|Entre|Split|no alcanza|not enough)/.test(texto)?null:laHerramienta('hacer_cotizacion',ctx);console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que}));if(que==='falta')return Response.json({replies:[{kind:'question',text:texto,chips:[{label:NO_SE_SUMA[locale],text:NO_SE_SUMA[locale]}]}],group:'general'},{headers});return Response.json({replies:[{kind:'answer',text:h?.kind==='answer'&&!dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d))?`${texto}\n${copia('montosSuyos')}`:texto,...(h?.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});};
    /* What the client buys, the hours of several people, two currencies and «3 cortinas 75 mil» (casos-de-cotizacion.ts). */
-   if((doc==='cotizacion'||cobra)&&!temaFijo(crudo)){const c=casoDeCotizacion([...anteriores,String(raw.text??'')],locale);if(c?.chips)return Response.json({replies:[{kind:'question',text:c.texto,chips:c.chips.map(x=>({label:x,text:x}))}],group:'general'},{headers});if(c)return decirCuenta(c.texto,c.caso);}
+   if((doc==='cotizacion'||cobra)&&!temaFijo(crudo)){const c=elCaso(dichos);if(c)return c;}
    {const una=deUnaParte(aclarados,locale);if(una)return decirCuenta(una,'parte');}
    /* «Me pagaron con un billete de 20 mil», with a sum open: the change. */const conCuenta=dichos.slice(-3).some(d=>!!deLaCuentaDicha(d)||/[₡$×] ?[\d.,]+.* = /.test(d)),pagoCon=conCuenta&&!esPregunta(crudo)&&/\b(?:billetes?|bills?|notes?)\b/i.test(crudo)&&/\b(?:pag\w*|dio|dieron|di|doy|gave|paid|hand\w*|con|with)\b/i.test(crudo);
    const conPct=conPorcentajes(aclarados),charla=temaFijo(crudo)?null:pagoCon?cuentaDeLaCharla([...conPct,locale==='es'?'cuánto es el vuelto':'how much is the change'],locale):cuentaDeLaCharla(conPct,locale,aclaro),laCharla=()=>!charla?null:'falta' in charla?/* Asked again and still not clear: the tool, line by line. */aclaro&&dichos.at(-1)===preguntaPorLaParte(charla.falta,locale)?null:decirCuenta(preguntaPorLaParte(charla.falta,locale),'falta'):decirCuenta(charla.texto,'charla');

@@ -61,10 +61,9 @@ export function conDobleCambio(dichos:readonly string[]):{xs:string[];/** The la
  const xs=[...dichos];let ultimo=-1;
  dichos.forEach((x,i)=>{
   const m=DOBLE.exec(plano(x));if(!m||!i||/^(?:mil|colones|dolares|dollars|bucks)$/.test(m[2]!))return;const raiz=m[2]!.replace(/(?:es|s)$/,'').slice(0,6),c=xs.map((y,j)=>({y,j})).filter(o=>o.j<i&&new RegExp(`\\d[\\d.,]* ${raiz}[a-z]*\\b.*\\d`).test(plano(o.y)));if(c.length!==1)return;
-  const o=c[0]!,re=new RegExp(`(?<![\\d.,\\p{L}])\\d{1,3} (?=${raiz}\\p{L}*)\\p{L}+`,'giu');if((o.y.match(re)??[]).length!==1)return;
-  const y=o.y.replace(re,'\u0001'),precio=/([₡$]\s?)?\d[\d.,]*(\s?(?:mil|k)\b)?(\s?(?:colones|d[oó]lares|dollars?|bucks))?/giu,ps=y.match(precio)??[];if(ps.length!==1)return;
-  const viejo=ps[0]!,nuevo=m[3]!.trim(),conUnidad=/[₡$a-z]/.test(nuevo)?nuevo:`${/^[₡$]/.test(viejo)?viejo[0]:''}${nuevo}${viejo.replace(/^[₡$]?\s?[\d.,]+/,'')}`;
-  xs[o.j]=y.replace(viejo,conUnidad).replace('\u0001',`${m[1]} ${m[2]}`);for(let j=o.j+1;j<=i;j++)if(j===i||CANT.test(plano(xs[j]!))&&plano(xs[j]!).includes(raiz))xs[j]='';ultimo=i;
+  /* The price of that noun: the first after it, whatever other line the message has. */const o=c[0]!,re=new RegExp(`(?<![\\d.,\\p{L}])\\d{1,3} (${raiz}\\p{L}*(?: (?!(?:y|and|más|mas|plus)\\s)\\p{L}+){0,4} )((?:[₡$]\\s?)?\\d[\\d.,]*\\d|(?:[₡$]\\s?)?\\d)((?:\\s?(?:mil|k)\\b)?(?:\\s?(?:colones|d[oó]lares|dollars?|bucks)\\b)?)`,'giu'),ms=[...o.y.matchAll(re)];if(ms.length!==1)return;
+  const h=ms[0]!,nuevo=m[3]!.trim(),conUnidad=/[₡$a-z]/.test(nuevo)?nuevo:`${/^[₡$]/.test(h[2]!)?h[2]![0]:''}${nuevo}${h[3]}`;
+  xs[o.j]=`${o.y.slice(0,h.index)}${m[1]} ${h[1]!.replace(/^\p{L}+/u,m[2]!)}${conUnidad}${o.y.slice(h.index+h[0].length)}`;for(let j=o.j+1;j<=i;j++)if(j===i||CANT.test(plano(xs[j]!))&&plano(xs[j]!).includes(raiz))xs[j]='';ultimo=i;
  });
  return {xs,ultimo};
 }

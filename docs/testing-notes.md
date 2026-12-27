@@ -250,6 +250,8 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - [ ] "La bomba vale 220 dólares" y "la instalación 45 mil colones": da los dos montos aparte, sin un solo total.
 - [ ] "Marta 5 horas y Julio 3 horas" y "a 4 mil la hora cada uno": 8 horas, ₡32.000.
 - [ ] "5 puertas a 28 mil cada una", "no, son 7 puertas", "perdón, 6 puertas y a 30 mil": ₡180.000.
+- [ ] "Demo 300 dollars, paint job 250 dollars", "the client buys the paint, about 80 dollars", "what is the total": $550, también con el precio dicho antes y en un solo mensaje.
+- [ ] "5 puertas a 28 mil cada una y 60 mil de instalación", "perdón, 6 puertas y a 30 mil": ₡240.000, sin preguntar por el 5.
 - [ ] "3 cortinas 75 mil" y "cuánto es": pregunta si es por todo o por unidad; cada botón da su total.
 - [ ] "226 dollars tax included" y "how much of that is tax": $200 y $26.
 

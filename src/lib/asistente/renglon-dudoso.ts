@@ -7,12 +7,17 @@ const QUIEN='(?:(?:(?:el|la|los|the|my|mi) )?(?:client[ea]s?|clients?|customers?
 const LO_PONE=[
  new RegExp(`(?<![a-z\\d])(?:(?:el|la|los|las|the) )?(?!${PLATA}\\b)[a-z]{3,}(?:(?:,| y| and)? (?:(?:el|la|los|las|the|de) )?(?!${PLATA}\\b|l[oa]s?\\b)[a-z]{3,}){0,4} (?:(?:l[oa]s? )(?:va a |van a )?${VERBO} ${QUIEN}|(?:is|are) (?:bought|paid|provided|supplied|covered) by ${QUIEN})`),
  new RegExp(`${QUIEN} (?:(?:will|is going to|is|are|va a|ya|already|also|tambien|mismo) )*${VERBO} (?:(?:el|la|los|las|the|his|her|their|all the|all|su|sus|todo el|todos los) )(?!${PLATA}\\b)[a-z]{3,}(?: (?:y|and|de|of) (?:(?:el|la|los|las|the) )?(?!${PLATA}\\b)[a-z]{3,}){0,3}`)];
+/** The same with the price said first: «la pintura vale 40 mil y la compra el cliente», «80 dollars of paint that the client buys». */
+const CIFRA='[₡$]? ?\\d[\\d.,]*(?: ?(?:mil|k)\\b)?(?: (?:colones|dolares|dollars|bucks))?',CERCA='(?:(?:como|unos|unas|about|around|like|roughly|some|en) )*',COSA=`(?:(?:el|la|los|las|the) )?((?!${PLATA}\\b|l[oa]s?\\b)[a-z]{3,}(?: (?:(?:y|and|de|of) )?(?!${PLATA}\\b|y\\b|and\\b|vale|cuesta|sale)[a-z]{3,}){0,2}?)`;
+const ANTES=new RegExp(`(?:^|[,;.] ?| y | and )(?:(?:y|and|mas|plus) )?(?:${CERCA}${CIFRA} (?:de|of|for|en|para) ${COSA}|${COSA} (?:(?:vale[n]?|cuesta[n]?|sale[n]?|son|es|is|are|costs?) )?${CERCA}${CIFRA})[,;.]? (?:(?:y|and|que|that|which|pero|but|eso|esos|esa|esas|those|ya) )*(?:(?:(?:l[oa]s? )?(?:va a |van a )?${VERBO} ${QUIEN})|${QUIEN} (?:(?:will|is going to|is|are|va a|van a|l[oa]s?|already|ya) )*${VERBO}(?: (?:it|them|that|those|himself|herself))?|(?:is|are) (?:bought|paid|provided|supplied|covered)(?: for)? by ${QUIEN})(?=$|[,;.]| y | and )`);
 /** The message without that and without the figure that goes with it («como 40 mil», «about 120», «son 40 mil»). */
 export function loDelCliente(x:string):{queda:string;/** «El cliente pone la pintura», with no figure. */dice:string}|null{
  const t=llano(x);if(!/\d|\bmil\b/.test(t)||/\b(?:ayudante|companer[oa]|soci[oa]|helper|partner|cowork\w*)\b/.test(t))return null;
+ const limpio=(q:string)=>q.replace(/\s+/g,' ').trim().replace(/^(?:y|and|pero|but|,)\s+/i,'').replace(/^[,;.\s]+/,'').replace(/[,;\s]+$/,''),y=(y0=>y0.length===t.length?y0:t)(/* Same length: their own accents and capitals. */x.normalize('NFC').replace(/['’´`]/g,'').replace(/\s+/g,' ').trim());
+ {const m=ANTES.exec(t),cosa=m?.[1]??m?.[2];if(m&&cosa)return {queda:limpio(`${y.slice(0,m.index)} ${y.slice(m.index+m[0].length)}`),dice:/\b(?:the|by|buys?|buying|they|she)\b/.test(m[0])?`the client provides: ${cosa}`:`lo pone el cliente: ${cosa}`};}
  for(const r of LO_PONE){const m=r.exec(t);if(!m)continue;
   const cola=t.slice(m.index+m[0].length),c=/^[,;:]? *(?:\(|- ?)?(?:(?:como|unos|unas|son|es|cuesta[n]?|vale[n]?|sale[n]?|that is|thats|its|it is|about|around|like|roughly|some|que|which|are|costs?|en|por|de|for|at|mas o menos) )*[₡$]? ?\d[\d.,]*(?: ?(?:mil|k))?(?: (?:colones|dolares|dollars|bucks))?(?: (?:mas o menos|aprox\w*|or so))?\)?/.exec(cola);
-  if(!c)return null;/* Same length: their own accents and capitals. */const y0=x.normalize('NFC').replace(/['’´`]/g,'').replace(/\s+/g,' ').trim(),y=y0.length===t.length?y0:t,queda=`${y.slice(0,m.index).replace(/[\s,;]+(?:y|and|pero|but)?\s*$/i,'')} ${y.slice(m.index+m[0].length+c[0].length)}`.replace(/\s+/g,' ').trim();
+  if(!c)return null;const queda=`${y.slice(0,m.index).replace(/[\s,;]+(?:y|and|pero|but)?\s*$/i,'')} ${y.slice(m.index+m[0].length+c[0].length)}`.replace(/\s+/g,' ').trim();
   return {queda:queda.replace(/^(?:y|and|pero|but|,)\s+/i,'').replace(/^[,;.\s]+/,''),dice:y.slice(m.index,m.index+m[0].length).trim()};}
  return null;
 }

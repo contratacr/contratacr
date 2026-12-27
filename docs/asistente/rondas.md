@@ -1552,6 +1552,8 @@ Veinte cotizaciones nuevas, diez por idioma, con el total escrito a mano antes d
 - **Dos monedas**: un subtotal en cada una, sin sumarlos ni inventar el tipo de cambio. Si la persona lo dice ("el tipo de cambio es 500"), se usa. Lo mismo dicho otra vez en la otra moneda se toma como cambio y no da cifra.
 - **Horas de varias personas** con un solo precio por hora: se suman las de todos y se muestra la suma.
 - **Dos correcciones seguidas** ("perdón, 6 puertas y a 30 mil"): cambian cantidad y precio en la misma línea (`cambia-de-idea.ts`).
+- **Con la conversación completa, como la manda la pantalla**, el modelo lee la cuenta antes que las reglas: volvía a sumar lo que compra el cliente ($630 en vez de $550) y preguntaba por cifras ya cambiadas. Ahora estos casos se resuelven primero y al modelo le llegan los mensajes con esa parte ya resuelta. También se entiende con el precio antes ("la pintura vale 40 mil y la compra el cliente").
+- **Una cotización larga perdía los primeros renglones** en estos casos: se leían solo los últimos mensajes. Ahora se lee toda la cuenta abierta.
 - **"3 cortinas 75 mil"**: al pedir el total se pregunta si es por todo o por unidad, y con la respuesta se calcula.
 - IVA incluido en dólares por debajo de mil, y "cuánto es de IVA" con el desglose.
 - "Cotización de un portón" y después "vale 480 mil" es la cotización de quien escribe. La primera respuesta sigue siendo la lista de profesionales.
