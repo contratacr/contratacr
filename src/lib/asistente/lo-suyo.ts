@@ -123,12 +123,12 @@ export const sinLoPublicado=(text:string):string|null=>YA_LO_PUBLICO.test(text)?
 /** «Ya no quiero recibir correos», «stop sending me emails». */
 const CORREOS=/\b(?:correos?|correitos?|e ?mails?|mails|newsletters?)\b/,BASTA=/\b(?:(?:no|dont|do not) (?:quiero|deseo|want|me (?:manden|envien|sigan)|longer want)|dej\w* de|(?:como )?(?:paro|parar|detener|evit\w*)|stop|unsubscribe|desuscrib\w*)\b.*\b(?:recib\w*|mand\w*|envi\w*|lleg\w*|get\w*|receiv\w*|send\w*|more|any|these|mas|esos|estos|correos)\b/,DE_OTRO=/\b(?:banco|bank|gmail|hotmail|outlook|yahoo|spam|clientes?|clients?|customers?|facebook|codigo|code|empresa|company)\b/;
 
-export function loSuyo(text:string,o:{/** What the assistant said, oldest first. */dichos:readonly string[];memoria:Memoria|null;quien:Quien;l:'es'|'en'}):Respuesta|null{
+export function loSuyo(text:string,o:{/** The document they are telling (documento-en-curso.ts), when the last answer does not name it. */doc?:'cotizacion'|'cv'|'carta'|null;/** What the assistant said, oldest first. */dichos:readonly string[];memoria:Memoria|null;quien:Quien;l:'es'|'en'}):Respuesta|null{
  const {l,quien,memoria}=o;if(text.length>CORTO)return null;
  const t=fold(text),n=t.split(' ').length;if(!t)return null;
  const fijo=temaFijo(text);if(fijo&&fijo!=='limite-legal')return null;
  const da=(c:Clave)=>lo(c,l,quien),sitio=(x:Exclude<TemaDelSitio,'negocio'>)=>respuestaDelSitio(x,l,text);
- const busca=BUSCA.test(t.replace(YA_NO,' ')),hilo=busca?null:hiloDe(o.dichos),ya=(r:Respuesta)=>o.dichos.some(d=>d.startsWith(r.text.slice(0,120)));
+ const busca=BUSCA.test(t.replace(YA_NO,' ')),deDicho=busca?null:hiloDe(o.dichos),hilo=busca?null:deDicho??o.doc??null,ya=(r:Respuesta)=>o.dichos.some(d=>d.startsWith(r.text.slice(0,120)));
  if(hilo==='solicitud'&&n<=14&&!/\bno (?:publique|deje|haga)\b/.test(t)){
   if(OTRA_VEZ.test(t))return sitio('republicar');
   if(solo(t,QUITAR)||DAR_DE_BAJA.test(t)||YA_NO.test(t)&&n<=8)return sitio('cerrar');
@@ -163,7 +163,7 @@ export function loSuyo(text:string,o:{/** What the assistant said, oldest first.
    // «¿Cuánto cuesta un plomero?» names something else.
    if(que&&!(que==='gratis'&&certezaDe(text,l)))return delDocumento(hilo,que,l,quien);
   }
-  if(asiente(text))return delDocumento(hilo,'abrir',l,quien);
+  if(deDicho&&asiente(text))return delDocumento(hilo,'abrir',l,quien);
  }
  if(SU_SOLICITUD.test(t)&&/\b(?:ya no (?:me (?:sirve|interesa|hace falta)|la (?:ocupo|necesito|quiero))|(?:dont|no longer) need)\b/.test(t)&&!EN_OTRO_LADO.test(t)&&n<=14)return sitio('cerrar');
  if(BORRAR_PERFIL.test(t)&&!/\b(?:facebook|instagram|tiktok|banco|bank|google|linkedin|foto|photo)\b/.test(t)&&n<=10)return sitio('eliminar_cuenta');

@@ -469,6 +469,8 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
             serviceId: message.serviceId ?? null,
           })).filter((turn) => turn.content.trim()),
+          // The whole chat, short: an account or a document told in many messages (the model still gets the last 8).
+          charla: previous.filter((message) => !message.deFlujo && !message.flujo).slice(-40).map((message) => ({ role: message.role, content: message.body.slice(0, 400) })).filter((turn) => turn.content.trim()),
         }),
       });
       const payload = await response.json().catch(() => null);

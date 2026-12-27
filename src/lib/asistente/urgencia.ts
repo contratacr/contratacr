@@ -25,11 +25,14 @@ const PARTE_DE_UNA_COSA=new RegExp(`\\b(?:quebr|rompi|br[eo]k|snap)\\w* (?:de|de
 const DE_UNA_COSA=/\b(?:(?:color|colores|tono|tonos|rojo|roja|vino|pintura|pintar\w*|tela|vestido|labial|unas|pelo|cabello) (?:\w+ ){0,3}sangre|sangre (?:de (?:toro|drago|grado|cristo|pichon)|azul|fria|nueva|joven)|(?:naranja|naranjas|jugo|mora) (?:de )?sangre|blood (?:red|orange|moon)|(?:fiebre|fever) (?:del|de la|de los|de|for|of) (?:oro|sabado|futbol|mundial|compras|gold|saturday)|cabin fever|la hinchada|(?:swollen|hinchad[oa]) (?:door|wood|puerta|madera|piso|mueble|bateria|battery)|(?:puertas?|ventanas?|cielo ?raso|cielorraso|techos?|ceilings?|roofs?|madera|pisos?|muebles?|gavetas?|bateria|celular|telefono|pared(?:es)?|llantas?|laminado|zocalo|rodapie|marcos?|doors?|windows?|wood|floors?|drawers?|cabinets?|battery|phone|walls?|tires?|laminate|frames?|baseboards?) (?:\w+ ){0,7}(?:hinch\w*|swollen|swelling|swells?))\b/g;
 const sintoma=(text:string)=>{const t=fold(text).replace(PARTE_DE_UNA_COSA,'').replace(DE_UNA_COSA,' ');return (SINTOMA.test(t)||HERIDA.test(t))&&!RELATO.test(t)&&(!ANIMAL.test(t)||LO_HIZO_UN_ANIMAL.test(t));};
 /** This message, or the ones just before while they go on about the same («estoy en Los Chiles»). */
+/** «Me siento mal, cómo se lo cuento», «i feel awful, did i do something»: sorry, not sick. */
+const PENA=/\b(?:me siento (?:muy |re |tan )?(?:mal|fatal)|i feel (?:so |really |very )?(?:bad|terrible|awful|guilty))\b.*\b(?:se l[oa]s? (?:cuento|digo|explico|confieso)|(?:tell|say|explain) (?:it|her|him|them|this)|(?:her|him|them) about it|did i do|my fault|was it me|sera (?:mi )?culpa|hice algo|culpa mia|por (?:haber|no haber))\b/;
 export function saludUrgente(text:string,antes:readonly string[],l:'es'|'en'):boolean{
+ if(PENA.test(fold(text)))return false;
  const cerca=antes.slice(-3).map(fold);
  // «Está vomitando», after the dog ate chocolate: the vet's.
  if(sintoma(text))return !cerca.some(x=>/\b(?:veterinari\w*|vets?)\b/.test(x)||ANIMAL.test(x)&&!LO_HIZO_UN_ANIMAL.test(x))||PERSONA.test(fold(text));
- const i=antes.slice(-3).findLastIndex((x,n,l3)=>sintoma(x)&&!l3.slice(0,n).some(y=>ANIMAL.test(fold(y))));if(i<0)return false;
+ const i=antes.slice(-3).findLastIndex((x,n,l3)=>sintoma(x)&&!PENA.test(fold(x))&&!l3.slice(0,n).some(y=>ANIMAL.test(fold(y))));if(i<0)return false;
  // Another need after it ends it.
  return ![text,...antes.slice(-3).slice(i+1)].some(x=>ANIMAL.test(fold(x))||certezaDe(x,l)==='segura'&&deSalud(x,l)===false);
 }

@@ -27,6 +27,15 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 67: documentos con lo que la persona dijo, y que se terminan (2026-12-26, sin interruptor; `src/lib/asistente/documento-en-curso.ts`, `cuenta-de-una-parte.ts`, `sin-desviar.ts`)
+- [ ] "Ayúdeme con el currículum", "trabajé 4 años en un banco", "mentira, fueron 2", "escríbalo": dice 2 años, sin cualidades ni fechas que no se dijeron.
+- [ ] "Cotización para evento de 15 años", "yo pongo sonido y luces", "180 mil las 5 horas", "deme el texto final": da el texto, con lo que falta entre corchetes.
+- [ ] Con el currículum abierto, "ocupo un electricista en Cartago" y luego "sigamos con el currículum": busca, y después retoma lo contado.
+- [ ] "Cobro 80 mil por el trabajo", "cuánto es solo el IVA": ₡10.400.
+- [ ] "Vendí un queque en 18500 y 3 docenas de empanaditas a 6750 la docena", "dice que trae 50 mil, cuánto le devuelvo": ₡11.250.
+- [ ] "Huele raro en la cocina, como a huevo podrido": primero salir y el 9-1-1.
+- [ ] "Cómo hago una factura para un trabajo mío": aclara que aquí no se hacen facturas y remite a Hacienda.
+
 ## Asistente, ronda 66: ningún monto fuera del total, y lo abierto sigue (2026-12-26, sin interruptor; `src/lib/asistente/cuenta-de-la-charla.ts`, `sigue-lo-abierto.ts`)
 - [ ] "Cemento 6 sacos a 7200", "la mano de obra ponga ciento y resto", "total": no da total; repite esa parte y la pide. Con "mano de obra 115 mil" da ₡158.200; con el botón "No va", ₡43.200.
 - [ ] "Unos muebles por 480 mil", "le pido el 40 % de adelanto y el resto en 3 pagos", "de a cuánto queda cada pago": ₡96.000.

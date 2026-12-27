@@ -1165,14 +1165,48 @@ Lo que falta en cada fila no dio cifra ni preguntó.
 - 2.497 conversaciones viejas: cambiaron 130 respuestas y se leyeron. Empeoran algunas de más de cuatro mensajes atrás ("40 % de adelanto", después de muchos renglones, se anota).
 - Sin comprobar: con el modelo encendido, en pantalla, y los tiempos en GitHub.
 
+## Ronda 67 (2026-12-26): documentos con lo que la persona dijo, y que se terminan
+
+Sin modelo (0 neuronas). A esta ronda le tocaban las guías de precios; esas páginas se leen solo de 8:00 a 17:00 y no se consultó ninguna. **La siguiente ronda que caiga de día hace las guías.**
+
+- **La falla:** cada mensaje después de "quiero mi currículum" se leía solo. El texto para copiar llevaba frases nuestras y el documento se perdía con cualquier interrupción. Ahora lo contado se guarda como lista de datos, con sus palabras (`documento-en-curso.ts`). De ahí salen el texto, lo que falta y cómo seguir. Lo dudoso se pregunta; salud, despidos y lo dicho por otros queda fuera y se avisa; lo no dicho va entre corchetes.
+   - El cliente manda los últimos 40 mensajes (`charla`), solo para el documento y las cuentas.
+   - También se reconoce el documento por la herramienta que se abrió, aunque se pida con otras palabras.
+- **Cuentas:** solo el IVA, IVA ya incluido, porcentaje de una sola parte, billetes, propina, horas por día y lo que le falta a cada uno (`cuenta-de-una-parte.ts`).
+- **Desvíos:** factura, fregadero que se desborda, dos pisos, contar algo con pena, quien no llegó, y otras preguntas generales (`sin-desviar.ts`).
+- **Seguridad:** el olor a huevo podrido se trata como gas: primero salir y el 9-1-1.
+- Se cambió lo esperado en `ronda_43`, `56`, `57`, `58`, `61` y `62`: el texto lleva ahora las palabras de la persona, o ya se lee el cliente.
+
+Medido con conversaciones escritas por agentes que no leen el código, y notas de lectores que no sabían cuál versión era cuál. "Primera vez" es antes de abrir la tanda para corregir.
+
+| Tanda | Antes | Primera vez | Después de corregir con ella |
+|---|---|---|---|
+| B (40) | 3 bien, 4 a medias, 33 mal | 5 bien, 9 a medias, 26 mal | 20 bien, 20 a medias, 0 mal |
+| C (40) | 2 bien, 1 a medias, 37 mal | 3 bien, 4 a medias, 33 mal | 7 bien, 23 a medias, 10 mal |
+| D (30) | 1 bien, 2 a medias, 27 mal | 2 bien, 8 a medias, 20 mal | sin nota |
+
+| Con un dato o total falso | Antes | Primera vez | Después |
+|---|---|---|---|
+| B, C y D (110) | 6 | 8 | 0 en B y 0 en C; D sin nota |
+
+- **Lo esperable con gente nueva es "Primera vez":** 10 bien, 21 a medias y 79 mal de 110. Mejora poco frente a antes (6, 7 y 97), y los datos falsos no bajaron en lo no visto. Lo que más mejoró sin verlo es terminar documentos en D (de 0 a 1 bien y 5 a medias, de 8). Los montos no mejoraron: ninguno bien de 21 en "Primera vez".
+- La nota "después" de B y C la puso otro lector en otra lectura; no se compara al detalle con la de "Primera vez". La de B es de antes de corregir con C; la de C, de antes de corregir con D.
+- 3.166 conversaciones viejas, comparadas en cada paso. 90 cambios al azar, a ciegas y antes de corregir con B: mejor 87, peor 1, igual 2. Los cambios de después se revisaron leyendo una parte, no todos. "No pude responder": 33 antes y 33 después.
+- Tiempos, mediana en ms, filtros y asistente en la misma Mac: "Soy pintor y" 3,9 y 1,8; "San José" 2,5 y 1,6; "eso no" 0,5 y 0,8; 1.200 letras 7,6 y 8,1; con 40 mensajes, currículum 4,3 y 7,0, cotización 0,7 y 3,2. El tope de 60 ms no se tocó.
+- Sin comprobar: en pantalla, con el modelo encendido, tiempos en GitHub, y `verify-display-quotes.mjs`, que no corre en esta Mac.
+
 ## Abierto
+- De la ronda 67, visto en las tandas y sin corregir:
+   - Cuentas dichas en varios mensajes: descuento y después IVA ("les prometí 10 % menos y le sumo el IVA" no da el IVA), saldo del adelanto, por hora con gasto fijo, 60/40 después de un descuento, familias que se retiran.
+   - Cartas que no son de empleo (renuncia, dueño de la casa, queja): se pierden después del primer mensaje.
+   - Preguntas generales con lista de más: murciélagos y veneno, agua del vecino, color equivocado de pintura, lavadora que camina, asegurar a quien limpia, dejar un trabajo fijo, "una clienta me pidió factura".
+   - A mitad de una charla sin documento nombrado todavía salen listas o "¿En qué provincia?".
+   - El texto copia las palabras tal cual: puede quedar mal redactado, o mezclar "yo" y "él" si es de otra persona. A veces pierde el nombre dicho en el primer mensaje.
 - De la ronda 66, visto en las tandas y sin corregir:
    - Una forma nueva de decir un monto todavía puede leerse mal: en la última tanda sin ver, 7 de 36 dieron un total equivocado (esas ya se corrigieron).
-   - "Cuánto es solo el IVA", "el IVA es 13, verdad" y "y el último día, cuánto" no dan cifra.
-   - "My kitchen sink is flooding" pregunta por pisos; "la mía es de dos pisos", también. "Me siento mal, cómo se lo cuento" muestra hospitales.
-   - "He hasn't shown up", tras pagarle a un jardinero, y "like a really bad one", de una alergia, preguntan la provincia.
+   - "El IVA es 13, verdad" y "y el último día, cuánto" no se volvieron a revisar.
+   - "Like a really bad one", de una alergia, pregunta la provincia.
    - "Muerde cuando le tocan las patas" (baño de perro), la leche materna en una refri dañada, "no sé cuántos metros son, me da pena" y un cocinero sin título no se atienden.
-   - "Cómo hago una factura para un trabajo mío" no tiene respuesta.
 - De la ronda 65: cotizar solo por foto y "he wants cash only" no se volvieron a revisar. Un consejo del currículum todavía puede salir cuando se cambia de tema de una forma nueva. Lo demás se atendió en la 66.
 - De la ronda 64: lo de "Para correr con el modelo", arriba. Además, "y ahora ocupo otro que me lo termine, en Siquirres" no se entiende y "can clients message me directly?" da el menú general.
 - De la ronda 63: las guías nuevas no se vieron en pantalla.

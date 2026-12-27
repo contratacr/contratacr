@@ -8,7 +8,7 @@ export async function charla(ruta,textos,locale='es',quien='visita'){
  const msgs=[],salida=[];
  for(const text of textos){
   const history=msgs.slice(-8).flatMap(m=>m.hilo?[{role:'user',body:m.hilo},m]:[m]).map(m=>({role:m.role,content:m.body,serviceId:null})).filter(m=>m.content.trim());
-  const de=performance.now(),j=await conNegocio(quien,async()=>(await ruta.pedir({action:'propose',text,lista:memoriaDelChat(msgs),locale,platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history})).json()),ms=performance.now()-de;
+  const de=performance.now(),j=await conNegocio(quien,async()=>(await ruta.pedir({action:'propose',text,lista:memoriaDelChat(msgs),locale,platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},charla:msgs.slice(-40).map(m=>({role:m.role,content:m.body.slice(0,400)})).filter(m=>m.content.trim()),history})).json()),ms=performance.now()-de;
   msgs.push({role:'user',body:text});
   for(const q of j.replies??[])msgs.push({role:'assistant',body:q.text??'',hilo:q.hilo,items:q.items,busqueda:q.busqueda,foco:q.foco});
   salida.push({replies:j.replies??[],texto:dicho(j.replies??[])||`ERROR ${j.error??''}`,ms});

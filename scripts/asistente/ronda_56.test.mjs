@@ -73,7 +73,7 @@ test('a long dictation keeps its first lines, and without them nothing is added 
 });
 
 test('the letter and the resume: the text to copy, with only what they told',()=>van([
- ['es',['hacer un curriculum','me llamo Ana Mora, tengo 10 años de cocinera en un hotel en Liberia','escribame el resumen'],/"Cocinera con 10 años de experiencia en un hotel en Liberia/,/Ana Mora/],
+ ['es',['hacer un curriculum','me llamo Ana Mora, tengo 10 años de cocinera en un hotel en Liberia','escribame el resumen'],/* Since round 67 the text has their own words, and nothing else. *//"Tengo 10 años de cocinera en un hotel en Liberia/,/Ana Mora/],
  ['en',['help me with a cover letter','i am applying for a receptionist job at a hotel','i worked 3 years at a dental office answering phones','can you write it'],/receptionist position[^]*3 years/],
  // Another kind of letter has nothing of a job in it.
  ['es',['ayudeme con una carta','para pedirle al casero que me baje el alquiler','escribala'],/solo para cartas de empleo[^]*Estimado/,/puesto de|bancos/i],
