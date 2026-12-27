@@ -6,6 +6,8 @@ Fecha: 2026-12-24. Paso 3 de `salida-de-supabase.md`: los archivos de Supabase S
 
 Tamaños de test (9,7 MB en total). Los de producción no se han medido.
 
+**Revisado contra el código el 2026-12-26:** los 19 depósitos que crean las migraciones y los logos están en esta lista; ninguna ruta sube, lee o borra por fuera de `fileBucket`, y los tres Workers llevan el enlace. Dos pruebas fallan si aparece un depósito sin anotar aquí o un camino nuevo que se la salte. Se completó una cosa: las fotos HEIC y HEIF de iPhone, que con la ruta propia se descargaban en vez de verse.
+
 | Depósito | Test | Quién sube | Quién lee | Cómo se entrega hoy |
 |---|---|---|---|---|
 | `dir-logos` (el único público) | 7,6 MB, 922 | scripts de recolección | todos | dirección pública de Supabase, en cada visita |
@@ -61,11 +63,13 @@ Orden: `dir-logos`, `direct-message-attachments`, `support-attachments`, `profes
    Si se corta, el mismo comando sigue donde iba. En producción hay que agregar `--production`.
 5. Comparar: el mismo comando sin `--apply` ni `--delete-extra`. Debe dar `missing`, `different`, `extra` y `errors` en 0. Con `--full` compara el SHA-256 de cada archivo, pero descarga todo dos veces.
 6. Leer de R2: `npx wrangler secret put FILES_R2_READ --name <worker>` en los tres, con los depósitos ya comparados.
-7. Revisar: abrir una foto, un PDF y una nota de voz en web y en la app; borrar un mensaje; que en los registros no salga `[files]`.
+7. Revisar: abrir una foto (también una HEIC, en iPhone), un PDF y una nota de voz en web y en la app, en Mensajes y en Soporte; con otra cuenta, abrir la dirección copiada de un adjunto: no debe abrir; borrar un mensaje; que en los registros no salga `[files]`.
 
 Los logos los suben scripts, no el sitio: después de cada carga hay que repetir el paso 4 con `dir-logos`. Mientras tanto los nuevos salen de Supabase.
 
 Repetir la comparación cada semana mientras existan los dos lados. `extra` mayor que 0 es algo borrado que quedó en R2: se limpia con `--apply --delete-extra`.
+
+**Lo que falta para encenderlo en test es solo de configuración:** crear el depósito (paso 1), la variable (2), los secretos (3 y 6) y la llave del script (4). No lleva SQL ni D1, y no depende de las demás áreas. Pro, después de sus pruebas con otra cuenta (sección 7).
 
 ## 5. Regresar
 

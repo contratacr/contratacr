@@ -1,14 +1,15 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {knownPerson} from '@/lib/supabase/get-user';
-import {writeArea} from '@/lib/data-d1';
+import {areaWasFirst,writeArea} from '@/lib/data-d1';
 import {readQuestions} from '@/lib/directory/d1/questions';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {cookies} from 'next/headers';
+import type {z} from 'zod';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {placeSlugSchema} from '@/lib/directory/schemas';
-import {qaPostSchema} from '@/lib/directory/place-features';
+import {featureReasonText,qaPostSchema} from '@/lib/directory/place-features';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // LOCAL PRO ONLY (place features round, development only): questions & answers of a place.
@@ -42,6 +43,8 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const db=createAdminClient();
  if(body.data.type==='flag'){
   const {type:_type,...flag}=body.data;void _type;
+  // The answer of a business may still be on its way to the database (docs/infra/lo-del-dueno-primero-d1.md, section 9).
+  if(flag.targetKind==='answer'&&areaWasFirst('preguntas'))await (await import('@/lib/directory/answer-write')).answerArrives(flag.targetId);
   // The question/answer must belong to this place.
   const own=flag.targetKind==='question'?await db.from('dir_questions').select('dir_places!inner(slug)').eq('id',flag.targetId).maybeSingle()
    :await db.from('dir_answers').select('dir_questions!inner(dir_places!inner(slug))').eq('id',flag.targetId).maybeSingle();
@@ -51,24 +54,36 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const r=await db.rpc('dir_qa_flag_create',{p_actor:user.id,p_input:JSON.parse(JSON.stringify(flag))});
   return r.error?dirDbError(r.error):dirOk({ok:true});
  }
- const profile=await db.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
- const authorName=(profile.data?.full_name as string|null)?.trim().slice(0,80)||(en?'ContrataCR user':'Persona usuaria de ContrataCR');
- if(body.data.type==='question'){
-  const {type:_t,...q}=body.data;void _t;
-  const r=await writeArea('preguntas',()=>db.rpc('dir_question_ask',{p_actor:user.id,p_input:{...q,slug,authorName}}));
+ if(body.data.type==='answer'&&areaWasFirst('preguntas')){
+  const answer=body.data,{type:_t,...a}=answer,workspace=(await cookies()).get(PRO_WS_COOKIE)?.value;void _t;
+  const r=workspace&&workspace!==user.id?null:await (await import('@/lib/directory/answer-write')).writeAnswer(user.id,slug,a,()=>askOrAnswer(db,user.id,slug,answer,en));
+  if(r)return r.response??(r.error?dirDbError(r.error):dirOk(r.value));
+ }
+ return askOrAnswer(db,user.id,slug,body.data,en);
+}
+/** A question, or an answer: who writes, with what name, and the function of the database. A closed account can still hold an open session: it publishes nothing (saved first in D1, the
+ * database refuses it, 917, and the answer comes from here). */
+async function askOrAnswer(db:ReturnType<typeof createAdminClient>,userId:string,slug:string,input:Exclude<z.infer<typeof qaPostSchema>,{type:'flag'}>,en:boolean){
+ const profile=await db.from('profiles').select('full_name,is_disabled').eq('id',userId).maybeSingle();
+ if(profile.error)return dirFail(503,'unavailable',featureReasonText('unavailable',en));
+ if(!profile.data||profile.data.is_disabled)return dirFail(403,'account_disabled',featureReasonText('account_disabled',en));
+ const authorName=(profile.data.full_name as string|null)?.trim().slice(0,80)||(en?'ContrataCR user':'Persona usuaria de ContrataCR');
+ if(input.type==='question'){
+  const {type:_t,...q}=input;void _t;
+  const r=await writeArea('preguntas',()=>db.rpc('dir_question_ask',{p_actor:userId,p_input:{...q,slug,authorName}}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
- const {type:_t,...a}=body.data;void _t;
+ const {type:_t,...a}=input;void _t;
  // The question must belong to this place.
  const q=await db.from('dir_questions').select('dir_places!inner(slug)').eq('id',a.questionId).maybeSingle();
  if(q.error)return dirFail(503,'unavailable');if(!q.data||(q.data.dir_places as unknown as {slug:string}).slug!==slug)return dirFail(404,'not_found');
- const owner=await memberContext(db,user.id,slug);
- let actor=user.id,member:string|null=null,name=authorName;
+ const owner=await memberContext(db,userId,slug);
+ let actor=userId,member:string|null=null,name=authorName;
  if(owner){
-  actor=owner;member=user.id;
+  actor=owner;member=userId;
   const biz=await db.from('dir_places').select('name').eq('slug',slug).maybeSingle();name=(biz.data?.name as string|undefined)?.slice(0,80)??authorName;
  }else{
-  const managed=await db.from('dir_places').select('id,name,dir_place_managers!inner(user_id,status)').eq('slug',slug).eq('dir_place_managers.user_id',user.id).eq('dir_place_managers.status','active').maybeSingle();
+  const managed=await db.from('dir_places').select('id,name,dir_place_managers!inner(user_id,status)').eq('slug',slug).eq('dir_place_managers.user_id',userId).eq('dir_place_managers.status','active').maybeSingle();
   if(managed.data)name=(managed.data.name as string).slice(0,80);
  }
  const r=await writeArea('preguntas',()=>db.rpc('dir_answer_post',{p_actor:actor,p_member:member,p_input:{...a,authorName:name}}));

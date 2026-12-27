@@ -2,7 +2,7 @@ import 'server-only';
 import type {Person} from '@/lib/supabase/get-user';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {z} from 'zod';
-import {areaWrite,writeLed} from '@/lib/data-d1';
+import {areaWasFirst,areaWrite,writeLed} from '@/lib/data-d1';
 import type {savedListMutationSchema} from '@/lib/directory/place-features';
 
 // The changes of the lists of businesses of a person (docs/infra/guardados-d1.md, section 7). With SAVED_D1_WRITE off (the default) the function of the
@@ -17,7 +17,7 @@ export const noPuedeCambiarListas=async(client:SupabaseClient,user:Person,req:Re
 
 export async function cambiarLista(db:SupabaseClient,actor:string,body:ListChange):Promise<Result>{
  const input=JSON.parse(JSON.stringify(body)) as ListChange;
- const change=areaWrite('guardados')?(await import('./d1/saved-lists-first')).listAct(input):null;
+ const change=areaWasFirst('guardados')?(await import('./d1/saved-lists-first')).listAct(input):null;
  const r:Result&{value?:unknown}=await writeLed<Result>('guardados',actor,change,()=>db.rpc('dir_saved_list_mutate',{p_actor:actor,p_input:input}));
  return r.error||r.data!==undefined?r:{data:r.value,error:null};
 }

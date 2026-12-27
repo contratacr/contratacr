@@ -20,6 +20,8 @@ const codigo = (await build({ stdin: { resolveDir: process.cwd(), loader: "ts", 
     async guarda() { const t = this.sql("select name from sqlite_master where type='table' and name in('hilo','hilo_texto','hilo_cambios','datos','mensajes') order by name").toArray().map((x) => x.name);
       return { tablas: t, partes: t.includes("hilo") ? this.sql("select texto from hilo_texto").toArray().map((x) => x.texto.length) : [], cambios: t.includes("hilo") ? this.sql("select * from hilo_cambios").toArray().length : 0, alarma: await this.ctx.storage.getAlarm() }; }
     correr(ms) { this.adelanto = ms; }
+    todo() { return this.sql("select name from sqlite_master where type='table' and name not glob '_cf*' and name not glob 'sqlite*' order by name").toArray(); }
+    filasDe(tabla) { return this.sql("select * from " + tabla).toArray(); }
     async despierta(ms) { this.adelanto = ms; await this.alarm(); this.adelanto = 0; }
     morir() { this.ctx.abort("test"); }
   }
@@ -211,7 +213,38 @@ test("a deleted account: the text leaves with it, also what the other one read m
   const antes = await mod.hiloDelObjeto(C1, ANA); assert.ok(antes.mensajes); await mod.cambiandoHilo(C1, async () => {}); await settle(); const tarde = await mod.hiloDelObjeto(C1, ANA); assert.ok(tarde.llenar);
   await mod.olvidarMensajes(BETO); assert.deepEqual((await de().guarda()).tablas, []); assert.equal(fila(), undefined);
   tarde.llenar({ conversacion: { client_id: ANA, professional_profile_id: BETO, status: "open" }, confirma: {}, mensajes: [{ body: "secreto" }] }); await settle(); assert.deepEqual((await de().guarda()).tablas, [], "read before the deletion"); void general;
-  await calentar(); assert.ok((await de().guarda()).partes.length); await mod.olvidarMensajes(BETO); assert.deepEqual((await de().guarda()).tablas, []);
+  await guardado("again"); assert.ok((await de().guarda()).partes.length); await mod.olvidarMensajes(BETO); assert.deepEqual((await de().guarda()).tablas, []);
+});
+
+// What a busy machine did once: a call given up by whoever made it reaches the object after the deletion.
+/** From now on the calls of these methods wait here; `suelta` lets them go, and says what the object answered to each. */
+const retener = (...metodos) => { const cola = [], reales = enlace.get; enlace.get = (id) => { const o = reales(id); return new Proxy({}, { get: (_, m) => (metodos.includes(m) ? (...a) => new Promise((si, no) => cola.push(() => o[m](...a).then((r) => { si(r); return r; }, no))) : o[m]) }); }; return { cola, libre: () => { enlace.get = reales; }, suelta: () => Promise.all(cola.map((f) => f())) }; };
+for (const metodo of ["leer", "cambiar"]) test(`a deleted account: ${metodo} that arrives after it makes nothing again`, async () => {
+  await encender(); await calentar(); const r = retener(metodo);
+  if (metodo === "leer") await mod.hiloDelObjeto(C1, ANA); else await mod.cambiandoHilo(C1, async () => {}); r.libre(); assert.equal(r.cola.length, 1);
+  await mod.olvidarMensajes(BETO); await r.suelta(); assert.deepEqual((await de().guarda()).tablas, []);
+  // A change of before may still be being written: nothing is given for the minute it counts, and what begins afterwards is kept as always.
+  if (metodo === "cambiar") { await calentar(); assert.deepEqual((await de().guarda()).tablas, []); await de().correr(61_000); }
+  await calentar(); assert.ok((await de().guarda()).partes.length); await de().correr(0);
+  await mod.olvidarMensajes(BETO); await r.suelta(); assert.deepEqual((await de().guarda()).tablas, []);
+});
+test("a deleted account: a reading that crosses it brings no text back", async () => {
+  await encender(); await calentar(); await mod.cambiandoHilo(C1, async () => {}); await settle();
+  // It looked at D1 before the deletion and reaches the object after it, still in time to be answered.
+  const r = retener("leer"), leyendo = mod.hiloDelObjeto(C1, ANA); while (!r.cola.length) await new Promise((ya) => setTimeout(ya, 5));
+  await mod.olvidarMensajes(BETO); await r.suelta(); r.libre(); const x = await leyendo;
+  x?.llenar?.({ conversacion: { client_id: ANA, professional_profile_id: BETO, status: "open" }, confirma: {}, mensajes: [{ body: "secreto" }] }); await settle();
+  assert.deepEqual(await de().guarda().then((g) => [g.tablas, g.partes]), [[], []]);
+});
+
+test("a deleted account: the object remembers only when, opens again for what begins later, and forgets it in an hour", async () => {
+  const o = de(), q = (pedida) => ({ conversacion: C1, persona: ANA, vuelta: "x", pedida }), t = Date.now(), tablas = async () => (await o.todo()).map((x) => x.name);
+  await o.leer(q(t)); await o.borrar({ cuenta: true }); assert.deepEqual(await tablas(), ["cierre"]); assert.deepEqual(Object.keys((await o.filasDe("cierre"))[0]), ["uno", "desde", "cambio", "hasta"]);
+  // Closed until D1 has forgotten it too, or for a minute if nobody says so.
+  assert.deepEqual(plano(await o.leer(q(Date.now() + 1_000))), {}); assert.ok(plano(await o.leer(q(Date.now() + 61_000))).sello); await o.borrar({ cuenta: true }); await o.reabrir(); assert.deepEqual(plano(await o.leer(q(t))), {}); assert.deepEqual(plano(await o.leer(q(undefined))), {}, "a site of before this does not say it");
+  await o.abrir({ conversacion: C1, ronda: 1, partes: [ANA, BETO], estado: "open", bloqueo: null, pedida: t }); assert.deepEqual(await tablas(), ["cierre"], "nor the shadow");
+  await assert.rejects(async () => { await o.morir(); }); assert.deepEqual(plano(await de().leer(q(t))), {}, "restarted"); assert.ok((await de().guarda()).alarma);
+  assert.ok(plano(await de().leer(q(Date.now() + 1_000))).sello); await de().despierta(3_599_000); assert.ok((await de().todo()).some((x) => x.name === "cierre")); await de().despierta(3_700_000); await de().despierta(3_700_000); assert.deepEqual(await de().todo(), []); assert.equal((await de().guarda()).alarma, null);
 });
 
 test("the text stays an hour at most, a restart loses nothing, a long conversation fits and one too long is not kept", async () => {

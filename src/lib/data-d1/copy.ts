@@ -5,7 +5,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {NotInCopy,answerFromCopy,rowsFromCopy,type AreaOptions,type Call} from './read';
 import {quietAreas,readState,takeAreaChanges,withoutPending} from './sync';
 import {AREAS,type Area} from './areas';
-import {actInD1,deliver,forget,saveInD1,settle,withoutPendingTable,type ActAnswer,type Forgotten,type LedChange} from './first';
+import {actInD1,answeredInD1,deliver,forget,saveInD1,settle,withoutPendingTable,type Act,type ActAnswer,type Forgotten,type LedChange} from './first';
 
 // The work of index.ts with the copies in Cloudflare D1. Loaded only when an area is on: see the note there.
 const MAX_AGE_MS=10*60_000,READ_TIMEOUT_MS=2_500,REST_MS=30_000,REFRESH_MS=4_000;
@@ -116,6 +116,11 @@ export async function saveFirst(area:Area,owner:string,change:LedChange):Promise
  }
  await sendNow(db,area,owner,'act' in change?change.wait:undefined);
  return typeof saved==='string'?{id:saved}:saved===true?{}:saved;
+}
+/** What D1 answered to this same action before (answeredInD1). 'failed': it does not say, and doing it again could be a second time. */
+export async function answeredFirst(area:Area,owner:string,change:Act):Promise<{value:unknown}|false|'failed'>{
+ const db=await database();if(!db)return false;
+ return withPromiseTimeout(answeredInD1(db,area,owner,change),READ_TIMEOUT_MS,'area copy: read timeout').catch(e=>withoutPendingTable(e)?false:'failed');
 }
 /** Before a write to the database: what this person saved first in D1 is there already. When D1 does not answer, something of theirs may be
  * waiting there, and it would land on top of this write later. Then `unknown`; without it, true only while the variable of the area was

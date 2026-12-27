@@ -31,7 +31,7 @@ export const bundler = (own) => async (contents) => {
 
 /** `s`: {pg, asked: [], down, slow: {before, after}}. `down`: the source does not take or give the copies nor the table `source`. */
 export function client(s, who, source) {
-  const many = async (sql, args) => (await s.pg.query(sql, args)).rows, wrong = (e) => ({ data: null, count: null, error: { message: e.message, code: e.code, hint: e.hint } });
+  const many = async (sql, args) => (await s.pg.query(sql, args)).rows, wrong = (e) => ({ data: null, count: null, error: { message: e.message, code: e.code === "PT409" ? "40001" : e.code, hint: e.hint } }); // as lib/supabase/bounded-fetch.ts reads it
   const from = (table) => {
     const where = [], args = [], order = []; let cols = "*", o = {}, single = false, kind = "select", values = null, max = "";
     const add = (c, op, v) => { args.push(v); where.push(`t.${c}${op}$${args.length}`); return q; };
@@ -94,7 +94,7 @@ export function d1(files) {
       // As D1: as many values as parameters.
       assert.equal(Math.max(0, ...[...text.matchAll(/\?(\d+)/g)].map((m) => +m[1])), values.length, text);
       const s = sql.prepare(text);
-      return /^\s*select/i.test(text) ? { results: s.all(...values), meta: { changes: 0 } } : { results: [], meta: { changes: Number(s.run(...values).changes) } };
+      return /^\s*select|\breturning\b/i.test(text) ? { results: s.all(...values), meta: { changes: 0 } } : { results: [], meta: { changes: Number(s.run(...values).changes) } };
     };
     return { bind: (...v) => prepare(text, v), now, all: async () => { go(); return now(); }, run: async () => { go(); return now(); } };
   };

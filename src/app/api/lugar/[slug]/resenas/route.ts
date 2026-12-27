@@ -9,7 +9,9 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {guestReviewDbInputSchema,reviewCursorSchema,reviewSubmitSchema} from '@/lib/directory/review-schemas';
 import {renewDirectoryPage} from '@/lib/directory/d1';
 import {readReviews} from '@/lib/directory/d1/reviews';
-import {writeArea} from '@/lib/data-d1';
+import {areaWasFirst,areaWrite,settleArea,writeArea} from '@/lib/data-d1';
+import {noPuedeVotar} from '@/lib/directory/review-votes-write';
+import {restriccion} from '@/lib/moderation/restriccion';
 import {notifyReviewReceived} from '@/lib/directory/owner-notices';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {reviewsOn} from '@/lib/directory/place-verticals';
@@ -56,18 +58,27 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const body=postSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  const db=createAdminClient();
  // Owner 2026-11-26: public offices, malls, schools and terminals take no reviews (the page shows no form either).
- const target=await db.from('dir_places').select('vertical_id,attributes').eq('slug',slug).maybeSingle();
+ const target=await db.from('dir_places').select('id,name,vertical_id,attributes').eq('slug',slug).maybeSingle();
  if(target.error)return dirDbError(target.error);
  if(target.data&&!reviewsOn(target.data.vertical_id as string,(target.data.attributes as Record<string,unknown>|null)?.kind))return dirFail(403,'reviews_off','Este lugar no recibe reseñas.');
- const user=await knownPerson(await createClient());
+ const client=await createClient(),user=await knownPerson(client);
  if(user){
-  const [mine,profile]=await Promise.all([db.rpc('dir_review_mine',{p_actor:user.id,p_slug:slug}),db.from('profiles').select('full_name').eq('id',user.id).maybeSingle()]);
-  if(mine.error)return dirDbError(mine.error);
-  const own=mine.data as {reviewId:string;revision:number}|null;
-  const parsed=reviewSubmitSchema(locale).safeParse({actionId:body.data.actionId,reviewId:own?.reviewId??crypto.randomUUID(),slug,revision:own?.revision??0,
+  const refused=await noPuedeVotar(client,user,req);if(refused)return refused;
+  // The database refuses it by itself (906): it is asked before only where D1 saves first.
+  const [stopped,profile]=await Promise.all([areaWrite('votos')?restriccion(db,user.id):null,db.from('profiles').select('full_name').eq('id',user.id).maybeSingle()]);
+  if(stopped)return dirFail(stopped.status,stopped.status===403?'review_restricted':'unavailable',stopped[locale]);
+  const parsed=reviewSubmitSchema(locale).safeParse({actionId:body.data.actionId,reviewId:crypto.randomUUID(),slug,revision:0,
    rating:body.data.rating,comment:body.data.comment,authorName:(profile.data?.full_name as string|null)?.trim()||(await getTranslations({locale,namespace:'directoryRoutes'}))('reviewAuthorFallback')});
   if(!parsed.success)return Response.json({error:parsed.error.issues[0]?.message??'Revise la reseña.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
-  const result=await writeArea('resenas',()=>db.rpc('dir_review_submit',{p_actor:user.id,p_input:parsed.data}));
+  // D1 first when it is on and clearly allowed (docs/infra/votos-d1.md, section 6).
+  const {actionId,rating,comment,authorName}=parsed.data,first=areaWrite('votos')&&target.data&&!profile.error?await (await import('@/lib/reviews/resena-primero')).resenarLugarPrimero(db,{actionId,placeId:target.data.id as string,placeName:target.data.name as string|null,slug,userId:user.id,rating,comment,authorName:authorName!}):null;
+  if(first)return first.error?dirDbError(first.error):dirOk(first.data);
+  // What this person had left in D1 is in the database before its review is read.
+  if(areaWasFirst('votos')&&(!await settleArea('votos',[user.id])||(target.data&&!await (await import('@/lib/reviews/resena-primero')).terminarNota(db,'place',user.id,target.data.id as string))))return dirDbError({});
+  const mine=await db.rpc('dir_review_mine',{p_actor:user.id,p_slug:slug});
+  if(mine.error)return dirDbError(mine.error);
+  const own=mine.data as {reviewId:string;revision:number}|null;
+  const result=await writeArea('resenas',()=>db.rpc('dir_review_submit',{p_actor:user.id,p_input:{...parsed.data,reviewId:own?.reviewId??parsed.data.reviewId,revision:own?.revision??0}}));
   if(result.error)return dirDbError(result.error);
   await renewDirectoryPage(slug);
   await notifyReviewReceived(db,(result.data as {reviewId:string}).reviewId);

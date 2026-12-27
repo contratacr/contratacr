@@ -223,6 +223,9 @@ test("audio by parts, unknown types only as a download, and the same from Supaba
     const out = await ask(chatRoute, chatUrl, {}, { range: "bytes=50-" });
     assert.deepEqual([out.status, out.headers.get("content-range")], [416, "bytes */10"]);
   }
+  // Every kind that Mensajes and Soporte take opens in place, as with the signed link.
+  const { MIME_FOR } = await load("export { MIME_FOR } from './src/lib/upload-validation';");
+  for (const type of Object.values(MIME_FOR)) { on("direct-message-attachments"); keep("direct-message-attachments", chatFile, "x", type); const r = await ask(chatRoute, chatUrl); assert.deepEqual([r.headers.get("content-type"), r.headers.get("content-disposition").split(";")[0]], [type, "inline"]); }
   on("direct-message-attachments"); keep("direct-message-attachments", chatFile, "<script>", "text/html");
   const html = await ask(chatRoute, chatUrl);
   assert.equal(html.headers.get("content-type"), "application/octet-stream");
@@ -327,6 +330,12 @@ test("no code goes around the layer", async () => {
   const left = execFileSync("git", ["grep", "-lE", "\\.storage\\.from\\(", "--", "src"], { encoding: "utf8" }).trim().split("\n").filter((f) => !f.startsWith("src/lib/files/"));
   // Place photos have their own store in R2 (photo_store).
   assert.deepEqual(left.sort(), ["src/app/api/fotos-lugar/[id]/route.ts", "src/app/api/lugar/[slug]/fotos/route.ts", "src/lib/directory/foto-de-tarjeta.ts", "src/lib/directory/place-photo-add.ts", "src/lib/directory/place-photo-store.ts"]);
+  // By another name, or by its address: only the local stand-in of R2, and what tells the addresses apart.
+  const other = execFileSync("git", ["grep", "-lE", "\\.storage([^.[:alnum:]_]|$)|storage/v1/", "--", "src"], { encoding: "utf8" }).trim().split("\n").filter((f) => !f.startsWith("src/lib/files/"));
+  assert.deepEqual(other.sort(), ["src/lib/media/local-upload-store.ts", "src/lib/supabase/bounded-fetch.ts"]);
+  // A bucket that is born later has to be in the list of what is moved.
+  const born = new Set(execFileSync("git", ["grep", "-hA6", "insert into storage.buckets", "--", "supabase/migrations"], { encoding: "utf8" }).match(/'[a-z]+(?:-[a-z]+)+'/g).map((x) => x.slice(1, -1))), guide = readFileSync("docs/infra/archivos-r2.md", "utf8");
+  assert.ok(born.size >= 19); for (const name of born) assert.ok(guide.includes(`\`${name}\``), name);
   assert.doesNotMatch(readFileSync("src/lib/support/adjuntos.ts", "utf8"), /@\/lib\/files/, "read by the browser: no server code");
 });
 

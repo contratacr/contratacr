@@ -100,7 +100,7 @@ const handlerRules = [
   [/^\/api\/vista-calle\/\[placeId\]$/, "pro-dir-photos.spec.ts"],
   // Importar desde Instagram (sandbox adapter): connect, OAuth callback, connection, media list/item and import.
   [/^\/api\/integrations\/instagram\/(?:callback|connect|connection|import|media(?:\/\[id\])?)$/, "pro-instagram-import.spec.ts"],
-  [/^\/api\/negocio(?:\/(?:lugar|menu|perfil|reservas|respuestas))?$/, "pro-dir-business-tools.spec.ts"],
+  [/^\/api\/negocio(?:\/(?:lugar|menu|perfil|reservas|respuestas|sin-guardar))?$/, "pro-dir-business-tools.spec.ts"],
   // Yelp parity (580/581): page activity counter, messages and quote requests (both sides), private message to a reviewer.
   [/^\/api\/lugar\/\[slug\]\/actividad$/, "pro-dir-owner-insights.spec.ts"],
   // Yelp parity (603): check-ins and owner offers.

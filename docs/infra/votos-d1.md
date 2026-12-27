@@ -40,7 +40,7 @@ Ensayo local (1 170 reseñas y 2 430 votos): 0 diferencias. Los votos de un perf
 
 ## 5. Guardar primero en D1
 
-`REVIEW_VOTES_D1_WRITE=1` (apagada por defecto; exige `_SYNC` y `_READ`, y `REVIEWS_D1_SYNC`). El mecanismo es el de `escrituras-d1.md`; el código, `src/lib/directory/review-votes-write.ts`; el SQL, la 838; la migración de D1, la `0026`. Solo reseñas de **profesionales**: las de negocios siguen en Supabase, aunque la tabla de reacciones sea la misma.
+`REVIEW_VOTES_D1_WRITE=1` (apagada por defecto; exige `_SYNC` y `_READ`, y `REVIEWS_D1_SYNC`). El mecanismo es el de `escrituras-d1.md`; el código, `src/lib/directory/review-votes-write.ts`; el SQL, la 838; la migración de D1, la `0026`. Esta sección es la de reseñas de **profesionales**; lo de negocios y las reseñas mismas, en la sección 6.
 
 **Los conteos no se guardan en ninguna parte.** Hay una fila por persona, y el número sale de contarlas. Muchas personas a la vez no se pisan: cada quien solo cambia su fila.
 
@@ -50,7 +50,7 @@ Ensayo local (1 170 reseñas y 2 430 votos): 0 diferencias. Los votos de un perf
 |---|---|---|
 | `/api/reviews/votos` POST y `/api/review-reactions` POST con `kind=pro` (botones de la ficha; la app móvil abre el mismo sitio) | vota, reacciona, quita | **D1 primero** |
 | Los mismos con GET | conteos y lo propio | la copia |
-| `/api/lugar/[slug]/resenas/votos`, y reacciones con `kind=place` | reseñas de negocios | Supabase, como antes |
+| `/api/lugar/[slug]/resenas/votos`, y reacciones con `kind=place` | reseñas de negocios | D1 primero solo con `scope` en `all` (sección 6) |
 | Eliminar la cuenta (cascada) | borra los suyos | además `olvidarVotos`, en D1 y en la cola, antes y después |
 | Ocultar, retener o borrar una reseña; cambiar de dueño un perfil | cambia si se cuenta o quién puede votar | Supabase, y la copia lo trae |
 | Asistente, panel, tareas programadas, correos, avisos, auditoría | nada | — |
@@ -76,3 +76,61 @@ Ensayo local (1 170 reseñas y 2 430 votos): 0 diferencias. Los votos de un perf
 3. `REVIEW_VOTES_D1_WRITE=1` y desplegar. En uno o dos minutos `leads` de `votos` es `1`. El de `resenas` se queda en `0` siempre: solo protege lo que está en la cola.
 
 Regresar: `REVIEW_VOTES_D1_WRITE=0` (en `0`, sin borrarla hasta que la cola esté vacía) y desplegar, con las demás en `1` hasta que la cola de `votos` esté vacía. De inmediato, `schema='apagada'` del área `votos` en D1; lo pendiente se envía igual. La reversa de la 838, con la cola vacía, antes que la de la 837 y la de la 833.
+
+## 6. Reseñas y votos de negocios, primero en D1
+
+Fecha: 2026-12-26. **Apagado** y nada aplicado. SQL 905, D1 0044. Usa la misma variable, `REVIEW_VOTES_D1_WRITE`, y además un valor en D1, `scope` del área `votos`, que nace en `off`. No agrega variables. La cola es la de `escrituras-d1.md`.
+
+| Qué escribe la persona | Dónde se guarda primero |
+|---|---|
+| Reseñar un negocio, o corregir la reseña (con cuenta) | D1 |
+| Reseñar a un profesional, o corregirla | D1. El texto va en la cola y en Supabase; la fila de D1 no lo lleva |
+| "Me sirvió" y reacciones en reseñas de negocios | D1 |
+| Reseña de negocio **sin cuenta** | Supabase: lleva datos de contacto |
+| Respuesta del dueño a una reseña | otra cola, apagada: `lo-del-dueno-primero-d1.md`, sección 7 |
+
+**Contacto:** el nombre y el correo que guarda la reseña de un profesional los lee Supabase de la cuenta al recibirla. No pasan por D1.
+
+**Reglas.** Las decide Supabase otra vez al recibir: propia, cuenta suspendida, contacto que no es suyo, topes. En D1 se mira lo que está claro; lo demás sigue el camino de siempre.
+
+**Si Supabase no contesta:** queda guardada, quien la escribió la ve, y se envía después. El dueño recibe su aviso cuando la reseña llegó a Supabase, una sola vez (`review_tells`, tarea de cada minuto). **Si la rechaza después,** sale de D1 y la persona recibe un aviso en la aplicación, sin el motivo.
+
+**Correcciones antes del aviso.** Si la reseña nueva se corrige antes de que el dueño se entere, recibe un solo aviso, de reseña nueva. También si se corrige por el camino de siempre (con `scope` en `off` o la copia atrasada): antes de escribir se termina la nota pendiente (`terminarNota`), con una consulta más a D1. El aviso de un profesional va a quien tiene el perfil en ese momento, no a quien lo tenía al escribirse.
+
+**Votos sobre una reseña en cola.** No se guardan primero en D1: Supabase todavía no la tiene y los rechazaría. Se envía primero la reseña y decide Supabase. Si no contesta, la persona ve que no se guardó.
+
+**D1 caída.** Con la variable en `1`, reseñar, votar y reaccionar contestan 503, **también con `scope` en `off`**: `scope` está en D1, así que sin D1 no se sabe si hay algo en cola, y escribir en Supabase dejaría que lo viejo caiga después encima. Es la misma regla de las solicitudes. Para que no dependan de D1: `REVIEW_VOTES_D1_WRITE` vacía o quitada (no en `0`, que también significa que puede haber cola), solo con la cola de `votos` y `review_tells` vacías, y desplegar.
+
+**Cuentas suspendidas.** No pueden reseñar un negocio ni a un profesional, ni corregir la reseña, con D1 o sin ella: lo hace cumplir la base (SQL 906 en negocios, 261 en profesionales). Con la variable en `1` el sitio lo revisa antes y contesta 403, con un mensaje claro. Sin ella nada cambia: en profesionales se ve el error general de siempre, y en negocios la persona puede reseñar hasta que se aplique la 906, que contesta 403. Corregir una reseña de profesional que el equipo retiró contesta también 403, con su propio mensaje, solo con la variable puesta. No impide eliminar la cuenta, ocultar la reseña ni responderla.
+
+### Medido en local
+
+Consultas por acción, copiando (antes) y con D1 primero (después):
+
+| Acción | Supabase antes | Supabase después | D1 antes | D1 después |
+|---|---|---|---|---|
+| Reseñar un negocio | 9 | 10 | 5 | 8 |
+| Corregirla | 6 | 7 | 5 | 8 |
+| Reseñar a un profesional | 8 | 9 | 3 | 7 |
+| Corregirla | 5 | 7 | 1 | 7 |
+| "Me sirvió" en un negocio | 2 | 3 | 8 | 5 |
+| Reacción en un negocio | 2 | 3 | 7 | 4 |
+
+**No ahorra consultas a Supabase: agrega una, o dos al corregir la de un profesional.** Lo que se gana es que la reseña no se pierde si Supabase falla al guardarla. La que se agrega es la revisión de la cuenta, que estas rutas no hacían; deja de pedirse cuando la sesión ya viene confirmada. La otra es la de la cuenta suspendida, que se pide junto con el nombre, solo con la variable en `1`. Las demás son de cuentas, del tope diario y de avisos: bajan cuando se mude eso.
+
+### Encender y regresar
+
+1. Lo de la sección 5 encendido, y la 905 en Supabase, después de la 838 y la 904.
+2. La `0044` y la `0045` en D1 (la primera necesita la `0026` y la `0027`; la segunda, nada), y desplegar. El orden entre las dos no importa.
+3. `compare.mjs --areas=resenas,votos` en `0 differences`.
+4. En `contratacr-datos-test`: `update copy_state set v='all' where area='votos' and k='scope'`. No necesita despliegue.
+
+Regresar, de inmediato: el mismo `update` con `v='off'`. Lo que estaba en la cola se envía igual. La reversa de la 906 va en cualquier momento. La de la 905, con la cola de `votos` vacía, va antes que la de la 904 y la de la 838.
+
+**Sin comprobar:** la 905 y la 906 en el Postgres alojado, la 0044 en la D1 real, tiempos reales, navegadores y teléfonos.
+
+### Guardados y seguidores
+
+- **Favoritos y listas propias:** ya van primero a D1 (`escrituras-d1.md`; `guardados-d1.md`, sección 7).
+- **Listas compartidas, y vehículos y propiedades guardados:** siguen en Supabase (`guardados-d1.md`, sección 7). Guardar un anuncio exige saber que no es propio, y el vendedor no se copia a D1.
+- **Seguidores:** no hay nada que mudar. `professional_follows` solo se cuenta; ninguna pantalla permite seguir.

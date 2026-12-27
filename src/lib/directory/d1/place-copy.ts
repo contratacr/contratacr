@@ -52,7 +52,7 @@ const PARTS:{[K in PartName]:Part<PlaceParts[K]>}={
   make:([rows])=>rows!.map(event)},
  order:{queries:slug=>[{sql:`select o.channel,o.value from dir_place_order_links o where o.place_id=${here(`${CLAIMED} and ${ORDER_SECTIONS}`)} and o.channel is not null`,args:[slug]}],
   make:([rows])=>rows![0]?{channel:rows![0].channel,value:rows![0].value} as OrderLink:null},
- about:{queries:slug=>[{sql:`select a.about from dir_place_about a where a.place_id=${here()}`,args:[slug]}],make:([rows])=>(rows![0]?.about??null) as string|null},
+ about:{queries:slug=>[{sql:`select a.about from dir_place_about a where a.place_id=${here()}`,args:[slug]}],/* One that is being taken away is still a row (place-first.ts). */make:([rows])=>(rows![0]?.about||null) as string|null},
  offers:{queries:(slug,now)=>[{sql:`select o.id,o.title,o.terms,o.starts_on,o.ends_on,o.on_checkin from dir_place_offers o where o.place_id=${here(PUBLISHED)} and o.status='active' and ?2 between o.starts_on and o.ends_on order by o.ends_on,o.created_at`,args:[slug,day(costaRica(now))]}],
   make:([rows])=>rows!.map(o=>({id:o.id,title:o.title,terms:o.terms,startsOn:o.starts_on,endsOn:o.ends_on,onCheckin:o.on_checkin===1}))},
  reservation:{queries:slug=>[{sql:`select s.waitlist_enabled,s.party_max,s.horizon_days,s.min_notice_minutes,s.slots from dir_reservation_settings s where s.place_id=${here(`${CLAIMED} and ${DINING}`)} and s.enabled=1`,args:[slug]}],

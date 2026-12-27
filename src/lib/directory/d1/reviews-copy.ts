@@ -1,5 +1,6 @@
 import 'server-only';
 import {queryArea} from '@/lib/data-d1';
+import {withReplies} from './replies-first';
 import {ACTIVE_MANAGER,Ask,PUBLIC,answer,person,slugOf,uuid} from './private-copy';
 
 // The reviews of the directory from their private copy in Cloudflare D1 (docs/infra/resenas-d1.md): the same answers as the SQL
@@ -25,7 +26,7 @@ async function sorted(a:Args){
   {sql:`select r.*,(select count(*) from dir_review_helpful_votes h where h.review_id=r.id and h.active=1) helpful,exists(select 1 from dir_review_helpful_votes m where m.review_id=r.id and m.voter_id=?2 and m.active=1) voted,${EDITED_AT}`
    +` from dir_reviews r where r.place_id=(select p.id from dir_places p where p.slug=?1 and ${PUBLIC}) and r.moderation_status='published' order by ${ORDER[sort]}r.created_at desc,r.id desc limit ${PAGE+1} offset ?3`,args:[slug,actor,offset]}]);
  const place=got?.[0]![0];if(!place)return undefined;
- const rows=got![1]!;
+ const rows=await withReplies(got![1]!);
  return {summary:summary(place),sort,canVote:actor!==null&&place.manager!==1,
   items:rows.slice(0,PAGE).map(r=>({...review(r),helpful:r.helpful,votedByMe:actor!==null&&r.voted===1,mine:actor!==null&&r.author_id===actor})),
   nextCursor:rows.length>PAGE?{offset:(offset as number)+PAGE}:null};
@@ -38,15 +39,16 @@ async function publicList(a:Args){
   {sql:`select r.*,${EDITED_AT} from dir_reviews r where r.place_id=(select p.id from dir_places p where p.slug=?1 and ${PUBLIC}) and r.moderation_status='published'${at===null?'':' and (r.created_at,r.id)<(?2,?3)'}`
    +` order by r.created_at desc,r.id desc limit ${PAGE+1}`,args:at===null?[slug]:[slug,at,id]}]);
  const place=got?.[0]![0];if(!place)return undefined;
- const rows=got![1]!,items=rows.slice(0,PAGE).map(review),last=items[PAGE-1];
+ const rows=await withReplies(got![1]!),items=rows.slice(0,PAGE).map(review),last=items[PAGE-1];
  return {summary:summary(place),items,nextCursor:rows.length>PAGE&&last?{at:last.createdAt,id:last.id}:null};
 }
 
 /** Only the review of `p_actor`. */
 async function mine(a:Args){
  const got=await queryArea('resenas','own review',[{sql:'select p.id place,r.* from dir_places p left join dir_reviews r on r.place_id=p.id and r.author_id=?2 where p.slug=?1',args:[slugOf(a.p_slug),uuid(a.p_actor)]}]);
- const r=got?.[0]![0];if(!r)return undefined;
- return r.id===null?null:{reviewId:r.id,revision:r.revision,rating:r.rating,comment:r.comment,name:r.author_name_snapshot,status:r.moderation_status,moderationReason:r.moderation_reason,
+ const own=got?.[0]![0];if(!own)return undefined;if(own.id===null)return null;
+ const [r]=await withReplies([own]) as [Row];
+ return {reviewId:r.id,revision:r.revision,rating:r.rating,comment:r.comment,name:r.author_name_snapshot,status:r.moderation_status,moderationReason:r.moderation_reason,
   ownerReply:r.owner_reply_status==='published'?r.owner_reply:null,updatedAt:r.updated_at};
 }
 
@@ -57,7 +59,7 @@ async function replyTargets(a:Args){
   {sql:`select ${ACTIVE_MANAGER('p.id','?2')} manager from dir_places p where p.slug=?1`,args:[slug,actor]},
   {sql:`select r.id,r.owner_reply,r.owner_reply_status,r.owner_reply_revision,r.author_id from dir_reviews r where r.place_id=(select p.id from dir_places p where ${mayRead}) and r.moderation_status='published' order by r.created_at desc,r.id desc`,args:[slug,actor]}]);
  const place=got?.[0]![0];if(!place)return undefined;
- return place.manager!==1?null:got![1]!.map(r=>({reviewId:r.id,replyRevision:r.owner_reply_revision??(r.owner_reply===null?0:1),reply:r.owner_reply,replyStatus:r.owner_reply_status,own:r.author_id===null?null:r.author_id===actor}));
+ return place.manager!==1?null:(await withReplies(got![1]!)).map(r=>({reviewId:r.id,replyRevision:r.owner_reply_revision??(r.owner_reply===null?0:1),reply:r.owner_reply,replyStatus:r.owner_reply_status,own:r.author_id===null?null:r.author_id===actor}));
 }
 
 /** Counts, and which are of `p_actor`; never who reacted. Those of professionals: review-votes-copy.ts. */
@@ -85,6 +87,6 @@ export async function reviewStarsFromCopy(placeId:string):Promise<number[]|null>
 
 /** The published reviews of a person with the name of each place, newest first, or null. `actor` comes from the session. */
 export async function reviewsByFromCopy(actor:string,limit:number):Promise<Row[]|null>{
- const got=await queryArea('resenas','my reviews',[{sql:"select r.id,r.rating,r.comment,r.created_at,r.revision,r.owner_reply,r.owner_reply_status,p.name,p.slug from dir_reviews r join dir_places p on p.id=r.place_id where r.author_id=?1 and r.moderation_status='published' order by r.created_at desc limit ?2",args:[actor,limit]}]);
- return got&&got[0]!.map(({name,slug,...r})=>({...r,dir_places:{name,slug}}));
+ const got=await queryArea('resenas','my reviews',[{sql:"select r.id,r.rating,r.comment,r.created_at,r.revision,r.owner_reply,r.owner_reply_status,r.owner_reply_revision,p.name,p.slug from dir_reviews r join dir_places p on p.id=r.place_id where r.author_id=?1 and r.moderation_status='published' order by r.created_at desc limit ?2",args:[actor,limit]}]);
+ return got&&(await withReplies(got[0]!)).map(({name,slug,owner_reply_revision:_revision,edited_at:_edited,...r})=>({...r,dir_places:{name,slug}}));
 }

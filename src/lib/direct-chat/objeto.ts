@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { despuesDeResponder } from "@/lib/after-response";
+import { CHAT_BUCKET } from "@/lib/files/access";
+import { bucketDeVoz } from "./voz-r2";
 import { GUARDA_MS, type Diferencia, type Falla, type ObjetoDeConversacion, type Visto } from "./objeto-reglas";
 
 // Direct messages in Durable Objects, in SHADOW (docs/infra/mensajes-do.md). The database saves and answers as always; the object of the conversation gets the
@@ -51,12 +53,12 @@ async function sombra(conversacion: string): Promise<Sombra | null> {
 }
 
 /** The first message of a conversation in the shadow: who takes part comes from its row. Noted in D1 before, so that an account that is deleted finds the object. */
-async function abrir(db: Db, s: Sombra): Promise<boolean> {
+async function abrir(db: Db, s: Sombra, pedida: number): Promise<boolean> {
   const { data } = await db.from("direct_conversations").select("client_id, professional_profile_id, status, blocked_by").eq("id", s.conversacion).maybeSingle();
   const c = data as { client_id: string; professional_profile_id: string; status: string; blocked_by: string | null } | null;
   if (!c) return false;
   await conTope(s.d1.batch([s.d1.prepare("insert into message_objects(conversation_id,client_id,professional_profile_id) values(?1,?2,?3) on conflict(conversation_id) do update set client_id=excluded.client_id,professional_profile_id=excluded.professional_profile_id").bind(s.conversacion, c.client_id, c.professional_profile_id)]));
-  await conTope(s.objeto.abrir({ conversacion: s.conversacion, ronda: s.ronda, partes: [c.client_id, c.professional_profile_id], estado: c.status, bloqueo: c.blocked_by }));
+  await conTope(s.objeto.abrir({ pedida, conversacion: s.conversacion, ronda: s.ronda, partes: [c.client_id, c.professional_profile_id], estado: c.status, bloqueo: c.blocked_by }));
   return true;
 }
 
@@ -90,7 +92,7 @@ export function seguirEnvio(db: Db, e: { conversationId: string; senderId: strin
     s = await sombra(c);
     if (!s) return null;
     const desde = Date.now(); let r = await conTope(s.objeto.recibir({ ...envio, ronda: s.ronda })); const ms = Date.now() - desde;
-    if (r.no === "falta" && await abrir(db, s)) r = await conTope(s.objeto.recibir({ ...envio, ronda: s.ronda, libre: true }));
+    if (r.no === "falta" && await abrir(db, s, empezo)) r = await conTope(s.objeto.recibir({ ...envio, ronda: s.ronda, libre: true }));
     return { ...r, ms };
   })().catch(() => null);
   return ({ message: m, replayed, error }) => {
@@ -167,15 +169,25 @@ const tieneBuzones = async (d1: D1) => (await conTope(d1.prepare("select 1 x fro
 
 /**
  * An account that is deleted: the objects of its conversations and what D1 keeps of them. Also with the shadow off, while there is something of it. Throws if
- * it could not be done: the deletion is tried again. Without the binding the objects empty themselves in a week.
+ * it could not be done: the deletion is tried again. Without the binding the objects empty themselves in a week. What began before and reaches an object later
+ * makes nothing again: it stays closed until D1 has forgotten the conversation, and then opens only for what begins afterwards.
  */
-export async function olvidarMensajes(persona: string): Promise<void> {
+export async function olvidarMensajes(persona: string, db: Db): Promise<void> {
   const { MENSAJES, DATOS_D1: d1 } = await entorno();
   if (!d1) return;
   const { results } = await conTope(d1.prepare("select conversation_id id from message_objects where client_id=?1 or professional_profile_id=?1").bind(persona).all<{ id: string }>())
     .catch((error) => { if (/no such table/i.test(String(error))) return { results: [] }; throw error; });
   for (const { id } of results) {
-    if (MENSAJES) await conTope(MENSAJES.get(MENSAJES.idFromName(id)).borrar());
+    if (MENSAJES) {
+      const objeto = MENSAJES.get(MENSAJES.idFromName(id)), audios = await conTope(objeto.audios({ conversacion: id }));
+      if (audios.length) { const bucket = await bucketDeVoz(); if (!bucket) throw new Error("Voice notes cleanup needs the R2 binding"); await conTope(bucket.delete(audios)); }
+      // The photos too. An object of before says the audios again, which are not files of the chat.
+      const fotos = (await conTope(objeto.audios({ conversacion: id, fotos: true }))).filter((ruta) => ruta.startsWith(`${id}/`));
+      if (fotos.length) { const { error } = await conTope((await import("@/lib/files")).fileBucket(db, CHAT_BUCKET).remove(fotos, { strict: true })); if (error) throw new Error(`Storage ${CHAT_BUCKET}: ${error.message}`); }
+      await conTope(objeto.borrar({ cuenta: true }));
+    }
     await conTope(d1.batch(["message_objects", "message_shadow_differences", ...(await tieneBuzones(d1) ? ["message_outbox"] : [])].map((t) => d1.prepare(`delete from ${t} where conversation_id=?1`).bind(id))));
+    // If it is not told, the object is closed for a minute and everything goes to Supabase.
+    if (MENSAJES) await conTope(MENSAJES.get(MENSAJES.idFromName(id)).reabrir()).catch((error) => console.warn("[mensajes-do] not open again", error instanceof Error ? error.message : "failed"));
   }
 }

@@ -23,6 +23,7 @@ export type NotificationLinkInput = {
     activity_type?: string | null;
     content_id?: string | null;
     place_slug?: unknown;
+    no_se_guardo?: unknown;
   } | null;
 };
 
@@ -253,6 +254,7 @@ export function notificationActionLabel(n: NotificationLinkInput, role?: string,
   if (tab === "notifications" || /\/notificaciones$/.test(url.pathname)) return null;
   const en = locale === "en";
   const label = (es: string, english: string) => en ? english : es;
+  if (n.data?.no_se_guardo) return label("Abrir", "Open");
   if (isAppointmentNotification(n.type) || isAppointmentReminder(n.type)) return label("Ver cita", "View appointment");
   if (n.type === "counterparty_account_deleted") return label("Contactar soporte", "Contact support");
   if (n.type === "agrega_precio") return label("Agregar un precio", "Add a price");

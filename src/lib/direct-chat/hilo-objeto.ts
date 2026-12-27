@@ -38,11 +38,10 @@ export type HiloDelObjeto = HiloLeido & {
 export async function hiloDelObjeto(conversacion: string, persona: string): Promise<HiloDelObjeto | null> {
   // With the copy of the chat on, the route already asked for the second factor of whoever has one (cuentaQueNoLee).
   if (!hilosEnObjeto() || !areaRead("chat") || !UUID.test(conversacion)) return null;
-  const { MENSAJES, DATOS_D1: d1 } = await entorno();
+  const ahora = Date.now(), { MENSAJES, DATOS_D1: d1 } = await entorno();
   if (!MENSAJES || !d1) return null;
   try {
     return await withPromiseTimeout((async () => {
-      const ahora = Date.now();
       const { results: [r] } = await d1.prepare(`select (select v from message_object_state where k='read') alcance,(select v from message_object_state where k='read_round') general,o.reads elegida,coalesce(o.read_round,0) propia,coalesce(o.read_hold,0) espera,o.client_id cliente,o.professional_profile_id profesional
         from (select 1) left join message_objects o on o.conversation_id=?1`).bind(conversacion).all<{ alcance: string; general: string; elegida: number | null; propia: number; espera: number; cliente: string | null; profesional: string | null }>();
       if (!r || !(r.alcance === "all" ? r.elegida !== 0 : r.alcance === "chosen" && r.elegida === 1) || r.espera > ahora) return null;
@@ -51,7 +50,7 @@ export async function hiloDelObjeto(conversacion: string, persona: string): Prom
       if (!r.cliente) return { llenar: ({ conversacion: c }) => despuesDeResponder(d1.prepare("insert into message_objects(conversation_id,client_id,professional_profile_id) values(?1,?2,?3) on conflict(conversation_id) do update set client_id=excluded.client_id,professional_profile_id=excluded.professional_profile_id").bind(conversacion, c.client_id, c.professional_profile_id).run().catch((error) => console.warn("[mensajes-do] not noted", motivo(error))), "mensajes-do:llenar") };
       if (persona !== r.cliente && persona !== r.profesional) return null;
       const objeto = MENSAJES.get(MENSAJES.idFromName(conversacion)), vuelta = `${r.general}.${r.propia}`;
-      const leido = await objeto.leer({ conversacion, persona, vuelta });
+      const leido = await objeto.leer({ conversacion, persona, vuelta, pedida: ahora });
       if (leido.mensajes || !leido.sello) return leido.mensajes ? leido : null;
       const { sello } = leido;
       return { llenar: ({ conversacion: c, confirma, mensajes }) => despuesDeResponder((async () => {
@@ -84,9 +83,9 @@ async function descartar(donde: string, valores: readonly string[]): Promise<boo
 /** BEFORE a change of a conversation, and waited for. What it gives back is called when the change ended; nobody waits for it. It never stops the change. */
 export async function anunciarCambio(conversacion: string): Promise<() => void> {
   if (!hilosEnObjeto() || !UUID.test(conversacion)) return () => {};
-  const { MENSAJES } = await entorno();
+  const pedida = Date.now(), { MENSAJES } = await entorno();
   if (!MENSAJES) return () => {};
-  const de = { conversacion, llave: crypto.randomUUID() }, objeto = () => MENSAJES.get(MENSAJES.idFromName(conversacion));
+  const de = { conversacion, llave: crypto.randomUUID(), pedida }, objeto = () => MENSAJES.get(MENSAJES.idFromName(conversacion));
   try {
     await withPromiseTimeout(objeto().cambiar(de), AVISAR_MS, "mensajes-do: change timeout");
     return () => despuesDeResponder(objeto().cambiado(de).catch((error) => console.warn("[mensajes-do] end not told", motivo(error))), "mensajes-do:cambiado");

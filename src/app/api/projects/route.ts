@@ -751,6 +751,7 @@ export async function PATCH(req: NextRequest) {
       }
       const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ ...cambios, updated_at }).eq("id", id));
       if (error) return respuestaDeFallo(req, "projects", error);
+      await (await import("@/lib/projects/editar-primero")).olvidarEdicion(String(id));
     }
     await auditUserAction(admin, req, {
       actorUserId: uid,
@@ -842,6 +843,7 @@ export async function PATCH(req: NextRequest) {
   // RLS-bound update could silently affect 0 rows, like the bookings bug).
   const { data: ownRow } = await admin.from("projects").select("client_id, status, title, updated_at").eq("id", id).maybeSingle();
   if (!ownRow || ownRow.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
+  if (status === "open") await (await import("@/lib/projects/cerrar-primero")).olvidarCierre(String(id));
   // CERRADO ES CERRADO, venga de donde venga. Antes solo se podia volver a
   // publicar un proyecto «cancelado»: los «completed» de la epoca de las
   // propuestas se quedaban sin salida y su fila del panel sin menu, mientras

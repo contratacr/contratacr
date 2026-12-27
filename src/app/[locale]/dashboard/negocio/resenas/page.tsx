@@ -1,8 +1,9 @@
 import type {Metadata} from 'next';
 import {businessPage} from '@/lib/directory/business-page';
-import {readArea} from '@/lib/data-d1';
+import {areaWasFirst,readArea} from '@/lib/data-d1';
 import {readReviews} from '@/lib/directory/d1/reviews';
 import {BusinessNav} from '@/components/directory/business-nav';
+import {UnsavedChanges} from '@/components/directory/unsaved-changes';
 import {BusinessPlaceSwitch} from '@/components/directory/business-place-switch';
 import {OwnerReplyEditor} from '@/components/directory/place-review-actions';
 import {ReviewerMessage} from '@/components/directory/reviewer-message';
@@ -29,10 +30,13 @@ export default async function BusinessReviewsRoute({params,searchParams}:{params
   const [list,tg]=await Promise.all([q,readReviews(db).rpc('dir_review_reply_targets',{p_actor:user.id,p_slug:place.slug})]);
   failed=!!list.error||!!tg.error;rows=(list.data??[]) as Row[];
   targets=new Map(((tg.data??[]) as ReplyTarget[]).map(x=>[x.reviewId,x]));
+  // An answer that was given a moment ago may be only there.
+  if(areaWasFirst('respuestas'))rows=rows.map(r=>r.owner_reply||!targets.get(r.id)?.reply?r:{...r,owner_reply:targets.get(r.id)!.reply}).filter(r=>!onlyOpen||!r.owner_reply);
  }
  const fmt=(iso:string)=>new Date(iso).toLocaleDateString(en?'en-US':'es-CR',{day:'numeric',month:'long',year:'numeric',timeZone:'America/Costa_Rica'});
  return <main id="contenido" data-business-reviews-page={place?.slug} className="mx-auto max-w-4xl space-y-5 px-4 py-6 text-[#162543] sm:py-10">
   <BusinessNav locale={locale} current="reviews" sections={sections}/>
+  <UnsavedChanges actor={user.id} parts={['replies']} locale={locale}/>
   <div className="space-y-2">
    <h1 className="text-2xl font-bold">{t('Reseñas','Reviews')}</h1>
    <p className="text-slate-700">{t('Responda en público a cada reseña o escriba en privado a quien la escribió. Las reseñas no se pueden borrar ni ocultar desde aquí; si una incumple las reglas, repórtela desde su ficha.','Reply in public to each review or write privately to its author. Reviews cannot be deleted or hidden from here; if one breaks the rules, report it from your page.')}</p>

@@ -91,7 +91,7 @@ test("on, Supabase ends with the same as today: the message, the conversation, t
   await many("delete from notification_push_outbox"); const antes = hoy.push; encender(); const ahora = await pasos(); assert.ok(antes > 0); assert.deepEqual({ ...ahora, push: 0, avisos: 0 }, { ...hoy, push: 0, avisos: 0 }); assert.deepEqual(ahora.avisos, [2, 1]); assert.ok(ahora.push >= 2);
   assert.ok(llamadas.includes("escribir")); assert.equal(nota(), undefined); assert.equal(nota(C2), undefined); assert.ok((await de().guarda()).filas.every((f) => f.estado === "guardado" && f.texto === ""), "its text leaves");
   // The first message ever of a client is counted, once.
-  await admin(`delete from direct_messages where conversation_id='${C1}'`); globalThis.__counted = []; const s = llave(); const a = await send(ANA, { conversationId: C1, message: "primero", sendKey: s }); assert.deepEqual(globalThis.__counted, [a.message.id]);
+  await admin(`delete from direct_messages where conversation_id='${C1}';update direct_conversations set last_message_at=null where id='${C1}'`); globalThis.__counted = []; const s = llave(); const a = await send(ANA, { conversationId: C1, message: "primero", sendKey: s }); assert.deepEqual(globalThis.__counted, [a.message.id]);
 });
 
 test("the same key is one message, also at once; with something else it is refused; one that Supabase had from before is found", async () => {
@@ -221,6 +221,15 @@ test("what the object keeps: the hour grows, one that waits never leaves by itse
   // A deleted account: nothing of its conversations is left on either side of Cloudflare, also what was waiting.
   assert.ok(nota()); await mod.olvidarMensajes(ANA); assert.deepEqual((await de().guarda()).tablas, []); assert.equal(nota(), undefined); sql().exec("drop table message_outbox;delete from message_objects"); sql().prepare("insert into message_objects(conversation_id,client_id,professional_profile_id) values(?,?,?)").run(C1, ANA, BETO); await mod.olvidarMensajes(ANA); assert.equal(sql().prepare("select count(*) n from message_objects").get().n, 0);
   base = null; assert.equal((await dice(ANA, "sin tabla")).status, 200, "without 0040 it is as off");
+});
+
+test("a deleted account: a message on its way to the object is not left there, and goes to Supabase as always", async () => {
+  encender(); await dice(ANA, "antes"); const reales = enlace.get; let suelta = null;
+  enlace.get = (id) => { const o = reales(id); return new Proxy({}, { get: (_, m) => (m !== "escribir" || suelta ? o[m] : (...a) => new Promise((si, no) => { suelta = () => o[m](...a).then(si, no); })) }); };
+  const enCamino = dice(BETO, "en camino"); while (!suelta) await new Promise((ya) => setTimeout(ya, 5)); assert.ok(nota(), "already noted");
+  await mod.olvidarMensajes(ANA); suelta(); const r = await enCamino; enlace.get = reales; await settle();
+  assert.equal(r.status, 200); assert.equal((await nuevos()).filter((t) => t === "en camino").length, 1); assert.deepEqual((await de().guarda()).tablas, []); assert.equal(nota(), undefined);
+  assert.equal((await dice(BETO, "después")).status, 200); assert.equal((await nuevos()).filter((t) => t === "después").length, 1);
 });
 
 test("the one of every minute calls only when D1 has something, with its secret; and the switch travels in the deploy", async () => {

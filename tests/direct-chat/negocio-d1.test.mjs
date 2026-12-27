@@ -168,7 +168,7 @@ insert into dir_place_managers(id,place_id,user_id,role,granted_by) values('${ui
 update dir_places set rating_avg=4.35,rating_count=3 where slug='soda-uno';${FULL.map(full).join(";")};`;
 const jar = () => { const m = new Map(); return { set: (k, v) => m.set(k, v), has: (k) => m.has(k), get: (k) => (m.has(k) ? { name: k, value: m.get(k) } : undefined), getAll: () => [...m].map(([name, value]) => ({ name, value })) }; };
 // The areas of 822, 823, 824, 826, 828, 829, 831, 832 to 835 keep their own tables (actividad-d1, avisos-d1, chat-d1, solicitudes-d1, empleos-d1, precios-d1, favoritos-d1, seguimientos-d1, votos-d1, cuenta-d1, enlaces-d1, sesion-en-d1, barra-d1 and alcance-d1).
-const APART = ["actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos", "estadisticas", "cotizaciones", "soporte", "enlaces", "sesiones", "barra", "alcance", "personas", "sanciones"], HERE_AREAS = app.AREA_NAMES.filter((a) => !APART.includes(a));
+const APART = ["actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos", "estadisticas", "cotizaciones", "soporte", "enlaces", "sesiones", "barra", "alcance", "personas", "sanciones", "respuestas", "horarios", "retenidos"], HERE_AREAS = app.AREA_NAMES.filter((a) => !APART.includes(a));
 const KEYS = AREAS.map((a) => app.AREAS[a].sync).concat("BUSINESS_D1_READ"), EVERY = app.AREA_NAMES.filter((a) => !APART.includes(a)).flatMap((a) => [app.AREAS[a].sync, app.AREAS[a].read]);
 beforeEach(async () => {
   EVERY.forEach((k) => delete process.env[k]);
@@ -206,7 +206,8 @@ test("the lists of tables and columns are the same, and the internal data never 
   const listed = (await pg.query("select tbl,area,cols from area_sync_tables where area=any($1)", [AREAS])).rows;
   assert.deepEqual(listed.filter((r) => r.area === "negocio").map((r) => r.tbl).sort(), [...TABLES].sort());
   for (const { tbl, cols } of listed) {
-    assert.deepEqual([...cols].sort(), Object.keys(app.TABLES[tbl]).sort(), tbl);
+    // What 909 adds is compared in menu-primero-d1.test.mjs.
+    assert.deepEqual([...cols, ...(app.LATER_COLUMNS[tbl] ?? [])].sort(), Object.keys(app.TABLES[tbl]).sort(), tbl);
     assert.deepEqual(globalThis.__d1.sql.prepare(`select name from pragma_table_info('${tbl}')`).all().map((r) => r.name).filter((n) => !n.startsWith("_")).sort(), [...cols].sort(), `${tbl} in D1`);
     for (const { c, d } of (await pg.query("select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name=$1 and column_name=any($2)", [tbl, cols])).rows)
       assert.equal(app.TABLES[tbl][c], d === "boolean" ? "bool" : ["integer", "bigint", "numeric", "smallint", "double precision"].includes(d) ? "num" : ["jsonb", "ARRAY"].includes(d) ? "json" : d === "text" ? "text" : "id", `${tbl}.${c}`);

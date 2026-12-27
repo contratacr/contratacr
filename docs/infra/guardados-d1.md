@@ -117,6 +117,7 @@ Cabe en el plan actual. Cada cambio agrega unas ocho idas a D1 y dos preguntas c
 | 50 listas activas, 30 nuevas por día, 500 negocios por lista, 300 cambios por hora | las tres primeras se cuentan en D1. La de 300 la cuenta cada base con lo suyo. Sigue el tope de 30 pedidos por minuto |
 | Una lista borrada no vuelve; nunca cambia de dueño | la condición, y otra vez en la 839 |
 | Registro de cambios | una línea por cada cambio que llega. Varios rápidos sobre lo mismo pueden llegar como uno |
+| Supabase rechaza un cambio que ya se había confirmado | sale de D1 y su dueño recibe un aviso en la campana, una vez (con la 0045 de D1). Repetir esa acción no contesta que sí |
 
 Lo que no está claramente permitido lo contesta la función de Supabase, con su error de siempre. **Al recibir un cambio manda la revisión más alta**: uno que llega tarde no cambia nada. La lista se envía siempre antes que sus negocios; si un negocio llega primero, se vuelve a intentar.
 

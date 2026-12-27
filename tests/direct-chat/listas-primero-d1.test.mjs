@@ -13,16 +13,19 @@ const VIEWS = ["dir_saved_lists", "dir_saved_list_items"], WRITE = "SAVED_D1_WRI
 const bundle = bundler({
   "@/lib/pro/route-common": "export const proSameOrigin=()=>!globalThis.__foreign;export const proBoundedJson=(r)=>r.json();", "next/headers": "export const cookies=async()=>({set(){},has:()=>false});",
   "@/lib/directory/list-suggestions": "export const listSuggestions=async()=>[];",
+  "@/lib/push/notify": "export const sendNotificationPush=async()=>{};", "@/lib/realtime/emitir": "export const avisarCopiado=()=>{};", "@/lib/after-response": "export const despuesDeResponder=()=>{};",
 });
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as first from './src/lib/data-d1/first';export {refreshAreas,writeArea} from './src/lib/data-d1';
- export * as route from './src/app/api/listas/route';export {readSaved} from './src/lib/directory/d1/saved';export {listAct} from './src/lib/directory/d1/saved-lists-first';export {olvidarListas} from './src/lib/account-deletion/olvidar';`;
+ export * as route from './src/app/api/listas/route';export {readSaved} from './src/lib/directory/d1/saved';export {listAct} from './src/lib/directory/d1/saved-lists-first';export {olvidarListas} from './src/lib/account-deletion/olvidar';
+ export {contarVotosRechazados} from './src/lib/reviews/votos-rechazados';export {localizedNotificationCopy} from "./src/lib/localized-notification";`;
 
 const base = await (async () => {
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" }, { TABLES } = await bundle("export * from './src/lib/data-d1/tables';");
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
    create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';
    create table profiles(id uuid primary key references auth.users(id) on delete cascade,role text default 'client',is_disabled boolean default false,full_name text);create table professionals(id uuid primary key,profile_id uuid);
-   create table reviews(id uuid primary key,professional_id uuid,client_id uuid,moderation_status text);create function content_is_held(text,uuid) returns boolean language sql as 'select false';`);
+   create table reviews(id uuid primary key,professional_id uuid,client_id uuid,moderation_status text);create function content_is_held(text,uuid) returns boolean language sql as 'select false';
+   create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid,type text constraint notifications_type_check check(type is null or type<>''),title text,message text,data jsonb,read boolean default false,created_at timestamptz default now());grant all on notifications to service_role;`);
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "603", "604", "720"]) await pg.exec(migration(n));
   const other = migration("808");
   for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
@@ -45,7 +48,7 @@ const SEED = `insert into auth.users select ('00000000-0000-4000-8000-'||lpad(n:
 ${place(1, "soda-uno")}${place(2, "soda-dos")}${place(3, "oculto", "hidden")}${place(4, "soda-cuatro")}
 insert into dir_saved_lists(id,owner_id,name,share_token,created_at) values('${L(1)}','${ANA}','Mis sodas',null,now()-interval '3 days'),('${L(2)}','${ANA}','Compartida','${TOKEN}',now()-interval '2 days'),('${L(3)}','${LUIS}','De Luis',null,now()-interval '2 days');
 insert into dir_saved_list_items(list_id,place_id,added_at) values('${L(1)}','${P(1)}',now()-interval '1 day'),('${L(2)}','${P(1)}',now()-interval '1 day'),('${L(3)}','${P(1)}',now()-interval '1 day');`;
-const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0024_favorites_first", "0027_saved_lists_first"];
+const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0024_favorites_first", "0027_saved_lists_first"], TOLD = [...FILES, "0045_refused_votes"];
 const start = async (dir = base.after, files = FILES) => {
   SWITCHES.forEach((k) => delete process.env[k]); Object.assign(s, { down: false, slow: null, asked: [] }); acts = 0;
   await s.pg?.close(); s.pg = new PGlite({ loadDataDir: dir }); await s.pg.exec("set timezone='UTC'"); await s.pg.exec(SEED); await s.pg.exec("set role service_role");
@@ -174,6 +177,27 @@ test("an account that is deleted: its lists leave D1 and the queue, none comes b
   assert.match(read("src/lib/account-deletion/process.ts"), /await olvidarListas\(request\.user_id\)/);
   // What was done is forgotten after a day.
   const kept = () => globalThis.__d1.sql.prepare("select count(*) n from first_actions").get().n; assert.ok(kept() > 0); globalThis.__d1.sql.exec("update first_actions set at=at-90000000"); await drain(); assert.equal(kept(), 0);
+});
+
+test("what Supabase refuses later is told to whoever did it, once, and asking the same action again does not answer that it was saved", async () => {
+  const owed = () => globalThis.__d1.sql.prepare("select owner,kind,review_id from refused_votes").all().map((r) => ({ ...r })), notices = () => many("select user_id,title,message,data from notifications order by created_at");
+  const tell = () => { globalThis.__d1.sql.exec("update refused_votes set next=0"); return app.contarVotosRechazados(globalThis.__db); }, arrive = async () => { age(); await drain(); };
+  // Supabase takes the list and not the business, which was removed meanwhile; then neither.
+  const gone = (name) => admin(`create or replace function refuse_test() returns trigger language plpgsql as 'begin raise exception ''Refused'' using errcode=''23514'';end';create trigger refuse_test before insert or update on ${name} for each row execute function refuse_test()`), back = (name) => admin(`drop trigger refuse_test on ${name}`);
+  for (const files of [TOLD, FILES]) {
+    await start(base.after, files); await on(); const again = { actionId: uid(8100) }, other = { actionId: uid(8101) }, before = { actionId: uid(8102) };
+    assert.equal((await change(ANA, 1, 1, "add", { slug: "soda-cuatro", ...before })).revision, 2); await arrive();
+    lose(); assert.equal((await change(ANA, 1, 2, "add", { slug: "soda-dos", ...again })).revision, 3); await gone("dir_saved_list_items"); await arrive(); await same(); assert.deepEqual(await inside(1), ["soda-cuatro", "soda-uno"]);
+    assert.equal((await change(ANA, 1, 2, "add", { slug: "soda-dos", ...again })).status, 409, "it is not there"); assert.equal((await change(ANA, 1, 1, "add", { slug: "soda-cuatro", ...before })).revision, 2, "the one that arrived still is"); await back("dir_saved_list_items");
+    lose(); assert.equal((await create(ANA, 60, "Perdida", other)).status, "active"); lose(); await add(ANA, 60, 1); await gone("dir_saved_lists"); await arrive(); await arrive(); assert.equal(await row(60), undefined); await same();
+    if (files === FILES) { await back("dir_saved_lists"); assert.equal((await create(ANA, 60, "Perdida", other)).status, "active"); await arrive(); await same(); assert.equal((await row(60)).name, "Perdida", "it is really done now"); continue; }
+    assert.deepEqual(owed(), [1, 60].map((n) => ({ owner: ANA, kind: "list", review_id: L(n) })));
+    assert.deepEqual((await Promise.all([tell(), tell()])).reduce((a, b) => a + b), 2); assert.equal(await tell(), 0); assert.deepEqual(owed(), []); const told = await notices(); assert.deepEqual(told.map((n) => [n.user_id, n.title, n.data.link]), [1, 2].map(() => [ANA, "Su lista no se guardó", "/listas"]));
+    assert.deepEqual(told.map((n) => n.message).sort(), ['No pudimos guardar el último cambio de su lista "Mis sodas". Abra sus listas e inténtelo de nuevo.', "No pudimos guardar el último cambio de su lista. Abra sus listas e inténtelo de nuevo."]); assert.equal(app.localizedNotificationCopy(told[0], "en").title, "Your list was not saved");
+    // Done again, and it arrived: nothing to tell. And whoever leaves takes the note along.
+    await back("dir_saved_lists"); lose(); await create(ANA, 61); await gone("dir_saved_lists"); await arrive(); await back("dir_saved_lists"); await create(ANA, 61); await arrive(); assert.equal(await tell(), 0); assert.deepEqual(owed(), []); assert.equal((await notices()).length, 2);
+    lose(); await create(LUIS, 62); await gone("dir_saved_lists"); await arrive(); assert.equal(owed().length, 1); await app.olvidarListas(LUIS); assert.deepEqual(owed(), []); await back("dir_saved_lists");
+  }
 });
 
 test("the limits are those of the database", async () => {

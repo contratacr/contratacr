@@ -108,6 +108,7 @@ jobs:
       BUSINESS_D1_READ: ${{ vars.BUSINESS_D1_READ }}
       QUESTIONS_D1_SYNC: ${{ vars.QUESTIONS_D1_SYNC }}
       QUESTIONS_D1_READ: ${{ vars.QUESTIONS_D1_READ }}
+      QUESTIONS_D1_WRITE: ${{ vars.QUESTIONS_D1_WRITE }}
       QUEUES_D1_SYNC: ${{ vars.QUEUES_D1_SYNC }}
       QUEUES_D1_READ: ${{ vars.QUEUES_D1_READ }}
       CONTACTS_D1_SYNC: ${{ vars.CONTACTS_D1_SYNC }}
@@ -143,6 +144,7 @@ jobs:
       FOLLOWUPS_D1_WRITE: ${{ vars.FOLLOWUPS_D1_WRITE }}
       REVIEW_VOTES_D1_WRITE: ${{ vars.REVIEW_VOTES_D1_WRITE }}
       SAVED_D1_WRITE: ${{ vars.SAVED_D1_WRITE }}
+      PLACE_D1_WRITE: ${{ vars.PLACE_D1_WRITE }}
       USAGE_EVENTS_D1_WRITE: ${{ vars.USAGE_EVENTS_D1_WRITE }}
       USAGE_SCREENS_D1_WRITE: ${{ vars.USAGE_SCREENS_D1_WRITE }}
       FOLLOWUPS_D1_SYNC: ${{ vars.FOLLOWUPS_D1_SYNC }}
@@ -167,6 +169,9 @@ jobs:
       PEOPLE_D1_READ: ${{ vars.PEOPLE_D1_READ }}
       SANCTIONS_D1_SYNC: ${{ vars.SANCTIONS_D1_SYNC }}
       SANCTIONS_D1_READ: ${{ vars.SANCTIONS_D1_READ }}
+      # The files that the team holds back (docs/infra/archivos-retenidos-d1.md).
+      HELD_FILES_D1_SYNC: ${{ vars.HELD_FILES_D1_SYNC }}
+      HELD_FILES_D1_READ: ${{ vars.HELD_FILES_D1_READ }}
       NOTICES_FROM_SITE: ${{ vars.NOTICES_FROM_SITE }}
       # The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md), off unless 1.
       CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
@@ -174,6 +179,8 @@ jobs:
       CHAT_LEAN_REREAD: ${{ vars.CHAT_LEAN_REREAD }}
       # The number of unread messages from the copy, of the moment (docs/infra/sin-leer-d1.md), off unless 1.
       CHAT_UNREAD_D1: ${{ vars.CHAT_UNREAD_D1 }}
+      # Whose a conversation is, from the copy, before somebody writes to it (docs/infra/mensajes-do.md, section 16), off unless 1.
+      CHAT_CHECK_D1: ${{ vars.CHAT_CHECK_D1 }}
       # The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md), off unless 1.
       PRO_PERMISSION_ONE_QUESTION: ${{ vars.PRO_PERMISSION_ONE_QUESTION }}
       # Mensajes open with both realtime channels down reads again every 30 s (docs/infra/mensajes-repaso-de-respaldo.md), off unless 1.

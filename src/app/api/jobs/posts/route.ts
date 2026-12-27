@@ -190,6 +190,7 @@ export async function POST(req: NextRequest) {
     }
     // El estado real, que puede ser distinto del pedido (la base manda un empleo de cliente editado a revisión).
     const guardado = (data as { status?: string }).status ?? payload.status;
+    if (editingId) await (await import("@/lib/jobs/cerrar-primero")).olvidarCierreDeEmpleo(editingId, guardado);
     revalidateJobViews(data.id);
     // Una vacante publicada le suena a quien hace ese oficio. Si falla el
     // aviso, la vacante ya quedó guardada: no se devuelve un error por eso.
@@ -250,6 +251,7 @@ export async function PATCH(req: NextRequest) {
     const fila = job as unknown as { status?: string; title?: string | null; updated_at?: string | null; application_deadline?: string | null };
     const deadlineCleared = (nuevo === "published" || nuevo === "pending_review") && !!fila.application_deadline && String(fila.application_deadline) < crTodayISO();
     if (!await asentarPostulacionesDelEmpleo(id)) throw new Error("applications still pending");
+    await (await import("@/lib/jobs/cerrar-primero")).olvidarCierreDeEmpleo(id, nuevo);
     const { error } = await writeArea(["tableros", "empleos"], () => supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string));
     if (error) throw error;
     revalidateJobViews(id);

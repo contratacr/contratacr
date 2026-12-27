@@ -126,7 +126,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/vista-calle\/\[placeId\]$/, owner: "pro-dir-photos.spec.ts" },
   // Importar desde Instagram (sandbox adapter): connect, OAuth callback, connection, media list/item and import.
   { match: /^\/api\/integrations\/instagram\/(?:callback|connect|connection|import|media(?:\/\[id\])?)$/, owner: "pro-instagram-import.spec.ts" },
-  { match: /^\/api\/negocio(?:\/(?:lugar|menu|perfil|reservas|respuestas))?$/, owner: "pro-dir-business-tools.spec.ts" },
+  { match: /^\/api\/negocio(?:\/(?:lugar|menu|perfil|reservas|respuestas|sin-guardar))?$/, owner: "pro-dir-business-tools.spec.ts" },
   // Yelp parity (580/581): page activity counter, messages and quote requests (both sides), private message to a reviewer.
   { match: /^\/api\/lugar\/\[slug\]\/actividad$/, owner: "pro-dir-owner-insights.spec.ts" },
   // Yelp parity (603): check-ins and owner offers.

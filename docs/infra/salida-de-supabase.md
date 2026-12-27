@@ -47,16 +47,37 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 |---|---|---|---|
 | 0 | Respaldo completo (`pg_dump` y archivos) y ensayo de restaurarlo | S | — |
 | 1 | Límites de uso a Durable Objects. Listo en código, apagado: `docs/pro/rate-limits.md`, "Durable Objects" | S | variable apagada: vuelve la función SQL; los contadores duran minutos |
-| 2 | Terminar el directorio en D1, también sus escrituras. **Código listo y apagado:** búsqueda y ficha sin sesión (`directorio-d1.md`) y, con su escritura doble, las reseñas (`resenas-d1.md`), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas y visitas (`preguntas-d1.md`), las colas del panel (`colas-d1.md`), las reservas y mensajes al negocio (`contactos-d1.md`) los reclamos y encargados (`reclamos-d1.md`), los anuncios públicos (`anuncios-d1.md`) y los precios de la ficha con su cola (`precios-d1.md`). Se enciende con `encender-d1-en-test.md`. Lo que falta, en orden, está en la sección 7 de `resenas-d1.md`; y los contadores de visitas (`contadores-do.md`, apagados) | L | `DIRECTORY_D1_READ=0`; reseñas, `REVIEWS_D1_READ=0`; guardados, `SAVED_D1_READ=0`; ficha, `PLACE_D1_READ=0`; negocio, `BUSINESS_D1_READ=0`; preguntas, `QUESTIONS_D1_READ=0`; colas, `QUEUES_D1_READ=0`; reservas y mensajes, `CONTACTS_D1_READ=0`; reclamos, `CLAIMS_D1_READ=0`; anuncios, `LISTINGS_D1_READ=0`; precios, `PRICES_D1_READ=0` |
+| 2 | Terminar el directorio en D1, también sus escrituras. **Código listo y apagado:** búsqueda y ficha sin sesión (`directorio-d1.md`) y, con su escritura doble, las reseñas (`resenas-d1.md`; las de quien tiene cuenta, además, primero en D1: `votos-d1.md`, sección 6), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas y visitas (`preguntas-d1.md`), las colas del panel (`colas-d1.md`), las reservas y mensajes al negocio (`contactos-d1.md`) los reclamos y encargados (`reclamos-d1.md`), los anuncios públicos (`anuncios-d1.md`) y los precios de la ficha con su cola (`precios-d1.md`). Se enciende con `encender-d1-en-test.md`. Lo que falta, en orden, está en la sección 7 de `resenas-d1.md`; y los contadores de visitas (`contadores-do.md`, apagados) | L | `DIRECTORY_D1_READ=0`; reseñas, `REVIEWS_D1_READ=0`; guardados, `SAVED_D1_READ=0`; ficha, `PLACE_D1_READ=0`; negocio, `BUSINESS_D1_READ=0`; preguntas, `QUESTIONS_D1_READ=0`; colas, `QUEUES_D1_READ=0`; reservas y mensajes, `CONTACTS_D1_READ=0`; reclamos, `CLAIMS_D1_READ=0`; anuncios, `LISTINGS_D1_READ=0`; precios, `PRICES_D1_READ=0` |
 | 3 | Archivos a R2: se copia, se escribe en los dos, se lee de R2 con respaldo en Supabase. Código listo y apagado: `archivos-r2.md` | M | leer otra vez de Supabase; siguen los dos al día |
 | 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor). **Hecho en código:** avisos, favoritos, currículums, borrador de postulación, cuentas y fichas profesionales (sección 8) | M | revertir el commit; no se movieron datos |
 | 5 | Catálogo, eventos, correo y auditoría a D1. Código listo y apagado para el catálogo completo, `client_errors`, `email_bajas` y `user_action_audit`: `areas-d1.md`. Los eventos de uso y medición, el estado de los envíos y los costos, también listos y apagados: `actividad-d1.md`. La cola y el cupo de correo se mudan la noche del cambio (ahí se explica) | M | Supabase sigue mandando y completo; variable de lectura por área |
-| 6 | Tiempo real a Durable Objects. Código listo y apagado para mensajes y avisos: `tiempo-real-do.md`. Falta que avisen al instante los avisos que solo escribe SQL (van con el paso 7) | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
-| 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos y promociones (lo público ya tiene copia, apagada: `tableros-d1.md`), reseñas, avisos y chat a D1. Avisos: copia lista y apagada, `avisos-d1.md`. Chat: copia para leer lista y apagada, `chat-d1.md`; escribir sigue en Supabase. Solicitudes y propuestas de cada persona: copia para leer lista y apagada, `solicitudes-d1.md`. Empleos y postulaciones de cada persona: copia para leer lista y apagada, `empleos-d1.md`. Lo que cada persona guarda: copia para leer, `favoritos-d1.md`, y escritura primero en D1, `escrituras-d1.md`, listas y apagadas. Contactos por confirmar: copia para leer, y el contacto nuevo primero en D1, listas y apagadas, `seguimientos-d1.md`. Votos de las reseñas de profesionales: copia para leer y escritura primero en D1, listas y apagadas, `votos-d1.md`. Estadísticas, cotizaciones y soporte: copia para leer lista y apagada, `cuenta-d1.md`. Direcciones antiguas y enlaces con negocios: lista y apagada, `enlaces-d1.md` | L | escritura doble con comparación cada minuto; variable por área |
+| 6 | Tiempo real a Durable Objects. Código listo y apagado para mensajes y avisos: `tiempo-real-do.md`. De los avisos que solo escribe SQL, las respuestas de soporte ya avisan al instante; faltan los de Pro y el del correo de verificación (inventario en su sección 7) | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
+| 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos y promociones (lo público ya tiene copia, apagada: `tableros-d1.md`), reseñas, avisos y chat a D1. Avisos: copia lista y apagada, `avisos-d1.md`. Chat: copia para leer lista y apagada, `chat-d1.md`; escribir sigue en Supabase. Solicitudes y propuestas de cada persona: copia para leer lista y apagada, `solicitudes-d1.md`. Empleos y postulaciones de cada persona: copia para leer lista y apagada, `empleos-d1.md`. Lo que cada persona guarda: copia para leer, `favoritos-d1.md`, y escritura primero en D1, `escrituras-d1.md`, listas y apagadas. Contactos por confirmar: copia para leer, y el contacto nuevo primero en D1, listas y apagadas, `seguimientos-d1.md`. Votos y reseñas: copia para leer y escritura primero en D1, listas y apagadas, `votos-d1.md`. Cerrar y corregir lo propio, primero en D1: `publicaciones-primero-d1.md`. Estadísticas, cotizaciones y soporte: copia para leer lista y apagada, `cuenta-d1.md`. Direcciones antiguas y enlaces con negocios: lista y apagada, `enlaces-d1.md`. Archivos que retiene el equipo: copia lista y apagada, `archivos-retenidos-d1.md` | L | escritura doble con comparación cada minuto; variable por área |
 | 8 | Pro (camino A o B). Inventario, costos y recomendación, B con un plan gratis mientras no esté abierto: `pro-a-cloudflare.md`. Cuánto pide cada pantalla y el orden por porciones: `pro-en-supabase.md` | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
 | 8b | Puerta única de sesión y verificación local del token. **Hecho en código**; la verificación local está apagada (sección 7) | S | variable apagada; la puerta, revirtiendo el commit |
 | 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar. **Plan, código para traer y revisar, y ensayo local hechos, sin conectar:** `cuentas-d1.md` | L | seguir aceptando la sesión de Supabase durante el ensayo |
 | 10 | **La noche del cambio:** mantenimiento, última copia, comparar conteos y sumas por tabla, encender, probar, abrir | S | ver abajo |
+
+### Cómo va cada paso (26 de diciembre de 2026)
+
+Producción no se revisó para esta tabla. "En test" es lo confirmado al escribir esta página; lo demás dice "sin confirmar".
+
+| # | Hecho | En test | Falta | Peso de lo que falta |
+|---|---|---|---|---|
+| 0 | restaurar el respaldo, ensayado en local (sección 9) | — | hacerlo con el de verdad, y con los archivos | S |
+| 1 | código | sin confirmar | encender y medir | S |
+| 2 | copias para leer; reseñas con cuenta y votos (`votos-d1.md`, sección 6), el menú de un negocio (`menu-primero-d1.md`) y sus ofertas, eventos, descripción, respuestas a reseñas y a preguntas, horario y servicios (`lo-del-dueno-primero-d1.md`), primero en D1 | reseñas primero en D1, apagado: faltan la 905, la 0044 y la 0045. Menú, apagado: faltan la 909, la 0047 y la 0051. Ofertas, eventos y descripción, apagados: 910 a 912 y 0048 a 0050. Respuestas a reseñas, horario y servicios, apagados: 913 y 914, 0052 y 0053. Respuestas a preguntas, apagadas: 916, 917 y 0055 | encender. Reclamos, reservas, reseñas sin cuenta y contacto del negocio llevan datos de contacto: primero hay que decidir dónde viven | L |
+| 3 | código | sin confirmar | encender | S |
+| 4 | código | — | — | — |
+| 5 | copias; eventos en grupo | sin confirmar | encender; la cola de correo, la noche del cambio | M |
+| 6 | código | sin confirmar | avisos que solo escribe SQL | S |
+| 7 | copias de todas las áreas; primero en D1: favoritos, propuestas, postulaciones, cerrar y corregir | encendido: favoritos, propuestas, postulaciones, cerrar y corregir (900 a 904 aplicadas), sanciones, alcance, y los avisos de postulaciones y del equipo dados por el sitio | publicar, junto con las cuentas; mensajes completos; cotizaciones y soporte | L |
+| 8 | inventario y plan | — | todo. Son 4 a 5 consultas por lectura y 6 a 7 por escritura | L (B: M) |
+| 8b | la puerta; la verificación local, en código | sin confirmar | encender | S |
+| 9 | plan y ensayo local | — | conectar y probar cada forma de entrar. **Es lo que más pesa** en lo que se repite: sesión, y ficha y perfil propios | L |
+| 10 | ensayo local, ida y regreso (sección 9) | — | que D1 mande siempre, y la noche del cambio | M y S |
+
+**Cuánto baja la carga:** con las copias encendidas, una visita sin sesión pide casi 0 y una de diez minutos con sesión pasa de unas 35 consultas a unas 4. El piso son las tareas programadas, 1 816 al día. Guardar primero en D1 baja propuestas, cierres y correcciones; en reseñas y en cerrar un empleo **no baja**, solo evita perderlas si Supabase falla. Son cuentas en el código, no tráfico medido: `lo-que-queda-en-supabase.md`.
 
 **Regreso la misma noche:** Supabase queda intacto y sin escrituras nuevas. Mientras el sitio esté en mantenimiento, volver es cambiar las variables y desplegar. Después de abrir, lo escrito en Cloudflare no está en Supabase: por eso la escritura doble (de Cloudflare hacia Supabase) sigue 14 días, y solo al terminar se borra el proyecto.
 
@@ -152,3 +173,64 @@ El navegador ya no escribe ni lee ninguna tabla directo. Queda el tiempo real (`
 Al pasar `profiles` y `professionals` a D1, la ruta tiene que poner lo que hoy pone la base: la cédula una sola vez, el nombre oficial de una cuenta verificada, la cédula sin repetir, la moderación de textos (`enforce_moderation_write`) y la lista de columnas.
 
 La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`).
+
+## 9. Ensayo de la noche del cambio (2026-12-26, solo en local)
+
+`node scripts/cambio/ensayo.mjs [--extra=20000] [--detail]`. Lee una vez la Supabase local, con un respaldo de un solo momento, y trabaja en copias propias que borra al final: Postgres, su API y una D1 local. No recibe direcciones ni llaves, así que no puede tocar una base alojada. Se detiene en la primera diferencia. Con `--detail` nombra cada tabla que falta.
+
+Resultado: **completo, ida y regreso, con 0 diferencias.** 100 000 filas de auditoría agregadas para medir; los negocios de la base local están ocultos y se publicaron solo en la copia.
+
+| Paso | Tiempo | Resultado |
+|---|---|---|
+| Respaldo completo y restaurarlo en otra base | 29 s | 823 tablas y 80 228 filas, iguales. No aplicó una orden, de una función del proveedor que el sitio no usa |
+| Aplicar el SQL que le falta a esa base | 1 s | 855 a 859 y 900 a 906 |
+| Crear las tablas en D1 | menos de 1 s | 48 archivos |
+| **Días antes:** primera copia, con el sitio abierto | 18 s | 36 áreas, 1 113 llamadas |
+| **Esa noche:** colas de D1 vacías | 0 s | 0 pendientes |
+| Última copia, solo lo que cambió | 12 s | 580 llamadas |
+| Comparar por tabla: filas, contenido y sumas | 28 s | 104 tablas, 122 090 filas, 90 sumas, 0 diferencias. Buscador: 599 de 599 negocios |
+| Encender la lectura, área por área, cada una después de las que necesita y `sesiones` de última | menos de 1 s | contestan las 34 de `contratacr-datos` |
+| Encender que D1 guarde primero | menos de 1 s | favoritos, contactos, votos, avisos, solicitudes, empleos y guardados |
+| Escribir con Supabase caída | menos de 1 s | 25 guardadas en D1 y en cola |
+| **Regresar:** vaciar colas y devolver el mando | 1 s | las 25 llegaron a Supabase, 0 en cola |
+| Regresar: apagar la lectura con un valor en D1, sin desplegar | menos de 1 s | contesta Supabase |
+| Comparar otra vez | 80 s, con las copias | 0 diferencias |
+
+Se puso además un error a propósito en una fila: la comparación lo encontró y la copia lo corrigió.
+
+**Cuánto tardaría de verdad: no se sabe.** Aquí todo está en la misma computadora. Lo que pesa es la cantidad de llamadas, y cada una a una base alojada tarda bastante más; conviene medirlo en test. La primera copia no ocurre esa noche, y la última crece con lo que cambió, no con el total.
+
+**Qué falta por área.** De las 36, 28 solo se leen de D1 y en 8 D1 guarda primero **una parte**. En ninguna manda sola: todo termina en Supabase, y sin ella el sitio no podría publicar, reclamar, reservar ni entrar. Las tablas de Supabase, contadas en ese respaldo:
+
+| Grupo | Completas en D1 | En parte | Sin copia | De ellas, con filas |
+|---|---|---|---|---|
+| Cuentas y perfiles | 1 | 6 | 30 | 9 |
+| Pro | 0 | 3 | 622 | 393 |
+| Directorio | 3 | 37 | 33 | 23 |
+| Precios | 0 | 2 | 9 | 7 |
+| Panel y moderación | 4 | 2 | 8 | 1 |
+| Avisos y correo | 4 | 2 | 5 | 3 |
+| Mensajes, soporte y cotizaciones | 2 | 3 | 3 | 0 |
+| Otras | 10 | 10 | 18 | 5 |
+
+"En parte" es a propósito casi siempre: la copia no lleva datos de contacto ni privados. Esas columnas necesitan un lugar antes de apagar Supabase.
+
+**No ensayado:** archivos, claves y formas de entrar, el Worker y las pantallas de verdad, tráfico durante el cambio, y tamaños y tiempos alojados. Del buscador se comparó la cantidad; su contenido lo comparan `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
+
+## 10. Lo que falta para apagar Supabase, sin contar cuentas ni Pro
+
+En orden. Publicar solicitudes, empleos y promociones no está en la lista: se muda con las cuentas, porque los datos de contacto no van a D1.
+
+| # | Qué | Tamaño |
+|---|---|---|
+| 1 | **Encender lo construido** y medirlo: 905 y 906 en Supabase, 0044 y 0045 en D1, `scope` de `votos`; lo que quede de `encender-d1-en-test.md`; después, producción | S |
+| 2 | **Archivos a R2** (`archivos-r2.md`): encender; revisado contra el código el 2026-12-26, todos los depósitos y rutas pasan por la capa. No depende de los demás | S |
+| 3 | **Mensajes completos.** **Código listo y apagado:** texto, fotos, voz, editar, eliminar, leído, archivar y bloquear se guardan primero en el objeto (`mensajes-do.md`, secciones 12 y 13; 854, 907 y 908 en Supabase, 0040 y 0046 en D1). De quién es la conversación se lee de D1 antes de escribir, también apagado (sección 16; `CHAT_CHECK_D1`, 0056 en D1): de 6 pedidos por mensaje a 4, y 3 con las sesiones en D1. Supabase sigue siendo quien los tiene. Falta que mande el objeto: con las cuentas y los avisos. El reporte de un bloqueo se queda en Supabase, porque lleva un correo y datos de otra persona. Después, soporte y cotizaciones | M |
+| 4 | **Escrituras del directorio.** **Código listo y apagado:** el menú de un negocio (`menu-primero-d1.md`; 909 en Supabase, 0047 y 0051 en D1) y sus ofertas, eventos, descripción, respuestas a reseñas y a preguntas, horario y servicios (`lo-del-dueno-primero-d1.md`; 910 a 914, 916 y 917, 0048 a 0053 y 0055). **Reclamos, reservas, reseñas sin cuenta, contacto del negocio y anuncios propios** esperan a que se decida dónde viven sus datos de contacto | L |
+| 5 | **Comparador de precios:** no tiene copia propia; 9 tablas | M |
+| 6 | **Colas:** correo y su cupo, avisos al teléfono, y los avisos que todavía nacen en la base | M |
+| 7 | **Panel del equipo:** moderar, sancionar, reportes y retenciones | M |
+| 8 | **Que D1 mande sola:** hoy, si su copia se atrasa, decide Supabase, y toda escritura termina allá. Hay que quitar esa salida por área y dejar a Supabase de respaldo | M |
+| 9 | **Repetir el ensayo con tamaños y tiempos alojados, la noche del cambio y 14 días de escritura doble** | S |
+
+Del 3 al 7 pueden avanzar a la vez. El 8 necesita todos los anteriores **y las cuentas**; el 9, además, que Pro esté mudado o conectado a otro Postgres. El 1 no quita dependencia: confirma que lo demás se puede construir encima.

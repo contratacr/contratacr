@@ -3,6 +3,7 @@ import {queryArea} from '@/lib/data-d1';
 import {textOrder} from '@/lib/data-d1/read';
 import {ATTR_QUESTION_KEYS,attrKnown,type AttrState} from '../place-questions';
 import type {PublicPlace} from '../types';
+import {withFacts} from './facts-first';
 import {ACTIVE_MANAGER,Ask,PUBLIC,answer,person,slugOf,uuid} from './private-copy';
 
 // The data of a business from its private copy in Cloudflare D1 (docs/infra/negocio-d1.md): the same answers as the SQL functions of
@@ -21,11 +22,14 @@ const DETAILS='join dir_place_details d on d._k=p._k';
 async function publicPlace(a:Args){
  const slug=slugOf(a.p_slug),here=`(select p.id from dir_places p where p.slug=?1 and ${PUBLIC})`;
  const got=await queryArea('negocio','public place',[
-  {sql:`select p.slug,p.name,p.vertical_id,p.currency,p.admin_area_1,p.admin_area_2,p.locality,p.lat,p.lng,p.status,p.verification_level,p.rating_avg,p.rating_count,s.name_es,s.name_en,s.path_es,s.path_en,`
-   +`d.country_code,d.admin_area_3,d.address_line,d.location_precision,d.phone,d.website,d.attributes,d.hours,d.updated_at from dir_places p ${DETAILS} join dir_verticals s on s.id=p.vertical_id where p.slug=?1 and ${PUBLIC}`,args:[slug]},
+  {sql:`select p.id,p.slug,p.name,p.vertical_id,p.currency,p.admin_area_1,p.admin_area_2,p.locality,p.lat,p.lng,p.status,p.verification_level,p.rating_avg,p.rating_count,s.name_es,s.name_en,s.path_es,s.path_en,`
+   +`d.country_code,d.admin_area_3,d.address_line,d.location_precision,d.phone,d.website,d.attributes,d.hours,d.updated_at,d.revision,d.sources from dir_places p ${DETAILS} join dir_verticals s on s.id=p.vertical_id where p.slug=?1 and ${PUBLIC}`,args:[slug]},
   {sql:`select m.kind,m.url,m.alt_es,m.alt_en from dir_place_media m where m.place_id=${here} and m.status='active' order by m.sort,m.created_at`,args:[slug]},
   {sql:`select s.id,s.name,s.license,s.attribution,s.url from dir_data_sources s where s.public_attribution=1 and s._k in(select json_array(x.value) from dir_places p ${DETAILS} join json_each(d.sources) x where p.slug=?1 and ${PUBLIC})`,args:[slug]}]);
- const p=got?.[0]![0];if(!p)return undefined;
+ const copied=got?.[0]![0];if(!copied)return undefined;
+ const p=await withFacts(copied);
+ // What the business changed itself has no other source.
+ if(p.later)got![2]=(await queryArea('negocio','sources',[{sql:'select s.id,s.name,s.license,s.attribution,s.url from dir_data_sources s where s.public_attribution=1 and s.id in(select x.value from json_each(?1) x)',args:[p.sources]}]))?.[0]??(()=>{throw new Ask();})();
  return {slug:p.slug,name:p.name,vertical:{id:p.vertical_id,nameEs:p.name_es,nameEn:p.name_en,pathEs:p.path_es,pathEn:p.path_en},countryCode:p.country_code,currency:p.currency,
   address:{adminArea1:p.admin_area_1,adminArea2:p.admin_area_2,adminArea3:p.admin_area_3,locality:p.locality,line:p.address_line},
   location:p.lat===null?null:{lat:p.lat,lng:p.lng,precision:p.location_precision},phone:p.phone,website:p.website,attributes:parse(p.attributes),status:p.status,verificationLevel:p.verification_level,
@@ -35,17 +39,19 @@ async function publicPlace(a:Args){
 
 /** dir_place_hours_source: the kind of source of the hours of a public place that has them. */
 async function hoursSource(a:Args){
- const got=await queryArea('negocio','hours source',[{sql:`select case when d.hours<>'[]' then (select s.kind from dir_data_sources s where s._k=json_array(json_extract(d.sources,'$.hours'))) end kind from dir_places p ${DETAILS} where p.slug=?1 and ${PUBLIC}`,args:[slugOf(a.p_slug)]}]);
- return got?.[0]![0]?got[0]![0]!.kind:undefined;
+ const got=await queryArea('negocio','hours source',[{sql:`select p.id,p.vertical_id,d.revision,d.hours,d.attributes,d.updated_at,(select s.kind from dir_data_sources s where s._k=json_array(json_extract(d.sources,'$.hours'))) kind,(select s.kind from dir_data_sources s where s.id='owner') own from dir_places p ${DETAILS} where p.slug=?1 and ${PUBLIC}`,args:[slugOf(a.p_slug)]}]);
+ if(!got?.[0]![0])return undefined;
+ const p=await withFacts(got[0]![0]!);
+ return p.hours==='[]'?null:p.later?.includes('hours')?p.own:p.kind;
 }
 
 /** dir_place_attribute_state: what visitors confirmed about a public place, and which questions `p_actor` already answered; never who said what. */
 async function attributeState(a:Args){
  const slug=slugOf(a.p_slug),actor=person(a.p_actor),here=`(select p.id from dir_places p where p.slug=?1 and ${PUBLIC})`;
- const got=await queryArea('negocio','attribute state',[{sql:`select p.vertical_id,d.attributes from dir_places p ${DETAILS} where p.slug=?1 and ${PUBLIC}`,args:[slug]},
+ const got=await queryArea('negocio','attribute state',[{sql:`select p.id,p.vertical_id,d.attributes,d.hours,d.revision,d.updated_at from dir_places p ${DETAILS} where p.slug=?1 and ${PUBLIC}`,args:[slug]},
   {sql:`select a.key,sum(a.answer='yes') y,sum(a.answer='no') n,max(a.user_id=?2) mine from dir_place_attribute_answers a where a.place_id=${here} group by a.key`,args:[slug,actor]}]);
- const p=got?.[0]![0];if(!p)return undefined;
- const asked=ATTR_QUESTION_KEYS[p.vertical_id as string]??[],attributes=parse(p.attributes) as Row,state:AttrState={confirmed:{},answered:[]};
+ const copied=got?.[0]![0];if(!copied)return undefined;
+ const p=await withFacts(copied),asked=ATTR_QUESTION_KEYS[p.vertical_id as string]??[],attributes=parse(p.attributes) as Row,state:AttrState={confirmed:{},answered:[]};
  for(const r of got![1]!){
   const key=r.key as string,y=Number(r.y),n=Number(r.n);
   if(asked.includes(key)&&!attrKnown(attributes,key)&&y+n>=3&&Math.max(y,n)/(y+n)>=0.75)state.confirmed[key]=y>n;
@@ -58,11 +64,12 @@ async function attributeState(a:Args){
 /** dir_tool_authorize, acting as oneself: only an active owner or manager of a place that is claimed, whatever its state. */
 async function managed(a:Args,what:string,columns:string):Promise<Row|undefined>{
  const actor=uuid(a.p_actor);if(a.p_member!=null&&a.p_member!==a.p_actor)throw new Ask();
- return (await queryArea('negocio',what,[{sql:`select p.id,p.vertical_id,d.revision,d.attributes,${columns} from dir_places p ${DETAILS} where p.id=?1 and p.claim_status='claimed' and ${ACTIVE_MANAGER('p.id','?2')}`,args:[uuid(a.p_place),actor]}]))?.[0]![0];
+ const p=(await queryArea('negocio',what,[{sql:`select p.id,p.vertical_id,d.revision,d.attributes,d.hours,d.updated_at,${columns} from dir_places p ${DETAILS} where p.id=?1 and p.claim_status='claimed' and ${ACTIVE_MANAGER('p.id','?2')}`,args:[uuid(a.p_place),actor]}]))?.[0]![0];
+ return p&&await withFacts(p);
 }
 /** dir_owner_place_read */
 async function ownerPlace(a:Args){
- const p=await managed(a,'own place','p.slug,p.name,p.status,d.phone,d.website,d.email,d.address_line,d.hours');
+ const p=await managed(a,'own place','p.slug,p.name,p.status,d.phone,d.website,d.email,d.address_line');
  return p&&{placeId:p.id,slug:p.slug,name:p.name,vertical:p.vertical_id,status:p.status,revision:p.revision,phone:p.phone,website:p.website,email:p.email,addressLine:p.address_line,hours:parse(p.hours)};
 }
 /** dir_owner_place_attributes_read */

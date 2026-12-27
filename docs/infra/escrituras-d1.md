@@ -118,7 +118,8 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 | — | Soporte | con el 8 | revisado: no es seguro con este patrón. `cuenta-d1.md`, sección 8 |
 | 5 | Avisos y sus colas de correo y teléfono | L | los crean funciones y triggers de casi todas las áreas; van junto con ellas |
 | 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger. **Revisado: después de las cuentas.** Hechas y apagadas: enviar una propuesta (de 6 a 2) y elegirla (de 8 a 3), `solicitudes-d1.md`, sección 12, y postularse (de 12 a 9), `empleos-d1.md`, sección 11. Lo demás, `publicaciones-primero-d1.md` |
-| 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL |
+| 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL. Hecho y apagado: el menú de un negocio (`menu-primero-d1.md`) y sus ofertas, eventos, descripción, respuestas a reseñas, horario y servicios (`lo-del-dueno-primero-d1.md`) |
+| 7a | Reseñas con cuenta, y votos y reacciones de negocios | Hechas, apagadas | `votos-d1.md`, sección 6. Sin cuenta siguen en Supabase. Las respuestas del dueño, en su propia cola: `lo-del-dueno-primero-d1.md`, sección 7 |
 | 8 | Mensajes directos | L | envío que ocurre una sola vez, bloqueos, archivos, tiempo real |
 | 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee. **Es lo siguiente.** Cuentas: plan y ensayo local hechos, sin conectar (`cuentas-d1.md`); empieza por confirmar la sesión en D1 |
 
@@ -300,3 +301,22 @@ Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: c
 - El volumen real de eventos, avisos y mensajes, y su hora más cargada: no se consultó.
 - El costo de los objetos despiertos (`tiempo-real-do.md`, sección 6) y el tiempo de abrir una conversación fría.
 - Si el proveedor de correo y el de push rechazan una llave repetida: no se comprobó, y el diseño no depende de eso.
+
+## 12. Cuando Supabase rechaza algo que ya se había confirmado
+
+La persona ya vio "guardado". Si Supabase no lo recibe después, la fila sale de D1 y ella recibe un aviso en la aplicación, una sola vez: qué fue, y un enlace para volver a hacerlo. No dice el motivo ni manda correo. El código es `src/lib/notifications/no-se-guardo.ts`; usa tipos de aviso que ya existen, porque la base solo acepta los de su lista. 
+
+| Qué se había confirmado | Quién recibe el aviso | Cuándo no se avisa |
+|---|---|---|
+| Reseña | quien la escribió | ya está como la escribió, o escribió otra después |
+| Cerrar una solicitud; cerrar o pausar un empleo | quien publicó | cambió de estado, la borró o la volvió a publicar |
+| Enviar una propuesta, o cambiarla (el aviso dice que el cliente sigue viendo la anterior) | quien la envió | envió otra después y llegó |
+| Elegir una propuesta | el cliente | la solicitud ya no está abierta, o la volvió a publicar |
+| Corregir una solicitud | el cliente | ya dice lo que escribió, la guardó otra vez o la borró |
+| Postularse a un empleo | quien se postuló | tiene otra postulación en ese empleo |
+| "Me sirvió" y reacciones | quien marcó, un aviso por reseña | lo marcó otra vez y llegó |
+| Un cambio en una lista de negocios | su dueño, un aviso por lista | lo hizo otra vez y llegó |
+
+Antes de avisar se pregunta en Supabase cómo quedó, no en la copia: puede estar apagada o atrasada, y lo que la persona hizo otra vez después de apagar los interruptores está solo ahí. Si no contesta, se intenta después. A una cuenta que ya no existe no se le avisa, y nadie más se entera. Archivar y guardar un favorito no avisan. Repetir un cambio de lista rechazado no contesta que sí: se revisa como nuevo, también sin la 0045. Lo que escribe el negocio se avisa en su propia pantalla, no aquí: `lo-del-dueno-primero-d1.md`, sección 6.
+
+**Los votos** no dejaban nota, y anotar cada uno costaría una escritura más. Se anotan solo los rechazados (`refused_votes`, D1 0045), en el momento del rechazo: uno que llega no cuesta nada. Los de las listas van en la misma tabla (`kind` `list`). Sin la 0045 todo sigue igual y no se avisa. La tarea del minuto hace una pregunta corta más a D1, y ninguna a Supabase si no hay rechazados.

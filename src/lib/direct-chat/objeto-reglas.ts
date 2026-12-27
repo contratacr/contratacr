@@ -6,7 +6,8 @@ export type Visto = { id: string; de: string; huella: string; creado: string; ca
 export type Falla = "persona" | "cerrada" | "llave" | "falta";
 export type Diferencia = { que: "perdido" | "doble" | "contenido" | "orden" | "falta" | "sobra" | "borrado" | "oculto" | "estado" | "permiso"; id?: string };
 /** `falta`: this object does not know the conversation (or knows it from an earlier round). */
-export type Abrir = { conversacion: string; ronda: number; partes: [string, string]; estado: string; bloqueo: string | null };
+/** `pedida`, here and below: when whoever calls began, before looking at anything. After an account is deleted, what began before it makes nothing again. */
+export type Abrir = { pedida: number; conversacion: string; ronda: number; partes: [string, string]; estado: string; bloqueo: string | null };
 
 export type ObjetoDeConversacion = {
   abrir(datos: Abrir): Promise<void>;
@@ -20,23 +21,33 @@ export type ObjetoDeConversacion = {
   desbloquear(cambio: { ronda: number; persona: string }): Promise<{ no?: Falla }>;
   puede(quien: { ronda: number; persona: string }): Promise<{ no?: Falla }>;
   comparar(copia: { ronda: number; persona: string; estado: string; bloqueo: string | null; leido: number; mensajes: Visto[] }): Promise<{ no?: Falla; diferencias: Diferencia[]; notas: string[] }>;
-  borrar(): Promise<void>;
-  leer(quien: { conversacion: string; persona: string; vuelta: string }): Promise<HiloLeido>;
+  /** `cuenta`: an account of the two is deleted. It stays closed until `reabrir`, once D1 has forgotten it too. */
+  borrar(por?: { cuenta: true }): Promise<void>;
+  reabrir(): Promise<void>;
+  leer(quien: { pedida: number; conversacion: string; persona: string; vuelta: string }): Promise<HiloLeido>;
   llenar(hilo: { conversacion: string; sello: string; vuelta: string; leido: number; mensajes: string } & DatosDelHilo): Promise<boolean>;
-  cambiar(cambio: { conversacion: string; llave: string }): Promise<void>;
+  cambiar(cambio: { pedida: number; conversacion: string; llave: string }): Promise<void>;
   cambiado(cambio: { conversacion: string; llave: string }): Promise<void>;
-  escribir(mensaje: { conversacion: string; partes: [string, string]; persona: string; llave: string; pedido: string; texto: string; responde: string | null; ultimo: number; limite: number }): Promise<Escrito>;
+  escribir(mensaje: { pedida: number; conversacion: string; partes: [string, string]; persona: string; llave: string; pedido: string; texto: string; responde: string | null; ultimo: number; limite: number; tipo?: TipoDeCambio; datos?: string | null }): Promise<Escrito>;
   pendientes(de: { conversacion: string }): Promise<Cola | null>;
   entregado(de: { conversacion: string; resultados: Entrega[] }): Promise<{ quedan: number; rechazados: number }>;
   mios(de: { conversacion: string; persona: string }): Promise<EnEspera[]>;
+  cambios(de: { conversacion: string; persona: string }): Promise<CambioEnEspera[]>;
+  audios(de: { conversacion: string; fotos?: true }): Promise<string[]>;
 };
 
-/** `no`: not one of the two; the key belongs to another message; too many waiting; it arrived after whoever sent it stopped waiting. */
-export type Escrito = { no: "persona" | "llave" | "lleno" | "tarde" } | { no?: undefined; id: string; creado: string; cola: Cola };
+/** What is not a message and waits in the same queue (section 13). */
+export const CAMBIOS = ["editar", "eliminar", "ocultar", "leido", "marcar", "archivar", "borrar", "bloquear"] as const;
+export type TipoDeCambio = (typeof CAMBIOS)[number];
+/** One that waits, as a person has to see it already. `mensaje`: which message it changes. */
+export type CambioEnEspera = { tipo: TipoDeCambio; persona: string; texto: string; creado: string; mensaje: string | null };
+/** `no`: not one of the two; the key belongs to another message; too many waiting; it arrived after whoever sent it stopped waiting; a block waits.
+ * `datos`: the files of the first time that this key arrived. */
+export type Escrito = { no: "persona" | "llave" | "lleno" | "tarde" | "cerrada"; datos?: string } | { no?: undefined; id: string; creado: string; cola: Cola; datos?: string };
 /** The first ones that wait, in order. `rechazados`: how many were refused and nobody has told whoever wrote them. */
 export type Cola = { partes: [string, string]; mensajes: EnEspera[]; rechazados: number };
-/** A message that the object saved and Supabase does not have yet, or will never have (`rechazo`). */
-export type EnEspera = { id: string; persona: string; llave: string; pedido: string; texto: string; responde: string | null; creado: string; rechazo: string | null };
+/** A message that the object saved and Supabase does not have yet, or will never have (`rechazo`; while it waits with one, a block came after it). */
+export type EnEspera = { id: string; persona: string; llave: string; pedido: string; texto: string; responde: string | null; creado: string; rechazo: string | null; tipo: "mensaje" | TipoDeCambio; /** JSON. */ datos: string | null };
 /** What Supabase did with one of them. */
 export type Entrega = { id: string; rechazo?: string; /** Whoever wrote it was told right then. */ dicho?: true };
 /** Whoever calls again finds them; Supabase takes at most these at once. */
@@ -59,6 +70,8 @@ export const HILO_VALE_MS = 10 * 60_000;
 export const HILO_VIDA_MS = 3_600_000;
 /** A change that was told and never ended stops counting: by then it was saved, or it never will be. */
 export const CAMBIO_MS = 60_000;
+/** How long an object remembers that an account of the two was deleted: more than any call of before can take. */
+export const CIERRE_MS = 3_600_000;
 /** Longer conversations, in characters, are always read from Supabase. */
 export const HILO_MAX = 3_000_000;
 

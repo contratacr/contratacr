@@ -6,6 +6,7 @@ import {safeGetUser} from '@/lib/supabase/get-user';
 import {MenuEditor} from '@/components/pro/menu-editor';
 import {proHasModule} from '@/lib/pro/api-access-module';
 import type {EditorMenu} from '@/lib/directory/menu-schemas';
+import {menuOfDatabase} from '@/lib/directory/menu-write';
 import {managedPlaces} from '@/lib/directory/pro-place-route';
 import {memberCan,proPlaceHubState} from '@/lib/directory/pro-place-hub';
 import {PlaceModuleNav} from '@/components/pro/place-module-nav';
@@ -36,7 +37,7 @@ export default async function MenuRoute({params,searchParams}:{params:Promise<{l
  if(ws.member&&!await memberCan(db,ws.member,actor,'menu.write'))return box(<><h1 className="text-2xl font-bold">{t('Menú','Menu')}</h1>
   <p data-menu-role-readonly role="note" className="rounded-2xl bg-slate-50 p-5">{t('Su rol en este negocio no permite editar el menú. Pida a un administrador que le asigne el rol de colaborador o encargado.','Your role in this business does not allow editing the menu. Ask an administrator to give you the member or manager role.')}</p></>);
  const place=places.find(p=>p.slug===lugar)??places[0]!;
- const read=await db.rpc('pro_menu_read',{p_actor:actor,p_member:ws.member,p_place:place.id});
+ const read=await menuOfDatabase(db,actor,ws.member,place.id);
  const prices=ws.member?await memberCan(db,ws.member,actor,'price.write'):true;
  if(read.error||!read.data)return box(<p role="alert">{t('No se pudo cargar el menú. Recargue la página.','Could not load the menu. Please reload the page.')}</p>);
  return box(<>

@@ -127,7 +127,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   const refused=await page.request.get('/api/pro/payment-links?view=reconciliation');expect(refused.status()).toBe(409);expect((await refused.json()).reason).toBe('coming_soon');console.log('OK online payments refused');
   // 17. payment plan on the project
   await gotoOK(page,projectUrl+'/costs');const newPlan=page.getByRole('button',{name:'Crear plan de pagos'});if(!await newPlan.isVisible())await page.getByText('Plan de pagos',{exact:true}).first().click();await newPlan.click();const plan=page.getByRole('dialog',{name:'Nuevo plan de pagos'});await plan.getByRole('button',{name:'Crear plan'}).click();await expect(plan).toHaveCount(0,{timeout:20000});
-  await page.reload();await expect(page.getByRole('region',{name:'Plan de pagos'})).toContainText('18.68',{timeout:30000});console.log('OK payment plan');
+  await page.reload();const planRow=page.getByRole('main').getByText('Plan de pagos',{exact:true}).first();await expect(planRow).toBeVisible({timeout:30000});if(!await page.getByRole('region',{name:'Plan de pagos'}).isVisible())await planRow.click();await expect(page.getByRole('region',{name:'Plan de pagos'})).toContainText('18.68',{timeout:30000});console.log('OK payment plan');
   // A customer has no Pro membership, so /api/pro/access answers 403 for them; the one 409 above is asked on purpose.
   expect(problems.filter(line=>!line.includes('/api/pro/access')&&!line.includes('view=reconciliation'))).toEqual([]);
  }finally{

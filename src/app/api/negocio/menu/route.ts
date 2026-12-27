@@ -1,14 +1,14 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
-import {writeArea} from '@/lib/data-d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {MENU_ERROR_HINTS,menuMutationSchema} from '@/lib/directory/menu-schemas';
 import {businessContext} from '@/lib/directory/business-access';
+import {changeMenu,menuToEdit} from '@/lib/directory/menu-write';
 import {dirEnabledOnly} from '@/lib/directory/public-route';
 
 // Launch without Pro (2026-11-18): menu editor of a claimed restaurant/café for its owner/managers (acting as
 // themselves), free: no edition/module gate. Same SQL as /api/pro/menu (pro_menu_read / pro_menu_mutate — the menu
-// tables keep their historical pro_menu_* names but depend only on the directory). Menu-from-photo (an assistant
+// tables keep their historical pro_menu_* names but depend only on the directory), or D1 first (menu-write.ts). Menu-from-photo (an assistant
 // feature) is NOT offered here: multipart and import reviews answer 400.
 //  GET ?placeId=<uuid> → EditorMenu · POST application/json menuMutationSchema → pro_menu_mutate (CAS → 409; idempotent)
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'};
@@ -32,7 +32,7 @@ export async function GET(req:Request){
  const c=await businessContext(req);if(c.error)return c.error;
  const q=new URL(req.url).searchParams;if([...q.keys()].length!==1)return fail(400,'invalid','Consulta inválida.');
  const placeId=z.string().uuid().safeParse(q.get('placeId'));if(!placeId.success)return fail(400,'invalid','Consulta inválida.');
- const r=await c.ctx.db.rpc('pro_menu_read',{p_actor:c.ctx.actor,p_member:null,p_place:placeId.data});
+ const r=await menuToEdit(c.ctx.db,c.ctx.actor,placeId.data);
  return r.error?dbError(r.error):Response.json(r.data,{headers});
 }
 export async function POST(req:Request){
@@ -42,6 +42,6 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'dir-menu-'+c.ctx.actor,120,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,262144);}catch{return fail(400,'invalid','Revise los datos del menú.');}
  const parsed=menuMutationSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise los datos del menú.');
- const r=await writeArea('ficha',()=>c.ctx.db.rpc('pro_menu_mutate',{p_actor:c.ctx.actor,p_member:null,p_input:parsed.data}));
+ const r=await changeMenu(c.ctx.db,c.ctx.actor,parsed.data);
  return r.error?dbError(r.error):Response.json(r.data,{headers});
 }

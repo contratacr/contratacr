@@ -4,10 +4,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { refreshAreas, settleArea } from "@/lib/data-d1";
 import { database, refusedText, saveFirst } from "@/lib/data-d1/copy";
 import { arg, type Act } from "@/lib/data-d1/first";
+import { avisarNoSeGuardo } from "@/lib/notifications/no-se-guardo";
 import { sinSancion } from "@/lib/moderation/sanciones-copia";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { CIERRE, contarCierreEnEspera } from "./cerrar-primero";
-import { EDICION } from "./editar-primero";
+import { contarEdicionEnEspera, EDICION } from "./editar-primero";
 import { contarEleccion, contarPropuesta, type PropuestaGuardada } from "./contar-propuesta";
 
 // A proposal, and the choice of one, saved first in D1, and Supabase right after (docs/infra/solicitudes-d1.md, section 12). Loaded only with REQUESTS_D1_SYNC on.
@@ -121,13 +122,17 @@ export async function elegirPrimero(admin: SupabaseClient, { proposalId, userId,
 }
 
 /** Null: Supabase does not have it yet, or it could not be told now; the job of every minute goes on. "no": Supabase did not take it. */
-async function contarLaEleccion(admin: SupabaseClient, db: NonNullable<Awaited<ReturnType<typeof database>>>, e: Elegida, quitar: () => Promise<void>) {
+async function contarLaEleccion(admin: SupabaseClient, db: NonNullable<Awaited<ReturnType<typeof database>>>, e: Elegida, quitar: () => Promise<void>, /** Nobody waits for the answer any more. False: it could not be told now. */ decirQueNo?: () => Promise<boolean>) {
   const ver = async () => (await withPromiseTimeout(db.prepare("select j.status,j.accepted_professional_id pro,j.client_id,j.title,exists(select 1 from pending_writes w where w.area='solicitudes' and w.k=json_array('projects',?1)) espera,(select json_group_array(p.professional_id) from proposals p where p.project_id=?1 and p.professional_id<>j.accepted_professional_id) otros from projects j where j.id=?1").bind(e.projectId).all<Fila>(), ESPERA_MS, "read timeout")).results[0];
   const suya = (f?: Fila) => f?.status === "in_progress" && f.pro === e.proId;
   try {
     let fila = await ver();
     if (fila?.espera) return null;
-    if (!suya(fila)) { await quitar(); return "no" as const; }
+    if (!suya(fila)) {
+      if (decirQueNo && !await decirQueNo()) return null;
+      await quitar();
+      return "no" as const;
+    }
     // It leaves the board now, and whoever else Supabase had waiting is told too.
     await refreshAreas("tableros", AREA);
     fila = await ver() ?? fila;
@@ -140,30 +145,60 @@ async function contarLaEleccion(admin: SupabaseClient, db: NonNullable<Awaited<R
   }
 }
 
+type Apuntada = { id: string; project_id: string; professional_id: string; data: string; at: number };
+/** It was said to be sent, and Supabase does not have it as it was sent: whoever sent it hears it. What the database has is asked there. False: not now. */
+async function decirSinPropuesta(admin: SupabaseClient, t: Apuntada, d: Nota): Promise<boolean> {
+  const [{ data, error }, { data: solicitud, error: otro }] = await Promise.all([
+    admin.from("proposals").select("price,price_max,needs_visit,start_when,message,status,updated_at").eq("project_id", t.project_id).eq("professional_id", t.professional_id).maybeSingle(),
+    admin.from("projects").select("title").eq("id", t.project_id).maybeSingle()]);
+  if (error || otro) return false;
+  if (data) {
+    // There after all: the copy has not seen it yet.
+    if (igual({ ...data, needs_visit: data.needs_visit ? 1 : 0 }, d)) return false;
+    // They sent another one later, which is the one that counts.
+    if (data.status === "pending" && Date.parse(String(data.updated_at)) > t.at) return true;
+  }
+  return avisarNoSeGuardo(admin, { que: data ? "cambio_propuesta" : "propuesta", llave: `propuesta:${t.id}`, userId: d.userId, nombre: (solicitud?.title as string | undefined) || null, link: solicitud ? `/solicitudes/${t.project_id}` : "/solicitudes", data: { project_id: t.project_id } });
+}
+
+/** The same for a choice, to the client of the request, while it is still open. */
+async function decirSinElegir(admin: SupabaseClient, t: Apuntada): Promise<boolean> {
+  const { data, error } = await admin.from("projects").select("client_id,status,title,accepted_professional_id").eq("id", t.project_id).maybeSingle();
+  if (error || data?.status === "in_progress" && data.accepted_professional_id === t.professional_id) return false;
+  if (data?.status !== "open") return true;
+  return avisarNoSeGuardo(admin, { que: "eleccion", llave: `${t.id}:${t.at}`, userId: String(data.client_id), nombre: (data.title as string | null) || null, link: `/solicitudes/${t.project_id}`, data: { project_id: t.project_id } });
+}
+
 /** What was saved and could not be told in its own request (propuestas-minuto.ts). How many were told. */
 export async function contarPropuestasEnEspera(admin: SupabaseClient, ahora = Date.now()): Promise<number> {
   const db = await database();
   if (!db) return 0;
   let contadas = 0;
-  const { results } = await db.prepare("select id,project_id,professional_id,data from proposal_tells where next<=?1 order by at limit ?2").bind(ahora, TANDA).all<{ id: string; project_id: string; professional_id: string; data: string }>();
+  const { results } = await db.prepare("select id,project_id,professional_id,data,at from proposal_tells where next<=?1 order by at limit ?2").bind(ahora, TANDA).all<Apuntada>();
   for (const t of results) {
     const quitar = async () => { await db.prepare("delete from proposal_tells where id=?1").bind(t.id).run(); };
     // Taken by one at a time, and tried again later each time, up to half an hour.
     const mia = await db.prepare("update proposal_tells set tries=tries+1,next=?2+min(1800000,60000*(1<<min(tries,5))) where id=?1 and next<=?2").bind(t.id, ahora).run() as { meta?: { changes?: number } };
     if (!mia.meta?.changes || !await settleArea(AREA, [t.project_id])) continue;
-    if (t.id.startsWith(EDICION)) { await quitar(); continue; }
+    if (t.id.startsWith(EDICION)) {
+      if (await contarEdicionEnEspera(admin, t)) await quitar();
+      continue;
+    }
     if (t.id.startsWith(CIERRE)) {
       if (await contarCierreEnEspera(admin, db, t)) contadas++;
       continue;
     }
     if (t.id.startsWith(ELECCION)) {
-      const r = await contarLaEleccion(admin, db, { ...(JSON.parse(t.data) as Pick<Elegida, "proposalId" | "cuando">), projectId: t.project_id, proId: t.professional_id }, quitar);
+      const r = await contarLaEleccion(admin, db, { ...(JSON.parse(t.data) as Pick<Elegida, "proposalId" | "cuando">), projectId: t.project_id, proId: t.professional_id }, quitar, () => decirSinElegir(admin, t));
       if (r !== "no" && r?.contada) contadas++;
       continue;
     }
     const [fila] = (await db.prepare(COMO_ESTA).bind(t.project_id, t.professional_id).all<Fila>()).results, d = JSON.parse(t.data) as Nota;
-    // Refused, changed again since then, or of somebody who left: there is nothing to tell.
-    if (!fila?.id || !igual(fila, d)) { await quitar(); continue; }
+    // Refused, changed again since then, or of somebody who left: nobody else is told.
+    if (!fila?.id || !igual(fila, d)) {
+      if (await decirSinPropuesta(admin, t, d)) await quitar();
+      continue;
+    }
     if ((await contar(admin, { ...d, projectId: t.project_id, proId: t.professional_id }, fila, d.updated, quitar)).contada) contadas++;
   }
   return contadas;

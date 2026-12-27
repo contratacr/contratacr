@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
-import {writeArea} from '@/lib/data-d1';
+import {menuOfDatabase,writeMenu} from '@/lib/directory/menu-write';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import {ProBodyError,proActor,proBoundedForm,proBoundedJson,proRouteHeaders,proSameOrigin,sniffImage} from '@/lib/pro/route-common';
 import {proWorkspaceMember} from '@/lib/pro/workspace-user';
@@ -52,7 +52,7 @@ export async function GET(req:Request){
   const q=new URL(req.url).searchParams;if([...q.keys()].length!==1)return fail(400,'invalid','Consulta inválida.');
   const placeId=z.string().uuid().safeParse(q.get('placeId'));if(!placeId.success)return fail(400,'invalid','Consulta inválida.');
   if(!await proModuleAccess(c.db,c.actor,'menu'))return fail(403,'module_unavailable');
-  const result=await c.db.rpc('pro_menu_read',{p_actor:c.actor,p_member:c.member,p_place:placeId.data});
+  const result=await menuOfDatabase(c.db,c.actor,c.member,placeId.data);
   return result.error?dbError(result.error):Response.json(result.data,{headers:proRouteHeaders});
  }catch{return fail(503,'unavailable','No se pudo cargar el menú. Reintente.');}
 }
@@ -69,12 +69,12 @@ export async function POST(req:Request){
   if(raw&&typeof raw==='object'&&'decision' in raw){
    const review=menuImportReviewSchema.safeParse(raw);if(!review.success)return fail(400,'invalid','Revise la importación.');
    if(!await proModuleAccess(c.db,c.actor,'menu_from_photo'))return fail(403,'module_unavailable');
-   const result=await writeArea('ficha',()=>c.db.rpc('pro_menu_import_review',{p_actor:c.actor,p_member:c.member,p_input:review.data}));
+   const result=await writeMenu(review.data.placeId,()=>c.db.rpc('pro_menu_import_review',{p_actor:c.actor,p_member:c.member,p_input:review.data}));
    return result.error?dbError(result.error):Response.json(result.data,{headers:proRouteHeaders});
   }
   const parsed=menuMutationSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise los datos del menú.');
   if(!await proModuleAccess(c.db,c.actor,'menu'))return fail(403,'module_unavailable');
-  const result=await writeArea('ficha',()=>c.db.rpc('pro_menu_mutate',{p_actor:c.actor,p_member:c.member,p_input:parsed.data}));
+  const result=await writeMenu(parsed.data.placeId,()=>c.db.rpc('pro_menu_mutate',{p_actor:c.actor,p_member:c.member,p_input:parsed.data}));
   return result.error?dbError(result.error):Response.json(result.data,{headers:proRouteHeaders});
  }catch{return fail(503,'unavailable','No se pudo comprobar el guardado. Reintente la misma operación.');}
 }

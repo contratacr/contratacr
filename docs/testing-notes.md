@@ -10,6 +10,68 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] En una solicitud solo salen las que aceptan solicitudes; en los servicios del perfil no salen las que ya tiene.
 - [ ] Al enviar sin cuenta, dice que desde una cuenta se le avisa de la decisión.
 
+## Respuesta de soporte al instante (2026-12-26, apagado; `TIEMPO_REAL_AVISOS`; `docs/infra/tiempo-real-do.md`, sección 7)
+
+- [ ] Con una cuenta abierta en otra pantalla, contestar su caso desde el panel: la campana suena en pocos segundos, una sola vez, y abre ese caso. Otra cuenta abierta no recibe nada.
+- [ ] Apagado: el aviso llega como hoy.
+
+## Respuestas del negocio a las preguntas de su ficha, guardadas primero en D1 (2026-12-26, apagado; `QUESTIONS_D1_WRITE` y `answers` de `preguntas` en D1; `docs/infra/lo-del-dueno-primero-d1.md`, sección 9)
+
+Apagado y encendido debe verse igual:
+
+- [ ] Con la cuenta que maneja el negocio, contestar una pregunta: sale enseguida, de primera, con el nombre del negocio, y sigue al recargar y desde otra cuenta.
+- [ ] La cuarta respuesta a la misma pregunta: dice que se alcanzó el límite.
+- [ ] Con una cuenta de cliente y con otro profesional: la respuesta sale con su propio nombre, nunca como del negocio.
+- [ ] Reportar una respuesta recién escrita, y ocultarla desde el panel: deja de verse.
+
+## Archivos retenidos por el equipo y cuentas eliminadas (2026-12-26, apagado; `HELD_FILES_D1_READ` y `scope` de `retenidos` en D1; `docs/infra/archivos-retenidos-d1.md` y `docs/infra/mensajes-do.md`, sección 14)
+
+Apagado y encendido debe verse igual:
+
+- [ ] Una conversación con fotos y un PDF: se ven y se abren para las dos personas. Con otra cuenta, el mismo enlace no abre.
+- [ ] Desde un reporte del panel, retener una foto: deja de verse enseguida para las dos personas, también al recargar. Al devolverla, vuelve.
+- [ ] Adjuntos de un caso de soporte: se ven para la persona y para el equipo.
+- [ ] Eliminar una cuenta de prueba mientras la otra persona tiene abierta la conversación y le escribe: después no queda nada de lo escrito por la cuenta eliminada, y la otra persona no ve errores raros.
+
+## Mi negocio: respuestas, horario y servicios guardados primero en D1, y aviso de lo que no se guardó (2026-12-26, apagado; `PLACE_D1_WRITE` y su interruptor en D1; `docs/infra/lo-del-dueno-primero-d1.md`, secciones 6 a 8)
+
+- [ ] Responder una reseña y corregir la respuesta: se ve enseguida en Mi negocio y en la página pública. La persona recibe un solo aviso, por la primera.
+- [ ] Las respuestas de antes siguen ahí, con el mismo texto.
+- [ ] Horario: cambiarlo, con dos franjas en un día y una que pasa de medianoche. Servicios: marcar sí, no y quitar, también SINPE Móvil. Al recargar, igual en el editor y en la página pública.
+- [ ] Guardar el horario y, sin recargar, el teléfono. Se guardan los dos y la página pública muestra ambos.
+- [ ] El horario abierto en dos pestañas: guardar en una y luego en la otra pide recargar.
+- [ ] Aviso "no se guardó" (se prepara en la base): se lee completo en teléfono y en computadora, en español y en inglés; al cerrarlo no vuelve; otra cuenta no lo ve.
+- [ ] Con una cuenta de cliente, con otro profesional y con alguien que ya no maneja el negocio: no pueden responder ni cambiar nada.
+
+## Revisión antes de unir el traspaso a D1 a test (2026-12-26)
+
+Apagado (es como se une): todo debe verse y contestar igual que antes.
+
+- [ ] Mi negocio: abrir y guardar menú, ofertas, eventos, descripción, horario, servicios y respuestas. Igual que antes, sin avisos nuevos.
+- [ ] Reseñar un negocio y un profesional, votar "Me sirvió" y reaccionar. Igual que antes.
+- [ ] Solicitudes y empleos (ya guardan primero en D1 en test): cerrar, corregir, proponer y postular. Si algo no se pudo guardar al final, llega un aviso y no sale dos veces.
+
+Con los interruptores encendidos:
+
+- [ ] Responder una reseña: en Estadísticas baja enseguida el número de "sin responder", y la respuesta sale en la cola de reseñas del panel del equipo.
+- [ ] El equipo oculta una respuesta recién escrita: deja de verse en la página pública.
+- [ ] Aviso "Su lista no se guardó" (se prepara en la base): se lee completo, en español y en inglés, y abre Mis listas.
+
+## Mi negocio: ofertas, eventos y descripción guardados primero en D1 (2026-12-26, apagado; `PLACE_D1_WRITE` y su interruptor en D1; `docs/infra/lo-del-dueno-primero-d1.md`)
+
+- [ ] Ofertas: crear, corregir, pausar y quitar una. Al recargar Mi negocio y la página pública sale igual, enseguida.
+- [ ] Eventos: crear, corregir y cancelar uno. Igual en /eventos y en la página del negocio.
+- [ ] Descripción: escribirla, corregirla y dejarla vacía. Vacía, el bloque desaparece de la página pública.
+- [ ] La misma pantalla abierta en dos pestañas: guardar en una y luego en la otra pide recargar.
+- [ ] Con una cuenta de cliente y con otro profesional: no pueden abrir esos editores ni guardar.
+- [ ] Teléfono y botón "Pedir" siguen guardando como antes.
+
+## Reseñas: cuentas suspendidas, correcciones y votos (2026-12-26; SQL 906 sin interruptor, lo demás con `REVIEW_VOTES_D1_WRITE`; `docs/infra/votos-d1.md`, sección 6)
+
+- [ ] Con una cuenta suspendida, reseñar un negocio y corregir una reseña anterior: no se guarda, y el mensaje dice que la cuenta tiene una restricción y cómo pedir ayuda.
+- [ ] Al quitar la suspensión, puede reseñar.
+- [ ] Reseñar y corregir de seguido, en un negocio y en un profesional: el dueño recibe un solo aviso, de reseña nueva.
+- [ ] Marcar "Me sirvió" en una reseña recién escrita por otra persona: sigue marcado al recargar.
 ## 26 dic: el asistente contesta más rápido
 - El mismo mensaje se lee una sola vez para los temas delicados, y los nombres del catálogo se preparan una sola vez. Ninguna respuesta cambia: comprobar emergencias, temas legales y búsquedas de un servicio.
 
@@ -5591,11 +5653,46 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Me piden plata para el uniforme" (después de un empleo): advierte que no pague y cómo reportarlo.
 - [ ] "Cambiar mi número de teléfono": abre Mi perfil. "Cambiar mi correo": Cuenta y seguridad, sin nombrar Facebook.
 
+## Reseñas guardadas primero en D1 (2026-12-26, apagado, `docs/infra/votos-d1.md`, sección 6)
+
+- [ ] Encendido en test: reseñar un negocio y a un profesional, y corregir cada una. Se ve al momento, sin parpadeo, y al recargar sigue ahí.
+- [ ] Doble toque en "Publicar": una sola reseña y un solo aviso al dueño.
+- [ ] "Me sirvió" y una reacción en la reseña de un negocio: ponerla, quitarla y ponerla otra vez; el número queda bien.
+- [ ] Reseñar el negocio propio, o con una cuenta suspendida: no se guarda.
+- [ ] Reseñar un negocio sin cuenta: funciona como siempre.
+- [ ] Apagar `scope` en D1: todo sigue igual y no se pierde ninguna reseña.
+- [ ] Con una cuenta suspendida, reseñar a un profesional: dice que la cuenta tiene una restricción temporal y que escriba a soporte, no "No pudimos completar la acción". En inglés, en inglés. Funciona sin encender nada.
+- [ ] Cambiar una reseña de un profesional que el equipo retiró: dice que fue retirada.
+
+## Mensajes: fotos, voz y cambios con el objeto primero (apagado, `docs/infra/mensajes-do.md`, sección 13)
+
+Con `files` y `changes` encendidos en test, en web y en la app, con dos cuentas:
+
+- [ ] Enviar una foto, un PDF y una nota de voz, también respondiendo a otro mensaje: la otra persona recibe cada uno una vez, con su aviso.
+- [ ] Editar y eliminar para todos: la otra persona ve el cambio al momento, y la lista ya no muestra el texto anterior.
+- [ ] Abrir una conversación con algo nuevo: el globo baja y la otra persona ve "visto". Con las confirmaciones apagadas, no lo ve.
+- [ ] Marcar como no leído, archivar, volver y eliminar una conversación: igual que antes.
+- [ ] Bloquear y desbloquear: ninguno de los dos puede escribir mientras dura.
 
 ## Bloquear y desbloquear en Mensajes (2026-12-26)
 
 - [ ] Una cuenta bloquea a otra desde el chat y la desbloquea: las dos vuelven a escribirse, y en Mi cuenta > Usuarios bloqueados ya no aparece.
 - [ ] Si las dos se bloquearon, la conversación se abre solo cuando las dos quitan su bloqueo.
+- [ ] Una nota de voz que ya se había enviado se sigue oyendo después de bloquear.
+- [ ] Eliminar para todos un mensaje sin leer: el número de la otra persona baja en uno, aunque se toque dos veces.
+
+## Archivos en R2 (apagado, `docs/infra/archivos-r2.md`)
+
+- [ ] Encendido en test: en Mensajes y en Soporte abrir una foto JPG, una HEIC desde iPhone, un PDF y una nota de voz, en web y en la app. Se ven igual que antes.
+- [ ] Copiar la dirección de un adjunto y abrirla con otra cuenta, y sin sesión: no abre.
+- [ ] Eliminar para todos un mensaje con foto: la dirección deja de abrir.
+
+## Un cierre que no se pudo guardar (2026-12-26)
+
+- [ ] El aviso "Su solicitud sigue abierta" abre esa solicitud; "Su empleo sigue como estaba" abre ese empleo en Mis empleos. En inglés salen en inglés.
+- [ ] Cerrar y volver a publicar una solicitud o un empleo, sin fallas: no llega ninguno de esos avisos.
+- [ ] Avisos "Su propuesta no se guardó", "Su elección no se guardó", "Sus cambios no se guardaron", "Su postulación no se envió" y "Su voto no se guardó": se leen completos en el teléfono, en español e inglés, y el enlace abre donde corresponde.
+- [ ] Enviar, elegir, corregir, postularse y votar sin fallas: no llega ninguno de esos avisos.
 
 ## Asistente: descuento, atragantado y mensajes; guías de precios (2026-12-26, ronda 59, `docs/asistente/rondas.md`)
 
@@ -5686,6 +5783,19 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - «¿Ofrece este servicio?» va después del quinto resultado, o al final si hay menos.
 - Si los negocios llegan tarde, entran al final y no mueven las tarjetas ya pintadas.
 
+## El menú de un negocio guardado primero en D1 (2026-12-26, apagado; `PLACE_D1_WRITE`, `docs/infra/menu-primero-d1.md`)
+
+- [ ] Mi negocio › Menú: crear, editar, archivar y ordenar secciones y platos, publicar varios a la vez, y cambiar impuesto y servicio. Cada cambio se ve al momento, al recargar y en la página pública del menú.
+- [ ] El mismo menú abierto en dos pestañas: la segunda pide recargar y no se pierde nada.
+- [ ] Con otra cuenta (cliente y profesional) que no administra el negocio: no abre ni cambia ese menú. Quien dejó de administrarlo, tampoco.
+- [ ] Cambiar en Mi negocio y abrir enseguida el menú en Pro: está el cambio.
+- [ ] Apagar la variable con cambios recién hechos: siguen ahí.
+
+## Fotos de un mensaje que no se entregó (2026-12-26, apagado; `docs/infra/mensajes-do.md`, sección 13)
+
+- [ ] Una foto que quedó en espera y se rechaza porque la otra persona bloqueó: quien la envió ve "No se envió", sin la foto. Las fotos ya entregadas siguen abriendo.
+- [ ] Eliminar una cuenta con una foto en espera: la foto ya no está en el almacenamiento.
+
 ## 2026-12-26 — Buscar cerca de mí: el título no da el número del país
 - [ ] Buscar "cafetería" con "Cerca de mí" (sin escoger cantón): el título dice "... cerca de Atenas", sin número. Con el cantón escogido sigue diciendo cuántos hay ahí.
 - [ ] Teléfono, tarjeta de arriba: si el título ocupa toda la línea, el lugar queda debajo, alineado con el título.
@@ -5697,3 +5807,13 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Tocar "atrás" vuelve a la pantalla anterior, no a la dirección vieja.
 - [ ] `/dashboard/profesional?tab=pro_quotes` sigue abriendo Cotizaciones para un profesional.
 - [ ] Con la cuenta de administrador, las mismas direcciones siguen abriendo "Mi negocio".
+
+## Preguntas de la ficha con una cuenta deshabilitada (2026-12-26)
+
+- [ ] Con la sesión abierta de una cuenta deshabilitada, preguntar o contestar en la ficha de un negocio: dice que la cuenta está deshabilitada y no se publica nada. Con una cuenta normal sigue igual, en español y en inglés.
+
+## Mensajes: de quién es la conversación, leído de D1 (2026-12-26, apagado; `CHAT_CHECK_D1` y `check` en D1; `docs/infra/mensajes-do.md`, sección 16)
+
+- [ ] Mandar, editar, eliminar, archivar, marcar y bloquear funcionan igual que antes, desde las dos cuentas.
+- [ ] Bloquear desde una cuenta y escribir enseguida desde la otra: el mensaje no se entrega.
+- [ ] Apagado: todo como hoy.

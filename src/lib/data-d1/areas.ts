@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -18,11 +18,18 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // The places of the lists, and whether they are public, are those of `resenas` (docs/infra/guardados-d1.md).
  guardados:{sync:'SAVED_D1_SYNC',read:'SAVED_D1_READ',write:'SAVED_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_saved_lists','dir_saved_list_items','dir_listing_saves','dir_listings']},
  // The rest of the page of a place (docs/infra/ficha-d1.md): photos, brand, menu, events, offers, reservations, description, order button.
- ficha:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_media','dir_brands','dir_place_brands','dir_reservation_settings','dir_events','dir_place_offers','dir_place_about','dir_place_order_links','pro_menu_settings','pro_menu_sections','pro_menu_items']},
+ // Written first: the menu (docs/infra/menu-primero-d1.md) and what lo-del-dueno-primero-d1.md says, each part with its switch.
+ ficha:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',write:'PLACE_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_media','dir_brands','dir_place_brands','dir_reservation_settings','dir_events','dir_place_offers','dir_place_about','dir_place_order_links','pro_menu_settings','pro_menu_sections','pro_menu_items']},
+ // What each business answered to its reviews, apart from what whoever wrote them says (docs/infra/lo-del-dueno-primero-d1.md, section 7). With the variables of `ficha`, but nothing happens until
+ // its migration (0052) is in D1. Only src/lib/directory/d1/replies-first.ts reads it.
+ respuestas:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',write:'PLACE_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_replies']},
  // The data of a business (docs/infra/negocio-d1.md): contact, address, hours, details. Its name, section and state are in `resenas`, its photos in `ficha`.
  negocio:{sync:'BUSINESS_D1_SYNC',read:'BUSINESS_D1_READ',compareDays:7,own:true,needs:['resenas','ficha'],tables:['dir_data_sources','dir_place_details','dir_place_attribute_answers']},
- // Questions and visits of a place, and the reports that wait for the team (docs/infra/preguntas-d1.md).
- preguntas:{sync:'QUESTIONS_D1_SYNC',read:'QUESTIONS_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_questions','dir_answers','dir_place_checkins','dir_reports','dir_review_flags']},
+ // The hours and the services of each claimed business, never its contact (docs/infra/lo-del-dueno-primero-d1.md, section 8). As `respuestas`: nothing until its migration (0053) is in D1.
+ // After `negocio`, which carries the same revision with its contact. Only src/lib/directory/d1/facts-first.ts reads it.
+ horarios:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',write:'PLACE_D1_WRITE',compareDays:1,own:true,needs:['resenas','negocio'],tables:['dir_place_facts']},
+ // Questions and visits of a place, and the reports that wait for the team (docs/infra/preguntas-d1.md). Written first: only the answer of a business (lo-del-dueno-primero-d1.md, section 9).
+ preguntas:{sync:'QUESTIONS_D1_SYNC',read:'QUESTIONS_D1_READ',write:'QUESTIONS_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_questions','dir_answers','dir_place_checkins','dir_reports','dir_review_flags']},
  // The queues of the team (docs/infra/colas-d1.md): only what the four areas above do not carry. Administrators only.
  colas:{sync:'QUEUES_D1_SYNC',read:'QUEUES_D1_READ',compareDays:7,own:true,needs:['resenas','ficha','negocio','preguntas'],tables:['dir_open_reports','dir_open_review_flags','dir_open_photo_flags','dir_open_qa_flags','dir_review_decisions','dir_question_details','dir_answer_details','dir_event_details','dir_photo_details','dir_brand_details','dir_place_brand_sources','dir_place_requests','dir_moderation_log']},
  // Table reservations and conversations with a business (docs/infra/contactos-d1.md). Its places are in `resenas`, the hours for reservations in `ficha`.
@@ -74,5 +81,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  personas:{sync:'PEOPLE_D1_SYNC',read:'PEOPLE_D1_READ',compareDays:1,own:true,needs:['chat','solicitudes'],tables:['chat_people']},
  // Who and what is under a sanction now, never why (docs/infra/sanciones-d1.md). Only src/lib/moderation/sanciones-copia.ts looks at it, inside what D1 saves first.
  sanciones:{sync:'SANCTIONS_D1_SYNC',read:'SANCTIONS_D1_READ',compareDays:1,own:true,tables:['sanctioned_accounts','held_content']},
+ // Which files the team holds back, only the SHA-256 of each (docs/infra/archivos-retenidos-d1.md). Only src/lib/moderation/archivos-copia.ts looks at it, and only to know that none is.
+ retenidos:{sync:'HELD_FILES_D1_SYNC',read:'HELD_FILES_D1_READ',compareDays:1,own:true,tables:['held_files']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

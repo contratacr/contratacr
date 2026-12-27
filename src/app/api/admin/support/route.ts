@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyUserOfReply } from "@/lib/support-notify";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
 import { avisar, empujarGuardado } from "@/lib/notifications/avisar";
+import { avisar as senalar } from "@/lib/realtime/emitir";
 import { buildSupportCloseMessage, supportCloseReason } from "@/lib/support/close-reasons";
 import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
@@ -192,6 +193,9 @@ export async function POST(req: Request) {
     if (keyOfAnotherMessage(saved.error)) return NextResponse.json({ error: "No se envió la respuesta. Inténtelo de nuevo.", code: "send-key-reused" }, { status: 409 });
     return NextResponse.json({ error: saved.error.code === "P0002" ? "Ticket no encontrado" : saved.error.message }, { status: saved.error.code === "P0002" ? 404 : 500 });
   }
+  // The database saved the notice with the answer: the owner of the case hears it now, before the e-mail. Asked again it is told again,
+  // in case the first time stopped here: it carries no content and the notice is still one (docs/infra/tiempo-real-do.md).
+  if (saved) senalar(ticket.user_id, { tema: "avisos", que: "nuevo" });
   let messageId = saved?.data?.message.id;
   if (!messageId) {
     const now = new Date().toISOString();

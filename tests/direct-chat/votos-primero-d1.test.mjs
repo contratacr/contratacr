@@ -48,7 +48,7 @@ insert into reviews values('${R(1)}','${PRO}','${ANA}','published','Una'),('${R(
 insert into moderation_holds(target_type,target_id,previous_state,reason) values('review','${R(5)}','{}','Revisión');
 insert into review_helpful_votes(review_id,voter_id,active) values('${R(1)}','${LUIS}',true),('${R(1)}','${EVA}',true),('${R(2)}','${EVA}',false),('${R(4)}','${LUIS}',true),('${R(6)}','${EVA}',true);
 insert into review_reactions(review_kind,review_id,user_id,reaction) values('pro','${R(1)}','${EVA}','gracias'),('pro','${R(1)}','${LUIS}','gracias'),('pro','${R(4)}','${LUIS}','uy');`;
-const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0021_professional_review_votes", "0024_favorites_first", "0026_review_votes_first"];
+const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0021_professional_review_votes", "0027_saved_lists_first", "0024_favorites_first", "0026_review_votes_first"];
 const start = async (dir = base.after, files = FILES) => {
   SWITCHES.forEach((k) => delete process.env[k]); Object.assign(s, { down: false, slow: null, asked: [] });
   await s.pg?.close(); s.pg = new PGlite({ loadDataDir: dir }); await s.pg.exec("set timezone='UTC'"); await s.pg.exec(SEED); await s.pg.exec("set role service_role");

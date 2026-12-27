@@ -43,6 +43,15 @@ test("Supabase does not answer: it is saved here and arrives once; closed or edi
   await start(); await on(); s.down = true; await edit(ANA); s.down = false; assert.equal((await close(ANA)).status, 200); assert.equal(pending().length, 1); assert.equal((await source()).status, "cancelled"); wait(); await minute(); assert.deepEqual([(await source()).status, (await source()).category_id], ["cancelled", "electricidad"]); await same();
 });
 
+test("a correction refused later: its client hears it once; not when it arrived or they saved it again", async () => {
+  const no = `create or replace function no() returns trigger language plpgsql as $$begin raise exception 'no' using errcode='42501';end$$;create trigger no before update on projects for each row execute function no()`, heard = () => globalThis.__notices.map((n) => [n[1], n[2].split(":").slice(0, 2).join(":")]);
+  await on(); s.down = true; assert.equal((await edit(ANA)).status, 200); s.down = false; await sql(no); wait(); globalThis.__noNotices = true; await minute(); assert.equal(tells().length, 1); globalThis.__noNotices = false; wait(); await minute(); wait(); await minute(); assert.deepEqual(heard(), [[ANA, "no-se-guardo:editar"]]); assert.deepEqual(tells(), []); assert.ok(!JSON.stringify(globalThis.__notices).includes("breaker"));
+  // Somebody else who tries to save it does not silence it.
+  await start(); await on(); s.down = true; await edit(ANA); s.down = false; await sql(no); age(); assert.notEqual((await edit(LUIS, OPEN, { description: "De otra persona" })).status, 200); wait(); await minute(); assert.deepEqual(heard(), [[ANA, "no-se-guardo:editar"]]);
+  await start(); await on(); s.down = true; await edit(ANA); s.down = false; await sql(no); await drain(Date.now() + 1e6); await sql("drop trigger no on projects"); process.env[WRITE] = "0"; assert.equal((await edit(ANA, OPEN, { description: "La última" })).status, 200); process.env[WRITE] = "1"; wait(); await minute(); assert.deepEqual([heard(), tells()], [[], []]);
+  await start(); await on(); s.down = true; await edit(ANA); s.down = false; wait(); await minute(); assert.deepEqual([heard(), tells()], [[], []]);
+});
+
 test("two at once: one text stays whole, the same on both sides", async () => {
   await on(); const r = await Promise.all([edit(ANA, OPEN, { description: "uno", categoryId: "a" }), edit(ANA, OPEN, { description: "dos", categoryId: "b" }), edit(ANA, OPEN, { description: "uno", categoryId: "a" })]); assert.deepEqual(r.map((x) => x.status), [200, 200, 200]); const { category_id, description } = await source(); assert.ok(["a uno", "b dos"].includes(`${category_id} ${description}`)); wait(); await minute(); await same();
 });

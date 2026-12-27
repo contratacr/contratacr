@@ -20,7 +20,7 @@ npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudfla
 npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
 ```
 
-La primera aplica `0001` a `0003`; la segunda, `0001` a `0026`. La `0024`, la `0025` y la `0026` solo con el código que las conoce ya desplegado (`escrituras-d1.md`).
+La primera aplica `0001` a `0003`; la segunda, **todas las que falten, de una vez**, hasta la `0056`: no se puede parar a la mitad para aplicar un SQL. La `0024`, la `0025` y la `0026` solo con el código que las conoce ya desplegado (`escrituras-d1.md`). La `0056` (`check` en `off`) no necesita SQL: va después de la `0029` y la `0040`, y se enciende al final, con la 907 y `changes` ya funcionando (`mensajes-do.md`, sección 16).
 
 ## 3. SQL de Supabase
 
@@ -75,6 +75,23 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 902 | encender o apagar cada grupo de avisos con la llave de servicio (`avisos-del-sitio.md`, sección 4). Sin D1. Va después de la 857 |
 | 903 | que la pregunta del minuto conteste también por las citas y el resumen de Pro (`tareas-con-una-pregunta.md`, sección 9). Va después de la 849 y la 857; no enciende nada |
 | 904 | que un rechazo sin código propio salga de la cola de lo guardado primero en D1 (`escrituras-d1.md`, sección 3). Sin D1, sin interruptor. Va después de la 843 y la 859 |
+| 905 | que Supabase reciba las reseñas, y los votos y reacciones de negocios, que D1 guardó primero (`votos-d1.md`, sección 6), con la 0044 y la 0045 de D1. Va después de la 838 y la 904; no enciende nada |
+| 906 | que una cuenta suspendida no pueda reseñar un negocio ni corregir la reseña (`votos-d1.md`, sección 6). Sin D1 y **sin interruptor: rige al aplicarla**. Necesita la 261 y la 274 |
+| 907 | que Supabase reciba también las fotos, la voz y los cambios que guardó primero el objeto de una conversación (`mensajes-do.md`, sección 13), con la 0046 de D1. Después de la 854 y **antes** de `write` en D1; no enciende nada |
+| 908 | desbloquear en un solo paso (misma sección). Sin D1 y sin orden con las demás. El código la usa en cuanto existe |
+| 909 | que Supabase reciba el menú de un negocio que D1 guardó primero (`menu-primero-d1.md`). Va **después** de la 0047 y la 0051 en D1 y de desplegar el código: el anterior dejaría de copiar `ficha`. `ficha` se compara entera una vez |
+| 910 | que Supabase reciba las ofertas de un negocio que D1 guardó primero (`lo-del-dueno-primero-d1.md`). Después de la 909 y de la 0048 en D1. Luego, `offers` en `1` |
+| 911 | lo mismo con los eventos. Después de la 910, de la 0049 y de desplegar el código. `ficha` se compara entera una vez; luego, `events` en `1` |
+| 912 | lo mismo con la descripción. Después de la 910, de la 0050 y de desplegar el código. `ficha` se compara entera una vez; luego, `about` en `1` |
+| 913 | las respuestas del negocio a sus reseñas en su propia cola (`lo-del-dueno-primero-d1.md`, sección 7). Después del código y **antes** de la 0052 en D1. Luego, `replies` en `1` |
+| 914 | el horario y los servicios en su propia cola, sin el contacto (sección 8). Después del código y **antes** de la 0053 en D1. Luego, `hours` y `attributes` en `1` |
+| 915 | qué archivos retiene el equipo (`archivos-retenidos-d1.md`), con la 0054 de D1. Va después de la 848; sin ella se detiene |
+| 916 | que Supabase reciba las respuestas del negocio a las preguntas de su ficha que D1 guardó primero (`lo-del-dueno-primero-d1.md`, sección 9), con la 0055 de D1. Después de la 904 y del código; no enciende nada. Luego, con la 917, `QUESTIONS_D1_WRITE` y `answers` en `1` |
+| 917 | que Supabase rechace la respuesta de una cuenta deshabilitada que D1 guardó primero (misma sección). Sin D1. Después de la 916 y **antes** de `answers` en `1`; no enciende nada |
+
+**De la 905 a la 917, en este orden:** código desplegado, D1 de la `0044` a la `0056`, y después el SQL por número. La 913, la 914 y la 915 deberían ir antes de la `0052`, la `0053` y la `0054`, pero wrangler las aplica juntas. Con las `_SYNC` de esas áreas encendidas, `respuestas`, `horarios` y `retenidos` no se copian hasta que llega su SQL (`area_sync_changes 400` en los registros); luego se completan solas y las demás áreas siguen. Mejor aplicar ese SQL el mismo rato.
+
+Ensayado el 2026-12-26 en una base local propia, creada con todas las migraciones hasta la 904 y filas inventadas: las 13 entran, las 37 áreas se copian, y el regreso en orden inverso deja la base idéntica después de cada una (funciones, permisos, tablas, vistas, disparadores, índices y reglas). Aplicadas otra vez, quedan igual que la primera. Repetir una ya aplicada se detiene sin cambiar nada (la 906 y la 917 pasan). **No ensayado:** datos y tamaños de test, la copia de una respuesta a una reseña, tráfico durante el cambio y el código desplegado.
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
@@ -124,12 +141,13 @@ Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_REA
 | 34 | `REACH_D1_SYNC` | `REACH_D1_READ` y `scope`='all' | `alcance` (`alcance-d1.md`, sección 5; necesita `chat`): solo con la 850 |
 | 35 | `PEOPLE_D1_SYNC` | `PEOPLE_D1_READ` y `scope`='all' | `personas` (`lista-mensajes-d1.md`, sección 5; necesita `chat`, `solicitudes` y `CHAT_UNREAD_D1`): solo con la 853 |
 | 36 | `SANCTIONS_D1_SYNC` | `SANCTIONS_D1_READ` y `scope`='all' | `sanciones` (`sanciones-d1.md`, sección 5): solo con la 856, y antes que `REQUESTS_D1_WRITE` |
+| 37 | `HELD_FILES_D1_SYNC` | `HELD_FILES_D1_READ` y `scope`='all' | `retenidos` (`archivos-retenidos-d1.md`, sección 6): solo con la 915 |
 
-- Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30 y la 32 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
+- Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30, la 32 y la 37 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
 - Antes de la 14, limpiar la auditoría de más de 90 días: la primera copia la descarga entera.
 - Para cargar menos la base, no encender dos copias el mismo rato.
 
-**Comparar** las filas 3 a 36. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
+**Comparar** las filas 3 a 37. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
 
 ```
 npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "select area,k,v from copy_state where k='complete' or k like 'compared_%'"
@@ -161,6 +179,6 @@ Supabase siempre está completo: volver no pierde nada.
 | Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
 | Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
 | Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 11 y la 24; apagar `PLACE_D1_SYNC`, la 7, la 9, la 10 y la 11; apagar `BUSINESS_D1_SYNC`, la 9 y la 24; apagar `QUESTIONS_D1_SYNC`, la 9 |
-| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 36 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 904, 903 (sin `more` en `cron_state`), 902, 901 (`solicitudes` sin cola), 900 (`solicitudes` y `empleos` sin cola), 859, 858 (`empleos` sin cola), 857 (sin avisos anotados), 856, 855 (`solicitudes` sin cola), 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 37 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 917 y 916 (`preguntas` sin cola), 915 (en cualquier momento), 914 y 913 (`horarios` y `respuestas` sin cola y con `schema` en `0`), 912, 911, 910 y 909 (`PLACE_D1_WRITE` en `0` y `ficha` sin cola), 908 (en cualquier momento), 907 (`files` y `changes` en `off` y `message_outbox` sin `waits`), 906 (en cualquier momento), 905 (`votos` sin cola), 904, 903 (sin `more` en `cron_state`), 902, 901 (`solicitudes` sin cola), 900 (`solicitudes` y `empleos` sin cola), 859, 858 (`empleos` sin cola), 857 (sin avisos anotados), 856, 855 (`solicitudes` sin cola), 854 (`write` en `off` y sin cola), 853, 850, 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
 
 Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.

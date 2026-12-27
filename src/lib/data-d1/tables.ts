@@ -43,14 +43,16 @@ export const TABLES:Record<string,Columns>={
  dir_brands:columns('id:id slug:text name:text website:text description_es:text description_en:text status:text merged_into:id claim_status:text'),
  dir_place_brands:columns('place_id:id brand_id:id'),
  dir_reservation_settings:columns('place_id:id enabled:bool waitlist_enabled:bool party_max:num horizon_days:num min_notice_minutes:num slots:json'),
- dir_events:columns('id:id place_id:id title:text starts_at:id ends_at:id price_text:text description:text status:text moderation_status:text'),
+ dir_events:columns('id:id place_id:id title:text starts_at:id ends_at:id price_text:text description:text status:text moderation_status:text revision:num created_at:id updated_at:id moderation_reason:text'),
  dir_place_offers:columns('id:id place_id:id title:text terms:text starts_on:id ends_on:id on_checkin:bool status:text created_at:id'),
- dir_place_about:columns('place_id:id about:text'),
+ dir_place_about:columns('place_id:id about:text revision:num'),
  dir_place_order_links:columns('place_id:id channel:text value:text'),
- pro_menu_settings:columns('place_id:id prices_include_iva:bool prices_include_service:bool service_charge:bool iva_bps:num service_bps:num updated_at:id'),
- pro_menu_sections:columns('id:id place_id:id name_es:text name_en:text description_es:text description_en:text sort:num status:text created_at:id'),
+ dir_place_facts:columns('place_id:id revision:num updated_at:id hours:json attributes:json'),
+ dir_place_replies:columns('review_id:id place_id:id reply:text reply_at:id reply_status:text revision:num edited_at:id'),
+ pro_menu_settings:columns('place_id:id prices_include_iva:bool prices_include_service:bool service_charge:bool iva_bps:num service_bps:num updated_at:id revision:num menu_version:num'),
+ pro_menu_sections:columns('id:id place_id:id name_es:text name_en:text description_es:text description_en:text sort:num status:text created_at:id revision:num'),
  pro_menu_items:columns(`id:id section_id:id name_es:text name_en:text description_es:text description_en:text price_minor:num dietary:json availability:text available_from:id available_until:id
-  photo_url:text photo_alt_es:text photo_alt_en:text sort:num status:text created_at:id`),
+  photo_url:text photo_alt_es:text photo_alt_en:text sort:num status:text created_at:id revision:num origin:text`),
  // The data of a business. dir_place_details is a view of the source (813): what dir_places lacks here, with its hours and the source of
  // each field. Its history and receipts, and the notes of the sources, stay in the source.
  dir_place_details:columns(`id:id name_normalized:text country_code:text admin_area_3:text address_line:text location_precision:text phone:text website:text email:text attributes:json revision:num
@@ -115,6 +117,7 @@ export const TABLES:Record<string,Columns>={
  chat_people:columns('id:id full_name:text avatar_url:text professional_id:id slug:text business_name:text public_business_name_only:bool whatsapp:text seen_on:date whole:bool'),
  sanctioned_accounts:columns('id:id until:id banned:bool'),
  held_content:columns('kind:text id:id'),
+ held_files:columns('id:text'),
  // Private: direct messages. Who may read them is decided by the route (lib/direct-chat/copia.ts). voice_key and the paths in
  // attachment_urls only name a file; no file is copied.
  direct_conversations:columns(`id:id client_id:id professional_id:id professional_profile_id:id booking_id:id project_id:id proposal_id:id subject:text status:text last_message:text last_message_at:id
@@ -157,19 +160,29 @@ export const TABLES:Record<string,Columns>={
  profile_address_rows:columns('slug:text professional_id:id address:text tail:text'),
  moved_profile_rows:columns('professional_id:id place_id:id legacy_slug:text'),
 };
+/** Columns that the source began to give later (909, 911, 912): until it does, the copy goes on without them, and in D1 they are null. */
+export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:['revision','menu_version'],pro_menu_sections:['revision'],pro_menu_items:['revision','origin'],dir_events:['revision','created_at','updated_at','moderation_reason'],dir_place_about:['revision']};
 /** The areas that D1 may save first (first.ts): the function that repeats it in Supabase, and what makes a row of each table unique
  * for the person who owns it (the first column). D1 has the same unique index (migration 0024).
  * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent.
  * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
-export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>};
+export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review, or the list, is in the key of the note. */owed?:Record<string,number>;
+ /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart;empty?:string}>};
+export type RefusedPart='menu'|'offers'|'events'|'about'|'replies'|'hours'|'attributes'|'answers';
+/** Who changed it, and what they did. */
+const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
+/** Every change that a note carries, in order. */
+const EACH_CHANGE="select json_group_array(json_object('turn',i.key,'actor',x.input->>'$.actor','change',json(x.input->'$.change'))) from json_each(p.acts) i join first_actions x on x.area=p.area and x.owner=p.owner and x.id=i.value";
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
  seguimientos:{apply:'area_apply',shared:true,tables:{contact_followup_rows:['id']}},
- // One row for each person who votes or reacts: the counts are never stored. The reactions are read from `resenas`, which also has those of places.
- votos:{apply:'area_apply',shared:true,tables:{pro_review_votes:['voter_id','review_id'],review_reactions:['user_id','review_kind','review_id','reaction']},
-  keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction']}},
+ // One row for each person who votes or reacts: the counts are never stored. What is of places is copied by `resenas`. A review, new or corrected
+ // (lib/reviews/resena-primero.ts): of a place it is the row itself; of a professional, D1 only has its state, and its text goes from what the person did (`first_actions`, a day).
+ votos:{apply:'area_apply',shared:true,tables:{pro_review_votes:['voter_id','review_id'],review_reactions:['user_id','review_kind','review_id','reaction'],dir_review_helpful_votes:['voter_id','review_id'],dir_reviews:['author_id','place_id'],pro_review_states:['client_id','professional_id']},
+  keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction'],dir_review_helpful_votes:['review_id','voter_id']},
+  carry:{pro_review_states:"select x.input from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"},later:['dir_review_helpful_votes','dir_reviews','pro_review_states'],owed:{pro_review_votes:2,dir_review_helpful_votes:2,review_reactions:3}},
  // The notices of the people D1 is first for (lib/notifications/primero-d1.ts). The hour is in the key: a chat with another message is another notice (806).
  avisos:{apply:'area_apply',shared:true,take:50,born:true,tables:{notifications:['user_id','id','created_at']}},
  // Only sending or correcting a proposal, choosing one (lib/projects/propuesta-primero.ts), closing or archiving a request (cerrar-primero.ts), and correcting it (editar-primero.ts). Its queue is by request, not by person: whoever closes one or chooses
@@ -180,8 +193,30 @@ export const LED:Partial<Record<Area,Led>>={
  // Only applying (lib/jobs/postular-primero.ts), and pausing or closing a job (cerrar-primero.ts). Its queue is by job: whoever closes one waits for its applications. The documents are named apart, never copied.
  empleos:{apply:'area_apply',shared:true,tables:{job_posts:['id'],job_applications:['job_id','applicant_id']},carry:{job_applications:"select json_object('papers',json_extract(x.data,'$.papers')) from application_tells x where x.job_id=t.job_id and x.applicant_id=t.applicant_id"}},
  // The lists of businesses that are not shared. Sharing, and saving a vehicle or a property, are written in Supabase (docs/infra/guardados-d1.md, section 7).
- guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']}},
+ guardados:{apply:'area_apply',shared:true,tables:{dir_saved_lists:['id'],dir_saved_list_items:['list_id','place_id']},within:{dir_saved_list_items:['list_id','dir_saved_lists']},owed:{dir_saved_lists:1,dir_saved_list_items:1}},
+ // What whoever manages a business writes in Mi negocio: its menu (lib/directory/d1/menu-first.ts), and each other part with its own switch in D1 (place-first.ts). Its queue is by business.
+ // Supabase asks again whether that person may.
+ ficha:{apply:'area_apply',shared:true,take:50,tables:{pro_menu_settings:['place_id'],pro_menu_sections:['id'],pro_menu_items:['id'],dir_place_offers:['id'],dir_events:['id'],dir_place_about:['place_id']},later:['dir_place_offers','dir_events','dir_place_about'],within:{pro_menu_items:['section_id','pro_menu_sections']},
+  told:{pro_menu_settings:{part:'menu'},pro_menu_sections:{part:'menu'},pro_menu_items:{part:'menu'},dir_place_offers:{part:'offers'},dir_events:{part:'events'},dir_place_about:{part:'about',empty:'about'}},
+  carry:{pro_menu_settings:MENU_CHANGE,pro_menu_sections:MENU_CHANGE,pro_menu_items:MENU_CHANGE,dir_place_offers:MENU_CHANGE,dir_place_about:MENU_CHANGE,
+   dir_events:"select json_object('id',x.id,'actor',x.input->>'$.actor','change',x.input->'$.change') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"}},
+ // The public answer of a business to a review (lib/directory/d1/replies-first.ts), in a row and a queue of its own: the review itself belongs to whoever wrote it (`votos`). Supabase keeps
+ // every version, so it is told each change that the note carries, in order.
+ respuestas:{apply:'area_apply',shared:true,take:50,tables:{dir_place_replies:['review_id']},told:{dir_place_replies:{part:'replies'}},
+  carry:{dir_place_replies:EACH_CHANGE}},
+ // The hours and the services of a business (lib/directory/d1/facts-first.ts). They share their revision, so they travel together, in order; what was done says of which of the two it was.
+ horarios:{apply:'area_apply',shared:true,take:50,tables:{dir_place_facts:['place_id']},told:{dir_place_facts:{part:'hours'}},carry:{dir_place_facts:EACH_CHANGE}},
+ // The answer of a business to a question of its page (lib/directory/d1/answers-first.ts). It is never corrected: one change for each. The questions, and the answers of anybody else, are written in Supabase.
+ preguntas:{apply:'area_apply',shared:true,take:50,tables:{dir_answers:['id']},told:{dir_answers:{part:'answers'}},carry:{dir_answers:EACH_CHANGE}},
 };
+/** What Supabase decides on its own: it does not say whether a change arrived. */
+const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason','reply_at','edited_at','reply_status']);
+const plain=(v:unknown):unknown=>Array.isArray(v)?v.map(plain):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1).map(([k,x])=>[k,plain(x)])):v??null;
+/** Whether both rows, as the API of the source answers them, say the same. */
+export const sameContent=(table:string,a:Record<string,unknown>,b:Record<string,unknown>)=>Object.keys(TABLES[table]!).filter(c=>c in b&&!ITS_OWN.has(c)).every(c=>{
+ const [x,y]=[a[c],b[c]].map(v=>JSON.stringify(plain(v)));
+ return x===y||(TABLES[table]![c]==='id'&&typeof a[c]==='string'&&typeof b[c]==='string'&&Date.parse(a[c])===Date.parse(b[c]));
+});
 export const areaOf=(table:string)=>(Object.keys(AREAS) as Area[]).find(a=>AREAS[a].tables.includes(table))!;
 /** The area whose switch and queue decide the writes of a table; not always the one that copies it. */
 export const ledBy=(table:string)=>(Object.keys(LED) as Area[]).find(a=>Object.hasOwn(LED[a]!.tables,table));

@@ -7,36 +7,39 @@ import {avisar,idDeAviso} from '@/lib/notifications/avisar';
 // Stored in Spanish; the list re-renders it in the reader's language (localized-notification.ts).
 type Db=ReturnType<typeof createAdminClient>;
 
-/** A new review of a claimed place: every active manager (not the author) hears it once per review. */
-export async function notifyReviewReceived(db:Db,reviewId:string){
+/** A new review of a claimed place: every active manager (not the author) hears it once per review, only the first time it is written. `nueva`:
+ * it is known that they were not told, although it was corrected since. False: they could not be told. */
+export async function notifyReviewReceived(db:Db,reviewId:string,nueva=false):Promise<boolean>{
  try{
   const rv=await db.from('dir_reviews').select('id,place_id,author_id,rating,revision,moderation_status').eq('id',reviewId).maybeSingle();
-  if(rv.error||!rv.data||rv.data.revision!==1||rv.data.moderation_status!=='published')return;
+  if(rv.error)return false;if(!rv.data||(rv.data.revision!==1&&!nueva)||rv.data.moderation_status!=='published')return true;
   const place=await db.from('dir_places').select('slug,name,claim_status').eq('id',rv.data.place_id).maybeSingle();
-  if(!place.data||place.data.claim_status!=='claimed')return;
+  if(place.error)return false;if(!place.data||place.data.claim_status!=='claimed')return true;
   const managers=await db.from('dir_place_managers').select('user_id').eq('place_id',rv.data.place_id).eq('status','active');
+  if(managers.error)return false;
   const {slug,name}=place.data as {slug:string;name:string};
   const rows=(managers.data??[]).filter(m=>m.user_id!==rv.data!.author_id).map(m=>({
    llave:`dir-review-received:${reviewId}`,user_id:m.user_id as string,type:'dir_review_received',
    title:'Nueva reseña de su negocio',message:`"${name}" recibió una reseña nueva.`,
    data:{link:`/dashboard/negocio/resenas?lugar=${encodeURIComponent(slug)}`,place_name:name,place_slug:slug,review_id:reviewId,rating:rv.data!.rating}}));
-  await avisar(db,rows);
- }catch(e){console.error('[owner-notices] review received',e instanceof Error?e.message:'error');}
+  return !(await avisar(db,rows)).error;
+ }catch(e){console.error('[owner-notices] review received',e instanceof Error?e.message:'error');return false;}
 }
 
-/** The business replied (first time) to a review written with an account: the author hears it once. */
-export async function notifyReviewReplied(db:Db,reviewId:string){
+/** The business replied (first time) to a review written with an account: the author hears it once. `nueva`: it is known that they were not told, although it was edited since. False: they could
+ * not be told. */
+export async function notifyReviewReplied(db:Db,reviewId:string,nueva=false):Promise<boolean>{
  try{
   const rv=await db.from('dir_reviews').select('id,place_id,author_id,owner_reply_revision').eq('id',reviewId).maybeSingle();
-  if(rv.error||!rv.data?.author_id||rv.data.owner_reply_revision!==1)return;
+  if(rv.error)return false;if(!rv.data?.author_id||(nueva?!rv.data.owner_reply_revision:rv.data.owner_reply_revision!==1))return true;
   const place=await db.from('dir_places').select('slug,name').eq('id',rv.data.place_id).maybeSingle();
-  if(!place.data)return;
+  if(place.error)return false;if(!place.data)return true;
   const {slug,name}=place.data as {slug:string;name:string};
   const llave=`dir-review-replied:${reviewId}`;
-  await avisar(db,{llave,id:await idDeAviso(llave),user_id:rv.data.author_id as string,type:'dir_review_replied',
+  return !(await avisar(db,{llave,id:await idDeAviso(llave),user_id:rv.data.author_id as string,type:'dir_review_replied',
    title:'El negocio respondió su reseña',message:`"${name}" respondió su reseña.`,
-   data:{link:`/negocios/${encodeURIComponent(slug)}#resenas`,place_name:name,place_slug:slug,review_id:reviewId}});
- }catch(e){console.error('[owner-notices] review replied',e instanceof Error?e.message:'error');}
+   data:{link:`/negocios/${encodeURIComponent(slug)}#resenas`,place_name:name,place_slug:slug,review_id:reviewId}})).error;
+ }catch(e){console.error('[owner-notices] review replied',e instanceof Error?e.message:'error');return false;}
 }
 
 /** A new table reservation or waitlist entry (migration 582 type): every active manager hears it once. */
