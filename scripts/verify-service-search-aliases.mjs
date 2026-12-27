@@ -212,3 +212,15 @@ test("molding technician wording reaches industrial manufacturing", () => {
     assert.equal(api.searchCategories(query)[0]?.id, "manufactura", query);
   }
 });
+
+test("somebody who does a bit of everything: the trades, never one alone nor a general doctor", () => {
+  api.setCustomCategories(approved);
+  for (const words of ["todero", "handyman", "mantenimiento general", "reparaciones del hogar"]) {
+    const ids = api.searchCategories(words).map((c) => c.id);
+    for (const id of ["electricidad", "plomeria", "remodelacion"]) assert.ok(ids.includes(id), `${words}: ${id}`);
+    assert.equal(ids.includes("medicina_domicilio"), false, words);
+  }
+  assert.equal(api.searchCategories("electrisista")[0].id, "electricidad");
+  assert.equal(api.searchCategories("mantenimiento de carros")[0].id, "mecanica");
+  assert.equal(api.searchCategories("mantenimiento de jardines")[0].id, "jardineria");
+});

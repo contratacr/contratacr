@@ -6,7 +6,7 @@
  */
 const BASE_SEARCH_ALIASES: Record<string, string[]> = {
   mudanzas: ["necesito trasladar mis muebles a otra casa", "me voy a cambiar de casa", "i am moving to another house"],
-  jardineria: ["el zacate esta muy alto", "necesito cortar el pasto del patio", "my lawn needs mowing", "mowing", "lawn mowing"],
+  jardineria: ["mantenimiento de jardines", "mantenimiento de zonas verdes", "el zacate esta muy alto", "necesito cortar el pasto del patio", "my lawn needs mowing", "mowing", "lawn mowing"],
   fumigacion: ["tengo cucarachas en mi casa", "hay termitas en los muebles", "tengo una plaga de hormigas", "there are cockroaches in my house"],
   reparacion_celulares: ["se quebro la pantalla de mi celular", "mi telefono no carga", "my phone will not charge"],
   reparacion_computadoras: ["mi laptop esta muy lenta", "la computadora se queda pegada", "mi laptop no prende", "my laptop will not turn on"],
@@ -175,7 +175,7 @@ const CR_SEARCH_PHRASES: Record<string, string[]> = {
   mecanica_de_motos: ["reparar moto", "arreglar mi moto", "arreglar moto", "reparar mi moto"],
   drenajes_y_alcantarillados: ["destaqueo", "destaqueo de tuberias", "destaquear"],
   plomeria: ["se tapo el bano", "arreglar un tubo", "tubo roto", "inodoro tapado", "tuberia tapada", "plomro"],
-  electricidad: ["corto circuito", "cortocircuito", "instalar lampara", "instalar lamparas", "eletricista", "tomacorriente"],
+  electricidad: ["corto circuito", "cortocircuito", "instalar lampara", "instalar lamparas", "eletricista", "electrisista", "electrisidad", "tomacorriente"],
   cerrajeria: ["llavin", "cambiar llavin", "llaves dentro del carro", "deje las llaves dentro", "abrir puerta", "cerragero", "me quede afuera", "copia de llaves"],
   aire_acondicionado: ["mini split", "minisplit", "instalar mini split"],
   fumigacion: ["fumigador", "fumigar", "comejen", "comejenes", "ratas", "chinches"],
@@ -256,7 +256,7 @@ const ENGLISH_TRADES: Record<string, string[]> = {
   jardineria: ["gardener", "gardeners", "garden maintenance"],
   paisajismo: ["landscaper", "landscapers", "paisajista", "paisajistas"],
   limpieza: ["house cleaner", "house cleaners", "cleaning lady", "maid"],
-  mecanica: ["mechanic", "mechanics", "car mechanic", "fix my car"],
+  mecanica: ["mantenimiento de carros", "mantenimiento de vehiculos", "mechanic", "mechanics", "car mechanic", "fix my car"],
   electricidad_automotriz: ["auto electrician", "auto electricians", "electricista automotriz", "electricistas automotrices"],
   hojalateria: ["body shop", "body shops"],
   diseno_grafico: ["graphic designer", "graphic designers"],
@@ -288,7 +288,14 @@ const ENGLISH_TRADES: Record<string, string[]> = {
   laboratorio_clinico: ["clinical lab", "clinical labs"],
 };
 
+/**
+ * Whoever asks for somebody who "does a bit of everything" is offered the trades that person usually does, never one alone: the suggestions
+ * "Mantenimiento", "Técnico en mantenimiento" and "Mantenimiento y reparaciones en general" were rejected for being too general (2026-12-27).
+ */
+const ALL_ROUND = ["todero", "toderos", "handyman", "handymen", "mantenimiento general", "mantenimiento de casas", "mantenimiento del hogar", "reparaciones del hogar", "reparaciones en general", "mantenimiento y reparaciones en general", "home repairs", "home maintenance"];
+const ALL_ROUND_TRADES = ["remodelacion", "electricidad", "plomeria", "pintura", "instalaciones_y_armado_de_muebles"];
+
 export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = Object.fromEntries(
-  [...new Set([...Object.keys(BASE_SEARCH_ALIASES), ...Object.keys(CR_SEARCH_PHRASES), ...Object.keys(ENGLISH_TRADES)])]
-    .map((id) => [id, [...(BASE_SEARCH_ALIASES[id] ?? []), ...(CR_SEARCH_PHRASES[id] ?? []), ...(ENGLISH_TRADES[id] ?? [])]]),
+  [...new Set([...Object.keys(BASE_SEARCH_ALIASES), ...Object.keys(CR_SEARCH_PHRASES), ...Object.keys(ENGLISH_TRADES), ...ALL_ROUND_TRADES])]
+    .map((id) => [id, [...(BASE_SEARCH_ALIASES[id] ?? []), ...(CR_SEARCH_PHRASES[id] ?? []), ...(ENGLISH_TRADES[id] ?? []), ...(ALL_ROUND_TRADES.includes(id) ? ALL_ROUND : [])]]),
 );
