@@ -11,7 +11,7 @@ import {DETALLE} from '@/lib/asistente/hilo';
 import {certezaSinLugar,esDeLaMisma,pideOtra} from '@/lib/asistente/que-se-conserva';
 import {siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
 import {esPregunta} from '@/lib/asistente/es-pregunta';
-import {LLEVA_A,conSusPalabras,datoDelTrabajo,loContado} from '@/lib/asistente/dato-del-trabajo';
+import {LLEVA_A,conSusPalabras,datoDelTrabajo,esOtraCuenta,loContado} from '@/lib/asistente/dato-del-trabajo';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
 import {respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
@@ -298,7 +298,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(m.items.length&&objetivo&&(/^no\b/.test(fold(text))||fold(text).split(' ').length<=2)&&fold(text).split(' ').length<=6&&certezaDe(text,ctx.locale)==='segura'&&objetivoDe(text,ctx.locale)?.etiqueta.es===objetivo.etiqueta.es)return [{kind:'answer',text:copia('yaEsEso',{que:nombre}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
    // «¿Ocupo electricista o fontanero?»: the list on screen is the answer.
    if(pide&&m.items.length&&(CUAL_OFICIO.test(fold(text))||/^(?:(?:y|and|entonces|so) )?(?:quien(?:es)? (?:me |nos )?(?:puede )?(?:ayud\w*|hace|ve|resuelve)|who (?:can )?(?:helps?|does|fix(?:es)?)(?: me| us)?)(?: (?:con|with))? (?:eso|esto|that|this|it)\W*$/.test(fold(text))))return [{kind:'answer',text:copia('esteOficio',{que:nombre}),followUps:[PUBLICAR]}];
-   if(!m.input.lugar&&m.tool==='buscar_opciones'&&!(pide&&m.items.length&&esPregunta(text))&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.some(x=>x.endsWith(copia('anotadoZona'))))
+   /* «Mejor 4 mesas»: how many, and not where. */if(!m.input.lugar&&m.tool==='buscar_opciones'&&!esOtraCuenta(text)&&!(pide&&m.items.length&&esPregunta(text))&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.some(x=>x.endsWith(copia('anotadoZona'))))
     // «Es de madera»: said back, so it is clear that it was read.
     return [{kind:'question',text:`${PREGUNTA.test(text)||suyo(text).length>60?copia('entendido'):copia('anotadoCorto',{que:suyo(text)})} ${copia('anotadoZona')}`}];
    // «¿Será la batería?»: nobody can tell from here.

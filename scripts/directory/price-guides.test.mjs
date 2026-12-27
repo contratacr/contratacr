@@ -115,6 +115,7 @@ test('in the published guides no typical price leans on one author or one area',
     const por = (f) => Math.max(0, ...[...Map.groupBy(j.sources.filter(f), f).values()].map((l) => new Set(l.map((s) => s.name)).size));
     for (const [que, f] of [['canton', (s) => placeOf(s.zone).canton], ['editor', (s) => ['guia', 'prensa'].includes(s.type) && siteOf(s.url)]]) assert.ok(por(f) * 2 <= j.count, `${j.id}: ${que}`);
   }
-  assert.deepEqual([de('ninera-hora').level, de('ninera-hora').area], ['reference', 'Uvita y Osa']); assert.equal(de('hotel-perro').why, 'one_editor'); assert.equal(de('limpieza-hora').count, 6);
+  assert.deepEqual([de('ninera-hora').level, de('ninera-hora').area], ['range', undefined]); // Half from Uvita and Osa, half from the central valley (round 84).
+  assert.equal(de('hotel-perro').why, 'one_editor'); assert.equal(de('limpieza-hora').count, 6);
   for (const id of ['consulta-dermatologo', 'consulta-medico-general', 'consulta-dental', 'corona-zirconio']) assert.equal(de(id).level, 'range', id);
 });

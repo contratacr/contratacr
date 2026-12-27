@@ -1568,7 +1568,7 @@
      "en": "Moving an apartment or a small house",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
       {
        "name": "Destino CR, mudanza pequeña",
@@ -1580,6 +1580,17 @@
        "zone": "GAM",
        "published": "2026-12-04",
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Mudanzas MyH, casa de una o dos habitaciones",
+       "url": "https://www.mudanzasmyh.com/es-es/Servicios/MudanzasenSanJose",
+       "type": "negocio",
+       "low": 120000,
+       "high": 145000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Arpo Movers",
@@ -3833,7 +3844,7 @@
        "url": "https://www.fmp.cr/tarifas.html",
        "type": "negocio",
        "low": 30,
-       "tax": "no_indica",
+       "tax": "mas_iva",
        "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-26"
@@ -8817,9 +8828,48 @@
      "en": "Babysitter by the hour",
      "unit": "hora",
      "currency": "CRC",
-     "count": 10,
-     "area": "Uvita y Osa",
+     "count": 20,
      "sources": [
+      {
+       "name": "Anuncio en Babysits, San José",
+       "url": "https://www.babysits.cr/ni%C3%B1era/san-jos%C3%A9/",
+       "type": "anuncio",
+       "low": 1700,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Anuncio en Babysits, Curridabat",
+       "url": "https://www.babysits.cr/ni%C3%B1era/curridabat/",
+       "type": "anuncio",
+       "low": 2000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Anuncio en Babysits, Heredia",
+       "url": "https://www.babysits.cr/ni%C3%B1era/heredia/",
+       "type": "anuncio",
+       "low": 2300,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Anuncio en Babysits, Alajuela",
+       "url": "https://www.babysits.cr/ni%C3%B1era/alajuela/",
+       "type": "anuncio",
+       "low": 2400,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
       {
        "name": "Anuncio en WellFred",
        "url": "https://app.wellfred.com/services/5bded0c6-db12-448c-94e2-53832759e1e5/servicio-de-ninera",
@@ -8839,6 +8889,36 @@
        "zone": "Uvita y Osa",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Anuncio en Babysits, Heredia",
+       "url": "https://www.babysits.cr/ni%C3%B1era/heredia/",
+       "type": "anuncio",
+       "low": 2500,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Anuncio en Babysits, Alajuela",
+       "url": "https://www.babysits.cr/ni%C3%B1era/alajuela/",
+       "type": "anuncio",
+       "low": 2500,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Anuncio en Babysits, Cartago",
+       "url": "https://www.babysits.cr/ni%C3%B1era/cartago/",
+       "type": "anuncio",
+       "low": 2500,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-27"
       },
       {
        "name": "Anuncio en WellFred",
@@ -8882,6 +8962,16 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Anuncio en Babysits, Santa Ana",
+       "url": "https://www.babysits.cr/ni%C3%B1era/santa-ana/",
+       "type": "anuncio",
+       "low": 3000,
+       "tax": "no_indica",
+       "zone": "Santa Ana",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Anuncio en WellFred",
        "url": "https://app.wellfred.com/services/1e7d4575-484d-4211-a685-c2d8cae7fd25/cuidado-de-ninos",
        "type": "anuncio",
@@ -8912,6 +9002,26 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Anuncio en Babysits, San José",
+       "url": "https://www.babysits.cr/ni%C3%B1era/san-jos%C3%A9/",
+       "type": "anuncio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Anuncio en Babysits, Escazú",
+       "url": "https://www.babysits.cr/ni%C3%B1era/escaz%C3%BA/",
+       "type": "anuncio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
        "name": "Anuncio en WellFred",
        "url": "https://app.wellfred.com/services/e0e7ca56-0032-4170-8b27-235c32be003e/babysitting",
        "type": "anuncio",
@@ -8922,8 +9032,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference",
-     "why": "one_area"
+     "level": "range",
+     "low": 2500,
+     "typical": 3000,
+     "high": 3900
     }
    ],
    "official": []

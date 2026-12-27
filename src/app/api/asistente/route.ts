@@ -455,7 +455,7 @@ async function conCuentaSegura(req:Request,r:Response,dicho:Dicho):Promise<Respo
  // The rules took a small number as thousands, and the model did not confirm it.
  if(dicho.leyo&&!dicho.sigue&&dicho.cifra===undefined&&daUnTotal(t)&&/(?:Tomé|I took) "\d{1,3}"/.test(t))dicho.cifra=null;
  if(dicho.corto&&!dicho.sigue&&x&&!t.includes('9-1-1')&&(SIN_LEER.test(t)||esLista(x)||/^(?:Con eso no puedo ayudarle|I cannot help with that)/.test(t))){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:dicho.corto,followUps:masOpciones(await getTranslations({locale:dicho.locale,namespace:'asistenteApi'}))}],group:'general'},{headers});}
- if(dicho.sinCarta&&aCarta){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:dicho.sinCarta}],group:'general'},{headers});}
+ /* «Carta para el casero», alone: it is a letter, whatever the rest looks like. */if(dicho.sinCarta&&(aCarta||/^(?:(?:una?|la|mi|a|the|my) )?(?:carta|cartica|letter)\b/.test(fold(dicho.texto)))){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:dicho.sinCarta}],group:'general'},{headers});}
  if(dicho.cifra===undefined)return Response.json(c,{headers});
  /* «So what do i owe him total», with numbers that nobody could place: a list or «I did not understand» is not the answer. */const perdido=dicho.pideTotal&&!!x&&!daUnTotal(t)&&!t.includes('9-1-1')&&(SIN_LEER.test(t)||esLista(x));
  if(!perdido&&!daUnTotal(t)||!perdido&&dicho.cifra!==null&&new RegExp(`(?<![\\d.,])${dicho.cifra.replace(/[.]/g,'\\.')}(?![\\d]|[.,]\\d)`).test(t))return Response.json(c,{headers});
@@ -508,7 +508,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   const noEntendido0=(clave:string):AsistenteReply=>
    // More about what nobody does («que no la maten»): noted, it goes in the request.
    clave==='noEntendiOpciones'&&masDeLoMismo(String(raw.text??''))?{kind:'answer',text:copia('anotadoTambien',{que:String(raw.text).trim().replace(/["“”]/g,'').replace(/[.!?]+$/,'')}),followUps:[PUBLICAR]}
-   :clave==='noEntendiOpciones'&&contexto==='publico'&&!anteriores.length&&sinElNegocio(String(raw.text??''))!==String(raw.text??'')
+   :clave==='noEntendiOpciones'&&contexto==='publico'&&!anteriores.length&&!documentoEnCurso([],String(raw.text??''),locale)&&sinElNegocio(String(raw.text??''))!==String(raw.text??'')
    // Something for a business, and no category is called like that: it was understood, there is nobody under that name.
    ?{kind:'answer',text:copia('negocioSinCategoria'),followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}],href:`${prefijoDeIdioma(locale)}/servicios`,ctaLabel:copia('negocioVerCategorias')}
    :{kind:'answer',text:copia(clave),items:opciones(locale,copia,PRO_ENABLED)};
