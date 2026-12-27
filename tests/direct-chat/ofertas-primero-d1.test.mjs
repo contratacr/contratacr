@@ -17,7 +17,8 @@ const of = async (n) => (await many("select title t,status s,ended_at is not nul
 
 /** Everything, allowed and not, with the answer and what is left. */
 async function everything() {
-  const out = [], run = async (r) => { r = await r; out.push([r.status, r.body]); };
+  // The clock of this database counts in milliseconds: two offers of the same one have no order in the list, in any mode.
+  const out = [], run = async (r) => { r = await r; out.push([r.status, r.body]); await new Promise((ya) => setTimeout(ya, 2)); };
   await run(create(ANA, 10, { title: "  Combo \"ñ\" 🙂 ", terms: "Uno\npor persona", onCheckin: true })); await run(create(ANA, 10)); await run(create(ANA, 11, { startsOn: day(3) })); await run(create(ANA, 90)); await run(end(ANA, 10)); await run(end(ANA, 10)); await run(create(ANA, 10));
   await run(end(ANA, 90)); await run(end(ANA, 77)); await run(create(ANA, 12, { endsOn: day(-1) })); await run(create(ANA, 12, { startsOn: day(5), endsOn: day(4) })); await run(create(ANA, 12, { startsOn: day(200), endsOn: day(201) })); await run(create(ANA, 12, { endsOn: day(380) })); await run(create(ANA, 12, { endsOn: "2027-02-31" }));
   await run(create(ANA, 12, { terms: "Vea www.sitio.test" })); await run(create(ANA, 12, { terms: "En misitio.com" })); await run(create(ANA, 12, { title: "🙂a" })); await run(create(ANA, 12, { title: "x" })); await run(create(ANA, 12, { extra: 1 })); await run(create(ANA, 12, { startsOn: day(180), endsOn: day(180) }));
