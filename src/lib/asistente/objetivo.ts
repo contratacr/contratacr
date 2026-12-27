@@ -389,7 +389,7 @@ const HECHOS:[RegExp,string][]=[
  [new RegExp(`\\b(?:compr\\w*|venden?|venta de|consigo|buy|sells?)\\b.{0,14}\\b${MATERIAL}\\b`),'@ferreterias?kind=hardware,building_materials,diy,trade'],
 ];
 /** A fact counts only where its category exists: some were approved later and are not in every site. */
-const hechoDe=(t:string)=>HECHOS.find(([r,ref])=>r.test(t)&&(ref.startsWith('@')||getAllCategories().some(c=>c.id===ref)))?.[1];
+const hechoDe=(t:string)=>{let ids:Set<string>|undefined;return HECHOS.find(([r,ref])=>r.test(t)&&(ref.startsWith('@')||(ids??=new Set(getAllCategories().map(c=>c.id))).has(ref)))?.[1];};
 /** The room of the house, already set aside by `foco`: alone it is not the need («la pila de la cocina» is not a chef). */
 const CUARTOS=new Set(['cocina','bano','sala','cuarto','dormitorio','patio','cochera','kitchen','bathroom','bedroom','garage'].map(clave));
 
