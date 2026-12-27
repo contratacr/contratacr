@@ -133,7 +133,7 @@ export async function POST(req:Request){
  const {kind,...input}=body.data;
  // The answer of a business that the queue shows may still be on its way (docs/infra/lo-del-dueno-primero-d1.md, section 7).
  if('target' in input&&input.target==='reply'&&areaWasFirst('respuestas'))await (await import('@/lib/directory/reply-write')).replyArrives(input.reviewId);
- const result=await writeArea(['resenas','negocio','preguntas','reclamos','precios','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+ const result=await writeArea(['resenas','negocio','preguntas','reclamos','precios','comparador','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
  if(result.error)return dirDbError(result.error);
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);

@@ -73,7 +73,7 @@ Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía un
 | Mensajes directos sin leer | `direct_conversations` | Lista y apagada, `chat` con `CHAT_UNREAD_D1` (`sin-leer-d1.md`) |
 | Mensajes sin leer con negocios | `dir_place_threads_list` | Sí, `contactos` |
 | Contactos por confirmar | `whatsapp_contact_followups` | Lista y apagada, `seguimientos` |
-| Comparador encendido o no | `public_price_overview`, `price_offers_comparable` | Parte, `precios` |
+| Comparador encendido o no | `public_price_overview`, `price_offers_comparable` | Sí, `comparador` (apagada) |
 
 ### Portada
 
@@ -150,7 +150,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 | Qué | Tabla o función | Copia |
 |---|---|---|
-| Comparador de precios | `public_price_search`, `public_price_compare`, `public_price_history`, `price_offers_current` | No |
+| Comparador de precios | `public_price_search`, `public_price_compare`, `public_price_history`, `price_offers_current` | Lista y apagada, `comparador` (`comparador-d1.md`) |
 | Vehículos de la versión anterior | `public_vehicle_listings` | No |
 | Archivos: a quién pertenecen | `user_media_assets` | A propósito no |
 | Archivos que retiene el equipo | `moderation_files` | Lista y apagada, `retenidos` (`archivos-retenidos-d1.md`) |

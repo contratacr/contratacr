@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'propia';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'propia'|'comparador';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -85,5 +85,8 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  retenidos:{sync:'HELD_FILES_D1_SYNC',read:'HELD_FILES_D1_READ',compareDays:1,own:true,tables:['held_files']},
  // Whether the own account and professional rows changed, never what they say (docs/infra/ficha-propia-d1.md). Only src/lib/session/own-stamp.ts looks at it.
  propia:{sync:'OWN_ROWS_D1_SYNC',read:'OWN_ROWS_D1_READ',compareDays:1,own:true,tables:['own_row_stamps']},
+ // What the price comparator reads besides `precios` (docs/infra/comparador-d1.md): catalogue, stores, the price that each one publishes today, and the prices of a place that were replaced.
+ // Read only by src/lib/directory/d1/comparator-copy.ts, and only with `scope` in D1.
+ comparador:{sync:'COMPARE_D1_SYNC',read:'COMPARE_D1_READ',compareDays:1,own:true,needs:['resenas','negocio','precios'],tables:['price_catalog','price_stores','price_offers_current','price_replaced']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

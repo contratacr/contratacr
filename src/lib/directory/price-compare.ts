@@ -52,6 +52,9 @@ export type PriceSearchItem={slug:string;kind:'grocery'|'medicine'|'generic';nam
 /** Current price a store publishes on its own website (price_offers_current, migration 761): chain-wide, no place.
  *  Only fresh ones reach the page (stale_after, 3 days after the daily reading); older ones are hidden. */
 export type OnlineOffer={storeId:string;store:string;vertical:string;price:number;regularPrice:number|null;unitPrice:number;sourceUrl:string;observedAt:string};
+/** The same price with its store and its product, as price_offers_current (or its copy in D1) gives it to the server. */
+export type OnlineRow={price:number|string;regular_price:number|string|null;source_url:string;observed_at:string;store_id:string;price_stores:{name:string;vertical_id:string};
+ price_items:{slug:string;kind:string;name:string;presentation:string|null;gtin:string|null;unit_base:string;unit_qty:number|string;price_catalog?:{brand:string|null;category:string}|null}};
 /** g → kg and ml → l, like price_norm_qty in SQL. */
 export const normQty=(unitBase:string,qty:number)=>unitBase==='g'||unitBase==='ml'?Number(qty)/1000:Number(qty);
 export type PriceSearchResult={q:string|null;vertical:CompareVertical|null;items:PriceSearchItem[]};

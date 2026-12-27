@@ -4,6 +4,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {publicValue} from '@/lib/edge-cache/public-rpc';
 import {SECTION_LAST_GOOD} from './read-deadline';
 import {DIR_ENABLED} from './feature-flags';
+import {somethingToCompare} from './d1/comparator';
 import {pricedInTwoPlaces,pricedPlacesFromCopy} from './d1/prices';
 
 // Price UI appears by itself only where there is data (owner 2026-12-10). Both checks are cached 10 minutes and answer
@@ -21,7 +22,8 @@ async function guarded<T>(read:()=>Promise<T>,fallback:T):Promise<T>{
  try{return await read();}catch{failedUntil=Date.now()+60_000;return fallback;}
 }
 
-const comparable=cleanCache(async():Promise<boolean>=>{
+const comparable=cleanCache(()=>somethingToCompare(comparableFromDatabase),['price-comparable-v2'],{revalidate:600});
+async function comparableFromDatabase():Promise<boolean>{
  // The copy of the prices (docs/infra/precios-d1.md) knows when no product is in two places: then this first question is not asked.
  if(await pricedInTwoPlaces()!==false){
   // Short bound: the layout waits for this answer, so a slow database only hides the links.
@@ -41,7 +43,7 @@ const comparable=cleanCache(async():Promise<boolean>=>{
  if(web.error)throw new Error('price_offers_current');// unknown, not «no»: never kept
  const ids=(web.data as {item_id:string}[]).map(r=>r.item_id);
  return ids.some((id,i)=>i>0&&ids[i-1]===id);
-},['price-comparable-v2'],{revalidate:600});
+}
 
 /** Whether menus link to «Comparar precios»: at least one product with a current price in two stores. National fuel
  *  prices do not count (they are the same everywhere; /gasolineras shows them). */

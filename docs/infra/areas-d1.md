@@ -19,7 +19,7 @@ Los avisos de cada persona tienen la suya, con `NOTICES_D1_*`: `avisos-d1.md`. L
 
 La actividad, los envíos de correo y los costos tienen sus propias áreas, con `ACTIVITY_D1_*`, `SENDS_D1_*` y `COSTS_D1_*`: `actividad-d1.md`. Ahí se explica por qué la cola de envío no se escribe dos veces.
 
-**Faltan:** `admin_staff_permissions` es permiso y va con las cuentas (paso 9); las demás `price_*` son del comparador (`precios-d1.md`, sección 3).
+**Faltan:** `admin_staff_permissions` es permiso y va con las cuentas (paso 9); las `price_*` del comparador tienen su propia área (`comparador-d1.md`), y las que faltan no las lee ninguna pantalla.
 
 ## 2. Piezas
 
