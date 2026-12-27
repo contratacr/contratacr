@@ -9,7 +9,7 @@ import {Ask,answer,slugOf} from './private-copy';
 // of the places and of the sources are 1. Only prices.ts calls them.
 type Row=Record<string,unknown>;
 type Args=Record<string,unknown>;
-const nowText=()=>new Date().toISOString().replace('Z','+00:00');
+export const nowText=()=>new Date().toISOString().replace('Z','+00:00');
 
 /** round(price/quantity,4) as the database does it: exact, a half goes up. `price` has 2 decimals and `quantity` 4. */
 export function unitPrice(price:number,quantity:number):number{
@@ -44,11 +44,15 @@ function before(a:Row,b:Row):boolean{
  const x=[a.valid_from,a.observed_at] as string[],y=[b.valid_from,b.observed_at] as string[];
  return x[0]!==y[0]?x[0]!>y[0]!:x[1]!>y[1]!;
 }
-function item(r:Row,now:string):PublicPriceItem{
+/** One price as anyone sees it (price_observation_public). `r`: a row of price_published with `valid` and the columns of its product and of its source. */
+export function shownPrice(r:Row,now:string):PublicPriceObservation{
  if(r.source_name==null)throw new Ask();// its source is not here yet
- const valid=r.valid===1,seen={price:r.price,currency:r.currency,unitPrice:unitPrice(r.price as number,r.unit_qty as number),unitBase:r.unit_base,sourceKind:r.source_kind,confidence:r.confidence,regulated:r.place_id===null,
+ return {price:r.price,currency:r.currency,unitPrice:unitPrice(r.price as number,r.unit_qty as number),unitBase:r.unit_base,sourceKind:r.source_kind,confidence:r.confidence,regulated:r.place_id===null,
   source:{name:r.source_name,attribution:r.attribution,url:r.url},sourceRef:r.source_ref,observedAt:r.observed_at,validFrom:r.valid_from,validTo:r.valid_to,staleAfter:r.stale_after,hasEvidence:r.has_evidence===1,
-  stale:!valid,staleReason:r.valid_to!==null&&(r.valid_to as string)<=now?'expired':(r.stale_after as string)<=now?'stale':null} as PublicPriceObservation;
+  stale:r.valid!==1,staleReason:r.valid_to!==null&&(r.valid_to as string)<=now?'expired':(r.stale_after as string)<=now?'stale':null} as PublicPriceObservation;
+}
+function item(r:Row,now:string):PublicPriceItem{
+ const valid=r.valid===1,seen=shownPrice(r,now);
  return {item:{slug:r.slug,kind:r.kind,name:r.name,presentation:r.presentation,unitBase:r.unit_base,unitQty:r.unit_qty,gtin:r.gtin,officialCode:r.official_code} as PublicPriceItem['item'],current:valid?seen:null,lastKnown:valid?null:seen};
 }
 

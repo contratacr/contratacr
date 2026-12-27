@@ -275,11 +275,11 @@ test("no queue and no decision for anyone but an administrator with the second s
 
 test("only the door reads these lists, the queue only from the route of the team, and every write of the site copies", () => {
   const files = readdirSync("src", { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, readFileSync(`src/${f}`, "utf8")]), who = (re) => files.filter(([f, t]) => re.test(t) && !f.startsWith("lib/data-d1/")).map(([f]) => f).sort();
-  assert.deepEqual(who(/prices-copy'/), ["lib/directory/d1/prices.ts"]); assert.deepEqual(who(/price_published|price_report_queue/), ["lib/directory/d1/prices-copy.ts"]); assert.deepEqual(who(/readPriceQueue\(admin,db\)/), ["app/api/admin/directorio/route.ts"]);
+  assert.deepEqual(who(/prices-copy'/), ["lib/directory/d1/comparator-copy.ts", "lib/directory/d1/prices.ts"]); assert.deepEqual(who(/price_published/), ["lib/directory/d1/comparator-copy.ts", "lib/directory/d1/prices-copy.ts"]); assert.deepEqual(who(/price_report_queue/), ["lib/directory/d1/prices-copy.ts"]); assert.deepEqual(who(/readPriceQueue\(admin,db\)/), ["app/api/admin/directorio/route.ts"]);
   assert.deepEqual(who(/(readArea|queryArea)\(\s*'precios'/), ["app/api/lugar/[slug]/precios/reporte/route.ts", "lib/directory/d1/prices-copy.ts"]);
   // The queue is not in the functions of the public door, and no page asks for the prices around it.
   const copy = files.find(([f]) => f === "lib/directory/d1/prices-copy.ts")[1]; assert.ok(!copy.slice(copy.indexOf("export const currentPrices"), copy.indexOf("/** dir_admin_price_queue")).includes("price_report_queue"));
-  for (const [f, t] of files) for (const m of t.matchAll(/.*rpc\('(?:public_price_current|dir_admin_price_queue)'.*/g)) assert.match(m[0], /readPrices\(|readPriceQueue\(/, f); assert.match(files.find(([f]) => f.includes("precios/reporte"))[1], /writeArea\('precios',\(\)=>db\.rpc\('price_observation_record'/);
+  for (const [f, t] of files) for (const m of t.matchAll(/.*rpc\('(?:public_price_current|dir_admin_price_queue)'.*/g)) assert.match(m[0], /readPrices\(|readPriceQueue\(/, f); assert.match(files.find(([f]) => f.includes("precios/reporte"))[1], /writeArea\(\['precios','comparador'\],\(\)=>db\.rpc\('price_observation_record'/);
   for (const k of ["PRICES_D1_SYNC", "PRICES_D1_READ"]) assert.ok(readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8").includes(`${k}: \${{ vars.${k} }}`)); assert.match(readFileSync("scripts/cloudflare/data-d1-binding.mjs", "utf8"), /"PRICES"/);
 });
 

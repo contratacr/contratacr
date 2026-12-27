@@ -57,7 +57,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(!(p.kinds as readonly string[]).includes(item.data.kind))return dirFail(400,'item_unavailable');
  // Start of that day in Costa Rica: deterministic, so a retry with the same actionId is the same input (idempotent).
  const observedAt=new Date(day+'T00:00:00-06:00').toISOString();
- const result=await writeArea('precios',()=>db.rpc('price_observation_record',{p_actor:user.id,p_input:{actionId:body.data.actionId,itemSlug:body.data.itemSlug,placeSlug:slug,price:body.data.price,
+ const result=await writeArea(['precios','comparador'],()=>db.rpc('price_observation_record',{p_actor:user.id,p_input:{actionId:body.data.actionId,itemSlug:body.data.itemSlug,placeSlug:slug,price:body.data.price,
   currency:p.place.currency,sourceKind:'user_report',observedAt}}));
  if(result.error)return dirDbError(result.error);
  const r=result.data as {moderationStatus:string;confidence:string};

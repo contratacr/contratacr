@@ -142,6 +142,11 @@ export const TABLES:Record<string,Columns>={
  price_items:columns('id:id slug:text kind:text name:text presentation:text gtin:text official_code:text unit_base:text unit_qty:num rx_required:bool active:bool'),
  price_published:columns('id:id item_id:id place_id:id price:num currency:text source_kind:text source_id:text source_ref:text observed_at:id valid_from:id valid_to:id stale_after:id confidence:text has_evidence:bool'),
  price_report_queue:columns('id:id item_id:id place_id:id price:num currency:text observed_at:id stale_after:id status:text confidence:text created_at:id has_evidence:bool reporter_mark:text'),
+ // The comparator (919). `price_replaced` is a view: prices that another one replaced, only for the lowest of each day.
+ price_catalog:columns('item_id:id brand:text category:text search_norm:text'),
+ price_stores:columns('id:text name:text vertical_id:text active:bool'),
+ price_offers_current:columns('item_id:id store_id:text place_key:id price:num regular_price:num source_url:text observed_at:id stale_after:id'),
+ price_replaced:columns('id:id item_id:id place_id:id price:num valid_from:id valid_to:id stale_after:id replaced_at:id'),
  // Private: views of the source (831). `snapshot` is the card as it was saved; `whole` false: it was too long and is not here.
  saved_item_rows:columns('id:id user_id:id item_type:text item_id:id created_at:id snapshot:json whole:bool'),
  saved_professional_rows:columns('id:id client_id:id professional_id:id created_at:id snapshot:json whole:bool'),

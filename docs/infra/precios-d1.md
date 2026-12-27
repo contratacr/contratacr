@@ -29,7 +29,8 @@ Quién reportó, quién decidió y por qué, la evidencia (solo si hay), los rec
 | | Motivo |
 |---|---|
 | Lo que decide un reporte: si el producto existe, se puede publicar y cabe en el tope diario | decide una escritura |
-| El comparador (`/precios`: buscar, comparar, historial, lista), la búsqueda por precio de un producto y la última palabra sobre si hay algo que comparar | usan además `price_catalog`, `price_stores` y `price_offers_current`; se mueven juntos, en otro grupo |
+| El comparador (`/precios`: buscar, comparar, historial, lista) y la última palabra sobre si hay algo que comparar | tienen su propia área, que usa esta: `comparador-d1.md` (2026-12-27, apagada) |
+| La búsqueda de negocios por precio de un producto | es un filtro de `dir_search` |
 | Un lugar que no está o no es público en la copia | se pregunta a Supabase antes de decir que no existe |
 
 ## 4. Cuándo contesta la copia

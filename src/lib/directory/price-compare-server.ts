@@ -1,7 +1,8 @@
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {listedItems,readComparator,storeOffers} from './d1/comparator';
 import {readPrices} from './d1/prices';
-import {basketTotals,normQty,type Basket,type BasketItem,type CompareSort,type ListEntry,type CompareVertical,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOverview,type PriceOverviewItem,type PriceSearchResult} from './price-compare';
+import {basketTotals,normQty,type Basket,type BasketItem,type CompareSort,type ListEntry,type CompareVertical,type OnlineOffer,type OnlineRow,type PriceComparison,type PriceHistory,type PriceOverview,type PriceOverviewItem,type PriceSearchResult} from './price-compare';
 import type {PublicPriceCurrent} from './price-schemas';
 
 // LOCAL PRO ONLY (multivertical P3): server readers of the price comparison (service role, like every directory
@@ -10,7 +11,7 @@ import type {PublicPriceCurrent} from './price-schemas';
 export type PriceReadError={ok:false;reason:'unavailable'};
 
 export async function searchPriceItems(q:string,vertical:CompareVertical|null,limit=20):Promise<{ok:true;result:PriceSearchResult}|PriceReadError>{
- const r=await createAdminClient().rpc('public_price_search',{p_q:q,p_vertical:vertical,p_limit:limit});
+ const r=await readComparator(createAdminClient()).rpc('public_price_search',{p_q:q,p_vertical:vertical,p_limit:limit});
  if(r.error){console.error('[precios] search failed',(r.error as {code?:string}).code);return {ok:false,reason:'unavailable'};}
  const result=(r.data as PriceSearchResult|null)??{q,vertical,items:[]};
  if(result.items.length){
@@ -24,7 +25,7 @@ export async function comparePrices(item:string,{province=null,vertical=null,sor
  :{province?:string|null;vertical?:CompareVertical|null;sort?:CompareSort;limit?:number;priceMin?:number|null;priceMax?:number|null}={})
  :Promise<{ok:true;result:PriceComparison|null}|PriceReadError|{ok:false;reason:'invalid'}>{
  const [r,web]=await Promise.all([
-  createAdminClient().rpc('public_price_compare',{p_item_slug:item,p_province:province,p_vertical:vertical,p_sort:sort,p_limit:limit,p_price_min:priceMin,p_price_max:priceMax}),
+  readComparator(createAdminClient()).rpc('public_price_compare',{p_item_slug:item,p_province:province,p_vertical:vertical,p_sort:sort,p_limit:limit,p_price_min:priceMin,p_price_max:priceMax}),
   readOnline([item]),
  ]);
  if(r.error){
@@ -45,7 +46,7 @@ export async function comparePrices(item:string,{province=null,vertical=null,sor
 
 /** Landing of /precios: categories with product counts and the products of one category (or those with prices). */
 export async function priceOverview(vertical:CompareVertical|null,category:string|null,limit=12):Promise<{ok:true;result:PriceOverview|null}|PriceReadError>{
- const [r,web]=await Promise.all([createAdminClient().rpc('public_price_overview',{p_vertical:vertical,p_category:category,p_limit:limit}),readOnline(null,true)]);
+ const [r,web]=await Promise.all([readComparator(createAdminClient()).rpc('public_price_overview',{p_vertical:vertical,p_category:category,p_limit:limit}),readOnline(null,true)]);
  if(r.error){console.error('[precios] overview failed',(r.error as {code?:string}).code);return {ok:false,reason:'unavailable'};}
  const o=r.data as PriceOverview|null;
  if(!o)return {ok:true,result:o};
@@ -70,13 +71,12 @@ export async function priceOverview(vertical:CompareVertical|null,category:strin
 }
 
 // ---------------------------------------------------------------- online store prices (price_offers_current, 761)
-type OnlineRow={price:number|string;regular_price:number|string|null;source_url:string;observed_at:string;store_id:string;price_stores:{name:string;vertical_id:string};
- price_items:{slug:string;kind:string;name:string;presentation:string|null;gtin:string|null;unit_base:string;unit_qty:number|string;price_catalog?:{brand:string|null;category:string}|null}};
 const normUnit=(u:string)=>u==='g'?'kg':u==='ml'?'l':u;
 const ITEM_COLS='slug,kind,name,presentation,gtin,unit_base,unit_qty,active,rx_required';
 /** Fresh online offers (stale_after and observed in the last 3 days; older ones are hidden), of some items or of every
  *  catalogued item (`catalogued`). A failure only hides the online prices. */
-async function readOnline(slugs:string[]|null,catalogued=false):Promise<OnlineRow[]>{
+const readOnline=(slugs:string[]|null,catalogued=false)=>storeOffers(slugs,catalogued,()=>onlineFromDatabase(slugs,catalogued));
+async function onlineFromDatabase(slugs:string[]|null,catalogued:boolean):Promise<{rows:OnlineRow[];whole:boolean}>{
  const now=Date.now(),out:OnlineRow[]=[];
  const cols=`price,regular_price,source_url,observed_at,store_id,price_stores!inner(name,vertical_id,active),price_items!inner(${ITEM_COLS}${catalogued?',price_catalog!inner(brand,category)':''})`;
  for(let from=0;from<6000;from+=1000){
@@ -84,11 +84,11 @@ async function readOnline(slugs:string[]|null,catalogued=false):Promise<OnlineRo
    .eq('price_stores.active',true).eq('price_items.active',true).eq('price_items.rx_required',false);
   if(slugs)q=q.in('price_items.slug',slugs);
   const {data,error}=await q.order('item_id').order('store_id').range(from,from+999);
-  if(error){console.error('[precios] online offers failed',(error as {code?:string}).code);return out;}
+  if(error){console.error('[precios] online offers failed',(error as {code?:string}).code);return {rows:out,whole:false};}
   out.push(...(data as unknown as OnlineRow[]));
   if(!data||data.length<1000)break;
  }
- return out;
+ return {rows:out,whole:true};
 }
 const forVertical=(rows:OnlineRow[],vertical:CompareVertical|null)=>vertical?rows.filter(o=>o.price_stores.vertical_id===vertical):rows;
 function toOffer(o:OnlineRow):OnlineOffer{
@@ -113,7 +113,7 @@ function aggregate(rows:OnlineRow[]):Map<string,Agg>{
 /** Lowest published price per day of one product (last `days` days) and the lowest of the last 30 days. */
 export async function priceHistory(item:string,{province=null,vertical=null,days=90}:{province?:string|null;vertical?:CompareVertical|null;days?:number}={})
  :Promise<{ok:true;result:PriceHistory|null}|PriceReadError>{
- const r=await createAdminClient().rpc('public_price_history',{p_item_slug:item,p_province:province,p_vertical:vertical,p_days:days});
+ const r=await readComparator(createAdminClient()).rpc('public_price_history',{p_item_slug:item,p_province:province,p_vertical:vertical,p_days:days});
  if(r.error){console.error('[precios] history failed',(r.error as {code?:string}).code);return {ok:false,reason:'unavailable'};}
  return {ok:true,result:r.data as PriceHistory|null};
 }
@@ -131,9 +131,9 @@ export async function basketPrices(list:ListEntry[]):Promise<{ok:true;result:Bas
  if(!list.length)return {ok:true,result:basketTotals([],{},new Date().toISOString())};
  const slugs=list.map(e=>e.slug);
  const [web,meta]=await Promise.all([readOnline(slugs),
-  createAdminClient().from('price_items').select('slug,name,presentation,kind').in('slug',slugs).eq('active',true).eq('rx_required',false)]);
+  listedItems(slugs,()=>createAdminClient().from('price_items').select('slug,name,presentation,kind').in('slug',slugs).eq('active',true).eq('rx_required',false))]);
  if(meta.error){console.error('[precios] list failed',(meta.error as {code?:string}).code);return {ok:false,reason:'unavailable'};}
- const names:Record<string,string>={},bySlug=new Map((meta.data??[]).map(r=>[r.slug as string,r]));
+ const names:Record<string,string>={},bySlug=new Map((meta.data??[]).map(r=>[r.slug,r]));
  const items:BasketItem[]=[];
  for(const e of list){
   const m=bySlug.get(e.slug);if(!m)continue;

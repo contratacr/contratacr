@@ -13,6 +13,17 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: el comparador de precios desde Cloudflare (apagado; `COMPARE_D1_SYNC`, `COMPARE_D1_READ` y `scope` de `comparador` en D1; `docs/infra/comparador-d1.md`)
+Encender: 919 y 0064, las dos variables en 1 y desplegar; `scope` en `compare` y después `all`. Regresar: `scope` en `off`, sin desplegar. Mirar `comparador_…_igual` y `dif_comparador_…` en `message_shadow`. Todo se tiene que ver igual que hoy, y sin esperas nuevas:
+- [ ] `/precios`: portada, una categoría, buscar por nombre, por marca y por código de barras, y algo que no existe.
+- [ ] Un producto: precios, precio por unidad, provincias, filtros de provincia, tipo y monto, los tres órdenes y el historial.
+- [ ] "Mi lista": agregar productos, cambiar cantidades y ver los totales.
+- [ ] "Comparar precios" en el menú aparece o no, igual que antes.
+- [ ] Preguntarle al asistente cuánto cuesta un producto.
+- [ ] Reportar un precio y, desde el panel, publicarlo y rechazarlo: el comparador cambia al recargar.
+- [ ] No sale ningún medicamento con receta.
+- [ ] Gasolineras, menús y guías de precios: sin cambios.
+
 ## 27 dic: las últimas pantallas que preguntaban quién es usted (apagado; `SESSION_DOORS_D1` y `doors` en D1; `docs/infra/sesion-en-d1.md`, sección 8)
 Encender: 0063, la variable en 1 y desplegar; `doors` en `compare` y después `on`. Regresar: `doors` en `off`, sin desplegar. Mirar `puerta_igual` y `dif_puerta` en `message_shadow`. Todo se tiene que ver igual que hoy:
 - [ ] Con sesión, buscar profesionales y bajar más allá de los primeros 20: siguen saliendo, sin repetidos, con el botón de mensaje correcto y sin quien usted bloqueó.

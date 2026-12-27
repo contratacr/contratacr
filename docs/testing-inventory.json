@@ -107131,15 +107131,15 @@
           "title": "\"el cliente compara lado a lado y elige; al otro profesional se le avisa\""
         },
         {
-          "line": 296,
+          "line": 297,
           "title": "\"después de elegir, solo el elegido recibe el WhatsApp del cliente\""
         },
         {
-          "line": 310,
+          "line": 311,
           "title": "\"Solicitar cotización en el app: llega como tarjeta y se contesta con una propuesta\""
         },
         {
-          "line": 387,
+          "line": 388,
           "title": "`Solicitar cotización por WhatsApp ${conSesion ? \"con sesión, profesional sin la app\" : \"sin sesión\"}: el texto sale prellenado, sin datos privados`"
         }
       ]

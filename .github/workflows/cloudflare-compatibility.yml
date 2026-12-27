@@ -177,6 +177,9 @@ jobs:
       # Whether the own rows changed since the browser read them (docs/infra/ficha-propia-d1.md), off unless 1.
       OWN_ROWS_D1_SYNC: ${{ vars.OWN_ROWS_D1_SYNC }}
       OWN_ROWS_D1_READ: ${{ vars.OWN_ROWS_D1_READ }}
+      # The price comparator (docs/infra/comparador-d1.md), off unless 1.
+      COMPARE_D1_SYNC: ${{ vars.COMPARE_D1_SYNC }}
+      COMPARE_D1_READ: ${{ vars.COMPARE_D1_READ }}
       NOTICES_FROM_SITE: ${{ vars.NOTICES_FROM_SITE }}
       # The scheduled jobs ask once whether there is work (docs/infra/tareas-con-una-pregunta.md), off unless 1.
       CRON_ONE_QUESTION: ${{ vars.CRON_ONE_QUESTION }}
