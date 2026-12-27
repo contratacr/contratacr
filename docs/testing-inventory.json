@@ -8,7 +8,7 @@
     "handlers": 500,
     "components": 921,
     "hooks": 40,
-    "specs": 786
+    "specs": 787
   },
   "dashboardTabs": [
     "pro_tools",
@@ -33521,7 +33521,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 44,
+          "line": 47,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submit}",
@@ -33529,7 +33529,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 46,
+          "line": 49,
           "tag": "select",
           "label": "\"kind\"",
           "handler": "{()=>{reportId.current=null;}}",
@@ -33537,7 +33537,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 50,
+          "line": 53,
           "tag": "textarea",
           "label": "\"message\"",
           "handler": "{()=>{reportId.current=null;}}",
@@ -33545,7 +33545,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 52,
+          "line": 55,
           "tag": "input",
           "label": "\"email\"",
           "handler": "{()=>{reportId.current=null;}}",
@@ -33553,7 +33553,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 56,
+          "line": 59,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -100972,6 +100972,23 @@
         {
           "line": 41,
           "title": "\"half-typed: the business is suggested first only when no service has that word in its name\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/negocio-sugerir-cambio.spec.ts",
+      "cases": [
+        {
+          "line": 11,
+          "title": "`${opcion}: the form is on screen`"
+        },
+        {
+          "line": 12,
+          "title": "!isMobile"
+        },
+        {
+          "line": 13,
+          "title": "!canRunSeededRegression()"
         }
       ]
     },

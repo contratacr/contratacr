@@ -25,7 +25,10 @@ export function PlaceReportForm({slug,locale,bare=false}:{slug:string;locale:str
  // Two entries, one form (owner 2026-11-27): #sugerir-cambio is a data correction («Sugerir un cambio», only the data
  // reasons); #reportar is «Reportar un problema o pedir el retiro» (every reason, incl. removal under Ley 10.946).
  const [mode,setMode]=useState<'suggest'|'report'>('report');
- useEffect(()=>{const open=()=>{const h=window.location.hash;if((h!=='#reportar'&&h!=='#sugerir-cambio')||!box.current)return;setMode(h==='#sugerir-cambio'?'suggest':'report');reportId.current=null;box.current.open=true;box.current.querySelector('summary')?.focus();};
+ useEffect(()=>{const open=()=>{const h=window.location.hash;if((h!=='#reportar'&&h!=='#sugerir-cambio')||!box.current)return;setMode(h==='#sugerir-cambio'?'suggest':'report');reportId.current=null;box.current.open=true;box.current.querySelector('summary')?.focus({preventScroll:true});
+  // Brought into view here: «sugerir-cambio» is no element of the page, so nothing scrolled to it and on a phone it looked as if nothing had opened
+  // (2026-12-27). Two frames: the tab that holds the form is painted first (place-tabs.tsx).
+  requestAnimationFrame(()=>requestAnimationFrame(()=>box.current?.scrollIntoView({block:'start'})));};
   open();window.addEventListener('hashchange',open);return()=>window.removeEventListener('hashchange',open);},[]);
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(state==='sending')return;

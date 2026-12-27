@@ -39,7 +39,7 @@ import {useProSearchParams} from "@/components/pro/use-pro-search-params";
 import {
   User, Award, Wrench,
   ShieldCheck, Bell, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Pencil,
-  BriefcaseBusiness, Store, Star, ReceiptText, FileSignature, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
+  BriefcaseBusiness, ClipboardCheck, Store, Star, ReceiptText, FileSignature, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
   CalendarCheck,
   Send,
   } from "lucide-react";
@@ -177,7 +177,7 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
   received_requests: <ClipboardList className="h-4 w-4" />,
   sent_projects: <Send className="h-4 w-4" />,
   appointments: <ClipboardList className="h-4 w-4" />,
-  applications: <BriefcaseBusiness className="h-4 w-4" />,
+  applications: <ClipboardCheck className="h-4 w-4" />,
   saved: <Bookmark className="h-4 w-4" />,
   mis_reservas: <CalendarCheck className="h-4 w-4" />,
   connections: <Users className="h-4 w-4" />,

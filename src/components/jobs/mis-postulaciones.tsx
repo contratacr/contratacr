@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, ChevronRight } from "lucide-react";
+import { ClipboardCheck, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -33,10 +33,10 @@ export function MisPostulaciones({ userId }: { userId: string }) {
   const t = useTranslations("myApplications");
   const tSub = useTranslations("proPanel.subtitles");
   const { data, loading, failed, retry } = useCachedResource<MiPostulacion[]>(`dashboard:my-applications:${userId}`, cargar, NINGUNA, { invalidationDomain: "jobs", cancelOnDocumentLeave: true });
-  if (failed) return <PanelEmptyState icon={BriefcaseBusiness} title={t("loadError")} description={t("loadErrorSub")} action={<Button size="crear" onClick={() => void retry()}>{t("retry")}</Button>} />;
+  if (failed) return <PanelEmptyState icon={ClipboardCheck} title={t("loadError")} description={t("loadErrorSub")} action={<Button size="crear" onClick={() => void retry()}>{t("retry")}</Button>} />;
   if (loading) return <PanelListSkeleton rows={3} compacto />;
   if (data.length === 0) {
-    return <PanelEmptyState icon={BriefcaseBusiness} title={t("empty")} description={t("emptySub")}
+    return <PanelEmptyState icon={ClipboardCheck} title={t("empty")} description={t("emptySub")}
       action={<Link href="/empleos" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-[13px] font-bold text-white transition-colors hover:bg-[#0089bb]">{t("seeJobs")}</Link>} />;
   }
   const fecha = (iso: string) => new Date(iso).toLocaleDateString(en ? "en-US" : "es-CR", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Costa_Rica" });
@@ -47,7 +47,7 @@ export function MisPostulaciones({ userId }: { userId: string }) {
         {data.map((p) => (
           <li key={p.id}>
             <Link href={`/empleos/${p.jobId}/postular`} data-my-application={p.status} className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3">
-              <span className="ccr-caja-icono grid h-11 w-11 shrink-0 place-items-center rounded-full !shadow-none"><BriefcaseBusiness className="h-5 w-5" aria-hidden /></span>
+              <span className="ccr-caja-icono grid h-11 w-11 shrink-0 place-items-center rounded-full !shadow-none"><ClipboardCheck className="h-5 w-5" aria-hidden /></span>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-[15px] font-bold leading-5 text-[#162543]">{p.title}</span>
                 {p.employer && <span className="mt-0.5 block break-words text-[13px] leading-5 text-[#52627a]">{p.employer}</span>}
