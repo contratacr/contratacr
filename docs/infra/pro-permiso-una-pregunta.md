@@ -162,7 +162,7 @@ La 851 juntó lo que pregunta la **ruta**. Faltaba lo que pregunta antes el **mi
 
 "Mi negocio" sigue visible solo para administradores: esto no toca quién entra.
 
-**Lo que queda por bajar.** El Resumen pide 16 cosas, 3 de ellas la misma cabecera del trabajo; juntarlas quitaría 2 pedidos y unas 7 llamadas. Es un cambio de la pantalla y no se hizo.
+**La cabecera del trabajo, una sola vez (2026-12-27).** La pedían la línea del título, el resumen, el paso siguiente, los pasos y la columna del lado: 3 veces en un trabajo con fechas y 5 en uno sin ellas. Ahora la comparten (`src/lib/pro/work-facts.ts`): 1 al abrir, 1 al volver a la pestaña y 1 después de guardar. Comparten solo un pedido que todavía no salió, así que nadie recibe algo anterior a su pregunta, y lo leído antes de guardar nunca tapa lo leído después. Mientras se vuelve a leer queda lo que hay en pantalla. Es código del navegador, sin interruptor. En la tabla de arriba, el Resumen baja 2 pedidos: de 53 llamadas a unas 47.
 
 ## 10. Sin comprobar
 

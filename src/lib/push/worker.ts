@@ -1,3 +1,4 @@
+import { olvidarTelefonosDe } from "@/lib/push/telefono-visto";
 import { randomUUID } from "node:crypto";
 import { getFirebaseMessaging } from "@/lib/push/firebase-admin";
 import { localizedNotificationCopy } from "@/lib/localized-notification";
@@ -150,12 +151,14 @@ export function defaultRepository(): PushOutboxRepository {
     async deactivateTokens(tokenIds) {
       if (tokenIds.length === 0) return;
       for (const ids of chunkPushItems([...new Set(tokenIds)])) {
-        const { error } = await db
+        const { data, error } = await db
           .from("user_push_tokens")
           .update({ is_active: false })
           .eq("transport", "fcm")
-          .in("id", ids);
+          .in("id", ids)
+          .select("user_id");
         if (error) throw new PushWorkerError("push_tokens_deactivate_failed");
+        await olvidarTelefonosDe((data ?? []).map((row) => String(row.user_id)));
       }
     },
 

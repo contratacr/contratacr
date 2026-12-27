@@ -1,18 +1,18 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
-import {useProSearchParams} from './use-pro-search-params';
+import type {WorkFacts} from '@/lib/pro/work-facts';
+import {useWorkFacts} from './use-work-facts';
 
 export type WorkPhase='cancelled'|'completed'|'in_progress'|'scheduled'|'contracted'|'estimate_accepted'|'contract_sent'|'quoting'|'new';
-type Facts={workId:string;phase:WorkPhase;planStart:string|null;planEnd:string|null;contractStatus:'draft'|'shared'|'accepted'|'declined'|null;estimateAccepted:boolean};
+type Facts=Omit<WorkFacts,'phase'>&{phase:WorkPhase};
 const labels:Record<WorkPhase,[string,string]>={cancelled:['Cancelada','Cancelled'],completed:['Finalizada','Completed'],in_progress:['En curso','In progress'],scheduled:['Agendada','Scheduled'],contracted:['Contrato aceptado','Contract accepted'],estimate_accepted:['Cotización aceptada','Quote accepted'],contract_sent:['Contrato enviado','Contract sent'],quoting:['En cotización','Quoting'],new:['Nuevo','New']};
 /**
  * Round 1 (2026-11-12): the job header reflects the plan, the accepted estimate and the contract
  * (pro_work_header), not only the stored stage. `fallback` is shown until the facts load.
  */
 export function WorkHeader({workId,fallbackStage,period,compact=false}:{workId:string;fallbackStage:string;period:{start:string;end:string;span:(start:string,end:string)=>string};compact?:boolean}){
- const en=useLocale()==='en',params=useProSearchParams(),view=params.get('vistaTrabajo')??'',[facts,setFacts]=useState<Facts|null>(null);
- useEffect(()=>{let alive=true;const load=()=>fetch('/api/pro/work-header?'+new URLSearchParams({workId}),{cache:'no-store'}).then(r=>r.ok?r.json():null).then((body:Facts|null)=>{if(alive&&body?.workId===workId)setFacts(body);}).catch(()=>{});void load();window.addEventListener('focus',load);return()=>{alive=false;window.removeEventListener('focus',load);};},[workId,view,fallbackStage,period.start,period.end]);
+ const en=useLocale()==='en',said=useWorkFacts(workId,[fallbackStage,period.start,period.end].join('|')).facts,facts=said as Facts|null;
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
  const chips=[facts?.estimateAccepted&&facts.phase!=='estimate_accepted'?(en?'Quote accepted':'Cotización aceptada'):null,facts?.contractStatus==='accepted'&&facts.phase!=='contracted'?(en?'Contract accepted':'Contrato aceptado'):facts?.contractStatus==='shared'&&facts.phase!=='contract_sent'?(en?'Contract sent':'Contrato enviado'):null].filter(Boolean);
  const hasDates=!!(period.start||period.end);

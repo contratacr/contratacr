@@ -137,3 +137,15 @@ Una página de 20 lee 21 filas del índice, 21 tarjetas y un horario por lugar q
 La ficha se comparó por bloques contra las funciones que llama la página; la página completa no se dibujó en un navegador.
 
 Sin medir todavía: tiempos en la D1 real, la primera carga desde una base alojada, y las etiquetas de marca o cantón que empatan en cantidad y solo se distinguen por signos (el orden de Postgres se imita con `Intl.Collator`).
+
+## 10. Un negocio que cambia dos veces seguidas (0004)
+
+Lo encontró el ensayo de la noche del cambio (2026-12-27). Si un negocio cambiaba otra vez cuando su ficha todavía esperaba copiarse, por ejemplo al guardar su horario, la sincronización fallaba con `UNIQUE constraint failed: page_todo.slug`. **Se detenía ahí y en cada intento siguiente**, porque las fichas pendientes se copian al final. El sitio seguía bien, pero preguntando a Supabase.
+
+La 0004 corrige los dos disparadores de la 0002. No cambia tablas ni filas, y lo que estaba detenido sigue solo en la siguiente corrida.
+
+**Ver si está pasando:** en los registros del Worker, `[directorio-d1] sync stopped`; o en `contratacr-directorio-test`, `select k,v from state where k in('fresh_at','pause_until')` con `fresh_at` de hace más de unos minutos.
+
+**Aplicar:** `npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudflare/d1/directorio/wrangler.jsonc`. No hace falta desplegar. Conviene aplicarla antes de encender que D1 guarde primero lo de un negocio.
+
+**Regresar:** `docs/infra/rollback/d1_dir_0004_page_todo.sql`. Prueba: `tests/direct-chat/directorio-cambia-dos-veces.test.mjs`.

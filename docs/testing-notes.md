@@ -25,6 +25,22 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: ensayo de la noche del cambio, y una copia del directorio que se detenía (`docs/infra/salida-de-supabase.md`, sección 9; `docs/infra/directorio-d1.md`, sección 10)
+
+- El ensayo es local y no cambia el sitio: `node scripts/cambio/ensayo.mjs`. Si algo difiere, la última línea dice en qué paso se detuvo.
+- [ ] Con la 0004 del directorio aplicada en test: guardar dos veces seguidas el horario de un negocio propio. En unos minutos la ficha muestra el último, y la búsqueda sigue saliendo de D1.
+
+## 27 dic: el teléfono con la aplicación se anota una vez al día (apagado; `PHONE_SEEN_D1` y `scope` de `phone_seen_state` en D1; `docs/infra/push-directo.md`, sección 8)
+
+- [ ] Encendido en test, con un teléfono: cerrar y abrir la aplicación varias veces y recibir un aviso, que suena una sola vez.
+- [ ] Cerrar sesión y entrar con otra cuenta en el mismo teléfono: los avisos son de la segunda. Volver a la primera el mismo día: los avisos vuelven a ser de la primera.
+- [ ] Cambiar el idioma de la aplicación: los avisos llegan en el idioma nuevo.
+
+## 27 dic: la cabecera de un trabajo se pide una vez (`docs/infra/pro-permiso-una-pregunta.md`, sección 9)
+
+- Abrir un trabajo en Pro: en la pestaña de red, `work-header` sale una vez, con y sin fechas.
+- Finalizar, poner fechas, compartir la cotización o mover el cronograma: el estado del título, el paso siguiente y la columna del lado cambian juntos, sin quedar en blanco y sin volver al estado anterior.
+
 ## 27 dic: el permiso de Pro en una sola pregunta, apagado (`docs/infra/pro-permiso-una-pregunta.md`, sección 9)
 
 - Apagado no cambia nada. Encendido en test, con una cuenta administradora: abrir Resumen de un trabajo, Citas, Solicitudes, Facturación y Tareas; guardar una tarea y una nota. Todo igual que antes.
