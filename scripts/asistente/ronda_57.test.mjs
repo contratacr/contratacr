@@ -41,8 +41,8 @@ test('a sum is right or is not given',async()=>{
  const y=await ultimo(['cuanto es 4 cuartos a 25 mil cada uno']);assert.match(y,/100[.,\s]?000/);
 });
 test('after a sum they are still telling the quote: a name is not a place',()=>van([
- ['es',['hacer una cotización','son 4 llantas a 55 mil cada una','Raúl Pérez'],/directamente en la herramienta/,/Zeled[oó]n|Llantas y aros/],
- ['es',['hacer una cotización','son 4 llantas a 55 mil cada una','adelanto de cien mil colones para pedirlas','Marta Solano'],/directamente en la herramienta/],
+ ['es',['hacer una cotización','son 4 llantas a 55 mil cada una','Raúl Pérez'],/* Since round 67 it is read as the client. *//El cliente es Raúl Pérez/,/Zeled[oó]n|Llantas y aros/],
+ ['es',['hacer una cotización','son 4 llantas a 55 mil cada una','adelanto de cien mil colones para pedirlas','Marta Solano'],/El cliente es Marta Solano/],
 ]));
 test('back to the resume by its name: the tool, not «that is all I know»',()=>van([
  ['es',['Hacer mi currículum','ocupo un electricista en cartago','sigamos con el curriculum'],/herramienta Curr[ií]culum/],

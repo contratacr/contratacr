@@ -76,7 +76,7 @@ const DICHOS:Record<string,string[]>={
  tutorias:['mate','matematica','math','math tutor','tutor','tutoria','profe','clases particulares','repaso'],
  cuido_mascotas:['paseador','pasear al perro','pasear a mi perro','cuidar al perro','cuidar a mi perro','cuide a mi perro','cuida a mi perro','cuide al perro','cuidar a mi gato','cuide a mi gato','dog walker','walk my dog','pet sitter'],
  peluqueria_canina:['banar al perro','banar a mi perro','grooming','peluqueria para perro','dog groomer','pet grooming'],
- unhas:['uñas acrilicas','manicure','pedicure','acrilica','nail salon','nail','uñas'],
+ unhas:['uñas acrilicas','manicure','pedicure','acrilica','nail salon','nail','uñas','gelx','gel x'],
  maestro_obras:['maestro de obra'],
  construccion:['albanil','contratista','construir','tapia','chorrear','chorrea','contrapiso','builder','contractor'],
  remodelacion:['remodelar','remodel','renovation'],
@@ -182,6 +182,12 @@ const partesDeNombre=(label:string)=>[label,...label.split(/\s*,\s*|\s+(?:y|e|an
 /** Section words that inside a sentence nearly always say something else. */
 const MUY_SUELTAS=new Set(['tienda','shop','center','centro','comer','electronica','delivery','a domicilio','casa','cuarto','ice','aya','ins','ina','caja','la caja','cena','parque','park','cita','menu','regular','gas','pintura','cemento','hogar','house','home','diseno','servicio','service','tecnologia','diseño','consulta','control','personal','especialista','lessons','classes','clase','academia','lavado','alquiler','venta','reparacion','repair','rental','instalacion','equipo','agencia','centro','boda','fiesta'].map(clave));
 
+/** The group of each category, once per catalogue, like the index: getAllCategories() builds every one again on each call. */
+let grupos:{de:object;por:Map<string,string>}|null=null;
+export function gruposDelCatalogo():Map<string,string>{
+ const de=getCustomCategories();if(grupos?.de!==de)grupos={de,por:new Map(getAllCategories().map(c=>[c.id,c.groupId]))};
+ return grupos.por;
+}
 let indice:{de:object;entradas:Map<string,Entrada>;/** The whole name of a category, as the lists show it. */nombres:Map<string,Destino>;cosas:Set<string>;max:number}|null=null;
 function terminos(){
  // One array per catalogue: getAllCategories() makes new objects on every call, and the index was built again each time.
@@ -266,7 +272,7 @@ function mismaFamilia(text:string):Entrada|null{
  return mejor;
 }
 /** Well-written words that are one letter away from another trade: «printing» is not «painting». */
-const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints|mostrador|mostradores|tortillas?|registradora|registradoras|platos)$/;
+const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints|mostrador|mostradores|tortillas?|registradora|registradoras|platos|messages?|messaging)$/;
 /** The trade closest to each word, read once per list of terms. Bounded: it only saves time. */
 let cercanas:{de:object;por:Map<string,{e:Entrada;d:number}|null>}|null=null;
 /** One misspelled word («electrisista», «ferreteía»): same first letter, one letter off, or two from nine letters on. */
@@ -293,7 +299,7 @@ function conError(text:string):Entrada|null{
 function deServicio(id:string):Objetivo{
  const lugar=treeServicePlace(id),fila=lugar&&lugar.category.services?.includes(id)?FILAS.find(f=>f.row===lugar.category):undefined;
  const nombre={es:getCategoryLabel(id,'es'),en:getCategoryLabel(id,'en')};
- const grupo=getAllCategories().find(c=>c.id===id)?.groupId;
+ const grupo=gruposDelCatalogo().get(id);
  const vistas:Vista[]=[
   ...(fila?[fila.vista]:[]),
   // Without a row of its own, a linked section only counts with the places whose text names the service: a workshop is not a
@@ -389,7 +395,7 @@ const HECHOS:[RegExp,string][]=[
  [new RegExp(`\\b(?:compr\\w*|venden?|venta de|consigo|buy|sells?)\\b.{0,14}\\b${MATERIAL}\\b`),'@ferreterias?kind=hardware,building_materials,diy,trade'],
 ];
 /** A fact counts only where its category exists: some were approved later and are not in every site. */
-const hechoDe=(t:string)=>{let ids:Set<string>|undefined;return HECHOS.find(([r,ref])=>r.test(t)&&(ref.startsWith('@')||(ids??=new Set(getAllCategories().map(c=>c.id))).has(ref)))?.[1];};
+const hechoDe=(t:string)=>HECHOS.find(([r,ref])=>r.test(t)&&(ref.startsWith('@')||gruposDelCatalogo().has(ref)))?.[1];
 /** The room of the house, already set aside by `foco`: alone it is not the need («la pila de la cocina» is not a chef). */
 const CUARTOS=new Set(['cocina','bano','sala','cuarto','dormitorio','patio','cochera','kitchen','bathroom','bedroom','garage'].map(clave));
 

@@ -85,8 +85,8 @@ test('about a resume, never what is of the letter',()=>{
  for(const l of ['es','en'])assert.match(E.textoVerificado('doc_paginas',l,{sesion:false,profesional:false,asunto:'carta'}).texto,/Una sola página|One page only/);
 });
 test('a text for a document: what they were is not what they are, and it is not English lessons',()=>van([
- ['en',['write my cover letter','i was a nanny for 4 years'],/I worked as a nanny/,/I am a nanny/],
- ['es',['necesito una carta para un trabajo en un banco','trabaje de cajera 3 años en una tienda','escribame la carta'],/Trabajé como cajera y tengo 3 años/],
+ ['en',['write my cover letter','i was a nanny for 4 years'],/* Since round 67 the text has their own words, and nothing else. *//"I was a nanny for 4 years"/,/I am a nanny/],
+ ['es',['necesito una carta para un trabajo en un banco','trabaje de cajera 3 años en una tienda','escribame la carta'],/Trabajé de cajera 3 años en una tienda/],
  ['es',['hacer mi curriculum','soy salonero, 6 años en un restaurante en jaco','escribame el resumen','y ahora en ingles'],/no se las traduzco/,/Clases/],
 ]));
 test('somebody who does not breathe: how to press is about the chest, not a cloth on a wound',()=>van([

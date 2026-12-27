@@ -16,7 +16,14 @@ const cifra = (s: string): number => {
   if (/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(x)) return Number(x.replace(/,/g, ""));
   return Number(/^\d{1,3}(?:[.,]\d{3})+$/.test(x) ? x.replace(/[.,]/g, "") : x.replace(/,/g, "."));
 };
+/** The messages of a chat are read by many rules, and again with every new one: each text is worked out once. A copy of the list, that may be sorted. */
+const yaDichos = new Map<string, NumeroDicho[]>();
 export function numerosDichos(texto: string): NumeroDicho[] {
+  let r = yaDichos.get(texto);
+  if (!r) { r = leerNumeros(texto); if (yaDichos.size >= 120) yaDichos.clear(); yaDichos.set(texto, r); }
+  return r.slice();
+}
+function leerNumeros(texto: string): NumeroDicho[] {
   // Same length as the text: the positions are those of the message.
   const t = conRojos(texto).replace(/\p{L}\p{M}*/gu, (x) => { const y = plano(x); return y.length === x.length ? y : x.toLowerCase(); }).replace(/\u00a0/g, " ").replace(/(\d) (?=\d{3}(?!\d))/g, "$1.");
   const piezas = [...t.matchAll(/\d[\d.,]*|[a-z]+|₡|[^\sa-z\d]/g)].map((m) => ({ s: m[0], i: m.index!, f: m.index! + m[0].length })), out: NumeroDicho[] = [];

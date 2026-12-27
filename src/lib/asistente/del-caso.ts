@@ -70,7 +70,7 @@ const DE_OFRECER:Record<'llegan'|'foto',Record<L,string>>={
 };
 
 // ---- «Now find me one in Santa Ana»: the last trade they named, when no list was shown.
-const UNO=/^(?:(?:ok|okay|bueno|entonces|y|and|so|now|ahora(?: si)?|ya|listo|then|please|por favor|can you|could you|me puede) )*(?:busque(?:me)?|consiga(?:me)?|encuentre(?:me)?|muestre(?:me)?|recomiende(?:me)?|find(?: me)?|get me|show me|recommend(?: me)?) (?:a )?(?:un[oa]s?|alguien|one|someone|some)\b(?! (?:que|para|who|to|for)\b)/;
+const UNO=/^(?:(?:ok|okay|bueno|entonces|y|and|so|now|ahora(?: si)?|ya|listo|then|please|por favor|can you|could you|me puede) )*(?:busque(?:me)?|ocupo|necesito|quiero|busco|i need|i want|looking for|consiga(?:me)?|encuentre(?:me)?|muestre(?:me)?|recomiende(?:me)?|find(?: me)?|get me|show me|recommend(?: me)?) (?:a )?(?:un[oa]s?|alguien|one|someone|some)\b(?! (?:que|para|who|to|for)\b)/;
 const PIENSA=/\b(?:thinking (?:about|of) (?:hiring|getting)|pensando en (?:contratar|buscar)|quiza contrate|might hire|considering hiring)\b/;
 const PIENSA_TEXTO:Record<L,string>={es:'Vaya con calma. Puedo decirle qué preguntar antes de contratar, o buscarle a alguien cuando esté listo. ¿Para qué trabajo es y en qué zona?',en:'No rush. I can tell you what to ask before hiring, or find you someone when you are ready. What is the job, and in which area?'};
 const BUENO=/^(?:(?:ah|ok|ya) )*bueno$/,COBRO_DESPUES=/\b(?:(?:me|nos) (?:va a |van a |vaya a )?(?:lleg\w*|cobr\w*|sal\w*)(?: \w+){0,3} (?:cobro|cargo|despues|luego)|(?:charged?|bill(?:ed)?|fee) (?:me )?(?:later|after\w*)|surprise (?:charge|bill|fee))\b/,PUBLICO=/^(?:(?:ok|bueno|entonces|y|then|so|and|listo) )*(?:(?:ya )?(?:publico|voy a publicar|quiero publicar|mejor publico)|(?:ill|i will|let me|i want to) post) (?:lo|el trabajo|la solicitud|the|my|it|a)\b(?!.*\b(?:empleo|vacante|puesto|promocion|job opening|vacancy|promotion|resena|review)\b)/;
@@ -124,7 +124,7 @@ export function delCaso(texto:string,o:Contexto):DelCaso|null{
  }
  if(UNO.test(t)&&!o.lista?.hay){
   // What the assistant itself searched does not count: only what they said.
-  for(const x of [...o.antes.slice(-6)].reverse()){if(certezaDe(x,l)!=='segura')continue;const que=objetivoDe(x,l)?.etiqueta[l];if(que)return {caso:'uno',di:`${que}${lugar?` ${en} ${lugar}`:''}`};}
+  for(const x of [...o.antes.slice(-6)].reverse()){if(certezaDe(x,l)!=='segura'&&!/\b(?:como (?:escojo|elijo|se (?:si|cual))|how (?:do|can|should) i (?:choose|pick|know|find))\b/.test(f(x)))continue;const que=objetivoDe(x,l)?.etiqueta[l];if(que)return {caso:'uno',di:`${que}${lugar?` ${en} ${lugar}`:''}`};}
  }
  if(PIENSA.test(t)&&!lugar)return {caso:'piensa',texto:PIENSA_TEXTO[l]};
  if(!o.documento&&COBRO_DESPUES.test(t)&&[...a.slice(-3)].some(x=>HABLA_DE_COSTO.test(x)))return {caso:'sin_cobro',texto:l==='es'?'No. ContrataCR no le cobra por buscar, publicar ni contratar, ni ahora ni después. Lo único que paga es el trabajo, directamente a quien lo hace.':'No. ContrataCR does not charge you for searching, posting or hiring, now or later. The only thing you pay is the job, directly to whoever does it.'};

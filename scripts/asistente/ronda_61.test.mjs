@@ -106,9 +106,9 @@ test('sizes, a price with no «mil», what goes separately and a line taken out'
  ['en',['help me price a job','mowing 45 dollars a visit','4 visits a month','how much a month'],/cannot add it up safely/,/published/],
 ]));
 test('nothing false in a resume: a year without work, the family, the studies and what they take back',()=>van([
- ['es',['quiero hacer mi curriculum','trabaje en una panaderia dos años','tengo un hueco de un año sin trabajar','escribame el resumen'],/con dos años de experiencia en una panaderia\. /,/un año de experiencia/],
- ['en',['help with my resume','my mom is a nurse with 15 years','i am a cook','write the summary'],/"Cook with \[how many years\]/,/15|nurse/],
- ['es',['ayudeme con el curriculum','quiero ser enfermera','estudie 2 años en la u','escriba el resumen'],/\[su oficio\] con \[cuántos años\]/,/2 años|nfermera/],
+ ['es',['quiero hacer mi curriculum','trabaje en una panaderia dos años','tengo un hueco de un año sin trabajar','escribame el resumen'],/* Since round 67 the text has their own words, and nothing else. *//"Trabajé en una panadería dos años\."/,/un año de experiencia/],
+ ['en',['help with my resume','my mom is a nurse with 15 years','i am a cook','write the summary'],/"I am a cook\."/,/15|nurse|brackets/],
+ ['es',['ayudeme con el curriculum','quiero ser enfermera','estudie 2 años en la u','escriba el resumen'],/"Estudié 2 años en la u\."/,/nfermera/],
  ['en',['help with my resume','can i say i was the manager'],/Only if that was your job/],
  ['es',['ocupo una carta para un trabajo de bodega','ponga que tengo licencia b1','no la tengo todavia'],/no lo ponga como si ya lo tuviera/],
  ['en',['write me a cover letter for a receptionist job','say i speak french','i dont really'],/leave it out/,/French in/],

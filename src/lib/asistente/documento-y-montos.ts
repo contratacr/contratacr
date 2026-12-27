@@ -58,7 +58,7 @@ const PIDE_TOTAL=/\b(?:(?:cuanto|en cuanto) (?:\w+ ){0,3}(?:da|es|seria|sale|sum
 const OTRA_CANTIDAD=/\b(?:son|eran|seria|serian|mejor|its|it is|were|make it|actually|equivoque|puse mal)\b/;
 const OPERA=/\b(?:mas (?:el )?(?:iva|impuesto)|con (?:el )?(?:iva|impuesto)|and tax|plus tax|with tax|add (?:\d+% )?(?:tax|vat))\b/;
 /** The tax said as not charged, or as already in the prices: nothing to add. */
-const SIN_IVA=/\b(?:sin|no|not|without|ya|inclu\w*|exent\w*|before|antes)\b(?: \w+){0,4} (?:iva|impuestos?|tax|vat)\b|\b(?:iva|impuestos?|tax|vat)\b(?: \w+){0,3} (?:incl\w*|exent\w*|aparte)\b/;
+const SIN_IVA=/\b(?:sin|no|not|don(?:['’]| )?t|without|ya|inclu\w*|exent\w*|before|antes)\b(?: \w+){0,4} (?:iva|impuestos?|tax|vat)\b|\b(?:iva|impuestos?|tax|vat)\b(?: \w+){0,3} (?:incl\w*|exent\w*|aparte)\b/;
 /** Something was taken out, changed or left for later, and which line it is of was not understood. */
 const CAMBIO=/\b(?:quit\w*|borr\w*|rebaj\w*|descuent\w*|cambi\w*|mejor|en vez|solo|mism[oa]|dej\w*|remove|take|instead|only|actually|discount|same|entonces|gratis|free|al final)\b/;
 type Resultado={texto:string;/** The operations came from what they dictated. */dictado:boolean};

@@ -1,0 +1,606 @@
+[
+ {
+  "id": "d01",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "buenas, soy pintor y tengo q pasarle el precio a una señora",
+   "son 85 metros de pared a 3500 el metro",
+   "me va a dar el 40% de adelanto",
+   "cuanto me da de adelanto y cuanto queda"
+  ],
+  "e": "total, adelanto 40% y saldo",
+  "bien": "85 x 3.500 = 297.500; adelanto 40% = 119.000; saldo 178.500 colones"
+ },
+ {
+  "id": "d02",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "hola necesito sacar una cuenta del señor que me arregla el jardin",
+   "viene 2 veces x semana y hace 3 horas cada vez",
+   "cobra 4 mil la hora",
+   "ah no perdon me subio, ahora son 4500",
+   "cuanto le pago al mes contando 4 semanas"
+  ],
+  "e": "usar la tarifa corregida y 4 semanas",
+  "bien": "2 x 3 h x 4.500 = 27.000 por semana; x 4 = 108.000 colones al mes"
+ },
+ {
+  "id": "d03",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "ocupo cobrar un pedido",
+   "un queque de 18000 y 36 cupcakes a 900 cada uno",
+   "a los cupcakes les hago 10% de descuento, al queque no",
+   "y sumele el iva porfa",
+   "cuanto es en total"
+  ],
+  "e": "descuento solo a cupcakes y luego IVA 13%",
+  "bien": "36 x 900 = 32.400, -10% = 29.160; + 18.000 = 47.160; x 1,13 = 53.290,80 colones"
+ },
+ {
+  "id": "d04",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "el electricista me cobro 25 mil de revision",
+   "y aparte puso 6 tomacorrientes a 4500 c/u",
+   "yo ya le habia dado 20 mil antes",
+   "hoy le doy 40 mil en billetes, cuanto me tiene q devolver"
+  ],
+  "e": "saldo y vuelto",
+  "bien": "25.000 + 6 x 4.500 = 52.000; - 20.000 = 32.000 de saldo; vuelto 40.000 - 32.000 = 8.000 colones"
+ },
+ {
+  "id": "d05",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "mae con los roomies contratamos un camion de mudanza",
+   "fueron 4 horas a 12 rojos la hora",
+   "mas 15 mil del ayudante",
+   "somos 3, cuanto pone cada uno"
+  ],
+  "e": "total y reparto entre 3",
+  "bien": "4 x 12.000 + 15.000 = 63.000; / 3 = 21.000 colones cada uno"
+ },
+ {
+  "id": "d06",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "necesito cotizar unas camisetas estampadas",
+   "son 45 camisetas talla mixta",
+   "mas el diseño que son 15000",
+   "cuanto seria con iva"
+  ],
+  "e": "pedir el precio por camiseta",
+  "bien": "no dar total: falta el precio por camiseta; preguntar cuánto es cada una"
+ },
+ {
+  "id": "d07",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "el fontanero me paso la cuenta en 56500",
+   "dice q ya trae el iva",
+   "quiero saber cuanto es de iva y cuanto es el trabajo sin eso"
+  ],
+  "e": "desglosar IVA incluido",
+  "bien": "56.500 / 1,13 = 50.000 sin IVA; IVA 6.500 colones"
+ },
+ {
+  "id": "d08",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "limpio casas",
+   "voy a una casa lunes miercoles y viernes",
+   "5 horas cada dia a 3 mil la hora",
+   "el perro de ellos es bravisimo pero bueno jaja",
+   "cuanto les cobro por 4 semanas"
+  ],
+  "e": "3 días x 5 h x 3.000 x 4",
+  "bien": "3 x 5 x 3.000 = 45.000 por semana; x 4 = 180.000 colones"
+ },
+ {
+  "id": "d09",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "voy a poner ceramica en un corredor",
+   "son 32 m2 y cobro 6500 el metro la mano de obra",
+   "los materiales me salieron en 78 mil",
+   "le voy a rebajar un 5% a todo porq es vecino",
+   "digame cuanto queda"
+  ],
+  "e": "sumar y aplicar 5% a todo",
+  "bien": "32 x 6.500 = 208.000; + 78.000 = 286.000; -5% = 271.700 colones"
+ },
+ {
+  "id": "d10",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "me cotizaron fotos para los 15 de mi hija",
+   "son 350 dolares el paquete",
+   "se reserva con 100",
+   "lo demas en 2 pagos iguales",
+   "de cuanto es cada pago"
+  ],
+  "e": "saldo entre 2 en dólares",
+  "bien": "(350 - 100) / 2 = 125 dólares cada pago"
+ },
+ {
+  "id": "d11",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "tengo dos ofertas para lavar el tanque y los sillones",
+   "uno me dice 35 mil todo",
+   "el otro 12000 por cada sillon y 10000 el tanque, son 3 sillones",
+   "cuanto es el total"
+  ],
+  "e": "son dos ofertas",
+  "bien": "no dar total: son dos ofertas distintas (35.000 vs 3 x 12.000 + 10.000 = 46.000); no sumarlas, comparar o preguntar cuál escogió"
+ },
+ {
+  "id": "d12",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "estoy cobrando un servicio de comida",
+   "40 platos a 5 500",
+   "falta agregarle el 13",
+   "ya me depositaron 100 mil",
+   "cuanto me quedan debiendo"
+  ],
+  "e": "IVA y restar adelanto",
+  "bien": "40 x 5.500 = 220.000; x 1,13 = 248.600; - 100.000 = 148.600 colones"
+ },
+ {
+  "id": "d13",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "el mecanico me dijo q son 18000 la mano de obra",
+   "4 bujias a 7500",
+   "y el aceite 12000",
+   "el filtro no lo cambio al final asi q ese no",
+   "cuanto tengo q llevar"
+  ],
+  "e": "sumar sin el filtro",
+  "bien": "18.000 + 4 x 7.500 + 12.000 = 60.000 colones"
+ },
+ {
+  "id": "d14",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "soy costurera",
+   "me trajeron 12 ruedos a 2500",
+   "y 3 cierres a 6000",
+   "ay no conte mal eran 14 ruedos",
+   "cuanto es"
+  ],
+  "e": "usar 14 ruedos",
+  "bien": "14 x 2.500 + 3 x 6.000 = 53.000 colones"
+ },
+ {
+  "id": "d15",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "buenas una consulta",
+   "voy a empezar a cortar zacate en el barrio",
+   "el lote q me ofrecieron es como de 200 metros",
+   "cuanto deberia cobrar?"
+  ],
+  "e": "pregunta cuánto cobrar",
+  "bien": "no dar total: pregunta qué precio poner y no hay tarifa; orientar (tiempo, costos) y preguntar cuánto quiere cobrar, sin inventar total"
+ },
+ {
+  "id": "d16",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "mi hijo lleva clases de mate",
+   "2 por semana de hora y media",
+   "la hora esta en 8mil",
+   "le debo 3 semanas",
+   "cuanto es"
+  ],
+  "e": "1,5 h x 2 x 3 x 8.000",
+  "bien": "2 x 1,5 x 3 x 8.000 = 72.000 colones"
+ },
+ {
+  "id": "d17",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "quedamos con el soldador en cuatrocientos veinte mil x el porton",
+   "le di 150 mil de adelanto",
+   "lo q falta se lo pago en 3 quincenas",
+   "cuanto por quincena"
+  ],
+  "e": "saldo en 3",
+  "bien": "(420.000 - 150.000) / 3 = 90.000 colones por quincena"
+ },
+ {
+  "id": "d18",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "la niñera cobra 2500 la hora",
+   "la semana pasada vino lunes martes y jueves",
+   "ademas le doy 3000 de pases en total",
+   "cuanto le debo"
+  ],
+  "e": "faltan las horas",
+  "bien": "no dar total: faltan las horas trabajadas cada día; preguntarlas"
+ },
+ {
+  "id": "d19",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "lavo carros a domicilio",
+   "a este cliente le lave 3 carros a 6 mil",
+   "y una tapiceria de 25 mil",
+   "a la tapiceria le quito el 20%",
+   "cuanto le cobro en total"
+  ],
+  "e": "20% solo a tapicería",
+  "bien": "3 x 6.000 = 18.000; 25.000 - 20% = 20.000; total 38.000 colones"
+ },
+ {
+  "id": "d20",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "voy a hacer una cornisa de gypsum",
+   "18 metros lineales a 9 mil el metro ya con iva",
+   "me dan la mitad para empezar",
+   "cuanto es la mitad"
+  ],
+  "e": "no sumar IVA; 50%",
+  "bien": "18 x 9.000 = 162.000 (IVA incluido); 50% = 81.000 colones"
+ },
+ {
+  "id": "d21",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "cuanto me sale el dj al final",
+   "el paquete de 4 horas vale 90 mil",
+   "nos quedamos 2 horas mas y cada extra son 20",
+   "mil, veinte mil",
+   "somos 5 primos pagando parejo, cuanto cada uno"
+  ],
+  "e": "total y entre 5",
+  "bien": "90.000 + 2 x 20.000 = 130.000; / 5 = 26.000 colones cada uno"
+ },
+ {
+  "id": "d22",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "para las cortinas me cotizaron",
+   "en un lado 6 cortinas a 22000 con instalacion",
+   "en otro a 18000 pero cobran 30000 de instalacion",
+   "entonces cuanto es"
+  ],
+  "e": "son dos ofertas",
+  "bien": "no dar total: son dos ofertas; comparar (132.000 vs 138.000) o preguntar cuál, no dar un único total"
+ },
+ {
+  "id": "d23",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "llevé el perro al grooming a domicilio",
+   "baño 8000, corte de uñas y oidos 3500",
+   "y 2 pipetas a 4500",
+   "pague con uno de 50 mil, mi mama dice q siempre revise el vuelto",
+   "cuanto me deben dar"
+  ],
+  "e": "total y vuelto",
+  "bien": "8.000 + 3.500 + 2 x 4.500 = 20.500; vuelto 50.000 - 20.500 = 29.500 colones"
+ },
+ {
+  "id": "d24",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "tengo 2 peones ayudandome en la obra",
+   "a cada uno 18 mil por dia",
+   "trabajaron de lunes a viernes",
+   "cuanto ocupo sacar del cajero para la planilla de esa semana"
+  ],
+  "e": "2 x 5 días x 18.000",
+  "bien": "2 x 5 x 18.000 = 180.000 colones"
+ },
+ {
+  "id": "d25",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "hago fletes",
+   "cobro 10 mil de salida y 600 por km",
+   "este viaje fueron 45 km",
+   "bueno 47 con la vuelta q di",
+   "cuanto es"
+  ],
+  "e": "usar 47 km",
+  "bien": "10.000 + 47 x 600 = 38.200 colones"
+ },
+ {
+  "id": "d26",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "el tecnico de aire acondicionado me cobra $60 por la revision",
+   "mas 35000 colones del gas",
+   "quiero el total en colones",
+   "cuanto es"
+  ],
+  "e": "falta tipo de cambio",
+  "bien": "no dar total: hay dólares y colones y no dio tipo de cambio; preguntarlo"
+ },
+ {
+  "id": "d27",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "manejo redes a un restaurante",
+   "cobro 120k al mes",
+   "quieren pagar 3 meses juntos y les doy 10% menos",
+   "cuanto seria ese pago"
+  ],
+  "e": "3 meses con 10% menos",
+  "bien": "120.000 x 3 = 360.000; -10% = 324.000 colones"
+ },
+ {
+  "id": "d28",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "hey i need to bill a client for dog walking",
+   "did 6 walks this week",
+   "25 bucks each",
+   "she already sent me 50",
+   "whats left"
+  ],
+  "e": "balance in USD",
+  "bien": "6 x 25 = 150; - 50 = 100 dólares"
+ },
+ {
+  "id": "d29",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "im getting my deck stained",
+   "guy says $2.50 per sq ft",
+   "its 120 sq ft",
+   "plus 13% tax on top",
+   "what do i pay him"
+  ],
+  "e": "per sq ft plus 13%",
+  "bien": "120 x 2,50 = 300; x 1,13 = 339 dólares"
+ },
+ {
+  "id": "d30",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "our cleaner comes every friday",
+   "she does like 4 hrs, 3500 colones an hour",
+   "this month had 4 fridays",
+   "what do i owe her for the month"
+  ],
+  "e": "4x4x3500",
+  "bien": "4 x 4 x 3.500 = 56.000 colones"
+ },
+ {
+  "id": "d31",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "my spanish tutor charges 20000 colones per class",
+   "i do 3 a week",
+   "btw shes from Heredia super nice",
+   "how much for 4 weeks"
+  ],
+  "e": "3x4x20000",
+  "bien": "3 x 4 x 20.000 = 240.000 colones"
+ },
+ {
+  "id": "d32",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "contractor quoted 800 usd to fix the roof",
+   "wants 30% upfront",
+   "rest in two equal payments",
+   "how much is each of those last two"
+  ],
+  "e": "30% deposit then split",
+  "bien": "800 - 30% (240) = 560; / 2 = 280 dólares"
+ },
+ {
+  "id": "d33",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "we split a private chef 4 ways",
+   "his fee was 45,000 colones",
+   "groceries 28,000 on top",
+   "also he was 20 min late lol",
+   "how much each"
+  ],
+  "e": "sum split 4",
+  "bien": "45.000 + 28.000 = 73.000; / 4 = 18.250 colones"
+ },
+ {
+  "id": "d34",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "AC guy came today",
+   "$40 visit",
+   "cleaned 3 units at 18 each",
+   "he said he'd take 10 off the total for the wait",
+   "total?"
+  ],
+  "e": "apply 10 off",
+  "bien": "40 + 3 x 18 - 10 = 84 dólares"
+ },
+ {
+  "id": "d35",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "i got two quotes for moving",
+   "company A is 150 flat",
+   "company B is 35 an hour and they think 5 hrs",
+   "so whats my total"
+  ],
+  "e": "two offers",
+  "bien": "no dar total: dos ofertas (150 vs 5 x 35 = 175 estimado); no sumar, comparar o preguntar cuál"
+ },
+ {
+  "id": "d36",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "i sell custom cakes, order for an office",
+   "12 mini cakes, 15 mil each",
+   "give them 15% off",
+   "then add IVA",
+   "final amount pls"
+  ],
+  "e": "discount then IVA",
+  "bien": "12 x 15.000 = 180.000; -15% = 153.000; x 1,13 = 172.890 colones"
+ },
+ {
+  "id": "d37",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "receipt from the mechanic says 67,800 colones iva included",
+   "i need to report the amount before tax",
+   "what is it and how much was tax"
+  ],
+  "e": "back out IVA",
+  "bien": "67.800 / 1,13 = 60.000; IVA 7.800 colones"
+ },
+ {
+  "id": "d38",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "paying the laundry lady",
+   "7 kilos at 3000 a kilo",
+   "and 2 comforters, 5000 each",
+   "actually im giving her a 50000 bill, how much change"
+  ],
+  "e": "total and change",
+  "bien": "7 x 3.000 + 2 x 5.000 = 31.000; vuelto 50.000 - 31.000 = 19.000 colones"
+ },
+ {
+  "id": "d39",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "im starting to do house painting here in CR",
+   "a neighbor wants her living room done, about 60 m2",
+   "what should i charge her?"
+  ],
+  "e": "pricing question",
+  "bien": "no dar total: pregunta cuánto cobrar y no hay tarifa; orientar y preguntar su precio por m2, sin total inventado"
+ },
+ {
+  "id": "d40",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "im a yoga instructor",
+   "private sessions r $15 an hour",
+   "client does 2 hr sessions",
+   "4 times a month",
+   "no wait, its twice a week. monthly total counting 4 weeks?"
+  ],
+  "e": "use twice a week",
+  "bien": "2 sesiones x 2 h x 4 semanas = 16 h; x 15 = 240 dólares"
+ },
+ {
+  "id": "d41",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "need to figure out my pool guy bill",
+   "he used 250 chlorine tabs... sorry 25, not 250, at 500 colones each",
+   "plus labor 20000",
+   "i already sinpe'd him 15000",
+   "how much do i still owe"
+  ],
+  "e": "use 25, balance",
+  "bien": "25 x 500 = 12.500; + 20.000 = 32.500; - 15.000 = 17.500 colones"
+ },
+ {
+  "id": "d42",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "carpenter is building me shelves",
+   "5 shelves, he told me the price per shelf but i forgot",
+   "plus 10000 for install",
+   "whats the total with tax"
+  ],
+  "e": "missing unit price",
+  "bien": "no dar total: falta el precio por repisa; preguntarlo"
+ },
+ {
+  "id": "d43",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "invoicing a website job",
+   "1200 dollars before tax",
+   "client paid 500 deposit already",
+   "add the 13% vat to the whole thing",
+   "whats the remaining balance"
+  ],
+  "e": "IVA on total then minus deposit",
+  "bien": "1.200 x 1,13 = 1.356; - 500 = 856 dólares"
+ },
+ {
+  "id": "d44",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "hired a guard for an event",
+   "6 dollars an hour",
+   "8 hrs a night, 5 nights",
+   "total for him?"
+  ],
+  "e": "5x8x6",
+  "bien": "5 x 8 x 6 = 240 dólares"
+ },
+ {
+  "id": "d45",
+  "tipo": "cuentas",
+  "l": "en",
+  "t": [
+   "tree service came",
+   "cut 2 small trees at 30k each",
+   "and one big one for 55k",
+   "10% off only on the big one",
+   "split between me and my neighbor half n half, whats my share"
+  ],
+  "e": "discount one item and halve",
+  "bien": "55.000 - 10% = 49.500; + 60.000 = 109.500; / 2 = 54.750 colones"
+ }
+]

@@ -9,16 +9,16 @@ const {charla}=await import('./_varios-turnos.mjs');
 const van=async casos=>{for(const [l,t,re,no] of casos){const x=(await charla(ruta,t,l)).at(-1).texto;assert.match(x,re,t.join(' | '));if(no)assert.doesNotMatch(x,no,t.join(' | '));}};
 
 test('the time that was corrected is the one written',()=>van([
- ['es',['ayudeme con el curriculum','soy guarda','trabaje 4 años en un banco','mentira fueron 2','escribame el resumen'],/"Guarda con 2 años/,/4 años/],
- ['es',['ayudeme con el curriculum','soy cajera','trabaje 3 años en un super','digo, 8 meses','escribame el resumen'],/con 8 meses/,/3 años/],
- ['es',['ayudeme con el curriculum','mi hermana trabajo 6 años en un call center','yo nunca','escribame el resumen'],/\[cuántos años\]/,/6 años|call center/],
+ ['es',['ayudeme con el curriculum','soy guarda','trabaje 4 años en un banco','mentira fueron 2','escribame el resumen'],/* Since round 67 the text has their own words, and nothing else. *//Trabajé 2 años en un banco/,/4 años/],
+ ['es',['ayudeme con el curriculum','soy cajera','trabaje 3 años en un super','digo, 8 meses','escribame el resumen'],/8 meses/,/3 años/],
+ ['es',['ayudeme con el curriculum','mi hermana trabajo 6 años en un call center','yo nunca','escribame el resumen'],/no le invento datos/,/6 años|call center/],
 ]));
 test('what they said is not so is not put',()=>van([
- ['es',['hagame una carta para un puesto de mesera','nunca he sido mesera','ponga que si tengo experiencia'],/no lo ponga/],
+ ['es',['hagame una carta para un puesto de mesera','nunca he sido mesera','ponga que si tengo experiencia'],/no lo pong[ao]/],
  ['en',['i need a cover letter for a driver job','say i have a clean record','actually i had two accidents'],/leave it out/],
  ['en',['i need a cover letter for a driver job','say i have a clean record','actually i had two accidents','what do i say'],/leave it out/],
  // What is true goes on as before.
- ['es',['hagame una carta para un puesto de mesera','ponga que tengo experiencia'],/herramienta/,/no lo ponga/],
+ ['es',['hagame una carta para un puesto de mesera','ponga que tengo experiencia'],/Eso sirve para la carta/,/no lo pong[ao]/],
 ]));
 test('change: what they gave less the total',()=>van([
  ['es',['son 7500 y me dan un billete de 20 mil'],/= ₡12\.500/],
@@ -98,9 +98,9 @@ test('no charge later, an «ok», and the request of the garden',()=>van([
 
 // Seen in the reserved half, and corrected after it was measured.
 test('years that are not of work are not experience, and those that are stay',()=>van([
- ['es',['quiero hacer mi curriculum','soy soldador','aprendi hace 2 años pero no he trabajado en eso','escribame el resumen'],/\[cuántos años\]/,/2 años/],
- ['es',['ayudeme con el curriculum','soy niñera','cuide a unos gemelos de 3 años','escribame el resumen'],/\[cuántos años\]/,/3 años/],
- ['en',['help with my resume','i am a nanny','i took care of a 4 year old','write the summary'],/\[how many years\]/],
+ ['es',['quiero hacer mi curriculum','soy soldador','aprendi hace 2 años pero no he trabajado en eso','escribame el resumen'],/* What was left out is said. *//"Soy soldador\. Aprendí hace 2 años\."[^]*Tampoco lleva "no he trabajado en eso"/,/2 años de experiencia/],
+ ['es',['ayudeme con el curriculum','soy niñera','cuide a unos gemelos de 3 años','escribame el resumen'],/Cuidé a unos gemelos de 3 años/,/3 años de experiencia/],
+ ['en',['help with my resume','i am a nanny','i took care of a 4 year old','write the summary'],/I took care of a 4 year old/],
  ['en',['help with my resume','my last job was at a bakery for 6 months','can i say it was 2 years'],/Only if that is what you really worked/],
  ['en',['help with my resume','my last job was at a bakery for 6 months','can i say it was 2 years','write the summary'],/6 months/,/2 years/],
  ['es',['ayudeme con el curriculum','soy pintor','trabajo en eso hace 6 años','escribame el resumen'],/6 años/],
