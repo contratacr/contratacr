@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {conLaCorriente,deLaPersona,delHerido,esNoRcp,respiraMal,respiraYa,solasDeHerida} from '@/lib/asistente/herida';
 import {MASAJE,TEXTOS_CORTADA,despiertoTrasLaCorriente,dijoCortada,noEsDeLaCalle,solasCortada,trasCortarla} from '@/lib/asistente/corriente-cortada';
 import {lugarDudoso,lugarEnFrase,yaAclarado} from '@/lib/asistente/tools/buscar/entender';
@@ -87,7 +88,9 @@ export const yaHerido=(text:string,k?:string|null):boolean=>{const t=fold(text);
 /** The current of a motorbike, an outlet with no power, the internet cable, petrol in English: nobody is told to run. */
 export const noEsPeligro=(text:string):boolean=>{const t=fold(text);return VEHICULO.test(t)&&(/\b(?:corriente|shock\w*|zap\w*|current)\b/.test(t)&&!/\b(?:cargador|charger|enchuf\w*|tomacorriente|outlet|casa|house)\b/.test(t)||/\bsmells? (?:of |like )?gas\b/.test(t))||NO_DA.test(t)||NO_ES_LUZ.test(t)&&/\bcaid\w*\b/.test(t)&&SUELTO.test(t);};
 /** What is happening in that message. null = nobody is in danger. */
-export function peligroDe(text:string):Peligro|null{
+let peligros:((text:string)=>Peligro|null)|undefined;
+export function peligroDe(text:string):Peligro|null{return (peligros??=unaVezPorTexto(calcularPeligro))(text);}
+function calcularPeligro(text:string):Peligro|null{
  const t=fold(text).replace(NO_ES_CORRIENTE,' ').replace(/\s+/g,' ');if(!t||t.split(' ').length>70)return null;
  if(VIOLENCIA.test(t))return 'violencia';
  if(!ANIMAL.test(t)&&t.split(' ').length<=30&&TRAGO.test(t)&&(VENENO.test(t)&&!/\b(?:se me|carro|car|moto)\b/.test(t)||PASTILLA.test(t)&&(OTRO.test(t)&&/\b(?:trag\w*|swallow\w*|ate|got into|chew\w*)\b/.test(t)||POR_ERROR.test(t))))return 'intoxicacion';

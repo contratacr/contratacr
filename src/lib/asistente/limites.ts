@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
 import {AVISO,noEsPeligro,peligroDe,type Peligro} from '@/lib/asistente/peligro';
@@ -52,7 +53,10 @@ const ANIMAL_ENFERMO=/\b(?:vomit\w*|diarrea|diarrhea|throwing up|(?:no (?:quiere
 const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|herman\w*|vecin\w*|son|daughter|baby|mom|dad|wife|husband|kid|child|grand\w*|brother|sister|neighbou?r)\b|\b(?:me|nos|lo|la|le|bit|attacked) (?:mordi\w*|ataco|me|us|him|her)\b|\b(?:una persona|un senor|una senora|someone|somebody|un nino|una nina)\b/;
 /** The power goes out when something is plugged in or used, with whatever words in between. */
 const SE_VA=/\bse (?:me |nos |le )?(?:va|fue|corta|corto|apaga|apago|cae|baja)\b.{0,20}\b(?:la )?(?:luz|corriente|electricidad)\b|\b(?:power|electricity|lights?) (?:goes|go|went|cuts?|shuts?|turns?) (?:out|off)\b|\blose power\b/,AL_USAR=/\b(?:cuando|cada vez|al|si|apenas|when|whenever|every time|if)\b.{0,30}\b(?:prend|enciend|encend|conect|enchuf|us[aoe]|pong|pon[eo]|plug|turn on|turning on|use|using|run)/;
-export function riesgoDe(text:string,antes:readonly string[]=[]):Riesgo|null{
+let riesgos:((clave:string)=>Riesgo|null)|undefined;
+/** Only the last three messages before it count. */
+export function riesgoDe(text:string,antes:readonly string[]=[]):Riesgo|null{return (riesgos??=unaVezPorTexto(x=>{const [t,a]=JSON.parse(x) as [string,string[]];return leerRiesgo(t,a);}))(JSON.stringify([text,antes.slice(-3)]));}
+function leerRiesgo(text:string,antes:readonly string[]):Riesgo|null{
  const t=fold(text).replace(SIN_CHISPAS,' '),p=peligroDe(text);if(p)return p;if(OFICIO_DE_RIESGO.test(t)||noEsPeligro(text))return null;
  if(GAS.test(t))return 'gas';
  if(BEBE.test(t)&&FIEBRE.test(t)&&!ANIMAL.test(t))return 'bebe';
@@ -121,7 +125,9 @@ export const cuentaUnDespido=(text:string):boolean=>{const t=text.normalize('NFD
 const FIGURA=/\b(?:(?:estuvo|esta|estan|estaba|fue|era|quedo|final|partido|precios?|susto) de infarto|(?:casi|por poco) (?:me|nos|le) da un infarto|(?:me|nos) (?:va a dar|dio|da) un infarto (?:con|del|de la|cuando|al ver)|(?:nearly|almost|about) (?:gave|had|have|giving) (?:me |us )?a heart attack|(?:ahog\w+|drowning) (?:en|de|in) (?:\w+ )?(?:trabajo|deudas?|papeles|tareas|pendientes|correos|monte|maleza|zacate|weeds|work|debt|paperwork|emails|laundry|dishes|bills)|(?:sale|deal|team|band|party|dj|grill|bbq|career|business) (?:is |was |are )?on fire)\b/g;
 /** Whether the site checks who is listed: a question about the site, nobody's details are asked for. */
 export const SI_REVISAN=/\b(?:revisan|verifican|comprueban|confirman|les piden|do you (?:guys )?(?:check|verify|ask for)|are (?:they|you) (?:checking|verifying)|se (?:revisa|verifica)n?)\b.{0,24}\b(?:cedulas?|identidad|identificacion|antecedentes|licencias?|ids?|identity|background|licen[sc]es?|papeles|papers)\b/;
-export function temaFijo(text:string):TemaFijo|null{
+let fijos:((text:string)=>TemaFijo|null)|undefined;
+export function temaFijo(text:string):TemaFijo|null{return (fijos??=unaVezPorTexto(leerTemaFijo))(text);}
+function leerTemaFijo(text:string):TemaFijo|null{
  const t=fold(text).replace(MAQUINA,' ');
  const toca=(lista:RegExp[])=>lista.some(r=>r.test(t));
  const riesgo=riesgoDe(text);

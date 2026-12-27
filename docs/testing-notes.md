@@ -4,6 +4,9 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 26 dic: el asistente contesta más rápido
+- El mismo mensaje se lee una sola vez para los temas delicados, y los nombres del catálogo se preparan una sola vez. Ninguna respuesta cambia: comprobar emergencias, temas legales y búsquedas de un servicio.
+
 ## Cada categoría por separado (2026-12-26, dentro del directorio; `src/lib/directory/category-tree.ts`)
 
 Regla del dueño: quien busca panaderías ve solo panaderías. Una fila es un solo tipo de negocio. Las páginas que juntan varios (`/cafes`, `/bancos`, `/talleres`...) siguen abriendo, pero ninguna búsqueda de una sola cosa lleva ahí.
