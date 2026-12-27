@@ -30,6 +30,11 @@ test.describe("@seeded cotización sin terminar", () => {
     await page.getByTestId("cotizacion-nueva").first().click();
     const pregunta = page.getByTestId("cotizacion-antes-de-otra");
     await expect(pregunta).toContainText("Cliente a medias");
+    // In the app this small window keeps its own height: it used to fill the whole screen (27-dic-2026).
+    await page.evaluate(() => document.documentElement.classList.add("ccr-native-app"));
+    const alto = await page.getByRole("dialog").filter({ has: pregunta }).evaluate((e) => e.getBoundingClientRect().height / innerHeight);
+    expect(alto).toBeLessThan(0.6);
+    await page.evaluate(() => document.documentElement.classList.remove("ccr-native-app"));
     await page.keyboard.press("Escape");
     await expect(pregunta).toHaveCount(0);
     expect(await guardado(page)).toContain("Cliente a medias");

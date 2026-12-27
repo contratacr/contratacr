@@ -281,6 +281,8 @@ export function Modal({
               ? "app-centered-modal max-h-[calc(var(--app-visual-viewport-height)-2rem)] rounded-2xl"
               : "max-h-[92vh] rounded-t-2xl",
           "app-bottom-sheet min-h-0",
+          // On the sheet too, not only on its screen: without it the app stretched it to full height.
+          compactSheet && "app-sheet-compact",
           hojaMovil && "ccr-hoja",
           SIZES[size]
         )}
