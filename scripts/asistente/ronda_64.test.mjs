@@ -25,7 +25,7 @@ test('the document is known by what the person said, and a first request still o
  ['es',['me puede hacer un cv?'],/tab=cv/],
  ['en',['write my cover letter'],/tab=carta/],
  ['es',['hágame una carta de queja para el dueño de la casa'],/./,/puesto de/],
- ['es',['necesito una carta de renuncia'],/solo para cartas de empleo/],
+ ['es',['necesito una carta de renuncia'],/* Round 69: with no button to the tool of job letters. *//no hay herramienta para eso/,/tab=carta/],
  ['es',['hice la carta pero quedo muy larga','como la acorto'],/una página/],
  ['es',['llevo rato en el curriculum','estuve 4 años en un condominio','que pongo de primero'],/^Primero su nombre/],
 ]));

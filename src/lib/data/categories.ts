@@ -1,5 +1,5 @@
 import { hasBrokenVisibleText, repairVisibleText } from "@/lib/text/repair-visible-text";
-import { SERVICE_SEARCH_ALIASES } from "@/lib/data/service-search-aliases";
+import { ALL_ROUND, ALL_ROUND_TRADES, SERVICE_SEARCH_ALIASES } from "@/lib/data/service-search-aliases";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { normalizeIntentText, stripSearchNoise } from "@/lib/directory/vertical-vocabulary";
 
@@ -1088,7 +1088,7 @@ export function searchCategories(query: string, locale?: string): (CategoryItem 
   const pool = getAllCategories();
   if (!query.trim()) return pool;
   return pool
-    .map((item, index) => ({ item, index, score: categorySearchScore(item, query, locale) }))
+    .map((item, index) => ({ item, index, score: categorySearchScore(ALL_ROUND_TRADES.includes(item.id) ? { ...item, keywords: [...item.keywords, ...ALL_ROUND] } : item, query, locale) }))
     .filter((match) => match.score > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map((match) => match.item);

@@ -291,11 +291,12 @@ const ENGLISH_TRADES: Record<string, string[]> = {
 /**
  * Whoever asks for somebody who "does a bit of everything" is offered the trades that person usually does, never one alone: the suggestions
  * "Mantenimiento", "Técnico en mantenimiento" and "Mantenimiento y reparaciones en general" were rejected for being too general (2026-12-27).
+ * Only for the suggestions of the search (searchCategories): as words of each trade, the assistant took "handyman" for plumbing instead of asking.
  */
-const ALL_ROUND = ["todero", "toderos", "handyman", "handymen", "mantenimiento general", "mantenimiento de casas", "mantenimiento del hogar", "reparaciones del hogar", "reparaciones en general", "mantenimiento y reparaciones en general", "home repairs", "home maintenance"];
-const ALL_ROUND_TRADES = ["remodelacion", "electricidad", "plomeria", "pintura", "instalaciones_y_armado_de_muebles"];
+export const ALL_ROUND = ["todero", "toderos", "handyman", "handymen", "mantenimiento general", "mantenimiento de casas", "mantenimiento del hogar", "reparaciones del hogar", "reparaciones en general", "mantenimiento y reparaciones en general", "home repairs", "home maintenance"];
+export const ALL_ROUND_TRADES = ["remodelacion", "electricidad", "plomeria", "pintura", "instalaciones_y_armado_de_muebles"];
 
 export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = Object.fromEntries(
-  [...new Set([...Object.keys(BASE_SEARCH_ALIASES), ...Object.keys(CR_SEARCH_PHRASES), ...Object.keys(ENGLISH_TRADES), ...ALL_ROUND_TRADES])]
-    .map((id) => [id, [...(BASE_SEARCH_ALIASES[id] ?? []), ...(CR_SEARCH_PHRASES[id] ?? []), ...(ENGLISH_TRADES[id] ?? []), ...(ALL_ROUND_TRADES.includes(id) ? ALL_ROUND : [])]]),
+  [...new Set([...Object.keys(BASE_SEARCH_ALIASES), ...Object.keys(CR_SEARCH_PHRASES), ...Object.keys(ENGLISH_TRADES)])]
+    .map((id) => [id, [...(BASE_SEARCH_ALIASES[id] ?? []), ...(CR_SEARCH_PHRASES[id] ?? []), ...(ENGLISH_TRADES[id] ?? [])]]),
 );

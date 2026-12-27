@@ -10,7 +10,8 @@
 //   node scripts/asistente/comparar-reglas.mjs --ia wrangler:<config.json> --gastadas 1200 --tope 6000 --salida <folder outside the repository>
 //
 // --gastadas: neurons already spent today (calendar day of Costa Rica), as the panel of Cloudflare says. With --tope it cannot go over 60 000.
-// --formas con,leida: only those ways.
+// --formas con,leida: only those ways. --formas leida alone is the assistant as it is today, with every conversation: to compare two versions of the
+// code, run it once with each one and the same CACHE_IA=<folder>, so that they differ only where their questions to the model do.
 // It stops by itself before a conversation that could go over --tope. Each conversation is run in all its ways before the next one, so that all
 // of them have the same ones wherever it stops. It writes lectura.json (A, B, C and D in another order each time, for a reader who must not know which
 // is which), clave.json (which is which: not for the reader) and resumen.json.
@@ -25,7 +26,7 @@ if(!simulado){
  if(gastadas+tope>DIA){console.error(`${gastadas} + ${tope} pasa de ${DIA}: baje --tope`);process.exit(1);}
 }
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
-const src=new URL('../../src/lib/asistente/',import.meta.url).href,VARIANTES=opcion('formas','sin,con,respaldo,leida').split(','),formasDe=c=>VARIANTES.filter(v=>v!=='leida'||c.tipo==='cuentas');
+const src=new URL('../../src/lib/asistente/',import.meta.url).href,VARIANTES=opcion('formas','sin,con,respaldo,leida').split(','),formasDe=c=>VARIANTES.filter(v=>v!=='leida'||c.tipo==='cuentas'||VARIANTES.length===1);
 globalThis.__reglas='con';globalThis.__conto=0;globalThis.__cuenta=x=>{if(x)globalThis.__conto++;return x;};
 // Each module as it is, with a switch: nothing of the application changes for this. Off, each one says what it says when it knows nothing.
 const REGLAS={

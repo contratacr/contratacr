@@ -1231,12 +1231,41 @@ Decisión:
 - Neuronas: unas 8.650 (comparación 5.264; las 22 cuentas, 2.038; pruebas de la lectura, unas 1.350). Total del día 27, solo con lo de esta ronda: unas 8.650 de 60.000.
 - Sin comprobar: en pantalla, en test y en GitHub.
 
+## Ronda 69 (2026-12-27): el escrito que pidió, y ningún total dudoso
+
+Dos fallas de la 68, por su causa: el modelo lee y el código comprueba, sin reglas por frase.
+
+- **Qué escrito pide** (`otra-carta.ts`). Antes, cualquier "carta" abría la de empleo. Ahora el modelo dice cuál es; si no tiene herramienta (renuncia, permiso, reclamo, recibo...), se dice y se da un texto corto. El código quita la oración con un número, nombre, fecha o elogio que la persona no dijo, y lo que falta va entre corchetes. Antes de abrir la carta de empleo siempre se pregunta, salvo que ella la nombrara. Sin modelo, una plantilla en blanco. `ASISTENTE_OTRA_CARTA=off` lo apaga.
+- **Cuentas** (`cuenta-leida.ts`). El 13 suelto que se agrega es IVA y se avisa. Dos ofertas se comparan, no se suman. Se pregunta si falta cuántas horas, qué cubre el precio, el tipo de cambio, entre cuántos, o si "10 off" es 10 % o $10. Si la lectura no es segura, el total de las reglas solo sale cuando la lectura llega a la misma cifra. El modelo tiene 6 s en vez de 4,5.
+- En este código no hay herramienta de recibos ni facturas: se tratan como otro escrito.
+
+A ciegas, un lector aparte por tanda, bien / a medias / mal y conversaciones con un dato falso:
+
+| Tanda | Antes | Después |
+|---|---|---|
+| Cartas (22, `ronda69-reserva`, hash `f5b28eb9…`) | 1 / 5 / 16, falso 1 | 8 / 8 / 6, falso 1 |
+| Cuentas (22, misma) | 6 / 2 / 14, falso 9 | 11 / 2 / 9, falso 4 |
+| Cuentas de la 68b sin abrir (22 de 23; d19 no entró por el tope) | 12 / 1 / 9, falso 3 | 15 / 1 / 6, falso 3 |
+| **Primera medida (66)** | **19 / 8 / 39, falso 13** | **34 / 11 / 21, falso 8** |
+| Cartas (12, `ronda69c`, hash `485d7c01…`) | 0 / 2 / 10, falso 0 | 5 / 3 / 4, falso 0 |
+| Cuentas (12, misma) | 4 / 2 / 6, falso 3 | 7 / 1 / 4, falso 1 |
+| **Segunda medida (24), ya corregido lo de la primera** | **4 / 4 / 16, falso 3** | **12 / 4 / 8, falso 1** |
+
+- Primera: 20 mejores, 44 iguales, 2 peores (e13, e57), corregidas antes de la segunda. Segunda: 9 mejores, 15 iguales, ninguna peor.
+- Después de la segunda se corrigió otra causa: el modelo cerraba mal el JSON al comparar ofertas y las reglas las sumaban (`jsonDe`). También "8, la cumpleañera no paga" y "40 thousand" leído como 4 de 10.000. Eso se revisó en las mismas charlas, **sin otra nota a ciegas**.
+- 20 conversaciones más (`ronda69-2026-12-27`, hash `d8a542a4…`) se abrieron para corregir y no cuentan. Las tandas son chicas y los lectores son agentes.
+- Lo esperado que cambió en pruebas viejas: `ronda_56` y `ronda_64` (otra carta, sin modelo: ya no lleva el botón de la carta de empleo) y `ronda_68` (una lectura con un número que nadie dijo: ahora pregunta y no da el total de las reglas).
+- Neuronas: unas 13.900 de 15.000. Total del día 27: unas 22.550 de 60.000.
+- Sin comprobar: en pantalla, en test y en GitHub. Tampoco cuánto tarda de verdad: parte de las respuestas estaban guardadas.
+
 ## Abierto
-- De la ronda 68, visto y sin corregir:
-   - Una carta de renuncia o de permiso puede salir como carta de empleo (c25, c27). Es lo más urgente de documentos.
-   - Cuentas que dan un monto falso: "falta agregarle el 13" suma 13.000; "son 20 / mil, veinte mil" suma mil de más; dos ofertas de mudanza dan un solo total.
-   - "Cuánto es por 4 semanas" y "final amount pls" todavía sacan la guía de precios o una lista, aunque la cuenta esté abierta.
-   - "Jueves 6", de horas, se toma como fecha.
+- De la ronda 69, visto y sin corregir:
+   - Si nunca dice que quiere un escrito ("what do i send my boss", "admin says i need to ask formally"), sigue buscando negocios. "La maestra quiere algo firmado", después de un vómito, da hospitales.
+   - Un monto suelto ("vacuna 14 mil y 6"; "35,000 / 12 / 35,000"): avisa que no lo usó, pero no pregunta qué es.
+   - Antes de la pregunta final, las reglas todavía pueden sumar mal ("$2.50 per sq ft", "120 sq ft").
+   - "Por lavar los sillones son 20 / mil, veinte mil / cada uno, y tengo 3": pide la cuenta otra vez, no la resuelve.
+   - En una charla en inglés, el dato que falta puede salir en español.
+- De la ronda 68: la carta de renuncia, el 13 de IVA y las dos ofertas se atendieron en la 69. "Jueves 6", de horas, no se volvió a revisar.
 - De la ronda 67, visto en las tandas y sin corregir:
    - Cuentas dichas en varios mensajes: descuento y después IVA ("les prometí 10 % menos y le sumo el IVA" no da el IVA), saldo del adelanto, por hora con gasto fijo, 60/40 después de un descuento, familias que se retiran.
    - Cartas que no son de empleo (renuncia, dueño de la casa, queja): se pierden después del primer mensaje.
