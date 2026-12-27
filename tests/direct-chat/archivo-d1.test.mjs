@@ -37,7 +37,8 @@ test("on, the two people hear and open it without asking Supabase whose it is; t
 });
 
 test("off, in every way of being off: the same questions as today", async () => {
-  await copyOn(); const hoy = {}; for (const c of LOS_DOS) hoy[c] = await pide(c, BETO); assert.deepEqual([hoy.oir.base, hoy.bajar.base], [["profiles", "direct_messages", "direct_conversations"], ["direct_conversations", "direct_messages"]]);
+  await copyOn(); const hoy = {}; for (const c of LOS_DOS) hoy[c] = await pide(c, BETO); assert.deepEqual([hoy.oir.base, hoy.bajar.base], [["profiles", "direct_messages", "direct_conversations"], ["profiles", "direct_conversations", "direct_messages"]]);
+  await admin(`update profiles set is_disabled=true where id='${BETO}'`); for (const c of LOS_DOS) assert.equal((await pide(c, BETO)).s, 401, "a closed account neither hears nor opens, also with this off"); await admin("update profiles set is_disabled=false");
   pon("on"); for (const c of LOS_DOS) assert.deepEqual(await pide(c, BETO), hoy[c], "without the variable");
   process.env.CHAT_CHECK_D1 = "1";
   for (const apagar of [() => pon("off"), () => sql().exec(read("docs/infra/rollback/d1_0059_message_files.sql")), () => { sql().exec(d0059); pon("on"); process.env.CHAT_D1_READ = "0"; }]) { apagar(); for (const c of LOS_DOS) assert.deepEqual(await pide(c, BETO), hoy[c], String(apagar)); }
@@ -48,7 +49,7 @@ test("another account, nobody, a closed or deleted account: no, also when they k
   for (const c of LOS_DOS) {
     for (const extra of [{}, { open: true }]) { const r = await pide(c, CARLA, undefined, extra); assert.equal(r.s, 404); assert.ok(CHAT(r), "a no is of Supabase"); }
     assert.equal((await pide(c, null)).s, 401);
-    await admin(`update profiles set is_disabled=true where id='${BETO}'`); assert.ok([401, 404].includes((await pide(c, BETO)).s)); await admin("update profiles set is_disabled=false");
+    await admin(`update profiles set is_disabled=true where id='${BETO}'`); assert.equal((await pide(c, BETO)).s, 401); await admin("update profiles set is_disabled=false");
   }
   // Theirs, but of another conversation; and what is not an address or an id.
   for (const que of [PATH.replace(C1, C2), PATH.replace(ANA, CARLA), `${PATH}x`, "", "../x", `${C1}/${ANA}/..`]) assert.equal((await pide("bajar", BETO, que)).s, 404, que); for (const que of [uid(999), C1, "x' or 1=1", "-".repeat(36)]) assert.equal((await pide("oir", BETO, que)).s, 404, que);

@@ -5,7 +5,7 @@ import { despuesDeResponder } from "@/lib/after-response";
 import { archivoLibre, attachmentPath, CHAT_BUCKET, mayReadChatFile } from "@/lib/files/access";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import type { Person } from "@/lib/supabase/get-user";
-import { cuentaAbierta, cuentaCerrada } from "./cuenta-cerrada";
+import { cuentaAbierta } from "./cuenta-cerrada";
 import { llaveEsDeLaConversacion } from "./voz";
 import { hostDelProyecto } from "./voz-r2";
 
@@ -52,7 +52,7 @@ export async function puedeAbrirArchivo(db: SupabaseClient, person: Person, ruta
   const dicho = await preguntarla();
   if (!dicho) return enVivo();
   if (dicho.modo === "on") {
-    if (await cuentaCerrada(person)) return false;
+    // The route has just asked whether the account is closed.
     return cuentaAbierta(person) ? archivoLibre(db, CHAT_BUCKET, file!.path) : enVivo();
   }
   const puede = await enVivo();
