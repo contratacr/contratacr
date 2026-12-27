@@ -112,6 +112,9 @@ export function ServicioPicker({ value, onPick, error }: {
               sendingLabel={tc("sending")}
               cancelLabel={tc("cancel")}
               thanksLabel={tc("suggestThanks")}
+              defaultName={query}
+              onPick={onPick}
+              allow={acceptsRequests}
             />
           </div>
         )
@@ -140,6 +143,9 @@ export function ServicioPicker({ value, onPick, error }: {
             sendingLabel={tc("sending")}
             cancelLabel={tc("cancel")}
             thanksLabel={tc("suggestThanks")}
+              defaultName={query}
+              onPick={onPick}
+              allow={acceptsRequests}
           />
         </>
       )}

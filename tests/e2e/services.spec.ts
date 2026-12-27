@@ -32,9 +32,31 @@ test.describe("@smoke services catalog", () => {
     const search = servicesSearch(page, isMobileProject(testInfo));
     await search.fill(`Servicio inexistente ${Date.now()}`);
 
-    await expect(page.locator("main").getByText(/No ve su servicio|No encontramos ese servicio/i).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.locator("main").getByText(/Cu.ntenos qu. servicio|Cu.ntanos qu. servicio|Cuentanos que servicio|Tell us wh(?:at|ich) service/i).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /Solicitar servicio|Sugerir servicio|Request service|Suggest a service/i }).first()).toBeVisible();
+    await expect(page.locator("main").getByText("¿No ve su categoría?", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator("main").getByText("Cuéntenos cuál falta. La revisamos antes de agregarla.", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Sugerir categoría|Suggest a category)$/ }).first()).toBeVisible();
+  });
+
+  // Many suggestions were of something that already existed (owner 2026-12-26).
+  test("a suggestion shows the categories that look like it before it is sent", async ({ page }, testInfo) => {
+    let sent = 0;
+    await page.route("**/api/categories/suggest", (route) => { sent++; return route.fulfill({ json: { ok: true } }); });
+    await gotoOK(page, "/servicios");
+    await waitForInteractivePage(page);
+    await servicesSearch(page, isMobileProject(testInfo)).fill("zzqqx");
+    const open = page.getByRole("button", { name: "Sugerir categoría", exact: true }).filter({ visible: true });
+    await expect(open).toHaveCount(1);
+    await open.click();
+    const name = page.getByRole("textbox", { name: "Nombre de la categoría", exact: true }).filter({ visible: true });
+    await expect(name).toHaveValue("zzqqx");
+    const similar = page.locator("[data-suggestion-similar]").filter({ visible: true });
+    await expect(similar).toHaveCount(0);
+    await name.fill("electrisista");
+    await expect(similar.getByRole("link", { name: "Electricidad", exact: true })).toHaveAttribute("href", /\/electricidad$/);
+    expect(sent).toBe(0);
+    await page.getByRole("button", { name: "Enviar", exact: true }).filter({ visible: true }).click();
+    await expect(page.getByText("Gracias. Recibimos su sugerencia y la vamos a revisar.")).toBeVisible();
+    expect(sent).toBe(1);
     await expect(page.locator("body")).not.toContainText(/servicesPage\./i);
     await expectHealthyPage(page);
   });

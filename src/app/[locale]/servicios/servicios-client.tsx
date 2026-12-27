@@ -422,8 +422,8 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
             <section className="mx-4 mt-4 rounded-2xl border border-[#e5e7eb] bg-white text-center shadow-sm">
               {/* El MISMO vacío del resto del app; el borde de antes era más
                   oscuro que el de cualquier tarjeta del sitio. */}
-              <PanelEmptyState plano icon={Search} title={tp("notListed")} description={tp("suggestDescription")} className="min-h-0 pb-0" />
-              <div className="mx-auto flex max-w-xl flex-col items-center px-5 pb-10">
+              <PanelEmptyState plano icon={Search} title={tp("notListed")} description={tp("suggestDescription")} className="min-h-0 pb-0 sm:min-h-0" />
+              <div className="mx-auto mt-5 flex max-w-xl flex-col items-center px-5 pb-10">
                 <CategorySuggestionBox
                   prominent
                   defaultName={query}
@@ -559,8 +559,8 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
 
             {query.trim() && resultCount === 0 ? (
               <section className="text-center">
-                <PanelEmptyState plano icon={Search} title={tp("notListed")} description={tp("suggestDescription")} className="min-h-0 pb-0" />
-                <div className="mx-auto flex max-w-xl flex-col items-center px-4 pb-10 sm:px-6">
+                <PanelEmptyState plano icon={Search} title={tp("notListed")} description={tp("suggestDescription")} className="min-h-0 pb-0 sm:min-h-0" />
+                <div className="mx-auto mt-5 flex max-w-xl flex-col items-center px-4 pb-10 sm:px-6">
                   <CategorySuggestionBox
                     prominent
                     defaultName={query}

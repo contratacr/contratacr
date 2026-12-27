@@ -304,6 +304,8 @@ function ServiceCatalogModal({
             cancelLabel={t("cancel")}
             thanksLabel={t("suggestThanks")}
             defaultName={query || defaultName}
+            onPick={select}
+            allow={(id) => !excludedIds.includes(id)}
           />
         </div>
       </div>

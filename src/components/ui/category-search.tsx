@@ -326,6 +326,9 @@ export function CategorySearch({
               sendingLabel={t("sending")}
               cancelLabel={t("cancel")}
               thanksLabel={t("suggestThanks")}
+              defaultName={query}
+              onPick={handleSelect}
+              allow={onlyRequestable ? acceptsRequests : undefined}
             />
           </div>
         </div>,

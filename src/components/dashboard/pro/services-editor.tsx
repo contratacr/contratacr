@@ -1181,6 +1181,8 @@ export function ServicesEditor({
                 cancelLabel={t("cancel")}
                 thanksLabel={t("suggestThanks")}
                 defaultName={pickerQuery}
+                onPick={(id) => pickerMode === "change" ? changeEditingService(id) : addService(id)}
+                allow={(id) => !professions.includes(id)}
               />
             </div>
           </div>

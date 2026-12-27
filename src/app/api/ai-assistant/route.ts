@@ -1728,12 +1728,12 @@ function normalizePayload(
   if (includesAny(normalized, ["ver todos los servicios", "catalogo de servicios", "explorar servicios", "browse services", "service catalog"])) {
     return { ...payload, action: "browse_services", ctaLabel: locale === "en" ? "Browse services" : "Ver servicios" };
   }
-  if (includesAny(normalized, ["sugerir el servicio", "sugerir un servicio", "servicio no aparece", "suggest a service", "service is missing"])) {
+  if (includesAny(normalized, ["sugerir el servicio", "sugerir un servicio", "sugerir una categoria", "suggest a category", "servicio no aparece", "suggest a service", "service is missing"])) {
     return {
       ...payload,
       action: "suggest_service",
       searchQuery: payload.searchQuery || message,
-      ctaLabel: locale === "en" ? "Suggest service" : "Sugerir servicio",
+      ctaLabel: locale === "en" ? "Suggest a category" : "Sugerir categoría",
     };
   }
   if (includesAny(normalized, ["editar mis servicios", "administrar mis servicios", "servicios que ofrezco", "agregar otro servicio", "agregar un servicio", "agrego otro servicio", "agrego un servicio", "anadir otro servicio", "anadir un servicio", "anado otro servicio", "anado un servicio", "edit my services", "manage my services", "add another service", "add a service"])) {
@@ -2267,7 +2267,7 @@ export async function POST(req: Request) {
       payload.searchQuery = missingServiceName;
       payload.serviceId = null;
       payload.locationText = null;
-      payload.ctaLabel = locale === "en" ? "Suggest service" : "Sugerir servicio";
+      payload.ctaLabel = locale === "en" ? "Suggest a category" : "Sugerir categoría";
     }
     if (!documented && !resolvedCategory.id && !explicitPublishIntent && genericUnclearRequest(rawMessage)) {
       payload.action = "answer";

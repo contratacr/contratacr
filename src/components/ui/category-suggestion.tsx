@@ -1,19 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { soltarFoco } from "@/lib/soltar-foco";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { serviceSuggestionEditorLink } from "@/lib/service-suggestion-request";
-import { Check, Plus } from "lucide-react";
+import { Check, ChevronRight, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { rutaDeBusqueda } from "@/lib/buscar-url";
+import { getCategoryLabel, searchCategories } from "@/lib/data/categories";
 
 // Shared "¿No ves tu categoría? / ¿No ves tu profesión?" suggestion box.
 // Used by category search and services editors so the UX and behavior stay identical.
 export function CategorySuggestionBox({
   notListedLabel,
   placeholder,
+  sendLabel,
   sendingLabel,
   cancelLabel,
   thanksLabel,
@@ -24,8 +27,14 @@ export function CategorySuggestionBox({
   defaultName = "",
   onActiveChange,
   forOffering = false,
+  onPick,
+  allow,
 }: {
   forOffering?: boolean;
+  /** A category that already exists and looks like what is being written: chosen here instead of asking for it again. Without it, the row opens its results. */
+  onPick?: (id: string) => void;
+  /** Which of the existing ones can be chosen here (a request only takes some). */
+  allow?: (id: string) => boolean;
   notListedLabel: string;
   placeholder: string;
   sendLabel: string;
@@ -55,6 +64,8 @@ export function CategorySuggestionBox({
   const tr = useTranslations("serviceRequests");
   const { user } = useAuth();
   const offering = forOffering && !!user;
+  const written = useDeferredValue(name.trim());
+  const similar = useMemo(() => (suggesting && written.length >= 3 ? searchCategories(written, locale).filter((c) => !allow || allow(c.id)).slice(0, 3) : []), [suggesting, written, locale, allow]);
 
   useEffect(() => {
     onActiveChange?.(suggesting || sent);
@@ -143,8 +154,9 @@ export function CategorySuggestionBox({
       {sent ? (
         <div className="space-y-2">
           <p className="inline-flex items-center gap-1.5 text-sm text-[#15803d]">
-            <Check className="h-3.5 w-3.5" /> {availableCategory ? tr("alreadyAvailable") : thanksLabel}
+            <Check className="h-4 w-4 shrink-0" /> {availableCategory ? tr("alreadyAvailable") : thanksLabel}
           </p>
+          {!user && <p className="text-sm leading-5 text-[#52627a]">{tr("guestExplanation")}</p>}
           {availableCategory && <Link href={serviceSuggestionEditorLink(availableCategory)} className="block text-sm font-bold text-[#009FD9]">{tr("complete")}</Link>}
         </div>
       ) : suggesting ? (
@@ -152,7 +164,8 @@ export function CategorySuggestionBox({
           {rowTitle && variante === "boton" && (
             <p className="text-sm font-semibold text-[#162543]">{rowTitle}</p>
           )}
-          <p className="text-sm leading-5 text-[#52627a]">{tr(offering ? "offerExplanation" : user ? "catalogExplanation" : "guestExplanation")}</p>
+          {/* The screens with their own title already say it: one explanation, never two. */}
+          {(variante === "boton" || !prominent) && <p className="text-sm leading-5 text-[#52627a]">{tr(offering ? "offerExplanation" : "catalogExplanation")}</p>}
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -163,6 +176,7 @@ export function CategorySuggestionBox({
               }
             }}
             placeholder={placeholder}
+            aria-label={placeholder}
             autoFocus
             onFocus={() => {
               window.setTimeout(() => acomodar(false), 0);
@@ -170,6 +184,24 @@ export function CategorySuggestionBox({
             }}
             className="h-12 w-full min-w-0 rounded-xl border border-[#d7e3ee] bg-white px-4 text-[15px] text-[#162543] placeholder:text-[#68778d] transition-shadow focus:border-[#009FD9] focus:outline-none focus:ring-4 focus:ring-[#009FD9]/15"
           />
+          {similar.length > 0 && (
+            <div className="text-left" data-suggestion-similar>
+              <p className="text-xs font-semibold text-[#52627a]">{tr("similar")}</p>
+              <ul className="mt-1.5 overflow-hidden rounded-xl border border-[#d7e3ee] bg-white">
+                {similar.map((c) => {
+                  const row = "flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm font-semibold text-[#162543] transition-colors hover:bg-[#f4f7fa]";
+                  const inside = <><span className="min-w-0 break-words">{getCategoryLabel(c.id, locale)}</span><ChevronRight className="h-4 w-4 shrink-0 text-[#009FD9]" aria-hidden /></>;
+                  return (
+                    <li key={c.id} className="border-b border-[#eef2f6] last:border-b-0">
+                      {onPick
+                        ? <button type="button" className={row} onClick={() => { soltarFoco(); setSuggesting(false); onPick(c.id); }}>{inside}</button>
+                        : <Link href={rutaDeBusqueda({ categoria: c.id })} className={row}>{inside}</Link>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -188,7 +220,7 @@ export function CategorySuggestionBox({
               onClick={send}
               className="h-11 flex-1 rounded-xl bg-[#009FD9] text-sm font-semibold text-white transition-colors hover:bg-[#0089bb] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              {sending ? sendingLabel : tr("request")}
+              {sending ? sendingLabel : sendLabel}
             </button>
           </div>
           {error && <p className="text-xs font-medium text-[#dc2626]">{error}</p>}

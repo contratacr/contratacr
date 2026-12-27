@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 26 dic: "Sugerir categoría", un solo nombre y sin repetidas
+- [ ] En Categorías, el registro, los servicios del perfil, publicar solicitud y empleo: siempre dice "Sugerir categoría" ("Suggest a category" en inglés). "Solicitar servicio" queda solo para contratar a alguien.
+- [ ] Escribir algo que ya existe, aun mal escrito ("electrisista"): salen hasta tres parecidas. En los formularios, tocar una la escoge; en Categorías, abre sus resultados.
+- [ ] En una solicitud solo salen las que aceptan solicitudes; en los servicios del perfil no salen las que ya tiene.
+- [ ] Al enviar sin cuenta, dice que desde una cuenta se le avisa de la decisión.
+
 ## 26 dic: el asistente contesta más rápido
 - El mismo mensaje se lee una sola vez para los temas delicados, y los nombres del catálogo se preparan una sola vez. Ninguna respuesta cambia: comprobar emergencias, temas legales y búsquedas de un servicio.
 
