@@ -38,3 +38,4 @@ test('the notes of a quote: a weekday nobody said goes out, and the note stays',
  assert.equal(q('pintar la sala 80 mil, se empieza el viernes 15 de enero','Se empieza el viernes 15 de enero.'),'Se empieza el viernes 15 de enero.');
  assert.equal(q('paint the living room 80 mil, starts January 15','Starts Friday, January 15.'),'Starts January 15.');
 });
+test("a men's haircut is not answered with the women's",async()=>{const r=await texto('en','how much is a mens haircut');assert.match(r,/"Men's haircut"/);assert.doesNotMatch(r,/Women/);});

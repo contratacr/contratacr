@@ -1499,8 +1499,8 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - **"Carta para una panadería", como primer mensaje**, se leía como un servicio para un negocio. Ahora empieza la carta y pregunta el puesto; "soda" u "hotel" son el lugar y no el puesto. "Para ayudante de cocina", como respuesta, es el puesto y no una experiencia. "Carta para el casero" daba cajeros automáticos: ahora dice que no hay herramienta y da un texto para completar.
 - **"Mejor 4 mesas" fuera de una cotización** cambia la cantidad en el mensaje para copiar y no pregunta la provincia.
 - **Notas de cotización:** la fecha tiene su prueba. Un día de la semana que nadie dijo sale, y la nota se queda.
-- **Guías de precios:** niñera por hora llegó a típico; detalle en `docs/directory/guias-de-precios.md`.
-- Neuronas: 0. Lo cubre `ronda_84.test.mjs`. Cambiaron dos pruebas que fijaban "niñera sin típico": ya no todos los precios son de una zona. La regla de una sola zona sigue probada en `price-guides.test.mjs`.
+- **Guías de precios:** salieron 83 precios de plataformas cuyas condiciones lo prohíben o no lo aclaran; detalle en `docs/directory/guias-de-precios.md`. "Men's haircut" ya no se contesta con el de mujer.
+- Neuronas: 0. Lo cubre `ronda_84.test.mjs`. Cambiaron las pruebas que fijaban montos o cantidades de las fuentes que salieron; la regla de una sola zona sigue probada en `price-guides.test.mjs`.
 
 ## Abierto
 - De la ronda 84, visto y sin corregir: "se fue el agua en todo el barrio" pregunta por fontanería, y sería del acueducto. "Ocupo alquilar 50 sillas" y luego "mejor 60 sillas" pregunta por tapicería. "Una carta para la vecina", como primer mensaje, no se entiende. "Mejor 2 pintores" sale como detalle y no en la primera línea del mensaje.

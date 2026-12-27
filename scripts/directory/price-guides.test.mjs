@@ -115,7 +115,11 @@ test('in the published guides no typical price leans on one author or one area',
     const por = (f) => Math.max(0, ...[...Map.groupBy(j.sources.filter(f), f).values()].map((l) => new Set(l.map((s) => s.name)).size));
     for (const [que, f] of [['canton', (s) => placeOf(s.zone).canton], ['editor', (s) => ['guia', 'prensa'].includes(s.type) && siteOf(s.url)]]) assert.ok(por(f) * 2 <= j.count, `${j.id}: ${que}`);
   }
-  assert.deepEqual([de('ninera-hora').level, de('ninera-hora').area], ['range', undefined]); // Half from Uvita and Osa, half from the central valley (round 84).
-  assert.equal(de('hotel-perro').why, 'one_editor'); assert.equal(de('limpieza-hora').count, 6);
+  assert.equal(de('hotel-perro').why, 'one_editor'); assert.equal(de('limpieza-hora').level, 'reference'); assert.equal(de('ninera-hora'), undefined);
   for (const id of ['consulta-dermatologo', 'consulta-medico-general', 'consulta-dental', 'corona-zirconio']) assert.equal(de(id).level, 'range', id);
+});
+test('no source is of a platform whose terms forbid it or do not allow it clearly', () => {
+  const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
+  const fuera = /encuentra24|petbacker|babysits|wellfred|fresha|tusclases|monitornutricional|proveedoresdecostarica|reparacell-cr|yelp/;
+  for (const j of guides.flatMap((g) => g.jobs)) for (const s of j.sources) { assert.ok(!fuera.test(s.url), `${j.id}: ${s.url}`); if (/camaron\.app/.test(s.url)) assert.notEqual(s.type, 'anuncio', j.id); }
 });

@@ -51,7 +51,7 @@ test('a regulated minimum is apart: the store that publishes it as such is not a
 });
 test('sources that share a company or a platform count once, and accounting is not mixed',()=>{
  assert.equal(guia('lavado_vehiculos').jobs.flatMap(j=>j.sources).filter(s=>/autolavadocronosplaza/.test(s.url)).length,0);
- assert.equal(trabajo('veterinaria','consulta-vet').sources.filter(s=>/wellfred/.test(s.url)).length,1);
+ assert.equal(trabajo('veterinaria','consulta-vet').sources.filter(s=>/wellfred/.test(s.url)).length,0);// Since round 84: its terms forbid the use of what it publishes.
  assert.ok(!guia('contabilidad').jobs.some(j=>j.id==='contabilidad-mes'));
  const jrc=id=>trabajo('contabilidad',id).sources.find(s=>/jrc\.cr/.test(s.url)).low;assert.deepEqual([jrc('declaraciones-mes'),jrc('contabilidad-empresa')],[45000,99500]);
 });

@@ -204,7 +204,7 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - [ ] "Carta para una panadería": pregunta el puesto. "Para ayudante de cocina": lo toma como el puesto.
 - [ ] "Carta para el casero": dice que no hay herramienta y da un texto para completar.
 - [ ] "Necesito 3 mesas para una fiesta", "mejor 4 mesas": el mensaje para copiar dice 4 y no pregunta la provincia.
-- [ ] Guía de cuidado infantil: niñera por hora con típico ₡3.000 y 20 fuentes.
+- [ ] "¿Cuánto cobra una niñera?": dice que no hay precio publicado, sin monto.
 
 ## Asistente, ronda 83: cambiar de idea y problemas de la casa (2026-12-27; `src/lib/asistente/cambia-de-idea.ts`, `documento-en-curso.ts`, `del-caso.ts`, `solo-lo-dicho.ts`)
 - [ ] Cotización "3 paredes a 40 mil cada una", "mejor cobro 35 mil", "y una más, son 4", "escríbalo": 4 paredes a 35 mil, total ₡140.000.

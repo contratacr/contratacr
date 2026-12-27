@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-27, ronda 84): 52 servicios y 107 trabajos, 75 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-27, tras revisar las condiciones de las plataformas): 50 servicios y 105 trabajos, 59 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -19,7 +19,7 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): reparación de una fuga de agua, tapicería de un carro, consulta veterinaria, apertura de la puerta de una casa, zacate dulce, visita de un electricista, frenillos metálicos y consulta de terapia de lenguaje.
+- A una fuente del precio típico (tienen 4): tapicería de un carro, apertura de la puerta de una casa, zacate dulce, frenillos metálicos, consulta de terapia de lenguaje, tanque séptico pequeño, instalación y mantenimiento de aire acondicionado, mudanza pequeña, mantenimiento de computadora, podología y lifting de pestañas.
 - Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
@@ -29,7 +29,7 @@ Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más in
 
 La regla está en `guide-rules.mjs` y vale para todas las guías:
 
-- En HuliHealth, AgendaPro, Fresha, WellFred o Camarón cada negocio publica su propio precio: cada uno es una fuente y la plataforma no tiene tope.
+- En HuliHealth o AgendaPro cada negocio publica su propio precio: cada uno es una fuente y la plataforma no tiene tope.
 - Una guía o una nota de prensa escrita por un tercero aporta como mucho la mitad de los precios que cuentan, aunque cite a varios negocios.
 - Ningún cantón y ninguna provincia fuera de la GAM (Guanacaste, Puntarenas, Limón) aporta más de la mitad.
 - Una zona que la página no dice no se cuenta como sesgo ni se adivina. "San José", "Heredia", "Alajuela" y "Cartago" solos pueden ser la ciudad o la provincia: no dicen el cantón. "San José, cantón central" sí. Quien atiende en varios cantones no es de ninguno.
@@ -66,19 +66,37 @@ Para aplicarla se precisó la zona de 143 precios con lo que dice la página de 
 - Sin o203 y o205, las pantallas de iPhone 11 y 13 quedan con una sola fuente y la guía no sale. Los precios que quedan siguen en el archivo privado, por si aparece otra.
 - Buscado sin resultado: `gizmo.cr` y varios talleres ya no publican precio, solo cotizan; una tienda publica en dólares el aparato o el repuesto, no el trabajo en colones; `costaricaiphone.com` vende el mismo producto de la fuente que ya está; `yidro.online` es el mismo negocio que se quitó; otros no permiten la lectura o la bloquean. Un precio visto solo en Facebook no se usó.
 
+### Condiciones de uso de las plataformas, leídas el 27 de diciembre de 2026
+
+Se quitaron 83 precios de plataformas de anuncios y reservas. `robots.txt` lo permitía, y no basta. Una prueba impide que vuelvan. Copia previa: `observaciones-servicios.antes-2026-12-27-plataformas-1.json`.
+
+| Plataforma excluida | Qué dice |
+|---|---|
+| WellFred | "You may not copy, distribute, or modify any part of the Platform without prior written consent." https://app.wellfred.com/terms-of-service |
+| Fresha | "you are not allowed to: 'scrape' content or store content of the Site" https://terms.fresha.com/terms-use |
+| Tusclases | "está prohibido modificar, copiar, reutilizar, explotar, reproducir [...] para propósitos públicos o comerciales" https://www.tusclases.co.cr/informacion/condicionesuso-estudiantes.aspx |
+| Monitor Nutricional | Prohíbe usar "buscadores, arañas, robots, avatares o agentes inteligentes" para recopilar información del sitio. https://www.monitornutricional.com/terminos-y-condiciones/ |
+| Proveedores de Costa Rica | No permite "extraer datos de forma masiva o automatizada". https://www.proveedoresdeamerica.com/terms-and-conditions.html |
+| Babysits | No lo prohíbe ni lo permite: no queda claro. https://www.babysits.cr/terminos/ |
+| Camarón, anuncios | No lo prohíbe ni lo permite: no queda claro. Sus artículos siguen, como guía. https://camaron.app/terms |
+
+Quedaron sin típico: tanque séptico pequeño, instalación y mantenimiento de aire acondicionado, jardín, limpieza por hora, mudanza pequeña, corte de hombre, mantenimiento de computadora, entrenador, podología, lifting y volumen de pestañas, tutoría y pedicure sin gel. Ya no salen: niñera y maquillaje social.
+
+**HuliHealth y AgendaPro: en revisión.** Sus condiciones admiten más de una lectura (https://www.hulihealth.com/es/terms-and-conditions y https://agendapro.com/es/terminos-y-condiciones). Mientras se decide, lo publicado sigue igual y no se lee ni se agrega nada nuevo de ellas.
+
 ### Ronda 84: fuentes leídas el 27 de diciembre de 2026, hasta las 15:30
 
-11 precios nuevos y 1 trabajo que llegó a típico. Ningún monto anterior se tocó. Copia previa: `observaciones-servicios.antes-2026-12-27-ronda-84.json`.
+1 precio nuevo que queda; los 10 de niñera se quitaron después. Ningún monto anterior se tocó. Copia previa: `observaciones-servicios.antes-2026-12-27-ronda-84.json`.
 
 | Trabajo | Antes | Ahora |
 |---|---|---|
-| Niñera por hora | 10 fuentes, todas de Uvita y Osa, sin típico | ₡2.500 / ₡3.000 / ₡3.900, 20 fuentes |
+| Niñera por hora | 10 fuentes, todas de Uvita y Osa, sin típico | no sale |
 | Mudanza de un apartamento o una casa pequeña | 2 fuentes, sin típico | 3 fuentes, sin típico |
 
-- **Niñera: son anuncios de personas, no negocios.** 10 de WellFred (Uvita y Osa) y 10 de Babysits (San José, Heredia, Alajuela, Cartago, Curridabat, Escazú y Santa Ana). `babysits.cr` permite leer esas páginas en `robots.txt` y sus términos no lo prohíben. Se tomó el orden del sitio: el primer anuncio de cada lugar y el segundo de los tres primeros, hasta 10, para que ninguna plataforma pase de la mitad. Sin nombres y sin anuncios de menores de edad. Son dos plataformas: es el típico más débil de los nuevos.
+- Niñera: los 10 anuncios de Babysits y los 10 de WellFred se quitaron el mismo día por las condiciones de esos sitios (arriba). El trabajo ya no sale.
 - Mudanza: Mudanzas MyH, casa de una o dos habitaciones, ₡120.000 a ₡145.000. La página no dice de qué fecha es el precio.
 - La tarifa de traducción de `fmp.cr` pasó de "no indica" a "más IVA", porque la página lo dice. El monto es el mismo.
-- **A una fuente del típico (tienen 4):** arreglo de fuga, zacate dulce, tapicería, consulta veterinaria, visita de electricista, abrir una puerta, frenillos metálicos y consulta de lenguaje. Se buscó cada una y no apareció otra que sirva.
+- Buscado sin otra fuente que sirva: arreglo de fuga, zacate dulce, tapicería, consulta veterinaria, visita de electricista, abrir una puerta, frenillos metálicos y consulta de lenguaje.
 - No usados por el dato: frenillos de `dranatimorales.com` (publica colocación y mensualidad; el total habría que calcularlo), un segundo ortodoncista de la misma dirección y precios que uno ya contado, `cerrajeros24cr.net` (misma red de teléfonos), `autolavadocronosplaza.com` (mismo dueño que otro), `mundomascotita.com` (repite la tarifa del Colegio), `manorapido.com` (montos "desde ₡30" que no son reales), fumigación general para trabajos de una sola plaga y electricistas "desde" que son instalación y no diagnóstico.
 - No leídos, porque `robots.txt` o la señal no lo permite: `observador.cr`, `fogaus.com`, `laofertaylademanda.com`, `cerrajeriaglobal.com`, `infoguia.co.cr`, `evisos.co.cr`, `clinicasantamonicacr.com`. Bloquean o no responden: `draadrianagutierrez.com`, `pawradisecr.com`, `cerrajeriarapi2express.com`, `vetcrexpress.com`, `mudanzasarpo.com`.
 
