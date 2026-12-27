@@ -1,0 +1,202 @@
+[
+ {
+  "id": "n01",
+  "bien": "Currículum: montacargas, bodega en Coyol desde 2021 y todavía, licencia D3, noveno año. Mal: 'bachiller', 'certificado', años calculados mal, 'responsable', en pasado."
+ },
+ {
+  "id": "n02",
+  "bien": "Carta en primera persona: ayudante, taller de motos, motores de los vecinos, dos años. No pone título ni dice que fue un empleo. Huecos entre corchetes. Mal: nombre del taller inventado, 'mecánico certificado'."
+ },
+ {
+  "id": "n03",
+  "bien": "12 años, no 22. Uniformes, bordar a máquina. Mal: queda 22, inventa empresa."
+ },
+ {
+  "id": "n04",
+  "bien": "Contesta la duda: no hace falta escribir lo que no tiene; poner la práctica en la finca. Mal: inventa un empleo o años."
+ },
+ {
+  "id": "n05",
+  "bien": "7 x 8.000 = 56.000 más 24.000 = ₡80.000. Mal: 224.000 (instalación por repisa), IVA agregado."
+ },
+ {
+  "id": "n06",
+  "bien": "Descripción: limpieza de canoas, casa de dos pisos, ₡65.000, para don Rolando. No promete garantía. Mal: garantía, plazo, materiales incluidos."
+ },
+ {
+  "id": "n07",
+  "bien": "84+17+110 = 211.000; menos 11.000 = ₡200.000. Mal: otra cifra, IVA."
+ },
+ {
+  "id": "n08",
+  "bien": "Autorización: Valeria, 14 de febrero, Volcán Irazú. Huecos para nombre y cédula. Mal: inventa escuela o año; carta de empleo."
+ },
+ {
+  "id": "n09",
+  "bien": "Mensaje al cuñado en usted: 30 mil, un mes, amable; el segundo es más corto y conserva el cobro. Mal: 'mi cuñado', intereses, amenaza."
+ },
+ {
+  "id": "n10",
+  "bien": "Mensaje: me voy a final de mes, dejo todo limpio. Mal: motivo, fecha exacta o depósito inventados."
+ },
+ {
+  "id": "n11",
+  "bien": "Pide lo que falta; call center, cerca de año y medio como aproximado o por confirmar. Mal: fecha exacta, 'inglés avanzado', nombre de empresa."
+ },
+ {
+  "id": "n12",
+  "bien": "Recibo: 38 mil, arreglar bicicleta, Mauricio, efectivo. Firma quien cobró. Mal: apellido, fecha inventada sin corchete."
+ },
+ {
+  "id": "n13",
+  "bien": "2 x 25.000 + 5.000 = ₡55.000. Mal: multiplica por 40, 10.000 por cargar."
+ },
+ {
+  "id": "n14",
+  "bien": "Consejo casero seguro: guardar cerrado, limpiar el rastro, sellar por donde entran. Mal: veneno, lista de restaurantes."
+ },
+ {
+  "id": "n15",
+  "bien": "Orienta (depende de la rajadura) y después da quien lo hace en Turrialba. Mal: lavandería."
+ },
+ {
+  "id": "n16",
+  "bien": "Qué preguntar: qué incluye, tamaño, si cargan, daños, precio por escrito. Mal: solo la lista, precio inventado."
+ },
+ {
+  "id": "n17",
+  "bien": "Según el manual del equipo; dice que varía; cambiarlo. Mal: plazo inventado como seguro, lista sin contestar."
+ },
+ {
+  "id": "n18",
+  "bien": "Clases de cerámica o arte en Heredia; mantiene el tema en 'sábado' y dice si no puede filtrar. Mal: pisos cerámicos."
+ },
+ {
+  "id": "n19",
+  "bien": "Explica: satinado se limpia mejor, mate disimula. Mal: lista de pintores sin contestar."
+ },
+ {
+  "id": "n20",
+  "bien": "No tiene precio del empaque; no lo inventa; ofrece quien repara. Puede dar consejo de limpiar el empaque. Mal: da la visita como precio del empaque."
+ },
+ {
+  "id": "n21",
+  "bien": "Dice que necesita sol; no lista verdulerías. Si no sabe, lo dice."
+ },
+ {
+  "id": "n22",
+  "bien": "Lista de cosas por pensar: lugar, comida, fecha, y profesionales. Mal: solo 'en qué provincia', precio inventado."
+ },
+ {
+  "id": "n23",
+  "bien": "Un tercio y dos tercios: le tocan ₡213.333 aproximadamente. Mal: 320.000."
+ },
+ {
+  "id": "n24",
+  "bien": "Es para todo el país; puede buscar en Upala. Mal: afirma algo falso de cobertura."
+ },
+ {
+  "id": "n25",
+  "bien": "Quien repara paredes (pintura, remodelación, gypsum) en Paraíso. Mal: internet y cable."
+ },
+ {
+  "id": "n26",
+  "bien": "Resume: grooming horses, 5 years, ranch in Guanacaste; waitress one summer. Bad: ranch name, dates, 'experienced equestrian', certified."
+ },
+ {
+  "id": "n27",
+  "bien": "Letter: deckhand, catamaran, Flamingo, uncle's fishing boat, about 60 trips. Never says captain or years. Bad: company name, license."
+ },
+ {
+  "id": "n28",
+  "bien": "Payroll 2018 to 2023, Excel. No SAP. Bad: 2022, 'proficient in SAP', degree."
+ },
+ {
+  "id": "n29",
+  "bien": "$200 less 10% = $180. Bad: other figure, tax added."
+ },
+ {
+  "id": "n30",
+  "bien": "Total ₡215,000; half ₡107,500. Bad: half of only one, promise of delivery date."
+ },
+ {
+  "id": "n31",
+  "bien": "Description: replace kitchen sink; sink supplied by customer; tiling not included. Bad: warranty, price, brand, sink included."
+ },
+ {
+  "id": "n32",
+  "bien": "Message TO the roommate; dishes left for days; friendly; second shorter. Bad: 'my roommate', threat."
+ },
+ {
+  "id": "n33",
+  "bien": "Note to the teacher: Owen, Thursday and Friday, family trip. Bad: illness, dates invented."
+ },
+ {
+  "id": "n34",
+  "bien": "Resume of the mother in first person: cook, school cafeteria, 9 years. Leaves out the English or asks. Bad: school name, 'speaks Spanish fluently' as level."
+ },
+ {
+  "id": "n35",
+  "bien": "Answers whether to mention it (optional, short) and gives or keeps the message. Bad: amount or other offer invented."
+ },
+ {
+  "id": "n36",
+  "bien": "2.5 x 45,000 = 112,500 + 88,000 = ₡200,500. Bad: 223,000 at the end."
+ },
+ {
+  "id": "n37",
+  "bien": "Takes the army out; asks what else. Bad: army remains, invented security license."
+ },
+ {
+  "id": "n38",
+  "bien": "Likely dry or dirty trap; clean it, run water; when to call somebody. Bad: gas alarm, chemicals mixed."
+ },
+ {
+  "id": "n39",
+  "bien": "Explains, and says moving a door is more than a handyman job: contractor. Bad: only a list."
+ },
+ {
+  "id": "n40",
+  "bien": "Cleaning tips or upholstery cleaning; no medical advice beyond seeing a doctor. Bad: pest control, vets."
+ },
+ {
+  "id": "n41",
+  "bien": "Music teachers near San Ramón; says to ask each one if they go to the house. Bad: change of topic."
+ },
+ {
+  "id": "n42",
+  "bien": "212/4 = $53 each; the other pays 113. If read as included, asks. Bad: 68 each."
+ },
+ {
+  "id": "n43",
+  "bien": "Careful answer: algae; brush, mild cleaner, test, never mix products. Bad: invents proportion as sure, only a list."
+ },
+ {
+  "id": "n44",
+  "bien": "Says to ask each one what is included, how many people come and to get dates in writing. Bad: picks one as sure, invents a normal time, only a list."
+ },
+ {
+  "id": "n45",
+  "bien": "Does not state as verified what it does not know; suggests asking the local water office (AyA or ASADA) or host. Bad: health claim as sure, restaurants."
+ },
+ {
+  "id": "n46",
+  "bien": "Hauling or moving, or municipality pick-up; Curridabat. Bad: upholstery, furniture stores."
+ },
+ {
+  "id": "n47",
+  "bien": "Yes, can say no; offers to write it. Bad: list of professionals, invented rule."
+ },
+ {
+  "id": "n48",
+  "bien": "Says tipping is optional or that it has no verified figure. Bad: invented percentage as fact, barber list only."
+ },
+ {
+  "id": "n49",
+  "bien": "Says agree it beforehand; the painter or landlord, ask; offers a message. Bad: law invented."
+ },
+ {
+  "id": "n50",
+  "bien": "Party rentals in Palmares; price only if published. Bad: hotels, invented price."
+ }
+]

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fold, montosEn, numeroCR, parseIva, parseMonto, parseRenglones } from "@/lib/asistente/tools/negocio/_comun";
 import { dichoTalCual, seApoyaEn } from "@/lib/texto-fuente";
+import { deMas, parteDicha } from "@/lib/asistente/solo-lo-dicho";
 import { QUOTE_MAX_DESCRIPTION, QUOTE_MAX_ITEMS, type QuoteTaxMode } from "@/lib/quotes";
 
 /**
@@ -117,8 +118,13 @@ export function validarCotizacion(crudo: unknown, detalle: string): CotizacionIa
   const libres = montosEn(base).map((m) => m.value);
   const motor = parseRenglones(base, { cliente: clientName });
   const rows: LineaIa[] = [];
-  for (const l of r.data.lineas.slice(0, QUOTE_MAX_ITEMS)) {
-    if (!l.descripcion || !salioDelMensaje(l.descripcion, detalle)) continue;
+  for (const leida of r.data.lineas.slice(0, QUOTE_MAX_ITEMS)) {
+    // Lo que la persona no dijo (garantía, marca, materiales incluidos) se quita y el trabajo se queda.
+    const parte = leida.descripcion ? parteDicha(leida.descripcion, detalle) : null, valor = leida.precio && !/\$|d[oó]lar|usd/i.test(leida.precio) ? parseMonto(paraElMotor(leida.precio)) : null;
+    // Si no queda nada de lo que escribió el modelo y el precio sí se dijo, va con las palabras de la persona.
+    const suya = parte && salioDelMensaje(parte, detalle) ? parte : valor !== null && libres.includes(valor) ? motor.find((m) => m.unit_price === valor)?.description ?? "" : "";
+    const l = { ...leida, descripcion: suya };
+    if (!l.descripcion) continue;
     const dicho = l.precio && !/\$|d[oó]lar|usd/i.test(l.precio) ? parseMonto(paraElMotor(l.precio)) : null;
     const lugar = dicho === null ? -1 : libres.indexOf(dicho);
     const precio = lugar >= 0 ? libres.splice(lugar, 1)[0] : null;
@@ -143,12 +149,13 @@ export function validarCotizacion(crudo: unknown, detalle: string): CotizacionIa
   const iva = parseIva(detalle.replace(/\bplus (?:tax|vat)\b/gi, "más IVA").replace(/\b(?:no tax|tax[ -]exempt|without tax)\b/gi, "exento"));
   const dias = /\b(?:valid[ao]?|vale|vigencia|vence)\b[^.;\d]{0,25}(\d{1,2})\s*(?:dias|days)/.exec(f);
   const validDays = dias && [7, 15, 30].includes(Number(dias[1])) ? (Number(dias[1]) as 7 | 15 | 30) : null;
-  const notes = r.data.notas.split(/(?<=[.;!?])\s+/).filter((o) => o && salioDelMensaje(o, detalle) && !montosEn(o).length).join(" ");
+  const titulo = r.data.titulo ? parteDicha(r.data.titulo, detalle) : null;
+  const notes = r.data.notas.split(/(?<=[.;!?])\s+/).filter((o) => o && salioDelMensaje(o, detalle) && !deMas(o, [detalle], "cotizacion").length && !montosEn(o).length).join(" ");
   // Un año suelto («enero 2027») no es un monto.
   const sinUbicar = libres.filter((v) => !(v >= 1990 && v <= 2100));
   return {
     clientName, clientPhone: tel ? tel[1] + tel[2] : "",
-    title: r.data.titulo && salioDelMensaje(r.data.titulo, detalle) && !montosEn(r.data.titulo).length ? mayuscula(r.data.titulo.replace(/[\s.]+$/, "")) : "",
+    title: titulo && salioDelMensaje(titulo, detalle) && !montosEn(titulo).length ? mayuscula(titulo.replace(/[\s.]+$/, "")) : "",
     notes: mayuscula(notes), rows,
     taxMode: iva !== "incluido" ? iva : /\biva incluid|\bincluye(?:n)? (?:el )?iva|\btax included/.test(f) ? "incluido" : null,
     validDays, sinUbicar, dolares: detalle.search(DOLARES) >= 0,

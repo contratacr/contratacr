@@ -1,0 +1,489 @@
+[
+ {
+  "id": "n01",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "quiero armar mi curriculum, manejo montacargas",
+   "empecé en una bodega en Coyol en 2021 y ahi sigo",
+   "tengo licencia D3 y noveno año",
+   "ya estuvo, paselo a limpio"
+  ]
+ },
+ {
+  "id": "n02",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "ocupo una carta, quiero entrar de ayudante en un taller de motos",
+   "les he armado motores a los vecinos, dos años",
+   "no tengo titulo de nada"
+  ]
+ },
+ {
+  "id": "n03",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "soy costurera, hagame el curriculum porfa",
+   "22 años cosiendo uniformes",
+   "perdon, 12 años, me equivoque",
+   "tambien se bordar a maquina"
+  ]
+ },
+ {
+  "id": "n04",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "voy a pedir brete en un vivero",
+   "se de podas y de injertos, aprendi con mi papa en la finca",
+   "nunca he trabajado con patrono, eso lo pongo?"
+  ]
+ },
+ {
+  "id": "n05",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "una cotizacion para poner 7 repisas flotantes",
+   "las repisas las pongo yo, 8 mil cada una",
+   "y 24 mil por instalarlas todas",
+   "cuanto queda en total"
+  ]
+ },
+ {
+  "id": "n06",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "cotizacion para don Rolando, limpiar canoas de una casa de dos pisos",
+   "65 mil todo",
+   "me pregunta que si le doy garantia, yo no doy",
+   "como le pongo la descripcion"
+  ]
+ },
+ {
+  "id": "n07",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "estoy cotizando un mueble para la tele",
+   "madera 84 mil, herrajes 17 mil, mano de obra 110 mil",
+   "el cliente pide que le quite 11 mil",
+   "ponga el total"
+  ]
+ },
+ {
+  "id": "n08",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "mi hija se va de viaje con la escuela y tengo que dar permiso por escrito",
+   "se llama Valeria, es el 14 de febrero al Volcan Irazu"
+  ]
+ },
+ {
+  "id": "n09",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "le presté 30 mil a mi cuñado y ya va un mes",
+   "quiero cobrarle sin que se resienta",
+   "hagalo mas corto"
+  ]
+ },
+ {
+  "id": "n10",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "tengo que decirle a la dueña del apartamento que me voy a final de mes",
+   "redactelo",
+   "agregue que dejo todo limpio"
+  ]
+ },
+ {
+  "id": "n11",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "quiero hacer el curriculum pero no se por donde empezar",
+   "trabajé en call center",
+   "cuanto tiempo no me acuerdo bien, como año y medio"
+  ]
+ },
+ {
+  "id": "n12",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "hagame un recibo de 38 mil, me pagaron por arreglar una bicicleta",
+   "pago un señor Mauricio, en efectivo"
+  ]
+ },
+ {
+  "id": "n13",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "ocupo cotizar el transporte de 40 sillas de Grecia a Naranjo",
+   "cobro 25 mil el viaje y son dos viajes",
+   "ah y 5 mil por cargar, una sola vez"
+  ]
+ },
+ {
+  "id": "n14",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "las hormigas se me metieron al azucarero",
+   "algo que no sea veneno"
+  ]
+ },
+ {
+  "id": "n15",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "la pila de lavar ropa se rajó",
+   "se puede arreglar o hay que cambiarla",
+   "quien hace eso en Turrialba"
+  ]
+ },
+ {
+  "id": "n16",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "me mudo a Orotina en febrero",
+   "que tengo que ver antes de contratar el camion"
+  ]
+ },
+ {
+  "id": "n17",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "cada cuanto se le cambia el filtro a un purificador de agua",
+   "y si nunca se lo he cambiado"
+  ]
+ },
+ {
+  "id": "n18",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "busco donde den clases de ceramica en Heredia",
+   "para dos personas",
+   "hay algo el sabado?"
+  ]
+ },
+ {
+  "id": "n19",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "el pintor me pregunta si quiero mate o satinado",
+   "es para el cuarto de los niños"
+  ]
+ },
+ {
+  "id": "n20",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "la puerta de la refri no pega bien",
+   "cuanto costaria el empaque"
+  ]
+ },
+ {
+  "id": "n21",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "quiero sembrar chayote en el patio",
+   "le da sombra todo el dia"
+  ]
+ },
+ {
+  "id": "n22",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "mis papas cumplen 50 de casados",
+   "queremos algo pequeño en Sarchi, unas 25 personas",
+   "que me falta pensar"
+  ]
+ },
+ {
+  "id": "n23",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "repartimos el costo de un techo entre dos casas",
+   "el techo es de 640 mil, la de ellos es el doble de grande",
+   "cuanto me toca a mi"
+  ]
+ },
+ {
+  "id": "n24",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "me dijeron que la pagina es solo para san jose",
+   "yo vivo en Upala"
+  ]
+ },
+ {
+  "id": "n25",
+  "tipo": "generales",
+  "l": "es",
+  "t": [
+   "el muchacho del cable dejo un hueco en la pared",
+   "quien lo tapa",
+   "en Paraiso"
+  ]
+ },
+ {
+  "id": "n26",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "help me put together a resume, i groom horses",
+   "did it 5 yrs on a ranch in guanacaste",
+   "before that i was a waitress for a summer",
+   "ok write it out"
+  ]
+ },
+ {
+  "id": "n27",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "cover letter for a deckhand job on a catamaran in flamingo",
+   "ive helped on my uncles fishing boat, im not a captain",
+   "about 60 trips"
+  ]
+ },
+ {
+  "id": "n28",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "i need a cv, i do payroll",
+   "started in 2018, left in 2022",
+   "actually it was 2023",
+   "excel yes, sap no"
+  ]
+ },
+ {
+  "id": "n29",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "quote for washing a 2 story house and the driveway",
+   "house 140 dollars, driveway 60",
+   "knock 10% off",
+   "whats the total"
+  ]
+ },
+ {
+  "id": "n30",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "im quoting a client for a bunk bed",
+   "wood is 95 thousand colones and i want to earn 120 thousand",
+   "she'll pay half upfront, how much is that"
+  ]
+ },
+ {
+  "id": "n31",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "write the description for a quote: replacing a kitchen sink",
+   "customer already bought the sink",
+   "i dont do the tiling"
+  ]
+ },
+ {
+  "id": "n32",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "my roommate keeps leaving dishes for days",
+   "i want to text him about it without a fight",
+   "shorter"
+  ]
+ },
+ {
+  "id": "n33",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "need a letter for my son's teacher, he'll miss thursday and friday",
+   "family trip",
+   "his name is Owen"
+  ]
+ },
+ {
+  "id": "n34",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "can you do a resume for my mom not me",
+   "she's cooked in a school cafeteria for 9 years",
+   "she doesnt speak english"
+  ]
+ },
+ {
+  "id": "n35",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "i have to turn down a job offer politely",
+   "they were nice but the pay is too low",
+   "should i mention the money?"
+  ]
+ },
+ {
+  "id": "n36",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "quote for 3 days of tile work at 45000 colones a day",
+   "materials 88000",
+   "day 3 is only half a day"
+  ]
+ },
+ {
+  "id": "n37",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "resume for a night guard position",
+   "i was in the army 4 years back in the states",
+   "dont put the army actually"
+  ]
+ },
+ {
+  "id": "n38",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "my shower drain smells but water goes down fine",
+   "is it dangerous"
+  ]
+ },
+ {
+  "id": "n39",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "what's the difference between a handyman and a contractor",
+   "i need a door moved 2 feet over"
+  ]
+ },
+ {
+  "id": "n40",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "im allergic to cats and the place i rented had one",
+   "how do i get rid of it, the fur i mean"
+  ]
+ },
+ {
+  "id": "n41",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "looking for a drum teacher near San Ramon",
+   "my kid is 7",
+   "do they come to the house"
+  ]
+ },
+ {
+  "id": "n42",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "we split a rental car, 4 of us, 212 dollars",
+   "one of us drove it alone two extra days for 60 more",
+   "what do the rest pay"
+  ]
+ },
+ {
+  "id": "n43",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "the wood deck is getting green and slippery",
+   "can i just use bleach"
+  ]
+ },
+ {
+  "id": "n44",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "one roofer said 2 weeks and the other said 3 days",
+   "for the same roof, who do i believe"
+  ]
+ },
+ {
+  "id": "n45",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "is tap water ok in monteverde"
+  ]
+ },
+ {
+  "id": "n46",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "need my couch gone, it's trash basically",
+   "in Curridabat"
+  ]
+ },
+ {
+  "id": "n47",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "i booked a guy for tuesday and he wants to come sunday instead",
+   "can i say no"
+  ]
+ },
+ {
+  "id": "n48",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "what do people tip a barber here"
+  ]
+ },
+ {
+  "id": "n49",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "my landlord wants to paint while im living there",
+   "who moves the furniture"
+  ]
+ },
+ {
+  "id": "n50",
+  "tipo": "generales",
+  "l": "en",
+  "t": [
+   "is there anywhere to rent a bouncy castle",
+   "birthday is in Palmares",
+   "about how much"
+  ]
+ }
+]

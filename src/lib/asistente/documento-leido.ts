@@ -2,6 +2,7 @@ import {enSuIdioma,sinLoDicho} from '@/lib/asistente/falta';
 import {enSuTiempo} from '@/lib/asistente/tiempo-verbal';
 import {ESPERA_MS,esSostenida,fuenteDe,lista,OTRA_VEZ,preguntarJson} from '@/lib/asistente/otra-carta';
 import {preguntaDelDocumento,CUIDA,SALIDA,SALUD} from '@/lib/asistente/documento-en-curso';
+import {deMas} from '@/lib/asistente/solo-lo-dicho';
 import type {AiRunner} from '@/lib/asistente/router';
 
 /**
@@ -61,14 +62,16 @@ export function sinPasadoInventado(texto:readonly string[],dichos:readonly strin
   const resto=x.slice(m[0].length);return m[1]?`I have ${m[3]} of experience as ${/^[aeiou]/i.test(oficio)?'an':'a'} ${oficio}${resto.replace(/^ and (?=(?:ran|owned|had|worked|managed|also)\b)/,' and I ')}`:`Tengo ${m[3]} de experiencia como ${oficio}${resto}`;
  });
 }
+/** «Estudié enfermería», of what they said they did not finish: it reads as finished. Round 81. */
+const estudioSinDecirlo=(t:string,dichos:readonly string[]):boolean=>/\b(?:estudi(?:e|aba)|studied|curse|lleve)\b/.test(t)&&!LO_DICE.test(t)&&dichos.map(llano).some((d,i,xs)=>SIN_TERMINAR.test(d)&&[d,/\b(?:estudi\w*|studied)\b/.test(d)?'':xs[i-1]??''].join(' ').split(/[^a-z0-9]+/).some(w=>w.length>5&&!/^(?:estudi|termin|finish|studied)/.test(w)&&t.includes(w.slice(0,6))));
 /** What was read, only with their words. `fuera` gets the sentences that were left out. */
-export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fuera?:string[]):DocLeido|null{
+export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fuera?:string[],doc:'cv'|'carta'='carta'):DocLeido|null{
  const o=crudo as Record<string,unknown>|null;if(!o||typeof o!=='object'||/otra/.test(String(o.quiere)))return null;
  /* «14 años de experiencia» came back as a question: whether it is one is in their words. */const ultimo=dichos.at(-1)??'';if(!/^(?:dato|texto|estado)$/.test(String(o.quiere))&&preguntaDelDocumento(ultimo)&&!DUDA.test(llano(ultimo)))return null;
  const quiere=o.quiere==='estado'?'estado':o.quiere!=='dato'&&PIDE.test(llano(ultimo))?'texto':'dato';
  const xs=(v:unknown,n:number,max:number)=>(Array.isArray(v)?v:typeof v==='string'?v.split(/(?<=[.!?])\s+/):[]).filter((x):x is string=>typeof x==='string').map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<=max).slice(0,n);
  const fuente=fuenteDe(dichos),suyo=llano(dichos.join(' . ')),aMedias=SIN_TERMINAR.test(suyo);
- const vale=(x:string)=>{const t=llano(x.replace(/\[[^\]]*\]/g,' '));return !/^(?:no tengo|i (?:have no|dont have)|sin) /.test(t)&&!(SALUD.test(t)&&!CUIDA.test(t)||SALIDA.test(t))&&esSostenida(x,fuente,false,2)&&(t.match(RANGO)??[]).every(w=>suyo.includes(w.slice(0,6)))&&!(aMedias&&ESTUDIO.test(t)&&!LO_DICE.test(t)&&!/\b(?:trabaj|work|licencia)/.test(t));};
+ const vale=(x:string)=>{const t=llano(x.replace(/\[[^\]]*\]/g,' '));return !/^(?:no tengo|i (?:have no|dont have)|sin) /.test(t)&&!(SALUD.test(t)&&!CUIDA.test(t)||SALIDA.test(t))&&esSostenida(x,fuente,false,2)&&(t.match(RANGO)??[]).every(w=>suyo.includes(w.slice(0,6)))&&!(aMedias&&ESTUDIO.test(t)&&!LO_DICE.test(t)&&!/\b(?:trabaj|work|licencia)/.test(t))&&!estudioSinDecirlo(t,dichos)&&!deMas(x,dichos,doc).length;};
  const leido=xs(o.texto,9,320).map(x=>[x,enSuTiempo(x,dichos,l)] as const).flatMap(([x,y])=>y!==null&&vale(y)?[y]:(fuera?.push(x),[]));
  const texto=sinPasadoInventado(conSuTiempo(leido,dichos,l),dichos);
  if(!texto.some(x=>/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))))return null;
@@ -95,8 +98,8 @@ export function pideElTexto(dichos:readonly string[]):'cv'|'carta'|null{
 }
 export const esDocLeido=(d:string):boolean=>/^(?:Listo\. Así va el texto, solo|Got it\. This is the text so far|Este es el texto, solo con lo que me contó|This is the text, with only what you told me)/.test(d);
 export async function leerDocumento(doc:'cv'|'carta',dichos:readonly string[],l:L,run:AiRunner,env:Record<string,string|undefined>={},/** Whether an answer came at all: with none, the text of before is not lost (lo-ultimo.ts). */llego:{si?:boolean}={}):Promise<DocLeido|null>{
- const de=Date.now(),fuera:string[]=[],s=SISTEMA(doc),crudo=await preguntarJson(run,env,s,lista(dichos,l),600),uno=comprobarDocumento(crudo,dichos,l,fuera),queda=ESPERA_MS-(Date.now()-de);llego.si=crudo!==null;
+ const de=Date.now(),fuera:string[]=[],s=SISTEMA(doc),crudo=await preguntarJson(run,env,s,lista(dichos,l),600),uno=comprobarDocumento(crudo,dichos,l,fuera,doc),queda=ESPERA_MS-(Date.now()-de);llego.si=crudo!==null;
  if(!fuera.length||queda<1500)return uno;
- const mal:string[]=[],dos=comprobarDocumento(await preguntarJson(run,env,s,lista(dichos,l)+OTRA_VEZ(fuera),600,queda),dichos,l,mal);
+ const mal:string[]=[],dos=comprobarDocumento(await preguntarJson(run,env,s,lista(dichos,l)+OTRA_VEZ(fuera),600,queda),dichos,l,mal,doc);
  return dos&&mal.length<fuera.length?dos:uno;
 }
