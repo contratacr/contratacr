@@ -8,7 +8,7 @@
     "handlers": 500,
     "components": 922,
     "hooks": 40,
-    "specs": 788
+    "specs": 789
   },
   "dashboardTabs": [
     "pro_tools",
@@ -95788,7 +95788,7 @@
           "title": "\"disable, sign-out and automatic reactivation preserve the English locale\""
         },
         {
-          "line": 125,
+          "line": 131,
           "title": "\"permanent deletion removes only the populated target and returns to the English home\""
         }
       ]
@@ -110379,6 +110379,15 @@
         {
           "line": 4,
           "title": "\"native home shows nearby professionals even if scroll observers never fire\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/zz-renueva.spec.ts",
+      "cases": [
+        {
+          "line": 7,
+          "title": "\"renueva\""
         }
       ]
     }

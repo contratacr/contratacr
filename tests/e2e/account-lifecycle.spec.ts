@@ -84,10 +84,14 @@ test.describe("@account disposable account lifecycle", () => {
     }
   });
 
-  test("disable, sign-out and automatic reactivation preserve the English locale", async ({ page }) => {
+  test("disable, sign-out and automatic reactivation preserve the English locale", async ({ page, browser }) => {
     let account: DisposableAccount | undefined;
+    const otherDevice = await browser.newContext();
     try {
       account = await createDisposableAccount({ prefix: "disable-cycle" });
+      const other = await otherDevice.newPage();
+      await loginAs(other, account.email, account.password);
+      expect((await other.request.get("/api/direct-chat")).status(), "The other device is signed in").toBe(200);
       await loginAs(page, account.email, account.password);
       await gotoOK(page, "/en/dashboard/profesional?tab=cuenta&mode=use");
 
@@ -108,6 +112,7 @@ test.describe("@account disposable account lifecycle", () => {
         const { data } = await regressionAdminClient().from("profiles").select("is_disabled").eq("id", account!.id).single();
         return data?.is_disabled;
       }).toBe(true);
+      expect((await other.request.get("/api/direct-chat")).status(), "Closing the account signs the other device out").toBe(401);
 
       // Login is the documented recovery path and must reactivate the same row.
       await loginAs(page, account.email, account.password);
@@ -118,6 +123,7 @@ test.describe("@account disposable account lifecycle", () => {
       expect(await countById("profiles", seed.clientId)).toBe(1);
       expect(await countById("profiles", seed.professionalUserId)).toBe(1);
     } finally {
+      await otherDevice.close();
       await cleanupDisposableAccount(account);
     }
   });

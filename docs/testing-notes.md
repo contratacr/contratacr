@@ -11,6 +11,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - Resultados de negocios: la categoría buscada y su lugar ya no cuentan como filtro. Entrar a veterinarias o a pizza abre sin "1" ni "Limpiar"; al poner un filtro aparece, y "Limpiar" conserva la categoría y el lugar.
 - Un servicio ya no trae negocios de otro oficio: mudanzas, fletes y mensajería no muestran talleres. Un negocio sale en un servicio solo si es ese tipo de negocio o si su propio texto nombra el servicio. El número de resultados baja en esas búsquedas.
 - `/profesionales/lavacar/<provincia>/<cantón>` (una palabra que no es un servicio) lleva a lo que abre el buscador con esa palabra; antes listaba cualquier negocio de la zona.
+- Desactivar o eliminar la cuenta cierra la sesión en todos los aparatos. Para probarlo, entre con la misma cuenta en dos navegadores.
 - Negocios buscados con lugar: la barra de arriba dice ese lugar (antes "Costa Rica"). Sin resultados, el mapa abre en ese lugar y el aviso dice "No encontramos veterinarias en Heredia", con "Buscar en todo el país".
 - Buscador del teléfono: "Veterinarias" y "Veterinaria" salen una sola vez. Sin permiso de ubicación, "Buscar cerca de mí" lo dice y deja las provincias para escoger.
 - La misma regla en Empleos, Promociones y Solicitudes: el lugar buscado no cuenta como filtro y "Limpiar" lo conserva. Una prueba recorre todas las categorías de negocios, por su dirección y por su nombre.
