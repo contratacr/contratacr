@@ -1,4 +1,5 @@
 'use client';
+import {FotosEnGrande} from '@/components/ui/fotos-en-grande';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {z} from 'zod';
 import {Paperclip} from 'lucide-react';
@@ -21,11 +22,12 @@ export function useSubCommentFiles({endpoint,ownerId,accessId}:Scope){
 }
 export function SubCommentFileLink({file,endpoint,ownerId,en}:{file:SubCommentFile;endpoint:string;ownerId?:string;en:boolean}){
  const href=endpoint+'?'+new URLSearchParams({...(ownerId?{ownerId}:{ownerId:'00000000-0000-0000-0000-000000000000'}),fileId:file.id});
- return <a data-sub-comment-file={file.mimeType==='application/pdf'?'pdf':'photo'} href={href} download={file.name} className="mt-1 flex max-w-full items-center gap-2 text-sm font-semibold text-[#008bb5] underline-offset-2 hover:underline">
-  {file.mimeType==='image/jpeg'?(
-   // eslint-disable-next-line @next/next/no-img-element -- private bytes served by the API after reauthorization
-   <img src={href} alt={(en?'Photo: ':'Foto: ')+file.name} className="h-16 w-16 shrink-0 rounded-lg border border-[#e5e7eb] object-cover"/>):<Paperclip className="h-4 w-4 shrink-0"/>}<span className="min-w-0 break-all">{file.name}</span>
- </a>;
+ const photo=file.mimeType==='image/jpeg';
+ // The photo opens in the viewer; its name downloads it.
+ return <span className="mt-1 flex max-w-full items-center gap-2 text-sm font-semibold text-[#008bb5]">
+  {photo&&<FotosEnGrande fotos={[{url:href,alt:(en?'Photo: ':'Foto: ')+file.name}]} tileClassName="h-16 w-16 shrink-0 rounded-lg border border-[#e5e7eb]"/>}
+  <a data-sub-comment-file={photo?'photo':'pdf'} href={href} download={file.name} className="flex min-w-0 items-center gap-2 underline-offset-2 hover:underline">{!photo&&<Paperclip className="h-4 w-4 shrink-0"/>}<span className="min-w-0 break-all">{file.name}</span></a>
+ </span>;
 }
 /** Attach button: sends the typed text (or the file name) as the comment with the file. */
 export function SubCommentAttach({endpoint,ownerId,accessId,taskId,draft,disabled,en,onDone}:Scope&{taskId:string;draft:string;disabled:boolean;en:boolean;onDone:()=>void}){

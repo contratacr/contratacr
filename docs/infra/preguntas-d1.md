@@ -14,7 +14,7 @@ Fecha: 2026-12-24. Quinto grupo del paso 2 de `salida-de-supabase.md`. **Apagado
 
 **Siguen en Supabase, a propósito:** a qué lugar pertenece una pregunta antes de responderla o reportarla (decide una escritura), y las colas del equipo, que tienen su propia área (`colas-d1.md`).
 
-La respuesta del negocio puede guardarse primero en D1, con `QUESTIONS_D1_WRITE`: `lo-del-dueno-primero-d1.md`, sección 9.
+La respuesta del negocio puede guardarse primero en D1, con `QUESTIONS_D1_WRITE`: `lo-del-dueno-primero-d1.md`, sección 9. También las preguntas, las respuestas de los demás y las visitas, con su interruptor en D1: `comunidad-primero-d1.md`.
 
 Enviar un reporte no espera a la copia: quien reporta no ve ese dato, y el contador del equipo lo recibe en el minuto siguiente. Cuando el equipo lo resuelve, el contador baja en la misma acción.
 

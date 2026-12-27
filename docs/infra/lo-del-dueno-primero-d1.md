@@ -135,7 +135,7 @@ Si la `0052` y la `0053` entran antes que su SQL (wrangler aplica todas las pend
 
 ## 9. Respuestas a las preguntas de la ficha
 
-Solo la respuesta **del negocio**: de quien lo maneja, con el nombre del negocio. Va en la tabla que ya se copiaba (`dir_answers`: texto, nombre del negocio, fecha y estado). **No lleva quién contestó ni quién preguntó.** Quien lo hizo va aparte, como en la sección 1, y D1 lo borra al día siguiente.
+Aquí, solo la respuesta **del negocio** (lo de los demás, en `comunidad-primero-d1.md`): de quien lo maneja, con el nombre del negocio. Va en la tabla que ya se copiaba (`dir_answers`: texto, nombre del negocio, fecha y estado). **No lleva quién contestó ni quién preguntó.** Quien lo hizo va aparte, como en la sección 1, y D1 lo borra al día siguiente.
 
 - D1 revisa que la persona maneje el negocio, que la ficha sea pública y que la pregunta sea de ella y esté publicada. También cuenta: tres respuestas del negocio por pregunta y veinte al día. Lo que no está claro lo contesta la función de siempre (`dir_answer_post`, 285).
 - **Supabase vuelve a preguntar todo al recibirla** (`apply_dir_answers`, 916), también lo que D1 no sabe: si la pregunta era de la misma persona, y sus topes. Quien contesta espera ese envío: si no se acepta, recibe el error de siempre en ese momento.

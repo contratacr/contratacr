@@ -165,6 +165,14 @@ test("un profesional manda una propuesta estructurada; el teléfono sigue privad
   await expectInstantLoad(page, `/solicitudes/${projectId}`);
   await expect(page.locator("[data-solicitud-guiada]")).toContainText(/Una fuga|A leak/);
   await expect(page.locator("[data-solicitud-fotos] img")).toHaveCount(1);
+  // The photo opens over the page, in the viewer, and closing leaves the person where they were.
+  const antes = page.url(), paginas = page.context().pages().length;
+  await page.locator("[data-foto-en-grande]").click();
+  await expect(page.getByRole("dialog").locator("img")).toBeVisible();
+  expect(page.context().pages().length).toBe(paginas);
+  await page.locator("[data-visor-cerrar]").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(page.url()).toBe(antes);
   const content = await html(page);
   expect(content).not.toContain(onlyDigits(CLIENT_PHONE).slice(3));
   expect(content).not.toContain(CLIENT_CEDULA);

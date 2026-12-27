@@ -5,6 +5,8 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 ## 27 dic: toques, teclado, barra de abajo y menú del app
+
+- Fotos en grande: en una solicitud, en la tarjeta de la solicitud dentro de Mensajes, en Soporte, en las constancias de trabajo y en los comentarios de subcontratistas, tocar una foto abre el visor sobre la pantalla (como en casos de éxito), con flechas si hay varias. Ninguna debe salir al navegador del teléfono. Un PDF sí se abre o descarga aparte.
 - [ ] En el app, entrar a Mi panel y tocar una sección apenas aparece, varias veces y en varias secciones: abre con un solo toque (antes se perdía si la pantalla todavía estaba cambiando). Prueba: `toque-durante-transicion.spec.ts`.
 - [ ] Abrir el asistente, tocar el campo y después tocar afuera: el robot y "¿En qué le ayudo?" bajan junto con el teclado, sin saltar. Igual la barra de arriba de un chat.
 - [ ] Abrir el app desde cero: el logo y después la pantalla, sin un segundo logo ni parpadeo.
@@ -12,6 +14,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Menú: las filas miden lo mismo y llegan hasta las redes, con y sin cuenta. El logo del menú lleva a Inicio.
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
+
+## 27 dic: preguntar, contestar y "Estoy aquí" en la ficha de un negocio, primero en D1 (apagado; `QUESTIONS_D1_WRITE`, y `asks` y `visits` en D1; `docs/infra/comunidad-primero-d1.md`)
+Encender: 0065, 920 y 921; `visits` y `asks` en `compare`, mirar las cuentas `asks_…` y `visits_…` en `copy_state`, y después en `1`. Regresar: en `0`, sin desplegar. Todo se tiene que ver igual que hoy:
+- [ ] Preguntar en un negocio con una cuenta de cliente: sale de inmediato, con el nombre de la cuenta, y una sola vez aunque se toque dos veces.
+- [ ] Contestar con otra cuenta de cliente (sin la marca "Respuesta del negocio") y con la del negocio (con la marca).
+- [ ] Contestar su propia pregunta, preguntar en un negocio propio y hacer más de 5 preguntas en un día: no se puede, con el mensaje de siempre.
+- [ ] Reportar una pregunta recién hecha: llega a la cola del equipo; al ocultarla, sale de la ficha.
+- [ ] "Estoy aquí" sin ubicación y después, el mismo día y con la página recargada, el estado sigue; con ubicación cerca, dice confirmado. Las promociones por check-in salen.
+- [ ] "Estoy aquí" en un negocio propio: no se puede. Con una cuenta deshabilitada: "Su cuenta está deshabilitada" (rige con la 921, también apagado).
+- [ ] Con `en`, los mismos pasos en inglés.
 
 ## 27 dic: el comparador de precios desde Cloudflare (apagado; `COMPARE_D1_SYNC`, `COMPARE_D1_READ` y `scope` de `comparador` en D1; `docs/infra/comparador-d1.md`)
 Encender: 919 y 0064, las dos variables en 1 y desplegar; `scope` en `compare` y después `all`. Regresar: `scope` en `off`, sin desplegar. Mirar `comparador_…_igual` y `dif_comparador_…` en `message_shadow`. Todo se tiene que ver igual que hoy, y sin esperas nuevas:

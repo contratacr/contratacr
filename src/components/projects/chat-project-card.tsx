@@ -1,5 +1,6 @@
 "use client";
 
+import { FotosEnGrande } from "@/components/ui/fotos-en-grande";
 import { useLocale } from "next-intl";
 import { ClipboardList, FileText } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -47,15 +48,7 @@ export function ChatProjectCard({ card, mine }: { card: ProjectChatCard; mine: b
           {card.extra && <div className="whitespace-pre-wrap break-words"><dt className="inline font-semibold">{t.extra}: </dt><dd className="inline">{card.extra}</dd></div>}
         </dl>
         {photos.length > 0 && (
-          <div className="grid grid-cols-3 gap-1.5" aria-label={t.photos(photos.length)}>
-            {photos.map((url) => (
-              // Fotos reales que subió el cliente; miniatura, se abren completas.
-              <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="block aspect-square overflow-hidden rounded-lg bg-[#eef2f6]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
-              </a>
-            ))}
-          </div>
+          <FotosEnGrande fotos={photos.map((url) => ({ url }))} titulo={t.photos(photos.length)} className="grid grid-cols-3 gap-1.5" tileClassName="block aspect-square rounded-lg bg-[#eef2f6]" />
         )}
         <Link href={mine ? href : `${href}?propuesta=1`} data-chat-card-action className={cn(action, "inline-flex", mine ? "bg-white/20 text-white hover:bg-white/30" : "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
           {mine ? t.view : t.send}

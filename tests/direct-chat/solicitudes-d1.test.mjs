@@ -177,7 +177,8 @@ test("the columns are the same in the application, D1 and the migration, and wha
 
 test("off: the same questions as before, and the copy untouched", async () => {
   process.env.REQUESTS_D1_READ = "1";
-  await mine(ANA); assert.deepEqual(asked, ["projects", "categories"]); asked.length = 0;
+  // 2026-12-27: Mis solicitudes also says how many proposals each one has (one question for the whole list).
+  await mine(ANA); assert.deepEqual(asked, ["projects", "categories", "proposals"]); asked.length = 0;
   await call(BETO, "received"); assert.deepEqual(asked, ["professionals", "projects", "proposals", "projects"]); assert.equal(globalThis.__d1.uses, 0);
 });
 

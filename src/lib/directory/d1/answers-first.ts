@@ -12,11 +12,13 @@ export type AnswerWrite={actionId:string;answerId:string;questionId:string;body:
 const WALK="(select cast(v as integer) from copy_state where area='preguntas' and k='walk_run')",ANSWER=arg('id'),QUESTION=arg('question');
 const DAY=86_400_000,time=(ms:number)=>value('id',new Date(ms).toISOString(),'time');
 /** As the database keeps a text (285). null: it has its own idea of what a space is, or it would refuse it. */
-function kept(t:string,min:number,max:number):string|null{
+export function kept(t:string,min:number,max:number):string|null{
  if(/[^\S \n\r\t\f\v]|[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u180e]/.test(t)||/(https?:\/\/|www\.|@[a-z0-9_.-]+)/i.test(t))return null;
  const s=t.replace(/\s+/g,' ').trim(),n=[...s].length;
  return n>=min&&n<=max?s:null;
 }
+/** The question that is answered is already in the database: one that waits is sent before (writeLed, settleFirst). */
+export const ANSWER_WAITS=(question:string)=>`not exists(select 1 from pending_writes w where w.area='preguntas' and w.k=json_array('dir_questions',${question}))`;
 /** dir_answer_post (285) for whoever manages the business and acts as themselves. `c`: as it goes to the database, whose receipt it will be. null: only the database does it. */
 export function answerAct(actor:string,c:AnswerWrite,now=Date.now()):Act|null{
  const who=actor.toLowerCase(),body=kept(c.body,1,500),name=kept(c.authorName,2,80);if(body===null||name===null)return null;
@@ -24,7 +26,7 @@ export function answerAct(actor:string,c:AnswerWrite,now=Date.now()):Act|null{
   args:{actor:who,id:c.answerId.toLowerCase(),question:c.questionId.toLowerCase(),body,name,at:time(now),day:time(now-DAY)},
   when:`exists(select 1 from copy_state s where s.area='preguntas' and s.k='answers' and s.v='1') and ${ACTIVE_MANAGER('?1',arg('actor'))} and exists(select 1 from dir_places p where p.id=?1 and ${PUBLIC})
    and exists(select 1 from dir_questions q where q._k=json_array(${QUESTION}) and q.place_id=?1 and q.status='published')
-   and not exists(select 1 from dir_answers a where a._k=json_array(${ANSWER})) and (select count(*) from dir_answers a where a.question_id=${QUESTION} and a.is_owner=1)<3
+   and ${ANSWER_WAITS(QUESTION)} and not exists(select 1 from dir_answers a where a._k=json_array(${ANSWER})) and (select count(*) from dir_answers a where a.question_id=${QUESTION} and a.is_owner=1)<3
    and (select count(*) from dir_answers a join dir_questions q on q._k=json_array(a.question_id) where a.created_at>${arg('day')} and a.is_owner=1 and q.place_id=?1)<20`,
   steps:[done=>`insert into dir_answers(_k,_h,_at,_seen,id,question_id,author_name_snapshot,is_owner,body,status,created_at) select json_array(${ANSWER}),'',0,${WALK},${ANSWER},${QUESTION},${arg('name')},1,${arg('body')},'published',${arg('at')} where ${done}`],
   answer:`select json_object('answerId',${ANSWER},'isOwner',json('true'),'status','published')`};

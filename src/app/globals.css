@@ -172,6 +172,8 @@ body.ccr-native-app .ccr-app-header {
 }
 /* iPhone app with the keyboard open: iOS moves the whole page up to show the field, and the top bar went with it: the form passed under the clock and there
    was no way back in sight (seen on the simulator, 2026-12-27). It stays where it is, at the top of what can be seen. */
+/* The assistant is a layer over another screen: while iOS moves the page to show the field, that screen peeked over its top for a frame or two. */
+html.ccr-native-app.ccr-ios-app [data-ai-concierge-dialog] { box-shadow: 0 -50vh 0 0 #fff; }
 html[data-keyboard-open].ccr-native-app.ccr-ios-app :is(.ccr-app-header, .ccr-tope-seguro.sticky.top-0) { transform: translate3d(0, var(--app-visual-viewport-top, 0px), 0); }
 
 /* iPhone app: the web view runs under the status bar (src/lib/native-status-bar.ts, owner 2026-12-09), so the clock

@@ -262,7 +262,7 @@ export function AdminCase({ providerId }: { providerId: string }) {
             <h2 className="mb-3 text-sm font-semibold text-[#162543]">Documentos recibidos</h2>
             <div className="space-y-3">{documents.map((message, index) => <div key={index} className="space-y-2">
               <p className="text-xs text-[#68778d]">{new Date(message.created_at).toLocaleDateString("es-CR")}</p>
-              {message.attachments.map(attachment => attachment.url ? <EnlaceDeAdjunto key={attachment.path} adjunto={attachment} className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-[#f5f8fb] px-3 py-2 text-sm font-semibold text-[#0089bb]">
+              {message.attachments.map(attachment => attachment.url ? <EnlaceDeAdjunto key={attachment.path} adjunto={attachment} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-[#f5f8fb] px-3 py-2 text-sm font-semibold text-[#0089bb]">
                 <span className="min-w-0 break-all">{attachment.name}</span><ExternalLink className="h-4 w-4 shrink-0" />
               </EnlaceDeAdjunto> : <p key={attachment.path} className="text-sm text-red-700">No se pudo abrir {attachment.name}. Recargue para intentarlo de nuevo.</p>)}
             </div>)}</div>

@@ -1,6 +1,6 @@
 /** The words of no-se-guardo.ts, also for whoever reads the notice in English (localized-notification.ts). */
-export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista";
-const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista"];
+export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte";
+const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte"];
 export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => TODOS.includes(v);
 
 export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
@@ -32,6 +32,9 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
   if (que === "lista") return en
     ? { title: "Your list was not saved", message: `We could not save the last change to your list${de ? ` ${de}` : ""}. Open your lists and try again.` }
     : { title: "Su lista no se guardó", message: `No pudimos guardar el último cambio de su lista${de ? ` ${de}` : ""}. Abra sus listas e inténtelo de nuevo.` };
+  if (que === "aporte") return en
+    ? { title: "What you sent was not saved", message: `We could not save the last thing you sent${de ? ` about ${de}` : " about a business"}. Open its page and try again.` }
+    : { title: "Lo que envió no se guardó", message: `No pudimos guardar lo último que envió${de ? ` sobre ${de}` : " sobre un negocio"}. Abra su página e inténtelo de nuevo.` };
   return en
     ? { title: "Your review was not saved", message: `We could not save your review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su reseña no se guardó", message: `No pudimos guardar su reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };

@@ -1,5 +1,6 @@
 "use client";
 
+import { FotosEnGrande } from "@/components/ui/fotos-en-grande";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
@@ -151,14 +152,7 @@ export function SolicitudPropuestas({ vista, parte }: { vista: SolicitudVista; p
           {vista.photos.length > 0 ? (
             <div className="mt-5" data-solicitud-fotos>
               <h3 className="text-lg font-bold text-[#162543]">{t.fotos}</h3>
-              <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {vista.photos.map((url) => (
-                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="block aspect-square overflow-hidden rounded-xl bg-[#eef2f6]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  </a>
-                ))}
-              </div>
+              <FotosEnGrande fotos={vista.photos.map((url) => ({ url }))} titulo={t.fotos} className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5" tileClassName="block aspect-square rounded-xl bg-[#eef2f6]" />
             </div>
           ) : vista.photoCount > 0 ? (
             <p className="mt-4 text-sm text-[#52627a]">{t.fotosPrivadas(vista.photoCount)}</p>

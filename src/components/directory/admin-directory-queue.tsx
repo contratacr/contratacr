@@ -1,4 +1,5 @@
 'use client';
+import {FotosEnGrande} from '@/components/ui/fotos-en-grande';
 import { verticalName } from "@/lib/directory/section-name";
 import {SELECT_CLASS,SELECT_STYLE} from './select-style';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
@@ -342,8 +343,7 @@ function PhotoCard({row,en,t,date,busy,decide}:{row:Row;en:boolean;t:T;date:(v:u
  const act=(decision:string)=>decide('photo:'+id+decision,{kind:'photo',mediaId:id,decision,expectedStatus:status,...(reasonOf(ref.current)?{reason:reasonOf(ref.current)}:{})});
  const pick=(m:Record<string,[string,string]>,k:string)=>m[k]?.[en?1:0]??k;
  return <div className="flex flex-col gap-3 sm:flex-row" data-admin-photo={id}>
-  {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route (staff preview) */}
-  <a href={`/api/fotos-lugar/${id}?s=1600`} target="_blank" rel="noopener" className="shrink-0"><img src={`/api/fotos-lugar/${id}?s=320`} alt={s(row.caption)||t('Foto subida','Uploaded photo')} className="h-32 w-32 rounded-xl bg-slate-100 object-cover"/></a>
+  <FotosEnGrande fotos={[{url:`/api/fotos-lugar/${id}?s=1600`,mini:`/api/fotos-lugar/${id}?s=320`,alt:s(row.caption)||t('Foto subida','Uploaded photo')}]} tileClassName="h-32 w-32 shrink-0 rounded-xl bg-slate-100"/>
   <div className="min-w-0 flex-1 space-y-2">
    <p className="text-sm"><PlaceLink slug={row.slug} name={row.placeName} en={en}/> · {pick(PHOTO_STATUS,status)} · {pick(PHOTO_ORIGIN,PHOTO_ORIGIN[s(row.origin)]?s(row.origin):'user')}{row.reviewId?` · ${t('en una reseña','on a review')}`:''} · {date(row.createdAt)}</p>
    {row.caption?<p className="text-sm">&quot;{s(row.caption)}&quot;</p>:null}
