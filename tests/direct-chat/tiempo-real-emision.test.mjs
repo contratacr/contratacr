@@ -23,13 +23,15 @@ const fakes = {
   "^@/lib/supabase/get-user$": "export const safeGetUser = async () => globalThis.__persona;export const knownPerson=safeGetUser;",
   "^@/lib/session/gateway$": "export const livePerson = async () => globalThis.__persona; export const readingPerson = livePerson; export const liveSession = async () => null; export const liveSessionOf = liveSession;export const knownPerson=readingPerson,pageUser=readingPerson,knownSession=async()=>null;",
   "^@/lib/auth/admin$": "export const getApiAdmin = async () => (globalThis.__admin ? globalThis.__persona : null);",
+  "^@/lib/moderation/admin$": "export const getSupportAdmin = async () => (globalThis.__admin ? { ...globalThis.__persona, fullName: 'Equipo' } : null);",
+  "^@/lib/support-notify$": "export const notifyUserOfReply = async () => { await globalThis.__correo?.(); };",
   "^@/lib/rate-limit$": "export const enforceRateLimit = async () => null;",
   "^@/lib/moderation/files$": "export const quarantinedPaths = async () => new Set();",
   "outside-app-notify$": "export const usersWithFreshPush = async () => new Set(); export const notifyRecipientOutsideApp = async () => {};",
   "^@/lib/(push/.*|notifications/invitar-ahora|analytics/server-interactions|direct-chat/voz-r2|direct-chat/availability|projects/project-access-server)$": nothing,
 };
 const { outputFiles } = await build({
-  stdin: { resolveDir: ROOT, loader: "ts", contents: `export * as chat from "@/app/api/direct-chat/route"; export * as mensaje from "@/app/api/direct-chat/mensaje/route"; export * as avisos from "@/app/api/notifications/route"; export * as bloqueo from "@/app/api/block/route"; export * as aclaracion from "@/app/api/admin/categories/clarification/route";` },
+  stdin: { resolveDir: ROOT, loader: "ts", contents: `export * as chat from "@/app/api/direct-chat/route"; export * as mensaje from "@/app/api/direct-chat/mensaje/route"; export * as avisos from "@/app/api/notifications/route"; export * as bloqueo from "@/app/api/block/route"; export * as aclaracion from "@/app/api/admin/categories/clarification/route"; export * as soporte from "@/app/api/admin/support/route";` },
   bundle: true, write: false, format: "cjs", platform: "node", logLevel: "error", external: ["next/server", "sharp"],
   plugins: [{ name: "app", setup(b) {
     for (const [name, code] of Object.entries(fakes)) { b.onResolve({ filter: new RegExp(name) }, () => ({ path: name, namespace: "fake" })); void code; }
@@ -132,6 +134,40 @@ test("asking about a suggested service tells whoever suggested it, once, and onl
   // The same request again asks nobody; and with the notices off, not even who they are is asked.
   dichos = []; nuevas = 0; assert.equal(await pedir(CARLA, "aclaracion", "POST", { cuerpo }), 200); assert.deepEqual(dichos, []);
   nuevas = 2; consultas = []; process.env.TIEMPO_REAL_AVISOS = "0"; assert.equal(await pedir(CARLA, "aclaracion", "POST", { cuerpo }), 200); assert.deepEqual([dichos, buscadas()], [[], []]);
+});
+test("an answer of support is heard at once by the owner of the case only, and asked again it is still one notice", async (t) => {
+  t.after(() => { globalThis.__admin = false; delete globalThis.__correo; });
+  const CASO = id(400), caso = { id: CASO, user_id: ANA, email: "a@ejemplo.test", name: "Ana", subject: "privado", topic: "otro", status: "open" };
+  const cuerpo = { id: CASO, body: "respuesta privada", sendKey: id(401), user_id: BETO }, de = globalThis.__db.from, avisos = new Map();
+  let falla = null, alCorreo = null;
+  globalThis.__correo = async () => { await new Promise((s) => setTimeout(s, 10)); alCorreo = dichos.length; };
+  globalThis.__db.from = (n) => (n === "support_tickets" ? { select: () => ({ eq: (_c, cual) => ({ single: async () => { consultas.push(n); return { data: cual === CASO ? caso : null, error: null }; } }) }) } : de(n));
+  globalThis.__db.rpc = async (nombre, p) => {
+    consultas.push(`rpc ${nombre}`); if (falla) return { data: null, error: falla };
+    const replayed = avisos.has(p.p_send_key); if (!replayed) avisos.set(p.p_send_key, caso.user_id);
+    return { data: { replayed, message: { id: id(402) }, status: "in_progress" }, error: null };
+  };
+  const contestar = (quien, o = {}) => pedir(quien, "soporte", "POST", { cuerpo: { ...cuerpo, ...o } });
+  // Whoever is not of the team, the owner of the case included, moves nothing.
+  for (const quien of [ANA, BETO, null]) assert.equal(await contestar(quien), 403);
+  assert.deepEqual([dichos, avisos.size], [[], 0]);
+  globalThis.__admin = true;
+  // The person comes from the case, never from what was sent; and it does not wait for the e-mail.
+  assert.equal(await contestar(CARLA), 200); assert.deepEqual(dichos, [[ANA, "avisos", "nuevo"]]); assert.equal(alCorreo, 1);
+  dichos = []; assert.equal(await contestar(CARLA), 200); assert.deepEqual([dichos, avisos.size], [[[ANA, "avisos", "nuevo"]], 1]);
+  // Not saved, or a case that does not exist: nobody is told.
+  dichos = []; falla = { code: "XX000", message: "down" }; assert.equal(await contestar(CARLA), 500); falla = null;
+  assert.equal(await contestar(CARLA, { id: id(499) }), 404); assert.deepEqual(dichos, []);
+  // Somebody without an account has nobody to tell.
+  caso.user_id = null; assert.equal(await contestar(CARLA, { sendKey: id(403) }), 200); assert.deepEqual(dichos, []); caso.user_id = ANA;
+  // On and off ask the database the same; off, the object is not touched; broken, the answer is the same.
+  consultas = []; await contestar(CARLA, { sendKey: id(404) }); const encendido = consultas;
+  dichos = []; consultas = []; delete process.env.TIEMPO_REAL_AVISOS; const env = globalThis.__env;
+  globalThis.__env = { get TIEMPO_REAL() { throw new Error("touched"); } };
+  assert.equal(await contestar(CARLA, { sendKey: id(405) }), 200); assert.deepEqual([dichos, consultas], [[], encendido]);
+  t.mock.method(console, "error", () => {}); process.env.TIEMPO_REAL_AVISOS = "1";
+  globalThis.__env = { TIEMPO_REAL: { idFromName: (n) => n, get: () => ({ avisar: async () => { throw new Error("down"); } }) } };
+  assert.equal(await contestar(CARLA, { sendKey: id(406) }), 200); globalThis.__env = env;
 });
 test("reading or deleting notices tells only their owner", async () => {
   await pedir(ANA, "avisos", "PATCH", { cuerpo: { todas: true } }); await pedir(ANA, "avisos", "DELETE", { cuerpo: { todas: true } });

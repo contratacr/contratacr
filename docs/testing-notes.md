@@ -4,6 +4,11 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Respuesta de soporte al instante (2026-12-26, apagado; `TIEMPO_REAL_AVISOS`; `docs/infra/tiempo-real-do.md`, sección 7)
+
+- [ ] Con una cuenta abierta en otra pantalla, contestar su caso desde el panel: la campana suena en pocos segundos, una sola vez, y abre ese caso. Otra cuenta abierta no recibe nada.
+- [ ] Apagado: el aviso llega como hoy.
+
 ## Respuestas del negocio a las preguntas de su ficha, guardadas primero en D1 (2026-12-26, apagado; `QUESTIONS_D1_WRITE` y `answers` de `preguntas` en D1; `docs/infra/lo-del-dueno-primero-d1.md`, sección 9)
 
 Apagado y encendido debe verse igual:
