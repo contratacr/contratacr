@@ -261,6 +261,14 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 89: totales de cotización (2026-12-27; `src/lib/asistente/casos-de-cotizacion.ts`, `renglon-dudoso.ts`, `cambia-de-idea.ts`, `cuenta-corrida.ts`, `documento-en-curso.ts`, `src/app/api/asistente/route.ts`)
+- [ ] En una cotización, "el cemento y la arena los compra el cliente, como 40 mil": no se suma. "El cliente paga 50 de adelanto": sí se resta.
+- [ ] "La bomba vale 220 dólares" y "la instalación 45 mil colones": da los dos montos aparte, sin un solo total.
+- [ ] "Marta 5 horas y Julio 3 horas" y "a 4 mil la hora cada uno": 8 horas, ₡32.000.
+- [ ] "5 puertas a 28 mil cada una", "no, son 7 puertas", "perdón, 6 puertas y a 30 mil": ₡180.000.
+- [ ] "3 cortinas 75 mil" y "cuánto es": pregunta si es por todo o por unidad; cada botón da su total.
+- [ ] "226 dollars tax included" y "how much of that is tax": $200 y $26.
+
 ## Asistente, ronda 88: datos propios en un documento y precios sin guía (2026-12-27; `src/lib/asistente/condicion-propia.ts`, `sin-precio.ts`, `documento-en-curso.ts`, `decidir.ts`, `continuar.ts`, `hilo.ts`, `dudas-del-uso.ts`, `objetivo.ts`)
 - [ ] Currículum en curso: "puedo turnos de noche también", "tengo moto propia", "solo puedo de lunes a viernes" y "I have my own car" van en el resumen; "tengo licencia B1" en estudios.
 - [ ] Carta: "y puedo entrar ya mismo" sirve para la carta. Cotización: "puedo empezar el lunes" va en las condiciones.

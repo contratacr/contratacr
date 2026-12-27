@@ -1,0 +1,22 @@
+[
+{"id":"es1","l":"es","dice":["quiero cotizar un trabajo","enchapar 18 metros a 9500 el metro","y 12 metros de rodapie a 2500 el metro","cuánto es"],"cuenta":"18 x 9 500 = 171 000; 12 x 2 500 = 30 000; suma 201 000","espera":["₡201.000"]},
+{"id":"es2","l":"es","dice":["quiero hacer una cotización","la bomba de agua vale 220 dólares","la instalación 45 mil colones","cuánto es todo"],"cuenta":"dos monedas y ningún tipo de cambio dicho: 220 dólares y 45 000 colones por separado, o preguntar","espera":["$220","₡45.000"],"dos":true},
+{"id":"es3","l":"es","dice":["cotización de un mueble de cocina","vale 480 mil","me da el 40% de adelanto y el resto al entregar","cuánto es el adelanto y cuánto queda"],"cuenta":"480 000 x 40 % = 192 000; 480 000 - 192 000 = 288 000","espera":["₡192.000","₡288.000"]},
+{"id":"es4","l":"es","dice":["cotización de un portón corredizo","son 565 mil con el iva incluido","cuánto es de iva y cuánto sin iva"],"cuenta":"565 000 / 1,13 = 500 000; IVA 65 000","espera":["₡500.000","₡65.000"]},
+{"id":"es5","l":"es","dice":["ocupo hacerle una cotización a un cliente","6 persianas a 32 mil cada una","el iva va aparte","cuánto es el total con iva"],"cuenta":"6 x 32 000 = 192 000; IVA 24 960; total 216 960","espera":["₡216.960"]},
+{"id":"es6","l":"es","dice":["cotizar una limpieza de oficina para un cliente","Marta trabaja 5 horas y Julio 3 horas","a 4 mil la hora cada uno","cuánto sale"],"cuenta":"5 + 3 = 8 horas; 8 x 4 000 = 32 000","espera":["₡32.000"]},
+{"id":"es7","l":"es","dice":["quiero hacer una cotización, somos dos en el trabajo","yo 6 horas a 7 mil la hora y mi ayudante 4 horas a 3500 la hora","el total"],"cuenta":"6 x 7 000 = 42 000; 4 x 3 500 = 14 000; suma 56 000","espera":["₡56.000"]},
+{"id":"es8","l":"es","dice":["hacer una cotización para un cliente","repellar una pared de 25 metros a 6 mil el metro","el cemento y la arena los compra el cliente, como 40 mil","cuánto cobro"],"cuenta":"25 x 6 000 = 150 000; lo del cliente no se suma","espera":["₡150.000"]},
+{"id":"es9","l":"es","dice":["cotización para cambiar 5 puertas a 28 mil cada una","no, son 7 puertas","perdón, 6 puertas y a 30 mil","cuánto queda"],"cuenta":"6 x 30 000 = 180 000","espera":["₡180.000"]},
+{"id":"es10","l":"es","dice":["quiero cotizarle a un cliente unas cortinas","3 cortinas 75 mil","cuánto es"],"cuenta":"no dice si 75 000 es por las tres o cada una: preguntar eso","pregunta":true},
+{"id":"en1","l":"en","dice":["I need to make a quote for a client","paving 40 square meters at 12 dollars a square meter","plus 150 for digging","total?"],"cuenta":"40 x 12 = 480; + 150 = 630","espera":["$630"]},
+{"id":"en2","l":"en","dice":["make a quote","24 chair covers at 3 dollars each and 5 tablecloths at 8.50 each","how much in all"],"cuenta":"24 x 3 = 72; 5 x 8.50 = 42.50; 114.50","espera":["$114.50"]},
+{"id":"en3","l":"en","dice":["quote for a solar light job","lights are 340 dollars, labor is 90 thousand colones","whats the total"],"cuenta":"two currencies, no rate: 340 dollars and 90 000 colones apart, or ask","espera":["$340","₡90,000"],"dos":true},
+{"id":"en4","l":"en","dice":["quote for a deck, 1800 dollars","they already gave me 600","what do they owe"],"cuenta":"1800 - 600 = 1200","espera":["$1,200"]},
+{"id":"en5","l":"en","dice":["quote for a tree removal job","the job is 2,100 dollars","one third up front and the rest when i finish","how much is each payment"],"cuenta":"2100 / 3 = 700; rest 1400","espera":["$700","$1,400"]},
+{"id":"en6","l":"en","dice":["quote for window cleaning","226 dollars tax included","how much of that is tax"],"cuenta":"226 / 1.13 = 200; tax 26","espera":["$26"]},
+{"id":"en7","l":"en","dice":["make a quote for moving a piano","Sam 4 hours, Leo 4 hours and me 6 hours","20 dollars an hour each","how much"],"cuenta":"4 + 4 + 6 = 14; 14 x 20 = 280","espera":["$280"]},
+{"id":"en8","l":"en","dice":["quote for building shelves","5 shelves at 45 dollars each, the client pays for the wood, about 120","total"],"cuenta":"5 x 45 = 225; the wood is not added","espera":["$225"]},
+{"id":"en9","l":"en","dice":["quote for painting 3 rooms at 110 dollars each","wait 4 rooms","no sorry, 4 rooms at 95","and add 60 for the ceiling","total"],"cuenta":"4 x 95 = 380; + 60 = 440","espera":["$440"]},
+{"id":"en10","l":"en","dice":["quote for catering, 35 people at 14 dollars a person","plus tax","they paid 200 already","how much is left"],"cuenta":"35 x 14 = 490; tax 63.70; 553.70 - 200 = 353.70","espera":["$353.70"]}
+]
