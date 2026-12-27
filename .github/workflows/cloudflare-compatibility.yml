@@ -56,6 +56,8 @@ jobs:
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test') }}
     timeout-minutes: 20
     env:
+      # The type check of the build needs more than the default 4 GB (the other workflows already build with this).
+      NODE_OPTIONS: "--max-old-space-size=7168"
       EFFECTIVE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'deploy-preview' }}
       EFFECTIVE_WORKER_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview') }}
       EFFECTIVE_TARGET_ENVIRONMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test') }}
@@ -1045,6 +1047,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      # The type check of the build needs more than the default 4 GB (the other workflows already build with this).
+      NODE_OPTIONS: "--max-old-space-size=7168"
       NEXT_PUBLIC_SUPABASE_URL: https://dryrunplaceholder00.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: dry-run-placeholder
       NEXT_PUBLIC_APP_URL: https://contratacr.com

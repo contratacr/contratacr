@@ -175,7 +175,8 @@ export function UnsavedChangesGuard({
       document.removeEventListener("click", onClickCapture, true);
       // Ya no hay cambios (se guardó o se descartó) y seguimos sobre el
       // centinela: se retira sin preguntar para que el historial quede limpio.
-      if (window.history.state?.ccrUnsavedGuard) {
+      // (Unless the form that is leaving is already taking it out: lib/retirar-centinela.ts.)
+      if (window.history.state?.ccrUnsavedGuard && !(window as unknown as { __ccrRetirandoCentinela?: boolean }).__ccrRetirandoCentinela) {
         bypass.current = true;
         // Este «atrás» es limpieza, no un gesto de la persona. El panel
         // escucha el mismo evento para cerrar la sección abierta en el

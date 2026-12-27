@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { caminoHacia, pasoAnterior } from "@/lib/camino-de-pasos";
 import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
+import { sinCentinela } from "@/lib/retirar-centinela";
 import { cerrarPaginaDeFormulario } from "@/lib/volver-por-historial";
 
 /**
@@ -54,6 +55,7 @@ export function usePasosDeFormulario({ inicio, irA, cerrarVentana, reemplazar }:
     ponerPaso: (paso: number) => setCamino((actual) => caminoHacia(actual, paso)),
     salir,
     /** Takes every entry of the form out and then runs `luego` (the page moves to what it has just published). */
-    soltar,
+    // On a page, the unsaved guard's own entry leaves too. Inside a window it belongs to the page underneath, which stays.
+    soltar: (luego: () => void) => soltar(cerrarVentana ? luego : () => sinCentinela(luego)),
   };
 }

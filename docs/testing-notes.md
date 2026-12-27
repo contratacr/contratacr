@@ -4,6 +4,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: volver después de publicar en el iPhone
+- [ ] En un iPhone, publicar un empleo o editar una promoción paso a paso y, ya en su ficha, volver atrás: regresa a la pantalla de antes, sin reabrir el formulario.
+- [ ] A medio formulario con cambios, volver desde el primer paso sigue preguntando "¿Salir sin guardar?".
+
 ## 26 dic: "Sugerir categoría", un solo nombre y sin repetidas
 - [ ] En Categorías, el registro, los servicios del perfil, publicar solicitud y empleo: siempre dice "Sugerir categoría" ("Suggest a category" en inglés). "Solicitar servicio" queda solo para contratar a alguien.
 - [ ] Escribir algo que ya existe, aun mal escrito ("electrisista"): salen hasta tres parecidas. En los formularios, tocar una la escoge; en Categorías, abre sus resultados.

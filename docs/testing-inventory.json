@@ -28832,7 +28832,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 249,
+          "line": 250,
           "tag": "Dialog.Content",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28840,7 +28840,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 283,
+          "line": 284,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{saveAndStay}",
@@ -28848,7 +28848,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 290,
+          "line": 291,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{leaveWithoutSaving}",
@@ -28856,7 +28856,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 298,
+          "line": 299,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{keepEditing}",
