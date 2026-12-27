@@ -23,6 +23,11 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: ensayo de la noche del cambio, y una copia del directorio que se detenía (`docs/infra/salida-de-supabase.md`, sección 9; `docs/infra/directorio-d1.md`, sección 10)
+
+- El ensayo es local y no cambia el sitio: `node scripts/cambio/ensayo.mjs`. Si algo difiere, la última línea dice en qué paso se detuvo.
+- [ ] Con la 0004 del directorio aplicada en test: guardar dos veces seguidas el horario de un negocio propio. En unos minutos la ficha muestra el último, y la búsqueda sigue saliendo de D1.
+
 ## 27 dic: el teléfono con la aplicación se anota una vez al día (apagado; `PHONE_SEEN_D1` y `scope` de `phone_seen_state` en D1; `docs/infra/push-directo.md`, sección 8)
 
 - [ ] Encendido en test, con un teléfono: cerrar y abrir la aplicación varias veces y recibir un aviso, que suena una sola vez.
