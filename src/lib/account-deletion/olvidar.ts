@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { areaWrite } from "@/lib/data-d1";
-import { AREAS, type Area } from "@/lib/data-d1/areas";
+import { AREAS, LED, type Area } from "@/lib/data-d1/tables";
 import type { Forgotten } from "@/lib/data-d1/first";
 
 /**
@@ -86,14 +86,21 @@ export async function olvidarListas(userId: string): Promise<() => Promise<void>
 
 /** What it changed of the businesses it manages (docs/infra/lo-del-dueno-primero-d1.md, section 6). What belongs to the business stays: it reaches the database first, while the person still may; then
  * who did it leaves D1. What cannot be sent now stops the deletion, which is tried again, as with the rest. */
-export const olvidarNegocios = (userId: string) => olvidarHechos("ficha", [
-  ["delete from first_actions where area='ficha' and input->>'$.actor'=?1", userId.toLowerCase()],
+export async function olvidarNegocios(userId: string): Promise<() => Promise<void>> {
+  const pasos: (() => Promise<void>)[] = [];
+  for (const area of DEL_NEGOCIO) pasos.push(await olvidarCambios(area, userId));
+  return async () => { for (const paso of pasos) await paso(); };
+}
+/** The queues of what whoever manages a business writes: by business, with the person in what they did. */
+const DEL_NEGOCIO = (Object.keys(LED) as Area[]).filter((area) => LED[area]!.told);
+const olvidarCambios = (area: Area, userId: string) => olvidarHechos(area, [
+  [`delete from first_actions where area='${area}' and input->>'$.actor'=?1`, userId.toLowerCase()],
   ["delete from refused_changes where actor=?1", userId.toLowerCase()],
 ], async () => {
   const [d1, { settleArea }] = [await (await import("@/lib/data-d1/copy")).database(), await import("@/lib/data-d1")];
-  const places = await d1?.prepare("select distinct w.owner from pending_writes w,json_each(w.acts) i join first_actions x on x.area='ficha' and x.owner=w.owner and x.id=i.value where w.area='ficha' and x.input->>'$.actor'=?1").bind(userId.toLowerCase()).all<{ owner: string }>()
-    .then((r) => r.results.map((row) => row.owner), (error) => { if (areaWrite("ficha") && !/no such (table|column)/i.test(String(error))) throw error; return []; }) ?? [];
-  if (places.length && !(await settleArea("ficha", places))) throw new Error("business changes not sent yet");
+  const places = await d1?.prepare("select distinct w.owner from pending_writes w,json_each(w.acts) i join first_actions x on x.area=w.area and x.owner=w.owner and x.id=i.value where w.area=?2 and x.input->>'$.actor'=?1").bind(userId.toLowerCase(), area).all<{ owner: string }>()
+    .then((r) => r.results.map((row) => row.owner), (error) => { if (areaWrite(area) && !/no such (table|column)/i.test(String(error))) throw error; return []; }) ?? [];
+  if (places.length && !(await settleArea(area, places))) throw new Error("business changes not sent yet");
 });
 
 /** Its requests with the proposals of others, and the proposals it sent. What somebody still had to be told leaves D1 with the next minute, when there is

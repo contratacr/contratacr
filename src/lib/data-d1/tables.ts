@@ -47,6 +47,7 @@ export const TABLES:Record<string,Columns>={
  dir_place_offers:columns('id:id place_id:id title:text terms:text starts_on:id ends_on:id on_checkin:bool status:text created_at:id'),
  dir_place_about:columns('place_id:id about:text revision:num'),
  dir_place_order_links:columns('place_id:id channel:text value:text'),
+ dir_place_replies:columns('review_id:id place_id:id reply:text reply_at:id reply_status:text revision:num edited_at:id'),
  pro_menu_settings:columns('place_id:id prices_include_iva:bool prices_include_service:bool service_charge:bool iva_bps:num service_bps:num updated_at:id revision:num menu_version:num'),
  pro_menu_sections:columns('id:id place_id:id name_es:text name_en:text description_es:text description_en:text sort:num status:text created_at:id revision:num'),
  pro_menu_items:columns(`id:id section_id:id name_es:text name_en:text description_es:text description_en:text price_minor:num dietary:json availability:text available_from:id available_until:id
@@ -166,7 +167,7 @@ export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:[
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
 export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review is in the key of the note. */owed?:Record<string,number>;
  /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart;empty?:string}>};
-export type RefusedPart='menu'|'offers'|'events'|'about';
+export type RefusedPart='menu'|'offers'|'events'|'about'|'replies';
 /** Who changed it, and what they did. */
 const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
 export const LED:Partial<Record<Area,Led>>={
@@ -195,9 +196,13 @@ export const LED:Partial<Record<Area,Led>>={
   told:{pro_menu_settings:{part:'menu'},pro_menu_sections:{part:'menu'},pro_menu_items:{part:'menu'},dir_place_offers:{part:'offers'},dir_events:{part:'events'},dir_place_about:{part:'about',empty:'about'}},
   carry:{pro_menu_settings:MENU_CHANGE,pro_menu_sections:MENU_CHANGE,pro_menu_items:MENU_CHANGE,dir_place_offers:MENU_CHANGE,dir_place_about:MENU_CHANGE,
    dir_events:"select json_object('id',x.id,'actor',x.input->>'$.actor','change',x.input->'$.change') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n"}},
+ // The public answer of a business to a review (lib/directory/d1/replies-first.ts), in a row and a queue of its own: the review itself belongs to whoever wrote it (`votos`). Supabase keeps
+ // every version, so it is told each change that the note carries, in order.
+ respuestas:{apply:'area_apply',shared:true,take:50,tables:{dir_place_replies:['review_id']},told:{dir_place_replies:{part:'replies'}},
+  carry:{dir_place_replies:"select json_group_array(json_object('turn',i.key,'actor',x.input->>'$.actor','change',json(x.input->'$.change'))) from json_each(p.acts) i join first_actions x on x.area=p.area and x.owner=p.owner and x.id=i.value"}},
 };
 /** What Supabase decides on its own: it does not say whether a change arrived. */
-const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason']);
+const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason','reply_at','edited_at','reply_status']);
 const plain=(v:unknown):unknown=>Array.isArray(v)?v.map(plain):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1).map(([k,x])=>[k,plain(x)])):v??null;
 /** Whether both rows, as the API of the source answers them, say the same. */
 export const sameContent=(table:string,a:Record<string,unknown>,b:Record<string,unknown>)=>Object.keys(TABLES[table]!).filter(c=>c in b&&!ITS_OWN.has(c)).every(c=>{

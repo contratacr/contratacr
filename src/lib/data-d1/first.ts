@@ -26,7 +26,7 @@ export type ActAnswer={value:unknown}|{error:{code:string;message:string}};
 export type Forgotten={table:string;column:string;values:string[];of?:readonly [table:string,column:string]}[];
 
 const LEASE_MS=20_000,/** What Supabase receives after this is refused; well before someone else may send it. */UNTIL_MS=12_000,TAKE=20,/** What a person did is remembered this long. */DAY_MS=86_400_000,GROUP=400_000,RUN_MS=15_000,FRESH_MS=3*60_000,LATE_MS=3_600_000,/** As one call to Supabase (copy.ts) and a little more. */SETTLE_MS=5_000,ASK_MS=1_500,/** As the reads (copy.ts). */RECENT_MS=10*60_000;
-export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/(no such (table|column)|has no column named).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells|revision|menu_version|origin|created_at|acts|refused)/i.test(e.message);
+export const withoutPendingTable=(e:unknown)=>e instanceof Error&&/(no such (table|column)|has no column named).*(pending_writes|copy_state|first_actions|proposal_tells|application_tells|review_tells|reply_tells|dir_place_replies|revision|menu_version|origin|created_at|acts|refused)/i.test(e.message);
 const spec=(area:Area)=>LED[area]!;
 /** area_apply (837) serves several areas: it is told the tables, only those that are sent, so that one whose function is not there yet does not hold back the others. */
 const named=(area:Area,tables:readonly string[])=>spec(area).apply==='area_apply'?{p_tables:tables}:{};
@@ -223,7 +223,7 @@ export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:R
   }
   const {sync,read,write,also=[],needs=[]}=AREAS[area],wanted=now.schema===COPY_SCHEMA&&[sync,read,write!,...also,...needs.map(a=>AREAS[a].sync)].every(k=>env[k]==='1');// `schema`: the immediate switch
   // Where what is refused is told, also those that a note still carries stay.
-  if(now.leads!==null&&spec(area).within)await db.prepare(spec(area).told?`delete from first_actions where area='${area}' and at<?1 and not exists(select 1 from pending_writes w,json_each(w.acts) i where w.area='${area}' and w.owner=first_actions.owner and i.value=first_actions.id)`
+  if(now.leads!==null&&(spec(area).within||spec(area).told))await db.prepare(spec(area).told?`delete from first_actions where area='${area}' and at<?1 and not exists(select 1 from pending_writes w,json_each(w.acts) i where w.area='${area}' and w.owner=first_actions.owner and i.value=first_actions.id)`
    :`delete from first_actions where area not in(${TOLD}) and at<?1 and not exists(select 1 from pending_writes w where w.n=first_actions.n)`).bind(clock()-DAY_MS).run();
   if(wanted&&now.leads==='0'){
    // Supabase must be able to receive them (836 to 839), and the copy must have everything: complete, recent and with no write halfway.

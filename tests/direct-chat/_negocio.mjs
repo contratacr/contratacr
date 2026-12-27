@@ -11,7 +11,7 @@ console.error = console.warn = console.log = () => {};
 const WRITE = "PLACE_D1_WRITE", FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0019_favorites", "0024_favorites_first", "0027_saved_lists_first", "0047_menus_first", "0051_refused_changes"];
 const bundle = bundler({
   "@/lib/pro/route-common": "export const proSameOrigin=()=>!globalThis.__foreign;export const proBoundedJson=(r)=>r.json();export const proBoundedForm=(r)=>r.formData();export class ProBodyError extends Error{};export const proRouteHeaders={};export const sniffImage=()=>null;export const proActor=async()=>globalThis.__who?{user:globalThis.__who,db:globalThis.__db}:{error:new Response('{}',{status:401})};",
-  "@/lib/pro/workspace-user": "export const proWorkspaceMember=async()=>globalThis.__member??null;", "@/lib/pro/api-access-module": "export const proHasModule=async()=>true;", "@/lib/pro/enabled": "export const PRO_ENABLED=true;",
+  "@/lib/pro/workspace-user": "export const proWorkspaceMember=async()=>globalThis.__member??null;", "@/lib/pro/api-access-module": "export const proHasModule=async()=>true;", "@/lib/pro/enabled": "export const PRO_ENABLED=true,PRO_PUBLIC_ENABLED=false;",
   "next/headers": "export const cookies=async()=>({set(){},has:()=>false});", "next/cache": "export const revalidateTag=()=>{},revalidatePath=()=>{},unstable_cache=(f)=>f;",
 });
 const place = (n, slug, vertical = "restaurant", claim = "claimed", status = "published") => `insert into dir_places(id,slug,name,vertical_id,status,claim_status) values('${P(n)}','${slug}','Lugar ${n}','${vertical}','${status}','${claim}');`;
@@ -21,7 +21,7 @@ ${place(1, "soda-uno")}${place(2, "soda-dos", "cafe_bar", "disputed")}${place(3,
 ${manages(1, ANA, 1)}${manages(2, ANA, 2)}${manages(3, ANA, 3)}${manages(4, ANA, 4)}${manages(5, LUIS, 5)}${manages(1, MARTA, 6, ",'revoked',now(),'left'")}`;
 
 /** `sql` and `d1`: the migrations that bring it; `before`: those that it needs. `part`: its switch in D1. `route`: the one of Mi negocio. `tables`: what both databases must have the same. */
-export async function business({ part: name, tables, route, sql, d1: file, before = { sql: [], d1: [] }, seed = "", areas = ["resenas", "ficha"], more = "", stock = [] }) {
+export async function business({ part: name, tables, route, sql, d1: file, before = { sql: [], d1: [] }, seed = "", areas = ["resenas", "ficha"], area = "ficha", more = "", stock = [] }) {
   const base = await (async () => {
     const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" }, { TABLES } = await bundle("export * from './src/lib/data-d1/tables';");
     await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
@@ -37,10 +37,10 @@ export async function business({ part: name, tables, route, sql, d1: file, befor
     await pg.exec("grant select on profiles,professionals to service_role"); await pg.exec(other); for (const n of ["809", "810", "811", "812", "813"]) await pg.exec(migration(n));
     await pg.exec(migration("837").match(/create function public\.area_apply[\s\S]*?\nend \$\$;/)[0]); await pg.exec(migration("843")); await pg.exec(part(migration("904"), /create or replace function public\.area_apply[\s\S]*?\nend \$\$;/));
     await pg.exec("revoke all on function area_apply(text[],jsonb,timestamptz) from public;grant execute on function area_apply(text[],jsonb,timestamptz) to service_role");
-    for (const n of ["909", ...before.sql]) await pg.exec(migration(n));
+    await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/)); for (const n of ["909", ...before.sql]) await pg.exec(migration(n));
     const without = await pg.dumpDataDir("none"); await pg.exec(migration(sql)); const dir = await pg.dumpDataDir("none"); await pg.close(); return { without, dir };
   })();
-  const s = { pg: null, asked: [], down: false, slow: null }, q = queue("ficha"), { state, set, pending, age } = q, switches = [...new Set(["REVIEWS_D1_SYNC", "PLACE_D1_SYNC", "PLACE_D1_READ", ...areas.includes("negocio") ? ["BUSINESS_D1_SYNC", "BUSINESS_D1_READ"] : [], WRITE])];
+  const s = { pg: null, asked: [], down: false, slow: null }, q = queue(area), { state, set, pending, age } = q, switches = [...new Set(["REVIEWS_D1_SYNC", "PLACE_D1_SYNC", "PLACE_D1_READ", ...areas.includes("negocio") ? ["BUSINESS_D1_SYNC", "BUSINESS_D1_READ"] : [], ...areas.includes("respuestas") ? ["REVIEWS_D1_READ"] : [], WRITE])];
   const b = { s, state, set, pending, age, app: null };
   b.many = async (text, args) => (await s.pg.query(text, args)).rows; b.count = async (text) => Number((await b.many(`select count(*) n from ${text}`))[0].n);
   b.admin = async (text) => { await s.pg.exec(`reset role;${text};set role service_role`); };

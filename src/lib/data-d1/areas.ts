@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -20,6 +20,9 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // The rest of the page of a place (docs/infra/ficha-d1.md): photos, brand, menu, events, offers, reservations, description, order button.
  // Written first: the menu (docs/infra/menu-primero-d1.md) and what lo-del-dueno-primero-d1.md says, each part with its switch.
  ficha:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',write:'PLACE_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_media','dir_brands','dir_place_brands','dir_reservation_settings','dir_events','dir_place_offers','dir_place_about','dir_place_order_links','pro_menu_settings','pro_menu_sections','pro_menu_items']},
+ // What each business answered to its reviews, apart from what whoever wrote them says (docs/infra/lo-del-dueno-primero-d1.md, section 7). With the variables of `ficha`, but nothing happens until
+ // its migration (0052) is in D1. Only src/lib/directory/d1/replies-first.ts reads it.
+ respuestas:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',write:'PLACE_D1_WRITE',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_replies']},
  // The data of a business (docs/infra/negocio-d1.md): contact, address, hours, details. Its name, section and state are in `resenas`, its photos in `ficha`.
  negocio:{sync:'BUSINESS_D1_SYNC',read:'BUSINESS_D1_READ',compareDays:7,own:true,needs:['resenas','ficha'],tables:['dir_data_sources','dir_place_details','dir_place_attribute_answers']},
  // Questions and visits of a place, and the reports that wait for the team (docs/infra/preguntas-d1.md).

@@ -26,19 +26,20 @@ export async function notifyReviewReceived(db:Db,reviewId:string,nueva=false):Pr
  }catch(e){console.error('[owner-notices] review received',e instanceof Error?e.message:'error');return false;}
 }
 
-/** The business replied (first time) to a review written with an account: the author hears it once. */
-export async function notifyReviewReplied(db:Db,reviewId:string){
+/** The business replied (first time) to a review written with an account: the author hears it once. `nueva`: it is known that they were not told, although it was edited since. False: they could
+ * not be told. */
+export async function notifyReviewReplied(db:Db,reviewId:string,nueva=false):Promise<boolean>{
  try{
   const rv=await db.from('dir_reviews').select('id,place_id,author_id,owner_reply_revision').eq('id',reviewId).maybeSingle();
-  if(rv.error||!rv.data?.author_id||rv.data.owner_reply_revision!==1)return;
+  if(rv.error)return false;if(!rv.data?.author_id||(nueva?!rv.data.owner_reply_revision:rv.data.owner_reply_revision!==1))return true;
   const place=await db.from('dir_places').select('slug,name').eq('id',rv.data.place_id).maybeSingle();
-  if(!place.data)return;
+  if(place.error)return false;if(!place.data)return true;
   const {slug,name}=place.data as {slug:string;name:string};
   const llave=`dir-review-replied:${reviewId}`;
-  await avisar(db,{llave,id:await idDeAviso(llave),user_id:rv.data.author_id as string,type:'dir_review_replied',
+  return !(await avisar(db,{llave,id:await idDeAviso(llave),user_id:rv.data.author_id as string,type:'dir_review_replied',
    title:'El negocio respondió su reseña',message:`"${name}" respondió su reseña.`,
-   data:{link:`/negocios/${encodeURIComponent(slug)}#resenas`,place_name:name,place_slug:slug,review_id:reviewId}});
- }catch(e){console.error('[owner-notices] review replied',e instanceof Error?e.message:'error');}
+   data:{link:`/negocios/${encodeURIComponent(slug)}#resenas`,place_name:name,place_slug:slug,review_id:reviewId}})).error;
+ }catch(e){console.error('[owner-notices] review replied',e instanceof Error?e.message:'error');return false;}
 }
 
 /** A new table reservation or waitlist entry (migration 582 type): every active manager hears it once. */

@@ -1,7 +1,7 @@
 import type {RefusedPart} from '@/lib/data-d1/tables';
 
 const WHAT:Record<RefusedPart,readonly [es:string,en:string]>={
- menu:['en el menú','to the menu'],offers:['en las promociones','to the promotions'],events:['en los eventos','to the events'],about:['en la descripción','to the description'],
+ menu:['en el menú','to the menu'],offers:['en las promociones','to the promotions'],events:['en los eventos','to the events'],about:['en la descripción','to the description'],replies:['en las respuestas a las reseñas','to the review replies'],
 };
 /** What whoever made the change reads (unsaved-changes.ts). */
 export function unsavedChangeText(c:{part:RefusedPart;place:string|null;at:number},en:boolean):string{

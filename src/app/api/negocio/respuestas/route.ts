@@ -4,8 +4,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {reviewReplyWriteSchema} from '@/lib/directory/moderation-schemas';
-import {notifyReviewReplied} from '@/lib/directory/owner-notices';
-import {writeArea} from '@/lib/data-d1';
+import {tellReplied,writeReply} from '@/lib/directory/reply-write';
 import {businessContext} from '@/lib/directory/business-access';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -32,8 +31,8 @@ export async function POST(req:Request){
    if(!manages?.data){actor=owner;member=user;}
   }
  }
- const result=await writeArea('resenas',()=>db.rpc('dir_review_reply_write',{p_actor:actor,p_member:member,p_input:body.data}));
+ const result=await writeReply(db,actor,member,body.data);
  if(result.error)return dirDbError(result.error);
- await notifyReviewReplied(db,body.data.reviewId);
+ await tellReplied(db,body.data.reviewId,result.noted);
  return dirOk(result.data);
 }

@@ -8,7 +8,7 @@ import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
 import { runProfessionalsCopySync } from "./src/lib/professionals/d1/sync";
 import { runAreaCopySync } from "./src/lib/data-d1/sync";
 import { runMessageOutbox } from "./src/lib/direct-chat/buzon-minuto";
-import { runApplicationTells, runProposalTells, runReviewTells, runVoteTells } from "./src/lib/projects/propuestas-minuto";
+import { runApplicationTells, runProposalTells, runReplyTells, runReviewTells, runVoteTells } from "./src/lib/projects/propuestas-minuto";
 import { runSiteNotices } from "./src/lib/notifications/del-sitio-minuto";
 import { runCounterSync } from "./src/lib/counters/sync";
 import { askMinute, runLateRounds } from "./src/lib/cron/pending";
@@ -145,6 +145,7 @@ const worker = {
     const told = await runProposalTells(handler.fetch, env, ctx).catch((error) => { console.error("[proposals] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const applied = await runApplicationTells(handler.fetch, env, ctx).catch((error) => { console.error("[jobs/applications] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const reviewed = await runReviewTells(handler.fetch, env, ctx).catch((error) => { console.error("[reviews] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
+    const replied = await runReplyTells(handler.fetch, env, ctx).catch((error) => { console.error("[review replies] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const voted = await runVoteTells(handler.fetch, env, ctx).catch((error) => { console.error("[review votes] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const noticed = await runSiteNotices(handler.fetch, env, ctx, quiet?.notices).catch((error) => { console.error("[avisos-del-sitio]", error instanceof Error ? error.message : "failed"); return "failed"; });
     const digest = quiet?.digest ? "skipped" : await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
@@ -153,11 +154,11 @@ const worker = {
     // PROFESSIONALS_D1_SYNC=1 and DIRECTORY_D1_SYNC=1).
     try {
       // The two jobs above may have just written notices: the question was before them.
-      if (!quiet?.push || waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || noticed === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
+      if (!quiet?.push || waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || noticed === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
     } finally {
       await runLateRounds(handler.fetch, env, ctx, quiet?.late);
       if (!quiet?.professionals) await runProfessionalsCopySync(env).catch(() => {});
-      await runAreaCopySync(env, waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || noticed === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
+      await runAreaCopySync(env, waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || noticed === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
       if (!quiet?.directory) await runDirectoryCopySync(env).catch(() => {});
       await runCounterSync(env).catch(() => {}); // visit counters in Durable Objects (docs/infra/contadores-do.md)
     }
