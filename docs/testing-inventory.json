@@ -110383,11 +110383,11 @@
       ]
     },
     {
-      "file": "tests/e2e/zz-clics.spec.ts",
+      "file": "tests/e2e/zz-nombres.spec.ts",
       "cases": [
         {
           "line": 6,
-          "title": "\"clics\""
+          "title": "\"nombres\""
         }
       ]
     }

@@ -2,7 +2,7 @@ import {enSuIdioma,sinLoDicho} from '@/lib/asistente/falta';
 import {enSuTiempo} from '@/lib/asistente/tiempo-verbal';
 import {ESPERA_MS,esSostenida,fuenteDe,lista,OTRA_VEZ,preguntarJson} from '@/lib/asistente/otra-carta';
 import {preguntaDelDocumento,CUIDA,SALIDA,SALUD} from '@/lib/asistente/documento-en-curso';
-import {deMas} from '@/lib/asistente/solo-lo-dicho';
+import {deMas,sinDiaDeMas} from '@/lib/asistente/solo-lo-dicho';
 import type {AiRunner} from '@/lib/asistente/router';
 
 /**
@@ -72,7 +72,7 @@ export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fu
  const xs=(v:unknown,n:number,max:number)=>(Array.isArray(v)?v:typeof v==='string'?v.split(/(?<=[.!?])\s+/):[]).filter((x):x is string=>typeof x==='string').map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<=max).slice(0,n);
  const fuente=fuenteDe(dichos),suyo=llano(dichos.join(' . ')),aMedias=SIN_TERMINAR.test(suyo);
  const vale=(x:string)=>{const t=llano(x.replace(/\[[^\]]*\]/g,' '));return !/^(?:no tengo|i (?:have no|dont have)|sin) /.test(t)&&!(SALUD.test(t)&&!CUIDA.test(t)||SALIDA.test(t))&&esSostenida(x,fuente,false,2)&&(t.match(RANGO)??[]).every(w=>suyo.includes(w.slice(0,6)))&&!(aMedias&&ESTUDIO.test(t)&&!LO_DICE.test(t)&&!/\b(?:trabaj|work|licencia)/.test(t))&&!estudioSinDecirlo(t,dichos)&&!deMas(x,dichos,doc).length;};
- const leido=xs(o.texto,9,320).map(x=>[x,enSuTiempo(x,dichos,l)] as const).flatMap(([x,y])=>y!==null&&vale(y)?[y]:(fuera?.push(x),[]));
+ const leido=xs(o.texto,9,320).map(x=>sinDiaDeMas(x,dichos)).map(x=>[x,enSuTiempo(x,dichos,l)] as const).flatMap(([x,y])=>y!==null&&vale(y)?[y]:(fuera?.push(x),[]));
  const texto=sinPasadoInventado(conSuTiempo(leido,dichos,l),dichos);
  if(!texto.some(x=>/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))))return null;
  const dudas=xs(o.confirmar,2,90).filter(x=>dichos.some(d=>DUDA.test(llano(d))&&llano(d).includes(llano(x).split(' ').slice(-2).join(' ')))&&llano(x).split(/[^a-z0-9]+/).filter(w=>w.length>3).every(w=>suyo.includes(w.slice(0,5))));

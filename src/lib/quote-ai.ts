@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fold, montosEn, numeroCR, parseIva, parseMonto, parseRenglones } from "@/lib/asistente/tools/negocio/_comun";
 import { dichoTalCual, seApoyaEn } from "@/lib/texto-fuente";
-import { deMas, parteDicha } from "@/lib/asistente/solo-lo-dicho";
+import { deMas, parteDicha, sinDiaDeMas } from "@/lib/asistente/solo-lo-dicho";
 import { QUOTE_MAX_DESCRIPTION, QUOTE_MAX_ITEMS, type QuoteTaxMode } from "@/lib/quotes";
 
 /**
@@ -150,7 +150,7 @@ export function validarCotizacion(crudo: unknown, detalle: string): CotizacionIa
   const dias = /\b(?:valid[ao]?|vale|vigencia|vence)\b[^.;\d]{0,25}(\d{1,2})\s*(?:dias|days)/.exec(f);
   const validDays = dias && [7, 15, 30].includes(Number(dias[1])) ? (Number(dias[1]) as 7 | 15 | 30) : null;
   const titulo = r.data.titulo ? parteDicha(r.data.titulo, detalle) : null;
-  const notes = r.data.notas.split(/(?<=[.;!?])\s+/).filter((o) => o && salioDelMensaje(o, detalle) && !deMas(o, [detalle], "cotizacion").length && !montosEn(o).length).join(" ");
+  const notes = r.data.notas.split(/(?<=[.;!?])\s+/).map((o) => sinDiaDeMas(o, [detalle])).filter((o) => o && salioDelMensaje(o, detalle) && !deMas(o, [detalle], "cotizacion").length && !montosEn(o).length).join(" ");
   // Un año suelto («enero 2027») no es un monto.
   const sinUbicar = libres.filter((v) => !(v >= 1990 && v <= 2100));
   return {

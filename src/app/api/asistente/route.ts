@@ -71,13 +71,14 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {tieneSuCaso,delCaso} from '@/lib/asistente/del-caso';
 import {ABIERTO,docDe,esDeAsunto,porAsunto,preguntaAlgo} from '@/lib/asistente/por-asunto';
 import {cuentaCorrida} from '@/lib/asistente/cuenta-corrida';
-import {conPorcentajes,SOLO_IVA,conAclaraciones,cuentaDeLaCharla,montoAMedias,montosQueFaltan,NO_SE_SUMA,preguntaPorLaParte} from '@/lib/asistente/cuenta-de-la-charla';
+import {conPorcentajes,conRegalo,SOLO_IVA,conAclaraciones,cuentaDeLaCharla,montoAMedias,montosQueFaltan,NO_SE_SUMA,preguntaPorLaParte} from '@/lib/asistente/cuenta-de-la-charla';
 import {deLaMismaCuenta,noEsCuenta} from '@/lib/asistente/no-es-cuenta';
 import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado,type DelHilo} from '@/lib/asistente/del-hilo';
 import {esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
 import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
 import {afinar,avisoSolo,soloBusca,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
+import {conCambiosDeIdea} from '@/lib/asistente/cambia-de-idea';
 import {conRebajaAcordada,conRebajaResuelta,rebajaPedida} from '@/lib/asistente/rebaja';
 import {PIDE_CUENTA,abreElDocumento,anotaEnCurso,avisoDeRebaja,vuelveALaCotizacion,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
 import {DE_VARIOS,numerosDeLaCuenta,RESULTADO,cifraLeida,comprobarLectura,daUnTotal,hacerComparacion,hacerCuenta,leerCuenta,pideLoQueFalta,SIN_TOTAL,valeLeerla} from '@/lib/asistente/cuenta-leida';
@@ -299,7 +300,7 @@ function enCursoAReply(d:RespuestaEnCurso,l:'es'|'en'):Response{
 }
 /** What the amounts of the quote add up to; null if one of them has no sure place, or something else changes the total. */
 function totalDicho(todo:readonly string[],l:'es'|'en'):string|null{
- /* Something that goes free is not in the sum for sure. */if(todo.some(x=>/\b(?:gratis|por cuenta (?:mia|nuestra)|cortesia|sin costo|se l[oa]s? regalo|no (?:se )?l[eoa]s? (?:la )?cobro|waive\w*|on me|on the house|for free|free of charge|no charge)\b/.test(fold(x))))return null;
+ /* Something that goes free is not in the sum for sure, unless it is only a gift with no price. */if(conRegalo([...conCambiosDeIdea(todo).xs,'']).some(x=>/\b(?:gratis|por cuenta (?:mia|nuestra)|cortesia|sin costo|se l[oa]s? regalo|no (?:se )?l[eoa]s? (?:la )?cobro|waive\w*|on me|on the house|for free|free of charge|no charge)\b/.test(fold(x))))return null;
  const c=cuentaDeLaCharla([...conPorcentajes(conRebajaAcordada(todo,l)),l==='es'?'cuánto es el total':'how much is the total'],l,false);
  /* With a percent off, what is left is the total. */const menos=c&&'texto' in c?/(?:Con [\d,]+ % menos|With [\d.]+% off) \([^)]*\): ([₡$][\d.,]*\d)\.$/.exec(c.texto)?.[1]:null;if(menos)return menos;
  return c&&'texto' in c&&!/(?:% menos|% off|Con la rebaja|With the discount)/.test(c.texto)&&/[+×]/.test(c.texto)&&(c.texto.match(/=/g)??[]).length===1?c.suma:null;
@@ -717,7 +718,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   }
   // The document they are telling: its text, what is missing, and what is not so (documento-en-curso.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&((x:string|null|undefined)=>!x||x==='limite-legal'||x==='gracias'||x==='cierre')(temaFijo(String(raw.text??'')))){
-   const crudo=String(raw.text??''),k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio),d=k&&sigueElDocumentoEnCurso(k,crudo,{dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),total:()=>k.doc==='cotizacion'?totalDicho(dicho.todo??[],locale):null,l:locale});
+   const crudo=String(raw.text??''),k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio),d=k&&sigueElDocumentoEnCurso(k,crudo,{dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),total:mas=>k.doc==='cotizacion'?totalDicho([...(dicho.todo??[]),...(mas?[mas]:[])],locale):null,l:locale});
    if(d){console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:d.caso}));return enCursoAReply(d.caso==='curso_texto'&&d.doc!=='cotizacion'?{...d,texto:conAviso(d.texto,crudo,locale)}:d,locale);}
   }
   // «Is that bad», «que puede ser»: only the whole chat says of what (consulta.ts).
@@ -758,7 +759,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
      if(d.lista&&input){const limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;const r=conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input},ctx),busquedaDe('buscar_opciones',input)) as AsistenteReply;return Response.json({replies:[d.texto&&r.kind==='answer'?{...r,text:`${d.texto}\n\n${r.text}`}:r],group:'buscar'},{headers});}
      const v=d.verificada?textoVerificado(d.verificada,locale,{sesion:!!user,profesional:!!user?.isProfessional}):null,texto=v?.texto??(d.copia?copia(d.copia,{lugar:z?.lugar.etiqueta??''}):d.texto),ruta=d.registro?'/registro/profesional':v?.ruta??null,ir=d.registro?copia('ofrezcoServicios'):v?.ir??null;
      if(d.herramienta)return Response.json({replies:[laHerramienta(d.herramienta,ctx)],group:'general'},{headers});
-     if(texto)return Response.json({replies:[{kind:'answer',text:texto,...(input?{busqueda:busquedaDe('buscar_opciones',input)}:{}),...(ruta&&ir?{href:`${prefijoDeIdioma(locale)}${ruta}`,ctaLabel:ir}:{})}],group:'general'},{headers});
+     if(texto)return Response.json({replies:[{kind:'answer',text:texto,...(input?{busqueda:busquedaDe('buscar_opciones',input)}:{}),...(d.boton?{followUps:[{label:d.boton,text:d.boton}]}:{}),...(ruta&&ir?{href:`${prefijoDeIdioma(locale)}${ruta}`,ctaLabel:ir}:{})}],group:'general'},{headers});
     }
    }
   }
@@ -791,7 +792,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    {const una=deUnaParte(aclarados,locale);if(una)return decirCuenta(una,'parte');}
    /* «Me pagaron con un billete de 20 mil», with a sum open: the change. */const conCuenta=dichos.slice(-3).some(d=>!!deLaCuentaDicha(d)||/[₡$×] ?[\d.,]+.* = /.test(d)),pagoCon=conCuenta&&!esPregunta(crudo)&&/\b(?:billetes?|bills?|notes?)\b/i.test(crudo)&&/\b(?:pag\w*|dio|dieron|di|doy|gave|paid|hand\w*|con|with)\b/i.test(crudo);
    const conPct=conPorcentajes(aclarados),charla=temaFijo(crudo)?null:pagoCon?cuentaDeLaCharla([...conPct,locale==='es'?'cuánto es el vuelto':'how much is the change'],locale):cuentaDeLaCharla(conPct,locale,aclaro),laCharla=()=>!charla?null:'falta' in charla?/* Asked again and still not clear: the tool, line by line. */aclaro&&dichos.at(-1)===preguntaPorLaParte(charla.falta,locale)?null:decirCuenta(preguntaPorLaParte(charla.falta,locale),'falta'):decirCuenta(charla.texto,'charla');
-   /* The discount was settled with this message: the sum with it, or without it. */if(charla&&'texto' in charla&&conRebajaResuelta(aclarados).at(-1)!==aclarados.at(-1)){const r=laCharla();if(r)return r;}
+   /* The discount was settled with this message: the sum with it, or without it. */if(charla&&'texto' in charla&&(conRebajaResuelta(aclarados).at(-1)!==aclarados.at(-1)||conCambiosDeIdea(aclarados).ultimo!==null)){const r=laCharla();if(r)return r;}
    /** What another reader is about to say, unless it leaves out something they told. */
    const siCuadra=(texto:string,deMas=0)=>{const parte=charla&&'texto' in charla&&charla.partes;if(parte&&!abierta&&!new RegExp(`(?<!\\d)${parte}(?!\\d)`).test(texto.replace(/[\d.,]{4,}/g,' ')))return decirCuenta((charla as {texto:string}).texto,'charla');if(!/\d/.test(texto)||!abierta&&montosQueFaltan(aclarados,texto)<=deMas&&(!charla||'falta' in charla||texto.includes(charla.suma)||!charla.cambiados.some(x=>texto.includes(x))))return null;const c=abierta?{falta:abierta}:charla??cuentaDeLaCharla(conPct,locale,aclaro,true);return c?decirCuenta('falta' in c?preguntaPorLaParte(c.falta,locale):c.texto,'falta' in c?'falta':'charla'):null;};
    if(charla&&(aclaro||pagoCon||'texto' in charla&&(charla.billetes||SOLO_IVA.test(fold(crudo))||/\b(?:me (?:queda|falta) debiendo|quedan? debiendo|debe|still owe\w*|whats? left|left to pay)\b/.test(fold(crudo))&&/\b(?:quedan?|left)\b/.test(charla.texto)||/\b(?:total|sum[ae]\w*)\b.*\b(?:mand\w*|envi\w*|send\w*|pas[ae]\w*)\b/.test(fold(crudo))))){const r=laCharla();if(r)return r;}

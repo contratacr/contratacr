@@ -1,3 +1,4 @@
+import {conCambiosDeIdea,REGALO} from '@/lib/asistente/cambia-de-idea';
 import {conRebajaResuelta} from '@/lib/asistente/rebaja';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {ES_GRATIS} from '@/lib/asistente/documento-en-curso';
@@ -288,8 +289,14 @@ function conCambios(xs0:readonly string[]):string[]{
  });
  return xs;
 }
+/** «Solo va un ayudante», «forget the deck»: over what was told (cambia-de-idea.ts). */
+const conIdea=(xs:readonly string[]):string[]=>{const c=conCambiosDeIdea(xs);if(c.ultimo===null)return c.xs;const ys=[...c.xs];ys[ys.length-1]=TOTAL[/\b(?:make|the|only|just|its|forget|actually|dollars?|for)\b/i.test(xs.at(-1)!)?'en':'es'];return ys;};
+/** «Debo 40 mil y pagué 10 mil»: one's own payment is taken off, it was added up (round 83). */
+const conDeuda=(xs:readonly string[]):string[]=>{let debe=false;return xs.map(x=>{const t=llano(x);if(/\b(?:debo|debia|quede debiendo|i owe|i owed)\b/.test(t))debe=true;return debe?x.replace(/(?<!\p{L})(?:ya )?(?:pagu[eé]|abon[eé]|di|deposit[eé])(?= (?:como )?[₡$]?\d)/giu,'ya he pagado').replace(/\bi(?: already)? paid(?= \$?\d)|\b(?:already )?paid(?= \$?\d)/gi,'have already paid'):x;});};
+/** «I'll throw in the edging for free»: with no price told for it, the sum stays as it was. */
+export const conRegalo=(xs:readonly string[]):string[]=>xs.map((x,i)=>{const w=REGALO.exec(llano(x).replace(/[.!]+$/,''))?.[1];if(!w||i===xs.length-1)return x;const r=w.split(' ').at(-1)!.slice(0,6);return xs.slice(0,i).some(y=>/\d/.test(y)&&llano(y).includes(r))?`${w} is free`:'';});
 export function conPorcentajes(xs1:readonly string[]):string[]{
- const xs=conCambios(conRebajaResuelta(xs1)).map(enMetros);
+ const xs=conCambios(conRegalo(conIdea(conRebajaResuelta(conDeuda(xs1))))).map(enMetros);
  const iva=xs.some(x=>/\b(?:iva|vat|tax|impuesto)\b/i.test(x)),no='(?![\\d.,]*\\d|\\s*(?:%|por ?ciento|percent|pct|mil|k\\b|rojos?|colones|d[oó]lar|dollar|usd|horas?|hours?|d[ií]as?|days?|metros?|cuotas?|pagos?))';
  /* Round 69: «falta agregarle el 13», with no word for the tax, was ₡13 000. A bare 13 that is added is the tax; «13 mil» or «13 metros» are not. */const SUMA_13=new RegExp(`\\b((?:agreg|sum|p[oó]ng|pon[eg]|falta|aplic|c[aá]rg|add|plus)\\w*(?: \\w+){0,3} (?:el|the) )13${no}(?! (?:de|of|\\p{L}+s)\\b)`,'iu');
  return xs.map(x0=>{const x=iva?x0:x0.replace(SUMA_13,'$113 % de iva');let y=x.replace(new RegExp(`\\b((?:un|el|con|a|del?|the|hago) )(\\d{1,2})${no}(?= (?:de |in |of )?(?:descuento|rebaja|menos|off|discount)\\b)`,'gi'),'$1$2 %').replace(new RegExp(`\\b((?:descuento|discount|rebaja) (?:del?|of) (?:un )?)(\\d{1,2})${no}`,'gi'),'$1$2 %');if(iva&&!/%/.test(y))y=y.replace(new RegExp(`\\b((?:con|m[aá]s|plus|with|el|the) (?:el |the )?)13${no}(?! \\p{L}+s\\b)`,'iu'),/\b(?:iva|vat|tax)\b/i.test(x)?'$113 %':'$113 % de iva');return y;});
