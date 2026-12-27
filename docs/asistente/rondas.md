@@ -1502,8 +1502,23 @@ Neuronas: 1 058 antes, 838 después y unas 1 380 en pruebas sueltas. Total de la
 - **Guías de precios:** salieron 83 precios de plataformas cuyas condiciones lo prohíben o no lo aclaran; detalle en `docs/directory/guias-de-precios.md`. "Men's haircut" ya no se contesta con el de mujer.
 - Neuronas: 0. Lo cubre `ronda_84.test.mjs`. Cambiaron las pruebas que fijaban montos o cantidades de las fuentes que salieron; la regla de una sola zona sigue probada en `price-guides.test.mjs`.
 
+## Ronda 85 (2026-12-27): el agua del barrio, la carta para la vecina y currículums contados de a poco
+
+- **El agua de todo el barrio** (`del-caso.ts`): le toca a quien la da (AyA, ASADA o municipalidad, según el recibo) y no a un fontanero. No se da teléfono. Si es solo su casa, ofrece fontanería. La luz y el agua usan la misma regla.
+- **"Mejor 60 sillas":** lo que se pide en alquiler (sillas, mesas, toldos) es alquiler de mobiliario, y otra cantidad sigue ahí; ya no pregunta por tapicería.
+- **"Una carta para la vecina", como primer mensaje.** La causa común: solo se reconocía "mensaje para" y unas pocas personas. Ahora cualquier papel corto (carta, nota, correo, mensaje) con para quién es pregunta qué quiere decirle, en los dos idiomas y sin gastar modelo (`papelParaQuien`, en `del-hilo.ts`). Con un lugar ("carta para el banco") pregunta si es para pedir trabajo o para otra cosa. "Y que es urgente", después, se agrega al texto. "His dog barks" sale como "your dog".
+- **Currículums que no terminaban** (`documento-por-partes.ts`, nuevo). La causa: cada mensaje se leía sin saber qué se había preguntado, así que una respuesta de dos palabras se perdía o abría una búsqueda, y la misma pregunta volvía en cada turno. Ahora:
+  - cada pregunta se hace una sola vez, y al final se pregunta el nombre;
+  - "como un año", "de una vecina", "2 summers" completan el trabajo anterior;
+  - "paso", "skip", "no sé qué más poner" siguen a la próxima; "eso no lo quiero poner" quita lo último;
+  - "ama de casa", "crié 4 hijos", "dog walking" son experiencia, y "looking for mechanic work" es el puesto;
+  - "ya", "listo" o "done" dan el texto. "Hablo un poco de inglés" se leía como que no hablaba.
+- 20 recorridos nuevos sin modelo (10 en español y 10 en inglés), en `charlas/ronda85-curriculums.json`: todos llegan al texto, sin preguntas repetidas y sin palabras que nadie dijo. Los escribió quien hizo los cambios, así que no es una muestra a ciegas.
+- Neuronas: 0. Lo cubre `ronda_85.test.mjs`. Cambió una prueba de la 84: "carta para el casero" pregunta qué decirle en vez de dar una carta para completar.
+
 ## Abierto
-- De la ronda 84, visto y sin corregir: "se fue el agua en todo el barrio" pregunta por fontanería, y sería del acueducto. "Ocupo alquilar 50 sillas" y luego "mejor 60 sillas" pregunta por tapicería. "Una carta para la vecina", como primer mensaje, no se entiende. "Mejor 2 pintores" sale como detalle y no en la primera línea del mensaje.
+- De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos. "Se fue el internet en todo el barrio" muestra técnicos de redes, y sería del proveedor.
+- De la ronda 84: lo que quedó abierto se atendió en la 85.
 - De la ronda 83: falta medir con el modelo real, y cuántas oraciones ciertas quita `solo-lo-dicho.ts`. Lo demás se atendió en la 84.
 - De la ronda 82: lo que quedó abierto se atendió en la 83; "fin de semana" por "sábado" se quita a propósito.
 - De la ronda 81: la fecha, la pregunta ajena y las oraciones ciertas se atendieron en la 82; falta medir con el modelo real.

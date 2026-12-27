@@ -199,10 +199,18 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 85: agua del barrio, papeles cortos y currículum de a poco (2026-12-27; `src/lib/asistente/documento-por-partes.ts`, `documento-en-curso.ts`, `del-hilo.ts`, `del-caso.ts`, `lo-suyo.ts`, `src/app/api/asistente/route.ts`)
+- [ ] "Se fue el agua en todo el barrio": AyA, ASADA o municipalidad según el recibo, sin teléfono ni lista. "Solo mi casa está sin agua" ofrece fontanero.
+- [ ] "Ocupo alquilar 50 sillas", "mejor 60 sillas": alquiler de mobiliario, y el mensaje dice 60.
+- [ ] "Una carta para la vecina" y "email to a client": pregunta qué quiere decirle. "Que baje la música", "y que es urgente": el texto lleva las dos cosas.
+- [ ] "Carta para el banco": pregunta si es para pedir trabajo o para otra cosa.
+- [ ] Currículum de a poco ("cuidé a dos niños", "de una vecina", "paso", "ya"): no repite preguntas y termina con el texto para copiar.
+- [ ] Currículum, "eso no lo quiero poner": quita lo último que se dijo.
+
 ## Asistente, ronda 84: luz del barrio, carta para un lugar y cantidades (2026-12-27; `src/lib/asistente/del-caso.ts`, `documento-en-curso.ts`, `dato-del-trabajo.ts`, `continuar.ts`, `src/app/api/asistente/route.ts`)
 - [ ] "Se fue la luz en todo el barrio": compañía eléctrica, sin teléfono y sin lista de electricistas. El botón "Solo mi casa está sin luz" ofrece electricista.
 - [ ] "Carta para una panadería": pregunta el puesto. "Para ayudante de cocina": lo toma como el puesto.
-- [ ] "Carta para el casero": dice que no hay herramienta y da un texto para completar.
+- [ ] "Carta para el casero": pregunta qué quiere decirle (cambió en la ronda 85).
 - [ ] "Necesito 3 mesas para una fiesta", "mejor 4 mesas": el mensaje para copiar dice 4 y no pregunta la provincia.
 - [ ] "¿Cuánto cobra una niñera?": dice que no hay precio publicado, sin monto.
 

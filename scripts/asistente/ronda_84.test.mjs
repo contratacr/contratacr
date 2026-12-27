@@ -25,7 +25,7 @@ test('only their home: an electrician, and the lists stay',async()=>{
 test('a letter for a place, as the first message, begins the letter',async()=>{
  for(const [l,t,si] of [['es','carta para una panaderia',/para una panadería\. ¿Para qué puesto es\?/],['es','carta para un hotel',/para un hotel\. ¿Para qué puesto/],['es','carta para una soda',/para una soda\. ¿Para qué puesto/],['en','letter for a bakery',/for a bakery\. What job/]])assert.match(await texto(l,t),si,t);
  assert.match(await texto('es','carta para una panaderia','para ayudante de cocina'),/puesto: ayudante de cocina/);
- assert.match(await texto('es','carta para el casero'),/^Aquí no hay herramienta para eso/);
+ /* Round 85: what to say is asked, instead of a letter to fill in. */assert.match(await texto('es','carta para el casero'),/^Claro\. ¿Qué le quiere decir\?/);
 });
 test('another number of the same thing changes the message and does not ask where',async()=>{
  for(const [l,si,no,...t] of [['es',/Necesito 4 mesas para una fiesta\./,/provincia|3 mesas/,'necesito 3 mesas para una fiesta','mejor 4 mesas'],['es',/Ocupo 5 toldos\./,/provincia|3 toldos/,'ocupo 3 toldos','que sean 5 toldos'],['en',/need 4 tables for a party/,/province|3 tables/,'i need 3 tables for a party in Heredia','actually 4 tables']]){
