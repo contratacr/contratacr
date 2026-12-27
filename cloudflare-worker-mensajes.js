@@ -237,18 +237,32 @@ export class Conversacion extends DurableObject {
     const hilo = this.hilo(conversacion), ahora = this.ahora();
     await this.antesDe(ahora + HILO_VIDA_MS);
     if (this.cambiando()) return {};
-    const { sello, datos } = hilo;
-    if (!datos || hilo.vuelta !== vuelta || hilo.leido <= ahora - HILO_VALE_MS) return { sello };
-    const texto = this.sql("select texto from hilo_texto order by parte").toArray().map((t) => t.texto).join("");
-    return hiloPara(JSON.parse(datos), JSON.parse(texto), persona) ?? { sello };
+    const { sello } = hilo, guardado = this.guardado(hilo, vuelta);
+    const suyo = guardado && hiloPara(guardado, this.textos(), persona);
+    if (!suyo) return { sello };
+    if (Math.max(hilo.leido, guardado.copiado ?? 0) > ahora - HILO_VALE_MS) return suyo;
+    return guardado.huella ? { sello, renovable: { marcas: guardado.marcas ?? null } } : { sello };
+  }
+  /** What is kept, while it may still be given: never more than an hour after Supabase gave it. */
+  guardado({ datos, leido, vuelta }, de) { return datos && vuelta === de && leido > this.ahora() - HILO_VIDA_MS ? JSON.parse(datos) : null; }
+  textos() { return JSON.parse(this.sql("select texto from hilo_texto order by parte").toArray().map((t) => t.texto).join("")); }
+  /** The copy in D1 said the same (`huella`) at `copiado`: good from then, if nothing changed since `leer` gave this `sello` (section 23). */
+  renovar({ conversacion, persona, sello, vuelta, huella, copiado, confirma, marcas }) {
+    if (!this.tieneHilo() || this.cambiando()) return {};
+    const hilo = this.hilo(conversacion), guardado = hilo.sello === sello ? this.guardado(hilo, vuelta) : null;
+    if (!guardado?.huella || guardado.huella !== huella) return {};
+    const datos = { ...guardado, copiado: Math.min(copiado, this.ahora()), marcas, confirma: confirma ?? guardado.confirma }, suyo = hiloPara(datos, this.textos(), persona);
+    if (!suyo) return {};
+    this.sql("update hilo set datos = ?", JSON.stringify(datos));
+    return suyo;
   }
   /** What Supabase gave: only if nothing changed since `leer` gave this `sello`. */
-  async llenar({ conversacion, sello, vuelta, leido, mensajes, partes, estado, borrada, sinLeer, confirma }) {
+  async llenar({ conversacion, sello, vuelta, leido, mensajes, partes, estado, borrada, sinLeer, confirma, huella, marcas }) {
     if (!this.tieneHilo() || this.hilo(conversacion).sello !== sello || mensajes.length > HILO_MAX) return false;
     this.sql("delete from hilo_texto");
     // A value of the storage holds 2 MB.
     for (let i = 0; i * 500_000 < mensajes.length; i++) this.sql("insert into hilo_texto(parte, texto) values(?, ?)", i, mensajes.slice(i * 500_000, (i + 1) * 500_000));
-    this.sql("update hilo set vuelta = ?, leido = ?, datos = ?", vuelta, leido, JSON.stringify({ partes, estado, borrada, sinLeer, confirma }));
+    this.sql("update hilo set vuelta = ?, leido = ?, datos = ?", vuelta, leido, JSON.stringify({ partes, estado, borrada, sinLeer, confirma, huella, marcas }));
     await this.antesDe(this.ahora() + HILO_VIDA_MS);
     return true;
   }

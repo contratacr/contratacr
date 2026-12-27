@@ -13,6 +13,7 @@ import { runApplicationTells, runCommunityTells, runProposalTells, runPushDues, 
 import { runSiteNotices } from "./src/lib/notifications/del-sitio-minuto";
 import { runCounterSync, runVisitQueue } from "./src/lib/counters/sync";
 import { askMinute, runLateRounds } from "./src/lib/cron/pending";
+import { noteWrite } from "./src/lib/cron/written";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 import { brakeRobot } from "./src/lib/robot-brake";
@@ -140,7 +141,8 @@ const worker = {
     // One question for all of them (docs/infra/tareas-con-una-pregunta.md). null, also when it is off: each one looks for itself, as always.
     const quiet = await askMinute(env, drainsHere(env), [...(remindersDue(env, event.scheduledTime) ? ["reminders"] : []), ...(digestDue(env, event.scheduledTime) ? ["digest"] : [])]);
     // The other jobs read the database: with it down they would only add load, and they catch up when it is back.
-    if (await runOutageWatch(env, undefined, undefined, quiet !== null).catch(() => false)) return;
+    // A minute that did not ask says nothing of the database: the next one does.
+    if (!quiet?.rested && await runOutageWatch(env, undefined, undefined, quiet !== null).catch(() => false)) return;
     // Before the notices and the copies: a message that arrives now gives its notice in this same minute.
     const waiting = await runMessageOutbox(handler.fetch, env, ctx).catch((error) => { console.error("[mensajes-do] outbox", error instanceof Error ? error.message : "failed"); return "failed"; });
     const told = await runProposalTells(handler.fetch, env, ctx).catch((error) => { console.error("[proposals] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
@@ -175,6 +177,7 @@ const workerConContador = {
   ...worker,
   async fetch(request, crudo, ctx) {
     const env = conInterruptores(crudo);
+    noteWrite(request, env, ctx);
     const response = await worker.fetch(request, env, ctx);
     anotarVisita(request, response, env, ctx);
     return response;

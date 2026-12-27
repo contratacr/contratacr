@@ -17,7 +17,7 @@ export const mayAsk=(env:CronEnv)=>env.CRON_ONE_QUESTION==='1'&&!!env.DATOS_D1&&
 
 /** Whether to ask, with what is written down in D1. null: it is off, or it is time to do everything without asking (written down first, so that it is once an hour). */
 export async function asks(db:D1Database,task:'minute'|'email'|'meta'|'push',now:number):Promise<Map<string,string>|null>{
- const k=`whole:${task}`,st=new Map((await db.prepare("select k,v from cron_state where k in('scope','more','calm','owed:email','owed:meta',?1)").bind(k).all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
+ const k=`whole:${task}`,st=new Map((await db.prepare("select k,v from cron_state where k in('scope','more','calm','owed:email','owed:meta','quiet','written','still',?1)").bind(k).all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
  if(st.get('scope')!=='all')return null;
  const last=Number(st.get(k)??NaN);
  if(last<=now&&now-last<WHOLE_MS)return st;
@@ -28,8 +28,8 @@ export const put=(db:D1Database,k:string,v:string)=>db.prepare('insert into cron
 /** `more` in `all`: the minute also asks for the rounds of ten minutes and for the jobs of the calendar (section 9 of the document). */
 export const more=(st:Map<string,string>)=>st.get('more')==='all';
 /** What the last minute found with nothing to do, and when. A minute later it no longer counts: the job of the minute may have stopped. */
-const CALM_MS=90_000;
-const calm=(st:Map<string,string>,queue:string,now:number)=>{const {at,no}=JSON.parse(st.get('calm')??'{}') as {at?:number;no?:string[]};return more(st)&&at!<=now&&now-at!<CALM_MS&&!!no?.includes(queue);};
+const CALM_MS=90_000,/** While the minute asks every other time (still.ts). */CALM_QUIET_MS=150_000;
+const calm=(st:Map<string,string>,queue:string,now:number)=>{const {at,no}=JSON.parse(st.get('calm')??'{}') as {at?:number;no?:string[]};return more(st)&&at!<=now&&now-at!<(st.get('quiet')==='on'?CALM_QUIET_MS:CALM_MS)&&!!no?.includes(queue);};
 export const question=(env:CronEnv,about:{p_areas?:string[];p_professionals?:boolean;p_directory?:boolean;p_queues:string[]})=>
  supabaseRpc(env,(url,o)=>fetch(url,{...o,signal:AbortSignal.timeout(QUESTION_MS)}))('cron_pending',about) as Promise<Answer|null>;
 export const yesOrNo=(v:unknown):boolean=>{if(typeof v!=='boolean')throw new Error('cron_pending answer');return v;};

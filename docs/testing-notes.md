@@ -23,6 +23,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: conversación abierta y tareas con menos consultas (apagado; `renew` de `message_object_state` y `quiet` de `cron_state`; `docs/infra/mensajes-do.md`, sección 23, y `docs/infra/tareas-con-una-pregunta.md`, sección 10)
+
+Encender: 0068 y 0069 en `datos`, y desplegar (primero el Worker de mensajes). Cada uno en `compare`; con `dif_renovar` en 0 y `rest:late` bajo, en `on`. Regresar: en `off`, sin desplegar.
+- [ ] Dejar una conversación abierta 15 minutos sin tocarla y escribir desde la otra cuenta: el mensaje aparece al momento, una sola vez.
+- [ ] Lo mismo con el teléfono sin internet a los 12 minutos: al volver, están todos y en orden.
+- [ ] Con la conversación abierta más de 10 minutos, bloquear desde la otra cuenta: al volver a la pantalla ya no se puede escribir.
+- [ ] Apagar las confirmaciones de lectura desde la otra cuenta: los "visto" desaparecen al volver a leer.
+- [ ] De madrugada, sin nadie usando el sitio, enviar un mensaje a un teléfono: el aviso suena como siempre.
+
 ## 27 dic: las visitas, primero en D1 y a Supabase en grupo (apagado; `VISITS_D1_WRITE`, y `mode` y `profiles` de `visit_state` en D1; `docs/infra/visitas-en-grupo.md`)
 
 Encender: 0067 y 924, la variable en `D1_SWITCHES` y desplegar; `mode` en `compare`, mirar `same`, `other` y `gone`, y después en `on`; `profiles` en `on`. Regresar: en `off`, sin desplegar.

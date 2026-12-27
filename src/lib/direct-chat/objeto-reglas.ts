@@ -26,6 +26,7 @@ export type ObjetoDeConversacion = {
   reabrir(): Promise<void>;
   leer(quien: { pedida: number; conversacion: string; persona: string; vuelta: string }): Promise<HiloLeido>;
   llenar(hilo: { conversacion: string; sello: string; vuelta: string; leido: number; mensajes: string } & DatosDelHilo): Promise<boolean>;
+  renovar(hilo: { conversacion: string; persona: string; sello: string; vuelta: string; huella: string; copiado: number; confirma?: [boolean, boolean]; marcas: [string, string] | null }): Promise<HiloLeido>;
   cambiar(cambio: { pedida: number; conversacion: string; llave: string }): Promise<void>;
   cambiado(cambio: { conversacion: string; llave: string }): Promise<void>;
   escribir(mensaje: { pedida: number; conversacion: string; partes: [string, string]; persona: string; llave: string; pedido: string; texto: string; responde: string | null; ultimo: number; limite: number; tipo?: TipoDeCambio; datos?: string | null }): Promise<Escrito>;
@@ -65,9 +66,10 @@ export const GUARDA_MS = 7 * 86_400_000;
 export const RECIENTE_MS = 60_000;
 
 /** What decides whether a person may be given the conversation from its object. In pairs: the client, the professional. */
-export type DatosDelHilo = { partes: [string, string]; estado: string; borrada: [boolean, boolean]; sinLeer: [number, number]; /** Who sends read receipts. */ confirma: [boolean, boolean] };
+export type DatosDelHilo = { partes: [string, string]; estado: string; borrada: [boolean, boolean]; sinLeer: [number, number]; /** Who sends read receipts. */ confirma: [boolean, boolean]; /** Of everything that was kept (hilo-renovar.ts), and the marks of the two accounts then. */ huella?: string; marcas?: [string, string] | null };
 /** `mensajes`: those this person sees. `sello`: there is nothing to give, and with it what is read from Supabase now may enter. */
-export type HiloLeido = { mensajes?: Record<string, unknown>[]; vistos?: boolean; sello?: string };
+/** `renovable`: what is kept would do for this person, but it is more than ten minutes old. */
+export type HiloLeido = { mensajes?: Record<string, unknown>[]; vistos?: boolean; sello?: string; renovable?: { marcas: [string, string] | null } };
 /** What did not pass through the site (the console, an import) is seen at most this late. */
 export const HILO_VALE_MS = 10 * 60_000;
 /** The text leaves the object after this without being read again from Supabase. */
