@@ -131,6 +131,7 @@ test.describe("editor de currículum", () => {
     await page.getByTestId("cv-plantilla-lateral").click();
     await expect(page.getByTestId("cv-plantilla-lateral")).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText(/algunos filtros automáticos \(ATS\) leen mejor una sola/)).toBeVisible();
+    await page.getByTestId("cv-mas-opciones").locator("summary").click();
     await page.getByRole("radio", { name: "A4" }).click();
     await pestana("Vista previa").click();
     await expect(hoja.getByText("PROYECTOS", { exact: true })).toBeVisible();

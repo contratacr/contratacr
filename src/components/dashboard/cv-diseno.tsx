@@ -166,6 +166,12 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
           </button>
         )}
         <Plantillas cv={cv} carta={carta} d={d} en={en} alElegir={(id) => setCv({ diseno: aplicarPlantilla(id) })} />
+        {/* Next to the templates: two of them change it, and folded below nobody would read it. */}
+        {dosColumnas && (
+          <p className="rounded-xl bg-[#fffaeb] px-3 py-2 text-[12.5px] leading-5 text-[#93370d]">
+              {t("Dos columnas se ven bien impresas, pero algunos filtros automáticos (ATS) leen mejor una sola. Si va a postular en línea, use una columna.", "Two columns look good printed, but some screening systems (ATS) read a single column better. If you're applying online, use one column.")}
+          </p>
+        )}
       </Grupo>
 
       <Grupo titulo={t("Color", "Color")} ayuda={t("Para el nombre, los títulos y los enlaces.", "For your name, headings and links.")}>
@@ -228,9 +234,6 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
                 );
               })}
             </ul>
-            <p className="rounded-xl bg-[#fffaeb] px-3 py-2 text-[12.5px] leading-5 text-[#93370d]">
-              {t("Dos columnas se ven bien impresas, pero algunos filtros automáticos (ATS) leen mejor una sola. Si va a postular en línea, use una columna.", "Two columns look good printed, but some screening systems (ATS) read a single column better. If you're applying online, use one column.")}
-            </p>
           </div>
         )}
         <div className="grid gap-4 @[560px]:grid-cols-2">
