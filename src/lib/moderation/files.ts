@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { areaRead } from "@/lib/data-d1";
 
 /** No public scanner or content upload without explicit server configuration. */
 export async function scanUpload(buffer: Uint8Array): Promise<void> {
@@ -18,7 +17,7 @@ export async function scanUpload(buffer: Uint8Array): Promise<void> {
 export async function quarantinedPaths(db: SupabaseClient,bucket: string,paths: string[]): Promise<Set<string>> {
   if(!paths.length) return new Set();
   // Clearly none, from the copy (docs/infra/archivos-retenidos-d1.md). Anything else is asked below, as always.
-  if(areaRead("retenidos")&&await import("./archivos-copia").then(m=>m.ningunoRetenido(bucket,paths)).catch(()=>false)) return new Set();
+  if(process.env.HELD_FILES_D1_READ==="1"&&await import("./archivos-copia").then(m=>m.ningunoRetenido(bucket,paths)).catch(()=>false)) return new Set();
   const {data,error}=await db.from("moderation_files").select("path").eq("bucket",bucket).eq("status","quarantined").in("path",paths);
   if(error) throw new Error("No se pudo verificar la seguridad de los adjuntos.");
   return new Set((data??[]).map(r=>String(r.path)));
