@@ -678,3 +678,13 @@ No cambian: la sesión, la cuenta y el segundo factor antes; D1 dice de quién e
 **Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0068_message_renew.sql`. Nada queda esperando.
 
 Prueba: `node --test tests/direct-chat/conversacion-abierta-d1.test.mjs`, 13 pruebas: lo que lee cada persona contra lo que tiene la base, al reconectar, con el objeto o D1 caídos y con cada llamada cortada; otra cuenta, sin sesión, cerrada, sin segundo paso, bloqueada y eliminada. **Sin comprobar:** la D1 y el objeto alojados (en especial, que las fechas de la copia y las de Supabase salgan escritas igual: eso lo dice `compare`), navegadores y teléfonos.
+
+## 24. Quién confirma lecturas, si no se sabe: no se muestra (2026-12-27)
+
+Corrección de privacidad, sin interruptor. Antes, si fallaba la consulta de quién confirma lecturas, la ruta lo tomaba como "sí".
+
+- Ahora, sin saberlo de **las dos** personas, nadie ve "Visto" ni se marca como leído para la otra: al abrir, en la lista, al enviar, desde el objeto y desde la copia de D1. La conversación abre igual.
+- El objeto no guarda esa falla como respuesta: solo acepta los dos valores conocidos, y la siguiente vez se pregunta otra vez.
+- La pantalla empieza sin "Visto" y lo muestra solo cuando el servidor lo confirma.
+
+Prueba: `node --test tests/direct-chat/visto-sin-saber.test.mjs` y `mensajes-hilo-do.test.mjs`.

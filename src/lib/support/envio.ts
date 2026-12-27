@@ -45,6 +45,11 @@ export const openProCaseOnce = (db: Db, input: { key: string; actor: string; cas
     p_actor: input.actor, p_send_key: input.key, p_content: digest([input.case.subject, input.case.message, input.case.priority]), p_input: input.case,
   });
 
+/** What is left written when a case is opened again without saying why. The same as in apply_case_states (925). */
+export const REOPEN_TEXT = "El usuario solicitó reabrir el ticket: el problema continúa.";
+/** What tells one answer from another. A retry uploads its files again: the same file has another path, so the path does not count. */
+export const replyDigest = (body: string, files: AdjuntoDeSoporte[], reopen: boolean) => digest([body, files.map((f) => [f.name, f.type, f.size]), reopen]);
+
 export type SavedReply = { replayed: boolean; message: { id: string; attachments?: AdjuntoDeSoporte[] | null } & Record<string, unknown>; status: string };
 
 export const replyOnce = (db: Db, input: {
@@ -54,8 +59,7 @@ export const replyOnce = (db: Db, input: {
   return once<SavedReply>(db, "support_reply_once", {
     p_side: input.side, p_sender: input.side === "guest" ? null : input.sender, p_email: input.side === "guest" ? input.email : null,
     p_ticket: input.ticketId, p_send_key: input.key,
-    // A retry uploads its files again: the same file has another path, so the path does not count.
-    p_content: digest([input.body, files.map((f) => [f.name, f.type, f.size]), input.reopen === true]),
+    p_content: replyDigest(input.body, files, input.reopen === true),
     p_name: input.name, p_body: input.body, p_attachments: files, p_reopen: input.reopen === true, p_notice: input.side === "team" ? input.notice : null,
   });
 };

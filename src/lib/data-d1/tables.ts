@@ -163,6 +163,9 @@ export const TABLES:Record<string,Columns>={
   subtotal:num tax_amount:num total:num notes:text valid_until:date status:text accepted_at:id declined_at:id created_at:id updated_at:id has_client_id:bool`),
  support_case_rows:columns('id:id user_id:id subject:text topic:text message:text status:text case_number:num user_confirmed:bool created_at:id last_reply_at:id last_reply_role:text identity_review:bool'),
  support_message_rows:columns('id:id ticket_id:id sender_role:text sender_name:text body:text created_at:id has_files:bool'),
+ // How they are, never what they say (925).
+ quote_states:columns('id:id professional_id:id maker_id:id client_id:id project_id:id status:text valid_until:date accepted_at:id declined_at:id updated_at:id pro:bool'),
+ case_states:columns('id:id user_id:id status:text user_confirmed:bool last_reply_at:id last_reply_role:text'),
  // Public addresses only: views of the source (835). The earlier profile kept with a link, never.
  profile_address_rows:columns('slug:text professional_id:id address:text tail:text'),
  moved_profile_rows:columns('professional_id:id place_id:id legacy_slug:text'),
@@ -175,12 +178,14 @@ export const LATER_COLUMNS:Record<string,readonly string[]>={pro_menu_settings:[
  * `take`: how many go in one call. `born`: Supabase is told which rows it has never had.
  * `within`: the column of a table that names a row of another, which Supabase needs first. Those areas write by actions (`Act`, first.ts). */
 export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true;take?:number;born?:true;within?:Record<string,readonly [column:string,of:string]>;/** Of a row `t`: a piece of SQL whose answer, a JSON text, goes to Supabase with it as `carried`. For what the copy must not have. */carry?:Record<string,string>;/** Tables behind the `scope` of the area in D1: it leads the others also while Supabase has no function for these. */later?:readonly string[];/** Of these tables, what Supabase refuses stays noted for whoever wrote it (`refused_votes`, migration 0045): where the review, or the list, is in the key of the note. */owed?:Record<string,number>;
- /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart|'community';empty?:string;/** Supabase may already have it as true. */already?:string}>};
+ /** Whoever did what Supabase refuses hears it in the screen (`part`) where it was done (`refused_changes`, migration 0051). `empty`: the column that, without a text, takes the row away. */told?:Record<string,{part:RefusedPart|'community'|'quotes'|'cases';empty?:string;/** Supabase may already have it as true. */already?:string}>};
 export type RefusedPart='menu'|'offers'|'events'|'about'|'replies'|'hours'|'attributes'|'answers';
 /** Who changed it, and what they did. */
 const MENU_CHANGE="select json_object('id',x.id,'actor',x.input->>'$.actor','action',x.input->>'$.action') from first_actions x where x.area=p.area and x.owner=p.owner and x.n=p.n";
 /** Every change that a note carries, in order. */
 const EACH_CHANGE="select json_group_array(json_object('turn',i.key,'actor',x.input->>'$.actor','change',json(x.input->'$.change'))) from json_each(p.acts) i join first_actions x on x.area=p.area and x.owner=p.owner and x.id=i.value";
+/** The same, with the hour that whoever did it was given. */
+const TIMED_CHANGE=EACH_CHANGE.replace("'change',","'at',x.result->>'$.at','change',");
 /** The same, and in what language, for whoever writes with their own name: the database puts it. */
 const PAGE_CHANGE=EACH_CHANGE.replace("json(x.input->'$.change')","json(x.input->'$.change'),'en',json(x.input->'$.en')");
 export const LED:Partial<Record<Area,Led>>={
@@ -221,6 +226,8 @@ export const LED:Partial<Record<Area,Led>>={
  // answers and visits. A text is never corrected: one change for each. `part` in what a person did says that it was not the business.
  preguntas:{apply:'area_apply',shared:true,take:50,tables:{dir_questions:['id'],dir_answers:['id'],dir_place_checkins:['place_id','user_id','day']},later:['dir_questions','dir_place_checkins'],
   told:{dir_questions:{part:'community'},dir_answers:{part:'answers'},dir_place_checkins:{part:'community',already:'verified'}},carry:{dir_questions:PAGE_CHANGE,dir_answers:PAGE_CHANGE}},
+ // How a quote or a support case is (lib/account/estados-primero.ts). Its queue is by quote or case. A quote without a status was deleted here, and leaves when Supabase has it.
+ estados:{apply:'area_apply',shared:true,take:50,tables:{quote_states:['id'],case_states:['id']},told:{quote_states:{part:'quotes',empty:'status'},case_states:{part:'cases'}},carry:{quote_states:TIMED_CHANGE,case_states:TIMED_CHANGE}},
 };
 /** What Supabase decides on its own: it does not say whether a change arrived. */
 const ITS_OWN=new Set(['revision','menu_version','created_at','updated_at','moderation_status','moderation_reason','reply_at','edited_at','reply_status','author_name_snapshot']);

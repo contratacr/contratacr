@@ -138,3 +138,10 @@ export async function olvidarPostulaciones(db: SupabaseClient, userId: string): 
       .catch((error) => console.warn("[account-deletion] what was left to tell", error instanceof Error ? error.message : error));
   };
 }
+
+/** How its quotes and its support cases were, also what had not reached the database. */
+export const olvidarEstados = (userId: string) => olvidarEnD1("estados", async () => [
+  { table: "quote_states", column: "maker_id", values: [userId] },
+  { table: "quote_states", column: "client_id", values: [userId] },
+  { table: "case_states", column: "user_id", values: [userId] },
+]);

@@ -17,8 +17,8 @@ export const runVoteTells = <E extends Env, C>(handleRequest: Handle<E, C>, env:
 /** The same for the answers of a business to its reviews (docs/infra/lo-del-dueno-primero-d1.md, section 7). */
 export const runReplyTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("reply_tells", "respuestas", handleRequest, env, ctx, now);
 
-/** The same for what somebody left on the page of a business and Supabase refused (docs/infra/comunidad-primero-d1.md). */
-export const runCommunityTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("refused_changes", "aportes", handleRequest, env, ctx, now, "part='community' and at<=?1");
+/** The same for what somebody left on the page of a business, or did with a quote or a support case, and Supabase refused (docs/infra/comunidad-primero-d1.md, estados-primero-d1.md). */
+export const runCommunityTells = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("refused_changes", "aportes", handleRequest, env, ctx, now, "part in('community','quotes','cases') and at<=?1");
 
 /** The pushes that D1 gave to their object and have not reached it, once Supabase has their notice (docs/infra/push-directo.md). */
 export const runPushDues = <E extends Env, C>(handleRequest: Handle<E, C>, env: E, ctx: C, now?: number) => runTells("push_dues", "pushes", handleRequest, env, ctx, now, "next_at<=?1 and not exists(select 1 from pending_writes w where w.area='avisos' and w.k=push_dues.k)");
