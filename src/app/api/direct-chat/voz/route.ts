@@ -28,12 +28,20 @@ export async function POST(req: Request) {
   if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación requerida.", en: "Conversation required." }) }, { status: 400 });
 
   const db = createAdminClient();
-  const { data: conversation } = await db.from("direct_conversations")
+  const enVivo = () => db.from("direct_conversations")
     .select("id, client_id, professional_profile_id, status").eq("id", conversationId).maybeSingle();
-  const c = conversation as { client_id: string; professional_profile_id: string; status?: string | null } | null;
-  if (!puedeSubirVoz(c, user.id)) {
+  /** Lo que contesta Supabase a quien no puede subir aquí; null: sí puede. */
+  const rechazo = async () => {
+    const { data: conversation } = await enVivo();
+    const c = conversation as { client_id: string; professional_profile_id: string; status?: string | null } | null;
+    if (puedeSubirVoz(c, user.id)) return null;
     return NextResponse.json({ error: c?.status === "blocked" ? "Esta conversación está bloqueada." : "Conversación no encontrada." }, { status: c?.status === "blocked" ? 403 : 404 });
-  }
+  };
+  // De D1 cuando dice que sí, y se le pregunta otra vez ya guardada (docs/infra/mensajes-do.md, sección 20). Apagado por defecto.
+  const copia = process.env.CHAT_CHECK_D1 === "1" ? await import("@/lib/direct-chat/archivo-copia") : null;
+  const segunCopia = await copia?.puedeSubir(conversationId, user, enVivo) ?? false;
+  const no = segunCopia ? null : await rechazo();
+  if (no) return no;
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const check = validarNotaDeVoz({ mime: file.type, size: bytes.byteLength, bytes, durationMs: form?.get("durationMs") });
@@ -46,6 +54,13 @@ export async function POST(req: Request) {
     await bucket.put(key, bytes, { httpMetadata: { contentType: check.tipo } });
   } catch {
     return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la nota de voz.", en: "The voice note could not be saved." }) }, { status: 503 });
+  }
+  if (segunCopia && !await copia!.puedeSubir(conversationId, user, enVivo)) {
+    const yaNo = await rechazo();
+    if (yaNo) {
+      await copia!.quitarSubido(async () => { await bucket.delete(key); return { error: null }; });
+      return yaNo;
+    }
   }
   return NextResponse.json({ voice: { key, durationMs: check.durationMs } });
 }

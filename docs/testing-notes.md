@@ -5833,3 +5833,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Las dos personas oyen una nota (también adelantando la barra, en iPhone y Android) y abren una foto y un PDF.
 - [ ] Copiar la dirección de la nota y abrirla con otra cuenta y sin cuenta: no abre. Igual la de un archivo, con `FILES_R2_READ`.
 - [ ] Eliminar u ocultar el mensaje y volver a pedirla enseguida: no abre para quien corresponde.
+
+## Mensajes: subir fotos y notas de voz, desde D1 (2026-12-27, apagado; `CHAT_CHECK_D1` y `upload` en D1; `docs/infra/mensajes-do.md`, sección 20)
+
+- [ ] Las dos personas mandan una foto, un PDF y una nota de voz, en web y en la app: igual que hoy.
+- [ ] Bloquear desde una cuenta y mandar enseguida una foto y una nota desde la otra: dice que la conversación está bloqueada y no llega nada.

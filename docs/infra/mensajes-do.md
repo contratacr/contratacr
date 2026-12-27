@@ -355,8 +355,8 @@ El Worker de mensajes y el sitio se pueden desplegar en cualquier orden; la prot
 | Editar, eliminar, ocultar | cuenta activa, mensaje, conversación, guardar | mensaje y conversación, fuera |
 | Marcar, archivar, quitar, bloquear | cuenta activa, conversación, guardar (bloquear, además el reporte) | conversación, fuera |
 | Leer: lista, contador, conversación sin nada nuevo | nada, con sus interruptores | — |
-| Abrir con algo nuevo | conversación, mensajes, invitaciones, guardar lo leído y nombres | sigue |
-| Subir foto o voz | cuenta y conversación | sigue |
+| Abrir con algo nuevo | conversación, mensajes, invitaciones, guardar lo leído y nombres | sección 18 |
+| Subir foto o voz | cuenta y conversación | sección 20 |
 | Oír una nota o abrir un archivo | cuenta, conversación y mensaje | sección 19 |
 | Avisos | la cola del push; con el primer mensaje sin leer, también a quién escribirle por fuera; en cada envío, si toca invitar a una reseña | sigue |
 | Reportes | guardar el reporte: lleva un correo | sigue, a propósito |
@@ -397,7 +397,39 @@ En D1 es 1 pedido más por acción.
 ### Sin comprobar
 
 - En Cloudflare: el tiempo real de la lectura en D1 y cuántas veces la copia está detenida cuando se escribe seguido.
-- La subida de archivos no cambia. Abrir con algo nuevo está en la sección 18; oír y abrir archivos, en la 19.
+- Abrir con algo nuevo está en la sección 18; oír y abrir archivos, en la 19; subirlos, en la 20.
+
+### Lo que Mensajes todavía pide, con todo encendido (2026-12-27)
+
+Medido con las rutas reales, el SQL real y el objeto en workerd, en local: secciones 11 a 20 y la copia de avisos encendidas, y la cuenta ya confirmada por su sesión en D1. "Subir", "oír" y "abrir un archivo", con la medición de sus pruebas. No es tráfico.
+
+| Acción | Pedidos | Cuáles |
+|---|---|---|
+| Subir foto o voz | 0 | más guardar el archivo en Storage |
+| Oír una nota, abrir un archivo | 0 | |
+| Abrir otra vez, sin nada nuevo | 0 | la primera después de un cambio, 3: conversación, mensajes y quién confirma lecturas |
+| Abrir con algo nuevo | 2 | quién confirma lecturas; guardar lo leído |
+| Lista de conversaciones | 0 | 1 si hay algo que marcar como recibido |
+| Marcar leído o no leído | 1 | guardar |
+| Mandar texto, foto o voz | 3 | guardar; **copiar el chat a D1, dos veces** |
+| Editar, eliminar, archivar | 4 | guardar; copiar el chat, dos veces; copiar los avisos |
+| Bloquear y reportar | 7 | guardar, reporte y bloqueo; copiar el chat, tres veces; copiar los avisos |
+
+La lista y abrir hicieron en la medición 1 pedido más, la revisión de cuenta y segundo factor (`cuentaQueNoLee`): ahí las sesiones no estaban en D1. Se descontó, porque esa revisión también usa la copia de `sesion-en-d1.md`; esa combinación no se midió.
+
+**Fuera de la medición** (leído en el código): por cada mensaje, el aviso al teléfono toma la cola, lee el aviso y los teléfonos y anota el resultado; con el primero sin leer, a quién escribirle por fuera; y, si hay archivos, si el equipo los retuvo (`archivos-retenidos-d1.md`).
+
+**Lo más pequeño que queda aquí:** el chat se copia dos veces en cada envío y en cada cambio, una al entregar lo del objeto (`buzon.ts`) y otra al terminar la ruta. Con una bastaría: 1 pedido menos por acción, sin datos ni permisos nuevos. No se hizo.
+
+### Qué pieza quita más en todo el sitio
+
+No es de Mensajes. Según `salida-de-supabase.md` y `lo-que-queda-en-supabase.md`, con lo construido encendido:
+
+1. **Primero, encender lo construido.** Es lo que más baja: una visita de diez minutos con sesión pasa de unas 35 consultas a unas 4.
+2. **La pieza siguiente por construir: cuentas (paso 9), empezando por la ficha y el perfil propios.** Son 3 consultas por pestaña y por cada vez que se abre Mi panel, casi todo lo que le queda a esa visita. Falta decidir dónde viven los datos de contacto. Abre además el paso a publicar solicitudes, empleos y promociones.
+3. **Las tareas programadas** son 1 816 al día fijas y hoy no se pueden quitar: son el piso mientras algo nazca en Supabase. Las cuentas pesan más solo si esas 3 consultas se hacen más de unas 600 veces al día; el tráfico real no se ha medido.
+
+En Mensajes, lo que queda es guardar, y eso se va cuando mande el objeto, después de cuentas y avisos.
 
 ## 17. La invitación a reseñar ContrataCR, sin preguntar en cada envío (2026-12-27)
 
@@ -488,4 +520,40 @@ La de una nota lleva el número del mensaje y la de un archivo, su ruta; ninguna
 
 Prueba: `node --test tests/direct-chat/archivo-d1.test.mjs`: otra cuenta, sin sesión, cuenta cerrada o eliminada, rutas de otra conversación, oculto, eliminado, quitada, bloqueada y retenido. **Sin comprobar:** la D1 y el R2 alojados, y oír por tramos en teléfonos.
 
-**Sigue:** subir foto y voz (`attachments/route.ts` y `voz/route.ts`), que aún leen la conversación de Supabase.
+## 20. Subir una foto o una nota de voz, desde D1 (2026-12-27)
+
+**Apagado** (`upload` en D1; también usa `CHAT_CHECK_D1`) y nada aplicado. Necesita la copia del chat (`chat-d1.md`) y la tabla de la 0040; no necesita que se escriba primero en el objeto.
+
+Pedidos a Supabase por archivo, con las rutas reales (`MEDIR=1` en la prueba), sin contar el guardado en Storage:
+
+| | Antes | Encendido | Encendido y sesiones en D1 |
+|---|---|---|---|
+| Foto, PDF o nota de voz | 2 | 1 | 0 (antes, 1) |
+
+En D1 son 2 pedidos más.
+
+### Cómo decide
+
+1. **D1 solo puede decir que sí:** conversación abierta, de quien pide, que no la quitó, sin nada esperando en su objeto, con una copia de 3 minutos como máximo y la cuenta abierta en ese momento. Lo demás lo decide Supabase con las respuestas de hoy.
+2. **Se pregunta dos veces:** antes de guardar y con el archivo ya guardado. Bloquear, quitar o eliminar desde el sitio detiene la copia antes de escribirse, así que la segunda vez D1 ya no dice que sí y decide Supabase. Si Supabase dice que no, o no contesta, el archivo se borra y la persona recibe ese no. Nunca se guarda dos veces.
+3. **Subir no es enviar.** Mandar el mensaje vuelve a revisar todo (secciones 13 y 16), y un archivo sin mensaje solo lo abre quien lo subió.
+
+### Lo que puede quedar guardado
+
+Sin mensaje, y sin que lo vea la otra persona:
+
+- Si la conversación se cambió **fuera del sitio** (la consola), hasta 3 minutos después. También si la otra cuenta se terminó de eliminar en ese instante y la copia no lo sabe todavía.
+- Si el borrado falla dos veces, o el Worker se corta entre guardar y volver a preguntar.
+- Si un bloqueo espera en el objeto porque Supabase no lo tiene: contesta Supabase, como hoy.
+
+Se limpia como cualquier archivo subido y no enviado hoy: las fotos, al eliminar la cuenta de quien las subió; una nota de voz sin mensaje no tiene limpieza propia, ni antes ni ahora.
+
+### Encender y regresar
+
+1. Aplicar la 0060 (deja `upload` en `off`) y desplegar.
+2. `update message_object_state set v='compare' where k='upload'`: contesta Supabase y se cuentan `subida_igual` y `dif_subida` (D1 dice que sí y Supabase que no, también 2 segundos después), con la conversación y sin la persona. Un no de D1 no se cuenta.
+3. Con días sin `dif_subida`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0060_message_uploads.sql`.
+
+Prueba: `node --test tests/direct-chat/subir-d1.test.mjs`: otra cuenta, sin sesión, cuenta cerrada o eliminada, otra conversación, bloqueada antes y mientras se guarda, y D1, R2, Storage y Supabase caídos. **Sin comprobar:** la D1, el R2 y el Storage alojados, cuánto agregan las dos preguntas, y teléfonos.

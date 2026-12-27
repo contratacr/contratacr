@@ -140,7 +140,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 | Qué | Tabla o función | Copia |
 |---|---|---|
-| Bandeja e historial | `direct_conversations`, `direct_messages` | Sí, `chat`; la conversación abierta, además desde su objeto, y mandar, editar, eliminar, leer y bloquear con el objeto primero, todo apagado (`mensajes-do.md`, secciones 11 a 13); abrir con algo nuevo y de quién es cada archivo, también (18 y 19) |
+| Bandeja e historial | `direct_conversations`, `direct_messages` | Sí, `chat`; la conversación abierta, además desde su objeto, y mandar, editar, eliminar, leer y bloquear con el objeto primero, todo apagado (`mensajes-do.md`, secciones 11 a 13); abrir con algo nuevo y de quién es cada archivo, también al subirlo (18 a 20) |
 | Conversaciones con negocios | `dir_place_threads_list` | Sí, `contactos` |
 | Nombre y foto de la otra persona | `professionals`, `profiles` | Lista y apagada, `personas` (`lista-mensajes-d1.md`) |
 | Permiso para escribir, bloqueos, leídos | `direct_conversations`, `user_blocks` | A propósito no |
