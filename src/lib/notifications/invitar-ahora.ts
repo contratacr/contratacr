@@ -14,7 +14,12 @@ import { invitarAResenaDeGoogle } from "@/lib/notifications/invitacion-resena-go
 export async function invitarAResenaAhora(cuentaId: string | null | undefined): Promise<void> {
   if (!cuentaId) return;
   try {
-    await invitarAResenaDeGoogle(createAdminClient(), [cuentaId]);
+    // Whoever already has it, noted in D1: Supabase is not asked (docs/infra/mensajes-do.md, section 17). Off by default.
+    const copia = process.env.REVIEW_INVITE_D1 === "1" ? await import("@/lib/notifications/invitacion-copia") : null;
+    const nota = await copia?.notaDeInvitacion(cuentaId);
+    if (nota?.modo === "on" && nota.anotada) return;
+    const { yaTenian, historialSinConfirmar } = await invitarAResenaDeGoogle(createAdminClient(), [cuentaId]);
+    if (nota) copia!.anotarInvitacion(cuentaId, nota, yaTenian + historialSinConfirmar > 0);
   } catch {
     /* la invitación es un extra */
   }

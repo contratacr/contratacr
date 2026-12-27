@@ -183,6 +183,8 @@ jobs:
       CHAT_UNREAD_D1: ${{ vars.CHAT_UNREAD_D1 }}
       # Whose a conversation is, from the copy, before somebody writes to it (docs/infra/mensajes-do.md, section 16), off unless 1.
       CHAT_CHECK_D1: ${{ vars.CHAT_CHECK_D1 }}
+      # Whether an account was already invited to review ContrataCR on Google (the same document, section 17), off unless 1.
+      REVIEW_INVITE_D1: ${{ vars.REVIEW_INVITE_D1 }}
       # The permission of a request to /api/pro in one question (docs/infra/pro-permiso-una-pregunta.md), off unless 1.
       PRO_PERMISSION_ONE_QUESTION: ${{ vars.PRO_PERMISSION_ONE_QUESTION }}
       # Mensajes open with both realtime channels down reads again every 30 s (docs/infra/mensajes-repaso-de-respaldo.md), off unless 1.

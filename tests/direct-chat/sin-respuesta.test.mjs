@@ -53,7 +53,7 @@ const STUBS = {
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;",
   "server-only": "",
   "@/lib/direct-chat/cuenta-cerrada": "export const cuentaCerrada=async()=>false;",
-  "@/lib/direct-chat/copia": "export const bandejaDeLaCopia=async()=>null,copiaPedida=()=>false,cuentaQueNoLee=async()=>null,hiloDeLaCopia=async()=>null;",
+  "@/lib/direct-chat/copia": "export const COLUMNS=[];export const bandejaDeLaCopia=async()=>null,copiaPedida=()=>false,cuentaQueNoLee=async()=>null,hiloDeLaCopia=async()=>null;",
   "@/lib/direct-chat/voz-r2": "export const bucketDeVoz=async()=>null,borrarNotasDeVoz=async()=>{},hostDelProyecto=()=>'x';",
   "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),copiedAvailability=async()=>null,requestArrivesInMessages=async()=>false,FRESH_PUSH_DAYS=30;",
   "@/lib/direct-chat/outside-app-notify": "export const usersWithFreshPush=async()=>new Set(),notifyRecipientOutsideApp=async()=>{};",

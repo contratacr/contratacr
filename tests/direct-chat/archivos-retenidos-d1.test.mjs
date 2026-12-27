@@ -126,7 +126,7 @@ test("915: without its note nothing is held back, only the server reads it, undo
 test("an hour with a conversation with photos open, nothing new: what it asks about its files", async () => {
   process.env.CHAT_LEAN_REREAD = "1"; d1().exec(read("cloudflare/d1/datos/migrations/0035_chat_reread.sql")); d1().exec("update chat_reread_state set v='all'"); await hilo(ANA); const hora = async () => { let archivos = 0, todo = 0; for (let i = 0; i < 30; i++) { const r = await hilo(ANA); assert.ok(urlDe(r)); archivos += r.base.filter((t) => t === "moderation_files").length; todo += r.base.length; } return { archivos, todo }; };
   const fotos = async () => (await abre(ANA)).base.length, antes = { ...(await hora()), foto: await fotos() }; await encender(); const despues = { ...(await hora()), foto: await fotos() };
-  if (process.env.COUNT) process.stdout.write(`${JSON.stringify({ antes, despues })}\n`); assert.ok(antes.archivos >= 30); assert.equal(despues.archivos, 0); assert.deepEqual([antes.foto, despues.foto], [3, 2]);
+  if (process.env.COUNT) process.stdout.write(`${JSON.stringify({ antes, despues })}\n`); assert.ok(antes.archivos >= 30); assert.equal(despues.archivos, 0); assert.deepEqual([antes.foto, despues.foto], [4, 3], "with the question about the account, which the copy of the sessions answers when it is on");
 });
 
 test("one file looks at the copy, and the deployment carries the variables", () => {

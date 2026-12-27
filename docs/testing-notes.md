@@ -5821,3 +5821,19 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Mandar, editar, eliminar, archivar, marcar y bloquear funcionan igual que antes, desde las dos cuentas.
 - [ ] Bloquear desde una cuenta y escribir enseguida desde la otra: el mensaje no se entrega.
 - [ ] Apagado: todo como hoy.
+
+## La invitación a reseñar ContrataCR (2026-12-27, apagado; `REVIEW_INVITE_D1` e `invite` en D1; `docs/infra/mensajes-do.md`, sección 17)
+
+- [ ] Con una cuenta nueva, mandar dos mensajes: en la campana sale una sola invitación a dejar una reseña en Google. Si se borra, no vuelve.
+
+## Mensajes: abrir con algo nuevo, desde D1 (2026-12-27, apagado; `CHAT_CHECK_D1` y `open` en D1; `docs/infra/mensajes-do.md`, sección 18)
+
+- [ ] Recibir un mensaje y abrirlo a los pocos minutos, desde el aviso y desde la lista: está completo, con el nombre y la foto, y el globo queda en 0. Quien lo escribió ve "visto".
+- [ ] Con las confirmaciones de lectura apagadas en una de las dos cuentas: nadie ve "visto".
+- [ ] Bloquear o quitar la conversación desde una cuenta y abrirla enseguida desde la otra: igual que hoy.
+
+## Mensajes: oír notas y abrir archivos, desde D1 (2026-12-27, apagado; `CHAT_CHECK_D1` y `hear` en D1; `docs/infra/mensajes-do.md`, sección 19)
+
+- [ ] Las dos personas oyen una nota (también adelantando la barra, en iPhone y Android) y abren una foto y un PDF.
+- [ ] Copiar la dirección de la nota y abrirla con otra cuenta y sin cuenta: no abre. Igual la de un archivo, con `FILES_R2_READ`.
+- [ ] Eliminar u ocultar el mensaje y volver a pedirla enseguida: no abre para quien corresponde.

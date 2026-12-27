@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
+import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
 import { CHAT_BUCKET, mayReadChatFile } from "@/lib/files/access";
 import { noFile, privateFile } from "@/lib/files/respond";
 
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const user = await knownPerson(await createClient());
-  if (!user) return noFile(401);
+  if (!user || (await cuentaCerrada(user))) return noFile(401);
   const db = createAdminClient();
-  return privateFile(db, CHAT_BUCKET, req, (path) => mayReadChatFile(db, user.id, path));
+  // Whose it is, from D1 when it says yes (docs/infra/mensajes-do.md, section 19). Off by default.
+  const copia = process.env.CHAT_CHECK_D1 === "1" ? await import("@/lib/direct-chat/archivo-copia") : null;
+  return privateFile(db, CHAT_BUCKET, req, (path) => (copia ? copia.puedeAbrirArchivo(db, user, path) : mayReadChatFile(db, user.id, path)));
 }

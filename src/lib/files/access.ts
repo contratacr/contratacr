@@ -28,7 +28,8 @@ const rowsOf = <T,>({ data, error }: { data: unknown; error: { message: string }
   if (error) throw new Error("access check unavailable");
   return (data ?? []) as T[];
 };
-const free = async (db: Db, bucket: string, path: string) => !(await quarantinedPaths(db as SupabaseClient, bucket, [path])).has(path);
+/** The team does not hold it back. */
+export const archivoLibre = async (db: Db, bucket: string, path: string) => !(await quarantinedPaths(db as SupabaseClient, bucket, [path])).has(path);
 
 /** The two people of the conversation, while they keep it; never a message deleted or hidden for this person. */
 export async function mayReadChatFile(db: Db, person: string, raw: unknown): Promise<boolean> {
@@ -43,7 +44,7 @@ export async function mayReadChatFile(db: Db, person: string, raw: unknown): Pro
       .contains("attachment_urls", JSON.stringify([{ path: file.path }])).limit(5));
   // Just uploaded and not sent yet: only whoever uploaded it.
   const visible = messages.length ? messages.some((m) => !m.deleted_at && !(m.hidden_for ?? []).includes(person)) : file.uploader === person;
-  return visible && free(db, CHAT_BUCKET, file.path);
+  return visible && archivoLibre(db, CHAT_BUCKET, file.path);
 }
 
 export type SupportReader =
@@ -65,5 +66,5 @@ export async function mayReadSupportFile(db: Db, reader: SupportReader, raw: unk
     : (ticket.user_id === reader.person && (sent || file.uploader === reader.person))
       || await reader.support()
       || (["verification_documents", "verification_appeal"].includes(ticket.topic ?? "") && messages.some((m) => m.sender_role === "user") && await reader.identity());
-  return allowed && free(db, SUPPORT_BUCKET, file.path);
+  return allowed && archivoLibre(db, SUPPORT_BUCKET, file.path);
 }

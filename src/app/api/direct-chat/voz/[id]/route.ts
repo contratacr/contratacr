@@ -19,17 +19,22 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const user = await knownPerson(supabase);
   if (!user || (await cuentaCerrada(user))) return vacio(401);
   const db = createAdminClient();
-  const { data: m } = await db.from("direct_messages")
-    .select("conversation_id, message_type, voice_key, deleted_at, hidden_for").eq("id", id).maybeSingle();
-  const mensaje = m as { conversation_id: string; message_type?: string; voice_key?: string | null; deleted_at?: string | null; hidden_for?: string[] | null } | null;
-  if (!mensaje) return vacio(404);
-  const { data: c } = await db.from("direct_conversations")
-    .select("client_id, professional_profile_id, status").eq("id", mensaje.conversation_id).maybeSingle();
-  if (!puedeEscucharVoz(c as { client_id: string; professional_profile_id: string } | null, mensaje, user.id)) return vacio(404);
+  const enVivo = async (): Promise<string | null> => {
+    const { data: m } = await db.from("direct_messages")
+      .select("conversation_id, message_type, voice_key, deleted_at, hidden_for").eq("id", id).maybeSingle();
+    const mensaje = m as { conversation_id: string; message_type?: string; voice_key?: string | null; deleted_at?: string | null; hidden_for?: string[] | null } | null;
+    if (!mensaje) return null;
+    const { data: c } = await db.from("direct_conversations")
+      .select("client_id, professional_profile_id, status").eq("id", mensaje.conversation_id).maybeSingle();
+    return puedeEscucharVoz(c as { client_id: string; professional_profile_id: string } | null, mensaje, user.id) ? mensaje.voice_key! : null;
+  };
+  // From D1 when it says yes (docs/infra/mensajes-do.md, section 19). Off by default.
+  const copia = process.env.CHAT_CHECK_D1 === "1" ? await import("@/lib/direct-chat/archivo-copia") : null;
+  const key = await copia?.vozDeLaCopia(id, user, enVivo) ?? await enVivo();
+  if (!key) return vacio(404);
 
   const bucket = await bucketDeVoz();
   if (!bucket) return vacio(503);
-  const key = mensaje.voice_key!;
   const tipo = tipoDeExt(extDeLlave(key));
   const rangeHeader = req.headers.get("range");
   try {

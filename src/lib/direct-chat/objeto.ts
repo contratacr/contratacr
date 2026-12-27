@@ -175,6 +175,8 @@ const tieneBuzones = async (d1: D1) => (await conTope(d1.prepare("select 1 x fro
 export async function olvidarMensajes(persona: string, db: Db): Promise<void> {
   const { MENSAJES, DATOS_D1: d1 } = await entorno();
   if (!d1) return;
+  // And that it was invited to review ContrataCR (0057), also with that off.
+  await conTope(d1.prepare("delete from review_invites where account_id=?1").bind(persona).all()).catch((error) => { if (!/no such table/i.test(String(error))) throw error; });
   const { results } = await conTope(d1.prepare("select conversation_id id from message_objects where client_id=?1 or professional_profile_id=?1").bind(persona).all<{ id: string }>())
     .catch((error) => { if (/no such table/i.test(String(error))) return { results: [] }; throw error; });
   for (const { id } of results) {

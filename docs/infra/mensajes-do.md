@@ -356,7 +356,8 @@ El Worker de mensajes y el sitio se pueden desplegar en cualquier orden; la prot
 | Marcar, archivar, quitar, bloquear | cuenta activa, conversación, guardar (bloquear, además el reporte) | conversación, fuera |
 | Leer: lista, contador, conversación sin nada nuevo | nada, con sus interruptores | — |
 | Abrir con algo nuevo | conversación, mensajes, invitaciones, guardar lo leído y nombres | sigue |
-| Subir foto o voz; oír una nota | cuenta y conversación; al oír, también el mensaje | sigue |
+| Subir foto o voz | cuenta y conversación | sigue |
+| Oír una nota o abrir un archivo | cuenta, conversación y mensaje | sección 19 |
 | Avisos | la cola del push; con el primer mensaje sin leer, también a quién escribirle por fuera; en cada envío, si toca invitar a una reseña | sigue |
 | Reportes | guardar el reporte: lleva un correo | sigue, a propósito |
 | Borrar la cuenta | todo: Supabase es quien la borra, y después las copias y los objetos | sigue |
@@ -396,4 +397,95 @@ En D1 es 1 pedido más por acción.
 ### Sin comprobar
 
 - En Cloudflare: el tiempo real de la lectura en D1 y cuántas veces la copia está detenida cuando se escribe seguido.
-- La subida de archivos, oír una nota y abrir con algo nuevo no cambian: son lo que sigue.
+- La subida de archivos no cambia. Abrir con algo nuevo está en la sección 18; oír y abrir archivos, en la 19.
+
+## 17. La invitación a reseñar ContrataCR, sin preguntar en cada envío (2026-12-27)
+
+**Apagado** (`REVIEW_INVITE_D1`, y `invite` en D1) y nada aplicado. No depende de las demás secciones: solo de la 0029.
+
+Cada mensaje enviado le pregunta a Supabase si esa cuenta ya recibió la invitación a dejar una reseña en Google. Se da una sola vez, así que casi siempre la respuesta es "ya la tiene". Aquí esa respuesta se anota en D1 (`review_invites`: la cuenta y la hora) y no se vuelve a preguntar en 90 días. Vale también para publicar una solicitud, un empleo o una oferta, cotizar, contactar por WhatsApp y reseñar, que hacen la misma pregunta.
+
+| Pedidos a Supabase por esta pregunta | Hoy | Encendido |
+|---|---|---|
+| Cada envío de una cuenta que ya la tiene | 1 | 0 |
+| El primero después de encender, y uno cada 90 días | 1 | 1 |
+| Una cuenta que todavía no la tiene | 1, y darla | igual |
+
+En D1: 1 lectura por envío, y 1 escritura al anotar. Medio segundo de espera como máximo; después se pregunta a Supabase.
+
+- **D1 solo puede decir "ya la tiene",** y solo porque Supabase lo dijo antes. No se anota al darla, sino cuando Supabase lo confirma la vez siguiente.
+- **No se repite nunca:** quien la da sigue siendo Supabase, con su recibo permanente. Si D1 se equivocara, la tarea diaria se la da a quien le falte.
+- **Otra cuenta:** la persona sale de la sesión. Al eliminar una cuenta se borra su nota, también con esto apagado.
+
+**Encender:** aplicar la 0057 (deja `invite` en `off`) y desplegar con `REVIEW_INVITE_D1=1`. Después `update message_object_state set v='compare' where k='invite'`: contesta Supabase y se cuentan `invitacion_igual` y `dif_invitacion` en `message_shadow`, sin decir de quién. Sin `dif_invitacion`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente envío y sin desplegar. Del todo: la variable en `0`, desplegar y `docs/infra/rollback/d1_0057_review_invites.sql`.
+
+Prueba: `node --test tests/direct-chat/invitacion-d1.test.mjs`. **Sin comprobar:** la D1 alojada y cuánto tarda.
+
+## 18. Abrir una conversación con algo nuevo, desde D1 (2026-12-27)
+
+**Apagado** (`open` en D1; usa la variable de la sección 16, `CHAT_CHECK_D1`) y nada aplicado. Necesita la sección 13 encendida (`changes`), la copia del chat y las notas de `sin-leer-d1.md` (`CHAT_UNREAD_D1`). Para abrir con su encabezado, además la copia `personas` (`lista-mensajes-d1.md`).
+
+La conversación, sus mensajes, los nombres y de qué trata salen de la copia. Lo que se leyó se guarda primero en el objeto, como en la sección 13.
+
+Pedidos a Supabase, con la ruta real (`MEDIR=1` en la prueba). Todos los interruptores anteriores, encendidos; las sesiones, en Supabase:
+
+| Abrir con algo nuevo | Antes | Encendido | Encendido y sesiones en D1 (calculado) |
+|---|---|---|---|
+| Directo (un aviso, un enlace) | 9 | 4 | 2 |
+| Desde la lista | 6 | 4 | 2 |
+
+Los 2 que quedan: quién confirma lecturas, que se pregunta siempre en vivo porque es una decisión de privacidad, y guardar lo leído. En D1 es 1 pedido más. No incluye la pregunta por archivos retenidos (`archivos-retenidos-d1.md`).
+
+### Cómo decide
+
+1. **D1 solo puede decir que sí:** conversación abierta, de quien pide, sin eliminar de su lado y con algo sin leer. Lo demás lo lee y lo contesta Supabase.
+2. **Es del momento:** quien escribe lo anota antes, y mientras la copia no lo tenga contesta Supabase. Con las dos personas escribiendo a la vez casi siempre contesta Supabase: la señal llega antes que la copia. **Baja al abrir un rato después,** no en medio de una charla.
+3. También contesta Supabase con una copia de más de 3 minutos, detenida o a medias, si falta el último mensaje, con más de 1 000 mensajes, si falta alguien, si D1 tarda más de 800 ms o falla, y si no se sabe quién confirma lecturas.
+4. **Si el objeto no lo recibe,** se hace todo como hoy, sin esperarlo dos veces. Si Supabase rechaza lo leído (una cuenta eliminada, por ejemplo), los mensajes no se dan y contesta Supabase.
+5. Lo que espera en el objeto (un bloqueo, un mensaje, una eliminación) se ve igual que hoy. Los archivos retenidos salen sin dirección. Quién ocultó un mensaje y dónde está una nota de voz no salen del servidor.
+
+### Encender y regresar
+
+1. Aplicar la 0058 en `contratacr-datos-test` (deja `open` en `off`) y desplegar.
+2. `update message_object_state set v='compare' where k='open'`: contesta Supabase y en `message_shadow` se cuentan `abrir_igual`, `abrir_tarde` (la copia iba atrás y sin nota: alguien cambia conversaciones sin anotarlo, o cambió en ese instante) y `dif_abrir` (sigue distinta ya puesta al día).
+3. Con días sin `dif_abrir` y casi sin `abrir_tarde`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0058_message_open.sql`. Lo leído que esperaba sale igual.
+
+Prueba: `node --test tests/direct-chat/abrir-d1.test.mjs`: la respuesta y lo que queda en Supabase, iguales a los de hoy para las dos personas; otra cuenta, sin sesión, cuenta cerrada, sin segundo paso, bloqueada y eliminada. **Sin comprobar:** la D1 alojada, cuántas aperturas alcanza de verdad, navegadores y teléfonos.
+
+## 19. Oír una nota y abrir un archivo: de quién es, desde D1 (2026-12-27)
+
+**Apagado** (`hear` en D1; también usa `CHAT_CHECK_D1`) y nada aplicado. Solo necesita la copia del chat (`chat-d1.md`); no necesita que se escriba primero en el objeto.
+
+Pedidos a Supabase por cada nota o archivo, con las rutas reales (`MEDIR=1` en la prueba), sin contar la pregunta por archivos retenidos, que se hace siempre y tiene su copia (`archivos-retenidos-d1.md`):
+
+| | Antes | Encendido | Encendido y sesiones en D1 |
+|---|---|---|---|
+| Oír una nota (cada tramo que pide el teléfono cuenta) | 3 | 1 | 0 (antes, 2) |
+| Abrir una foto o un PDF | 2 | 1 | 0 (antes, 2) |
+
+### Cómo decide
+
+1. **D1 solo puede decir que sí:** un mensaje que existe, no eliminado ni oculto para quien pide, con ese audio o esa ruta, en una conversación abierta suya que no quitó. Todo lo demás lo decide Supabase: bloqueada, recién subido sin enviar, copia de más de 3 minutos, detenida o a medias, D1 lenta (800 ms) o caída.
+2. **La cuenta tiene que constar abierta en ese momento,** por su sesión en D1 o por Supabase. Si no se pudo preguntar, D1 no cuenta.
+3. El audio tiene que ser de esa conversación por su nombre, diga lo que diga la fila.
+4. Eliminar, ocultar, quitar o bloquear detiene la copia antes de escribir. Lo que se cambie fuera del sitio puede tardar hasta 3 minutos en verse.
+
+### Las direcciones
+
+La de una nota lleva el número del mensaje y la de un archivo, su ruta; ninguna sirve sin la sesión de quien participa, porque se pregunta en cada pedido. **Los archivos usan esa dirección solo con `FILES_R2_READ` (`archivos-r2.md`);** sin ella sale el enlace firmado de Supabase, que vence en 1 hora y sirve a quien lo tenga, como hoy.
+
+### Encender y regresar
+
+1. Aplicar la 0059 (deja `hear` en `off`) y desplegar.
+2. `update message_object_state set v='compare' where k='hear'`: contesta Supabase y se cuentan `archivo_igual` y `dif_archivo` (D1 dice que sí y Supabase que no, también 2 segundos después). Un no de D1 no se cuenta. La diferencia guarda la conversación y, en las notas, el mensaje; nunca la ruta ni la persona.
+3. Con días sin `dif_archivo`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0059_message_files.sql`.
+
+Prueba: `node --test tests/direct-chat/archivo-d1.test.mjs`: otra cuenta, sin sesión, cuenta cerrada o eliminada, rutas de otra conversación, oculto, eliminado, quitada, bloqueada y retenido. **Sin comprobar:** la D1 y el R2 alojados, y oír por tramos en teléfonos.
+
+**Sigue:** subir foto y voz (`attachments/route.ts` y `voz/route.ts`), que aún leen la conversación de Supabase.
