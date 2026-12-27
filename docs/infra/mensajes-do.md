@@ -396,7 +396,7 @@ En D1 es 1 pedido más por acción.
 ### Sin comprobar
 
 - En Cloudflare: el tiempo real de la lectura en D1 y cuántas veces la copia está detenida cuando se escribe seguido.
-- La subida de archivos, oír una nota y abrir con algo nuevo no cambian aquí.
+- La subida de archivos, oír una nota y abrir con algo nuevo no cambian aquí: abrir está en la sección 18.
 
 ## 17. La invitación a reseñar ContrataCR, sin preguntar en cada envío (2026-12-27)
 
@@ -421,3 +421,36 @@ En D1: 1 lectura por envío, y 1 escritura al anotar. Medio segundo de espera co
 **Regresar:** `v='off'`, desde el siguiente envío y sin desplegar. Del todo: la variable en `0`, desplegar y `docs/infra/rollback/d1_0057_review_invites.sql`.
 
 Prueba: `node --test tests/direct-chat/invitacion-d1.test.mjs`. **Sin comprobar:** la D1 alojada y cuánto tarda.
+
+## 18. Abrir una conversación con algo nuevo, desde D1 (2026-12-27)
+
+**Apagado** (`open` en D1; usa la variable de la sección 16, `CHAT_CHECK_D1`) y nada aplicado. Necesita la sección 13 encendida (`changes`), la copia del chat y las notas de `sin-leer-d1.md` (`CHAT_UNREAD_D1`). Para abrir con su encabezado, además la copia `personas` (`lista-mensajes-d1.md`).
+
+La conversación, sus mensajes, los nombres y de qué trata salen de la copia. Lo que se leyó se guarda primero en el objeto, como en la sección 13.
+
+Pedidos a Supabase, con la ruta real (`MEDIR=1` en la prueba). Todos los interruptores anteriores, encendidos; las sesiones, en Supabase:
+
+| Abrir con algo nuevo | Antes | Encendido | Encendido y sesiones en D1 (calculado) |
+|---|---|---|---|
+| Directo (un aviso, un enlace) | 9 | 4 | 2 |
+| Desde la lista | 6 | 4 | 2 |
+
+Los 2 que quedan: quién confirma lecturas, que se pregunta siempre en vivo porque es una decisión de privacidad, y guardar lo leído. En D1 es 1 pedido más. No incluye la pregunta por archivos retenidos (`archivos-retenidos-d1.md`).
+
+### Cómo decide
+
+1. **D1 solo puede decir que sí:** conversación abierta, de quien pide, sin eliminar de su lado y con algo sin leer. Lo demás lo lee y lo contesta Supabase.
+2. **Es del momento:** quien escribe lo anota antes, y mientras la copia no lo tenga contesta Supabase. Con las dos personas escribiendo a la vez casi siempre contesta Supabase: la señal llega antes que la copia. **Baja al abrir un rato después,** no en medio de una charla.
+3. También contesta Supabase con una copia de más de 3 minutos, detenida o a medias, si falta el último mensaje, con más de 1 000 mensajes, si falta alguien, si D1 tarda más de 800 ms o falla, y si no se sabe quién confirma lecturas.
+4. **Si el objeto no lo recibe,** se hace todo como hoy, sin esperarlo dos veces. Si Supabase rechaza lo leído (una cuenta eliminada, por ejemplo), los mensajes no se dan y contesta Supabase.
+5. Lo que espera en el objeto (un bloqueo, un mensaje, una eliminación) se ve igual que hoy. Los archivos retenidos salen sin dirección. Quién ocultó un mensaje y dónde está una nota de voz no salen del servidor.
+
+### Encender y regresar
+
+1. Aplicar la 0058 en `contratacr-datos-test` (deja `open` en `off`) y desplegar.
+2. `update message_object_state set v='compare' where k='open'`: contesta Supabase y en `message_shadow` se cuentan `abrir_igual`, `abrir_tarde` (la copia iba atrás y sin nota: alguien cambia conversaciones sin anotarlo, o cambió en ese instante) y `dif_abrir` (sigue distinta ya puesta al día).
+3. Con días sin `dif_abrir` y casi sin `abrir_tarde`, `v='on'`.
+
+**Regresar:** `v='off'`, desde el siguiente pedido y sin desplegar; o `docs/infra/rollback/d1_0058_message_open.sql`. Lo leído que esperaba sale igual.
+
+Prueba: `node --test tests/direct-chat/abrir-d1.test.mjs`: la respuesta y lo que queda en Supabase, iguales a los de hoy para las dos personas; otra cuenta, sin sesión, cuenta cerrada, sin segundo paso, bloqueada y eliminada. **Sin comprobar:** la D1 alojada, cuántas aperturas alcanza de verdad, navegadores y teléfonos.

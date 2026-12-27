@@ -5821,3 +5821,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## La invitación a reseñar ContrataCR (2026-12-27, apagado; `REVIEW_INVITE_D1` e `invite` en D1; `docs/infra/mensajes-do.md`, sección 17)
 
 - [ ] Con una cuenta nueva, mandar dos mensajes: en la campana sale una sola invitación a dejar una reseña en Google. Si se borra, no vuelve.
+
+## Mensajes: abrir con algo nuevo, desde D1 (2026-12-27, apagado; `CHAT_CHECK_D1` y `open` en D1; `docs/infra/mensajes-do.md`, sección 18)
+
+- [ ] Recibir un mensaje y abrirlo a los pocos minutos, desde el aviso y desde la lista: está completo, con el nombre y la foto, y el globo queda en 0. Quien lo escribió ve "visto".
+- [ ] Con las confirmaciones de lectura apagadas en una de las dos cuentas: nadie ve "visto".
+- [ ] Bloquear o quitar la conversación desde una cuenta y abrirla enseguida desde la otra: igual que hoy.

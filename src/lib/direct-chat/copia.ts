@@ -45,7 +45,8 @@ export async function bandejaDeLaCopia(db: Db, userId: string, archived: boolean
   return conversations.map((c) => ({ ...c, professionals: professionals.get(c.professional_id as string) ?? null }));
 }
 
-const COLUMNS = ["id", "conversation_id", "sender_id", "body", "attachment_urls", "read_at", "delivered_at", "created_at", "edited_at", "deleted_at", "reply_to_id", "card", "message_type", "voice_duration_ms"];
+/** What a person is given of a message: never who hid it, nor where a voice note is. */
+export const COLUMNS = ["id", "conversation_id", "sender_id", "body", "attachment_urls", "read_at", "delivered_at", "created_at", "edited_at", "deleted_at", "reply_to_id", "card", "message_type", "voice_duration_ms"];
 const LONG = 1000;
 
 /**

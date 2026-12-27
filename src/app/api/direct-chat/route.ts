@@ -23,7 +23,7 @@ import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
 import { cambiarPrimeroEnObjeto, conLoQueEspera, conversacionConLoQueEspera, loQueEspera, objetoPrimero, vaciar } from "@/lib/direct-chat/buzon";
 import { trasEnviar } from "@/lib/direct-chat/tras-enviar";
 import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
-import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
+import { bandejaDeLaCopia, COLUMNS, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
 import { porMarcar, relecturaCorta, sinFila, visibles as losVisibles } from "@/lib/direct-chat/relectura";
 import { listaDeLaCopia, type ListaDeLaCopia } from "@/lib/direct-chat/lista-copia";
 import { anunciarCambio, cambiandoHilo, hiloDelObjeto, hilosEnObjeto } from "@/lib/direct-chat/hilo-objeto";
@@ -169,7 +169,7 @@ function missingParticipantDeleteColumns(error: { code?: string; message?: strin
 }
 
 /** `copiado`: what it would ask, already read from the copy with the list (lista-copia.ts). */
-async function enrichConversations(db: ReturnType<typeof createAdminClient>, rows: ConversationRow[], copiado?: ListaDeLaCopia) {
+async function enrichConversations(db: ReturnType<typeof createAdminClient>, rows: ConversationRow[], copiado?: Omit<ListaDeLaCopia, "sinRecibir">) {
   if (!rows.length) return [];
   const clientIds = [...new Set(rows.map((row) => row.client_id))];
   // Un hilo puede arrastrar varios orígenes (una solicitud, luego un proyecto…).
@@ -246,6 +246,17 @@ function marcarRecibidos(db: ReturnType<typeof createAdminClient>, userId: strin
   }) : Promise.resolve(marcar), "direct-chat:recibido");
 }
 
+type Leido = DirectMessageRow & { delivered_at?: string | null };
+/** What opening a conversation says: to whom, only of what really changed (this route also runs because of a signal, and must not answer it with another); and up to which
+ * message, the last one that this person was given. `todos`, also the ones they hid. */
+function alAbrir(c: ConversationRow, userId: string, todos: Leido[], visibles: Leido[], sinLeer: unknown, veoVistos: boolean) {
+  const nuevos = visibles.filter((m) => m.sender_id !== userId), visto = veoVistos && nuevos.some((m) => !m.read_at);
+  return {
+    avisa: { otra: visto ? "visto" as const : nuevos.some((m) => !m.delivered_at) ? "recibido" as const : undefined, suya: Number(sinLeer ?? 0) > 0 },
+    hasta: todos.at(-1)?.created_at ?? (c.last_message_at as string | null) ?? new Date().toISOString(),
+  };
+}
+
 export async function GET(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -303,6 +314,25 @@ export async function GET(req: Request) {
       const visibles = (hilo.mensajes as unknown as DirectMessageRow[]).map((m) => (!vistos && m.sender_id === user.id ? { ...m, read_at: null } : m));
       return NextResponse.json({ messages: await signMessageAttachments(db, conLoQueEspera(visibles, espera, user.id), true), vistos });
     }
+    // With something new, from the copy too: what was read goes first to its object (docs/infra/mensajes-do.md, section 18).
+    const abrir = process.env.CHAT_CHECK_D1 === "1" && objetoPrimero() ? await import("@/lib/direct-chat/abrir-copia") : null;
+    const copia = await abrir?.abrirDeLaCopia(id, user.id, !(await cortaPedida && sinFila(searchParams)));
+    let sinObjeto = false;
+    if (copia?.modo === "on") {
+      const suya = conversacionConLoQueEspera(copia.conversacion as ConversationRow, espera, user.id);
+      if (suya?.status === "open" && participant(suya, user.id)) {
+        const { marcoVisto, veoVistos, otraConfirma } = await confirmaciones(db, user.id, suya.client_id === user.id ? suya.professional_profile_id : suya.client_id);
+        const todos = copia.mensajes as Leido[], suyos = losVisibles(todos, user.id) as Leido[];
+        const { avisa, hasta } = alAbrir(suya, user.id, todos, suyos, suya.client_id === user.id ? suya.client_unread_count : suya.professional_unread_count, veoVistos);
+        const primero = otraConfirma === null ? undefined : await cambiarPrimeroEnObjeto(db, suya, user.id, { tipo: "leido", datos: { visto: marcoVisto, avisa, hasta } });
+        if (primero && !primero.error) {
+          const visibles = suyos.map((m) => ({ ...Object.fromEntries(COLUMNS.map((k) => [k, m[k as keyof Leido]])), ...(!veoVistos && m.sender_id === user.id ? { read_at: null } : {}) }) as Leido);
+          return NextResponse.json({ conversation: copia.lista ? (await enrichConversations(db, [suya], copia.lista))[0] : undefined, messages: await signMessageAttachments(db, conLoQueEspera(visibles, espera, user.id), true), vistos: veoVistos });
+        }
+        // Not through its object: all of it as always, without waiting for the object again.
+        sinObjeto = primero === null;
+      }
+    }
     const { data } = await db.from("direct_conversations")
       .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
       .eq("id", id).maybeSingle();
@@ -352,12 +382,13 @@ export async function GET(req: Request) {
     const { marcoVisto, veoVistos, otraConfirma } = await confirmaciones(db, user.id, otraParte);
     const escribe = falta.contar || falta.recibir || (marcoVisto && falta.leer);
     if (!escribe && otraConfirma !== null) hilo?.llenar?.({ conversacion: conversation, confirma: { [user.id]: marcoVisto, [otraParte]: otraConfirma }, mensajes: (todos ?? []) as unknown as Record<string, unknown>[] });
-    // Only what really changed is told: this route also runs because of a signal, and must not answer it with another.
-    const nuevos = ((messages ?? []) as unknown as (DirectMessageRow & { delivered_at?: string | null })[]).filter((m) => m.sender_id !== user.id);
-    const visto = veoVistos && nuevos.some((m) => !m.read_at), avisa = { otra: visto ? "visto" as const : nuevos.some((m) => !m.delivered_at) ? "recibido" as const : undefined, suya: Number(sinLeer ?? 0) > 0 };
+    const { avisa, hasta } = alAbrir(conversation, user.id, (todos ?? []) as unknown as Leido[], (messages ?? []) as unknown as Leido[], sinLeer, veoVistos);
+    if (copia?.modo === "compare") abrir!.compararAbierta(id, user.id, copia, { conversacion: data, mensajes: (messages ?? []) as unknown as Record<string, unknown>[] }, async () => {
+      const [c, m] = await Promise.all([db.from("direct_conversations").select("*").eq("id", id).maybeSingle(), db.from("direct_messages").select("*").eq("conversation_id", id).order("created_at", { ascending: true })]);
+      return c.error || m.error ? null : { conversacion: c.data, mensajes: m.data };
+    });
     // First in its object (docs/infra/mensajes-do.md, section 13): up to the last message that this person was given, and from there it is told.
-    const primero = escribe && objetoPrimero() ? await cambiarPrimeroEnObjeto(db, conversation, user.id, { tipo: "leido", datos: { visto: marcoVisto, avisa,
-      hasta: (todos as unknown as { created_at: string }[] | null)?.at(-1)?.created_at ?? (conversation.last_message_at as string | null) ?? new Date().toISOString() } }) : null;
+    const primero = escribe && !sinObjeto && objetoPrimero() ? await cambiarPrimeroEnObjeto(db, conversation, user.id, { tipo: "leido", datos: { visto: marcoVisto, avisa, hasta } }) : null;
     if (primero?.error) return respuestaDeFallo(req, "direct-chat", primero.error);
     if (!primero) {
       const terminado = escribe ? await anunciarCambio(id) : null;
