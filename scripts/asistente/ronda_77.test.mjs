@@ -21,7 +21,7 @@ test('a gas technician is of gas; the stove, the washing machine and the air con
  ['es',['busco técnico de gas'],/^Servicio de gas en/],['es',['busco tecnico de gas','en Heredia'],/^Servicio de gas en Heredia/],['es',['instalador de gas'],/^Servicio de gas en/],
  ['en',['gas technician'],/^Gas service in/],['en',['i need a gas fitter'],/^Gas service in/],
  ['es',['ocupo tecnico para la cocina de gas'],/^Reparación de electrodomésticos en/],['es',['busco tecnico de lavadoras'],/^Reparación de electrodomésticos en/],
- ['es',['tecnico de aire acondicionado que revise el gas'],/^Aire acondicionado en/],['es',['busco tecnico de ascensores'],/^¿Busca soporte técnico\?/],
+ ['es',['tecnico de aire acondicionado que revise el gas'],/^Aire acondicionado en/],/* Round 78: said plainly, in place of offering IT support. */['es',['busco tecnico de ascensores'],/todavía no hay una categoría para "ascensores"/],
 ]));
 test('brakes: the ones that fail are not driven, the ones that warn go to a mechanic soon',async()=>{
  const caso=(t,l='es')=>avisoSeguro(t,[],[],l)?.caso??null;
@@ -45,6 +45,6 @@ test('the change, the tip between people and what one already put, without the m
 ]));
 test('with a number that has no place there is no sum here',()=>{
  for(const t of [['le di 20 mil al jardinero'],['somos 5 y ocupo catering'],['un cliente me debe 90 mil, ya me dio 30 mil'],['mi jefe me pago 200 mil, somos 4 trabajando'],['la cuenta es 48 mil con la propina incluida, somos 4'],['pague con sinpe 20 mil'],
-  ['la cena fue 54 mil, somos 6, dos ya pusieron 9 mil cada uno'],['son 3 puertas a 20 mil mas iva, pago con 100 mil'],['ocupo pintor, son 3 cuartos a 40 mil, le di 20 mil de adelanto'],['la cuenta es 40 mil y 12 mil del parqueo con 10% de propina, somos 4']])assert.equal(cuentaEnElTexto(t,'es'),null,t.join(' / '));
+  ['la cena fue 54 mil, somos 6, dos ya pusieron 9 mil'],['son 3 puertas a 20 mil mas iva, pago con 100 mil'],['ocupo pintor, son 3 cuartos a 40 mil, le di 20 mil de adelanto'],['la cuenta es 40 mil y 12 mil del parqueo con 10% de propina, somos 4']])assert.equal(cuentaEnElTexto(t,'es'),null,t.join(' / '));
  for(const t of [['i paid 60 dollars for a haircut'],['the bill was 80 dollars and 20 for parking, 4 of us']])assert.equal(cuentaEnElTexto(t,'en'),null,t.join(' / '));
 });

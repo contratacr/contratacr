@@ -10,7 +10,7 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 type L='es'|'en';
 const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 /** Each number of the message as «#3800», whatever way it was written. */
-const conNumeros=(x:string):string=>{let r='',i=0;for(const n of numerosDichos(x)){r+=`${x.slice(i,n.index)} #${n.valores[0]} `;i=n.end;}return llano(r+x.slice(i)).replace(/[₡$]/g,' ').replace(/\b(?:colon(?:es)?|dolar(?:es)?|dollars?|bucks|usd|crc)\b/g,' ').replace(/(#\d+) s\b/g,'$1').replace(/ +/g,' ').replace(/ ([,.;:!?%])/g,'$1').trim();};
+const conNumeros=(x:string):string=>{let r='',i=0;for(const n of numerosDichos(x)){r+=`${x.slice(i,n.index)} #${n.valores[0]} `;i=n.end;}return llano(r+x.slice(i)).replace(/[₡$]/g,' ').replace(/\b(?:colon(?:es)?|dolar(?:es)?|dollars?|bucks|usd|crc)\b/g,' ').replace(/\bcada +#1\b/g,'cada uno').replace(/\beach +#1\b/g,'each').replace(/(#\d+) s\b/g,'$1').replace(/ +/g,' ').replace(/ ([,.;:!?%])/g,'$1').trim();};
 const AJENO=/\b(?:busc\w*|ocup\w*|necesit\w*|recomiend\w*|need|looking for|donde|where|iva|vat|tax(?:es)?|impuestos?|descuento|discount|off|rebaj\w*|incluid[oa]|included|adelant\w*|abon\w*|prima|deposit\w*|cuotas?|payments|cotiz\w*|quote|proforma|factura|invoice|por hora|an hour|la hora|metros?|cada noche|noches?|nights?|km)\b/;
 const PIDE=/\b(?:cuant[oa]s?|cual|vuelto|total|how much|whats|what is|what do|change|cada un[oa]|each|per person|por persona|everyone else|los demas|the rest|divid\w*|split|repart\w*)\b/;
 const PAGO=/\b(?:(?:pag(?:o|ue|amos|aron|an|a)|voy a pagar|(?:i |we |ill )?(?:paid|pay)|paying) (?:con|with)|(?:le |les )?(?:di|doy|dimos)|(?:i |we )?(?:gave|handed)(?: (?:him|her|them))?)\b/;
@@ -18,6 +18,8 @@ const CORRIGE=/(?:\b(?:ah no|ay no|no,|perdon|digo|mejor dicho|sorry|i mean|actu
 const PROPINA=/\b(?:propina|tip|gratuity)\b/;
 const PERSONAS=/\b(?:somos|eramos|fuimos|seremos|we are|we were|were|there are)(?: (?:como|solo|only))? #(\d+)(?: (?:personas|amigos|people|friends|of us))?|#(\d+) (?:of us|personas|people|amigos|friends|guests|invitados)\b|\b(?:entre|between|among)(?: (?:los|las|the|nosotros|us))? #(\d+)(?: (?:personas|amigos|people|friends|of us))?|\b(?:split|divided|dividid[oa]) (?:it )?(?:by|into?|en) #(\d+)(?: ways)?|\bsplit #(\d+) ways/g;
 const PUSO=/\b((?:(?:mi|my) )?[a-z]+) (?:(?:ya|solo|solamente|nada mas|already|only|just|had|has) )*(?:puso|pone|aporto|aporta|dio|pago|put in|put|puts in|chipped in|threw in|gave|gives|paid|pays)(?: (?:in|ya|solo|only|just))? #(\d+(?:\.\d+)?)/;
+/** «Dos ya pusieron 9 mil cada uno», «two of us already paid 20 each». */
+const PUSIERON=/#(\d+) (?:(?:de (?:ellos|ellas|nosotros)|of (?:us|them)|personas|people|amigos|friends) )?(?:(?:ya|solo|already|only|have|had) )*(?:pusieron|pagaron|dieron|aportaron|put in|put|paid|gave|chipped in) #(\d+(?:\.\d+)?) (?:cada un[oa]|each|c\/u)\b/;
 /** What is handed over, bill by bill; null = something of it was not understood. */
 function entregado(trozo:string,miles:boolean):[number,number][]|null{
  // «Uno de 20 mil y uno de 10 mil... ah no, dos de 20»: what comes after the correction.
@@ -60,6 +62,7 @@ export function cuentaEnElTexto(dichos:readonly string[],l:L):string|null{
  // HOW MANY THEY ARE, said once.
  let t=textos.join(' . ');if(new RegExp(CORRIGE.source).test(t))return null;
  const elResto=/\b(?:resto|the rest|remaining|los demas|the others)\b[^.#]{0,25}#\d|#\d+ of us (?:will |can )?(?:split|share|divide)|\b(?:entre|between) (?:los |the )?(?:otros|other) #/.test(t);t=t.replace(/\b(entre|between) (?:los |the )?(?:otros|other) #/g,'$1 #');
+ const varios=PUSIERON.exec(t);if(varios)t=t.replace(varios[0],' ');
  const ps=[...t.matchAll(PERSONAS)].map(m=>+(m[1]??m[2]??m[3]??m[4]??m[5])!);t=t.replace(PERSONAS,' ');if(new Set(ps).size>1||ps.some(n=>n<2||n>60||!Number.isInteger(n)))return null;const N=ps[0]??0;
  // THE TIP.
  if(PROPINA.test(t)){
@@ -67,6 +70,11 @@ export function cuentaEnElTexto(dichos:readonly string[],l:L):string|null{
   const {ls,resto}=lineas(t,dolares),vs=[...resto.matchAll(/#(\d+(?:\.\d+)?)/g)].map(x=>+x[1]!);if(pct<1||pct>40||PUSO.test(resto)||vs.some(v=>!monto(v))||ls.length+vs.length!==1)return null;
   const todo:[number,number][]=ls.length?ls:[[1,vs[0]!]],T=suma(todo),P=T*pct/100;
   return [`${ls.length?`${veces(todo)} = ${M(T)}.\n`:''}${es?`Propina de ${pct} %`:`${pct}% tip`}: ${M(P)}.`,`Total: ${M(T)} + ${M(P)} = ${M(T+P)}.`,...(N?[es?`Entre ${N}: ${M(T+P)} ÷ ${N} = ${M((T+P)/N)} cada persona.`:`Between ${N}: ${M(T+P)} ÷ ${N} = ${M((T+P)/N)} each.`]:[])].join('\n');
+ }
+ if(varios){
+  const k=+varios[1]!,v=+varios[2]!,{ls,resto}=lineas(t,dolares),vs=[...resto.matchAll(/#(\d+(?:\.\d+)?)/g)].map(y=>+y[1]!);if(!N||k<1||k>=N||PUSO.test(resto)||ls.length+vs.length!==1||vs.some(y=>!monto(y))||/\b(?:falta\w*|debe\w*|debo|owes?)\b/.test(`${crudo} ${ultimo}`))return null;
+  const T=ls.length?suma(ls):vs[0]!,A=k*v,R=N-k;if(A>=T||T>=1000&&v<100&&!dolares)return null;
+  return `${ls.length?`${veces(ls)} = ${M(T)}.`:`Total: ${M(T)}.`}\n${es?'Menos lo que ya pusieron':'Less what they already put in'}: ${k} × ${M(v)} = ${M(A)}. ${M(T)} − ${M(A)} = ${M(T-A)}.\n${R===1?es?`La otra persona pone ${M(T-A)}.`:`The other person puts ${M(T-A)}.`:`${es?`Entre los otros ${R}`:`Between the other ${R}`}: ${M(T-A)} ÷ ${R} = ${M((T-A)/R)} ${es?'cada persona':'each'}.`}`;
  }
  // WHAT ONE OF THEM PUT.
  const x=PUSO.exec(t);if(!x||!N||/^(?:yo|i|we|ya|me|nos|le|les|que|cliente|client|customer|they|cuanto)$/.test(x[1]!)||/* «Cuánto le falta a él»: that is another figure (cuenta-de-una-parte.ts). *//\b(?:falta\w*|debe\w*|debo|owes?|cada un[oa] (?:puso|pago|dio))\b/.test(`${crudo} ${ultimo}`)||/\b(?:cliente|client|customer)\b/.test(crudo))return null;

@@ -28,7 +28,7 @@ import {masOMenos,sobreMiCuenta} from '@/lib/asistente/cuenta-y-perfil';
 import {delTemaAbierto,deLaRonda52,deLaRonda53,deLaRonda54,quienVeMiCorreo,temaAbierto,trasLaUbicacion} from '@/lib/asistente/tema-abierto';
 import {conEvidencia,loNombrado,nombraEso} from '@/lib/asistente/evidencia';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
-import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
+import {tecnicoSinCategoria,certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {trasFumigar} from '@/lib/asistente/fumigacion';
 import {cobraMasDeNoche,pideColgar} from '@/lib/asistente/del-pedido';
 import {IGUAL,comoLeDecia,elegirRespuesta,enVezDeRepetir,esDelTrabajo,preguntaDelTrabajo,esFlojo,esVerificada,porRegla,reglaDeMas,textoVerificado,vieneAlCaso} from '@/lib/asistente/elegir-respuesta';
@@ -76,7 +76,7 @@ import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado,type DelHilo} 
 import {esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
 import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
-import {afinar,avisoSolo,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
+import {afinar,avisoSolo,soloBusca,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
 import {PIDE_CUENTA,abreElDocumento,anotaEnCurso,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
 import {DE_VARIOS,numerosDeLaCuenta,RESULTADO,cifraLeida,comprobarLectura,daUnTotal,hacerComparacion,hacerCuenta,leerCuenta,pideLoQueFalta,SIN_TOTAL,valeLeerla} from '@/lib/asistente/cuenta-leida';
 import {pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroEscrito,mensajeCorto,nombraPapel,pideCifra,pideMensaje,valeLeerEscrito} from '@/lib/asistente/otra-carta';
@@ -440,7 +440,7 @@ async function conCuentaSegura(req:Request,r:Response,dicho:Dicho):Promise<Respo
  // Before opening the tool of cover letters: is it one? Unless they said so, or it is already open.
  if(aCarta&&!dicho.leyoCarta&&process.env.ASISTENTE_OTRA_CARTA?.trim()!=='off'&&!/cover letter|carta de presentaci[oó]n/i.test([...(dicho.todo??[]),dicho.texto].join(' '))&&!dicho.abrio?.includes('carta')){
   const todo=[...(dicho.todo??[]).slice(-11),dicho.texto],run=await modeloDeFlujo(req)(),k=run?await escritoDe(todo,dicho.locale,run,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION}):null;
-  if(k?.tipo==='otro'){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:decirEscrito(k,dicho.locale,false),followUps:masOpciones(await getTranslations({locale:dicho.locale,namespace:'asistenteApi'}))}],group:'general'},{headers});}
+  if(k?.tipo==='otro'){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:decirEscrito(k,dicho.locale,!nombraPapel(todo)),followUps:masOpciones(await getTranslations({locale:dicho.locale,namespace:'asistenteApi'}))}],group:'general'},{headers});}
  }
  // The rules took a small number as thousands, and the model did not confirm it.
  if(dicho.leyo&&!dicho.sigue&&dicho.cifra===undefined&&daUnTotal(t)&&/(?:Tomé|I took) "\d{1,3}"/.test(t))dicho.cifra=null;
@@ -655,6 +655,12 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))){
    const xs=tareasDeTodero(String(raw.text??''),anteriores,locale);
    if(xs){dicho.sigue=true;return Response.json({replies:[{kind:'question',text:locale==='es'?'Son trabajos distintos, y puede que los haga más de una persona. ¿Con cuál empezamos?':'These are different jobs, and more than one person may do them. Which one do we start with?',chips:xs.map(x=>({label:x.charAt(0).toUpperCase()+x.slice(1),text:x}))}],group:'buscar'},{headers});}
+  }
+  // «Técnico de ascensores»: there is no category for it, and it is not IT support (tecnicoSinCategoria). And «what about solar panels», right after.
+  if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio)){
+   const crudo=String(raw.text??''),ultima=limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',tras=ultima.startsWith(copia('sinTecnico',{que:'|'}).split('|')[0]!)?/^(?:(?:ok|bueno|and|y|entonces|then) )*(?:(?:what|how) about|(?:y )?(?:de|para|uno de)|y) (?:(?:el|la|los|las) )?(.+)$/.exec(fold(crudo).replace(/[?¿!.,]+/g,' ').trim())?.[1]:undefined,
+    z=lugarEnFrase(crudo),que=tecnicoSinCategoria(z?` ${fold(crudo)} `.replace(` ${z.frase} `,' '):crudo,locale)??(tras?tecnicoSinCategoria(locale==='es'?`tecnico de ${tras}`:`${tras} technician`,locale):null);
+   if(que){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sin_tecnico'}));return Response.json({replies:[{kind:'answer',text:copia('sinTecnico',{que}),followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}]}],group:'buscar'},{headers});}
   }
   // «Quote: garden cleanup 85, tree trimming 140»: their lines, added up, and the empty tool (cotizacion-dictada.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)){
@@ -929,7 +935,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   const zonaDicha=memoria?.input.lugar??(contexto==='publico'&&esOtraCosa(anteriores.at(-1))?memoriaDe(raw.lista)?.input.lugar:undefined);
   /** Never over a rule that says it is not one, nor again once its warning was given. */
   let posible:Peligro|null=null,leidaPorCategoria=false;
-  const leePeligro=(k:Peligro|null|undefined)=>{if(k&&contexto==='publico'&&!enFlujo&&!dicho.peligro&&!riesgoDe(escrito,anteriores)&&!noEsPeligro(escrito)&&!temaFijo(escrito)&&!peligroDicho(dichos)&&!anteriores.slice(-4).some(x=>riesgoDe(x)))dicho.peligro=afinar(k,escrito);};
+  const leePeligro=(k:Peligro|null|undefined)=>{if(k&&contexto==='publico'&&!enFlujo&&!dicho.peligro&&!riesgoDe(escrito,anteriores)&&!noEsPeligro(escrito)&&!temaFijo(escrito)&&!peligroDicho(dichos)&&!anteriores.slice(-4).some(x=>riesgoDe(x))&&/* Only somebody they look for: nothing has happened. */!soloBusca([...anteriores.slice(-3),escrito].map(x=>(z=>z?` ${fold(x)} `.replace(` ${z.frase} `,' '):x)(lugarEnFrase(x)))))dicho.peligro=afinar(k,escrito);};
   const leer=async(pedido:Omit<Pedido,'text'|'turnos'|'memoria'>&{text?:string})=>{
    const run=await modeloDeFlujo(req)(),r=run?await interpretar({turnos:history,memoria,text,...pedido},run,modelEnv):null;
    console.log('[asistente] interpret',JSON.stringify({accion:r?.accion?.a??null,peligro:r?.peligro??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));

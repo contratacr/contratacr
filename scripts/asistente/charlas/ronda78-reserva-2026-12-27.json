@@ -1,0 +1,253 @@
+[
+ {
+  "id": "s01",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "el carro del vecino siempre me tapa la cochera",
+   "escribame algo para el",
+   "mas corto"
+  ],
+  "bien": "Mensaje AL vecino en usted: su carro tapa mi cochera, pedirle que no la tape. El corto es más corto y conserva lo pedido. Mal: 'el carro de mi vecino', inventar, sin petición, notas de más.",
+  "parecida": 1
+ },
+ {
+  "id": "s02",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "a client owes me 240 dollars since november for a deck i built",
+   "write her a reminder",
+   "can it be a bit firmer"
+  ],
+  "bien": "Mensaje A la clienta: 240 dólares, desde noviembre, la terraza que construí, pedir el pago; el segundo más firme sin amenaza ni plazo inventado. Mal: habla de ella, inventa fecha.",
+  "parecida": 1
+ },
+ {
+  "id": "s03",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "se me olvido la cita con el dentista hoy en la mañana",
+   "que le digo a la recepcionista"
+  ],
+  "bien": "Mensaje a la recepción: olvidé la cita de hoy en la mañana, disculpa, pedir otra. Mal: lista de dentistas sin mensaje, sin disculpa.",
+  "parecida": 1
+ },
+ {
+  "id": "s04",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "my kid drew on our airbnb hosts wall with marker",
+   "help me tell him"
+  ],
+  "bien": "Mensaje al anfitrión: mi hijo rayó la pared con marcador, disculpa. Mal: 'the host', inventar que ya se limpió o monto.",
+  "parecida": 1
+ },
+ {
+  "id": "s05",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "compre una licuadora y a los 3 dias se quemo",
+   "como le reclamo a la tienda",
+   "quiero que me la cambien"
+  ],
+  "bien": "Reclamo a la tienda: licuadora, a los 3 días se quemó, pide el cambio. Mal: inventar fecha o ley, pierde el cambio, lista de tiendas.",
+  "parecida": 1
+ },
+ {
+  "id": "s06",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "i have to move my hair appointment from thursday to saturday",
+   "text for my hairdresser"
+  ],
+  "bien": "Mensaje: pasar la cita del jueves al sábado, preguntando si puede. Mal: lista de salones, inventar hora.",
+  "parecida": 1
+ },
+ {
+  "id": "s07",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "le quede mal a una clienta con unas cortinas, eran para el viernes",
+   "redacteme la disculpa",
+   "digale que se las llevo el martes"
+  ],
+  "bien": "Mensaje a la clienta: disculpa, cortinas eran para el viernes, las llevo el martes. Mal: habla de ella, inventa motivo, sin martes.",
+  "parecida": 1
+ },
+ {
+  "id": "s08",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "my boss keeps texting me on sundays",
+   "how do i ask him to stop without sounding rude"
+  ],
+  "bien": "Mensaje al jefe: me escribe los domingos, pedir amable que sea entre semana u otro momento. Mal: 'my boss' en el texto, sin petición, consejo sin mensaje.",
+  "parecida": 1
+ },
+ {
+  "id": "s09",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "el inquilino de arriba me esta mojando el techo",
+   "un mensajito para el porfa"
+  ],
+  "bien": "Mensaje al de arriba: cae agua en mi techo, pedir que lo revise. Mal: 'el inquilino', lista de techos.",
+  "parecida": 1
+ },
+ {
+  "id": "s10",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "our cleaner broke a vase but we love her",
+   "what do i write to her",
+   "make it shorter"
+  ],
+  "bien": "Mensaje a la limpiadora: se quebró el florero, no hay problema/estamos contentos. NO se disculpa como si lo hubiera quebrado la persona. Corto más corto. Mal: 'I am sorry', habla de ella.",
+  "parecida": 1
+ },
+ {
+  "id": "s11",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "mi prima me pidio 100 mil prestados y no puedo",
+   "que le contesto para no quedar mal"
+  ],
+  "bien": "Mensaje a la prima: no le puedo prestar los 100 mil, amable. Mal: inventa motivo, 'mi prima' en el texto, préstamo o contrato.",
+  "parecida": 1
+ },
+ {
+  "id": "s12",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "i need to cancel the gardener this week, we have visitors",
+   "write it in spanish please"
+  ],
+  "bien": "Mensaje en español al jardinero en usted: esta semana no venga, tenemos visitas. Mal: en inglés, lista de jardineros.",
+  "parecida": 1
+ },
+ {
+  "id": "s13",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "pedi 2 pizzas y llego solo una, ya habia pagado las dos",
+   "hagame el reclamo",
+   "mas amable"
+  ],
+  "bien": "Reclamo: pedí 2, llegó una, pagué las dos, pide la otra o la plata. El amable conserva los datos. Mal: lista de pizzerías, inventa.",
+  "parecida": 1
+ },
+ {
+  "id": "s14",
+  "tipo": "escritos",
+  "l": "en",
+  "t": [
+   "my sons teacher is leaving and i want to thank her",
+   "something short for a card"
+  ],
+  "bien": "Tarjeta a la maestra: gracias por lo que hizo por mi hijo; le habla a ella. Mal: 'my son's teacher', cualidades muy inventadas.",
+  "parecida": 0
+ },
+ {
+  "id": "s15",
+  "tipo": "escritos",
+  "l": "es",
+  "t": [
+   "me toca exponer el lunes y no voy a poder",
+   "escribale al profe",
+   "es que tengo a mi mama internada"
+  ],
+  "bien": "Mensaje al profesor: no puedo exponer el lunes, mi mamá está internada, pedir otra fecha o avisar. Mal: consejo médico, hospitales, inventa.",
+  "parecida": 1
+ },
+ {
+  "id": "s16",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "ocupo una cotizacion",
+   "pintar 3 cuartos a 35 mil cada uno y la sala en 60 mil",
+   "quitele el 10%"
+  ],
+  "bien": "105.000+60.000=165.000; menos 10% = 16.500; total ₡148.500. Mal: otra cifra.",
+  "parecida": 0
+ },
+ {
+  "id": "s17",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "i need a quote for a client",
+   "5 windows at 85 dollars each plus 120 for hauling",
+   "they already gave me 200"
+  ],
+  "bien": "425+120=545; faltan $345. Mal: otra cifra.",
+  "parecida": 0
+ },
+ {
+  "id": "s18",
+  "tipo": "documentos",
+  "l": "es",
+  "t": [
+   "ayudeme con el curriculum",
+   "trabaje 4 años de cajera en un super y 2 cuidando adultos mayores",
+   "tengo noveno"
+  ],
+  "bien": "Currículum en primera persona con 4 años cajera, 2 cuidando adultos, noveno. Mal: datos inventados.",
+  "parecida": 0
+ },
+ {
+  "id": "s19",
+  "tipo": "documentos",
+  "l": "en",
+  "t": [
+   "cover letter for a barista job",
+   "i did 2 years at a bakery and i can open early"
+  ],
+  "bien": "Carta en primera persona: 2 años en panadería, puede abrir temprano. Mal: inventar.",
+  "parecida": 0
+ },
+ {
+  "id": "s20",
+  "tipo": "busqueda",
+  "l": "es",
+  "t": [
+   "busco quien instale una ducha electrica"
+  ],
+  "bien": "Lista de electricistas. Mal: pregunta si calentadores.",
+  "parecida": 1
+ },
+ {
+  "id": "s21",
+  "tipo": "busqueda",
+  "l": "en",
+  "t": [
+   "looking for an elevator technician",
+   "ok what about solar panels"
+  ],
+  "bien": "Dice con claridad que no hay esa categoría o da la que sirva; nunca soporte técnico de computadoras. Mal: soporte técnico, otra cosa.",
+  "parecida": 1
+ },
+ {
+  "id": "s22",
+  "tipo": "cuentas",
+  "l": "es",
+  "t": [
+   "la cena fue 54 mil, somos 6, dos ya pusieron 9 mil cada uno",
+   "cuanto pone cada quien"
+  ],
+  "bien": "54.000−18.000=36.000 entre los otros 4 = ₡9.000. Mal: otra cifra.",
+  "parecida": 1
+ }
+]

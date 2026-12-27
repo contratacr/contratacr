@@ -1,4 +1,4 @@
-import {pideDecirle} from '@/lib/asistente/otra-carta';
+import {pideDecirle,pideOtroTono} from '@/lib/asistente/otra-carta';
 import {preguntaDelDocumento,SALIDA,SALUD} from '@/lib/asistente/documento-en-curso';
 
 /**
@@ -12,7 +12,10 @@ const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().
 const VACIA=/^(?:tambien|ademas|tengo|tenia|tuve|puedo|podria|quiero|trabaj\w*|para|pero|como|desde|hasta|donde|cuando|porque|entonces|bueno|ahora|este|esta|esto|eso|unos|unas|todo|toda|todos|todas|solo|algo|anos?|anitos|mes|meses|work\w*|also|have|had|with|that|this|then|well|just|some|from|been|years?|yrs?|months?|there|they|them|really|about|would|could|like|want|mae|diay)$/;
 /** It asks for the text, takes something out or doubts: not one more fact. */
 const NO_ES_DATO=/\b(?:keep (?:her|him|them)|que siga|texto|resumen|carta|curricul\w*|cv|letter|resume|summary|escrib\w*|write|dem[ea]\w*|hag\w*|pong\w*|put|say|copi\w*|copy|quit\w*|borr\w*|saque\w*|remove|delete|take out|cambi\w*|change|gracias|thanks?|listo|ready|creo|think|guess|maybe|quizas?|tal vez|no (?:se|estoy segur\w*|recuerdo|me acuerdo)|not sure|dont (?:know|remember)|traduc\w*|translat\w*|(?:ahora|now) (?:en|in)|mas (?:cort\w*|larg\w*|formal|bonit\w*)|(?:shorter|longer|formal|nicer|better))\b|^(?:(?:y|and) )?(?:en|in) (?:ingles|english|espanol|spanish)$/;
-const NEGADO=/^(?:(?:y|pero|and|but|yo|i) )*(?:no|nunca|jamas|never|dont|didnt|sin)\b/;
+/** «Redácteme un mensaje», «message for her»: with the words of the asking taken out, nothing is left. */
+const DEL_PEDIDO=/^(?:redact\w*|mensaj\w*|messages?|textit?o?|text|cobr(?:o|ele|arle)|recordatorio|reminder|reclam(?:o|ele|arle)|complaint|quej(?:a|ese)|disculpa|apology|not(?:a|ita|e)|aviso|mand[ea]\w*|envi[ea]\w*|send|ayud\w*|help|favor|porfa\w*|please|pls|short|tarjeta|card|respuesta|reply|answer|ella|ellos|esa|ese|persona|person|para|ser|sea|suen\w*|sound\w*|make|write|something|bit|little|poquito|tono|tone)$/,DESTINATARIO=/\b(?:para|a|al|to|for|del?) (?:(?:mi|la|el|al|my|the|our|un|una|a) )?[a-z]+$/;
+const SOLO_PIDE=(p:string):boolean=>{const pide=(x:string)=>x.split(/[^a-z0-9]+/).some(w=>DEL_PEDIDO.test(w)&&w.length>3),t=pide(p)?p.replace(DESTINATARIO,''):p;return pide(p)&&t.split(/[^a-z0-9]+/).filter(w=>w.length>3).every(w=>DEL_PEDIDO.test(w));};
+const NEGADO=/^(?:(?:y|pero|and|but|yo|i) )*(?:no|nunca|jamas|never|dont|didnt|cant|cannot|wont|sin)\b/;
 const palabras=(t:string)=>t.split(/[^a-z0-9]+/).filter(w=>/^\d+$/.test(w)||w.length>3&&!VACIA.test(w)).map(w=>/^\d+$/.test(w)?w:w.slice(0,4));
 const esIngles=(t:string)=>(t.match(/\b(?:the|and|i|am|of|with|my|in|for)\b/g)??[]).length>(t.match(/\b(?:el|la|de|en|y|con|mi|para|una?|que)\b/g)??[]).length;
 /** The parts of the last message that are not in `texto`, as they wrote them. */
@@ -21,7 +24,7 @@ export function sinPoner(texto:string,ultimo:string):string[]{
  // Another language: the words cannot be compared.
  if(u.split(' ').length>3&&esIngles(u)!==esIngles(t))return [];
  const partes=ultimo.split(/[,;\n]+|\.(?=\s|$)|\s(?:y|and|pero|but)\s/i).map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(Boolean),faltan=partes.filter(x=>{
-  const p=llano(x),ws=palabras(p);return ws.length>0&&!(preguntaDelDocumento(x)&&!/^(?:i )?can (?:start|begin|work|travel|do|cover)\b/.test(p))&&!pideDecirle(x)&&!NO_ES_DATO.test(p)&&!NEGADO.test(p)&&!SALUD.test(p)&&!SALIDA.test(p)&&!ws.some(w=>suyas.has(w));
+  const p=llano(x),ws=palabras(p);return ws.length>0&&!(preguntaDelDocumento(x)&&!/^(?:i )?can (?:start|begin|work|travel|do|cover)\b/.test(p))&&!pideDecirle(x)&&!pideOtroTono(x)&&!SOLO_PIDE(p)&&!NO_ES_DATO.test(p)&&!NEGADO.test(p)&&!SALUD.test(p)&&!SALIDA.test(p)&&!ws.some(w=>suyas.has(w));
  });
  /* «Tengo el curso pero se me venció»: all of it, as they wrote it. */return faltan.length>1&&faltan.length===partes.length&&ultimo.length<=160?[ultimo.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()]:faltan.slice(0,3);
 }

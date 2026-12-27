@@ -327,11 +327,17 @@ const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas
 const MEDICINA='(?:pastillas?|medicinas?|medicamentos?|remedios?|jarabes?|antibioticos?|pills?|prescriptions?|meds|medications?|medicines?|antibiotics?)',CONSEGUIR='(?:consig\\w*|consegu\\w*|compr\\w*|venden?|encuentro|surt\\w+|despach\\w+|fill(?:ed)?|buy|get|find|sells?)';
 const ANIMAL='(?:perr(?:o|a|it[oa])s?|gat(?:o|a|it[oa])s?|mascotas?|cachorr[oa]s?|dogs?|cats?|pets?|pupp(?:y|ies)|kittens?)',LUCES='(?:lights?|luz|luces|bombillos?|lamparas?|focos?)',PARPADEA='(?:flicker\\w*|parpade\\w*|titil\\w*|blink\\w*|(?:keep|keeps) (?:going|turning|cutting) (?:off|out|on)|(?:go|goes) (?:off|out|on and off) (?:all|every|by)|se (?:me |nos )?(?:apagan|van|prenden y))';
 /** Somebody of the gas, or work on it: «gas» alone is too loose to count (also gasoline, soda and the one of an air conditioner). */
-const DE_GAS='(?:tecnic[oa]s?|instalador(?:es|a)?|especialistas?|gasfiteros?|repar\\w*|arregl\\w*|revis\\w*|instal\\w*|mantenimiento|tuberias?|manguera|regulador|servicio)';
+const DE_GAS='(?:tecnic[oa]s?|instalador(?:es|a)?|especialistas?|gasfiteros?|repar\\w*|arregl\\w*|revis\\w*|instal\\w*|mantenimiento|tuberias?|manguera|regulador)';
+/** Whoever works on the gas, and not who sells the cylinder. */
+const DE_TECNICO_DE_GAS=new RegExp(`^(?!.*\\b(?:recarg\\w*|compr\\w*|vend\\w*|ventas?|llen\\w*|domicilio|delivery|deliver|refill\\w*|buy|sell|aires?|minisplit|mini split|refri\\w*|nevera|carro|moto|freon|ac|fridge|car|truck|secadora|dryer)\\b)(?:.*\\b${DE_GAS} (?:(?:de|del|para|en) )?(?:(?:el|la|mi|una?) )?(?:(?:tuberias?|lineas?|instalacion|tanques?|cilindros?|manguera|regulador) (?:de|del) )?gas\\b|.*\\bgas ?(?:technicians?|installers?|installation|fitters?|plumbers?|engineers?|lines?|pipes?|piping|guy|repairs?)\\b)`);
 const HECHOS:[RegExp,string][]=[
+ // To put in an electric shower is of an electrician, whoever they ask for; selling one is not.
+ [/\b(?:instal\w*|conect\w*|cambi\w*|pong\w*|pon(?:er|ga)|repar\w*|arregl\w*|install\w*|wire|hook up|replace|fix\w*|put in)\b.{0,20}\b(?:(?:termo ?)?duchas? electricas?|termoduchas?|electric showers?)\b/,'electricidad'],
  // A stove that works with gas is an appliance.
  [/\b(?:tecnic[oa]s?|repar\w*|arregl\w*|revis\w*|instal\w*|mantenimiento|conect\w*|technicians?|fix\w*|repair\w*|install\w*|service)\b.{0,20}\b(?:(?:cocina|estufa|plantilla|horno)s? (?:de|a) gas|gas (?:stove|range|cooktop|oven|hob)s?)\b/,'reparacion_electrodomesticos'],
- [new RegExp(`^(?!.*\\b(?:aires?|minisplit|mini split|refri\\w*|nevera|carro|moto|freon|ac|fridge|car|truck|secadora|dryer)\\b)(?:.*\\b${DE_GAS} (?:(?:de|del|para|en) )?(?:(?:el|la|mi|una?) )?(?:(?:tuberias?|lineas?|instalacion|tanques?|cilindros?|manguera|regulador) (?:de|del) )?gas\\b|.*\\bgas ?(?:technicians?|installers?|installation|fitters?|plumbers?|engineers?|lines?|pipes?|piping|guy|repairs?|service)\\b)`),'servicio_gas'],
+ // In the catalogue the one who installs, checks and repairs is «Instalación de redes de GLP»; «servicio_gas» sells and fills cylinders, and it is only
+ // for whoever has no other one (the first list, without the services that were approved later).
+ [DE_TECNICO_DE_GAS,'instalacion_y_certificacion_de_red_de_gl'],[DE_TECNICO_DE_GAS,'servicio_gas'],
  // Bars to hold on to in the bathroom: whoever drills and fits them.
  [/\b(?:agarraderas?|agarradores|barras? (?:de (?:apoyo|seguridad|sujecion)|para (?:sostenerse|agarrarse))|pasamanos (?:para|en|de) (?:el |un )?(?:bano|ducha)|grab ?(?:bars?|rails?)|handrails? (?:in|for) (?:the |a |my )?(?:bath\w*|shower|toilet))\b(?!.{0,24}\b(?:puertas?|gavetas?|cajones|muebles?|bus|carro|doors?|drawers?|cabinets?|car)\b)/,'remodelacion'],
  // Lessons of a sport with no category of its own: sports training, and condiciones.ts says so.
@@ -447,6 +453,14 @@ export const precioDeUnServicio=(text:string)=>{const t=fold(text);return /\b(?:
 const SUELTAS=new Set('ocup necesit neces busc quier alguien quien hay donde algun un una el la los las en de por para con y me mi que q a al favor porfa buena bueno buen hola urgent hoy cerca i need want looking for find a an the in near me my someone some any good please to and is there where can'.split(' '));
 
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
+/** «Técnico de ascensores», «solar panel technician»: «técnico» alone is IT support, and what follows is of no category here. Gives what they asked for, in
+ *  their words; null = there is a category for it, or it is of computers. */
+export function tecnicoSinCategoria(dice:string,l:'es'|'en'='es'):string|null{
+ const t=fold(dice).replace(/[.!?¿¡]+/g,' ').replace(/\s+/g,' ').trim();if(t.split(' ').length>14||/\b(?:trabaj\w*|empleo|brete|vacante|job|hiring|soy|i am|im|curso|estudi\w*|curriculum|resume|cuanto|how much)\b/.test(t))return null;
+ const es=/\b(?:tecnic[oa]s?|instalador(?:es|a)?) (?:de|en|para) (?:(?:el|la|los|las|mi|mis|un|una) )?((?:(?!en\b|que\b|para\b|cerca\b|por\b|urgente\b|hoy\b)[a-z]+ ?){1,4})/.exec(t),en=/(?:^|\b(?:an?|the|for|need|find|what about|how about) )((?:(?!an?\b|the\b|for\b|need\b|find\b|looking\b|i\b)[a-z]+ ){1,3})(?:technicians?|techs?|installers?)\b/.exec(t),de=(es?.[1]??en?.[1]??'').trim();
+ if(!de||/\b(?:compu\w*|laptops?|pc|redes?|wifi|internet|sistemas?|software|informatica|soporte|it|tech|network\w*|printers?|impresoras?|servidor\w*|servers?|windows|equipos?|confianza|gas|experiencia|verdad|good|local|certified|licensed|cheap)\b/.test(de)||objetivoDe(de,l))return null;
+ const o=objetivoDe(dice,l);return !o||o.servicio==='soporte_tecnico'?de:null;
+}
 export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
  const entero=sinReserva(sinCondiciones(dice)),oficio=elOficio(entero),text=oficio??entero;
  if(fold(text).length<2)return null;
