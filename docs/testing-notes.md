@@ -4,6 +4,20 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Cada categoría por separado (2026-12-26, dentro del directorio; `src/lib/directory/category-tree.ts`)
+
+Regla del dueño: quien busca panaderías ve solo panaderías. Una fila es un solo tipo de negocio. Las páginas que juntan varios (`/cafes`, `/bancos`, `/talleres`...) siguen abriendo, pero ninguna búsqueda de una sola cosa lleva ahí.
+
+- [ ] Escribir "cafetería", "panaderías", "bar", "heladeria", "pastelería", "bakery" y "panadería en Atenas": abre solo eso. El nombre es el mismo en el encabezado, el conteo ("12 panaderías en Atenas"), la pestaña, la etiqueta de cada tarjeta y "Tipo".
+- [ ] "Barbería": solo barberías (por el nombre del negocio). Las cuentas de "Peluquería y barbería" que mencionan barbería también salen.
+- [ ] "Cajeros", "carnicería", "pescadería", "museos", "llantera", "repuestos", "tienda de mascotas", "joyería", "relojería", "bicicletas" y "aeropuerto": cada una abre su categoría.
+- [ ] Filtro "Tipo" de `/cafes`, `/tiendas` y `/talleres`: una opción por tipo, y "Todos los tipos" vuelve a la página completa.
+- [ ] Direcciones viejas: `/cafes`, `/cafes?kind=bakery,pastry,ice_cream`, `/tiendas?kind=clothes,shoes` abren con lo que pedían.
+- [ ] Menú de categorías, portada, pie y asistente ("cajeros en Limón"): el mismo nombre individual.
+- [ ] La cuenta de un profesional de "Carnicerías y verdulerías" sale en Carnicerías; la de "Papelerías y librerías", en Papelerías.
+
+Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 2026-12-14): baños y cerámica 3, spas 2, pilates 1, hospedaje de mascotas 3, atracciones dentro de Tours 4, otros de salud 4. "Tours" no tiene lugares cargados todavía.
+
 ## 26 dic: foto retirada por el equipo
 - Al retirar una foto desde administración, también desaparece del caso de éxito en el perfil público. El caso conserva su texto y sus otras fotos.
 - Al restaurarla, vuelve como un caso aparte, porque no se guarda en cuál estaba.
@@ -30,6 +44,48 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] /guias-de-precios/odontologia, nervio de una muela: bajo, típico y alto son ₡150.000. La barra se ve bien y la pregunta frecuente dice "La mayoría publica ese monto o uno muy parecido". También en inglés.
 - [ ] Asistente: "cuánto cuestan las uñas gel x", "cuánto cuesta hacer una sociedad", "cuánto cobran por hora de tutoría": cada una da su trabajo.
 - [ ] Asistente: "mi vecino pone música a todo volumen" nombra el Ministerio de Salud, sin el Área Rectora. "Mi hija quiere estudiar enfermería" y "no podemos pagar": la UCR como ejemplo y CONAPE. Con el currículum abierto, "no me acuerdo de las fechas" no menciona la Caja.
+
+## Herramientas gratis: ronda de uso real (2026-12-26, sin interruptor; `src/components/quotes`, `src/components/dashboard/cv-*.tsx`, `src/lib/cv`)
+
+- [ ] Cotización nueva: el precio se separa solo ("20.000"), el teléfono se lee "8888-7777" y el trabajo largo se ve entero, sin cortarse.
+- [ ] Al crearla dice "Cotización creada". Descargar el PDF y abrirlo; abrir el enlace como cliente, sin sesión.
+- [ ] En la lista, en 320 px: nombre del cliente entero y el monto debajo. Un borrador ofrece Continuar y Descartar del mismo ancho.
+- [ ] CV por preguntas: agregar primero el trabajo actual y luego uno viejo. El actual queda arriba, y "Escribirlo por mí" habla del actual.
+- [ ] Un estudio con solo el año final sale "2014", sin guion suelto, en la lista, la vista previa y el PDF.
+- [ ] CV: importar un PDF hecho en ContrataCR. Trae puesto y empresa separados, teléfono, dónde vive, resumen e idiomas. Lo ya escrito no cambia.
+- [ ] CV, "Orden de las secciones" en 320 px: ninguna palabra partida; subir, bajar, ocultar y cambiar nombre.
+- [ ] PDF del CV y de la carta: los párrafos justificados terminan en el mismo borde que la línea del título.
+- [ ] Carta: "Descargar PDF" con texto entre [corchetes] vuelve a Contenido y dice qué hacer. "Quitar esta parte" lo resuelve sin escribir.
+- [ ] Carta: una empresa que termina en "S.A." no sale con dos puntos. "Volver al texto de ejemplo" pide confirmar.
+- [ ] Carta importada: toma el puesto y la empresa de la carta; si no los dice, el puesto queda vacío.
+- [ ] CV por preguntas: con un trabajo o estudio a medio escribir, el botón de abajo dice "Guardar este trabajo" y lo agrega; no se puede saltar.
+- [ ] CV y carta, Diseño: a la vista quedan plantilla y color; lo demás está en "Más opciones de diseño".
+- [ ] Carta sin terminar: el botón principal dice "Completar lo que falta" en vez de "Descargar PDF".
+- [ ] PDF de la cotización: arriba a la derecha, el número y la fecha en que se hizo; "Válida hasta" lleva el año. En Revisar, el total va de primero.
+- [ ] Mi panel, Herramientas, con cuenta de cliente y de profesional: aparece "Guías de precios" y abre.
+
+## Mi negocio, revisión por herramienta: proyecto, dinero, horas, proveedores y archivos (2026-12-26, solo cuentas de administración)
+
+- [ ] Recorrido completo en teléfono, modo sencillo: solicitud, cliente, cotización, aceptación anotada, fecha, tarea, horas, "Marcar como terminado", "Crear factura", "Registrar pago". La página del proyecto dice siempre un solo "Siguiente paso" con un botón, y termina en "Pagado".
+- [ ] Al marcar terminado, la etiqueta de arriba cambia a "Finalizada" sin recargar. "Crear factura" abre el borrador ahí mismo.
+- [ ] Cita: al elegir "Empieza", "Termina" queda una hora después; si ya tenía hora, no cambia. El mismo día se escribe una vez ("28 dic 2026, 8:00 a. m. – 4:00 p. m.").
+- [ ] Tareas: "Nueva tarea" con un solo proyecto abre el formulario directo; con varios, al elegir el proyecto. Al guardar no se ve "No hay tareas" mientras recarga.
+- [ ] Horas: pestañas "Por semana" y "Todas las horas". En el proyecto (modo sencillo) los datos opcionales están en una fila cerrada; en el modo completo siguen a la vista.
+- [ ] Estadísticas: reporte y período en dos listas; el dinero primero. Un proyecto sin monto dice "Falta el monto acordado", no una raya. A 320 px los montos no se parten.
+- [ ] Proveedores: tarjetas en teléfono y computadora (la tabla no cabía junto al menú y los botones tapaban los montos).
+- [ ] Gastos: fechas, medio de pago e IVA con los controles de la app. Leer una factura con la cámara los llena igual que antes.
+- [ ] Archivos: en teléfono "Subir archivo" y "Subir varios"; la zona de arrastrar solo sale en computadora. En los archivos del proyecto, orden, tipo y fechas están en el botón de filtros.
+- [ ] Preparar visitas: "Tiempo entre visitas" y "Con cuánto tiempo deben pedir la cita". Guardar, recargar y ver que queda.
+- [ ] Pagos: "Por asignar" y "Asignados". Las fechas están en el botón de filtros, que muestra cuántos hay puestos.
+- [ ] Facturación y Avisos: los títulos con fecha dicen "vence 21 dic 2026", no "2026-12-21".
+- [ ] Ayuda: los temas son una lista; buscar "cobro" y abrir una guía.
+- [ ] Plantillas: cada mensaje de WhatsApp es una fila cerrada; se abre, se cambia y se guarda con "Guardar mensajes y estados". "Volver al mensaje original" lo restablece.
+- [ ] Documentos con su marca: "Diseño, logo y papel", "Datos que se muestran" y "Condiciones y notas" son filas cerradas; la vista previa cambia al tocar cada opción.
+- [ ] Costos y pagos (modo sencillo): a la vista el saldo y "Registrar abono"; lo demás en dos filas cerradas. En el modo completo siguen todos los botones.
+- [ ] Equipo: quien ya aceptó la invitación sale solo en "Integrantes"; en "Invitaciones" quedan las pendientes, canceladas y vencidas.
+- [ ] Estadísticas: si se cobró más de lo facturado, "Cobrado" explica que incluye pagos que aún no están en una factura.
+- [ ] Archivos: sin nada marcado solo sale "Seleccionar los de esta lista"; al marcar un archivo aparecen las acciones.
+- [ ] A 320 px, "Documentos con su marca" no queda encima de la flecha de volver.
 
 ## Asistente, ronda 62: datos ciertos, vueltos, cobros y currículum abierto (2026-12-26, sin interruptor; `src/lib/asistente/del-caso.ts`)
 

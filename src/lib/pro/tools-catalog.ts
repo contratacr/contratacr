@@ -6,7 +6,7 @@ import { ROW_ICON } from "@/lib/visuals/row-icon";
 // «Mi panel» (?tab=tools, logged in). Five groups by what the person wants to do; each tool keeps the Pro panel's name.
 // Pure data (no server imports): the panel is a client component.
 export type ToolsGroupId = "sales" | "work" | "money" | "company" | "free";
-export type ToolsTool = { key: string; label: string; href: string; icon: LucideIcon; panelTab?: "cv" | "carta" | "quotes" };
+export type ToolsTool = { key: string; label: string; /** What it is for, beside the name on a computer. */ help?: string; href: string; icon: LucideIcon; panelTab?: "cv" | "carta" | "quotes" };
 export type ToolsGroup = { id: ToolsGroupId; label: string; icon: LucideIcon; tools: ToolsTool[] };
 
 export const PRO_TOOL_ICONS: Record<string, LucideIcon> = {
@@ -51,11 +51,11 @@ export function toolsCatalogFor(en: boolean, professional: boolean): ToolsGroup[
  */
 export function freeTools(en: boolean, professional: boolean): ToolsTool[] {
   return [
-    ...(professional ? [{ key: "quotes-free", label: en ? "Quotes" : "Cotizaciones", icon: FileSignature, href: "/dashboard/profesional?mode=offer&tab=quotes", panelTab: "quotes" as const }] : []),
-    { key: "cv", label: en ? "Create a resume" : "Crear CV", icon: FileUser, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
-    { key: "letter", label: en ? "Create a cover letter" : "Crear carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
+    ...(professional ? [{ key: "quotes-free", help: en ? "Build a quote and send it to your client." : "Arme un presupuesto y envíelo a su cliente.", label: en ? "Quotes" : "Cotizaciones", icon: FileSignature, href: "/dashboard/profesional?mode=offer&tab=quotes", panelTab: "quotes" as const }] : []),
+    { key: "cv", help: en ? "Fill in your details and download a tidy PDF." : "Llene sus datos y descargue un PDF ordenado.", label: en ? "Create a resume" : "Crear CV", icon: FileUser, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
+    { key: "letter", help: en ? "Answer a few questions and your letter is ready." : "Responda unas preguntas y la carta queda lista.", label: en ? "Create a cover letter" : "Crear carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
     // Public page, for everyone (owner 2026-12-22): it opens on its own, not inside the panel.
-    { key: "price-guides", label: en ? "Price guides" : "Guías de precios", icon: Tag, href: "/guias-de-precios" },
+    { key: "price-guides", help: en ? "See what each job usually costs, with its sources." : "Vea cuánto suele costar cada trabajo, con sus fuentes.", label: en ? "Price guides" : "Guías de precios", icon: Tag, href: "/guias-de-precios" },
   ];
 }
 /** The Pro groups (everything but the free job-search group, whose tools are listed on their own above). */

@@ -10,7 +10,7 @@
  * sync). A plain module, not the client component, so the server page can read it. Fixed order: the server and the browser
  * must draw the same first slide.
  */
-export type HomeHeroSlideDef = { key: string; es: string; en: string } & ({ section: string } | { categoria: string });
+export type HomeHeroSlideDef = { key: string; es: string; en: string } & ({ section: string; /** Its own category inside a section that mixes several. */ view?: string } | { categoria: string });
 
 export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   // Owner 2026-12-17: the service slides use PRODUCTION's hero photos (the liniero under a blue sky first), and a business
@@ -25,11 +25,11 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   { key: "electricidad", categoria: "electricidad", es: "electricidad", en: "electrical work" },
   { key: "restaurantes", section: "restaurantes", es: "restaurantes", en: "restaurants" },
   { key: "construccion", categoria: "construccion", es: "construcción", en: "construction" },
-  { key: "veterinarias", section: "veterinarias", es: "veterinarias", en: "vets" },
+  { key: "veterinarias", section: "veterinarias", view: "kind=veterinary", es: "veterinarias", en: "vets" },
   { key: "plomeria", categoria: "plomeria", es: "plomería", en: "plumbing" },
   { key: "supermercados", section: "supermercados", es: "supermercados", en: "supermarkets" },
   { key: "remodelacion", categoria: "remodelacion", es: "remodelación", en: "remodeling" },
-  { key: "cafes", section: "cafes", es: "cafeterías", en: "coffee shops" }, // owner 2026-12-16: «cafeterías», not «cafés»
+  { key: "cafes", section: "cafes", view: "kind=cafe", es: "cafeterías", en: "coffee shops" }, // owner 2026-12-16: «cafeterías», not «cafés»
 ];
 
 /**

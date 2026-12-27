@@ -86,8 +86,8 @@ export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef
     if (tipo === "carta") { setError(""); await conCarta(pegado); return; }
     if (pegado.trim().length < 40) { setError(en ? "Paste a bit more of your CV: at least a few lines." : "Pegue un poco más de su CV: al menos unas líneas."); return; }
     setError("");
-    const { reviewCv } = await import("@/lib/cv/model");
-    conLeido(reviewCv(pegado.slice(0, 30000)).profile);
+    const { leerTextoDeCv } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
+    conLeido(await leerTextoDeCv(pegado.slice(0, 30000)));
   };
 
   if (preguntas) {

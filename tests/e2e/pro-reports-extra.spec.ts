@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
 import {ownerFixture,local,origin,headersFor} from './pro-round2-fixture';
 
 // Area E (reports): time billing by member and by project, and the global selections tracker report. Disposable accounts, loopback only.
@@ -12,10 +12,10 @@ for(const language of ['es','en'] as const)test(`Extra report tabs [${language}]
   expect((await sel({action:'item_create',id:crypto.randomUUID(),areaId,name:'Lámpara '+id,dueDate:null,notes:null,allowanceId:null})).status()).toBe(200);
   await gotoOK(page,`/${language}/dashboard/pro?tab=statistics`);
   const reports=page.locator('[data-pro-reports]');await expect(reports).toBeVisible({timeout:90000});
-  await reports.locator('[data-pro-report-tab="timeMember"]').click();await expect(reports.locator('[data-report-time="member"]')).toBeVisible({timeout:60000});
+  await elegir(reports.locator('[data-pro-report-select]'),'timeMember');await expect(reports.locator('[data-report-time="member"]')).toBeVisible({timeout:60000});
   await expect(reports.locator('[data-report-empty]')).toBeVisible();await expect(reports.locator('[data-report-time-export]')).toBeDisabled();
-  await reports.locator('[data-pro-report-tab="timeProject"]').click();await expect(reports.locator('[data-report-time="project"]')).toBeVisible({timeout:60000});
-  await reports.locator('[data-pro-report-tab="selections"]').click();await expect(reports.locator('[data-report-selections]')).toBeVisible({timeout:60000});
+  await elegir(reports.locator('[data-pro-report-select]'),'timeProject');await expect(reports.locator('[data-report-time="project"]')).toBeVisible({timeout:60000});
+  await elegir(reports.locator('[data-pro-report-select]'),'selections');await expect(reports.locator('[data-report-selections]')).toBeVisible({timeout:60000});
   await expect(reports.locator('[data-report-count]')).toHaveText('1');await expect(reports.locator('[data-report-selections-export]')).toBeEnabled();
   await expectNoHorizontalOverflow(page);
  }finally{await f.cleanup();}

@@ -43,7 +43,7 @@ const editorClaims:symbol[]=[];const claimListeners=new Set<()=>void>();
 function claimEditor(token:symbol){editorClaims.push(token);for(const listener of claimListeners)listener();return()=>{const index=editorClaims.indexOf(token);if(index>=0)editorClaims.splice(index,1);for(const listener of claimListeners)listener();};}
 function subscribeClaims(listener:()=>void){claimListeners.add(listener);return()=>{claimListeners.delete(listener);};}
 export function invoiceOrigin(kind:InvoiceSourceKind,sourceId:string){return kind+':'+sourceId;}
-export function InvoiceDraftAction({kind,sourceId,disabled=false,secondary=true}:{kind:InvoiceSourceKind;sourceId:string;disabled?:boolean;secondary?:boolean}){
+export function InvoiceDraftAction({kind,sourceId,disabled=false,secondary=true,editorOnly=false}:{kind:InvoiceSourceKind;sourceId:string;disabled?:boolean;secondary?:boolean;/** The button lives elsewhere (the project summary): only the editor opens from here. */editorOnly?:boolean}){
  const [token]=useState(()=>Symbol('invoice-action'));
  useEffect(()=>claimEditor(token),[token]);
  const first=useSyncExternalStore(subscribeClaims,()=>editorClaims[0]===token,()=>false);
@@ -54,7 +54,7 @@ export function InvoiceDraftAction({kind,sourceId,disabled=false,secondary=true}
  useEffect(()=>{const timer=setTimeout(()=>setParentMounted(true),0);return()=>clearTimeout(timer);},[]);
  const origin=invoiceOrigin(kind,sourceId),requestedOrigin=params.get('facturaOrigen'),mine=requestedOrigin?requestedOrigin===origin:first;
  const trigger=<Button variant="secondary" disabled={disabled} onClick={()=>pushProParams({factura:'nueva',facturaOrigen:origin})}>{en?'Prepare invoice draft':'Preparar factura'}</Button>;
- return <>{secondary?<FilaPlegable montada titulo={simple('invoiceOptional')} atributos={{'data-invoice-options':''}}><div className="mt-3">{trigger}</div></FilaPlegable>:trigger}
+ return <>{editorOnly?null:secondary?<FilaPlegable montada titulo={simple('invoiceOptional')} atributos={{'data-invoice-options':''}}><div className="mt-3">{trigger}</div></FilaPlegable>:trigger}
  {parentMounted&&mine&&params.get('factura')&&<InvoiceDraftEditor key={kind+':'+sourceId} kind={kind} sourceId={sourceId}/>}</>;
 }
 type DraftEditorProps={kind?:InvoiceSourceKind;sourceId?:string;onSaved?:(draft:InvoiceDraft)=>void};
@@ -140,9 +140,9 @@ function InvoiceDraftForm({kind='work',sourceId='',onSaved,onCreated}:DraftEdito
     </div>}
     <dl className="space-y-2 rounded-2xl bg-[#f3f8fb] p-4 text-sm">
      <div>{t('Total del borrador: ','Draft total: ')}<strong>{content.totalCents===null?t('Por definir','To be set'):money(content.totalCents)}</strong></div>
-     <div className="text-xs text-[#52627a]">{draft?.kind==='direct'?t('Factura directa preparada con el cliente y las líneas guardadas.','Direct invoice prepared with the saved customer and lines.'):draft?.editedDetail?t('Importe calculado del detalle editado.','Amount calculated from edited details.'):content.basis==='agreement'?t('Se usa el importe acordado del proyecto, incluidos sus materiales.','Uses the agreed job amount, including its materials.'):content.basis==='quote'?t('Importes copiados de la cotización; requieren revisión fiscal.','Amounts copied from the quote; fiscal review is required.'):t('Importe preparado manualmente; requiere revisión fiscal.','Manually prepared amount; fiscal review is required.')}</div>
-     {content.paidCents!==null&&<div>{t('Abonos del proyecto al preparar: ','Job payments when prepared: ')}{money(content.paidCents)}</div>}
-     {content.balanceCents!==null&&<div>{t('Saldo del proyecto al preparar el borrador: ','Job balance when the draft was prepared: ')}{money(content.balanceCents)}</div>}{(()=>{const job='workId' in content&&content.workId?content.workId:content.kind==='work'?content.sourceId:null;return job?<JobCustomerBalance key={job} workId={job}/>:null;})()}
+     {(draft?.kind==='direct'||draft?.editedDetail||content.basis!=='agreement')&&<div className="text-xs text-[#52627a]">{draft?.kind==='direct'?t('Factura directa preparada con el cliente y las líneas guardadas.','Direct invoice prepared with the saved customer and lines.'):draft?.editedDetail?t('Importe calculado del detalle editado.','Amount calculated from edited details.'):content.basis==='quote'?t('Importes copiados de la cotización; requieren revisión fiscal.','Amounts copied from the quote; fiscal review is required.'):t('Importe preparado manualmente; requiere revisión fiscal.','Manually prepared amount; fiscal review is required.')}</div>}
+     {!!content.paidCents&&<div>{t('Abonos del proyecto al preparar: ','Job payments when prepared: ')}{money(content.paidCents)}</div>}
+     {content.balanceCents!==null&&!!content.paidCents&&<div>{t('Saldo del proyecto al preparar el borrador: ','Job balance when the draft was prepared: ')}{money(content.balanceCents)}</div>}{(()=>{const job='workId' in content&&content.workId?content.workId:content.kind==='work'?content.sourceId:null;return job?<JobCustomerBalance key={job} workId={job}/>:null;})()}
      {content.materialCount>0&&<div>{t('Materiales utilizados: ','Used materials: ')}{content.materialCount} · {t('Costo: ','Cost: ')}{proMoney(content.materialCost)}</div>}
     </dl>
     {draft&&<FlowNext step={draft.balanceCents!==null&&draft.balanceCents<=0?"paid":"invoice"}>{draft.balanceCents!==null&&draft.balanceCents<=0?<ReviewRequest clientId={draft.clientId}/>:<><Button data-flow-next-payment disabled={dirty||loading||saving} onClick={()=>pushProParams({pagosFactura:draft.id})}>{t('Registrar pago','Record payment')}</Button><WhatsAppSend clientId={draft.clientId} phone={draft.receiver.phone} template="invoice" vars={{monto:money(draft.totalCents)}}/></>}</FlowNext>}
@@ -153,7 +153,6 @@ function InvoiceDraftForm({kind='work',sourceId='',onSaved,onCreated}:DraftEdito
      {draft.editedDetail&&draft.kind!=='direct'&&<p className="text-[13px] text-[#68778d]">{t('Importe del origen guardado: ','Saved source amount: ')}{money(draft.editedDetail.sourceTotalCents)} · {t('El detalle editado se conserva al actualizar el origen.','Edited details are retained when refreshing the source.')}</p>}
      <div data-pro-invoice-share><InvoiceDelivery id={draft.id} blocked={dirty||loading||saving}/></div>
     </div>}
-    <p className="text-xs text-[#68778d]">{draft?.kind==='direct'?t('Editar estas líneas no modifica el inventario ni registra cobros.','Editing these lines does not change inventory or record payments.'):t('Los materiales no se suman otra vez al total. Los abonos mostrados son una referencia histórica; consulte las aplicaciones vigentes en Pagos del borrador.','Materials are not added to the total again. Saved job payments are a historical reference; use Draft payments to review current applications.')}</p>
     {!source?.multipleWorks&&<ProMoreOptions label={t('Datos de la factura','Invoice data')} defaultOpen={!draft}><form id="pro-invoice-draft" onSubmit={save} className="space-y-4">
      <fieldset disabled={saving||loading||receiverLoading} className="space-y-4">
       <InvoicePreparationFields value={preparation} onChange={value=>{setPreparation(value);setPreparationError('');setDirty(true);}} error={preparationError} receiverId={receiver.identification}/>

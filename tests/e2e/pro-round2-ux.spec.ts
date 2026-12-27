@@ -118,15 +118,15 @@ for(const language of ['es','en'] as const)test(`Round 2 quotes: 13 % VAT and di
   const estimate=(await saved.json()).estimate;
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click({timeout:90000});
-  const owner=page.locator('[data-estimate-publications]');/* Closing round: first compile of the publication reads on the dev server can keep «Checking quote…» >12 s. */await expect(owner.getByRole('button',{name:en?'Share':'Compartir',exact:true})).toBeEnabled({timeout:90000});await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
+  const owner=page.locator('[data-estimate-publications]');/* Closing round: first compile of the publication reads on the dev server can keep «Checking quote…» >12 s. */await expect(owner.locator('[data-estimate-share-toggle]')).toBeEnabled({timeout:90000});await owner.locator('[data-estimate-share-toggle]').click();
   const share=owner.locator('[data-estimate-share-form]');await expect(share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true})).toHaveValue(customer.email);
   expect(await leaveWarning(page)).toBe(false);// a prefilled e-mail is not an unsent change
-  await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();
+  await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
   const code=owner.locator('[data-estimate-access-code]');await expect(code).toHaveValue(/^[0-9A-HJKMNP-TV-Z]{5}(-[0-9A-HJKMNP-TV-Z]{5}){3}$/,{timeout:60000});
   expect(await leaveWarning(page)).toBe(false);// the shared code is kept locally until «Done»
   await code.scrollIntoViewIfNeeded();await shot(page,`r2-estimate-code-${language}`,project);
   await owner.locator('[data-estimate-publication-code]').getByRole('button',{name:en?'Done':'Listo',exact:true}).click();
-  await expect(owner.getByText(en?'Checking quote…':'Comprobando cotización…')).toHaveCount(0,{timeout:90000});await expect(owner.locator('[data-estimate-publication-recovery]')).toHaveCount(0);await expect(owner.getByRole('button',{name:en?'Share':'Compartir',exact:true})).toBeVisible();
+  await expect(owner.getByText(en?'Checking quote…':'Comprobando cotización…')).toHaveCount(0,{timeout:90000});await expect(owner.locator('[data-estimate-publication-recovery]')).toHaveCount(0);await expect(owner.locator('[data-estimate-share-toggle]')).toBeVisible();
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   await expect(row).toContainText(en?'Shared · waiting for the customer':'Compartida · esperando al cliente',{timeout:90000});
   await row.getByRole('button',{name:en?'Review shared version':'Revisar versión compartida',exact:true}).click();

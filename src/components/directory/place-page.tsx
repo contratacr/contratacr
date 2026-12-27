@@ -1,4 +1,5 @@
 import { verticalName } from "@/lib/directory/section-name";
+import {placeCategoryView,placeTypeName} from '@/lib/directory/group-tree';
 import {logoUrl} from '@/lib/files/logos';
 import {createElement,type ReactNode} from 'react';
 import {mapsSearchUrl} from '@/lib/directory/place-menu-link';
@@ -113,7 +114,9 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // Dealers and agencies share the path of the classified listings, which are OFF (feature-flags.ts): no link then.
  const sectionHref=!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:(en?'/en/':'/')+placeSectionPath(place);
  const verification=VERIFICATION_LABELS[place.verificationLevel][en?'en':'es'];
- const section=placeSectionById(place.vertical.id),kind=kindLabel(place.vertical.id,place.attributes.kind,en);
+ const section=placeSectionById(place.vertical.id),kind=kindLabel(place.vertical.id,place.attributes.kind,en)&&placeTypeName(place.vertical.id,place.attributes.kind,en,'',place.name);
+ // The path goes to its own category («Panaderías»), not to the page that mixes it with others (owner 2026-12-26).
+ const category=placeCategoryView(place.vertical.id,place.attributes.kind,place.name)
  const trusted=place.verificationLevel==='verified'||place.verificationLevel==='license_verified'||place.verificationLevel==='claimed';
  const directions=place.location?mapLinks(place.location.lat,place.location.lng):null;
  const today=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Costa_Rica'})).getDay();
@@ -427,11 +430,11 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  return <main id="contenido" data-place-page={place.slug} className="mx-auto max-w-7xl px-4 pb-8 pt-4 text-[#162543] sm:px-6 lg:px-8 lg:pt-8">
   <nav aria-label={t('Ruta de navegación','Breadcrumb')} className="mb-4 hidden text-sm text-[#526277] sm:block lg:hidden">
    <ol className="flex flex-wrap items-center gap-1"><li><a className={`hover:underline ${ring}`} href={en?'/en':'/'}>{t('Inicio','Home')}</a></li><li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5"/></li>
-    <li>{sectionHref?<a className={`hover:underline ${ring}`} href={sectionHref}>{vertical}</a>:vertical}</li><li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5"/></li><li aria-current="page" className="min-w-0 break-words text-[#162543]">{place.name}</li></ol>
+    <li>{sectionHref?<a className={`hover:underline ${ring}`} href={category?prefix+category.href:sectionHref}>{category?.label[en?'en':'es']??vertical}</a>:vertical}</li><li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5"/></li><li aria-current="page" className="min-w-0 break-words text-[#162543]">{place.name}</li></ol>
   </nav>
 
   {/* The search's «Recientes» lists the businesses opened, like the profiles (owner 2026-11-26). */}
-  <RecordRecentVisit surface="negocios" visita={{id:`lugar:${place.slug}`,titulo:place.name,subtitulo:[vertical,place.address.adminArea2].filter(Boolean).join(' · '),imagen:photos[0]?.url,iniciales:monogramInitials(place.name),href:`${en?'/en':''}/negocios/${place.slug}`}}/>
+  <RecordRecentVisit surface="negocios" visita={{id:`lugar:${place.slug}`,titulo:place.name,subtitulo:[kind||vertical,place.address.adminArea2].filter(Boolean).join(' · '),imagen:photos[0]?.url,iniciales:monogramInitials(place.name),href:`${en?'/en':''}/negocios/${place.slug}`}}/>
 
   {/* Phones with a real photo (2026-12-09, Yelp pattern): full-width cover under the app bar, name and rating; tapping it opens
       the photos large; the bar shows the name once the cover is gone. */}

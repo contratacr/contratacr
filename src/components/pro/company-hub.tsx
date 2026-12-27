@@ -152,7 +152,7 @@ function PreviewList({state,retry,empty,unit}:{state:PreviewState;retry:()=>void
 }
 
 function CompanyTemplates(){
- const en=useLocale()==='en',parts=(n:number)=>en?(n===1?'1 part':`${n} parts`):(n===1?'1 parte':`${n} partes`);
+ const en=useLocale()==='en',count=(uno:string,varios:string,one:string,many:string)=>(n:number)=>`${n} ${en?(n===1?one:many):(n===1?uno:varios)}`;
  const tasks=usePreview('/api/pro/task-templates?view=list&status=active&q=',named,'ccr:pro-company-templates-changed');
  const plans=usePreview('/api/pro/schedule-templates?view=list&status=active',named);
  const services=usePreview('/api/pro/service-packages?filter=active',named,'ccr:pro-company-templates-changed');
@@ -164,19 +164,19 @@ function CompanyTemplates(){
  // Refresh the previews after a manager closes or a template write finishes.
  useEffect(()=>{if(servicesOpen||discountsOpen||taskState.busy){wasOpen.current=true;return;}if(wasOpen.current){wasOpen.current=false;window.dispatchEvent(new Event('ccr:pro-company-templates-changed'));}},[servicesOpen,discountsOpen,taskState.busy]);
  return <div data-company-templates className="grid min-w-0 gap-4 lg:grid-cols-2">
-  <section className={card} aria-labelledby="company-task-templates"><h3 id="company-task-templates" className="font-bold">{en?'Task templates':'Plantillas de tareas'}</h3><p className="text-sm text-[#52627a]">{en?'Task lists with relative due dates that you add to a project in one step.':'Listas de tareas con fechas relativas que agrega a un proyecto en un solo paso.'}</p>
-   <PreviewList {...tasks} unit={parts} empty={en?'You have no task templates yet.':'Todavía no tiene plantillas de tareas.'}/>
+  <section className={card} aria-labelledby="company-task-templates"><h3 id="company-task-templates" className="font-bold">{en?'Task templates':'Plantillas de tareas'}</h3><p className="text-sm text-[#52627a]">{en?'Task lists that you add to a project all at once.':'Listas de tareas que agrega completas a un proyecto.'}</p>
+   <PreviewList {...tasks} unit={count('tarea','tareas','task','tasks')} empty={en?'You have no task templates yet.':'Todavía no tiene plantillas de tareas.'}/>
    <TaskTemplates selected={[]} onStateChange={onTaskState} onApplied={()=>window.dispatchEvent(new Event('ccr:pro-company-templates-changed'))}/>
   </section>
-  <section className={card} aria-labelledby="company-plan-templates"><h3 id="company-plan-templates" className="font-bold">{en?'Work plan templates':'Plantillas de plan de trabajo'}</h3><p className="text-sm text-[#52627a]">{en?'Phases, tasks, dependencies and milestones. You create, edit and apply them from a project’s plan, because they use that project’s dates.':'Fases, tareas, dependencias y fechas clave. Se crean, editan y aplican desde el plan de un proyecto, porque usan sus fechas.'}</p>
-   <PreviewList {...plans} unit={parts} empty={en?'You have no work plan templates yet.':'Todavía no tiene plantillas de plan de trabajo.'}/>
+  <section className={card} aria-labelledby="company-plan-templates"><h3 id="company-plan-templates" className="font-bold">{en?'Work plan templates':'Plantillas de plan de trabajo'}</h3><p className="text-sm text-[#52627a]">{en?'The stages of a job, in order. You save and use them from each project’s plan.':'Las etapas de una obra, en orden. Se guardan y se usan desde el plan de cada proyecto.'}</p>
+   <PreviewList {...plans} unit={count('paso','pasos','step','steps')} empty={en?'You have no work plan templates yet.':'Todavía no tiene plantillas de plan de trabajo.'}/>
    <Button type="button" variant="secondary" onClick={()=>navigatePro('pro_projects')}>{en?'Open projects':'Abrir proyectos'}</Button>
   </section>
-  <section className={card} aria-labelledby="company-service-templates"><h3 id="company-service-templates" className="font-bold">{en?'Frequent services':'Servicios frecuentes'}</h3><p className="text-sm text-[#52627a]">{en?'One service or a set of lines that you add to quotes and invoice drafts.':'Un servicio o un conjunto de líneas que agrega a cotizaciones y borradores de facturación.'}</p>
-   <PreviewList {...services} unit={parts} empty={en?'You have no frequent services yet.':'Todavía no tiene servicios frecuentes.'}/>
+  <section className={card} aria-labelledby="company-service-templates"><h3 id="company-service-templates" className="font-bold">{en?'Frequent services':'Servicios frecuentes'}</h3><p className="text-sm text-[#52627a]">{en?'What you quote often, ready to add to a quote or an invoice.':'Lo que cotiza seguido, listo para agregar a una cotización o factura.'}</p>
+   <PreviewList {...services} unit={count('línea','líneas','line','lines')} empty={en?'You have no frequent services yet.':'Todavía no tiene servicios frecuentes.'}/>
    <Button type="button" variant="secondary" onClick={()=>pushProParams({plantillaServicios:'1'})}>{en?'Manage frequent services':'Administrar servicios frecuentes'}</Button>
   </section>
-  <section className={card} aria-labelledby="company-discount-templates"><h3 id="company-discount-templates" className="font-bold">{en?'Saved discounts':'Descuentos guardados'}</h3><p className="text-sm text-[#52627a]">{en?'Discounts with a reason that you apply to invoice draft lines.':'Descuentos con motivo que aplica a las líneas de los borradores de facturación.'}</p>
+  <section className={card} aria-labelledby="company-discount-templates"><h3 id="company-discount-templates" className="font-bold">{en?'Saved discounts':'Descuentos guardados'}</h3><p className="text-sm text-[#52627a]">{en?'Discounts you give often, to add to an invoice with one tap.':'Descuentos que da seguido, para ponerlos en una factura con un toque.'}</p>
    <PreviewList {...discounts} empty={en?'You have no saved discounts yet.':'Todavía no tiene descuentos guardados.'}/>
    <Button type="button" variant="secondary" onClick={()=>pushProParams({descuentoCatalogo:'1'})}>{en?'Manage discounts':'Administrar descuentos'}</Button>
   </section>
@@ -223,7 +223,7 @@ function CompanyProfile({slug}:{slug:string|null}){
  return <div data-company-profile className="grid min-w-0 gap-4 lg:grid-cols-2">
   <section className={card} aria-labelledby="company-public-profile"><h3 id="company-public-profile" className="font-bold">{en?'Your profile on ContrataCR':'Su perfil en ContrataCR'}</h3>
    {slug?<p className="text-sm text-[#52627a]">{en?'Customers see your services, photos, reviews and contact options there.':'Ahí los clientes ven sus servicios, fotos, reseñas y formas de contacto.'}</p>:<p className="text-sm text-[#52627a]">{en?'You do not have a public profile yet. Pro tools work the same without one.':'Todavía no tiene perfil público. Las herramientas de Pro funcionan igual sin él.'}</p>}
-   <div className="flex flex-wrap gap-2">{slug&&<a href={publicPath(en,slug)} target="_blank" rel="noopener" className={linkButton}>{en?'Open my public profile':'Abrir mi perfil público'}<span className="sr-only">{en?' (opens in a new tab)':' (se abre en otra pestaña)'}</span></a>}<button type="button" className={linkButton} onClick={()=>pushProPath((en?'/en':'')+'/dashboard/profesional?tab=profile')}>{en?'Edit profile':'Editar perfil'}</button></div>
+   <div className={'grid gap-2 sm:flex sm:flex-wrap [&>*]:text-center [&>*]:justify-center'+(slug?' grid-cols-2':'')}>{slug&&<a href={publicPath(en,slug)} target="_blank" rel="noopener" className={linkButton}>{en?'View my profile':'Ver mi perfil'}<span className="sr-only">{en?' (opens in a new tab)':' (se abre en otra pestaña)'}</span></a>}<button type="button" className={linkButton} onClick={()=>pushProPath((en?'/en':'')+'/dashboard/profesional?tab=profile')}>{en?'Edit profile':'Editar perfil'}</button></div>
   </section>
   <section className={card} aria-labelledby="company-profile-metrics"><h3 id="company-profile-metrics" className="font-bold">{en?'Visits and contacts':'Visitas y contactos'}</h3><p className="text-sm text-[#52627a]">{en?'Profile views, clicks and the origin of your leads are in Metrics.':'Las visitas al perfil, los clics y el origen de sus solicitudes están en Métricas.'}</p><Button type="button" variant="secondary" onClick={()=>navigatePro('statistics')}>{en?'Open metrics':'Abrir métricas'}</Button></section>
  </div>;

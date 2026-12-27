@@ -1,8 +1,8 @@
 import type {PlacesMapPoint} from '@/components/maps/places-map';
+import {placeTypeName} from '@/lib/directory/group-tree';
 import type {PlaceSearchItem} from './search-schemas';
 import {mapLinks,placeCardActions,resolvePlaceAction} from './place-actions';
-import {kindLabel,placeSectionById,reviewsOn} from './place-verticals';
-import {type PlaceSubcategory} from './place-subcategories';
+import {placeSectionById,reviewsOn} from './place-verticals';
 import {placePhotoSrc} from './place-photos';
 import type {CardExtra} from './card-extras';
 
@@ -36,9 +36,9 @@ function placeMeta(p:PlaceSearchItem,en:boolean):string|undefined{
  * `active`: the subcategory the page is filtered to (taxonomy step 1): its icon on every pin; without one, every pin shows its
  * section's icon (owner 2026-12-09: all the pins of Restaurantes alike, not a dish here and a chef's hat there).
  */
-export function placeMapPoints(places:PlaceSearchItem[],locale:string,startRank=1,numbered=true,active?:PlaceSubcategory|null,extras?:Record<string,CardExtra>):PlacesMapPoint[]{
+export function placeMapPoints(places:PlaceSearchItem[],locale:string,startRank=1,numbered=true,active?:{key:string}|null,extras?:Record<string,CardExtra>):PlacesMapPoint[]{
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
- return places.flatMap((p,n)=>p.location?[{id:p.slug,lat:p.location.lat,lng:p.location.lng,label:p.name,href:`${en?'/en':''}/negocios/${p.slug}`,rank:numbered?startRank+n:undefined,verticalId:p.vertical.id,visual:(active?active.key:placeSectionById(p.vertical.id)?.section)??undefined,name:p.name,sub:[en?p.vertical.nameEn:p.vertical.nameEs,kindLabel(p.vertical.id,p.attributes.kind,en)].filter(Boolean).join(' · '),rating:p.rating.average!=null&&reviewsOn(p.vertical.id,p.attributes.kind)?Number(p.rating.average):null,ratingCount:reviewsOn(p.vertical.id,p.attributes.kind)?p.rating.count:0,
+ return places.flatMap((p,n)=>p.location?[{id:p.slug,lat:p.location.lat,lng:p.location.lng,label:p.name,href:`${en?'/en':''}/negocios/${p.slug}`,rank:numbered?startRank+n:undefined,verticalId:p.vertical.id,visual:(active?active.key:placeSectionById(p.vertical.id)?.section)??undefined,name:p.name,sub:placeTypeName(p.vertical.id,p.attributes.kind,en,en?p.vertical.nameEn:p.vertical.nameEs,p.name),rating:p.rating.average!=null&&reviewsOn(p.vertical.id,p.attributes.kind)?Number(p.rating.average):null,ratingCount:reviewsOn(p.vertical.id,p.attributes.kind)?p.rating.count:0,
   // Map-first sections (owner 2026-11-26): the pin card carries open-now and the two card actions (Llamar, Cómo llegar).
   // Pin + phone pin card (owner 2026-12-09): claimed/verified places get the navy star pin; «distance • zone» on the card.
   featured:['claimed','verified','license_verified'].includes(p.verificationLevel),meta:placeMeta(p,en),primary:placePrimaryAction(p,locale,extras?.[p.slug]),photo:placeCardPhoto(extras?.[p.slug]),logo:extras?.[p.slug]?.logo??null,

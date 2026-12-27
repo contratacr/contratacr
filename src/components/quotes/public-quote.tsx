@@ -43,7 +43,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
   }
   const { pro } = data, quote = conIdioma(data.quote, locale);
   const vencida = isQuoteExpired(quote);
-  const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long" }) : null;
+  const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long", year: "numeric" }) : null;
   const wa = pro.whatsapp ? `https://wa.me/${pro.whatsapp}` : null;
   const oficio = pro.oficio;
 
@@ -64,7 +64,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
             <AvatarFallback className="text-lg font-bold">{getInitials(pro.name)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#68778d]">{t("publicFrom")}</p>
+            <p className="text-[13px] font-semibold text-[#52627a]">{t("publicFrom")}</p>
             <div className="mt-0.5 text-[19px] font-extrabold leading-tight text-[#162543]">
               <InlineIdentityName name={pro.name} badge={pro.verified ? <VerificationInfo /> : null} />
             </div>
@@ -84,7 +84,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
           <div className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb]">
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[15px]">
-                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}{" "}<span className="ml-0.5 whitespace-nowrap text-[12px] text-[#68778d]">{cantidadDeRenglon(quote, it)}</span></span>
+                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}{" "}<span className="ml-0.5 whitespace-nowrap text-[13px] text-[#52627a]">{cantidadDeRenglon(quote, it)}</span></span>
                 <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(quote, it) ?? t("itemFree")}</span>
               </div>
             ))}
@@ -92,7 +92,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
           <div className="mt-3"><Totales quote={quote} /></div>
           {quote.notes && (
             <div className="mt-4">
-              <p className="text-[12px] font-bold text-[#68778d]">{t("notesHeading")}</p>
+              <p className="text-[13px] font-bold text-[#52627a]">{t("notesHeading")}</p>
               <p className="ccr-justificado mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
             </div>
           )}
@@ -114,7 +114,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
       </div>
 
       <p className="print:hidden mt-8 text-center text-[13px] leading-6 text-[#68778d]">
-        {t("publicFooter")} <Link href="/registro/profesional" className="font-bold text-[#009FD9] hover:underline">{t("publicFooterCta")}</Link>
+        {t("publicFooter")} <Link href="/registro/profesional" className="inline-block py-3 font-bold text-[#007fae] hover:underline">{t("publicFooterCta")}</Link>
       </p>
     </Marco>
   );

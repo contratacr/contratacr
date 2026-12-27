@@ -57,8 +57,8 @@ export function proDocCheckMessage(reason:Exclude<ProDocCheck,{ok:true}>['reason
 }
 /** One wording everywhere for the accepted formats. */
 export function proDocLimitText(en:boolean){
- return en?`Photos (JPG, PNG, WebP, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, AutoCAD (DWG/DXF, download only) and short videos (MP4/MOV/WebM), up to ${PRO_FILE_MAX_MB} MB each. PNG, WebP and HEIC photos are saved as JPG when possible.`
-  :`Fotos (JPG, PNG, WebP, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, AutoCAD (DWG/DXF, solo descarga) y videos cortos (MP4/MOV/WebM), de hasta ${PRO_FILE_MAX_MB} MB cada uno. Las fotos PNG, WebP y HEIC se guardan como JPG cuando es posible.`;
+ return en?`Photos, PDF, Word, Excel, PowerPoint, AutoCAD and short videos, up to ${PRO_FILE_MAX_MB} MB each.`
+  :`Fotos, PDF, Word, Excel, PowerPoint, AutoCAD y videos cortos, de hasta ${PRO_FILE_MAX_MB} MB cada uno.`;
 }
 const KIND_LABEL:{[K in ProDocKind]:[string,string]}={image:['Foto','Photo'],pdf:['PDF','PDF'],word:['Word','Word'],sheet:['Hoja de cálculo','Spreadsheet'],slides:['Presentación','Presentation'],text:['Texto','Text'],cad:['Plano AutoCAD','AutoCAD drawing'],video:['Video','Video']};
 export function proDocKindLabel(mime:string,en:boolean){

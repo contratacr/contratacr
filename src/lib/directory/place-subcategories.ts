@@ -3,7 +3,7 @@ import { MIN_VALUE_PLACES } from "./section-filters";
 /**
  * Subcategories of the place sections (taxonomy study 2026-12-09, rollout step 1: menus and pages on the CURRENT data, no
  * migration). Each one is a filter URL that already works (`/tiendas?kind=clothes,shoes,jewelry`, `/restaurantes?cuisine=pizza`,
- * `/restaurantes?soda=1`, `/cafes?kind=bar,pub`); only existing `attributes.kind` values and cuisine slugs are used, so
+ * `/restaurantes?soda=1`, `/cafes?kind=bar`); only existing `attributes.kind` values and cuisine slugs are used, so
  * parseSearchParams never rejects a link. Its icon is the `section:variant` entry of lib/visuals/section-visuals.ts (key),
  * the same in /servicios, the /tiendas picker and the map pins. Plain module: server pages and client screens import it.
  * A subcategory with fewer than MIN_VALUE_PLACES places is hidden (counts from the server, never fetched on the client).
@@ -19,11 +19,14 @@ export type PlaceSubcategory = {
   kinds?: readonly string[];
   cuisines?: readonly string[];
   soda?: true;
+  /** A group of the old menus (owner 2026-12-26: every category is one kind of business). Kept only so its shared addresses
+   * still open with their name and for the pins; never a row, a filter or a search result. */
+  old?: true;
   /** Other words people type for it (search suggestions only, never shown). */
   aliases?: readonly string[];
 };
 
-const tienda = (v: string, es: string, en: string, kinds: string[]): PlaceSubcategory => ({ key: `tiendas:${v}`, section: "tiendas", es, en, kinds });
+const tienda = (v: string, es: string, en: string, kinds: string[], old?: true): PlaceSubcategory => ({ key: `tiendas:${v}`, section: "tiendas", es, en, kinds, ...(old ? { old } : {}) });
 const cocina = (v: string, es: string, en: string, cuisines: string[]): PlaceSubcategory => ({ key: `restaurantes:${v}`, section: "restaurantes", es, en, cuisines });
 
 export const PLACE_SUBCATEGORIES: readonly PlaceSubcategory[] = [
@@ -42,20 +45,20 @@ export const PLACE_SUBCATEGORIES: readonly PlaceSubcategory[] = [
   cocina("carnes", "Carnes y parrilla", "Steak and grill", ["carnes"]),
   cocina("sandwiches", "Sándwiches", "Sandwiches", ["sandwiches"]), // «Desayunos» is its own category (owner 2026-12-22)
   cocina("asiatica", "Asiática", "Asian", ["asiatica"]),
-  // Cafés: bars and bakeries/desserts as their own categories (same filters and icons as «Más categorías»).
-  { key: "cafes:cafeterias", section: "cafes", es: "Cafeterías", en: "Coffee shops", kinds: ["cafe", "coffee_shop"] },
-  { key: "cafes:bares", section: "cafes", es: "Bares", en: "Bars", kinds: ["bar", "pub"] },
-  { key: "cafes:postres", section: "cafes", es: "Panaderías y postres", en: "Bakeries and desserts", kinds: ["bakery", "pastry", "ice_cream"] },
+  // Cafés: each type is its own category (owner 2026-12-26); bakeries, pastry and ice cream shops are rows by kind of the tree.
+  { key: "cafes:cafeterias", section: "cafes", es: "Cafeterías", en: "Coffee shops", kinds: ["cafe"] },
+  { key: "cafes:bares", section: "cafes", es: "Bares", en: "Bars", kinds: ["bar"] },
+  { key: "cafes:postres", section: "cafes", es: "Panaderías y postres", en: "Bakeries and desserts", kinds: ["bakery", "pastry", "ice_cream"], old: true },
   // Stores split by what they sell. «Otra tienda» (other) stays only in /tiendas. 2026-12-09 (step 3): each list also takes the
   // kinds the OSM reclassification split out of it (taxonomy-reclassify.mjs), so no store leaves its subcategory.
-  tienda("moda", "Moda", "Fashion", ["clothes", "shoes", "jewelry", "bags", "second_hand"]),
-  tienda("tecnologia", "Tecnología y celulares", "Technology and phones", ["mobile_phone", "telecom", "electronics", "computer", "video_games", "photo"]),
-  tienda("hogar", "Hogar y decoración", "Home and decor", ["furniture", "mattress", "home_decor", "appliance"]),
-  tienda("deportes", "Deportes y bicicletas", "Sports and bicycles", ["sports", "outdoor", "bicycle"]),
-  tienda("libros", "Libros y papelería", "Books and stationery", ["books", "stationery", "copyshop"]),
-  tienda("regalos", "Regalos, juguetes y fiestas", "Gifts, toys and parties", ["gift", "toys", "baby", "party", "crafts"]),
+  tienda("moda", "Moda", "Fashion", ["clothes", "shoes", "jewelry", "bags", "second_hand"], true),
+  tienda("tecnologia", "Tecnología y celulares", "Technology and phones", ["mobile_phone", "telecom", "electronics", "computer", "video_games", "photo"], true),
+  tienda("hogar", "Hogar y decoración", "Home and decor", ["furniture", "mattress", "home_decor", "appliance"], true),
+  tienda("deportes", "Deportes y bicicletas", "Sports and bicycles", ["sports", "outdoor", "bicycle"], true),
+  tienda("libros", "Libros y papelería", "Books and stationery", ["books", "stationery", "copyshop"], true),
+  tienda("regalos", "Regalos, juguetes y fiestas", "Gifts, toys and parties", ["gift", "toys", "baby", "party", "crafts"], true),
   { ...tienda("floristerias", "Floristerías", "Flower shops", ["florist"]), aliases: ["Tiendas de flores", "Florists"] },
-  tienda("departamentos", "Tiendas por departamentos y bazares", "Department and variety stores", ["department_store", "variety_store"]),
+  tienda("departamentos", "Tiendas por departamentos", "Department stores", ["department_store"]),
 ];
 
 export const subcategoryByKey = (key: string) => PLACE_SUBCATEGORIES.find((s) => s.key === key) ?? null;
@@ -66,7 +69,7 @@ export function subcategoryParams(s: PlaceSubcategory): { kind: string | undefin
   return { kind: s.kinds?.join(","), cuisine: s.cuisines?.join(","), soda: s.soda ? "1" : undefined };
 }
 export function subcategoryHref(s: PlaceSubcategory): string {
-  // Plain k=v (values are [a-z_-]): the same URL as «Más categorías» (/cafes?kind=bar,pub), not kind=bar%2Cpub.
+  // Plain k=v (values are [a-z_-]): the same URL as «Más categorías» (/tiendas?kind=clothes,shoes), not kind=clothes%2Cshoes.
   return `/${s.section}?${Object.entries(subcategoryParams(s)).flatMap(([k, v]) => (v ? [`${k}=${v}`] : [])).join("&")}`;
 }
 
@@ -113,3 +116,8 @@ export function placeVisualKey(section: string | null, attributes: Record<string
     s.kinds ? !!kind && s.kinds.includes(kind) : s.cuisines ? cuisines.some((c) => s.cuisines!.includes(c)) : s.soda ? attributes.soda === true || cuisines.includes("comida-tipica") : false);
   return hit?.key ?? section;
 }
+
+/** Icon key of the pins of a filtered page: its subcategory, else its one type (section-visuals.ts; a type without an entry there
+ * shows the icon of its section). */
+export const pinVisual = (section: string, values: Record<string, string | undefined>, active: PlaceSubcategory | null): { key: string } | null =>
+  active ?? (values.kind && !values.kind.includes(",") ? { key: `${section}:${values.kind}` } : null);

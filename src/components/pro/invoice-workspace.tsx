@@ -17,6 +17,7 @@ import {InvoiceDocumentSettings} from './invoice-document-settings';
 import {InvoiceRecurrenceWorkspace} from './invoice-recurrence-workspace';
 import type {InvoiceDraft} from '@/lib/pro/invoice-drafts';
 import {proMoney} from '@/lib/pro/money';
+import {readableTitle} from '@/lib/pro/readable-title';
 import {pushProParams,replaceProParams,navigatePro,closeProStep} from '@/lib/pro/navigation';
 import {InvoiceIssuerSettings} from './invoice-issuer-settings';
 import {InvoiceDetailEditor} from './invoice-detail-editor';
@@ -77,16 +78,16 @@ export function InvoiceWorkspace(){
  // stay in the header's «…».
  return <section data-pro-invoice-list className="space-y-4" aria-label={t('Facturación','Billing drafts')}>
   <h2 className="sr-only">{t('Borradores de factura','Invoice drafts')}</h2>
-  <BarraDeLista subtitulo={t('Prepare una factura directa o revise los borradores de sus cotizaciones y trabajos.','Prepare a direct invoice or review drafts from your quotes and jobs.')}
+  <BarraDeLista subtitulo={t('Prepare una factura o termine las que dejó empezadas.','Prepare an invoice or finish the ones you started.')}
    accion={{etiqueta:t('Nuevo borrador','New draft'),onClick:()=>pushProParams({factura:'nueva',detalleFactura:'1'}),atributos:{'data-pro-write':'finance.write'}}} filtro={draftTabs}/>
   <ProSectionActions><CardActionsMenu label={t('Opciones de facturación','Billing options')} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={[{label:t('Configurar emisor','Issuer settings'),onClick:()=>pushProParams({emisor:'1'})},{label:t('Configurar documentos','Document settings'),onClick:()=>pushProParams({configDocumento:'1'})},{label:t('Borradores recurrentes','Recurring drafts'),onClick:()=>pushProParams({recurrencias:'1'})},{label:t('Pagos recibidos','Received payments'),onClick:()=>pushProParams({pagos:'1'})},{label:t('Recibos de pagos','Payment receipts'),onClick:()=>pushProParams({recibos:'1'})}]}/></ProSectionActions>
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
   {searchField}
-  <p className="text-[13px] leading-5 text-[#68778d]">{t('Solo borradores: no tienen validez fiscal ni realizan cobros. Más recientes primero.','Drafts only: they have no fiscal validity and do not charge payments. Newest first.')}</p>
+  <p className="text-[13px] leading-5 text-[#68778d]">{t('Son borradores: todavía no son facturas ante Hacienda.','These are drafts: they are not tax invoices yet.')}</p>
   {error&&!pending&&<div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-800"><p>{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load(retryAfter)}>{t('Reintentar','Retry')}</Button></div>}
   {pending||loading&&!rows.length?<PanelListSkeleton compacto rows={3} className="py-8" />:!error&&!rows.length&&!cursor?<PanelEmptyState icon={ReceiptText} title={query?t('No hay borradores para esta búsqueda.','No drafts match this search.'):archived?t('No hay borradores archivados.','There are no archived drafts.'):t('Todavía no tiene borradores de factura.','You do not have invoice drafts yet.')}
-   action={query?<Button variant="secondary" onClick={()=>{setSearch('');replaceProParams({buscarFactura:null});}}>{t('Ver todos los borradores','View all drafts')}</Button>:archived?<Button variant="secondary" onClick={()=>replaceProParams({archivadas:null})}>{t('Ver borradores activos','View active drafts')}</Button>:<div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={()=>navigatePro('quotes')}>{t('Ver cotizaciones','View quotes')}</Button><Button variant="secondary" onClick={()=>navigatePro('pro_clients')}>{t('Ver clientes y trabajos','View customers and jobs')}</Button></div>}/>:null}
-  <div className="space-y-2">{(!pending?rows:[]).map(row=><ProRecordCard key={row.id} icon={ReceiptText} title={row.title} subtitle={row.client}
+   action={query?<Button variant="secondary" onClick={()=>{setSearch('');replaceProParams({buscarFactura:null});}}>{t('Ver todos los borradores','View all drafts')}</Button>:archived?<Button variant="secondary" onClick={()=>replaceProParams({archivadas:null})}>{t('Ver borradores activos','View active drafts')}</Button>:<Button variant="secondary" onClick={()=>navigatePro('quotes')}>{t('Facturar una cotización','Invoice a quote')}</Button>}/>:null}
+  <div className="space-y-2">{(!pending?rows:[]).map(row=><ProRecordCard key={row.id} icon={ReceiptText} title={readableTitle(row.title,en)} subtitle={row.client}
    amount={proMoney(row.totalCents/100)} meta={<>{row.receiver!==row.client&&<span className="block max-sm:hidden">{t('Receptor: ','Recipient: ')}{row.receiver}</span>}{row.work&&<span className="block max-sm:hidden">{t('Proyecto: ','Job: ')}{row.work}</span>}{row.quote&&<span className="block max-sm:hidden">{t('Cotización: ','Quote: ')}{row.quote}</span>}<span className="block">{t('Borrador · Actualizado ','Draft · Updated ')}{new Intl.DateTimeFormat(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium'}).format(new Date(row.updatedAt))}</span></>}
    onOpen={()=>pushProParams({factura:row.id})} openLabel={t('Editar borrador','Edit draft')} openAriaLabel={t('Editar borrador: ','Edit draft: ')+row.title}
    actionsLabel={t('Opciones del borrador: ','Draft options: ')+row.title} actions={actionBusy?[]:[

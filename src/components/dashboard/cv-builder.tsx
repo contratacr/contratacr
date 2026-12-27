@@ -5,7 +5,7 @@ import { soloNavegador } from "@/lib/solo-navegador";
 import { withBar } from "@/components/layout/tap-feedback";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ElementType, type ReactNode, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
-import { AlertCircle, AlignLeft, ArrowDown, ArrowUp, Bold, Briefcase, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, GraduationCap, Lightbulb, Link2, List, ListPlus, Mail, Palette, Pencil, Plus, RefreshCw, RotateCcw, Search, Star, Trash2, User, UserRound } from "lucide-react";
+import { AlertCircle, AlignLeft, ArrowDown, ArrowUp, Bold, Briefcase, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, GraduationCap, Lightbulb, Link2, List, ListPlus, Mail, Palette, Pencil, Plus, RefreshCw, RotateCcw, Search, Star, Trash2, User, UserRound, X } from "lucide-react";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import { languageLabel } from "@/lib/data/languages";
 import { blankDates, parseCvDates, serializeCvDates, type CvDates } from "@/lib/cv/dates";
 import type { CvEntry } from "@/lib/cv/model";
 import {
-  LIMITES, TITULOS, asuntoPorDefecto, cartaComoTexto, cartaInicial, despedidaPorDefecto, fechaDeLaCarta, saludoPorDefecto, saludosSugeridos, cvComoTexto, encabezadoDeEntrada, nombreDeArchivo, ordenDeSecciones, palabrasClave, prellenar, revisarCarta, revisarCv, seccionConContenido, tituloDeSeccion, sumarDesdeArchivo,
+  LIMITES, TITULOS, telefonoEscrito, asuntoPorDefecto, cartaComoTexto, cartaInicial, despedidaPorDefecto, fechaDeLaCarta, saludoPorDefecto, saludosSugeridos, cvComoTexto, encabezadoDeEntrada, nombreDeArchivo, ordenDeSecciones, palabrasClave, prellenar, revisarCarta, revisarCv, seccionConContenido, tituloDeSeccion, sumarDesdeArchivo,
   type Aviso, type Carta, type CvDocumento, type DatosDelPerfil, type Idioma, type Referencia, type SeccionId, type SeccionLibre,
 } from "@/lib/cv/documento";
 import { VistaPrevia } from "./cv-hoja";
@@ -41,6 +41,7 @@ import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import { disenoDe, PLANTILLAS, type Diseno } from "@/lib/cv/diseno";
 import { textoPlano } from "@/lib/cv/texto-rico";
 import { otroResumen } from "@/lib/cv/resumen";
+import { sinLoPendiente } from "@/lib/cv/por-completar";
 import { htmlDeTexto, textoDeHtml } from "@/lib/cv/editor-formato";
 import { cn } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
@@ -128,12 +129,12 @@ function Fechas({ periodo, alCambiar, en }: { periodo: string; alCambiar: (p: st
   );
   return (
     <div className="grid gap-2 @[560px]:grid-cols-2">
-      <div><p className="mb-1 text-xs font-semibold text-[#52627a]">{en ? "Start" : "Inicio"}</p>{parte(d.startMonth, d.startYear, "start")}</div>
+      <div><p className="mb-1 text-[13px] font-semibold text-[#52627a]">{en ? "Start" : "Inicio"}</p>{parte(d.startMonth, d.startYear, "start")}</div>
       <div>
         <div className="mb-1 flex items-center justify-between">
-          <p className="text-xs font-semibold text-[#52627a]">{en ? "End" : "Fin"}</p>
-          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52627a]">
-            <input type="checkbox" checked={d.current} onChange={(e) => set({ current: e.target.checked, endMonth: "", endYear: "" })} className="h-4 w-4 accent-[#009FD9]" />
+          <p className="text-[13px] font-semibold text-[#52627a]">{en ? "End" : "Fin"}</p>
+          <label className="-my-3 inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold text-[#52627a]">
+            <input type="checkbox" checked={d.current} onChange={(e) => set({ current: e.target.checked, endMonth: "", endYear: "" })} className="h-5 w-5 accent-[#009FD9]" />
             {en ? "Present" : "Actualidad"}
           </label>
         </div>
@@ -142,7 +143,7 @@ function Fechas({ periodo, alCambiar, en }: { periodo: string; alCambiar: (p: st
       {/* Una fecha escrita a mano en un CV viejo se respeta tal cual hasta que
           se elijan mes y año (19-nov-2026). */}
       {!leido && periodo.trim() && (
-        <p className="text-xs leading-5 text-[#93370d] @[560px]:col-span-2">
+        <p className="text-[13px] leading-5 text-[#93370d] @[560px]:col-span-2">
           {en ? `Written by hand: "${periodo.trim()}". Pick month and year so it looks the same across your resume.` : `Escrita a mano: "${periodo.trim()}". Elija mes y año para que quede igual en todo el CV.`}
         </p>
       )}
@@ -171,7 +172,7 @@ const vacia = (): CvEntry => ({ title: "", organization: "", period: "", descrip
  * así la vista previa, el PDF y el texto para pegar no cambian.
  * Lo pegado entra como texto sin formato.
  */
-function TextoConFormato({ etiqueta, valor, alCambiar, en, filas = 4, max = 1000, placeholder, vinetas = true }: { etiqueta: string; valor: string; alCambiar: (v: string) => void; en: boolean; filas?: number; max?: number; placeholder?: string; vinetas?: boolean }) {
+function TextoConFormato({ etiqueta, valor, alCambiar, en, filas = 4, max = 1000, placeholder, vinetas = true, etiquetaOculta = false }: { /** The card already says it: only for screen readers. */ etiquetaOculta?: boolean; etiqueta: string; valor: string; alCambiar: (v: string) => void; en: boolean; filas?: number; max?: number; placeholder?: string; vinetas?: boolean }) {
   const editor = useRef<HTMLDivElement>(null);
   const idEtiqueta = useId();
   const ultimo = useRef<string | null>(null);
@@ -254,13 +255,13 @@ function TextoConFormato({ etiqueta, valor, alCambiar, en, filas = 4, max = 1000
     } else comando("createLink", conEsquema);
   };
 
-  const boton = (activo: boolean) => cn("grid h-9 w-9 place-items-center rounded-lg transition-colors", activo ? "bg-white text-[#007fae] shadow-sm" : "text-[#52627a] hover:bg-white hover:text-[#162543]");
+  const boton = (activo: boolean) => cn("grid h-11 w-11 place-items-center rounded-lg transition-colors", activo ? "bg-white text-[#007fae] shadow-sm" : "text-[#52627a] hover:bg-white hover:text-[#162543]");
   // Que tocar la barrita no saque el cursor del texto. Solo mousedown: en
   // iPhone, cancelar pointerdown se come el toque.
   const sinRobarFoco = { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() };
   return (
     <div className="grid gap-1">
-      <span id={idEtiqueta} className="text-sm font-semibold text-[#162543]">{etiqueta}</span>
+      <span id={idEtiqueta} className={etiquetaOculta ? "sr-only" : "text-sm font-semibold text-[#162543]"}>{etiqueta}</span>
       <div className="overflow-hidden rounded-xl border border-[#d7e1ea] bg-white focus-within:border-[#009FD9] focus-within:ring-2 focus-within:ring-[#009FD9]/15">
         <div role="toolbar" aria-label={en ? "Text format" : "Formato del texto"} className="flex items-center gap-1 border-b border-[#eef2f6] bg-[#f6f9fb] px-1.5 py-1">
           <button type="button" aria-label={en ? "Bold" : "Negrita"} aria-pressed={activos.negrita} title={en ? "Bold" : "Negrita"} {...sinRobarFoco} onClick={() => comando("bold")} className={boton(activos.negrita)}><Bold className="h-4 w-4" /></button>
@@ -270,14 +271,14 @@ function TextoConFormato({ etiqueta, valor, alCambiar, en, filas = 4, max = 1000
         {pidiendoEnlace && (
           <div className="flex flex-wrap items-end gap-2 border-b border-[#eef2f6] bg-[#fbfcfd] px-3 py-2.5">
             <label className="grid min-w-0 flex-1 basis-48 gap-1">
-              <span className="text-xs font-semibold text-[#52627a]">{en ? "Link address" : "Dirección del enlace"}</span>
-              <input autoFocus type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://" value={url} onChange={(e) => { setUrl(e.target.value); setUrlMala(false); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); ponerEnlace(); } if (e.key === "Escape") setPidiendoEnlace(false); }} className={cn(campo, "h-10 py-0", urlMala && "border-[#d92d20]")} />
+              <span className="text-[13px] font-semibold text-[#52627a]">{en ? "Link address" : "Dirección del enlace"}</span>
+              <input autoFocus type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://" value={url} onChange={(e) => { setUrl(e.target.value); setUrlMala(false); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); ponerEnlace(); } if (e.key === "Escape") setPidiendoEnlace(false); }} className={cn(campo, "h-11 py-0", urlMala && "border-[#d92d20]")} />
             </label>
             <span className="flex gap-1.5">
-              <button type="button" onClick={() => setPidiendoEnlace(false)} className="h-10 rounded-full px-3 text-[13px] font-semibold text-[#52627a] hover:bg-white">{en ? "Cancel" : "Cancelar"}</button>
-              <button type="button" onClick={ponerEnlace} className="h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white">{en ? "Add link" : "Poner enlace"}</button>
+              <button type="button" onClick={() => setPidiendoEnlace(false)} className="h-11 rounded-full px-4 text-[13px] font-semibold text-[#52627a] hover:bg-white">{en ? "Cancel" : "Cancelar"}</button>
+              <button type="button" onClick={ponerEnlace} className="h-11 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white">{en ? "Add link" : "Poner enlace"}</button>
             </span>
-            {urlMala && <p role="alert" className="basis-full text-xs font-semibold text-[#b42318]">{en ? "That doesn't look like a web address." : "Eso no parece una dirección web."}</p>}
+            {urlMala && <p role="alert" className="basis-full text-[13px] font-semibold text-[#b42318]">{en ? "That doesn't look like a web address." : "Eso no parece una dirección web."}</p>}
           </div>
         )}
         <div className="relative">
@@ -323,8 +324,8 @@ function ConfirmarBorrado({ texto, en, alConfirmar, alCancelar }: { texto: strin
     <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fef3f2] px-3 py-2.5 text-[13px] text-[#912018]" data-testid="cv-confirmar-borrado">
       <span>{texto}</span>
       <span className="flex gap-2">
-        <button type="button" onClick={alCancelar} className="h-10 rounded-full px-3 font-semibold text-[#52627a] hover:bg-white">{en ? "Cancel" : "Cancelar"}</button>
-        <button type="button" onClick={alConfirmar} className="h-10 rounded-full bg-[#b42318] px-4 font-bold text-white">{en ? "Delete" : "Eliminar"}</button>
+        <button type="button" onClick={alCancelar} className="h-11 rounded-full px-4 font-semibold text-[#52627a] hover:bg-white">{en ? "Cancel" : "Cancelar"}</button>
+        <button type="button" onClick={alConfirmar} className="h-11 rounded-full bg-[#b42318] px-4 font-bold text-white">{en ? "Delete" : "Eliminar"}</button>
       </span>
     </div>
   );
@@ -361,8 +362,8 @@ function Entradas({ lista, alCambiar, en, tipo, ia }: { lista: CvEntry[]; alCamb
             <span className={cn("min-w-0 flex-1 break-words text-[13px] font-bold", e.hidden ? "text-[#98a2b3]" : "text-[#52627a]")}>
               {i + 1}. {encabezadoDeEntrada(e) || (en ? "New entry" : "Entrada nueva")}
             </span>
-            {e.hidden && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#f2f4f7] px-2 py-0.5 text-[11px] font-bold text-[#52627a]"><EyeOff className="h-3 w-3" />{en ? "Hidden" : "Oculta"}</span>}
-            <MenuFicha className="shrink-0" opciones={[
+            {e.hidden && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#f2f4f7] px-2 py-0.5 text-[12px] font-bold text-[#52627a]"><EyeOff className="h-3 w-3" />{en ? "Hidden" : "Oculta"}</span>}
+            <MenuFicha grande className="shrink-0" opciones={[
               ...(i > 0 ? [{ id: "subir", icono: <ArrowUp className="h-[18px] w-[18px]" />, texto: en ? "Move up" : "Subir", onSelect: () => mover(i, -1) }] : []),
               ...(i < lista.length - 1 ? [{ id: "bajar", icono: <ArrowDown className="h-[18px] w-[18px]" />, texto: en ? "Move down" : "Bajar", onSelect: () => mover(i, 1) }] : []),
               ...(lista.length < LIMITES.entradas ? [{ id: "duplicar", icono: <CopyPlus className="h-[18px] w-[18px]" />, texto: en ? "Duplicate" : "Duplicar", onSelect: () => alCambiar([...lista.slice(0, i + 1), { ...e }, ...lista.slice(i + 1)]) }] : []),
@@ -408,9 +409,11 @@ function Etiquetas({ lista, alCambiar, en, ejemplo }: { lista: string[]; alCambi
       {lista.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {lista.map((t) => (
-            <li key={t} className="inline-flex h-8 items-center gap-1 rounded-full bg-[#eef6fb] pl-3 pr-1 text-[13px] font-semibold text-[#162543]">
-              {t}
-              <button type="button" aria-label={`${en ? "Remove" : "Quitar"} ${t}`} onClick={() => alCambiar(lista.filter((x) => x !== t))} className="grid h-6 w-6 place-items-center rounded-full text-[#667085] hover:bg-white">×</button>
+            <li key={t} className="max-w-full">
+              {/* The whole tag takes it off: its × alone was too small for a finger. */}
+              <button type="button" aria-label={`${en ? "Remove" : "Quitar"} ${t}`} onClick={() => alCambiar(lista.filter((x) => x !== t))} className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-[#eef6fb] px-4 text-left text-[14px] font-semibold text-[#162543] hover:bg-[#e1f0f8]">
+                <span className="min-w-0 break-words">{t}</span><X className="h-4 w-4 shrink-0 text-[#52627a]" aria-hidden />
+              </button>
             </li>
           ))}
         </ul>
@@ -510,7 +513,7 @@ function EstadoGuardado({ estado, en, className, enLista = false }: { estado: Es
   if (estado === "guardando" && !huboCambios) setHuboCambios(true);
   const problema = estado === "local" || estado === "error";
   if (enLista && !problema) return null;
-  if (estado === "cargando" || (estado === "guardado" && !huboCambios)) return <p className={cn("min-h-5 text-xs text-transparent", className)} aria-hidden>.</p>;
+  if (estado === "cargando" || (estado === "guardado" && !huboCambios)) return <p className={cn("min-h-5 text-[13px] text-transparent", className)} aria-hidden>.</p>;
   const texto = {
     guardando: en ? "Saving…" : "Guardando…",
     guardado: en ? "Saved" : "Guardado",
@@ -519,7 +522,7 @@ function EstadoGuardado({ estado, en, className, enLista = false }: { estado: Es
   }[estado];
   const Icono = estado === "guardado" ? Cloud : estado === "guardando" ? RefreshCw : CloudOff;
   return (
-    <p role="status" aria-live="polite" data-testid="cv-estado-guardado" data-estado={estado} className={cn("inline-flex min-h-5 items-center gap-1.5 text-xs font-semibold", estado === "guardado" ? "text-[#067647]" : estado === "error" ? "text-[#b54708]" : "text-[#667085]", className)}>
+    <p role="status" aria-live="polite" data-testid="cv-estado-guardado" data-estado={estado} className={cn("inline-flex min-h-5 items-center gap-1.5 text-[13px] font-semibold", estado === "guardado" ? "text-[#067647]" : estado === "error" ? "text-[#b54708]" : "text-[#667085]", className)}>
       <Icono className={cn("h-3.5 w-3.5 shrink-0", estado === "guardando" && "animate-spin")} aria-hidden />{texto}
     </p>
   );
@@ -566,7 +569,7 @@ type Auto = Record<string, string> | undefined;
 // deshaga lo escrito.
 const esIntacto = (d: Documento, auto: Auto) => !d.nube && auto?.[d.id] === JSON.stringify(d.borrador);
 /** Volver a la lista: lo que se abrió y no se tocó no queda como documento. */
-const accionDePerfil = "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] hover:bg-[#f5f8fb] disabled:opacity-60";
+const accionDePerfil = "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] hover:bg-[#f5f8fb] disabled:opacity-60";
 /** Accounts whose documents were already read in this session: opening Currículum or Carta again shows no loading. */
 const CUENTA_LEIDA = new Map<string, { publico: string | null | undefined }>();
 const aLaLista = <S extends { docs: Documento[]; abierto: string | null; oferta?: unknown; auto?: Auto; empezando?: boolean }>(s: S): S => ({ ...s, docs: s.docs.filter((d) => !esIntacto(d, s.auto)), abierto: null, oferta: undefined, empezando: false });
@@ -865,7 +868,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
           : (en ? "When your letter is ready, go back to your application. What you already wrote is kept." : "Cuando su carta esté lista, vuelva a su postulación. Lo que ya escribió se conserva.")}
       </p>
       <button type="button" onClick={() => void volverALaPostulacion()} disabled={volviendo} data-testid="cv-volver-postulacion-boton"
-        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white hover:bg-[#0089bb] disabled:opacity-70">
+        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white hover:bg-[#0089bb] disabled:opacity-70">
         {volviendo ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden /> : <ChevronLeft className="h-4 w-4" aria-hidden />}
         {en ? "Back to my application" : "Volver a mi postulación"}
       </button>
@@ -934,7 +937,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
                   sueltos y descargar obligaba a entrar hasta el último paso. */}
               {bajando === d.id
                 ? <span className="grid h-10 w-10 shrink-0 place-items-center" role="status" aria-label={en ? "Creating PDF" : "Creando PDF"}><span className="h-5 w-5 animate-spin rounded-full border-2 border-[#d7e1ea] border-t-[#009FD9]" /></span>
-                : <MenuFicha className="shrink-0" opciones={[
+                : <MenuFicha grande className="shrink-0" opciones={[
                   { id: "descargar", icono: <Download className="h-[18px] w-[18px]" />, texto: en ? "Download PDF" : "Descargar PDF", onSelect: () => void descargar(d) },
                   ...(tipo === "cv" && publico !== undefined && enlaceCvPublico && d.nube && conectada && !cambiandoPublico ? [publico === d.id
                     ? { id: "publico", icono: <EyeOff className="h-[18px] w-[18px]" />, texto: en ? "Remove from my profile" : "Quitar de mi perfil", onSelect: () => void hacerPublico(null) }
@@ -1047,7 +1050,7 @@ function OrganizarSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio
     setCv({ orden: nuevo });
   };
   const alternar = (id: SeccionId) => setCv({ ocultas: ocultas.has(id) ? [...ocultas].filter((x) => x !== id) : [...ocultas, id] });
-  const icono = "grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#52627a] hover:bg-[#eef3f7] hover:text-[#162543] disabled:opacity-30 disabled:hover:bg-transparent";
+  const icono = "grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#52627a] hover:bg-[#eef3f7] hover:text-[#162543] disabled:opacity-30 disabled:hover:bg-transparent";
   return (
     <Tarjeta titulo={en ? "Section order" : "Orden de las secciones"} ayuda={en ? "Move, hide or rename the sections of your resume." : "Suba, baje, oculte o cámbiele el nombre a cada sección del CV."}>
       <ol className="grid gap-1.5" data-testid="cv-orden-secciones" {...arrastre.lista}>
@@ -1055,9 +1058,10 @@ function OrganizarSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio
           const oculta = ocultas.has(id);
           return (
             <li key={id} {...arrastre.elemento(i)} className={cn("grid gap-2 rounded-xl border border-[#eef2f6] bg-[#fbfcfd] px-2 py-1.5 transition-shadow", arrastre.elemento(i).className)} data-seccion={id}>
-              <div className="flex min-w-0 items-center gap-1">
+              {/* On a phone the name has its own line: beside four 44 px buttons it broke in the middle of a word. */}
+              <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 sm:flex-nowrap">
                 {presentes.length > 1 && <Manija etiqueta={en ? "Drag to reorder" : "Arrastre para ordenar"} {...arrastre.manija(i)} />}
-                <span className={cn("min-w-0 flex-1 break-words pl-1 text-[14px] font-bold", oculta ? "text-[#98a2b3] line-through" : "text-[#162543]")}>{nombre(id)}</span>
+                <span className={cn("min-w-0 flex-[1_1_70%] break-words pl-1 text-[15px] sm:flex-1 font-bold", oculta ? "text-[#98a2b3] line-through" : "text-[#162543]")}>{nombre(id)}</span>
                 <button type="button" disabled={i === 0} onClick={() => mover(id, -1)} aria-label={`${en ? "Move up" : "Subir"} ${nombre(id)}`} className={icono}><ArrowUp className="h-4 w-4" /></button>
                 <button type="button" disabled={i === presentes.length - 1} onClick={() => mover(id, 1)} aria-label={`${en ? "Move down" : "Bajar"} ${nombre(id)}`} className={icono}><ArrowDown className="h-4 w-4" /></button>
                 <button type="button" onClick={() => alternar(id)} aria-pressed={oculta} aria-label={`${oculta ? (en ? "Show" : "Mostrar") : (en ? "Hide" : "Ocultar")} ${nombre(id)}`} className={icono}>{oculta ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
@@ -1110,7 +1114,7 @@ function MasSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio: Part
   const cerrar = (clave: string) => setAbiertas((a) => { const n = new Set(a); n.delete(clave); return n; });
   const cambiarRef = (i: number, cambio: Partial<Referencia>) => setCv({ referencias: referencias.map((r, j) => (j === i ? { ...r, ...cambio } : r)) });
   const cambiarSec = (i: number, cambio: Partial<SeccionLibre>) => setCv({ secciones: secciones.map((x, j) => (j === i ? { ...x, ...cambio } : x)) });
-  const quitar = "inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-full px-2 text-[13px] font-semibold text-[#b42318] hover:bg-[#fef3f2]";
+  const quitar = "inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-full px-2 text-[13px] font-semibold text-[#b42318] hover:bg-[#fef3f2]";
   const sumar = cn(pastilla, "border border-dashed border-[#b9c8d6] bg-white text-[#162543] hover:border-[#009FD9] hover:text-[#007fae]");
   // Quitar una sección pide confirmación si tiene algo escrito (20-nov-2026).
   const [quitando, setQuitando] = useState<string | null>(null);
@@ -1228,10 +1232,8 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
     try {
       const archivo = await obtener();
       // PDF, Word o una foto del CV (14-dic-2026): la foto se lee en el propio dispositivo.
-      const { textoDelArchivo } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
-      const { reviewCv } = await import("@/lib/cv/model");
-      const texto = await textoDelArchivo(archivo, en);
-      setMensaje(resultado(alLeer(reviewCv(texto).profile)));
+      const { leerArchivoDeCv } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
+      setMensaje(resultado(alLeer(await leerArchivoDeCv(archivo, en))));
     } catch (err) {
       setMensaje({ tipo: "error", texto: err instanceof Error && err.message ? err.message : (en ? "We couldn't read it." : "No pudimos leerlo.") });
     } finally { setLeyendo(false); }
@@ -1248,8 +1250,8 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
     if (texto.length < 40) { setMensaje({ tipo: "error", texto: en ? "Paste a bit more of your CV: at least a few lines." : "Pegue un poco más de su CV: al menos unas líneas." }); return; }
     setLeyendo(true); setMensaje(null);
     try {
-      const { reviewCv } = await import("@/lib/cv/model");
-      setMensaje(resultado(alLeer(reviewCv(texto.slice(0, 30000)).profile)));
+      const { leerTextoDeCv } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
+      setMensaje(resultado(alLeer(await leerTextoDeCv(texto.slice(0, 30000)))));
       setPegando(false); setPegado("");
     } catch { setMensaje({ tipo: "error", texto: en ? "We couldn't read it." : "No pudimos leerlo." }); }
     finally { setLeyendo(false); }
@@ -1348,12 +1350,12 @@ function RevisarVacante({ cv, en, textoInicial }: { cv: CvDocumento; en: boolean
         {resultado && (
           <div className="grid gap-2" role="status">
             <p className="text-[13px] font-black text-[#162543]">{en ? `${resultado.puntaje}% of the keywords match` : `Coincide el ${resultado.puntaje} % de las palabras clave`}</p>
-            {resultado.estan.length > 0 && <div><p className="text-xs font-semibold text-[#067647]">{en ? "Already in your resume" : "Ya están en su CV"}</p>{chips(resultado.estan, "bg-[#ecfdf3] text-[#067647]")}</div>}
+            {resultado.estan.length > 0 && <div><p className="text-[13px] font-semibold text-[#067647]">{en ? "Already in your resume" : "Ya están en su CV"}</p>{chips(resultado.estan, "bg-[#ecfdf3] text-[#067647]")}</div>}
             {resultado.faltan.length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-[#93370d]">{en ? "Not in your resume" : "No aparecen"}</p>
+                <p className="text-[13px] font-semibold text-[#93370d]">{en ? "Not in your resume" : "No aparecen"}</p>
                 {chips(resultado.faltan, "bg-[#fffaeb] text-[#93370d]")}
-                <p className="mt-1.5 text-[12px] leading-4 text-[#667085]">{en ? "Add them only if they are true for you, in your own words, in skills or achievements." : "Agréguelas solo si de verdad las tiene, con sus palabras, en habilidades o en sus logros."}</p>
+                <p className="mt-1.5 text-[13px] leading-5 text-[#667085]">{en ? "Add them only if they are true for you, in your own words, in skills or achievements." : "Agréguelas solo si de verdad las tiene, con sus palabras, en habilidades o en sus logros."}</p>
               </div>
             )}
           </div>
@@ -1446,12 +1448,16 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
   const [aviso, setAviso] = useState("");
   // Lo que hay que saber al abrir (cuántos datos se tomaron del archivo, revisar los [corchetes]).
   const [avisoFijo, setAvisoFijo] = useState(avisoInicial ?? "");
+  const [porCompletar, setPorCompletar] = useState(false);
+  const [volviendo, setVolviendo] = useState(false);
   const [generando, setGenerando] = useState(false);
   const arriba = useRef<HTMLDivElement>(null);
 
   const { cv, carta } = borrador;
   const setCv = (cambio: Partial<CvDocumento>) => setBorrador((b) => ({ ...b, cv: { ...b.cv, ...cambio } }));
   const setCarta = (cambio: Partial<Carta>) => setBorrador((b) => ({ ...b, carta: { ...b.carta, ...cambio } }));
+  const deEjemplo = cartaInicial(cv, { puesto: carta.puesto, empresa: carta.empresa });
+  const textoInicial = (["apertura", "porQueEncajo", "porQueLaEmpresa", "cierre"] as const).every((k) => carta[k] === deEjemplo[k]);
   const avisos = useMemo(() => (pestana === "cv" ? revisarCv(cv) : revisarCarta(carta)), [pestana, cv, carta]);
   const sumarArchivo = (leido: unknown) => {
     const { cv: nuevo, agregadas } = sumarDesdeArchivo(cv, leido);
@@ -1531,6 +1537,13 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
   });
 
   const descargar = async () => {
+    // A letter with the model's [brackets] is not a finished letter: back to the step where they are, saying what to do.
+    if (pestana === "carta" && revisarCarta(carta).some((a) => a.id === "corchetes")) {
+      irAlPaso(pasos.indexOf("contenido") + 1, true);
+      setPorCompletar(true);
+      setVista("editar");
+      return;
+    }
     setGenerando(true);
     try {
       await bajarPdf({ cv, carta }, pestana);
@@ -1549,9 +1562,10 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     } catch { avisar(en ? "Couldn't copy" : "No se pudo copiar"); }
   };
 
+  const faltaEnLaCarta = pestana === "carta" && revisarCarta(carta).some((a) => a.id === "corchetes");
   const botonDescargar = (
-    <Button type="button" size="lg" disabled={generando} onClick={() => void descargar()} className="h-12 flex-1 px-3 sm:flex-none sm:px-8">
-      <Download className="hidden h-4 w-4 shrink-0 sm:block" />{en ? "Download PDF" : "Descargar PDF"}
+    <Button type="button" size="lg" disabled={generando} onClick={() => void descargar()} className="h-auto min-h-12 flex-1 whitespace-normal px-3 leading-tight sm:flex-none sm:px-8">
+      {faltaEnLaCarta ? (en ? "Finish what's missing" : "Completar lo que falta") : <><Download className="hidden h-4 w-4 shrink-0 sm:block" />{en ? "Download PDF" : "Descargar PDF"}</>}
     </Button>
   );
   const tituloCv = TITULOS[cv.idioma];
@@ -1582,15 +1596,15 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       <LlenarDesdeCv professionalId={String(pro?.id ?? "")} vacio={!cv.experiencia.length && !cv.educacion.length} en={en} alLeer={sumarArchivo} />
       <Tarjeta
         titulo={en ? "Your details" : "Sus datos"}
-        ayuda={en ? "They go in the body of the document, where screening systems read them." : "Van en el cuerpo del documento, donde los filtros automáticos sí los leen."}
-        accion={<button type="button" onClick={() => setConfirmarRecarga(true)} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]"><RotateCcw className="h-4 w-4" />{en ? "Reload from profile" : "Cargar de mi perfil"}</button>}
+        ayuda={en ? "They go at the top of your resume, so employers can reach you." : "Salen arriba en su CV, para que puedan comunicarse con usted."}
+        accion={<button type="button" onClick={() => setConfirmarRecarga(true)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]"><RotateCcw className="h-4 w-4" />{en ? "Reload from profile" : "Cargar de mi perfil"}</button>}
       >
         {confirmarRecarga && (
           <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fffaeb] px-3 py-2.5 text-[13px] text-[#93370d]">
             <span>{en ? "This replaces what you edited here." : "Esto reemplaza lo que editó aquí."}</span>
             <span className="flex gap-2">
-              <button type="button" onClick={() => setConfirmarRecarga(false)} className="h-9 rounded-full px-3 font-semibold text-[#52627a] hover:bg-white">{en ? "Cancel" : "Cancelar"}</button>
-              <button type="button" onClick={recargar} className="h-9 rounded-full bg-[#162543] px-4 font-bold text-white">{en ? "Reload" : "Cargar"}</button>
+              <button type="button" onClick={() => setConfirmarRecarga(false)} className="h-11 rounded-full px-4 font-semibold text-[#52627a] hover:bg-white">{en ? "Cancel" : "Cancelar"}</button>
+              <button type="button" onClick={recargar} className="h-11 rounded-full bg-[#162543] px-4 font-bold text-white">{en ? "Reload" : "Cargar"}</button>
             </span>
           </div>
         )}
@@ -1614,7 +1628,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
           <Entradas tipo="educacion" en={en} lista={cv.educacion} alCambiar={(educacion) => setCv({ educacion })} />
         </Tarjeta>
         <Tarjeta titulo={tituloCv.certificaciones} ayuda={en ? "Only certificates, short courses and licenses." : "Solo certificados, cursos cortos y licencias."}>
-          <Etiquetas en={en} lista={cv.certificaciones} alCambiar={(certificaciones) => setCv({ certificaciones })} ejemplo={en ? "CPR · Red Cross · 2024" : "RCP · Cruz Roja · 2024"} />
+          <Etiquetas en={en} lista={cv.certificaciones} alCambiar={(certificaciones) => setCv({ certificaciones })} ejemplo={en ? "E.g. CPR, 2024" : "Ej.: RCP, 2024"} />
         </Tarjeta>
       </>
     ),
@@ -1632,7 +1646,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
           })} ejemplo={en ? "E.g. Excel" : "Ej.: Excel"} />
           {cv.sugeridas.length > 0 && (
             <div className="mt-4">
-              <p className="mb-2 text-xs font-semibold text-[#52627a]">{en ? "From your profile — tap to add" : "De su perfil: toque para agregar"}</p>
+              <p className="mb-2 text-[13px] font-semibold text-[#52627a]">{en ? "From your profile — tap to add" : "De su perfil: toque para agregar"}</p>
               <ul className="flex flex-wrap gap-2">
                 {cv.sugeridas.map((h) => (
                   <li key={h}>
@@ -1640,7 +1654,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
                       type="button"
                       disabled={lleno}
                       onClick={() => setCv({ habilidades: [...cv.habilidades, h], sugeridas: cv.sugeridas.filter((x) => x !== h) })}
-                      className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-[#b9c8d6] bg-white px-3 text-[13px] font-semibold text-[#52627a] hover:border-[#009FD9] hover:text-[#007fae] disabled:opacity-40"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-[#b9c8d6] bg-white px-4 text-left text-[14px] font-semibold text-[#52627a] hover:border-[#009FD9] hover:text-[#007fae] disabled:opacity-40"
                     >
                       <Plus className="h-3.5 w-3.5" />{h}
                     </button>
@@ -1659,13 +1673,13 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       <div>
         <TextoConFormato etiqueta={en ? "Summary" : "Resumen"} en={en} filas={5} max={600} valor={cv.resumen} alCambiar={(resumen) => { setResumenAnterior(null); setCv({ resumen }); }} />
         <div className="mt-1 flex flex-wrap items-center gap-x-2">
-          <button type="button" onClick={() => { setResumenAnterior((antes) => antes ?? (cv.resumen.trim() ? cv.resumen : null)); setCv({ resumen: baseDelPerfil() }); }} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
+          <button type="button" onClick={() => { setResumenAnterior((antes) => antes ?? (cv.resumen.trim() ? cv.resumen : null)); setCv({ resumen: baseDelPerfil() }); }} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
             <Lightbulb className="h-4 w-4" />{en ? "Write it for me" : "Escribirlo por mí"}
           </button>
           {resumenAnterior !== null && (
-            <button type="button" onClick={() => { setCv({ resumen: resumenAnterior }); setResumenAnterior(null); }} data-testid="cv-resumen-deshacer" className="inline-flex min-h-9 items-center rounded-full px-2 text-[13px] font-semibold text-[#52627a] hover:bg-[#f1f5f8]">{en ? "Back to mine" : "Volver al mío"}</button>
+            <button type="button" onClick={() => { setCv({ resumen: resumenAnterior }); setResumenAnterior(null); }} data-testid="cv-resumen-deshacer" className="inline-flex min-h-11 items-center rounded-full px-2 text-[13px] font-semibold text-[#52627a] hover:bg-[#f1f5f8]">{en ? "Back to mine" : "Volver al mío"}</button>
           )}
-          <span className="ml-auto text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
+          <span className="ml-auto text-[13px] text-[#667085]">{cv.resumen.length}/600</span>
         </div>
         {HACERLO_CON_EL_ASISTENTE && <MejorarConIa tipo="resumen" en={en} idioma={cv.idioma} texto={cv.resumen} contexto={cv.titular} alElegir={(resumen) => setCv({ resumen })} />}
       </div>
@@ -1681,7 +1695,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         <Input label={en ? "Position" : "Puesto"} value={carta.puesto} maxLength={120} ref={campoPuesto} error={faltaPuesto && !carta.puesto.trim() ? (en ? "Say which position you are applying for." : "Indique a qué puesto se postula.") : undefined} onChange={(e) => setPuesto({ puesto: e.target.value })} />
         <Input label={en ? "Company" : "Empresa"} value={carta.empresa} maxLength={120} onChange={(e) => setPuesto({ empresa: e.target.value })} />
       </div>
-      <Tarjeta titulo={en ? "Who it is for" : "Para quién es"} ayuda={en ? "Only the name is needed; the rest appears above the greeting if you fill it in." : "Basta con el nombre; lo demás sale arriba del saludo si lo completa."}>
+      <Tarjeta titulo={en ? "Who it is for" : "Para quién es"} ayuda={en ? "Only the name is needed. The rest is optional." : "Basta con el nombre. Lo demás es opcional."}>
         <div className="grid gap-4 @[560px]:grid-cols-2">
           <Input label={en ? "Addressed to" : "Dirigida a"} value={carta.destinatario} maxLength={120} onChange={(e) => setCarta({ destinatario: e.target.value })} />
           <Input label={en ? "Their role (optional)" : "Cargo (opcional)"} placeholder={en ? "E.g. HR Manager" : "Ej.: Jefa de Recursos Humanos"} value={carta.cargo ?? ""} maxLength={120} onChange={(e) => setCarta({ cargo: e.target.value })} />
@@ -1693,16 +1707,36 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     contenido: (
       <>
       {HACERLO_CON_EL_ASISTENTE && <CartaConIa cv={cv} carta={carta} en={en} ofertaInicial={ofertaInicial} alEscribir={(p) => setCarta(p)} />}
-      <button type="button" onClick={() => setCarta(cartaInicial(cv, { puesto: carta.puesto, empresa: carta.empresa }))} className="inline-flex min-h-10 items-center gap-1.5 justify-self-start rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
-        <RotateCcw className="h-4 w-4" />{en ? "Rewrite with this position" : "Rehacer con este puesto"}
-      </button>
+        {porCompletar && revisarCarta(carta).some((a) => a.id === "corchetes") && (
+          <p role="alert" className="rounded-xl bg-[#fffaeb] px-3 py-2.5 text-[14px] font-semibold text-[#93370d]">{en ? "Before you download it: change the text in [brackets] below, or leave that part out." : "Antes de descargarla: cambie el texto que está entre [corchetes], o quite esa parte."}</p>
+        )}
+        {([
+          ["apertura", en ? "Which job are you applying for?" : "¿A qué puesto se postula?", en ? "Say the position and how you found it." : "Dígalo y cuente cómo lo encontró."],
+          ["porQueEncajo", en ? "What shows you can do this job?" : "¿Qué muestra que puede hacer este trabajo?", en ? "2–3 achievements from your resume, with numbers." : "2 o 3 logros de su currículum, con números."],
+          ["porQueLaEmpresa", en ? "Why this company?" : "¿Por qué esta empresa?", en ? "Something specific about them." : "Algo concreto de ellos."],
+          ["cierre", en ? "How do you want to close?" : "¿Cómo quiere cerrar?", en ? "Invite them to talk and say thanks." : "Invite a conversar y agradezca."],
+        ] as const).map(([k, titulo, ayuda]) => (
+          <Tarjeta key={k} titulo={titulo} ayuda={ayuda}>
+            <TextoConFormato etiqueta={titulo} etiquetaOculta en={en} filas={k === "porQueEncajo" ? 5 : 3} max={900} valor={carta[k]} alCambiar={(v) => setCarta({ [k]: v } as Partial<Carta>)} />
+            {conCorchetes(carta[k]) && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3" data-testid={`carta-pendiente-${k}`}>
+                <p className="text-[14px] font-semibold text-[#93370d]">{en ? "Replace what is in [brackets] with your own words." : "Cambie lo que está entre [corchetes] por sus palabras."}</p>
+                <button type="button" onClick={() => setCarta({ [k]: sinLoPendiente(carta[k]) } as Partial<Carta>)} className="-mx-3 inline-flex min-h-11 items-center rounded-full px-3 text-[14px] font-bold text-[#007fae] hover:bg-[#eef6fb]">{en ? "Leave this part out" : "Quitar esta parte"}</button>
+              </div>
+            )}
+          </Tarjeta>
+        ))}
+      {/* What the letter says goes first; the date, the subject and the greeting are already right for almost everyone. */}
       <Tarjeta titulo={en ? "Date and subject" : "Fecha y asunto"}>
         <div className="grid gap-4 @[560px]:grid-cols-2">
           <div className="grid gap-1.5">
             <Input type="date" label={en ? "Date" : "Fecha"} value={carta.fecha ?? ""} onChange={(e) => setCarta({ fecha: e.target.value })} />
-            <p className="text-[12px] text-[#667085]">{carta.fecha ? fechaDeLaCarta(carta, cv.idioma) : (en ? `Empty: the day you download it (${fechaDeLaCarta({}, cv.idioma)}).` : `Vacía: el día que la descargue (${fechaDeLaCarta({}, cv.idioma)}).`)}</p>
+            <p className="text-[13px] text-[#667085]">{carta.fecha ? fechaDeLaCarta(carta, cv.idioma) : (en ? `If you leave it empty, we use the day you download it: ${fechaDeLaCarta({}, cv.idioma)}.` : `Si la deja vacía, ponemos el día que la descargue: ${fechaDeLaCarta({}, cv.idioma)}.`)}</p>
           </div>
-          <Input label={en ? "Subject" : "Asunto"} placeholder={asuntoPorDefecto(carta, cv.idioma) || (en ? "Application for…" : "Postulación al puesto de…")} value={carta.asunto ?? ""} maxLength={160} onChange={(e) => setCarta({ asunto: e.target.value })} />
+          <div className="grid content-start gap-1.5">
+            <Input label={en ? "Subject (optional)" : "Asunto (opcional)"} value={carta.asunto ?? ""} maxLength={160} onChange={(e) => setCarta({ asunto: e.target.value })} />
+            {!carta.asunto?.trim() && asuntoPorDefecto(carta, cv.idioma) && <p className="text-[13px] text-[#667085]">{en ? `If you leave it empty, we use: "${asuntoPorDefecto(carta, cv.idioma)}".` : `Si lo deja vacío, ponemos: "${asuntoPorDefecto(carta, cv.idioma)}".`}</p>}
+          </div>
         </div>
       </Tarjeta>
       <Tarjeta titulo={en ? "How you greet them" : "Cómo saluda"} ayuda={en ? "Tap one or write your own." : "Toque uno o escriba el suyo."}>
@@ -1712,30 +1746,34 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
             const activo = (carta.saludo?.trim() || saludoPorDefecto(carta, cv.idioma)) === x;
             return (
               <button key={x} type="button" aria-pressed={activo} onClick={() => setCarta({ saludo: x === saludoPorDefecto(carta, cv.idioma) ? "" : x })}
-                className={cn("rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors", activo ? "border-[#009FD9] bg-[#eef8fc] text-[#006f9c]" : "border-[#d7e1ea] bg-white text-[#344054] hover:bg-[#f5f8fb]")}>
+                className={cn("min-h-11 rounded-[22px] border px-4 py-2.5 text-left text-[14px] leading-5 font-semibold transition-colors", activo ? "border-[#009FD9] bg-[#eef8fc] text-[#006f9c]" : "border-[#d7e1ea] bg-white text-[#344054] hover:bg-[#f5f8fb]")}>
                 {x}
               </button>
             );
           })}
         </div>
       </Tarjeta>
-        {([
-          ["apertura", en ? "Which job are you applying for?" : "¿A qué puesto se postula?", en ? "Say the position and how you found it." : "Dígalo y cuente cómo lo encontró."],
-          ["porQueEncajo", en ? "What shows you can do this job?" : "¿Qué muestra que puede hacer este trabajo?", en ? "2–3 achievements from your resume, with numbers." : "2 o 3 logros de su currículum, con números."],
-          ["porQueLaEmpresa", en ? "Why this company?" : "¿Por qué esta empresa?", en ? "Something specific about them." : "Algo concreto de ellos."],
-          ["cierre", en ? "How do you want to close?" : "¿Cómo quiere cerrar?", en ? "Invite them to talk and say thanks." : "Invite a conversar y agradezca."],
-        ] as const).map(([k, titulo, ayuda]) => (
-          <Tarjeta key={k} titulo={titulo} ayuda={ayuda}>
-            <TextoConFormato etiqueta={titulo} en={en} filas={k === "porQueEncajo" ? 5 : 3} max={900} valor={carta[k]} alCambiar={(v) => setCarta({ [k]: v } as Partial<Carta>)} />
-            {conCorchetes(carta[k]) && <p className="mt-2 text-[13px] font-semibold text-[#93370d]">{en ? "Fill in what is in [brackets]." : "Complete lo que está entre [corchetes]."}</p>}
-          </Tarjeta>
-        ))}
       <Tarjeta titulo={en ? "Sign-off and signature" : "Despedida y firma"}>
         <div className="grid gap-4">
           <Input label={en ? "Sign-off" : "Despedida"} placeholder={despedidaPorDefecto(cv.idioma)} value={carta.despedida ?? ""} maxLength={80} onChange={(e) => setCarta({ despedida: e.target.value })} />
           <FirmaDibujada en={en} valor={carta.firma} alCambiar={(firma) => setCarta({ firma })} />
         </div>
       </Tarjeta>
+      {!textoInicial && (
+        <div className="grid gap-2">
+          {!volviendo
+            ? <button type="button" onClick={() => setVolviendo(true)} className="inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-full px-3 text-[14px] font-semibold text-[#007fae] hover:bg-[#eef6fb]"><RotateCcw className="h-4 w-4" />{en ? "Go back to the sample text" : "Volver al texto de ejemplo"}</button>
+            : (
+              <>
+                <p className="text-[14px] font-semibold text-[#344054]">{en ? "What you wrote in this step is erased." : "Se borra lo que escribió en este paso."}</p>
+                <div className="ccr-par-botones flex gap-2">
+                  <button type="button" onClick={() => setVolviendo(false)} className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543]")}>{en ? "Keep mine" : "Dejar lo mío"}</button>
+                  <button type="button" onClick={() => { setCarta(cartaInicial(cv, { puesto: carta.puesto, empresa: carta.empresa })); setVolviendo(false); }} className={cn(pastilla, "bg-[#b42318] text-white")}>{en ? "Erase and go back" : "Borrar y volver"}</button>
+                </div>
+              </>
+            )}
+        </div>
+      )}
       </>
     ),
     diseno: diseno(<PanelDiseno cv={cv} carta={carta} setCv={setCv} en={en} disenoDelCv={disenoDelCv} />),
@@ -1756,7 +1794,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     ...filaDiseno(3),
   ] : [
     { id: "nombre", label: en ? "Name and title" : "Nombre y título", value: lineas([cv.nombre, cv.titular]), paso: 1 },
-    { id: "contacto", label: en ? "Contact" : "Contacto", value: lineas([cv.correo, cv.telefono, cv.ubicacion, cv.enlace]), paso: 1 },
+    { id: "contacto", label: en ? "Contact" : "Contacto", value: lineas([cv.correo, telefonoEscrito(cv.telefono), cv.ubicacion, cv.enlace]), paso: 1 },
     { id: "resumen", label: en ? "Summary" : "Resumen", value: lineas([textoPlano(cv.resumen)]), paso: 2 },
     { id: "experiencia", label: en ? "Experience" : "Experiencia", value: lineas(cv.experiencia.map(encabezadoDeEntrada)), paso: 3 },
     { id: "educacion", label: en ? "Education" : "Educación", value: lineas(cv.educacion.map(encabezadoDeEntrada)), paso: 4 },
@@ -1779,7 +1817,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
           {pestana === "cv" ? <Copy className="h-4 w-4" /> : <Mail className="h-4 w-4" />}{en ? "Copy as text" : "Copiar como texto"}
         </button>
         {pestana === "cv" && pro?.id && <UsarEnMiPerfil professionalId={String(pro.id)} cv={cv} en={en} avisar={avisar} />}
-        <p role="status" aria-live="polite" className="min-h-4 text-center text-xs font-semibold text-[#067647]">{aviso}</p>
+        <p role="status" aria-live="polite" className="min-h-4 text-center text-[13px] font-semibold text-[#067647]">{aviso}</p>
         <Link href={pestana === "cv" ? "/dashboard/profesional?tab=carta" : "/dashboard/profesional?tab=cv"} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb]">
           {pestana === "cv" ? (en ? "Next: your cover letter" : "Siguiente: su carta de presentación") : (en ? "See my resume" : "Ver mi CV")}<ChevronRight className="h-4 w-4" />
         </Link>
@@ -1802,7 +1840,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       {avisoFijo && (
         <div role="status" className="flex items-start gap-2 rounded-2xl border border-[#b7e4c7] bg-[#ecfdf3] px-4 py-3 text-[14px] font-semibold leading-5 text-[#14532d]" data-testid="cv-aviso-inicial">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1">{avisoFijo}</span>
-          <button type="button" onClick={() => setAvisoFijo("")} className="-my-1 shrink-0 rounded-full px-2 py-1 text-[13px] font-bold text-[#067647] hover:bg-white">{en ? "OK" : "Entendido"}</button>
+          <button type="button" onClick={() => setAvisoFijo("")} className="-my-2.5 -mr-2 min-h-11 shrink-0 rounded-full px-3 text-[13px] font-bold text-[#067647] hover:bg-white">{en ? "OK" : "Entendido"}</button>
         </div>
       )}
       {/* Debajo de lg la barra ya tiene la flecha que vuelve a la lista. */}
@@ -1817,7 +1855,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
             role="tab"
             aria-selected={vista === id}
             onClick={() => irA(() => setVista(id))}
-            className={cn("inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-colors", vista === id ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a] hover:text-[#162543]")}
+            className={cn("inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-colors", vista === id ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a] hover:text-[#162543]")}
             data-testid={`cv-vista-${id}`}
           >
             <Icono className="h-4 w-4 shrink-0" /><span className="whitespace-nowrap">{en ? eng : es}</span>

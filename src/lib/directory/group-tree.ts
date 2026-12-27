@@ -1,5 +1,6 @@
 import { CATEGORY_TREE, type TreeHeading, type TreeRow } from "./category-tree";
-import { subcategoryByKey, subcategoryHref, type PlaceSubcategory } from "./place-subcategories";
+import { activeSubcategory, subcategoryByKey, subcategoryHref } from "./place-subcategories";
+import { kindLabel, placeSection, placeSectionById } from "./place-verticals";
 import { isBusinessServiceId } from "./service-business-sections";
 
 /**
@@ -21,12 +22,25 @@ export const TREE_VIEWS: Readonly<Record<string, Bilingual & { section: string; 
   "salud:opticas": { section: "salud", kinds: ["optician"], es: "Ópticas", en: "Opticians" },
 };
 
-/** ONE NAME PER SECTION, everywhere a person reads it (cards, forms, suggestions, results). /cafes holds three categories, so
- * the whole section has its own name. PLACE_SECTIONS.nameEs mirrors the database. The «Todos los…» rows are menu rows only. */
-const ALL_ROWS: Readonly<Record<string, Bilingual>> = {
-  restaurantes: { es: "Restaurantes", en: "Restaurants" },
-  tiendas: { es: "Tiendas", en: "Stores" },
+/** ONE NAME PER SECTION, everywhere a person reads it. A section with a row of its own (Restaurantes, Farmacias) has that name.
+ * These hold different kinds of business, so they have no row (owner 2026-12-26): this is what the page with ALL of them is
+ * called, and it is never where a search for one of them ends. PLACE_SECTIONS.nameEs mirrors the database. */
+const MIXED_SECTIONS: Readonly<Record<string, Bilingual>> = {
+  cafes: { es: "Cafeterías, panaderías y bares", en: "Coffee shops, bakeries and bars" },
+  pulperias: { es: "Pulperías y minisúper", en: "Corner stores and mini-markets" },
+  ferreterias: { es: "Ferreterías y pinturas", en: "Hardware and paint stores" },
+  salud: { es: "Centros de salud", en: "Health centers" },
+  veterinarias: { es: "Veterinarias y mascotas", en: "Vets and pet stores" },
+  talleres: { es: "Talleres y repuestos", en: "Auto repair and parts" },
+  belleza: { es: "Belleza", en: "Beauty" },
+  gimnasios: { es: "Gimnasios y deporte", en: "Gyms and sports" },
+  tours: { es: "Tours y museos", en: "Tours and museums" },
+  bancos: { es: "Bancos y cajeros", en: "Banks and ATMs" },
+  "mercados-y-carnicerias": { es: "Mercados y carnicerías", en: "Markets and butchers" },
+  transporte: { es: "Transporte", en: "Transport" },
 };
+/** Whether a section page is a mix of categories («ver todo»), not a category. */
+export const isMixedSection = (section: string) => section in MIXED_SECTIONS;
 
 /** Database groups that are not headings (the catalogue keeps its own groups) → the heading of their services when the tree
  * has no row for one (a category the admin approved after this list). */
@@ -106,9 +120,15 @@ export const TREE_SECTIONS: readonly string[] = (() => {
   for (const h of CATEGORY_TREE) for (const r of headingRows(h)) if (r.section) seen.add(r.section);
   return [...seen];
 })();
+/** The row of a whole section (Farmacias), without a filter. */
+export const isWholeSection = (r: TreeRow) => !!r.section && !r.link && !r.kind && !r.cuisine && !r.q;
+const MAIN_ROWS = new Map<string, TreeRow>();
+for (const r of CATEGORY_TREE.flatMap(headingRows)) if (r.section && isMixedSection(r.section) && !r.link && !r.icon && !MAIN_ROWS.has(r.section)) MAIN_ROWS.set(r.section, r);
+/** The category that carries the icon and photo of a mixed section («Bancos» for /bancos): its first row without an icon. */
+export const mainRowOf = (section: string): TreeRow | null => MAIN_ROWS.get(section) ?? null;
 /** The sections whose own page (or first view) is listed under a heading. */
 export const headingSections = (headingId: string): string[] =>
-  headingRows(treeGroup(headingId) ?? { id: "", y: "", es: "", en: "", children: [] }).flatMap((r) => (r.section && !r.link && !r.kind && !r.cuisine ? [r.section] : []));
+  headingRows(treeGroup(headingId) ?? { id: "", y: "", es: "", en: "", children: [] }).flatMap((r) => (r.section && (isWholeSection(r) || mainRowOf(r.section) === r) ? [r.section] : []));
 
 /** URL of a link (subcategory filter or view). */
 export function treeLinkHref(link: string): string | null {
@@ -135,7 +155,7 @@ export function placeRowHref(row: TreeRow, enabled: readonly string[]): string |
   if (!row.section) return null;
   if (row.link) return enabled.includes(row.section) || (isTreeView(row.link) && enabled.length > 0) ? treeLinkHref(row.link) : null;
   if (!enabled.includes(row.section)) return null;
-  return `/${row.section}${row.kind ? `?kind=${row.kind}` : row.cuisine ? `?cuisine=${row.cuisine}` : ""}`;
+  return `/${row.section}${row.q ? `?q=${row.q}` : row.kind ? `?kind=${row.kind}` : row.cuisine ? `?cuisine=${row.cuisine}` : ""}`;
 }
 
 /** One line of a menu: a heading's title over its children, a service (its page) or a place view (its results). */
@@ -185,22 +205,106 @@ export function placeRowsOn(enabled: readonly string[]): { key: string; label: B
   });
 }
 
-/** Name of a section page filtered to exactly one row of the tree («Playas», «Llanteras»), or null. */
-export function placeViewLabel(section: string, values: Record<string, string | undefined>): Bilingual | null {
-  if (values.soda || (values.kind && values.cuisine) || !(values.kind || values.cuisine)) return null;
-  const query = values.kind ? `kind=${values.kind}` : `cuisine=${values.cuisine}`;
-  return placeRowsOn([section]).find((r) => r.href === `/${section}?${query}`)?.label ?? null;
+type ViewValues = Record<string, string | undefined>;
+const isOn = (v: string | undefined) => v === "1" || v === "true";
+const setKey = (csv: string | undefined) => (csv ?? "").split(",").filter(Boolean).sort().join(",");
+/** kind, cuisine, soda and the row word of a page or a link, comparable. */
+const viewKey = (v: ViewValues) => [setKey(v.kind), setKey(v.cuisine), isOn(v.soda) ? "1" : "", (v.q ?? "").trim().toLowerCase()].join("|");
+const VIEW_ROWS = new Map<string, TreeRow>();
+for (const r of CATEGORY_TREE.flatMap(headingRows)) {
+  const href = r.section && !isWholeSection(r) ? placeRowHref(r, TREE_SECTIONS) : null;
+  if (href) VIEW_ROWS.set(`${r.section}|${viewKey(Object.fromEntries(new URLSearchParams(href.split("?")[1])))}`, r);
+}
+/** The row of the tree a section page is exactly showing (/cafes?kind=bakery → Panaderías), or null. A typed text (`q`) does not
+ * change it, unless that text is the row itself (Barberías). */
+export const viewRow = (section: string, values: ViewValues): TreeRow | null =>
+  VIEW_ROWS.get(`${section}|${viewKey(values)}`) ?? (values.q ? VIEW_ROWS.get(`${section}|${viewKey({ ...values, q: undefined })}`) : undefined) ?? null;
+
+const lowerFirst = (s: string) => (/^[A-ZÁÉÍÓÚÑ]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+/** Name of a section page filtered by type («Playas», «Llanteras», «Moda»), or null when it shows the whole section. Two types
+ * together say both («Bares, pubs y cervecerías»). */
+export function placeViewLabel(section: string, values: ViewValues): Bilingual | null {
+  const row = viewRow(section, values);
+  if (row) return placeRowLabel(row);
+  const old = activeSubcategory(section, values);
+  if (old) return { es: old.es, en: old.en };
+  const kinds = values.cuisine || isOn(values.soda) ? [] : (values.kind ?? "").split(",").filter(Boolean);
+  const id = placeSection(section)?.id;
+  const names = kinds.flatMap((kind): Bilingual[] => {
+    const one = viewRow(section, { kind });
+    if (one) return [placeRowLabel(one)];
+    const es = id ? kindLabel(id, kind, false) : null, en = id ? kindLabel(id, kind, true) : null;
+    return es && en ? [{ es, en }] : [];
+  });
+  if (!names.length) return null;
+  const join = (list: string[], and: string) => list.map((n, i) => (i ? lowerFirst(n) : n)).reduce((a, n, i) => (i ? `${a}${i === list.length - 1 && !a.includes(` ${and} `) && !n.includes(` ${and} `) ? ` ${and} ` : ", "}${n}` : n), "");
+  return { es: join(names.map((n) => n.es), "y"), en: join(names.map((n) => n.en), "and") };
+}
+
+/** The same in the language of the page. */
+export const placeViewName = (section: string, values: Parameters<typeof placeViewLabel>[1], locale: string): string | null => {
+  const label = placeViewLabel(section, values);
+  return label ? label[locale as keyof Bilingual] ?? label.es : null;
+};
+
+/** One and several places of a filtered page, for «12 panaderías en Atenas», or null when its name cannot be counted
+ * («Equipo médico»: «12 resultados de Equipo médico»). */
+export function placeViewNoun(section: string, values: ViewValues): { es: { one: string; other: string }; en: { one: string; other: string } } | null {
+  const row = viewRow(section, values), id = placeSection(section)?.id;
+  if (!row || !id || row.cuisine || row.link === "restaurantes:sodas") return null;
+  const label = placeRowLabel(row), kind = row.kind?.split(",")[0] ?? (values.kind ?? "").split(",")[0];
+  const one = row.one ?? { es: kindLabel(id, kind, false) ?? "", en: kindLabel(id, kind, true) ?? "" };
+  const plural = (single: string, many: string, en: boolean) => {
+    if (!single) return false;
+    const a = single.split(" "), b = many.split(" ");
+    if (single === many) return !en && /^(?:Minisúper|Lavacar)$/.test(many);
+    const at = en ? b.length - 1 : 0;
+    return (en ? a.length === b.length : true) && /s$/.test(b[at] ?? "") && (a[at] ?? "").slice(0, 2).toLowerCase() === (b[at] ?? "").slice(0, 2).toLowerCase() && !/s$/.test(a[at] ?? "");
+  };
+  if (!plural(one.es, label.es, false) || !plural(one.en, label.en, true)) return null;
+  return { es: { one: lowerFirst(one.es), other: lowerFirst(label.es) }, en: { one: lowerFirst(one.en), other: lowerFirst(label.en) } };
+}
+
+/** Address of the category of one place (its own type, or the one its name says), for the path of its page; null: the section. */
+export function placeCategoryView(verticalId: string, kind: unknown, name = ""): { label: Bilingual; href: string } | null {
+  const section = placeSectionById(verticalId)?.section;
+  const row = section ? nameRow(section, name) ?? (typeof kind === "string" ? VIEW_ROWS.get(`${section}|${viewKey({ kind })}`) ?? CATEGORY_TREE.flatMap(headingRows).find((r) => r.section === section && r.kind?.split(",").includes(kind)) : undefined) : undefined;
+  const href = row ? placeRowHref(row, TREE_SECTIONS) : null;
+  return row && href ? { label: placeRowLabel(row), href } : null;
+}
+
+/** What one place IS, on its card, its pin and its page («Bar», «Panadería»): its type, or the name of its section when the data
+ * has no useful type. `name`: a shop that its own name classifies (Barbería). */
+const PLAIN_KINDS = new Set(["other", "office"]);
+const NAME_ROWS = CATEGORY_TREE.flatMap(headingRows).filter((r) => r.q && r.one);
+function nameRow(section: string, name: string): TreeRow | undefined {
+  const words = name ? name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : "";
+  return words ? NAME_ROWS.find((r) => r.section === section && words.includes(r.q!)) : undefined;
+}
+export function placeTypeName(verticalId: string, kind: unknown, en: boolean, fallback = "", name = ""): string {
+  const section = placeSectionById(verticalId)?.section ?? "", l = en ? "en" : "es";
+  const byName = nameRow(section, name);
+  if (byName) return byName.one![l];
+  const own = PLAIN_KINDS.has(String(kind)) ? null : kindLabel(verticalId, kind, en);
+  return own ?? SECTION_LABELS[section]?.[l] ?? fallback;
 }
 
 export const SECTION_LABELS: Readonly<Record<string, Bilingual>> = {
-  ...Object.fromEntries(CATEGORY_TREE.flatMap((h) => headingRows(h).flatMap((r) => (r.section && !r.link && !r.kind && !r.cuisine ? [[r.section, { es: r.es ?? "", en: r.en ?? "" }]] : [])))),
-  ...ALL_ROWS,
-  cafes: { es: "Cafeterías, panaderías y bares", en: "Coffee shops, bakeries and bars" },
+  ...Object.fromEntries(CATEGORY_TREE.flatMap((h) => headingRows(h).flatMap((r) => (r.section && isWholeSection(r) ? [[r.section, { es: r.es ?? "", en: r.en ?? "" }]] : [])))),
+  ...MIXED_SECTIONS,
 };
 
-/** The subcategories of a section in the order of the tree (chips of /tiendas). */
-export const treeSubcategories = (section: string): PlaceSubcategory[] =>
-  CATEGORY_TREE.flatMap(headingRows).flatMap((r) => (r.link ? [subcategoryByKey(r.link)] : [])).filter((s): s is PlaceSubcategory => s?.section === section);
+/** The categories of a section, as the options of its «Tipo» filter: the rows of the tree by type or by name, then the types
+ * without a row. Never two kinds of business in one option (owner 2026-12-26). */
+export function sectionTypes(section: string): { key: string; label: Bilingual; kind?: string; q?: string }[] {
+  const def = placeSection(section);
+  const rows = CATEGORY_TREE.flatMap(headingRows).filter((r) => r.section === section).flatMap((r) => {
+    const params = new URLSearchParams(placeRowHref(r, TREE_SECTIONS)?.split("?")[1] ?? ""), kind = params.get("kind") ?? undefined, q = params.get("q") ?? undefined;
+    return kind || q ? [{ key: q ?? kind!.split(",")[0]!, label: placeRowLabel(r), kind, q }] : [];
+  });
+  const listed = new Set(rows.flatMap((r) => r.kind?.split(",") ?? []));
+  return [...rows, ...(def?.kinds ?? []).filter((k) => !listed.has(k.value)).map((k) => ({ key: k.value as string, label: { es: k.es, en: k.en }, kind: k.value as string, q: undefined }))];
+}
 
 /** The business row a service was merged into (one row per intent), with its page while its section is on; else null. */
 export function mergedRowOfService(serviceId: string, enabled: readonly string[]): { row: TreeRow; label: Bilingual; href: string } | null {
@@ -212,9 +316,17 @@ export function mergedRowOfService(serviceId: string, enabled: readonly string[]
 
 const MERGED_ROWS = CATEGORY_TREE.flatMap(headingRows).filter((r) => r.services?.length);
 /** Services merged into the row a section page is showing (/talleres?kind=tyres → cambio_llantas). Any other filter of type
- * is not a row, so it has none. */
-export function servicesOfView(section: string, values: Record<string, string | undefined>): readonly string[] {
-  if (values.soda || (values.kind && values.cuisine)) return [];
-  const query = values.kind ? `?kind=${values.kind}` : values.cuisine ? `?cuisine=${values.cuisine}` : "";
-  return MERGED_ROWS.find((r) => placeRowHref(r, [section]) === `/${section}${query}`)?.services ?? [];
+ * is not a row, so it has none. A mixed section («ver todo») has those of all its rows: nobody is left out of it. */
+export function servicesOfView(section: string, values: ViewValues): readonly string[] {
+  const row = viewRow(section, values);
+  if (row) return row.services ?? [];
+  if (setKey(values.kind) || setKey(values.cuisine) || isOn(values.soda)) return [];
+  return isMixedSection(section) ? [...new Set(MERGED_ROWS.filter((r) => r.section === section).flatMap((r) => r.services ?? []))]
+    : MERGED_ROWS.find((r) => r.section === section && isWholeSection(r))?.services ?? [];
+}
+/** The row by name a page is showing, with the services it shares (Barberías: the accounts of «Peluquería y barbería» that say
+ * so), or null. */
+export function sharedServicesOfView(section: string, values: ViewValues): { q: string; services: readonly string[] } | null {
+  const row = viewRow(section, values);
+  return row?.q ? { q: row.q, services: row.shares ?? [] } : null;
 }

@@ -10,13 +10,13 @@ const labels:Record<WorkPhase,[string,string]>={cancelled:['Cancelada','Cancelle
  * Round 1 (2026-11-12): the job header reflects the plan, the accepted estimate and the contract
  * (pro_work_header), not only the stored stage. `fallback` is shown until the facts load.
  */
-export function WorkHeader({workId,fallbackStage,period,compact=false}:{workId:string;fallbackStage:string;period:{start:string;end:string;format:(value:string)=>string};compact?:boolean}){
+export function WorkHeader({workId,fallbackStage,period,compact=false}:{workId:string;fallbackStage:string;period:{start:string;end:string;span:(start:string,end:string)=>string};compact?:boolean}){
  const en=useLocale()==='en',params=useProSearchParams(),view=params.get('vistaTrabajo')??'',[facts,setFacts]=useState<Facts|null>(null);
- useEffect(()=>{let alive=true;const load=()=>fetch('/api/pro/work-header?'+new URLSearchParams({workId}),{cache:'no-store'}).then(r=>r.ok?r.json():null).then((body:Facts|null)=>{if(alive&&body?.workId===workId)setFacts(body);}).catch(()=>{});void load();window.addEventListener('focus',load);return()=>{alive=false;window.removeEventListener('focus',load);};},[workId,view]);
+ useEffect(()=>{let alive=true;const load=()=>fetch('/api/pro/work-header?'+new URLSearchParams({workId}),{cache:'no-store'}).then(r=>r.ok?r.json():null).then((body:Facts|null)=>{if(alive&&body?.workId===workId)setFacts(body);}).catch(()=>{});void load();window.addEventListener('focus',load);return()=>{alive=false;window.removeEventListener('focus',load);};},[workId,view,fallbackStage,period.start,period.end]);
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
  const chips=[facts?.estimateAccepted&&facts.phase!=='estimate_accepted'?(en?'Quote accepted':'Cotización aceptada'):null,facts?.contractStatus==='accepted'&&facts.phase!=='contracted'?(en?'Contract accepted':'Contrato aceptado'):facts?.contractStatus==='shared'&&facts.phase!=='contract_sent'?(en?'Contract sent':'Contrato enviado'):null].filter(Boolean);
  const hasDates=!!(period.start||period.end);
- const periodText=hasDates?<><span className="whitespace-nowrap">{period.format(period.start)}</span> — <span className="whitespace-nowrap">{period.format(period.end)}</span></>:facts?.planStart&&facts.planEnd?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:(en?'Not scheduled':'Sin programar');
+ const periodText=hasDates?period.span(period.start,period.end):facts?.planStart&&facts.planEnd?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:(en?'Not scheduled':'Sin programar');
  // Round 9: one line on the job page — phase chip · milestones · dates.
  if(compact)return <>
   <span data-work-stage className="rounded-full bg-[#eaf7fb] px-2.5 py-0.5 text-xs font-bold text-[#008bb5]">{facts?labels[facts.phase][en?1:0]:fallbackStage}</span>
@@ -26,7 +26,7 @@ export function WorkHeader({workId,fallbackStage,period,compact=false}:{workId:s
  return <>
   <p data-work-stage>{facts?labels[facts.phase][en?1:0]:fallbackStage}</p>
   {chips.length>0&&<p data-work-milestones className="text-sm text-[#52627a]">{chips.join(' · ')}</p>}
-  <p data-work-period>{hasDates?<><span className="whitespace-nowrap">{period.format(period.start)}</span> — <span className="whitespace-nowrap">{period.format(period.end)}</span></>:facts?.planStart&&facts.planEnd?(en?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`):(en?'Not scheduled':'Sin programar')}</p>
+  <p data-work-period>{hasDates?period.span(period.start,period.end):facts?.planStart&&facts.planEnd?(en?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`):(en?'Not scheduled':'Sin programar')}</p>
  </>;
 }
 /**

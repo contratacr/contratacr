@@ -1,12 +1,12 @@
 import {
-  Beef, Beer, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer,
-  Hotel, House, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
+  Bean, Beef, Beer, BookA, Cake, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer,
+  Hotel, House, IceCreamCone, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
   Store, Utensils, Wrench, Scissors, Glasses, ScrollText,
   // Headings of the category tree without a production service group (lib/directory/category-tree.ts).
   Church, MapPinned, Truck, Martini, Palette, Radio, Trophy,
   // Subcategories of Tiendas and Restaurantes (taxonomy study 2026-12-09, rollout step 1; lib/directory/place-subcategories.ts).
   ChefHat, CookingPot, Croissant, Drumstick, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Lamp, Library, Pizza, Shirt,
-  ShoppingBasket, Smartphone, Sandwich, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
+  Plane, ShoppingBasket, Smartphone, Sandwich, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
 } from "lucide-react";
 import { categoryImageUrl } from "@/lib/data/category-images";
 import { getCategoryGroupId } from "@/lib/data/categories";
@@ -34,7 +34,13 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   cafes: { photo: "1595475038705-1af15f928681", icon: Coffee },
   "cafes:cafeterias": { photo: "1595475038705-1af15f928681", icon: Coffee },
   "cafes:bares": { photo: "1681412330003-2ce8e52f4aa8", icon: Beer }, // the Bartending photo
-  "cafes:postres": { photo: null, icon: Croissant } /* «Panaderías y postres» */,
+  "cafes:postres": { photo: null, icon: Croissant } /* «Panaderías y postres», old addresses only */,
+  // One icon per type (owner 2026-12-26): the pins of /cafes?kind=…, the same glyphs as the rows of the category tree.
+  "cafes:bakery": { photo: null, icon: Croissant },
+  "cafes:pastry": { photo: null, icon: Cake },
+  "cafes:ice_cream": { photo: null, icon: IceCreamCone },
+  "cafes:pub": { photo: null, icon: Beer },
+  "cafes:coffee_shop": { photo: null, icon: Bean },
   // Restaurant types (?cuisine= / ?soda=1). Photos of the home tabs (2026-12-22); the rest are icon only.
   "restaurantes:sodas": { photo: null, icon: ChefHat },
   "restaurantes:pizza": { photo: "1513104890138-7c749659a591", icon: Pizza },
@@ -71,16 +77,22 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   tiendas: { photo: "1441984904996-e0b6ba687e04", icon: ShoppingBag },
   // Store categories (?kind=, existing attributes.kind values).
   "tiendas:moda": { photo: null, icon: Shirt }, // same label as the service group «Moda» → its icon
-  "tiendas:tecnologia": { photo: "1511707171634-5f897ff02aa9", icon: Smartphone },
+  "tiendas:clothes": { photo: null, icon: Shirt },
+  "tiendas:mobile_phone": { photo: "1511707171634-5f897ff02aa9", icon: Smartphone },
+  "tiendas:tecnologia": { photo: null, icon: Smartphone },
   "tiendas:hogar": { photo: null, icon: Lamp }, // 2026-12-11: the sofa is the service «Muebles», the next row
   "tiendas:deportes": { photo: null, icon: Volleyball },
-  "tiendas:libros": { photo: "1507842217343-583bb7270b66", icon: Library },
+  "tiendas:books": { photo: "1507842217343-583bb7270b66", icon: BookA },
+  "tiendas:libros": { photo: null, icon: Library },
   "tiendas:regalos": { photo: null, icon: Gift },
   "tiendas:floristerias": { photo: "1487530811176-3780de880c2d", icon: Flower },
   "tiendas:departamentos": { photo: null, icon: ShoppingBasket },
   "centros-comerciales": { photo: "1567958451986-2de427a4a0be", icon: Building2 },
   "mercados-y-carnicerias": { photo: "1757609907613-57c5ad21f12a", icon: Beef },
   "mercados-y-carnicerias:butcher": { photo: "1601642263169-e6159cd2320e", icon: Beef },
+  // The photos of the two pages that mix several types show these ones: a farmers market, a beach trip (2026-12-26).
+  "mercados-y-carnicerias:market": { photo: "1757609907613-57c5ad21f12a", icon: ShoppingBasket },
+  "tours:travel_agency": { photo: "1519046904884-53103b34b206", icon: Plane },
   tramites: { photo: "1758518730162-09a142505bfd", icon: FileText },
   educacion: { photo: "1761208662734-fb46f1398551", icon: BookOpen }, // own photo (owner 2026-12-17: not the Tutorías photo next to it); also the service group Educación
   transporte: { photo: "1557223562-6c77ef16210f", icon: Bus },

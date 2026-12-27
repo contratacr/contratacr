@@ -10,7 +10,7 @@ import { homeTileName } from "@/lib/data/home-tile-names";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
-import { categoryMenu, type MenuRow } from "@/lib/directory/group-tree";
+import { categoryMenu, mainRowOf, type MenuRow } from "@/lib/directory/group-tree";
 import { PLACE_SECTIONS } from "@/lib/directory/place-verticals";
 import { sectionPhotoId } from "@/lib/visuals/section-visuals";
 import { SECTION_PHOTO_BLUR } from "@/lib/visuals/section-photo-blur";
@@ -69,8 +69,10 @@ function rowPhoto(r: MenuRow): { id: string; photo: string; place?: string; blur
   if (r.type === "service") return categoryImageUrl(r.service) ? { id: r.service, photo: categoryImageUrl(r.service)! } : null;
   if (r.type !== "place") return null;
   // A subcategory shows its own photo or none: never the one of the whole section (Ópticas had a vaccination photo).
-  const filter = r.row.kind ?? r.row.cuisine;
-  const id = r.row.link ?? (filter ? `${r.section}:${filter}` : r.section);
+  const filter = r.row.q ?? r.row.kind?.split(",")[0] ?? r.row.cuisine;
+  const own = r.row.link ?? (filter ? `${r.section}:${filter}` : r.section);
+  // «Bancos» carries the photo of its section, which has no category of its own (group-tree.ts mainRowOf).
+  const id = !sectionPhotoId(own) && mainRowOf(r.section) === r.row ? r.section : own;
   const photo = sectionPhotoId(id);
   return photo ? { id, photo, place: PLACE_SECTIONS.find((p) => p.section === r.section)?.id, ...(SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) } : null;
 }

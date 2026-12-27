@@ -42,7 +42,7 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   const t1=crypto.randomUUID(),t2=crypto.randomUUID(),t3=crypto.randomUUID();
   await f.db.from('pro_work_tasks').insert([{owner_id:owner,work_id:f.workId,id:t1,title:tr('Medir ventanas ','Measure windows ')+id,details:'',assignee:'',due_date:addDays(today,-3)},{owner_id:owner,work_id:f.workId,id:t2,title:tr('Pedir azulejo ','Order tiles ')+id,details:'',assignee:'',due_date:addDays(today,1)},{owner_id:owner,work_id:secondWork,id:t3,title:tr('Revisar techo ','Inspect roof ')+id,details:'',assignee:'Ana '+id,due_date:addDays(today,10)}]).throwOnError();
   // (1) Hours across jobs: totals, filters, CSV.
-  await openPro(page,`${prefix}/dashboard/pro?tab=pro_hours`,en);const hours=page.locator('[data-time-report]');
+  await openPro(page,`${prefix}/dashboard/pro?tab=pro_hours`,en);const hours=page.locator('[data-time-report]');await hours.locator('[data-pro-hours-views]').getByRole('button',{name:tr('Todas las horas','All hours'),exact:true}).click({timeout:90000});
   await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h 45 min',{timeout:90000});
   await expect(hours.locator('[data-time-report-row]')).toHaveCount(2);await expect(hours.locator('[data-time-report-group="work"] li')).toHaveCount(2);
   await elegir(hours.getByLabel(tr('Proyecto','Job'),{exact:true}),secondWork);await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('45 min',{timeout:30000});await expect(hours.locator('[data-time-report-row]')).toHaveCount(1);

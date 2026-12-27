@@ -6,6 +6,7 @@
  * agrega datos y no inventa nada.
  */
 import type { CvProfile } from "@/lib/cv/model";
+import type { DatosSueltos } from "@/lib/cv/datos-sueltos";
 
 export const ACEPTA_CV = ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/webp,image/heic,image/heif";
 
@@ -40,9 +41,13 @@ export async function textoDelArchivo(archivo: File, en: boolean, alProgreso?: (
   }
 }
 
-/** Lo que se pudo sacar del archivo: experiencia, estudios y habilidades. */
-export async function leerArchivoDeCv(archivo: File, en: boolean, alProgreso?: (avance: number) => void): Promise<CvProfile> {
-  const texto = await textoDelArchivo(archivo, en, alProgreso);
-  const { reviewCv } = await import("@/lib/cv/model");
-  return reviewCv(texto).profile;
+/** Lo que dice un CV en texto, para sumarlo al documento. */
+export async function leerTextoDeCv(texto: string): Promise<CvProfile & { sueltos: DatosSueltos }> {
+  const [{ reviewCv }, { datosSueltosDeCv }] = await Promise.all([import("@/lib/cv/model"), import("@/lib/cv/datos-sueltos")]);
+  return { ...reviewCv(texto).profile, sueltos: datosSueltosDeCv(texto) };
+}
+
+/** Lo que se pudo sacar del archivo: experiencia, estudios, habilidades y los datos sueltos. */
+export async function leerArchivoDeCv(archivo: File, en: boolean, alProgreso?: (avance: number) => void): Promise<CvProfile & { sueltos: DatosSueltos }> {
+  return leerTextoDeCv(await textoDelArchivo(archivo, en, alProgreso));
 }

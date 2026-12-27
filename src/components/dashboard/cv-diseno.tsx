@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { Check, RotateCcw } from "lucide-react";
+import { ChevronDown, Check, RotateCcw } from "lucide-react";
 import { ordenDeSecciones, seccionConContenido, tituloDeSeccion, type Carta, type CvDocumento, type SeccionId } from "@/lib/cv/documento";
 import { aplicarPlantilla, COLORES, disenoDe, esAptaAts, PLANTILLAS, type Diseno, type EstiloTitulo, type Fuente } from "@/lib/cv/diseno";
 import { HojaCargando, Paginas, useMaquetas } from "./cv-hoja";
@@ -44,7 +44,7 @@ function Opciones<T extends string | number>({ etiqueta, valor, opciones, alCamb
             aria-checked={valor === o.id}
             aria-label={o.nombre}
             onClick={() => alCambiar(o.id)}
-            className={cn("inline-flex min-h-10 items-center justify-center rounded-full border px-4 text-[13px] font-semibold transition-colors", valor === o.id ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#344054] hover:border-[#9fd4ea]")}
+            className={cn("inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-[13px] font-semibold transition-colors", valor === o.id ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#344054] hover:border-[#9fd4ea]")}
           >
             {o.texto}
           </button>
@@ -110,8 +110,8 @@ function Plantillas({ cv, carta, d, en, alElegir }: { cv: CvDocumento; carta?: C
                 {elegida && <Check className="h-4 w-4 shrink-0 text-[#009FD9]" />}
               </span>
               {!carta && (
-                <span className={cn("mx-1 w-fit rounded-full px-2 py-0.5 text-[11px] font-bold", ats ? "bg-[#ecfdf3] text-[#067647]" : "bg-[#f2f4f7] text-[#52627a]")}>
-                  {ats ? (en ? "ATS-friendly" : "Apta para ATS") : (en ? "Two columns" : "Dos columnas")}
+                <span className={cn("mx-1 w-fit rounded-full px-2 py-0.5 text-[12px] font-bold", ats ? "bg-[#ecfdf3] text-[#067647]" : "bg-[#f2f4f7] text-[#52627a]")}>
+                  {ats ? (en ? "For online applications" : "Para postular en línea") : (en ? "Two columns" : "Dos columnas")}
                 </span>
               )}
             </button>
@@ -148,9 +148,9 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
     <div className="grid min-w-0 gap-5" data-testid="cv-panel-diseno">
       <Grupo
         titulo={t("Plantillas", "Templates")}
-        ayuda={esCarta ? t("Cambian el aspecto; lo que escribió queda igual.", "They change the look; what you wrote stays the same.") : t("Cambian el aspecto; lo que escribió queda igual. Para postular en línea, mejor una apta para ATS.", "They change the look; what you wrote stays the same. To apply online, prefer an ATS-friendly one.")}
+        ayuda={esCarta ? t("Cambian el aspecto; lo que escribió queda igual.", "They change the look; what you wrote stays the same.") : t("Cambian el aspecto; lo que escribió queda igual. Si va a postular en línea, elija una que diga \"Para postular en línea\".", "They change the look; what you wrote stays the same. To apply online, choose one marked \"For online applications\".")}
         accion={retocada ? (
-          <button type="button" onClick={() => setCv({ diseno: aplicarPlantilla(d.plantilla) })} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
+          <button type="button" onClick={() => setCv({ diseno: aplicarPlantilla(d.plantilla) })} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
             <RotateCcw className="h-4 w-4" />{t("Deshacer retoques", "Reset tweaks")}
           </button>
         ) : undefined}
@@ -166,8 +166,46 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
           </button>
         )}
         <Plantillas cv={cv} carta={carta} d={d} en={en} alElegir={(id) => setCv({ diseno: aplicarPlantilla(id) })} />
+        {/* Next to the templates: two of them change it, and folded below nobody would read it. */}
+        {dosColumnas && (
+          <p className="rounded-xl bg-[#fffaeb] px-3 py-2 text-[12.5px] leading-5 text-[#93370d]">
+              {t("Dos columnas se ven bien impresas, pero algunos filtros automáticos (ATS) leen mejor una sola. Si va a postular en línea, use una columna.", "Two columns look good printed, but some screening systems (ATS) read a single column better. If you're applying online, use one column.")}
+          </p>
+        )}
       </Grupo>
 
+      <Grupo titulo={t("Color", "Color")} ayuda={t("Para el nombre, los títulos y los enlaces.", "For your name, headings and links.")}>
+        <div role="radiogroup" aria-label={t("Color de acento", "Accent color")} className="flex flex-wrap items-center gap-2.5">
+          {COLORES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={d.color === c}
+              aria-label={NOMBRE_COLOR[c]?.[en ? "en" : "es"] ?? c}
+              onClick={() => cambiar({ color: c })}
+              className={cn("grid h-11 w-11 place-items-center rounded-full ring-offset-2 transition-shadow", d.color === c ? "ring-2 ring-[#162543]" : "hover:ring-2 hover:ring-[#d7e1ea]")}
+              style={{ background: c }}
+            >
+              {d.color === c && <Check className="h-4 w-4 text-white" />}
+            </button>
+          ))}
+          <label className={cn("relative grid h-10 cursor-pointer place-items-center rounded-full border border-dashed px-3 text-[13px] font-semibold text-[#52627a]", !COLORES.includes(d.color as (typeof COLORES)[number]) ? "border-[#162543] text-[#162543]" : "border-[#b9c8d6]")}>
+            <span className="flex items-center gap-2">
+              <span className="h-4 w-4 rounded-full ring-1 ring-black/10" style={{ background: d.color }} />{t("Otro", "Custom")}
+            </span>
+            <input type="color" value={d.color} onChange={(e) => cambiar({ color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t("Otro color", "Custom color")} />
+          </label>
+        </div>
+      </Grupo>
+
+      {/* Template and color are what almost everyone changes; the rest waits folded so the step isn't endless. */}
+      <details className="group/mas border-t border-[#eef2f6] pt-2" data-testid="cv-mas-opciones">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-bold text-[#162543] [&::-webkit-details-marker]:hidden">
+          {t("Más opciones de diseño", "More design options")}
+          <ChevronDown className="h-5 w-5 shrink-0 text-[#52627a] transition-transform group-open/mas:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-3 grid min-w-0 gap-5">
       <Grupo titulo={t("Página", "Page")}>
         {!esCarta && (
           <Opciones etiqueta={t("Columnas", "Columns")} valor={d.columnas} alCambiar={(columnas) => cambiar({ columnas })} opciones={[
@@ -188,7 +226,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
                       type="button"
                       aria-pressed={dentro}
                       onClick={() => cambiar({ lateral: dentro ? d.lateral.filter((x) => x !== id) : [...d.lateral, id] })}
-                      className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors", dentro ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#52627a] hover:border-[#b9c8d6]")}
+                      className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors", dentro ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#52627a] hover:border-[#b9c8d6]")}
                     >
                       {dentro && <Check className="h-3.5 w-3.5" />}{tituloDeSeccion(cv, id)}
                     </button>
@@ -196,9 +234,6 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
                 );
               })}
             </ul>
-            <p className="rounded-xl bg-[#fffaeb] px-3 py-2 text-[12.5px] leading-5 text-[#93370d]">
-              {t("Dos columnas se ven bien impresas, pero algunos filtros automáticos (ATS) leen mejor una sola. Si va a postular en línea, use una columna.", "Two columns look good printed, but some screening systems (ATS) read a single column better. If you're applying online, use one column.")}
-            </p>
           </div>
         )}
         <div className="grid gap-4 @[560px]:grid-cols-2">
@@ -217,31 +252,6 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
         <div className="grid gap-4 @[560px]:grid-cols-2">
           <Opciones etiqueta={t("Entre líneas", "Line spacing")} valor={d.interlineado} alCambiar={(interlineado) => cambiar({ interlineado })} opciones={[{ id: 1, texto: t("Junto", "Tight") }, { id: 2, texto: "Normal" }, { id: 3, texto: t("Amplio", "Relaxed") }]} />
           <Opciones etiqueta={t("Entre secciones", "Between sections")} valor={d.espacio} alCambiar={(espacio) => cambiar({ espacio })} opciones={[{ id: 1, texto: t("Poco", "Less") }, { id: 2, texto: "Normal" }, { id: 3, texto: t("Más", "More") }]} />
-        </div>
-      </Grupo>
-
-      <Grupo titulo={t("Color", "Color")} ayuda={t("Para el nombre, los títulos y los enlaces.", "For your name, headings and links.")}>
-        <div role="radiogroup" aria-label={t("Color de acento", "Accent color")} className="flex flex-wrap items-center gap-2.5">
-          {COLORES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={d.color === c}
-              aria-label={NOMBRE_COLOR[c]?.[en ? "en" : "es"] ?? c}
-              onClick={() => cambiar({ color: c })}
-              className={cn("grid h-10 w-10 place-items-center rounded-full ring-offset-2 transition-shadow", d.color === c ? "ring-2 ring-[#162543]" : "hover:ring-2 hover:ring-[#d7e1ea]")}
-              style={{ background: c }}
-            >
-              {d.color === c && <Check className="h-4 w-4 text-white" />}
-            </button>
-          ))}
-          <label className={cn("relative grid h-10 cursor-pointer place-items-center rounded-full border border-dashed px-3 text-[13px] font-semibold text-[#52627a]", !COLORES.includes(d.color as (typeof COLORES)[number]) ? "border-[#162543] text-[#162543]" : "border-[#b9c8d6]")}>
-            <span className="flex items-center gap-2">
-              <span className="h-4 w-4 rounded-full ring-1 ring-black/10" style={{ background: d.color }} />{t("Otro", "Custom")}
-            </span>
-            <input type="color" value={d.color} onChange={(e) => cambiar({ color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" aria-label={t("Otro color", "Custom color")} />
-          </label>
         </div>
       </Grupo>
 
@@ -302,7 +312,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
                             aria-label={`${n} ${t("de", "of")} 5`}
                             // Tocar el mismo nivel lo quita: la habilidad queda sin puntos.
                             onClick={() => setCv({ niveles: { ...(cv.niveles ?? {}), [h]: nivel === n ? 0 : n } })}
-                            className="grid h-9 w-7 place-items-center"
+                            className="grid h-11 w-8 place-items-center"
                           >
                             <span className={cn("h-3 w-3 rounded-full", n <= nivel ? "" : "bg-[#d7e1ea]")} style={n <= nivel ? { background: d.color } : undefined} />
                           </button>
@@ -316,6 +326,8 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
           )}
         </Grupo>
       )}
+        </div>
+      </details>
     </div>
   );
 }

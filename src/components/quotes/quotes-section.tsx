@@ -13,6 +13,7 @@ import { ROW_ICON } from "@/lib/visuals/row-icon";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { OpcionDeInicio } from "@/components/ui/opcion-de-inicio";
+import { pricingLocale } from "@/lib/pricing";
 import { totalDeQuote, isQuoteExpired, type Quote } from "@/lib/quotes";
 import { volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { QuoteEditorModal, type BorradorDeCotizacion } from "@/components/quotes/quote-editor-modal";
@@ -156,6 +157,9 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
     if (e === "documento") return { pastilla: "bg-[#eef3f8] text-[#52627a]" };
     return { pastilla: "bg-[#f3f4f6] text-[#6b7280]" };
   };
+  // One list, one way of writing amounts, whatever the language of each document.
+  const totalDe = (q: Quote) => totalDeQuote({ ...q, items: q.items.map((i) => ({ ...i, lang: pricingLocale(locale) })) });
+  const fechaDe = (q: Quote) => new Date(q.created_at).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "short" });
   const lista = (quotes ?? []).filter((q) => !q.deleted_at);
 
   return (
@@ -169,14 +173,14 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
       </SectionHeadline>
 
       {pendiente && !editor && puedeCrear && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#f5d58b] bg-[#fffbeb] px-4 py-3" data-testid="cotizacion-sin-terminar">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#f5d58b] bg-[#fffbeb] px-4 py-3 sm:flex-row sm:items-center" data-testid="cotizacion-sin-terminar">
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-extrabold text-[#7a4b00]">{t("pendingTitle")}</span>
-            <span className="block break-words text-[13px] text-[#8a5a00]">{pendiente.datos.clientName?.trim() || pendiente.datos.title?.trim() || t("pendingNoClient")}</span>
+            <span className="block text-[15px] font-extrabold text-[#7a4b00]">{t("pendingTitle")}</span>
+            <span className="block break-words text-[14px] text-[#8a5a00]">{pendiente.datos.clientName?.trim() || pendiente.datos.title?.trim() || t("pendingNoClient")}</span>
           </span>
-          <span className="flex gap-2">
-            <button type="button" onClick={descartarPendiente} className="min-h-10 rounded-full px-3 text-[13px] font-bold text-[#8a5a00] hover:bg-white">{t("pendingDiscard")}</button>
-            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
+          <span className="grid shrink-0 grid-cols-2 gap-2">
+            <button type="button" onClick={descartarPendiente} className="min-h-11 rounded-full border border-[#f5d58b] bg-white px-4 text-[14px] font-bold text-[#7a4b00] hover:bg-[#fff7e0]">{t("pendingDiscard")}</button>
+            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-11 rounded-full bg-[#162543] px-4 text-[14px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
           </span>
         </div>
       )}
@@ -210,11 +214,16 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
                     {/* Sin "…": el nombre y el título se ven completos y bajan de línea. */}
                     <span className="block break-words text-[15px] font-extrabold text-[#162543]">{q.client_name || q.title || t("noClientName")}</span>
                     {q.client_name && q.title && <span className="block break-words text-[13px] text-[#52627a]">{q.title}</span>}
+                    {/* On a phone the amount goes under the client: beside it, a long name was left with half the row. */}
+                    <span className="mt-1 flex flex-wrap items-baseline gap-x-2 sm:hidden">
+                      <span className="whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDe(q)}</span>
+                      <span className="whitespace-nowrap text-[13px] text-[#52627a]">{fechaDe(q)}</span>
+                    </span>
                     {etiqueta(q) && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${m.pastilla}`}>{etiqueta(q)}</span>}
                   </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDeQuote(q)}</span>
-                    <span className="mt-0.5 block whitespace-nowrap text-[12px] text-[#68778d]">{new Date(q.created_at).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "short" })}</span>
+                  <span className="hidden shrink-0 text-right sm:block">
+                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDe(q)}</span>
+                    <span className="mt-0.5 block whitespace-nowrap text-[13px] text-[#52627a]">{fechaDe(q)}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#9aa8ba] transition-transform group-hover:translate-x-0.5" />
                 </button>

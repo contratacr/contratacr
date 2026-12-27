@@ -1,8 +1,8 @@
-import { verticalName } from "@/lib/directory/section-name";
+import {placeTypeName} from '@/lib/directory/group-tree';
 import {VERIFICATION_LABELS,type VerificationLevel} from '@/lib/directory/types';
 import type {PlaceSearchItem,PlaceSearchPrice,RankingReason} from '@/lib/directory/search-schemas';
 import {crDay,money,sourceLine} from '@/lib/directory/price-compare';
-import {kindLabel,reviewsOn} from '@/lib/directory/place-verticals';
+import {reviewsOn} from '@/lib/directory/place-verticals';
 import {MapPin} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {openStatus,openStatusText} from '@/lib/directory/open-status';
@@ -99,13 +99,13 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
  const distance=formatDistance(item.distanceKm,en);
  const level=item.verificationLevel as VerificationLevel;
  const brand=typeof item.attributes.brand==='string'?item.attributes.brand:typeof item.attributes.chain==='string'?item.attributes.chain:null;
- const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
  const verified=VERIFIED.has(level);
  const priceLevel=placePriceLevel(item.attributes);
  // No reviews at all for public offices, malls, schools and terminals (owner 2026-11-26): no rating, no «Reseñar».
  const reviews=reviewsOn(item.vertical.id,item.attributes.kind);
  const rated=reviews&&item.rating.count>0&&item.rating.average!=null;
- const tags=[verticalName(item.vertical.id,en,item.vertical.nameEs),kind,brand].filter(Boolean) as string[];
+ // One name: what the place is («Bar»), never the section that mixes it with others (owner 2026-12-26).
+ const tags=[placeTypeName(item.vertical.id,item.attributes.kind,en,item.vertical.nameEs,item.name),brand].filter(Boolean) as string[];
  // Maps-like status line (owner 2026-11-26): «Abierto · cierra a las 21:00», «Abierto 24 horas», «Cerrado · abre mañana…».
  const status=extra?.hours?.length?openStatus(extra.hours):null;
  const statusText=status?openStatusText(status,en,en?DAYS_EN:DAYS_ES):item.open24h?{label:t('Abierto 24 horas','Open 24 hours'),detail:null,open:true}
@@ -138,7 +138,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    <PlaceLink className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{verified?formatBusinessName(item.name).trim().replace(/\S+$/,''):formatBusinessName(item.name)}{verified&&<span className="whitespace-nowrap">{formatBusinessName(item.name).trim().match(/\S+$/)?.[0]}<VerifiedSeal className={`ml-[0.3em] ${SEAL_BESIDE_NAME} relative -top-[0.07em] inline-block align-middle`} label={VERIFICATION_LABELS[level][en?'en':'es']}/></span>}</PlaceLink>
    {priceLevel&&<span className="ml-1.5 text-[13px] font-bold text-[#009FD9]" aria-label={t(`Nivel de precio ${priceLevel.length} de 4`,`Price level ${priceLevel.length} of 4`)}>{priceLevel}</span>}
   </H>
-  <p className="break-words text-[12.5px] font-semibold leading-snug text-[#6b7280] lg:hidden" data-place-tags>{tags.map((x,i)=>i===1&&kind?<span key={x} data-place-kind={String(item.attributes.kind)}>{i?' · ':''}{x}</span>:<span key={x}>{i?' · ':''}{x}</span>)}</p>
+  <p className="break-words text-[12.5px] font-semibold leading-snug text-[#6b7280] lg:hidden" data-place-tags>{tags.map((x,i)=>i===0&&typeof item.attributes.kind==='string'?<span key={x} data-place-kind={String(item.attributes.kind)}>{i?' · ':''}{x}</span>:<span key={x}>{i?' · ':''}{x}</span>)}</p>
    </div>
   </div>
   {/* Photos the owner or the reviewers added go right under the name (owner 2026-11-26). */}
@@ -166,7 +166,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
       own width as basis, so buttons that do not fit go to the next line instead of covering them (2026-12-22). */}
   <div className="contents lg:mt-1 lg:flex lg:flex-wrap lg:items-center lg:gap-2">
    {tags.length>0&&<ul className="hidden min-w-0 flex-auto flex-wrap items-center gap-1.5 lg:flex" aria-label={t('Categorías','Categories')}>
-    {tags.map((x,i)=><li key={`${i}-${x}`} className={BIZ.chip} {...(i===1&&kind?{'data-place-kind':String(item.attributes.kind)}:{})}>{x}</li>)}</ul>}
+    {tags.map((x,i)=><li key={`${i}-${x}`} className={BIZ.chip} {...(i===0&&typeof item.attributes.kind==='string'?{'data-place-kind':String(item.attributes.kind)}:{})}>{x}</li>)}</ul>}
    <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2 lg:ml-auto lg:mt-0 lg:flex lg:justify-end lg:[&>*]:min-h-9 lg:[&>*]:w-auto lg:[&>*]:px-4"/>
   </div>
   </div>

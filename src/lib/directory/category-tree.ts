@@ -12,6 +12,12 @@
  *   are listed by the place view and the service pickers offer them under this heading.
  * - The names are the ones people use in Costa Rica, not translations of Yelp (owner 2026-12-22: «Vida nocturna», «Vida
  *   activa»). `y` keeps the Yelp category.
+ * - ONE ROW, ONE KIND OF BUSINESS (owner 2026-12-26: «si una persona quiere buscar solo panaderías, quiere buscar panaderías, no
+ *   lo demás»). A section that holds different things (/cafes, /bancos, /pulperias) has no row: each of its types has its own,
+ *   and the whole section is only the «Todos los tipos» of its filter. Two words for the same thing stay together
+ *   (SAME_THING). tests/e2e/categorias-individuales-unit.spec.ts keeps both rules.
+ * - A type that the data does not tell apart yet, but its name does (a barber shop filed as a hair salon), is a row by `q`:
+ *   the word its businesses carry in their name.
  * - Ids and URLs never change. A kind with fewer than MIN_VALUE_PLACES places in the country is not listed (KINDS_NOT_LISTED).
  * - Order of the headings: the one people know from Yelp's «All Categories» (owner's screenshots, 2026-12-22). Never payment.
  */
@@ -24,8 +30,15 @@ export type TreeRow = {
   section?: string;
   /** A place subcategory ("cafes:bares") or view ("salud:opticas"): its URL and its name are the ones it already had. */
   link?: string;
+  /** One value of attributes.kind, or several that are the same business («hardware,diy»: a hardware store). */
   kind?: string;
   cuisine?: string;
+  /** Row by a word of the business's name; `one` is what its cards say. */
+  q?: string;
+  one?: { es: string; en: string };
+  /** Services of the catalogue that join this business with another («Peluquería y barbería»): only their accounts whose name
+   * or text has `q` are listed here; all of them are in the row that has the service. */
+  shares?: readonly string[];
   legacy?: readonly string[];
   /** Services with the same intent as this business category (owner 2026-12-22: one row per intent, like Yelp). The row opens
    * the section's results, which list the professionals of these services and the businesses in separate blocks. */
@@ -36,13 +49,14 @@ export type TreeRow = {
 };
 export type TreeHeading = { id: string; y: string; es: string; en: string; children: readonly TreeRow[] };
 
-type Extra = Pick<TreeRow, "legacy" | "services" | "icon" | "children">;
+type Extra = Pick<TreeRow, "legacy" | "services" | "shares" | "icon" | "children">;
 const s = (service: string, y: string, children?: readonly TreeRow[]): TreeRow => ({ key: service, service, y, ...(children ? { children } : {}) });
 /** A whole section. */
 const p = (section: string, es: string, en: string, y: string, extra: Extra = {}): TreeRow => ({ key: `p-${section}`, section, es, en, y, ...extra });
 /** A place subcategory or view that already had its own name and URL. */
 const l = (link: string, y: string, extra: Extra = {}): TreeRow => ({ key: `p-${link}`, section: link.split(":")[0], link, y, ...extra });
-const k = (section: string, kind: string, es: string, en: string, y: string, icon?: string, extra: Extra = {}): TreeRow => ({ key: `p-${section}-${kind}`, section, kind, es, en, y, ...(icon ? { icon } : {}), ...extra });
+const k = (section: string, kind: string, es: string, en: string, y: string, icon?: string, extra: Extra = {}): TreeRow => ({ key: `p-${section}-${kind.split(",")[0]}`, section, kind, es, en, y, ...(icon ? { icon } : {}), ...extra });
+const porNombre = (section: string, q: string, es: string, en: string, one: { es: string; en: string }, y: string, extra: Extra = {}): TreeRow => ({ key: `p-${section}-q-${q}`, section, q, one, es, en, y, ...extra });
 const cocina = (cuisine: string, es: string, en: string, y: string, extra: Extra = {}): TreeRow => ({ key: `p-cocina-${cuisine}`, section: "restaurantes", cuisine, es, en, y, ...extra });
 /** A Yelp parent for which we have no page: a plain title over its children. */
 const t = (key: string, es: string, en: string, y: string, children: readonly TreeRow[]): TreeRow => ({ key: `t-${key}`, es, en, y, children });
@@ -77,67 +91,59 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     cocina("arabe", "Árabe", "Middle Eastern", "Arabic"),
     // Yelp files these two under Food; here people look for them next to the restaurants, and «Supermercados» stays true to its name (owner 2026-12-22).
     l("cafes:cafeterias", "Coffee & Tea", { legacy: ["cafeterias"] }),
-    l("cafes:postres", "Bakeries", { legacy: ["panaderia"], children: [
-      k("cafes", "pastry", "Pastelerías", "Pastry shops", "Patisserie/Cake Shop", "cake", { services: ["panaderias"] }),
-      k("cafes", "ice_cream", "Heladerías", "Ice cream shops", "Ice Cream & Frozen Yogurt", "ice-cream-cone"),
-      cocina("postres", "Postres", "Dessert restaurants", "Desserts"),
-    ] }),
+    k("cafes", "bakery", "Panaderías", "Bakeries", "Bakeries", "croissant", { legacy: ["panaderia"] }),
+    k("cafes", "pastry", "Pastelerías", "Pastry shops", "Patisserie/Cake Shop", "cake", { services: ["panaderias"] }),
+    k("cafes", "ice_cream", "Heladerías", "Ice cream shops", "Ice Cream & Frozen Yogurt", "ice-cream-cone"),
+    cocina("postres", "Postres", "Dessert restaurants", "Desserts"),
     t("latina", "Latinoamericana", "Latin American", "Latin American", [cocina("colombiana", "Colombiana", "Colombian", "Colombian")]),
   ] },
   { id: "vida-nocturna", y: "Nightlife", es: "Bares y cervecerías", en: "Bars and nightlife", children: [
-    l("cafes:bares", "Bars", { children: [k("cafes", "pub", "Pubs y cervecerías", "Pubs and brewpubs", "Pubs", "beer")] }),
+    l("cafes:bares", "Bars"),
+    k("cafes", "pub", "Pubs y cervecerías", "Pubs and brewpubs", "Pubs", "beer"),
   ] },
   { id: "comercios", y: "Shopping", es: "Compras", en: "Shopping", children: [
     p("tiendas", "Tiendas", "Stores", "Shopping"),
     p("centros-comerciales", "Centros comerciales", "Shopping centers", "Shopping Centers"),
-    l("tiendas:moda", "Fashion", { children: [
-      k("tiendas", "shoes", "Tiendas de zapatos", "Shoe stores", "Shoe Stores", "zapateria"),
-      k("tiendas", "bags", "Bolsos y accesorios", "Bags and accessories", "Accessories"),
-      k("tiendas", "second_hand", "Ropa americana y segunda mano", "Second-hand clothing", "Used, Vintage & Consignment"),
-    ] }),
-    k("tiendas", "jewelry", "Joyerías y relojerías", "Jewelry and watch stores", "Jewelry", "joyeria", { services: ["joyeria", "relojeria"] }),
-    l("tiendas:tecnologia", "~Electronics", { children: [
-      k("tiendas", "electronics", "Electrónica", "Electronics", "Electronics", "speaker"),
-      k("tiendas", "mobile_phone", "Tiendas de celulares", "Mobile phone stores", "Mobile Phones", "reparacion_celulares"),
-      k("tiendas", "computer", "Tiendas de computadoras", "Computer stores", "Computers", "reparacion_computadoras"),
-    ] }),
+    k("tiendas", "clothes", "Tiendas de ropa", "Clothing stores", "Fashion", "shirt"),
+    k("tiendas", "shoes", "Tiendas de zapatos", "Shoe stores", "Shoe Stores", "zapateria"),
+    k("tiendas", "bags", "Bolsos y accesorios", "Bags and accessories", "Accessories"),
+    k("tiendas", "second_hand", "Ropa americana y segunda mano", "Second-hand clothing", "Used, Vintage & Consignment"),
+    k("tiendas", "jewelry", "Joyerías", "Jewelry stores", "Jewelry", "joyeria", { services: ["joyeria"] }),
+    porNombre("tiendas", "reloj", "Relojerías", "Watch stores", { es: "Relojería", en: "Watch store" }, "Watches", { icon: "relojeria", services: ["relojeria"] }),
+    k("tiendas", "electronics", "Tiendas de electrónica", "Electronics stores", "Electronics", "speaker"),
+    k("tiendas", "mobile_phone", "Tiendas de celulares", "Mobile phone stores", "Mobile Phones", "tiendas:mobile_phone"),
+    k("tiendas", "computer", "Tiendas de computadoras", "Computer stores", "Computers", "reparacion_computadoras"),
     s("suscripciones_y_licencias", "~Computers"),
     s("radios_de_comunicacion", "~Electronics"),
     s("venta_sistemas_de_sonido", "High Fidelity Audio Equipment"),
-    l("tiendas:hogar", "Home & Garden", { children: [
-      p("ferreterias", "Ferreterías", "Hardware stores", "Hardware Stores", { legacy: ["ferreterias"] }),
-      k("tiendas", "furniture", "Mueblerías", "Furniture stores", "Furniture Stores", "sofa", { services: ["muebles"] }),
-      k("tiendas", "mattress", "Tiendas de colchones", "Mattress stores", "Mattresses", "colchones_y_descanso", { services: ["colchones_y_descanso", "camas"] }),
-      k("tiendas", "appliance", "Tiendas de electrodomésticos", "Appliance stores", "Appliances", "plug-zap"),
-      k("tiendas", "home_decor", "Decoración, cocina y ropa de cama", "Home decor, kitchen and linens", "Home Decor"),
-      k("ferreterias", "paint", "Tiendas de pinturas", "Paint stores", "Paint Stores", "paint-roller"),
-      k("ferreterias", "tiles", "Pisos y azulejos", "Tiles and flooring", "~Kitchen & Bath", "pisos"),
-      k("ferreterias", "electrical", "Material eléctrico", "Electrical supplies", "~Lighting Stores", "zap"),
-      k("tiendas", "garden_centre", "Viveros y tiendas de plantas", "Plant nurseries and garden centers", "Nurseries & Gardening", "sprout", { services: ["viveros"] }),
-      s("semillas", "~Nurseries & Gardening"),
-      s("fertilizantes", "~Nurseries & Gardening"),
-      s("velas", "Candle Stores"),
-      s("productos_de_limpieza", "~Kitchen Supplies"),
-    ] }),
+    // A hardware store sells materials, tools and home improvement: its four types in the data are one business.
+    k("ferreterias", "hardware,building_materials,diy,trade", "Ferreterías", "Hardware stores", "Hardware Stores", undefined, { legacy: ["ferreterias"] }),
+    k("tiendas", "furniture", "Mueblerías", "Furniture stores", "Furniture Stores", "sofa", { services: ["muebles"] }),
+    k("tiendas", "mattress", "Tiendas de colchones", "Mattress stores", "Mattresses", "colchones_y_descanso", { services: ["colchones_y_descanso", "camas"] }),
+    k("tiendas", "appliance", "Tiendas de electrodomésticos", "Appliance stores", "Appliances", "plug-zap"),
+    k("tiendas", "home_decor", "Artículos para el hogar", "Home goods stores", "Home Decor"),
+    k("ferreterias", "paint", "Tiendas de pinturas", "Paint stores", "Paint Stores", "paint-roller"),
+    k("ferreterias", "tiles", "Pisos y azulejos", "Tiles and flooring", "~Kitchen & Bath", "pisos"),
+    k("ferreterias", "electrical", "Material eléctrico", "Electrical supplies", "~Lighting Stores", "zap"),
+    k("tiendas", "garden_centre", "Viveros y tiendas de plantas", "Plant nurseries and garden centers", "Nurseries & Gardening", "sprout", { services: ["viveros"] }),
+    s("semillas", "~Nurseries & Gardening"),
+    s("fertilizantes", "~Nurseries & Gardening"),
+    s("velas", "Candle Stores"),
+    s("productos_de_limpieza", "~Kitchen Supplies"),
     s("muebles_de_oficina", "Office Equipment"),
-    l("tiendas:departamentos", "Department Stores", { children: [k("tiendas", "variety_store", "Bazares y variedades", "Variety stores", "Discount Store")] }),
-    l("tiendas:deportes", "Sporting Goods", { children: [
-      k("tiendas", "bicycle", "Tiendas de bicicletas", "Bicycle shops", "Bikes", "bike", { services: ["accesorios_para_bicicletas"] }),
-      k("tiendas", "outdoor", "Pesca, buceo y aire libre", "Fishing, diving and outdoors", "Outdoor Gear", "tent"),
-    ] }),
-    l("tiendas:libros", "Books, Mags, Music & Video", { legacy: ["papelerias_librerias"], children: [
-      k("tiendas", "books", "Librerías", "Bookstores", "Bookstores", "book-a"),
-      k("tiendas", "video_games", "Videojuegos", "Video games", "Video Game Stores", "gamepad-2"),
-    ] }),
-    k("tiendas", "crafts", "Manualidades, arte y marcos", "Crafts, art supplies and frames", "Arts & Crafts", "brush", { children: [
-      k("tiendas", "stationery", "Papelerías", "Stationery stores", "Cards & Stationery", "notebook-pen"),
-      k("tiendas", "fabric", "Telas y pasamanería", "Fabric and sewing supplies", "Fabric Stores", "spool"),
-    ] }),
-    l("tiendas:regalos", "~Flowers & Gifts", { children: [
-      k("tiendas", "gift", "Tiendas de regalos", "Gift shops", "Gift Shops"),
-      k("tiendas", "toys", "Jugueterías", "Toy stores", "Toy Stores", "toy-brick"),
-      k("tiendas", "baby", "Artículos para bebés", "Baby stores", "Baby Gear & Furniture", "baby"),
-    ] }),
+    l("tiendas:departamentos", "Department Stores"),
+    k("tiendas", "variety_store", "Bazares y variedades", "Variety stores", "Discount Store"),
+    k("tiendas", "sports", "Tiendas de deportes", "Sporting goods stores", "Sporting Goods", "tiendas:deportes"),
+    k("tiendas", "bicycle", "Tiendas de bicicletas", "Bicycle shops", "Bikes", "bike", { services: ["accesorios_para_bicicletas"] }),
+    k("tiendas", "outdoor", "Tiendas de aire libre", "Outdoor stores", "Outdoor Gear", "tent"),
+    k("tiendas", "books", "Librerías", "Bookstores", "Bookstores", "book-a"),
+    k("tiendas", "stationery", "Papelerías", "Stationery stores", "Cards & Stationery", "notebook-pen", { legacy: ["papelerias_librerias"] }),
+    k("tiendas", "video_games", "Videojuegos", "Video games", "Video Game Stores", "gamepad-2"),
+    k("tiendas", "crafts", "Arte y manualidades", "Arts and crafts", "Arts & Crafts", "brush"),
+    k("tiendas", "fabric", "Telas y pasamanería", "Fabric and sewing supplies", "Fabric Stores", "spool"),
+    k("tiendas", "gift", "Tiendas de regalos", "Gift shops", "Gift Shops", "tiendas:regalos"),
+    k("tiendas", "toys", "Jugueterías", "Toy stores", "Toy Stores", "toy-brick"),
+    k("tiendas", "baby", "Artículos para bebés", "Baby stores", "Baby Gear & Furniture", "baby"),
     l("tiendas:floristerias", "Florists", { services: ["floristeria"] }),
     k("tiendas", "cosmetics", "Tiendas de cosméticos y perfumes", "Cosmetics and perfume stores", "Cosmetics & Beauty Supply", "cosmeticos", { services: ["cosmeticos"] }),
     l("salud:opticas", "Eyewear & Opticians", { legacy: ["optica_lentes"] }),
@@ -151,17 +157,17 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
   ] },
   { id: "comer", y: "Food", es: "Supermercados", en: "Groceries", children: [
     p("supermercados", "Supermercados", "Supermarkets", "Grocery", { legacy: ["supermercados_minisuper"] }),
-    p("pulperias", "Pulperías y minisúper", "Corner stores", "Convenience Stores"),
+    k("pulperias", "pulperia", "Pulperías", "Corner stores", "Convenience Stores"),
+    k("pulperias", "minisuper", "Minisúper", "Mini-markets", "~Convenience Stores", "shopping-basket"),
     s("cafe_gourmet", "Coffee & Tea Supplies"),
-    p("mercados-y-carnicerias", "Mercados y carnicerías", "Markets and butchers", "~Specialty Food", { legacy: ["carnicerias_verdulerias"], children: [
-      k("mercados-y-carnicerias", "butcher", "Carnicerías", "Butchers", "Meat Shops"),
-      k("mercados-y-carnicerias", "greengrocer", "Verdulerías y fruterías", "Greengrocers", "Fruits & Veggies", "apple"),
-      k("mercados-y-carnicerias", "seafood", "Pescaderías y marisquerías", "Fish markets", "Seafood Markets", "fish"),
-      k("mercados-y-carnicerias", "dairy", "Quesos y lácteos", "Cheese and dairy", "Cheese Shops", "milk"),
-      k("mercados-y-carnicerias", "natural", "Tiendas naturistas", "Health food stores", "Health Markets", "leaf"),
-      s("cacao", "~Chocolatiers & Shops"),
-    ] }),
-    k("mercados-y-carnicerias", "deli", "Quesos, embutidos y gourmet", "Delis", "Delicatessen"),
+    k("cafes", "coffee_shop", "Tiendas de café", "Coffee stores", "~Coffee & Tea Supplies", "bean"),
+    k("mercados-y-carnicerias", "butcher", "Carnicerías", "Butchers", "Meat Shops", undefined, { legacy: ["carnicerias_verdulerias"] }),
+    k("mercados-y-carnicerias", "greengrocer", "Verdulerías y fruterías", "Greengrocers", "Fruits & Veggies", "apple"),
+    k("mercados-y-carnicerias", "seafood", "Pescaderías", "Fish markets", "Seafood Markets", "fish"),
+    k("mercados-y-carnicerias", "dairy", "Queserías y lácteos", "Cheese and dairy", "Cheese Shops", "milk"),
+    k("mercados-y-carnicerias", "natural", "Tiendas naturistas", "Health food stores", "Health Markets", "leaf"),
+    s("cacao", "~Chocolatiers & Shops"),
+    k("mercados-y-carnicerias", "deli", "Delicatessen", "Delis", "Delicatessen", "ham"),
     k("mercados-y-carnicerias", "market", "Ferias y mercados", "Farmers markets", "Farmers Market", "wheat"),
     s("productos_agricolas", "~Farmers Market"),
     s("huevos", "~Farmers Market"),
@@ -171,7 +177,7 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
   ] },
   { id: "salud", y: "Health & Medical", es: "Salud y medicina", en: "Health and medical", children: [
     p("farmacias", "Farmacias", "Pharmacies", "Pharmacy", { legacy: ["farmacias"] }),
-    p("salud", "Clínicas y consultorios", "Clinics and practices", "Medical Centers", { children: [s("osteopatia", "Osteopaths")] }),
+    k("salud", "clinic", "Clínicas", "Clinics", "Medical Centers", undefined, { children: [s("osteopatia", "Osteopaths")] }),
     k("salud", "hospital", "Hospitales", "Hospitals", "Hospitals"),
     k("salud", "doctors", "Consultorios médicos", "Medical practices", "Doctors", "medico_especialista", { services: ["medico_especialista"], children: [
       s("medicina_domicilio", "Family Practice"), s("pediatria", "Pediatricians"), s("cardiologia", "Cardiologists"),
@@ -195,7 +201,8 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     s("ambulancias_privadas", "Medical Transportation"),
   ] },
   { id: "belleza", y: "Beauty & Spas", es: "Belleza y spa", en: "Beauty and spas", children: [
-    p("belleza", "Salones de belleza y barberías", "Beauty salons and barbers", "Hair Salons", { services: ["peluqueria", "belleza"] }),
+    k("belleza", "hairdresser", "Salones de belleza", "Hair salons", "Hair Salons", undefined, { services: ["peluqueria", "belleza"] }),
+    porNombre("belleza", "barber", "Barberías", "Barber shops", { es: "Barbería", en: "Barber shop" }, "Barbers", { icon: "peluqueria", shares: ["peluqueria"] }),
     s("unhas", "Nail Salons"),
     k("belleza", "beauty", "Centros de estética", "Beauty centers", "Skin Care", "belleza", { services: ["estetica_facial"] }),
     s("medicina_estetetica", "Medical Spas"),
@@ -307,7 +314,7 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
   ] },
   { id: "vida-activa", y: "Active Life", es: "Deporte y paseos", en: "Sports and outings", children: [
     t("ejercicio", "Ejercicio y clases", "Fitness and instruction", "Fitness & Instruction", [
-      p("gimnasios", "Gimnasios", "Gyms", "Gyms", { legacy: ["gimnasio"] }),
+      k("gimnasios", "gym", "Gimnasios", "Gyms", "Gyms", undefined, { legacy: ["gimnasio"] }),
       k("gimnasios", "crossfit", "CrossFit y funcional", "CrossFit and functional", "~Gyms", "flame-kindling"),
       s("entrenamiento_personal", "Trainers"), s("entrenamiento_deportivo", "~Trainers"),
       k("gimnasios", "yoga", "Yoga", "Yoga", "Yoga", "yoga", { services: ["yoga"] }),
@@ -355,7 +362,7 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
   ] },
   { id: "automotriz", y: "Automotive", es: "Carros y motos", en: "Cars and motorcycles", children: [
     p("gasolineras", "Gasolineras", "Fuel stations", "Gas Stations", { legacy: ["gasolineras"] }),
-    p("talleres", "Talleres mecánicos", "Auto repair", "Auto Repair", { services: ["mecanica"], children: [s("aire_acondicionado_automotriz", "~Auto Repair")] }),
+    k("talleres", "repair", "Talleres mecánicos", "Auto repair shops", "Auto Repair", undefined, { services: ["mecanica"], children: [s("aire_acondicionado_automotriz", "~Auto Repair")] }),
     k("talleres", "parts", "Tiendas de repuestos", "Car parts stores", "Auto Parts & Supplies", "cog", { services: ["venta_repuestos_automotris"] }),
     k("talleres", "tyres", "Llanteras", "Tire shops", "Tires", "cambio_llantas", { services: ["cambio_llantas"] }),
     p("lavacar", "Lavacar", "Car washes", "Car Wash", { services: ["lavado_vehiculos"] }),
@@ -381,12 +388,10 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     k("hospedaje", "hostel", "Hostales", "Hostels", "Hostels", undefined, { legacy: ["hostel"] }),
     k("hospedaje", "vacation_rental", "Casas y apartamentos por días", "Vacation rentals", "Vacation Rentals", "key-round", { legacy: ["airbnb", "alquiler_vacacional"] }),
     k("hospedaje", "camping", "Lugares para acampar", "Campsites", "Campgrounds", "tent"),
-    p("tours", "Tours y museos", "Tours and museums", "Tours", { services: ["operador_turistico"], children: [s("guia_turistico", "~Tours")] }),
-    p("transporte", "Transporte y terminales", "Transport and terminals", "Transportation", { children: [
-      k("transporte", "bus_station", "Terminales de buses", "Bus stations", "Bus Stations"),
-      k("transporte", "ferry", "Terminales de ferry", "Ferry terminals", "Ferries", "ship"),
-      s("transporte_privado", "Town Car Service"),
-    ] }),
+    k("tours", "tour_operator", "Tours", "Tours", "Tours", undefined, { services: ["operador_turistico"], children: [s("guia_turistico", "~Tours")] }),
+    k("transporte", "bus_station", "Terminales de buses", "Bus stations", "Bus Stations"),
+    k("transporte", "ferry", "Terminales de ferry", "Ferry terminals", "Ferries", "ship"),
+    s("transporte_privado", "Town Car Service"),
     k("transporte", "airport", "Aeropuertos", "Airports", "Airports", "plane"),
     k("transporte", "car_rental", "Alquiler de carros", "Car rental companies", "Car Rental", "alquiler_vehiculos", { services: ["alquiler_vehiculos"] }),
     t("viajes", "Servicios de viaje", "Travel services", "Travel Services", [
@@ -415,17 +420,16 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     ]),
   ] },
   { id: "mascotas", y: "Pets", es: "Mascotas", en: "Pets", children: [
-    p("veterinarias", "Veterinarias y tiendas de mascotas", "Vets and pet shops", "~Pets", { children: [
-      k("veterinarias", "veterinary", "Veterinarias", "Vets", "Veterinarians", "stethoscope", { legacy: ["veterinaria"] }),
-      k("veterinarias", "pet_shop", "Tiendas de mascotas", "Pet stores", "Pet Stores", "tiendas_mascotas", { legacy: ["tiendas_mascotas"] }),
-    ] }),
+    k("veterinarias", "veterinary", "Veterinarias", "Vets", "Veterinarians", undefined, { legacy: ["veterinaria"] }),
+    k("veterinarias", "pet_shop", "Tiendas de mascotas", "Pet stores", "Pet Stores", "tiendas_mascotas", { legacy: ["tiendas_mascotas"] }),
     t("servicios-mascotas", "Servicios para mascotas", "Pet services", "Pet Services", [
       k("veterinarias", "grooming", "Peluquería canina y felina", "Pet grooming", "Pet Groomers", "peluqueria_canina", { services: ["peluqueria_canina"] }),
       s("cuido_mascotas", "Pet Sitting"), s("entrenamiento_canino", "Pet Training"), s("transporte_mascotas", "Pet Transportation"),
     ]),
   ] },
   { id: "dinero", y: "Financial Services", es: "Servicios financieros", en: "Financial services", children: [
-    p("bancos", "Bancos y cajeros", "Banks and ATMs", "Banks & Credit Unions"),
+    k("bancos", "bank", "Bancos", "Banks", "Banks & Credit Unions"),
+    k("bancos", "atm", "Cajeros automáticos", "ATMs", "~Banks & Credit Unions", "credit-card"),
     k("bancos", "exchange", "Casas de cambio", "Currency exchange", "Currency Exchange", "hand-coins"),
     s("corredor_seguros", "Insurance"),
     s("asesoria_financiera", "Financial Advising"),
@@ -439,7 +443,8 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     k("tramites", "police", "Policía", "Police", "Police Departments", "shield"),
     k("tramites", "court", "Tribunales y juzgados", "Courts", "Courthouses", "scale"),
     k("tramites", "post_office", "Correos", "Post offices", "Post Offices", "mensajeria"),
-    k("tramites", "registry", "Registro y migración", "Registry and immigration", "Registry Office", "file-check"),
+    k("tramites", "registry", "Registros públicos", "Registry offices", "Registry Office", "file-check"),
+    porNombre("tramites", "migracion", "Migración", "Immigration offices", { es: "Migración", en: "Immigration office" }, "~Registry Office", { icon: "plane" }),
   ] },
   { id: "medios", y: "Mass Media", es: "Medios de comunicación", en: "Mass media", children: [] },
   { id: "organizaciones-religiosas", y: "Religious Organizations", es: "Organizaciones religiosas", en: "Religious organizations", children: [] },
@@ -449,25 +454,24 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
  * of the tree by key, in this order («Popular» = the three services most searched on ContrataCR, the head of DEMANDA_DE_SERVICIOS, not Yelp's). A row that is off (its section is closed) is left out. */
 export const CATEGORY_SHORTCUTS: readonly { id: string; es: string; en: string; rows: readonly string[] }[] = [
   { id: "popular", es: "Popular", en: "Popular", rows: ["electricidad", "reparacion_electrodomesticos", "pintura"] },
-  { id: "bebidas", es: "Bebidas y antojos", en: "Snacks & drinks", rows: ["p-cafes:cafeterias", "p-cafes:bares", "p-cafes:postres"] },
-  { id: "spas", es: "Spas y salones", en: "Spas & salons", rows: ["p-belleza", "p-belleza-massage", "spa"] },
-  { id: "carro", es: "Servicios para el carro", en: "Auto services", rows: ["p-lavacar", "p-talleres", "p-gasolineras"] },
+  { id: "bebidas", es: "Bebidas y antojos", en: "Snacks & drinks", rows: ["p-cafes:cafeterias", "p-cafes:bares", "p-cafes-bakery"] },
+  { id: "spas", es: "Spas y salones", en: "Spas & salons", rows: ["p-belleza-hairdresser", "p-belleza-massage", "spa"] },
+  { id: "carro", es: "Servicios para el carro", en: "Auto services", rows: ["p-lavacar", "p-talleres-repair", "p-gasolineras"] },
 ];
 
 /** Kinds without a row: almost no places (fewer than 5 of 42 328, 2026-12-14), or already what their section's or
  * subcategory's own row lists. The unit test checks that every kind of a section has a row or is here. */
 export const KINDS_NOT_LISTED: Readonly<Record<string, readonly string[]>> = {
-  pulperias: ["pulperia", "minisuper"],
-  ferreterias: ["hardware", "building_materials", "bathroom", "diy", "trade"],
+  ferreterias: ["bathroom"],
   hospedaje: ["apartment"],
-  salud: ["clinic", "blood_bank", "other"],
+  salud: ["blood_bank", "other"],
   veterinarias: ["boarding"],
-  talleres: ["repair", "car_wash"],
-  belleza: ["hairdresser", "barber", "nails", "spa"],
-  gimnasios: ["gym", "pilates"],
+  talleres: ["car_wash"],
+  // barber: no place has it yet; those shops are the row by name «Barberías».
+  belleza: ["barber", "nails", "spa"],
+  gimnasios: ["pilates"],
   // The last five have their own rows in Atracciones.
-  tours: ["tour_operator", "attraction", "zoo", "water_park", "theme_park", "aquarium"],
-  bancos: ["bank", "atm"],
+  tours: ["attraction", "zoo", "water_park", "theme_park", "aquarium"],
   parqueos: ["public", "covered", "motorcycle", "truck"],
   lavacar: ["car_wash", "detailing", "self_service", "motorcycle_wash"],
   atracciones: ["other"],
@@ -475,3 +479,15 @@ export const KINDS_NOT_LISTED: Readonly<Record<string, readonly string[]>> = {
   "centros-comerciales": ["mall", "plaza"],
   tramites: ["office"],
 };
+
+/** Rows whose name has two words for ONE kind of business (or what one same store sells): reviewed one by one. A new row with
+ * «y» or a comma in its name must be split, or be added here with that reason (unit test). */
+export const SAME_THING: readonly string[] = [
+  "p-restaurantes:sodas", // a soda is where typical food is eaten
+  "p-restaurantes:japonesa", "p-restaurantes:carnes", "p-cafes-pub", "p-tiendas-bags", "p-tiendas-second_hand", "p-ferreterias-tiles",
+  "p-tiendas-garden_centre", "p-tiendas-variety_store", "p-tiendas-crafts", "p-tiendas-fabric", "p-tiendas-cosmetics",
+  "p-mercados-y-carnicerias-greengrocer", "p-mercados-y-carnicerias-dairy", "p-mercados-y-carnicerias-market",
+  "p-gimnasios-crossfit", "p-gimnasios-dance", "p-tiendas-telecom", "p-tiendas-copyshop", "p-hospedaje-vacation_rental",
+  "p-atracciones-national_park", "p-atracciones-pool", "p-atracciones-theme_park", "p-atracciones-zoo",
+  "p-educacion-kindergarten", "p-educacion-music_school", "p-veterinarias-grooming", "p-tramites-court",
+];

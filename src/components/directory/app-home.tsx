@@ -22,7 +22,7 @@ import { BusinessAvatar } from "./business-avatar";
 type Tile = { key: string; es: string; en: string; icon: LucideIcon; href: string; section?: string };
 const TILES: Tile[] = [
   { key: "restaurantes", es: "Restaurantes", en: "Restaurants", icon: sectionIcon("restaurantes"), href: "/restaurantes", section: "restaurantes" },
-  { key: "talleres", es: "Taller mecánico", en: "Auto repair", icon: sectionIcon("talleres"), href: "/talleres", section: "talleres" },
+  { key: "talleres", es: "Taller mecánico", en: "Auto repair", icon: sectionIcon("talleres"), href: "/talleres?kind=repair", section: "talleres" },
   { key: "mudanzas", es: "Mudanzas", en: "Movers", icon: categoryIcon("mudanzas"), href: rutaDeBusqueda({ categoria: "mudanzas" }) },
   { key: "plomeros", es: "Plomeros", en: "Plumbers", icon: categoryIcon("plomeria"), href: rutaDeBusqueda({ categoria: "plomeria" }) },
   { key: "limpieza", es: "Limpieza", en: "Cleaning", icon: categoryIcon("limpieza"), href: rutaDeBusqueda({ categoria: "limpieza" }) },
