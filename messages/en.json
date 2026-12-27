@@ -154,6 +154,7 @@
     ],
     "location": "Location",
     "locationNotFound": "We couldn’t find that place. Try its canton or province.",
+    "locationFailed": "We couldn’t get your location. Choose a province or type your canton.",
     "businessSuggestion": "Business",
     "searchAll": "Search \"{q}\" across all services",
     "search": "Search",

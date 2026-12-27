@@ -15,7 +15,7 @@ import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlacehold
 import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { useSiteFeatures } from "@/components/site-features";
 import { placeViewName, treeGroup, treeGroupLabel, treeGroupOfService, viewRow } from "@/lib/directory/group-tree";
-import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
+import { dedupeSuggestionsByConcept, suggestionConceptKey } from "@/lib/search/suggestion-dedupe";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter as useRouterDeNext } from "next/navigation";
 
@@ -1375,9 +1375,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // Services first (owner 2026-12-02): one search entry and one Servicios section; the directory sections are categories there.
   // One row per concept («Farmacia» + «Farmacias»), showing the directory's own name when both exist.
   const nombresDeDirectorio = new Set(Object.values(DIRECTORY_SECTION_LABELS).flatMap((l) => [normalizeText(l.es), normalizeText(l.en)]));
-  const compactSuggestions = dedupeSuggestionsByConcept(serviceMatches, (c) => getCategoryLabel(c.id, locale), (c) => nombresDeDirectorio.has(normalizeText(getCategoryLabel(c.id, locale))));
   // A dish or a product («pizza», «zapatos») is a business before any service that only mentions it: its row goes first.
   const negocioNombrado = namedPlaceTyping(searchQuery, directorySections);
+  // «Veterinarias» (business) and «Veterinaria» (service) are the same thing and open the same results: one row (owner 2026-12-07).
+  const conceptoNombrado = negocioNombrado ? suggestionConceptKey(negocioNombrado.label[idiomaDe(locale)]) : null;
+  const compactSuggestions = dedupeSuggestionsByConcept(serviceMatches, (c) => getCategoryLabel(c.id, locale), (c) => nombresDeDirectorio.has(normalizeText(getCategoryLabel(c.id, locale))))
+    .filter((c) => suggestionConceptKey(getCategoryLabel(c.id, locale)) !== conceptoNombrado);
   const showNativeServiceSuggestions =
     nativeSearchOpen && searchFocused && searchQuery.trim().length >= 2 && (compactSuggestions.length > 0 || !!negocioNombrado);
   const navLocSug = useMemo(() => searchLocations(navLocation), [navLocation]);
@@ -1722,7 +1725,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     return () => window.removeEventListener("popstate", alVolver);
   }, [nativeSearchOpen]);
 
+  // Without permission the phone's sheet said «No encontramos ese lugar» under a «Costa Rica» nobody wrote, with nothing to tap: the places stay, with the reason.
+  const [ubicacionFallida, setUbicacionFallida] = useState(false);
   function searchCurrentLocation() {
+      setUbicacionFallida(false);
       const label = locale === "en" ? "Current location" : "Ubicación actual";
     if (!navigator.geolocation) {
       const fallback = resolveLocation("Costa Rica");
@@ -1756,6 +1762,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
         } else runCompactSearch({ coords: currentCoords, locationLabel: label });
       },
       () => {
+        if (nativeSearchOpen) {
+          setNavLocation("");
+          setNavLocationSel(null);
+          setNavCurrentCoords(null);
+          setUbicacionFallida(true);
+          return;
+        }
         const fallback = resolveLocation("Costa Rica");
         setNavLocation(fallback?.label ?? "Costa Rica");
         setNavLocationSel(fallback);
@@ -2934,6 +2947,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         <span>{locale === "en" ? "Search near me" : "Buscar cerca de mí"}</span>
                   </button>
                   )}
+                  {!searchFocused && ubicacionFallida && !navLocation.trim() && <p role="status" className="px-2 pb-2 text-sm text-[#6b7280]">{t("locationFailed")}</p>}
                   {!searchFocused && nativeLocationSuggestions.map((suggestion) => (
                     <button
                       key={locationSuggestionKey(suggestion)}
@@ -2954,7 +2968,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       </span>
                     </button>
                   ))}
-                  {!searchFocused && navLocation.trim() && nativeLocationSuggestions.length === 0 && <p role="status" className="px-2 py-3 text-sm text-[#6b7280]">{t("locationNotFound")}</p>}
+                  {!searchFocused && navLocation.trim() && normalizeText(navLocation.trim()) !== normalizeText(TODO_EL_PAIS) && nativeLocationSuggestions.length === 0 && <p role="status" className="px-2 py-3 text-sm text-[#6b7280]">{t("locationNotFound")}</p>}
                 </div>
                 )}
               </div>

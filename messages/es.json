@@ -154,6 +154,7 @@
     ],
     "location": "Ubicación",
     "locationNotFound": "No encontramos ese lugar. Pruebe con su cantón o provincia.",
+    "locationFailed": "No pudimos obtener su ubicación. Elija una provincia o escriba su cantón.",
     "businessSuggestion": "Negocio",
     "searchAll": "Buscar \"{q}\" en todos los servicios",
     "search": "Buscar",

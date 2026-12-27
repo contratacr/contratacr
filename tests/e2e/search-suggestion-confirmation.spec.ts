@@ -235,3 +235,21 @@ test("a category of businesses opens without a filter on, and clearing keeps the
     await expect(page.locator("a, button").filter({ hasText: /^Limpiar( \(\d+\))?$/ }).filter({ visible: true })).toHaveCount(0);
   }
 });
+
+test("the same thing is suggested once, and a denied location leaves the places to choose", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 1024, "Mobile sheet");
+  await page.addInitScript(() => Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: (_ok: unknown, no: (e: unknown) => void) => no({ code: 1 }) } }));
+  await gotoOK(page, "/profesionales");
+  await waitForInteractivePage(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("ccr:open-native-search")));
+  const panel = page.locator(".ccr-native-search-panel");
+  await panel.getByRole("combobox", { name: /^(Servicio|Servicios, restaurantes y más)$/ }).fill("veterinarias");
+  await expect(panel.locator("[data-search-named-place]")).toHaveCount(1);
+  await expect(panel.getByRole("option").filter({ hasText: /^Veterinarias?(?:Mascotas|Negocio)/ })).toHaveCount(1);
+  await panel.locator("[data-search-named-place]").click();
+  await panel.getByRole("button", { name: /Buscar cerca de mí/ }).click();
+  await expect(panel.getByRole("status")).toHaveText(/No pudimos obtener su ubicación/);
+  await expect(panel.getByRole("combobox", { name: "Ubicación", exact: true })).toHaveValue("");
+  await panel.getByRole("option").filter({ hasText: /^Heredia/ }).first().click();
+  await expect(page).toHaveURL(/\/veterinarias.*Heredia/);
+});
