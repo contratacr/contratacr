@@ -91,6 +91,7 @@ import {yaLoTiene,casoPorReglas,cuentaSuCaso,type Caso,leerConsulta,soloApunta,v
 import {loQueNoSe,respuestaGeneral,type General} from '@/lib/asistente/respuestas-generales';
 import {decirDocumento,esDocLeido,leerDocumento,pideElTexto} from '@/lib/asistente/documento-leido';
 import {deUnaParte} from '@/lib/asistente/cuenta-de-una-parte';
+import {cuentaEnElTexto} from '@/lib/asistente/cuenta-en-el-texto';
 import {humoDeTomacorriente,sinDesviar} from '@/lib/asistente/sin-desviar';
 import {loNuevo,sigoCon,sigueLoAbierto} from '@/lib/asistente/sigue-lo-abierto';
 import {VARIOS,avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
@@ -666,6 +667,10 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    if(g?.di){const z=lugarEnFrase(crudo)?.lugar.etiqueta;raw={...raw,text:`${copia('genSepticoTexto')}${z?` ${locale==='es'?'en':'in'} ${z}`:''}`};}
    else if(g?.clave==='genCadaCuanto'&&process.env.ASISTENTE_CONSULTA?.trim()!=='off')sinDato=g;
    else if(g){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'general',clave:g.clave}));return Response.json({replies:[enGeneral(g,copia,locale)],group:'general'},{headers});}
+  }
+  // The change, a tip between people, what one of them already put: with every number in its place, no model is asked (cuenta-en-el-texto.ts).
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio)){
+   const texto=cuentaEnElTexto(losDeLaCuenta(),locale);if(texto){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_en_el_texto'}));return Response.json({replies:[{kind:'answer',text:texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // A sum of their own numbers: the model reads the lines and the code adds them up (cuenta-leida.ts); without a sure reading, or with no model, the rules below. Measured in rounds 68 and 69.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&process.env.ASISTENTE_CUENTA_LEIDA?.trim()!=='off'&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){

@@ -1401,12 +1401,28 @@ Neuronas de la muestra: 1 209 antes y 1 097 después.
   - Ácido o desatascador: nunca mezclarlo con cloro. Si la respuesta del modelo nombra uno de esos productos y no lo dice, la frase se agrega.
 - No sale si la persona solo busca a un profesional, pregunta un precio o vende el servicio. Si además de contar el peligro pide a alguien, van el aviso y la lista.
 - El olor a gas y la descarga eléctrica ya tenían aviso en `limites.ts`; ese sigue primero.
-- Fuentes: gas, electricidad y mezcla con cloro se escribieron con lo que resumen los buscadores de páginas de Queensland, Columbia Británica, bomberos de San Francisco y salud de Washington y Nueva Jersey; esas páginas no se leyeron enteras. El de los frenos no tiene fuente buscada. No los ha revisado un especialista.
+- Fuentes: se escribieron con resúmenes de buscadores. En la ronda 77 se abrieron las fuentes y se corrigieron los textos.
 - **Precios**: 13 nuevos y 4 trabajos que llegaron a típico. El detalle está en `docs/directory/guias-de-precios.md`, ronda 76. Tres pruebas fijaban el conteo anterior: entrenador personal ahora espera 5 fuentes y su típico, examen de la vista espera 4 precios sin típico, y la de "pocos precios" pasó del tanque séptico a la fuga de agua, que sigue con 4.
 - Neuronas: 0. No se midió con el modelo; lo cubren las pruebas de `ronda_76.test.mjs`.
 
+## Ronda 77 (2026-12-27): fuentes de seguridad, oficio nombrado y tres cuentas sin modelo
+
+- **Guía de celulares**: se quitaron los dos precios de un negocio que ya no quiere uso con IA. No apareció otro negocio que publique esos precios y se deje leer, así que la guía no sale. El asistente dice que no tiene un precio publicado y muestra quién lo hace. Las pruebas que dependían del iPhone 13 esperan eso, y la regla de no contestar con el precio de otro trabajo se prueba además con la batería de una laptop.
+- **Avisos de seguridad**: cada texto tiene su fuente con enlace en `aviso-seguro.ts`. Cambios:
+  - Ducha: también si huele raro, echa humo o bota agua por donde no debe.
+  - Cilindro: sobre una base firme y sujeto.
+  - Frenos: antes, chillar era "no lo maneje". La fuente separa: raspar, fuga o luz de los frenos, no manejar; chillar, vibrar o pedal suave, al mecánico lo antes posible. Por eso cambiaron dos esperados de la ronda 76.
+  - Quien compra un cilindro ya no recibe el aviso.
+  - De bomberos se leyó la cita en un periódico, no el reglamento. No los ha revisado un especialista.
+- **El oficio que nombran manda** (`objetivo.ts`): "electricista para cambiar la ducha eléctrica" es electricidad; "técnico de gas", servicio de gas; la cocina de gas va a electrodomésticos. En español e inglés.
+- **Tres cuentas sin modelo** (`cuenta-en-el-texto.ts`): vuelto, propina entre personas y aporte de una persona. Cada número debe tener su lugar; si sobra uno, no contesta y sigue el camino de antes.
+- Neuronas: 0. No se midió con el modelo; lo cubre `ronda_77.test.mjs`.
+
 ## Abierto
-- De la ronda 76, visto y sin corregir: "busco electricista para cambiar la ducha eléctrica" pregunta si busca calentadores de agua, y "busco técnico de gas" pregunta por soporte técnico.
+- De la ronda 77, visto y sin corregir:
+  - "Busco quien instale una ducha eléctrica" pregunta si busca calentadores de agua; "técnico de ascensores" y "técnico de paneles solares" preguntan por soporte técnico.
+  - "Plomero para el calentador de agua", sin verbo, da calentadores; con verbo ("que me arregle el calentador") da fontanería.
+  - Dos personas que ya pusieron ("dos ya pusieron 9 mil cada uno") quedan para el modelo.
 - De la ronda 75, visto y sin corregir:
   - "Mi gato no puede entrar" o "no usa la arena": pregunta si busca veterinarias, o algo sin relación.
   - "Mi perro comió pollo" muestra restaurantes de pollo. "My kid ate chocolate" no se entiende.

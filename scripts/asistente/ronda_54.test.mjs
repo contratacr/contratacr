@@ -73,7 +73,7 @@ test('the message to copy says it in their own words',async()=>{
 test('prices: the amount is said, and the visit is not another job',()=>van([
  ['es',['cuanto cobra un pintor por metro cuadrado'],/Pintar una casa completa: de ₡/],['es',['cuanto cobra un plomero por la visita'],/No tengo un precio publicado solo de la visita/,/Destaqueo/],
  ['es',['cuanto cobra un electricista por ir a ver'],/Visita de diagnóstico.*₡/s],['es',['busco plomero en heredia','cuanto cobran por ir a ver','y si es de noche'],/de noche, domingos o feriados/],
- ['es',['cuanto cuesta reparar un iphone 12'],/iPhone/,/₡/],
+ /* Round 77: the phone guide is not published any more, with one shop only. */['es',['cuanto cuesta reparar un iphone 12'],/Todavía no tengo un precio publicado de reparación de celulares/,/₡/],
 ]));
 test('what the reserve showed: the shock, the river, the stroke and the pillow',()=>van([
  ['es',['mi tia toco la ducha electrica y se quedo pegada','como la quito'],/no sea de metal/,/casco/],

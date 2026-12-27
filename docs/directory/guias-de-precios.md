@@ -10,7 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-27, ronda 76): 53 servicios y 109 trabajos, 72 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-27, ronda 77): 52 servicios y 107 trabajos, 72 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
@@ -59,7 +59,12 @@ Para aplicarla se precisó la zona de 143 precios con lo que dice la página de 
 - La cadena de ópticas con varias sedes cuenta una vez. Una óptica que cobra el mínimo del Colegio no se anotó.
 - No se usaron por sus términos o señales: Encuentra24 y PetBacker (prohíben extraer datos), y sitios cuyo `robots.txt` o señal de contenido no lo permite. No se usaron los que bloquean la lectura.
 - No se usaron por el dato: un hotel para perros con página de 2021, un segundo autolavado del mismo dueño, cerrajerías de una misma red de teléfonos, precios que son la tarifa mínima de un colegio, y un plan que incluye solo el IVA y no la renta.
-- `reparacell-cr.com`, usado en una ronda anterior (o203 y o205), ahora señala que no quiere uso con IA. No se volvió a leer; sus dos precios se quitan en cuanto otra fuente sostenga esa guía.
+- `reparacell-cr.com`, usado en una ronda anterior (o203 y o205), ahora señala que no quiere uso con IA. Sus dos precios se quitaron en la ronda 77.
+
+### Ronda 77: reparación de celulares, 27 de diciembre de 2026
+
+- Sin o203 y o205, las pantallas de iPhone 11 y 13 quedan con una sola fuente y la guía no sale. Los precios que quedan siguen en el archivo privado, por si aparece otra.
+- Buscado sin resultado: `gizmo.cr` y varios talleres ya no publican precio, solo cotizan; una tienda publica en dólares el aparato o el repuesto, no el trabajo en colones; `costaricaiphone.com` vende el mismo producto de la fuente que ya está; `yidro.online` es el mismo negocio que se quitó; otros no permiten la lectura o la bloquean. Un precio visto solo en Facebook no se usó.
 
 ### Ronda 72: fuentes leídas el 27 de diciembre de 2026, de 9:20 a 9:45
 

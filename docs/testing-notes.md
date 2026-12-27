@@ -199,6 +199,14 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 77: oficio nombrado, frenos y cuentas (2026-12-27; `src/lib/asistente/cuenta-en-el-texto.ts`, `aviso-seguro.ts`, `objetivo.ts`)
+- [ ] "Busco electricista para cambiar la ducha eléctrica": lista de electricistas. "Busco técnico de gas", "gas technician": servicio de gas.
+- [ ] "Los frenos chillan": al mecánico lo antes posible. "Los frenos raspan", "botan líquido": no manejarlo. "Dónde venden cilindros de gas": sin aviso.
+- [ ] "Compré 4 pollos a 3800 y un saco de arroz en 14500", "di dos billetes de 20 mil": vuelto de ₡10.300.
+- [ ] "La cuenta es 48 mil más 10% de propina, somos 4": ₡13.200 cada persona.
+- [ ] "bbq cost 210 dollars, 7 of us", "dave already put in 60": $25 cada uno de los otros seis.
+- [ ] "Cuánto cuesta cambiar la pantalla de un iPhone 13": sin monto, y quién lo hace. La guía de reparación de celulares ya no sale.
+
 ## Asistente, ronda 76: avisos de seguridad y precios nuevos (2026-12-27; `src/lib/asistente/aviso-seguro.ts`)
 - [ ] "Cómo quito el sarro de la ducha", "y si es ducha eléctrica?": cortar la corriente en la caja antes de tocar y llamar a un electricista. "La ducha eléctrica bota chispas": no tocarla ni usarla, y la lista de electricistas.
 - [ ] "Se me fueron los frenos": no manejarlo y grúa. "Cuánto cuesta cambiar los frenos": sin aviso.
