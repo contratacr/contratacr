@@ -20,7 +20,7 @@ test('changing the own number goes to the account; a phone to repair and the num
 });
 test('gas, septic tank and water tank reach who does it, not who sells pumps',()=>{
  servicio('en|I ran out of propane, any delivery in Atenas?','servicio_gas',/Atenas/);servicio('quién llena cilindros de gas','servicio_gas');
- servicio('se rebalsó el tanque séptico, vivo en San Ramón','plomeria',/San Ramón/);servicio('en|septic pumping in Nosara','plomeria');
+ /* Round 79: with the whole catalogue it has its own category. */servicio('se rebalsó el tanque séptico, vivo en San Ramón','limpieza_de_tanques_septicos',/San Ramón/);servicio('en|septic pumping in Nosara','limpieza_de_tanques_septicos');
  servicio('me lavan el tanque de agua en Atenas?','plomeria',/Atenas/);servicio('bomba de agua en Heredia','bombas_agua');servicio('tanque de agua caliente no sirve','calentadores');
  seccion('cuánto vale la gasolina','gasolineras');
 });

@@ -57,7 +57,7 @@ test('the district stays when only its province is said',()=>{
 test('nobody does it: said once, the place is kept and no price of another job',async()=>{
  elige={causa:'',trabajo:'reparar una guitarra',categorias:['Clases de música'],segura:true};
  const r=await turnos(['quien repara guitarras acústicas','en Cartago','cuánto cobran','clases de guitarra']);elige=null;
- assert.match(r[0],/no hay una categoría que haga justo eso.*Publicar una solicitud/s);assert.match(r[1],/^Anotado: Cartago\./);assert.match(r[2],/^No tengo precios publicados de ese trabajo/);assert.match(r[3],/^Clases de música en (?:todo Costa Rica|Cartago)/);
+ assert.match(r[0],/No encontré en ContrataCR una categoría que haga justo eso.*Publicar una solicitud/s);assert.match(r[1],/^Anotado: Cartago\./);assert.match(r[2],/^No tengo precios publicados de ese trabajo/);assert.match(r[3],/^Clases de música en (?:todo Costa Rica|Cartago)/);
 });
 test('when the word of the rules does not fit, the whole list is read before saying so',async()=>{
  elige={causa:'',trabajo:'vender un piano',categorias:['Instrumentos musicales'],segura:true};

@@ -9,7 +9,7 @@ const {VERIFICADAS}=await import(src+'respuestas-verificadas.ts'),{esPregunta}=a
 const ruta=await rutaLocal({guiada:true,ia:async(_m,i)=>{if(oficio&&(i.messages?.[0]?.content??'').startsWith('Elija la categoría'))return {response:JSON.stringify({categorias:[oficio],segura:true,peligro:'no'})};if(!elige||!(i.messages?.[0]?.content??'').startsWith('En Costa Rica alguien'))throw new Error('no model in this test');return {response:JSON.stringify({n:DEL_TRABAJO.findIndex(v=>v.id===elige)+1})};}});
 const {DEL_TRABAJO,vieneAlCaso}=await import(src+'elegir-respuesta.ts');
 // Dog training is an approved service, not a built-in one: loaded as the site does.
-const {setCustomCategories}=await import(new URL('../../src/lib/data/categories.ts',import.meta.url).href);setCustomCategories([{id:'entrenamiento_canino',label:'Entrenamiento canino',labelEn:'Dog training',groupId:'mascotas'}]);
+
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);console.warn=console.error=()=>{};
 const {charla}=await import('./_varios-turnos.mjs');
 const van=async casos=>{for(const [l,t,re,no] of casos){const x=(await charla(ruta,t,l)).at(-1).texto;assert.match(x,re,t.join(' | '));if(no)assert.doesNotMatch(x,no,t.join(' | '));}};

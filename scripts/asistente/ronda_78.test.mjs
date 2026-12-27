@@ -11,7 +11,7 @@ const ia=async(_m,inputs)=>{
 const {rutaLocal}=await import('./_ruta-local.mjs'),ruta=await rutaLocal({guiada:true,ia});
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);
 const {charla}=await import('./_varios-turnos.mjs'),src=new URL('../../src/lib/',import.meta.url).href;
-const {soloBusca}=await import(src+'asistente/peligro.ts'),{objetivoDe,tecnicoSinCategoria}=await import(src+'asistente/objetivo.ts'),{setCustomCategories}=await import(src+'data/categories.ts');
+const {soloBusca}=await import(src+'asistente/peligro.ts'),{objetivoDe,tecnicoSinCategoria}=await import(src+'asistente/objetivo.ts'),{setCustomCategories}=await import(src+'data/categories.ts'),{conCatalogo,sinCatalogo}=await import('./_carga.mjs');
 const {cuentaEnElTexto}=await import(src+'asistente/cuenta-en-el-texto.ts');
 const dichos=async(t,l='es')=>(await charla(ruta,t,l)).map(x=>x.texto),dice1=async(t,l)=>(await dichos(t,l)).at(-1);
 const URGE=/9-1-1|Antes que nada|First of all/;
@@ -37,14 +37,14 @@ test('something that is happening keeps its warning, also with the search in the
 });
 test('who works on the gas is one, and who sells the cylinder is another',()=>{
  const id=(t,l='es')=>objetivoDe(t,l)?.servicio,red='instalacion_y_certificacion_de_red_de_gl';
- assert.equal(id('busco técnico de gas'),'servicio_gas');
+ sinCatalogo();assert.equal(id('busco técnico de gas'),'servicio_gas');
  try{
   setCustomCategories([{id:red,label:'Instalación de redes de GLP',labelEn:'LPG network installation',groupId:'hogar'}],[],true);
   for(const t of ['busco técnico de gas','quien repara tuberias de gas','revisar la instalacion de gas','instalador de gas'])assert.equal(id(t),red,t);
   for(const t of ['gas technician','fix a gas line','i need a gas fitter'])assert.equal(id(t,'en'),red,t);
   for(const t of ['comprar un cilindro de gas','recarga de gas','quién llena cilindros de gas','gas a domicilio'])assert.equal(id(t),'servicio_gas',t);
   assert.equal(id('cooking gas delivery','en'),'servicio_gas');assert.equal(id('tecnico para la cocina de gas'),'reparacion_electrodomesticos');
- }finally{setCustomCategories([],[],true);}
+ }finally{conCatalogo();}
 });
 
 const {escritoDe,comprobarEscrito,decirEscrito,pideOtroTono}=await import(src+'asistente/otra-carta.ts'),{sinPoner}=await import(src+'asistente/lo-ultimo.ts');
@@ -80,8 +80,8 @@ test('the asking itself is not a fact that was left out',()=>{
  assert.equal(comprobarEscrito({tipo:'ninguno'},['hola'],'es').tipo,'ninguno');
 });
 test('an electric shower is of an electrician; what has no category is said, and never IT support',async()=>{
- for(const [l,t,si] of [['es','busco quien instale una ducha electrica',/^Electricidad en/],['en','someone to install an electric shower',/^Electrical in/],['es','busco técnico de paneles solares en Heredia',/no hay una categoría para "paneles solares"/],['en','looking for an elevator technician',/does not have a category for "elevator"/],['es','busco tecnico de computadoras',/^Reparación de computadoras en/]])assert.match(await dice1([t],l),si,t);
- assert.match(await dice1(['tecnico de ascensores','y de paneles solares']),/"paneles solares"/);
+ for(const [l,t,si] of [['es','busco quien instale una ducha electrica',/^Electricidad en/],['en','someone to install an electric shower',/^Electrical in/],['es','busco técnico de paneles solares en Heredia',/^Sistemas de energía solar en Heredia/],['en','looking for an elevator technician',/^Elevators & escalators in/],['es','busco tecnico de computadoras',/^Reparación de computadoras en/]])assert.match(await dice1([t],l),si,t);
+ assert.match(await dice1(['tecnico de hornos industriales','y de drones']),/"drones"/);
  for(const t of ['tecnico de lavadoras','ocupo un tecnico','instalador de cielo raso','busco trabajo de tecnico de ascensores'])assert.equal(tecnicoSinCategoria(t),null,t);
 });
 test('several who already put the same, and the tip told in one sentence',()=>{

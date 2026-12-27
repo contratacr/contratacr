@@ -18,10 +18,10 @@ test('the trade they name is the one that is looked for, not the thing it works 
  ['es',['plomero que me arregle el calentador de agua'],/^Fontanería[^\n]* en/],
 ]));
 test('a gas technician is of gas; the stove, the washing machine and the air conditioning keep theirs',()=>van([
- ['es',['busco técnico de gas'],/^Servicio de gas en/],['es',['busco tecnico de gas','en Heredia'],/^Servicio de gas en Heredia/],['es',['instalador de gas'],/^Servicio de gas en/],
- ['en',['gas technician'],/^Gas service in/],['en',['i need a gas fitter'],/^Gas service in/],
+ ['es',['busco técnico de gas'],/^Instalación de redes de GLP en/],['es',['busco tecnico de gas','en Heredia'],/^Instalación de redes de GLP en Heredia/],['es',['instalador de gas'],/^Instalación de redes de GLP en/],
+ ['en',['gas technician'],/^LP gas piping installation in/],['en',['i need a gas fitter'],/^LP gas piping installation in/],
  ['es',['ocupo tecnico para la cocina de gas'],/^Reparación de electrodomésticos en/],['es',['busco tecnico de lavadoras'],/^Reparación de electrodomésticos en/],
- ['es',['tecnico de aire acondicionado que revise el gas'],/^Aire acondicionado en/],/* Round 78: said plainly, in place of offering IT support. */['es',['busco tecnico de ascensores'],/todavía no hay una categoría para "ascensores"/],
+ ['es',['tecnico de aire acondicionado que revise el gas'],/^Aire acondicionado en/],/* Round 79: it is in the catalogue of the site. */['es',['busco tecnico de ascensores'],/^Ascensores y escaleras eléctricas en/],
 ]));
 test('brakes: the ones that fail are not driven, the ones that warn go to a mechanic soon',async()=>{
  const caso=(t,l='es')=>avisoSeguro(t,[],[],l)?.caso??null;

@@ -180,9 +180,17 @@ export function laDeAntes(text:string,turnos:readonly Turno[],publica=false):Acc
  const sueltas=m[1]!.split(' ').filter(w=>w.length>=4);
  for(const x of turnos.filter(y=>y.role==='user').toReversed())for(const parte of [...x.content.split(/\s(?:y|and)\s|[,.;]/i),x.content]){
   if(!sueltas.some(w=>fold(parte).split(' ').includes(w))||!certezaDe(parte))continue;
-  const o=objetivoDe(parte,'es');if(o)return {a:'buscar',servicio:o.etiqueta.es,lugar:''};
+  const o=objetivoDe(parte,'es');if(o)return {a:'buscar',servicio:o.etiqueta.es,lugar:lugarDado(text,turnos)};
  }
- return null;
+ /* «Primero lo de herrería», and nobody had said that word: a category named by its name is looked for, where they said (round 80). */
+ const l=lugarEnFrase(text),nombre=(l?m[1]!.replace(new RegExp(` (?:en|in|at|por|de) ${fold(l.lugar.etiqueta)}.*$`),''):m[1]!).trim(),o=!publica&&certezaDe(nombre)==='segura'?objetivoDe(nombre,'es'):null;
+ return o?{a:'buscar',servicio:o.etiqueta.es,lugar:lugarDado(text,turnos)}:null;
+}
+/** The place of this message or, when only the text of the chat is left, the one of the last list («Jardinería en Santa Ana:»). '' = the one of the list. */
+function lugarDado(text:string,turnos:readonly Turno[]):string{
+ const dicho=lugarEnFrase(text)?.lugar.etiqueta;if(dicho)return dicho;
+ const titulo=turnos.findLast(x=>x.role==='assistant')?.content.split('\n')[0]?.split(/ y en los | and in the |:/)[0]??'';
+ return titulo.length<=90?lugarEnFrase(titulo)?.lugar.etiqueta??'':'';
 }
 /** «El salón cuánto vale», said after other needs: the price of the one that word came with. */
 export function precioDeOtra(text:string,turnos:readonly Turno[]):Accion|null{

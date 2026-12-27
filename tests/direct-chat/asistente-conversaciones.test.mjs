@@ -170,6 +170,8 @@ test('nobody to show: every follow-up still answers, and never starts over',asyn
 test('the second need is taken up by its name, without a model',async()=>{
  const c=await chat();await c.di('hola, ocupo cortar el zacate y tambien arreglar un porton electrico en santa ana');
  const r=await c.di('primero lo de herreria');assert.match(r.text,/^Herrería en Santa Ana/);
+ const p=await chat();await p.di('hola, ocupo cortar el zacate y tambien arreglar un porton electrico en santa ana');
+ assert.match((await p.di('primero lo del porton')).text,/^Portones eléctricos en Santa Ana/);
 });
 test('the price of a need named before, not of the last one',async()=>{
  const c=await chat({},['organizacion_eventos']);await c.di('ocupo un salon para un baby shower en san joaquin de flores');await c.di('ocupo decoracion para la fiesta');
