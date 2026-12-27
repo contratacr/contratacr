@@ -31,7 +31,7 @@ export const bundler = (own) => async (contents) => {
 
 /** `s`: {pg, asked: [], down, slow: {before, after}}. `down`: the source does not take or give the copies nor the table `source`. */
 export function client(s, who, source) {
-  const many = async (sql, args) => (await s.pg.query(sql, args)).rows, wrong = (e) => ({ data: null, count: null, error: { message: e.message, code: e.code, hint: e.hint } });
+  const many = async (sql, args) => (await s.pg.query(sql, args)).rows, wrong = (e) => ({ data: null, count: null, error: { message: e.message, code: e.code === "PT409" ? "40001" : e.code, hint: e.hint } }); // as lib/supabase/bounded-fetch.ts reads it
   const from = (table) => {
     const where = [], args = [], order = []; let cols = "*", o = {}, single = false, kind = "select", values = null, max = "";
     const add = (c, op, v) => { args.push(v); where.push(`t.${c}${op}$${args.length}`); return q; };

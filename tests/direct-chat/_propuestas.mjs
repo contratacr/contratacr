@@ -20,7 +20,7 @@ export const more = { switches: [], source: "", stubs: {} };
 const STUBS = {
   "next/server": "export class NextResponse extends Response{static json(b,i){return Response.json(b,i)}};export class NextRequest extends Request{};export const after=(f)=>{globalThis.__after.push(f)};",
   "@/lib/audit/user-action": "export const auditUserAction=async(db,req,x)=>{globalThis.__audit.push([x.action,x.actorUserId,x.entityId,x.entityOwnerUserId]);};",
-  "@/lib/notifications/avisar": "export const avisar=async(db,rows)=>{if(globalThis.__s.down||globalThis.__noNotices)return {nuevos:[],error:{message:'down'}};globalThis.__said=[rows].flat().at(-1)?.message;globalThis.__notices.push(...[rows].flat().map((r)=>[r.type,r.user_id,r.llave]));return {nuevos:[],error:null};};export const empujarGuardado=async()=>{};",
+  "@/lib/notifications/avisar": "export const avisar=async(db,rows)=>{if(globalThis.__s.down||globalThis.__noNotices)return {nuevos:[],error:{message:'down'}};globalThis.__said=[rows].flat().at(-1)?.message;globalThis.__notices.push(...[rows].flat().map((r)=>[r.type,r.user_id,r.llave]));return {nuevos:[],error:null};};export const empujarGuardado=async()=>{};export const idDeAviso=async(t)=>t;",
   "@/lib/push/cola": "", "@/lib/direct-chat/buzon": "", "@/lib/push/worker-auth": "export const isAuthorizedPushWorkerRequest=(r)=>r.headers.get('authorization')==='Bearer s';",
   "@/lib/notifications/aviso-por-correo": "export const avisarPorCorreo=async()=>{};export const avisarPorCorreoSinApp=async(x)=>{globalThis.__mails.push([x.campana,x.destinatarios[0],x.eventId]);};",
   "@/lib/reviews/resena-primero": "export const contarResenasEnEspera=async()=>0;", "@/lib/reviews/votos-rechazados": "export const contarVotosRechazados=async()=>0;",

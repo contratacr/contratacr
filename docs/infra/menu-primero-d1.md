@@ -15,7 +15,7 @@ Es el editor de Mi negocio que más guarda en una sola sentada: cada plato, secc
 | Reseñas sin cuenta | datos de contacto de quien escribe (`votos-d1.md`, sección 6) |
 | Contacto del negocio y botón "Pedir" | teléfono, correo, o un enlace de WhatsApp con el número |
 
-Falta decidir dónde viven esos datos. Ofertas, eventos y descripción ya siguen este mismo mecanismo, y ahí está por qué horarios, características y respuestas esperan: `lo-del-dueno-primero-d1.md`.
+Falta decidir dónde viven esos datos. Ofertas, eventos, descripción, respuestas a reseñas, horario y servicios ya siguen este mismo mecanismo: `lo-del-dueno-primero-d1.md`.
 
 ## 2. Qué entra y qué no
 
@@ -43,7 +43,7 @@ La cola es **por negocio**, no por persona: dos encargados del mismo menú van e
 
 Lo que no está claramente permitido lo contesta la función de Supabase, con su error de siempre. Al recibir un cambio manda la revisión más alta.
 
-**Un encargado que acaba de perder el negocio:** D1 lo sabe cuando la copia de `resenas` se pone al día, normalmente en el mismo minuto. Lo que alcance a guardar antes, Supabase lo rechaza y D1 vuelve a lo que tiene Supabase.
+**Un encargado que acaba de perder el negocio:** D1 lo sabe cuando la copia de `resenas` se pone al día, normalmente en el mismo minuto. Lo que alcance a guardar antes, Supabase lo rechaza y D1 vuelve a lo que tiene Supabase. Quien lo hizo recibe un aviso al volver a abrir Mi negocio (`lo-del-dueno-primero-d1.md`, sección 6).
 
 ## 4. Consultas a Supabase por acción
 
@@ -58,7 +58,7 @@ Medidas en la prueba, sin contar la revisión de la sesión y la cuenta, igual e
 ## 5. Encender
 
 1. Lecturas de `ficha` encendidas y `compare.mjs --areas=resenas,ficha` en 0 diferencias.
-2. La `0047` en D1 (necesita la `0024` y la `0027`) y desplegar este código, apagado, **en los tres Workers**; el orden entre los dos no importa.
+2. La `0047` y la `0051` en D1 (necesitan la `0024` y la `0027`; sin la `0051` el menú se sigue guardando primero en Supabase) y desplegar este código, apagado, **en los tres Workers**; el orden entre los dos no importa.
 3. **Al final** la 909 en Supabase (necesita la 843 y la 904). El código anterior, o una D1 sin la `0047`, dejaría de copiar `ficha` al ver las columnas nuevas; las páginas preguntarían a Supabase mientras tanto. `ficha` se compara entera una vez: esperar a que `complete` vuelva a `1` y repetir la comparación.
 4. `PLACE_D1_WRITE=1` y desplegar. En uno o dos minutos `leads` de `ficha` es `1`. Necesita `PLACE_D1_SYNC`, `PLACE_D1_READ` y `REVIEWS_D1_SYNC` en `1`.
 

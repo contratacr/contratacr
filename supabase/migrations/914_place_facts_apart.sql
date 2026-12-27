@@ -1,4 +1,4 @@
--- 914 (2026-12-26): the hours and the services of a claimed business, for D1 to be the first to save them (docs/infra/lo-del-dueno-primero-d1.md, section 8). Needs 283, 548, 582, 770, 814 and 904.
+-- 914 (2026-12-26): the hours and the services of a claimed business, for D1 to be the first to save them (docs/infra/lo-del-dueno-primero-d1.md, section 8). Needs 283, 548, 582, 770, 814, 842 and 904.
 --  1. dir_place_facts: one row for each claimed business, in an area of the private copy of its own (`horarios`): its hours, the answers of "Servicios y facilidades", and the revision that they
 --     share with its contact. It is a view: nothing is moved, and nobody reads anything different. NEVER its phone, its e-mail, its website or its address, nor any other key of its details.
 --  2. apply_dir_place_facts, for area_apply: each change that D1 saved, in order, through the same functions as always (dir_owner_place_update, only the hours, and dir_owner_place_attributes_write):
@@ -40,7 +40,7 @@ begin
   exception when others then
    get stacked diagnostics hint=pg_exception_hint;
    -- Any other error (a lock, a permission of the database) is not an answer: it is tried again.
-   if not(sqlstate in('P0002','22023','40001') or (sqlstate='42501' and coalesce(hint like 'dir\_tool%',false))) then raise;end if;
+   if not(sqlstate in('P0002','22023','PT409') or (sqlstate='42501' and coalesce(hint like 'dir\_tool%',false))) then raise;end if;
    exit;-- it stays as it was, and what came after it was about that change
   end;
  end loop;

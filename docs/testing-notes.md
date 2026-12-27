@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi negocio: respuestas, horario y servicios guardados primero en D1, y aviso de lo que no se guardó (2026-12-26, apagado; `PLACE_D1_WRITE` y su interruptor en D1; `docs/infra/lo-del-dueno-primero-d1.md`, secciones 6 a 8)
+
+- [ ] Responder una reseña y corregir la respuesta: se ve enseguida en Mi negocio y en la página pública. La persona recibe un solo aviso, por la primera.
+- [ ] Las respuestas de antes siguen ahí, con el mismo texto.
+- [ ] Horario: cambiarlo, con dos franjas en un día y una que pasa de medianoche. Servicios: marcar sí, no y quitar, también SINPE Móvil. Al recargar, igual en el editor y en la página pública.
+- [ ] Guardar el horario y, sin recargar, el teléfono. Se guardan los dos y la página pública muestra ambos.
+- [ ] El horario abierto en dos pestañas: guardar en una y luego en la otra pide recargar.
+- [ ] Aviso "no se guardó" (se prepara en la base): se lee completo en teléfono y en computadora, en español y en inglés; al cerrarlo no vuelve; otra cuenta no lo ve.
+- [ ] Con una cuenta de cliente, con otro profesional y con alguien que ya no maneja el negocio: no pueden responder ni cambiar nada.
+
 ## Mi negocio: ofertas, eventos y descripción guardados primero en D1 (2026-12-26, apagado; `PLACE_D1_WRITE` y su interruptor en D1; `docs/infra/lo-del-dueno-primero-d1.md`)
 
 - [ ] Ofertas: crear, corregir, pausar y quitar una. Al recargar Mi negocio y la página pública sale igual, enseguida.
@@ -11,7 +21,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Descripción: escribirla, corregirla y dejarla vacía. Vacía, el bloque desaparece de la página pública.
 - [ ] La misma pantalla abierta en dos pestañas: guardar en una y luego en la otra pide recargar.
 - [ ] Con una cuenta de cliente y con otro profesional: no pueden abrir esos editores ni guardar.
-- [ ] Horarios, características, teléfono y botón "Pedir" siguen guardando como antes.
+- [ ] Teléfono y botón "Pedir" siguen guardando como antes.
 
 ## Reseñas: cuentas suspendidas, correcciones y votos (2026-12-26; SQL 906 sin interruptor, lo demás con `REVIEW_VOTES_D1_WRITE`; `docs/infra/votos-d1.md`, sección 6)
 

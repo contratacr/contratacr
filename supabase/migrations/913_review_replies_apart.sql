@@ -1,4 +1,4 @@
--- 913 (2026-12-26): the public answers of a business to its reviews, apart from the reviews (docs/infra/lo-del-dueno-primero-d1.md, section 7). Needs 277, 814, 904 and 910.
+-- 913 (2026-12-26): the public answers of a business to its reviews, apart from the reviews (docs/infra/lo-del-dueno-primero-d1.md, section 7). Needs 277, 814, 842, 904 and 910.
 --  1. dir_place_replies: each answer as it is now, the earlier ones too, in an area of the private copy of its own (`respuestas`). It is a view: the answers stay where they have always been,
 --     so nothing is moved or lost, and nobody reads anything different. Never who wrote it.
 --  2. apply_dir_place_replies, for area_apply: each change that D1 saved, in order, through the same function as always (dir_review_reply_write, 277): it asks who and what again, keeps every
@@ -31,7 +31,7 @@ begin
   exception when others then
    get stacked diagnostics hint=pg_exception_hint;
    -- Any other error (a lock, a permission of the database) is not an answer: it is tried again.
-   if not(sqlstate in('P0002','22023','40001') or (sqlstate='42501' and coalesce(hint like 'dir\_reply%',false))) then raise;end if;
+   if not(sqlstate in('P0002','22023','PT409') or (sqlstate='42501' and coalesce(hint like 'dir\_reply%',false))) then raise;end if;
    exit;-- it stays as it was, and what came after it was about that change
   end;
  end loop;

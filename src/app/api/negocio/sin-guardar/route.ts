@@ -5,7 +5,7 @@ import {businessContext} from '@/lib/directory/business-access';
 import {closeUnsaved} from '@/lib/directory/unsaved-changes';
 import {dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
-// «Entendido» in the notice of a change that was not saved in the end (docs/infra/lo-del-dueno-primero-d1.md, section 6).
+// "Entendido" in the notice of a change that was not saved in the end (docs/infra/lo-del-dueno-primero-d1.md, section 6).
 //  POST {part, placeId, at} → {ok:true}. Each account closes only its own, also of a business that it no longer manages.
 const schema=z.object({part:z.string().regex(/^[a-z]{2,20}$/),placeId:z.string().uuid(),at:z.number().int().min(0)}).strict();
 export async function POST(req:Request){

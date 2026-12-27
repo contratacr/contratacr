@@ -1,5 +1,5 @@
 // What the tests of what whoever manages a business writes about it share (docs/infra/lo-del-dueno-primero-d1.md); not a test. The real routes and readers over 270 to 289, 581,
-// 582, 603, 808 to 813, 843, 904, 909 and what is tested, on an in-memory Postgres, and the real D1 tables on SQLite. Never a hosted database.
+// 582, 603, 808 to 813, 842, 843, 904, 909 and what is tested, on an in-memory Postgres, and the real D1 tables on SQLite. Never a hosted database.
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { HOST, bundler, client, d1, migration, part, person, queue, sessionOf, sorted, uid } from "./_d1-primero.mjs";
@@ -35,7 +35,7 @@ export async function business({ part: name, tables, route, sql, d1: file, befor
     for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
     for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}));grant select,insert,update,delete on ${t} to service_role`);
     await pg.exec("grant select on profiles,professionals to service_role"); await pg.exec(other); for (const n of ["809", "810", "811", "812", "813"]) await pg.exec(migration(n));
-    await pg.exec(migration("837").match(/create function public\.area_apply[\s\S]*?\nend \$\$;/)[0]); await pg.exec(migration("843")); await pg.exec(part(migration("904"), /create or replace function public\.area_apply[\s\S]*?\nend \$\$;/));
+    await pg.exec(migration("837").match(/create function public\.area_apply[\s\S]*?\nend \$\$;/)[0]); await pg.exec(migration("842")); await pg.exec(migration("843")); await pg.exec(part(migration("904"), /create or replace function public\.area_apply[\s\S]*?\nend \$\$;/));
     await pg.exec("revoke all on function area_apply(text[],jsonb,timestamptz) from public;grant execute on function area_apply(text[],jsonb,timestamptz) to service_role");
     await pg.exec(part(migration("814"), /create function public\.area_sync_note_view\(\)[\s\S]*?\nend \$\$;/)); for (const n of ["909", ...before.sql]) await pg.exec(migration(n));
     const without = await pg.dumpDataDir("none"); await pg.exec(migration(sql)); const dir = await pg.dumpDataDir("none"); await pg.close(); return { without, dir };

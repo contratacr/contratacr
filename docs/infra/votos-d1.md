@@ -87,7 +87,7 @@ Fecha: 2026-12-26. **Apagado** y nada aplicado. SQL 905, D1 0044. Usa la misma v
 | Reseñar a un profesional, o corregirla | D1. El texto va en la cola y en Supabase; la fila de D1 no lo lleva |
 | "Me sirvió" y reacciones en reseñas de negocios | D1 |
 | Reseña de negocio **sin cuenta** | Supabase: lleva datos de contacto |
-| Respuesta del dueño a una reseña | Supabase: depende de encargados, roles e historial |
+| Respuesta del dueño a una reseña | otra cola, apagada: `lo-del-dueno-primero-d1.md`, sección 7 |
 
 **Contacto:** el nombre y el correo que guarda la reseña de un profesional los lee Supabase de la cuenta al recibirla. No pasan por D1.
 
