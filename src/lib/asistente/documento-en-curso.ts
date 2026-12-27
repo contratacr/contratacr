@@ -306,7 +306,9 @@ function deCotizacion(k:EnCurso,x:string,l:L):void{
 
 // ---- What is answered.
 const COPIE:Record<Doc,Record<L,string>>={cv:{es:'Puede copiar esto y pegarlo usted en la herramienta Currículum. Lleva solo lo que me contó; cambie lo que va entre corchetes:',en:'You can copy this and paste it yourself in the Resume tool. It has only what you told me; change what is in brackets:'},carta:{es:'Puede copiar esto y pegarlo usted en la herramienta Carta de presentación. Lleva solo lo que me contó; cambie lo que va entre corchetes:',en:'You can copy this and paste it yourself in the Cover letter tool. It has only what you told me; change what is in brackets:'},cotizacion:{es:'Puede copiar esto y mandarlo usted, o pasarlo a la herramienta Cotizaciones. Lleva solo lo que me contó; cambie lo que va entre corchetes:',en:'You can copy this and send it yourself, or enter it in the Quotes tool. It has only what you told me; change what is in brackets:'},oferta:{es:'Puede copiar esto y mandarlo usted. Lleva solo lo que me contó; cambie lo que va entre corchetes:',en:'You can copy this and send it yourself. It has only what you told me; change what is in brackets:'}};
-export const esTextoEnCurso=(d:string):boolean=>Object.values(COPIE).some(x=>d.startsWith(x.es)||d.startsWith(x.en));
+/** With nothing in brackets, it does not send them to look for any. */
+const sinCorchetes=(x:string)=>x.replace(/; (?:cambie|change) [^:]*:$/,'');
+export const esTextoEnCurso=(d:string):boolean=>Object.values(COPIE).some(x=>d.startsWith(sinCorchetes(x.es))||d.startsWith(sinCorchetes(x.en)));
 const punto=(x:string)=>/[.!?]$/.test(x)?x:`${x}.`,citas=(xs:readonly string[])=>[...new Set(xs)].slice(0,4).map(x=>`"${x}"`).join(', ');
 const de=(k:EnCurso,...ps:Parte[])=>k.datos.filter(d=>ps.includes(d.parte)).map(d=>d.texto);
 const MATERIALES=/\b(?:incluy\w* (?:los |el )?material\w*|con materiales?|(?:own|bring\w*|includ\w*) (?:my |the |own )*(?:suppl\w*|materials?|products?)|materials? included|material\w* (?:incluid\w*|aparte)|sin materiales?)\b/;
@@ -334,6 +336,7 @@ function falta(k:EnCurso,l:L):string[]{
 const NOTAS=(k:EnCurso,l:L)=>{const es=l==='es',n:string[]=[];
  if(k.leFalta?.length)n.push(es?`No puse ${citas(k.leFalta)}: el anuncio lo pide y usted me dijo que no lo tiene. Si lo puede sacar, dígalo así, con la fecha.`:`I did not put ${citas(k.leFalta)}: the ad asks for it and you told me you do not have it. If you can get it, say so, with the date.`);
  if(k.dudas.length)n.push(es?`No lo puse, porque falta confirmarlo: ${citas(k.dudas)}.`:`I left this out because it needs confirming: ${citas(k.dudas)}.`);
+ if(k.sinHacer.length&&k.doc!=='cotizacion')n.push(es?`Tampoco lleva ${citas(k.sinHacer)}: si se lo preguntan, dígalo así.`:`It does not say ${citas(k.sinHacer)} either: if they ask, tell them so.`);
  if(k.fuera.length)n.push(es?`Dejé fuera ${citas(k.fuera)}: no hace falta en ${k.doc==='cotizacion'?'la cotización':'el documento'}.`:`I left out ${citas(k.fuera)}: it does not need to be in ${k.doc==='cotizacion'?'the quote':'the document'}.`);
  return n;};
 export function textoEnCurso(k:EnCurso,l:L,total:string|null):string{
@@ -351,7 +354,7 @@ export function textoEnCurso(k:EnCurso,l:L,total:string|null):string{
   c=es?`Estimado equipo de ${k.empresa??'[nombre de la empresa]'}: Me interesa ${k.puesto||!k.lugar?`el puesto de ${k.puesto??'[puesto]'}${k.lugar?` en ${k.lugar}`:''}`:`trabajar en ${k.lugar}`}. ${q||'[Algo que haya hecho y que sirva para ese puesto].'} Me gustaría conversar con ustedes. Gracias por su tiempo. ${k.nombre??'[Su nombre]'}, [teléfono].`:`Dear ${k.empresa??'[company name]'} team: I am interested in ${k.puesto||!k.lugar?`the ${k.puesto??'[job]'} position${k.lugar?` at ${k.lugar}`:''}`:`working at ${k.lugar}`}. ${q||'[Something you have done that helps in that job].'} I would like to talk with you. Thank you for your time. ${k.nombre??'[Your name]'}, [phone].`;
  }else c=`${[...exp,...est,...hab,...dis].join(' ')||(es?'[Qué ha trabajado o hecho].':'[What work you have done].')}${k.puesto?es?` Busco trabajo de ${k.puesto}.`:` I am looking for work: ${k.puesto}.`:''}`;
  const otra=k.deOtro&&k.doc!=='cotizacion'?es?'Está con las palabras que usted me dio: páselo a "yo" para que lo diga la persona.':'It is in the words you gave me: change it to "I", so that the person says it.':'';
- return [`${COPIE[k.doc][l]}\n"${c.replace(/ {2,}/g,' ').replace(/\.\./g,'.')}"`,otra,...NOTAS(k,l)].filter(Boolean).join('\n');
+ return [`${c.includes('[')?COPIE[k.doc][l]:`${sinCorchetes(COPIE[k.doc][l])}:`}\n"${c.replace(/ {2,}/g,' ').replace(/\.\./g,'.')}"`,otra,...NOTAS(k,l)].filter(Boolean).join('\n');
 }
 const LISTA=(k:EnCurso,l:L)=>[...(k.nombre?[k.nombre]:[]),...(k.puesto?[l==='es'?`puesto: ${k.puesto}`:`job: ${k.puesto}`]:[]),...(k.lugar?[l==='es'?`para: ${k.lugar}`:`for: ${k.lugar}`]:[]),...(k.empresa?[`${l==='es'?'empresa':'company'}: ${k.empresa}`]:[]),...k.datos.map(d=>d.texto),...(k.refs??[]).map(x=>`${l==='es'?'referencia':'reference'}: ${x}`)].slice(-9).map(x=>`- ${x}`).join('\n');
 function estado(k:EnCurso,l:L,total:string|null,dijo:'ya'|'sigue'):string{
