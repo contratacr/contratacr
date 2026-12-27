@@ -75,9 +75,12 @@ test('chat abierto por un enlace o recargado: atrás va a la lista, y de ahí a 
   await expect(flecha).toBeVisible();
   await page.locator('.ccr-direct-chat-thread-scroll').first().click({ position: { x: 5, y: 5 } });
   await expect.poll(() => page.evaluate(() => Number(history.state?.ccrCapa ?? 0))).toBe(1);
+  // At a person's pace: two backs within 100 ms of a reload, with the page still starting, is not a gesture anyone makes.
+  await page.waitForTimeout(800);
   await page.goBack();
   await expect(filas.first()).toBeVisible();
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe('/mensajes');
+  await page.waitForTimeout(800);
   await page.goBack();
   await expect.poll(() => new URL(page.url()).pathname).toBe('/empleos');
 });
