@@ -11,6 +11,8 @@ const outside = part(read("src/lib/direct-chat/outside-app-notify.ts"), /export 
 STUBS["@/lib/direct-chat/outside-app-notify"] = `${transformSync(`type AdminDb=any;${outside}`, { loader: "ts" }).code}\nexport const notifyRecipientOutsideApp=async()=>{};`;
 STUBS["@/lib/realtime/emitir"] = "const say=(k)=>(...a)=>{globalThis.__signals.push([k,...a]);};export const avisar=say('avisar'),avisarBandeja=say('bandeja'),avisarHilo=say('hilo'),avisarMensaje=say('mensaje'),avisarMensajePorId=say('mensaje');";
 STUBS["@/lib/files"] = "export const fileBucket=()=>({remove:async(p)=>{globalThis.__removed.push(...p);return {};},createSignedUrl:async(p)=>({data:{signedUrl:`signed:${p}`}})});";
+// `sinLimite`: the limits of waiting do not run out, so a busy computer is not taken for an object that does not answer.
+STUBS["@/lib/promise-timeout"] = transformSync(read("src/lib/promise-timeout.ts"), { loader: "ts" }).code.replace(/,\s*timeoutMs\);/, ", globalThis.__sinLimite ? 60_000 : timeoutMs);");
 const codigo = (await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `import worker, { Conversacion as Base } from "./cloudflare-worker-mensajes.js";
   export class Conversacion extends Base { filas() { return this.uno("select 1 x from sqlite_master where name='buzon'") ? this.sql("select * from buzon order by n").toArray() : []; } }
   export default worker;` }, bundle: true, write: false, format: "esm", target: "es2022", external: ["cloudflare:workers"] })).outputFiles[0].text;
@@ -22,11 +24,11 @@ const AREAS = ["chat", "solicitudes", "personas"], KINDS = { id: "uuid", text: "
 const V = ["PEOPLE_D1_SYNC", "PEOPLE_D1_READ", "REQUESTS_D1_SYNC", "REQUESTS_D1_READ", "CHAT_UNREAD_D1", "MENSAJES_DO_WRITE", "CHAT_CHECK_D1", "CHAT_LEAN_REREAD"];
 const sql = () => globalThis.__d1.sql, pon = (k, v) => sql().prepare("update message_object_state set v=? where k=?").run(v, k), copia = (k, v, area = "chat") => sql().prepare("update copy_state set v=? where area=? and k=?").run(String(v), area, k);
 const admin = async (t) => { await pg.exec("reset role"); try { await pg.exec(t); } finally { await pg.exec("set role service_role"); } };
-let llamadas = [], corte = null, base = null;
-const enlace = { idFromName: (n) => real.idFromName(n), get: (id) => new Proxy({}, { get: (_, metodo) => async (...a) => { llamadas.push(metodo); if (corte === metodo) throw new Error("cut"); return JSON.parse(JSON.stringify(await real.get(id)[metodo](...a) ?? null)); } }) };
+let llamadas = [], corte = null, base = null, tarda = {};
+const enlace = { idFromName: (n) => real.idFromName(n), get: (id) => new Proxy({}, { get: (_, metodo) => async (...a) => { llamadas.push(metodo); if (corte === metodo) throw new Error("cut"); if (tarda[metodo]) await new Promise((r) => setTimeout(r, tarda[metodo])); if (globalThis.__sinLimite && a[0]?.limite) a[0].limite += 60_000; return JSON.parse(JSON.stringify(await real.get(id)[metodo](...a) ?? null)); } }) };
 beforeEach(async () => {
   for (const k of [...V, "MENSAJES_DO_READ", "MENSAJES_DO"]) delete process.env[k];
-  llamadas = []; corte = base = null; Object.assign(globalThis, { __env: { MENSAJES: enlace }, __signals: [], __counted: [], __removed: [] });
+  llamadas = []; corte = base = null; tarda = {}; Object.assign(globalThis, { __sinLimite: false, __env: { MENSAJES: enlace }, __signals: [], __counted: [], __removed: [] });
   for (const id of [C1, C2]) await de(id).borrar();
   const more = (t) => Object.entries(app.TABLES[t]).map(([c, k]) => `add column if not exists ${c} ${/_at$/.test(c) ? "timestamptz" : KINDS[k]}`).join(), sm = (n) => read(`supabase/migrations/${n}.sql`);
   await admin(`${app.AREAS.resenas.tables.map((t) => `create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${KINDS[k]}`)});`).join("")}`); await admin(sm("809_review_copies"));
@@ -163,11 +165,13 @@ test("D1 or the object do not answer: the list is the one of Supabase, and nobod
 });
 
 test("compare: Supabase answers; what arrived is counted, equal or not, without a text or a person", async () => {
+  // What closes a delivery goes on after it: here it is always late, as on a busy computer, and what is looked at waits for it and not for a while.
+  globalThis.__sinLimite = true; tarda = { entregado: 80 };
   await encender("compare"); const cuentas = () => [cuenta("lista_igual"), cuenta("dif_lista")], reloj = globalThis.setTimeout;
   /** The list of this person while something waits; it arrives, and `despues` happens, before it is looked at again. */
   const con = async (quien, hacer, despues = () => {}) => {
     base = "caida"; await hacer(); await alDia(); let primera = true;
-    globalThis.setTimeout = (f, ms, ...a) => { if (ms !== 2_000 || !primera) return reloj(f, ms, ...a); primera = false; return reloj(async () => { base = null; sql().exec("update message_outbox set next=0,at=at-60000"); await mod.atenderBuzones(globalThis.__db); await new Promise((r) => reloj(r, 50)); await despues(); f(); }, 0); };
+    globalThis.setTimeout = (f, ms, ...a) => { if (ms !== 2_000 || !primera) return reloj(f, ms, ...a); primera = false; return reloj(async () => { base = null; sql().exec("update message_outbox set next=0,at=at-60000"); await mod.atenderBuzones(globalThis.__db); for (let i = 0; espera() === 1 && i < 6_000; i++) await new Promise((r) => reloj(r, 5)); await despues(); f(); }, 0); };
     try { const r = await lista(quien); await settle(); assert.equal(primera, false); return JSON.stringify(r); } finally { globalThis.setTimeout = reloj; }
   };
   assert.ok(!(await con(ANA, () => dice(ANA, "espera"))).includes("espera")); assert.deepEqual(cuentas(), [1, 0]);

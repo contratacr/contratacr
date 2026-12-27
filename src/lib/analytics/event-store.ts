@@ -1,6 +1,7 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { despuesDeResponder } from "@/lib/after-response";
 import type { EventKind } from "@/lib/data-d1/event-queue";
+import { SELF_PROFILE_EVENT_TYPES } from "./self-interaction";
 
 // Where a usage event is saved (docs/infra/eventos-en-grupo.md). Off (the default), in Supabase, as always. With
 // USAGE_EVENTS_D1_WRITE=1, in the queue of D1, which the cron sends to Supabase in groups; if D1 does not take it, in Supabase.
@@ -41,6 +42,16 @@ export async function saveInteraction(db: Client, row: Row & { id?: string }): P
   const event = { ...row, id: row.id ?? crypto.randomUUID(), created_at: new Date().toISOString() };
   if (await inQueue("interaction", [event])) return { error: null };
   return db.from("interaction_events").upsert(event, { onConflict: "id", ignoreDuplicates: true });
+}
+
+const OF_A_POST = ["projectId", "project_id", "jobId", "job_id", "offerId", "offer_id"];
+/** A visit to a professional, or a contact with one, without asking first whose the profile is: the tables of Supabase decide the same when it arrives (241, 246). False: D1 did not take it, or
+ * this is one that they do not look at, and the caller asks as always, with the same `id`. Off by default (docs/infra/visitas-en-grupo.md). */
+export async function saveProfileVisit(row: Row & { id: string; event_type: string; metadata: Record<string, unknown> }): Promise<boolean> {
+  if (!on() || process.env.VISITS_D1_WRITE !== "1") return false;
+  if (row.viewer_user_id && (!SELF_PROFILE_EVENT_TYPES.has(row.event_type) || OF_A_POST.some((key) => key in row.metadata))) return false;
+  const event = { ...row, created_at: new Date().toISOString() };
+  return leave((queue, db, source) => queue.enqueueEvents(db, source, "interaction", row.viewer_user_id, [event], undefined, true));
 }
 
 /** What one request brought, all of the same person; `event_id` comes from the browser, which repeats it if it tries again. */

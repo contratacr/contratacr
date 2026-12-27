@@ -1,3 +1,5 @@
+import type {D1Database} from '../directory/d1/read';
+
 // Visit and click counters of place pages and listings in Durable Objects (docs/infra/contadores-do.md): what the request
 // side, the cron and the tests share.
 export type CounterKind='lugar'|'anuncio';
@@ -28,3 +30,9 @@ export const BEAT_MS=15*60_000;
 /** The daily summary in D1: the totals of one (place or listing, day, metric). `keep`: never lowers, for answers that may
  * arrive out of order. */
 export const summaryUpsert=(keep:boolean)=>`insert into activity_daily(kind,item,day,metric,count) values(?1,?2,?3,?4,?5) on conflict(kind,item,day,metric) do update set count=${keep?'max(count,excluded.count)':'excluded.count'}`;
+
+/** One visit that the database counted, or had counted already, for its object, which counts it once; and the day's total, not one more, for the summary: one lost there is healed by the next. */
+export async function countInObject(ns:CounterNamespace,db:D1Database|undefined,kind:CounterKind,id:string,day:string,metric:string,visitor:string):Promise<void>{
+ const r=await counterOf(ns,kind,id).count(day,metric,visitor);
+ if(db&&r.total>0)await db.prepare(summaryUpsert(true)).bind(kind,id,day,metric,r.total).run();
+}

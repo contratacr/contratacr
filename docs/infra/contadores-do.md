@@ -50,7 +50,8 @@ npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wr
 
 ## 6. Qué falta
 
-- Quitar la escritura en Supabase (paso 4 de la propuesta). Antes hay que pasar a TypeScript las reglas que hoy pone la base (publicada, visible, no es el propio negocio) y decidir cómo devolver totales desde el resumen.
+- **Una escritura por visita:** listo y apagado, van en grupo (`visitas-en-grupo.md`).
+- Quitar del todo la escritura en Supabase (paso 4 de la propuesta). Antes hay que pasar a TypeScript las reglas que hoy pone la base (publicada, visible, no es el propio negocio) y decidir cómo devolver totales desde el resumen.
 - Con la lectura encendida, las estadísticas del dueño todavía preguntan a Supabase (autorización, reseñas, solicitudes y guardados).
 - Mientras un día tenga más de 100 fichas y anuncios, cada corrida de la comparación vuelve a leer ese día entero de Supabase.
 - Un vendedor con más de 100 anuncios sigue leyendo sus visitas de Supabase.

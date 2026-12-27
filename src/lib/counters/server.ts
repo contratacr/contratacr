@@ -1,6 +1,8 @@
 import type {D1Database} from '@/lib/directory/d1/read';
 import {withPromiseTimeout} from '@/lib/promise-timeout';
-import {BEAT_MS,addDays,counterOf,summaryUpsert,type CounterKind,type CounterNamespace,type CountRow} from './shared';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {enqueueVisit,forgetVisits,type Visit} from './visit-queue';
+import {BEAT_MS,addDays,countInObject,counterOf,crDay,type CounterKind,type CounterNamespace,type CountRow} from './shared';
 
 // The request side of the visit counters in Durable Objects (docs/infra/contadores-do.md). Off by default.
 //  COUNTERS_DO_WRITE=1: every count also goes to the object of the place or listing; the database still counts and leads.
@@ -29,12 +31,36 @@ export async function recordVisit(kind:CounterKind,data:unknown,metric:string,vi
  const {id,day}=(data??{}) as {id?:unknown;day?:unknown};
  if(typeof id!=='string'||typeof day!=='string')return;
  const cf=await cloudflare(),ns=cf?.env.COUNTERS;if(!ns)return;
- const work=withPromiseTimeout((async()=>{
-  const r=await counterOf(ns,kind,id).count(day,metric,visitor);
-  // The day's total, not one more: a write lost here is healed by the next one.
-  if(cf.env.DATOS_D1&&r.total>0)await cf.env.DATOS_D1.prepare(summaryUpsert(true)).bind(kind,id,day,metric,r.total).run();
- })(),WRITE_MS,'visit counter: write timeout').catch(e=>{console.error('[counters] not counted',e instanceof Error?e.message.slice(0,120):'failed');});
+ const work=withPromiseTimeout(countInObject(ns,cf.env.DATOS_D1,kind,id,day,metric,visitor),WRITE_MS,'visit counter: write timeout').catch(e=>{console.error('[counters] not counted',e instanceof Error?e.message.slice(0,120):'failed');});
  if(cf.waitUntil)cf.waitUntil(work);else await work;
+}
+
+const QUEUE_MS=1_500,RECORD={lugar:'dir_place_activity_record',anuncio:'dir_listing_activity_record'} as const;
+/** Counts one visit or contact. Off (the default), in the database at once, as always. With VISITS_D1_WRITE=1 and `mode` in D1 (docs/infra/visitas-en-grupo.md), `on` leaves it in D1, which
+ * sends them in groups, and `compare` counts here and only checks. The rules (public, not the business's own, once a day) are always those of the database. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function countVisit(db:SupabaseClient<any,any,any>,visit:Omit<Visit,'day'>):Promise<{counted:boolean;error:{code?:string;message:string}|null}>{
+ const cf=process.env.VISITS_D1_WRITE==='1'?await cloudflare():null,d1=cf?.env.DATOS_D1,v={...visit,day:crDay(Date.now())};
+ // False also when D1 did not answer in time. It may have it: the same visit then reaches the database twice, and is one.
+ const leave=async(known?:boolean)=>!!d1&&withPromiseTimeout(import('@/lib/directory/d1/sync').then(({sourceHost})=>enqueueVisit(d1,sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),v,known)),QUEUE_MS,'visit: write timeout')
+  .catch(e=>{console.warn('[visits] counted in the database',e instanceof Error?e.message.slice(0,120):'failed');return false;});
+ if(await leave())return {counted:true,error:null};
+ const {kind,item,metric,visitor,actor}=visit;
+ const r=await db.rpc(RECORD[kind],{[kind==='lugar'?'p_slug':'p_code']:item,p_metric:metric,p_visitor:visitor,p_actor:actor});
+ if(r.error)return {counted:false,error:r.error};
+ const said=(r.data??{}) as {counted?:boolean;id?:unknown;day?:unknown};
+ await recordVisit(kind,said,metric,visitor);
+ if(d1){
+  if(typeof said.day==='string')v.day=said.day;
+  const checked=leave(said.counted===true||!!said.id);
+  if(cf!.waitUntil)cf!.waitUntil(checked);else await checked;
+ }
+ return {counted:said.counted===true,error:null};
+}
+/** An account that is deleted: nothing of it is left waiting. Never set, the queue was never used; `0` (going back), it may still have something. */
+export async function forgetWaitingVisits(userId:string):Promise<void>{
+ const d1=process.env.VISITS_D1_WRITE?(await cloudflare())?.env.DATOS_D1:undefined;
+ if(d1)await forgetVisits(d1,userId).catch(e=>console.warn('[account-deletion] waiting visits',e instanceof Error?e.message.slice(0,120):'failed'));
 }
 
 /** The bindings, only when the figures may be read from them: the history is in and the cron has not stopped. */

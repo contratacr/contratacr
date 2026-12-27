@@ -11,7 +11,7 @@ import { runAreaCopySync } from "./src/lib/data-d1/sync";
 import { runMessageOutbox } from "./src/lib/direct-chat/buzon-minuto";
 import { runApplicationTells, runCommunityTells, runProposalTells, runPushDues, runReplyTells, runReviewTells, runVoteTells } from "./src/lib/projects/propuestas-minuto";
 import { runSiteNotices } from "./src/lib/notifications/del-sitio-minuto";
-import { runCounterSync } from "./src/lib/counters/sync";
+import { runCounterSync, runVisitQueue } from "./src/lib/counters/sync";
 import { askMinute, runLateRounds } from "./src/lib/cron/pending";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
@@ -164,6 +164,7 @@ const worker = {
       // After the copies, which send the notices that waited: the pushes that D1 gave to their objects (docs/infra/push-directo.md). It looks only at D1.
       await runPushDues(handler.fetch, env, ctx).catch((error) => { console.error("[push] dues", error instanceof Error ? error.message : "failed"); });
       if (!quiet?.directory) await runDirectoryCopySync(env).catch(() => {});
+      await runVisitQueue(env).catch(() => {}); // visits that D1 received first (docs/infra/visitas-en-grupo.md)
       await runCounterSync(env).catch(() => {}); // visit counters in Durable Objects (docs/infra/contadores-do.md)
     }
   },

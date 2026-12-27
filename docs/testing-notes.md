@@ -21,6 +21,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: las visitas, primero en D1 y a Supabase en grupo (apagado; `VISITS_D1_WRITE`, y `mode` y `profiles` de `visit_state` en D1; `docs/infra/visitas-en-grupo.md`)
+
+Encender: 0067 y 924, la variable en `D1_SWITCHES` y desplegar; `mode` en `compare`, mirar `same`, `other` y `gone`, y después en `on`; `profiles` en `on`. Regresar: en `off`, sin desplegar.
+- [ ] Abrir sin sesión la ficha de un negocio y tocar "Llamar": a los 11 minutos "Estadísticas" del negocio suma una visita y un contacto.
+- [ ] Abrirla otra vez en el mismo aparato: no suma. Con la cuenta del propio negocio: tampoco.
+- [ ] Abrir un anuncio de vehículo o inmueble: suma una vista; el vendedor no suma.
+- [ ] Abrir sin sesión la ficha de un profesional: la visita aparece en uno o dos minutos. La propia ficha, con sesión: no suma.
+- [ ] Con todo en `off`, lo mismo suma al momento.
+
 ## 27 dic: el aviso al teléfono, de D1 directo a su objeto (apagado; `APP_PHONES_D1_SYNC`, `APP_PHONES_D1_READ` y `push` de `avisos` en D1; `docs/infra/push-directo.md`)
 Encender: 0066 y 923, las dos variables en `D1_SWITCHES` y desplegar; `push` en `compare`, mirar las cuentas `push_…` en `copy_state`, y después en `1`. Regresar: en `0`, sin desplegar. Con la aplicación en un teléfono:
 - [ ] Publicar un empleo de una categoría que esa cuenta atiende: suena una vez, en segundos, y al tocarlo abre el empleo. La campana lo muestra una vez.

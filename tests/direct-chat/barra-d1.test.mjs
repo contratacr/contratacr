@@ -50,7 +50,10 @@ beforeEach(() => start()); after(() => s.pg.close());
 test("the three lists of columns are the same, and nothing private of the account is in them", async () => {
   const spec = Object.keys(app.TABLES.bar_accounts).sort(); assert.deepEqual((await many("select column_name c from information_schema.columns where table_name='bar_accounts'")).map((r) => r.c).sort(), spec);
   assert.deepEqual(sql("select name from pragma_table_info('bar_accounts')").all().map((r) => r.name).filter((n) => !n.startsWith("_")).sort(), spec);
-  await on(); await same(); const all = JSON.stringify(sql("select * from bar_accounts").all()); for (const x of ["correo.cr", "8888", "8666", "101110111", "Ana Mora"]) assert.ok(!all.includes(x), x);
+  await on(); await same();
+  // The hour of the copy is left out, once seen that it is only that: in microseconds, some have an "8888" of their own.
+  const rows = sql("select * from bar_accounts").all().map(({ _at, ...row }) => { assert.ok(Number.isSafeInteger(_at) && Math.abs(_at / 1000 - Date.now()) < 3_600_000, String(_at)); return row; });
+  assert.equal(rows.length, 3); const all = JSON.stringify(rows); for (const x of ["correo.cr", "8888", "8666", "101110111", "Ana Mora"]) assert.ok(!all.includes(x), x);
 });
 
 test("the same answer from the copy as from the database, without asking it; without the copy it is as before", async () => {

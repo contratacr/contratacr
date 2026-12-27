@@ -28,6 +28,7 @@ Con **todo** lo construido encendido: copias, sesiones, barra, alcance, lista de
 | 7 | Comparador con precios o no | guardado 10 minutos para todos | hasta 288 al día | Pesa poco |
 | 8 | Escribir de verdad | cada acción | tabla de abajo | Es la mudanza |
 | 9 | Contratacr Pro | cada pantalla del equipo | 4 a 5 por lectura, 6 a 7 por escritura | otra rama: `pro-en-supabase.md` |
+| 10 | Visitas a negocios, anuncios y profesionales | cada visita, también sin sesión | 1 por visita (faltaba en esta lista). Encendido, 0, y un grupo cada 10 minutos | Resuelto y apagado: `visitas-en-grupo.md` |
 
 **Lo que ya no se repite,** encendido: el botón de Mensajes o WhatsApp (unas 170 por hora), los mensajes sin leer (24 a 48 por hora), la lista de Mensajes (210 por hora) y la medición de pantallas, todos en 0.
 
@@ -37,7 +38,7 @@ Una visita de diez minutos con sesión, la mitad viendo profesionales, pedía un
 
 | Acción | Sin lo último | Encendido | Nota |
 |---|---|---|---|
-| Página sin sesión, buscar, abrir un negocio | 0 | 0 | |
+| Página sin sesión, buscar, abrir un negocio | 0, y 1 por contar la visita | 0 | `visitas-en-grupo.md` |
 | Carga completa de una página con sesión | 5, o 9 la primera de la pestaña | 0, o 3 la primera | la ficha y el perfil completos |
 | Buscar con sesión | 2 | 0 | |
 | Abrir la ficha de un profesional con sesión | 4 | 1 | los teléfonos, a propósito |
@@ -189,7 +190,7 @@ Lo que más se escribe:
 | Mensajes | `send_direct_message_atomic`, `direct_conversations`, `direct_messages` | Sí |
 | Avisos | `notifications` | Sí |
 | Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros. Los tres entran primero en D1 y llegan en grupo con `USAGE_EVENTS_D1_WRITE` y, el último, `USAGE_SCREENS_D1_WRITE` (`eventos-en-grupo.md`) |
-| Vistas y contactos de negocios | `dir_place_activity_record`, `dir_place_contact_record`, `dir_listing_activity_record` | Contadores aparte, `contadores-do.md` |
+| Vistas y contactos de negocios | `dir_place_activity_record`, `dir_place_contact_record`, `dir_listing_activity_record` | Contadores aparte, `contadores-do.md`. Las visitas entran primero en D1 y llegan en grupo con `VISITS_D1_WRITE`, apagado (`visitas-en-grupo.md`) |
 | Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos`. Primero en D1 con `FAVORITES_D1_WRITE` |
 | Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos`. El contacto nuevo, primero en D1 con `FOLLOWUPS_D1_WRITE`; contestar, en Supabase |
 | Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |

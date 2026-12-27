@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAreas } from "@/lib/data-d1";
 import { olvidarGuardados } from "@/lib/saved/escritura";
 import { forgetWaitingEvents } from "@/lib/analytics/event-store";
+import { forgetWaitingVisits } from "@/lib/counters/server";
 import { olvidarAvisos, olvidarContactos, olvidarListas, olvidarNegocios, olvidarPostulaciones, olvidarPropuestas, olvidarVotos } from "@/lib/account-deletion/olvidar";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
@@ -114,6 +115,7 @@ export async function processAccountDeletion(requestId: string) {
     const olvidarOtraVez = request.user_id ? await olvidarGuardados(db, request.user_id) : async () => {};
     const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id), await olvidarNegocios(request.user_id), await olvidarAvisos(request.user_id), await olvidarPropuestas(db, request.user_id), await olvidarPostulaciones(db, request.user_id)] : [];
     if (request.user_id) await forgetWaitingEvents(request.user_id);
+    if (request.user_id) await forgetWaitingVisits(request.user_id);
     if (request.user_id) await olvidarMensajes(request.user_id, db);
 
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
@@ -125,6 +127,7 @@ export async function processAccountDeletion(requestId: string) {
     await olvidarOtraVez();
     for (const olvidar of otraVez) await olvidar();
     if (request.user_id) await forgetWaitingEvents(request.user_id);
+    if (request.user_id) await forgetWaitingVisits(request.user_id);
     if (request.user_id) await olvidarPush(request.user_id);
     // The other person may have written while the account was being deleted.
     if (request.user_id) await olvidarMensajes(request.user_id, db).catch((error) => console.error("[account-deletion] conversations", error instanceof Error ? error.message : error));

@@ -1,10 +1,12 @@
 import type {D1Database} from '../directory/d1/read';
+import {sourceHost,supabaseRpc} from '../directory/d1/sync';
+import {drainVisits} from './visit-queue';
 import {BEAT_MS,KINDS,SOURCES,addDays,counterOf,crDay,summaryUpsert,type CounterKind,type CounterNamespace,type CountRow} from './shared';
 
 // Cron of the visit counters in Durable Objects (docs/infra/contadores-do.md), in the main Worker: brings the history that
 // the database already has, compares each closed day per place and listing, and forgets what the database no longer has.
 // The database leads: a difference is written down (activity_diff) and the object is set to the database's figure.
-export type CounterSyncEnv={COUNTERS?:CounterNamespace;DATOS_D1?:D1Database;NEXT_PUBLIC_SUPABASE_URL?:string;SUPABASE_SERVICE_ROLE_KEY?:string;COUNTERS_DO_WRITE?:string};
+export type CounterSyncEnv={COUNTERS?:CounterNamespace;DATOS_D1?:D1Database;NEXT_PUBLIC_SUPABASE_URL?:string;SUPABASE_SERVICE_ROLE_KEY?:string;COUNTERS_DO_WRITE?:string;VISITS_D1_WRITE?:string};
 type ItemRow=CountRow&{item:string};
 export type CounterSource={
  /** Up to `limit` rows of the daily counters of days <= `until` (or of exactly `only`), ordered by item, day and metric. */
@@ -104,6 +106,11 @@ async function forget(env:Required<Pick<CounterSyncEnv,'COUNTERS'|'DATOS_D1'>>,s
  await save(db,next?{gone_at:`${next}:`}:{gone_at:`${KINDS[0]}:`,forgotten:day});
 }
 
+/** Cron entry (cloudflare-worker.js), before the one of the counters: the visits that wait in D1 (docs/infra/visitas-en-grupo.md). */
+export async function runVisitQueue(env:CounterSyncEnv):Promise<number>{
+ if(!env.DATOS_D1||!env.SUPABASE_SERVICE_ROLE_KEY)return 0;
+ return drainVisits(env.DATOS_D1,supabaseRpc(env),sourceHost(env.NEXT_PUBLIC_SUPABASE_URL),env,env.COUNTERS_DO_WRITE==='1'?env.COUNTERS??null:null);
+}
 /** Cron entry (cloudflare-worker.js). Does nothing without the variable, the objects and the database of the summary. */
 export async function runCounterSync(env:CounterSyncEnv,source?:CounterSource,clock:()=>number=Date.now):Promise<void>{
  const {COUNTERS,DATOS_D1:db}=env;

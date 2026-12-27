@@ -36,7 +36,7 @@ Volumen: producción tenía 27 004 interacciones y 49 008 recorridos (`directory
 
 - Cabe hoy en los dos planes. Los documentos de esta carpeta usan los límites de pago, y `supabase-io-budget.md`, los gratuitos: confirmar cuál tiene la cuenta. Los límites son **de toda la cuenta**: falta sumar lo demás que ya escribe en D1. En el gratis, al llegar al tope D1 deja de contestar: los eventos irían directo a Supabase y las copias dejarían de usarse hasta el día siguiente.
 - Supabase, en un Postgres 17 local: un grupo de 500 tarda 14 ms (24 ms si trae uno malo). Diez grupos mandados 4 veces a la vez: 5 000 filas, ninguna repetida.
-- **Lo que se gana:** hasta 1 440 llamadas al día para guardar, sin importar cuántos eventos entren. Con el volumen de hoy es poco; sirve en las horas cargadas y cuando Supabase no contesta. **No quita** las lecturas de cada evento (sesión, rol, dueño del perfil, tope de pedidos).
+- **Lo que se gana:** hasta 1 440 llamadas al día para guardar, sin importar cuántos eventos entren. Con el volumen de hoy es poco; sirve en las horas cargadas y cuando Supabase no contesta. **No quita** las lecturas de cada evento (sesión, rol, dueño del perfil, tope de pedidos); la del dueño del perfil y el rol se quitan con `visitas-en-grupo.md`.
 
 Límites leídos el 2026-12-25: https://developers.cloudflare.com/d1/platform/pricing/ y https://developers.cloudflare.com/d1/platform/limits/
 

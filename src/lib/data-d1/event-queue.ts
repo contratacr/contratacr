@@ -23,10 +23,10 @@ const withoutTables=(e:unknown)=>e instanceof Error&&/no such table.*(event_(que
 const unreadable=(text:string)=>/(?:^|[^\\])(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(text);
 const place=(now:number)=>`${String(now).padStart(15,'0')}-${crypto.randomUUID()}`;
 /** Leaves what one request brought. False: D1 is not receiving them, and nothing was written. */
-export async function enqueueEvents(db:D1Database,source:string,kind:EventKind,viewer:string|null,events:readonly Record<string,unknown>[],now=Date.now()):Promise<boolean>{
+export async function enqueueEvents(db:D1Database,source:string,kind:EventKind,viewer:string|null,events:readonly Record<string,unknown>[],now=Date.now(),/** Only while `profiles` of visit_state is `on` (docs/infra/visitas-en-grupo.md). */visit=false):Promise<boolean>{
  const text=JSON.stringify(events);
  if(unreadable(text))return false;
- const r=await db.prepare("insert into event_queue(n,at,viewer,kind,events) select ?1,?2,?3,?4,?5 where(select count(*) from event_state where(k='ready' and v='1') or(k='source' and v=?6))=2")
+ const r=await db.prepare("insert into event_queue(n,at,viewer,kind,events) select ?1,?2,?3,?4,?5 where(select count(*) from event_state where(k='ready' and v='1') or(k='source' and v=?6))=2"+(visit?" and exists(select 1 from visit_state where k='profiles' and v='on')":''))
   .bind(place(now),now,viewer?.toLowerCase()??null,kind,text,source).run();
  return (r.meta?.changes??0)>0;
 }
