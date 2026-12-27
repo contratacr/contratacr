@@ -23,6 +23,11 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: la cabecera de un trabajo se pide una vez (`docs/infra/pro-permiso-una-pregunta.md`, sección 9)
+
+- Abrir un trabajo en Pro: en la pestaña de red, `work-header` sale una vez, con y sin fechas.
+- Finalizar, poner fechas, compartir la cotización o mover el cronograma: el estado del título, el paso siguiente y la columna del lado cambian juntos, sin quedar en blanco y sin volver al estado anterior.
+
 ## 27 dic: el permiso de Pro en una sola pregunta, apagado (`docs/infra/pro-permiso-una-pregunta.md`, sección 9)
 
 - Apagado no cambia nada. Encendido en test, con una cuenta administradora: abrir Resumen de un trabajo, Citas, Solicitudes, Facturación y Tareas; guardar una tarea y una nota. Todo igual que antes.

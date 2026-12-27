@@ -7,13 +7,13 @@ import {proPhone} from '@/lib/pro/phone';
 import {proCount} from '@/lib/pro/plural';
 import {workOverviewSchemas,type WorkOverview as Part,type WorkOverviewPart} from '@/lib/pro/work-overview';
 import {useProSearchParams} from './use-pro-search-params';
+import {useWorkFacts} from './use-work-facts';
 import {defaultOverviewLayout,type OverviewLayout,type OverviewWidget} from '@/lib/pro/round8';
 import {FlowSteps} from './field-flow';
 import {OverviewLayoutBar} from './overview-layout';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 type View='estimates'|'contracts'|'schedule'|'costs'|'tasks'|'updates'|'changes'|'selections'|'allowances'|'client'|'time';
-type Facts={workId:string;phase:string;planStart:string|null;planEnd:string|null;contractStatus:'draft'|'shared'|'accepted'|'declined'|null;estimateAccepted:boolean;estimateAwaitingContinue?:boolean};
 const card='flex min-w-0 flex-col gap-3 border-t border-[#e5e9ee] pt-5';
 const muted='text-sm text-[#52627a]';
 
@@ -25,12 +25,7 @@ export function usePart<P extends WorkOverviewPart>(workId:string,part:P){
   load();window.addEventListener('focus',load);window.addEventListener('ccr:pro-quote-changed',load);return()=>{alive=false;window.removeEventListener('focus',load);window.removeEventListener('ccr:pro-quote-changed',load);};},[workId,part,view,attempt]);
  return {data,failed,retry:()=>{setFailed(false);setAttempt(value=>value+1);}};
 }
-export function useFacts(workId:string){
- const view=useProSearchParams().get('vistaTrabajo')??'',[facts,setFacts]=useState<Facts|null>(null),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
- useEffect(()=>{let alive=true;const load=()=>fetch('/api/pro/work-header?'+new URLSearchParams({workId}),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then((body:Facts)=>{if(!alive)return;if(body?.workId!==workId)throw Error();setFacts(body);setFailed(false);}).catch(()=>{if(alive)setFailed(true);});
-  load();window.addEventListener('focus',load);window.addEventListener('ccr:pro-quote-changed',load);return()=>{alive=false;window.removeEventListener('focus',load);window.removeEventListener('ccr:pro-quote-changed',load);};},[workId,view,attempt]);
- return {facts,failed,retry:()=>{setFailed(false);setAttempt(value=>value+1);}};
-}
+export const useFacts=(workId:string)=>useWorkFacts(workId);
 
 function Widget({name,legacy,title,state,children,footer,place}:{name:string;legacy?:string;title:string;state:{loading:boolean;failed:boolean;retry:()=>void;en:boolean};children?:ReactNode;footer?:ReactNode;place?:{order:number;hidden:boolean}}){
  const {loading,failed,retry,en}=state;
