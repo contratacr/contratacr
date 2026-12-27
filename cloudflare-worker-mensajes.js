@@ -303,7 +303,7 @@ export class Conversacion extends DurableObject {
     // What was waiting when somebody blocks is not delivered. A message still goes to Supabase, only to know whether it was already there: its answer may have
     // been lost, and until then nobody touches its files.
     if (tipo === "bloquear") {
-      this.sql("update buzon set rechazo = 'cerrada', cambio = ? where estado = 'espera' and tipo = 'mensaje'", this.ahora());
+      this.sql("update buzon set rechazo = 'cerrada', cambio = ? where estado = 'espera' and tipo = 'mensaje' and rechazo is not 'quitado'", this.ahora());
       this.sql("update buzon set estado = 'dicho', texto = '', datos = null, rechazo = 'cerrada', cambio = ? where estado = 'espera' and tipo = 'editar'", this.ahora());
     }
     // Reading again says the same and more: one of each person is enough.
@@ -339,7 +339,8 @@ export class Conversacion extends DurableObject {
     if (!this.tieneBuzon()) return { quedan: 0, rechazados: 0 };
     for (const { id, rechazo, dicho } of resultados) {
       // Only a message is told later to whoever wrote it: a change that was refused leaves things as they were.
-      if (dicho || (rechazo && this.uno("select tipo from buzon where id = ?", id)?.tipo !== "mensaje")) this.sql("update buzon set estado = 'dicho', texto = '', datos = null, rechazo = ?, cambio = ? where id = ? and estado in ('espera', 'rechazado')", rechazo, this.ahora(), id);
+      const fila = rechazo ? this.uno("select tipo, rechazo from buzon where id = ?", id) : null;
+      if (dicho || (rechazo && (fila?.tipo !== "mensaje" || fila.rechazo === "quitado"))) this.sql("update buzon set estado = 'dicho', texto = '', datos = null, rechazo = ?, cambio = ? where id = ? and estado in ('espera', 'rechazado')", rechazo, this.ahora(), id);
       else if (rechazo) this.sql("update buzon set estado = 'rechazado', rechazo = ?, cambio = ? where id = ? and estado = 'espera'", rechazo, this.ahora(), id);
       else this.sql("update buzon set estado = 'guardado', texto = '', datos = null, rechazo = null, cambio = ? where id = ? and estado <> 'guardado'", this.ahora(), id);
     }
@@ -349,7 +350,35 @@ export class Conversacion extends DurableObject {
   /** Only the ones that this person wrote: the other one sees a message when Supabase has it. */
   mios({ conversacion, persona }) {
     this.esta(conversacion);
-    return this.tieneBuzon() ? this.enEspera("tipo = 'mensaje' and persona = ? and estado in ('espera', 'rechazado') order by n", persona) : [];
+    return this.tieneBuzon() ? this.enEspera("tipo = 'mensaje' and persona = ? and estado in ('espera', 'rechazado') and rechazo is not 'quitado' order by n", persona) : [];
+  }
+  /**
+   * Whoever wrote a message that was refused does not want to see it any more. Nobody else, and never one that may still be delivered. One that waits only to know
+   * whether Supabase had it goes on waiting, for its files; what Supabase says of it is not told.
+   */
+  quitar({ conversacion, persona, id }) {
+    this.esta(conversacion);
+    const fila = this.tieneBuzon() && this.uno("select estado, rechazo from buzon where id = ? and persona = ? and tipo = 'mensaje'", id, persona);
+    if (!fila || !fila.rechazo) return { no: "falta" };
+    if (fila.estado === "espera") this.sql("update buzon set rechazo = 'quitado', cambio = ? where id = ?", this.ahora(), id);
+    else this.sql("update buzon set estado = 'dicho', texto = '', datos = null, cambio = ? where id = ?", this.ahora(), id);
+    return { quedan: this.cuantos("espera"), rechazados: this.cuantos("rechazado") };
+  }
+  /**
+   * For the list and the unread number of this person (section 22): the last message of theirs that waits, and the changes that they have to see as done, in order.
+   * Of the other one only what takes something away, without a text.
+   */
+  paraLista({ conversacion, persona }) {
+    this.esta(conversacion);
+    if (!this.tieneBuzon()) return null;
+    const { cliente, profesional } = this.uno("select * from buzon_de");
+    if (persona !== cliente && persona !== profesional) return null;
+    const mio = this.uno("select texto, creado from buzon where estado = 'espera' and tipo = 'mensaje' and rechazo is null and persona = ? order by n desc limit 1", persona);
+    const cambios = this.enEspera("estado = 'espera' and (persona = ?1 and tipo in ('editar', 'eliminar', 'leido', 'marcar', 'borrar', 'bloquear') or tipo in ('eliminar', 'bloquear')) order by n", persona).map(({ tipo, persona: quien, texto, creado, datos }) => {
+      const { id = null, de, vista, leida, hasta, leido } = datos ? JSON.parse(datos) : {};
+      return { tipo, persona: quien, texto: tipo === "eliminar" ? vista ?? "" : texto, creado, mensaje: id, de, leida, hasta, leido };
+    });
+    return { mio: mio ? { texto: mio.texto, creado: new Date(mio.creado).toISOString() } : null, cambios };
   }
   /** The changes that wait and that this person has to see as done: their own, and of the other one only what takes something away. */
   cambios({ conversacion, persona }) {

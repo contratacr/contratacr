@@ -3193,6 +3193,8 @@
     "sending": "Enviando…",
     "sent": "Enviado",
     "notSent": "No se envió",
+    "removeUnsent": "Quitar",
+    "removeUnsentFailed": "No se pudo quitar el mensaje. Inténtelo de nuevo.",
     "read": "Leído",
     "archivedEmptyTitle": "No hay conversaciones archivadas",
     "archivedEmptyHint": "Archive un chat deslizándolo hacia la izquierda.",

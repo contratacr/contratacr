@@ -3193,6 +3193,8 @@
     "sending": "Sending…",
     "sent": "Sent",
     "notSent": "Not sent",
+    "removeUnsent": "Remove",
+    "removeUnsentFailed": "The message could not be removed. Please try again.",
     "read": "Read",
     "archivedEmptyTitle": "No archived conversations",
     "archivedEmptyHint": "Archive a chat by swiping it left.",

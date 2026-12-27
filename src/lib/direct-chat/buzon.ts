@@ -33,8 +33,8 @@ type Entorno = { objeto: ObjetoDeConversacion; d1: D1 };
 type Resultado = { id: string; repetido?: boolean; antes?: number | null; mensaje?: Fila; rechazo?: string };
 /** What a message carries. The audio of a voice note, or up to three files, already uploaded by whoever writes. */
 export type Lleva = { archivos?: { path: string; name: string; type: string; size: number }[]; voz?: { key: string; durationMs: number } };
-/** `avisa`: whom a reading is told to, and what. `rutas` and `voz`: the files of a message that is deleted, which go when Supabase has the deletion. */
-type DatosDelCambio = { id?: string; vista?: string; rutas?: string[]; voz?: string | null; hasta?: string; visto?: boolean; avisa?: { otra?: "visto" | "recibido"; suya?: boolean }; leido?: boolean; si?: boolean };
+/** `avisa`: whom a reading is told to, and what. `rutas` and `voz`: the files of a message that is deleted, which go when Supabase has the deletion. `de` and `leida`: when the message was written and whether it had been read, for the list (section 22). */
+type DatosDelCambio = { id?: string; de?: string; leida?: boolean; vista?: string; rutas?: string[]; voz?: string | null; hasta?: string; visto?: boolean; avisa?: { otra?: "visto" | "recibido"; suya?: boolean }; leido?: boolean; si?: boolean };
 export type Cambio = { tipo: TipoDeCambio; texto?: string; datos: DatosDelCambio };
 type Falla = { /** What was sent may be saved: its files stay. */ conservar?: true; code?: string; message?: string; hint?: string | null };
 export type Guardado = { message: ({ id: string } & Fila) | null; replayed: boolean; error: Falla | null; porObjeto?: true; /** It is copied to D1 from here, with the note of whoever sent it. */ seCopia?: true };
@@ -44,7 +44,7 @@ const D1_MS = 800, OBJETO_MS = 2_000, /** The object refuses what arrives later 
 const ESPERA_MS = 2_500;
 /** A note this recent may be of a message on its way to the object. */
 const EN_CAMINO_MS = 15_000;
-const MINUTO = 60_000, VUELTAS = 5;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, MINUTO = 60_000, VUELTAS = 5;
 export const objetoPrimero = () => process.env.MENSAJES_DO_WRITE === "1";
 const motivo = (error: unknown) => (error instanceof Error ? error.message.slice(0, 160) : "failed");
 const aviso = (que: string, error: unknown) => console.warn(`[mensajes-do] ${que}`, motivo(error));
@@ -307,15 +307,27 @@ export async function loQueEspera(db: Db, conversacion: string, persona: string)
   const nada = { mios: [], cambios: [] }, e = objetoPrimero() ? await entorno(conversacion) : null;
   if (!e) return nada;
   try {
-    const { results: [nota] } = await withPromiseTimeout(e.d1.prepare("select v,at,waits,next from message_outbox where conversation_id=?1").bind(conversacion).all<{ v: string; at: number; waits: number; next: number }>(), D1_MS, "note timeout");
+    const { results: [nota] } = await withPromiseTimeout(e.d1.prepare("select v,at,waits,next,(select v from message_object_state where k='list') lista from message_outbox where conversation_id=?1").bind(conversacion).all<{ v: string; at: number; waits: number; next: number; lista: string | null }>(), D1_MS, "note timeout");
     if (!nota) return nada;
     const [mios, cambios] = await withPromiseTimeout(Promise.all([e.objeto.mios({ conversacion, persona }), nota.waits ? e.objeto.cambios({ conversacion, persona }) : []]), OBJETO_MS, "queue timeout");
     if (nota.waits && nota.next <= Date.now()) despuesDeResponder(vaciar(db, conversacion), "mensajes-do:vaciar");
-    return { mios: mios.map((m) => ({ ...comoFila(conversacion, m, m.rechazo ? "rechazado" : "espera"), voice_key: undefined, /* They are not there any more. */ ...(m.rechazo ? { attachment_urls: [] } : {}) })), cambios };
+    return { mios: mios.map((m) => ({ ...comoFila(conversacion, m, m.rechazo ? "rechazado" : "espera"), voice_key: undefined, /* They are not there any more. */ ...(m.rechazo ? { attachment_urls: [], ...(nota.lista === "on" ? { quitable: true } : {}) } : {}) })), cambios };
   } catch (error) {
     if (!/no such table/i.test(motivo(error))) aviso("not read", error);
     return nada;
   }
+}
+/** Takes a message that was refused out of the view of whoever wrote it (section 22). False: it is not there, or not theirs, or it may still be delivered. Throws if the object does not answer. */
+export async function quitarNoEnviado(conversacion: string, persona: string, id: string): Promise<boolean> {
+  const e = objetoPrimero() && [conversacion, id].every((x) => UUID.test(x)) ? await entorno(conversacion) : null;
+  if (!e) return false;
+  // Whose the conversation is, before its object is called; and the object looks at who wrote it.
+  const { results: [nota] } = await withPromiseTimeout(e.d1.prepare("select b.v from message_outbox b join message_objects o on o.conversation_id=b.conversation_id where b.conversation_id=?1 and (o.client_id=?2 or o.professional_profile_id=?2) and exists(select 1 from message_object_state where k='list' and v='on')").bind(conversacion, persona).all<{ v: string }>(), D1_MS, "note timeout");
+  if (!nota) return false;
+  const r = await withPromiseTimeout(e.objeto.quitar({ conversacion, persona, id }), OBJETO_MS, "remove timeout");
+  if (r.no) return false;
+  if (!r.quedan) await cerrarNota(e, conversacion, nota.v, r.rechazados, Date.now() - EN_CAMINO_MS).catch((error) => aviso("note not closed", error));
+  return true;
 }
 type Guardada = { id: string; sender_id: string };
 /** Together with the ones of Supabase, which win; and with what was edited, deleted or hidden and Supabase does not have yet. */

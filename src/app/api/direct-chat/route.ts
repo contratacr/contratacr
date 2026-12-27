@@ -26,6 +26,7 @@ import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/u
 import { bandejaDeLaCopia, COLUMNS, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
 import { porMarcar, relecturaCorta, sinFila, visibles as losVisibles } from "@/lib/direct-chat/relectura";
 import { listaDeLaCopia, type ListaDeLaCopia } from "@/lib/direct-chat/lista-copia";
+import { bloqueadasConLoQueEspera, bloqueadasEnCamino, compararLista, esperaEnLista, listaConLoQueEspera, masAbajo } from "@/lib/direct-chat/lista-en-espera";
 import { anunciarCambio, cambiandoHilo, hiloDelObjeto, hilosEnObjeto } from "@/lib/direct-chat/hilo-objeto";
 import { conversacionParaEscribir } from "@/lib/direct-chat/permiso-copia";
 import { avisarCambio, cambioHecho, sinLeerDeLaCopia, type Aviso } from "@/lib/direct-chat/sin-leer-copia";
@@ -229,6 +230,8 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
   });
 }
 
+/** Not the ones that this person does not see any more. */
+const siguen = (ids: string[], filas: readonly { id: string }[]) => ids.filter((id) => filas.some((c) => c.id === id));
 function marcarRecibidos(db: ReturnType<typeof createAdminClient>, userId: string, conversationIds: string[]) {
   if (!conversationIds.length) return;
   const ahora = Date.now();
@@ -436,26 +439,32 @@ export async function GET(req: Request) {
   // El globo de Mensajes: una lectura. Marca «recibido» igual que la lista, porque la app de esta persona ya se enteró.
   if (searchParams.get("conteo")) {
     // From the copy, only while it is as good as the database for this person; it also knows whether anything is left to mark.
+    // And before, what waits and is already done for this person (docs/infra/mensajes-do.md, section 22).
+    const espera = await esperaEnLista(user.id);
     const copiadas = await sinLeerDeLaCopia(user.id);
     if (copiadas) {
-      marcarRecibidos(db, user.id, copiadas.sinRecibir);
-      return NextResponse.json({ unread: sumarMensajesSinLeer(copiadas.filas, user.id) }, { headers: { "Cache-Control": "private, no-store" } });
+      const filas = listaConLoQueEspera(copiadas.filas, espera, user.id);
+      marcarRecibidos(db, user.id, siguen(copiadas.sinRecibir, filas));
+      return NextResponse.json({ unread: sumarMensajesSinLeer(filas, user.id) }, { headers: { "Cache-Control": "private, no-store" } });
     }
-    const filas = await conversacionesSinLeer(db, user.id);
+    const filas = await conversacionesSinLeer(db, user.id, espera);
     if (!filas) return NextResponse.json({ error: "unread-unavailable" }, { status: 503 });
     marcarRecibidos(db, user.id, filas.flatMap((c) => (c.id ? [c.id] : [])));
     return NextResponse.json({ unread: sumarMensajesSinLeer(filas, user.id) }, { headers: { "Cache-Control": "private, no-store" } });
   }
   const estado = searchParams.get("status");
   const archived = estado === "archived";
+  // First, so that what reaches Supabase meanwhile is in one of the two places (docs/infra/mensajes-do.md, section 22). Null: nothing waits.
+  const espera = await esperaEnLista(user.id, estado !== "blocked");
 
   // LA BANDEJA DE BLOQUEADOS ES «LOS QUE YO BLOQUEÉ», no «los bloqueados». Se
   // filtra por `blocked_by` a propósito: si listara todas las bloqueadas, la
   // persona bloqueada vería una bandeja nueva apareciendo de la nada y sabría
   // que la bloquearon. Para ella la conversación simplemente ya no está.
   if (estado === "blocked") {
+    const COLUMNAS = "*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))";
     const { data, error } = await db.from("direct_conversations")
-      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
+      .select(COLUMNAS)
       .or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`)
       .eq("status", "blocked")
       .eq("blocked_by", user.id)
@@ -463,21 +472,26 @@ export async function GET(req: Request) {
       .limit(50);
     // Sin la columna todavía en la base, la bandeja sale vacía en vez de romperse.
     if (error) return NextResponse.json({ conversations: [] });
-    return NextResponse.json({ conversations: await enrichConversations(db, (data ?? []) as ConversationRow[]) });
+    const enCamino = bloqueadasEnCamino(espera, user.id).filter((id) => !(data ?? []).some((c) => c.id === id));
+    const { data: porBloquear } = enCamino.length ? await db.from("direct_conversations").select(COLUMNAS).in("id", enCamino).or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`) : { data: null };
+    return NextResponse.json({ conversations: await enrichConversations(db, [...(espera ? bloqueadasConLoQueEspera((porBloquear ?? []) as ConversationRow[], espera, user.id) : []), ...(data ?? []) as ConversationRow[]]) });
   }
 
   // From the copy, only while it is as good as the database for this person (docs/infra/lista-mensajes-d1.md).
   const copiada = await listaDeLaCopia(user.id, archived);
-  if (copiada) {
-    marcarRecibidos(db, user.id, copiada.sinRecibir);
-    return NextResponse.json({ conversations: await enrichConversations(db, copiada.conversaciones as ConversationRow[], copiada) });
+  if (copiada && !masAbajo(copiada.conversaciones, espera).length) {
+    const filas = listaConLoQueEspera(copiada.conversaciones as ConversationRow[], espera, user.id);
+    compararLista(db, copiada.conversaciones, espera, user.id);
+    marcarRecibidos(db, user.id, siguen(copiada.sinRecibir, filas));
+    return NextResponse.json({ conversations: await enrichConversations(db, filas, copiada) });
   }
 
-  const buildConversationsQuery = (filterDeleted: boolean) => {
+  const buildConversationsQuery = (filterDeleted: boolean, ids?: string[]) => {
     let conversationsQuery = db.from("direct_conversations")
       .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
       .or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`)
       .neq("status", "blocked");
+    if (ids) conversationsQuery = conversationsQuery.in("id", ids);
     conversationsQuery = archived
       ? conversationsQuery.or(`and(client_id.eq.${user.id},client_archived_at.not.is.null),and(professional_profile_id.eq.${user.id},professional_archived_at.not.is.null)`)
       : conversationsQuery.or(`and(client_id.eq.${user.id},client_archived_at.is.null),and(professional_profile_id.eq.${user.id},professional_archived_at.is.null)`);
@@ -497,17 +511,21 @@ export async function GET(req: Request) {
     if (consulta.error) return respuestaDeFallo(req, "direct-chat", consulta.error);
     data = consulta.data;
   }
+  const abajo = masAbajo((data ?? []) as ConversationRow[], espera);
+  if (abajo.length) data = [...data ?? [], ...(await buildConversationsQuery(true, abajo)).data ?? []];
+  compararLista(db, (data ?? []) as ConversationRow[], espera, user.id);
+  const filas = listaConLoQueEspera((data ?? []) as ConversationRow[], espera, user.id);
   // RECIBIDO (✓✓): la app de esta persona acaba de cargar sus conversaciones,
   // así que lo que le escribieron ya le llegó, tanto en web como en la app.
   // Solo donde tiene algo sin leer. Va después de responder:
   // la lista no espera por esto.
   {
-    const conPendientes = ((data ?? []) as ConversationRow[])
+    const conPendientes = filas
       .filter((c) => Number(c.client_id === user.id ? c.client_unread_count : c.professional_unread_count) > 0)
       .map((c) => c.id);
     marcarRecibidos(db, user.id, conPendientes);
   }
-  return NextResponse.json({ conversations: await enrichConversations(db, (data ?? []) as ConversationRow[]) });
+  return NextResponse.json({ conversations: await enrichConversations(db, filas) });
 }
 
 export async function POST(req: Request) {

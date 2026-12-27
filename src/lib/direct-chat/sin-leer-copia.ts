@@ -8,7 +8,7 @@ import { withPromiseTimeout } from "@/lib/promise-timeout";
 // (`avisarCambio`), and until the copy has that change the database answers those people. The copy has no permissions of its own: the person is
 // always the one of the session, never what a request says.
 
-type Unread = { id: string; client_id: string | null; client_unread_count: number | null; professional_unread_count: number | null };
+type Unread = { id: string; client_id: string | null; client_unread_count: number | null; professional_unread_count: number | null; last_message_at?: string | null };
 type D1 = { prepare(sql: string): { bind(...values: unknown[]): unknown }; batch(statements: unknown[]): Promise<unknown> };
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -39,7 +39,7 @@ export async function sinLeerDeLaCopia(userId: string): Promise<{ filas: Unread[
     { sql: `select 1 x from chat_unread_state u where u.k='scope' and u.v='all' and ${COPIED_AT}>=?1`, args: [Date.now() - FRESH_MS] },
     { sql: NOTED, args: [userId] },
     // The same as conversacionesSinLeer (unread-count.ts): neither blocked nor archived nor deleted on their side, the latest 50.
-    { sql: `select c.id,c.client_id,c.client_unread_count,c.professional_unread_count from direct_conversations c where (c.client_id=?1 or c.professional_profile_id=?1) and c.status<>'blocked'
+    { sql: `select c.id,c.client_id,c.client_unread_count,c.professional_unread_count,c.last_message_at from direct_conversations c where (c.client_id=?1 or c.professional_profile_id=?1) and c.status<>'blocked'
        and (c.client_id=?1 and c.client_archived_at is null or c.professional_profile_id=?1 and c.professional_archived_at is null)
        and (c.client_id=?1 and c.client_deleted_at is null or c.professional_profile_id=?1 and c.professional_deleted_at is null)
        order by c.last_message_at desc nulls last,c.created_at desc limit 50`, args: [userId] },

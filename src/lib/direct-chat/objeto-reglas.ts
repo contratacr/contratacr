@@ -33,6 +33,8 @@ export type ObjetoDeConversacion = {
   entregado(de: { conversacion: string; resultados: Entrega[] }): Promise<{ quedan: number; rechazados: number }>;
   mios(de: { conversacion: string; persona: string }): Promise<EnEspera[]>;
   cambios(de: { conversacion: string; persona: string }): Promise<CambioEnEspera[]>;
+  quitar(de: { conversacion: string; persona: string; id: string }): Promise<{ no: "falta" } | { no?: undefined; quedan: number; rechazados: number }>;
+  paraLista(de: { conversacion: string; persona: string }): Promise<EsperaEnLista | null>;
   audios(de: { conversacion: string; fotos?: true }): Promise<string[]>;
 };
 
@@ -41,6 +43,8 @@ export const CAMBIOS = ["editar", "eliminar", "ocultar", "leido", "marcar", "arc
 export type TipoDeCambio = (typeof CAMBIOS)[number];
 /** One that waits, as a person has to see it already. `mensaje`: which message it changes. */
 export type CambioEnEspera = { tipo: TipoDeCambio; persona: string; texto: string; creado: string; mensaje: string | null };
+/** What the list of a person shows before Supabase has it (section 22). `de`: the hour of the message that is changed; `leida`: the other one had read it; `hasta`, `leido`: of a reading, and of a mark. */
+export type EsperaEnLista = { mio: { texto: string; creado: string } | null; cambios: (CambioEnEspera & { de?: string; leida?: boolean; hasta?: string; leido?: boolean })[] };
 /** `no`: not one of the two; the key belongs to another message; too many waiting; it arrived after whoever sent it stopped waiting; a block waits.
  * `datos`: the files of the first time that this key arrived. */
 export type Escrito = { no: "persona" | "llave" | "lleno" | "tarde" | "cerrada"; datos?: string } | { no?: undefined; id: string; creado: string; cola: Cola; datos?: string };
