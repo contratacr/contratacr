@@ -48,6 +48,10 @@ function setup(options: { authorized?: boolean; profileError?: boolean } = {}) {
     "@/lib/supabase/server": { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: options.authorized === false ? null : { id: "owner", email: "shared@example.test" } } }) } }) },
     "@/lib/support-notify": {}, "@/lib/text-limits": {}, "@/lib/notifications/avisar": {}, "@/lib/support/close-reasons": {}, "@/lib/rate-limit": {}, "@/lib/audit/user-action": {}, "@/lib/after-response": {},
     "@/lib/support/firmar-adjuntos":{firmarAdjuntos: async (_db: unknown, rows: unknown) => rows },
+    // These tests only read: nothing is sent and the copies in D1 are off, as in production.
+    "@/lib/direct-chat/envio": {}, "@/lib/support/envio": {}, "@/lib/support/adjuntos": {}, "@/lib/support/claim-guest-tickets": { claimGuestTicketsByEmail: async () => 0 },
+    "@/lib/data-d1": { refreshAreas: async () => {}, writeArea: async (_area: string, write: () => unknown) => write() },
+    "@/lib/account/copia": { casoDeLaCopia: async () => null, casosDeLaCopia: async () => null, cuentaQueNoLee: async () => null },
   };
   const admin = load("src/app/api/admin/support/route.ts", mocks);
   const user = load("src/app/api/support/route.ts", mocks);

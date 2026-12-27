@@ -179,7 +179,15 @@ test("follow-up records a hire only on the client's explicit confirmation", asyn
    "@/lib/analytics/growth-server":{recordGrowthConversion:async (...args:unknown[])=>{conversions.push(args);return null;}},
    "@/lib/supabase/admin":{createAdminClient:()=>({from:()=>builder})},
    "@/lib/supabase/server":{createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:"client"}}})}})},
-   "@/lib/contact-followup":{contactCookieValue:()=>"token",hashContactToken:()=>"hash",setContactCookie:()=>{}},
+   "@/lib/contact-followup":{contactCookieValue:()=>"token",hashContactToken:()=>"hash",setContactCookie:()=>{},tieneCookieDeContacto:()=>true},
+   // The copy in D1 is off: the answer is written in Supabase, as in production.
+   "@/lib/api-failure":{respuestaDeFallo:()=>NextResponse.json({error:"x"},{status:500})},
+   "@/lib/contact/no-response-server":{afterFollowupAnswer:async()=>{}},
+   "@/lib/contact/seguimientos-copia":{personaDelSeguimiento:async()=>({userId:"client"}),seguimientoPendiente:async()=>null,seguimientosEnCopia:()=>false},
+   "@/lib/contact/seguimientos-escritura":{contactosAlDia:async()=>true},
+   "@/lib/data-d1":{refreshAreas:async()=>{},writeArea:async (_area:string,write:()=>unknown)=>write()},
+   "@/lib/notifications/copia":{cuentaCerrada:async()=>null},
+   "@/lib/after-response":{despuesDeResponder:(work:unknown)=>typeof work==="function"?work():work},
   });
   const response = await route.PATCH(new NextRequest("https://contratacr.com/api/contact/follow-up",{method:"PATCH",body:JSON.stringify({id:"followup-test",action})}));
   expect(response.status).toBe(200);
@@ -221,7 +229,9 @@ test("follow-up records a hire only on the client's explicit confirmation", asyn
  const tables:Record<string,unknown[]>={whatsapp_contact_followups:[{professional_id:"pro",contacted_at:"2026-10-29T00:00:00Z"}],professionals:[{id:"pro",profiles:{full_name:"Professional"},verification_status:"verified"}]};
  const db={from:(table:string)=>{ const chain:Record<string,unknown>={};for(const method of ["select","eq","in","not"]) chain[method]=()=>chain;chain.then=(resolve:(value:unknown)=>void)=>resolve({data:tables[table]??[],error:null});return chain;}};
  const route=load<typeof import("../../src/app/api/client/connections/route")>("src/app/api/client/connections/route.ts",{
- "next/server":{NextResponse},"@/lib/supabase/admin":{createAdminClient:()=>db},"@/lib/supabase/server":{createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:"client"}}})}})},"@/lib/display-name":{getProfessionalDisplayName:(name:string)=>({primaryDesktop:name})},"@/lib/data/categories":{getCategoryLabel:()=>null},"@/lib/text/repair-visible-text":{repairVisibleText:(s:string)=>s}
+ "next/server":{NextResponse},"@/lib/supabase/admin":{createAdminClient:()=>db},"@/lib/supabase/server":{createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:"client"}}})}})},"@/lib/display-name":{getProfessionalDisplayName:(name:string)=>({primaryDesktop:name})},"@/lib/data/categories":{getCategoryLabel:()=>null},"@/lib/text/repair-visible-text":{repairVisibleText:(s:string)=>s},
+ // The copies in D1 are off: everything is read from the database, as in production.
+ "@/lib/api-failure":{respuestaDeFallo:()=>NextResponse.json({error:"x"},{status:500})},"@/lib/contact/seguimientos-copia":{contactosDe:async()=>null,personaDelSeguimiento:async()=>({userId:"client"}),seguimientosEnCopia:()=>false},"@/lib/projects/copia":{cuentaQueNoLeeSolicitudes:async()=>null,lectorDeSolicitudes:()=>db,solicitudesEnCopia:()=>false}
  });
  const result=await (await route.GET(new Request("https://contratacr.com/api/client/connections"))).json();expect(result.connections).toHaveLength(1);expect(result.connections[0]).toMatchObject({professionalId:"pro",source:"contact",count:1});
  });

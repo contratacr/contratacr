@@ -7,7 +7,7 @@ let script:string,css:string;
 test.beforeAll(async()=>{
  const mocks:Record<string,string>={
  'next-intl':`const messages=${JSON.stringify({es:JSON.parse(readFileSync('messages/es.json','utf8')).publicarProyecto,en:JSON.parse(readFileSync('messages/en.json','utf8')).publicarProyecto})};export const useLocale=()=>document.documentElement.lang;export const useTranslations=()=>key=>messages[document.documentElement.lang][key]??key;`,
- 'next/navigation':`const params=new URLSearchParams(location.search);export const useSearchParams=()=>params;`,
+ 'next/navigation':`const params=new URLSearchParams(location.search);export const useSearchParams=()=>params;const router={push(){},replace(){},back(){},refresh(){},prefetch(){}};export const useRouter=()=>router;`,
  '@/hooks/use-auth':`const mode=new URLSearchParams(location.search).get('account');const user=mode?{id:'fixture',user_metadata:{is_provider:mode==='pro'}}:null;export const useAuth=()=>({user});`,
  '@/i18n/navigation':`import React from 'react';export const Link=({prefetch,...props})=><a {...props}/>;`,
  '@/lib/supabase/client':`export const createClient=()=>({rpc:()=>Promise.resolve({data:null})});`,

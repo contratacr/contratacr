@@ -5,8 +5,8 @@ test("section links describe their content and preserve individual cards", async
   const generic = await request.get("/es/opengraph-image");
   expect(generic.ok()).toBeTruthy();
   const symbol = await generic.body();
-  // Una composición para todo (24-dic-2026): el símbolo oficial grande sobre blanco y, abajo, la franja azul marino con el
-  // título en blanco. Se ve entera (WhatsApp) o recortada al cuadrado central y reducida a 60-90 px (comentario de
+  // Una composición para todo (26-dic-2026): el logo completo y el título en blanco sobre azul marino en degradado de arriba
+  // abajo. Se ve entera (WhatsApp) o recortada al cuadrado central y reducida a 60-90 px (comentario de
   // Facebook): todo lo que se lee vive en ese cuadrado y los costados son lisos.
   expect(symbol.length, "la tarjeta general no puede ser un lienzo casi vacio (~4 KB)").toBeGreaterThan(20_000);
   const zonas = await page.evaluate(async base64 => {
@@ -17,10 +17,11 @@ test("section links describe their content and preserve individual cards", async
     let lados = 0, simbolo = 0, texto = 0;
     const cerca = (i: number, c: number[]) => c.every((v, k) => Math.abs(data[i + k] - v) < 12);
     for (let y=0; y<canvas.height; y++) for(let x=0; x<canvas.width; x++) {
-      const i=(y*canvas.width+x)*4, dentro=x>=285&&x<915;
-      if (!dentro) { if (!cerca(i,[255,255,255])&&!cerca(i,[22,37,67])&&!cerca(i,[0,159,217])) lados++; }
-      else if (y<250 && !cerca(i,[255,255,255])) simbolo++;
-      else if (y>400 && cerca(i,[255,255,255])) texto++;
+      // Each row has one background colour: at the sides nothing else, whatever that colour is.
+      const i=(y*canvas.width+x)*4, borde=y*canvas.width*4, dentro=x>=285&&x<915, fondo=cerca(i,[data[borde],data[borde+1],data[borde+2]]);
+      if (!dentro) { if (!fondo||data[i]>60||data[i+2]>140) lados++; }
+      else if (y<250 && !fondo) simbolo++;
+      else if (y>270 && cerca(i,[255,255,255])) texto++;
     }
     return {width: canvas.width, height: canvas.height, lados, simbolo, texto};
   }, symbol.toString("base64"));
@@ -32,7 +33,7 @@ test("section links describe their content and preserve individual cards", async
   for (const section of ["profesionales", "empleos", "promociones", "solicitudes", "publicar-solicitud", "cotizar"]) {
     const image = await request.get(`/es/${section}/opengraph-image`);
     expect(image.ok(), section).toBeTruthy();
-    expect(image.headers()["content-type"]).toContain("image/png");
+    expect(image.headers()["content-type"]).toMatch(/^image\/(?:png|jpeg)/);
     const cuerpo = await image.body();
     expect(cuerpo.length, `${section}: una tarjeta en blanco pesa ~4 KB`).toBeGreaterThan(20_000);
     expect(cuerpo.equals(symbol), section).toBe(false);

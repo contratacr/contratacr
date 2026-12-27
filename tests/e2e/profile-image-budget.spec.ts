@@ -1,4 +1,5 @@
 import { test, expect } from 'playwright/test';
+import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
 test('camera images preserve useful dimensions within the upload limit while small images stay intact', async ({ page }) => {
@@ -91,7 +92,10 @@ test('PNG logos keep transparent pixels and sharing symbols have native resoluti
 
 test('social cards preserve transparent pixels and reject oversized decoding without native runtime modules', async () => {
   const sharp = (await import('sharp')).default;
-  const { fotoLiviana } = await import('../../src/lib/seo/tarjeta-de-ficha');
+  const bundle = await build({ entryPoints: ['src/lib/seo/tarjeta-de-ficha.ts'], bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', tsconfig: 'tsconfig.json' });
+  const box = { exports: {} as typeof import('../../src/lib/seo/tarjeta-de-ficha') };
+  new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(box, box.exports, createRequire(`${process.cwd()}/tests/e2e/profile-image-budget.spec.ts`));
+  const { fotoLiviana } = box.exports;
   const source = await sharp({ create: { width: 1200, height: 900, channels: 4, background: { r: 0, g: 159, b: 217, alpha: 0.5 } } }).png().toBuffer();
   const originalFetch = globalThis.fetch;
   try {

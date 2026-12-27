@@ -118,7 +118,7 @@ for(const language of ['es','en'] as const)test(`Round 8: job files organizer an
   await expect(org.getByRole('button',{name:tr('Quitar tablero.pdf de favoritos','Remove tablero.pdf from favorites'),exact:true})).toBeVisible({timeout:30000});
   await expectNoHorizontalOverflow(page);await shot(page,`r8-files-folder-${language}`,project);
   await org.getByRole('button',{name:tr('Favoritos','Favorites'),exact:true}).click();await expect(org.locator('[data-organizer-file]')).toHaveCount(1,{timeout:30000});
-  await org.getByLabel(tr('Buscar archivos','Search files'),{exact:true}).fill('foto-tab');await org.getByRole('button',{name:tr('Buscar','Search'),exact:true}).click();
+  await org.getByLabel(tr('Buscar archivos','Search files'),{exact:true}).fill('foto-tab');await org.getByLabel(tr('Buscar archivos','Search files'),{exact:true}).press('Enter');
   await expect(org.locator('[data-organizer-file]')).toHaveCount(1,{timeout:30000});await expect(org.locator('[data-organizer-file]')).toContainText('foto-tablero.jpg');
   await org.getByRole('button',{name:tr('Carpetas','Folders'),exact:true}).click();
   await org.getByRole('button',{name:tr(`Enviar Planos ${id} a la papelera`,`Move Planos ${id} to trash`),exact:true}).click();

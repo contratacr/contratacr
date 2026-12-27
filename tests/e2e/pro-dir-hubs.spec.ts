@@ -39,7 +39,9 @@ test("phone /servicios: rows like production; every heading with categories, bus
   // «Comida» is called by its main category (2026-12-22); that category is its «Ver todo», not a row with the same name.
   await headings.filter({ hasText: /^Supermercados/ }).click();
   await expect(page.locator('main a[href$="/supermercados"], [data-group-see-all]').filter({ visible: true }).first()).toHaveAttribute("href", /\/supermercados$/);
-  for (const s of ["pulperias", "mercados-y-carnicerias"]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
+  // One row is one kind of business (owner 2026-12-26): each opens only its own, never the page that joins several.
+  for (const s of [...["pulperia", "minisuper", "kiosk"].map((k) => `pulperias?kind=${k}`), ...["butcher", "greengrocer", "seafood", "dairy", "natural", "deli", "market"].map((k) => `mercados-y-carnicerias?kind=${k}`)]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
+  await expect(page.locator('[data-group-service-rows] a[href$="/pulperias"], [data-group-service-rows] a[href$="/mercados-y-carnicerias"]')).toHaveCount(0);
   // The home keeps its photo tabs (owner 2026-12-22): one per heading that has four photos, in the same order.
   await gotoOK(page, "/");
   const tabs = page.locator('.ccr-home-services-section [role="tab"]');

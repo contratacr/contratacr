@@ -123,13 +123,21 @@ test("un enlace a una parte de otra pantalla la abre ahí y ahí se queda", asyn
   await blockThirdParty(page);
   await comoApp(page, baseURL!);
   await preparar(page, "/guias-de-precios");
-  const trabajo = page.locator('[data-price-top-job="limpieza-facial"]');
-  await trabajo.scrollIntoViewIfNeeded();
+  // The last job of a guide. The highlighted ones may be the first of theirs, which opens at its top: that is where they are.
+  const guia = (await page.locator("[data-price-top-job]").first().getAttribute("href"))!.split("#")[0];
+  const parte = (await (await page.request.get(guia)).text()).match(/<(?:article|section|li)[^>]*\bid="([a-z0-9-]+)"/g)!.at(-1)!.match(/\bid="([^"]+)"/)![1];
+  await page.evaluate((href) => {
+    const a = document.createElement("a");
+    a.href = href; a.id = "qa-parte"; a.textContent = "Parte QA";
+    a.style.cssText = "position:fixed;top:200px;left:40px;z-index:99999;padding:20px;background:#fff";
+    document.body.append(a);
+  }, `${guia}#${parte}`);
+  const trabajo = page.locator("#qa-parte");
   const ida = await medirViaje(page, async () => {
     await trabajo.click({ noWaitAfter: true });
-    await page.waitForURL(/#limpieza-facial$/, { waitUntil: "commit" });
+    await page.waitForURL((url) => url.hash === `#${parte}`, { waitUntil: "commit" });
   });
-  expect(new URL(page.url()).hash).toBe("#limpieza-facial");
+  expect(new URL(page.url()).hash).toBe(`#${parte}`);
   expect(ida.scrollJumpMs, "it was seen at another height first").toBe(0);
   expect(ida.scrollTo, "it ended at the top, not at the job").toBeGreaterThan(0);
 });

@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,esperarElegido,selectMenuTrigger} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Round 7C: «Avances» are the quick notes inside the Daily Log (Bitácora); open that section first.
@@ -129,7 +129,7 @@ for(const language of ['es','en'] as const)test(`Round 6C: AI drafts, plan readi
   await voice.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await shot(page,`r6c-ai-expense-voice-${language}`,project);
   await voice.locator('[data-ai-expense-apply]').click();
   await expect(dialog.locator('input[name="concept"]')).toHaveValue(en?'Cement and rebar':'Cemento y varilla');
-  await expect(dialog.locator('input[name="amount"]')).toHaveValue('18500.00');await expect(dialog.locator('select[name="paymentMethod"]')).toHaveValue('sinpe');
+  await expect(dialog.locator('input[name="amount"]')).toHaveValue('18500.00');await esperarElegido(selectMenuTrigger(dialog,'paymentMethod'),'sinpe');
   await expect(dialog.locator('input[name="supplierName"]')).toHaveValue(en?'El Pino Hardware':'Ferretería El Pino');
   expect((await f.db.from('pro_internal_expenses').select('id').eq('user_id',f.owner.id)).data).toEqual([]);// still only a draft
   const saved=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/pro/expenses'&&response.request().method()==='POST'&&response.status()===200);

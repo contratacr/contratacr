@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir,esperarOpciones} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir,esperarOpciones,esperarElegido} from './helpers';
 import {workFixture,cleanupWorkFixture,acceptedDocument,newIntent,workEndpoint,post,type WorkFixture} from './private-estimate-work-fixture';
 
 // Round 4B (2026-11-13): invoice drafts from accepted quote lines (full / % per line), progress,
@@ -148,8 +148,8 @@ for(const language of ['es','en'] as const)test(`Round 4B expenses and time: bil
   await dialog.getByRole('button',{name:en?'Edit expense':'Editar gasto'}).click();
   const form=page.locator('[data-expense-billing-fields]');await expect(form).toBeVisible();
   await expect(form.getByLabel(en?'Billable to the customer':'Facturable al cliente')).toBeChecked();
-  await expect(form.getByLabel(en?'Expense payment method':'Medio de pago del gasto')).toHaveValue('card');
-  await expect(form.getByLabel(en?'VAT included in the amount':'IVA incluido en el importe')).toHaveValue('1300');
+  await esperarElegido(form.getByLabel(en?'Expense payment method':'Medio de pago del gasto'),'card');
+  await esperarElegido(form.getByLabel(en?'VAT included in the amount':'IVA incluido en el importe'),'1300');
   await shot(page,`expense-form-${language}`,project);
   await page.keyboard.press('Escape');
 

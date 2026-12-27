@@ -161,7 +161,7 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     // Por pasos (22-dic-2026): cliente, trabajo y precios, condiciones y revisar.
     await dlg.locator("[data-pasos-siguiente]").click();
     await dlg.getByPlaceholder("Ej.: Instalación de 4 tomas").fill(marca);
-    await dlg.getByPlaceholder("Descripción").first().fill("Mano de obra");
+    await dlg.getByRole("textbox", { name: "Descripción", exact: true }).first().fill("Mano de obra");
     await dlg.getByPlaceholder("0", { exact: true }).first().fill("25000");
     await dlg.locator("[data-pasos-siguiente]").click();
     await dlg.locator("[data-pasos-siguiente]").click();

@@ -276,6 +276,9 @@ test("el cliente compara lado a lado y elige; al otro profesional se le avisa", 
   expect(declined?.message).toContain("Gracias");
 
   // Beta lo ve en su campana y en la solicitud, con cortesía y sin datos del cliente.
+  // The customer's chat is left before the account changes: open, it answers to the change on its own and cuts the next address.
+  await expect(page.getByText("Fontanería Alfa").filter({ visible: true }).first()).toBeVisible();
+  await page.goto("about:blank");
   await signIn(page, baseURL!, proB);
   await page.goto("/notificaciones");
   await expect(page.getByText(/eligió a otro profesional|chose another professional/).first()).toBeVisible({ timeout: 20_000 });

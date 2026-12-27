@@ -43,7 +43,7 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   const dialog=page.getByRole('dialog',{name:preparation,exact:true}),back=dialog.getByRole('button',{name:language==='en'?'Back':'Volver',exact:true});
   await expect(dialog).toBeVisible();await expect(page).toHaveURL(/prepararVisita=1/);
   const spacing=dialog.getByLabel(language==='en'?'Time between visits':'Tiempo entre visitas',{exact:true});
-  await expect(spacing).toBeEnabled();const original=await spacing.inputValue();const other=original==='30'?'45':'30';await elegir(spacing,other);
+  await expect(spacing).toBeEnabled();await expect(spacing).toHaveAttribute('data-valor',/^\d+$/);const original=(await spacing.getAttribute('data-valor'))!;const other=original==='30'?'45':'30';await elegir(spacing,other);
   // N1: the browser back button is guarded too (it keeps the dialog, the edit and the step URL, and warns).
   await expect(dialog.getByRole('alert')).toHaveCount(0);await page.goBack();await expect(dialog).toBeVisible();await expect(page).toHaveURL(/prepararVisita=1/);await esperarElegido(spacing,other);
   await expect(dialog.getByRole('alert')).toContainText(language==='en'?'Save or cancel settings':'Guarde o cancele');await page.screenshot({path:testInfo.outputPath('visit-preparation-browser-back-'+language+'.png')});

@@ -6,7 +6,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir,opcionesDe} from './helpers';
 
 // Round 4B items 3 and 4: task assignee chosen from the job's Team (legacy free text kept
 // readable) and Gantt editing (create from the timeline, drag to move, drag the edge to
@@ -73,9 +73,10 @@ for(const language of ['es','en'] as const)test(`Round 4B tasks: Team assignee a
   await card.getByRole('button',{name:t('Editar','Edit'),exact:true}).click();
   const form=tasks.locator('[data-work-task-form]'),select=form.getByLabel(t('Responsable (opcional)','Assignee (optional)'),{exact:true});
   await expect(select).toBeEnabled();await esperarElegido(select,'');
-  await expect(select.locator(`option[value="${contributor.id}"]`)).not.toHaveAttribute('disabled');
-  await expect(select.locator(`option[value="${viewer.id}"]`)).toHaveAttribute('disabled','');await expect(select.locator(`option[value="${viewer.id}"]`)).toContainText(t('solo lectura','view only'));
-  await expect(select.locator('option',{hasText:other.displayName})).toHaveAttribute('disabled','');
+  const choices=await opcionesDe(select),choice=(value:string)=>choices.find(o=>o.valor===value);
+  expect(choice(contributor.id)?.activa).toBe(true);
+  expect(choice(viewer.id)?.activa).toBe(false);expect(choice(viewer.id)?.texto).toContain(t('solo lectura','view only'));
+  expect(choices.filter(o=>o.texto.includes(other.displayName)).map(o=>o.activa)).toEqual([false]);
   await expect(form.locator('[data-work-task-legacy]')).toContainText('Don Mario (texto anterior)');
   await elegir(select,contributor.id);
   await shot(page,`assignee-form-${language}-${mobile?'mobile':'desktop'}`);

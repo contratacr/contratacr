@@ -19,9 +19,11 @@ test('ordinary professional keeps one quotes section and standard creation witho
   const siguiente=page.getByRole('dialog').getByRole('button',{name:'Siguiente',exact:true});
   await page.getByRole('textbox',{name:'Nombre',exact:true}).fill('Cliente sin Pro');await siguiente.click();
   await expect(page.getByLabel('Agregar producto o servicio',{exact:true})).toHaveCount(0);
-  await page.getByLabel('Título',{exact:false}).fill('Cotización básica conservada');await page.getByPlaceholder('Descripción',{exact:true}).fill('Servicio básico');await page.getByLabel('Precio (₡)',{exact:true}).fill('1000');await siguiente.click();await siguiente.click();
+  await page.getByLabel('Título',{exact:false}).fill('Cotización básica conservada');await page.getByLabel('Descripción',{exact:true}).fill('Servicio básico');await page.getByLabel('Precio (₡)',{exact:true}).fill('1000');await siguiente.click();await siguiente.click();
   await page.getByRole('dialog').getByRole('button',{name:'Crear cotización',exact:true}).click();
   await expect.poll(async()=>{const r=await page.request.get('/api/quotes');const b=await r.json();return b.quotes?.find((q:{title:string})=>q.title==='Cotización básica conservada')?.total;}).toBe(1000);
+  // Creating closes the editor and opens the new quote; leaving the page in the middle of that change cuts the navigation.
+  await expect(page.getByRole('dialog',{name:'Nueva cotización',exact:true})).toHaveCount(0);await expect(page.getByText('Cotización creada',{exact:true})).toBeVisible();
   await page.goto('/dashboard/profesional?tab=quotes');await expect(page.getByText('Cotización básica conservada',{exact:true})).toBeVisible();
   await expect(page.getByText('Cotizaciones del negocio',{exact:true})).toHaveCount(0);
  }finally{await page.goto('about:blank');await cleanupDisposableAccount(actor);}

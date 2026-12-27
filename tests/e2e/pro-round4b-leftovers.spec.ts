@@ -128,11 +128,13 @@ test('Round 4B leftovers: ?tab=jobs survives a professional record that arrives 
  test.setTimeout(240000);local(info.project.use.baseURL);const id=tag('es');
  const f:Owner=await ownerFixture(page.context(),id);
  try{
-  const errors=collectPageErrors(page);let emptied=0;
+  const errors=collectPageErrors(page);let emptied=0,answered=0;
   // The account's own record is read with /api/me/professional. An empty answer is «no professional profile».
-  await page.route(/\/api\/me\/professional(\?campos=cuenta)?$/,async route=>{if(emptied===0){emptied++;const {profile}=await (await route.fetch()).json();return route.fulfill({json:{professional:null,...(profile?{profile}:{})}});}return route.continue();});
+  await page.route(/\/api\/me\/professional(\?campos=cuenta)?$/,async route=>{if(emptied===0){emptied++;const {profile}=await (await route.fetch()).json();await route.fulfill({json:{professional:null,...(profile?{profile}:{})}});answered++;return;}return route.continue();});
   const urls:string[]=[];page.on('framenavigated',frame=>{if(frame===page.mainFrame())urls.push(frame.url());});
   await gotoOK(page,'/es/dashboard/profesional?tab=jobs');
+  // The empty answer has to reach the page before anything is checked: the title already shows while it is on its way.
+  await expect.poll(()=>answered,{timeout:60000}).toBe(1);
   const title=page.getByRole('banner').getByRole('paragraph').filter({hasText:/^Empleos$/}).or(page.getByRole('heading',{name:'Empleos',exact:true})).filter({visible:true});
   await expect(title).toBeVisible({timeout:60000});expect(emptied).toBe(1);
   await expect.poll(()=>new URL(page.url()).searchParams.get('tab')).toBe('jobs');expect(new URL(page.url()).searchParams.get('mode')).toBeNull();

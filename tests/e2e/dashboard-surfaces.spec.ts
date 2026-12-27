@@ -585,7 +585,8 @@ test.describe("@seeded dashboard surfaces", () => {
 
   test("cambiar de sección desde el menú abre arriba sin salto visible", async ({ page }) => {
     await ensureRegressionSeed();
-    await page.setViewportSize({ width: 390, height: 844 });
+    // Low screen: with closed cards, two promotions fit whole in a taller one and there is nothing to scroll.
+    await page.setViewportSize({ width: 390, height: 320 });
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
     await gotoOK(page, "/dashboard/profesional?tab=offers");
     await page.waitForTimeout(1500);

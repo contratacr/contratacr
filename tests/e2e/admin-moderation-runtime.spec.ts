@@ -26,11 +26,13 @@ test('@contract every new administrative endpoint rejects a guest before accessi
  }
 });
 
+// The client is handed to the copy of the sanctions in D1, which is off: nothing may be asked with it.
+const sinUso=()=>new Proxy({},{get:()=>{throw Error('unused');}});
 test('@contract moderation rejects cross-origin writes and never succeeds after an audit RPC failure',async()=>{
  let calls=0;
  const route=load('src/app/api/admin/moderacion/route.ts',{
   '@/lib/moderation/admin':{privateHeaders:headers,moderationAccess:async()=>({admin:{id:'qa'},db:{rpc:async()=>{calls++;return {data:null,error:{message:'audit failed'}};}}})},
-  '@/lib/supabase/admin':{createAdminClient:()=>{throw Error('unused');}},'@/lib/rate-limit':{enforceRateLimit:()=>null},'next/cache':{revalidatePath:()=>{}}
+  '@/lib/supabase/admin':{createAdminClient:sinUso},'@/lib/rate-limit':{enforceRateLimit:()=>null},'next/cache':{revalidatePath:()=>{}}
  });
  const body={kind:'job',id:'00000000-0000-4000-8000-000000000030',action:'hide',reason:'Confirmed policy violation'};
  expect((await route.POST(new Request('https://example.test/api/admin/moderacion',{method:'POST',headers:{origin:'https://attacker.invalid'},body:JSON.stringify(body)}))).status).toBe(403);
@@ -43,7 +45,7 @@ test('@contract successful profile moderation invalidates public search only aft
  const events:string[]=[];
  const route=load('src/app/api/admin/moderacion/route.ts',{
   '@/lib/moderation/admin':{privateHeaders:headers,moderationAccess:async()=>({db:{rpc:async()=>{events.push('audit');return {data:{ok:true},error:null};}}})},
-  '@/lib/supabase/admin':{createAdminClient:()=>{throw Error('unused');}},'@/lib/rate-limit':{enforceRateLimit:()=>null},'next/cache':{revalidatePath:()=>{}},
+  '@/lib/supabase/admin':{createAdminClient:sinUso},'@/lib/rate-limit':{enforceRateLimit:()=>null},'next/cache':{revalidatePath:()=>{}},
   '@/lib/cache/professional-revision':{invalidateProfessionalCache:async()=>{events.push('invalidate');}}
  });
  const r=await route.POST(new Request('https://example.test/api/admin/moderacion',{method:'POST',headers:{origin:'https://example.test'},body:JSON.stringify({kind:'professional',id:'00000000-0000-4000-8000-000000000030',action:'restore',reason:'Reviewed and restored'})}));
