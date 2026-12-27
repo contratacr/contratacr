@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { DirectoryShell } from "@/components/directory/directory-shell";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
@@ -14,7 +14,7 @@ import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { guideBreadcrumbs } from "@/lib/price-guides/breadcrumbs";
 import { guideFactors, guideQuestion } from "@/lib/price-guides/copy";
 import { dateLabel } from "@/lib/price-guides/format";
-import { PRICE_GUIDES, guideUpdated, money, priceGuideFromSlug, priceGuidePath } from "@/lib/price-guides/guides";
+import { PRICE_GUIDES, guideUpdated, money, priceGuideFromSlug, priceGuideId, priceGuidePath, RETIRED_GUIDES } from "@/lib/price-guides/guides";
 import { guideQuestions } from "@/lib/price-guides/questions";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
@@ -68,7 +68,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function PriceGuidePage({ params }: Params) {
   const [{ locale, servicio }] = await Promise.all([params, ensureServerCategoryCatalog()]);
   const guide = priceGuideFromSlug(servicio);
-  if (!guide) notFound();
+  if (!guide) {
+    const id = priceGuideId(servicio);
+    // Published before, and left without prices: its address leads to who does that work.
+    if (RETIRED_GUIDES.includes(id)) redirect({ href: rutaDeBusqueda({ categoria: id }), locale });
+    notFound();
+  }
   const c = copyFor(locale), en = locale === "en", name = getCategoryLabel(guide.service, locale), question = guideQuestion(guide.service, locale);
   // The jobs with a typical price come first in the data, so the first card is the best supported figure of the service.
   const [first, ...rest] = guide.jobs;
