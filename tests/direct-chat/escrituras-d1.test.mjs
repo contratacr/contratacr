@@ -183,9 +183,9 @@ test("the same answers, byte by byte, off, copying, and with D1 first; then both
 
 test("off: the same questions as before, and D1 is not touched; copying, one small question more", async () => {
   await send(ANA, "POST", saves(NEW)); await send(ANA, "DELETE", { profesional: PRO });
-  assert.deepEqual(asked, ["session:saved_items:upsert", "session:saved_professionals:delete"]); assert.equal(globalThis.__d1.queries, 0);
+  assert.deepEqual(asked, ["admin:profiles", "session:saved_items:upsert", "admin:profiles", "session:saved_professionals:delete"]); assert.equal(globalThis.__d1.queries, 0);
   process.env[WRITE] = "1"; asked.length = 0; await send(ANA, "POST", saves(NEW, "b")); // without the other two it does nothing
-  assert.deepEqual(asked, ["session:saved_items:upsert"]); assert.equal(globalThis.__d1.queries, 0);
+  assert.deepEqual(asked, ["admin:profiles", "session:saved_items:upsert"]); assert.equal(globalThis.__d1.queries, 0);
 });
 
 test("D1 saves first: one call takes it to the database, without a note that would bring it back, and the audit keeps its author", async () => {

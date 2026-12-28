@@ -8,6 +8,7 @@ import {PRICE_REPORT_KINDS,priceReportSchema} from '@/lib/directory/moderation-s
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {crTodayISO} from '@/lib/time-cr';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
+import {refuseClosed} from '@/lib/session/closed';
 
 // LOCAL PRO ONLY (multivertical M1, development only): «Reportar un precio» on a public place.
 //  GET  → products a person may report here: active catalogue items of the kinds allowed for the vertical, NEVER
@@ -40,6 +41,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const limited=await enforceRateLimit(req,'dir-price-report',10,60_000);if(limited)return limited;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para reportar un precio.');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  const perUser=await enforceRateLimitKey('dir-price-report:'+user.id,10,3_600_000);if(perUser)return perUser;
  let raw:unknown;try{raw=await proBoundedJson(req,2048);}catch{return dirFail(400,'invalid');}
  const body=priceReportSchema.safeParse(raw);if(!body.success)return dirFail(400,body.error.issues[0]?.path[0]==='price'?'price_invalid':'invalid');

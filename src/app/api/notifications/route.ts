@@ -76,7 +76,7 @@ async function enD1({ db, userId, person }: { db: SupabaseClient; userId: string
 }
 
 export async function PATCH(req: Request) {
-  const mio = await ownWriter(req, "avisos");
+  const mio = await ownWriter(req, "avisos", { closedToo: true });
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
   const marcar = db.from("notifications").update({ read: true }).eq("user_id", userId);
@@ -97,7 +97,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const mio = await ownWriter(req, "avisos");
+  const mio = await ownWriter(req, "avisos", { closedToo: true });
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
   const borrar = db.from("notifications").delete().eq("user_id", userId);

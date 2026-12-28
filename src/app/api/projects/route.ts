@@ -39,6 +39,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { cuentaQueNoLeeSolicitudes, lectorDeSolicitudes, solicitudesEnCopia } from "@/lib/projects/copia";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { PROJECT_TITLE_MAX_LENGTH, deriveTitle, limitarSinCortarPalabras } from "@/lib/projects/titulo-solicitud";
+import { refuseClosed } from "@/lib/session/closed";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 // Una solicitud abierta que nadie tocó en este plazo se cierra sola y se le avisa
@@ -149,6 +150,8 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient();
     const user = await safeGetUser(supabase); // with the e-mail and the name
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
+    const closed = await refuseClosed(user, req);
+    if (closed) return closed;
 
     const uid = user.id;
     const admin = createAdminClient();
@@ -440,6 +443,8 @@ async function crearSolicitudDirecta(
   const supabase = await createClient();
   const user = await safeGetUser(supabase); // with the e-mail
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para pedir la cotización.", en: "Sign in to request the quote." }) }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
   const admin = createAdminClient();
   const professionalId = String(body.targetProfessionalId);
   if (!/^[0-9a-f-]{36}$/i.test(professionalId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
@@ -713,6 +718,8 @@ export async function PATCH(req: NextRequest) {
   const supabase = await createClient();
   const user = await knownPerson(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
 
   const uid = user.id;
   const admin = createAdminClient();
@@ -893,6 +900,8 @@ export async function DELETE(req: NextRequest) {
   const supabase = await createClient();
   const user = await knownPerson(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
 
   const admin = createAdminClient();
   if (!(await settleArea("solicitudes", [id]))) return esperaDeSolicitud(req);

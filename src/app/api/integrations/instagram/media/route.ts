@@ -5,6 +5,7 @@ import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {getConnection,igFail,igHeaders,instagramAdapterOrNull,liveImportedMediaIds} from '@/lib/integrations/instagram/server';
 import {resolveImportTarget} from '@/lib/integrations/instagram/target';
 import {importablePhotos,instagramErrorCode} from '@/lib/integrations/instagram/types';
+import {refuseClosed} from '@/lib/session/closed';
 
 // GET ?target=place&slug=<slug> | ?target=portfolio → the connected account's recent PHOTOS (IMAGE and carousel cover; no
 // videos), each with `imported` when it is already on that place/profile. No media_url is sent: the grid loads the
@@ -12,6 +13,7 @@ import {importablePhotos,instagramErrorCode} from '@/lib/integrations/instagram/
 export async function GET(req:Request){
  const adapter=instagramAdapterOrNull();if(!adapter)return new Response(null,{status:404,headers:igHeaders});
  const user=await safeGetUser(await createClient());if(!user)return igFail(401,'login');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  const limited=await enforceRateLimitKey(`ig-media:${user.id}`,60,600_000);if(limited)return limited;
  const url=new URL(req.url),db=createAdminClient();
  try{

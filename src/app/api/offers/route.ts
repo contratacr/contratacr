@@ -16,6 +16,7 @@ import { crTodayISO } from "@/lib/time-cr";
 import { revalidatePath } from "next/cache";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { avisarPromocionNueva } from "@/lib/notifications/aviso-de-promocion";
+import { refuseClosed } from "@/lib/session/closed";
 
 const STATUSES = new Set(["draft", "published", "paused", "expired", "sold_out"]);
 const CURRENCIES = new Set(["CRC", "USD"]);
@@ -60,12 +61,14 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient();
     const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
+    const closed = await refuseClosed(user, req);
+    if (closed) return closed;
     const limited = await enforceRateLimit(req, `offers-${user.id}`, 40, 3_600_000);
     if (limited) return limited;
 
     const professionalId = typeof body.professional_id === "string" ? body.professional_id : "";
-    const { data: professional } = await supabase.from("professionals").select("id").eq("id", professionalId).eq("profile_id", user.id).maybeSingle();
-    if (!professional) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para publicar esta oferta.", en: "You do not have permission to publish this promotion." }) }, { status: 403 });
+    const { data: professional } = await supabase.from("professionals").select("id, is_banned").eq("id", professionalId).eq("profile_id", user.id).maybeSingle();
+    if (!professional || professional.is_banned) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para publicar esta oferta.", en: "You do not have permission to publish this promotion." }) }, { status: 403 });
 
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
@@ -152,9 +155,12 @@ export async function PATCH(req: NextRequest) {
     const supabase = await createClient();
     const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
-    const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, price_now, valid_until, title, service_category_id, professionals!inner(profile_id)").eq("id", id).maybeSingle();
-    const owner = offer?.professionals as unknown as { profile_id?: string } | null;
-    if (!offer || owner?.profile_id !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar esta oferta.", en: "You do not have permission to change this promotion." }) }, { status: 403 });
+    const closed = await refuseClosed(user, req);
+    if (closed) return closed;
+    const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, price_now, valid_until, title, service_category_id, professionals!inner(profile_id, is_banned)").eq("id", id).maybeSingle();
+    const owner = offer?.professionals as unknown as { profile_id?: string; is_banned?: boolean | null } | null;
+    // A suspended professional may stop what is published, not publish it.
+    if (!offer || owner?.profile_id !== user.id || (status === "published" && owner.is_banned)) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar esta oferta.", en: "You do not have permission to change this promotion." }) }, { status: 403 });
     // Same rule as publishing: without a price it would come back as «A convenir» (2026-12-21). The code tells the screen to
     // open the editor.
     if (status === "published" && !(Number((offer as { price_now?: number | null }).price_now) > 0)) {
@@ -197,6 +203,8 @@ export async function DELETE(req: NextRequest) {
     const supabase = await createClient();
     const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+    const closed = await refuseClosed(user, req);
+    if (closed) return closed;
     const admin = createAdminClient();
     const { data: fila } = await admin.from("professional_offers").select("id, status, title, professionals!inner(profile_id)").eq("id", id).maybeSingle();
     if (!fila) return NextResponse.json({ ok: true });

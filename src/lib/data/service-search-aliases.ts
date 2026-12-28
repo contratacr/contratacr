@@ -86,6 +86,7 @@ const BASE_SEARCH_ALIASES: Record<string, string[]> = {
   cirugia_plastica: ["cirujano plastico", "cirujana plastica", "plastic surgeon"],
   audiologia: ["audiologo", "audiologa", "examen auditivo", "audiometria", "audiologist"],
   neurologia: ["neurologo", "neurologa", "neurologist"],
+  oftalmologia: ["oftalmologo", "oftalmologa", "medico de ojos", "medico de los ojos", "cirujano de ojos", "cirugia de cataratas", "cirugia refractiva", "ophthalmologist", "eye surgeon", "cataract surgery"],
   consultoria_en_lactancia_materna: ["asesoria en lactancia", "consultora de lactancia", "apoyo a la lactancia", "lactation consultant"],
   neuropsicologa: ["neuropsicologia", "neuropsicologo", "evaluacion neuropsicologica", "neuropsychologist", "neuropsicologa"],
   cirugia_bariatrica: ["cirujano bariatrico", "manga gastrica", "bypass gastrico", "bariatric surgery"],

@@ -263,5 +263,5 @@ test("before and after each migration, and their undo; the functions are only fo
 test("what each action asks of Supabase", async () => {
   const table = {}, count = async (mode, name, work) => { s.asked.length = 0; const r = await work(); assert.equal(r.status, 200, `${mode} ${name}`); (table[name] ??= {})[mode] = s.asked.filter((x) => x !== "area_changes").length; };
   for (const mode of ["off", "1"]) { await start(); if (mode === "1") await on(); await count(mode, "accept", () => act(ANA, "accept", 1)); await count(mode, "withdraw", () => act(OWNER, "withdraw", 3)); await count(mode, "delete", () => act(OWNER, "delete", 2)); await count(mode, "confirm", () => confirm(ANA, 1)); await count(mode, "reopen", () => reopen(OWNER, 2)); }
-  if (process.env.MEDIR) process.stdout.write(`${JSON.stringify(table)}\n`); for (const [name, t] of Object.entries(table)) { assert.equal(t["1"], 1, name); assert.ok(t.off > 2, name); }
+  if (process.env.MEDIR) process.stdout.write(`${JSON.stringify(table)}\n`); for (const [name, t] of Object.entries(table)) { assert.equal(t["1"], ["accept", "withdraw", "delete"].includes(name) ? 2 : 1, name); assert.ok(t.off > 2, name); }
 });

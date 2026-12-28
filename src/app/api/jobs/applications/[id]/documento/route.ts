@@ -6,6 +6,7 @@ import { quarantinedPaths } from "@/lib/moderation/files";
 import { CV_BUCKET, CV_FILE_MAX } from "@/lib/cv/file-validation";
 import { normalizarCv } from "@/lib/cv/normalizar";
 import type { Carta, CvDocumento } from "@/lib/cv/documento";
+import { refuseClosed, refuseSuspended } from "@/lib/session/closed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,12 +29,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const supabase = await createClient();
   const user = await knownPerson(supabase);
   if (!user) return fail(401);
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
   // Con la sesión: la regla de lectura de la base (solo postulante y empleador)
   // decide si la fila existe para esta persona.
   const { data: app } = await supabase.from("job_applications")
-    .select("id, status, cv_source, cv_snapshot, cv_file_path, cv_file_mime, letter_source, letter_snapshot, letter_file_path, letter_file_mime")
+    .select("id, status, applicant_id, cv_source, cv_snapshot, cv_file_path, cv_file_mime, letter_source, letter_snapshot, letter_file_path, letter_file_mime")
     .eq("id", id).maybeSingle();
   if (!app || app.status === "withdrawn") return fail(404);
+  // Whoever applied always sees their own; whoever receives it, only while they may publish.
+  if (app.applicant_id !== user.id && await refuseSuspended(user, req)) return fail(403);
   const fuente = tipo === "cv" ? app.cv_source : app.letter_source;
   const nombre = tipo === "cv" ? "CV" : "Carta";
   const disposicion = (ext: string) => `inline; filename="${nombre}.${ext}"`;

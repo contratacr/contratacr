@@ -8,7 +8,7 @@
     "handlers": 500,
     "components": 923,
     "hooks": 40,
-    "specs": 788
+    "specs": 789
   },
   "dashboardTabs": [
     "pro_tools",
@@ -109531,6 +109531,19 @@
         {
           "line": 113,
           "title": "\"selected service groups do not create a large empty gap before the service list\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/servicio-que-no-existe.spec.ts",
+      "cases": [
+        {
+          "line": 4,
+          "title": "\"a service that does not exist opens nothing, with or without a place\""
+        },
+        {
+          "line": 9,
+          "title": "\"the services that exist, their trades and all services keep their address with a place\""
         }
       ]
     },

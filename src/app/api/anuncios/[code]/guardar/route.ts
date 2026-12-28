@@ -10,6 +10,7 @@ import {listingCodeSchema} from '@/lib/directory/listing-schemas';
 import {writeArea} from '@/lib/data-d1';
 import {readSaved} from '@/lib/directory/d1/saved';
 import {dirFail,dirOk} from '@/lib/directory/public-route';
+import {refuseClosed} from '@/lib/session/closed';
 
 // Multivertical V7 (migration 599): "Guardar" on a listing for a signed-in person (dir_listing_saves). GET → {saved}
 // (false without a session); POST {saved:boolean} → dir_listing_save_set. The seller only ever sees how many people
@@ -28,6 +29,7 @@ export async function POST(req:Request,{params}:{params:Promise<{code:string}>})
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
  const {code}=await params;if(!listingCodeSchema.safeParse(code).success)return dirFail(404,'not_found');
  const user=await knownPerson(await createClient());if(!user)return dirFail(401,'signin','Inicie sesión.');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  const limited=await enforceRateLimitKey(`dir-listing-save:${user.id}`,60,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,256);}catch{return dirFail(400,'invalid');}
  const body=bodySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');

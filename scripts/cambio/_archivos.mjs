@@ -3,12 +3,16 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import sharp from "sharp";
 import { supabaseSource, syncBucket } from "../storage/copy-files-to-r2.mjs";
+import { tryPro } from "./_archivos_pro.mjs";
 
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 /** The photos of places have their own way to R2, and the demonstration is not of the site. */
 const NOT = ["dir-place-photos", "pro-demo-seed"], CHAT = "direct-message-attachments", SUPPORT = "support-attachments", CV = "professional-cvs", CLAIMS = "dir-claim-documents", LOGOS = "dir-logos", PHOTOS = "dir-listing-photos";
 const PDF = (text) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]>>endobj\n% ${text}\ntrailer<</Root 1 0 R>>\n%%EOF\n`);
+/** A photo different from the ones before, for the routes that make it again. */
+const JPG = (n) => sharp({ create: { width: 48, height: 36, channels: 3, background: { r: 40 * n, g: 90, b: 160 } } }).jpeg().toBuffer();
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 /** The binding of R2, with a switch to make it fail. */
@@ -60,8 +64,8 @@ export function openFiles({ site, rows, sql, r2, local }) {
   const form = (file, name, more) => { const f = new FormData(); f.set("file", new File([file], name, { type: name.endsWith("pdf") ? "application/pdf" : "image/png" })); for (const [k, v] of Object.entries(more)) f.set(k, v); return f; };
   /** Everything a person does with files, by its route. `own`: the addresses are the ones of the site, and what is opened comes from R2. */
   async function tryAll({ own }) {
-    const says = { subidos: 0, vistos: 0, negados: 0, borrados: 0 }, was = async (who, method, path, status, body, what) => { const r = await site.call(who, method, path, body); assert.ok([status].flat().includes(r.status), `${what}: ${r.status} ${JSON.stringify(r.body).slice(0, 120)}`); if (r.status >= 400) says.negados++; return r; };
-    const see = async (who, path, bytes, what) => { const before = site.state.files, r = await was(who, "GET", path, 200, undefined, what); assert.equal(sha(r.bytes), sha(bytes), `${what}: other bytes`); if (own && !local.state.down) assert.equal(site.state.files, before, `${what}: Supabase was asked for the file`); says.vistos++; };
+    let away = false; const says = { subidos: 0, vistos: 0, negados: 0, borrados: 0 }, was = async (who, method, path, status, body, what) => { const r = await site.call(who, method, path, body); assert.ok([status].flat().includes(r.status), `${what}: ${r.status} ${JSON.stringify(r.body).slice(0, 120)}`); if (r.status >= 400) says.negados++; return r; };
+    const see = async (who, path, bytes, what) => { const before = site.state.files, r = await was(who, "GET", path, 200, undefined, what); assert.equal(sha(r.bytes), sha(bytes), `${what}: other bytes`); if (own && !local.state.down && !away) assert.equal(site.state.files, before, `${what}: Supabase was asked for the file`); says.vistos++; };
     const kept = async (b, path, what) => { const [x, y] = [await supabaseHas(b, path), await r2Has(b, path)]; assert.ok(x && y, `${what}: not in both`); assert.equal(sha(x), sha(y), what); says.subidos++; return x; }, neither = async (b, path, what) => { assert.deepEqual([await supabaseHas(b, path), await r2Has(b, path)], [null, null], `${what}: still kept`); says.borrados++; };
     const chat = rows(`select c.id,c.client_id a,c.professional_profile_id b from public.direct_conversations c join public.profiles p on p.id=c.client_id join public.profiles q on q.id=c.professional_profile_id where c.status='open' and c.client_deleted_at is null and c.professional_deleted_at is null and ${open} and q.is_disabled is not true and p.role<>'admin' and q.role<>'admin' order by (p.role='client') desc,c.id limit 1`)[0]; assert.ok(chat, "no conversation to try with");
     const [a, b] = [person(`p.id='${chat.a}'`), person(`p.id='${chat.b}'`)], third = person(`${open} and p.id not in('${a.id}','${b.id}')`), closed = person("p.is_disabled"), route = (p) => `/api/archivos/chat?ruta=${encodeURIComponent(p)}`;
@@ -100,6 +104,12 @@ export function openFiles({ site, rows, sql, r2, local }) {
     for (const [x, status] of [[client, 403], [null, 401]]) await was(x, "DELETE", cv, status, { version: v }, "borrar el CV de otro"); const last = path(); await was(pro, "DELETE", cv, 200, { version: v }, "borrar el CV"); await neither(CV, last, "CV borrado"); await was(pro, "GET", cv, 404, undefined, "el CV borrado");
     const [logo] = (await target(r2, LOGOS).list()).keys(); await see(null, `/logos-negocio/${logo}`, await r2Has(LOGOS, logo), "un logo"); const photo = onePhoto(); assert.ok(photo, "no public photo of a listing to try with");
     for (const x of [client, null]) await see(x, `/api/anuncios/foto/${photo.id}`, await r2Has(PHOTOS, photo.path), "la foto de un anuncio"); sql(`set session_replication_role=replica;update public.dir_listings set status='draft' where id=(select listing_id from public.dir_listing_media where id='${photo.id}')`); const listings = process.env.LISTINGS_D1_READ; process.env.LISTINGS_D1_READ = "0"; for (const x of [third, null]) await was(x, "GET", `/api/anuncios/foto/${photo.id}`, 404, undefined, "la foto de un borrador"); sql(`set session_replication_role=replica;update public.dir_listings set status='published' where id=(select listing_id from public.dir_listing_media where id='${photo.id}')`); process.env.LISTINGS_D1_READ = listings;
+    // Without its copy, and with R2 down, it comes from Supabase.
+    const failing = async (b, path, bytes, look) => {
+      if (!own) return; const asked = async () => { const before = site.state.files; await look(); assert.ok(site.state.files > before, "Supabase was not asked"); }, { error } = console; console.error = () => {};
+      try { away = true; await r2.delete(`127.0.0.1/${b}/${path}`); await asked(); await target(r2, b).write(path, bytes, path.endsWith("jpg") ? "image/jpeg" : "application/pdf"); local.state.down = true; await asked(); } finally { away = local.state.down = false; console.error = error; }
+    }, count = async (b) => [Number(sql(`select count(*) from storage.objects where bucket_id='${b}'`)), (await target(r2, b).list()).size];
+    await tryPro({ site, rows, sql, PDF, JPG, was, see, kept, neither, failing, count });
     await site.settle(); await equal("after using them"); return Object.entries(says).map(([k, n]) => `${n} ${k}`).join(", ");
   }
   const on = async () => { set(true, true); return `${buckets.length} depósitos`; };

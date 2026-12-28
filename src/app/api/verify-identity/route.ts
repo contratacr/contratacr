@@ -5,6 +5,7 @@ import { createClient as createServerClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runIdentityVerification } from "@/lib/verification/run-verification";
+import { refuseClosed } from "@/lib/session/closed";
 
 // POST /api/verify-identity
 // Runs automatic identity verification for the calling professional against the
@@ -14,6 +15,8 @@ export async function POST(req: Request) {
   const session = await createServerClient();
   const user = await safeGetUser(session);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
 
   const limited = await enforceRateLimit(req, "verify-identity", 6, 60_000);
   if (limited) return limited;

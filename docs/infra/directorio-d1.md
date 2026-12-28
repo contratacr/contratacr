@@ -200,4 +200,24 @@ La carga usa cerca del 5,5 % de las escrituras incluidas en un mes y casi nada d
 select (select count(*) from page_todo) n,(select v from state where k='fresh_at') fresh_at,(select v from state where k='pause_until') pause_until
 ```
 
-**Sin comprobar:** las velocidades alojadas, lo que cada tanda le cuesta a Supabase, y el cargador de verdad (aquí los cambios se escriben con SQL). La primera tanda conviene que sea de 200.
+**Sin comprobar:** las velocidades alojadas, y lo que cada tanda le cuesta a Supabase. El cargador de verdad se prueba en la sección 12. La primera tanda conviene que sea de 200.
+
+## 12. El cargador de verdad, cortado y deshecho (2026-12-27, solo en local)
+
+`node scripts/directory/d1/load-real.mjs [--first=200] [--second=1000] [--cuts=4]`, menos de un minuto. Corre `load-prod-daily.mjs` como otro proceso contra una base propia, con negocios inventados, y la copia lo va siguiendo. No acepta direcciones ni llaves.
+
+| Paso | Resultado |
+|---|---|
+| Tanda de 200 | 195 publicados en D1 (los otros 5 están cerrados), en la corrida siguiente |
+| Tanda de 1 000, parada con Ctrl-C y cortada 4 y 7 veces sin aviso | al seguir quedan los 1 200, cada uno una vez, con su estado, teléfono, sitio y horario; 1 170 publicados en D1, iguales |
+| Correrla otra vez | nada por cargar, nada cambia |
+| Deshacer la de 1 000, también cortada | 999 ocultos y fuera de D1, con sus fichas; queda uno que ya tenía dueño; la primera tanda sigue igual |
+| Lo más vieja que estuvo la copia | 1 minuto |
+
+**Lo que encontró:** un corte sin aviso podía dejar negocios creados pero sin publicar, y al seguir se daban por hechos. En una corrida con 4 cortes fueron 13 de 1 000. Ahora el cargador anota cuáles va a crear antes de crearlos, y al seguir termina solo esos, si nadie los ha tocado.
+
+**Seguir después de un corte:** el mismo comando, con el mismo `--state` y la misma `--tanda`.
+
+**Deshacer una tanda:** cargarla con un nombre, `--tanda 2027-01-05`. Después, `--deshacer 2027-01-05` con el mismo `--state` dice qué haría, y con `--apply` lo hace. Los oculta, no borra nada, y salen de D1 en la corrida siguiente. No toca los que ya tienen dueño, reclamo o revisión del equipo. Lo deshecho no vuelve a cargarse solo. Sin `--tanda`, el nombre es la fecha (UTC). Las tandas cargadas antes de este cambio no tienen nombre y no se pueden deshacer así.
+
+**Sin comprobar:** las fotos y logos (aquí van sin imágenes), y el tiempo y el costo contra una base alojada.

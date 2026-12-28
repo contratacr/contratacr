@@ -6,6 +6,8 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## 27 dic: toques, teclado, barra de abajo y menú del app
 
+- Servicio nuevo "Oftalmología" (SQL 928), en Salud y medicina junto a Neurología. Buscar "oftalmólogo", "médico de ojos" o "cirugía de cataratas" debe llegar ahí; "examen de la vista" sigue en Optometría.
+- Una dirección con un servicio que no existe (`/profesionales/servicio-inventado/san-jose`) abre "Página no encontrada"; antes listaba todos los negocios de la zona.
 - Nombre visible "Fontanería" en lugar de "Plomería" (SQL 922): categorías, buscador, formularios, guía de precios, asistente y servicios de cada perfil. La dirección sigue siendo `/profesionales/plomeria`. Buscar "plomero", "plomería" o "fontanero" debe llegar al mismo resultado, sin preguntar de más en el asistente. Los títulos ya escritos por las personas no cambian.
 - Buscador: tocar la fila de un tipo de negocio ("Veterinarias") sin ubicación pasa a Ubicación, igual que un servicio o una búsqueda reciente. La tecla Buscar del teclado sigue buscando de una vez, en todo el país si no hay lugar.
 - Resultados de negocios: la categoría buscada y su lugar ya no cuentan como filtro. Entrar a veterinarias o a pizza abre sin "1" ni "Limpiar"; al poner un filtro aparece, y "Limpiar" conserva la categoría y el lugar.
@@ -6283,3 +6285,19 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Verificar la cédula y volver al panel: sale el resultado enseguida.
 - [ ] Salir y entrar con otra cuenta en la misma pestaña: solo se ven los datos de esa cuenta.
 - [ ] Apagado: todo como hoy.
+
+## Cuentas cerradas y suspendidas (2026-12-27; `docs/infra/salida-de-supabase.md`, sección 8)
+
+- [ ] Con una cuenta de cliente y una de profesional abiertas en dos aparatos: desactivar la cuenta en uno. En el otro, publicar, guardar, subir una foto o pedir un WhatsApp de una solicitud dice que la cuenta no tiene acceso.
+- [ ] Volver a entrar: la cuenta se reactiva y todo funciona como antes.
+- [ ] Con las cuentas abiertas: publicar una promoción, un empleo y una solicitud, postularse, reseñar, votar y guardar. Igual que siempre.
+
+## Archivos de Pro (2026-12-27, Pro apagado; `docs/infra/archivos-r2.md`, sección 7)
+
+- [ ] Con el dueño, un miembro, uno de solo lectura y uno retirado: abrir la misma foto y el mismo PDF en un trabajo, la biblioteca y un gasto. El retirado no abre nada, tampoco con la dirección copiada.
+- [ ] Compartir una carpeta con un miembro y quitársela: deja de abrirla enseguida.
+
+## Cargar negocios por tandas (2026-12-27; `docs/infra/directorio-d1.md`, sección 12)
+
+- [ ] En test, una tanda de 200 con nombre: abrir varias fichas nuevas y buscarlas por nombre y por zona.
+- [ ] Deshacerla: en dos minutos ya no salen en la búsqueda ni abren.

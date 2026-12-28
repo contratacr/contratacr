@@ -3,6 +3,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { deleteOwnedMediaAsset } from "@/lib/cloudinary-ownership";
+import { refuseClosed } from "@/lib/session/closed";
 
 export const runtime = "nodejs";
 
@@ -12,6 +13,8 @@ export async function DELETE(req: Request) {
 
   const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: "Inicie sesión para eliminar archivos." }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
 
   try {
     const body = await req.json().catch(() => null) as { url?: unknown } | null;

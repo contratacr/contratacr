@@ -10,6 +10,7 @@ import {claimLocalEcho} from '@/lib/directory/claim-local-echo';
 import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk,dirPepper} from '@/lib/directory/public-route';
 import {isMissingFunction,ownerPhoneCodeKey} from '@/lib/directory/owner-create';
+import {refuseClosed} from '@/lib/session/closed';
 
 // «Crear mi negocio», Paso 2 (owner 2026-12-09): POST {placeId} → a one-time code to the phone (or WhatsApp) of a place
 // the person created and still has in draft (dir_owner_phone_send_code, migration 680). Same machinery as the claim
@@ -24,6 +25,7 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'dir-owner-phone-code',10,60_000);if(limited)return limited;
  const pepper=dirPepper('DIR_CLAIM_OTP_PEPPER');if(!pepper)return dirFail(503,'unavailable','Los códigos no están disponibles en este momento.');
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  let raw:unknown;try{raw=await proBoundedJson(req,512);}catch{return dirFail(400,'invalid');}
  const parsed=body.safeParse(raw);if(!parsed.success)return dirFail(400,'invalid');
  const {placeId}=parsed.data,code=generateClaimCode(),key=ownerPhoneCodeKey(placeId);

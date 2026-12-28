@@ -23,6 +23,7 @@ import { despuesDeResponder } from "@/lib/after-response";
 import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
 import { ESTADOS_POSTULACION, MAX_NOTA, normalizarPreguntas, validarRespuestas, type RespuestaFiltro } from "@/lib/jobs/postulacion";
+import { refuseClosed, refuseSuspended } from "@/lib/session/closed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -170,6 +171,8 @@ export async function POST(req: Request) {
   if (!mismoOrigen(req)) return json({ error: en ? "Request not allowed." : "Solicitud no permitida." }, 403);
   const { supabase, user } = await usuario();
   if (!user) return json({ error: en ? "Sign in to apply." : "Inicie sesión para postularse." }, 401);
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
   if (Number(req.headers.get("content-length")) > CV_FILE_MAX * 2 + 65_536) return json({ error: en ? "The files are too large." : "Los archivos son demasiado grandes." }, 413);
 
   let form: FormData;
@@ -289,6 +292,8 @@ export async function PATCH(req: Request) {
   if (!mismoOrigen(req)) return json({ error: en ? "Request not allowed." : "Solicitud no permitida." }, 403);
   const { user } = await usuario();
   if (!user) return json({ error: en ? "Sign in." : "Inicie sesión." }, 401);
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
   const body = await req.json().catch(() => ({})) as { id?: unknown; status?: unknown };
   const id = String(body.id ?? "");
   const status = String(body.status ?? "");
@@ -322,6 +327,8 @@ export async function PATCH(req: Request) {
   if (!esEmpleador || !(ESTADOS_POSTULACION as readonly string[]).includes(status)) {
     return json({ error: en ? "Invalid status." : "Estado no válido." }, 400);
   }
+  const suspended = await refuseSuspended(user, req);
+  if (suspended) return suspended;
   if (status === app.status) return json({ ok: true, status });
   const { error } = await writeArea("empleos", () => db.from("job_applications").update({ status }).eq("id", id));
   if (error) return json({ error: en ? "We could not change the status." : "No se pudo cambiar el estado." }, 500);

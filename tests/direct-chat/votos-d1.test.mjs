@@ -48,7 +48,7 @@ const base = await (async () => {
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
    create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';
-   create table profiles(id uuid primary key references auth.users(id) on delete cascade);create table professionals(id uuid primary key,profile_id uuid);
+   create table profiles(id uuid primary key references auth.users(id) on delete cascade,is_disabled boolean not null default false);create table professionals(id uuid primary key,profile_id uuid);
    create table reviews(id uuid primary key,professional_id uuid references professionals(id) on delete cascade,client_id uuid references profiles(id) on delete set null,moderation_status text,comment text);`);
   await pg.exec(part(migration("261"), /create table public\.moderation_holds \([\s\S]*?\n\);/));
   await pg.exec("create function content_is_held(p_kind text,p_id uuid) returns boolean language sql stable as $$ select exists(select 1 from moderation_holds where target_type=p_kind and target_id=p_id and active) $$;");

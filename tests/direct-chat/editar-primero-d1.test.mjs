@@ -23,11 +23,11 @@ test("the same answers, rows and audit off, copying and with D1 first", async ()
 });
 
 test("the board is brought up to date at once", async () => {
-  await on(); process.env.BOARDS_D1_SYNC = "1"; const st = globalThis.__d1.sql.prepare("insert into copy_state(v,area,k) values(?,'tableros',?) on conflict do update set v=excluded.v"); for (const [k, v] of Object.entries({ schema: "1", complete: "1", scope: "all", source: "demo.supabase.co", fresh_at: String(Date.now()), hold: "0" })) st.run(v, k); try { s.asked.length = 0; assert.equal((await edit(ANA)).status, 200); assert.ok(s.asked.length > 1 && s.asked[0] === "area_apply", s.asked.join()); } finally { delete process.env.BOARDS_D1_SYNC; }
+  await on(); process.env.BOARDS_D1_SYNC = "1"; const st = globalThis.__d1.sql.prepare("insert into copy_state(v,area,k) values(?,'tableros',?) on conflict do update set v=excluded.v"); for (const [k, v] of Object.entries({ schema: "1", complete: "1", scope: "all", source: "demo.supabase.co", fresh_at: String(Date.now()), hold: "0" })) st.run(v, k); try { s.asked.length = 0; assert.equal((await edit(ANA)).status, 200); assert.ok(s.asked.length > 2 && s.asked[0].endsWith("profiles") && s.asked[1] === "area_apply", s.asked.join()); } finally { delete process.env.BOARDS_D1_SYNC; }
 });
 
-test("editing asks Supabase once instead of four times", async () => {
-  const count = async (write) => { await start(); await on({ write }); s.asked.length = 0; await edit(ANA); return s.asked; }; assert.equal((await count(false)).length, 4); assert.deepEqual(await count(true), ["area_apply"]);
+test("editing asks Supabase twice instead of five times, one of them whether the account is open", async () => {
+  const count = async (write) => { await start(); await on({ write }); s.asked.length = 0; await edit(ANA); return s.asked; }; assert.equal((await count(false)).length, 5); assert.deepEqual((await count(true)).map((x) => x.replace(/^.*:/, "")), ["profiles", "area_apply"]);
 });
 
 test("another account does not edit it, also while it is on its way", async () => {

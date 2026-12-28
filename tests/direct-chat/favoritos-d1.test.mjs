@@ -247,7 +247,7 @@ test("an account that is deleted leaves the copy, and so does what others saved 
 test("off: the same reads as before, with the session of the person, and D1 is not touched", async () => {
   for (const q of QUERIES) assert.equal((await get(ANA, q)).status, 200);
   assert.equal(await send(ANA, "DELETE", { profesional: PRO }), 200);
-  assert.ok(asked.every((t) => t.startsWith("session:"))); assert.equal(globalThis.__d1.reads, 0);
+  assert.ok(asked.every((t) => t.startsWith("session:") || t === "profiles")); assert.equal(globalThis.__d1.reads, 0);
   assert.equal(await app.clavesGuardadas(ANA), null);
   // Copying without reading: the pages still ask the database.
   process.env.FAVORITES_D1_SYNC = "1"; await fill(); globalThis.__d1.reads = 0;

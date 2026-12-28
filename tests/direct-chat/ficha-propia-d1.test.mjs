@@ -19,7 +19,7 @@ const app = await bundler({ "@/lib/session/gateway": "export const knownPerson=a
 const base = await (async () => {
   const pg = new PGlite();
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;create schema auth;create function auth.uid() returns uuid language sql as 'select null::uuid';
-   create table profiles(id uuid primary key,email text,full_name text,phone text,cedula text,avatar_url text,confirmaciones_de_lectura boolean);
+   create table profiles(id uuid primary key,email text,full_name text,phone text,cedula text,avatar_url text,confirmaciones_de_lectura boolean,is_disabled boolean not null default false);
    create table professionals(id uuid primary key,profile_id uuid unique not null references profiles(id) on delete cascade,business_name text,verification_status text,whatsapp text,bio text);`);
   const done = new Set(); for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of tablasDe(app.AREAS, area)) if (!done.has(t)) { done.add(t); await pg.exec(`create table ${t}(${Object.keys(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map((c) => `${c} text`)})`); }
   await pg.exec(migration("808")); await pg.exec(part(migration("813"), /create function public\.area_sync_pending[\s\S]*?\nend \$\$;/)); await pg.exec(migration("848"));

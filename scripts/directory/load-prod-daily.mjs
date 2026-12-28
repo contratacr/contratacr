@@ -15,9 +15,13 @@
 //   … --concurrency 5 (places at once, max 8) · --offset 300 (skip the first N picks: another run has them; use its own --state)
 //   … --max-photos 6 · --no-images (dry run without encoding) · --db-limit-mb 500 --storage-limit-mb 1024 · --audit-dir <dir> · --state <file>
 //   … --filtro <dir>  lists of the photo screener (default <archive>/filtro-fotos); an image it did not accept is not loaded
+//   … --tanda <name>  what these places are remembered by in the state file (default: the date). A run that was cut goes on with the
+//     same command: what was left half-way is finished, nothing is created twice.
+//   node scripts/directory/load-prod-daily.mjs --env-file <.env.test> --deshacer <name> [--apply --r2-via …]
+//     Undo: hides the places that batch created (nothing is deleted). One with an owner, a claim or a check by the team is left.
 // Production (kskueodxaksxvjrysouw) is refused unless --prod-ok-from-isaac is given (ask Isaac first, every time); then
 // --r2-via must be https://contratacr.com. Dry run is the default: it reads the target and the archive and writes nothing.
-import {readFileSync,writeFileSync,existsSync,readdirSync,createReadStream,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,renameSync,existsSync,readdirSync,createReadStream,mkdirSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
 import {createGunzip} from 'node:zlib';
 import {createInterface} from 'node:readline';
@@ -65,12 +69,22 @@ export function pickNext({base,records,reviews,state,n,slug=null,includeUnreview
   const b=base.get(s);if(!b||!['published','closed_permanently'].includes(b.status))continue;
   if(b.vertical_id==='parking'&&isBusName(b.name))continue;
   const fp=fingerprint(b,records.get(s),reviews.get(s),screen?acceptedFiles(screen,records.get(s)?._root,reviews.get(s)):[]);
-  if(state[s]?.fp===fp)continue;
-  out.push({slug:s,fp,isNew:!state[s]});
+  if(state[s]?.fp===fp||state[s]?.undone)continue;
+  out.push({slug:s,fp,isNew:!state[s]?.fp});
   if(out.length>=n)break;
  }
  return out;
 }
+
+/** What is left to do of a place that this loader created and did not finish (`mark`: its line in the state, written before
+ *  creating it). Nothing when somebody has touched it since: the loader itself leaves it at revision 1 (created), 2 (its status) or 3. */
+export function unfinished(mark,row,live,hours){
+ if(!mark?.pending||mark.id!==row.id||live?.place.id!==row.id||live.managers>0||live.place.claim_status!=='unclaimed')return {status:false,hours:false};
+ const created=live.place.revision===1&&live.place.status==='draft',status=created&&row.status!=='draft';
+ return {status,hours:hours>0&&live.hoursCount===0&&(created||live.place.revision===2&&live.place.status===row.status)};
+}
+/** Whether undoing a batch may hide this place: only what is still as an importer leaves it. */
+export const mayHide=live=>live.place.claim_status==='unclaimed'&&!live.managers&&['imported','unverified'].includes(live.place.verification_level)&&!['hidden','removed'].includes(live.place.status);
 
 /** dir_place_mutate create input from an archived dir_places row and its original name provenance. */
 export function createInput(row,prov,sources){
@@ -126,13 +140,33 @@ function parseArgs(argv){
  return {apply:flag('--apply')&&!flag('--dry-run'),prodOk:flag('--prod-ok-from-isaac'),envFile:val('--env-file'),base:val('--base'),
   archive:val('--archive')??'/Users/contratacr/contratacr-archivo',n:Math.max(1,Number(val('--n')??200)||200),slug:val('--slug'),
   batch:Number(val('--batch')??25)||25,offset:Math.max(0,Number(val('--offset')??0)||0),concurrency:Math.min(8,Math.max(1,Number(val('--concurrency')??1)||1)),maxPhotos:val('--max-photos')==null?6:Math.max(0,Number(val('--max-photos'))),
-  includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),screenDir:val('--filtro'),
+  includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),tanda:val('--tanda')??new Date().toISOString().slice(0,10),undo:val('--deshacer'),screenDir:val('--filtro'),
   dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024),fullAudit:false,audit:[]};
+}
+
+/** --deshacer: the places a batch created are hidden, 25 at a time. If it is cut, the same command goes on. */
+async function undo(db,args,state,save,host){
+ const mine=Object.entries(state).filter(([,s])=>s.tanda===args.undo&&(s.created||s.pending)&&!s.undone).map(([slug])=>slug),tally={hidden:0,left:0,gone:0};
+ console.log(`Tanda ${args.undo}: ${mine.length} negocios creados por esta herramienta y sin deshacer`);
+ for(let i=0;i<mine.length;i+=args.batch){
+  const live=await liveState(db,mine.slice(i,i+args.batch));
+  for(const slug of mine.slice(i,i+args.batch)){
+   const l=live.get(slug),own=l&&l.place.id===state[slug].id;
+   if(!own||l.place.status==='hidden'||l.place.status==='removed'){tally.gone++;if(args.apply)state[slug].undone=true;continue;}
+   if(!mayHide(l)){tally.left++;console.log('  se deja:',slug);continue;}
+   tally.hidden++;if(!args.apply)continue;
+   await mutate(db,{action:'status',actionId:actionId(LOADER,l.place.id,'undo',l.place.revision),placeId:l.place.id,revision:l.place.revision,status:'hidden',source:{id:'contratacr'}},{importer:LOADER,audit:args.audit});
+   state[slug].undone=true;
+  }
+  if(args.apply){save();console.log(`  avance ${Math.min(i+args.batch,mine.length)}/${mine.length}`);}
+ }
+ if(args.apply)await saveAudit(args,join(args.archive,'collector'),host,{},LOADER);
+ console.log(`Ocultar ${tally.hidden} · se dejan ${tally.left} · ya no estaban ${tally.gone}${args.apply?'':' · Dry run: no se escribió nada. Use --apply.'}`);
 }
 
 async function main(){
  const args=parseArgs(process.argv.slice(2));
- if(!args.base){console.error('Indique --base <carpeta del exporte directory_trim> (dir_places.jsonl.gz …).');process.exit(2);}
+ if(!args.base&&!args.undo){console.error('Indique --base <carpeta del exporte directory_trim> (dir_places.jsonl.gz …).');process.exit(2);}
  let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(args.envFile){const env=readFileSync(args.envFile,'utf8'),get=n=>env.match(new RegExp('^(?:export\\s+)?'+n+'=["\']?([^"\'\\r\\n]+)','m'))?.[1];url=get('NEXT_PUBLIC_SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY');}
  if(!url||!key){console.error('Falta NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.');process.exit(2);}
@@ -146,6 +180,9 @@ async function main(){
 
  const stateFile=resolve(args.state??join(args.archive,'collector',`load-state.${host.split('.')[0]}.json`));
  const state=existsSync(stateFile)?JSON.parse(readFileSync(stateFile,'utf8')):{};
+ // Written whole and then put in place: a cut never leaves half a file.
+ const save=()=>{mkdirSync(dirname(stateFile),{recursive:true});writeFileSync(stateFile+'.tmp',JSON.stringify(state,null,1));renameSync(stateFile+'.tmp',stateFile);};
+ if(args.undo){await undo(db,args,state,save,host);return;}
  const {records,reviews}=loadArchive(args.archive);
  const {places:base,sources}=await loadBase(resolve(args.base));
  const screen=loadScreen(args.screenDir??join(args.archive,SCREEN_DIR));
@@ -165,7 +202,7 @@ async function main(){
  const sharp=(await import('sharp')).default;
  const codec=await (await import('../../src/lib/directory/photo-codec-sharp.ts')).createSharpPhotoCodec();
  const report={host,apply:args.apply,startedAt:new Date().toISOString(),places:[],guard:[]};
- const tally={create:0,exists:0,conflict:0,photos:0,logos:0,fields:0,dbBytes:0,storageBytes:0,blocked:{}};
+ const tally={create:0,finished:0,exists:0,conflict:0,photos:0,logos:0,fields:0,dbBytes:0,storageBytes:0,blocked:{}};
  let usage=usage0.data;
  const logoUrlOf=makeLogoUrlOf(db);
  // Ctrl-C / kill: finish the current batch, save state, audit and report, then stop.
@@ -192,27 +229,31 @@ async function main(){
    report.guard.push(...g.lines);for(const l of g.lines)console.log(' ',l);
    if(g.level==='abort'){console.log('DETENIDO por el control de tamaño (≥90 %).');process.exitCode=4;break;}
   }
+  // Before creating them: if this is cut, the next run knows which ones are its own, and finishes them.
+  if(args.apply&&work.some(w=>w.entry.create)){for(const {row,entry} of work)if(entry.create)state[row.slug]={pending:true,id:row.id,tanda:args.tanda,at:new Date().toISOString()};save();}
   // --concurrency: places of a batch are independent (own row, media and provenance); the state is saved per batch.
   let next=0,done=0;
   const worker=async()=>{for(let w;(w=work[next++]);){
    const {row,rec,review,entry}=w;
    try{
-    if(entry.create&&args.apply){
+    const h=hours.get(row.id),mark=state[row.slug],left=entry.create?{status:row.status!=='draft',hours:!!h?.length}:unfinished(mark,row,live.get(row.slug),h?.length??0);
+    const mine=entry.create||left.status||left.hours;
+    if(mine&&args.apply){
      const input=createInput(row,prov.get(row.id+':name'),targetSources);
      if(!targetSources.get(input.source.id)?.active)throw new Error(`fuente ${input.source.id} no existe/activa en el destino`);
-     let r=await mutate(db,input,{importer:LOADER,audit:args.audit});
-     if(row.status!=='draft')r=await mutate(db,{action:'status',actionId:actionId(LOADER,row.id,'status',row.status),placeId:row.id,revision:r.revision,status:row.status,source:{id:input.source.id}},{importer:LOADER,audit:args.audit});
-     const h=hours.get(row.id);
-     if(h?.length){
+     let r=entry.create?await mutate(db,input,{importer:LOADER,audit:args.audit}):{revision:live.get(row.slug).place.revision};
+     if(left.status)r=await mutate(db,{action:'status',actionId:actionId(LOADER,row.id,'status',row.status),placeId:row.id,revision:r.revision,status:row.status,source:{id:input.source.id}},{importer:LOADER,audit:args.audit});
+     if(left.hours){
       const hp=prov.get(row.id+':hours'),hs=hp&&targetSources.get(hp.source_id)?.active?hp.source_id:input.source.id;
       await mutate(db,{action:'hours',actionId:actionId(LOADER,row.id,'hours'),placeId:row.id,revision:r.revision,
        hours:h.sort((a,b)=>a.weekday-b.weekday||a.seq-b.seq).map(x=>({weekday:x.weekday,opens:String(x.opens).slice(0,5),closes:String(x.closes).slice(0,5)})),
        source:{id:hs,...(hp?.source_ref?{ref:hp.source_ref}:{})}},{importer:LOADER,audit:args.audit});
      }
+     if(!entry.create){entry.finished=true;tally.finished++;}
      entry.created=true;
     }
     if(rec){
-     const lv=entry.create&&args.apply?(await liveState(db,[row.slug])).get(row.slug)
+     const lv=mine&&args.apply?(await liveState(db,[row.slug])).get(row.slug)
       :live.get(row.slug)??{place:{...row,status:row.status,claim_status:'unclaimed',verification_level:'imported'},managers:0,hoursCount:hours.get(row.id)?.length??0,logoRows:0,photoRows:0,mediaIds:new Set()};
      const plan=planPlace(rec,lv,review);plan.placeId=row.id;
      if(!plan.skip){
@@ -232,19 +273,19 @@ async function main(){
      }else entry.skipCollected=plan.skip;
     }
     if(entry.create)tally.dbBytes+=CREATE_ROW_BYTES;
-    if(args.apply){state[row.slug]={fp:w.p.fp,at:new Date().toISOString(),id:row.id};}
+    if(args.apply)state[row.slug]={fp:w.p.fp,at:new Date().toISOString(),id:row.id,...(mark?.pending||mark?.created?{created:true,tanda:mark.tanda}:{})};
    }catch(e){entry.error=String(e?.message??e);console.log(`  ! ${row.slug}: ${entry.error}`);}
    report.places.push(entry);done++;
   }};
   await Promise.all(Array.from({length:Math.min(args.concurrency,work.length)},worker));
   if(args.apply)console.log(`  avance ${Math.min(i+args.batch,picks.length)}/${picks.length} · lote ${done} · ${new Date().toISOString().slice(11,19)}Z`);
-  if(args.apply){mkdirSync(dirname(stateFile),{recursive:true});writeFileSync(stateFile,JSON.stringify(state,null,1));}
+  if(args.apply)save();
  }
  await saveAudit(args,join(args.archive,'collector'),host,report,LOADER);
  report.tally=tally;report.finishedAt=new Date().toISOString();
  const rf=join(args.archive,'collector',`load-report.${host.split('.')[0]}.json`);
  writeFileSync(rf,JSON.stringify(report,null,1),{mode:0o600});
- console.log(`Crear ${tally.create} · ya existen ${tally.exists} · conflictos ${tally.conflict} · campos ${tally.fields} · fotos ${tally.photos} · logos ${tally.logos}`);
+ console.log(`Crear ${tally.create} · terminados de una corrida cortada ${tally.finished} · ya existen ${tally.exists} · conflictos ${tally.conflict} · campos ${tally.fields} · fotos ${tally.photos} · logos ${tally.logos}`);
  console.log(`Tamaño estimado: base ${(tally.dbBytes/MB).toFixed(2)} MB · R2/almacenamiento ${(tally.storageBytes/MB).toFixed(2)} MB`);
  console.log('Filtro de fotos, no se cargaron:',JSON.stringify(tally.blocked));
  console.log('Informe:',rf,args.apply?'':'· Dry run: no se escribió nada. Use --apply.');

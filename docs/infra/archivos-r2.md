@@ -99,6 +99,23 @@ Ensayo del 2026-12-24 con los archivos de test y una carpeta en lugar de R2: 64 
 - **De dónde sale:** con la lectura encendida, ningún archivo se pidió a Supabase. Sin su copia, o con R2 caído, sale de Supabase con los mismos bytes.
 - **Regresar:** las mismas pruebas leyendo de Supabase y escribiendo en los dos, 0 diferencias. Con todo apagado, lo que se sube no llega a R2 y el comparador lo cuenta: para volver a encender hay que copiar otra vez.
 
+**Pro** (`scripts/cambio/_archivos_pro.mjs`, dentro del mismo ensayo), por las rutas de verdad y pasando por la puerta del middleware (`workspace-gate.ts`), leyendo de R2, sin su copia, con R2 caído y de regreso en Supabase:
+
+| | Dueño | Administrador | Miembro | Solo lectura | Cliente del trabajo | Retirado, otra empresa, sin sesión |
+|---|---|---|---|---|---|---|
+| Biblioteca | sube, ve y borra | sube y ve en la carpeta que se le compartió; al quitársela, nada | nada sin compartir | ve la compartida | nada | nada |
+| Archivos de un trabajo | sube, ve y borra | sube, ve y manda a la papelera | igual | ve | ve lo publicado para él | nada |
+| Mensajes de un trabajo | envía y ve | igual | igual | ve | envía y ve | nada |
+| Comprobantes | sube, ve y quita | igual | ve | ve | nada | nada |
+| Archivos de una solicitud | sube, ve y borra | igual | igual | ve | nada | nada |
+| Foto de un artículo | pone, cambia, ve y quita | igual | ve | ve | nada | nada |
+
+- "Retirado" es quien trabajaba ahí y fue quitado con la opción de siempre, con la empresa todavía elegida en su navegador. "Otra empresa" también se prueba con esa elección puesta a mano.
+- Un intento negado no deja ningún archivo en ninguno de los dos lados.
+- Con la cuenta cerrada, la persona no abre ni sube; con la del dueño cerrada, nadie de la empresa.
+- Quitar un comprobante lo archiva, no lo borra: la empresa lo sigue abriendo con su dirección.
+- **Solo copiados y comparados, sin probar sus rutas:** bitácora, logos de documentos, selecciones, subcontratistas, tareas del equipo, licitaciones y entregas. Falta antes de encender Pro.
+
 Logos, casos de soporte, CV y la foto del anuncio son inventados, porque la base local no los tiene.
 
-**Sin comprobar:** R2 de verdad (no existe el depósito), en particular que su MD5 coincida con el de Supabase; las pantallas en un navegador y en la app; el tamaño final de los Workers. En Pro el permiso lo dan las funciones de la base y no cambió, pero no hay prueba con otra cuenta por depósito: hace falta antes de encender Pro.
+**Sin comprobar:** R2 de verdad (no existe el depósito), en particular que su MD5 coincida con el de Supabase; las pantallas en un navegador y en la app; el tamaño final de los Workers. De Pro, las pantallas y los depósitos que se nombran arriba.
