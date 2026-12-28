@@ -11,6 +11,45 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - En Empleos, Solicitudes, Promociones, Herramientas y resultados, a los 15 segundos sale un globito con una ayuda de esa página: una vez por visita, nunca mientras se escribe ni con una ventana abierta. Tocarlo abre el asistente con la pregunta; cerrarlo lo guarda 30 días.
 - Pruebas: `tests/direct-chat/globito-del-robot.test.mjs`, `tests/e2e/globito-del-robot.spec.ts`.
 
+## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
+
+- [ ] Modo sencillo, un trabajo con fecha: salen "Recordar la cita" y "Voy en camino" por WhatsApp. Al marcarlo como terminado sin importe, pide el importe; con importe, "Registrar pago" y "Enviar el cobro"; pagado, "Pedir reseña".
+- [ ] Al guardar un pago sale "Dar recibo al cliente"; en el recibo, "Confirmar el pago por WhatsApp" abre el mensaje con el monto.
+- [ ] Cotización guardada: el aviso trae "Revisar y enviar" y abre la vista previa de esa cotización.
+- [ ] Cotización de un cliente sin proyecto, "Registrar aceptación": "Crear proyecto y continuar" lo crea una sola vez y sigue el formulario. Si viene de una solicitud, "Abrir la solicitud".
+- [ ] Crear proyecto con un cliente nuevo: "Agregar cliente" en la misma ventana, sin perder lo escrito.
+- [ ] Cotizar una solicitud sin cliente guardado: el aviso trae el botón para abrirla. Con cliente archivado, el botón para abrir el cliente.
+- [ ] Mensaje de WhatsApp de una cotización sin enlace: no dice "Puede verla aquí".
+- Pruebas: `scripts/pro/field-flow.test.mjs` y `tests/e2e/pro-recorrido-central.spec.ts` (nueva, sin correr todavía).
+
+## 27 dic: "Administrar mi negocio" en modo sencillo, menú de la primera versión (solo administradores)
+
+- [ ] Modo sencillo: la entrada muestra Solicitudes, Clientes, Cotizaciones, Citas, Trabajos, Cobros y pagos, y "Más". Debajo, las citas de hoy y los seguimientos, sin que las filas se muevan.
+- [ ] "Más" abre Tareas, Gastos, Productos y servicios, Estadísticas, Documentos con su marca, Avisos y mensajes, Modo sencillo y módulos, y Ayuda; el interruptor va arriba. Al encenderlo vuelve todo el menú.
+- [ ] Flecha de volver: de Trabajos sube a la entrada; de Tareas, a "Más"; de Horas (por dirección), a "Más".
+- [ ] Solicitudes, tres puntos: solo Importar archivo y Formulario de contacto. Un trabajo abierto no ofrece Horas, Bitácora, Contratos, Extras ni Actividad, pero su dirección las abre.
+- [ ] A 320, 390 y 1280 px, en español y en inglés.
+- Pruebas: `pro-modo-sencillo-menu.spec.ts` (sin correr todavía) y `scripts/pro/field-flow.test.mjs`.
+
+## 27 dic: Estadísticas, Archivos, Solicitudes y Citas con las piezas del app (solo administradores)
+
+- [ ] Estadísticas, cada reporte a 320, 390 y 1280 px: en teléfono cada fila es un bloque con el nombre de cada dato, sin desplazar a los lados; en computadora, tabla. Sin datos sale el vacío del app.
+- [ ] Por pagar: estados y "Solo vencidas" con pastillas e interruptor. Registrar pago con una fecha futura, o una factura con fecha futura, no se guarda y dice por qué.
+- [ ] Solicitudes por canal: el período abre como fila y se aplica con "Aplicar"; "Restablecer" lo quita.
+- [ ] Archivos: en cada archivo quedan a la vista Descargar, Ver y Usar en proyecto; Etiquetas, Anotar y Versiones están en los tres puntos. Etiquetas filtra con pastillas.
+- [ ] Fechas de cobros, pagos, cotizaciones, seguimientos y solicitudes: día, mes y año con el selector del app. Horario semanal y duración de la cita, igual.
+- Pruebas: `estadisticas`, `archivos`, `solicitudes`, `horas` y `preparar-visitas` cerradas en `tests/ci/contrato-mi-negocio.test.mjs` y en `pro-contrato-visual.spec.ts` (esta y las otras `pro-*`, sin correr todavía).
+
+## 27 dic: "Administrar mi negocio" sin factura electrónica (`PRO_EINVOICE_ENABLED`, apagado; solo administradores)
+
+- [ ] Menú, Ayuda, Integraciones, Configuración y el asistente de Mi negocio: nada dice "Factura electrónica" ni "Hacienda". "Próximamente" ya no la trae.
+- [ ] Lo que se prepara para cobrar se llama "Cobro", y la sección, "Cobros" ("Cobros y pagos" en modo sencillo). "Factura" queda solo para la que entrega un proveedor.
+- [ ] Editar el detalle de un cobro: "Descuento e impuestos" sin CABYS ni exoneración. Un cobro o un producto que ya los tenía los sigue mostrando y conservando.
+- [ ] Imprimir un cobro y un recibo: títulos "Cobro" y "Recibo de pago", sin marcas rojas, y al pie "No es una factura ni un comprobante fiscal".
+- [ ] Contabilidad, exportar CSV: salen todos los cobros, sin preguntar cuáles.
+- [ ] La dirección vieja `empresa=facturacion`: una línea que manda a Cobros. Con una cuenta interna `@contratacr.test` abre como antes.
+- Pruebas: `tests/direct-chat/mi-negocio-sin-factura.test.mjs`; las `pro-*` con los nombres nuevos (sin correr todavía).
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

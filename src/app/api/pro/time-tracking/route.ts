@@ -43,7 +43,7 @@ export async function POST(req:Request){
   const result=await a.db.rpc('pro_time_mutate_person',{p_actor:a.user.id,p_input:input});
   if(result.error){
    // A job that was cancelled (or whose customer was archived) cannot receive hours: say so instead of a generic 400.
-   if(result.error.hint==='pro_billing_invoiced')return Response.json({error:'Estas horas están en un borrador de factura activo. Archive ese borrador en Facturas para poder anularlas.',code:'invoiced'},{status:400,headers});
+   if(result.error.hint==='pro_billing_invoiced')return Response.json({error:'Estas horas están en un cobro activo. Archive ese cobro en Cobros para poder anularlas.',code:'invoiced'},{status:400,headers});
    if(result.error.code==='22023'&&(input.action==='stop'||input.action==='start'||input.action==='manual')&&await inactiveJob(a.db,a.user.id,input))return Response.json({error:'El trabajo está cancelado o su cliente está archivado.',code:'inactive_job'},{status:400,headers});
    return proDbError(result.error,conflict);
   }

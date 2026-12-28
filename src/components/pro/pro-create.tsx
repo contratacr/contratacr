@@ -19,7 +19,7 @@ function options(en:boolean):Option[]{
   {key:'task',label:l('Tarea','Task'),icon:ListChecks,write:'work.write',tab:'pro_tasks',extra:()=>({nuevaTarea:'1'})},
   {key:'expense',label:l('Gasto','Expense'),icon:Receipt,write:'finance.write',tab:'pro_expenses',extra:()=>({gastoNuevo:'1'})},
   {key:'hours',label:l('Horas','Hours'),icon:Clock,write:'work.write',tab:'pro_hours'},
-  {key:'invoice',label:l('Factura (borrador)','Invoice draft'),icon:ReceiptText,write:'finance.write',tab:'pro_billing',extra:()=>({factura:'nueva',detalleFactura:'1'})},
+  {key:'invoice',label:l('Cobro','Invoice draft'),icon:ReceiptText,write:'finance.write',tab:'pro_billing',extra:()=>({factura:'nueva',detalleFactura:'1'})},
   {key:'payment',label:l('Pago','Payment'),icon:Wallet,write:'finance.write',tab:'pro_payments'},
   {key:'daily',label:l('Resumen del día (elija el proyecto)','Daily log (choose the project)'),icon:NotebookPen,write:'work.write',tab:'pro_projects'},
   {key:'product',label:l('Producto o servicio','Product or service'),icon:Boxes,write:'sales.write',tab:'pro_inventory',extra:()=>({nueva:'1'})},

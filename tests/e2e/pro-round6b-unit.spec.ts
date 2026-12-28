@@ -92,10 +92,10 @@ test('Round 6B: accounting breakdown, mapping gaps and the CSV export for Costa 
  const cr=accountingCsv(sources,'invoices','cr');
  expect(cr.startsWith('﻿Fecha;Número;Clave Hacienda;Estado')).toBe(true);
  const first=cr.split('\r\n')[1]!.split(';');
- expect(first.slice(0,4)).toEqual(['2026-11-13','00100001010000000001','5061311260031011234560010000101000000000117','Emitida']);
+ expect(first.slice(0,4)).toEqual(['2026-11-13','00100001010000000001','5061311260031011234560010000101000000000117','Emitido']);
  expect(first).toContain('500000,00');expect(first).toContain('65000,00');expect(first).toContain('18000,00');expect(first).toContain('260000,00');expect(first).toContain('1210000,00');
  expect(accountingCsv(sources,'invoices','cr',{from:'2026-11-20'}).split('\r\n').filter(Boolean)).toHaveLength(2);
- const std=accountingCsv(sources,'invoices','standard',{},true);expect(std.startsWith('Date,Number')).toBe(true);expect(std).toContain('1210000.00');expect(std).toContain('Internal draft');
+ const std=accountingCsv(sources,'invoices','standard',{},true);expect(std.startsWith('Date,Number')).toBe(true);expect(std).toContain('1210000.00');expect(std).toContain('Internal');
  const customers=accountingCsv(sources,'customers','cr');
  expect(customers).toContain(`"'=HYPERLINK(""x"")"`); // formula injection neutralized and quoted
  expect(customers).toContain('"San José; centro"');

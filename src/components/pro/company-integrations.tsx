@@ -1,4 +1,5 @@
 'use client';
+import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -42,7 +43,7 @@ export function CompanyIntegrations(){
   if(mode===provider.connection.mode)return;
   let confirmText:string|undefined;
   if(mode==='production'){
-   const answer=await confirm({title:t('¿Activar producción?','Turn on production?'),description:t('Producción envía comprobantes reales a Hacienda o hace cobros reales. Requiere su autorización expresa para esta activación y la habilitación del administrador.','Production sends real documents to Hacienda or makes real charges. It requires your explicit authorization for this activation and administrator enablement.'),confirmLabel:t('Activar producción','Turn on production'),tone:'danger',input:{label:t('Escriba ACTIVAR PRODUCCION','Type ACTIVAR PRODUCCION'),defaultValue:''}});
+   const answer=await confirm({title:t('¿Activar producción?','Turn on production?'),description:t('Producción hace cobros reales. Requiere su autorización expresa para esta activación y la habilitación del administrador.','Production makes real charges. It requires your explicit authorization for this activation and administrator enablement.'),confirmLabel:t('Activar producción','Turn on production'),tone:'danger',input:{label:t('Escriba ACTIVAR PRODUCCION','Type ACTIVAR PRODUCCION'),defaultValue:''}});
    if(!answer.confirmed)return;confirmText=answer.value?.trim()??'';
    if(confirmText!==PRODUCTION_CONFIRMATION){setError(t('Escriba exactamente ACTIVAR PRODUCCION para confirmar.','Type exactly ACTIVAR PRODUCCION to confirm.'));return;}
   }
@@ -57,7 +58,7 @@ export function CompanyIntegrations(){
  return <div data-company-integrations className="min-w-0 space-y-4">
   <p className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#52627a]">{t('Todo empieza en simulación local: se prueba el flujo completo sin enviar nada a terceros. El modo de pruebas se activa solo cuando el servidor tiene las claves; producción nunca se activa sola.','Everything starts in local simulation: the whole flow is tested without sending anything to third parties. Test mode only activates when the server has the keys; production never turns on by itself.')}</p>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-  {data.providers.map(provider=><section key={provider.id} data-integration={provider.id} data-integration-mode={provider.connection.mode} data-integration-status={provider.resolved.status} className={card} aria-labelledby={'integration-'+provider.id}>
+  {data.providers.filter(provider=>PRO_EINVOICE_VISIBLE||provider.id!=='hacienda').map(provider=><section key={provider.id} data-integration={provider.id} data-integration-mode={provider.connection.mode} data-integration-status={provider.resolved.status} className={card} aria-labelledby={'integration-'+provider.id}>
    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h3 id={'integration-'+provider.id} className="font-bold">{l(provider.name)}</h3><p className="text-sm text-[#52627a]">{l(provider.purpose)}</p></div>
     <span data-integration-status-badge className={'rounded-lg px-2 py-0.5 text-xs font-bold '+statusStyle[provider.resolved.status]}>{modeLabel(provider.connection.mode)} · {statusLabel(provider.resolved.status,provider.id)}</span></div>
    <fieldset className="space-y-1"><legend className="text-sm font-bold">{t('Modo','Mode')}</legend>
@@ -73,7 +74,7 @@ export function CompanyIntegrations(){
    {provider.id==='ai'&&<AiSettingsPanel/>}
    {provider.id==='tilopay'&&<PaymentOptions provider={provider} busy={busy!==null} onSave={config=>post(provider.id,{action:'save_config',provider:provider.id,revision:provider.connection.revision,config})}/>}
   </section>)}
-  <EmisorSettingsForm/>
+  {PRO_EINVOICE_VISIBLE&&<EmisorSettingsForm/>}
   <section className={card} aria-labelledby="integration-log"><h3 id="integration-log" className="font-bold">{t('Registro técnico','Technical log')}</h3><p className="text-sm text-[#52627a]">{t('Últimas llamadas a proveedores (sin claves ni datos de tarjeta) y avisos recibidos.','Latest provider calls (no keys or card data) and received notifications.')}</p>
    {data.requests.length===0?<p className="text-sm text-[#52627a]">{t('Todavía no hay llamadas.','No calls yet.')}</p>:<ul data-integration-requests className="space-y-1 text-xs">{data.requests.map(row=><li key={row.id} className="flex min-w-0 flex-wrap justify-between gap-2 rounded-lg bg-[#f7f9fc] px-2 py-1"><span className="min-w-0 break-all">{when(row.at)} · {row.provider} · {modeLabel(row.mode as IntegrationMode)} · {row.operation} · {row.target}</span><span className={row.outcome==='ok'?'text-[#1d5b33]':'text-[#8a2a1b]'}>{row.statusCode??'—'} · {row.outcome} · {row.durationMs} ms</span></li>)}</ul>}
    <h4 className="text-sm font-bold">{t('Avisos recibidos (webhooks)','Received notifications (webhooks)')}</h4>

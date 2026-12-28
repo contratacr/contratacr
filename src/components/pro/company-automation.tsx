@@ -32,7 +32,7 @@ export function CompanyAutomation(){
  const {data,failed,load}=useLoad<{endpoints:Endpoint[];deliveries:Delivery[];mode:'sandbox'|'live'}>('/api/pro/company-automation');
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[secret,setSecret]=useState<string|null>(null);
  const [name,setName]=useState(''),[url,setUrl]=useState(''),[picked,setPicked]=useState<string[]>([...events]);
- const eventName=(e:string)=>({'lead.created':t('Solicitud nueva','New request'),'quote.accepted':t('Cotización aceptada','Quote accepted'),'invoice.paid':t('Factura pagada','Invoice paid'),'test.ping':t('Prueba','Test')} as Record<string,string>)[e]??e;
+ const eventName=(e:string)=>({'lead.created':t('Solicitud nueva','New request'),'quote.accepted':t('Cotización aceptada','Quote accepted'),'invoice.paid':t('Cobro pagado','Invoice paid'),'test.ping':t('Prueba','Test')} as Record<string,string>)[e]??e;
  const statusName=(s:string)=>({simulated:t('Simulado','Simulated'),delivered:t('Entregado','Delivered'),failed:t('Falló','Failed'),active:t('Activa','Active'),paused:t('En pausa','Paused'),revoked:t('Revocada','Revoked')} as Record<string,string>)[s]??s;
  async function act(payload:Record<string,unknown>,done?:string){
   setBusy(true);setError('');setNotice('');

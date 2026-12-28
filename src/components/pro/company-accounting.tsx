@@ -1,4 +1,5 @@
 'use client';
+import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {ProComingSoon,useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
@@ -23,7 +24,7 @@ export function CompanyAccounting(){
  const tester=useProInternalTester();
  if(tester===null)return null;
  if(tester)return <CompanyAccountingTool/>;
- return <div data-company-accounting className="min-w-0 space-y-4"><ProComingSoon feature="quickbooks" title={{es:'Conexión con QuickBooks',en:'QuickBooks connection'}} text={{es:'Mientras tanto descargue sus facturas, pagos y clientes en CSV para su contador.',en:'Meanwhile download your invoices, payments and customers as CSV for your accountant.'}}/><CsvExport scope="all"/></div>;
+ return <div data-company-accounting className="min-w-0 space-y-4"><ProComingSoon feature="quickbooks" title={{es:'Conexión con QuickBooks',en:'QuickBooks connection'}} text={{es:'Mientras tanto descargue sus cobros, pagos y clientes en CSV para su contador.',en:'Meanwhile download your invoices, payments and customers as CSV for your accountant.'}}/><CsvExport scope="all"/></div>;
 }
 function CompanyAccountingTool(){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog(),params=useProSearchParams();
@@ -49,13 +50,13 @@ function CompanyAccountingTool(){
  if(!data)return <PanelListSkeleton compacto rows={3} />;
  const oauth=params.get('oauth'),mock=data.mode==='mock';
  const gapText=(gap:string)=>gap==='income'?t('Falta el artículo/cuenta de ingresos.','The income item/account is missing.'):gap==='deposit'?t('Falta la cuenta de depósito para pagos.','The deposit account for payments is missing.'):t('Falta el código de impuesto para ','The tax code is missing for ')+vatLabel(gap.slice(4),en);
- const entityLabel=(e:string)=>e==='customer'?t('Cliente','Customer'):e==='invoice'?t('Factura','Invoice'):t('Pago','Payment');
+ const entityLabel=(e:string)=>e==='customer'?t('Cliente','Customer'):e==='invoice'?t('Cobro','Invoice'):t('Pago','Payment');
  return <div data-company-accounting data-accounting-mode={data.mode} className="min-w-0 space-y-4">
   {oauth&&<p role="status" data-oauth-result={oauth} className={'text-sm '+(oauth==='connected'?'text-emerald-800':'text-amber-900')}>{oauth==='connected'?t('QuickBooks conectado.','QuickBooks connected.'):oauth==='denied'?t('Conexión cancelada.','Connection cancelled.'):t('No se pudo conectar QuickBooks.','Could not connect QuickBooks.')}</p>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" data-accounting-notice className="text-sm text-emerald-800">{notice}</p>}
   <section className={card} data-quickbooks={data.connected?'connected':'disconnected'} aria-labelledby="qbo-title">
    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2"><h3 id="qbo-title" className="font-bold">QuickBooks Online</h3><span className="rounded-lg bg-[#f3f8fb] px-2 py-0.5 text-xs font-bold">{mock?t('Simulación local','Local simulation'):data.mode==='sandbox'?t('Pruebas (sandbox de Intuit)','Test (Intuit sandbox)'):t('Producción','Production')}</span></div>
-   <p data-qbo-counts className="text-sm text-[#52627a]">{t('Se sincronizan: ','Synced: ')}{proCount(data.counts.customers,en,['cliente','clientes'],['customer','customers'])} · {proCount(data.mapping.invoiceScope==='all'?data.counts.invoices:data.counts.emitted,en,['factura','facturas'],['invoice','invoices'])} · {proCount(data.counts.payments,en,['pago aplicado','pagos aplicados'],['applied payment','applied payments'])}</p>
+   <p data-qbo-counts className="text-sm text-[#52627a]">{t('Se sincronizan: ','Synced: ')}{proCount(data.counts.customers,en,['cliente','clientes'],['customer','customers'])} · {proCount(data.mapping.invoiceScope==='all'?data.counts.invoices:data.counts.emitted,en,['cobro','cobros'],['invoice','invoices'])} · {proCount(data.counts.payments,en,['pago aplicado','pagos aplicados'],['applied payment','applied payments'])}</p>
    {data.connected&&conn?<><p className="text-sm">{t('Empresa QuickBooks: ','QuickBooks company: ')}<strong>{conn.realmId}</strong> · {conn.accountEmail}</p><div className="flex flex-wrap gap-2"><Button type="button" data-qbo-sync disabled={busy||data.gaps.length>0} onClick={()=>void sync()}>{t('Sincronizar ahora','Sync now')}</Button><Button type="button" variant="secondary" className="text-red-700" data-qbo-disconnect disabled={busy} onClick={()=>void disconnect()}>{t('Desconectar','Disconnect')}</Button></div></>
    :data.modeStatus==='ready'?<Button type="button" data-qbo-connect disabled={busy} onClick={()=>void connect()}>{t('Conectar QuickBooks','Connect QuickBooks')}</Button>
    :<p className="text-sm text-amber-900">{t('No disponible en este modo: faltan claves en el servidor o producción está bloqueada.','Unavailable in this mode: server keys missing or production blocked.')}</p>}
@@ -86,22 +87,22 @@ function MappingForm({mapping,options,busy,onSave}:{mapping:AccountingMapping;op
    <label className="block min-w-0 text-sm font-bold">{t('Cuenta de depósito de pagos','Payment deposit account')}<select data-qbo-field="deposit" className={field} value={deposit} onChange={e=>setDeposit(e.target.value)}><option value="">{t('Elija…','Choose…')}</option>{options.accounts.filter(a=>a.type!=='Income').map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
    <fieldset className="min-w-0 space-y-2 sm:col-span-2"><legend className="text-sm font-bold">{t('Código de impuesto de QuickBooks para cada IVA de Costa Rica','QuickBooks tax code for each Costa Rica VAT')}</legend>
     <div className="grid min-w-0 gap-2 sm:grid-cols-2">{vatCodes.map(([code])=><label key={code} className="block min-w-0 text-sm">{vatLabel(code,en)} <span className="text-xs text-[#52627a]">({code})</span><select data-qbo-vat={code} className={field} value={vat[code]??''} onChange={e=>setVat(old=>({...old,[code]:e.target.value}))}><option value="">{t('Sin mapear','Not mapped')}</option>{options.taxCodes.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>)}</div></fieldset>
-   <fieldset className="min-w-0 space-y-1 sm:col-span-2"><legend className="text-sm font-bold">{t('Facturas a sincronizar','Invoices to sync')}</legend>
-    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="qbo-scope" data-qbo-scope="emitted" checked={scope==='emitted'} onChange={()=>setScope('emitted')}/>{t('Solo emitidas y aceptadas por Hacienda','Only issued and accepted by Hacienda')}</label>
-    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="qbo-scope" data-qbo-scope="all" checked={scope==='all'} onChange={()=>setScope('all')}/>{t('También borradores internos','Also internal drafts')}</label></fieldset>
+   <fieldset className="min-w-0 space-y-1 sm:col-span-2"><legend className="text-sm font-bold">{t('Cobros a sincronizar','Invoices to sync')}</legend>
+    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="qbo-scope" data-qbo-scope="emitted" checked={scope==='emitted'} onChange={()=>setScope('emitted')}/>{t('Solo los enviados al cliente','Only those sent to the customer')}</label>
+    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="qbo-scope" data-qbo-scope="all" checked={scope==='all'} onChange={()=>setScope('all')}/>{t('También los que no ha enviado','Also internal drafts')}</label></fieldset>
    <div className="sm:col-span-2"><Button type="submit" data-qbo-save-mapping disabled={busy}>{t('Guardar mapeo','Save mapping')}</Button></div>
   </form></section>;
 }
 function CsvExport({scope}:{scope:'emitted'|'all'}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
- const [kind,setKind]=useState<'invoices'|'payments'|'customers'>('invoices'),[format,setFormat]=useState<'cr'|'standard'>('cr'),[which,setWhich]=useState(scope),[from,setFrom]=useState(''),[to,setTo]=useState('');
+ const [kind,setKind]=useState<'invoices'|'payments'|'customers'>('invoices'),[format,setFormat]=useState<'cr'|'standard'>('cr'),[which,setWhich]=useState<typeof scope>(PRO_EINVOICE_VISIBLE?scope:'all'),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const href='/api/pro/accounting-export?'+new URLSearchParams({kind,format,...(kind==='customers'?{}:{scope:which}),...(from?{from}:{}),...(to?{to}:{}),lang:en?'en':'es'});
  return <section className={card} aria-labelledby="csv-title" data-accounting-csv><h3 id="csv-title" className="font-bold">{t('Exportar CSV (cualquier sistema contable)','Export CSV (any accounting system)')}</h3>
-  <p className="text-sm text-[#52627a]">{t('Para su contador o sistemas como los que se usan en Costa Rica: una fila por factura con base e IVA por tarifa, número y clave de Hacienda.','For your accountant or systems used in Costa Rica: one row per invoice with base and VAT per rate, number and Hacienda key.')}</p>
+  <p className="text-sm text-[#52627a]">{t('Para su contador o su sistema contable: una fila por cobro con base e IVA por tarifa.','For your accountant or accounting system: one row per invoice with base and VAT per rate.')}</p>
   <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-   <label className="block min-w-0 text-sm font-bold">{t('Qué exportar','What to export')}<select data-csv-field="kind" className={field} value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="invoices">{t('Facturas','Invoices')}</option><option value="payments">{t('Pagos','Payments')}</option><option value="customers">{t('Clientes','Customers')}</option></select></label>
+   <label className="block min-w-0 text-sm font-bold">{t('Qué exportar','What to export')}<select data-csv-field="kind" className={field} value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="invoices">{t('Cobros','Invoices')}</option><option value="payments">{t('Pagos','Payments')}</option><option value="customers">{t('Clientes','Customers')}</option></select></label>
    <label className="block min-w-0 text-sm font-bold">{t('Formato','Format')}<select data-csv-field="format" className={field} value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="cr">{t('Excel Costa Rica (; y coma decimal)','Excel Costa Rica (; and decimal comma)')}</option><option value="standard">{t('CSV estándar (, y punto decimal)','Standard CSV (, and decimal point)')}</option></select></label>
-   {kind!=='customers'&&<label className="block min-w-0 text-sm font-bold">{t('Facturas','Invoices')}<select data-csv-field="scope" className={field} value={which} onChange={e=>setWhich(e.target.value as typeof which)}><option value="emitted">{t('Solo emitidas','Issued only')}</option><option value="all">{t('Incluir borradores','Include drafts')}</option></select></label>}
+   {PRO_EINVOICE_VISIBLE&&kind!=='customers'&&<label className="block min-w-0 text-sm font-bold">{t('Cobros','Invoices')}<select data-csv-field="scope" className={field} value={which} onChange={e=>setWhich(e.target.value as typeof which)}><option value="emitted">{t('Solo los enviados','Sent only')}</option><option value="all">{t('Incluir los no enviados','Include drafts')}</option></select></label>}
    {kind!=='customers'&&<div className="grid min-w-0 grid-cols-2 gap-2"><label className="block min-w-0 text-sm font-bold">{t('Desde','From')}<input type="date" data-csv-field="from" className={field} value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="block min-w-0 text-sm font-bold">{t('Hasta','To')}<input type="date" data-csv-field="to" className={field} value={to} onChange={e=>setTo(e.target.value)}/></label></div>}
   </div>
   <a data-csv-download href={href} className="inline-flex min-h-11 items-center rounded-full bg-[#008bb5] px-5 text-sm font-semibold text-white">{t('Descargar CSV','Download CSV')}</a>

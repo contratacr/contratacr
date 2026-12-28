@@ -331,3 +331,12 @@ Lo que la sección 12 deja como pendiente de Facturación, Pagos, Cotizaciones, 
 El candado de código cierra además Cotizaciones, Facturación, Pagos, Avisos y Mensajes, Proyectos y Tareas. El de pantalla suma esas secciones, Equipo y Productos.
 
 Los 15 hallazgos del lint de hooks de `business-panel.tsx` quedaron corregidos en una tanda aparte y sin cambiar lo que hace la pantalla: los valores que leen los manejadores se guardan antes de los efectos (`useLayoutEffect`) y ya no mientras se dibuja. Se quitó el `eslint-disable`.
+
+## 14. Primera versión como CRM, sin factura electrónica (27 de diciembre)
+
+Reemplaza el menú de la sección 5.
+
+- **Entrada de Mi negocio en Modo sencillo.** Son filas directas: Solicitudes, Clientes, Cotizaciones, Citas, Trabajos, Cobros y pagos. Debajo, "Más": Tareas, Gastos, Productos y servicios, Estadísticas, Documentos con su marca, Avisos y mensajes, Modo sencillo y módulos, Ayuda. Lo de hoy y los seguimientos se ven bajo las filas.
+- **Oculto solo en Modo sencillo.** Del menú: Equipo, además de lo que ya no se veía. En Solicitudes: Métricas, Tablero, Conversión por canal, embudo, etapas y canales. En un trabajo: Contratos, Extras (Cambios), Horas, Bitácora y Actividad. Todo abre por su dirección y vuelve al encender "Mostrar módulos avanzados".
+- **Factura electrónica.** Un interruptor, `PRO_EINVOICE_ENABLED` (`src/lib/pro/einvoice-switch.ts`). Lo que se prepara para cobrar se llama "Cobro".
+- **Falta SQL.** Compartir una cotización por enlace exige el correo del cliente y un código. Sin correo, el cliente solo recibe el PDF.

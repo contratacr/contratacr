@@ -3,6 +3,8 @@ import {proDocKindLabel} from '@/lib/pro/file-formats';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {ProModal} from './modal';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {ProFileInput} from './pro-file-input';
@@ -19,11 +21,10 @@ import {prepareProPhoto,proPhotoPrepText,ProPhotoPrepError} from '@/lib/pro/phot
  * nothing is shared with customers; «Usar en trabajo» keeps copying the current version.
  */
 const api='/api/pro/company-file-versions',library='/api/pro/company-files';
-const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal text-[#162543]';
 type Pending={kind:'upload';body:string;fileId:string}|{kind:'version';input:CompanyFileVersionMutation};
 function copy(en:boolean){
  return en?{
-  title:'Versions',loading:'Loading versions…',loadError:'Could not load the versions.',retry:'Retry',close:'Close',current:'Current',
+  title:'Versions',loadError:'Could not load the versions.',retry:'Retry',close:'Close',current:'Current',
   kind:{original:'Original',upload:'New version',restore:'Restored'},restoredFrom:(n:number)=>`from version ${n}`,version:(n:number)=>`Version ${n}`,
   upload:'Upload a new version',file:'File',note:'Note (optional)',save:'Save as current version',saving:'Saving…',download:'Download',restore:'Restore as current',
   help:'The new version becomes the one listed in the library and used in jobs. Older versions stay available here. Nothing is shared with customers.',
@@ -33,7 +34,7 @@ function copy(en:boolean){
   confirmRestore:(n:number)=>`Restore version ${n}?`,confirmRestoreText:'It becomes the current version as a new entry. No version is deleted.',cancel:'Cancel',
   size:(kb:number)=>`${kb} KB`,
  }:{
-  title:'Versiones',loading:'Cargando versiones…',loadError:'No se pudieron cargar las versiones.',retry:'Reintentar',close:'Cerrar',current:'Vigente',
+  title:'Versiones',loadError:'No se pudieron cargar las versiones.',retry:'Reintentar',close:'Cerrar',current:'Vigente',
   kind:{original:'Original',upload:'Versión nueva',restore:'Restaurada'},restoredFrom:(n:number)=>`desde la versión ${n}`,version:(n:number)=>`Versión ${n}`,
   upload:'Subir una versión nueva',file:'Archivo',note:'Nota (opcional)',save:'Guardar como versión vigente',saving:'Guardando…',download:'Descargar',restore:'Restaurar como vigente',
   help:'La versión nueva pasa a ser la que se muestra en la biblioteca y se usa en los proyectos. Las anteriores siguen disponibles aquí. No se comparte nada con clientes.',
@@ -104,13 +105,13 @@ export function CompanyFileVersions({actor,file,en,onClose,onChanged}:{actor:str
   <div data-company-file-versions className="min-w-0 space-y-4">
    <p className="break-words font-semibold">{family?family.versions.find(v=>v.current)?.file.name:file.name}</p>
    {notice&&<p role="status" data-company-file-versions-notice className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}
-   {error&&<div role="alert" data-company-file-versions-error className="space-y-2 rounded-xl bg-[#fff4f2] p-3 text-sm text-[#8a2a1b]"><p>{error}</p>{retryable&&<Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={retry}>{c.retry}</Button>}</div>}
-   {!family?(loadError?<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="outline" className="min-h-11" onClick={()=>void load(file.id)}>{c.retry}</Button></div>:<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>)
+   {error&&<div role="alert" data-company-file-versions-error className="space-y-2 rounded-xl bg-[#fff4f2] p-3 text-sm text-[#8a2a1b]"><p>{error}</p>{retryable&&<Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={retry}>{c.retry}</Button>}</div>}
+   {!family?(loadError?<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load(file.id)}>{c.retry}</Button></div>:<PanelListSkeleton compacto rows={3}/>)
    :<>
     <section className="space-y-3 rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4">
      <h3 className="font-semibold">{c.upload}</h3>
      <label className="block text-sm font-semibold">{c.file}<ProFileInput key={inputKey} aria-label={c.file} accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy||!!file.archived} className="mt-1" onChange={event=>{const value=event.target.files?.[0]??null;setError('');setNotice('');if(value&&(value.size<=0||value.size>WORK_FILE_MAX_BYTES||!['image/jpeg','image/png','image/webp','application/pdf'].includes(value.type))){setError(c.invalid);setChosen(null);event.target.value='';return;}setChosen(value);}}/></label>
-     <label className="block text-sm font-semibold">{c.note}<input className={field} maxLength={500} value={note} disabled={busy} onChange={event=>setNote(event.target.value)}/></label>
+     <label className="block text-sm font-semibold">{c.note}<span className="mt-1 block font-normal"><Input maxLength={500} value={note} disabled={busy} onChange={event=>setNote(event.target.value)}/></span></label>
      <p className="text-xs text-[#52627a]">{c.help}</p>
      <Button type="button" className="min-h-11" data-company-file-version-save disabled={busy||!chosen||!!file.archived} onClick={()=>void run(uploadAndAttach)}>{busy?c.saving:c.save}</Button>
     </section>
@@ -119,8 +120,8 @@ export function CompanyFileVersions({actor,file,en,onClose,onChanged}:{actor:str
      <p className="break-words text-sm">{v.file.name} · {proDocKindLabel(v.file.mimeType,en)} · {c.size(Math.ceil(v.file.sizeBytes/1024))}</p>
      <p className="text-xs text-[#52627a]">{stamp(v.createdAt,en)}</p>
      {v.note&&<p className="whitespace-pre-wrap break-words text-sm">{v.note}</p>}
-     <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>void download(v)}>{c.download}</Button>
-      {!v.current&&v.file.id!==family.currentFileId&&!file.archived&&<Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>void restore(v)}>{c.restore}</Button>}</div>
+     <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>void download(v)}>{c.download}</Button>
+      {!v.current&&v.file.id!==family.currentFileId&&!file.archived&&<Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>void restore(v)}>{c.restore}</Button>}</div>
     </li>)}</ol>
    </>}
   </div>

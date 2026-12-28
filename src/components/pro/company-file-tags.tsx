@@ -2,6 +2,9 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Tag} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {PanelFilterEmpty} from '@/components/ui/content-loading';
+import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {Modal} from '@/components/ui/modal';
 import {proFileSize} from '@/lib/pro/file-size';
 import {proDocKindLabel} from '@/lib/pro/file-formats';
@@ -28,15 +31,15 @@ export function CompanyFileTagChips({tags,en}:{tags?:string[];en:boolean}){
 export function CompanyFileTagFilter({state,en,disabled,onPreview}:{state:TagState;en:boolean;disabled:boolean;onPreview:(file:CompanyFile)=>void}){
  if(!state.tags.length&&!state.filter)return null;
  return <section data-company-tag-filter aria-label={en?'Filter by tag':'Filtrar por etiqueta'} className="space-y-3">
-  <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{en?'Tags':'Etiquetas'}</span>
-   {state.tags.map(item=><button key={item.tag} type="button" disabled={disabled} aria-pressed={state.filter===item.tag} onClick={()=>state.setFilter(state.filter===item.tag?null:item.tag)} className={'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-sm font-semibold '+(state.filter===item.tag?'border-[#009FD9] bg-[#e8f6fc] text-[#006c8f]':'border-[#d7e1ea] bg-white text-[#33475f]')}><Tag aria-hidden className="h-3.5 w-3.5"/>{companyFileTagLabel(item.tag,en)} <span className="font-normal text-[#68778d]">{item.count}</span></button>)}
-   {state.filter&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>state.setFilter(null)}>{en?'Clear filter':'Quitar filtro'}</Button>}</div>
+  <p className="text-sm font-semibold">{en?'Tags':'Etiquetas'}</p>
+  <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={state.tags.map(item=>({id:item.tag}))} value={state.filter??''} onChange={tag=>state.setFilter(!tag||tag===state.filter?null:tag)} labelFor={tag=>companyFileTagLabel(tag,en)} counts={Object.fromEntries(state.tags.map(item=>[item.tag,item.count]))} variant="chips"/></fieldset>
+  {state.filter&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>state.setFilter(null)}>{en?'Clear filter':'Quitar filtro'}</Button>}
   {state.error&&<p role="alert" className="text-sm text-red-700">{en?'Could not load the tags.':'No se pudieron cargar las etiquetas.'}</p>}
   {state.filter&&<ul data-company-tag-results className="space-y-2">{state.files.length?state.files.map(file=><li key={file.id} data-company-tag-result={file.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-[#f8fbfd] p-2">
    <div className="min-w-0 flex-1"><p className="break-all text-sm font-semibold">{file.name}</p><p className="text-xs text-[#52627a]">{proDocKindLabel(file.mimeType,en)} · {proFileSize(file.sizeBytes,en)}</p></div>
    <Button type="button" variant="secondary" disabled={disabled} onClick={()=>onPreview(file)}>{en?'View':'Ver'}</Button>
    <Button asChild variant="secondary"><a href={'/api/pro/company-files?'+new URLSearchParams({view:'binary',fileId:file.id})} download={file.name}>{en?'Download':'Descargar'}</a></Button></li>)
-   :<li className="text-sm text-[#52627a]">{en?'No files with this tag.':'No hay archivos con esta etiqueta.'}</li>}</ul>}
+   :<li><PanelFilterEmpty icon={Tag} title={en?'No files with this tag.':'No hay archivos con esta etiqueta.'}/></li>}</ul>}
  </section>;
 }
 export function CompanyFileTagEditor({file,state,en,onClose}:{file:CompanyFile;state:TagState;en:boolean;onClose:()=>void}){
@@ -52,7 +55,7 @@ export function CompanyFileTagEditor({file,state,en,onClose}:{file:CompanyFile;s
    <p className="break-all text-sm font-semibold">{file.name}</p>
    <fieldset className="space-y-2"><legend className="text-sm font-semibold">{en?'Type of document':'Tipo de documento'}</legend><div className="flex flex-wrap gap-2">
     {COMPANY_FILE_TAG_PRESETS.map(tag=><label key={tag} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[#d7e1ea] px-3 text-sm"><input type="checkbox" checked={selected.includes(tag)} onChange={()=>toggle(tag)} className="h-4 w-4"/>{companyFileTagLabel(tag,en)}</label>)}</div></fieldset>
-   <div className="space-y-2"><label className="block text-sm font-semibold">{en?'Other tag':'Otra etiqueta'}<div className="mt-1 flex gap-2"><input value={custom} maxLength={30} onChange={e=>setCustom(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addCustom();}}} aria-label={en?'Other tag':'Otra etiqueta'} placeholder={en?'e.g. electrical':'Ej.: eléctrico'} className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#d7e1ea] px-3 font-normal"/><Button type="button" variant="secondary" disabled={!custom.trim()||selected.length>=COMPANY_FILE_TAGS_MAX} onClick={addCustom}>{en?'Add':'Agregar'}</Button></div></label>
+   <div className="space-y-2"><label className="block text-sm font-semibold">{en?'Other tag':'Otra etiqueta'}<div className="mt-1 flex gap-2"><div className="min-w-0 flex-1"><Input value={custom} maxLength={30} onChange={e=>setCustom(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addCustom();}}} aria-label={en?'Other tag':'Otra etiqueta'} placeholder={en?'e.g. electrical':'Ej.: eléctrico'}/></div><Button type="button" variant="secondary" disabled={!custom.trim()||selected.length>=COMPANY_FILE_TAGS_MAX} onClick={addCustom}>{en?'Add':'Agregar'}</Button></div></label>
     <p className="text-xs text-[#52627a]">{en?`Up to ${COMPANY_FILE_TAGS_MAX} tags per file.`:`Hasta ${COMPANY_FILE_TAGS_MAX} etiquetas por archivo.`}</p></div>
    {selected.filter(tag=>!(COMPANY_FILE_TAG_PRESETS as readonly string[]).includes(tag)).length>0&&<div className="flex flex-wrap gap-2">{selected.filter(tag=>!(COMPANY_FILE_TAG_PRESETS as readonly string[]).includes(tag)).map(tag=><button key={tag} type="button" onClick={()=>toggle(tag)} aria-label={(en?'Remove tag ':'Quitar etiqueta ')+tag} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-[#eef3f8] px-3 text-sm font-semibold">{tag} <span aria-hidden>×</span></button>)}</div>}
    {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}

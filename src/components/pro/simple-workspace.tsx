@@ -36,12 +36,13 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  const simple=useProSimpleModeState();
  const groups=proMenuGroups(en,placeHub,simple===true),group=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined;
  // Each group screen carries the summary that belongs to it (owner 2026-12-11: Inicio shows only the big groups):
- // today's work in Trabajo, the follow-ups in Clientes y ventas, the first steps in Ayuda.
+ // today's work in Trabajo (in «Modo sencillo» both are on the home, under the rows), the follow-ups in Clientes y ventas, the first steps in Ayuda.
  const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:group?.key==='help'?<ProGettingStarted/>:undefined;
  return <section data-pro-tools className="flex flex-col gap-6">
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
-   :simple===null?<PanelListSkeleton rows={4}/>
-   :group?<ProGroupSections group={group} top={top} before={group.key==='settings'?<SimpleModeSwitch/>:undefined}/>:<ProGroupRows groups={groups}/>}
+   :simple===null?<PanelListSkeleton rows={8}/>
+   :group?<ProGroupSections group={group} top={top} before={group.key==='settings'||group.key==='more'?<SimpleModeSwitch/>:undefined}/>
+   :<><ProGroupRows groups={groups}/>{simple&&<><ProDay/><LeadFollowupSummary/></>}</>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
  </section>;
 }

@@ -20,7 +20,7 @@ export const paymentMethodLabel=(method:string,en:boolean)=>({transfer:en?'Bank 
 /** «13 %» in Spanish, «13%» in English (same rule as the invoice VAT labels). */
 export function vatRowLabel(row:{treatment:string;ratePercent:number|null},en:boolean){
  if(row.treatment==='vat'){const rate=String(row.ratePercent??0).replace('.',en?'.':',');return en?`VAT ${rate}%`:`IVA ${rate} %`;}
- return ({exempt:en?'Exempt':'Exento',not_subject:en?'Not subject':'No sujeto',pending:en?'VAT not defined yet':'IVA por definir',source:en?'Invoices without line detail':'Facturas sin detalle por línea'} as Record<string,string>)[row.treatment]??row.treatment;
+ return ({exempt:en?'Exempt':'Exento',not_subject:en?'Not subject':'No sujeto',pending:en?'VAT not defined yet':'IVA por definir',source:en?'Invoices without line detail':'Cobros sin detalle por línea'} as Record<string,string>)[row.treatment]??row.treatment;
 }
 // ===== Purchase-order sources =====
 export const poSourcesSchema=z.object({workId:z.string(),quoteTitle:z.string().nullable(),

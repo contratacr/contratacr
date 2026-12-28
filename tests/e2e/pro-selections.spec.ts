@@ -291,7 +291,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   const ownerCard=page.locator('[data-selection-item]').first();await expect(ownerCard.locator('[data-selection-state]')).toHaveAttribute('data-selection-state','approved',{timeout:60000});
   await expect(ownerCard.locator('[data-selection-approved]')).toContainText(en?'Matte black faucet':'Grifo negro mate');
   await ownerCard.getByRole('button',{name:en?'Use this total in the allowance':'Usar este total en el monto previsto'}).click();
-  const applyDialog=page.getByRole('dialog').last();await expect(applyDialog).toContainText(en?'Nothing is charged or invoiced':'No se cobra ni se factura nada');
+  const applyDialog=page.getByRole('dialog').last();await expect(applyDialog).toContainText(en?'Nothing is charged or invoiced':'No se cobra nada');
   await applyDialog.getByRole('button',{name:en?'Use this total in the allowance':'Usar este total en el monto previsto'}).click();
   await expect(ownerCard.locator('[data-selection-allowance-decided]')).toBeVisible();
   const allowances=await (await page.request.get('/api/pro/allowances?'+new URLSearchParams({workId:uiWorkId}),{headers:{'X-Pro-Expected-Actor':owner.id}})).json();

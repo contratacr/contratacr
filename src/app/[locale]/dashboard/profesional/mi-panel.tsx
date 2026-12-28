@@ -1903,21 +1903,22 @@ export default function DashboardPage() {
       if (toolsScreen && searchParams.get("grupo")) { proUp(null); return; }
       if (toolsScreen) { if (!backPro()) { replaceProPath(`${window.location.pathname}?tab=home`); scrollDashboardToPageTop(); } return; }
       // A view without its own menu entry (old addresses such as ?empresa=contactos) still goes up to «Negocio», never past the hub.
+      // '' = its row is on the home of «Mi negocio» itself (Modo sencillo).
       const group = panelProGroup(locale === "en", null, activeTab, searchParams, modoSencillo) ?? (activeTab === "pro_tools" ? null : "business");
       // An editor with unsaved changes keeps the screen (it shows its own notice), as any other move.
-      if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(group ? { tab: "pro_tools", grupo: group } : { tab: "home" })}`)) return;
+      if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(group ? { tab: "pro_tools", grupo: group } : group === "" ? { tab: "pro_tools" } : { tab: "home" })}`)) return;
       // A step open inside the section (a customer, a quote, a filter…) closes first.
       const step = [...searchParams.keys()].some((key) => !["tab", "mode", "empresa", "pestana"].includes(key));
       if (step && backPro()) return;
-      if (group) { proUp(group); return; }
+      if (group !== null) { proUp(group || null); return; }
     }
     if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","statistics","services","photos"].includes(activeTab))&&backPro())return;
     // «Estadísticas» is also an entry of «Mi negocio» › Negocio: inside the business space (/dashboard/pro) its «←» goes
     // up to that group, as every other business section, also when it was opened by its address (audit 2026-12-25).
     // Not gated on the Pro access check: an early tap, before it answers, used to land on the panel list.
     if (activeTab === "statistics" && /\/dashboard\/pro$/.test(window.location.pathname)) {
-      if (!proMayLeave(`${window.location.pathname}?tab=pro_tools&grupo=business`)) return;
-      proUp("business");
+      if (!proMayLeave(`${window.location.pathname}?tab=pro_tools&grupo=${modoSencillo ? "more" : "business"}`)) return;
+      proUp(modoSencillo ? "more" : "business");
       return;
     }
     const volverA = externalReturnTo ?? returnToRef.current;

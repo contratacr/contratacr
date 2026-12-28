@@ -50,7 +50,7 @@ export const editionViewSchema=z.object({
 
 /** ES (usted) / EN copy of each edition. */
 export const EDITION_COPY:Record<ProEdition,{es:{name:string;text:string};en:{name:string;text:string}}>={
- servicios:{es:{name:'Servicios',text:'Proyectos, tareas, cronograma, horas, cotizaciones y facturación para oficios y negocios de servicios.'},en:{name:'Services',text:'Projects, tasks, schedule, timesheets, quotes and invoicing for trades and service companies.'}},
+ servicios:{es:{name:'Servicios',text:'Proyectos, tareas, cronograma, horas, cotizaciones y cobros para oficios y negocios de servicios.'},en:{name:'Services',text:'Projects, tasks, schedule, timesheets, quotes and invoicing for trades and service companies.'}},
  autos:{es:{name:'Autos',text:'Inventario de vehículos, anuncios, pruebas de manejo y calculadora de financiamiento.'},en:{name:'Cars',text:'Vehicle inventory, listings, test drives and a financing calculator.'}},
  restaurantes:{es:{name:'Restaurantes',text:'Menú con precios, reservas de mesa y menú desde una foto para su restaurante o café.'},en:{name:'Restaurants',text:'Menu with prices, table reservations and menu from a photo for your restaurant or café.'}},
  comercio:{es:{name:'Comercio',text:'Inventario, lista de precios y alertas de existencias para tiendas y comercios.'},en:{name:'Retail',text:'Inventory, price list and stock alerts for shops and retailers.'}},
@@ -61,7 +61,7 @@ export const MODULE_COPY:Record<string,{es:string;en:string}>={
  payments:{es:'Pagos',en:'Payments'},catalog:{es:'Productos y servicios',en:'Products and services'},site:{es:'Sitio web',en:'Website'},
  statistics:{es:'Estadísticas',en:'Statistics'},expenses:{es:'Gastos',en:'Expenses'},team:{es:'Equipo',en:'Team'},marketing:{es:'Marketing',en:'Marketing'},
  ai_plus:{es:'IA avanzada',en:'Advanced AI'},projects:{es:'Proyectos',en:'Projects'},tasks:{es:'Tareas',en:'Tasks'},timesheets:{es:'Horas',en:'Timesheets'},
- visit_prep:{es:'Preparar visitas',en:'Visit preparation'},invoice_drafts:{es:'Facturación',en:'Invoice drafts'},bids:{es:'Solicitudes de precio',en:'Bids'},
+ visit_prep:{es:'Preparar visitas',en:'Visit preparation'},invoice_drafts:{es:'Cobros',en:'Invoices'},bids:{es:'Solicitudes de precio',en:'Bids'},
  auto_inventory:{es:'Inventario de vehículos',en:'Vehicle inventory'},listings:{es:'Anuncios',en:'Listings'},test_drives:{es:'Pruebas de manejo',en:'Test drives'},
  auto_finance_calc:{es:'Calculadora de financiamiento',en:'Financing calculator'},listing_metrics:{es:'Métricas de anuncios',en:'Listing metrics'},
  menu:{es:'Menú',en:'Menu'},table_reservations:{es:'Reservas de mesa',en:'Table reservations'},menu_from_photo:{es:'Menú desde una foto',en:'Menu from a photo'},

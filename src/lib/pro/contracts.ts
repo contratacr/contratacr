@@ -29,7 +29,7 @@ export function contractFieldLabels(en:boolean):Record<ContractFieldKey,string>{
 /** Where the owner fixes a field without data. */
 export function contractFieldHelp(key:ContractFieldKey,en:boolean){
  if(key.startsWith('cliente.'))return en?'Complete it in the customer record.':'Complételo en la ficha del cliente.';
- if(key.startsWith('empresa.'))return en?'Complete it in your issuer details (Finance › Invoicing).':'Complételo en sus datos de emisor (Finanzas › Facturación).';
+ if(key.startsWith('empresa.'))return en?'Complete it in your issuer details (Finance › Invoicing).':'Complételo en Cobros › Datos de su negocio en los cobros.';
  if(key==='proyecto.direccion'||key==='trabajo.direccion')return en?'Add the address to the customer or the appointment location.':'Agregue la dirección al cliente o al lugar de la cita.';
  if(key.startsWith('cotizacion.')||key==='monto.total')return en?'Link an accepted or draft quote of this project.':'Vincule una cotización aceptada o en borrador de este proyecto.';
  if(key.startsWith('anticipo.'))return en?'Set the deposit percentage (and link a quote for the amount).':'Indique el porcentaje de anticipo (y vincule una cotización para el monto).';

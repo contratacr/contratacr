@@ -2,12 +2,13 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ProComingSoon,useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
+import {FolderOpen} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Modal} from '@/components/ui/modal';
 import {proFileSize} from '@/lib/pro/file-size';
 import {IMPORT_BATCH_MAX,importReasonText,importResultSchema,importStateSchema,type ImportReason} from '@/lib/pro/file-import';
 import {convertResultSchema,isOfficeMime} from '@/lib/pro/file-convert';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {PanelFilterEmpty,PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Ronda F2-E (rows 28 and 31): the two file adapters in the screens.
@@ -20,7 +21,7 @@ export function FileImportModal(props:Parameters<typeof FileImportModalTool>[0])
  if(tester===null)return null;
  if(tester)return <FileImportModalTool {...props}/>;
  const title=en?'Import from Drive':'Importar desde Drive';
- return <Modal title={title} ariaLabel={title} onClose={props.onClose} closeLabel={en?'Close':'Cerrar'}><ProComingSoon feature="drive-import" title={{es:'Importar desde Drive',en:'Import from Drive'}} text={{es:'Mientras tanto descargue el archivo a su dispositivo y súbalo con «Subir archivo».',en:'Meanwhile download the file to your device and upload it with “Upload file”.'}}/></Modal>;
+ return <Modal title={title} ariaLabel={title} onClose={props.onClose} closeLabel={en?'Close':'Cerrar'}><ProComingSoon feature="drive-import" title={{es:'Importar desde Drive',en:'Import from Drive'}} text={{es:'Mientras tanto descargue el archivo a su dispositivo y súbalo con "Subir archivo".',en:'Meanwhile download the file to your device and upload it with "Upload file".'}}/></Modal>;
 }
 function FileImportModalTool({actor,folderId,folderName,onClose,onDone}:{actor?:string;folderId:string|null;folderName:string;onClose:()=>void;onDone:()=>void}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
@@ -51,7 +52,7 @@ function FileImportModalTool({actor,folderId,folderName,onClose,onDone}:{actor?:
    {failed==='config'?<p role="alert" className="text-sm">{t('La conexión con la unidad no está configurada todavía.','The drive connection is not configured yet.')}</p>
     :failed==='load'?<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudo consultar la unidad.','Could not reach the drive.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
     :!state?<PanelListSkeleton compacto rows={3} />
-    :state.candidates.length===0?<p className="text-sm text-[#52627a]">{t('No hay archivos para importar.','There are no files to import.')}</p>
+    :state.candidates.length===0?<PanelFilterEmpty icon={FolderOpen} title={t('No hay archivos para importar.','There are no files to import.')}/>
     :<ul className="space-y-2">{state.candidates.map(c=>{const r=results.find(x=>x.externalId===c.id);return <li key={c.id} data-file-import-item={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#d7e1ea] bg-white p-3">
       <input type="checkbox" className="h-5 w-5 accent-[#009FD9]" aria-label={t(`Elegir ${c.name}`,`Choose ${c.name}`)} checked={picked.includes(c.id)} disabled={busy} onChange={()=>toggle(c.id)}/>
       <div className="min-w-0 flex-1"><p className="break-words font-semibold">{c.name}</p><p className="text-xs text-[#52627a]">{proFileSize(c.sizeBytes,en)}</p></div>
@@ -65,7 +66,7 @@ export function FileConvertButton({scope,workId,fileId,mimeType,actor,disabled,o
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),pending=useRef<{actionId:string;targetFileId:string}|null>(null),tester=useProInternalTester();
  if(!isOfficeMime(mimeType))return null;
- if(!tester)return <Button type="button" variant="outline" data-pro-coming-soon="file-convert" disabled>{t('Convertir a PDF · Próximamente','Convert to PDF · Coming soon')}</Button>;
+ if(!tester)return <Button type="button" variant="secondary" data-pro-coming-soon="file-convert" disabled>{t('Convertir a PDF · Próximamente','Convert to PDF · Coming soon')}</Button>;
  async function run(){
   if(busy)return;pending.current??={actionId:crypto.randomUUID(),targetFileId:crypto.randomUUID()};setBusy(true);setError('');setNotice('');
   try{const r=await fetch('/api/pro/file-convert',{method:'POST',headers:{'Content-Type':'application/json',...actor?{'X-Pro-Expected-Actor':actor}:{}},body:JSON.stringify({action:'convert',scope,...scope==='work'?{workId}:{},fileId,...pending.current})});
@@ -76,7 +77,7 @@ export function FileConvertButton({scope,workId,fileId,mimeType,actor,disabled,o
   }catch(failure){setError(failure instanceof Error&&failure.message?failure.message:t('No se pudo convertir.','Could not convert.'));}finally{setBusy(false);}
  }
  return <>
-  <Button type="button" variant="outline" data-convert-pdf={fileId} disabled={busy||disabled} onClick={()=>void run()}>{busy?t('Convirtiendo…','Converting…'):t('Convertir a PDF','Convert to PDF')}</Button>
+  <Button type="button" variant="secondary" data-convert-pdf={fileId} disabled={busy||disabled} onClick={()=>void run()}>{busy?t('Convirtiendo…','Converting…'):t('Convertir a PDF','Convert to PDF')}</Button>
   {notice&&<p data-convert-notice role="status" className="basis-full text-xs text-[#6b4e00]">{notice}</p>}{error&&<p role="alert" className="basis-full text-xs text-red-700">{error}</p>}
  </>;
 }

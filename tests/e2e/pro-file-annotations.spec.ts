@@ -51,7 +51,7 @@ for(const language of ['es','en'] as const)test(`File annotations: pin, note, im
 
   // ---- UI: library photo, drop a pin, save, see it in the history; then a note on the PDF ----
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_files`);const library=page.locator('[data-company-files]');
-  await library.locator(`[data-company-file="${libPhoto}"] [data-annotate-open]`).click({timeout:60000});
+  await library.locator(`[data-company-file="${libPhoto}"]`).getByRole('button',{name:en?'More options':'Más opciones',exact:true}).click({timeout:60000});await page.getByRole('menuitem',{name:en?'Annotate':'Anotar',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:en?'Annotations':'Anotaciones'});const surface=dialog.locator('[data-annotation-surface]');await expect(surface).toBeVisible({timeout:60000});
   await expect(dialog.locator('[data-annotation-item="pin"]')).toHaveCount(1);
   await surface.click({position:{x:40,y:25}});await expect(dialog.locator('[data-annotation-draft]')).toBeVisible();
@@ -61,7 +61,7 @@ for(const language of ['es','en'] as const)test(`File annotations: pin, note, im
   const saved=(await db.from('pro_file_annotations').select('x,y,page').eq('owner_id',owner.id).eq('company_file_id',libPhoto).order('created_at',{ascending:false}).limit(1).single().throwOnError()).data!;
   expect(saved.page).toBe(1);expect(Number(saved.x)).toBeGreaterThan(0);expect(Number(saved.x)).toBeLessThan(1);expect(Number(saved.y)).toBeGreaterThan(0);expect(Number(saved.y)).toBeLessThan(1);
   await expectNoHorizontalOverflow(page);await dialog.getByRole('button',{name:en?'Close':'Cerrar'}).last().click();
-  await library.locator(`[data-company-file="${libPdf}"] [data-annotate-open]`).click();
+  await library.locator(`[data-company-file="${libPdf}"]`).getByRole('button',{name:en?'More options':'Más opciones',exact:true}).click({timeout:60000});await page.getByRole('menuitem',{name:en?'Annotate':'Anotar',exact:true}).click();
   const pdfDialog=page.getByRole('dialog',{name:en?'Annotations':'Anotaciones'});await expect(pdfDialog.locator('[data-annotation-item="note"]')).toHaveCount(1,{timeout:60000});
   await pdfDialog.locator('[data-annotation-text]').fill(en?'Second note':'Segunda nota');await pdfDialog.locator('[data-annotation-save]').click();
   await expect(pdfDialog.locator('[data-annotation-item="note"]')).toHaveCount(2,{timeout:60000});
