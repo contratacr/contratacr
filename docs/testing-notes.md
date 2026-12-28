@@ -6288,8 +6288,15 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Con el dueño, un miembro, uno de solo lectura y uno retirado: abrir la misma foto y el mismo PDF en un trabajo, la biblioteca y un gasto. El retirado no abre nada, tampoco con la dirección copiada.
 - [ ] Compartir una carpeta con un miembro y quitársela: deja de abrirla enseguida.
+- [ ] Bitácora, tarea, entrega, selección y logo de documentos: subir como dueño, ver como solo lectura, y ver como cliente solo después de publicar.
+- [ ] Subcontratista y licitación: subir desde el enlace o la cuenta de la otra parte; al quitar el acceso, deja de abrir.
 
 ## Cargar negocios por tandas (2026-12-27; `docs/infra/directorio-d1.md`, sección 12)
 
 - [ ] En test, una tanda de 200 con nombre: abrir varias fichas nuevas y buscarlas por nombre y por zona.
-- [ ] Deshacerla: en dos minutos ya no salen en la búsqueda ni abren.
+- [ ] Esa tanda, con fotos: cortarla a la mitad y seguir; cada ficha con sus fotos una sola vez y ninguna rota.
+- [ ] Deshacerla: en dos minutos ya no salen en la búsqueda ni abren, y sus fotos tampoco (hasta cinco minutos más si se acaban de ver).
+
+## Cuenta y perfil en una sola pregunta (2026-12-27; `docs/infra/salida-de-supabase.md`, sección 8)
+
+- [ ] Publicar una solicitud, pedir una cotización a un profesional, enviar y contestar una, reseñar un lugar y cambiar el estado de una postulación: igual que antes.

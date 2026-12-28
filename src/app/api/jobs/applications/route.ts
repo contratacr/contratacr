@@ -302,7 +302,7 @@ export async function PATCH(req: Request) {
   const embedCliente = await embedEmpleadorCliente();
   if (!await asentarPostulacion(id)) return json({ error: en ? "We could not save it. Try again." : "No se pudo guardar. Inténtelo nuevamente." }, 503);
   const { data: app } = await db.from("job_applications")
-    .select(`id, status, applicant_id, cv_file_path, letter_file_path, job_posts!inner(id, title, professionals!job_posts_employer_id_fkey(profile_id)${embedCliente})` as "*")
+    .select(`id, status, applicant_id, cv_file_path, letter_file_path, job_posts!inner(id, title, professionals!job_posts_employer_id_fkey(profile_id, is_banned)${embedCliente})` as "*")
     .eq("id", id).maybeSingle();
   const jobRow = (Array.isArray(app?.job_posts) ? app?.job_posts[0] : app?.job_posts) as Parameters<typeof duenoDeEmpleo>[0];
   if (!app) return json({ error: en ? "Application not found." : "Postulación no encontrada." }, 404);
@@ -327,7 +327,9 @@ export async function PATCH(req: Request) {
   if (!esEmpleador || !(ESTADOS_POSTULACION as readonly string[]).includes(status)) {
     return json({ error: en ? "Invalid status." : "Estado no válido." }, 400);
   }
-  const suspended = await refuseSuspended(user, req);
+  // The job says it when a professional published it. For a client, or to refuse, it is asked.
+  const maker = duenoDeEmpleo(jobRow).tipo === "profesional" ? jobRow?.professionals as { is_banned?: boolean | null } | { is_banned?: boolean | null }[] | null | undefined : null;
+  const suspended = (Array.isArray(maker) ? maker[0] : maker)?.is_banned === false ? null : await refuseSuspended(user, req);
   if (suspended) return suspended;
   if (status === app.status) return json({ ok: true, status });
   const { error } = await writeArea("empleos", () => db.from("job_applications").update({ status }).eq("id", id));

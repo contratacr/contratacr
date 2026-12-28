@@ -53,7 +53,7 @@ const base = await (async () => {
    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.person',true),'')::uuid$$;create function gen_random_bytes(int) returns bytea language sql as $$select '\\x00'::bytea$$;
    create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
    create table profiles(id uuid primary key references auth.users(id) on delete cascade,role text default 'client',is_disabled boolean default false,full_name text,email text,avatar_url text);
-   create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text,review_count integer default 0);
+   create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text,is_banned boolean default false,review_count integer default 0);
    create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid,type text,title text,message text,data jsonb);create table bookings(id uuid primary key);create table direct_conversations(id uuid,professional_id uuid,created_at timestamptz);
    create table professional_offers(id uuid primary key,professional_id uuid references professionals(id) on delete cascade,title text,status text default 'published',created_at timestamptz default now());`);
   for (const a of NEEDS) for (const t of app.AREAS[a].tables) await pg.exec(like(t));

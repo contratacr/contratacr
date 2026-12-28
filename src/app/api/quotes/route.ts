@@ -1,4 +1,4 @@
-import { refuseClosed } from "@/lib/session/closed";
+import { openAccount, refuseClosed } from "@/lib/session/closed";
 import {requestQuoteCreateSchema,requestQuoteResponseSchema,requestQuoteDto,requestQuoteFailure,isRequestQuote} from '@/lib/pro/request-quotes';
 import {proApiAccess} from '@/lib/pro/api-access';
 import {crTodayISO} from '@/lib/time-cr';
@@ -55,7 +55,7 @@ async function whoAmI() {
   if (!user) return null;
   const admin = createAdminClient();
   // A failed read is not "this person is not a professional": it told a professional that only professionals send quotes.
-  const leer = () => admin.from("professionals").select("id, slug, business_name, profiles(full_name, avatar_url)").eq("profile_id", user.id).maybeSingle();
+  const leer = () => admin.from("professionals").select("id, slug, business_name, is_banned, profiles(full_name, avatar_url, is_disabled)").eq("profile_id", user.id).maybeSingle();
   let { data: pro, error } = await leer();
   if (error) ({ data: pro, error } = await leer());
   if (error) { console.error("[quotes] professional lookup failed", error.message); return "sin-datos" as const; }
@@ -64,7 +64,9 @@ async function whoAmI() {
   const proPhoto = (pro?.profiles as { avatar_url?: string | null } | null)?.avatar_url ?? null;
   const proFullName = (pro?.business_name as string | null)?.trim() || formatFullPersonName(proName) || null;
   const proDisplayName = getProfessionalDisplayName(proName ?? "", pro?.business_name ?? undefined).primaryDesktop;
-  return { user, admin, proId: pro?.id ?? null, proSlug: (pro?.slug as string | null) ?? null, proName, proDisplayName, proFullName, proPhoto };
+  // That same read says whether the account of a professional is open: refuseClosed does not ask again.
+  const profile = pro?.profiles as { is_disabled?: boolean | null } | null | undefined, open = profile && profile.is_disabled !== true ? { open: true as const } : {};
+  return { user: { ...user, ...open } as typeof user & { open?: true }, banned: !!pro?.is_banned, admin, proId: pro?.id ?? null, proSlug: (pro?.slug as string | null) ?? null, proName, proDisplayName, proFullName, proPhoto };
 }
 
 export async function GET(req: NextRequest) {
@@ -184,7 +186,7 @@ export async function POST(req: NextRequest) {
   }
   if(PRO_ENABLED&&body.proProjectContext===true){
     const access=await proApiAccess(req);if(access.error)return access.error;
-    const professional=await me.admin.from('professionals').select('is_banned').eq('id',me.proId).maybeSingle();if(professional.error||!professional.data||professional.data.is_banned)return NextResponse.json({error:mensajeDeError(req, { es: "Sin acceso", en: "No access" })},{status:403});
+    if(me.banned)return NextResponse.json({error:mensajeDeError(req, { es: "Sin acceso", en: "No access" })},{status:403});
     const project=projectId?await me.admin.from('projects').select('status,allow_direct_contact,client_id').eq('id',projectId).maybeSingle():null;
     if(!project?.data||project.error||project.data.status!=='open'||!project.data.allow_direct_contact)return NextResponse.json({error:mensajeDeError(req, { es: "Solicitud no disponible", en: "Request not available" })},{status:404});
     if(project.data.client_id===me.user.id)return NextResponse.json({error:mensajeDeError(req, { es: "No puede cotizar su propia solicitud", en: "You cannot quote your own request" })},{status:403});
@@ -295,12 +297,14 @@ type Cambio = { id?: string; action?: string; projectId?: string; clientActionId
 /** Retirar, quitar, borrar, aceptar y rechazar cambian solo el estado: con D1 primero (docs/infra/estados-primero-d1.md) se guardan ahí. Lo demás, y todo con eso apagado, como siempre. */
 export async function PATCH(req: NextRequest) {
   const body = await req.json().catch(() => ({})) as Cambio;
-  const comoSiempre = () => cambiarCotizacion(req, body);
+  let account: Account | undefined;
+  const comoSiempre = () => cambiarCotizacion(req, body, account);
   const user = areaWasFirst("estados") ? await safeGetUser(await createClient()) : null;
   if (!user) return comoSiempre();
   // With the database down D1 still keeps the change (docs/infra/estados-primero-d1.md): only an account known to be closed stops here.
-  const closed = await refuseClosed(user, req);
-  if (closed?.status === 403) return closed;
+  const known = await openAccount<object>(user, req, "id");
+  if (known.refused?.status === 403) return known.refused;
+  if (!known.refused) account = known;
   const { changeState, quoteAct } = await import("@/lib/account/estados-primero");
   const id = String(body.id ?? "").toLowerCase(), action = String(body.action ?? "");
   const propia = action === "withdraw" || action === "detach" || action === "delete";
@@ -319,12 +323,13 @@ export async function PATCH(req: NextRequest) {
   return NextResponse.json(action === "delete" ? { deleted: true } : { quote: { id, ...patch, updated_at: at } });
 }
 
-async function cambiarCotizacion(req: NextRequest, body: Cambio) {
+type Account = Awaited<ReturnType<typeof openAccount<object>>>;
+async function cambiarCotizacion(req: NextRequest, body: Cambio, known?: Account) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
   if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
-  const closed = await refuseClosed(me.user, req);
-  if (closed) return closed;
+  const account = known ?? await openAccount<object>(me.user, req, "id");
+  if (account.refused) return account.refused;
   const id = String(body.id ?? ""); const action = String(body.action ?? "");
   if (!id || !["accept", "decline", "withdraw", "attach", "detach", "delete"].includes(action)) return NextResponse.json({ error: mensajeDeError(req, { es: "Acción no válida.", en: "Invalid action." }) }, { status: 400 });
   const { data: q, error } = await me.admin.from("quotes").select(SELECT).eq("id", id).is("deleted_at", null).maybeSingle();
@@ -348,7 +353,7 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio) {
 
   const localProjectResponse=PRO_ENABLED&&!!q.project_id&&['accept','decline'].includes(action);
   if(localProjectResponse){
-    const profile=await me.admin.from('profiles').select('is_disabled').eq('id',me.user.id).maybeSingle();if(profile.error)return NextResponse.json({error:mensajeDeError(req, { es: "No disponible", en: "Not available" })},{status:503});if(!profile.data||profile.data.is_disabled)return NextResponse.json({error:mensajeDeError(req, { es: "Sin acceso", en: "No access" })},{status:403});
+    const profile=me.user.open?{error:null,data:{is_disabled:false}}:await account.profile();if(profile.error)return NextResponse.json({error:mensajeDeError(req, { es: "No disponible", en: "Not available" })},{status:503});if(!profile.data||profile.data.is_disabled)return NextResponse.json({error:mensajeDeError(req, { es: "Sin acceso", en: "No access" })},{status:403});
     if(q.client_id!==me.user.id)return NextResponse.json({error:mensajeDeError(req,{es:'Solo el cliente puede responder la cotización.',en:'Only the client can answer the quote.'})},{status:403});
     const expected=`${req.nextUrl.protocol}//${req.headers.get('host')||req.nextUrl.host}`;
     if(req.headers.get('origin')!==expected)return NextResponse.json({error:mensajeDeError(req, { es: "Origen no autorizado", en: "Origin not allowed" })},{status:403});

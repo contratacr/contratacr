@@ -20,6 +20,18 @@ export async function refuseClosed(person: Pick<Person, "id" | "open">, req: Req
   return error ? answer(req, 503) : data?.is_disabled ? answer(req, 403) : null;
 }
 
+/** The same for a route that also needs something of the profile of that person: both come in one question. When D1 has just said that the account is
+ *  open, nothing is asked until `profile()` is called. */
+export async function openAccount<T extends object>(person: Pick<Person, "id" | "open">, req: Request, columns: string) {
+  const read = async () => {
+    const { data, error } = await createAdminClient().from("profiles").select(`is_disabled, ${columns}`).eq("id", person.id).maybeSingle();
+    return { data: data as (T & { is_disabled: boolean | null }) | null, error };
+  };
+  if (person.open) return { refused: null, profile: read };
+  const got = await read();
+  return { refused: got.error ? answer(req, 503) : got.data?.is_disabled ? answer(req, 403) : null, profile: async () => got };
+}
+
 /** The same for a professional that the team suspended. Whoever offers no services is not one. */
 export async function refuseSuspended(person: Pick<Person, "id">, req: Request): Promise<Response | null> {
   const { data, error } = await createAdminClient().from("professionals").select("is_banned").eq("profile_id", person.id).maybeSingle();

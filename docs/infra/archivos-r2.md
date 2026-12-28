@@ -114,8 +114,23 @@ Ensayo del 2026-12-24 con los archivos de test y una carpeta en lugar de R2: 64 
 - Un intento negado no deja ningún archivo en ninguno de los dos lados.
 - Con la cuenta cerrada, la persona no abre ni sube; con la del dueño cerrada, nadie de la empresa.
 - Quitar un comprobante lo archiva, no lo borra: la empresa lo sigue abriendo con su dirección.
-- **Solo copiados y comparados, sin probar sus rutas:** bitácora, logos de documentos, selecciones, subcontratistas, tareas del equipo, licitaciones y entregas. Falta antes de encender Pro.
+- En las rutas que guardan el archivo antes que su registro, se prueba también que la base diga que no al final: el archivo se quita. Si la respuesta se pierde, se queda, y la misma acción repetida lo termina (`src/lib/files/leftover.ts`).
+
+Los otros siete depósitos (`scripts/cambio/_archivos_pro_mas.mjs`), igual:
+
+| | Dueño y administrador | Miembro | Solo lectura | Otra parte |
+|---|---|---|---|---|
+| Bitácora | suben y ven | igual | ve | el cliente ve lo que se publica para él |
+| Archivos de una tarea | suben, ven y mandan a la papelera lo suyo; el dueño, todo | igual | ve | entra quien tiene invitación a ese trabajo |
+| Logo de los documentos | cambian y ven; el dueño lo quita | cambia y ve | ve | nada |
+| Fotos de la entrega | el dueño sube; los dos ven | sube y ve | ve | el cliente las ve al publicarse |
+| Opciones de una selección | agregan y ven | ve | ve | el cliente ve las publicadas |
+| Adjuntos de un subcontratista | suben y ven | ve | ve | el subcontratista sube y ve por su lado, hasta que se le quita el acceso |
+| Licitaciones | ven | ve | ve | cada invitado sube, ve y quita lo suyo con su enlace |
+
+- Retirado, otra empresa y sin sesión: nada. **La invitación a un trabajo es aparte de la empresa:** quien es retirado de la empresa y tenía una sigue viendo y subiendo archivos en las tareas de ese trabajo, hasta que también se le quite. Es lo que dice `docs/pro/team-roles-local.md`; falta decidir si se quitan juntas.
+- Bitácora, entregas y adjuntos de subcontratistas no tienen ruta para borrar. En tareas y licitaciones, quitar oculta el archivo y lo conserva.
 
 Logos, casos de soporte, CV y la foto del anuncio son inventados, porque la base local no los tiene.
 
-**Sin comprobar:** R2 de verdad (no existe el depósito), en particular que su MD5 coincida con el de Supabase; las pantallas en un navegador y en la app; el tamaño final de los Workers. De Pro, las pantallas y los depósitos que se nombran arriba.
+**Sin comprobar:** R2 de verdad (no existe el depósito), en particular que su MD5 coincida con el de Supabase; las pantallas en un navegador y en la app; el tamaño final de los Workers. De Pro, las pantallas.

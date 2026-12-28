@@ -13,6 +13,8 @@ test('prod is refused without the explicit flag; R2 Worker must match the enviro
  assert.equal(targetGate({host:'oqheayqqprpciqdvdaqo.supabase.co',apply:true}).ok,false);
  assert.equal(targetGate({host:'oqheayqqprpciqdvdaqo.supabase.co',apply:false}).ok,true);
  assert.equal(targetGate({host:'otro.supabase.co'}).ok,false);
+ assert.equal(targetGate({host:'127.0.0.1',r2Via:'http://127.0.0.1:1',apply:true}).ok,true);
+ for(const host of ['127.0.0.1','oqheayqqprpciqdvdaqo.supabase.co','kskueodxaksxvjrysouw.supabase.co'])assert.equal(targetGate({host,prodOk:true,r2Via:host==='127.0.0.1'?'https://contratacr.com':'http://127.0.0.1:1',apply:true}).ok,false,host);
  assert.throws(()=>viaBase('https://contratacr.com',false));
  assert.equal(viaBase('https://test.contratacr.com/',false),'https://test.contratacr.com');
 });

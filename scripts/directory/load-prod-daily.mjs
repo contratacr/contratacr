@@ -29,7 +29,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {isBusName} from './stage-import.mjs';
 import {loadScreen,screenPlan,acceptedFiles,SCREEN_DIR} from './photo-screen.mjs';
-import {planPlace,reviewIndex,sizeGuard,estimateDbBytes,mutate,saveAudit,liveState,applyPlan,encodeImages,makeLogoUrlOf,MB} from './import-collected.mjs';
+import {planPlace,reviewIndex,sizeGuard,estimateDbBytes,mutate,saveAudit,liveState,applyPlan,encodeImages,pendingImages,makeLogoUrlOf,MB} from './import-collected.mjs';
 
 export const PROD_REF='kskueodxaksxvjrysouw',TEST_REF='oqheayqqprpciqdvdaqo';
 export const LOADER='load-prod-daily';
@@ -46,7 +46,8 @@ export function targetGate({host,r2Via,prodOk,apply}){
  if(r2Via){
   const h=new URL(r2Via).hostname;
   if(prod&&h!=='contratacr.com')return {ok:false,why:'Con producción, --r2-via debe ser https://contratacr.com.'};
-  if(!prod&&h!=='test.contratacr.com')return {ok:false,why:'Con test, --r2-via debe ser https://test.contratacr.com.'};
+  // A local base with a local store: the tests (d1/load-real.mjs).
+  if(local&&!['test.contratacr.com','127.0.0.1','localhost'].includes(h)||!prod&&!local&&h!=='test.contratacr.com')return {ok:false,why:'Con test, --r2-via debe ser https://test.contratacr.com.'};
  }
  if(apply&&!local&&!r2Via)return {ok:false,why:'--apply necesita --r2-via (las fotos van a R2, no a Supabase Storage).'};
  return {ok:true,prod};
@@ -123,7 +124,7 @@ export async function loadBaseDetails(dir,ids){
  return {hours,prov};
 }
 
-function loadArchive(archive){
+export function loadArchive(archive){
  const records=new Map(),docs=[];
  for(const c of ['collector','collector-web']){
   const data=join(archive,c,'data'),rev=join(archive,c,'review');
@@ -260,10 +261,8 @@ async function main(){
       // Before the cut: a rejected photo never takes one of the --max-photos slots.
       const blocked=screenPlan(plan,rec._root,screen);if(Object.keys(blocked).length)entry.screenBlocked=blocked;
       for(const [k,c] of Object.entries(blocked))tally.blocked[k]=(tally.blocked[k]??0)+c;
-      let room=Math.max(0,args.maxPhotos-(lv.photoRows??0));
-      plan.images=[...plan.images].sort((a,b)=>(b.category==='menu')-(a.category==='menu')).filter(x=>x.kind!=='photo'||(room-->0));
-      if(args.apply||!args.noImages)await encodeImages(plan,rec._root,codec,sharp,derivedUuid,processListingPhoto);
-      plan.images=plan.images.filter(x=>!(x.kind==='photo'&&x.mediaId&&lv.mediaIds.has(x.mediaId)));
+      plan.images=await pendingImages(plan.images,lv,args.maxPhotos,row.id,derivedUuid);
+      if(args.apply||!args.noImages)await encodeImages(plan,rec._root,codec,sharp,derivedUuid,processListingPhoto,lv.shas);
       const photos=plan.images.filter(x=>x.kind==='photo'&&!x.error).length,logo=plan.images.some(x=>x.kind==='logo'&&!x.error);
       entry.fields=Object.keys(plan.fields);entry.photos=photos;entry.logo=logo;
       tally.fields+=entry.fields.length;tally.photos+=photos;tally.logos+=logo?1:0;
