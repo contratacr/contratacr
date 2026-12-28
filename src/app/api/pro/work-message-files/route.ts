@@ -1,3 +1,4 @@
+import {removeRefused} from '@/lib/files/leftover';
 import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {Buffer} from 'node:buffer';
@@ -64,6 +65,7 @@ export async function POST(req:Request){
    if(kept!=='ok')return proFail(kept==='mismatch'?409:503,kept==='mismatch'?'Ese adjunto ya se guardó con otro archivo. Adjunte el archivo de nuevo.':'No se pudo guardar el archivo. Reintente: no se duplicará.');
   }
   const r=await a.db.rpc('pro_work_message_attach',{p_actor:a.user.id,p_input:{requestId:input.requestId,actionId:input.actionId,body:input.body,name,mimeType:normalized.mimeType,sizeBytes:normalized.bytes.length,sha256:sha}});
+  await removeRefused(a.db,bucket,{path:String(path.data),created:!stored.error},r.error,{table:'pro_work_message_files',column:'object_path'});
   if(r.error)return proDbError(r.error,'Los mensajes cambiaron.');
   return Response.json(r.data,{headers});
  }catch{return proFail(503,'No se pudo comprobar el envío. Reintente: no se duplicará.');}

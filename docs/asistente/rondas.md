@@ -1602,7 +1602,29 @@ Cambió lo esperado en cinco pruebas anteriores: en las rondas 56, 67 y 81 el no
 - **"Ana already gave me 10000"** ya no se toma como otro total: avisa que falta restarlo de la parte de quien lo dio.
 - "10 dollars" y otros montos menores de 20 se leen como dinero si llevan la moneda.
 
+## Ronda 90, cuarta parte (2026-12-27): seguir el hilo y contestar lo sencillo
+
+Las 17 conversaciones de la muestra de la noche en que se perdía el hilo o se esquivaba la pregunta. `pregunta-con-hilo.ts` lee cada pregunta junto con lo que se venía hablando; sin ese hilo, no contesta y sigue lo de antes.
+
+- **Preguntas sencillas**: qué ver antes de contratar una mudanza, qué falta pensar para una fiesta, cada cuánto se cambia el filtro del agua, mate o satinado, todero o contratista, agua de la llave. Son consejos generales, sin cifras: lo que cambia según el equipo o el lugar se dice así.
+- **El hilo**: la pila rajada termina en Construcción y no en Tiendas; "quien lo tapa" y "en Paraiso" siguen con el hueco; "yo vivo en Upala" sigue con la duda de si es solo para San José; las clases de cerámica no son pisos; "¿puedo decir que no?" trae el mensaje con los dos días; rechazar un empleo da un texto corto y no abre la carta de presentación.
+- **Cotización**: lo que pregunta el cliente ("me pregunta que si le doy garantía, yo no doy") ya no entra como trabajo, y "cómo le pongo la descripción" se contesta con el trabajo ya dicho.
+
+Medido con el modelo real: esas 17 (ya conocidas) y 24 variantes nuevas, 1.108 neuronas, más 23 de repetir la carta de rechazo. En las 17, el mensaje que fallaba se contesta en 15; la de rechazar un empleo falló en esa pasada y se corrigió después. La de la propina (n48) queda como estaba: dice que no hay una cifra verificada. Las revisó quien las corrigió, no el lector aparte: falta su nota.
+
+## Ronda 91, seguridad y un monto (2026-12-27)
+
+**Nota del lector aparte sobre una muestra nueva de 50: 9 buenas, 19 a medias y 22 malas.** Las dos anteriores: 17/19/14 de 50 y 33/9/11 de 53. Bajó otra vez: las reglas por frase no se extienden a lo que no han visto. Esta parte corrige solo lo urgente; el método se revisa aparte.
+
+- **Casa recién fumigada** (`antes-de-volver.ts`): nadie entra, y menos un bebé, hasta que se cumpla el plazo que indique quien fumigó. No se dan horas. Antes de quedarse, ventilar y limpiar lo que el bebé toca. Si alguien se siente mal: salir y 9-1-1. Los textos de antes de fumigar decían "hasta que esté seco"; ahora dicen el plazo.
+- **Piscina turbia, verde o sin fondo a la vista**: nadie se mete hasta que el agua esté clara y se vea bien el fondo. Si solo cuentan cómo está, sale la lista de quién limpia piscinas con ese aviso. Recién echado un producto, el tiempo de la etiqueta.
+- Se leen por el riesgo y con lo dicho antes, en los dos idiomas. Fuentes abiertas: CDC y National Pesticide Information Center.
+- **Cantidad nueva en una cotización**: "client wants 20 shirts now" daba $180 y perdía los $25 del diseño. Ahora 20 × $9 + $25 = $205. La lectura "cuántas unidades" ya no contesta cuando nada cubre nada.
+- "We are planning a baby shower" ya no contesta cómo registrarse para ofrecer servicios.
+
 ## Abierto
+- De la ronda 91: cambiada la cantidad con "make it 20 shirts", el total sale bien, pero el texto para copiar deja la línea anterior y avisa que falta confirmar.
+- De la ronda 90, cuarta parte: "Quote… 120 dollars total" y una pregunta del cliente repiten el monto. Rechazar un empleo solo pone la razón si es el pago, la distancia, el horario u otra oferta.
 - De la ronda 90, primera parte: con varios trabajadores y horas en la misma línea, un cambio de horas pide la cuenta de nuevo en vez de calcularla.
 - De los 20 currículums de la noche del 2026-12-27 (`ronda85-curriculums.json`): atendido en la segunda parte de la ronda 90. Queda alguna frase corta del modelo sin verbo ("Photoshop.", "Quinto año.").
 - De la ronda 89: "son 8 a 13 mil", sin decir de qué, pide esa parte de nuevo; "minus 10 percent" después de una suma de horas, también.

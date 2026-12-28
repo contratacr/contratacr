@@ -13,6 +13,7 @@ import { photoDbError } from "@/lib/directory/place-photos-server";
 import { PLACE_PHOTO_DAILY_LIMIT } from "@/lib/directory/place-photos";
 import { PHOTO_MAX_BYTES, derivedUuid, photoRejectText, type PhotoVariant } from "@/lib/directory/photo-pipeline";
 import { clientVariantsOf } from "@/lib/directory/client-variants";
+import { surelyRefused } from "@/lib/files/leftover";
 import { keepPhoto, readyPhoto } from "@/lib/directory/photo-keep";
 
 // A photo for the review that whoever asks wrote about a professional (migration 940). The same image, sizes, store and limit of the day as the photos of a
@@ -62,9 +63,10 @@ export async function POST(req: Request) {
     p_input: { id, professionalId, sha256: photo.sha256, width: photo.width, height: photo.height, path1600: path(photo.variants[1600]), path800: path(photo.variants[800]), path320: path(photo.variants[320]), store: kept.store },
   });
   if (saved.error) {
-    // Refused: no file stays. When it is not known whether it was recorded, it is looked at first.
+    // Refused for sure (or the function is not there yet): no file stays, unless the photo is recorded. When the answer was lost, the record may still arrive.
+    const refused = surelyRefused(saved.error) || saved.error.code === "PGRST202";
     const row = await db.from("review_photos").select("id").eq("id", id).maybeSingle();
-    if (!row.data && (!row.error || row.error.code === "PGRST205" || row.error.code === "42P01")) await kept.undo();
+    if (refused && !row.data && (!row.error || row.error.code === "PGRST205" || row.error.code === "42P01")) await kept.undo();
     return photoDbError(saved.error);
   }
   const state = saved.data as { id: string; status: string };

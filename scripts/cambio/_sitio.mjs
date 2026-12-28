@@ -1,7 +1,7 @@
 // The site of the rehearsal (ensayo.mjs): the real routes and readings of the application, without a server. The database is the one of the rehearsal through its API, with the
 // permissions of whoever asks (its own token), and D1 is the local one. What is not real: who is signed in is said by the rehearsal instead of the accounts server, and nothing is
 // kept in caches. The files are the ones of the storage of the rehearsal. Nothing leaves this computer: any other address is refused, so no e-mail, push or file goes out.
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { tmpdir } from "node:os";
@@ -14,7 +14,8 @@ const ROUTES = ["saved", "listas", "notifications", "client/connections", "quote
   "mis-reservas", "direct-chat", "block", "offers", "horario-de-atencion", "anuncios/guardados", "me/professional", "me/profile", "categories/approved", "directorio/search", "directorio/facets", "marketplace/results", "lugar/[slug]/preguntas",
   "lugar/[slug]/resenas", "lugar/[slug]/checkin", "lugar/[slug]/reservas", "lugar/[slug]/precios/reporte", "push/register",
   "archivos/chat", "archivos/soporte", "direct-chat/attachments", "direct-chat/mensaje", "support/adjuntos", "professional-cv", "anuncios/foto/[id]", "lugar/[slug]/reclamo/documentos", "admin/directorio/documento", "/logos-negocio/[...ruta]",
-  "pro/team-roles", "pro/company-files", "pro/company-folder-access", "pro/company-file-bulk", "pro/work-files", "pro/work-file-bulk", "pro/work-message-files", "pro/expense-receipts", "pro/lead-files", "pro/catalog-details"];
+  "pro/team", "pro/team-roles", "pro/company-files", "pro/company-folder-access", "pro/company-file-bulk", "pro/work-files", "pro/work-file-bulk", "pro/work-message-files", "pro/expense-receipts", "pro/lead-files", "pro/catalog-details",
+  "pro/daily-log-files", "pro/document-branding", "pro/work-delivery", "pro/team-task-discussion", "pro/bid-portal", "pro/bid-portal/files", "pro/bid-portal-links", "pro/selections", "pro/subcontractors/files", "pro/sub-portal/files"];
 /** The ones of the API say only what comes after it. */
 const pathOf = (r) => (r.startsWith("/") ? r : `/api/${r}`);
 const LIBS = { equipo: "./src/lib/pro/workspace-gate", profesionales: "./src/lib/queries/professionals", ofertas: "./src/lib/queries/publicaciones-del-profesional", horas: "./src/lib/work-hours-server", contacto: "./src/lib/contact/redact", tarjetas: "./src/lib/directory/card-extras", cerca: "./src/lib/directory/near-places",
@@ -42,7 +43,7 @@ export async function openSite({ root, rest, storage, port, secret, datos, direc
   const url = `http://127.0.0.1:${port}`, real = globalThis.fetch;
   globalThis.fetch = (u, o) => ([url, `http://127.0.0.1:${rest}`].some((x) => String(u?.url ?? u).startsWith(`${x}/`)) ? real(u, o) : Promise.reject(new Error("the rehearsal does not leave this computer")));
   Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: token({ role: "anon" }), SUPABASE_SERVICE_ROLE_KEY: token({ role: "service_role" }), NEXT_PUBLIC_APP_URL: "https://ensayo.invalid", NODE_ENV: "production",
-    DIR_ENABLED: "true", DIR_HEALTH_ENABLED: "true", DIR_INDEX_IMPORTED: "true", DIRECTORY_LISTINGS_ENABLED: "true", PRO_ENABLED: "true" });
+    DIR_ENABLED: "true", DIR_HEALTH_ENABLED: "true", DIR_INDEX_IMPORTED: "true", DIRECTORY_LISTINGS_ENABLED: "true", PRO_ENABLED: "true", PRO_BID_PORTAL_SECRET: createHash("sha256").update(`licitaciones ${secret}`).digest("hex") });
 
   const names = ROUTES.map((r, i) => `import * as r${i} from ${JSON.stringify(`./src/app${pathOf(r)}/route`)};`), libs = Object.entries(LIBS).map(([k, f]) => `import * as ${k} from ${JSON.stringify(f)};`);
   const out = await build({ stdin: { contents: `${names.join("")}${libs.join("")}import {createClient} from '@supabase/supabase-js';export const routes=[${ROUTES.map((_, i) => `r${i}`)}];export const libs={${Object.keys(LIBS)}};export {createClient};`, resolveDir: root, loader: "ts" },
@@ -70,13 +71,13 @@ export async function openSite({ root, rest, storage, port, secret, datos, direc
   /** What the application answers to `who` (null: nobody is signed in; `works`: the company of somebody else where they are working): {status, body, bytes}. `body`: JSON, or a form with a file. */
   async function call(who, method, path, body) {
     const at = new URL(path, "https://ensayo.invalid"), found = patterns.map(([p, params, r]) => [p.exec(at.pathname), params, r]).find(([m]) => m); if (!found) throw new Error(`no route: ${at.pathname}`);
-    const [m, params, route] = found, headers = { origin: at.origin, host: at.host, ...(body instanceof FormData ? {} : { "content-type": "application/json" }), "user-agent": "ensayo", "sec-fetch-site": "same-origin" }, cookies = new Map(who?.works ? [["ccr_pro_ws", who.works]] : []); if (who?.works) headers.cookie = `ccr_pro_ws=${who.works}`;
+    const [m, params, route] = found, headers = { origin: at.origin, host: at.host, ...(body instanceof FormData ? {} : { "content-type": "application/json" }), "user-agent": "ensayo", "sec-fetch-site": "same-origin" }, cookies = new Map(who?.works ? [["ccr_pro_ws", who.works]] : []); const kept = [who?.works && `ccr_pro_ws=${who.works}`, who?.cookie].filter(Boolean).join("; "); if (kept) headers.cookie = kept;
     const jar = { get: (k) => (cookies.has(k) ? { name: k, value: cookies.get(k) } : undefined), getAll: () => [...cookies].map(([name, value]) => ({ name, value })), has: (k) => cookies.has(k), set: (k, v) => cookies.set(k, v), delete: (k) => cookies.delete(k) };
     const req = new NextRequest(at, { method, headers, ...(body === undefined ? {} : { body: body instanceof FormData ? body : JSON.stringify(body) }) });
     // What the middleware does before every route of Pro: whoever works in the company of somebody else is let in, or not, with the role they have there.
     const seen = { who, jar, headers }, gate = at.pathname.startsWith("/api/pro/") ? await now.run(seen, () => site.libs.equipo.proWorkspaceGate(req)) : null; seen.headers = Object.fromEntries(req.headers);
     const r = gate ?? await now.run(seen, () => route[method](req, { params: Promise.resolve(Object.fromEntries(params.map((k, i) => (k.startsWith("...") ? [k.slice(3), m[i + 1].split("/")] : [k, m[i + 1]])))) })), bytes = Buffer.from(await r.arrayBuffer()), text = bytes.toString("utf8");
-    let json; try { json = JSON.parse(text); } catch { json = text; } return { status: r.status, body: json, bytes };
+    let json; try { json = JSON.parse(text); } catch { json = text; } return { status: r.status, body: json, bytes, cookie: r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") };
   }
   const settle = async () => { while (pending.size) await Promise.all(pending); };
   return { call, settle, state, libs: site.libs, as: (who, f) => now.run({ who, jar: undefined, headers: {} }, f), close: () => { door.closeAllConnections?.(); door.close(); globalThis.fetch = real; rmSync(folder, { recursive: true, force: true }); } };

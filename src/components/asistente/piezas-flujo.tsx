@@ -1,6 +1,6 @@
 "use client";
 
-import { abrirArchivos } from "@/lib/ui/abrir-archivos";
+import { abrirArchivos, NO_QUITA_EL_TECLADO } from "@/lib/ui/abrir-archivos";
 import { soloNavegador } from "@/lib/solo-navegador";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Camera, Download, FileText, Loader2, Share2 } from "lucide-react";
@@ -90,7 +90,7 @@ export function SubirFotos({ pedido, lang, disabled, onListo }: { pedido: NonNul
   return (
     <div data-asistente-fotos className="relative">
       <input ref={input} type="file" accept="image/*" multiple={pedido.max > 1} className="pointer-events-none absolute left-0 top-0 h-10 w-40 opacity-0" tabIndex={-1} aria-hidden onChange={(e) => void subir(e.target.files)} />
-      <button type="button" disabled={disabled || subiendo > 0} onClick={() => abrirArchivos(input.current)} className={`${BOTON} bg-[#009FD9] text-white hover:bg-[#008fca]`}>
+      <button type="button" disabled={disabled || subiendo > 0} {...NO_QUITA_EL_TECLADO} onClick={() => abrirArchivos(input.current)} className={`${BOTON} bg-[#009FD9] text-white hover:bg-[#008fca]`}>
         {subiendo > 0 ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Camera aria-hidden className="h-4 w-4" />}{subiendo > 0 ? t.subiendo : pedido.max > 1 ? t.agregar : t.agregarUna}
       </button>
       {error && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#b42318]">{error}</p>}

@@ -42,7 +42,7 @@ test('a different answer for each question about their account',async()=>{
 });
 test('pest control with a baby or a pet',()=>van([
  ['es',['fumigacion en alajuela','tengo un bebe'],/el bebé no esté en las partes tratadas/,/Pediatría/],['es',['fumigacion en alajuela','tengo un bebe','y dos gatos'],/^Lo mismo con las mascotas/],
- ['es',['fumigacion en alajuela','cuanto rato hay que estar afuera'],/etiqueta.*seco/s],['en',['pest control in heredia','im in alajuela, i dont want poison'],/./,/treated areas/],['en',['pest control in heredia','is it safe for my toddler'],/keep the children out/],
+ ['es',['fumigacion en alajuela','cuanto rato hay que estar afuera'],/etiqueta.*antes de entrar/s],['en',['pest control in heredia','im in alajuela, i dont want poison'],/./,/treated areas/],['en',['pest control in heredia','is it safe for my toddler'],/keep the children out/],
  ['es',['fumigacion en alajuela','busco pediatra para mi bebe'],/pediatr/i,/partes tratadas/],['es',['busco pintor en heredia','tengo un bebe'],/./,/partes tratadas/],
  ['es',['busco veterinaria en heredia','es un cachorro de 2 meses'],/Cuénteselo al llamar/],['es',['busco veterinaria en heredia','a esa edad ya se la ponen?'],/cartilla/],
 ]));

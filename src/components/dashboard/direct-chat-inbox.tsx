@@ -32,7 +32,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRe
 import { createPortal } from "react-dom";
 import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/display-name";
 import { downloadChatAttachment } from "@/lib/chat-download";
-import { abrirArchivos, CAMPO_SOBRE_EL_BOTON } from "@/lib/ui/abrir-archivos";
+import { abrirArchivos, CAMPO_SOBRE_EL_BOTON, NO_QUITA_EL_TECLADO } from "@/lib/ui/abrir-archivos";
 import { Archive, ArchiveRestore, ArrowLeft, Ban, Check, ChevronRight, Copy, Download, FileText, Flag, Loader2, MessageSquareMore, MessageSquareText, MoreHorizontal, Paperclip, Pencil, Reply, Search, SendHorizontal, Trash2, UserRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAppDialog } from "@/hooks/use-app-dialog";
@@ -2403,9 +2403,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             ) : (
             <button
                 type="button"
+                {...NO_QUITA_EL_TECLADO}
                 onClick={() => abrirArchivos(fileInputRef.current)}
                 disabled={sending || preparingAttachments || selectedAttachments.length >= MAX_ATTACHMENTS}
-                className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277] transition after:absolute after:-inset-1 after:content-[''] hover:border-[#9fd8ec] hover:text-[#009FD9] disabled:opacity-45"
+                className="relative grid touch-manipulation select-none [-webkit-touch-callout:none] h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277] transition after:absolute after:-inset-1 after:content-[''] hover:border-[#9fd8ec] hover:text-[#009FD9] disabled:opacity-45"
                 aria-label={isEn ? "Attach file" : "Adjuntar archivo"}
               >
                 <Paperclip className="h-5 w-5" />

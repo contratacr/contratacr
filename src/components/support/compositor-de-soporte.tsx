@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { teclaEnvia } from "@/lib/tecla-enviar";
 import { ajustarCampo } from "@/lib/ui/ajustar-campo";
-import { abrirArchivos, CAMPO_SOBRE_EL_BOTON } from "@/lib/ui/abrir-archivos";
+import { abrirArchivos, CAMPO_SOBRE_EL_BOTON, NO_QUITA_EL_TECLADO } from "@/lib/ui/abrir-archivos";
 import { FileText, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
@@ -175,9 +175,10 @@ export function CompositorDeSoporte({
         <input ref={archivoRef} type="file" multiple accept={IMAGE_DOC_ACCEPT} className={CAMPO_SOBRE_EL_BOTON} tabIndex={-1} aria-hidden onChange={(e) => void agregar(e.target.files)} />
         <button
           type="button"
+          {...NO_QUITA_EL_TECLADO}
           onClick={() => abrirArchivos(archivoRef.current)}
           disabled={enviando || preparando || elegidos.length >= MAX_ADJUNTOS_SOPORTE}
-          className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277] transition after:absolute after:-inset-1 after:content-[''] hover:border-[#9fd8ec] hover:text-[#009FD9] disabled:opacity-45"
+          className="relative grid touch-manipulation select-none [-webkit-touch-callout:none] h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277] transition after:absolute after:-inset-1 after:content-[''] hover:border-[#9fd8ec] hover:text-[#009FD9] disabled:opacity-45"
           aria-label={en ? "Attach file" : "Adjuntar archivo"}
         >
           {preparando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Paperclip className="h-5 w-5" />}

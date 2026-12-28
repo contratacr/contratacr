@@ -285,6 +285,21 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 91: fumigación, piscina y cantidades (2026-12-27; `src/lib/asistente/antes-de-volver.ts`, `fumigacion.ts`, `cantidad-que-cambia.ts`, `cuantas-unidades.ts`, `correccion.ts`, `src/app/api/asistente/route.ts`)
+- [ ] "Ayer fumigaron el apartamento", "ya puede entrar la bebe?": no todavía, el plazo de quien fumigó, ventilar y limpiar lo que toca. Sin horas.
+- [ ] "Fumigaron hace una hora y me siento mareado": salir y 9-1-1.
+- [ ] "My pool turned cloudy after the rain", "can the kids swim": nadie se mete hasta ver bien el fondo.
+- [ ] "Busco quien fumigue en Heredia" y "pool cleaning in Escazu": la búsqueda, sin el aviso.
+- [ ] "Quote: 14 custom t shirts at 9 dollars each", "plus 25 for the design", "client wants 20 shirts now": $205.
+
+## Asistente, ronda 90, cuarta parte: seguir el hilo (2026-12-27; `src/lib/asistente/pregunta-con-hilo.ts`, `documento-en-curso.ts`, `src/app/api/asistente/route.ts`)
+- [ ] "La pila de lavar ropa se rajó", "se puede arreglar o hay que cambiarla", "quien hace eso en Turrialba": orienta y termina en Construcción en Turrialba.
+- [ ] "Me mudo a Orotina en febrero", "que tengo que ver antes de contratar el camion": qué preguntar, no la lista de nuevo.
+- [ ] "Me dijeron que la pagina es solo para san jose", "yo vivo en Upala": dice que es para todo el país y que puede buscar en Upala.
+- [ ] "I booked a guy for tuesday and he wants to come sunday instead", "can i say no": sí, con un mensaje que nombra los dos días.
+- [ ] Cotización con "me pregunta que si le doy garantia, yo no doy" y "como le pongo la descripcion": da el trabajo, sin esa frase.
+- [ ] "Tengo que rechazar un trabajo que me ofrecieron", "el salario es muy bajo": un texto corto para copiar, sin abrir la carta de presentación.
+
 ## Asistente, ronda 90, tercera parte: cuántos son y reparto por días (2026-12-27; `src/lib/asistente/reparto-desigual.ts`)
 - [ ] "Four of us rented a car for 212 dollars, how much each", "one of us used it two extra days and that was 60 dollars more on top": $53 cada uno de los otros tres y $113 esa persona, sin preguntar cuántos son.
 - [ ] "Alquilamos una casa en la playa por 180 mil entre 3", "mi prima solo se quedó la mitad de los días, cuánto paga cada uno": ₡72.000, ₡72.000 y ₡36.000 por días, y ₡60.000 si es por igual.
@@ -6302,8 +6317,24 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Con el dueño, un miembro, uno de solo lectura y uno retirado: abrir la misma foto y el mismo PDF en un trabajo, la biblioteca y un gasto. El retirado no abre nada, tampoco con la dirección copiada.
 - [ ] Compartir una carpeta con un miembro y quitársela: deja de abrirla enseguida.
+- [ ] Bitácora, tarea, entrega, selección y logo de documentos: subir como dueño, ver como solo lectura, y ver como cliente solo después de publicar.
+- [ ] Subcontratista y licitación: subir desde el enlace o la cuenta de la otra parte; al quitar el acceso, deja de abrir.
 
 ## Cargar negocios por tandas (2026-12-27; `docs/infra/directorio-d1.md`, sección 12)
 
 - [ ] En test, una tanda de 200 con nombre: abrir varias fichas nuevas y buscarlas por nombre y por zona.
-- [ ] Deshacerla: en dos minutos ya no salen en la búsqueda ni abren.
+- [ ] Esa tanda, con fotos: cortarla a la mitad y seguir; cada ficha con sus fotos una sola vez y ninguna rota.
+- [ ] Deshacerla: en dos minutos ya no salen en la búsqueda ni abren, y sus fotos tampoco (hasta cinco minutos más si se acaban de ver).
+
+## Cuenta y perfil en una sola pregunta (2026-12-27; `docs/infra/salida-de-supabase.md`, sección 8)
+
+- [ ] Publicar una solicitud, pedir una cotización a un profesional, enviar y contestar una, reseñar un lugar y cambiar el estado de una postulación: igual que antes.
+
+## 27 dic: adjuntar no quita el teclado (`src/lib/ui/abrir-archivos.ts`)
+
+- [ ] Mensajes y Ayuda, en iPhone y Android, con el teclado abierto: tocar el clip, elegir una foto o cancelar; el teclado vuelve y lo escrito sigue ahí.
+- [ ] Dejar pulsado el clip: el teclado no se cierra ni sale el menú del sistema.
+
+## 27 dic: el asistente lee con la voz del teléfono (`LECTURA_CON_SERVIDOR` en `src/lib/voz/texto-para-leer.ts`)
+
+- [ ] iPhone, Android y computadora: tocar "Escuchar" en una respuesta en español y en una en inglés; empieza de inmediato, se detiene al tocar otra vez y al abrir otro mensaje.

@@ -194,6 +194,19 @@ Una cuenta cerrada sí puede: volver a abrirse, eliminarse, escribir a soporte, 
 
 **Lo que cuesta:** una pregunta corta a Supabase por escritura mientras las sesiones no estén en D1. Con ellas en D1, ninguna en las rutas que usan `knownPerson`; las que confirman la cuenta en vivo (solicitudes, cotizaciones, reclamos, identidad) la siguen haciendo.
 
+Donde la ruta también necesita algo de esa misma fila, las dos cosas van en una sola pregunta: `openAccount(persona, req, "columnas")` da el rechazo y, si se pide, el perfil. Si D1 ya dijo que está abierta, no pregunta nada hasta pedir el perfil. Lecturas de la fila propia (`profiles` o `professionals`), medidas con las rutas de verdad en `tests/direct-chat/cuenta-y-perfil.test.mjs` (`COUNT=1` da las cifras). Contestan lo mismo que antes:
+
+| Ruta | Antes | Ahora |
+|---|---|---|
+| Publicar una solicitud | 4 | 3 |
+| Pedir una cotización a un profesional | 2 | 1 |
+| Ver y enviar cotizaciones, un profesional | 2 | 1 |
+| Reseñar un lugar, con `REVIEW_VOTES_D1_WRITE` apagado | 2 | 1 |
+| Cambiar el estado de una postulación, si publicó un profesional | 2 | 1 |
+| Agregar la identificación | 3 | 2 |
+
+Siguen aparte, a propósito: la suspensión que `projects/proposals` vuelve a mirar justo antes de guardar, y la verificación que se relee después de consultar el padrón. Reseñar a un profesional lee el perfil con la sesión de la persona y no con la llave de servicio: juntarlas cambiaría lo que contesta.
+
 ## 9. Ensayo de la noche del cambio (2026-12-27, solo en local)
 
 ```
@@ -267,7 +280,7 @@ node scripts/data-d1/compare.mjs --project=<ref> --areas=todas [--max=50]
 
 Probado en local, con los motores de verdad (`--bench`): 105 tablas, 74 821 filas y 112 sumas, 0 diferencias. Con diferencias puestas a propósito (`--bench --break`): una fila de menos, una de más y dos cambiadas; encontró las cuatro, con su tabla, su id y sus columnas. También `tests/direct-chat/comparar-cambio.test.mjs`.
 
-**No ensayado:** Pro en sus pantallas y las rutas de siete de sus depósitos (`archivos-r2.md`, sección 7), claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
+**No ensayado:** Pro en sus pantallas, claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
 
 ### Qué escritura todavía no manda D1 (2026-12-27)
 

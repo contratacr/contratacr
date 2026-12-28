@@ -1,3 +1,5 @@
+import {verifyStoredObject} from '@/lib/pro/storage-verify';
+import {removeRefused} from '@/lib/files/leftover';
 import { fileBucket } from '@/lib/files';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
@@ -38,16 +40,19 @@ export async function POST(req:Request){
   const a=await proActor(req);if(a.error)return a.error;const limited=await enforceRateLimit(req,'document-branding-'+a.user.id,20,60000);if(limited)return limited;
   if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return proFail(400,'Datos inválidos.');
   let input;try{input=documentBrandingInputSchema.parse(JSON.parse(new TextDecoder().decode(await readBoundedBody(req,PRO_FILE_BODY_MAX))));}catch{return proFail(400,'Revise los datos de la marca.');}
-  let logo:unknown=input.logo;
+  let logo:unknown=input.logo,file:{path:string;created:boolean}|null=null;
   if(input.logo&&typeof input.logo==='object'){
    let normalized;try{normalized=await normalizeCompanyFile(decodeDeliveryPhotoBase64(input.logo.base64) as Buffer);}catch(error){return proFail(400,proPhotoRefusal(error)??'Use una imagen JPG, PNG o WebP.');}
    if(normalized.mimeType!=='image/jpeg')return proFail(400,'El logo debe ser una imagen (JPG, PNG o WebP).');
    if(normalized.bytes.length>1048576)return proFail(400,'El logo debe pesar como máximo 1 MB.');
    const path=await a.db.rpc('pro_document_branding_logo_path',{p_actor:a.user.id,p_file:input.actionId});if(path.error)return proDbError(path.error,'La marca cambió.');
-   const stored=await fileBucket(a.db, DOCUMENT_LOGO_BUCKET).upload(String(path.data),normalized.bytes,{contentType:'image/jpeg',upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el logo. Reintente: no se duplicará.');
-   logo={path:String(path.data),sha256:createHash('sha256').update(normalized.bytes).digest('hex'),bytes:normalized.bytes.length};
+   const stored=await fileBucket(a.db, DOCUMENT_LOGO_BUCKET).upload(String(path.data),normalized.bytes,{contentType:'image/jpeg',upsert:false}),sha256=createHash('sha256').update(normalized.bytes).digest('hex');
+   // A repeat of the same action brings the same bytes; a logo already in use is never written over.
+   if(stored.error&&(String((stored.error as {statusCode?:string|number}).statusCode)!=='409'||await verifyStoredObject(fileBucket(a.db, DOCUMENT_LOGO_BUCKET),String(path.data),normalized.bytes.length,sha256)!=='ok'))return proFail(503,'No se pudo guardar el logo. Reintente: no se duplicará.');
+   file={path:String(path.data),created:!stored.error};logo={path:file.path,sha256,bytes:normalized.bytes.length};
   }
   const r=await a.db.rpc('pro_document_branding_save',{p_actor:a.user.id,p_input:{actionId:input.actionId,revision:input.revision,theme:input.theme,displayName:input.displayName,tagline:input.tagline,footer:input.footer,logo,...(input.template?{template:input.template}:{})}});
+  if(file)await removeRefused(a.db,DOCUMENT_LOGO_BUCKET,file,r.error,{table:'pro_document_branding',column:'logo_path'});
   if(r.error)return proDbError(r.error,'La marca cambió en otra pestaña. Recargue antes de guardar.');
   return Response.json(r.data,{headers});
  }catch{return proFail(503,'No se pudo comprobar el guardado. Reintente: no se duplicará.');}

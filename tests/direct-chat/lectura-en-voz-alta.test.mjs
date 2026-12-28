@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import * as T from "../../src/lib/voz/texto-para-leer.ts";
+import { vozDelTelefono } from "../../src/lib/voz/voz-del-telefono.ts";
 import { crearLector, ESPERA_SERVIDOR_MS } from "../../src/lib/voz/lector.ts";
 
 test("texto: sin markdown, enlaces ni emojis", () => {
@@ -39,6 +40,8 @@ test("el peor día cuesta 72 centavos", () => assert.ok((T.LECTURA_MAX * T.LECTU
 const url = (codigo) => "data:text/javascript;base64," + Buffer.from(codigo).toString("base64");
 const fuente = readFileSync("src/app/api/asistente/lectura/route.ts", "utf8");
 const js = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText
+  // The paid voice is off in the app; its own tests turn it on.
+  .replace("if (!LECTURA_CON_SERVIDOR)", "if (globalThis.__apagada)")
   .replace('"@/lib/rate-limit"', JSON.stringify(url("export const enforceRateLimit=(r,b,l)=>globalThis.__lectura.limite(b,l);export const enforceRateLimitKey=(k,l)=>globalThis.__lectura.limite(k,l);")))
   .replace('"@/lib/api-errors"', JSON.stringify(url('export const idiomaDeLaPeticion=()=>"es";')))
   .replace('"@/lib/voz/texto-para-leer"', JSON.stringify(pathToFileURL("src/lib/voz/texto-para-leer.ts").href))
@@ -148,4 +151,34 @@ test("lector: sin servidor, lento o rechazado sigue la voz del teléfono", async
     if (caso === "lento") { m.pedidos[0].listo(clip); await paso(); assert.equal(m.log.at(-1), "telefono"); m.l.detener(); m.l.tocar("a", "Uno", "es"); assert.equal(m.log.at(-1), "audio"); assert.equal(m.pedidos.length, 1); }
     if (caso === "rechazado") { m.l.tocar("b", "Dos", "es"); assert.equal(m.log.at(-1), "telefono"); assert.equal(m.pedidos.length, 1); m.reloj = 6 * 60_000; m.l.tocar("c", "Tres", "es"); assert.equal(m.pedidos.length, 2); }
   }
+});
+
+// Owner, 2026-12-27: free and without another service that can fail.
+test("apagada: la ruta no cobra y el teléfono lee dentro del toque", async () => {
+  assert.equal(T.LECTURA_CON_SERVIDOR, false);
+  assert.match(fuente, /if \(!LECTURA_CON_SERVIDOR\) return falla\(503/);
+  const m = montar();
+  globalThis.__apagada = true;
+  try { assert.equal((await llamar({ text: "Hola" })).status, 503); } finally { globalThis.__apagada = false; }
+  assert.deepEqual([m.pedidos.length, m.limites.length], [0, 0]);
+  const log = [];
+  let fin;
+  const l = crearLector({ preparar: () => log.push("preparar"), sonar: () => assert.fail("no hay audio"), hablar: (t, lang, f) => { log.push(t + lang); fin = f; return () => log.push("alto"); }, ahora: () => 0, esperar: () => assert.fail("no espera") });
+  l.tocar("a", "Hola", "es");
+  assert.deepEqual(log, ["Holaes"]);
+  assert.equal(l.estado().fase, "leyendo");
+  fin();
+  assert.equal(l.estado().fase, "quieto");
+});
+test("voz del teléfono: la más natural, latina antes que de España y nunca las de broma", () => {
+  const v = (name, lang, mas = {}) => ({ name, lang, default: false, ...mas });
+  const elige = (...voces) => vozDelTelefono(voces, "es")?.name;
+  assert.equal(elige(v("Eddy (Spanish (Mexico))", "es-MX", { default: true }), v("Mónica", "es-ES"), v("Paulina", "es-MX")), "Paulina");
+  assert.equal(elige(v("Paulina", "es-MX"), v("Juan (Enhanced)", "es-MX")), "Juan (Enhanced)");
+  assert.equal(elige(v("Microsoft Dalia Online (Natural)", "es-MX"), v("Microsoft Juan Online (Natural)", "es-CR")), "Microsoft Juan Online (Natural)");
+  assert.equal(elige(v("español España", "es_ES"), v("español Estados Unidos", "es_US")), "español Estados Unidos");
+  assert.equal(elige(v("Mónica", "es-ES"), v("Samantha", "en-US")), "Mónica");
+  assert.equal(elige(v("Eddy", "es-MX")), "Eddy");
+  assert.equal(elige(v("Samantha", "en-US")), undefined);
+  assert.equal(vozDelTelefono([v("Daniel", "en-GB"), v("Samantha", "en-US")], "en").name, "Samantha");
 });

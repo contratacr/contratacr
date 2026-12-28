@@ -365,7 +365,9 @@ export async function logoBackground(raw,sharp){
  if(await shows('#ffffff',[255,255,255]))return '#ffffff';
  return (await sharp(raw).metadata()).hasAlpha&&await shows(LOGO_DARK_TILE,[22,37,67])?LOGO_DARK_TILE:null;
 }
-export async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhoto){
+/** `have`: the photos that the place already shows (sha256). The same picture under another name is not loaded, nor stored. */
+export async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhoto,have=new Set()){
+ const shas=new Set(have);
  for(const img of plan.images){
   const path=resolve(root,img.file);
   if(!existsSync(path)){img.error='file missing';continue;}
@@ -383,10 +385,21 @@ export async function encodeImages(plan,root,codec,sharp,derivedUuid,processList
     const pre=await sharp(raw).rotate().resize({width:PHOTO_MAX_PX,height:PHOTO_MAX_PX,fit:'inside',withoutEnlargement:true}).webp({quality:90}).toBuffer();
     const res=await processListingPhoto(new Uint8Array(pre),{photoId:img.mediaId,codec});
     if(!res.ok){img.error='rejected: '+res.reason;continue;}
+    if(shas.has(res.photo.sha256)){img.error='duplicada';continue;}shas.add(res.photo.sha256);
     img.photo=res.photo;img.bytes=Object.values(res.photo.variants).reduce((s,v)=>s+v.sizeBytes,0);
    }
   }catch(e){img.error='encode: '+(e?.message??e);}
  }
+}
+
+/** The photos of a plan that are still to be loaded: without the ones that the place already has, and then up to `max` counting
+ *  those, the menus first. In that order: a place that was cut half-way goes on with the ones that are missing. */
+export async function pendingImages(images,live,max,placeId,derivedUuid){
+ const out=[];for(const img of [...images].sort((a,b)=>(b.category==='menu')-(a.category==='menu'))){
+  if(img.kind==='photo')img.mediaId=await derivedUuid('dir-place-collected',placeId,img.source,img.file.split('/').pop());
+  if(img.kind!=='photo'||!live?.mediaIds.has(img.mediaId))out.push(img);
+ }
+ let room=Math.max(0,max-(live?.photoRows??0));return out.filter(i=>i.kind!=='photo'||room-->0);
 }
 
 /** Logos (256 px WebP, a few KB) stay in the public Supabase bucket dir-logos: their URL is used as is. */
@@ -438,7 +451,7 @@ export async function liveState(db,slugs){
  for(const part of chunks(slugs,100)){
   const r=await db.from('dir_places').select('id,slug,name,vertical_id,status,claim_status,verification_level,phone,website,revision,attributes').in('slug',part);
   if(r.error)throw r.error;
-  for(const p of r.data)out.set(p.slug,{place:p,managers:0,hoursCount:0,logoRows:0,photoRows:0,mediaIds:new Set()});
+  for(const p of r.data)out.set(p.slug,{place:p,managers:0,hoursCount:0,logoRows:0,photoRows:0,mediaIds:new Set(),shas:new Set()});
  }
  const byId=new Map([...out.values()].map(v=>[v.place.id,v]));
  for(const ids of chunks([...byId.keys()],100)){
@@ -446,12 +459,14 @@ export async function liveState(db,slugs){
   for(const x of m.data)byId.get(x.place_id).managers++;
   const h=await db.from('dir_place_hours').select('place_id').in('place_id',ids);if(h.error)throw h.error;
   for(const x of h.data)byId.get(x.place_id).hoursCount++;
-  const md=await db.from('dir_place_media').select('id,place_id,kind').in('place_id',ids);if(md.error)throw md.error;
-  for(const x of md.data){const v=byId.get(x.place_id);v.mediaIds.add(x.id);if(x.kind==='logo')v.logoRows++;if(x.kind==='photo')v.photoRows++;}
+  const md=await db.from('dir_place_media').select('id,place_id,kind,status,sha256').in('place_id',ids);if(md.error)throw md.error;
+  for(const x of md.data){const v=byId.get(x.place_id);v.mediaIds.add(x.id);if(x.sha256&&['active','pending'].includes(x.status))v.shas.add(x.sha256);if(x.kind==='logo')v.logoRows++;if(x.kind==='photo')v.photoRows++;}
  }
  return out;
 }
 
+/** The database said no, and not that its answer was lost on the way. */
+const refusedForSure=e=>/^(?!08|40003|57P)[0-9A-Z]{5}$/.test(e?.code??'');
 export async function applyPlan(db,plan,live,{logoUrlOf,args}){
  const res={fields:[],photos:0,logo:0,skipped:[]};
  const p=live.place;let revision=p.revision;
@@ -480,7 +495,7 @@ export async function applyPlan(db,plan,live,{logoUrlOf,args}){
   const attribution={importer:IMPORTER,source:img.source,sourceUrl:img.sourceUrl,provider:PROVIDER[img.source],...(img.author?{author:img.author}:{}),collectedAt:img.collectedAt};
   if(img.kind==='photo'){
    if(live.mediaIds.has(img.mediaId)){res.skipped.push(`${img.file}: ya existe`);continue;}
-   const created=[];
+   const created=[];let asked=false;
    try{
     const paths={};
     if(args.r2Via)await Promise.all(Object.entries(img.photo.variants).map(async([size,v])=>{
@@ -489,14 +504,15 @@ export async function applyPlan(db,plan,live,{logoUrlOf,args}){
     else for(const [size,v] of Object.entries(img.photo.variants)){
      const path=v.path.replace(/^dir-listings\//,'dir-places/');
      const up=await withRetry(()=>bucket.upload(path,v.bytes,{contentType:v.contentType,upsert:false,cacheControl:'31536000'}));
-     if(up.error&&String(up.error.statusCode)!=='409')throw up.error;created.push(path);paths[size]=path;
+     if(up.error&&String(up.error.statusCode)!=='409')throw up.error;if(!up.error)created.push(path);paths[size]=path;
     }
-    const ins=await db.from('dir_place_media').insert({id:img.mediaId,place_id:p.id,kind:'photo',url:base+img.mediaId,source_id:img.source,sort:6,status:'active',origin:'collected',
+    asked=true;const ins=await db.from('dir_place_media').insert({id:img.mediaId,place_id:p.id,kind:'photo',url:base+img.mediaId,source_id:img.source,sort:6,status:'active',origin:'collected',
      sha256:img.photo.sha256,width:img.photo.width,height:img.photo.height,path_1600:paths[1600],path_800:paths[800],path_320:paths[320],photo_store:args.r2Via?'r2':'supabase',
      category:img.category,attribution});
     if(ins.error){if(ins.error.code==='23505'){res.skipped.push(`${img.file}: duplicada`);await bucket.remove(created).catch(()=>{});continue;}throw ins.error;}
     res.photos++;
-   }catch(e){if(created.length)await bucket.remove(created).catch(()=>{});throw e;}
+   // Without an answer from the database the photo may be saved already: its files stay, and the next run finds out.
+   }catch(e){if(created.length&&(!asked||refusedForSure(e)))await bucket.remove(created).catch(()=>{});throw e;}
   }else{
    const url=await logoUrlOf(img.logo);
    const id=await derivedUuid('dir-place-logo',p.id,'collected');
@@ -557,10 +573,9 @@ async function main(){
  console.log('Filtro de fotos, no se cargan:',JSON.stringify(blocked));
  const report={host,apply:args.apply,startedAt:new Date().toISOString(),screenBlocked:blocked,places:[],reports:plans.flatMap(p=>p.report),guard:[]};
 
- let sharp,codec,derivedUuid,processListingPhoto;
+ let sharp,codec;const {derivedUuid,processListingPhoto}=await import('../../src/lib/directory/photo-pipeline.ts');
  if(!args.noImages){
   sharp=(await import('sharp')).default;
-  ({derivedUuid,processListingPhoto}=await import('../../src/lib/directory/photo-pipeline.ts'));
   codec=await (await import('../../src/lib/directory/photo-codec-sharp.ts')).createSharpPhotoCodec();
  }else if(args.apply){console.error('--no-images no se puede usar con --apply.');process.exit(2);}
 
@@ -576,16 +591,11 @@ async function main(){
  for(const batch of chunks(plans.filter(p=>!p.skip),args.batch)){
   // --max-photos N (2026-12-13): at most N photos per business in total (counting the ones it already has), so coverage
   // (every business gets some image) wins over depth while storage is scarce. Logos and menus are not photos here.
-  if(Number.isFinite(args.maxPhotos))for(const pl of batch){
-   let room=Math.max(0,args.maxPhotos-(live.get(pl.slug)?.photoRows??0));
-   const menusFirst=[...pl.images].sort((a,b)=>(b.category==='menu')-(a.category==='menu'));
-   pl.images=menusFirst.filter(i=>i.kind!=='photo'||(room-->0));
-  }
-  if(!args.noImages)for(const pl of batch)await encodeImages(pl,root,codec,sharp,derivedUuid,processListingPhoto);
+  for(const pl of batch)pl.images=await pendingImages(pl.images,live.get(pl.slug),args.maxPhotos,pl.placeId,derivedUuid);
+  if(!args.noImages)for(const pl of batch)await encodeImages(pl,root,codec,sharp,derivedUuid,processListingPhoto,live.get(pl.slug)?.shas);
   const projected={db:0,storage:0};
   for(const pl of batch){
    const pv=live.get(pl.slug)?.place;
-   pl.images=pl.images.filter(i=>!(i.kind==='photo'&&i.mediaId&&live.get(pl.slug).mediaIds.has(i.mediaId)));
    projected.storage+=pl.images.reduce((s,i)=>s+(i.error?0:i.bytes??0),0);projected.db+=estimateDbBytes({...pl,images:pl.images.filter(i=>!i.error)},pv,{lean:!args.fullAudit});
   }
   if(!usage.error){

@@ -1,5 +1,6 @@
 import { crearLector, type Respuesta } from "@/lib/voz/lector";
-import { textoParaLeer } from "@/lib/voz/texto-para-leer";
+import { LECTURA_CON_SERVIDOR, textoParaLeer } from "@/lib/voz/texto-para-leer";
+import { vozDelTelefono } from "@/lib/voz/voz-del-telefono";
 
 /** A tenth of a second of silence (8 kHz WAV). */
 const SILENCIO = "data:audio/wav;base64,UklGRkYDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSIDAACA" + "gICA".repeat(267);
@@ -47,9 +48,7 @@ function hablar(texto: string, lang: "es" | "en", onFin: () => void) {
   const voz = habla();
   if (!voz) { onFin(); return () => {}; }
   const u = new SpeechSynthesisUtterance(texto);
-  const voces = voz.getVoices();
-  const deseadas = lang === "en" ? ["en-US", "en"] : ["es-CR", "es-MX", "es-US", "es-419", "es"];
-  const elegida = deseadas.map((l) => voces.find((v) => v.lang.replace("_", "-").startsWith(l))).find(Boolean);
+  const elegida = vozDelTelefono(voz.getVoices(), lang);
   u.lang = elegida?.lang ?? (lang === "en" ? "en-US" : "es-MX");
   if (elegida) u.voice = elegida;
   u.onend = u.onerror = onFin;
@@ -57,6 +56,9 @@ function hablar(texto: string, lang: "es" | "en", onFin: () => void) {
   voz.speak(u);
   return () => { u.onend = u.onerror = null; voz.cancel(); };
 }
+
+// The browser loads its list of voices on the first request: asked here, it is ready by the first tap.
+if (typeof window !== "undefined") habla()?.getVoices();
 
 const lector = crearLector({
   preparar() {
@@ -66,7 +68,7 @@ const lector = crearLector({
     // Safari finishes an empty phrase at once, without a sound, and from then on lets the page speak outside a tap.
     try { habla()?.speak(new SpeechSynthesisUtterance("")); } catch { /* no voice on this phone */ }
   },
-  pedir, sonar, hablar,
+  pedir: LECTURA_CON_SERVIDOR ? pedir : undefined, sonar, hablar,
   ahora: () => Date.now(),
   esperar: (ms) => new Promise((listo) => { window.setTimeout(listo, ms); }),
 });

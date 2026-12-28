@@ -39,7 +39,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { cuentaQueNoLeeSolicitudes, lectorDeSolicitudes, solicitudesEnCopia } from "@/lib/projects/copia";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { PROJECT_TITLE_MAX_LENGTH, deriveTitle, limitarSinCortarPalabras } from "@/lib/projects/titulo-solicitud";
-import { refuseClosed } from "@/lib/session/closed";
+import { openAccount, refuseClosed } from "@/lib/session/closed";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 // Una solicitud abierta que nadie tocó en este plazo se cierra sola y se le avisa
@@ -150,8 +150,9 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient();
     const user = await safeGetUser(supabase); // with the e-mail and the name
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
-    const closed = await refuseClosed(user, req);
-    if (closed) return closed;
+    const { refused, profile } = await openAccount<{ full_name: string | null; email: string | null; phone: string | null; role: string | null; cedula: string | null; client_identity_status: string | null; client_identity_verified_at: string | null; client_identity_provider: string | null }>(
+      user, req, "full_name, email, phone, role, cedula, client_identity_status, client_identity_verified_at, client_identity_provider");
+    if (refused) return refused;
 
     const uid = user.id;
     const admin = createAdminClient();
@@ -179,11 +180,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const { data: existingProfile } = await admin
-      .from("profiles")
-      .select("full_name, email, phone, role, cedula, client_identity_status, client_identity_verified_at, client_identity_provider")
-      .eq("id", uid)
-      .maybeSingle();
+    const { data: existingProfile } = await profile();
 
     const requiredIdentity = projectIdentity(cedula, existingProfile);
     if (!requiredIdentity) {
@@ -443,8 +440,8 @@ async function crearSolicitudDirecta(
   const supabase = await createClient();
   const user = await safeGetUser(supabase); // with the e-mail
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para pedir la cotización.", en: "Sign in to request the quote." }) }, { status: 401 });
-  const closed = await refuseClosed(user, req);
-  if (closed) return closed;
+  const { refused, profile } = await openAccount<{ full_name: string | null; email: string | null; phone: string | null; client_identity_status: string | null }>(user, req, "full_name, email, phone, client_identity_status");
+  if (refused) return refused;
   const admin = createAdminClient();
   const professionalId = String(body.targetProfessionalId);
   if (!/^[0-9a-f-]{36}$/i.test(professionalId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
@@ -454,7 +451,7 @@ async function crearSolicitudDirecta(
   if (proRow.profile_id === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede pedirse una cotización a usted mismo.", en: "You cannot request a quote from yourself." }) }, { status: 409 });
   if (await contactPaused(proRow.id)) return NextResponse.json({ error: mensajeDeError(req, CONTACT_PAUSED_TEXT), paused: true }, { status: 409 });
 
-  const { data: perfil } = await admin.from("profiles").select("full_name, email, phone, client_identity_status").eq("id", user.id).maybeSingle();
+  const { data: perfil } = await profile();
   const p = perfil as { full_name?: string | null; email?: string | null; phone?: string | null; client_identity_status?: string | null } | null;
   const label = getCategoryLabel(categoryId);
   const title = limitarSinCortarPalabras(description ? deriveTitle(label, description) : titleFromAnswers(label, categoryId, guidedAnswers), PROJECT_TITLE_MAX_LENGTH);
