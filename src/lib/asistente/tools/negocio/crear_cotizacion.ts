@@ -75,7 +75,7 @@ export default defineTool({
     clientEmail:typeof client.email==='string'&&client.email?client.email.slice(0,254):null,
     title,notes:null,items,taxMode:parseIva(input.iva,input.descripcion),validDays:VALID_DAYS,
    });
-   const source={...writeSourceColumns(ctx.req),public_code:directProjectPublicCode(crypto.getRandomValues(new Uint8Array(12)))};
+   const source={...writeSourceColumns(ctx.req),public_code:directProjectPublicCode()};
    const saved=await a.db.rpc('pro_direct_project_quote_create',{p_actor:a.owner,p_input:body,p_source:source});
    if(saved.error)return {ok:false,error:saved.error.code==='42501'?'Su cuenta no puede crear cotizaciones en este momento.':saved.error.code==='40001'?'El cliente cambió. Intente de nuevo.':FALLO_GUARDADO.error};
    const quote=(saved.data as {quote?:{total?:number;quote_number?:number}}|null)?.quote;

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { proApiAccess,proDbFailure } from '@/lib/pro/api-access';
 import { emptyBusiness,quoteSchema,saveQuote } from '@/lib/pro/business';
 import { totalDeQuote,type Quote } from '@/lib/quotes';
+import { answersOf } from '@/lib/quote-answers';
 import { type ProQuoteRow,quoteCursor,decodeCursor,encodeCursor } from '@/lib/pro/panel-queries';
 import { getProfessionalDisplayName } from '@/lib/display-name';
 const headers={'Cache-Control':'no-store'};
@@ -19,8 +20,10 @@ export async function GET(req:Request){
  if(quote.data&&(quote.data.professional_id===owner.data?.id||quote.data.client_id===a.user.id)){
  const provider=await a.db.from('professionals').select('business_name,profiles(full_name)').eq('id',quote.data.professional_id).maybeSingle();if(provider.error)return proDbFailure(provider.error);
  const link=await a.db.from('pro_quote_links').select('quoteId,clientId').eq('user_id',a.user.id).eq('quoteId',input.id).maybeSingle();if(link.error)return proDbFailure(link.error);
- const profile=provider.data?.profiles as unknown as {full_name?:string};
- return Response.json({owned:quote.data.professional_id===owner.data?.id,quote:{...quote.data,professional_name:getProfessionalDisplayName(profile?.full_name||'',provider.data?.business_name||undefined).primaryDesktop,professional_full_name:provider.data?.business_name||profile?.full_name},link:link.data||null,revision:core.data?.revision??0},{headers});
+ const profile=provider.data?.profiles as unknown as {full_name?:string},owned=quote.data.professional_id===owner.data?.id;
+ // Without an account (migration 950): what was answered by its link or written down by the business.
+ const answers=owned&&!quote.data.client_id&&!quote.data.project_id?await answersOf(a.db,[input.id]):null;
+ return Response.json({owned,quote:{...quote.data,...(answers?{answer:answers.get(input.id)??null}:{}),professional_name:getProfessionalDisplayName(profile?.full_name||'',provider.data?.business_name||undefined).primaryDesktop,professional_full_name:provider.data?.business_name||profile?.full_name},link:link.data||null,revision:core.data?.revision??0},{headers});
  }
  }
  const record=await a.db.rpc('pro_legacy_quote_record',{p_user:a.user.id,p_id:input.id});if(record.error)return proDbFailure(record.error);const old=record.data?quoteSchema.parse(record.data):null;if(!old)return Response.json({error:'Cotización no encontrada'},{status:404,headers});

@@ -18,7 +18,7 @@ import type {createAdminClient} from '@/lib/supabase/admin';
 
 export type TransactionalEmailMode='mock'|'sandbox';
 export type TransactionalEmailLocale='es'|'en';
-export type TransactionalEmailKind='quote_shared'|'quote_accepted'|'quote_declined'|'project_invite'|'team_invite'|'invoice_issued';
+export type TransactionalEmailKind='quote_shared'|'quote_link'|'quote_accepted'|'quote_declined'|'project_invite'|'team_invite'|'invoice_issued';
 /** What the route returns to the UI. `to` is only filled when the actor already knows the address. */
 export type TransactionalEmailReport={mode:TransactionalEmailMode;status:'recorded'|'queued'|'no_recipient'|'failed';to:string|null};
 
@@ -53,6 +53,10 @@ export function transactionalEmailContent(kind:TransactionalEmailKind,locale:Tra
   case 'quote_shared':return en
    ?{subject:`${who} shared a quote with you`,title:'You have a new quote',lines:[`${who} shared the quote "${what}" with you on ContrataCR.`,'Open it with the link below and sign in with this e-mail. If the professional gave you an access code, enter it when asked.'],button:'View quote'}
    :{subject:`${who} le compartió una cotización`,title:'Tiene una cotización nueva',lines:[`${who} le compartió la cotización "${what}" en ContrataCR.`,'Ábrala con el enlace de abajo e inicie sesión con este correo. Si el profesional le dio un código de acceso, ingréselo cuando se le pida.'],button:'Ver cotización'};
+  // Shared by its link (migration 950): whoever has it reads and answers it there.
+  case 'quote_link':return en
+   ?{subject:`${who} sent you a quote`,title:'You have a new quote',lines:[`${who} sent you the quote "${what}".`,'Open it with the link below to see it and answer it. You do not need an account.'],button:'View quote'}
+   :{subject:`${who} le envió una cotización`,title:'Tiene una cotización nueva',lines:[`${who} le envió la cotización "${what}".`,'Ábrala con el enlace de abajo para verla y responderla. No necesita una cuenta.'],button:'Ver cotización'};
   case 'quote_accepted':return en
    ?{subject:`Quote accepted: ${what}`,title:'Your quote was accepted',lines:[`${who} accepted the quote "${what}".`,'Open your quotes to see the details and plan the next step.'],button:'Open quotes'}
    :{subject:`Cotización aceptada: ${what}`,title:'Su cotización fue aceptada',lines:[`${who} aceptó la cotización "${what}".`,'Abra sus cotizaciones para ver el detalle y planear el siguiente paso.'],button:'Abrir cotizaciones'};

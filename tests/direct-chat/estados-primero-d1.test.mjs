@@ -21,8 +21,9 @@ const bundle = bundler({
   "@/lib/pro/api-access": "export const proApiAccess=async()=>({error:new Response(null,{status:404})});", "@/lib/notifications/avisar": "export const avisar=async(_db,n)=>{if(globalThis.__noNotice)return {error:{message:'down'}};globalThis.__notices.push(n);return {error:null};};export const empujarGuardado=async()=>{};",
   "@/lib/moderation/admin": "export const getSupportAdmin=async()=>({id:globalThis.__admin,fullName:'Equipo'});", "@/lib/support-notify": "export const notifyUserOfReply=async(o)=>{globalThis.__mail.push(o.eventKey);};",
   "next/headers": "export const cookies=async()=>({set(){},has:()=>false,get(){},getAll:()=>[]});", "@/lib/push/notify": "export const sendNotificationPush=async()=>{};",
+  "@/lib/notifications/aviso-por-correo": "export const avisarPorCorreoSinApp=async(o)=>{globalThis.__mail.push(o.eventId);};",
 });
-const app = await bundle(`export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as first from './src/lib/data-d1/first';export * as quotes from './src/app/api/quotes/route';export * as support from './src/app/api/support/route';
+const app = await bundle(`export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as first from './src/lib/data-d1/first';export * as quotes from './src/app/api/quotes/route';export * as support from './src/app/api/support/route';export * as linkAnswer from './src/app/api/quotes/link-answer/route';export * as ownAnswer from './src/app/api/quotes/own-answer/route';
  export {quotesNow,tellRefusedStates} from './src/lib/account/estados-primero';export {olvidarEstados,olvidarNegocios} from './src/lib/account-deletion/olvidar';export {cerrarCasosSinRespuesta} from './src/lib/support/cierre-por-silencio';`);
 
 const base = await (async () => {
@@ -258,6 +259,54 @@ test("before and after each migration, and their undo; the functions are only fo
   await s.pg.exec("reset role"); await s.pg.exec(migration("925")); globalThis.__d1.sql.exec(read(`cloudflare/d1/datos/migrations/${FILE}.sql`)); await s.pg.exec("set role service_role"); await on(); await act(OWNER, "delete", 2); await same();
   const fns = await many("select p.proname n,p.proconfig c,has_function_privilege('anon',p.oid,'execute') a,has_function_privilege('authenticated',p.oid,'execute') u from pg_proc p where proname in('apply_quote_states','apply_case_states','area_sync_note_maker')"); assert.equal(fns.length, 3); for (const f of fns) assert.deepEqual([f.a, f.u, /search_path/.test(String(f.c))], [false, false, true], f.n);
   for (const t of ["quote_states", "case_states"]) for (const r of ["anon", "authenticated"]) assert.equal((await one(`select has_table_privilege('${r}','${t}','select') x`)).x, false);
+});
+
+/** 950 over these tables: of "Mi negocio" (299, 301), only that they exist. Its own part is in cotizacion-por-enlace.test.mjs. */
+const with950 = async () => { await s.pg.exec(`reset role;set check_function_bodies=off;create table pro_private_estimate_publications(id uuid primary key);create table pro_work(user_id uuid,"externalQuoteId" text,cancelled boolean);create table pro_invoice_drafts(user_id uuid,quote_origin_key text,source_kind text,source_id text);
+  grant all on pro_work,pro_invoice_drafts,pro_private_estimate_publications to service_role;${migration("950")};set role service_role`); };
+const post = (who, route, body, headers = {}) => whose.run(who && { id: who }, async () => {
+  const r = await app[route].POST(new NextRequest(`https://site.test/api/quotes/${route}`, { method: "POST", headers: { host: "site.test", origin: "https://site.test", "content-type": "application/json", ...headers }, body: JSON.stringify(body) }));
+  await Promise.all(globalThis.__later.splice(0)); return { ...(await r.json()), status: r.status };
+});
+const LINK = (n) => `codigo${n}secreto`, seenOf = async (n) => (await one("select to_json(updated_at)#>>'{}' v from quotes where id=$1", [Q(n)])).v;
+
+test("answered by its link or written down by the business: the same off and with D1 first; neither another account nor somebody without the link", async () => {
+  const all = {};
+  for (const mode of ["off", "0", "1"]) {
+    await start(); await with950(); if (mode !== "off") await on(mode); const out = [], note = (r) => { out.push([r.status, r.reason ?? null, r.answer ?? r.quote?.answer?.answer ?? null]); return r; };
+    const say2 = async (body, headers) => note(await post(null, "linkAnswer", { code: LINK(2), action: "accept", seen: await seenOf(2), name: "Ana", ...body }, headers)), own = async (who, n, action = "accept") => note(await post(who, "ownAnswer", { id: Q(n), action, ...(action === "accept" ? { method: "phone" } : {}) }));
+    // Without the link: the id, a code that is not, one of an account, a deleted one, another site.
+    for (const code of [Q(2), "codigo2", "codigo0secreto", LINK(7)]) assert.equal((await say2({ code })).status, 404, code);
+    assert.equal((await say2({ code: LINK(1), seen: await seenOf(1) })).reason, "account"); assert.equal((await say2({}, { origin: "https://otro.test" })).status, 403);
+    assert.equal((await say2({ name: " " })).reason, "name"); assert.equal((await say2({ seen: "2020-01-01T00:00:00Z" })).reason, "changed");
+    // Another account, a client and nobody cannot write it down.
+    for (const [who, status] of [[null, 401], [OTHER, 404], [ANA, 404]]) assert.equal((await own(who, 2)).status, status);
+    assert.equal((await at(2)).s, "sent"); assert.deepEqual([globalThis.__notices.length, globalThis.__audit.length], [0, 0]);
+    // Accepted: twice is once, and one notice.
+    const first = await say2(); assert.deepEqual([first.status, first.answer, Object.keys(first).sort()], [200, "accepted", ["answer", "at", "status"]]); assert.equal((await say2()).at, first.at);
+    assert.equal(new Set(globalThis.__notices.map((x) => x.llave)).size, 1); assert.deepEqual([globalThis.__notices[0].user_id, globalThis.__notices[0].type, globalThis.__notices[0].data.link], [OWNER, "quote_accepted", `/dashboard/profesional?tab=quotes&ver=${Q(2)}`]);
+    assert.deepEqual([...new Set(globalThis.__mail)], [globalThis.__notices[0].llave]); assert.ok(!JSON.stringify(globalThis.__notices).includes(PHONE) && !JSON.stringify(globalThis.__notices).includes(MAIL));
+    const mine = (await list(OWNER)).quotes.find((q) => q.id === Q(2)); assert.deepEqual([mine.status, mine.answer.answer, mine.answer.source, mine.answer.name], ["accepted", "accepted", "link", "Ana"]);
+    assert.equal((await say2({ action: "decline" })).reason, "answered"); assert.equal((await own(OWNER, 2, "undo")).status, 409);
+    // By the business, and back; then the client says no.
+    const wrote = await own(OWNER, 6); assert.deepEqual([wrote.status, wrote.quote.status, wrote.quote.answer.source, wrote.quote.answer.method], [200, "accepted", "business", "phone"]); assert.equal((await own(OTHER, 6, "undo")).status, 404);
+    const undone = await own(OWNER, 6, "undo"); assert.deepEqual([undone.status, undone.quote.status, undone.quote.answer], [200, "sent", null]); assert.equal((await own(OWNER, 1)).status, 409);
+    assert.equal(note(await post(null, "linkAnswer", { code: LINK(6), action: "decline", seen: await seenOf(6) })).answer, "declined"); assert.equal((await at(6)).s, "declined");
+    // Withdrawn a moment ago, and Supabase does not have it yet.
+    if (mode === "1") never(); assert.equal((await act(OTHER, "withdraw", 11)).status, 200); const late = async () => post(null, "linkAnswer", { code: LINK(11), action: "accept", seen: await seenOf(11), name: "Ana" });
+    // While the withdrawal waits it is not accepted: it is asked to try again.
+    if (mode === "1") { assert.equal((await late()).status, 503); assert.equal((await at(11)).s, "sent"); age(); } assert.equal(note(await late()).reason, "withdrawn", mode);
+    all[mode] = out; if (mode !== "off") { await settle(); await minute(); await same(mode); }
+  }
+  for (const mode of ["0", "1"]) assert.deepEqual(all[mode], all.off, mode);
+});
+
+test("without 950, nothing of its answers is offered and the rest is the same; and after taking it away", async () => {
+  assert.equal((await post(null, "linkAnswer", { code: LINK(2), action: "accept", seen: await seenOf(2), name: "Ana" })).status, 503); assert.equal((await post(OWNER, "ownAnswer", { id: Q(2), action: "accept", method: "phone" })).status, 503);
+  assert.ok((await list(OWNER)).quotes.every((q) => !("answer" in q))); assert.equal((await at(2)).s, "sent");
+  await with950(); const rows = (await list(OWNER)).quotes; assert.equal(rows.find((q) => q.id === Q(2)).answer, null); assert.ok(!("answer" in rows.find((q) => q.id === Q(1)))); assert.ok((await list(ANA)).quotes.every((q) => !("answer" in q)));
+  assert.equal((await post(OWNER, "ownAnswer", { id: Q(2), action: "accept", method: "phone" })).status, 200);
+  await admin(read("docs/infra/rollback/950_quote_link_answers.sql")); assert.equal((await at(2)).s, "accepted"); assert.ok((await list(OWNER)).quotes.every((q) => !("answer" in q))); assert.equal((await act(ANA, "accept", 1)).status, 200);
 });
 
 test("what each action asks of Supabase", async () => {

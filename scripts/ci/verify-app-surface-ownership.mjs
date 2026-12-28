@@ -270,6 +270,7 @@ const handlerRules = [
   [/^\/api\/pro\/payment-receipt-print$/, "pro-payment-receipts.spec.ts"],
   [/^\/api\/pro\/payment-receipts$/, "pro-payment-receipts.spec.ts"],
   [/^\/api\/pro\/private-estimate-destination-copy$/, "pro-private-estimate-destination-copy-journey.spec.ts"],
+  [/^\/api\/pro\/private-estimate-links$/, "cotizacion-por-enlace.spec.ts"],
   [/^\/api\/pro\/private-estimate-publication-copy$/, "pro-private-estimate-publication-copy-journey.spec.ts"],
   [/^\/api\/pro\/private-estimate-publications$/, "pro-private-estimate-publications-api.spec.ts"],
   [/^\/api\/pro\/private-estimate-work$/, "pro-invoice-drafts.spec.ts"],

@@ -160,7 +160,7 @@ begin
  if not coalesce(pro_private_work_tools_enabled(v.owner_id),false) or exists(select 1 from profiles where id=v.owner_id and coalesce(is_disabled,false))
   or exists(select 1 from professionals where profile_id=v.owner_id and coalesce(is_banned,false)) then return jsonb_build_object('ok',false,'reason','unavailable');end if;
  select * into live from quote_answers where publication_id=pid and undone_at is null;
- answer:=jsonb_build_object('ok',true,'repeated',false,'kind','estimate','id',pid,'owner',v.owner_id,'answer',wanted,'title',v.content->'title','number',null);
+ answer:=jsonb_build_object('ok',true,'repeated',false,'kind','estimate','id',pid,'estimateId',v.estimate_id,'owner',v.owner_id,'answer',wanted,'title',v.content->'title','number',null);
  if live.id is not null and live.answer=wanted and s.status=wanted then return answer||jsonb_build_object('repeated',true,'at',live.at);end if;
  if s.status='withdrawn' then return jsonb_build_object('ok',false,'reason','withdrawn');end if;
  if s.status='superseded' then return jsonb_build_object('ok',false,'reason','changed');end if;

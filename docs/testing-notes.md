@@ -6562,3 +6562,18 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Cambiar el teléfono del perfil o de la ficha: en uno o dos minutos se ve el nuevo.
 - [ ] Eliminar un empleo, una promoción y, en otra prueba, la cuenta: su contacto ya no está en la base.
 - [ ] Apagar una clase: todo igual, enseguida, y las demás siguen.
+
+## Cotización por enlace, sin cuenta ni correo (2026-12-28; SQL 950, `src/lib/quote-answers.ts`)
+
+- [ ] Enviar una cotización por WhatsApp y abrir el enlace en un teléfono sin sesión: "Aceptar cotización" pide solo el nombre, muestra el total y dice que no es un pago ni una firma legal. Al confirmar queda "Cotización aceptada"; al volver a abrir el enlace, igual.
+- [ ] Con otra, "No me interesa": pide confirmar y queda respondida.
+- [ ] Al profesional le llega el aviso (campana, push o, sin la app, correo) y abre esa cotización, con quién aceptó y cuándo.
+- [ ] Vencida, retirada, borrada, de una cuenta suspendida o con un enlace inventado: no se puede responder.
+- [ ] Tener el enlace abierto y, en otra pantalla, enviar una versión nueva en Mi negocio: la vieja ya no se acepta.
+- [ ] "El cliente aceptó" (WhatsApp, teléfono, en persona): queda "Registrada por su negocio" y se puede deshacer; con un trabajo creado, ya no.
+- [ ] Mi negocio, compartir: la primera opción es el enlace, con el correo opcional. Salen "Enviar enlace por WhatsApp" y "Copiar enlace". Con correo, también le llega ahí. La opción con correo y código sigue.
+- [ ] Aceptada, en Mi negocio: ofrece seguir al trabajo con el cliente ya puesto. Si el teléfono ya es de un cliente, no crea otro.
+- [ ] El enlace no muestra el teléfono, el correo ni la cédula del cliente, ni el nombre de quien aceptó.
+- [ ] Una cotización enviada a una cuenta se responde desde esa cuenta, como antes.
+- [ ] Sin la 950 aplicada: el enlace solo se lee, y no salen los botones nuevos.
+- Pruebas: `tests/direct-chat/cotizacion-por-enlace.test.mjs`, `tests/direct-chat/estados-primero-d1.test.mjs`, `tests/e2e/cotizacion-por-enlace.spec.ts`.

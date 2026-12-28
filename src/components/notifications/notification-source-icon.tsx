@@ -33,6 +33,8 @@ export function NotificationSourceIcon({ type, className }: { type: string; clas
       return <ShieldCheck className={className} strokeWidth={IMPROVED_ICON_STROKE} />;
     case "suggestion_approved":
     case "suggestion_rejected":
+    case "quote_accepted":
+    case "quote_declined":
       return <FileSignature className={className} strokeWidth={IMPROVED_ICON_STROKE} />;
     case "completa_perfil":
       return <UserRoundCheck className={className} strokeWidth={IMPROVED_ICON_STROKE} />;
