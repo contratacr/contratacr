@@ -160,3 +160,21 @@ test('logo tile: white, navy for a white transparent logo, none when nothing sho
  assert.equal(await logoBackground(await logo('#fff',clear),sharp),'#162543');
  assert.equal(await logoBackground(await sharp(await logo('#fff',white)).removeAlpha().png().toBuffer(),sharp),null);
 });
+
+test('una ficha cortada a la mitad sigue con las fotos que faltan, sin pasar del máximo',async()=>{
+ const {pendingImages}=await import('./import-collected.mjs'),{derivedUuid}=await import('../../src/lib/directory/photo-pipeline.ts');
+ const images=()=>[...Array.from({length:8},(_,i)=>({kind:'photo',source:'google-maps',file:`img/a/${i+1}-x.jpg`,category:i===7?'menu':'interior'})),{kind:'logo',file:'img/a/9-logo.png'}],id=i=>derivedUuid('dir-place-collected','p','google-maps',`${i}-x.jpg`),names=l=>l.filter(i=>i.kind==='photo').map(i=>Number(i.file.split('/').pop()[0]));
+ const first=await pendingImages(images(),{photoRows:0,mediaIds:new Set()},6,'p',derivedUuid);assert.deepEqual(names(first),[8,1,2,3,4,5]);assert.equal(first.filter(i=>i.kind==='logo').length,1);assert.equal(first[0].mediaId,await id(8));
+ assert.deepEqual(names(await pendingImages(images(),{photoRows:3,mediaIds:new Set([await id(8),await id(1),await id(2)])},6,'p',derivedUuid)),[3,4,5]);
+ assert.deepEqual(names(await pendingImages(images(),{photoRows:6,mediaIds:new Set()},6,'p',derivedUuid)),[]);
+ assert.equal(names(await pendingImages(images(),undefined,Infinity,'p',derivedUuid)).length,8);
+});
+test('los archivos de una foto solo se quitan si la base la rechazó con seguridad',async()=>{
+ const {applyPlan}=await import('./import-collected.mjs');
+ const run=async(error,exists=[])=>{const removed=[],bucket={upload:async path=>({error:exists.includes(path)?{statusCode:'409'}:null}),remove:async p=>{removed.push(...p);return{error:null};}},db={storage:{from:()=>bucket},from:()=>({insert:async()=>({error})})};
+  const v=n=>({path:`dir-listings/m/${n}.webp`,bytes:new Uint8Array(1),contentType:'image/webp'}),plan={fields:{},images:[{kind:'photo',file:'a',mediaId:'m',source:'google-maps',photo:{sha256:'s',width:1,height:1,variants:{320:v(320),800:v(800),1600:v(1600)}}}]};
+  await applyPlan(db,plan,{place:{id:'p',revision:1},mediaIds:new Set()},{logoUrlOf:null,args:{}}).catch(()=>{});return removed.length;};
+ assert.equal(await run(null),0);assert.equal(await run({code:'23514',message:'x'}),3);assert.equal(await run({code:'23505'}),3);
+ for(const code of ['','08006',undefined])assert.equal(await run({code,message:'fetch failed'}),0);
+ assert.equal(await run({code:'23514',message:'x'},['dir-places/m/320.webp','dir-places/m/800.webp','dir-places/m/1600.webp']),0,'what was there before is not taken away');
+});
