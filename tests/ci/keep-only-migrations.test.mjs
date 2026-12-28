@@ -18,5 +18,8 @@ test("it does nothing outside GitHub, and the workflow chooses before it plans o
   const yml = readFileSync(".github/workflows/supabase-migrations.yml", "utf8"), at = (name) => yml.indexOf(`- name: ${name}\n`);
   assert.ok(at("Validate target") < at("Keep only the chosen migrations") && at("Keep only the chosen migrations") < at("Plan migrations") && at("Plan migrations") < at("Apply migrations"));
   assert.match(yml, /ONLY: \$\{\{ inputs\.only \}\}/);
-  assert.equal(yml.split("inputs.only").length, 3);
+  // Only in the environment of its step and in two conditions: never inside a command. Chosen numbers and a part of production exclude each other.
+  assert.equal(yml.split("inputs.only").length, 4);
+  assert.match(yml, /- name: Keep only the chosen migrations\n\s+if: \$\{\{ inputs\.bootstrap == false && inputs\.only != '' \}\}/);
+  assert.match(yml, /- name: Only the part that goes now \(production\)\n\s+if: \$\{\{ inputs\.target == 'production' && inputs\.only == '' && /);
 });
