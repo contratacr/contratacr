@@ -678,7 +678,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                     {avisoDeAnuncio}
                     {avisoParecEmpleo}
                   </div>
-                  <div>
+                  <div className="-my-2">
                     {linkedSection && !form.categoryId && (
                       <p data-solicitud-solo-negocios className="mb-3 text-xs leading-relaxed text-[#4b5b70]">
                         {t("soloNegocios", { negocio: linkedBusinessName })}{" "}
