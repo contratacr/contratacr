@@ -23,7 +23,7 @@ const delPeligro=(r,donde)=>{assert.ok(!LISTA.test(r),`${donde}: ${r}`);assert.o
 test('with a danger open, a short question is about that danger',async()=>{
  dice=null;
  let r=await turnos(['huele a gas durísimo en el apartamento de abajo y nadie abre','¿toco el timbre?','¿prendo la luz?','¿llamo desde aquí adentro?','¿abro las ventanas?']);
- for(const [i,x] of r.entries())delPeligro(x.split(' ## ')[0],`gas ${i}`);
+ for(const [i,x] of r.entries())delPeligro(x.split('\n\n')[0],`gas ${i}`);
  assert.ok(r[1].startsWith('No. Con olor a gas no toque timbres'),r[1]);assert.ok(r[2].startsWith('No. Con olor a gas'),r[2]);assert.ok(r[3].startsWith('No. Salga primero'),r[3]);assert.ok(r[4].startsWith('Primero salgan todos'),r[4]);
  r=await turnos(['there is a strong gas smell near the stove','in escazu','should i open the windows first','can i turn on the fan','who checks the gas line'],'en');
  assert.ok(r[2].startsWith('Everyone gets out first'),r[2]);assert.ok(r[3].startsWith('No. With a smell of gas'),r[3]);

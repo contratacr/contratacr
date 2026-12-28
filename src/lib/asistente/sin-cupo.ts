@@ -20,7 +20,10 @@ export function aLaVista(dicho:string):'papel'|'cuenta'|null{
 }
 const PIDE_EL_PAPEL=/^(?:(?:ok|bueno|listo|si|y|entonces|ya|asi esta bien|perfecto|and|so|now) )*(?:(?:de|pase|mande)me(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?(?: ya| asi)?|(?:termine|terminemos|cierre|cerremos)(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?|(?:pong|hag|de|pase|mande)(?:a|e)?(?:me)?(?:l[oa])? (?:complet[oa]|entera|entero|final|list[oa]|en limpio|terminad[oa])|(?:(?:give|send|show) me )?(?:the )?(?:final|finished|complete) (?:one|version|letter|resume|text|message)(?: please)?|(?:ya )?l[oa] ocupo(?: ya)?|ya esta(?: bien)?|(?:finish|close|give me|send me) (?:it|the (?:letter|resume|text|message)))$/;
 /** They ask for the paper as it is. */
-export const pideElPapel=(x:string):boolean=>termino(x,false)||soloPideElTexto(x)||PIDE_EL_PAPEL.test(llano(x).replace(/[.!¡¿?]+/g,''));
+const pideSolo=(x:string):boolean=>termino(x,false)||soloPideElTexto(x)||PIDE_EL_PAPEL.test(llano(x).replace(/[.!¡¿?]+/g,''));
+/** «No tengo más, póngalo completo»: two ways of saying it is done, in one message. */
+const NADA_MAS=/^(?:(?:ya )?(?:no (?:tengo|hay|se me ocurre) (?:nada )?mas|nada mas|eso es todo|es todo|solo eso|asi esta bien)|(?:thats|that is) (?:all|it)|(?:i have )?nothing (?:else|more)|no more)(?: gracias)?$/;
+export const pideElPapel=(x:string):boolean=>pideSolo(x)||(ps=>ps.length===2&&ps.every(p=>NADA_MAS.test(llano(p))||pideSolo(p)))(x.split(/[,.;]+/).map(p=>p.trim()).filter(Boolean));
 /** It changes the sum, or doubts it: the same figure is not the answer. */
 const CAMBIA=/\b(?:iva|vat|tax|sin|without|menos|less|mas|more|plus|con|with|si|if|pero|but|mitad|half|descuento|discount|dolares|colones|dollars|porque|why|seguro|sure|no|mal|wrong)\b/;
 const SIGUE=/\b(?:cada (?:un[oa]|quien)|each|rest of us|the rest|los demas|las demas|owes?|debe\w*|le toca|toca|pagan?|pay)\b/;
