@@ -2093,18 +2093,28 @@ No se corrió: eran las 9 de la mañana y el cupo se renueva a las 18:00. El com
 - `verify-display-quotes.mjs` no corrió: falta `rg` en esta Mac para node.
 
 ### Medición de las 18:00, pendiente
-No se corrió. Compara `e7b08786` (antes) con el HEAD de `asistente-borde`, con las charlas de 107, 104 y 105, hasta 3 000 neuronas por lado. `--de` lee el código de `src/` de ese commit desde git, en memoria: no crea copias ni cambia de rama. Desde `arreglos/asistente`:
+No se corrió. Compara `e7b08786` (antes) con `0114ff58` (ronda 108, después), con las charlas de 108, 107, 104 y 105, hasta 3 000 neuronas por lado. `--de` lee el código de `src/` de ese commit desde git, en memoria: no crea copias ni cambia de rama. Desde `arreglos/asistente`:
 
 ```sh
 S=/Users/contratacr/contratacr-archivo/asistente-medicion/r107; mkdir -p $S/cache
 export CACHE_IA=$S/cache
-L=charlas/ronda107-2026-12-28.json,charlas/ronda104-2026-12-28.json,charlas/ronda105-correcciones.json,charlas/ronda105-dificiles.json,charlas/ronda105-comprobacion.json,charlas/ronda105-ultima.json,charlas/ronda105-nueva.json,charlas/ronda105-cuentas.json,charlas/ronda105-cuentas-comprobacion.json
+L=charlas/ronda108-2026-12-28.json,charlas/ronda107-2026-12-28.json,charlas/ronda104-2026-12-28.json,charlas/ronda105-correcciones.json,charlas/ronda105-dificiles.json,charlas/ronda105-comprobacion.json,charlas/ronda105-ultima.json,charlas/ronda105-nueva.json,charlas/ronda105-cuentas.json,charlas/ronda105-cuentas-comprobacion.json
 IA=wrangler:/Users/contratacr/contratacr-archivo/asistente-medicion/r58/wrangler.json
 node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de e7b08786 --salida $S/antes.json > $S/antes.txt
-node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --salida $S/despues.json > $S/despues.txt
+node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de 0114ff58 --salida $S/despues.json > $S/despues.txt
 ```
 
-Los archivos corren en orden (107, 104 y 105). Con 3 000 por lado puede que no se llegue a las de 105. El tope corta entre charlas: compare solo las que estén en las dos salidas. Las salidas van a un lector que no sepa cuál es cuál.
+Los archivos corren en orden (108, 107, 104 y 105). Con 3 000 por lado puede que no se llegue a las de 105. El tope corta entre charlas: compare solo las que estén en las dos salidas. Las salidas van a un lector que no sepa cuál es cuál.
+
+## Ronda 108, tres pendientes de la 107 (2026-12-28)
+
+Sin modelo: 0 neuronas. Charlas en `charlas/ronda108-2026-12-28.json`, escritas para corregir: no dicen cómo saldrán otras. Pruebas en `ronda_108.test.mjs`.
+
+- "Curriculun", "curiculum", "curricullum", "currilum" y parecidas se leen como "currículum" (`faltas.ts`); "currículo" y "curricular" quedan igual.
+- "Y después", tras preguntar cómo registrarse o poner un negocio, da el paso siguiente. "Ya lo intenté, no sirve", tras el registro o tras mandar a soporte, da una salida.
+- "No tengo estudios" ya no se cita bajo el texto: dice que esa parte quedó fuera.
+- Contra `98892e8c`, sin modelo, en las charlas de 107, 104 y 105 cambiaron 4 respuestas en cada modo: las tres de la charla con "curriculun" y el "no sirve".
+- Visto y sin corregir: "no tengo estudios" a mitad del currículum, después de ciertas respuestas, contesta "Póngalo tal cual, por ejemplo \"Primaria completa\"..."; "quiero soporte" pregunta por soporte técnico.
 
 ## Abierto
 - De la ronda 105, visto y sin corregir:
