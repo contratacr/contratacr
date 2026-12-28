@@ -46,6 +46,13 @@ El workflow aplicaba todo lo pendiente de `main`. Ahora, en producción, pide de
 
 Una migración nueva que no está en ninguna parte se aplica con `parte=sueltas`.
 
+**Publicación del 28 de diciembre.** No usar `parte=sueltas`: incluiría la 942, que va después del código.
+
+1. Antes del código: respaldo en verde, ensayo y luego `only=936,937,938,941,950,951`.
+2. Publicar el código en todos los Workers.
+3. Solo entonces `only=942`. Antes de eso, publicar una solicitud se detendría. Para regresar el código a una versión anterior, primero `docs/infra/rollback/942_requests_by_the_site.sql`.
+4. Las reglas de `publication_rules` quedan apagadas; se encienden aparte.
+
 ## 3. Primera parte: visitas y teléfonos
 
 Es la más pequeña que sirve. En el ensayo, 17 visitas esperaron en D1 y llegaron a Supabase en 1 viaje, y cinco arranques repetidos de la aplicación pasaron de 2 viajes cada uno a 0. No depende de cuentas, Pro ni datos de contacto. Los teléfonos no llevan SQL.
