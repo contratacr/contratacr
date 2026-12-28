@@ -50,7 +50,7 @@ export default defineTool({
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO_APPLY;
    const {applyActions,AssistantAuthError}=await import('@/lib/pro/assistant/core');
    try{
-    const [r]=await applyActions(s.assistantDb(a.db),a.owner,[{kind:'create_task',actionId:input.actionId,id:input.id,workId:input.workId,workLabel:'',reference:input.referencia,candidates:[],title,dueDate:fecha,details:''}],ctx.locale);
+    const [r]=await applyActions(await s.assistantDb(a.db),a.owner,[{kind:'create_task',actionId:input.actionId,id:input.id,workId:input.workId,workLabel:'',reference:input.referencia,candidates:[],title,dueDate:fecha,details:''}],ctx.locale);
     return r?.ok?{ok:true,text:`Tarea creada: ${title}.`,href:r.href}:{ok:false,error:r?.error??FALLO_GUARDADO.error};
    }catch(e){if(e instanceof AssistantAuthError)return {ok:false,error:'Ese proyecto no está disponible. No se guardó nada.'};throw e;}
   }catch{return FALLO_GUARDADO;}

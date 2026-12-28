@@ -67,7 +67,7 @@ export const states = {
       events: ["select request_id request, row_number() over(order by position) place, person, side, action, note, starts_at, ends_at, status from request_events"],
       moves: ["select id, row_number() over(order by position) place, request_id request, from_start, from_end, starts_at, duration, note, request_revision, status, revision from reschedules"],
       preparations: ["select request_id request, questions, policy_revision, revision, answers from preparations"], answered: ["select request_id request, revision, answers from preparation_events"],
-      notices: ["select key person, case key when ? then 'provider' else 'client' end side, value ->> 'request' request, value ->> 'action' action from outbox where topic = 'notice'", owner],
+      notices: ["select key person, case key when ? then 'provider' else 'client' end side, value ->> 'request' request, value ->> 'action' action from outbox where topic = 'notice' and value ->> 'kind' <> 'quote'", owner],
     });
     return {
       ...(await leadStates.object(tables, owner)), ...t, settings: json(t.settings, "questions"), requests: dates(t.requests, "requested_start", "proposed_start"), events: dates(t.events, "starts_at", "ends_at"),

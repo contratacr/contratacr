@@ -11,11 +11,18 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - En Empleos, Solicitudes, Promociones, Herramientas y resultados, a los 15 segundos sale un globito con una ayuda de esa página: una vez por visita, nunca mientras se escribe ni con una ventana abierta. Tocarlo abre el asistente con la pregunta; cerrarlo lo guarda 30 días.
 - Pruebas: `tests/direct-chat/globito-del-robot.test.mjs`, `tests/e2e/globito-del-robot.spec.ts`.
 
+## 28 dic: primera cita de un negocio nuevo (migración 951, sin aplicar)
+
+- [ ] Un negocio que nunca guardó un cliente ni un trabajo recibe una solicitud de cita y la confirma: queda en su agenda. Antes daba error. Igual si la persona acepta la hora propuesta o si la reserva queda confirmada de una vez.
+- Prueba: `tests/pro-core/citas.test.mjs`.
+
 ## 28 dic: "Administrar mi negocio" en objetos de Cloudflare (apagado, sin conectar)
 
-- [ ] `/seguimiento/<enlace>` de un trabajo: se ve igual que antes; un enlace desactivado o inventado dice que no existe. Es lo único que cambió de archivo, y con el interruptor apagado hace la misma consulta.
-- Nada más que probar a mano: ninguna otra pantalla ni ruta lo usa. Documento: `docs/infra/negocio-en-objetos.md`.
-- Incluye equipo y permisos, clientes, solicitudes (propias y las que llegan de ContrataCR), citas y trabajos (tareas, plan, horas, costos, gastos, archivos y seguimiento). Pruebas: `node --test tests/pro-core/*.test.mjs`; por partes, sección 3 del documento.
+- [ ] `/seguimiento/<enlace>` de un trabajo: se ve igual que antes; un enlace desactivado o inventado dice que no existe. Con el interruptor apagado hace la misma consulta.
+- [ ] `/cotizacion/<enlace>` de una cotización privada: abre, se acepta y se rechaza sin cuenta igual que antes; un enlace inventado dice que no existe. Con el interruptor apagado hace la misma consulta.
+- [ ] Seguimiento de un trabajo (activar, cambiar estado, desactivar) y el asistente del negocio (cliente, trabajo, cita, tarea, nota, "ya está listo"): igual que antes, porque el interruptor está apagado.
+- Nada más que probar a mano: ninguna otra pantalla lo usa. Documento: `docs/infra/negocio-en-objetos.md`.
+- Incluye equipo y permisos, clientes, solicitudes (propias y las que llegan de ContrataCR), citas, trabajos (tareas, plan, horas, costos, gastos, archivos, notas y seguimiento), cotizaciones, cobros, pagos y recibos (sin factura electrónica). Pruebas: `node --test tests/pro-core/*.test.mjs`; por partes, sección 3 del documento.
 
 ## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
 

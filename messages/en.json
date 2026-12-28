@@ -4628,7 +4628,6 @@
     "msjCompletar": "\"Good morning. I am writing to tell you this: [what happened]. I would like to ask you for [what you need]. I look forward to your answer. Thank you. [Your name]\"",
     "msjCopie": "You can copy this message and change what you want:",
     "msjMas": "If you tell me more, I write it again with that.",
-    "masOpciones": "See more options",
     "mejorCalificado": "The top rated on the list is {nombre}: {nota}.",
     "mejorUnico": "{nombre} is the only option I showed you and has {nota}.",
     "notaDeUno": "On the list, {nombre} has {nota}. You can read the reviews on their page before you decide.",

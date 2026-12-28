@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 import {FALLO_GUARDADO,FALLO_LECTURA,SIN_ACCESO,SIN_ACCESO_APPLY,estadoDeSeguimiento,tarjeta} from '@/lib/asistente/tools/negocio/_comun';
-import {fillTemplate,firstName,whatsappUrl} from '@/lib/pro/field-flow';
+import {fillTemplate,firstName,trackingToken,whatsappUrl} from '@/lib/pro/field-flow';
 
 /**
  * Seguimiento de un trabajo (migración 773): cambia el estado a uno de la lista del negocio (pro_business_prefs; por
@@ -9,11 +9,44 @@ import {fillTemplate,firstName,whatsappUrl} from '@/lib/pro/field-flow';
  * tracking_update del negocio. Si el trabajo no tenía enlace de seguimiento, lo activa igual que /api/pro/work-tracking.
  * WhatsApp NO se envía solo: el enlace wa.me abre el mensaje y el profesional lo manda.
  */
+type Servidor=typeof import('@/lib/asistente/tools/negocio/_servidor');
+type Db=Parameters<Servidor['trabajos']>[0];
 type Prefs={templates:{tracking_update:string};trackingStatuses:string[]};
 function aviso(prefs:Prefs,vars:{cliente:string;negocio:string;estado:string;enlace:string}){
  return fillTemplate(prefs.templates.tracking_update,{cliente:firstName(vars.cliente),negocio:vars.negocio,estado:vars.estado.toLowerCase(),enlace:vars.enlace});
 }
 const origin=(req:Request)=>`${new URL(req.url).protocol}//${req.headers.get('host')||new URL(req.url).host}`;
+/** El avance en la base: el enlace, si no lo tenía, el estado y su evento. Devuelve la llave del enlace. */
+async function guardarAvance(s:Servidor,db:Db,owner:string,workId:string,statuses:string[],input:{estado:string;nota:string}):Promise<string|{ok:false;error:string}>{
+ const now=new Date().toISOString();
+ const current=await db.from('pro_work_tracking').select('status,token,revoked_at').eq('user_id',owner).eq('work_id',workId).maybeSingle();
+ if(current.error)return FALLO_GUARDADO;
+ let token=current.data&&!current.data.revoked_at?current.data.token as string:null;
+ if(!token){
+  // Igual que «Activar seguimiento» (/api/pro/work-tracking, action enable): token nuevo, primer estado y su evento.
+  token=trackingToken(crypto.getRandomValues(new Uint8Array(32)));
+  const first=statuses[0]!;
+  const row={user_id:owner,work_id:workId,token,status:first,description:'',promised_on:null,show_balance:false,revoked_at:null,updated_at:now};
+  const saved=current.data?await db.from('pro_work_tracking').update({...row,created_at:now}).eq('user_id',owner).eq('work_id',workId):await db.from('pro_work_tracking').insert(row);
+  if(saved.error)return {ok:false,error:'No se pudo activar el seguimiento. Intente de nuevo.'};
+  const ev=await db.from('pro_work_tracking_events').insert({user_id:owner,work_id:workId,status:first,note:first===input.estado?input.nota:''});
+  if(ev.error)return {ok:false,error:'Se activó el seguimiento, pero no se guardó el avance. Revise el trabajo.'};
+  if(first!==input.estado){
+   const up=await db.from('pro_work_tracking').update({status:input.estado,updated_at:now}).eq('user_id',owner).eq('work_id',workId);
+   if(up.error)return {ok:false,error:'No se pudo cambiar el estado.'};
+   const ev2=await db.from('pro_work_tracking_events').insert({user_id:owner,work_id:workId,status:input.estado,note:input.nota});
+   if(ev2.error)return {ok:false,error:'El estado cambió, pero no se guardó la nota. Revise el trabajo.'};
+  }
+ }else if(current.data!.status===input.estado&&await s.ultimoAvanceIgual(db,owner,workId,input.estado,input.nota)){
+  // «Confirmar» dos veces: el avance ya está guardado.
+ }else{
+  const up=await db.from('pro_work_tracking').update({status:input.estado,updated_at:now}).eq('user_id',owner).eq('work_id',workId);
+  if(up.error)return {ok:false,error:'No se pudo cambiar el estado.'};
+  const ev=await db.from('pro_work_tracking_events').insert({user_id:owner,work_id:workId,status:input.estado,note:input.nota});
+  if(ev.error)return {ok:false,error:'El estado cambió, pero no se guardó la nota. Revise el trabajo.'};
+ }
+ return token;
+}
 export default defineTool({
  name:'actualizar_trabajo',
  group:'negocio',
@@ -36,11 +69,11 @@ export default defineTool({
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO;
    const r=await s.resolverTrabajo(a.db,a.owner,input.referencia,t=>!t.cancelled);if('question' in r)return r.question;
    const {loadFieldFlowPrefs,loadFieldFlowBusiness}=await import('@/lib/pro/field-flow-server');
-   const prefs=await loadFieldFlowPrefs(a.db,{id:a.owner});
+   const objeto=await s.enObjeto(),prefs=objeto?await objeto.preferencesOf(a.owner):await loadFieldFlowPrefs(a.db,{id:a.owner});
    const estado=estadoDeSeguimiento(input.estado,prefs.trackingStatuses);
    if(!estado)return {kind:'question',text:`¿A cuál estado lo pasa? Sus estados son: ${prefs.trackingStatuses.join('; ')}.`};
    const [current,client,business]=await Promise.all([
-    a.db.from('pro_work_tracking').select('status,token,revoked_at').eq('user_id',a.owner).eq('work_id',r.workId).maybeSingle(),
+    objeto?objeto.trackingOf(a.owner,r.workId).then(t=>({data:t&&{...t,revoked_at:null},error:null})):a.db.from('pro_work_tracking').select('status,token,revoked_at').eq('user_id',a.owner).eq('work_id',r.workId).maybeSingle(),
     r.trabajo.clientId?s.clientePorId(a.db,a.owner,r.trabajo.clientId):Promise.resolve(null),
     ctx.req?loadFieldFlowBusiness(a.db,a.owner,origin(ctx.req)):Promise.resolve({name:''}),
    ]);
@@ -65,35 +98,19 @@ export default defineTool({
    const a=await s.acceso(ctx);if(!a||!ctx.req)return SIN_ACCESO_APPLY;
    const work=await s.trabajoPorId(a.db,a.owner,input.workId);
    if(!work||work.cancelled)return {ok:false,error:'Ese trabajo no está disponible.'};
-   const [{loadFieldFlowPrefs,loadFieldFlowBusiness},{trackingToken}]=await Promise.all([import('@/lib/pro/field-flow-server'),import('@/lib/pro/field-flow')]);
-   const prefs=await loadFieldFlowPrefs(a.db,{id:a.owner}),statuses=prefs.trackingStatuses;
+   const {loadFieldFlowPrefs,loadFieldFlowBusiness}=await import('@/lib/pro/field-flow-server');
+   const objeto=await s.enObjeto(),prefs=objeto?await objeto.preferencesOf(a.owner):await loadFieldFlowPrefs(a.db,{id:a.owner}),statuses=prefs.trackingStatuses;
    if(!statuses.includes(input.estado))return {ok:false,error:'Elija un estado de la lista.'};
-   const now=new Date().toISOString(),db=a.db,owner=a.owner,workId=work.id;
-   const current=await db.from('pro_work_tracking').select('status,token,revoked_at').eq('user_id',owner).eq('work_id',workId).maybeSingle();
-   if(current.error)return FALLO_GUARDADO;
-   let token=current.data&&!current.data.revoked_at?current.data.token as string:null;
-   if(!token){
-    // Igual que «Activar seguimiento» (/api/pro/work-tracking, action enable): token nuevo, primer estado y su evento.
-    token=trackingToken(crypto.getRandomValues(new Uint8Array(32)));
-    const first=statuses[0]!;
-    const row={user_id:owner,work_id:workId,token,status:first,description:'',promised_on:null,show_balance:false,revoked_at:null,updated_at:now};
-    const saved=current.data?await db.from('pro_work_tracking').update({...row,created_at:now}).eq('user_id',owner).eq('work_id',workId):await db.from('pro_work_tracking').insert(row);
-    if(saved.error)return {ok:false,error:'No se pudo activar el seguimiento. Intente de nuevo.'};
-    const ev=await db.from('pro_work_tracking_events').insert({user_id:owner,work_id:workId,status:first,note:first===input.estado?input.nota:''});
-    if(ev.error)return {ok:false,error:'Se activó el seguimiento, pero no se guardó el avance. Revise el trabajo.'};
-    if(first!==input.estado){
-     const up=await db.from('pro_work_tracking').update({status:input.estado,updated_at:now}).eq('user_id',owner).eq('work_id',workId);
-     if(up.error)return {ok:false,error:'No se pudo cambiar el estado.'};
-     const ev2=await db.from('pro_work_tracking_events').insert({user_id:owner,work_id:workId,status:input.estado,note:input.nota});
-     if(ev2.error)return {ok:false,error:'El estado cambió, pero no se guardó la nota. Revise el trabajo.'};
-    }
-   }else if(current.data!.status===input.estado&&await s.ultimoAvanceIgual(db,owner,workId,input.estado,input.nota)){
-    // «Confirmar» dos veces: el avance ya está guardado.
+   const db=a.db,owner=a.owner,workId=work.id;
+   let token:string;
+   if(objeto){
+    const saved=await objeto.advanceTracking(owner,workId,input.estado,input.nota);
+    if(saved.error)return saved.error.code==='P0002'?{ok:false,error:'Ese trabajo no está disponible.'}:FALLO_GUARDADO;
+    token=(saved.data as {token:string}).token;
    }else{
-    const up=await db.from('pro_work_tracking').update({status:input.estado,updated_at:now}).eq('user_id',owner).eq('work_id',workId);
-    if(up.error)return {ok:false,error:'No se pudo cambiar el estado.'};
-    const ev=await db.from('pro_work_tracking_events').insert({user_id:owner,work_id:workId,status:input.estado,note:input.nota});
-    if(ev.error)return {ok:false,error:'El estado cambió, pero no se guardó la nota. Revise el trabajo.'};
+    const saved=await guardarAvance(s,db,owner,workId,statuses,input);
+    if(typeof saved!=='string')return saved;
+    token=saved;
    }
    const [client,business]=await Promise.all([work.clientId?s.clientePorId(db,owner,work.clientId):Promise.resolve(null),loadFieldFlowBusiness(db,owner,origin(ctx.req))]);
    const mensaje=aviso(prefs,{cliente:client?.name??work.client,negocio:business.name,estado:input.estado,enlace:origin(ctx.req)+'/seguimiento/'+token});

@@ -36,7 +36,7 @@ export function stagesSeen(ctx: Context, v: unknown): void { if (!canAdvance(v))
 /** One that can be chosen now. */
 export const visible = (ctx: Context, v: unknown): string => stagesOf(ctx).find((s) => s.id === v && !s.hidden && !s.retired)?.id ?? refuse("40001", "Choose a visible stage");
 /** Where something is seen: a stage that was hidden sends its own to another. */
-const shown = (stages: Stage[], id: string) => stages.find((s) => s.id === id)?.reassign_to ?? id;
+export const shown = (stages: Stage[], id: string) => stages.find((s) => s.id === id)?.reassign_to ?? id;
 /** For the history: a name of its own may change later, what was written down then does not. */
 export const names = (ctx: Context, before: string | null, after: string | null): [string | null, string | null] => { const all = stagesOf(ctx), of = (id: string | null) => all.find((s) => s.id === id)?.name ?? null; return [of(before), of(after)]; };
 
@@ -68,7 +68,7 @@ export const stateOf = (ctx: Context, id: string) => {
   const s = ctx.store.one<{ stage_id: string | null; revision: number; updated_at: number }>("select * from request_stages where request_id = ?", id);
   return { requestId: id, mode: s?.stage_id ? "manual" : "automatic", stageId: s?.stage_id ?? null, revision: s?.revision ?? 0, updatedAt: s ? iso(s.updated_at) : null };
 };
-/** The stage that follows from what happened, and what proves it. A quote also proves two of them (sent, accepted); they come with the quotes. */
+/** The stage that follows from what happened, and what proves it. A quote also proves two of them (sent, accepted); they are of the quotes that a person has in their account, which are still outside. */
 export function automatic(ctx: Context, r: Request): { stageId: string; evidence: { kind: string; sourceId: string; at: string } } {
   const job = r.job_id === null ? undefined : jobOf(ctx, r.job_id), [from] = span(r, job);
   if ((r.status === "confirmed" || r.status === "completed") && !job?.cancelled && from !== null) return { stageId: "meeting_scheduled", evidence: { kind: "meeting", sourceId: r.id, at: clock(from)! } };

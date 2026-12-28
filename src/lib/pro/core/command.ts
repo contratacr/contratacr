@@ -23,9 +23,11 @@ export type Command = {
    * `person`: it is about the person, not about the business (join, leave); an open account is enough and the command checks the rest.
    * `client`: it is of whoever asks this business for something from the site, about what is theirs; an open account is enough and the command looks only at theirs.
    * `public`: what a public profile shows, also to somebody who did not sign in. It never writes, and never says who.
+   * `link`: whoever has the link that the business gave, without an account. The link is the key: the command looks only at what is of that link. It may write, and it keeps
+   *   no receipt, because there is nobody to give it to: the same answer again has to be the same by itself.
    * `question`: it answers what somebody may do, also "nothing".
    */
-  route: readonly [method: string, path: string] | "person" | "client" | "public" | "question";
+  route: readonly [method: string, path: string] | "person" | "client" | "public" | "link" | "question";
   /** Only these roles, besides what the route asks. */
   roles?: readonly Role[];
   run(ctx: Context, args: Args): unknown;

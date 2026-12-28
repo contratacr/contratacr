@@ -4628,7 +4628,6 @@
     "msjCompletar": "\"Buenos días. Le escribo para contarle esto: [qué pasó]. Quería pedirle [lo que necesita]. Quedo atento a su respuesta. Gracias. [Su nombre]\"",
     "msjCopie": "Puede copiar este mensaje y cambiar lo que quiera:",
     "msjMas": "Si me cuenta más, se lo escribo de nuevo con eso.",
-    "masOpciones": "Ver más opciones",
     "mejorCalificado": "El mejor calificado de la lista es {nombre}: {nota}.",
     "mejorUnico": "{nombre} es la única opción que le mostré y tiene {nota}.",
     "notaDeUno": "En la lista, {nombre} tiene {nota}. En su página puede leer las reseñas antes de decidir.",

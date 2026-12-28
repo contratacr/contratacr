@@ -1,5 +1,5 @@
 import { commands, event, nameOf, type Args, type Context } from "./command";
-import { active, addTime, costsMoved, liveLine, minutesOf, noteOf, over, pastDay, reasonOf, voidTime, type Line } from "./costs";
+import { active, addTime, costsMoved, internal, liveLine, minutesOf, noteOf, over, pastDay, reasonOf, voidTime, type Line } from "./costs";
 import { refuse } from "./errors";
 import { btrim, cents, day, isObject, isPlain, isRevision, only, size, uuid } from "./input";
 import { jobOf, type Job } from "./jobs";
@@ -15,8 +15,6 @@ type Activity = { id: string; name: string; rate_cents: number; cost_cents: numb
 type Entry = { id: string; job_id: string; activity_id: string | null; minutes: number; day: string; billable: number; rate_cents: number | null; cost_cents: number | null; note: string; line_id: string; person: string; person_name: string; revision: number; created_at: number };
 type Timer = { id: string; person: string; person_name: string; job_id: string; activity_id: string | null; billable: number; note: string; status: "running" | "stopped" | "saved" | "discarded"; started_at: number; stopped_at: number | null; entry_id: string | null; revision: number };
 
-/** As proInternalFinanceAllowed: only the owner, who administers and who manages know what an hour costs the business. */
-const internal = (ctx: Context) => ctx.who!.role === "admin" || ctx.who!.role === "manager";
 function without(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(without);
   return isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "costCents" ? null : without(x)])) : v;

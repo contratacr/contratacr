@@ -134,7 +134,7 @@ export const leadwork = commercial(commands({
   } },
 }));
 
-/** Everything that was done for a client, the last first (pro_client_history_page). The quotes come with the quotes. */
+/** Everything that was done for a client, the last first (pro_client_history_page). The quotes of the public tool are not here: they are of the site. */
 export const clientHistory = commands({
   "clients.history": { write: false, route: ["GET", "/api/pro/catalog"], run(ctx, args) {
     within(args, ["id", "after"]);

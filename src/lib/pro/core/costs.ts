@@ -3,6 +3,7 @@ import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, cents, day, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
 import { jobOf, type Job } from "./jobs";
+import { accountOf } from "./ledger";
 import { within } from "./opportunity";
 import { dayInCostaRica, iso, token } from "./store";
 
@@ -10,6 +11,8 @@ import { dayInCostaRica, iso, token } from "./store";
 // Hours are written here once, whether they come from the clock, by hand or as a cost.
 
 const PAGE = 20, MOST_CENTS = 10_000_000_000, INTERNAL = ["admin", "manager"] as const;
+/** As proInternalFinanceAllowed: only the owner, who administers and who manages know what something costs the business. */
+export const internal = (ctx: Context) => ctx.who!.role === "admin" || ctx.who!.role === "manager";
 const counter = (ctx: Context, name: "costs" | "expenses") => Number(ctx.store.meta(`${name}_revision`) ?? 0);
 function advance(ctx: Context, name: "costs" | "expenses"): number { const next = counter(ctx, name) + 1; ctx.store.setMeta(`${name}_revision`, String(next)); return next; }
 /** An amount over sixty minutes, rounded as the database does, without decimals in between. */
@@ -75,9 +78,6 @@ function link(ctx: Context, job: Job, e: Expense) {
 }
 const expensesSeen = (ctx: Context, v: unknown) => { if (!isRevision(v)) refuse("22023", "Invalid expense"); if (counter(ctx, "expenses") !== v) refuse("40001", "Expenses changed"); };
 
-/** What was agreed for a job and the materials charged to it. They come with the charges; until then nothing was agreed, and the result is not known. */
-export const agreedOf = (_ctx: Context, _job: string): { agreed: number | null; source: string | null; tax: number | null; materials: number; balance: number | null } => ({ agreed: null, source: null, tax: null, materials: 0, balance: null });
-
 // ---- What the business buys
 const paidOf = (_ctx: Context, _expense: string) => 0;
 function expenseOut(ctx: Context, e: Expense) {
@@ -106,15 +106,15 @@ export const costs = commands({
     const from = after === null ? null : isObject(after) && Object.keys(after).join() === "position" && typeof after.position === "string" && /^\d{1,15}$/.test(after.position) ? Number(after.position) : refuse("22023", "Invalid cursor");
     if (!job || job.client_id !== args.clientId) return refuse("P0002", "Job unavailable");
     const lines = store.all<Line>("select * from job_costs where job_id = ? order by position desc", job.id), taken = new Set(lines.map((l) => l.reversal_id)), hours = lines.filter((l) => l.kind === "time" && !taken.has(l.id)), spent = new Map(store.all<Expense>("select * from expenses where job_id = ?", job.id).map((e) => [e.line_id, e]));
-    const sum = (all: (number | null)[]) => all.reduce<number>((t, n) => t + (n ?? 0), 0), unknown = hours.filter((l) => l.hourly_cents === null), labor = sum(hours.map((l) => l.amount_cents)), expenses = sum([...spent.values()].map((e) => e.amount_cents)), money = agreedOf(ctx, job.id);
-    const net = money.agreed === null ? null : money.agreed - (money.tax ?? 0), result = net === null || unknown.length ? null : net - labor - money.materials - expenses;
+    const sum = (all: (number | null)[]) => all.reduce<number>((t, n) => t + (n ?? 0), 0), unknown = hours.filter((l) => l.hourly_cents === null), labor = sum(hours.map((l) => l.amount_cents)), expenses = sum([...spent.values()].map((e) => e.amount_cents)), money = accountOf(ctx, job.id);
+    const net = money.agreed === null ? null : money.agreed - (money.tax ?? 0), result = net === null || unknown.length ? null : net - labor - expenses;
     // While an expense is of the job, its line says what the expense says now.
     const all = lines.map((l) => { const e = spent.get(l.id); return { position: l.position, row: { id: l.id, kind: l.kind, date: e?.day ?? l.day, minutes: l.minutes, hourlyCostCents: l.hourly_cents, amountCents: e?.amount_cents ?? l.amount_cents, note: e?.concept ?? l.note, expenseId: l.expense_id, supplierName: e?.supplier_name ?? l.supplier_name, reversalId: l.reversal_id, reversed: taken.has(l.id), at: iso(l.created_at) } }; });
     const page = all.filter((l) => from === null || l.position < from), context = { id: job.id, clientId: job.client_id, title: job.service, cancelled: job.cancelled === 1, clientArchived: !!store.one("select 1 x from clients where id = ? and archived = 1", job.client_id) }, revision = counter(ctx, "costs");
     return {
       revision, expenseRevision: counter(ctx, "expenses"), fingerprint: token([context, money, revision, all]), work: context,
       summary: {
-        minutes: sum(hours.map((l) => l.minutes)), uncostedMinutes: sum(unknown.map((l) => l.minutes)), uncostedCount: unknown.length, laborCents: labor, materialCents: money.materials, expensesCents: expenses, totalCostCents: labor + money.materials + expenses,
+        minutes: sum(hours.map((l) => l.minutes)), uncostedMinutes: sum(unknown.map((l) => l.minutes)), uncostedCount: unknown.length, laborCents: labor, materialCents: 0, expensesCents: expenses, totalCostCents: labor + expenses,
         agreedCents: money.agreed, agreedSource: money.source, agreedTaxCents: money.tax, agreedNetCents: net, resultBasis: money.tax === null ? "as_agreed" : "without_tax", committedCents: 0, resultCents: result, resultWithCommittedCents: result,
       },
       items: page.slice(0, PAGE).map((l) => l.row), nextCursor: page.length > PAGE ? { position: String(page[PAGE - 1].position) } : null,

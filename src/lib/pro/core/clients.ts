@@ -8,6 +8,7 @@ import { UUID } from "./session";
 export type Client = { id: string; name: string; email: string; phone: string; notes: string; archived: number; identification: string | null; trade_name: string | null; grouping: string | null; address: string | null };
 type Input = { id: string; name: string; email: string; phone: string; notes: string; archived: boolean; identification?: string; tradeName?: string; group?: string; address?: string };
 const PAGE = 20, MOST = 10_000, ROWS = 500;
+export const MOST_NAMES = 1000;
 const COLUMNS = "id, name, email, phone, notes, archived, identification, trade_name, grouping, address";
 const NEEDED = { id: 160, name: 160, email: 16_000, phone: 30, notes: 2000 }, OPTIONAL = { identification: 12, tradeName: 160, group: 80, address: 500 };
 
@@ -62,6 +63,11 @@ export const clients = commands({
     if (Object.keys(args).some((k) => !["q", "filter", "after"].includes(k)) || !isPlain(q, 160) || !isPlain(after, 160) || (filter !== "all" && filter !== "archived")) return refuse("22023", "Invalid page");
     const rows = ctx.store.all<Client>(`select ${COLUMNS} from clients where archived = ? and id > ?${q ? " and instr(search, ?) > 0" : ""} order by id limit ${PAGE + 1}`, filter === "archived" ? 1 : 0, after, ...(q ? [plain(q)] : []));
     return { items: rows.slice(0, PAGE).map(out), nextCursor: rows.length > PAGE ? rows[PAGE - 1].id : null, revision: workspaceRevision(ctx) };
+  } },
+  /** All of them by name, the last first: to know of whom the assistant is told. */
+  "clients.names": { write: false, route: READ, run(ctx, args) {
+    only(args, [], "Invalid customer");
+    return { items: ctx.store.all<Client>("select id, name, phone, archived from clients order by position desc limit ?", MOST_NAMES).map((c) => ({ id: c.id, name: c.name, phone: c.phone, archived: c.archived === 1 })), revision: workspaceRevision(ctx) };
   } },
   /** One client: `create` or `edit`, so that neither does the work of the other. */
   "clients.save": { write: true, route: WRITE, run(ctx, args) {

@@ -41,6 +41,18 @@ create function prueba_track(o uuid, i jsonb) returns jsonb language plpgsql as 
   if not s ? (i->>'status') then raise exception 'x' using errcode='22023'; end if;
   update pro_work_tracking set status=i->>'status',updated_at=now() where user_id=o and work_id=w.id; insert into pro_work_tracking_events(user_id,work_id,status,note) values(o,w.id,i->>'status',coalesce(i->>'note',''));
  end if; return '{"ok":true}'; end $$;
+create function prueba_advance(o uuid, i jsonb) returns jsonb language plpgsql as $$ declare s jsonb:=prueba_statuses(o); w pro_work; t pro_work_tracking; l pro_work_tracking_events; begin
+ if i->>'status' is null or not s ? (i->>'status') or length(i->>'note')>500 then raise exception 'x' using errcode='22023'; end if;
+ select * into w from pro_work where user_id=o and id=i->>'workId'; if not found or w.cancelled then raise exception 'x' using errcode='P0002'; end if;
+ select * into t from pro_work_tracking where user_id=o and work_id=w.id;
+ if t.token is null or t.revoked_at is not null then
+  perform prueba_track(o,jsonb_build_object('action','enable','workId',w.id)); select * into t from pro_work_tracking where user_id=o and work_id=w.id;
+  if s->>0=i->>'status' then update pro_work_tracking_events set note=i->>'note' where user_id=o and work_id=w.id and created_at>=t.created_at; return jsonb_build_object('token',t.token); end if;
+ else
+  select * into l from pro_work_tracking_events where user_id=o and work_id=w.id and created_at>=t.created_at order by created_at desc,status=t.status desc limit 1; -- the two of one change have the same hour
+  if t.status=i->>'status' and l.status=t.status and l.note=i->>'note' then return jsonb_build_object('token',t.token); end if;
+ end if;
+ perform prueba_track(o,i||'{"action":"status"}'); return jsonb_build_object('token',t.token); end $$;
 create function prueba_page(o uuid, k text) returns jsonb language sql as $$ select jsonb_build_object('here',exists(select 1 from pro_work_tracking where user_id=o and token=k),'tracking',case when exists(select 1 from pro_work_tracking where user_id=o and token=k) then pro_work_tracking_public(k)-array['business','logo','whatsapp','slug'] end) $$;`;
 export const functions = {
   ...before,
@@ -65,6 +77,12 @@ export const functions = {
   "jobfiles.list": ({ owner, args }) => [there("pro_work_files_read($1,$2,$3)"), [owner, args.workId, args.after ?? null]], "jobfiles.read": ({ owner, args }) => [there("pro_work_files_read($1,$2,null,$3)"), [owner, args.workId, args.fileId]], "jobfiles.open": ({ owner, args }) => [there("pro_work_file_download($1,$2)"), [owner, args.fileId]],
   "jobfiles.reserve": ({ owner, args }) => ["select pro_work_file_reserve($1,$2::jsonb) v", [owner, args]], "jobfiles.ready": ({ owner, args }) => ["select pro_work_file_ready($1,$2,$3) v", [owner, args.fileId, args.sha256]], "jobfiles.share": sends(`select pro_work_file_publish($1,$2::jsonb)||${again("pro_work_file_publish_actions", "actor_id")} v`, "publish"),
   "bookings.files": ({ person, args }) => [there("pro_work_files_client_read($1,$2,$3)"), [person, args.id, args.after ?? null]], "bookings.file": ({ person, args }) => [there("pro_work_file_download($1,$2)"), [person, args.fileId]],
+  ...Object.fromEntries(["list", "history"].map((v) => [`jobnotes.${v}`, ({ owner, args }) => [there("pro_project_notes_read($1,$2::jsonb)"), [owner, { view: v, ...args }]]])),
+  ...Object.fromEntries(["create", "update", "pin", "unpin", "archive", "restore"].map((a) => [`jobnotes.${a}`, sends(`select pro_project_notes_mutate($1,$2::jsonb)||${again("pro_project_note_actions", "actor_id")} v`, a)])),
+  // The assistant reads these two by name, and writes the third in several steps (src/lib/asistente/tools/negocio/).
+  "clients.names": ({ owner }) => [`select jsonb_build_object('items',coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',name,'phone',phone,'archived',archived) order by position desc) from pro_clients where user_id=$1),'[]'),'revision',coalesce((select revision from pro_workspace_core where user_id=$1),0)) v`, [owner]],
+  "jobs.names": ({ owner }) => [`select jsonb_build_object('items',coalesce((select jsonb_agg(jsonb_build_object('id',id,'service',service,'client',client,'clientId',"clientId",'cancelled',cancelled,'stage',stage) order by position desc) from pro_work where user_id=$1),'[]')) v`, [owner]],
+  "tracking.advance": ({ owner, args }) => ["select prueba_advance($1,$2::jsonb) v", [owner, args]],
   "tracking.read": track("read"), "tracking.open": track("open"), "tracking.enable": track("enable"), "tracking.settings": track("settings"), "tracking.status": track("status"), "tracking.revoke": track("revoke"),
   "tracking.page": ({ owner, args }) => ["select prueba_page($1,$2) v", [owner, args.token]],
 };
@@ -78,6 +96,7 @@ export const states = {
       ...(await beforeStates.postgres(q, owner)),
       jobTasks: await rows(`select id::text,work_id job_id,title,details,${day("due_date", "due")},assignee,status,archived::int archived,revision from pro_work_tasks where owner_id=$1`),
       jobTaskHistory: await rows("select task_id::text task,action_id::text id,action,before_task before,after_task after from pro_work_task_history where owner_id=$1"),
+      jobNotes: await rows("select id::text,work_id job_id,kind,body,(extract(epoch from occurred_at)*1000)::float8 occurred_at,duration_minutes minutes,direction,contact,pinned::int pinned,(archived_at is not null)::int archived,revision from pro_project_notes where owner_id=$1"), jobNoteHistory: await rows("select note_id::text note,action_id::text id,action,before_value before,after_value after from pro_project_note_history where owner_id=$1"),
       heads: await rows("select work_id job_id,revision from pro_work_schedule_heads where owner_id=$1"), phases: await rows("select id::text,work_id job_id,title,position place,archived::int archived from pro_work_schedule_phases where owner_id=$1"),
       plans: await rows(`select task_id::text,work_id job_id,phase_id::text,${day("planned_start", "starts")},${day("planned_end", "ends")} from pro_work_schedule_plans where owner_id=$1`), waits: await rows("select task_id::text,predecessor_id::text before_id from pro_work_schedule_dependencies where owner_id=$1"),
       milestones: await rows(`select id::text,work_id job_id,title,${day("milestone_date", "day")},notes,archived::int archived from pro_work_schedule_milestones where owner_id=$1`),
@@ -97,6 +116,7 @@ export const states = {
   async object(tables, owner) {
     const { counters, ...t } = await tables({
       jobTasks: ["select id, job_id, title, details, due, assignee, status, archived, revision from job_tasks"], jobTaskHistory: ["select entity_id task, id, action, before, after from events where entity = 'job_task'"],
+      jobNotes: ["select id, job_id, kind, body, occurred_at, minutes, direction, contact, pinned, archived_at is not null archived, revision from job_notes"], jobNoteHistory: ["select entity_id note, id, action, before, after from events where entity = 'job_note'"],
       heads: ["select job_id, revision from job_plans"], phases: ["select id, job_id, title, position place, archived from job_phases"], plans: ["select task_id, job_id, phase_id, starts, ends from task_plans"], waits: ["select task_id, before_id from task_waits"],
       milestones: ["select id, job_id, title, day, notes, archived from job_milestones"], planned: ["select id, action, before, after from events where entity in ('job_phase', 'job_plan', 'job_milestone')"], calendar: ["select revision, work_days, exceptions from work_calendar"],
       activities: ["select id, name, rate_cents, cost_cents, billable, archived, revision from activities"], entries: ["select id, job_id, activity_id, minutes, day, billable, rate_cents, cost_cents, note, line_id, person_name, revision from time_entries"],
@@ -107,6 +127,6 @@ export const states = {
       tracking: ["select job_id, status, description, promised, show_balance, revoked_at is not null revoked from tracking"], tracked: ["select job_id, status, note from tracking_events"],
     }), counter = (name) => Number(counters.find((r) => r.key === `${name}_revision`)?.value ?? 0);
     const rest = await beforeStates.object(tables, owner);
-    return { ...rest, ...t, jobTaskHistory: json(t.jobTaskHistory, "before", "after"), planned: json(t.planned, "before", "after"), calendar: json(t.calendar, "work_days", "exceptions"), counters: [{ costs: counter("costs"), expenses: counter("expenses") }] };
+    return { ...rest, ...t, jobTaskHistory: json(t.jobTaskHistory, "before", "after"), jobNoteHistory: json(t.jobNoteHistory, "before", "after"), planned: json(t.planned, "before", "after"), calendar: json(t.calendar, "work_days", "exceptions"), counters: [{ costs: counter("costs"), expenses: counter("expenses") }] };
   },
 };

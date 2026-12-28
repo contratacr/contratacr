@@ -11,9 +11,10 @@ export type AnswerResult = { ok: true; repeated: boolean; at?: string; kind?: "q
 
 /** The function or the table is not there: 950 was not applied to this database, or was taken away. */
 export const sin950 = (error: { code?: string } | null | undefined) => !!error && ["42P01", "42883", "PGRST202", "PGRST205"].includes(error.code ?? "");
-/** Links of before 950 have 12 characters; a shorter one, of the first ones, is read but not answered. */
-export const CODIGO_QUE_SE_CONTESTA = /^[a-z0-9]{12,20}$/;
-const CODIGO_DE_VERSION = /^[a-z0-9]{20}$/;
+/** Links of before 950 have 12 characters; a shorter one, of the first ones, is read but not answered. The ones of 45 also say whose they are (src/lib/pro/core/quote-code.ts). */
+export const CODIGO_QUE_SE_CONTESTA = /^(?:[a-z0-9]{12,20}|[a-z0-9]{45})$/;
+/** Of a quote of "Mi negocio". */
+export const CODIGO_DE_VERSION = /^(?:[a-z0-9]{20}|[a-z0-9]{45})$/;
 
 /** The live answer of each of these quotes. Null: this database does not keep them (or did not say), and nothing about answering is offered. */
 export async function answersOf(db: Db, ids: string[], column: "quote_id" | "publication_id" = "quote_id"): Promise<Map<string, QuoteAnswer> | null> {
@@ -38,6 +39,5 @@ export async function answerByLink(db: Db, input: { code: string; action: "accep
     return data as AnswerResult;
   }
   if (!PRO_ENABLED || !CODIGO_DE_VERSION.test(code)) return { ok: false, reason: "not_found" };
-  const { data, error } = await db.rpc("pro_estimate_link_answer", { p_code: code, p_action: action, p_seen: seen, p_name: name });
-  return error ? null : data as AnswerResult;
+  return (await import("@/lib/pro/core/quote-link-today")).answerQuoteLink(db, input);
 }

@@ -141,7 +141,7 @@ const MISTAKES = [
   ["somebody from outside takes an opportunity", opportunities, ["leads.ts", "who !== null && who !== ctx.owner", "false"]],
   ["today is the day of Greenwich, six hours early", followups, ["store.ts", "ms - 6 * 3_600_000", "ms + 18 * 3_600_000"]],
   ["an opportunity makes two jobs", converted, ["leads.ts", `if (mapping(ctx, l.id)) refuse(`, `if (false) refuse(`]],
-  ["converting does not advance the revision", converted, ["leads.ts", "    advance(ctx);\n", ""]],
+  ["converting does not advance the revision", converted, ["leads.ts", "  advance(ctx);\n", ""]],
 ];
 part("mistakes", () => { for (const [what, scene, change] of MISTAKES) test(`noticed: ${what}`, async () => {
   const k = await comparator({ functions, states, db: c.db, changes: [change] });

@@ -4,6 +4,7 @@ import {proApiAccess} from '@/lib/pro/api-access';
 import {proBoundedJson,proFail,proRouteHeaders} from '@/lib/pro/route-common';
 import {trackingOpen,trackingReady,trackingToken} from '@/lib/pro/field-flow';
 import {loadFieldFlowPrefs} from '@/lib/pro/field-flow-server';
+import {coreOn} from '@/lib/pro/core/switch';
 
 // Seguimiento del trabajo (2026-12-16): one private public link per job (/seguimiento/<token>) and its status history.
 const workId=z.string().trim().min(1).max(160);
@@ -21,6 +22,10 @@ export async function GET(req:Request){
  const a=await proApiAccess(req);if(a.error)return a.error;
  const params=new URL(req.url).searchParams;
  try{
+  if(coreOn()){
+   const open=params.get('open')==='1',work=workId.safeParse(params.get('work'));if(!open&&!work.success)return proFail(400,'Consulta inválida.');
+   return await (await import('@/lib/pro/core/work-tracking-today')).readTracking(a.user.id,open?null:work.data!,origin(req));
+  }
   const prefs=await loadFieldFlowPrefs(a.db,a.user),statuses=prefs.trackingStatuses;
   if(params.get('open')==='1'){
    const rows=await a.db.from('pro_work_tracking').select('work_id,status,updated_at').eq('user_id',a.user.id).is('revoked_at',null).order('updated_at',{ascending:false}).limit(200);
@@ -54,6 +59,7 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'pro-work-tracking-'+a.user.id,60,60000);if(limited)return limited;
  let input;try{input=mutationSchema.parse(await proBoundedJson(req,8192));}catch{return proFail(400,'Revise los datos.');}
  try{
+  if(coreOn())return await (await import('@/lib/pro/core/work-tracking-today')).writeTracking(a.user.id,input);
   const work=await a.db.from('pro_work').select('id').eq('user_id',a.user.id).eq('id',input.workId).maybeSingle();
   if(work.error)return proFail(503,'No se pudo comprobar el trabajo.');
   if(!work.data)return proFail(404,'Trabajo no disponible.');
