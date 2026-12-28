@@ -62,6 +62,11 @@ const nextConfig: NextConfig = {
       "pdfjs-dist": { browser: "pdfjs-dist/build/pdf.mjs", default: "./src/lib/pdf/browser-only-stub.ts" },
       // Reading the photo of a CV (src/lib/cv/leer-imagen.ts) also happens only in the browser.
       "tesseract.js": { browser: "tesseract.js/src/index.js", default: "./src/lib/pdf/browser-only-stub.ts" },
+      // The split builds only run on Cloudflare, where sharp (a native module) never loads: its JavaScript was dead weight
+      // (docs/infra/prod-worker-split.md, "Peso"). `next dev`, `next start` and unsplit builds keep the real one.
+      ...(process.env.NEXT_PUBLIC_CCR_WORKER ? { sharp: "./src/lib/cloudflare/sin-sharp.ts" } : {}),
+      // jspdf only asks for these three to draw HTML or SVG, which the server PDFs do not do. The aux Worker has no pages, so no browser gets this.
+      ...(process.env.NEXT_PUBLIC_CCR_WORKER === "aux" ? Object.fromEntries(["canvg", "html2canvas", "dompurify"].map((name) => [name, "./src/lib/pdf/browser-only-stub.ts"])) : {}),
     },
   },
   // Volver a una sección ya visitada no debe recargarla: el armazón de cada

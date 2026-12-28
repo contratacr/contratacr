@@ -4,13 +4,15 @@
 // (`route.ts` -> `ruta.ts`, same folder, same code) and writes one catch-all route that loads the one that was asked.
 // The addresses, the methods, the 405 and the OPTIONS answers stay the same. It runs from `npm run cloudflare:build`, does nothing
 // outside a split build, and changes files: only in CI or in a disposable copy, like select-worker-routes.mjs.
-// Left alone: routes with [parameters], with settings of their own (dynamic, maxDuration…) or that other modules import.
+// Left alone: routes with [parameters] or with settings of their own (dynamic, maxDuration…).
+// The aux build also keeps route files that it does not serve, because the assistant calls their handlers in process
+// (select-worker-routes.mjs, AUX_SHARED): there they are only modules, so they stop being routes too.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const APP = "src/app";
-export const GROUPS = { aux: ["api/pro"] };
+export const GROUPS = { aux: ["api/pro"], main: ["api"] };
 const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE", "PATCH"];
 
 function files(dir, out = []) {
@@ -27,6 +29,8 @@ export function onlyHandlers(source) {
   const names = [];
   for (const [line] of source.matchAll(/^\s*export\b.*$/gm)) {
     if (/^\s*export\s+(type|interface)\b/.test(line)) continue;
+    // What every route has when it does not say it.
+    if (/^\s*export\s+const\s+runtime\s*=\s*["']nodejs["'];?\s*$/.test(line)) continue;
     const m = /^\s*export\s+(?:(?:async\s+)?function|const)\s+(\w+)/.exec(line);
     if (!m || !METHODS.includes(m[1])) return false;
     names.push(m[1]);
@@ -34,16 +38,29 @@ export function onlyHandlers(source) {
   return names.length > 0;
 }
 
-/** The modules that `src` imports from src/app, as "api/pro/x/route". */
-function importedRoutes(all) {
-  const out = new Set();
+const IMPORTED = /(['"])((?:@\/app\/|\.\.?\/)[^'"\n]*\/|\.\/)route(\.ts)?\1/g;
+/** Turns these route files ("api/pro/x") into plain modules, and corrects whoever imports them. */
+function toModules(all, paths) {
+  for (const path of paths) renameSync(`${APP}/${path}/route.ts`, `${APP}/${path}/ruta.ts`);
+  const moved = new Set(paths);
   for (const file of all) {
-    const text = readFileSync(file, "utf8");
-    for (const [, spec] of text.matchAll(/['"]((?:@\/app\/|\.\.?\/)[^'"\n]*\broute)(?:\.ts)?['"]/g)) {
-      out.add(spec.startsWith("@/") ? spec.slice("@/app/".length) : join(dirname(file), spec).split("\\").join("/").slice(APP.length + 1));
-    }
+    const now = existsSync(file) ? file : file.replace(/route\.ts$/, "ruta.ts");
+    const before = readFileSync(now, "utf8");
+    const after = before.replace(IMPORTED, (whole, quote, folder, extension = "") => {
+      const path = folder.startsWith("@/") ? folder.slice("@/app/".length, -1) : join(dirname(file), folder, ".").split("\\").join("/").replace(/\/$/, "").slice(APP.length + 1);
+      return moved.has(path) ? `${quote}${folder}ruta${extension}${quote}` : whole;
+    });
+    if (after !== before) writeFileSync(now, after);
   }
-  return out;
+}
+
+/** Routes of the aux build that the main Worker does not send to it (AUX_PATH in cloudflare-worker.js). */
+function notServed(all) {
+  const source = /^const AUX_PATH = \/(.+)\/;$/m.exec(readFileSync("cloudflare-worker.js", "utf8"));
+  if (!source) throw new Error("AUX_PATH not found in cloudflare-worker.js");
+  const served = new RegExp(source[1]);
+  return all.filter((file) => file.startsWith(`${APP}/api/`) && file.endsWith("/route.ts")).map((file) => file.slice(APP.length + 1, -"/route.ts".length))
+    .filter((path) => !served.test(`/${path.replace(/\[+[^\]]+\]+/g, "x1")}`));
 }
 
 export function groupedRoute(paths, base) {
@@ -71,14 +88,15 @@ ${METHODS.map((method) => `export const ${method} = answer("${method}");`).join(
 }
 
 export function group(worker) {
-  const all = existsSync("src") ? files("src") : [];
-  const used = importedRoutes(all);
+  // The tests that import a handler are type-checked with the main build.
+  const all = ["src", "tests"].flatMap((dir) => (existsSync(dir) ? files(dir) : []));
   const done = [];
+  if (worker === "aux") { const paths = notServed(all); toModules(all, paths); done.push({ base: "", paths }); }
   for (const base of GROUPS[worker] ?? []) {
     const root = `${APP}/${base}/`;
     const paths = all.filter((file) => file.startsWith(root) && file.endsWith("/route.ts"))
       .map((file) => file.slice(root.length, -"/route.ts".length))
-      .filter((path) => path && !path.includes("[") && !path.includes("(") && !used.has(`${base}/${path}/route`) && onlyHandlers(readFileSync(`${root}${path}/route.ts`, "utf8")));
+      .filter((path) => path && !path.includes("[") && !path.includes("(") && onlyHandlers(readFileSync(`${root}${path}/route.ts`, "utf8")));
     // A route with a [parameter] that is left would answer before the catch-all.
     const dynamic = all.filter((file) => file.startsWith(root) && file.endsWith("/route.ts") && file.includes("["));
     if (dynamic.length) {
@@ -86,7 +104,7 @@ export function group(worker) {
       for (let i = paths.length - 1; i >= 0; i--) if (pattern.test(paths[i])) paths.splice(i, 1);
     }
     if (paths.length < 2) continue;
-    for (const path of paths) renameSync(`${root}${path}/route.ts`, `${root}${path}/ruta.ts`);
+    toModules(all, paths.map((path) => `${base}/${path}`));
     mkdirSync(`${root}[...ruta]`);
     writeFileSync(`${root}[...ruta]/route.ts`, groupedRoute(paths.sort(), base));
     done.push({ base, paths });
@@ -98,5 +116,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const worker = process.env.NEXT_PUBLIC_CCR_WORKER ?? "";
   if (!GROUPS[worker]) process.exit(0);
   if (!process.env.CI && !process.env.CCR_ALLOW_ROUTE_PRUNE) throw new Error("Refusing to group routes outside CI (set CCR_ALLOW_ROUTE_PRUNE=1 in a disposable copy).");
-  for (const { base, paths } of group(worker)) console.log(`group-api-routes ${worker}: ${paths.length} routes of /${base} in one`);
+  for (const { base, paths } of group(worker)) console.log(`group-api-routes ${worker}: ${base ? `${paths.length} routes of /${base} in one` : `${paths.length} routes that it does not serve are only modules (${paths.join(", ")})`}`);
 }
