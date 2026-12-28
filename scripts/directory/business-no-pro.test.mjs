@@ -28,7 +28,10 @@ test('«Mi negocio» code never goes through the Pro gates',async()=>{
  for(const f of list){const t=(await readFile(join(root,f),'utf8')).replace(/^\s*\/\/.*$/gm,'');assert.doesNotMatch(t,FORBIDDEN,f);
   if(/PRO_ENABLED/.test(t))assert.equal(f,'src/app/api/negocio/respuestas/route.ts','PRO_ENABLED only in the optional member path');}
  for(const f of list.filter(f=>f.startsWith('src/app/api/negocio')))assert.match(await readFile(join(root,f),'utf8'),/dirEnabledOnly\(\)/,f+' gated by DIR_ENABLED');
- for(const f of list.filter(f=>f.includes('dashboard/negocio')))assert.match(await readFile(join(root,f),'utf8'),/businessPage\(/,f+' gated by businessPage (DIR_ENABLED + sign-in)');
+ const screens=list.filter(f=>f.includes('dashboard/negocio')),pages=screens.filter(f=>/\/page\.tsx$/.test(f));assert.ok(pages.length>=9);
+ for(const f of pages)assert.match(await readFile(join(root,f),'utf8'),/businessPage\(/,f+' gated by businessPage (DIR_ENABLED + sign-in)');
+ // The frame around them has no session of its own: only the flag, and nothing of any person or business.
+ for(const f of screens.filter(f=>!pages.includes(f))){const t=await readFile(join(root,f),'utf8');assert.match(t,/if\(!DIR_ENABLED\)/,f);assert.doesNotMatch(t,/createClient|createAdminClient|knownPerson|safeGetUser|business-access|\.from\(|\.rpc\(|fetch\(/,f+' reads nothing');}
  assert.match(await readFile(join(root,'src/lib/directory/business-page.ts'),'utf8'),/if\(!DIR_ENABLED\)notFound\(\)/);
  assert.doesNotMatch(await readFile(join(root,'src/components/directory/place-review-actions.tsx'),'utf8'),/\/api\/pro\//,'owner reply editor uses /api/negocio/respuestas');
 });

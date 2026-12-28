@@ -2,18 +2,10 @@
 // «Agregar mi empresa» decision notice (2026-11-27): fake database, mock e-mail outbox, no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {registerHooks} from 'node:module';
+import {readSource} from './_alias.mjs';
 
-const src=new URL('../../src/',import.meta.url).href;
 const pushes=[];globalThis.__pushes=pushes;
-registerHooks({resolve(spec,ctx,next){
- if(spec==='server-only')return {url:'data:text/javascript,export{}',shortCircuit:true};
- if(spec==='@/lib/push/notify')return {url:'data:text/javascript,'+encodeURIComponent('export async function sendNotificationPush(x){globalThis.__pushes.push(x)}'),shortCircuit:true};
- if(spec==='@/lib/rate-limit')return {url:'data:text/javascript,'+encodeURIComponent('export async function enforceRateLimitKey(){return null}'),shortCircuit:true};
- if(spec.startsWith('@/'))return next(src+spec.slice(2)+(/\.[a-z]+$/i.test(spec)?'':'.ts'),ctx);
- if(ctx.parentURL?.startsWith(src)&&spec.startsWith('.')&&!/\.[a-z]+$/i.test(spec))return next(spec+'.ts',ctx);
- return next(spec,ctx);
-}});
+readSource({'server-only':'export{}','@/lib/push/notify':'export async function sendNotificationPush(x){globalThis.__pushes.push(x)}','@/lib/rate-limit':'export async function enforceRateLimitKey(){return null}'});
 const N=await import('../../src/lib/directory/place-request-notice.ts');
 const P=await import('../../src/lib/email/provider.ts');
 const C=await import('../../src/lib/localized-notification.ts');

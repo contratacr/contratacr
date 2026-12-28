@@ -19,6 +19,7 @@ registerHooks({
 const { LEGACY_BUSINESS_CATEGORIES, businessLinksForCategory, legacyCategoriesForSection, sectionForCategory, legacyBusinessCategory } =
   await import("../../src/lib/directory/service-business-sections.ts");
 const { PLACE_SECTIONS } = await import("../../src/lib/directory/place-verticals.ts");
+const { mergedRowOfService } = await import("../../src/lib/directory/group-tree.ts");
 const { getAllCategories } = await import("../../src/lib/data/categories.ts");
 const { mergeSectionEntries, withoutDuplicatePros, phoneKey } = await import("../../src/lib/directory/section-merge.ts");
 const { applyInput, summarize, categoryMap } = await import("./migrate-legacy-businesses.mjs");
@@ -40,7 +41,11 @@ test("every business category exists and points at a real section, vertical and 
 test("every shop of the old Comercios group is a business or linked to a section", () => {
   const comercios = getAllCategories().filter((c) => c.groupId === "comercios").map((c) => c.id);
   assert.ok(comercios.length >= 10);
-  for (const id of comercios) assert.ok(businessLinksForCategory(id, "comercios").length > 0, `${id} has no section`);
+  // A service that IS a type of shop (florists, medical equipment) has its row in the tree, and shows that type; the others, a link.
+  const sections = PLACE_SECTIONS.map((s) => s.section);
+  for (const id of comercios) { const row = mergedRowOfService(id, sections)?.row; assert.ok(businessLinksForCategory(id, "comercios").length > 0 || (row?.section && sections.includes(row.section)), `${id} has no section`); }
+  assert.deepEqual(["floristeria", "venta_equipo_medico_dental"].map((id) => mergedRowOfService(id, sections)?.row.section), ["tiendas", "tiendas"]);
+  assert.deepEqual(businessLinksForCategory("venta_sistemas_de_sonido", "comercios"), [{ section: "tiendas", direct: false, text: "audio" }]);
 });
 
 test("restaurantes_comida (the empty category page) now leads to restaurantes", () => {
