@@ -1620,6 +1620,7 @@ Medido con el modelo real: esas 17 (ya conocidas) y 24 variantes nuevas, 1.108 n
 - **Piscina turbia, verde o sin fondo a la vista**: nadie se mete hasta que el agua esté clara y se vea bien el fondo. Si solo cuentan cómo está, sale la lista de quién limpia piscinas con ese aviso. Recién echado un producto, el tiempo de la etiqueta.
 - Se leen por el riesgo y con lo dicho antes, en los dos idiomas. Fuentes abiertas: CDC y National Pesticide Information Center.
 - **Cantidad nueva en una cotización**: "client wants 20 shirts now" daba $180 y perdía los $25 del diseño. Ahora 20 × $9 + $25 = $205. La lectura "cuántas unidades" ya no contesta cuando nada cubre nada.
+- "We are planning a baby shower" ya no contesta cómo registrarse para ofrecer servicios.
 
 ## Abierto
 - De la ronda 91: cambiada la cantidad con "make it 20 shirts", el total sale bien, pero el texto para copiar deja la línea anterior y avisa que falta confirmar.

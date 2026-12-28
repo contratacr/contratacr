@@ -53,3 +53,7 @@ test('«son», the verb, is not a son',async()=>{
  assert.match(await fin('es','cotizacion de fumigar una bodega','son 90 mil'),/90/);assert.doesNotMatch(await fin('es','fumigación en Heredia','son tres cuartos'),/los niños/);
  assert.equal(noTodavia('my son is 2',['the exterminator just left'],'en')?.caso,'fumigado');
 });
+test('the baby shower they plan is not a service they offer',async()=>{
+ const {seOfrece}=await import('../../src/lib/asistente/correccion.ts');
+ for(const x of ['we are planning a baby shower in Escazu','we are painting our house'])assert.ok(!seOfrece(x,'en'),x);
+});
