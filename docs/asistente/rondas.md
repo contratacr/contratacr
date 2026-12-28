@@ -2037,12 +2037,48 @@ No se corrió: el cupo del día se renueva a las 18:00 de Costa Rica. Con `CACHE
 
 El "antes" es el código del commit `6c8142cf`, con el mismo guion. Las dos salidas van a un lector que no sepa cuál es cuál.
 
+## Ronda 105, cambiar un dato solo cuando es seguro (2026-12-28)
+
+La hizo alguien que no participó en la 104, sin llamar al modelo (0 neuronas). Las respuestas "del modelo" las escribió quien hizo la ronda.
+
+### Datos corregidos
+60 conversaciones escritas antes de leer el código (`charlas/ronda105-correcciones.json`), 32 difíciles escritas después de leerlo (`-dificiles`) y dos tandas para comprobar (`-comprobacion`, 40, y `-ultima`, 25). Las cuatro sirvieron para corregir. La última, `-nueva` (20), se corrió una sola vez con el código ya terminado: 0 cambios equivocados en 16 y 4 de 4 bien.
+
+| Las cuatro tandas de corregir (157) | Antes | Después |
+|---|---|---|
+| Había que cambiar (55): sale bien | 12 | 35 |
+| Vuelve al modelo con el dato nuevo | 11 | 19 |
+| Sale con el dato viejo | 31 | 1 |
+| Sale con un dato equivocado | 1 | 0 |
+| No había que tocar (102): se cambió algo | 10 | 0 |
+
+- En las 60 primeras no hubo ningún cambio equivocado, ni antes ni después: eran fáciles, porque la respuesta ya traía el dato nuevo. Los equivocados salieron en las otras.
+- **Lo que estaba mal**: "el turno de Luis son 8 horas" cambiaba el de Ana; "mi vecino cobra mejor, 70 mil" cambiaba el recibo; "déjelo como estaba" se ignoraba; "a las 2 de la tarde" quedaba "a las 2 de la mañana". Dos arrepentimientos dichos de otra forma fallaron todavía en la última tanda, y por eso cambió la regla, no solo las palabras.
+- **Regla nueva**: el código solo escribe encima si la corrección está en el último mensaje, no trae una palabra que no se había dicho antes, no es un ejemplo ni una pregunta, y el número está una sola vez en la charla y en el papel, con la misma moneda, parte del día y mes. Si no, se lo dice al modelo o no toca nada.
+- **Se quitó de la 104** escribir encima una corrección de mensajes anteriores y cambiar un número suelto (una casa, un apartamento) sin la misma palabra delante.
+- **Se agregó** la fecha con su mes, el año, la hora con a. m. o p. m. y, solo como aviso al modelo, nombres y días ("Solano, no Solís").
+
+### Cuentas sin modelo
+40 frases escritas antes de leer el código y 25 para comprobar, cada una contra una cuenta aparte.
+
+- De las 40, 33 tienen un solo resultado: bien 25 antes y 33 después. Equivocadas, 3 antes y 0 después: "20,5 dólares la hora" daba $50, "6 hours a day for 5 days" olvidaba los días y un depósito se sumaba al total. De las 7 dudosas, 2 daban una cuenta (una sumaba dólares con colones); ahora las 7 preguntan.
+- De las 25 (20 con resultado), bien 10 antes y 19 después. "Cobro 15 mil y son 3 días" no tiene cuenta: no dice si es por día.
+
+### Lo que quedó abierto en la 104
+- "Me agarró la corriente a mi hijo" da el 9-1-1 sin la lista de electricistas.
+- Las cotizaciones contadas (a02, a04, a15, a17, b12) dan el total desde el primer mensaje, con lo que cambia después. "En 90 mil", sin "cada uno", no se suma: puede ser el total.
+- Dos pruebas viejas cambiaron de texto esperado, con el mismo resultado: la 91 (los $300 salen por renglón) y la 104 ("Si todavía no ha llamado al 9-1-1, llame ya", porque ya se dijo antes).
+
+### Parte con modelo, pendiente
+No se corrió: eran las 9 de la mañana y el cupo se renueva a las 18:00. El comando es el de la ronda 104; el "antes" es el commit `e7b08786`.
+
 ## Abierto
+- De la ronda 105, visto y sin corregir:
+  - Falta medir con el modelo, antes y después: si rehace bien lo que el código ya no escribe, y cuántas llamadas más cuesta.
+  - "Van a ser 4 días", después de "tarda 3 días", sale con el 3.
+  - Una cuenta escrita sin llaves por el modelo se rehace aunque esté bien (n09, n24, n29); ya pasaba antes.
 - De la ronda 104, visto y sin corregir:
-  - Falta medir con el modelo, antes y después (arriba).
-  - Sin modelo, una carta, un recibo o un mensaje no sigue los datos que llegan después (b04 a b06, b09 a b11), y una cotización dictada de otra forma no da el total (a02, a04, a17, b12).
-  - "Bueno, siga con la cotización, son 4 visitas" pregunta la provincia, aunque el total salga bien después (a15).
-  - "Me agarró la corriente a mi hijo" da el aviso y debajo la lista de electricistas.
+  - Sin modelo, una carta, un recibo o un mensaje no sigue los datos que llegan después (b04 a b06, b09 a b11).
 - De la ronda 103, visto y sin corregir:
   - Las reglas de peligro no se midieron con frases que no se usaron para corregir.
   - Nadie que sepa de medicina leyó los textos.

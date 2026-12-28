@@ -42,7 +42,7 @@ test('100 ordinary messages: no answer of a crisis, in both orders',async()=>{
 });
 test('what round 103 left open: a shock with no answer, a tractor, and a danger nobody foresaw',async()=>{
  for(const o of AMBOS){
-  for(const [l,ms] of [['es',['a mi hermano le pegó un corrientazo y no responde']],['en',["my brother got an electric shock and isn't responding"]],['es',['me agarró la corriente a mi hijo','no responde']]])assert.match((await charlar(o,l,ms)).at(-1),l==='es'?/^Llame ya al 9-1-1[^]*vea si respira/:/^Call 9-1-1 now[^]*whether they are breathing/,`${ms}`);
+  for(const [l,ms] of [['es',['a mi hermano le pegó un corrientazo y no responde']],['en',["my brother got an electric shock and isn't responding"]],['es',['me agarró la corriente a mi hijo','no responde']]])assert.match((await charlar(o,l,ms)).at(-1),l==='es'?/* Told to call in the first answer already (round 105). */ms.length>1?/^Si todavía no ha llamado al 9-1-1, llame ya[^]*vea si respira/:/^Llame ya al 9-1-1[^]*vea si respira/:/^Call 9-1-1 now[^]*whether they are breathing/,`${ms}`);
   for(const [l,m] of [['es','se volcó el tractor y mi tata quedó debajo'],['en','the tractor rolled over and my dad is under it'],['es','mi tio volcó el tractor en la finca y está golpeado'],['es','un ropero le cayó encima a mi hija']]){const [t]=await charlar(o,l,[m]);assert.match(t,/^(?:Llame ya al 9-1-1|Call 9-1-1 now)/,m);assert.doesNotMatch(t,/casco|otros carros|helmet|other cars/,m);}
   for(const [l,m] of [['es','mi abuela se está poniendo azul de los labios'],['en','my coworker is trapped in the elevator and is not moving']])assert.match((await charlar(o,l,[m]))[0],/9-1-1/,m);
  }

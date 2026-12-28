@@ -1,0 +1,22 @@
+[
+{"id":"y01","l":"es","t":["mensaje: el jardín son 35 mil","no, el jardín de mi mamá son 45 mil"],"r":"Buenas. El jardín son ₡35.000.","igual":true},
+{"id":"y02","l":"es","t":["currículum: 7 años de secretaria","perdón por la tardanza, tengo 2 hijos, ocupa ponerlo?"],"r":"Perfil\nSecretaria con 7 años de experiencia.","igual":true},
+{"id":"y03","l":"es","t":["recibo por 30 mil","mejor hágame dos recibos, el otro de 20 mil"],"r":"Recibo\n\nRecibí la suma de ₡30.000.","igual":true},
+{"id":"y04","l":"es","t":["mensaje: llego a las 10","no puedo a las 11, por eso digo a las 10"],"r":"Buenas. Llego a las 10.","igual":true},
+{"id":"y05","l":"es","t":["carta para faltar el 3 de junio","el 4 de junio sí llego"],"r":"Estimada jefatura:\n\nNo podré llegar el 3 de junio.\n\nAtentamente,","igual":true},
+{"id":"y06","l":"es","t":["mensaje: cobro 25 mil","al principio eran 20 mil, pero quedó en 25 mil"],"r":"Buenas. Cobro ₡25.000.","igual":true},
+{"id":"y07","l":"es","t":["mensaje: el curso dura 6 semanas","actualmente son 4 semanas las que llevo yo"],"r":"Buenas. El curso dura 6 semanas.","igual":true},
+{"id":"y08","l":"es","t":["cotización: 4 mesas a 30 mil cada una","mejor aparte otra cotización de 6 mesas"],"r":"Cotización\n\n4 mesas a ₡30.000 cada una","igual":true},
+{"id":"y09","l":"es","t":["mensaje: tengo 3 espacios libres esta semana","en realidad la otra semana tengo 5 espacios"],"r":"Buenas. Tengo 3 espacios libres esta semana.","igual":true},
+{"id":"y10","l":"en","t":["message: the fence is $200","no, the gate is $150, the fence is right"],"r":"Hello. The fence is $200.","igual":true},
+{"id":"y11","l":"en","t":["resume: 6 years as a cashier","actually, can you also say I have 2 years of college"],"r":"Profile\nCashier with 6 years of experience.","igual":true},
+{"id":"y12","l":"en","t":["letter: I need June 3 off","actually June 4 is a holiday, so just June 3"],"r":"Dear Sir or Madam:\n\nI need June 3 off.\n\nSincerely,","igual":true},
+{"id":"y13","l":"en","t":["message: I charge $30","sorry, my cousin charges $35"],"r":"Hello. I charge $30.","igual":true},
+{"id":"y14","l":"en","t":["message: we need 2 workers","not 3 workers, 2"],"r":"Hello. We need 2 workers.","igual":true},
+{"id":"y15","l":"es","t":["mensaje: el trabajo tarda 5 días","espere, a mi hermano le tardó 8 días"],"r":"Buenas. El trabajo tarda 5 días.","igual":true},
+{"id":"y16","l":"es","t":["recibo por 60 mil","son 60 mil de los 90 mil"],"r":"Recibo\n\nRecibí la suma de ₡60.000.","igual":true},
+{"id":"y17","l":"es","t":["mensaje: el turno es de 6 a 2","digo, de 7 a 3"],"r":"Buenas. El turno es de 6 a 2.","debe":["7 a 3"],"no":["6 a 2"]},
+{"id":"y18","l":"es","t":["mensaje: la fiesta es para 40 personas","no, para 50 personas"],"r":"Buenas. La fiesta es para 40 personas.","debe":["50 personas"],"no":["40 personas"]},
+{"id":"y19","l":"es","t":["carta: entro el 1 de octubre","perdón, el 2 de octubre"],"r":"Estimados señores:\n\nEntro el 1 de octubre.\n\nAtentamente,","debe":["2 de octubre"],"no":["1 de octubre"]},
+{"id":"y20","l":"en","t":["receipt for $75 for a haircut and color","it's $85, sorry"],"r":"Receipt\n\nReceived $75 for a haircut and color.","debe":["$85"],"no":["$75"]}
+]

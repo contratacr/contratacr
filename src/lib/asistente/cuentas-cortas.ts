@@ -14,7 +14,48 @@ const DIA='(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|(?:mon|tues|w
 const raiz=(w:string)=>w.replace(/(?:es|s)$/,'').slice(0,7);
 /** «5 y medio», «3 and a half»: with its half. Not «un millón y medio» nor an hour. */
 const conMedios=(x:string)=>x.replace(/(?<!\b(?:las?|at) )(?<![\d.,])\b(\d{1,3})((?: (?:metros?|meters?|horas?|hours?))?) (?:y medi[oa]|and a half)\b(?! mill)/giu,'$1.5$2');
+/**
+ * ONE MESSAGE WITH EVERYTHING IN IT (round 105): «8 horas por día, 5 días, a 3 mil la hora» was not understood, «6 hours a day for 5 days at $15» left out the days and
+ * «$500 total, $125 deposit» added both. What is missing is asked for, and two currencies are never added up. `null`: it is none of these.
+ */
+const PIDE=/\b(?:cuant[oa]s?|how (?:much|many)|total)\b/,SOLO=/^#(\d+(?:\.\d+)?)(?: (?:pagos|cuotas|dias|metros|payments|days|meters|feet))?$/;
+function deUnMensaje(dichos:readonly string[],l:L):string|null{
+ const es=l==='es',lee=(x:string)=>conNumeros(conMedios(x).replace(/(\d) ?(?:por ?ciento|percent)\b/gi,'$1%')).replace(/#1 (?=[a-z])/g,'un ').replace(/ +/g,' ').trim(),n=SOLO.exec(lee(dichos.at(-1)??'').replace(/^(?:son|en|de|por|in|by) /,'')),previo=n&&dichos.length>1?dichos.at(-2)!:null;
+ const uno=previo??dichos.at(-1)??'',crudo=llano(uno),t=lee(uno);if(!PIDE.test(crudo)&&!/\bpagos iguales\b|\bequal payments\b/.test(crudo)||crudo.length>200)return null;
+ const nums=(t.match(/#\d+(?:\.\d+)?/g)??[]).map(x=>+x.slice(1)),usd=/\$|\b(?:dolar\w*|dollars?|bucks|usd)\b/.test(crudo),crc=/₡|\bcolon(?:es)?\b/.test(crudo),N=(v:number)=>v.toLocaleString(es?'de-DE':'en-US',{maximumFractionDigits:2}),M=(v:number)=>{const x=Math.round(v*100)/100;return usd||crc||es&&x>=100?enCifras(x,usd,l):N(x);},monto=(v:number)=>usd||!es&&!crc?v>=12:v>=500;
+ const cual=(re:RegExp)=>{const m=[...t.matchAll(re)];return m.length===1?+(m[0]![1]??m[0]![2])!:null;};
+ // TWO CURRENCIES.
+ if(!previo&&usd&&(crc||/\d ?mil\b(?! (?:dolar|usd))/.test(crudo))&&nums.filter(v=>v>=1000).length&&!/\b(?:cambio|exchange|rate of|equival\w*|convert\w*|pas(?:ar|o|e)|son en|a dolares|a colones|in colones|in dollars)\b/.test(crudo))
+  return es?'Unos montos están en dólares y otros en colones, y no los sumo juntos. ¿Me los dice todos en la misma moneda?':'Some amounts are in dollars and others in colones, and I do not add them together. Can you give me all of them in the same currency?';
+ if(usd&&crc||/\b(?:iva|vat|tax|impuesto|descuento|discount|off|rebaj\w*|propina|tip|gast\w*|spent|somos|entre|each of|cada un[oa] de)\b/.test(crudo))return null;
+ // HOURS A DAY, DAYS AND THE HOUR.
+ {const h=cual(/#(\d+(?:\.\d+)?) ?(?:horas?|hours?|hrs?)\b/g),d0=cual(/#(\d+(?:\.\d+)?) ?(?:dias?|days?)\b/g),d=d0??(previo?+n![1]!:null),v=cual(/#(\d+(?:\.\d+)?) (?:la|por|an?|per|cada|each|x) (?:hora|hour)\b/g),diario=/\bhoras? (?:por|al|cada|a el) dia\b|\bhoras diarias\b|\bhours? (?:a|per|each|every) day\b|\b(?:dias|days) (?:de|of) #/.test(t),son=(h===null?0:1)+(d0===null?0:1)+(v===null?0:1);
+  if(h!==null&&diario&&son===nums.length&&h<=24&&!(previo&&d0!==null)){
+   if(d!==null&&d<=366&&v!==null)return `${N(h)} × ${N(d)} = ${N(h*d)} ${es?'horas':'hours'}.\n${N(h*d)} × ${M(v)} = ${M(h*d*v)}.`;
+   if(d!==null&&v===null&&/\b(?:cuantas horas|how many hours)\b/.test(crudo))return `${N(h)} × ${N(d)} = ${N(h*d)} ${es?'horas':'hours'}.`;
+   if(d===null&&v!==null&&/\b(?:total|semana|mes|quincena|week|month)\b/.test(crudo)&&!previo)return es?`Por día son ${N(h)} × ${M(v)} = ${M(h*v)}. ¿Cuántos días trabaja?`:`Each day it is ${N(h)} × ${M(v)} = ${M(h*v)}. How many days do you work?`;
+  }}
+ // THE AREA, with one side only.
+ if(/\b(?:metros cuadrados|m2|square (?:met\w*|feet))\b/.test(crudo)&&nums.length===1&&/#\d+(?:\.\d+)? ?(?:metros?|meters?|m|feet|foot)\b(?! cuadrad)/.test(t)&&!/\b(?:cuadrado|square room|por|by|cobr\w*|cada|each)\b/.test(crudo)&&/\b(?:cuant[oa]s metros|how many square)\b/.test(crudo)){
+  if(!previo)return es?'Para sacar los metros cuadrados falta el otro lado. ¿Cuánto mide?':'To work out the area I need the other side. How long is it?';
+  return `${N(nums[0]!)} × ${N(+n![1]!)} = ${N(nums[0]!*+n![1]!)} ${es?'metros cuadrados':/feet|foot/.test(crudo)?'square feet':'square meters'}.`;}
+ // EQUAL PAYMENTS, and not how many.
+ if(/\b(?:en|in) (?:pagos|cuotas|equal payments|payments)\b/.test(t)&&nums.length===1&&monto(nums[0]!)){
+  if(!previo)return es?'¿En cuántos pagos?':'In how many payments?';const k=+n![1]!;return Number.isInteger(k)&&k>=2&&k<=60?`${M(nums[0]!)} ÷ ${k} = ${M(nums[0]!/k)} ${es?'cada pago.':'each payment.'}`:null;}
+ if(previo)return null;
+ // WHAT IS LEFT of a total, after what was paid.
+ {const a=cual(/#(\d+(?:\.\d+)?) (?:de )?(?:deposit|down|adelanto|abono|prima)\b/g),T=cual(/#(\d+(?:\.\d+)?) (?:en )?total\b|\btotal (?:(?:son|es|is|de|of) )?#(\d+(?:\.\d+)?)/g);if(a!==null&&T!==null&&nums.length===2&&a<T&&monto(a)&&/\b(?:left|falta\w*|queda\w*|resto|rest|remaining|deben?|owe)\b/.test(crudo))return `${M(T)} − ${M(a)} = ${M(T-a)}.`;}
+ if(nums.length===1&&monto(nums[0]!)&&/\b(?:(?:una )?parte (?:ahora|hoy)|part (?:now|today)|some now)\b/.test(crudo))return es?'¿Qué parte se paga primero: la mitad, un porcentaje o un monto?':'Which part is paid first: half, a percentage or an amount?';
+ // HALF, OR SO MUCH PER CENT, OF ONE AMOUNT.
+ {const mitad=/\b(?:la mitad|half)\b/.test(crudo),p=mitad?50:cual(/#(\d+(?:\.\d+)?) ?%/g),vs=mitad?nums:nums.filter(v=>v!==p);if(p===null||!(p>0&&p<100)||(crudo.match(/\b(?:mitad|half)\b/g)??[]).length>1||mitad&&/%/.test(t))return null;
+  if(mitad&&vs.length===2&&vs.every(monto)&&/#\d+(?:\.\d+)? (?:o|or) #\d/.test(t))return es?`¿La mitad de cuál: ${M(vs[0]!)} o ${M(vs[1]!)}?`:`Half of which one: ${M(vs[0]!)} or ${M(vs[1]!)}?`;
+  if(vs.length!==1)return null;const v=vs[0]!;
+  if(es&&mitad&&!usd&&!crc&&v<100&&Number.isInteger(v)&&/\b(?:cobro|cobre|vale|cuesta|precio)\b/.test(crudo)&&!/\d ?mil/.test(crudo))return `¿Son ${N(v)} mil colones o ${N(v)} dólares?`;
+  if(!monto(v)||!(mitad?/\b(?:mitad|half) (?:de|of) #/:/% (?:(?:de |of )?(?:adelanto|deposit|prima) )?(?:de|of|on) #/).test(t))return null;
+  const x=v*p/100;return `${M(v)} × ${N(p)} % = ${M(x)}.${/\b(?:resto|rest)\b/.test(crudo)?`\n${es?'El resto':'The rest'}: ${M(v)} − ${M(x)} = ${M(v-x)}.`:''}`;}
+}
 export function cuentaCorta(dichos0:readonly string[],l:L):string|null{
+ const deUno=deUnMensaje(dichos0,l);if(deUno)return deUno;
  const es=l==='es',todos=conCambiosPuestos(dichos0).filter(x=>x.trim()),dichos=todos.slice(-6),ultimo=llano(dichos0.at(-1)??'');if(!dichos.length||ultimo.length>220||todos.slice(0,-6).some(x=>/#(?!1\b)/.test(conNumeros(x))))return null;
  const crudo=llano(dichos.join(' . ')),usd=/\$|\b(?:dolar\w*|dollars?|bucks|usd)\b/.test(crudo),crc=/₡|\bcolon(?:es)?\b/.test(crudo);if(usd&&crc)return null;
  const M=(n:number)=>{const x=Math.round(n*100)/100;return usd||crc||es&&x>=100?enCifras(x,usd,l):x.toLocaleString(es?'de-DE':'en-US',{maximumFractionDigits:2});},N=(n:number)=>n.toLocaleString(es?'de-DE':'en-US',{maximumFractionDigits:2}),monto=(v:number)=>usd||!es&&!crc?v>=12:v>=500;
@@ -61,7 +102,7 @@ export function cuentaCorta(dichos0:readonly string[],l:L):string|null{
  }
  if(/\b(?:cada un[oa]|each|metros?|somos|entre|gast\w*)\b/.test(crudo))return null;
  // SO MANY PAYMENTS.
- {const m=saca(new RegExp(`\\b(?:en|in|a) ${D} (?:pagos|cuotas|tractos|partes|payments|installments|parts)\\b`));if(m){const n=+m[1]!,v=uno();return v===null||n<2||n>60||/\b(?:mitad|half|adelant\w*|por ?ciento|percent|up ?front|deposit)\b|%/.test(crudo)?null:`${M(v)} ÷ ${n} = ${M(v/n)} ${es?'cada pago.':'each payment.'}`;}}
+ {const m=saca(new RegExp(`\\b(?:en|in|a) ${D} (?:equal )?(?:pagos|cuotas|tractos|partes|payments|installments|parts)\\b`));if(m){const n=+m[1]!,v=uno();return v===null||n<2||n>60||/\b(?:mitad|half|adelant\w*|por ?ciento|percent|up ?front|deposit)\b|%/.test(crudo)?null:`${M(v)} ÷ ${n} = ${M(v/n)} ${es?'cada pago.':'each payment.'}`;}}
  // WHAT IS PAID FIRST. The last way they said it is the one.
  if(/\b(?:adelant\w*|ahora|al (?:inicio|empezar|terminar|final)|de entrada|up ?front|now|deposit|when (?:done|finished))\b/.test(crudo)&&!/\b(?:me|le|ya) (?:dio|di|pag\w*|abon\w*|adelant[oe])\b|\b(?:gave|already paid|(?:me|nos) (?:dieron|cobran?|cotiz\w*)|quoted? (?:me|us)|(?:charges|wants|asks)|eso (?:era|es) el|mucho|normal|risky|too much|fair)\b/.test(crudo)&&/\b(?:vale|cuesta|son|cobro|total|precio|trabajo (?:de|es|en)|job (?:is|of)|costs?|its|i charge|price)\b[^#~]{0,25}#\d/.test(t)){
   let pct=0;for(const m of t.matchAll(/#(\d+(?:\.\d+)?) ?(?:%|por ?ciento|percent)|\b(?:la mitad|half)\b/g))pct=m[1]?+m[1]:50;if(!(pct>0&&pct<100))return null;
