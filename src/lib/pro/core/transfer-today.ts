@@ -10,7 +10,7 @@ import type { Received } from "./transfer-store";
 // reads and runs. Nothing calls it but the route of the administration.
 
 type Db = ReturnType<typeof createAdminClient>;
-type Stub = { receive(all: { owner: string; tables: ObjectTables; version: number }): Promise<Received>; everything(all: { owner: string }): Promise<{ tables: ObjectTables; used: boolean; receivedAt: number | null } | null>; erase(all: { owner: string }): Promise<void> };
+type Stub = { receive(all: { owner: string; tables: ObjectTables; version: number }): Promise<Received>; everything(all: { owner: string }): Promise<{ tables: ObjectTables; used: boolean; receivedAt: number | null } | null>; erase(all: { owner: string }): Promise<void>; retell(all: { owner: string }): Promise<boolean> };
 const PAGE = 1000, IDS = 100, AT_ONCE = 6;
 /** What puts in order the pages of a table that has no key of its own in the map. */
 const BY: Record<string, string> = { pro_work_cost_requests: "request_id", pro_invoice_line_tax: "draft_id", pro_invoice_line_special_tax: "draft_id", pro_invoice_draft_charges: "draft_id" };
@@ -57,13 +57,15 @@ async function elsewhere(db: Db, owner: string): Promise<string[]> {
 export type TransferAnswer = { status: number; body: Record<string, unknown> };
 const no = (status: number, error: string, more: Record<string, unknown> = {}): TransferAnswer => ({ status, body: { error, ...more } });
 const total = (tables: ObjectTables) => Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, v.length]));
-/** `go`: there. `compare`: how many rows are different, without saying what they say. `back`: the text that puts them in the database. `erase`: what was brought goes. */
-export async function transferBusiness(db: Db, owner: string, action: "go" | "compare" | "back" | "erase", anyway = false): Promise<TransferAnswer> {
+/** `go`: there. `compare`: how many rows are different, without saying what they say. `back`: the text that puts them in the database. `erase`: what was brought goes. `index`: the
+ * index outside is told again all that it has to know of this business (section 9); it touches nothing of it, also with the switch on. */
+export async function transferBusiness(db: Db, owner: string, action: "go" | "compare" | "back" | "erase" | "index", anyway = false): Promise<TransferAnswer> {
   const all = businesses(); if (!all) return no(503, "no_objects");
   const there = all.get(all.idFromName(owner)) as unknown as Stub;
   // With the business open in its object, bringing the old rows or erasing the new ones would lose what was done.
   if (coreOn() && (action === "go" || action === "erase")) return no(409, "switch_on");
   if (action === "erase") { await there.erase({ owner }); return { status: 200, body: { ok: true } }; }
+  if (action === "index") { const told = await there.retell({ owner }); return told ? { status: 200, body: { ok: true } } : no(409, "not_told"); }
   const rows = await readBusiness(db, owner); if (!rows) return no(409, "changed_meanwhile");
   const now = Date.now();
   if (action === "go") {

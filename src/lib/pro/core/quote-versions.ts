@@ -47,7 +47,7 @@ function moved(ctx: Context, v: Version, to: Said): Version {
 /** The list of a person crosses businesses, so the index outside knows which one holds each quote that their account was given, and nothing of what it says. */
 function tell(ctx: Context, v: Version) {
   const account = quoteOf(ctx, v.quote_id)!.recipient;
-  if (account !== null && v.recipient === account) announce(ctx, "quote", v.id, { client: account, status: v.status });
+  if (account !== null && v.recipient === account) announce(ctx, "quote", v.id, { client: account, status: v.status, made: v.created_at });
 }
 const notice = (ctx: Context, to: string, action: string, v: Version) => announce(ctx, "notice", to, { kind: "quote", action, quote: v.id });
 

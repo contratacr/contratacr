@@ -28,6 +28,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
 | `session.ts`, `session-today.ts`, `accounts-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts`, `accounts-today.ts` y `gate-today.ts` |
 | `transfer.ts`, `transfer-store.ts`, `transfer-today.ts` | El pase de un negocio completo: qué fila va a cuál, los dos extremos en el objeto y la lectura de la base (sección 8) |
+| `deliver.ts`, `where-today.ts` | El índice en D1: lo que cada negocio le cuenta y a qué negocio preguntar (sección 9) |
 | `client.ts`, `switch.ts` | Cómo llega una ruta, y el interruptor `PRO_NEGOCIO_DO` |
 
 ## 2. Reglas
@@ -70,6 +71,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `rutas-ventas.test.mjs` | Lo mismo por las rutas de solicitudes, cotizaciones y cobros, con sus archivos a medias | 5 + 28 |
 | `pantallas.test.mjs` | Encabezado, resumen, detalles y lista de trabajos, por comando y por ruta; el costo no lo ve quien solo trabaja ahí | 9 + 60 |
 | `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
+| `indice.test.mjs` | El índice en D1: qué se cuenta, repetido y fuera de orden, negocio borrado, cuenta eliminada, pase, sin tablas | 2 + 4 |
 | `puerta.test.mjs` | El middleware y la sesión reales: cada ruta por rol, leyendo y escribiendo, apagado y encendido; las rutas del equipo; lo que se cierra; una sola nota por cambio | 8 + 12 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
 | `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
@@ -160,7 +162,7 @@ Lo hecho está apagado; lo demás falta:
 
 1. **Flujo de despliegue:** escrito, sin correr nunca. Con `PRO_NEGOCIO_DO=1`, en su propia variable del entorno de GitHub o dentro de `D1_SWITCHES` (test ya tiene sus 100 variables), `cloudflare-compatibility.yml` publica este Worker antes que los otros y `scripts/cloudflare/business-binding.mjs` pone el enlace y el interruptor en los tres. Si este Worker falla, **no sale ninguno** (los demás objetos sí dejan seguir): un sitio sin el enlace leería las filas viejas. Sin la variable no cambia nada (`tests/ci/negocio-en-el-flujo.test.mjs`).
 2. **`src/middleware.ts`:** hecho. Encendido, cierra las rutas de `waits` (`waits.ts`) y pregunta el rol a `team.authorize` (`gate-today.ts`); si el objeto no responde, 503. Con un negocio ajeno elegido no usa la pregunta única (`request-gate.ts`): su rol está en el objeto. Las páginas de Pro (`server-access.ts`, `page-workspace.ts`) preguntan `team.workspace`.
-3. **Índice en D1:** persona a negocios y código de invitación a negocio, llenado desde `outbox`. Sin él no se sabe a qué objeto llevar un código: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía. **Es lo primero que falta para que un equipo lo use.**
+3. **Índice en D1:** hecho (sección 9). Falta aplicar 0074 en cada base. Sin sus tablas nada se cae: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía.
 4. **Eliminar cuenta:** llamar `accountDeleted` en su negocio, en cada uno donde trabaja y en cada uno al que le pidió algo.
 5. **Pruebas en el flujo:** puestas (sección 3).
 6. **Rutas** (sección 7; hechas las de clientes, agenda, trabajos con sus pantallas, solicitudes, cotizaciones, cobros y equipo): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
@@ -238,4 +240,19 @@ Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
 - un archivo dado a alguien que después eliminó su cuenta regresa como no compartido;
 - los disparadores de la base no corren al regresar: los tiempos por etapa (`pro_lead_stage_*`) y las horas ya cobradas (`pro_invoice_billing_items`) no se recalculan.
 
-El índice en D1 (sección 6, punto 3) no lo llena el pase: un negocio con equipo espera ese índice.
+El pase también llena el índice (sección 9): su equipo, sus invitaciones abiertas y lo que otras personas tienen en él.
+
+## 9. El índice en D1
+
+Migración 0074 de `contratacr-datos` (reversa: `docs/infra/rollback/d1_0074_pro_index.sql`). Dice **a qué negocio preguntar**, nunca si alguien puede: eso lo decide el objeto en cada pedido. Solo identificadores, estado y horas: ni textos, ni nombres, ni correos, ni teléfonos, ni montos.
+
+| Tabla | Qué tiene |
+|---|---|
+| `pro_index` | Persona a negocios (`member`), marca del código de invitación a negocio (`invite`), y qué negocio tiene cada solicitud (`request`) y cada cotización dada a una cuenta (`quote`) |
+| `pro_index_closed` | Negocios borrados, para que un mensaje viejo no los traiga de vuelta |
+| `pro_tasks` | Lo que el sitio tiene que hacer por el negocio: avisar (`notice`) o borrar un archivo (`file`) |
+
+- **Quién lo escribe:** el Worker del negocio, desde `outbox` (`deliver.ts`), justo después del cambio. El enlace `DATOS_D1` se lo pone `business-binding.mjs wrangler.negocio.jsonc`. Si D1 falla, el cambio ya quedó hecho y se reintenta con una alarma, cada vez más espaciada, hasta una hora.
+- **Orden:** cada fila recuerda de qué apertura del negocio (`life`) y de qué mensaje (`n`) viene. Uno más viejo, o el mismo otra vez, no cambia nada. Lo que se fue queda marcado dos días.
+- **Quién lo lee:** `where-today.ts`. Sin tabla, el sitio sigue sin esa parte; con tabla y sin respuesta, dice que no se pudo. La lista de "negocios donde participa" pregunta a cada negocio (`team.mine`): si uno no contesta, no se da una lista incompleta.
+- **Si se hizo la tabla después, o se hizo de nuevo:** `POST /api/admin/negocio-en-objetos` con `"action": "index"` por cada negocio la llena otra vez. No toca nada del negocio.

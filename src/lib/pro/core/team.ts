@@ -23,7 +23,7 @@ const inviteOut = (i: Invite, now: number) => ({ id: i.id, email: i.email, role:
 const member = (ctx: Context, id: string) => ctx.store.one<Member>("select * from members where id = ?", id);
 const invite = (ctx: Context, id: string) => ctx.store.one<Invite>("select * from invites where id = ?", id);
 /** The ones who belong here, and the codes that still open the door, are looked up from outside: see `announce`. */
-const tellMember = (ctx: Context, m: Member) => announce(ctx, "member", m.person, m.active === 1 ? { role: m.role } : null);
+const tellMember = (ctx: Context, m: Member) => announce(ctx, "member", m.person, m.active === 1 ? { role: m.role, made: m.created_at } : null);
 const tellInvite = (ctx: Context, i: Invite) => announce(ctx, "invite", i.code_hash, i.status === "pending" ? { until: i.expires_at } : null);
 
 function closeInvite(ctx: Context, i: Invite, status: "accepted" | "cancelled"): Invite {
@@ -55,6 +55,11 @@ export const team = commands({
   "team.workspace": { write: false, route: "question", run({ who, owner, session }) {
     if (!who || who.owner || !session.owner) return null;
     return { ownerId: owner, ownerName: btrim(session.owner.businessName) || [...btrim(session.owner.name)].slice(0, 160).join(""), role: who.role, capabilities: who.capabilities, denied: who.denied };
+  } },
+  /** The same, as the list of the businesses where somebody works has it: with what is needed to leave. */
+  "team.mine": { write: false, route: "question", run({ store, who, owner, session }) {
+    const m = who && !who.owner ? store.one<Member>("select * from members where person = ? and active = 1", session.person.id) : undefined; if (!m || !session.owner) return null;
+    return { ownerId: owner, memberId: m.id, revision: m.revision, role: m.role, ownerName: btrim(session.owner.businessName) || [...btrim(session.owner.name)].slice(0, 160).join(""), since: m.created_at };
   } },
   /** The question of the gate for a route that is not in the object yet (pro_team_route_authorize), with its note; `note: false`, for one that is. */
   "team.authorize": { write: false, route: "question", run(ctx, args) {

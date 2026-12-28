@@ -641,6 +641,7 @@ jobs:
           BUSINESS_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-negocio' || 'contratacr-negocio-preview' }}
         run: |
           # Deployed only when its code changed: a deploy restarts the objects. Its code is many files, so what is compared is what comes out of them.
+          node scripts/cloudflare/business-binding.mjs wrangler.negocio.jsonc
           npx wrangler deploy --dry-run -c wrangler.negocio.jsonc --outdir "$RUNNER_TEMP/negocio-build"
           tag="v-$(cat "$RUNNER_TEMP"/negocio-build/*.js wrangler.negocio.jsonc | sha256sum | cut -c1-16)"
           live=$(npx wrangler versions list --name "$BUSINESS_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)

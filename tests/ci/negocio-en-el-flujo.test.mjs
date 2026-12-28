@@ -46,3 +46,10 @@ test("in D1_SWITCHES: PRO_NEGOCIO_DO=1 is on, PRO_NEGOCIO_PASE=1 is the transfer
   execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, DATA_D1_DATABASE_ID: "f5fe9046-89fd-4753-8cf7-a0b6ac6de7db", D1_SWITCHES: "PRO_NEGOCIO_DO=0 PRO_NEGOCIO_PASE=1" }, stdio: "pipe" });
   assert.doesNotMatch(readFileSync(f, "utf8"), /PRO_NEGOCIO/, "known there, and said to the site only by business-binding.mjs");
 });
+// Its own Worker writes the index of where each person has something (cloudflare/d1/datos/migrations/0074_pro_index.sql).
+test("its own Worker gets the private database of its environment, before what is deployed is compared; without one, or twice, it is said", () => {
+  const text = readFileSync("wrangler.negocio.jsonc", "utf8"), id = "f5fe9046-89fd-4753-8cf7-a0b6ac6de7db", run = (from, env) => { const f = join(mkdtempSync(join(tmpdir(), "negocio-")), "wrangler.negocio.jsonc"); writeFileSync(f, from); execFileSync("node", ["scripts/cloudflare/business-binding.mjs", f], { env: { PATH: process.env.PATH, ...env }, stdio: "pipe" }); return readFileSync(f, "utf8"); };
+  assert.equal(run(text, {}), text); const test_ = run(text, { DATA_D1_DATABASE_ID: id }); assert.match(test_, /"binding":"DATOS_D1","database_name":"contratacr-datos-test"/); assert.match(run(text, { DATA_D1_DATABASE_ID: id, EFFECTIVE_TARGET_ENVIRONMENT: "production" }), /"database_name":"contratacr-datos"/);
+  assert.throws(() => run(test_, { DATA_D1_DATABASE_ID: id })); assert.throws(() => run(text, { DATA_D1_DATABASE_ID: "x" }));
+  const yml = readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8"), at = yml.indexOf("business-binding.mjs wrangler.negocio.jsonc"); assert.ok(at > 0 && at < yml.indexOf("wrangler deploy --dry-run -c wrangler.negocio.jsonc"));
+});
