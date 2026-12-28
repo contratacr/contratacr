@@ -8,7 +8,7 @@ import { iso } from "./store";
 
 // The people of a business: pro_company_team_*, pro_custom_roles_* and pro_module_permissions_* (307, 312, 404, 929 and 930).
 
-type Member = { id: string; person: string; name: string; email: string; role: Role; active: number; revision: number; created_at: number };
+type Member = { id: string; person: string; name: string; email: string; account_email: string; role: Role; active: number; revision: number; created_at: number };
 type Invite = { id: string; email: string; role: Role; code_hash: string; status: string; revision: number; subject: string; body: string; expires_at: number; created_at: number };
 type CustomRole = { id: string; name: string; base_role: Role; capabilities: string; archived: number; revision: number };
 
@@ -36,7 +36,7 @@ function closeInvite(ctx: Context, i: Invite, status: "accepted" | "cancelled"):
 function changeMember(ctx: Context, m: Member, action: string, change: { role?: Role; active: boolean }) {
   ctx.store.run("update members set role = ?, active = ?, revision = revision + 1, updated_at = ? where id = ?", change.role ?? m.role, change.active ? 1 : 0, ctx.now, m.id);
   const after = member(ctx, m.id)!;
-  if (!change.active) for (const i of ctx.store.all<Invite>("select * from invites where status = 'pending' and email in (?, ?) order by id", m.email.trim().toLowerCase(), m.person === ctx.session.person.id ? (ctx.session.person.email ?? "").trim().toLowerCase() : ""))
+  if (!change.active) for (const i of ctx.store.all<Invite>("select * from invites where status = 'pending' and email in (?, ?) order by id", m.email.trim().toLowerCase(), m.account_email))
     event(ctx, "cancel_invite", "team", i.id, inviteOut(i, ctx.now), inviteOut(closeInvite(ctx, i, "cancelled"), ctx.now));
   tellMember(ctx, after);
   event(ctx, action, "team", m.id, memberOut(m), memberOut(after));
@@ -109,8 +109,10 @@ export const team = commands({
     if (!person.email || btrim(person.email).toLowerCase() !== i.email) refuse("42501", "Invitation is for another email");
     if (person.id === ctx.owner) refuse("22023", "Owner cannot join own company");
     const before = ctx.store.one<Member>("select * from members where person = ?", person.id);
-    if (before) ctx.store.run("update members set role = ?, active = 1, revision = revision + 1, name = ?, email = ?, updated_at = ? where id = ?", i.role, nameOf(ctx), i.email, ctx.now, before.id);
-    else ctx.store.insert("members", { id: crypto.randomUUID(), person: person.id, name: nameOf(ctx), email: i.email, role: i.role, created_at: ctx.now, updated_at: ctx.now });
+    // Somebody who was taken out does not come back with an invitation from before, not even one for an address that this business had never seen them with.
+    if (before && !before.active && ctx.store.one("select 1 x from events i where i.entity = 'team' and i.entity_id = ?1 and i.action = 'invite' and i.n < (select max(n) from events where entity = 'team' and entity_id = ?2 and action in ('remove', 'leave'))", i.id, before.id)) refuse("P0002", "Invitation unavailable");
+    if (before) ctx.store.run("update members set role = ?, active = 1, revision = revision + 1, name = ?, email = ?, account_email = ?, updated_at = ? where id = ?", i.role, nameOf(ctx), i.email, i.email, ctx.now, before.id);
+    else ctx.store.insert("members", { id: crypto.randomUUID(), person: person.id, name: nameOf(ctx), email: i.email, account_email: i.email, role: i.role, created_at: ctx.now, updated_at: ctx.now });
     const after = ctx.store.one<Member>("select * from members where person = ?", person.id)!;
     closeInvite(ctx, i, "accepted");
     tellMember(ctx, after);

@@ -18,15 +18,15 @@ export type CoreResult = Answer | { ok: false; code: "signed_out" | "unavailable
  * One command to a business. With the switch on there is no way back to the database for the same thing: when the object does not answer, it says so, and the same
  * `id` may be sent again, because a change that was already made is not made twice.
  */
-export async function askCore(source: SessionSource, ask: { owner: string | null; command: string; id?: string; args?: Record<string, unknown> }): Promise<CoreResult> {
+export async function askCore(source: SessionSource, ask: { owner: string | null; command: string; id?: string; args?: Record<string, unknown> }, needs?: { hours?: boolean; anybody?: boolean }): Promise<CoreResult> {
   const lost = { ok: false, code: "unavailable", message: "The business did not answer" } as const;
   if (!coreOn()) return lost;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const session = await source(ask.owner);
+    const session = await source(ask.owner, needs);
     if (!session) return { ok: false, code: "signed_out", message: "Nobody is signed in" };
-    const all = (getCloudflareContext().env as unknown as { NEGOCIO?: Namespace }).NEGOCIO, owner = ask.owner ?? session.person.id;
-    if (!all) return lost;
+    const all = (getCloudflareContext().env as unknown as { NEGOCIO?: Namespace }).NEGOCIO, owner = ask.owner ?? session.person?.id;
+    if (!all || !owner) return lost;
     const wait = new Promise<CoreResult>((resolve) => { timer = setTimeout(() => resolve(lost), WAIT_MS); });
     return await Promise.race([all.get(all.idFromName(owner)).ask({ ...ask, owner, session }), wait]);
   } catch {

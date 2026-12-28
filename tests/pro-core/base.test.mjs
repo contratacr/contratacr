@@ -8,7 +8,7 @@ import { build } from "esbuild";
 import { uid, worker } from "./_comparador.mjs";
 
 const w = await worker(); after(() => w.stop());
-const account = (id, more = {}) => ({ id, role: "professional", disabled: false, provider: true, banned: false, grant: { status: "active", expires_at: null }, name: "Persona Reservada", businessName: "Negocio Reservado", ...more });
+const account = (id, more = {}) => ({ id, role: "professional", disabled: false, provider: true, banned: false, grant: { status: "active", expires_at: null }, name: "Persona Reservada", businessName: "Negocio Reservado", professional: null, ...more });
 const session = (person, owner = person, at = Date.now()) => ({ person: { ...account(person), email: "reservado@example.test" }, owner: account(owner), readAt: at, paywall: false });
 const call = (owner, command, args = {}, id = uid(), person = owner) => ({ owner, session: session(person, owner), command, id, args });
 const hash = (n) => String(n).padStart(64, "a"), invite = (n = 1) => ({ email: `invitada${n}@example.test`, role: "member", codeHash: hash(n), locale: "es" });
@@ -26,17 +26,17 @@ test("a business that nobody opened leaves nothing, and only its owner opens it"
 });
 
 test("the tables go up by versions, and a version that fails leaves the previous one whole", async () => {
-  const before = await worker([["migrations.ts", "= [axis, team, leads];", "= [axis];"], ["commands.ts", "...leads }", `...leads, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
+  const before = await worker([["migrations.ts", "= [axis, team, leads, appointments];", "= [axis];"], ["commands.ts", "...origins }", `...origins, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
   try { const of = before.of(uid()), owner = uid(); assert.equal((await before.of(owner).ask(call(owner, "x"))).ok, true); const { tables } = await before.of(owner).left(); assert.ok(tables.includes("jobs") && !tables.includes("members")); assert.deepEqual((await of.left()).tables, []); } finally { await before.stop(); }
   const owner = uid(), of = w.of(owner); await of.ask(call(owner, "team.read"));
   // As it was with the first version, with something of its own.
-  for (const t of ["lead_jobs", "lead_assignments", "lead_followups", "leads", "member_roles", "custom_roles", "members", "invites", "module_denies"]) await of.sqlOf(`drop table ${t}`);
-  for (const undo of ["drop index clients_identification", "drop index clients_page", "drop trigger jobs_from_lead", "alter table clients drop column search"]) await of.sqlOf(undo);
+  for (const t of ["lead_origins", "channels", "lead_tasks", "lead_tags", "lead_notes", "stages", "request_shelf", "request_stages", "preparation_events", "preparations", "reschedules", "request_events", "requests", "visit_settings", "booking_settings", "openings", "lead_jobs", "lead_assignments", "lead_followups", "leads", "member_roles", "custom_roles", "members", "invites", "module_denies"]) await of.sqlOf(`drop table ${t}`);
+  for (const undo of ["drop index clients_identification", "drop index clients_page", "drop trigger jobs_from_lead", "alter table clients drop column search", "drop index jobs_time", "alter table jobs drop column starts_at", "alter table jobs drop column ends_at", "alter table jobs drop column booking_person"]) await of.sqlOf(undo);
   await of.sqlOf("update meta set value = '1' where key = 'version'"); await of.sqlOf("insert into clients(id, position, name, created_at, updated_at) values('uno', 1, 'x', 1, 1)");
   await of.sqlOf("create table custom_roles(estorbo text)"); await of.reopen();
   assert.equal((await of.ask(call(owner, "team.read"))).ok, false); assert.equal((await of.left()).tables.includes("members"), false, "nothing of the version that failed"); assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "1");
   await of.sqlOf("drop table custom_roles"); assert.equal((await of.ask(call(owner, "team.read"))).ok, true);
-  assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "3"); assert.equal((await rows(of, "clients")).length, 1);
+  assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "4"); assert.equal((await rows(of, "clients")).length, 1);
 });
 
 test("everything or nothing, and the same key once: repeated, at the same time, and cut in the middle", async () => {

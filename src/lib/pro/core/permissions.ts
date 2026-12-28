@@ -73,7 +73,7 @@ export const denies = (store: Store) => { const row = store.one<{ revision: numb
 /** What this person is here now: nothing is remembered from one request to the next. */
 export type Standing = { role: Role; owner: boolean; capabilities: Capability[]; denied: Record<string, string[]> };
 export function standing(store: Store, session: CoreSession, now: number): Standing | null {
-  if (!session.owner || session.person.disabled || !entitled(session.owner, now)) return null;
+  if (!session.owner || !session.person || session.person.disabled || !entitled(session.owner, now)) return null;
   if (session.person.id === session.owner.id) return { role: "admin", owner: true, capabilities: [...CAPABILITIES], denied: {} };
   const row = store.one<{ role: string; custom: string | null; capabilities: string | null }>(
     "select m.role, c.id custom, c.capabilities from members m left join member_roles r on r.member_id = m.id left join custom_roles c on c.id = r.role_id and c.archived = 0 where m.person = ? and m.active = 1", session.person.id);

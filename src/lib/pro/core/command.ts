@@ -1,4 +1,4 @@
-import type { CoreSession } from "./session";
+import type { Signed } from "./session";
 import type { Role, Standing } from "./permissions";
 import { iso, type Store } from "./store";
 
@@ -9,8 +9,8 @@ export type Context = {
   now: number;
   /** The owner of this business: every row here is theirs, so no command takes an owner from the request. */
   owner: string;
-  session: CoreSession;
-  /** `null` only in a command `as: "person"` or `as: "question"`. */
+  session: Signed;
+  /** `null` only in a command whose route is a word. */
   who: Standing | null;
   /** The key of this change. The first row that a change makes takes it as its id, as in the database. */
   id: string;
@@ -21,9 +21,11 @@ export type Command = {
   /**
    * The route that does this today, as method and path: the role is judged with it, so the matrix lives in one place.
    * `person`: it is about the person, not about the business (join, leave); an open account is enough and the command checks the rest.
+   * `client`: it is of whoever asks this business for something from the site, about what is theirs; an open account is enough and the command looks only at theirs.
+   * `public`: what a public profile shows, also to somebody who did not sign in. It never writes, and never says who.
    * `question`: it answers what somebody may do, also "nothing".
    */
-  route: readonly [method: string, path: string] | "person" | "question";
+  route: readonly [method: string, path: string] | "person" | "client" | "public" | "question";
   /** Only these roles, besides what the route asks. */
   roles?: readonly Role[];
   run(ctx: Context, args: Args): unknown;
@@ -31,8 +33,8 @@ export type Command = {
 export const commands = <T extends Record<string, Command>>(all: T) => all;
 
 export const nameOf = (ctx: Context) => [...ctx.session.person.name.trim()].slice(0, 160).join("");
-export const event = (ctx: Context, action: string, entity: string, entityId: string, before: unknown, after: unknown, id: string = crypto.randomUUID()) =>
-  ctx.store.insert("events", { id, at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), action, entity, entity_id: entityId, before: before == null ? null : JSON.stringify(before), after: after == null ? null : JSON.stringify(after) });
+export const event = (ctx: Context, action: string, entity: string, entityId: string, before: unknown, after: unknown, id: string = crypto.randomUUID(), names: [string | null, string | null] = [null, null]) =>
+  ctx.store.insert("events", { id, at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), action, entity, entity_id: entityId, before: before == null ? null : JSON.stringify(before), after: after == null ? null : JSON.stringify(after), names: names.some((n) => n !== null) ? JSON.stringify(names) : null });
 /** For the outside, with the change: it is there if and only if the change is. */
 export const announce = (ctx: Context, topic: string, key: string, value: unknown) => ctx.store.insert("outbox", { topic, key, value: JSON.stringify(value), at: ctx.now });
 export const history = (ctx: Context, entity: string, limit: number) =>

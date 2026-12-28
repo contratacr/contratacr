@@ -11,9 +11,9 @@ const c = await comparator({ functions, states }), routes = await commandRoutes(
 after(async () => { await c.stop(); await c.db.close(); });
 /** A member put there on both sides at once. */
 async function member(owner, role, { active = true, ...patch } = {}) {
-  const person = await c.account({ name: "Persona del equipo", email: `${role}${uid().slice(-6)}@example.test`, ...patch }), id = uid();
+  const email = `${role}${uid().slice(-6)}@example.test`, person = await c.account({ name: "Persona del equipo", email, ...patch }), id = uid();
   await c.q("insert into pro_company_members(owner_id,id,member_user_id,member_name,member_email,role,active) values($1,$2,$3,'Persona del equipo','x@example.test',$4,$5)", [owner, id, person, role, active]);
-  await c.w.of(owner).sqlOf("insert into members(id, person, name, email, role, active, created_at, updated_at) values(?, ?, 'Persona del equipo', 'x@example.test', ?, ?, 1, 1)", id, person, role, active ? 1 : 0);
+  await c.w.of(owner).sqlOf("insert into members(id, person, name, email, account_email, role, active, created_at, updated_at) values(?, ?, 'Persona del equipo', 'x@example.test', ?, ?, ?, 1, 1)", id, person, email, role, active ? 1 : 0);
   return { person, id };
 }
 const paths = (function walk(dir) { return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name === "route.ts" ? [dir.slice("src/app".length)] : [])); })("src/app/api/pro");
@@ -65,6 +65,9 @@ test("whoever must not, cannot: every command, by everybody else, and nothing is
     const asked = ask(command); if (command === "team.authorize") asked.args = { method: "POST", path: "/api/pro/lead-center" };
     const a = await of.ask(asked), where = `${command} by ${name}`;
     if (route === "question" && a.ok) assert.ok(a.value === null || a.value.allowed === false, where);
+    // What a public profile shows, anybody sees, and it writes nothing (below). Whoever asks a business for something needs only their account, and has nothing here.
+    else if (route === "public") assert.ok(a.ok || a.code === "42501" || a.code === "22023", where);
+    else if (route === "client" && !["closed account", "deleted owner", "suspended owner", "an old session", "a session from later", "no session", "the owner of another in the session", "a session with a piece missing", "a business that is not of this object"].includes(name)) assert.ok(a.ok ? a.value.items?.length === 0 : ["42501", "22023", "P0002"].includes(a.code), `${where}: ${JSON.stringify(a)}`);
     // To join, or to leave, the account is enough: with nothing to join or leave, it is not there; without the right data, it is not valid.
     else assert.ok(!a.ok && (a.code === "42501" || (route === "person" && a.code === "22023")), `${where}: ${JSON.stringify(a)}`);
   }

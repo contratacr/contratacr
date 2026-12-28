@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test, { after } from "node:test";
+import { part } from "./_partes.mjs";
 import { comparator, uid } from "./_comparador.mjs";
 import { functions, states } from "./_equipo.mjs";
 
@@ -79,6 +80,21 @@ async function fine(k) {
   await k.step(owner, owner, "roles.read");
 }
 
+/** Whoever joined with one email and has another one in their account now: taken out, no invitation from before lets them in, whichever address it was for. */
+async function elsewhere(k) {
+  const owner = await k.business(), { person, member } = await join(k, owner, "manager"), of = k.w.of(owner), now = "nuevo@example.test", unseen = "otro@example.test", h = [1, 2, 3].map((n) => code(`${owner}e${n}`));
+  await k.account({ id: person, email: now }); await k.step(person, owner, "team.workspace");
+  await k.step(owner, owner, "team.invite", { email: now, role: "admin", codeHash: h[0], locale: "es" }); await k.step(owner, owner, "team.invite", { email: unseen, role: "admin", codeHash: h[1], locale: "es" });
+  await k.step(owner, owner, "team.remove", { memberId: member.id, revision: 1 }); assert.equal(await k.step(person, owner, "team.accept", { codeHash: h[0] }), "P0002", "the one for the email of their account");
+  // An address that the business never saw them with: the database cannot tell, and lets them in; the object remembers that it is from before they were taken out.
+  await k.account({ id: person, email: unseen }); assert.equal((await of.ask(k.call(person, owner, "team.accept", { codeHash: h[1] }))).code, "P0002"); assert.equal((await of.ask(k.call(person, owner, "team.read"))).code, "42501"); assert.equal((await of.ask(k.call(person, owner, "leads.list"))).code, "42501");
+  // Somebody else may still use it, and they too, if they are invited again.
+  assert.equal((await of.sqlOf("select status from invites where code_hash = ?", h[1]))[0].status, "pending");
+  await k.step(owner, owner, "team.invite", { email: unseen, role: "read_only", codeHash: h[2], locale: "es" }); assert.equal((await k.step(person, owner, "team.accept", { codeHash: h[2] })).member.role, "read_only");
+}
+
+part("scenes", () => {
+test("somebody taken out whose account has another email: no way in", () => elsewhere(c));
 test("the life of a team: the same answers, the same errors and the same rows as the database", () => life(c));
 test("custom roles and permissions by module, the same", () => fine(c));
 test("an invitation that expired, and the fifty that may wait", async () => {
@@ -92,6 +108,7 @@ test("an invitation that expired, and the fifty that may wait", async () => {
   await c.step(owner, owner, "team.invite", { email: "n0@example.test", role: "member", codeHash: code("n0"), locale: "es" });
   assert.equal(await c.step(owner, owner, "team.invite", { email: "n50@example.test", role: "member", codeHash: code("n50"), locale: "es" }), "54000");
 });
+});
 
 // Mistakes put there on purpose: if the comparator does not notice one, it proves nothing.
 const MISTAKES = [
@@ -103,12 +120,14 @@ const MISTAKES = [
   ["the email of the invitation is not looked at", life, ["team.ts", `if (!person.email || btrim(person.email).toLowerCase() !== i.email)`, "if (!person.email)"]],
   ["the invitation lasts another time", life, ["team.ts", "72 * 3_600_000", "48 * 3_600_000"]],
   ["whoever leaves keeps the waiting invitation", life, ["team.ts", "if (!change.active) for", "if (false) for"]],
+  ["the invitation for the other email of whoever leaves still waits", elsewhere, ["team.ts", "m.email.trim().toLowerCase(), m.account_email)", "m.email.trim().toLowerCase(), \"\")"]],
+  ["an invitation from before lets them in", elsewhere, ["team.ts", "if (before && !before.active && ", "if (false && "]],
   ["what a member did is not written down", life, ["core.ts", "note?.();", ""]],
   ["a custom role gives more than it says", fine, ["permissions.ts", "(!custom || custom.includes(c))", "true"]],
   ["what was denied by module is not looked at", fine, ["permissions.ts", "who.denied[area]?.includes(action)", "false"]],
   ["exporting counts as looking", fine, ["permissions.ts", `? "export" : "view"`, `? "view" : "view"`]],
 ];
-for (const [what, scene, change] of MISTAKES) test(`noticed: ${what}`, async () => {
+part("mistakes", () => { for (const [what, scene, change] of MISTAKES) test(`noticed: ${what}`, async () => {
   const k = await comparator({ functions, states, db: c.db, changes: [change] });
-  try { await assert.rejects(scene(k), /another answer|other rows/); } finally { await k.stop(); }
-});
+  try { await assert.rejects(scene(k), /another answer|other rows|Expected values/); } finally { await k.stop(); }
+}); });
