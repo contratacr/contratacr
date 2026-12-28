@@ -52,3 +52,26 @@ for (const [equipo, userAgent] of [["iPhone", devices["iPhone 15"].userAgent], [
     await expect(page.locator("#otro")).toBeFocused();
   });
 });
+
+// En el iPhone la barra llega abajo antes de que el teclado termine de bajar: hasta que el área visible vuelva a su alto, el menú espera.
+test.describe("iPhone, segunda vez", () => {
+  test.use({ userAgent: devices["iPhone 15"].userAgent });
+  test("el menú espera a que el teclado termine de bajar", async ({ page }) => {
+    const { outputFiles } = await build({ stdin: { contents: `import{abrirArchivos}from"./src/lib/ui/abrir-archivos";window.abrirArchivos=abrirArchivos`, resolveDir: process.cwd() }, bundle: true, write: false, format: "iife" });
+    await page.setContent(`<input id="archivo" type="file" style="width:40px;height:40px"><textarea id="texto"></textarea>`);
+    await page.addScriptTag({ content: outputFiles[0].text });
+    const espera = await page.evaluate(() => new Promise<number>((listo) => {
+      const raiz = document.documentElement, archivo = document.getElementById("archivo") as HTMLInputElement, texto = document.getElementById("texto")!;
+      let alto = 400;
+      Object.defineProperty(window, "visualViewport", { value: { get height() { return alto; }, offsetTop: 0 } });
+      raiz.style.setProperty("--ccr-alto-sin-teclado", "800px"); raiz.setAttribute("data-keyboard-visible", ""); texto.focus();
+      texto.addEventListener("blur", () => raiz.removeAttribute("data-keyboard-visible"));
+      const inicio = performance.now();
+      setTimeout(() => { alto = 800; }, 350);
+      archivo.addEventListener("click", (e) => { e.preventDefault(); listo(performance.now() - inicio); });
+      (window as unknown as { abrirArchivos: (c: HTMLInputElement) => void }).abrirArchivos(archivo);
+    }));
+    expect(espera).toBeGreaterThan(345);
+    expect(espera).toBeLessThan(790);
+  });
+});

@@ -6313,3 +6313,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Mensajes y Ayuda, en iPhone y Android, con el teclado abierto: tocar el clip, elegir una foto o cancelar; el teclado vuelve y lo escrito sigue ahí.
 - [ ] Dejar pulsado el clip: el teclado no se cierra ni sale el menú del sistema.
+
+## 27 dic: el asistente lee con la voz del teléfono (`LECTURA_CON_SERVIDOR` en `src/lib/voz/texto-para-leer.ts`)
+
+- [ ] iPhone, Android y computadora: tocar "Escuchar" en una respuesta en español y en una en inglés; empieza de inmediato, se detiene al tocar otra vez y al abrir otro mensaje.

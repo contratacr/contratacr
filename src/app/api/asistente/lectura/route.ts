@@ -1,6 +1,6 @@
 import { enforceRateLimit, enforceRateLimitKey } from "@/lib/rate-limit";
 import { idiomaDeLaPeticion } from "@/lib/api-errors";
-import { LECTURA_POR_DIA, LECTURA_POR_MINUTO, LECTURA_TOPE_DIARIO, recortarLectura, textoParaLeer, VOCES } from "@/lib/voz/texto-para-leer";
+import { LECTURA_CON_SERVIDOR, LECTURA_POR_DIA, LECTURA_POR_MINUTO, LECTURA_TOPE_DIARIO, recortarLectura, textoParaLeer, VOCES } from "@/lib/voz/texto-para-leer";
 
 // Reads an answer aloud with Workers AI (Deepgram Aura). Nothing is stored and the text is never logged. It costs money per
 // character: the limits and the worst day are in texto-para-leer.ts. Any refusal here makes the browser use the phone's voice.
@@ -18,6 +18,7 @@ export async function POST(req: Request) {
   const falla = (status: number, es: string, ingles: string) => Response.json({ error: en ? ingles : es }, { status, headers });
   const host = req.headers.get("host") || new URL(req.url).host;
   if (req.headers.get("origin") !== `${new URL(req.url).protocol}//${host}`) return falla(403, "No disponible.", "Not available.");
+  if (!LECTURA_CON_SERVIDOR) return falla(503, "No pudimos leer la respuesta en este momento.", "We could not read the answer right now.");
   const limited = await enforceRateLimit(req, "asistente-lectura", LECTURA_POR_MINUTO, 60_000) ?? await enforceRateLimit(req, "asistente-lectura-dia", LECTURA_POR_DIA, 86_400_000);
   if (limited) return limited;
   const largo = () => falla(413, "El texto es demasiado largo.", "The text is too long.");

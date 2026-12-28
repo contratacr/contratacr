@@ -9,7 +9,8 @@ export type Respuesta = Blob | "rechazado" | null;
 export type Piezas = {
   /** Inside the tap: leaves the audio element and the phone's voice allowed to sound later. */
   preparar(): void;
-  pedir(texto: string, lang: "es" | "en"): Promise<Respuesta>;
+  /** Without it every answer is read with the phone's own voice, at once and inside the tap. */
+  pedir?(texto: string, lang: "es" | "en"): Promise<Respuesta>;
   /** Plays the clip and returns how to stop it. `onFalla` only if it never started to sound. */
   sonar(audio: Blob, onFin: () => void, onFalla: () => void): () => void;
   /** Reads with the phone's own voice and returns how to stop it. */
@@ -44,7 +45,7 @@ export function crearLector(p: Piezas) {
   function conseguir(clave: string, texto: string, lang: "es" | "en"): Promise<Respuesta> {
     const enCamino = audios.get(clave);
     if (enCamino) return Promise.resolve(enCamino);
-    const pedido = p.pedir(texto, lang).catch(() => null).then((r) => {
+    const pedido = p.pedir!(texto, lang).catch(() => null).then((r) => {
       audios.delete(clave);
       if (r === "rechazado") sinServidorHasta = p.ahora() + PAUSA_TRAS_RECHAZO_MS;
       else if (r) {
@@ -65,6 +66,7 @@ export function crearLector(p: Piezas) {
     const fin = () => { if (turno === mio) detener(); };
     const conTelefono = () => { if (turno !== mio) return; parar?.(); parar = null; poner({ id, fase: "leyendo" }); parar = p.hablar(texto, lang, fin); };
     const conAudio = (audio: Blob) => { poner({ id, fase: "leyendo" }); parar = p.sonar(audio, fin, conTelefono); };
+    if (!p.pedir) return conTelefono();
     const clave = lang + ":" + texto;
     const listo = audios.get(clave);
     p.preparar();

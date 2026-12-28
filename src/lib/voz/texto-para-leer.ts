@@ -11,6 +11,12 @@ export const LECTURA_POR_MINUTO = 6, LECTURA_POR_DIA = 20;
  */
 export const LECTURA_TOPE_DIARIO = 40;
 
+/**
+ * Answers are read with the phone's own voice (owner 2026-12-27: free, without limits or another service that can fail). With `true` they
+ * go through the paid voice below again, and the phone's stays as the way out.
+ */
+export const LECTURA_CON_SERVIDOR: boolean = false;
+
 /** The assistant speaks with a man's voice (owner 2026-12-27; he asked for neutral Spanish, not Mexican nor from Spain). Aura-2 as Cloudflare lists them: Aquila (Latin American, expressive and confident) and Orion (American). */
 export const VOCES = {
   es: { modelo: "@cf/deepgram/aura-2-es", speaker: "aquila" },
