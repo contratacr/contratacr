@@ -23,7 +23,7 @@ const inviteOut = (i: Invite, now: number) => ({ id: i.id, email: i.email, role:
 const member = (ctx: Context, id: string) => ctx.store.one<Member>("select * from members where id = ?", id);
 const invite = (ctx: Context, id: string) => ctx.store.one<Invite>("select * from invites where id = ?", id);
 /** The ones who belong here, and the codes that still open the door, are looked up from outside: see `announce`. */
-const tellMember = (ctx: Context, m: Member) => announce(ctx, "member", m.person, m.active === 1 ? { role: m.role, made: m.created_at } : null);
+const tellMember = (ctx: Context, m: Member) => announce(ctx, "member", m.person, { made: m.created_at, ...(m.active === 1 ? { role: m.role } : { left: true }) });
 const tellInvite = (ctx: Context, i: Invite) => announce(ctx, "invite", i.code_hash, i.status === "pending" ? { until: i.expires_at } : null);
 
 function closeInvite(ctx: Context, i: Invite, status: "accepted" | "cancelled"): Invite {

@@ -76,6 +76,11 @@ export class Core {
     return { ok: true, value, repeated: false };
   }
 
+  /** Where the bytes of all of its files are, and those that were still to go: for when the business goes. `entity` says in which store. */
+  filesOf(owner: string): { entity: string; key: string }[] {
+    if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return []; this.store.transaction(() => this.store.migrate());
+    return this.store.all("select entity, object_key key from files where object_key <> '' union select 'lead', key from outbox where topic = 'file'");
+  }
   /** What the outside has not heard yet, in order. */
   outbox(limit = 100): { n: number; topic: string; key: string; value: string; at: number }[] { return this.store.opened() ? this.store.all("select n, topic, key, value, at from outbox order by n limit ?", limit) : []; }
   outboxDone(upTo: number): void { if (this.store.opened()) this.store.run("delete from outbox where n <= ?", upTo); }

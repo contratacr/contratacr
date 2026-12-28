@@ -72,7 +72,7 @@ test("what is written down of a request has no person, no business and no text",
 test("what the outside has to know leaves with the change, in order, and stays until it is said to have arrived", async () => {
   const owner = uid(), guest = uid(), of = w.of(owner); await of.ask(call(owner, "team.invite", invite(1))); const accept = call(owner, "team.accept", { codeHash: hash(1) }, uid(), guest); accept.session.person.email = "invitada1@example.test";
   const { value } = await of.ask(accept); await of.ask(call(owner, "team.remove", { memberId: value.member.id, revision: 1 }));
-  const out = await of.outbox(); assert.deepEqual(out.map((o) => [o.topic, o.key, JSON.parse(o.value) && (JSON.parse(o.value).role ?? "open")]), [["invite", hash(1), "open"], ["invite", hash(1), null], ["member", guest, "member"], ["member", guest, null]]);
+  const out = await of.outbox(); assert.deepEqual(out.map((o) => [o.topic, o.key, JSON.parse(o.value) && (JSON.parse(o.value).left ? "left" : (JSON.parse(o.value).role ?? "open"))]), [["invite", hash(1), "open"], ["invite", hash(1), null], ["member", guest, "member"], ["member", guest, "left"]]);
   await of.outboxDone(out[1].n); assert.equal((await of.outbox()).length, 2);
 });
 

@@ -9,6 +9,7 @@ import { olvidarGuardados } from "@/lib/saved/escritura";
 import { forgetWaitingEvents } from "@/lib/analytics/event-store";
 import { forgetWaitingVisits } from "@/lib/counters/server";
 import { olvidarAvisos, olvidarContactos, olvidarEstados, olvidarListas, olvidarNegocios, olvidarPostulaciones, olvidarPropuestas, olvidarVotos } from "@/lib/account-deletion/olvidar";
+import { olvidarNegocioPro } from "@/lib/account-deletion/negocio";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { PLACE_PHOTO_BUCKET } from "@/lib/directory/place-photos";
@@ -140,7 +141,7 @@ export async function processAccountDeletion(requestId: string) {
 
     // Nothing that D1 saved first and has not sent yet may come back after the deletion (docs/infra/escrituras-d1.md).
     const olvidarOtraVez = request.user_id ? await olvidarGuardados(db, request.user_id) : async () => {};
-    const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id), await olvidarNegocios(request.user_id), await olvidarAvisos(request.user_id), await olvidarPropuestas(db, request.user_id), await olvidarPostulaciones(db, request.user_id), await olvidarEstados(request.user_id)] : [];
+    const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id), await olvidarNegocios(request.user_id), await olvidarAvisos(request.user_id), await olvidarPropuestas(db, request.user_id), await olvidarPostulaciones(db, request.user_id), await olvidarEstados(request.user_id), await olvidarNegocioPro(db, request.user_id)] : [];
     if (request.user_id) await forgetWaitingEvents(request.user_id);
     if (request.user_id) await forgetWaitingVisits(request.user_id);
     if (request.user_id) await olvidarMensajes(request.user_id, db);

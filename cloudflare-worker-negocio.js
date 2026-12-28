@@ -70,6 +70,7 @@ export class Negocio extends DurableObject {
     if (closed === undefined) await this.ctx.storage.deleteAlarm(); else await this.ctx.storage.setAlarm(Math.max(this.now(), closed + CLOSED_MS));
   }
 
+  filesOf({ owner }) { return this.core.filesOf(owner); }
   /** An account was deleted. The one of the owner takes the whole business with it, now. */
   async accountDeleted({ owner, person }) {
     if (!this.env.NEGOCIO.idFromName(owner).equals(this.ctx.id)) throw new Error("Another business");

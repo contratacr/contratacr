@@ -10,13 +10,14 @@ export type IndexDatabase = { prepare(sql: string): Statement; batch(all: Statem
 /** For how long what is gone is remembered: longer than any message that got lost on its way may take. */
 const REMEMBER_MS = 2 * 86_400_000;
 
+/** Whoever left a team stays in the index without being of it: the day their account is deleted, that business is told too. */
 type Row = { kind: string; key: string; person: string | null; status: string | null; place: number; live: 0 | 1; n: number; drop: number | null };
 /** Two that were made in the same millisecond do not share a place. */
 const placeOf = (at: number, key: string) => at * 1000 + ([...key].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % 1000);
 function rowOf({ n, topic, key, value, at }: Message): Row {
-  const v = JSON.parse(value) as { client?: string; status?: string; until?: number; made?: number } | null, gone = at + REMEMBER_MS;
+  const v = JSON.parse(value) as { client?: string; status?: string; until?: number; made?: number; left?: true } | null, gone = at + REMEMBER_MS;
   if (!v) return { kind: topic, key, person: null, status: null, place: placeOf(at, key), live: 0, n, drop: gone };
-  return { kind: topic, key, person: topic === "member" ? key : (v.client ?? null), status: v.status ?? null, place: placeOf(v.made ?? at, key), live: 1, n, drop: topic === "invite" ? v.until! + REMEMBER_MS : null };
+  return { kind: topic, key, person: topic === "member" ? key : (v.client ?? null), status: v.status ?? null, place: placeOf(v.made ?? at, key), live: v.left ? 0 : 1, n, drop: topic === "invite" ? v.until! + REMEMBER_MS : null };
 }
 const INDEXED = ["member", "invite", "request", "quote", "given"], TASKS = ["notice", "file"];
 
@@ -48,7 +49,7 @@ export async function deliverClosed(db: IndexDatabase, owner: string, life: numb
 export function tellEverything(store: Store, now: number): void {
   const tell = (topic: string, key: string, value: unknown) => store.insert("outbox", { topic, key, value: JSON.stringify(value), at: now });
   tell("start", "", null);
-  for (const m of store.all<{ person: string; role: string; created_at: number }>("select person, role, created_at from members where active = 1 order by created_at, id")) tell("member", m.person, { role: m.role, made: m.created_at });
+  for (const m of store.all<{ person: string; role: string; active: number; created_at: number }>("select person, role, active, created_at from members order by created_at, id")) tell("member", m.person, { made: m.created_at, ...(m.active === 1 ? { role: m.role } : { left: true }) });
   for (const i of store.all<{ code_hash: string; expires_at: number }>("select code_hash, expires_at from invites where status = 'pending' and expires_at > ? order by id", now)) tell("invite", i.code_hash, { until: i.expires_at });
   for (const r of store.all<Request>("select * from requests order by position")) tell("request", r.id, { client: r.client, status: r.status, made: r.created_at });
   for (const v of store.all<{ id: string; recipient: string; status: string; created_at: number }>("select v.id, v.recipient, v.status, v.created_at from quote_versions v join quotes q on q.id = v.quote_id where v.recipient = q.recipient order by v.created_at, v.id")) tell("quote", v.id, { client: v.recipient, status: v.status, made: v.created_at });
