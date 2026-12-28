@@ -12,14 +12,14 @@ import { build } from "esbuild";
 const ROUTES = ["saved", "listas", "notifications", "client/connections", "quotes", "support", "projects", "projects/recibidas", "projects/proposals", "jobs/posts", "jobs/applications", "contact/follow-up", "contact/whatsapp-link",
   "contact/active", "reviews", "reviews/votos", "review-reactions", "dashboard/activity", "negocio", "negocio/perfil", "negocio/ofertas", "negocio/menu", "negocio/reservas", "negocio/mensajes", "negocio/respuestas", "negocio/lugar", "mis-mensajes",
   "mis-reservas", "direct-chat", "block", "offers", "horario-de-atencion", "anuncios/guardados", "me/professional", "me/profile", "categories/approved", "directorio/search", "directorio/facets", "marketplace/results", "lugar/[slug]/preguntas",
-  "lugar/[slug]/resenas", "lugar/[slug]/checkin", "lugar/[slug]/reservas", "lugar/[slug]/precios/reporte", "push/register",
+  "lugar/[slug]/resenas", "lugar/[slug]/checkin", "lugar/[slug]/reservas", "lugar/[slug]/precios/reporte", "push/register", "lugar/[slug]/actividad", "anuncios/[code]/vista",
   "archivos/chat", "archivos/soporte", "direct-chat/attachments", "direct-chat/mensaje", "support/adjuntos", "professional-cv", "anuncios/foto/[id]", "lugar/[slug]/reclamo/documentos", "admin/directorio/documento", "/logos-negocio/[...ruta]",
   "pro/team", "pro/team-roles", "pro/company-files", "pro/company-folder-access", "pro/company-file-bulk", "pro/work-files", "pro/work-file-bulk", "pro/work-message-files", "pro/expense-receipts", "pro/lead-files", "pro/catalog-details",
   "pro/daily-log-files", "pro/document-branding", "pro/work-delivery", "pro/team-task-discussion", "pro/bid-portal", "pro/bid-portal/files", "pro/bid-portal-links", "pro/selections", "pro/subcontractors/files", "pro/sub-portal/files"];
 /** The ones of the API say only what comes after it. */
 const pathOf = (r) => (r.startsWith("/") ? r : `/api/${r}`);
 const LIBS = { equipo: "./src/lib/pro/workspace-gate", profesionales: "./src/lib/queries/professionals", ofertas: "./src/lib/queries/publicaciones-del-profesional", horas: "./src/lib/work-hours-server", contacto: "./src/lib/contact/redact", tarjetas: "./src/lib/directory/card-extras", cerca: "./src/lib/directory/near-places",
-  buscador: "./src/lib/directory/d1/read", paginas: "./src/lib/directory/d1/pages", secciones: "./src/lib/directory/d1/encode", mantenimiento: "./src/lib/maintenance" };
+  buscador: "./src/lib/directory/d1/read", paginas: "./src/lib/directory/d1/pages", secciones: "./src/lib/directory/d1/encode", mantenimiento: "./src/lib/maintenance", visitas: "./src/lib/counters/visit-queue", origen: "./src/lib/directory/d1/sync" };
 const STUBS = { "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>globalThis.__sitio.context;",
   "next/headers": "export const cookies=async()=>globalThis.__sitio.jar();export const headers=async()=>new Headers(globalThis.__sitio.headers());",
   "next/cache": "export const unstable_cache=f=>f,revalidateTag=()=>{},revalidatePath=()=>{},updateTag=()=>{},unstable_noStore=()=>{};", "react": "export const cache=f=>f;export default {cache};",
@@ -43,7 +43,7 @@ export async function openSite({ root, rest, storage, port, secret, datos, direc
   const url = `http://127.0.0.1:${port}`, real = globalThis.fetch;
   globalThis.fetch = (u, o) => ([url, `http://127.0.0.1:${rest}`].some((x) => String(u?.url ?? u).startsWith(`${x}/`)) ? real(u, o) : Promise.reject(new Error("the rehearsal does not leave this computer")));
   Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: token({ role: "anon" }), SUPABASE_SERVICE_ROLE_KEY: token({ role: "service_role" }), NEXT_PUBLIC_APP_URL: "https://ensayo.invalid", NODE_ENV: "production",
-    DIR_ENABLED: "true", DIR_HEALTH_ENABLED: "true", DIR_INDEX_IMPORTED: "true", DIRECTORY_LISTINGS_ENABLED: "true", PRO_ENABLED: "true", PRO_BID_PORTAL_SECRET: createHash("sha256").update(`licitaciones ${secret}`).digest("hex") });
+    DIR_ENABLED: "true", DIR_HEALTH_ENABLED: "true", DIR_INDEX_IMPORTED: "true", DIRECTORY_LISTINGS_ENABLED: "true", DIR_VISITOR_PEPPER: createHash("sha256").update(`visitas ${secret}`).digest("hex"), PRO_ENABLED: "true", PRO_BID_PORTAL_SECRET: createHash("sha256").update(`licitaciones ${secret}`).digest("hex") });
 
   const names = ROUTES.map((r, i) => `import * as r${i} from ${JSON.stringify(`./src/app${pathOf(r)}/route`)};`), libs = Object.entries(LIBS).map(([k, f]) => `import * as ${k} from ${JSON.stringify(f)};`);
   const out = await build({ stdin: { contents: `${names.join("")}${libs.join("")}import {createClient} from '@supabase/supabase-js';export const routes=[${ROUTES.map((_, i) => `r${i}`)}];export const libs={${Object.keys(LIBS)}};export {createClient};`, resolveDir: root, loader: "ts" },
@@ -71,7 +71,7 @@ export async function openSite({ root, rest, storage, port, secret, datos, direc
   /** What the application answers to `who` (null: nobody is signed in; `works`: the company of somebody else where they are working): {status, body, bytes}. `body`: JSON, or a form with a file. */
   async function call(who, method, path, body) {
     const at = new URL(path, "https://ensayo.invalid"), found = patterns.map(([p, params, r]) => [p.exec(at.pathname), params, r]).find(([m]) => m); if (!found) throw new Error(`no route: ${at.pathname}`);
-    const [m, params, route] = found, headers = { origin: at.origin, host: at.host, ...(body instanceof FormData ? {} : { "content-type": "application/json" }), "user-agent": "ensayo", "sec-fetch-site": "same-origin" }, cookies = new Map(who?.works ? [["ccr_pro_ws", who.works]] : []); const kept = [who?.works && `ccr_pro_ws=${who.works}`, who?.cookie].filter(Boolean).join("; "); if (kept) headers.cookie = kept;
+    const [m, params, route] = found, headers = { origin: at.origin, host: at.host, ...(body instanceof FormData ? {} : { "content-type": "application/json" }), "user-agent": "ensayo", "sec-fetch-site": "same-origin" }, cookies = new Map([...(who?.works ? [["ccr_pro_ws", who.works]] : []), ...(who?.cookie ?? "").split("; ").filter(Boolean).map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)])]); const kept = [who?.works && `ccr_pro_ws=${who.works}`, who?.cookie].filter(Boolean).join("; "); if (kept) headers.cookie = kept;
     const jar = { get: (k) => (cookies.has(k) ? { name: k, value: cookies.get(k) } : undefined), getAll: () => [...cookies].map(([name, value]) => ({ name, value })), has: (k) => cookies.has(k), set: (k, v) => cookies.set(k, v), delete: (k) => cookies.delete(k) };
     const req = new NextRequest(at, { method, headers, ...(body === undefined ? {} : { body: body instanceof FormData ? body : JSON.stringify(body) }) });
     // What the middleware does before every route of Pro: whoever works in the company of somebody else is let in, or not, with the role they have there.

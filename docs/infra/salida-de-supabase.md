@@ -12,7 +12,7 @@ Casi todo lo que se puede copiar o guardar primero en Cloudflare está construid
 |---|---|---|---|
 | 1 | Aplicar en test el SQL y las tablas de D1 que falten, encender lo construido y medirlo (`encender-d1-en-test.md`) | no | S |
 | 2 | Archivos a R2: escribir en los dos lados, copiar, comparar, leer de R2 (`archivos-r2.md`, sección 4) | no | S |
-| 3 | Lo mismo en producción, por partes y de noche | no | S |
+| 3 | Lo mismo en producción, por partes y de noche (`produccion-por-partes.md`: seis partes, la primera ensayada) | no | S |
 | 4 | Lugar para teléfonos, correos y demás datos de contacto. Sin eso no se mudan publicar, cotizaciones, soporte, reclamos, reservas ni correo | **sí, decisión 1** | M |
 | 5 | Cuentas: conectar lo ensayado y probar cada forma de entrar (`cuentas-d1.md`) | en parte: pasos en sus paneles | L |
 | 6 | Pro a otro Postgres. La pieza de conexión se puede hacer antes | **sí, decisión 2** | M |

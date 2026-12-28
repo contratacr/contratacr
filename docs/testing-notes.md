@@ -23,6 +23,13 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## Cuando se aplique la primera parte en producción (`docs/infra/produccion-por-partes.md`, sección 3)
+
+- [ ] Abrir la ficha de un negocio propio desde otro teléfono y tocar WhatsApp: a los 15 minutos, Estadísticas suma una visita y un contacto. Repetir ese día no suma más.
+- [ ] El dueño abre su propia ficha con su cuenta: no suma.
+- [ ] Abrir la aplicación varias veces, cerrar sesión, entrar de nuevo y recibir un mensaje: el aviso llega una vez.
+- [ ] Con dos cuentas en el mismo teléfono, los avisos llegan solo a la última que entró.
+
 ## 27 dic: archivos desde R2 en test (`docs/infra/archivos-r2.md`, sección 4)
 
 - [ ] Con `FILES_R2_READ` en `todos`: abrir una foto, un PDF y una nota de voz en Mensajes y Soporte, en web y en el app. Se ven igual que antes.

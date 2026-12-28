@@ -10,12 +10,6 @@ import { createHmac } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { build } from "esbuild";
-import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { tableComparer } from "../data-d1/_tabla.mjs";
-import { compareDirectory, compareProfessionals, readAsEveryone, writeByArea } from "./_pruebas.mjs";
-import { breakable, openFiles } from "./_archivos.mjs";
-import { openSite } from "./_sitio.mjs";
 
 const arg = (k, or) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? or;
 const root = resolve(import.meta.dirname, "../.."), FROM = arg("from", "supabase_db_contratacr-local"), EXTRA = Number(arg("extra", 20_000));
@@ -23,6 +17,9 @@ const [DB, REST_NAME, FILES] = ["cambio-ensayo-db", "cambio-ensayo-rest", "cambi
 if (!/^[a-zA-Z0-9_.-]+$/.test(FROM) || FROM === DB || !Number.isInteger(EXTRA)) throw new Error("--from: the container of a local Postgres; --extra: a number");
 refuse();
 const BREAK = arg("break", ""); if (!["", "copia", "buscador", "cuentas", "archivos"].includes(BREAK)) throw new Error("--break: copia, buscador, cuentas or archivos");
+// After refusing: the step of CI that checks it has no packages.
+const { build } = await import("esbuild"), { Miniflare, convertV4MiniflareOptions } = await import("miniflare"), { tableComparer } = await import("../data-d1/_tabla.mjs");
+const { compareDirectory, compareProfessionals, readAsEveryone, writeByArea } = await import("./_pruebas.mjs"), { breakable, openFiles } = await import("./_archivos.mjs"), { openSite } = await import("./_sitio.mjs");
 const docker = (args, input) => execFileSync("docker", args, { encoding: "utf8", input, maxBuffer: 2 ** 29, stdio: ["pipe", "pipe", "pipe"] }).trim();
 const quiet = (f) => { try { return f(); } catch { return null; } }, pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const down = () => { for (const n of [FILES, REST_NAME, DB]) quiet(() => docker(["rm", "-f", "-v", n])); quiet(() => docker(["volume", "rm", FILES])); quiet(() => docker(["network", "rm", NET])); };
