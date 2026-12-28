@@ -41,7 +41,8 @@ const SEPARA=String.raw`(?:\s*(?:[·|—–,:]|-(?= )|\b(?:alrededor de|en|at|in
 const CON_SU_ENLACE=new RegExp(`${SEPARA}\\[([^\\][]*)\\](?=\\s*(?:$|["”]|[.,;:·|—–)]|(?:y|e|and|como|as|en|in|at|con|with|por|for|desde|from|donde|where)\\b))`,'giu');
 /** The paper that is finished, with no more blanks than the ones that count. `sobra`: whether that one can go. */
 export function sinHuecosDeMas(t0:string,sobra:(hueco:string,renglon:string)=>boolean,cv:boolean,suyo:readonly string[]=[]):string{
- /* «[nombre del banco]», of who said «en un banco»: the place they told is only in the blank, and it stays. */const contado=llano(suyo.join(' ')),t=!cv?t0:t0.split('\n').map(r=>r.replace(/\[(?:el )?(?:nombre (?:del?|de la|de el)|name of (?:the )?) ?(\p{L}{4,})[^\]]*\]|\[(\p{L}{4,}) name\]/giu,(todo,a:string|undefined,b:string|undefined)=>{const w=(a??b)!;return sobra(todo.slice(1,-1),r)&&new RegExp(`\\b${llano(w)}\\b`).test(contado)&&!new RegExp(`\\b${llano(w)}\\b`).test(llano(r.replace(/\[[^\]]*\]/g,' ')))?w:todo;})).join('\n');
+ /* «[nombre del banco]», of who said «en un banco»: the place they told is only in the blank, and it stays. */const contado=llano(suyo.join(' ')),t=!cv?t0:t0.split('\n').map(r=>r.replace(/\[(?:el )?(?:nombre (?:del?|de la|de el)|name of (?:the )?) ?(\p{L}{4,})[^\]]*\]|\[(\p{L}{4,}) name\]/giu,(todo,a:string|undefined,b:string|undefined)=>{const w=(a??b)!;return sobra(todo.slice(1,-1),r)&&new RegExp(`\\b${llano(w)}\\b`).test(contado)&&!new RegExp(`\\b${llano(w)}\\b`).test(llano(r.replace(/\[[^\]]*\]/g,' ')))?w:todo;})
+  /* «Guarda con [tiempo total] de experiencia», finished: nobody gave it. */.replace(/,? (?:con|with) \[([^\]]*)\](?: (?:a[nñ]os|years))? (?:de|of) (?:experiencia|experience)(?!\p{L})/giu,(todo,h:string)=>sobra(h,r)?'':todo)).join('\n');
  const dicho=new Set(llano(suyo.join(' ')).replace(/\bcole\b/g,'colegio').match(/[a-z0-9ñ]{5,}/g)??[]),antes=t.split('\n'),despues=antes.map(r=>{
   if(!/\[/.test(r))return r;let toco=false,fuera=0;
   const y=r.replace(/\[([^\][]*)\] (?:a|al|to|-|–|—|hasta|until) \[([^\][]*)\]/g,(todo,a:string,b:string)=>sobra(a,r)&&sobra(b,r)?`[${a}]`:todo).split(/(?<=[.!?])\s+(?=["“¿¡[]?\p{Lu}|\[)/u).map(s=>{
@@ -64,7 +65,8 @@ export function sinCopiaAntes(t:string):string{
  return de.length>=15&&de.filter(w=>en.has(w)).length/de.length>=0.75?t.slice(i).trim():t;
 }
 /** «Mañana a las 9:00 a.m.», when they said «a las 9». */
-export const sinMeridiano=(t:string,suyo:readonly string[]):string=>/\b(?:[ap]\.? ?m\b|de la (?:manana|tarde|noche)|in the (?:morning|evening|afternoon)|mediodia|noon)/.test(llano(suyo.join(' . ')))?t:t.replace(/(\d{1,2})(?::00)? ?[ap]\. ?m\.(?=(\s*[?!,;"”]| \p{Ll}))|(\d{1,2})(?::00)? ?[ap]\.? ?m\b/giu,(_,a:string|undefined,__:string,b:string|undefined)=>a??b!).replace(/(\d{1,2})(?::00)? ?[ap]\. ?m\./giu,'$1.');
+export const sinMeridiano=(t:string,suyo:readonly string[]):string=>/\b(?:[ap]\.? ?m\b|de la (?:manana|tarde|noche)|in the (?:morning|evening|afternoon)|mediodia|noon|noches?|nights?|madrugada|temprano|early|late)\b/.test(llano(suyo.join(' . ')))?t:t.replace(/(\d{1,2})(?::00)? ?[ap]\. ?m\.(?=(\s*[?!,;"”]| \p{Ll}))|(\d{1,2})(?::00)? ?[ap]\.? ?m\b/giu,(_,a:string|undefined,__:string,b:string|undefined)=>a??b!).replace(/(\d{1,2})(?::00)? ?[ap]\. ?m\./giu,'$1.')
+ /* «Hasta las 11 de la noche», of «hasta las 11». */.replace(/((?:\blas?|\bat|\buntil|\bfrom|\bto|\btill) \d{1,2}(?::\d\d)?) (?:de la (?:ma[nñ]ana|tarde|noche|madrugada)|in the (?:morning|afternoon|evening)|at night)(?!\p{L})/giu,'$1');
 /** «It is common, but protect yourself»: the custom goes, and what follows stays. */
 export const sinEntrada=(t:string,mala:(x:string)=>boolean):string=>t.replace(/(^|\n|[.!?] )([^.!?\n,;]{4,60})[,;]? (?:but|pero) (\p{L})/gu,(todo,a:string,b:string,c:string)=>mala(b)?a+c.toUpperCase():todo);
 const PREGUNTA_IDIOMA=/^¿?(?:do you want|would you like|lo quiere|la quiere|quiere que).{0,40}\b(?:english or (?:in )?spanish|ingles o (?:en )?espanol|espanol o (?:en )?ingles)\b/;
@@ -102,10 +104,14 @@ const ESMERO='(?:cuidado|esmero|constancia|dedicaci[oó]n|compromiso|entusiasmo|
 /** «A encargarse de la poda, con cuidado y constancia»: praise that hangs from a fact. If they said any of it, it is theirs. */
 export const sinEsmero=(t:string,suyo:readonly string[]):string=>new RegExp(`\\b(?:con|with) (?:\\w+ )?${ESMERO}`,'i').test(suyo.join(' . '))?t:t.replace(new RegExp(`,? (?:(?:y|and) (?:trabaj[oó]|trabaja|works?|worked) )?(?:siempre |always )?(?:con|with) (?:much[oa] |gran |great )?${ESMERO}(?:(?:,|,? (?:y|and)) ${ESMERO})*(?=\\s*(?:[.,;]|$))`,'giu'),'');
 const SOLO_NOMBRE=/^\p{Lu}[\p{Ll}]+(?: \p{Lu}[\p{Ll}]+){1,3}$/u,SALUDO=/^((?:Estimad[oa](?:\(a\))?|Señor(?:a|\(a\))?|Dear|Hola|Hi),? (?:(?:don|doña|señora?|Mr\.|Ms\.) )?)(.+?)([,:])\s*$/mu,FIRMA=/\[(?:su |your |mi |my )?(?:nombre(?: completo)?|(?:full )?name)\](?=[^\n]*(?:\n[^\n]*){0,3}$)/iu;
+const A_QUIEN=/(?:a qui[eé]n|c[oó]mo se llama (?:el|la|su)|who is it for|name of (?:the|your))[^?]*\?\s*$/i;
 /** A name alone, after «who is it for» was never asked, is of whoever writes: it came out as the person the letter is for, with the signature still blank. */
 export function firmaSuya(t:string,suyo:readonly string[],antes:string):string{
- const s=SALUDO.exec(t);if(!s||!FIRMA.test(t.slice(s.index+s[0].length)))return t;const n=suyo.find(x=>SOLO_NOMBRE.test(x.trim())&&llano(x.trim())===llano(s[2]!));
- if(!n||/(?:a qui[eé]n|c[oó]mo se llama (?:el|la|su)|who is it for|name of (?:the|your))[^?]*\?\s*$/i.test(antes))return t;
+ const s=SALUDO.exec(t);if(!s)return t;
+ /* «Dear Dr. Finch», of who signs «Laura Finch»: the greeting took the name of the signature. */const de=(llano(s[2]!).match(/[a-zñ]{3,}/g)??[]).filter(w=>!/^(?:doctor|doctora|dra|mrs|don|dona|senor|senora)$/.test(w)),firma=suyo.find(x=>SOLO_NOMBRE.test(x.trim())&&de.length>0&&de.every(w=>llano(x).split(/\s+/).includes(w)));
+ if(firma&&!A_QUIEN.test(antes)&&llano(t.slice(s.index+s[0].length)).includes(llano(firma.trim()))&&!suyo.some(x=>x!==firma&&de.some(w=>new RegExp(`\\b${w}\\b`).test(llano(x))))){const previo=SALUDO.exec(antes)?.[0].trim(),en=/^(?:Dear|Hi)/.test(s[0]);return `${t.slice(0,s.index)}${previo&&!de.some(w=>llano(previo).includes(w))?previo:en?'Dear [name]:':'Estimado(a) [nombre]:'}${t.slice(s.index+s[0].length)}`;}
+ if(!FIRMA.test(t.slice(s.index+s[0].length)))return t;const n=suyo.find(x=>SOLO_NOMBRE.test(x.trim())&&llano(x.trim())===llano(s[2]!));
+ if(!n||A_QUIEN.test(antes))return t;
  const previo=SALUDO.exec(antes)?.[0].trim(),en=/^(?:Dear|Hi)/.test(s[0]),saludo=previo&&!llano(previo).includes(llano(n.trim()))?previo:en?'Dear [name]:':'Estimado(a) [nombre]:',resto=t.slice(s.index+s[0].length).replace(FIRMA,()=>n.trim());
  return t.slice(0,s.index)+saludo+resto;
 }
@@ -147,3 +153,19 @@ export function tareasJuntas(papel:string,charla:readonly {role:string;content:s
  const fuera=new Set(filas.slice(0,-1).map(f=>f.i)),junta=/ (?:y|e|and) [^,]*$/.test(una)?una:una.replace(/, ([^,]*)$/,(_,z:string)=>` ${en?'and':/^h?i/i.test(z)?'e':'y'} ${z}`);
  return rs.map((r,i)=>i===filas.at(-1)!.i?`\n${deTodos(`${en?'Tasks':'Tareas'}: ${junta}.`)}`:r).filter((_,i)=>!fuera.has(i)).join('\n').replace(/\n{3,}/g,'\n\n');
 }
+
+const DOS_OFICIOS=/\b(?:fui|era|soy|he sido|(?:he )?trabaj(?:e|ado|aba) (?:de|como)|estuve (?:de|como)|i was|ive been|i have been|(?:i )?worked as|working as)((?: (?:an?|una?|de|como))?(?: [a-zñ]{3,}){1,3}?),? (?:y|and|luego|then)((?: (?:an?|una?|de|como|tambien|despues|luego|also|then))*(?: [a-zñ]{3,}){1,3}?)(?=\s*(?:[.,;]|$|\b(?:en|in|at|por|for|durante)\b))/;
+/** «Fui pintor y vigilante», and then the tasks of both in one message: all of them under the second one is a guess. They go once, after both, and say so. */
+export function tareasDeVarios(papel:string,charla:readonly {role:string;content:string}[]):string{
+ const suyos=charla.map((c,i)=>({c,i})).filter(x=>x.c.role==='user'),dos=suyos.map(x=>DOS_OFICIOS.exec(llano(x.c.content))).find(Boolean);if(!dos)return papel;
+ const nombre=(x:string)=>(x.match(/[a-zñ]{3,}/g)??[]).filter(w=>!/^(?:como|tambien|despues|luego|also|then|una|the)$/.test(w)),A=nombre(dos[1]!),B=nombre(dos[2]!);if(!A.length||!B.length)return papel;
+ const es=(t:string,ws:readonly string[])=>ws.every(w=>new RegExp(`\\b${w.replace(/(?:es|s)$/,'')}`).test(llano(t))),rs=papel.split('\n'),fila=(ws:readonly string[],otro:readonly string[])=>rs.findIndex(r=>es(r,ws)&&!es(r,otro)&&!TAREAS.test(r)&&r.trim().split(/\s+/).length<=16),a=fila(A,B),b=fila(B,A);if(a<0||b<0)return papel;
+ const filas=rs.map((r,i)=>({i,dice:TAREAS.exec(r)?.[1]??''})).filter(x=>x.dice),llenas=filas.filter(f=>!/^\s*\[/.test(f.dice));if(llenas.length!==1||ENTRE_TODOS.test(rs[llenas[0]!.i]!))return papel;
+ const f=llenas[0]!,ws=raices(f.dice);if(f.i<Math.min(a,b)||f.dice.split(/[,;]| (?:y|e|and) /).filter(x=>x.trim()).length<2)return papel;
+ /* Told in one message that names neither of the two, and that does not answer about one. */const m=suyos.find(({c})=>{const de=new Set(raices(c.content));return ws.length>0&&ws.every(w=>de.has(w));});if(!m)return papel;
+ const pregunta=(charla[m.i-1]?.role==='assistant'?charla[m.i-1]!.content:'').split(/\n|(?<=[.!?])\s+/).findLast(x=>/\?\s*$/.test(x))??'';if([A,B].some(xs=>[m===suyos[0]?'':llano(m.c.content),llano(pregunta)].some(t=>xs.every(w=>new RegExp(`\\b${w}\\b`).test(t)))))return papel;
+ const ultima=Math.max(a,b,...filas.map(x=>x.i)),fuera=new Set(filas.map(x=>x.i));let hasta=ultima;while(rs[hasta+1]?.trim()&&hasta+1<=ultima+1&&/\[|\d/.test(rs[hasta+1]!)&&!fuera.has(hasta+1))hasta++;
+ return rs.flatMap((r,i)=>[...(fuera.has(i)?[]:[r]),...(i===hasta?['',deTodos(rs[f.i]!)]:[])]).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+/** «The rest on delivery», «el saldo al terminar», in a quote where they only said how much goes now: when the rest is paid is theirs to say. */
+export const sinCuandoSePaga=(t:string,suyo:readonly string[]):string=>/\b(?:entreg\w*|termin\w*|finaliz\w*|deliver\w*|complet\w*|finish\w*|done|when|cuando|after|despues|al final|at the end)\b/.test(llano(suyo.join(' . ')))?t:t.replace(/\b((?:the )?(?:rest|balance|remainder|remaining (?:amount|balance|half)|other half|el (?:resto|saldo)|la otra mitad|lo que falta)(?: \(?[₡$]?\d[\d.,]*\)?)?),? (?:(?:on|upon|at|after) (?:delivery|completion|finishing|the end)|when (?:the (?:job|work) is|it is) (?:done|finished)|(?:contra|a la|en la) entrega|al (?:entregar|terminar|finalizar)(?: (?:el trabajo|la obra))?)(?!\p{L})/giu,'$1');

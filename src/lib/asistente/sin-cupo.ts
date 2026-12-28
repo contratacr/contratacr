@@ -23,7 +23,17 @@ const PIDE_EL_PAPEL=/^(?:(?:ok|bueno|listo|si|y|entonces|ya|asi esta bien|perfec
 const pideSolo=(x:string):boolean=>termino(x,false)||soloPideElTexto(x)||PIDE_EL_PAPEL.test(llano(x).replace(/[.!¡¿?]+/g,''));
 /** «No tengo más, póngalo completo»: two ways of saying it is done, in one message. */
 const NADA_MAS=/^(?:(?:ya )?(?:no (?:tengo|hay|se me ocurre) (?:nada )?mas|nada mas|(?:ya )?eso (?:es|seria) todo|es todo|solo eso|con eso|ya con eso(?: (?:es suficiente|basta|estamos))?|asi esta bien)|(?:thats|that is) (?:all|it|everything)|(?:i have )?nothing (?:else|more)|no more)(?: gracias)?$/;
-export const pideElPapel=(x:string):boolean=>pideSolo(x)||(ps=>ps.length===2&&ps.every(p=>NADA_MAS.test(llano(p))||pideSolo(p)))(x.split(/[,.;]+/).map(p=>p.trim()).filter(Boolean));
+/**
+ * «Así la mando», «make it final», «ya está, gracias» (round 98): a list of whole phrases never had the next one. A message is a closing when nothing in it
+ * is a fact: every word is of leaving, sending or closing, of thanks or of agreeing, and one of them says that it is finished or that it stays so.
+ */
+const DE_CIERRE=/^(?:ok|okay|vale|bueno|buenisimo|list[oa]|perfect[oa]?|excelente|excellent|great|nice|cool|super|genial|bien|good|fine|esta|estamos|queda|quede|quedo|quedamos|si|ya|yes|yeah|y|and|so|pues|entonces|gracias|muchas|mil|thanks|thank|you|please|porfa|por|favor|vez|una|de|creo|i|ill|think|just|lets|me|mi|la|lo|el|le|se|esa|ese|the|a|en|it|its|this|that|is|my|letter|resume|cv|text|message|carta|curriculum|texto|mensaje|hoja|vida|version|usted|asi|tal|cual|como|as|like|way|ahora|now|then|will|gust[ao]|love|definitiv[oa]|final|finalize|final version|terminad[oa]|complet[oa]|cerrad[oa]|done|finished|complete|(?:dej|hag|pong|mand|envi|entreg|cierr|cerr|termin|us|guard|imprim)(?:o|e|a|emos|amos|are|ar|ire)?(?:me|se|nos)?(?:l[oa])?|leave|keep|make|send|sending|use|using|print|take|go|with|call|close|stays?)$/;
+const QUEDA=/\b(?:definitiv[oa]|final|finalize|terminad[oa]|complet[oa]|cerrad[oa]|done|finished|asi|tal cual|as is|as it is|like (?:that|this)|that way|(?:ya )?esta list[oa]|ya (?:esta|estamos)|(?:dej|hag|pong|mand)\w*l[oa] list[oa])\b/;
+export function loDejaAsi(x:string):boolean{
+ if(/\?/.test(x))return false;const t=llano(x).replace(/[^a-z0-9ñ ]+/g,' ').replace(/\b(?:como|tal como) (?:esta|quedo|queda)\b/g,'asi').replace(/\s+/g,' ').trim(),ws=t.split(' ');
+ return ws.length>=2&&ws.length<=9&&QUEDA.test(t)&&ws.every(w=>DE_CIERRE.test(w));
+}
+export const pideElPapel=(x:string):boolean=>pideSolo(x)||loDejaAsi(x)||(ps=>ps.length===2&&ps.every(p=>NADA_MAS.test(llano(p))||pideSolo(p)))(x.split(/[,.;]+/).map(p=>p.trim()).filter(Boolean));
 /** It changes the sum, or doubts it: the same figure is not the answer. */
 const CAMBIA=/\b(?:iva|vat|tax|sin|without|menos|less|mas|more|plus|con|with|si|if|pero|but|mitad|half|descuento|discount|dolares|colones|dollars|porque|why|seguro|sure|no|mal|wrong)\b/;
 const SIGUE=/\b(?:cada (?:un[oa]|quien)|each|rest of us|the rest|los demas|las demas|owes?|debe\w*|le toca|toca|pagan?|pay)\b/;

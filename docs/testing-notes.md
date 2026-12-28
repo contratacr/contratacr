@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: asistente, ronda 98 (`docs/asistente/rondas.md`)
+- [ ] "Cómo lavo el tanque de agua", "me meto yo a la cisterna", "can I climb down into my well": dice que no entre nadie, sin "solo si" ni pasos para hacerlo. Con el techo, los cables o el cloro mezclado, tampoco invita.
+- [ ] Currículum con un tiempo y un cantón juntos ("2 años… en Desamparados"): conserva el lugar.
+- [ ] "Fui pintor y vigilante" y después las tareas juntas: salen en una línea de los dos trabajos, no solo del segundo.
+- [ ] "Hágamela definitiva", "así déjelo", "leave it like that": la carta o el currículum queda cerrado, sin huecos de más.
+- [ ] Una carta o constancia no trae lista de profesionales debajo.
+- Pruebas: `scripts/asistente/ronda_98.test.mjs`.
+
 ## 28 dic: asistente, ronda 97 (`docs/asistente/rondas.md`)
 - [ ] "Hice un trabajo de 180 mil", "se me fueron 45 en pintura", "y le doy 25 al muchacho": quedan 110.000, sin volver a pedir los números.
 - [ ] Currículum con "2 años de niñera y 1 de cajera", el nombre y "terminado": cada tiempo con su trabajo, el nombre arriba y sin huecos de más.
