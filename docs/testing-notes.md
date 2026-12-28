@@ -4,6 +4,11 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: "Administrar mi negocio" en objetos de Cloudflare (apagado, sin conectar)
+
+- Nada que probar a mano: ninguna pantalla ni ruta lo usa todavía. Documento: `docs/infra/negocio-en-objetos.md`.
+- Pruebas: `node --test tests/pro-core/*.test.mjs`.
+
 ## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
 
 - [ ] Modo sencillo, un trabajo con fecha: salen "Recordar la cita" y "Voy en camino" por WhatsApp. Al marcarlo como terminado sin importe, pide el importe; con importe, "Registrar pago" y "Enviar el cobro"; pagado, "Pedir reseña".
