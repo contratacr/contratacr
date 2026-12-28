@@ -4,8 +4,9 @@ import { expectInstantLoad } from "./instant-load";
 import data from "../../src/lib/price-guides/data.json";
 import { categorySlug } from "../../src/lib/data/category-slug";
 
-// Price guides of services (2026-12-22): static data. A typical price only with 5 or more sources, every figure with its
-// link and date, buttons to the professionals and to a request with the service chosen, breadcrumbs for search engines.
+// Price guides of services (2026-12-22): static data. A typical price only with 5 or more sources, an estimated price for
+// every job without saying who published each one (owner 2026-12-28), buttons to the professionals and to a request with
+// the service chosen, breadcrumbs for search engines.
 const guides = data.guides as { service: string; jobs: { id: string; level: string; count: number; sources: { url: string }[] }[] }[];
 const withRange = guides.find((g) => g.jobs.some((j) => j.level === "range")) ?? guides[0];
 
@@ -31,8 +32,15 @@ for (const language of ["es", "en"] as const) {
     for (const job of withRange.jobs) {
       const block = page.locator(job.level === "range" ? `[data-price-job="${job.id}"]` : `[data-price-reference="${job.id}"]`);
       await expect(block).toBeVisible();
-      await expect(block.locator("[data-price-sources] li")).toHaveCount(job.sources.length);
+      await expect(block.locator("[data-price-estimate]")).toContainText(/[₡$]\d/);
+      await expect(block).toContainText(language === "en" ? "Estimated price" : "Precio estimado");
+      await expect(block.locator('a[target="_blank"]')).toHaveCount(0);
     }
+    await expect(page.locator("[data-price-basis]")).toContainText(language === "en" ? /prices published in Costa Rica, updated in \w+ \d{4}/ : /precios publicados en Costa Rica, actualizado en \w+ de \d{4}/);
+    await expect(page.locator("[data-price-job], [data-price-reference]").first().locator("[data-price-guide-request]")).toBeVisible();
+    // Who published each price reaches neither the page nor what travels with it.
+    const html = await (await page.request.get(page.url())).text();
+    for (const source of withRange.jobs.flatMap((job) => job.sources)) expect(html).not.toContain(source.url);
     await expect(page.locator("[data-price-guide-request]").first()).toHaveAttribute("href", `${prefix}/publicar-solicitud?categoria=${withRange.service}`);
     await expect(page.locator("[data-price-guide-professionals]").first()).toHaveAttribute("href", `${prefix}/profesionales/${categorySlug(withRange.service)}`);
     // Common questions computed from the sources; up to 4 professionals, only when there are any; related guides.

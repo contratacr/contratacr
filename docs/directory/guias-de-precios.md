@@ -15,6 +15,16 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
 
+### Decisión del 28 de diciembre de 2026: solo precios estimados
+
+Las guías no dicen quién publicó cada precio. Ni la página, ni sus preguntas, metadatos o datos estructurados, ni el asistente muestran nombres, enlaces o fechas por fuente. Reemplaza lo que abajo diga de "fuentes" a la vista.
+
+- Cada trabajo muestra "Precio estimado": con precio típico, de bajo (p25) a alto (p75), y el típico aparte; sin típico, del precio publicado más bajo al más alto, con 13 % de IVA sumado cuando la fuente dice que va aparte y redondeado igual que los demás. Lo calcula `summarize` (`guide-rules.mjs`) y queda en `summary.json`.
+- La primera tarjeta dice "Calculado con precios publicados en Costa Rica, actualizado en <mes> de <año>" y "El precio final lo da quien hace el trabajo", con los botones para publicar una solicitud (si el servicio la admite) y ver profesionales.
+- Los precios no se presentan como de ContrataCR. Las tarifas oficiales son normas: siguen a la vista con su etiqueta y enlace.
+- Las fuentes, sus enlaces y fechas se conservan en `data.json` y en el archivo privado.
+- Una fuente cuyas condiciones exijan citarla, o prohíban copiar o reutilizar sus precios, no entra al cálculo. En el registro `condiciones.json` no queda ninguna publicada así. HuliHealth y AgendaPro siguen en revisión (ver abajo): falta decidirlas.
+
 Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más independientes):
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.

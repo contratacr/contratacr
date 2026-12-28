@@ -159,9 +159,9 @@ export function lightList({ guides }) {
  *  guide was last read. An official minimum is not what the market charges, so it is not here: the guide shows it apart, with its source. */
 export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
   const ranges = g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, low, typical, high, count }) => ({ es, en, unit, currency, low, typical, high, count }));
-  // No typical price (too few sources, or most of them from one author or area): each published figure as it is, never an average. Their sources are in the guide.
-  const others = g.jobs.filter((j) => j.level === 'reference').map(({ es, en, unit, currency, count, area, why, sources }) => ({ es, en, unit, currency, count, ...(area ? { area } : {}), ...(why ? { why } : {}),
-    prices: sources.map((x) => ({ low: x.low, ...(x.high ? { high: x.high } : {}), ...(x.from ? { from: true } : {}) })).sort((a, b) => a.low - b.low || (a.high ?? 0) - (b.high ?? 0)) }));
+  // No typical price (too few sources, or most of them from one author or area): one estimate, from the lowest to the highest published price with VAT, never an average.
+  const others = g.jobs.filter((j) => j.level === 'reference').map(({ id, es, en, unit, currency, count, area, why, sources }) => ({ id, es, en, unit, currency, count, ...(area ? { area } : {}), ...(why ? { why } : {}),
+    low: roundPrice(Math.min(...sources.map((x) => withTax(x.low, x.tax))), currency), high: roundPrice(Math.max(...sources.map((x) => withTax(x.high ?? x.low, x.tax))), currency) }));
   return [g.service, { updated: g.jobs.flatMap((j) => j.sources.map((s) => s.readOn)).sort().at(-1), ranges, others }];
 }));
 

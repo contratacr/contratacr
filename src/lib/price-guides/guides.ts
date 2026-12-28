@@ -1,4 +1,5 @@
 import raw from "./data.json";
+import summary from "./summary.json";
 import type { NoTypical, PriceUnit } from "./format";
 export { money } from "./format";
 import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
@@ -17,6 +18,13 @@ const DATA = raw as unknown as { updated: string; guides: PriceGuide[] };
 export const PRICE_GUIDES_UPDATED = DATA.updated;
 export const PRICE_GUIDES = DATA.guides;
 
+// Estimate of a job without a typical price, written by the same build (summarize in guide-rules.mjs).
+const ESTIMATES = new Map(Object.values(summary as unknown as Record<string, { others: { id: string; low: number; high: number }[] }>).flatMap((g) => g.others).map((o) => [o.id, o]));
+/** The two amounts shown as the estimated price of a job. */
+export function estimate(job: PriceJob): { low: number; high: number } {
+  const { low, high } = job.level === "range" ? job : ESTIMATES.get(job.id)!;
+  return { low, high };
+}
 export function priceGuide(service: string): PriceGuide | null {
   return PRICE_GUIDES.find((g) => g.service === service) ?? null;
 }

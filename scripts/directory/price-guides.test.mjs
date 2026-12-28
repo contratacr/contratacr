@@ -154,3 +154,17 @@ test('no source is of a platform whose terms forbid it or do not allow it clearl
   const fuera = /encuentra24|petbacker|babysits|wellfred|fresha|tusclases|monitornutricional|proveedoresdecostarica|reparacell-cr|yelp|puraessenzanails|vainillacr|losodontologos|maison-spa/;
   for (const j of guides.flatMap((g) => g.jobs)) for (const s of j.sources) { assert.ok(!fuera.test(s.url), `${j.id}: ${s.url}`); if (/camaron\.app/.test(s.url)) assert.notEqual(s.type, 'anuncio', j.id); }
 });
+
+test('what goes to the screens has one estimate per job, with VAT, and never who published a price (owner 2026-12-28)', () => {
+  const read = (f) => readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8');
+  for (const f of ['summary.json', 'services.json']) assert.doesNotMatch(read(f), /https?:|"url"|"sources"|"name"|"prices"/, f);
+  const summary = JSON.parse(read('summary.json'));
+  for (const g of JSON.parse(read('data.json')).guides) for (const j of g.jobs.filter((x) => x.level === 'reference')) {
+    const o = summary[g.service].others.find((x) => x.id === j.id);
+    const vat = (n, s) => (s.tax === 'mas_iva' ? n * 1.13 : n);
+    assert.ok(j.sources.length >= 2, j.id);
+    assert.deepEqual([o.low, o.high], [Math.min(...j.sources.map((s) => vat(s.low, s))), Math.max(...j.sources.map((s) => vat(s.high ?? s.low, s)))].map((n) => roundPrice(n, j.currency)), j.id);
+  }
+  // Neither the page nor its cards reads the sources' names or addresses.
+  for (const f of ['../../src/components/price-guides/price-table.tsx', '../../src/app/[locale]/guias-de-precios/[servicio]/page.tsx']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /\.sources\b|PriceSource|s\.url/, f);
+});

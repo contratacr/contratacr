@@ -16,8 +16,8 @@ import { CategoryIcon } from "@/lib/visuals/section-icon";
 
 // Index of the price guides (owner 2026-12-22): the services that have one, by category. Static data, no database.
 const COPY = {
-  es: { title: "Guías de precios", h1: "¿Cuánto cuesta un servicio en Costa Rica?", intro: "Precios publicados por negocios y medios de Costa Rica, con el enlace a cada fuente.", updated: "Actualizado el", reference: "Precios publicados", typical: "Precio típico", jobs: ["trabajo", "trabajos"], top: "Trabajos con más precios", request: "Publicar una solicitud" },
-  en: { title: "Price guides", h1: "How much does a service cost in Costa Rica?", intro: "Prices published by businesses and media in Costa Rica, with a link to every source.", updated: "Updated on", reference: "Published prices", typical: "Typical price", jobs: ["job", "jobs"], top: "Jobs with the most prices", request: "Post a request" },
+  es: { title: "Guías de precios", h1: "¿Cuánto cuesta un servicio en Costa Rica?", intro: "Precios estimados a partir de precios publicados en Costa Rica.", updated: "Actualizado el", reference: "Precios estimados", typical: "Precio típico", jobs: ["trabajo", "trabajos"], top: "Trabajos con más precios", request: "Publicar una solicitud" },
+  en: { title: "Price guides", h1: "How much does a service cost in Costa Rica?", intro: "Estimated prices based on prices published in Costa Rica.", updated: "Updated on", reference: "Estimated prices", typical: "Typical price", jobs: ["job", "jobs"], top: "Jobs with the most prices", request: "Post a request" },
 } as const;
 const copyFor = (locale: string) => COPY[locale as keyof typeof COPY] ?? COPY.es;
 
