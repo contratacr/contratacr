@@ -346,7 +346,8 @@ export async function POST(req: NextRequest) {
       baseProject,
       sinPermiso,
     ];
-    const insertar = (fila: Record<string, unknown>) => supabase.from("projects").insert(fila).select("id, created_at").single();
+    // With the service key, as every other write of a request: the account was looked at above, and `client_id` is always the one of the session (942).
+    const insertar = (fila: Record<string, unknown>) => admin.from("projects").insert(fila).select("id, created_at").single();
     let { data, error } = await writeArea(["tableros", "solicitudes"], () => insertar(intentos[0]));
     let intentoUsado = 0;
     for (const [indice, fila] of intentos.slice(1).entries()) {

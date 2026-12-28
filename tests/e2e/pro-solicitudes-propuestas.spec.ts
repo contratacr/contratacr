@@ -354,8 +354,10 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   for (const [who, rows] of [[proB, 0], [proA, 1]] as const) {
     const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
     expect((await anon.auth.signInWithPassword({ email: who.email, password: who.password })).error).toBeNull();
-    const { data: seen } = await anon.from("projects").select("id, guided_answers").eq("id", direct.id);
+    const { data: seen } = await anon.from("projects").select("id, contact_mode").eq("id", direct.id);
     expect(seen ?? []).toHaveLength(rows);
+    // Its answers and photos come only from the site (941).
+    expect((await anon.from("projects").select("id, photo_urls, guided_answers").eq("id", direct.id)).data ?? []).toHaveLength(0);
   }
   // Only professional A hears about it: no fan-out to B.
   const { data: fanout } = await db.from("notifications").select("id").eq("user_id", proB.id).eq("type", "new_project").contains("data", { project_id: direct.id });

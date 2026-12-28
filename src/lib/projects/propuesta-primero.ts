@@ -9,7 +9,7 @@ import { sinSancion } from "@/lib/moderation/sanciones-copia";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { CIERRE, contarCierreEnEspera } from "./cerrar-primero";
 import { contarEdicionEnEspera, EDICION } from "./editar-primero";
-import { contarEleccion, contarPropuesta, type PropuestaGuardada } from "./contar-propuesta";
+import { contarEleccion, contarPropuesta, sePuedeElegir, type PropuestaGuardada } from "./contar-propuesta";
 
 // A proposal, and the choice of one, saved first in D1, and Supabase right after (docs/infra/solicitudes-d1.md, section 12). Loaded only with REQUESTS_D1_SYNC on.
 //  · D1 takes it only when its recent copy says that it is clearly allowed. Anything else goes the usual way, where the database decides and the person
@@ -90,14 +90,18 @@ async function contar(admin: SupabaseClient, d: Envio, fila: Fila, updated: bool
 const ELECCION = "elegir:";
 type Elegida = { projectId: string; proId: string; proposalId: string; cuando: string };
 
-/** The client chooses, with the same rules as the usual way: their request, still open, and a proposal that waits. `puede`: the daily limit. Null: not by this way. "tope": beyond it. */
-export async function elegirPrimero(admin: SupabaseClient, { proposalId, userId, puede }: { proposalId: string; userId: string; puede: (projectId: string) => Promise<boolean> }): Promise<{ projectId: string; proId: string; conversationId: string | null; whatsappHref: string | null } | null | "espere" | "tope"> {
+/** The client chooses, with the same rules as the usual way: their request, still open, and a proposal that waits. `puede`: the daily limit. Null: not by this way. "tope": beyond it. "no_disponible": whoever sent it is suspended or closed their account. */
+export async function elegirPrimero(admin: SupabaseClient, { proposalId, userId, puede }: { proposalId: string; userId: string; puede: (projectId: string) => Promise<boolean> }): Promise<{ projectId: string; proId: string; conversationId: string | null; whatsappHref: string | null } | null | "espere" | "tope" | "no_disponible"> {
   proposalId = proposalId.toLowerCase(); userId = userId.toLowerCase();
   const db = await database();
   if (!db) return null;
   // Only to know which request it is and as it was seen; whether it is allowed is looked at again when it is saved.
   const visto = await withPromiseTimeout(db.prepare("select j.id,j.client_id,j.status,j.updated_at,p.professional_id,p.status suya from proposals p join projects j on j.id=p.project_id where p._k=json_array(?1)").bind(proposalId).all<Record<string, string>>(), ESPERA_MS, "read timeout").then((r) => r.results[0], () => undefined);
   if (visto?.client_id !== userId || visto.status !== "open" || visto.suya !== "pending") return null;
+  // Neither suspended nor closed: asked to the database, that knows it now. If it does not answer, the usual way decides.
+  const disponible = await sePuedeElegir(admin, visto.professional_id!);
+  if (disponible === null) return null;
+  if (!disponible) return "no_disponible";
   if (!(await puede(visto.id!))) return "tope";
   const projectId = visto.id!, proId = visto.professional_id!, ahora = Date.now(), cuando = momento(ahora);
   // Published again, it is another request: it has another hour.

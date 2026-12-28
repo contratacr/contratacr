@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: solicitudes, empleos y promociones de punta a punta (SQL 941 y 942)
+
+Orden: 941, cuando sea. 942, solo con el código nuevo ya publicado en todos los Workers de ese ambiente: antes de eso, publicar una solicitud daría error. Para volver a un código anterior, primero `docs/infra/rollback/942_requests_by_the_site.sql`.
+
+- [ ] Publicar una solicitud con fotos, antes y después de la 942, en la web y en la app: se publica, y el dueño y un profesional ven las respuestas y las fotos.
+- [ ] Editar, cerrar, volver a publicar, archivar y eliminar esa solicitud después de la 942.
+- [ ] Elegir una propuesta y después cerrar la solicitud: el profesional elegido ya no recibe el WhatsApp del cliente.
+- [ ] Elegir la propuesta de un profesional suspendido o con la cuenta cerrada: dice que ya no está disponible y la solicitud sigue abierta.
+- Pruebas: `tests/direct-chat/permisos-de-solicitudes`, `contacto-mas-d1` y `propuestas-primero-d1`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

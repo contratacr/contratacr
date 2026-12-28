@@ -36,6 +36,8 @@ type ProjectContactRow = {
   id: string;
   client_id?: string | null;
   title?: string | null;
+  status?: string | null;
+  accepted_professional_id?: string | null;
   profiles?: ClientProfile | ClientProfile[] | null;
 };
 type ProposalContactRow = {
@@ -129,7 +131,7 @@ export async function POST(req: NextRequest) {
   if (proposalId) {
     const { data: proposal, error } = await db
       .from("proposals")
-      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, is_banned, profiles(full_name, is_disabled)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
+      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, is_banned, profiles(full_name, is_disabled)), projects(id, client_id, title, status, accepted_professional_id, profiles:client_id(full_name, phone))")
       .eq("id", proposalId)
       .maybeSingle();
     if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
@@ -149,6 +151,8 @@ export async function POST(req: NextRequest) {
       if ((proposal as { status?: string }).status !== "accepted") {
         return NextResponse.json({ error: { es: "El cliente comparte su WhatsApp cuando elige una propuesta.", en: "The client shares their WhatsApp when they choose a proposal." }[locale] }, { status: 403 });
       }
+      // Chosen, and the request goes on with them: the same as /api/contact/project-lead. Closed, or given to somebody else, no longer.
+      if (project.status !== "in_progress" || project.accepted_professional_id !== professional.id) return unavailable("request", 403);
       // Here it is the client who is written to: a job or a promotion is not part of it, and the number is not even read.
       if (jobId || offerId) return unavailable(jobId ? "job" : "offer");
       isProfessionalContactingClient = true;

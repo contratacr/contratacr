@@ -11,7 +11,7 @@ import { RESTRINGIDA, restriccion } from "@/lib/moderation/restriccion";
 import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { loadProjectExtras } from "@/lib/projects/proposals-server";
 import { sendKey } from "@/lib/direct-chat/envio";
-import { contarEleccion, contarPropuesta } from "@/lib/projects/contar-propuesta";
+import { contarEleccion, contarPropuesta, sePuedeElegir } from "@/lib/projects/contar-propuesta";
 import { isStartWhen, PROPOSAL_MESSAGE_MAX, PROPOSAL_PRICE_MAX } from "@/lib/projects/guided-questions";
 import { refuseClosed } from "@/lib/session/closed";
 
@@ -177,6 +177,7 @@ export async function PATCH(req: NextRequest) {
   const admin = createAdminClient();
 
   const tope = () => NextResponse.json({ error: mensajeDeError(req, { es: "Ya eligió varias veces en esta solicitud hoy. Intente de nuevo mañana.", en: "You have already chosen several times on this request today. Try again tomorrow." }) }, { status: 429 });
+  const noDisponible = () => NextResponse.json({ error: mensajeDeError(req, { es: "Este profesional ya no está disponible en ContrataCR. Puede elegir otra propuesta.", en: "This professional is no longer available on ContrataCR. You can choose another proposal." }), code: "no_disponible" }, { status: 409 });
   // Whoever is chosen has to hear it, so beyond the limit nothing is chosen, instead of choosing somebody in silence. Counted once.
   let cabe: Promise<boolean> | undefined;
   const puede = (projectId: string) => (cabe ??= puedeVolverAAvisar(user.id, `solicitud-elegida:${projectId}`));
@@ -184,6 +185,7 @@ export async function PATCH(req: NextRequest) {
     const r = await (await import("@/lib/projects/propuesta-primero")).elegirPrimero(admin, { proposalId, userId: user.id, puede });
     if (r === "espere") return enCamino(req);
     if (r === "tope") return tope();
+    if (r === "no_disponible") return noDisponible();
     if (r) {
       await anotarEleccion(req, admin, user.id, r.projectId, r.proId, proposalId);
       return NextResponse.json({ ok: true, conversationId: r.conversationId, whatsappHref: r.whatsappHref });
@@ -200,6 +202,9 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
   }
 
+  const disponible = await sePuedeElegir(admin, proposal.professional_id);
+  if (disponible === null) return enCamino(req);
+  if (!disponible) return noDisponible();
   if (!(await puede(project.id))) return tope();
 
   // Cerrar primero, y solo si sigue abierta: dos toques (o dos pestañas) no eligen a dos profesionales.

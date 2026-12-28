@@ -84,6 +84,13 @@ export async function contarPropuesta(admin: SupabaseClient<any, any, any>, p: P
   return { conversationId: messageId ? conversation?.id ?? null : null, contada };
 }
 
+/** Whether this professional can be chosen: neither suspended nor with the account closed. Null: it is not known now. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function sePuedeElegir(admin: SupabaseClient<any, any, any>, professionalId: string): Promise<boolean | null> {
+  const { data, error } = await admin.from("professionals").select("id, is_banned, profiles(is_disabled)").eq("id", professionalId).maybeSingle();
+  return error ? null : Boolean(data) && !autorNoDisponible({ professionals: data });
+}
+
 type Row = Record<string, unknown>;
 export type Eleccion = {
   projectId: string;
