@@ -21,10 +21,10 @@ for(const language of ['es','en'] as const)test(`panel sections open at top afte
   const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>{await page.context().addCookies(cookies.map(c=>({name:c.name,value:c.value,url:baseURL!,sameSite:'Lax' as const})));}}});expect((await auth.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();
   for(const endpoint of ['/api/auth/session-mfa','/api/auth/registration-state'])expect((await page.request.get(endpoint,{timeout:45000})).status()).toBe(200);
   // «Solicitudes» is ONE row for a professional (received_requests; it holds the ones sent too), so there is no sent_projects row.
-  for(const tab of ['pro_tools','jobs','offers','profile','received_requests','pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics']) {
+  for(const tab of ['pro_tools','jobs','offers','profile','received_requests','pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','pro_reports','statistics']) {
    await gotoOK(page,`/${language}/dashboard/profesional?tab=home&mode=offer`);
    await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
-   const nested=['pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics'].includes(tab);
+   const nested=['pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','pro_reports'].includes(tab);
    // 2026-12-11: «Herramientas en el panel» — ContrataCR Pro is one Mi panel row that enters Pro directly; its sections
    // live inside Pro as groups → sections (like Mi panel). Nested tools: Pro row → Pro Inicio → group → section.
    const tools=page.locator('[data-pro-tools]'),group=['pro_agenda','quotes','pro_clients','pro_payments'].includes(tab)?'sales':'business';
@@ -35,7 +35,7 @@ for(const language of ['es','en'] as const)test(`panel sections open at top afte
     await tools.locator(`[data-pro-hub-group="${group}"]`).click();
     await expect(page.locator(`[data-pro-group-screen="${group}"]`)).toBeVisible({timeout:30000});
    }
-   const link=nested?tools.getByRole('button',{name:({pro_agenda:language==='en'?'Appointments':'Citas',quotes:language==='en'?'Quotes':'Cotizaciones',pro_clients:language==='en'?'Customers':'Clientes',pro_inventory:language==='en'?'Products and services':'Productos y servicios',pro_expenses:language==='en'?'Expenses':'Gastos',pro_payments:language==='en'?'Payments':'Pagos',statistics:language==='en'?'Statistics':'Estadísticas'} as Record<string,string>)[tab],exact:true}):page.getByTestId('panel-tab-'+tab).filter({visible:true});
+   const link=nested?tools.getByRole('button',{name:({pro_reports:language==='en'?'My business statistics':'Estadísticas de mi negocio',pro_agenda:language==='en'?'Appointments':'Citas',quotes:language==='en'?'Quotes':'Cotizaciones',pro_clients:language==='en'?'Customers':'Clientes',pro_inventory:language==='en'?'Products and services':'Productos y servicios',pro_expenses:language==='en'?'Expenses':'Gastos',pro_payments:language==='en'?'Payments':'Pagos',statistics:language==='en'?'Statistics':'Estadísticas'} as Record<string,string>)[tab],exact:true}):page.getByTestId('panel-tab-'+tab).filter({visible:true});
    await expect(link).toBeVisible();
    await page.evaluate(()=>{window.dispatchEvent(new Event('touchmove'));window.scrollTo({top:750,behavior:'instant'});document.querySelector('main')?.scrollTo({top:750,behavior:'instant'});});
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeGreaterThan(0);

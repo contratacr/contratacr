@@ -15,7 +15,7 @@ export const SCREENS = {
   "quotes, billing": [[`${P}sales-workspace.tsx`, "SalesWorkspace"]],
   projects: [[`${P}projects-workspace.tsx`, "ProjectsWorkspace"]],
   tasks: [[`${P}task-center.tsx`, "TaskCenter"]],
-  statistics: [[`${P}pro-reports.tsx`, "ProReports"], [`${P}lead-origin-metrics.tsx`, "LeadOriginMetrics"]],
+  reports: [[`${P}pro-reports.tsx`, "ProReports"], [`${P}lead-origin-metrics.tsx`, "LeadOriginMetrics"]],
   branding: [[`${P}document-branding.tsx`, "DocumentBrandingSettings"]],
   help_center: [[`${P}pro-help-center.tsx`, "ProHelpCenter"]],
   notifications: [[`${P}notification-center.tsx`, "NotificationCenter"]],

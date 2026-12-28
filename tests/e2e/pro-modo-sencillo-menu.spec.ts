@@ -10,7 +10,7 @@ import {proMenuGroups} from '../../src/lib/pro/pro-menu';
 // Nada se borra: las direcciones de lo que se oculta siguen abriendo su pantalla, con su título y su «←».
 const SENCILLO:Record<string,string[]>={
  sales:['Solicitudes','Clientes','Cotizaciones','Citas','Trabajos','Cobros y pagos'],
- more:['Tareas','Gastos','Productos y servicios','Estadísticas','Documentos con su marca','Avisos y mensajes','Modo sencillo y módulos','Ayuda'],
+ more:['Tareas','Gastos','Productos y servicios','Estadísticas de mi negocio','Documentos con su marca','Avisos y mensajes','Modo sencillo y módulos','Ayuda'],
 };
 
 test('el menú sencillo tiene el recorrido central y «Más», y ninguna lleva al asistente viejo',()=>{
@@ -131,18 +131,18 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
   await expect(grupos(page)).toHaveCount(7,{timeout:60000});
 
-  // «←» de Estadísticas (también es una sección de Mi panel): dentro de Mi negocio sube al grupo Negocio, entrando por su
+  // «←» de «Estadísticas de mi negocio»: dentro de Mi negocio sube al grupo Negocio, entrando por su
   // dirección o tocando desde el grupo, y ahí se queda (auditoría 2026-12-25, sección 3).
   const flechaDe=async(desde:string)=>{const boton=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();
    await expect(async()=>{if(page.url()===desde)await boton.click({timeout:5000});await expect.poll(()=>page.url(),{timeout:4000}).not.toBe(desde);}).toPass({timeout:30000});};
   const enNegocio=async()=>{const url=new URL(page.url());expect(url.pathname).toMatch(/\/dashboard\/pro$/);expect(url.searchParams.get('tab')).toBe('pro_tools');expect(url.searchParams.get('grupo')).toBe('business');};
-  await gotoOK(page,'/es/dashboard/pro?tab=statistics');
-  await expect(proSpaceTitle(page)).toHaveText('Estadísticas',{timeout:60000});
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_reports');
+  await expect(proSpaceTitle(page)).toHaveText('Estadísticas de mi negocio',{timeout:60000});
   await flechaDe(page.url());await enNegocio();await page.waitForTimeout(1500);await enNegocio();
   await expect(page.locator('[data-pro-group-screen="business"]')).toBeVisible({timeout:30000});
-  await page.locator('[data-pro-group-screen="business"] [data-pro-hub-entry="statistics"]').click();
-  await expect.poll(()=>new URL(page.url()).searchParams.get('tab'),{timeout:30000}).toBe('statistics');
-  await expect(proSpaceTitle(page)).toHaveText('Estadísticas',{timeout:60000});
+  await page.locator('[data-pro-group-screen="business"] [data-pro-hub-entry="reports"]').click();
+  await expect.poll(()=>new URL(page.url()).searchParams.get('tab'),{timeout:30000}).toBe('pro_reports');
+  await expect(proSpaceTitle(page)).toHaveText('Estadísticas de mi negocio',{timeout:60000});
   await flechaDe(page.url());await enNegocio();await page.waitForTimeout(1500);await enNegocio();
  }finally{await cleanupDisposableAccount(owner);}
 });

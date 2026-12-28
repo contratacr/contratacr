@@ -61,7 +61,7 @@ for(const language of ['es','en'] as const)test(`Round 11: issuer identity, acco
   const plan=await page.request.post('/api/pro/payment-plan',{headers,data:{action:'create',actionId:crypto.randomUUID(),workId:f.workId,planId:crypto.randomUUID(),totalCents:100000,downPaymentCents:0,downPaymentDate:null,schedule:{mode:'auto',frequency:'weekly',count:2,firstDue:addDays(today,1)},feeCents:0,lateFeeCents:0,terms:''}});
   expect(plan.status(),await plan.text()).toBe(200);
   // (4) Reports UI: tabs by customer, payments received and IVA, each with its CSV.
-  await openPro(page,`${prefix}/dashboard/pro?tab=statistics`,en);
+  await openPro(page,`${prefix}/dashboard/pro?tab=pro_reports`,en);
   const reports=page.locator('[data-pro-reports]');await expect(reports).toBeVisible({timeout:90000});
   await expect(reports.locator('[data-pro-report-profitability]')).toContainText('Remodelación de cocina '+id,{timeout:60000});
   await expectNoHorizontalOverflow(page);await shot(page,`r11-report-financial-${language}`,project);

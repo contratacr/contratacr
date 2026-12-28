@@ -23,7 +23,7 @@ const company=(view:string)=>({tab:'pro_company',extra:{empresa:view}});
 
 /** The order of «Modo sencillo»: the flow of a job on the home, and what goes in «Más». */
 const RECORRIDO=['leads','customers','quotes','agenda','projects','billing'];
-const MAS=['tasks','expenses','catalog','statistics','branding','notifications','editions','help_center'];
+const MAS=['tasks','expenses','catalog','reports','branding','notifications','editions','help_center'];
 /** Groups whose screen «Más» takes the place of in «Modo sencillo» (their addresses and their «←» still work). */
 const DENTRO_DE_MAS=['work','business','settings','directory'];
 
@@ -70,7 +70,7 @@ function proMenuCatalog(en:boolean,placeHub:ProPlaceHub|null|undefined,sencillo:
    {key:'suppliers',label:l('Proveedores','Suppliers'),...company('proveedores'),icon:Truck,avanzado:true},
    {key:'files',label:l('Archivos','Files'),tab:'pro_files',icon:FolderOpen,avanzado:true},
    {key:'team',label:l('Equipo','Team'),tab:'pro_team',icon:Users,avanzado:true},
-   {key:'statistics',label:l('Estadísticas','Statistics'),tab:'statistics',icon:BarChart3},
+   {key:'reports',label:l('Estadísticas de mi negocio','My business statistics'),tab:'pro_reports',icon:BarChart3},
   ]},
   {key:'marketing',avanzado:true,label:l('Marketing','Marketing'),icon:Megaphone,hint:l('Perfil público, formulario, sitio web y resultados','Public profile, form, website and results'),items:[
    {key:'profile',label:l('Perfil público','Public profile'),...company('perfil'),icon:IdCard},

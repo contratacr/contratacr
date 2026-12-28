@@ -39,7 +39,7 @@ export function proHubGroups(en:boolean,taskCenter:boolean,placeHub?:ProPlaceHub
    {key:'payments',label:l('Pagos','Payments'),tab:'pro_payments'},
    {key:'billing',label:l('Cobros','Invoices'),tab:'pro_billing'},
    {key:'expenses',label:l('Gastos','Expenses'),tab:'pro_expenses'},
-   {key:'statistics',label:l('Estadísticas','Statistics'),tab:'statistics'},
+   {key:'reports',label:l('Estadísticas de mi negocio','My business statistics'),tab:'pro_reports'},
   ]},
   {key:'company',label:l('Ajustes del negocio','Business settings'),items:[
    ...(taskCenter?[{key:'company',label:l('Negocio','Business'),tab:'pro_company',extra:{empresa:'perfil'}},{key:'team',label:l('Equipo','Team'),tab:'pro_team'}]:[]),

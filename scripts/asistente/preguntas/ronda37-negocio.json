@@ -69,7 +69,7 @@
 {"l":"es","c":"negocio","q":"admin","t":"quitar a un empleado del equipo","e":"^/dashboard/profesional\\?tab=pro_team$"},
 {"l":"es","c":"negocio","q":"admin","t":"mándele un whatsapp a Juan que ya voy","e":"^/dashboard/profesional\\?tab=pro_clients$"},
 {"l":"es","c":"negocio","q":"admin","t":"cambiar mi horario","e":"^/dashboard/profesional\\?tab=profile&mode=offer&focus=hours$"},
-{"l":"es","c":"negocio","q":"admin","t":"cuanto vendí este mes","e":"^/dashboard/profesional\\?tab=statistics$"},
+{"l":"es","c":"negocio","q":"admin","t":"cuanto vendí este mes","e":"^/dashboard/profesional\\?tab=pro_reports$"},
 {"l":"es","c":"negocio","q":"admin","t":"horas que trabajó mi ayudante","e":"^/dashboard/profesional\\?tab=pro_hours$"},
 {"l":"es","c":"negocio","q":"admin","t":"los planos de la casa de Ana","e":"^/dashboard/profesional\\?tab=pro_files$"},
 {"l":"es","c":"negocio","q":"admin2","t":"el menu","e":"^/dashboard/negocio/menu\\?lugar=soda-la-esquina$"},

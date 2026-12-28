@@ -1,5 +1,5 @@
 'use client';
-import {useMemo,useSyncExternalStore} from 'react';
+import {createContext,useContext,useMemo,useState,useSyncExternalStore} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {PRO_PATH_CHANGED,proCanonicalPath} from '@/lib/pro/navigation';
 import {onPopstateFirst} from '@/lib/popstate-first';
@@ -23,11 +23,18 @@ function subscribe(update:()=>void){const notify=(event:Event)=>{if(event.type==
 // (tab=pro_agenda&cita=<id>&vistaTrabajo=<section>), so every Pro screen keeps one address model.
 const canonicalSearch=(path:string)=>{const canonical=proCanonicalPath(path),index=canonical.indexOf('?');return index<0?'':canonical.slice(index);};
 const snapshot=()=>canonicalSearch(window.location.pathname+window.location.search);
+/** A section kept mounted while hidden (pro-keep-alive.tsx) belongs to one `tab`: an address of another section
+ * never reaches it, so its open record, filters and view are still there when it is shown again. */
+export const ProSectionTabContext=createContext<string|null|undefined>(undefined);
 // Pro uses query-only screens. After a history traversal Next can retain the
 // rendered search of its cached tree; the browser URL remains authoritative.
 export function useProSearchParams(enabled=true,additionalTabs:readonly string[]=[]){
  const next=useSearchParams(),pathname=usePathname()??'';
- const search=useSyncExternalStore(subscribe,snapshot,()=>canonicalSearch(pathname+'?'+next.toString()));
+ const live=useSyncExternalStore(subscribe,snapshot,()=>canonicalSearch(pathname+'?'+next.toString()));
+ const section=useContext(ProSectionTabContext),mine=section===undefined||new URLSearchParams(live).get('tab')===section;
+ const [own,setOwn]=useState(live);
+ if(mine&&section!==undefined&&own!==live)setOwn(live);
+ const search=mine?live:own;
  const params=useMemo(()=>new URLSearchParams(search),[search]);
  const localScreen=additionalTabs.includes(params.get('tab')||'')||additionalTabs.includes(next.get('tab')||'');
  return enabled||localScreen?params:next;

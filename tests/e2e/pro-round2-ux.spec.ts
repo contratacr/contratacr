@@ -158,7 +158,7 @@ for(const language of ['es','en'] as const)test(`Round 2 company: same hub secti
   await expect(tools.locator('[data-pro-hub-card]')).toHaveCount(0);
   await tools.locator('[data-pro-hub-group="business"]').click();
   await expect(tools.locator('[data-pro-group-screen="business"]')).toBeVisible({timeout:60000});expect(new URL(page.url()).searchParams.get('grupo')).toBe('business');
-  await expect.poll(()=>attrs('[data-pro-group-screen="business"] [data-pro-hub-card]','data-pro-hub-card'),{timeout:30000}).toEqual(['catalog','services','expenses','suppliers','files','team','statistics']);
+  await expect.poll(()=>attrs('[data-pro-group-screen="business"] [data-pro-hub-card]','data-pro-hub-card'),{timeout:30000}).toEqual(['catalog','services','expenses','suppliers','files','team','reports']);
   await shot(page,`r2-hub-${language}`,project,true);
   // (8) «Proveedores» opens the supplier/subcontractor directory with its own empty state.
   await tools.locator('[data-pro-hub-card="suppliers"]').click();
