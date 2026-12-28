@@ -33,7 +33,7 @@ const RELLENO=new Set(('ocupo ocupamos necesito necesitamos busco buscamos busca
 ).split(' '));
 /** Palabras de la petición que no son del servicio: se quitan antes de buscar en texto libre. */
 export function nucleo(text:string,extra:readonly string[]=[]){
- const drop=new Set([...RELLENO,...extra.map(fold)]);
+ const drop=extra.length?new Set([...RELLENO,...extra.map(fold)]):RELLENO;
  return fold(text).replace(/^(?:(?:hola|buenas|hi|hello|hey) )+(?=\w)/,'').split(' ').filter(w=>w&&!drop.has(w)&&w.length>1).join(' ').trim();
 }
 

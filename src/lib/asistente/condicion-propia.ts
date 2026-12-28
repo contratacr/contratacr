@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {plano} from '@/lib/asistente/del-hilo';
 /**
  * With a document under way, what the person says of their own hours, transport, license, languages or availability is a
@@ -18,7 +19,9 @@ const NO_ES=/\b(?:poner(?:l[oa])?|mandar\w*|enviar\w*|subir\w*|imprimir\w*|desca
 const RELLENO=/^(?:(?:y|e|and|also|tambien|ademas|bueno|pues|ah|oh|ok|si|yes|pero|but|yo|eso si|solo|solamente|only|just|por cierto|btw|by the way|well|so|mae|diay) )+/;
 /** «Trabajo de noche en una bodega», «i drive a truck for a bakery»: a job, and it goes with the experience. */
 export const ES_TRABAJO=/^(?:trabajo|manejo|entiendo|i (?:work|drive|got|get|take))\b.* (?:en (?!las? |el (?:dia|turno)|fin|turnos?|horario|jornada|bus|moto|bici|carro|ingles)|en (?:la|el) (?!noche|dia|manana|tarde|madrugada|turno)|como|para|at (?!nights?)|as|for (?!me)|in (?!the (?:morning|evening|afternoon)|english|spanish))/;
-export function condicionPropia(texto:string):Condicion|null{
+/** Read once for each text: an answer asks it for the same sentences many times. */
+export const condicionPropia=unaVezPorTexto(leerCondicion,200);
+function leerCondicion(texto:string):Condicion|null{
  if(/[?¿]/.test(texto))return null;
  // «No tengo carro pero me muevo en bus»: what they do have is the fact.
  const t=plano(positivo(texto)).replace(RELLENO,'');

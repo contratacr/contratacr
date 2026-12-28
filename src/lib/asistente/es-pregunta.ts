@@ -3,7 +3,8 @@
  * list and were «noted» as details of the job, or the category of a loose word was shown. Also what somebody tells without asking for anybody
  * («hice un trato de palabra con un albañil»). Pure and with no imports.
  */
-const llano=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\b(?:q|k|ke)\b/g,'que');
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+const llano=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\b(?:q|k|ke)\b/g,'que'));
 const ANTES='(?:(?:y|e|and|pero|but|entonces|so|bueno|ok|okay|ah|oiga|then|also|ademas) )*';
 const PALABRA=new RegExp(`^${ANTES}(?:por donde|como (?!(?:de|unos|unas|a|\\d+)\\b)|cuando (?:es|se|me|lo|la|hay|debo|puedo|conviene)|cuant[oa]s?|a?donde|cual(?:es)?|por que|para que sirve|quien(?:es)?|que (?:hago|debo|tengo|hay que|papeles?|ocup\\w*|necesit\\w*|pasa|es|son|l[eo]s?|me|se|cosas?|tan|marcas?|tipos?|materiales?|colores?|medidas?|diferencia\\w*|sigue|incluye|precio|puedo|conviene)|que \\w+ (?:aguanta|dura|sirve|es mejor|conviene|me recomienda|uso)\\w*|me l[oa]s? (?:pued\\w*|podr\\w*)|se puede\\w*|puedo|podemos|sera\\w*|vale la pena|sirven? (?:de|para|si|l[oa]s?|un\\w*|en|igual)|es (?:cierto|verdad|normal|necesario|peligroso|seguro|mejor|recomendable|obligatorio)|conviene|(?:me|nos) (?:devuelven|devolveran|reponen|cobran|dan) |puede ser (?:de|del|que|con|sin|por|un\\w*)|(?:y )?si (?:no|ya|yo|el|ella|me|se|soy)|what|how|when|which|where|why|who|whose|can|could|do|does|did|is (?!for\\b)|are|should|shall|will|would|if (?:it|i|they|he|she|we|not))\\b`);
 /** «El mantenimiento quién lo hace», «the permit who gets it». */
