@@ -1,7 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { placeOf } from "./routes";
+import { placeOf, WAITING } from "./routes";
 import { coreOn } from "./switch";
-import { WAITING } from "./waits";
 
 /** They ask the object by themselves (assistant-today.ts, work-tracking-today.ts); what is left in their hand is for the account and its settings. */
 const BY_THEMSELVES = new Set(["/api/pro/assistant", "/api/pro/work-tracking"]);

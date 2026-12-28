@@ -11,8 +11,8 @@ const PLACES: Record<Place, string> = {
   object: `agenda appointment-list appointment-preferences appointment-requests appointment-reschedule assistant catalog client-balance client-operations client-statement client-statement-print expenses
     field-flow invoice-document-settings invoice-drafts invoice-issuer invoice-management invoice-payments invoice-print lead-center lead-commercial-progress lead-delete lead-files lead-followups
     lead-log lead-origin-create lead-origins lead-work manual-lead-work payment-metadata payment-overview payment-receipt-print payment-receipts private-estimate-links private-estimate-publications
-    private-estimate-work private-estimates project-notes projects quote-acceptance request-pipeline team-roles team-roles/custom team-roles/modules time-report time-tracking visit-preparation
-    work-calendar work-costs work-files work-schedule work-tasks work-timers work-tracking`,
+    private-estimate-work private-estimates project-details project-notes projects projects-hub quote-acceptance request-pipeline team-roles team-roles/custom team-roles/modules time-report time-tracking visit-preparation
+    work-calendar work-costs work-files work-header work-overview work-schedule work-tasks work-timers work-tracking`,
   stays: `ads-tracking ai appointment-schedule catalog-clipper catalog-details catalog-kind catalog-organizations catalog-pricing catalog-specs company-ad-builder company-automation company-email-tools
     company-file-bulk company-file-tags company-file-trash company-file-versions company-files company-folder-access company-portfolio company-site-domain company-support company-training connectors cost-codes
     discount-presets document-branding editions floor-object-library integrations integrations/hacienda-credentials mood-board-templates notification-channels notification-extras notification-schedule overview-layout
@@ -25,13 +25,13 @@ const PLACES: Record<Place, string> = {
     getting-started identity-lookup income-statement integrations/webhooks/esign integrations/webhooks/tilopay invoice-delivery invoice-einvoice invoice-recurrence lead-board lead-inboxes
     lead-pipeline lead-pipeline/close-dates lead-pipeline/rules lead-plans lead-private-core lead-private-quotes lead-private-stages lead-private-work lead-quick-quote manual-lead-quotes marketing
     marketing-lists meeting-types mood-boards notifications pay payables payment-links payment-plan payment-plan-print payment-plan-reminders person-workdays po-portal
-    private-estimate-destination-copy private-estimate-publication-copy project-details project-extras project-invitation project-menu project-planning project-quote-context project-schedule
-    projects-hub purchase-order-print purchase-order-sources purchase-order-tools purchase-order-tracking purchase-order-vendor-links purchase-orders quote-change-requests quote-choices quote-create
+    private-estimate-destination-copy private-estimate-publication-copy project-extras project-invitation project-menu project-planning project-quote-context project-schedule
+    purchase-order-print purchase-order-sources purchase-order-tools purchase-order-tracking purchase-order-vendor-links purchase-orders quote-change-requests quote-choices quote-create
     quote-line-convert quote-line-decisions quote-line-response quote-link quote-print quote-proposals quotes reports request-followups request-quotes reservations saved-reports schedule-links
     schedule-templates schedule-templates-apply selection-boards selection-tracker-views selections selections-global selections-print selections-tracking selections-visibility sub-portal
     sub-portal/files subcontractors subcontractors/files takeoffs task-center task-center-detail task-templates task-templates-apply team team-task-discussion team-task-mentions
     time-activity-defaults time-activity-members time-clock work-activity work-billing work-budget work-budget-forecast work-budget-sync work-changes work-changes-print work-client-invitations
-    work-delivery work-email-log work-file-bulk work-file-comparisons work-file-organizer work-header work-invoices work-journal work-message-files work-messages work-overview work-profitability
+    work-delivery work-email-log work-file-bulk work-file-comparisons work-file-organizer work-invoices work-journal work-message-files work-messages work-profitability
     work-punchlist work-sidebar work-updates workspace`,
   none: `access app-manifest brand-info client-presentation/weather correos-prueba demo dir-listing-financing dir-listing-metrics dir-listing-photos dir-listing-requests dir-listings marketing-confirm
     marketing-unsubscribe marketing-unsubscribe/one-click menu oauth/callback oauth/mock-authorize place-events place-hub promotions review-replies site-public social social-content table-reservations`,
@@ -39,3 +39,5 @@ const PLACES: Record<Place, string> = {
 export const ROUTES: ReadonlyMap<string, Place> = new Map(Object.entries(PLACES).flatMap(([place, names]) => names.split(/\s+/).map((name) => [name, place as Place] as const)));
 /** Of a path, "/api/pro/agenda"; null when it is not of Pro. One that is not in the list waits: with the switch on, it is refused. */
 export const placeOf = (path: string): Place | null => { const m = /^\/api\/pro\/(.+?)\/?$/.exec(path); return m ? (ROUTES.get(m[1]) ?? "waits") : null; };
+/** What one that waits says. */
+export const WAITING = "Esta parte no está disponible por ahora. Intente más tarde.";

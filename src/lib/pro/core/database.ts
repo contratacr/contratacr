@@ -4,6 +4,9 @@ import { TEAM } from "./database-team";
 import { change, given, HOURS, input, no, ofRequest, orNull, prefixed, REVISION, told, yes, type Ask, type Asked, type Db, type Json, type Result, type Rpc, type Table, type Work } from "./database-tools";
 import { sessionToday } from "./session-today";
 
+/** The changes of the details of a job, of the types and of the tags: what the screen calls each one. */
+const DETAILS = { save: "jobdetails.save", type_create: "jobtypes.create", type_rename: "jobtypes.rename", type_archive: "jobtypes.archive", type_restore: "jobtypes.restore", tag_rename: "jobtags.rename", tag_delete: "jobtags.delete" };
+
 /**
  * The client of the database that the routes of /api/pro have in hand, with the switch on: what each function answers, from the object, in the same words. That way a
  * route checks what arrives and says what happened exactly as today. Whatever is not here is refused: with the switch on, nobody reads or writes the rows that stayed
@@ -67,6 +70,20 @@ const RPC: Record<string, Rpc> = {
   pro_work_calendar_save: async ({ ask }, p) => told(await ask("calendar.save", p.p_input as Json)),
   pro_project_notes_read: async ({ ask }, p) => { const { view, ...args } = p.p_query as Json; return orNull(await ask(`jobnotes.${view}`, args)); },
   pro_project_notes_mutate: change(prefixed("jobnotes", "create", "update", "pin", "unpin", "archive", "restore")),
+
+  // The screens of a job: its head, its summary, its details and the list with everything.
+  pro_work_header: async ({ ask }, p) => orNull(await ask("jobs.header", { workId: p.p_work })),
+  pro_work_overview_read: async ({ ask }, p) => orNull(await ask("jobs.overview", { workId: p.p_work, part: p.p_part })),
+  // The payment plans are not in the object: a business that has them waits.
+  pro_payment_plan_notices: async () => yes({ active: false, overdueCount: 0, overdueCents: 0, upcomingCount: 0, upcomingCents: 0, nextDue: null, awaitingAcceptance: false }),
+  pro_project_details_read: async ({ ask }, p) => {
+    const { view, ...args } = p.p_query as Json;
+    if (view !== "action") return orNull(await ask(view === "catalog" ? "jobdetails.catalog" : "jobdetails.read", args));
+    return orNull(await ask("receipts.read", { id: args.actionId }), (v) => (Object.values(DETAILS).includes(v.command as string) ? v.result : null));
+  },
+  pro_project_details_mutate: change(DETAILS),
+  pro_projects_page_v3: async ({ ask }, p) => told(await ask("hub.page", given({ statuses: p.p_statuses, q: p.p_search, offset: p.p_offset, typeId: p.p_type, tagId: p.p_tag, managerId: p.p_manager, sort: p.p_sort, dir: p.p_dir }))),
+  pro_project_hub_mutate: change(prefixed("hub", "viewed", "pin", "managers", "status_set", "status_create", "status_rename", "status_delete", "status_reorder")),
 
   // Hours, costs and what is bought.
   pro_time_read: async ({ ask }, p) => orNull(await ask("hours.read", { workId: p.p_work, from: p.p_from, to: p.p_to })),

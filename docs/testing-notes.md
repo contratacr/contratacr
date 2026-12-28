@@ -6666,4 +6666,6 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Mi negocio en objetos: rutas de clientes, agenda y trabajos (2026-12-28, apagado; `PRO_NEGOCIO_DO`; `docs/infra/negocio-en-objetos.md`, sección 7)
 
 - [ ] Apagado: clientes, agenda, citas, trabajos, horas, costos y archivos, igual que siempre.
+- [ ] Apagado: abrir un trabajo (encabezado, resumen, detalles, tipos y etiquetas) y la lista de proyectos (ordenar, fijar, estados propios), igual que siempre. Prueba: `tests/pro-core/pantallas.test.mjs`.
+- [ ] Publicación en test sin la variable `PRO_NEGOCIO_DO`: el paso "Business: deploy the Durable Object Worker" sale omitido. Prueba: `tests/ci/negocio-en-el-flujo.test.mjs`.
 - Pruebas: `node --test tests/pro-core/rutas.test.mjs` y `node --test tests/ci/rutas-del-negocio.test.mjs`.
