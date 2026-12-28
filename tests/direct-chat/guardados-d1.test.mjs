@@ -238,7 +238,7 @@ test("off: the same client, the same questions as today, and the copy untouched"
   as(ANA); const questions = async (work) => { asked.length = 0; await work(); return [...asked]; };
   assert.deepEqual(await questions(() => mine()), ["dir_saved_lists_mine"]); assert.deepEqual(await questions(() => page(TOKEN)), ["dir_saved_list_public"]);
   assert.deepEqual(await questions(() => savedListings()), ["dir_listing_saves", "dir_listings"]); assert.deepEqual(await questions(() => app.save.GET(null, code("aaaaa2"))), ["dir_listing_saved_mine"]);
-  assert.deepEqual(await questions(() => change({ action: "create", listId: uid(900), name: "Nueva" })), ["dir_saved_list_mutate"]); assert.deepEqual(await questions(() => app.save.POST(post({ saved: false }), code("aaaaa2"))), ["dir_listing_save_set"]);
+  assert.deepEqual(await questions(() => change({ action: "create", listId: uid(900), name: "Nueva" })), ["profiles", "dir_saved_list_mutate"]); assert.deepEqual(await questions(() => app.save.POST(post({ saved: false }), code("aaaaa2"))), ["profiles", "dir_listing_save_set"]);
   as(SELLER); assert.deepEqual(await questions(() => app.listings.POST(post({ action: "status", actionId: uid(901), listingId: uid(601), revision: 1, status: "archived" }))), ["dir_listings", "dir_listing_mutate"]);
   assert.equal(globalThis.__d1.uses, 0);
 });

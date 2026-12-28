@@ -11,6 +11,7 @@ import {lookupJuridica} from '@/lib/directory/hacienda-claim';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
+import {refuseClosed} from '@/lib/session/closed';
 
 // LOCAL PRO ONLY (multivertical F3 + M1, development only): «¿Es su negocio? Reclámelo gratis» → dir_claim_open.
 // Signed-in only. Methods:
@@ -30,6 +31,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const limited=await enforceRateLimit(req,'dir-claim-open',10,60_000);if(limited)return limited;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para reclamar el negocio.');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const method=raw&&typeof raw==='object'&&'method' in raw?(raw as {method:unknown}).method:null;
  const db=createAdminClient();

@@ -58,7 +58,7 @@ const { NextRequest } = createRequire(import.meta.url)("next/server");
 
 const id = (n) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
 const ANA = id(1), BETO = id(2);
-let db, person, fail, writes, limited, enrolled;
+let db, person, fail, writes, limited, enrolled, closed;
 const json = (body, status = 200, headers = {}) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
 const token = (sub) => `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub, aal: "aal1", exp: Math.floor(Date.now() / 1000) + 3600 })}.x`;
@@ -108,6 +108,7 @@ async function database(input, init = {}) {
   if (path === "/auth/v1/user") return person ? json({ id: person, factors: [] }) : json({ error_code: "bad_jwt", msg: "no" }, 403);
   if (path.endsWith("/rpc/app_rate_limit_take")) return json({ allowed: !limited, retryAfter: 1 });
   if (path.endsWith("/rpc/session_mfa_satisfied")) return json(!enrolled);
+  if (path.endsWith("/rest/v1/profiles") && url.searchParams.get("select") === "is_disabled") return json([{ is_disabled: closed }]);
   if (fail) return json(fail, fail.status ?? 500);
   if (path.endsWith("/rpc/set_public_cv_document")) { const { p_id } = JSON.parse(init.body); return json(p_id === null || db.cv_documents.some((d) => d.id === p_id && d.user_id === person && d.tipo === "cv")); }
   // The two functions of the database that answer with the row of the session.
@@ -120,7 +121,7 @@ async function database(input, init = {}) {
 }
 globalThis.fetch = database;
 beforeEach(() => {
-  fail = null; limited = false; enrolled = false; writes = [];
+  fail = null; limited = false; enrolled = false; closed = false; writes = [];
   app.resetSupabaseBreaker();
   globalThis.fetch = database;
   const aviso = (n, user_id, type = "new_project", extra = {}) => ({ id: id(n), user_id, type, title: "t", message: "m", data: {}, read: false, created_at: `2026-12-2${n % 10}T00:00:00.000Z`, ...extra });

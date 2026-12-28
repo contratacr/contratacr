@@ -5,6 +5,7 @@ import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {validateUpload,MIME_FOR} from '@/lib/upload-validation';
 import {getConnection,igFail,instagramAdapterOrNull} from '@/lib/integrations/instagram/server';
 import {MEDIA_ID_RE,importablePhotos} from '@/lib/integrations/instagram/types';
+import {refuseClosed} from '@/lib/session/closed';
 
 // GET /api/integrations/instagram/media/<id> → the bytes of one photo of the CONNECTED account (looked up again in its own
 // media list, never a URL from the browser), checked by magic bytes (JPEG/PNG/WebP). Used for the grid thumbnails and, for a
@@ -13,6 +14,7 @@ export async function GET(_req:Request,{params}:{params:Promise<{id:string}>}){
  const adapter=instagramAdapterOrNull();if(!adapter)return new Response(null,{status:404});
  const {id}=await params;if(!MEDIA_ID_RE.test(id))return igFail(404,'not_found');
  const user=await safeGetUser(await createClient());if(!user)return igFail(401,'login');
+ const closed=await refuseClosed(user,_req);if(closed)return closed;
  const limited=await enforceRateLimitKey(`ig-media-file:${user.id}`,240,600_000);if(limited)return limited;
  try{
   const c=await getConnection(createAdminClient(),user.id,adapter);if(!c)return igFail(409,'not_connected');

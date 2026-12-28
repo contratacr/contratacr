@@ -7,6 +7,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
 import {buildPlaceRequest,requestPlaceId,requestPlaceSlug} from '@/lib/directory/place-request';
+import {refuseClosed} from '@/lib/session/closed';
 
 // «Agregar mi empresa» (sign-up, «Empresa o local»; owner 2026-11-27): POST {actionId, place} → a DRAFT place with source
 // `owner` (dir_place_mutate create; not public). Staff review it in /admin/directorio «Lugares nuevos». Signed-in only;
@@ -16,6 +17,7 @@ export async function POST(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para enviar la solicitud.');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  const limited=await enforceRateLimit(req,'dir-place-request-'+user.id,5,60*60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const built=buildPlaceRequest(raw);

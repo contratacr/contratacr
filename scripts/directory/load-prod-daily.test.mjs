@@ -1,7 +1,7 @@
 // node --test scripts/directory/load-prod-daily.test.mjs — gate, selection and create input of the daily loader (2026-12-14).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {targetGate,pickNext,createInput,fingerprint,actionId} from './load-prod-daily.mjs';
+import {targetGate,pickNext,createInput,fingerprint,actionId,unfinished,mayHide} from './load-prod-daily.mjs';
 import {auditEntry,estimateDbBytes} from './import-collected.mjs';
 import {splitJsonl,viaBase} from './dir-archive-r2.mjs';
 
@@ -59,4 +59,23 @@ test('archive parts are whole lines',()=>{
  const lines=Array.from({length:5000},(_,i)=>JSON.stringify({i})+'\n').join('');
  const parts=splitJsonl(lines,10000);
  assert.ok(parts.length>1);assert.equal(parts.reduce((s,p)=>s+p.lines,0),5000);assert.ok(text);
+});
+
+test('a run that was cut: only what this loader left half-way is finished, and what was undone does not come back',()=>{
+ const row={id:'1',slug:'a',status:'published',revision:1},mark={pending:true,id:'1',tanda:'t'},live=(over,more={})=>({place:{id:'1',status:'draft',revision:1,claim_status:'unclaimed',verification_level:'imported',...over},managers:0,hoursCount:0,...more});
+ const none={status:false,hours:false};
+ assert.deepEqual(unfinished(mark,row,live(),5),{status:true,hours:true});
+ assert.deepEqual(unfinished(mark,row,live(),0),{status:true,hours:false});
+ assert.deepEqual(unfinished(mark,row,live({status:'published',revision:2}),5),{status:false,hours:true});
+ assert.deepEqual(unfinished(mark,row,live({status:'published',revision:3},{hoursCount:5}),5),none);
+ // Of somebody else, touched by the team, or with an owner.
+ assert.deepEqual(unfinished(undefined,row,live(),5),none);
+ assert.deepEqual(unfinished({fp:'x',id:'1'},row,live(),5),none);
+ assert.deepEqual(unfinished(mark,row,live({id:'2'}),5),none);
+ assert.deepEqual(unfinished(mark,row,live({status:'hidden',revision:2}),5),none);
+ assert.deepEqual(unfinished(mark,row,live({claim_status:'claimed'}),5),none);
+ assert.deepEqual(unfinished(mark,row,live({}, {managers:1}),5),none);
+ const base=new Map([['a',row]]),pick=state=>pickNext({base,records:new Map(),reviews:new Map(),state,n:9,includeUnreviewed:true});
+ assert.deepEqual(pick({a:mark}).map(p=>p.isNew),[true]);assert.equal(pick({a:{...mark,undone:true}}).length,0);assert.equal(pick({a:{fp:'other',undone:true}}).length,0);
+ assert.equal(mayHide(live({status:'published'})),true);assert.equal(mayHide(live({verification_level:'verified'})),false);assert.equal(mayHide(live({claim_status:'claim_pending'})),false);assert.equal(mayHide(live({status:'removed'})),false);assert.equal(mayHide(live({}, {managers:1})),false);
 });

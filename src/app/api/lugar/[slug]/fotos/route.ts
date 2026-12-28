@@ -13,6 +13,7 @@ import {derivedUuid} from '@/lib/directory/photo-pipeline';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {addPlacePhoto,placePhotoActor} from '@/lib/directory/place-photo-add';
 import {writeArea} from '@/lib/data-d1';
+import {refuseClosed} from '@/lib/session/closed';
 
 // LOCAL (launch round 2026-11-18): photos of a directory place.
 //  POST multipart {file, uploadId, caption?, review?=1, category? (547: menu|food|interior|exterior|other)} → photo-pipeline (magic bytes JPEG/PNG/WebP — HEIC arrives as JPEG
@@ -46,6 +47,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const locale=req.headers.get('accept-language')?.toLowerCase().startsWith('en')?'en':'es';
  const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  const db=createAdminClient();
  const place=await db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle();
  if(place.error)return dirFail(503,'unavailable');if(!place.data)return dirFail(404,'not_found');

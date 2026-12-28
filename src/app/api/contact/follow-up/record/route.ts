@@ -1,3 +1,4 @@
+import { refuseClosed } from "@/lib/session/closed";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,10 +12,11 @@ import { contactosMandanEnD1, registrarContacto } from "@/lib/contact/seguimient
 
 const CONTACT_METHODS = new Set(["whatsapp", "phone", "email"]);
 
-async function currentUserId() {
+async function currentUserId(req: NextRequest) {
   const supabase = await createClient();
   const user = await knownPerson(supabase);
-  return user?.id ?? null;
+  // A closed account is written down as somebody without an account.
+  return user && !(await refuseClosed(user, req)) ? user.id : null;
 }
 
 export async function POST(request: NextRequest) {
@@ -38,7 +40,7 @@ export async function POST(request: NextRequest) {
   const token = contactCookieValue(request);
   const tokenHash = hashContactToken(token);
   // When D1 saves it first (docs/infra/seguimientos-d1.md) the account is checked live: nobody else does it after this.
-  const persona = contactosMandanEnD1() ? await personaDelSeguimiento(request, { escribe: true }) : { userId: await currentUserId() };
+  const persona = contactosMandanEnD1() ? await personaDelSeguimiento(request, { escribe: true }) : { userId: await currentUserId(request) };
   if (persona instanceof Response) return persona;
   const { userId } = persona;
   const { id: contactId, error } = await registrarContacto(db, { professionalId, professionalName, serviceName: contextTitle || null, method, userId, hash: tokenHash });

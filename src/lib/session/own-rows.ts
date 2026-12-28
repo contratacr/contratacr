@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { idiomaDeLaPeticion } from "@/lib/api-errors";
 import { readBoundedBody } from "@/lib/pro/bounded-body";
+import { refuseClosed } from "@/lib/session/closed";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
 import { knownPerson, livePerson, readingPerson, type Person } from "@/lib/session/gateway";
@@ -49,14 +50,16 @@ export async function ownRowsReader(req: Request): Promise<Own | Response> {
   return (await import("@/lib/session/own-stamp")).readerWithStamp(req);
 }
 
-/** The person who writes, with the JSON object they sent. `sensitive`: always confirmed by the accounts server (the own account). */
-export async function ownWriter(req: Request, bucket: string, { limit = 120, maxBytes = 16_384, sensitive = false } = {}): Promise<(Own & { body: Record<string, unknown>; person: Person }) | Response> {
+/** The person who writes, with the JSON object they sent. `closedToo`: also a closed account, for what is only its own and nobody else sees. `sensitive`: always confirmed by the accounts server (the own account). */
+export async function ownWriter(req: Request, bucket: string, { limit = 120, maxBytes = 16_384, sensitive = false, closedToo = false } = {}): Promise<(Own & { body: Record<string, unknown>; person: Person }) | Response> {
   if (!isSameOriginRequest(req)) return ownFail(403, "Origen no autorizado.", req);
   const db = await createClient();
   const live = sensitive ? await livePerson(db) : null, person: Person | null = sensitive ? live && { id: live.id, live } : await knownPerson(db);
   if (!person) return ownFail(401, "Inicie sesión.", req);
   const limited = await enforceRateLimit(req, `${bucket}-${person.id}`, limit, 60_000);
   if (limited) return limited;
+  const closed = closedToo ? null : await refuseClosed(person, req);
+  if (closed) return closed;
   let body: unknown;
   try {
     body = JSON.parse(new TextDecoder().decode(await readBoundedBody(req, maxBytes)));

@@ -8,6 +8,7 @@ import {dirFail,dirOk} from '@/lib/directory/public-route';
 import {listingCodeSchema} from '@/lib/directory/listing-schemas';
 import {notifyListingRequestReceived} from '@/lib/directory/listing-request-notice';
 import {LISTING_REQUEST_HINTS,listingRequestBodySchema,listingRequestSchema} from '@/lib/directory/listing-requests';
+import {refuseClosed} from '@/lib/session/closed';
 
 // Multivertical V5 (2026-11-28): POST a request on a public listing — "Me interesa", test drive (vehicles) or visit
 // (properties) → dir_listing_request_create. Signed-in only (the account and its e-mail come from the session, never
@@ -19,6 +20,7 @@ export async function POST(req:Request,{params}:{params:Promise<{code:string}>})
  const {code}=await params;if(!listingCodeSchema.safeParse(code).success)return dirFail(404,'not_found');
  const user=await safeGetUser(await createClient());
  if(!user)return dirFail(401,'signin','Inicie sesión.');
+ const closed=await refuseClosed(user,req);if(closed)return closed;
  if(!user.email)return dirFail(409,'email_missing','Su cuenta no tiene correo.');
  const limited=await enforceRateLimitKey(`dir-listing-request:${user.id}`,20,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}

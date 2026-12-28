@@ -291,7 +291,7 @@ test("off: the same client, the same questions as today, and the copy untouched"
   as(LUIS); assert.deepEqual(await questions(() => app.profile.GET(get(`placeId=${PLACE}`))), ["profiles", "dir_owner_place_read"]);
   assert.deepEqual(await questions(() => app.lookup.GET(get("q=soda"))), ["dir_places"]); assert.deepEqual(await questions(() => app.lookup.GET(get("q=zz&provincia=al&canton=al-at"))), ["dir_places", "dir_places"]); assert.deepEqual(await questions(() => app.AdminPhoneReport({ locale: "es" })), ["dir_places"]);
   assert.deepEqual(await questions(async () => ok(await app.profile.POST(post({ action: "contact", actionId: act(), placeId: PLACE, revision: await revision(), place: { phone: "2222-9999" } })))), ["profiles", "dir_owner_place_update"]);
-  as(ANA); assert.deepEqual(await questions(async () => ok(await app.answers.POST(post({ key: "wifi", answer: "yes" }), params("soda-uno")))), ["dir_place_attribute_answer"]);
+  as(ANA); assert.deepEqual(await questions(async () => ok(await app.answers.POST(post({ key: "wifi", answer: "yes" }), params("soda-uno")))), ["profiles", "dir_place_attribute_answer"]);
   assert.equal(globalThis.__d1.uses, 0);
 });
 

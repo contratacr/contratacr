@@ -6,6 +6,7 @@ import { knownPerson } from "@/lib/supabase/get-user";
 import { isMissingPushRpc } from "@/lib/push/migration-compat";
 import { anotarTelefono, olvidarTelefono, yaVistoHoy } from "@/lib/push/telefono-visto";
 import { mensajeDeError } from "@/lib/api-errors";
+import { refuseClosed } from "@/lib/session/closed";
 
 const bodySchema = z.object({
   token: z.string().trim().min(10).max(4096),
@@ -35,6 +36,8 @@ export async function POST(req: NextRequest) {
 
   // Off by default: Supabase already has exactly this since earlier today.
   if (await yaVistoHoy(user.id, parsed.data)) return NextResponse.json({ ok: true });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
   await olvidarTelefono(token);
   const registro = {
     p_token: token,

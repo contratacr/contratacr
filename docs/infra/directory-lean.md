@@ -193,7 +193,7 @@ se recuperan del archivo en R2 `dir-archive/<prod|test>-<fecha>-run<id>/` (una l
 
 ## Carga diaria a producción (plan)
 1. Base: el exporte del recorte (`dir_places`, horarios, procedencia) en `db-export/<run>/`.
-2. Cada día: `node scripts/directory/load-prod-daily.mjs --env-file <env> --base <db-export/run> --n 200 --dry-run`, revisar,
+2. (Nombre, corte y deshacer una tanda: `directorio-d1.md`, sección 12.) Cada día: `node scripts/directory/load-prod-daily.mjs --env-file <env> --base <db-export/run> --n 200 --dry-run`, revisar,
    y luego `--apply --r2-via https://test.contratacr.com` (test). Toma los siguientes N negocios revisados (decisions.json de
    collector y collector-web) que sean nuevos o cambiaron desde la última corrida (`collector/load-state.<proyecto>.json`):
    crea el negocio con el MISMO id y slug (lean), luego estado y horario, luego teléfono/sitio/horario vacíos, fotos a R2 y logo.

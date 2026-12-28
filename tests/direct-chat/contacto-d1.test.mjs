@@ -15,7 +15,7 @@ const app = await bundler({
   "@/lib/analytics/growth-server": "export const recordGrowthConversion=async()=>null;", "@/lib/analytics/server-interactions": "export const recordServerInteraction=async()=>null;",
 })("export * from './src/lib/contact/door';export {seal,open,keysOf} from './src/lib/contact/seal';export {POST} from './src/app/api/contact/project-lead/route';");
 const pg = new PGlite();
-await pg.exec(`create table profiles(id uuid primary key,full_name text,phone text);create table professionals(id uuid primary key,profile_id uuid,business_name text,whatsapp text,is_banned boolean);
+await pg.exec(`create table profiles(id uuid primary key,full_name text,phone text,is_disabled boolean not null default false);create table professionals(id uuid primary key,profile_id uuid,business_name text,whatsapp text,is_banned boolean);
  create table projects(id uuid primary key,title text,status text,client_id uuid,created_at timestamptz default now(),client_phone_snapshot text,allow_direct_contact boolean,allow_phone_contact boolean,contact_mode text,accepted_professional_id uuid);`);
 let env, s;
 const as = (id, more = {}) => ({ user: { id }, disabled: false, missing: false, enrolled: false, level: "aal1", ...more });
@@ -24,7 +24,7 @@ const request = (o) => pg.query("update projects set status=$1,allow_direct_cont
 const save = (who = as(CLIENT), id = REQ) => app.saveRequestContact(env, who, id, { phone: PHONE, email: MAIL });
 beforeEach(async () => {
   await pg.exec("truncate profiles,professionals,projects"); s = { pg, asked: [], down: false }; globalThis.__db = client(s, "db", "none");
-  for (const id of [CLIENT, CLIENT2, PRO, PRO2, BANNED, BOTH]) await pg.query("insert into profiles values($1,'Nombre',null)", [id]);
+  for (const id of [CLIENT, CLIENT2, PRO, PRO2, BANNED, BOTH]) await pg.query("insert into profiles(id,full_name) values($1,'Nombre')", [id]);
   for (const [n, id, banned] of [[3, PRO, false], [4, PRO2, false], [5, BANNED, true], [6, BOTH, false]]) await pg.query("insert into professionals values($1,$2,'Negocio',null,$3)", [card(n), id, banned]);
   await pg.query("insert into projects(id,title,status,client_id,client_phone_snapshot,allow_direct_contact) values($1,'x','open',$2,$3,true)", [REQ, CLIENT, PHONE]);
   const db = d1([]); db.sql.exec(read(SQL)); env = { CONTACTO_D1: db, CONTACT_KEYS: `uno:${key(1)}` }; mode("on");

@@ -59,7 +59,7 @@ const base = await (async () => {
   const pg = new PGlite();
   await pg.exec("create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;");
   await pg.exec(realTables());
-  await pg.exec("create table profiles(id uuid primary key,full_name text,email text);create table professionals(id uuid primary key,profile_id uuid,business_name text,professions text[],category_id text,services jsonb);create table support_tickets(id uuid,last_reply_role text,status text);create table support_ticket_messages(id uuid,ticket_id uuid,body text,created_at timestamptz,sender_role text);");
+  await pg.exec("create table profiles(id uuid primary key,full_name text,email text,is_disabled boolean not null default false);create table professionals(id uuid primary key,profile_id uuid,business_name text,professions text[],category_id text,services jsonb);create table support_tickets(id uuid,last_reply_role text,status text);create table support_ticket_messages(id uuid,ticket_id uuid,body text,created_at timestamptz,sender_role text);");
   await pg.exec("alter table client_errors enable row level security;grant all on all tables in schema public to service_role;");
   await pg.exec(readFileSync("supabase/migrations/808_area_copies.sql", "utf8"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
@@ -299,7 +299,7 @@ test("with every switch off no route asks for anything new", async () => {
   globalThis.__admin = { id: uid(9) }; globalThis.__user = { id: ANA };
   await app.insurers.PATCH(new Request("https://site.test/x", { method: "PATCH", body: JSON.stringify({ id: "dos", status: "approved" }) }));
   await app.requests.PATCH(new Request("https://site.test/x", { method: "PATCH", body: JSON.stringify({ suggestionId: "drones" }) }));
-  assert.deepEqual(asked, ["insurers", "service_suggestion_requests"]); assert.equal(globalThis.__d1.reads, 0);
+  assert.deepEqual(asked, ["insurers", "profiles", "service_suggestion_requests"]); assert.equal(globalThis.__d1.reads, 0);
 });
 test("an edit is in the copy when its answer leaves; if copying fails, the database answers until the next minute", async () => {
   await on(["catalogo"]); globalThis.__admin = { id: uid(9) };

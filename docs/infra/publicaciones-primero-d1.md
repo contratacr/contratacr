@@ -75,8 +75,8 @@ Consultas a Supabase, contadas al correr las rutas reales, sin la sesión:
 
 | Acción | Hoy | Encendido | Lo que queda |
 |---|---|---|---|
-| Cerrar una solicitud con una propuesta | 6 | **3** | el envío, traer de vuelta las propuestas y a quién avisar |
-| Archivarla | 3 | **1** | el envío |
+| Cerrar una solicitud con una propuesta | 7 | **4** | si la cuenta está abierta, el envío, traer de vuelta las propuestas y a quién avisar |
+| Archivarla | 4 | **2** | si la cuenta está abierta y el envío |
 | Cerrar un empleo con una postulación | 4 | 4 | el envío, el tablero, de quién es el empleo y si la cuenta puede escribir. Esta última se va con las sesiones en D1 |
 
 Además, una más con el tablero copiado en las solicitudes, y el aviso, igual que hoy. **En los empleos no baja la carga:** solo dejan de depender de que Supabase conteste.
@@ -138,7 +138,7 @@ Las sanciones ya están en D1 y las colas de `solicitudes` y `empleos` existen, 
 | Acción | Qué bajaría | Qué la detiene |
 |---|---|---|
 | Crear una solicitud, en el tablero o a un profesional | nada en el envío; la lectura del perfil sigue, porque de ahí salen el teléfono y el correo | la fila lleva nombre, teléfono y correo, y en salud los datos de otra persona. Además puede cambiar el perfil y la verificación, y lleva fotos |
-| Editar una solicitud | ya está: de 4 a 1 | sección 8. Volver a publicarla la muestra a todos, y sigue por Supabase |
+| Editar una solicitud | ya está: de 5 a 2 (una es si la cuenta está abierta) | sección 8. Volver a publicarla la muestra a todos, y sigue por Supabase |
 | Crear o editar un empleo | una, saber de quién es | la fila lleva el WhatsApp de contacto. El de un cliente cambia además su perfil de empleador y espera aprobación, que decide un disparador de la base |
 | Crear o editar una promoción | una, saber de quién es | la fila también lleva el WhatsApp. No tiene cola: habría que crear tabla, cola y tarea |
 

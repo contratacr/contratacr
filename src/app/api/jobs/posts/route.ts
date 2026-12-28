@@ -23,7 +23,8 @@ import { revalidatePath } from "next/cache";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { normalizarPreguntas } from "@/lib/jobs/postulacion";
 import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
-import { duenoDeEmpleo, estadoDeGuardado, estadoNuevoDeCliente, limpiarNombreEmpleador, limpiarWhatsapp } from "@/lib/jobs/empleador";
+import { duenoDeEmpleo, estadoDeGuardado, estadoNuevoDeCliente, limpiarNombreEmpleador, limpiarWhatsapp, primero } from "@/lib/jobs/empleador";
+import { refuseClosed } from "@/lib/session/closed";
 
 const CURRENCIES = new Set(["CRC", "USD"]);
 const STATUSES = new Set(["draft", "published", "paused", "closed", "pending_review"]);
@@ -75,6 +76,8 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient();
     const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
+    const closed = await refuseClosed(user, req);
+    if (closed) return closed;
     // Each published job notifies the professionals of its service: bounded per account.
     const limited = await enforceRateLimit(req, `job-posts-${user.id}`, 30, 3_600_000);
     if (limited) return limited;
@@ -83,8 +86,8 @@ export async function POST(req: NextRequest) {
     // 775). Un profesional siempre publica como profesional.
     const esCliente = !employerId;
     if (!esCliente) {
-      const { data: professional } = await supabase.from("professionals").select("id").eq("id", employerId).eq("profile_id", user.id).maybeSingle();
-      if (!professional) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para publicar este empleo.", en: "You do not have permission to publish this job." }) }, { status: 403 });
+      const { data: professional } = await supabase.from("professionals").select("id, is_banned").eq("id", employerId).eq("profile_id", user.id).maybeSingle();
+      if (!professional || professional.is_banned) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para publicar este empleo.", en: "You do not have permission to publish this job." }) }, { status: 403 });
     }
 
     const title = typeof body.title === "string" ? body.title.trim() : "";
@@ -232,6 +235,8 @@ export async function PATCH(req: NextRequest) {
     const supabase = await createClient();
     const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+    const closed = await refuseClosed(user, req);
+    if (closed) return closed;
     // Counted once, by whichever way it is closed.
     let cabe: Promise<boolean> | undefined;
     const puede = () => (cabe ??= puedeVolverAAvisar(user.id, `empleo-cerrado:${id}`));
@@ -239,10 +244,12 @@ export async function PATCH(req: NextRequest) {
       revalidateJobViews(id);
       return NextResponse.json({ ok: true, status, deadlineCleared: false, metaConversion: null });
     }
-    const { data: job } = await supabase.from("job_posts").select(`employer_id, status, title, updated_at, application_deadline, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
+    const { data: job } = await supabase.from("job_posts").select(`employer_id, status, title, updated_at, application_deadline, professionals!job_posts_employer_id_fkey(profile_id, is_banned)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
     const dueno = duenoDeEmpleo(job as never);
     if (!job || dueno.profileId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar este empleo.", en: "You do not have permission to change this job." }) }, { status: 403 });
     const esCliente = dueno.tipo === "cliente";
+    // A suspended professional may stop what is published, not publish it.
+    if (!esCliente && status === "published" && primero((job as { professionals?: { is_banned?: boolean | null } | null }).professionals)?.is_banned) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar este empleo.", en: "You do not have permission to change this job." }) }, { status: 403 });
     if (!esCliente && status === "pending_review") return NextResponse.json({ error: mensajeDeError(req, { es: "Estado de empleo no válido.", en: "Invalid job status." }) }, { status: 400 });
     // Un cliente no se publica solo: si pide publicar algo que un administrador
     // no ha aprobado, queda en revisión (la base también lo exige).
@@ -277,6 +284,8 @@ export async function DELETE(req: NextRequest) {
     const supabase = await createClient();
     const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
+    const closed = await refuseClosed(user, req);
+    if (closed) return closed;
     const admin = createAdminClient();
     const { data: fila } = await admin.from("job_posts").select(`id, status, title, employer_id, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
     if (!fila) return NextResponse.json({ ok: true });

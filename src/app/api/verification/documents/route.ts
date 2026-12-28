@@ -24,11 +24,12 @@ async function context() {
   if (!user) return null;
   const db = createAdminClient();
   const { data: pro, error } = await db.from("professionals")
-    .select("id, verification_status, is_verified, verification_updated_at, verification_provider, verification_reason, profiles(cedula, full_name, email)")
+    .select("id, verification_status, is_verified, verification_updated_at, verification_provider, verification_reason, profiles(cedula, full_name, email, is_disabled)")
     .eq("profile_id", user.id).maybeSingle();
   if (error) throw error;
   if (!pro) return null;
-  const profile = pro.profiles as unknown as { cedula: string | null; full_name: string | null; email: string | null };
+  const profile = pro.profiles as unknown as { cedula: string | null; full_name: string | null; email: string | null; is_disabled?: boolean | null };
+  if (profile?.is_disabled) return null;
   const cedula = cleanId(profile?.cedula ?? "");
   const changedAt = await identityReviewBoundary(db, pro.id, user.id, cedula);
   let decisionQuery = db.from("provider_verification_log").select("id")

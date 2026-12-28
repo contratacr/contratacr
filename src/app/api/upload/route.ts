@@ -7,6 +7,7 @@ import { knownPerson } from "@/lib/supabase/get-user";
 import { recordCloudinaryAsset, recordMediaAsset } from "@/lib/cloudinary-ownership";
 import { isR2Configured, uploadR2Object } from "@/lib/r2-storage";
 import { mensajeDeError } from "@/lib/api-errors";
+import { refuseClosed } from "@/lib/session/closed";
 
 export const runtime = "nodejs";
 
@@ -27,6 +28,8 @@ export async function POST(req: NextRequest) {
 
   const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para subir imágenes.", en: "Log in to upload images." }) }, { status: 401 });
+  const closed = await refuseClosed(user, req);
+  if (closed) return closed;
 
   try {
     const formData = await req.formData();
