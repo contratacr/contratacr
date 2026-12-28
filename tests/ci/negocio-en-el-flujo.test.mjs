@@ -29,6 +29,20 @@ test("on, without its Worker, or twice, the deploy stops", () => {
 });
 test("its Worker goes before the other three, and each one is bound", () => {
   const yml = readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8"), at = (text) => { const n = yml.indexOf(text); assert.ok(n > 0, text); return n; };
-  const own = at('- name: "Business: deploy the Durable Object Worker"'); assert.match(yml.slice(own, own + 300), /\(vars\.PRO_NEGOCIO_DO == '1' \|\| vars\.PRO_NEGOCIO_DO == 'pase'\)/);
+  const own = at('- name: "Business: deploy the Durable Object Worker"'); assert.match(yml.slice(own, own + 300), /\(vars\.PRO_NEGOCIO_DO == '1' \|\| vars\.PRO_NEGOCIO_DO == 'pase' /);
   for (const name of WRANGLERS) assert.ok(at(`business-binding.mjs ${name}\n`) > own, name);
+});
+// The test Environment of GitHub has no room for one more variable (100): the two also go in D1_SWITCHES, which only takes 0 and 1.
+test("in D1_SWITCHES: PRO_NEGOCIO_DO=1 is on, PRO_NEGOCIO_PASE=1 is the transfer, its own variable wins, and both together stop the deploy", () => {
+  const text = readFileSync("wrangler.jsonc", "utf8"), worker = { NEGOCIO_WORKER: ON.NEGOCIO_WORKER }, said = (env) => /"PRO_NEGOCIO_DO": "([^"]*)"/.exec(bind(text, { ...worker, ...env }))?.[1] ?? "";
+  const yml = readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8"), dice = [...yml.matchAll(/^ +if: \$\{\{ (.*PRO_NEGOCIO_DO.*) \}\}$/gm)].map((m) => m[1]); assert.equal(dice.length, 1);
+  const deploys = (vars) => new Function("vars", "env", "contains", "format", `return ${dice[0]}`)({ PRO_NEGOCIO_DO: "", D1_SWITCHES: "", ...vars }, { EFFECTIVE_MODE: "deploy-preview", EFFECTIVE_SPLIT: "true" }, (a, b) => a.toLowerCase().includes(b.toLowerCase()), (t, x) => t.replace("{0}", x));
+  for (const [vars, value] of [[{}, ""], [{ D1_SWITCHES: "PRO_NEGOCIO_DO=1" }, "1"], [{ D1_SWITCHES: "COMPARE_D1_SYNC=1 PRO_NEGOCIO_PASE=1  FILES_R2=1" }, "pase"], [{ D1_SWITCHES: "PRO_NEGOCIO_DO=0 PRO_NEGOCIO_PASE=1" }, "pase"], [{ D1_SWITCHES: "PRO_NEGOCIO_DO=0 PRO_NEGOCIO_PASE=0" }, ""],
+    [{ D1_SWITCHES: "X_PRO_NEGOCIO_DO=1 PRO_NEGOCIO_DO=10" }, ""], [{ D1_SWITCHES: "PRO_NEGOCIO_DO=1", PRO_NEGOCIO_DO: "0" }, ""], [{ D1_SWITCHES: "PRO_NEGOCIO_DO=1", PRO_NEGOCIO_DO: "pase" }, "pase"], [{ D1_SWITCHES: "PRO_NEGOCIO_PASE=1", PRO_NEGOCIO_DO: "1" }, "1"]]) {
+    assert.equal(said(vars), value, JSON.stringify(vars)); assert.equal(deploys(vars), value !== "", `the workflow and the script say the same: ${JSON.stringify(vars)}`);
+  }
+  assert.throws(() => bind(text, { ...worker, D1_SWITCHES: "PRO_NEGOCIO_DO=1 PRO_NEGOCIO_PASE=1" })); assert.throws(() => bind(text, { D1_SWITCHES: "PRO_NEGOCIO_DO=1" }), "without its Worker");
+  const f = join(mkdtempSync(join(tmpdir(), "negocio-")), "w.jsonc"); writeFileSync(f, '{"d1_databases": [], "vars": {"OTRA": "x"}}');
+  execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, DATA_D1_DATABASE_ID: "f5fe9046-89fd-4753-8cf7-a0b6ac6de7db", D1_SWITCHES: "PRO_NEGOCIO_DO=0 PRO_NEGOCIO_PASE=1" }, stdio: "pipe" });
+  assert.doesNotMatch(readFileSync(f, "utf8"), /PRO_NEGOCIO/, "known there, and said to the site only by business-binding.mjs");
 });

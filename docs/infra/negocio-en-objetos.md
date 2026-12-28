@@ -158,7 +158,7 @@ Al pasar un negocio va cada enlace, de seguimiento y de cotización, tal como es
 
 Lo hecho está apagado; lo demás falta:
 
-1. **Flujo de despliegue:** escrito, sin correr nunca. Con la variable `PRO_NEGOCIO_DO=1` del entorno de GitHub, `cloudflare-compatibility.yml` publica este Worker antes que los otros y `scripts/cloudflare/business-binding.mjs` pone el enlace y el interruptor en los tres. Si este Worker falla, **no sale ninguno** (los demás objetos sí dejan seguir): un sitio sin el enlace leería las filas viejas. Sin la variable no cambia nada (`tests/ci/negocio-en-el-flujo.test.mjs`).
+1. **Flujo de despliegue:** escrito, sin correr nunca. Con `PRO_NEGOCIO_DO=1`, en su propia variable del entorno de GitHub o dentro de `D1_SWITCHES` (test ya tiene sus 100 variables), `cloudflare-compatibility.yml` publica este Worker antes que los otros y `scripts/cloudflare/business-binding.mjs` pone el enlace y el interruptor en los tres. Si este Worker falla, **no sale ninguno** (los demás objetos sí dejan seguir): un sitio sin el enlace leería las filas viejas. Sin la variable no cambia nada (`tests/ci/negocio-en-el-flujo.test.mjs`).
 2. **`src/middleware.ts`:** hecho. Encendido, cierra las rutas de `waits` (`waits.ts`) y pregunta el rol a `team.authorize` (`gate-today.ts`); si el objeto no responde, 503. Con un negocio ajeno elegido no usa la pregunta única (`request-gate.ts`): su rol está en el objeto. Las páginas de Pro (`server-access.ts`, `page-workspace.ts`) preguntan `team.workspace`.
 3. **Índice en D1:** persona a negocios y código de invitación a negocio, llenado desde `outbox`. Sin él no se sabe a qué objeto llevar un código: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía. **Es lo primero que falta para que un equipo lo use.**
 4. **Eliminar cuenta:** llamar `accountDeleted` en su negocio, en cada uno donde trabaja y en cada uno al que le pidió algo.
@@ -218,11 +218,11 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 
 **Ensayo con la cuenta demo, en test:**
 
-1. En el entorno de test de GitHub, `PRO_NEGOCIO_DO=pase`, y publicar. El objeto queda puesto y el interruptor **apagado**: el sitio sigue en la base.
+1. En el entorno de test de GitHub, agregar ` PRO_NEGOCIO_PASE=1` al final de `D1_SWITCHES` (es lo mismo que la variable `PRO_NEGOCIO_DO=pase`), y publicar. El objeto queda puesto y el interruptor **apagado**: el sitio sigue en la base.
 2. Con la sesión de administración abierta en test, desde ese mismo sitio: `POST /api/admin/negocio-en-objetos` con `{"owner": "<cuenta>", "action": "go"}`. Si responde `it_waits`, dice qué usa ese negocio que el objeto no tiene; para ensayar igual, `"anyway": true`.
 3. `compare`: tiene que dar `same: true`.
-4. `PRO_NEGOCIO_DO=1`, publicar, y usar las pantallas de la sección 7 con esa cuenta. **Es para todo test:** los demás negocios, sin pasar, se verán vacíos. Con `1`, `go` y `erase` se rechazan.
-5. Para regresar: `PRO_NEGOCIO_DO=pase`, publicar, `back`, guardar el SQL fuera del repositorio (tiene datos), leerlo, correrlo en la base de test, `compare` otra vez (`same: true`) y `erase`. Mientras tanto nadie usa esa cuenta.
+4. En `D1_SWITCHES`, cambiar `PRO_NEGOCIO_PASE=1` por `PRO_NEGOCIO_DO=1` (los dos juntos detienen la publicación), publicar, y usar las pantallas de la sección 7 con esa cuenta. **Es para todo test:** los demás negocios, sin pasar, se verán vacíos. Con `1`, `go` y `erase` se rechazan.
+5. Para regresar: otra vez `PRO_NEGOCIO_PASE=1` en lugar de `PRO_NEGOCIO_DO=1`, publicar, `back`, guardar el SQL fuera del repositorio (tiene datos), leerlo, correrlo en la base de test, `compare` otra vez (`same: true`) y `erase`. Mientras tanto nadie usa esa cuenta.
 
 Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
 
