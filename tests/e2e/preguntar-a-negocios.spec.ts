@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "playwright/test";
 import { expectInstantLoad } from "./instant-load";
 
 // "Preguntar a los negocios". The switch is server side: run it with ASK_BUSINESSES_ENABLED=true in both the server and
