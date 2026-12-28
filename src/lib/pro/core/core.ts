@@ -104,7 +104,7 @@ export class Core {
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) tell("request", id);
       for (const { id } of this.store.all<{ id: string }>("select id from quote_versions where recipient = ?", person)) tell("quote", id);
       for (const { file_id } of this.store.all<{ file_id: string }>("select file_id from job_files where client = ?", person)) tell("given", file_id);
-      for (const table of ["members", "receipts"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
+      for (const table of ["members", "receipts", "notices", "notice_settings", "notice_channels", "notice_extras"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
       // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) dropLead(this.store, this.host.now(), "request", id);
       this.store.run("delete from requests where client = ?", person);

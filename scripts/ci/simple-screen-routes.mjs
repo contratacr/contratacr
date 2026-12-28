@@ -33,7 +33,7 @@ export const HIDDEN = {
   ...hidden("an option of the requests that the simple mode takes away (`simple` in leads-workspace.tsx)", "sales-pipeline/SalesPipelineBoard round10-sales/LeadConversionDialog"),
   ...hidden("what the client of a business sees in their own account: its routes are of the client (section 7, what the client sees)", "client-work-sections/ClientWorkSections quote-choices/AppointmentQuoteChoices"),
   ...hidden("the quotes of the public tool and their editor, which never go to the object (section 5)", "connected-quotes/ConnectedQuotes"),
-  ...hidden("«Próximamente»: only internal test accounts see it", "payment-link-panel/PaymentLinkPanelTool esign-requests/EsignRequestsTool work-project-email/WorkProjectEmailTool"),
+  ...hidden("«Próximamente»: only internal test accounts see it", "payment-link-panel/PaymentLinkPanelTool esign-requests/EsignRequestsTool work-project-email/WorkProjectEmailTool notification-schedule/NotificationScheduleTool"),
   ...hidden("electronic invoice: paused", "invoice-einvoice/InvoiceEinvoice"),
 };
 

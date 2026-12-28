@@ -381,17 +381,30 @@ same("job_statuses", "pro_project_statuses", OWNER, "id* name color position cre
 same("job_hub", "pro_project_hub_state", OWNER, "job_id*=work_id viewed_at=last_viewed_at:m pinned:b status_id", { needs: [of("pro_project_statuses", "status_id")] });
 
 /** What the object does not have yet, with its rows in the database. It stays where it is; a business that uses it waits, or goes to be tried knowing that this is not there. */
+// ---- What each one is told, and what the client of a job is shown
+const TOLD = "pro_notifications", SHOWN = "pro_invoice_deliveries";
+same("notices", TOLD, OWNER, "id* person*=person_id event source_key title body link:j created_at:m read_at:m", { more: () => ({ draft: 0 }) });
+same("notices", "pro_notification_email_drafts", OWNER, "id*=notification_id person*=person_id", { needs: [on(TOLD, (r) => [r.notification_id, r.person_id])], more: () => ({ draft: 1 }), where: (r) => r.draft === 1, extra: (r) => ({ subject: [...`ContrataCR Pro: ${r.title}`].slice(0, 200).join(""), body: r.body ? `${r.title}\n${r.body}` : r.title }) });
+same("notice_settings", "pro_notification_settings", OWNER, "person*=person_id prefs:j due_soon_days overdue_grace_days revision updated_at:m");
+past("notice_settings", "pro_notification_settings_history", "person_id", { before: "before_row", after: "after_row" }, { action: "settings" });
+same("notice_channels", "pro_notification_channel_prefs", OWNER, "person*=person_id whatsapp:j revision updated_at:m");
+same("notice_extras", "pro_notification_event_extras", OWNER, "person*=person_id digest:j push:j revision updated_at:m");
+same("charge_deliveries", SHOWN, USER, "charge_id*=draft_id status sent_at:m viewed_at:m revision updated_at:m", { needs: [ofCharge] });
+same("charge_delivery_events", "pro_invoice_delivery_events", USER, "id* charge_id=draft_id action at:m provider_ref", { needs: [ofCharge], at: (r) => Date.parse(str(r.at)) });
+same("job_views", "pro_client_dashboards", OWNER, `job_id*=work_id ${["updates", "daily_logs", "files", "allowances", "selections", "schedule", "punchlist", "contracts", "mood_boards", "finances", "payment_plan"].map((n) => `${n}=show_${n}:b`).join(" ")} welcome=welcome_text revision created_at:m updated_at:m`, { needs: [ofJob] });
+past("job_view", "pro_client_dashboard_history", "work_id", { before: "before_settings", after: "after_settings" }, { needs: [ofJob], action: "save" });
+
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job", pro_work_client_invitations: "clients invited to a job",
   pro_expense_payments: "what was paid of an expense", pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_work_messages: "messages of a job", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "electronic invoices", pro_legacy_quotes: "old quotes", pro_work_delivery_versions: "deliveries", pro_time_activity_members: "rates of a person",
-  pro_expense_receipts: "receipts of expenses", pro_invoice_deliveries: "charges shown to a client", pro_client_dashboards: "what a client sees of a job",
+  pro_expense_receipts: "receipts of expenses",
 };
 
 // ---- Going
 export type Left = { table: string; why: string; rows: number };
-const SORTED: Record<string, string> = { clients: "position", jobs: "position", requests: "position", request_events: "position", reschedules: "position", job_costs: "position", entries: "position", tracking_events: "n", events: "n", activity: "n" };
+const SORTED: Record<string, string> = { clients: "position", jobs: "position", requests: "position", request_events: "position", reschedules: "position", job_costs: "position", entries: "position", tracking_events: "n", events: "n", activity: "n", charge_delivery_events: "n" };
 
 /** The rows that have a place, and the ones that stay with whatever stands on them. The order of the map is: first what the others stand on. */
 function sieve(rows: Tables, owner: string, now: number): { all: All; stays: Map<string, Set<string>>; left: Left[] } {

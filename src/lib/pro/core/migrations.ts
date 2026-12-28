@@ -233,5 +233,23 @@ const details = [
   `create table job_hub(job_id text primary key references jobs(id), viewed_at integer, pinned integer not null default 0 check(pinned in (0, 1)), status_id text references job_statuses(id)) strict, without rowid`,
 ];
 
+const shown = [
+  // What each person that works here was told, once each: `source_key` says about what. `draft`: they also want it by e-mail, which is not sent yet.
+  `create table notices(id text primary key, person text not null, event text not null, source_key text not null, title text not null check(title <> ''), body text not null, link text not null, draft integer not null default 0 check(draft in (0, 1)), created_at integer not null, read_at integer, unique(person, event, source_key)) strict, without rowid`,
+  `create index notices_page on notices(person, created_at)`,
+  // Of what each one wants to hear, and how.
+  `create table notice_settings(person text primary key, prefs text not null, due_soon_days integer not null check(due_soon_days between 0 and 14), overdue_grace_days integer not null check(overdue_grace_days between 0 and 30), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table notice_channels(person text primary key, whatsapp text not null, revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table notice_extras(person text primary key, digest text not null, push text not null, revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+
+  // Which charges the client of a job sees in their account, since when, and what happened with each.
+  `create table charge_deliveries(charge_id text primary key references charges(id), status text not null check(status in ('sent', 'recalled')), sent_at integer not null, viewed_at integer, revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table charge_delivery_events(n integer primary key autoincrement, id text not null unique, charge_id text not null references charges(id), action text not null check(action in ('send', 'resend', 'recall', 'view', 'email_sandbox_sent', 'email_failed')), at integer not null, provider_ref text) strict`,
+  `create index charge_delivery_events_charge on charge_delivery_events(charge_id, at)`,
+  `create trigger charge_delivery_events_fixed before update on charge_delivery_events begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  // Which parts of a job its client sees. Without a row, the first three.
+  `create table job_views(job_id text primary key references jobs(id), ${["updates", "daily_logs", "files", "allowances", "selections", "schedule", "punchlist", "contracts", "mood_boards", "finances", "payment_plan"].map((n) => `${n} integer not null check(${n} in (0, 1))`).join(", ")}, welcome text, revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown];
