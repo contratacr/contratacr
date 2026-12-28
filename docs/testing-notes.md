@@ -6835,3 +6835,14 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Apagado: en un trabajo, el presupuesto por códigos, el margen y el IVA, compartir el resumen con su cliente y traer la cotización aceptada, igual que siempre.
 - Pruebas: `node --test tests/pro-core/presupuesto.test.mjs`.
+
+## Preguntar a los negocios (2026-12-28; `ASK_BUSINESSES_ENABLED`, encendida solo en test)
+
+- [ ] Apagada: no sale la entrada en Ferreterías ni en Talleres, y `/preguntar-a-negocios` y su API dan 404.
+- [ ] En Ferreterías y en Talleres con el filtro de repuestos sale "Preguntar a los negocios". No sale en la lista de talleres sin filtro ni en pinturas.
+- [ ] Elegir tipo y cantón: dice cuántos la recibirán (máximo 10, solo negocios reclamados con cuenta abierta).
+- [ ] Con cero: no hay botón de enviar; salen los negocios de ese tipo en el cantón y la lista completa.
+- [ ] Sin sesión: pide entrar y al volver conserva lo escrito.
+- [ ] Al enviar, cada negocio la ve en "Mensajes" y responde ahí; otro negocio no ve la conversación. No sale correo ni WhatsApp. En test sí se crea el aviso de mensaje (campana y teléfono).
+- [ ] En inglés, `/en/preguntar-a-negocios`.
+- Pruebas: `node --test tests/direct-chat/preguntar-a-negocios.test.mjs`.

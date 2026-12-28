@@ -67,6 +67,8 @@ const pageRules = [
   // Sections approved on 2026-11-17 (cafés split out of restaurants, corner stores, hardware, lodging, health, vets,
   // car services, beauty, gyms, tours, banks): listing, kind filter, policy notes and price limits per section.
   [/^\/\[locale\]\/(?:cafes|pulperias|ferreterias|hospedaje|salud|veterinarias|talleres|belleza|gimnasios|tours|bancos|parqueos|lavacar|atracciones|tiendas|centros-comerciales|mercados-y-carnicerias|tramites|educacion|transporte)$/, "pro-dir-verticals.spec.ts"],
+  // "Preguntar a los negocios" (2026-12-28); sending and privacy in tests/direct-chat/preguntar-a-negocios.test.mjs.
+  [/^\/\[locale\]\/preguntar-a-negocios$/, "preguntar-a-negocios.spec.ts"],
   // Price guides of services (2026-12-22): index and one page per service with published prices.
   [/^\/\[locale\]\/guias-de-precios(?:\/|$)/, "price-guides.spec.ts"],
   // P3: price comparison (supermarkets and OTC pharmacy products), /precios and /en/precios.
@@ -83,6 +85,7 @@ const pageRules = [
 ];
 
 const handlerRules = [
+  [/^\/api\/preguntar-a-negocios$/, "preguntar-a-negocios.spec.ts"],
   // Multivertical directory (local Pro): search/facets, place report, claims (mock OTP), contacts and reviews,
   // listing inventory and photos, restaurant menu.
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
