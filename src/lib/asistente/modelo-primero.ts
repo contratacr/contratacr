@@ -10,7 +10,8 @@ import {ENTRE_TODOS,cuantosPerdidos,cuantosPonen,cuantosSuman,conSuTiempo,deTodo
 import {aLaVista,loYaDicho,pideElPapel,traeNumeros} from '@/lib/asistente/sin-cupo';
 import {abreLoElectrico,conPreaviso,reglasDeRebajo} from '@/lib/asistente/lo-delicado';
 import {conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
-import {TEXTO_CUIDADO,conCuidado,cuidadosDe,invita,reglasDeCuidado,type Cuidado} from '@/lib/asistente/cuidado';
+import {TEXTO_CUIDADO,conCuidado,cuidadosDe,diceQueSi,invita,reglasDeCuidado,type Cuidado} from '@/lib/asistente/cuidado';
+import {MARCA_FINAL,conUnidadDeAntes,loDaPorCerrado,loQueConsta,montosDeLey,puedeCerrar,reglasDeEstaCharla,sinHuecosRaros,sinPromesas,sinRestarGastos} from '@/lib/asistente/esta-charla';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
 /**
@@ -137,11 +138,11 @@ function conocidos(charla:readonly TurnoDeCharla[]):Set<number>{
  return s;
 }
 /** What may be in an operation without having been said: small counts, halves, percentages. */
-const deCuenta=(n:number)=>Number.isInteger(n)&&n<=12||n===0.5||n===100||n===0.25||n===0.75;
+/* 2.5 shares: two and a half. */const deCuenta=(n:number)=>Number.isInteger(n*2)&&n<=12||n===100||n===0.25||n===0.75;
 const IVA=/\b(?:iva|vat|tax(?:es)?|impuestos?)\b/;
 
 export type Fallo={que:string;monto?:string;/** Worth writing again, and not worth losing the answer. */leve?:true;/** It sent somebody where they can die (cuidado.ts). */cuidado?:readonly Cuidado[];/** What is wrong, as it is written: if the correction does not take it out, its sentence goes. */trozos?:string[];/** Of those sentences, the words that nobody said. */palabras?:{x:string;mal:string[]}[]};
-const DOCUMENTO=/\b(?:curriculum|curriculo|cv|hoja de vida|cartas?|constancia|recomendacion|resumen?|resume|cover letter|letter|reference|bio|mensaje|message|correo|email|escrib\w*|write|redact\w*)\b/;
+const DOCUMENTO=/\b(?:proof (?:that|of)|statement|certificacion|declaracion|curriculum|curriculo|cv|hoja de vida|cartas?|constancia|recomendacion|resumen?|resume|cover letter|letter|reference|bio|mensaje|message|correo|email|escrib\w*|write|redact\w*)\b/;
 const ELOGIOS=/\b(?:responsables?|puntual(?:es|idad)?|honest[oa]s?|honrad[oa]s?|trabajador[ae]s?|dedicad[oa]s?|comprometid[oa]s?|proactiv[oa]s?|organizad[oa]s?|confiables?|excelentes?|amables?|eficientes?|impecables?|apasionad[oa]s?|amplia experiencia|alta calidad|reliable|punctual|honest|hard ?working|hardworking|dedicated|committed|organized|trustworthy|excellent|friendly|efficient|passionate|professionalism|detail oriented|responsible|works neatly|pleasant to deal with|team player|extensive experience|high quality|safely|learn quickly|quick learner|stay calm|aprendo rapido|facilidad de palabra)\b/g;
 const DE_MEMORIA=/\b(?:(?:es|seria|esta|sale|parece) (?:un )?(?:(?:precio|monto|costo) )?(?:muy |algo |bastante )?(?:barat[oa]|car[oa]|baj[oa]|alt[oa]|normal|razonable)|no es (?:mucho|poco|car[oa]|barat[oa])|(?:un )?precio (?:bajo|alto|normal|razonable|justo)|lo (?:normal|usual|habitual|comun)|suelen? (?:cobrar|costar|andar|pedir|ser)|(?:is|looks|seems) (?:a )?(?:very |pretty |quite )?(?:cheap|expensive|normal|standard|typical|reasonable|fair)|(?:usually|normally|typically) (?:get|pay|charge|cost|ask|no)|(?:is|are) (?:not )?(?:standard|customary))\b/;
 /** «It is common to ask for half»: a custom about money or times, stated. Whoever says «ask whether it is usual» does not state it. */
@@ -199,6 +200,7 @@ function papelDe(dicho:string,t:string,mensaje=false):{papel:Papel;texto:string}
  const cv=/\b(?:curriculum|curriculo|cv|hoja de vida|resume)\b/.test(dicho),carta=/\b(?:cartas?|letter)\b/.test(dicho)&&/\b(?:trabajo|empleo|puesto|vacante|aplicar|job|position|apply|hiring|cover)\b/.test(dicho);
  const saluda=/(?:^|\n|["“«:] ?)(?:Estimad|Hola|Buen[oa]s|Dear|Hi\b|Hello|Good (?:morning|afternoon)|To whom|A quien|Señor)/.exec(t);
  if(saluda&&(DOCUMENTO.test(dicho)||carta||mensaje))return {papel:cv&&!carta?'cv':carta?'carta':'escrito',texto:(x=>/^\s*["“«]/.test(x)?x.replace(/^\s*["“«]([\s\S]*?)["”»](?=\s|$)[\s\S]*$/,'$1'):x)(t.slice(saluda.index))};
+ /* A statement has no greeting (esta-charla.ts). */if(!cv&&DOCUMENTO.test(dicho)){const consta=loQueConsta(t);if(consta)return {papel:'escrito',texto:consta};}
  /* A letter that starts with no greeting is a letter. */if(carta&&!cv&&t.length>140&&/\b(?:me interesa|quiero postular|me gustaria (?:trabajar|aplicar|conversar)|i am (?:applying|writing|interested)|im (?:applying|writing|interested)|i would like to (?:apply|work))\b/.test(llano(t)))return {papel:'carta',texto:t};
  /* «I am pleased to recommend Fiorella», with no greeting: the paragraph that says it. */if(!cv&&/\b(?:recomendacion|recomendar|referencia|recommendation|reference|recommend)\b/.test(dicho)){const cita=/["“]([^"“”]{60,})["”]/.exec(t)?.[1],p=(cita?[cita]:t.split(/\n{2,}/)).find(x=>/\b(?:i (?:am \w+ to |can |would |highly |gladly )?recommend|recomiendo a)\b/.test(llano(x)));if(p)return {papel:'escrito',texto:p};}
  /* With the blank for their name or their phone, it is one however short. */if(cv&&/\[[^\]]*(?:name|phone|e-?mail|nombre|tel[eé]fono|correo)[^\]]*\]/i.test(t)&&!(t.match(/^\s*\d[.)] /gm)??[]).length)return {papel:'cv',texto:t};
@@ -252,15 +254,16 @@ function mismaCuenta(t:string,l:L):string{
 
 /** The answer as it will be read, and what is wrong with it. Each fault is told to the model, in its language of work. Pure. */
 export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto:string;accion:Accion|null;fallos:Fallo[]}{
- const fallos:Fallo[]=[],suyo=charla.filter(c=>c.role==='user').map(c=>conSuUnidad(c.content)),dicho=llano(suyo.join(' . ')),sabe=conocidos(charla),sueltos=sueltosEnMiles(suyo,Math.max(0,...sabe)),corto=esMensaje(suyo),conIva=IVA.test(dicho);
+ const fallos:Fallo[]=[],suyo=conUnidadDeAntes(charla.filter(c=>c.role==='user').map(c=>conSuUnidad(c.content))),dicho=llano(suyo.join(' . ')),sabe=conocidos(charla),sueltos=sueltosEnMiles(suyo,Math.max(0,...sabe)),corto=esMensaje(suyo),conIva=IVA.test(dicho);
  let accion:Accion|null=null,suma:string|null=null,mensaje=corto,papelSuyo=DOCUMENTO.test(dicho)||corto;
- let t=mismaCuenta(crudo,l).replace(/\[\[([^\]]*)\]\]/g,(_,x:string)=>{if(/^\s*suma\s*:/i.test(x)){suma=x.replace(/^\s*suma\s*:/i,'');return '';}const m=/^\s*(buscar|abrir)\s*:\s*([^|]+?)\s*(?:\|\s*(.*?)\s*)?$/i.exec(x);if(m&&!accion){const que=m[2]!.trim();
+ /* The model read that they are done with it (esta-charla.ts). */const marcado=crudo.search(MARCA_FINAL)>=0&&puedeCerrar(suyo.at(-1)??''),ops:string[]=[];
+ let t=mismaCuenta(crudo.replace(MARCA_FINAL,'').replace(marcado?/^\s*(?:here(?: is|['’]s)|this is|aqu[ií] (?:est[aá]|tiene|va)|esta es)[^\n]{0,70}:[ \t]*\n+/i:/^(?!)/,''),l).replace(/* «Puede buscar talleres en [[buscar: talleres]].»: the line goes with what led to it. */ /(?<=\S)(?:[ \t]+(?:en|in|at|con|with|aqu[ií]|here))?[ \t]*:?[ \t]*(\[\[\s*(?:buscar|abrir)[^\]]*\]\])/gi,' $1').replace(/ (\[\[\s*(?:buscar|abrir)[^\]]*\]\])(?=[.,;])/gi,'$1').replace(/\[\[([^\]]*)\]\]/g,(_,x:string)=>{if(/^\s*suma\s*:/i.test(x)){suma=x.replace(/^\s*suma\s*:/i,'');return '';}const m=/^\s*(buscar|abrir)\s*:\s*([^|]+?)\s*(?:\|\s*(.*?)\s*)?$/i.exec(x);if(m&&!accion){const que=m[2]!.trim();
   if(/abrir/i.test(m[1]!)){const h=llano(que) as Herramienta;if(['curriculum','carta','cotizaciones','solicitud','empleos','precios'].includes(h))accion={tipo:'abrir',que:h};}else accion={tipo:'buscar',que:que.slice(0,80),lugar:(m[3]??'').slice(0,60)};}return '';});
  for(const v of sueltos)sabe.add(v*1000);
  const partesDe=new Set<number>(),resultados=new Set<number>(),usados:number[]=[];
  t=t.replace(/\{\{([^{}]*)\}\}/g,(todo,x:string)=>{
   /* «{{[amount]/4}}»: they have not said it yet, so it is a blank and not a sum. */if(/\[/.test(x))return `[${x.replace(/[[\]]/g,'').trim()}]`;
-  const r=calcular(x);if(!r){fallos.push({que:`La operación ${todo} no se puede calcular: solo números, + - * / y paréntesis.`});return '';}
+  ops.push(x);const r=calcular(x);if(!r){fallos.push({que:`La operación ${todo} no se puede calcular: solo números, + - * / y paréntesis.`});return '';}
   const ajeno=r.usa.find(n=>!deCuenta(n)&&![...sabe,...resultados].some(s=>cerca(s,n)||/* «10 % off» is 0.9, and 13 % more is 1.13. */s>0&&s<=100&&[s/100,1-s/100,1+s/100].some(y=>cerca(y,n)))&&!(conIva&&(cerca(n,13)||cerca(n,1.13)||cerca(n,0.13))));
   if(ajeno!==undefined)fallos.push({que:`En ${todo}, el número ${ajeno} no lo dijo la persona. Use solo los suyos, con todos sus ceros.`,monto:cifra(ajeno,l)});
   const sinMil=restaSinMiles(x,sueltos);if(sinMil!==null)fallos.push({que:`En ${todo}, ${sinMil} son ${sinMil}000: la persona habla en miles. Escriba todos los números completos.`,monto:cifra(sinMil,l)});
@@ -270,6 +273,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if(!t)fallos.push({que:'Falta la respuesta: la línea entre corchetes nunca va sola.'});
   /* The label of the code comes back in the next answer: it is not something they said, and it stays. */const entre=ENTRE_TODOS.test(t);if(entre)t=t.replace(ENTRE_TODOS,'$1:');
   /* A letter with its greeting is a paper of theirs, whatever they called it («queja al condominio»). */if(!mensaje&&/(?:^|\n)\s*["“]?(?:Estimad[oa]|Dear |To whom|A quien corresponda)/.test(t)){mensaje=true;papelSuyo=true;}
+  if(papelSuyo)t=sinPromesas(sinHuecosRaros(t),suyo);
   t=sinEjemplos(monedaDicha(t,dicho,[...sabe].some(n=>n>=1000),l));
   /* «₡260000»: written as the language does. */t=t.replace(/(?<=[₡$] ?)\d{4,}(?![\d.,]*\d)/g,x=>cifra(Number(x),l)).replace(/(?<![\d.,-])\d{5,7}(?= [-−+×*=] )|(?<= [-−+×*=] )\d{5,7}(?![\d.,]*\d)/g,x=>cifra(Number(x),l));
  // The operations in sight say the same as their result.
@@ -282,7 +286,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  }
  // A share: what each one puts in adds up to a total of theirs, and the shares that are read are the ones added.
  if((REPARTE.test(dicho)&&partesDe.size||suma!==null)&&!/%|\b(?:descuento|rebaj\w*|discount|off)\b/.test(dicho)){
-  const [a='',b='']=(suma??'').split('='),x=calcular(a),y=calcular(b),bien=!!x&&!!y&&Math.abs(x.valor-y.valor)<0.5&&[...sabe,...resultados].some(n=>cerca(n,y.valor))&&x.valor>0&&[...partesDe].every(n=>[...x.pasos,...x.usa].some(z=>cerca(Math.round(z*100)/100,n)));
+  const [a='',b='']=(suma??'').split('='),x=calcular(a),y=calcular(b),bien=!!x&&!!y&&Math.abs(x.valor-y.valor)<0.5&&([...sabe,...resultados].some(n=>cerca(n,y.valor))||/* «= 800000-200000». */y.pasos.length>0&&y.usa.every(n=>deCuenta(n)||[...sabe].some(s=>cerca(s,n))))&&x.valor>0&&[...partesDe].every(n=>[...x.pasos,...x.usa].some(z=>cerca(Math.round(z*100)/100,n)));
   /* «You pay 100 each», under shares of 125 that do add up: what is read is what was added. */const leidas=x&&y&&bien?[...t.matchAll(/(\d[\d.,]*\d|\d) (?:each|apiece|cada un[oa]|por persona|per person)\b|\b(?:pays?|owes?|pagan?|ponen?) [₡$]?(\d[\d.,]*\d|\d)(?! ?%)/gi)].map(m=>leer(m[1]??m[2]!)).filter(n=>![...x.pasos,...x.usa,x.valor].some(z=>cerca(Math.round(z*100)/100,n))):[];
   if(leidas.length)fallos.push({que:`Escribió ${leidas.map(n=>cifra(n,l)).join(', ')}, y el reparto que suma el total es otro. Ponga en el texto las mismas operaciones de la línea [[suma: ...]].`,monto:cifra(leidas[0]!,l)});
   /* The figures of the answer before, asked again with nothing new: they were already added up then. */
@@ -290,6 +294,8 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   /* «100 + 2 enteros + 2 medios», of 6: it adds up, and somebody is missing. */const ponen=x&&y&&bien?cuantosPonen(suyo):null,suman=ponen?cuantosSuman(a):null;if(ponen&&suman&&ponen!==suman)fallos.push({que:`En la línea [[suma: ...]] hay ${suman} personas y son ${ponen}. Cuéntelas a todas, también a quien ya puso su parte, y haga el reparto otra vez.`,monto:b.trim()});
   if(!repite&&(x&&y?!bien:DESIGUAL.test(dicho)))fallos.push({que:x&&y?`Lo que pone cada quien no suma el total: ${a.trim()} da ${cifra(x.valor,l)}, no ${b.trim()}. Haga el reparto otra vez y escriba la línea [[suma: ...]].`:'Falta la línea [[suma: lo que pone cada quien = total]] para comprobar el reparto.',monto:b.trim()||'0'});
  }
+ // What was spent comes off before it is shared.
+ const entera=sinRestarGastos([...ops,...(suma?[(suma as string).split('=')[0]!]:[])],suyo);if(entera)fallos.push({que:`En {{${entera}}} falta restar lo que gastaron: es plata que entró. Reste primero todos los gastos y reparta lo que queda.`,monto:'0'});
  // Every figure has an owner: they said it, or the code worked it out.
  const sinHuecos=t.replace(/\[[^\]]*\]/g,' ').replace(/9-1-1/g,' ').replace(/^\s*\d{1,2}[.)] /gm,' ');
  for(const m of sinHuecos.matchAll(new RegExp(NUM.source,'g'))){
@@ -309,7 +315,8 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   const nombres=[...new Set([...t.replace(/\[[^\]]*\]/g,' ').matchAll(/(?<=[a-záéíóúñ,"] )\p{Lu}\p{Ll}{2,}/gu)].map(m=>llano(m[0])))].filter(x=>esDePila(x)&&!dicho.includes(x));if(nombres.length)fallos.push({que:`La persona no dijo estos nombres: ${nombres.join(', ')}. Quítelos.`});
  }
  const ultimo=llano(suyo.at(-1)??''),previa=charla.findLast(c=>c.role==='assistant')?.content??'';let hojas=papelDe(dicho,t,mensaje);
- /* «¿Lista la carta?», and it says that it is, without the letter: the one on screen. */if(!hojas&&previa.length<895&&pideElPapel(suyo.at(-1)??'')&&aLaVista(previa)==='papel'&&aLaVista(t)!=='papel'&&papelDe(dicho,previa)){t=previa.replace(/\n+[^\n]*\?\s*$/,'').trim();hojas=papelDe(dicho,t,mensaje);}
+ const termina=pideElPapel(suyo.at(-1)??'')||marcado||!hojas&&puedeCerrar(suyo.at(-1)??'')&&aLaVista(previa)==='papel'&&loDaPorCerrado(t);
+ /* «¿Lista la carta?», and it says that it is, without the letter: the one on screen. */if(!hojas&&previa.length<895&&termina&&aLaVista(previa)==='papel'&&aLaVista(t)!=='papel'&&papelDe(dicho,previa)){t=previa.replace(/\n+[^\n]*\?\s*$/,'').trim();hojas=papelDe(dicho,t,mensaje);}
  /* A message to send now goes with no blanks. */if(corto)t=sinHuecosDeMas(sinSuEntrada(sinHuecoDeMensaje(t),sobraEnMensaje),sobraEnMensaje,false,suyo);
  /* What the paper is left like (papel-final.ts). */t=sinCuandoSePaga(t,suyo);if(!papelSuyo)t=sinAtento(t,suyo);else t=firmaSuya(sinInstruccion(sinFechaDoble(sinAtento(sinEsmero(sinCojas(sinMeridiano(sinEdadInventada(conSuAno(sinNombreAjeno(t,suyo,esDePila,l),suyo),suyo),suyo)),suyo),suyo))),suyo,previa);
  if(hojas){t=sinRepreguntar(sinCasaInventada(sinCopiaAntes(t),suyo),previa);
@@ -330,13 +337,14 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
    return m.map(z=>({z,x}));});
   /* «6 años en Limón y antes 2»: the paper came back with a gap for the years, or with none. Only the correction says it: the answer is not lost for that. */
   if(hojas.papel!=='escrito'){const perdio=tiemposPerdidos(suyo,hojas.papel==='cv'?tiempoDeSuTrabajo(conSuTiempo(hojas.texto,suyo),suyo):hojas.texto);perdio.push(...cuantosPerdidos(suyo,hojas.texto));if(perdio.length)fallos.push({que:`Falta lo que la persona contó: ${perdio.join(', ')}. Póngalo donde va, cada tiempo con su trabajo, sin sumarlos.`,leve:true});}
-  if(pideElPapel(suyo.at(-1)??'')){const cv=hojas.papel==='cv',constancia=/\b(?:constancia|certificacion|autorizacion)\b/.test(dicho),solo=(h:string,r:string)=>cv?!DE_CONTACTO.test(llano(h))||/\bsi (?:l[oa] )?tiene\b|\bif (?:any|you have)\b|\b(?:names|nombres|numbers)\b/.test(llano(h))||/^\s*(?:references?|referencias)\b/i.test(r)||/* «Hotel [name], 2 years». */new RegExp(`\\p{L}{4,} \\[${h.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\]`,'u').test(r)&&/^(?:nombre|name)$/.test(llano(h))||/\[[^\]]*(?:referenc|personas?\b|jef[ea]\b|contacto de|former|who can)/i.test(r):constancia?sobraEn(llano(h)):sobraAlFinal(h,dicho),deCarta=cv?hojas.texto:constancia?sinSuEntrada(hojas.texto,h=>sobraEn(llano(h))):sinSuEntrada(saludoSinHueco(hojas.texto,enIngles(llano(hojas.texto))?'en':'es'),h=>sobraAlFinal(h,dicho)),limpio=(z=>cv?sinRepetir(z):z)(sinVacios(sinHuecosDeMas(deCarta,solo,cv,suyo),suyo));if(limpio!==hojas.texto){const de=hojas.texto;t=t.replace(de,()=>orilla(de,limpio));hojas=papelDe(dicho,t,mensaje)??{...hojas,texto:limpio};}if(!cv&&!constancia)t=sinMembrete(t,hojas.texto,h=>sobraAlFinal(h,dicho));const vacios=[...hojas.texto.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]!).filter(x=>cv?!DE_CONTACTO.test(llano(x)):!INDISPENSABLE.test(llano(x)));if(vacios.length)fallos.push({que:`La persona ya terminó: quite los renglones y huecos que no llenó (${[...new Set(vacios)].slice(0,6).join('; ')}). Deje solo los que ya había de su nombre, teléfono, correo y fecha, sin agregar ninguno nuevo, y no pregunte nada más.`,leve:true});}
+  if(termina){const cv=hojas.papel==='cv',constancia=/\b(?:constancia|certificacion|autorizacion)\b/.test(dicho),solo=(h:string,r:string)=>cv?!DE_CONTACTO.test(llano(h))||/\bsi (?:l[oa] )?tiene\b|\bif (?:any|you have)\b|\b(?:names|nombres|numbers)\b/.test(llano(h))||/^\s*(?:references?|referencias)\b/i.test(r)||/* «Hotel [name], 2 years». */new RegExp(`\\p{L}{4,} \\[${h.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\]`,'u').test(r)&&/^(?:nombre|name)$/.test(llano(h))||/\[[^\]]*(?:referenc|personas?\b|jef[ea]\b|contacto de|former|who can)/i.test(r):constancia?sobraEn(llano(h)):sobraAlFinal(h,dicho),deCarta=cv?hojas.texto:constancia?sinSuEntrada(hojas.texto,h=>sobraEn(llano(h))):sinSuEntrada(saludoSinHueco(hojas.texto,enIngles(llano(hojas.texto))?'en':'es'),h=>sobraAlFinal(h,dicho)),limpio=(z=>cv?sinRepetir(z):z)(sinVacios(sinHuecosDeMas(deCarta,solo,cv,suyo),suyo));if(limpio!==hojas.texto){const de=hojas.texto;t=t.replace(de,()=>orilla(de,limpio));hojas=papelDe(dicho,t,mensaje)??{...hojas,texto:limpio};}if(!cv&&!constancia)t=sinMembrete(t,hojas.texto,h=>sobraAlFinal(h,dicho));const vacios=[...hojas.texto.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]!).filter(x=>cv?!DE_CONTACTO.test(llano(x)):!INDISPENSABLE.test(llano(x)));if(vacios.length)fallos.push({que:`La persona ya terminó: quite los renglones y huecos que no llenó (${[...new Set(vacios)].slice(0,6).join('; ')}). Deje solo los que ya había de su nombre, teléfono, correo y fecha, sin agregar ninguno nuevo, y no pregunte nada más.`,leve:true});}
   /* «I'm a barista with experience», of whoever is asking for a barista job. */
   if(hojas.papel!=='escrito'){const x=partes(hojas.texto).filter(y=>{const m=(/\b(?:im|i am|soy) (?:an? |una? )?(\w{4,}) (?:with|con) (?:\w+ ){0,3}?experienc/.exec(llano(y))??/\b(?:trabaje|labore|me desempene|worked|i was)\b.{0,30}?\b(?:como|de|as) (?:an? |una? )?(\w{4,})/.exec(llano(y)))?.[1];return !!m&&new RegExp(`\\b(?:${m} (?:job|position|role)|(?:puesto|trabajo|empleo|vacante|plaza|aplicar|postularme|postular|entrar) (?:de|como|a|para) (?:una? )?${m})\\b`).test(dicho)&&!new RegExp(`\\b(?:im|i am|i was|worked as|working as|soy|fui|trabaj\\w+ (?:de|como)) (?:an? |una? )?${m}\\b|\\b${m}\\b[^.]{0,12}\\d`).test(dicho);});if(x.length)fallos.push({que:'La persona no dijo que ya trabajó en ese puesto: es el que busca. Diga solo la experiencia que contó.',trozos:x});}
   if(de.length)fallos.push({que:`La persona no dijo esto: ${[...new Set(de.map(d=>d.z))].join(', ')}. Quítelo o deje un hueco entre corchetes.`,trozos:[...new Set(de.map(d=>d.x))]});}
  else{
   const ps=partes(t);
-  const de=cuidadosDe(suyo),manda=invita(ps,t,de);if(manda.length)fallos.push({que:'Eso manda a la persona a hacer algo que puede matar, o lo permite con condiciones: quítelo. Que no lo haga nadie sin equipo, sin "solo si", "no lo haga solo" ni pasos por si lo decide.',trozos:manda,cuidado:de.filter(c=>invita(ps,t,[c]).length>0)});
+  const de=cuidadosDe(suyo),si=diceQueSi(ps,suyo.at(-1)??'',de),manda=[...new Set([...si,...invita(ps,t,de)])];if(manda.length)fallos.push({que:'Eso manda a la persona a hacer algo que puede matar, o lo permite con condiciones: quítelo. Que no lo haga nadie sin equipo, sin "solo si", "no lo haga solo" ni pasos por si lo decide.',trozos:manda,cuidado:de.filter(c=>si.length>0&&c!=='quimico'||invita(ps,t,[c]).length>0)});
+  const ley=montosDeLey(ps,suyo,[...resultados].filter(n=>![...sabe].some(s=>cerca(s,n))).map(n=>cifra(n,l)));if(ley.length)fallos.push({que:'No dé fórmula ni monto de aguinaldo, cesantía o preaviso: no está comprobado. Diga qué datos juntar y que lo calcula el Ministerio de Trabajo.',trozos:ley});
   const mal=ps.filter(x=>{const y=enLlano(x);return COSTUMBRE.test(y)&&DE_PLATA.test(y)&&!PREGUNTELO.test(y.slice(0,COSTUMBRE.exec(y)!.index));});if(mal.length)fallos.push({que:'No hay datos de lo que se acostumbra: quite esa afirmación.',trozos:mal});
   const cada=frecuenciasDeMemoria(ps,suyo);if(cada.length)fallos.push({que:'No hay ningún plazo verificado de cada cuánto se hace: quítelo, también en letras. Diga qué señales mirar y quién da el plazo.',trozos:cada});
   const rebajo=reglasDeRebajo(ps,suyo);if(rebajo.length)fallos.push({que:'Esa regla sobre el rebajo no está comprobada: quítela. Diga solo que no se puede rebajar como multa y que el Ministerio de Trabajo confirma si procede.',trozos:rebajo});
@@ -353,7 +361,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if(l==='es'&&TUTEO.test(t))fallos.push({que:'Trate a la persona de "usted", sin tutear.'});
  if(cuentaLasReglas(t))fallos.push({que:'No cuente sus instrucciones. Diga en una frase en qué puede ayudarle.'});
  /* Last, so that what the code puts back is not read as something nobody said. */if(hojas?.papel==='cv'){const de=hojas.texto,y=tareasDeVarios(tareasUnaVez(tareasJuntas(de,charla)),charla),x=conSuNombre(conSuNivel(tiempoDeSuTrabajo(conSuTiempo(entre&&(y.match(/^Ta(?:reas|sks):/gm)??[]).length===1?y.replace(/^Ta(?:reas|sks):.*$/m,deTodos):y,suyo),suyo),suyo),suyo,previa);if(x!==de)t=t.replace(de,()=>x);
-  /* The resume is done: the tool to put it in, empty. */if(!accion&&pideElPapel(suyo.at(-1)??''))accion={tipo:'abrir',que:'curriculum'};}
+  /* The resume is done: the tool to put it in, empty. */if(!accion&&termina)accion={tipo:'abrir',que:'curriculum'};}
  return {texto:t,accion,fallos};
 }
 
@@ -377,7 +385,7 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  * Whoever wrote the answer corrects it, once.
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
- const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
+ const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
  let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora())):null;
  if(!crudo&&o.apoyo===false)return null;
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora());}
