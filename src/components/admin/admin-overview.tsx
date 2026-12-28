@@ -92,6 +92,7 @@ const ATTENTION: { key: string; label: string; href: string; hint: string }[] = 
   { key: "verificacion", label: "Verificaciones por revisar", href: "/admin/verificacion", hint: "Profesionales y clientes esperando la insignia" },
   { key: "soporte", label: "Casos de soporte esperando respuesta", href: "/admin/soporte", hint: "Tickets abiertos o con la última palabra del usuario" },
   { key: "reportes", label: "Reportes abiertos", href: "/admin/reportes", hint: "Perfiles o contenido reportado" },
+  { key: "resenas", label: "Fotos de reseñas por revisar", href: "/admin/resenas", hint: "Reseñas de profesionales con fotos que esperan aprobación" },
   { key: "categorias", label: "Servicios sugeridos por revisar", href: "/admin/servicios", hint: "Propuestas de servicios nuevos" },
   { key: "cuentas", label: "Eliminaciones de cuenta pendientes", href: "/admin/cuentas", hint: "Solicitudes de borrado en proceso o fallidas" },
   // Only listed when the directory is on (decided on the server, so the row never appears after the first paint).

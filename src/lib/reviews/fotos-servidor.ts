@@ -9,18 +9,22 @@ import type { FotosDeResenas } from "./fotos";
 /** The function is not in the database: 940 is not applied. */
 const FALTA = new Set(["PGRST202", "42883"]);
 
-/** The approved photos of the reviews of a professional. null: the database does not have them yet (940), or it did not answer: the page is as before and nothing is offered. */
-export async function fotosDeResenas(professionalId: string): Promise<FotosDeResenas | null> {
-  const leer = async () => {
-    const { data, error } = await createAdminClient({ timeoutMs: 2500 }).rpc("review_photos_public", { p_professional: professionalId });
-    // Without the migration it is an answer like any other: it is kept, and not asked again on every visit.
-    if (error && !FALTA.has(error.code)) throw new Error(error.message);
-    return { fotos: error ? null : (data as FotosDeResenas) };
-  };
+async function leerFotos(professionalId: string): Promise<{ fotos: FotosDeResenas | null }> {
+  const { data, error } = await createAdminClient({ timeoutMs: 1_500 }).rpc("review_photos_public", { p_professional: professionalId });
+  // Without the migration it is an answer like any other: it is kept, and not asked again on every visit.
+  if (error && !FALTA.has(error.code)) throw new Error(error.message);
+  return { fotos: error ? null : (data as FotosDeResenas) };
+}
+const GUARDADO = { freshSeconds: 300, maxStaleSeconds: 600 }, NADIE = "00000000-0000-0000-0000-000000000000";
+
+/** The approved photos of the reviews of a professional. null: the database does not have them yet (940), or it did not answer: the page is as before and nothing is
+ * offered. Without reviews (`cuantas`) only that is asked, once for all. */
+export async function fotosDeResenas(professionalId: string, cuantas = 1): Promise<FotosDeResenas | null> {
   try {
+    if (!cuantas) return (await publicValue("review-photos-on:v1", () => leerFotos(NADIE), GUARDADO)).fotos;
     // Whatever changes the page of a professional changes the revision, and with it the name of what is kept.
     const revision = await professionalRevision();
-    return (revision === null ? await leer() : await publicValue(`review-photos:v1:${professionalId}:${revision}`, leer, { freshSeconds: 300, maxStaleSeconds: 600 })).fotos;
+    return (revision === null ? await leerFotos(professionalId) : await publicValue(`review-photos:v1:${professionalId}:${revision}`, () => leerFotos(professionalId), GUARDADO)).fotos;
   } catch (error) {
     console.warn("[review-photos] not read", error instanceof Error ? error.message.slice(0, 160) : "failed");
     return null;

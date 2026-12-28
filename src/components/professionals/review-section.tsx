@@ -11,6 +11,8 @@ import { PanelEmptyState } from "@/components/ui/content-loading";
 import { StarRating } from "@/components/ui/star-rating";
 import { LeaveReviewModal } from "@/components/professionals/leave-review-modal";
 import { ReportProfileModal } from "@/components/professionals/report-profile-modal";
+import { FotosEnGrande } from "@/components/ui/fotos-en-grande";
+import { fotoDeResena, type FotosDeResenas } from "@/lib/reviews/fotos";
 import { getInitials, formatRelativeTime } from "@/lib/utils";
 import { nombreCorto } from "@/lib/nombre-corto";
 import { formatReviewerName } from "@/lib/display-name";
@@ -35,6 +37,8 @@ interface ReviewSectionProps {
   /** Movimiento 2026-12-16 (professional profile only): the star bars grow once in view (C26) and the empty state's
    *  icon floats once (C21). The business page shares the summary and the empty state without either. */
   movimiento?: boolean;
+  /** The approved photos of each review (940), read by the page with the profile. null or absent: reviews carry no photos here and nothing is offered. */
+  fotos?: FotosDeResenas | null;
 }
 
 const normalizeReviewTitle = (value: string) =>
@@ -65,6 +69,7 @@ export function ReviewSection({
   isAuthenticated,
   variant = "classic",
   movimiento = false,
+  fotos = null,
 }: ReviewSectionProps) {
   const directory = variant === "directory";
   const t = useTranslations("profile");
@@ -72,6 +77,9 @@ export function ReviewSection({
   const locale = useLocale();
   const router = useRouter();
   const [reportedReview,setReportedReview]=useState<string|null>(null);
+  // Taken away here by whoever wrote the review: they are gone from the list at once.
+  const [quitadas, setQuitadas] = useState<ReadonlySet<string>>(new Set());
+  const fotosDe = (id: string) => (fotos?.[id] ?? []).filter((foto) => !quitadas.has(foto));
   const [translatedComments, setTranslatedComments] = useState<Record<string, string>>({});
   const commentsToTranslate = useMemo(
     () => reviews.filter((review) => review.comment.trim()).map((review) => ({ id: review.id, comment: review.comment.trim() })),
@@ -203,6 +211,8 @@ export function ReviewSection({
           verificarCorreo={directory}
           onClose={() => undefined}
           onSuccess={() => { void onReviewSubmitted?.(); router.refresh(); }}
+          conFotos={!!fotos}
+          onFotoQuitada={(id) => setQuitadas((antes) => new Set(antes).add(id))}
         />
       </div>
 
@@ -214,6 +224,7 @@ export function ReviewSection({
           // Directory on (owner 2026-12-10, Yelp style): «María R.», never the full surname.
           const clientName = directory ? formatReviewerName(rawName) : nombreCorto(rawName);
           const jobTitle = localizedReviewJobTitle(review.jobTitle, locale);
+          const susFotos = fotosDe(review.id);
           return (
             <ReviewCard
               key={review.id}
@@ -224,7 +235,7 @@ export function ReviewSection({
               createdAt={review.createdAt}
               subtitle={jobTitle ? t("reviewOf", { title: jobTitle }) : null}
               comment={locale === "en" ? translatedComments[review.id] ?? review.comment : review.comment}
-              report={votes?.own.includes(review.id) ? null : <button type="button" className="mt-2 min-h-10 text-xs text-slate-600 underline" onClick={()=>setReportedReview(review.id)}>{tModeration("reportReview")}</button>}
+              report={votes?.own.includes(review.id) ? null : <button type="button" className="mt-2 min-h-10 text-xs text-slate-600 underline" onClick={()=>setReportedReview(review.id)}>{tModeration(susFotos.length ? "reportReviewOrPhotos" : "reportReview")}</button>}
               helpful={REVIEW_EXTRAS && directory ? (
                 <div className="flex flex-wrap items-start gap-2" data-review-actions>
                 <ReviewHelpfulButton
@@ -242,14 +253,22 @@ export function ReviewSection({
                   onChange={(next) => setReactions((prev) => prev && { ...prev, [review.id]: next })} />
                 </div>
               ) : undefined}
-            />
+            >
+              {/* Tiles of a fixed size, so nothing moves when each photo arrives; they open in the viewer of the app. */}
+              {susFotos.length > 0 && (
+                <div data-review-photo-list={susFotos.length}>
+                  <FotosEnGrande className="mt-3 flex flex-wrap gap-2" tileClassName="h-20 w-20 shrink-0 rounded-xl bg-[#eef2f6]"
+                    fotos={susFotos.map((foto, i) => ({ url: fotoDeResena(foto, 1600), mini: fotoDeResena(foto, 320), alt: t("reviewPhotoAlt", { n: i + 1, name: clientName }) }))} />
+                </div>
+              )}
+            </ReviewCard>
           );
         })}
 
         {reviews.length === 0 && <ReviewsEmpty flotar={movimiento} />}
       </div>
 
-      {reportedReview&&<ReportProfileModal professionalName={professionalName} professionalSlug={professionalId} targetType="review" targetId={reportedReview} titulo={tModeration("reportReview")} onClose={()=>setReportedReview(null)}/>}
+      {reportedReview&&<ReportProfileModal professionalName={professionalName} professionalSlug={professionalId} targetType="review" targetId={reportedReview} {...(fotosDe(reportedReview).length ? { contexto: `Reseña con ${fotosDe(reportedReview).length} ${fotosDe(reportedReview).length === 1 ? "foto" : "fotos"}` } : {})} titulo={tModeration(fotosDe(reportedReview).length ? "reportReviewOrPhotos" : "reportReview")} onClose={()=>setReportedReview(null)}/>}
     </>
   );
 }

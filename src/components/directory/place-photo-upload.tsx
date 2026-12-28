@@ -16,10 +16,11 @@ import {PLACE_PHOTO_ACCEPT,PLACE_PHOTO_BATCH,PHOTO_REMOVED,checkPhotoPick,photoC
  * (prepareImageForUpload); the server validates and re-encodes everything again.
  */
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
-export type UploadOutcome={ok:number;pending:number;errors:string[]};
+export type UploadOutcome={ok:number;pending:number;errors:string[];/** Those that were kept, as the server left them. */photos:{id:string;status:string}[]};
 
-export async function uploadPlacePhotos(slug:string,files:File[],{review=false,caption,category,en}:{review?:boolean;caption?:string;category?:PhotoCategory;en:boolean}):Promise<UploadOutcome>{
- const out:UploadOutcome={ok:0,pending:0,errors:[]};
+/** Prepares each photo in the browser and sends them one by one to `url`, with `fields`. `reasonText`: what each refusal says there. */
+export async function uploadPhotosTo(url:string,files:File[],fields:Record<string,string>,en:boolean,reasonText:(reason:string|undefined,en:boolean)=>string=photoReasonText):Promise<UploadOutcome>{
+ const out:UploadOutcome={ok:0,pending:0,errors:[],photos:[]};
  for(const original of files){
   // Storage plan 2026-11-26: the browser makes the 1600/800/320 variants itself (WebP, or JPEG without a WebP encoder),
   // so the server only validates them; without them it falls back to the single prepared file.
@@ -28,20 +29,22 @@ export async function uploadPlacePhotos(slug:string,files:File[],{review=false,c
   let file:File;
   if(variants)file=variants.v1600;
   else{
-   try{file=await prepareImageForUpload(original,PUBLIC_IMAGE_OPTIONS);}catch{out.errors.push(`${original.name}: ${photoReasonText('format',en)}`);continue;}
+   try{file=await prepareImageForUpload(original,PUBLIC_IMAGE_OPTIONS);}catch{out.errors.push(`${original.name}: ${reasonText('format',en)}`);continue;}
    variants=await makePlaceVariants(file).catch(()=>null);if(variants)file=variants.v1600;
   }
-  const form=new FormData();form.set('file',file);if(variants){form.set('v800',variants.v800);form.set('v320',variants.v320);}form.set('uploadId',crypto.randomUUID());if(caption)form.set('caption',caption);if(category)form.set('category',category);if(review)form.set('review','1');
+  const form=new FormData();form.set('file',file);if(variants){form.set('v800',variants.v800);form.set('v320',variants.v320);}form.set('uploadId',crypto.randomUUID());for(const [k,v] of Object.entries(fields))form.set(k,v);
   try{
-   const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/fotos`,{method:'POST',body:form,headers:{'accept-language':en?'en':'es'}});
-   const j=await r.json().catch(()=>({})) as {reason?:string;error?:string;photo?:{status?:string}};
-   if(r.ok){if(j.photo?.status==='pending')out.pending++;else out.ok++;continue;}
-   const text=j.reason?.startsWith('photo_')&&j.error?j.error:r.status===429&&!j.reason?photoReasonText('limit',en):photoReasonText(j.reason,en);
+   const r=await fetch(url,{method:'POST',body:form,headers:{'accept-language':en?'en':'es'}});
+   const j=await r.json().catch(()=>({})) as {reason?:string;error?:string;photo?:{id?:string;status?:string}};
+   if(r.ok){if(j.photo?.status==='pending')out.pending++;else out.ok++;if(j.photo?.id)out.photos.push({id:j.photo.id,status:j.photo.status??''});continue;}
+   const text=(j.reason?.startsWith('photo_')||j.reason==='restricted')&&j.error?j.error:r.status===429&&!j.reason?reasonText('limit',en):reasonText(j.reason,en);
    out.errors.push(`${original.name}: ${text}`);
-  }catch{out.errors.push(`${original.name}: ${photoReasonText('unavailable',en)}`);}
+  }catch{out.errors.push(`${original.name}: ${reasonText('unavailable',en)}`);}
  }
  return out;
 }
+export const uploadPlacePhotos=(slug:string,files:File[],{review=false,caption,category,en}:{review?:boolean;caption?:string;category?:PhotoCategory;en:boolean})=>
+ uploadPhotosTo(`/api/lugar/${encodeURIComponent(slug)}/fotos`,files,{...(caption?{caption}:{}),...(category?{category}:{}),...(review?{review:'1'}:{})},en);
 
 /** Labelled picker: a real button-styled <label> for a hidden file input, plus the chosen files as removable chips. */
 export function PhotoPicker({files,onChange,en,label,max=PLACE_PHOTO_BATCH,disabled}:{files:File[];onChange:(f:File[])=>void;en:boolean;label?:string;max?:number;disabled?:boolean}){

@@ -116,7 +116,7 @@ test('customer photos + Ver menú fallback: category + rights → pending → ap
    const bform=p.locator('[data-place-review-form][data-ready]');
    await bform.getByRole('button',{name:'4 estrellas',exact:true}).click({timeout:45000});
    await bform.locator('[data-place-review-photos] [data-photo-input]').setInputFiles({name:'fila.jpg',mimeType:'image/jpeg',buffer:await jpeg('#8ab17d')});
-   await bform.locator('[data-place-review-photo-rights] input').check();
+   await bform.locator('[data-review-photo-rights] input').check();
    await bform.locator('textarea').fill('Atención amable y poca espera en caja.');
    await bform.getByRole('button',{name:'Enviar reseña'}).click();
    await expect(p.locator('[data-place-review-photos-pending]')).toContainText('pendiente',{timeout:45000});

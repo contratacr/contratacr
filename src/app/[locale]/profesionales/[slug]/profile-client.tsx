@@ -64,6 +64,7 @@ import { addTaxIncludedToPriceLabel, formatServicePrice, primaryPricingLabel, sp
 import { languageLabel } from "@/lib/data/languages";
 import { insurerLabel } from "@/lib/data/insurers";
 import { ReviewSection } from "@/components/professionals/review-section";
+import type { FotosDeResenas } from "@/lib/reviews/fotos";
 import { CaseShowcase } from "@/components/professionals/case-showcase";
 import { ProfileHero } from "@/components/professionals/profile-hero";
 import { ProfileSimilar, type SimilarPro } from "@/components/professionals/profile-similar";
@@ -221,7 +222,7 @@ type ProfilePageData = {
  * metadatos. El dato ya lo tenía el servidor —la cabecera lo consulta para los
  * metadatos, con la misma consulta cacheada—, así que traerlo no cuesta nada.
  */
-export default function ProfilePage({ fichaInicial, ofertasIniciales = [], empleosIniciales = [], similaresIniciales, horario, telefono }: { /** 8 digits, only when the professional accepts calls. */ telefono?: string; fichaInicial?: ProfessionalDetail | null; ofertasIniciales?: ProfessionalOffer[]; empleosIniciales?: JobPost[]; similaresIniciales?: SimilarPro[]; horario?: { hours: WorkHours; renderedAt: number } }) {
+export default function ProfilePage({ fichaInicial, ofertasIniciales = [], empleosIniciales = [], similaresIniciales, horario, telefono, fotosDeResenas }: { /** The approved photos of its reviews (940); absent, reviews carry none. */ fotosDeResenas?: FotosDeResenas; /** 8 digits, only when the professional accepts calls. */ telefono?: string; fichaInicial?: ProfessionalDetail | null; ofertasIniciales?: ProfessionalOffer[]; empleosIniciales?: JobPost[]; similaresIniciales?: SimilarPro[]; horario?: { hours: WorkHours; renderedAt: number } }) {
   const t = useTranslations("profile");
   const tMenu = useTranslations("menuFicha");
   const tVolver = useTranslations("marketplaceReturn");
@@ -1791,6 +1792,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         // Owner 2026-11-26: the reviews keep the summary with the rating bars while the directory is on.
                         variant={directorioEncendido ? "directory" : "classic"}
                         movimiento
+                        fotos={fotosDeResenas}
                       />
                     </div>
                   )}</div>}

@@ -3,6 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Eye, EyeOff, Loader2, RotateCcw, Search, Star } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { FotosEnGrande } from "@/components/ui/fotos-en-grande";
+import { fotoDeResena } from "@/lib/reviews/fotos";
+import { ADMIN_COUNTS_REFRESH_EVENT } from "@/hooks/use-admin-auto-refresh";
+
+type AdminReviewPhoto = { id: string; status: "pending" | "approved" | "rejected" | "hidden"; reason: string | null };
+type PhotoDecision = "approve" | "reject" | "hide" | "restore";
+const PHOTO_STATUS: Record<AdminReviewPhoto["status"], string> = { pending: "Pendiente", approved: "Publicada", rejected: "Rechazada", hidden: "Retirada" };
+const PHOTO_ACTIONS: Record<AdminReviewPhoto["status"], [PhotoDecision, string][]> = {
+  pending: [["approve", "Aprobar"], ["reject", "Rechazar"]], approved: [["hide", "Retirar"]], rejected: [["restore", "Publicar"]], hidden: [["restore", "Publicar"]],
+};
 
 type AdminReview = {
   id: string;
@@ -18,11 +28,12 @@ type AdminReview = {
   moderatedAt: string | null;
   professional: { id: string | null; name: string; slug: string | null; profession: string | null };
   client: { id: string | null; name: string; email: string | null; avatarUrl: string | null };
+  photos?: AdminReviewPhoto[];
 };
 
 type ReviewResponse = {
   reviews?: AdminReview[];
-  counts?: { total: number; needsReview: number; profile: number; hidden: number; sinCuenta?: number };
+  counts?: { total: number; needsReview: number; profile: number; hidden: number; sinCuenta?: number; pendingPhotos?: number };
   pagination?: { page: number; pageSize: number; total: number; pages: number };
 };
 
@@ -40,18 +51,22 @@ export function AdminReviews() {
   const [query, setQuery] = useState("");
   const [data, setData] = useState<ReviewResponse>({});
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState<"all" | "published" | "hidden" | "alerts">("all");
+  const [status, setStatus] = useState<"all" | "published" | "hidden" | "alerts" | "photos">("all");
   const [actingId, setActingId] = useState<string | null>(null);
+
+  // The photos to decide may be in any review, not only in the ones already on screen: the server looks for them.
+  const onlyPhotos = status === "photos";
 
   const load = useCallback(() => {
     setLoading(true);
     const params = new URLSearchParams();
     if (query.trim()) params.set("q", query.trim());
+    if (onlyPhotos) params.set("fotos", "pendientes");
     fetch(`/api/admin/reviews?${params.toString()}`)
       .then((res) => res.json())
       .then((json) => setData(json ?? {}))
       .finally(() => setLoading(false));
-  }, [query]);
+  }, [query, onlyPhotos]);
 
   useEffect(() => {
     const id = window.setTimeout(load, 180);
@@ -84,6 +99,25 @@ export function AdminReviews() {
       load();
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "No se pudo moderar la reseña.");
+    } finally {
+      setActingId(null);
+    }
+  }
+
+  async function decidePhoto(photo: AdminReviewPhoto, decision: PhotoDecision) {
+    const reason = decision === "approve" ? undefined : window.prompt(decision === "restore" ? "Motivo para publicar esta foto:" : "Motivo para no mostrar esta foto (la reseña se queda):")?.trim();
+    if (decision !== "approve" && (!reason || reason.length < 5)) return;
+    setActingId(photo.id);
+    try {
+      const response = await fetch("/api/admin/reviews/fotos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: photo.id, decision, expected: photo.status, reason }) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "No se guardó la decisión.");
+      const status = payload.status as AdminReviewPhoto["status"], change = photo.status === "pending" ? -1 : 0;
+      setData((prev) => ({ ...prev, counts: prev.counts && { ...prev.counts, pendingPhotos: Math.max(0, (prev.counts.pendingPhotos ?? 0) + change) },
+        reviews: prev.reviews?.map((review) => ({ ...review, photos: review.photos?.map((item) => (item.id === photo.id ? { ...item, status, reason: reason ?? null } : item)) })) }));
+      window.dispatchEvent(new Event(ADMIN_COUNTS_REFRESH_EVENT));
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "No se guardó la decisión.");
     } finally {
       setActingId(null);
     }
@@ -140,6 +174,7 @@ export function AdminReviews() {
             ["published", "Publicadas"],
             ["alerts", "Alertas"],
             ["hidden", "Ocultas"],
+            ["photos", `Fotos por revisar (${counts.pendingPhotos ?? 0})`],
           ] as const).map(([value, label]) => (
             <button
               key={value}
@@ -159,7 +194,7 @@ export function AdminReviews() {
             <Loader2 className="h-7 w-7 animate-spin text-[#009FD9]" />
           </div>
         ) : reviews.length === 0 ? (
-          <p className="py-12 text-center text-sm text-[#64748b]">No hay reseñas para mostrar.</p>
+          <p className="py-12 text-center text-sm text-[#64748b]">{onlyPhotos ? "No hay fotos por revisar." : "No hay reseñas para mostrar."}</p>
         ) : (
           <div className="divide-y divide-[#e5e7eb]">
             {reviews.map((review) => (
@@ -187,6 +222,23 @@ export function AdminReviews() {
                     </div>
                     <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#0f172a]">{review.comment}</p>
                     {review.jobTitle && <p className="mt-1 text-xs font-semibold text-[#64748b]">Contexto: {review.jobTitle}</p>}
+                    {!!review.photos?.length && (
+                      <ul className="mt-3 flex flex-wrap gap-3" aria-label="Fotos de la reseña">
+                        {review.photos.map((photo, i) => (
+                          <li key={photo.id} className="w-28" data-admin-review-photo={photo.status}>
+                            <FotosEnGrande fotos={[{ url: fotoDeResena(photo.id, 1600), mini: fotoDeResena(photo.id, 320), alt: `Foto ${i + 1} de la reseña de ${review.client.name}` }]} tileClassName="block h-28 w-28 rounded-xl bg-[#eef2f6]" />
+                            <p className="mt-1 text-xs font-semibold text-[#475569]">{PHOTO_STATUS[photo.status]}</p>
+                            {photo.reason && <p className="break-words text-xs text-[#64748b]">{photo.reason}</p>}
+                            <div className="mt-1 flex flex-col gap-1">
+                              {PHOTO_ACTIONS[photo.status].map(([decision, label]) => (
+                                <button key={decision} type="button" disabled={actingId === photo.id} data-admin-photo-decision={decision} onClick={() => void decidePhoto(photo, decision)}
+                                  className={`min-h-10 rounded-full border px-3 text-sm font-bold disabled:opacity-50 ${decision === "approve" ? "border-[#007cac] bg-[#007cac] text-white hover:bg-[#006a93]" : "border-[#d7e1ea] text-[#334155] hover:bg-[#f8fafc]"}`}>{label}</button>
+                              ))}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {review.moderationReason && (
                       <p className="mt-2 text-xs text-[#64748b]">Último motivo de moderación: {review.moderationReason}</p>
                     )}

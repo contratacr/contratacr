@@ -215,7 +215,7 @@ export async function PATCH(request: NextRequest) {
       professionalId: followUp.professional_id,
       professionalName: followUp.professional_name,
       // Whether its review may carry photos (940): known before the form opens, so nothing moves in it.
-      conFotos: (await fotosDeResenas(followUp.professional_id)) !== null,
+      conFotos: (await fotosDeResenas(followUp.professional_id, 0)) !== null,
     },
   });
 }
