@@ -28,8 +28,7 @@ Del 1 al 3 se puede avanzar ya. También la conexión de Pro contra un Postgres 
 1. **Dónde viven los datos de contacto.** Recomendación: una base aparte en Cloudflare, en clave (`datos-de-contacto.md`). Cambia lo decidido el 26 de diciembre.
 2. **Dónde vive Pro.** Recomendación: otro Postgres, gratis mientras no se abra al público (`pro-a-cloudflare.md`, sección 5). Hay que abrir la cuenta.
 3. **Pasos en sus paneles, para las cuentas:** confirmar correo, llave de firma, y la dirección de regreso en Google y Apple (`cuentas-d1.md`, sección 3).
-4. **Fotos de la carga grande.** Con 4 por negocio son unos 9,8 GB y la carga se detiene en 9. Seguir sin pagar es bajar a 3; con 4 se roza lo gratis de R2, que incluye los demás archivos (`directorio-d1.md`, sección 12).
-5. **La noche y las horas de mantenimiento.** Lo local tarda minutos; lo alojado no se ha medido.
+4. **La noche y las horas de mantenimiento.** Lo local tarda minutos; lo alojado no se ha medido.
 
 **No se hace esa noche si** falta algo de la sección 5: permisos entre cuentas, respaldo restaurado, 0 diferencias y cada forma de entrar probada en un teléfono.
 
@@ -253,7 +252,7 @@ Resultado: **completo, ida y regreso, 0 diferencias, en unos 3 minutos.**
 | Paso | Tiempo | Resultado | A mano esa noche |
 |---|---|---|---|
 | Respaldo completo y restaurarlo en otra base | 42 s (de 24 a 88) | 823 tablas y 99 951 filas, iguales. No aplicó una orden, de una función del proveedor que el sitio no usa | guardar el respaldo fuera de Supabase |
-| Aplicar el SQL que falta, y crear las tablas en D1 | 3 s | 855 a 859 y 900 a 929; 77 archivos de D1 | días antes |
+| Aplicar el SQL que falta, y crear las tablas en D1 | 3 s | 855 a 859 y 900 a 930; 77 archivos de D1 | días antes |
 | **Días antes:** primera copia, con el sitio abierto | 7 s | 39 áreas, 436 llamadas | días antes |
 | **Días antes:** archivos escritos en los dos lados, copiados y comparados | 17 s (hasta 44) | 19 depósitos, 1 791 archivos; cortada y seguida, mismas huellas SHA-256 | `archivos-r2.md`, pasos 1 a 5 |
 | Tres errores puestos en los archivos, encontrados y corregidos | 10 s | uno cambiado, uno perdido, uno de más | no se hace |

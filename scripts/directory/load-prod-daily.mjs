@@ -16,7 +16,7 @@
 //   … --r2-limit-gb 9  stops by itself before the photos of this load pass that (1 GB = 1 000 000 000 bytes). What it has uploaded is written down next to the
 //     state file (.r2.jsonl), each photo once, also across cuts; several runs at the same time share it with --r2-ledger <file>. To go on: the same
 //     command, with a higher limit; or with --max-photos 0, without photos.
-//   … --max-photos 4 · --no-images (dry run without encoding) · --db-limit-mb 500 --storage-limit-mb 1024 · --audit-dir <dir> · --state <file>
+//   … --max-photos 3 (default) · --no-images (dry run without encoding) · --db-limit-mb 500 --storage-limit-mb 1024 · --audit-dir <dir> · --state <file>
 //   … --filtro <dir>  lists of the photo screener (default <archive>/filtro-fotos); an image it did not accept is not loaded
 //   … --tanda <name>  what these places are remembered by in the state file (default: the date). A run that was cut goes on with the
 //     same command: what was left half-way is finished, nothing is created twice.
@@ -101,6 +101,8 @@ export function createInput(row,prov,sources){
  return {action:'create',actionId:actionId(LOADER,row.id,'create'),placeId:row.id,revision:0,place,verificationLevel:level,
   source:{id:src,...(prov?.source_ref?{ref:prov.source_ref}:{}),...(prov?.observed_at?{observedAt:prov.observed_at}:{})}};
 }
+/** Photos of each business: with three, the whole list fits in what R2 gives for free (docs/infra/directorio-d1.md, section 12). */
+export const DEFAULT_PHOTOS=3;
 
 /** What this load has put in R2, by photo, and whether something more fits. Each one is written down BEFORE it is uploaded: a cut may count one that did
  *  not arrive, never the opposite, and repeating it does not count it twice. */
@@ -159,7 +161,7 @@ function parseArgs(argv){
  const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
  return {apply:flag('--apply')&&!flag('--dry-run'),prodOk:flag('--prod-ok-from-isaac'),envFile:val('--env-file'),base:val('--base'),
   archive:val('--archive')??'/Users/contratacr/contratacr-archivo',n:Math.max(1,Number(val('--n')??200)||200),slug:val('--slug'),
-  batch:Number(val('--batch')??25)||25,offset:Math.max(0,Number(val('--offset')??0)||0),concurrency:Math.min(8,Math.max(1,Number(val('--concurrency')??1)||1)),maxPhotos:val('--max-photos')==null?4:Math.max(0,Number(val('--max-photos'))),
+  batch:Number(val('--batch')??25)||25,offset:Math.max(0,Number(val('--offset')??0)||0),concurrency:Math.min(8,Math.max(1,Number(val('--concurrency')??1)||1)),maxPhotos:val('--max-photos')==null?DEFAULT_PHOTOS:Math.max(0,Number(val('--max-photos'))),
   includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),tanda:val('--tanda')??new Date().toISOString().slice(0,10),undo:val('--deshacer'),r2Limit:Number(val('--r2-limit-gb')??9)*1e9,r2Ledger:val('--r2-ledger'),screenDir:val('--filtro'),
   dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024),fullAudit:false,audit:[]};
 }
