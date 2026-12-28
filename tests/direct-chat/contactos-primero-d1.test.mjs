@@ -110,12 +110,14 @@ test("the link to WhatsApp leaves the contact too, and is given also to who may 
 });
 
 test("the number of a client is only for the chosen professional, with an open account; the one of a professional is for anybody", async () => {
-  const db = globalThis.__db, one = (closed, status) => ({ id: uid(700), status, professional_id: PRO, professionals: { id: PRO, profile_id: uid(11), whatsapp: "88880000", profiles: { full_name: "Uno", is_disabled: closed } }, projects: { id: uid(701), client_id: ANA, profiles: { full_name: "Ana", phone: "89990000" } } });
+  const db = globalThis.__db, one = (closed, status, going = "in_progress", chosen = PRO) => ({ id: uid(700), status, professional_id: PRO, professionals: { id: PRO, profile_id: uid(11), whatsapp: "88880000", profiles: { full_name: "Uno", is_disabled: closed } }, projects: { id: uid(701), client_id: ANA, status: going, accepted_professional_id: chosen, profiles: { full_name: "Ana", phone: "89990000" } } });
   let row, asked = ""; const q = { select: (c) => { asked = c; return q; }, eq: () => q, maybeSingle: async () => ({ data: row, error: null }) };
   globalThis.__db = { ...db, from: (t) => (t === "proposals" ? q : db.from(t)) };
-  const link = async (who, closed, status = "accepted") => { row = one(closed, status); person(who); const r = await app.link.POST(request("contact/whatsapp-link", COOKIE_A, "POST", { proposalId: uid(700) })); return { status: r.status, text: await r.text() }; };
+  const link = async (who, closed, status = "accepted", ...rest) => { row = one(closed, status, ...rest); person(who); const r = await app.link.POST(request("contact/whatsapp-link", COOKIE_A, "POST", { proposalId: uid(700) })); return { status: r.status, text: await r.text() }; };
   let r = await link(uid(11), false); assert.equal(r.status, 200); assert.match(r.text, /89990000/); assert.match(asked, /is_disabled/);
   for (const [closed, status] of [[true, "accepted"], [false, "sent"]]) { r = await link(uid(11), closed, status); assert.equal(r.status, 403); assert.doesNotMatch(r.text, /89990000/); }
+  // Closed, or already with somebody else: no longer.
+  for (const rest of [["cancelled"], ["completed"], ["in_progress", uid(702)]]) { r = await link(uid(11), false, "accepted", ...rest); assert.equal(r.status, 403); assert.doesNotMatch(r.text, /89990000/); }
   for (const who of [null, LUIS]) { r = await link(who, false); assert.equal(r.status, 200); assert.match(r.text, /88880000/); assert.doesNotMatch(r.text, /89990000/); }
 });
 

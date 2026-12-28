@@ -28,7 +28,7 @@ const copy=(en:boolean)=>en?{
  invalid:'Check the amounts (up to two decimals) and a markup between 0 and 1000.',conflict:'These rates changed in another window. Reloaded; review and save again.',failed:'Could not save. Try again.',reset:'Use company rates',
 }:{
  title:'Actividades y tarifas',intro:'Ajuste las tarifas de las actividades del negocio solo para este proyecto. Deje una tarifa en blanco para usar el valor del negocio. Las entradas de tiempo nuevas de este proyecto usan estos valores.',
- filter:'Actividad',all:'Todas',name:'Nombre',cost:'Costo por hora',markup:'Margen (%)',rate:'Tarifa cobrable',taxable:'Gravable',billable:'Cobrable',company:'Negocio: ',save:'Guardar',saving:'Guardando…',saved:'Guardado.',
+ filter:'Actividad',all:'Todas',name:'Nombre',cost:'Costo por hora',markup:'Margen (%)',rate:'Tarifa cobrable',taxable:'Gravable',billable:'Se cobra al cliente',company:'Negocio: ',save:'Guardar',saving:'Guardando…',saved:'Guardado.',
  empty:'Empiece a crear actividades',emptyText:'Cree actividades para controlar costos, margen y lo que cobra en sus proyectos. Agréguelas en la pestaña Tiempo.',loading:'Cargando actividades…',loadError:'No se pudieron cargar las actividades.',retry:'Reintentar',
  invalid:'Revise los montos (hasta dos decimales) y un margen entre 0 y 1000.',conflict:'Estas tarifas cambiaron en otra ventana. Se recargaron; revise y guarde de nuevo.',failed:'No se pudo guardar. Intente de nuevo.',reset:'Usar tarifas del negocio',
 };

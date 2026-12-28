@@ -20,7 +20,7 @@ console.error = console.warn = () => {};
 
 /** The tables of the rest of the site that the deletion goes through, with only the columns it names. */
 const REST = {
-  professionals: "id uuid,profile_id uuid,business_name text", bookings: "id uuid,client_id uuid,professional_id uuid", projects: "id uuid,client_id uuid", proposals: "id uuid,professional_id uuid,project_id uuid", job_posts: "id uuid,employer_id uuid",
+  professionals: "id uuid,profile_id uuid,business_name text", employer_profiles: "id uuid,profile_id uuid", bookings: "id uuid,client_id uuid,professional_id uuid", projects: "id uuid,client_id uuid", proposals: "id uuid,professional_id uuid,project_id uuid", job_posts: "id uuid,employer_profile_id uuid,employer_id uuid",
   job_applications: "id uuid,applicant_id uuid,job_id uuid,resume_url text", professional_offers: "id uuid,professional_id uuid", professional_activity: "id uuid,professional_id uuid", professional_follows: "id uuid,follower_id uuid,professional_id uuid",
   reviews: "id uuid primary key,client_id uuid references profiles(id) on delete cascade,professional_id uuid,moderation_status text", reports: "id uuid,reported_client_id uuid,professional_id uuid,professional_slug text,professional_name text,reporter_professional_id uuid,reporter_email text,reason text",
   support_tickets: "id uuid,user_id uuid,name text,email text,subject text,detail text,message text,handled_by uuid,handled_by_name text", support_ticket_messages: "sender_id uuid,sender_name text,body text,ticket_id uuid", support_messages: "user_id uuid,name text,email text,subject text,message text",

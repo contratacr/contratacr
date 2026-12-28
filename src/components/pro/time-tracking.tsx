@@ -51,7 +51,7 @@ function copy(en:boolean){
   discarded:'Timer discarded; nothing was recorded.',inactiveStop:'The hours were not recorded: this job is cancelled or its customer is archived. If the customer is archived, restore them to record the hours; otherwise, discard the timer.',inactiveJob:'Hours cannot be added: this job is cancelled or its customer is archived. If the customer is archived, restore them first.',started:'Timer started.',voidedNotice:'Entry voided.',invalidMoney:'Review the amounts.',
  }:{
   title:'Horas',intro:'Inicie el cronómetro o anote el tiempo. Se suma solo a los costos del proyecto.',
-  timer:'Cronómetro',start:'Iniciar cronómetro',stop:'Detener y registrar',discard:'Descartar',activity:'Actividad',noActivity:'Sin actividad',billable:'Cobrable',note:'Descripción (opcional)',
+  timer:'Cronómetro',start:'Iniciar cronómetro',stop:'Detener y registrar',discard:'Descartar',activity:'Actividad',noActivity:'Sin actividad',billable:'Se cobra al cliente',note:'Descripción (opcional)',
   running:'En marcha',startedAt:(t:string)=>`Iniciado ${t}`,otherJob:(j:string)=>`Hay un cronómetro en marcha en "${j}". Deténgalo antes de iniciar otro.`,stopOther:'Detener ese cronómetro',
   longSession:'El cronómetro lleva más de un día en marcha. Indique los minutos trabajados para registrarlo.',minutes:'Minutos trabajados',
   manual:'Registrar tiempo',markup:'Margen (%)',taxable:'Gravable',invalidMarkup:'Indique un margen entre 0 y 1000.',extrasFailed:'La entrada se guardó, pero no su margen ni si es gravable. Vuelva a intentarlo.',saveAnother:'Guardar y agregar otra',manualTitle:'Registrar tiempo',date:'Fecha',hours:'Horas (ej. 1,5)',invalidHours:'Indique entre 0,02 y 24 horas.',save:'Guardar',saving:'Guardando…',cancel:'Cancelar',
