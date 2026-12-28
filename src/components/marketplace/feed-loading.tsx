@@ -20,9 +20,9 @@ export function MarketplaceFeedFeedback({feed:{enabled,loading,showSkeleton,erro
  * paints at once; only its message button waits for the channel, as a pill of its own size (owner 2026-12-22). */
 export function MarketplaceContactBoundary({enabled,snapshot,professionalId,children}:{enabled:boolean;snapshot?:InitialAvailability;professionalId:string;children:ReactNode}){
   if(!enabled)return children;
-  return <ContactAvailabilityProvider {...(snapshot??{viewerId:"",values:{},resolvedAt:0})}><ResolvedPreview professionalId={professionalId}>{children}</ResolvedPreview></ContactAvailabilityProvider>;
+  return <ContactAvailabilityProvider {...(snapshot??{viewerId:"",values:{},resolvedAt:0})} publication><ResolvedPreview professionalId={professionalId}>{children}</ResolvedPreview></ContactAvailabilityProvider>;
 }
 function ResolvedPreview({professionalId,children}:{professionalId:string;children:ReactNode}){
-  const channel=useProfesionalConApp(professionalId,true);
+  const channel=useProfesionalConApp(professionalId,true,true);
   return <ContactSkeletonProvider activo={channel===null}><ResolvedContactAvailabilityProvider professionalId={professionalId} value={channel}>{children}</ResolvedContactAvailabilityProvider></ContactSkeletonProvider>;
 }

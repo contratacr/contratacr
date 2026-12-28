@@ -27,7 +27,7 @@ const FAKE = {
   // The search and the translation, without their catalogue: what matters here is whose the answer is.
   "@/lib/search/query-core": "const pro={id:'p1',profileId:'x'};export const RESULTS_PER_PAGE=20,cardData=(p)=>p,locationDecisions=()=>({shouldShowContactOnly:()=>false,shouldPreferVideoLocation:()=>false}),resolveSearchResults=async()=>({filters:{},ordered:[pro],workHours:{statusById:{}}});",
   "@/lib/queries/bloqueos": "export const perfilesBloqueadosPor=async(id)=>{globalThis.__seen.push(['blocked',id??null]);return new Set();};", "@/lib/queries/contactos-del-mes": "export const contactosDelMes=async()=>({});",
-  "@/lib/direct-chat/availability": "export const FRESH_PUSH_DAYS=30;export const contactAvailability=async(id)=>{globalThis.__seen.push(['contact',id]);return {p1:true};};",
+  "@/lib/direct-chat/availability": "export const FRESH_PUSH_DAYS=30;export const contactAvailability=async(id)=>{globalThis.__seen.push(['contact',id]);return {p1:true};};export const publicationAvailability=contactAvailability;",
   "@/lib/translation/service-labels": "export const normalizeServiceDisplayName=(n)=>n.trim(),suggestEnglishServiceLabel=async(n)=>n,suggestSpanishServiceLabel=suggestEnglishServiceLabel;",
 };
 const { outputFiles } = await build({

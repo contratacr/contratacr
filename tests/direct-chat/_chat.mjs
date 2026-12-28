@@ -31,7 +31,7 @@ export const STUBS = {
   "@/lib/push/notify": "export const sendNotificationPush=async()=>{globalThis.__pushes=(globalThis.__pushes??0)+1;};", "@/lib/push/worker": "export const drainPushOutbox=async()=>{};",
   "@/lib/notifications/invitar-ahora": "export const invitarAResenaAhora=async()=>{};",
   "@/lib/analytics/server-interactions": "export const recordServerInteraction=async(a,b,x)=>{globalThis.__counted?.push(x.id);};",
-  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),copiedAvailability=async()=>null,requestArrivesInMessages=async()=>false,FRESH_PUSH_DAYS=30;",
+  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),copiedAvailability=async()=>null,requestArrivesInMessages=async()=>false,onlyBlocked=async()=>({}),writesFromTheWeb=async()=>false,FRESH_PUSH_DAYS=30;",
   "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>null;",
   "@/lib/files": "export const fileBucket=()=>({remove:async()=>({}),createSignedUrl:async(p)=>({data:{signedUrl:`signed:${p}`}})});",
   "@/lib/files/access": "export const CHAT_BUCKET='direct-message-attachments',attachmentUrl=(b,p)=>`/file/${p}`;",

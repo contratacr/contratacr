@@ -369,7 +369,7 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
       {puedeEscribir && actual === "cv" && (
         <section className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-2xl bg-[#f4f9fc] px-4 py-3" data-testid="postular-whatsapp">
           <p className="text-sm font-semibold text-[#43536b]">{en ? "Questions before applying?" : "¿Tiene preguntas antes de postularse?"}</p>
-          <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id} initialMessage={textoWhatsApp} tone="outline" className="h-11 rounded-full px-5 text-sm font-bold" />
+          <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id} initialMessage={textoWhatsApp} sinWhatsapp={!job.hasWhatsApp} tone="outline" className="h-11 rounded-full px-5 text-sm font-bold" />
         </section>
       )}
       {viendo && <VerDocumento documento={viendo} en={en} alCerrar={() => setViendo(null)} />}

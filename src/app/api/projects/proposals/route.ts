@@ -11,6 +11,7 @@ import { RESTRINGIDA, restriccion } from "@/lib/moderation/restriccion";
 import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { loadProjectExtras } from "@/lib/projects/proposals-server";
 import { sendKey } from "@/lib/direct-chat/envio";
+import { canalDeElegida } from "@/lib/projects/canal-elegida";
 import { contarEleccion, contarPropuesta } from "@/lib/projects/contar-propuesta";
 import { isStartWhen, PROPOSAL_MESSAGE_MAX, PROPOSAL_PRICE_MAX } from "@/lib/projects/guided-questions";
 import { refuseClosed } from "@/lib/session/closed";
@@ -68,6 +69,12 @@ const anotarEleccion = (req: NextRequest, admin: ReturnType<typeof createAdminCl
   actorUserId: userId, actorRole: "client", action: "project.choose_proposal", entityTable: "projects", entityId: projectId, entityOwnerUserId: userId,
   beforeData: { status: "open" }, afterData: { status: "in_progress", accepted_professional_id: proId, proposal_id: proposalId },
 });
+
+/** The WhatsApp of the chosen one, and which button goes first (canal-elegida.ts). Not with a blocked chat. */
+async function conCanal(admin: ReturnType<typeof createAdminClient>, projectId: string, proId: string, whatsappHref: string | null) {
+  const canal = await canalDeElegida(admin, { projectId, proId, quien: "cliente" });
+  return { whatsappHref: canal === "solo_mensajes" ? null : whatsappHref, ...(canal ? { canal } : {}) };
+}
 
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "propuesta-solicitud", 30, 3_600_000);
@@ -186,7 +193,7 @@ export async function PATCH(req: NextRequest) {
     if (r === "tope") return tope();
     if (r) {
       await anotarEleccion(req, admin, user.id, r.projectId, r.proId, proposalId);
-      return NextResponse.json({ ok: true, conversationId: r.conversationId, whatsappHref: r.whatsappHref });
+      return NextResponse.json({ ok: true, conversationId: r.conversationId, ...await conCanal(admin, r.projectId, r.proId, r.whatsappHref) });
     }
   }
   // Loaded only with the copy on.
@@ -225,5 +232,5 @@ export async function PATCH(req: NextRequest) {
     projectId: project.id, title, clientId: user.id, proposalId: proposal.id, proId: proposal.professional_id,
     otros: ((others ?? []) as Array<{ professional_id: string }>).map((o) => o.professional_id), cuando: now,
   });
-  return NextResponse.json({ ok: true, conversationId, whatsappHref });
+  return NextResponse.json({ ok: true, conversationId, ...await conCanal(admin, project.id, proposal.professional_id, whatsappHref) });
 }

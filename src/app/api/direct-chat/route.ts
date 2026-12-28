@@ -3,7 +3,7 @@ import { fileBucket } from "@/lib/files";
 import { attachmentUrl, CHAT_BUCKET as ATTACHMENT_BUCKET } from "@/lib/files/access";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
-import { contactAvailability, copiedAvailability, requestArrivesInMessages } from "@/lib/direct-chat/availability";
+import { contactAvailability, copiedAvailability, onlyBlocked, requestArrivesInMessages, writesFromTheWeb } from "@/lib/direct-chat/availability";
 import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { borrarNotasDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
 import { NextResponse } from "next/server";
@@ -287,6 +287,12 @@ export async function GET(req: Request) {
   const conApp = searchParams.get("conApp");
   if (conApp) {
     const ids = [...new Set(conApp.split(",").map((v) => v.trim()).filter(Boolean))].slice(0, 60);
+    // From a request, a job or a promotion: whoever only uses the web writes by WhatsApp (reglas-de-publicaciones.md).
+    if (searchParams.get("en") === "publicacion") {
+      try {
+        if (await writesFromTheWeb(user.id)) return NextResponse.json({ conApp: await onlyBlocked(user.id, ids) }, { headers: { "Cache-Control": "private, no-store" } });
+      } catch { return NextResponse.json({ error: "contact-availability-unavailable" }, { status: 503 }); }
+    }
     const copiado = await copiedAvailability(user.id, ids);
     if (copiado) return NextResponse.json({ conApp: copiado }, { headers: { "Cache-Control": "private, no-store" } });
     const { data: filas, error } = await db.from("professionals").select("id, profile_id").in("id", ids);

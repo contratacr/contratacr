@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: Mensajes o WhatsApp según los dos (SQL 936, regla `channel`, apagada)
+
+Encender: `select publication_rule_set('channel','on')`. Con la regla apagada nada cambia.
+
+- [ ] Empleo de un profesional y promoción: si las dos cuentas usan la app, "Enviar mensaje"; si una solo usa la web, WhatsApp. Igual en la lista y en la página, sin que el botón cambie después de aparecer.
+- [ ] Sin sesión: WhatsApp. Con la conversación bloqueada: Mensajes. Promoción sin ningún número: Mensajes.
+- [ ] Elegir una propuesta: con WhatsApp primero la página se queda en la solicitud y muestra los dos botones; con Mensajes primero abre la conversación. El profesional elegido ve el mismo orden.
+- [ ] El perfil de un profesional y la búsqueda siguen igual.
+- Pruebas: `tests/direct-chat/canal-de-publicaciones.test.mjs`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".
