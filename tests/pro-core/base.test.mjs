@@ -1,0 +1,110 @@
+// Run: node --test tests/pro-core/base.test.mjs
+// What every command of a business stands on (docs/infra/negocio-en-objetos.md): its tables, everything or nothing, the key of each change, the clock, what is
+// written down of it, erasing it, and the way in, which is off. The real Worker in workerd; without a database.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test, { after } from "node:test";
+import { build } from "esbuild";
+import { uid, worker } from "./_comparador.mjs";
+
+const w = await worker(); after(() => w.stop());
+const account = (id, more = {}) => ({ id, role: "professional", disabled: false, provider: true, banned: false, grant: { status: "active", expires_at: null }, name: "Persona Reservada", businessName: "Negocio Reservado", ...more });
+const session = (person, owner = person, at = Date.now()) => ({ person: { ...account(person), email: "reservado@example.test" }, owner: account(owner), readAt: at, paywall: false });
+const call = (owner, command, args = {}, id = uid(), person = owner) => ({ owner, session: session(person, owner), command, id, args });
+const hash = (n) => String(n).padStart(64, "a"), invite = (n = 1) => ({ email: `invitada${n}@example.test`, role: "member", codeHash: hash(n), locale: "es" });
+const rows = (of, table) => of.sqlOf(`select * from ${table}`);
+
+test("a business that nobody opened leaves nothing, and only its owner opens it", async () => {
+  const owner = uid(), of = w.of(owner), stranger = uid();
+  assert.equal((await of.ask(call(owner, "team.read", {}, uid(), stranger))).code, "42501");
+  assert.deepEqual((await of.ask(call(owner, "team.workspace", {}, uid(), stranger))).value, null); assert.deepEqual((await of.ask(call(owner, "team.authorize", { method: "GET", path: "/api/pro/x" }, uid(), stranger))).value, { allowed: false, reason: "not_member" });
+  assert.equal((await of.ask(call(owner, "team.accept", { codeHash: hash(1) }, uid(), stranger))).code, "42501"); assert.deepEqual(await of.outbox(), []);
+  assert.deepEqual((await of.left()).tables, []);
+  assert.equal((await of.ask(call(owner, "team.read"))).ok, true); assert.ok((await of.left()).tables.includes("clients"));
+  // The object of one business does not answer for another.
+  assert.equal((await of.ask(call(stranger, "team.read"))).code, "42501");
+});
+
+test("the tables go up by versions, and a version that fails leaves the previous one whole", async () => {
+  const before = await worker([["migrations.ts", "= [axis, team, leads];", "= [axis];"], ["commands.ts", "...leads }", `...leads, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
+  try { const of = before.of(uid()), owner = uid(); assert.equal((await before.of(owner).ask(call(owner, "x"))).ok, true); const { tables } = await before.of(owner).left(); assert.ok(tables.includes("jobs") && !tables.includes("members")); assert.deepEqual((await of.left()).tables, []); } finally { await before.stop(); }
+  const owner = uid(), of = w.of(owner); await of.ask(call(owner, "team.read"));
+  // As it was with the first version, with something of its own.
+  for (const t of ["lead_jobs", "lead_assignments", "lead_followups", "leads", "member_roles", "custom_roles", "members", "invites", "module_denies"]) await of.sqlOf(`drop table ${t}`);
+  for (const undo of ["drop index clients_identification", "drop index clients_page", "drop trigger jobs_from_lead", "alter table clients drop column search"]) await of.sqlOf(undo);
+  await of.sqlOf("update meta set value = '1' where key = 'version'"); await of.sqlOf("insert into clients(id, position, name, created_at, updated_at) values('uno', 1, 'x', 1, 1)");
+  await of.sqlOf("create table custom_roles(estorbo text)"); await of.reopen();
+  assert.equal((await of.ask(call(owner, "team.read"))).ok, false); assert.equal((await of.left()).tables.includes("members"), false, "nothing of the version that failed"); assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "1");
+  await of.sqlOf("drop table custom_roles"); assert.equal((await of.ask(call(owner, "team.read"))).ok, true);
+  assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "3"); assert.equal((await rows(of, "clients")).length, 1);
+});
+
+test("everything or nothing, and the same key once: repeated, at the same time, and cut in the middle", async () => {
+  const owner = uid(), of = w.of(owner), one = call(owner, "team.invite", invite(1));
+  const all = await Promise.all(Array.from({ length: 20 }, () => of.ask(one)));
+  assert.equal(all.filter((a) => a.ok && !a.repeated).length, 1); assert.equal(all.filter((a) => a.repeated && a.value.replayed).length, 19); assert.equal((await rows(of, "invites")).length, 1); assert.equal((await rows(of, "events")).length, 1);
+  // The order of the keys of what was sent is not another change; another value is.
+  assert.equal((await of.ask({ ...one, args: Object.fromEntries(Object.entries(one.args).reverse()) })).repeated, true); assert.equal((await of.ask({ ...one, args: { ...one.args, role: "admin" } })).code, "22023"); assert.equal((await of.ask({ ...one, command: "team.remove" })).code, "22023");
+  // Ten changes at once over the same revision: one is made.
+  const roleId = uid(), saves = await Promise.all(Array.from({ length: 10 }, (_, n) => of.ask(call(owner, "roles.save", { roleId, revision: 0, name: `Rol ${n}`, baseRole: "member", capabilities: ["read"] })))); assert.deepEqual(saves.map((a) => (a.ok ? "ok" : a.code)).sort(), [...Array(9).fill("40001"), "ok"]);
+  const shot = async () => JSON.stringify([await rows(of, "invites"), await rows(of, "events"), await rows(of, "receipts"), await rows(of, "outbox")]), before = await shot(), two = call(owner, "team.invite", invite(2));
+  await of.sqlOf("create trigger corte before insert on receipts begin select raise(abort, 'disk'); end"); assert.deepEqual({ ...(await of.ask(two)) }, { ok: false, code: "23514", message: "A rule of the table refuses it" }); assert.equal(await shot(), before);
+  await of.sqlOf("drop trigger corte"); assert.equal((await of.ask(two)).repeated, false); assert.equal((await rows(of, "invites")).length, 2);
+});
+
+test("one clock: the hour of the change, the end of an invitation and the end of Pro", async () => {
+  const owner = uid(), guest = uid(), of = w.of(owner), hour = 3_600_000; await of.ask(call(owner, "team.invite", invite(1)));
+  const later = (ms, c) => ({ ...c, session: { ...c.session, readAt: Date.now() + ms } }), accept = (ms) => { const c = later(ms, call(owner, "team.accept", { codeHash: hash(1) }, uid(), guest)); c.session.person.email = "invitada1@example.test"; return c; };
+  await of.clock(72 * hour + 1000); assert.equal((await of.ask(accept(72 * hour + 1000))).code, "P0002"); assert.equal((await of.ask(call(owner, "team.read"))).code, "42501", "a session from before");
+  await of.clock(71 * hour); const { value } = await of.ask(accept(71 * hour)); assert.ok(Math.abs(Date.parse(value.member.since) - Date.now() - 71 * hour) < 5000);
+  const ends = later(71 * hour, call(owner, "team.read")); ends.session.owner.grant.expires_at = new Date(Date.now() + 70 * hour).toISOString(); assert.equal((await of.ask(ends)).code, "42501"); await of.clock(0);
+});
+
+test("what is written down of a request has no person, no business and no text", async () => {
+  const owner = uid(), of = w.of(owner); await of.lines();
+  await of.ask(call(owner, "team.invite", invite(7))); await of.ask(call(owner, "team.invite", invite(7))); await of.ask({ ...call(owner, "team.read"), command: "Persona Reservada" });
+  await of.sqlOf("create trigger falla before insert on receipts begin select raise(abort, 'Persona Reservada'); end"); const failed = await of.ask(call(owner, "team.invite", invite(8))); assert.equal(JSON.stringify(failed).includes("Reservada"), false);
+  const lines = (await of.lines()).map((l) => JSON.parse(l)); assert.equal(lines.length, 4); for (const l of lines) assert.deepEqual(Object.keys(l), ["core", "code", "repeated", "read", "written"]);
+  assert.deepEqual(lines.map((l) => [l.core, l.code]), [["team.invite", "ok"], ["team.invite", "23505"], ["unknown", "22023"], ["team.invite", "23514"]]); assert.ok(lines[0].written > 0);
+});
+
+test("what the outside has to know leaves with the change, in order, and stays until it is said to have arrived", async () => {
+  const owner = uid(), guest = uid(), of = w.of(owner); await of.ask(call(owner, "team.invite", invite(1))); const accept = call(owner, "team.accept", { codeHash: hash(1) }, uid(), guest); accept.session.person.email = "invitada1@example.test";
+  const { value } = await of.ask(accept); await of.ask(call(owner, "team.remove", { memberId: value.member.id, revision: 1 }));
+  const out = await of.outbox(); assert.deepEqual(out.map((o) => [o.topic, o.key, JSON.parse(o.value) && (JSON.parse(o.value).role ?? "open")]), [["invite", hash(1), "open"], ["invite", hash(1), null], ["member", guest, "member"], ["member", guest, null]]);
+  await of.outboxDone(out[1].n); assert.equal((await of.outbox()).length, 2);
+});
+
+test("the tables refuse by themselves: cents that are not whole, more than what was paid, another client, a changed amount, a rewritten history", async () => {
+  const owner = uid(), of = w.of(owner), no = async (sql, form) => assert.match(String(await of.refused("sqlOf", sql)), form, sql); await of.ask(call(owner, "team.invite", invite(1)));
+  for (const n of [1, 2]) await of.sqlOf(`insert into clients(id, position, name, created_at, updated_at) values('c${n}', ${n}, 'x', 1, 1)`);
+  await of.sqlOf("insert into charges(id, client_id, label, amount_cents, created_at) values('a', 'c1', 'x', 10000, 1), ('b', 'c1', 'x', 5000, 1), ('z', 'c2', 'x', 5000, 1)"); await of.sqlOf("insert into payments(id, client_id, label, amount_cents, received, created_at) values('p', 'c1', 'x', 12000, '2026-12-28', 1)");
+  await no("insert into charges(id, client_id, label, amount_cents, created_at) values('d', 'c1', 'x', 10.5, 1)", /cannot store|constraint/); await no("insert into charges(id, client_id, label, amount_cents, created_at) values('d', 'nadie', 'x', 1, 1)", /FOREIGN KEY/);
+  await of.sqlOf("insert into allocations values('p', 'a', 10000, 1)"); await no("insert into allocations values('p', 'b', 2001, 1)", /over the payment/); await of.sqlOf("insert into allocations values('p', 'b', 2000, 1)");
+  await no("update allocations set amount_cents = 10001 where charge_id = 'a'", /over the/); await no("insert into allocations values('p', 'z', 0, 1)", /constraint/); await of.sqlOf("delete from allocations where charge_id = 'b'"); await no("insert into allocations values('p', 'z', 1, 1)", /over the charge/);
+  await no("update charges set amount_cents = 1 where id = 'a'", /written amount/); await no("update events set action = 'x'", /history/); await no("update receipts set result = '{}'", /history/);
+  await of.sqlOf("insert into jobs(id, position, client_id, client_name, service, stage, quote_id, created_at, updated_at) values('j', 1, 'c1', 'x', 'x', 'new', 'q', 1, 1)"); await no("insert into jobs(id, position, client_id, client_name, service, stage, quote_id, created_at, updated_at) values('k', 2, 'c1', 'x', 'x', 'new', 'q', 1, 1)", /UNIQUE/);
+});
+
+test("the account of the owner is deleted: nothing is left, and a request from before opens nothing", async () => {
+  const owner = uid(), of = w.of(owner), before = call(owner, "team.invite", invite(1)); await of.ask(before);
+  assert.equal(await of.refused("accountDeleted", { owner: uid(), person: owner }), "Another business"); assert.ok((await of.left()).tables.length); await of.accountDeleted({ owner, person: owner });
+  const left = await of.left(); assert.deepEqual(left.tables, []); assert.ok(left.alarm > Date.now() + 3_000_000); assert.equal((await of.ask(before)).code, "42501"); assert.deepEqual((await of.left()).tables, []);
+  await of.ring(); assert.deepEqual(await of.outbox(), []);
+});
+
+test("the way in is off: nobody asks who it is, no object is called; on, a cut is said and the same key does not repeat it", async () => {
+  const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `export * from "./src/lib/pro/core/client";` }, bundle: true, write: false, format: "esm", plugins: [{ name: "fake", setup(b) { b.onResolve({ filter: /^@opennextjs/ }, (a) => ({ path: a.path, namespace: "fake" })); b.onLoad({ filter: /.*/, namespace: "fake" }, () => ({ contents: "export const getCloudflareContext=()=>({env:globalThis.__env})" })); } }] });
+  const { askCore, coreOn, coreStatus } = await import(`data:text/javascript,${encodeURIComponent(out.outputFiles[0].text)}`), owner = uid(), id = uid(); let asked = 0, cut = true;
+  const source = async () => { asked++; return session(owner); }, go = (more = {}) => askCore(source, { owner: null, command: "team.invite", id, args: invite(1), ...more });
+  globalThis.__env = { NEGOCIO: { idFromName: (n) => n, get: (n) => ({ ask: async (c) => { const r = await w.of(n).ask(c); if (cut) throw new Error("cut"); return r; } }) } };
+  delete process.env.PRO_NEGOCIO_DO; assert.equal(coreOn(), false); assert.equal((await go()).code, "unavailable"); assert.equal(asked, 0); assert.deepEqual((await w.of(owner).left()).tables, []);
+  process.env.PRO_NEGOCIO_DO = "1";
+  try {
+    assert.equal((await go()).code, "unavailable"); cut = false; assert.equal((await go()).repeated, true); assert.equal((await askCore(async () => null, { owner: null, command: "team.read" })).code, "signed_out");
+    globalThis.__env = {}; assert.equal((await go()).code, "unavailable"); assert.equal(coreStatus("40001"), 409);
+  } finally { delete process.env.PRO_NEGOCIO_DO; }
+  // Nobody of the site calls it yet, and no workflow deploys it.
+  const config = JSON.parse(readFileSync("wrangler.negocio.jsonc", "utf8").replace(/^\s*\/\/.*$/gm, "")); assert.equal(config.workers_dev, false); assert.deepEqual(config.migrations, [{ tag: "v1", new_sqlite_classes: ["Negocio"] }]); assert.equal(config.main, "cloudflare-worker-negocio.js");
+  for (const f of ["wrangler.jsonc", "wrangler.pro.jsonc", "wrangler.aux.jsonc"]) assert.equal(readFileSync(f, "utf8").includes("NEGOCIO"), false);
+});

@@ -75959,7 +75959,7 @@
         {
           "line": 55,
           "tag": "Desplegable",
-          "label": "{t('Cobrable','Billable')}",
+          "label": "{t('Se cobra al cliente','Billable')}",
           "handler": "{e=>set({billable:e.target.value as Filters['billable']})}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"

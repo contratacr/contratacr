@@ -1,0 +1,17 @@
+// Business Worker (docs/infra/negocio-en-objetos.md): only the Negocio Durable Object, no crons, no secrets, no public URL. The name below is the test one.
+// No workflow deploys it yet.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contratacr-negocio-preview",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "cloudflare-worker-negocio.js",
+  "compatibility_date": "2026-07-29",
+  "durable_objects": {
+    "bindings": [{ "name": "NEGOCIO", "class_name": "Negocio" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Negocio"] }],
+  "observability": {
+    "enabled": false
+  }
+}

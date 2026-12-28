@@ -11,6 +11,11 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - En Empleos, Solicitudes, Promociones, Herramientas y resultados, a los 15 segundos sale un globito con una ayuda de esa página: una vez por visita, nunca mientras se escribe ni con una ventana abierta. Tocarlo abre el asistente con la pregunta; cerrarlo lo guarda 30 días.
 - Pruebas: `tests/direct-chat/globito-del-robot.test.mjs`, `tests/e2e/globito-del-robot.spec.ts`.
 
+## 28 dic: "Administrar mi negocio" en objetos de Cloudflare (apagado, sin conectar)
+
+- Nada que probar a mano: ninguna pantalla ni ruta lo usa todavía. Documento: `docs/infra/negocio-en-objetos.md`.
+- Incluye equipo y permisos, clientes, y solicitudes que escribe el negocio. Pruebas: `node --test tests/pro-core/*.test.mjs`.
+
 ## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
 
 - [ ] Modo sencillo, un trabajo con fecha: salen "Recordar la cita" y "Voy en camino" por WhatsApp. Al marcarlo como terminado sin importe, pide el importe; con importe, "Registrar pago" y "Enviar el cobro"; pagado, "Pedir reseña".
