@@ -34,7 +34,9 @@ const COJA_ES=/^(?:Cualquier (?:cosa|duda|consulta|pregunta)|Si (?:tiene|necesit
 const SIGUE_ES=/\b(?:me|puede\w*|llam\w*|escrib\w*|avis\w*|qued\w*|estoy|estare|gusto|contact\w*|comuni\w*|dude|ordenes|disposicion|aqui)\b/,SIGUE_EN=/\b(?:let|please|call|feel|contact|i|ill|im|reach|text|just|write|tell|happy|glad|here)\b/;
 const coja=(x:string)=>{const y=x.trim().replace(/["”]$/,'');if(!/[.]$/.test(y)||/[,:;[]/.test(y)||y.split(/\s+/).length>14)return false;const t=llano(y);return COJA_ES.test(y)&&!SIGUE_ES.test(t)||COJA_EN.test(y)&&!SIGUE_EN.test(t);};
 /** «Se los tienen que pagar; si no.» */const COLA=/[;,] (?:(?:y|and|o|or) )?(?:si no|if not|otherwise)(?=[.]\s|[.]?$)/gi;
-export const sinCojas=(t:string):string=>t.replace(COLA,'').split('\n').map(r=>{const xs=r.split(/(?<=[.!?])\s+(?=["“¿¡]?\p{Lu})/u);if(!xs.some(coja))return r;const cierra=/["”]$/.test(r),y=xs.filter(x=>!coja(x)).join(' ').trim();return y&&cierra&&!/["”]$/.test(y)?`${y}"`:y;}).join('\n');
+/** «Quedé sin trabajo, por lo.», «a solicitud de la, en…»: what led to something that went out. */
+const SUELTA=/(?:[,;]? (?:por lo(?: que| cual| tanto)?|de modo que|de manera que|as[ií] que|lo que|para que|so that|which|so))(?=\s*[.](?:\s|$|["”]))|(?<=\p{L})(?: (?:del?|al?|la|el|los|las|una?|en|por|para|con|seg[uú]n|y|the|an|and))+(?=\s*[.,;](?:\s|$|["”]))/gu;
+export const sinCojas=(t:string):string=>t.replace(COLA,'').replace(SUELTA,'').split('\n').map(r=>{const xs=r.split(/(?<=[.!?])\s+(?=["“¿¡]?\p{Lu})/u);if(!xs.some(coja))return r;const cierra=/["”]$/.test(r),y=xs.filter(x=>!coja(x)).join(' ').trim();return y&&cierra&&!/["”]$/.test(y)?`${y}"`:y;}).join('\n');
 
 const SEPARA=String.raw`(?:\s*(?:[·|—–,:]|-(?= )|\b(?:alrededor de|en|at|in|de|desde|from|por|for|para|como|as|con|with|on|to|hasta|until|offering|including|ofreciendo|incluyendo|incluye|includes)\b))*\s*`;
 /** A blank and what only leads to it. It goes if the sentence can do without: at its end, or before «y», «como», «en»; «[número] años» stays. */
@@ -54,7 +56,7 @@ export function sinHuecosDeMas(t0:string,sobra:(hueco:string,renglon:string)=>bo
   return toco?y.trim()||null:r;});
  /* Two jobs that were told apart only by their blanks are one line. */if(cv)despues.forEach((r,i)=>{if(r&&r!==antes[i]&&despues.slice(0,i).some(x=>x&&llano(x)===llano(r)))despues[i]=null;});
  /* A heading with nothing under it any more. */const titulo=(x:string|null|undefined):x is string=>!!x&&/^[\p{L} ]{3,40}:?$/u.test(x.trim())&&x.trim().split(/\s+/).length<=4;
- antes.forEach((r,i)=>{const ws=llano(r).match(/[a-z0-9ñ]{5,}/g)??[];/* Their name or their trade is no heading. */if(!titulo(r)||!despues[i]||!antes[i+1]?.trim()||ws.length>0&&ws.every(w=>dicho.has(w)))return;let j=i+1,queda=false;while(j<antes.length&&antes[j]!.trim()){if(despues[j]!==null)queda=true;j++;}if(!queda)despues[i]=null;});
+ antes.forEach((r,i)=>{const ws=llano(r).match(/[a-z0-9ñ]{5,}/g)??[];/* Their name or their trade is no heading. */if(!titulo(r)||!despues[i]||!antes[i+1]?.trim()||/* «Dana Cole», of short words. */contado.includes(llano(r).replace(/:$/,'').trim())||ws.length>0&&ws.every(w=>dicho.has(w)))return;let j=i+1,queda=false;while(j<antes.length&&antes[j]!.trim()){if(despues[j]!==null)queda=true;j++;}if(!queda)despues[i]=null;});
  return despues.filter((x):x is string=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 /** A resume in one paragraph that says a thing twice: «… and massage therapist. … Massage therapist.» */
@@ -162,7 +164,7 @@ export function tareasDeVarios(papel:string,charla:readonly {role:string;content
  const es=(t:string,ws:readonly string[])=>ws.every(w=>new RegExp(`\\b${w.replace(/(?:es|s)$/,'')}`).test(llano(t))),rs=papel.split('\n'),fila=(ws:readonly string[],otro:readonly string[])=>rs.findIndex(r=>es(r,ws)&&!es(r,otro)&&!TAREAS.test(r)&&r.trim().split(/\s+/).length<=16),a=fila(A,B),b=fila(B,A);if(a<0||b<0)return papel;
  const filas=rs.map((r,i)=>({i,dice:TAREAS.exec(r)?.[1]??''})).filter(x=>x.dice),llenas=filas.filter(f=>!/^\s*\[/.test(f.dice));if(llenas.length!==1||ENTRE_TODOS.test(rs[llenas[0]!.i]!))return papel;
  const f=llenas[0]!,ws=raices(f.dice);if(f.i<Math.min(a,b)||f.dice.split(/[,;]| (?:y|e|and) /).filter(x=>x.trim()).length<2)return papel;
- /* Told in one message that names neither of the two, and that does not answer about one. */const m=suyos.find(({c})=>{const de=new Set(raices(c.content));return ws.length>0&&ws.every(w=>de.has(w));});if(!m)return papel;
+ /* Told in one message that names neither of the two, and that does not answer about one. *//* «Cooked for the children», of who said «for the kids»: most of the words. */const m=suyos.find(({c})=>{const de=new Set(raices(c.content));return ws.length>0&&ws.filter(w=>de.has(w)).length>=Math.max(1,ws.length*0.7);});if(!m)return papel;
  const pregunta=(charla[m.i-1]?.role==='assistant'?charla[m.i-1]!.content:'').split(/\n|(?<=[.!?])\s+/).findLast(x=>/\?\s*$/.test(x))??'';if([A,B].some(xs=>[m===suyos[0]?'':llano(m.c.content),llano(pregunta)].some(t=>xs.every(w=>new RegExp(`\\b${w}\\b`).test(t)))))return papel;
  const ultima=Math.max(a,b,...filas.map(x=>x.i)),fuera=new Set(filas.map(x=>x.i));let hasta=ultima;while(rs[hasta+1]?.trim()&&hasta+1<=ultima+1&&/\[|\d/.test(rs[hasta+1]!)&&!fuera.has(hasta+1))hasta++;
  return rs.flatMap((r,i)=>[...(fuera.has(i)?[]:[r]),...(i===hasta?['',deTodos(rs[f.i]!)]:[])]).join('\n').replace(/\n{3,}/g,'\n\n').trim();
