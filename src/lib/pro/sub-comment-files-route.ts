@@ -1,3 +1,4 @@
+import {removeRefused} from '@/lib/files/leftover';
 import { fileBucket } from '@/lib/files';
 import 'server-only';
 import {z} from 'zod';
@@ -66,6 +67,7 @@ export async function subCommentFilesPost(req:Request,ownerSide=false){
    if(kept!=='ok')return proFail(kept==='mismatch'?409:503,kept==='mismatch'?'Ese adjunto ya se guardó con otro archivo. Adjunte el archivo de nuevo.':'No se pudo guardar el archivo. Intente de nuevo.');
   }
   const r=await a.db.rpc('pro_sub_comment_attach',{p_actor:a.user.id,p_input:{ownerId:input.ownerId,accessId:input.accessId,taskId:input.taskId,actionId:input.actionId,body:input.body,name,mimeType:normalized.mimeType,sizeBytes:normalized.bytes.length,sha256:sha}});
+  await removeRefused(a.db,bucket,{path:String(path.data),created:!stored.error},r.error,{table:'pro_subcontractor_comment_files',column:'object_path'});
   if(r.error)return proDbError(r.error,'Los comentarios cambiaron.');
   return Response.json(r.data,{headers});
  }catch{return proFail(503,'No se pudo comprobar el envío. Intente de nuevo.');}

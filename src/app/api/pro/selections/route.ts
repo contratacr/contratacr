@@ -1,3 +1,5 @@
+import {verifyStoredObject} from '@/lib/pro/storage-verify';
+import {removeRefused} from '@/lib/files/leftover';
 import { fileBucket } from '@/lib/files';
 import {proCustomerReader} from '@/lib/pro/route-common';
 import {z} from 'zod';
@@ -85,12 +87,13 @@ export async function POST(req:Request){
    const input=catalogOptionSchema.safeParse(raw);if(!input.success)return fail(400,'Revise el artículo del catálogo.');
    const prepared=await a.db.rpc('pro_work_selection_catalog_prepare',{p_actor:a.user.id,p_work:input.data.workId,p_product:input.data.productId,p_option:input.data.actionId});
    if(prepared.error)return dbError(prepared.error);
-   let image:{path:string;sha256:string;sizeBytes:number}|null=null;
+   let image:{path:string;sha256:string;sizeBytes:number}|null=null,created=false;
    if(prepared.data){const prep=prepareSchema.parse(prepared.data);
     if(prep.image&&prep.targetPath){const source=await fileBucket(a.db, catalogBucket).download(prep.image.objectPath);
      if(!source.error&&source.data){const bytes=new Uint8Array(await source.data.arrayBuffer());const sha=createHash('sha256').update(bytes).digest('hex');
-      if(sha===prep.image.sha256&&bytes.length===prep.image.sizeBytes){const stored=await fileBucket(a.db, catalogCopyBucket).upload(prep.targetPath,bytes,{contentType:'image/jpeg',upsert:true});if(stored.error)return fail(503,'No se pudo copiar la imagen del catálogo. Reintente: no se duplicará.');image={path:prep.targetPath,sha256:sha,sizeBytes:bytes.length};}}}}
+      if(sha===prep.image.sha256&&bytes.length===prep.image.sizeBytes){const stored=await fileBucket(a.db, catalogCopyBucket).upload(prep.targetPath,bytes,{contentType:'image/jpeg',upsert:false});if(stored.error&&(String((stored.error as {statusCode?:string|number}).statusCode)!=='409'||await verifyStoredObject(fileBucket(a.db, catalogCopyBucket),prep.targetPath,bytes.length,sha)!=='ok'))return fail(503,'No se pudo copiar la imagen del catálogo. Reintente: no se duplicará.');created=!stored.error;image={path:prep.targetPath,sha256:sha,sizeBytes:bytes.length};}}}}
    const result=await a.db.rpc('pro_work_selection_option_from_catalog',{p_actor:a.user.id,p_input:{...input.data,action:undefined,image}});
+   if(image)await removeRefused(a.db,catalogCopyBucket,{path:image.path,created},result.error,{table:'pro_work_selection_option_sources',column:'image_path'});
    if(result.error)return dbError(result.error);return Response.json(result.data,{headers});
   }
   const input=selectionMutationSchema.safeParse(raw);if(!input.success)return fail(400,'Revise los datos de la selección.');

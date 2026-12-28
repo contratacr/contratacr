@@ -1,3 +1,4 @@
+import {removeRefused} from '@/lib/files/leftover';
 import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
@@ -52,8 +53,7 @@ export async function POST(req:Request){
   // An existing path is never overwritten: verify the stored bytes are this exact receipt.
   if(await verifyStoredObject(bucket,objectPath,canonical.bytes.length,sha256)!=='ok')return proFail(503,'No se pudo comprobar la subida.');
   const result=await a.db.rpc('pro_expense_receipt_mutate',{p_user:a.user.id,p_input:{action:'attach',expenseId:input.expenseId,receiptId:input.receiptId,objectPath,name,mimeType:canonical.mimeType,sizeBytes:canonical.bytes.length,sha256}});
-  // Refused for sure: what this request has just stored belongs to no expense.
-  if(result.error?.code==='42501'&&!uploaded.error)await bucket.remove([objectPath]);
+  await removeRefused(a.db,bucketName,{path:objectPath,created:!uploaded.error},result.error,{table:'pro_expense_receipts',column:'object_path'});
   if(result.error)return proDbError(result.error,conflict);
   return Response.json(result.data,{headers});
  }catch{return proFail(503,'No se pudo comprobar el guardado. Reintente la misma operación.');}

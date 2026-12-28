@@ -1,3 +1,4 @@
+import {removeRefused} from '@/lib/files/leftover';
 import { fileBucket } from '@/lib/files';
 import {createHash} from 'node:crypto';
 import {proPhotoBytes,proPhotoRefusal} from '@/lib/pro/photo-canonical';
@@ -49,7 +50,7 @@ export async function POST(req:Request){
    payload={action:'set_image',actionId:input.actionId,productId:input.productId,revision:input.revision,imageId,objectPath,sha256:createHash('sha256').update(jpeg).digest('hex'),sizeBytes:jpeg.length};
   }else payload=input;
   const r=await a.db.rpc('pro_product_details_mutate',{p_user:a.user.id,p_input:payload});
-  if(r.error){if(uploaded)await fileBucket(a.db, bucket).remove([uploaded]);if(r.error.code==='P0002')return proFail(404,'El artículo ya no está disponible.');return proDbError(r.error,'El artículo cambió. Actualice antes de guardar.');}
+  if(r.error){const refused=uploaded;uploaded=null;if(refused)await removeRefused(a.db,bucket,{path:refused,created:true},r.error,{table:'pro_product_details',column:'image_path'});if(r.error.code==='P0002')return proFail(404,'El artículo ya no está disponible.');return proDbError(r.error,'El artículo cambió. Actualice antes de guardar.');}
   const result=r.data as {detail:unknown;previousPath:string|null;replayed?:boolean};
   if(result.replayed&&uploaded)await fileBucket(a.db, bucket).remove([uploaded]);
   if(result.previousPath&&!result.replayed)await fileBucket(a.db, bucket).remove([result.previousPath]);

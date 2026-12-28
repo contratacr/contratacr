@@ -6152,6 +6152,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Con el dueño, un miembro, uno de solo lectura y uno retirado: abrir la misma foto y el mismo PDF en un trabajo, la biblioteca y un gasto. El retirado no abre nada, tampoco con la dirección copiada.
 - [ ] Compartir una carpeta con un miembro y quitársela: deja de abrirla enseguida.
+- [ ] Bitácora, tarea, entrega, selección y logo de documentos: subir como dueño, ver como solo lectura, y ver como cliente solo después de publicar.
+- [ ] Subcontratista y licitación: subir desde el enlace o la cuenta de la otra parte; al quitar el acceso, deja de abrir.
 
 ## Cargar negocios por tandas (2026-12-27; `docs/infra/directorio-d1.md`, sección 12)
 

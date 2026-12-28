@@ -267,7 +267,7 @@ node scripts/data-d1/compare.mjs --project=<ref> --areas=todas [--max=50]
 
 Probado en local, con los motores de verdad (`--bench`): 105 tablas, 74 821 filas y 112 sumas, 0 diferencias. Con diferencias puestas a propósito (`--bench --break`): una fila de menos, una de más y dos cambiadas; encontró las cuatro, con su tabla, su id y sus columnas. También `tests/direct-chat/comparar-cambio.test.mjs`.
 
-**No ensayado:** Pro en sus pantallas y las rutas de siete de sus depósitos (`archivos-r2.md`, sección 7), claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
+**No ensayado:** Pro en sus pantallas, claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
 
 ### Qué escritura todavía no manda D1 (2026-12-27)
 

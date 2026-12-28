@@ -1,3 +1,4 @@
+import {removeRefused} from '@/lib/files/leftover';
 import { fileBucket } from '@/lib/files';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
@@ -70,6 +71,7 @@ export async function POST(req:Request){
    const name=file.name.replace(/[\u0000-\u001f\u007f/\\]/g,'').trim().slice(0,160)||'archivo',path=`${owner}/${meta.leadId}/${meta.id}`;
    const stored=await fileBucket(a.db, bucket).upload(path,sniffed.bytes,{contentType:sniffed.mimeType,upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
    const ins=await a.db.from('pro_lead_files').insert({owner_id:owner,id:meta.id,kind:meta.kind,lead_id:meta.leadId,manual_id:meta.kind==='manual'?meta.leadId:null,request_id:meta.kind==='request'?meta.leadId:null,purpose:meta.purpose,name,mime_type:sniffed.mimeType,size_bytes:sniffed.bytes.length,sha256:digest(sniffed.bytes),object_path:path});
+   if(ins.error&&ins.error.code!=='23505')await removeRefused(a.db,bucket,{path,created:true},ins.error,{table:'pro_lead_files',column:'object_path'});
    if(ins.error&&ins.error.code!=='23505')return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
   }
   return Response.json(view(meta.kind,meta.leadId,await list(a.db,owner,meta.leadId)),{headers});
