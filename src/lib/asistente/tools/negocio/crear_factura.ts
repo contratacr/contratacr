@@ -58,6 +58,7 @@ export default defineTool({
    if(!ctx.user?.isAdminPro||!ctx.req)return SIN_ACCESO;
    const s=await import('@/lib/asistente/tools/negocio/_servidor');
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO;
+   if(await s.enObjeto())return {kind:'answer',text:s.SOLO_EN_MI_NEGOCIO,href:'/dashboard/pro',ctaLabel:'Abrir'};
    const f=await buscarFuente(s,a,input.cliente);if('question' in f)return f.question;
    const workStage=f.kind==='work'?(await s.trabajoPorId(a.db,a.owner,f.sourceId))?.stage:null;
    const source=await fuente(a.db,a.owner,f);
@@ -85,6 +86,7 @@ export default defineTool({
    if(!input.kind||!input.sourceId||!input.fingerprint)return {ok:false,error:'Revise los datos antes de confirmar.'};
    const s=await import('@/lib/asistente/tools/negocio/_servidor');
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO_APPLY;
+   if(await s.enObjeto())return {ok:false,error:s.SOLO_EN_MI_NEGOCIO};
    const f={kind:input.kind,sourceId:input.sourceId};
    // Se vuelve a leer el origen al confirmar, pero se manda la huella de la TARJETA: si el trabajo cambió desde que la
    // persona la vio, no se guarda (y el SQL también lo rechazaría) y se le pide revisarlo de nuevo.

@@ -53,7 +53,7 @@ export default defineTool({
    let extra='';
    if(input.direccion&&input.notaId&&input.actionId&&UUID_RE.test(input.notaId)&&UUID_RE.test(input.actionId)){
     const {applyActions}=await import('@/lib/pro/assistant/core');
-    const [n]=await applyActions(s.assistantDb(a.db),a.owner,[{kind:'add_note',actionId:input.actionId,id:input.notaId,workId:input.id,workLabel:'',reference:input.cliente,candidates:[],body:'Dirección: '+input.direccion}],ctx.locale).catch(()=>[undefined]);
+    const [n]=await applyActions(await s.assistantDb(a.db),a.owner,[{kind:'add_note',actionId:input.actionId,id:input.notaId,workId:input.id,workLabel:'',reference:input.cliente,candidates:[],body:'Dirección: '+input.direccion}],ctx.locale).catch(()=>[undefined]);
     if(!n?.ok)extra=' No se pudo guardar la dirección; agréguela en las notas del proyecto.';
    }
    return {ok:true,text:`Proyecto creado: ${input.servicio}.${extra}`,href:s.enlaces.trabajo(input.id)};
