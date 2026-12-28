@@ -20,6 +20,7 @@ import { areaWasFirst, areaWrite, settleArea, writeArea } from "@/lib/data-d1";
 import { noPuedeVotar } from "@/lib/directory/review-votes-write";
 import { contarResena, refrescarFicha } from "@/lib/reviews/contar-resena";
 import type { EnEspera } from "@/lib/reviews/resena-primero";
+import { fotosPropias } from "@/lib/reviews/fotos-propias";
 
 const RETIRADA = {
   status: 403,
@@ -353,7 +354,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ reviews: [...reviews.filter((x) => !ids.has(x.professional_id)), ...esperan.map((x) => ({ ...x, project_id: null }))] });
   }
 
-  let q = supabase.from("reviews").select("id, rating, comment, edited_at").eq("client_id", user.id);
+  let q = supabase.from("reviews").select("id, rating, comment, edited_at, professional_id").eq("client_id", user.id);
   if (contactId) q = q.eq("whatsapp_contact_id", contactId);
   else if (projectId) q = q.eq("project_id", projectId);
   else if (professionalId) q = q.eq("professional_id", professionalId);
@@ -361,5 +362,9 @@ export async function GET(req: Request) {
 
   const [{ data }, esperan] = await Promise.all([q.limit(1).maybeSingle(), professionalId && !contactId && !projectId ? enEspera(user.id) : Promise.resolve<EnEspera[]>([])]);
   const espera = esperan.find((x) => x.professional_id === professionalId?.toLowerCase());
-  return NextResponse.json({ review: espera ? { id: espera.id, rating: espera.rating, comment: espera.comment, edited_at: espera.edited_at } : data ?? null });
+  const review = espera ?? (data as { id: string; rating: number; comment: string; edited_at: string | null; professional_id: string } | null);
+  if (!review) return NextResponse.json({ review: null });
+  // Its photos, waiting or approved (940): they come with it, so the card is filled once.
+  const fotos = await fotosPropias(user.id, review.professional_id);
+  return NextResponse.json({ review: { id: review.id, rating: review.rating, comment: review.comment, edited_at: review.edited_at, ...(fotos ? { fotos } : {}) } });
 }

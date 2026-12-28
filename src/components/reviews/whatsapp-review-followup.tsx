@@ -31,6 +31,8 @@ type ReviewTarget = {
   professionalName: string;
   /** Sin cuenta: la reseña se publica pidiendo solo el nombre. */
   needsName?: boolean;
+  /** Con cuenta: la reseña puede llevar fotos. */
+  conFotos?: boolean;
 };
 
 export function WhatsAppReviewFollowUp() {
@@ -232,6 +234,7 @@ export function WhatsAppReviewFollowUp() {
           professionalId={reviewTarget.professionalId}
           professionalName={reviewTarget.professionalName}
           pedirNombre={!!reviewTarget.needsName}
+          conFotos={!!reviewTarget.conFotos}
           onSuccess={() => { reseñaPublicada.current = true; }}
           onClose={() => {
             // Cerró sin publicar: un solo recordatorio en 2 días (lo decide el servidor).

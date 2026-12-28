@@ -140,7 +140,7 @@ function AdminShellContent({
     { id: "identificaciones", label: "Consultar identificación", icon: IdCard, href: "/admin/identificaciones", badge: 0 },
     { id: "usuarios", label: "Usuarios", icon: Users, href: "/admin/usuarios", badge: 0 },
     { id: "publicaciones", label: "Proyectos", icon: ClipboardList, href: "/admin/publicaciones", badge: 0 },
-    { id: "resenas", label: "Reseñas", icon: Star, href: "/admin/resenas", badge: 0 },
+    { id: "resenas", label: "Reseñas", icon: Star, href: "/admin/resenas", badge: counts.resenas ?? 0 },
     { id: "empleos", label: "Empleos", icon: Briefcase, href: "/admin/empleos", badge: 0 },
     { id: "promociones", label: "Promociones", icon: BadgePercent, href: "/admin/promociones", badge: 0 },
     { id: "cobertura", label: "Cobertura", icon: MapPinned, href: "/admin/cobertura", badge: 0 },

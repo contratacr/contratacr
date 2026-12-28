@@ -31,11 +31,11 @@ export function FotosEnGrande({ fotos, className, tileClassName, titulo, childre
   const actual = Math.min(ultima, total - 1), foto = fotos[actual]!;
   const alt = (f: Foto, n: number) => f.alt || titulo || t("viewPhoto", { n: n + 1 });
   const botones = fotos.map((f, n) => (
-    <button key={`${f.url}-${n}`} type="button" data-foto-en-grande onClick={() => ir(n)} aria-label={children ? undefined : total > 1 ? t("viewPhoto", { n: n + 1 }) : t("viewPhotoLarge")}
+    <button key={`${f.url}-${n}`} type="button" data-foto-en-grande onClick={() => ir(n)} aria-label={children ? undefined : `${total > 1 ? t("viewPhoto", { n: n + 1 }) : t("viewPhotoLarge")}${f.alt ? `. ${f.alt}` : ""}`}
       className={cn("cursor-zoom-in overflow-hidden text-left outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2", tileClassName)}>
       {children ?? (
         // eslint-disable-next-line @next/next/no-img-element -- uploaded or private photo, already sized
-        <img src={f.mini ?? f.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <img src={f.mini ?? f.url} alt={f.alt ?? ""} loading="lazy" className="h-full w-full object-cover" />
       )}
     </button>
   ));

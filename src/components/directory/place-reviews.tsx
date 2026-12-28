@@ -2,7 +2,8 @@
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {useRouter} from 'next/navigation';
 import {Camera} from 'lucide-react';
-import {PhotoPicker,PlacePhotoUpload,uploadPlacePhotos} from './place-photo-upload';
+import {PlacePhotoUpload,uploadPlacePhotos} from './place-photo-upload';
+import {ReviewPhotoFields} from '@/components/reviews/review-photo-fields';
 import {PlaceAttributeQuestion} from './place-attribute-question';
 import type {PublicPlaceReview,PublicPlaceReviews,ReplyTarget} from '@/lib/directory/review-schemas';
 import {FlagReview,OwnerReplyEditor} from './place-review-actions';
@@ -129,13 +130,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
     <LeaveReviewModal professionalId={`lugar:${slug}`} professionalName={placeName??''} embedded isAuthenticated={signedIn} verificarCorreo
      pregunta={placeName?t(`Deje su reseña de ${placeName}`,`Review ${placeName}`):t('Deje su reseña','Write a review')} initialReview={own} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
      // Owner 2026-11-27: the photo invitation right after the stars, before the text; optional, reviewed before publishing.
-     extra={signedIn?<div className="space-y-2 rounded-xl bg-[#f3f9fc] p-3 text-sm" data-place-review-photos>
-      <p className="flex items-center gap-2 font-semibold text-[#162543]"><Camera aria-hidden="true" className="h-5 w-5 shrink-0 text-[#0083b0]"/>{t('Agregue una foto y ayude a otros a conocer este lugar','Add a photo and help others get to know this place')}</p>
-      <PhotoPicker files={photos} onChange={setPhotos} en={en} label={t('Agregar fotos (opcional)','Add photos (optional)')}/>
-      {photos.length>0&&<label className="flex items-start gap-2.5 text-sm text-[#334155]" data-place-review-photo-rights>
-       <input type="checkbox" checked={rights} onChange={e=>setRights(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#009FD9]"/>
-       <span>{t('Confirmo que tomé estas fotos o tengo permiso para publicarlas. No son de Google Maps, redes sociales ni otros sitios.','I confirm I took these photos or have permission to publish them. They are not from Google Maps, social networks or other sites.')}</span></label>}
-      <p className="text-xs text-[#68778d]">{t('Se revisan antes de publicarse.','They are reviewed before they are published.')}</p></div>:null}/>
+     extra={signedIn?<div data-place-review-photos><ReviewPhotoFields title={t('Agregue una foto y ayude a otros a conocer este lugar','Add a photo and help others get to know this place')} files={photos} onFiles={setPhotos} rights={rights} onRights={setRights} en={en}/></div>:null}/>
     {photoNote&&<p role="status" className="mt-2 text-sm text-[#526277]" data-place-review-photos-pending>{photoNote}</p>}
     {askPhotos&&<div className="mt-3 space-y-2 rounded-2xl bg-[#f3f9fc] p-4 text-sm" data-place-review-ask-photos>
      <p className="flex items-start gap-2 font-semibold text-[#162543]"><Camera aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[#0083b0]"/>{t('Gracias por su reseña. ¿Tiene fotos? Agréguelas','Thank you for your review. Do you have photos? Add them')}</p>

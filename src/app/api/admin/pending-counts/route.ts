@@ -22,6 +22,7 @@ import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 //                    reports, open review flags and uploaded photos awaiting approval (same filters
 //                    as the /admin/directorio queues). Best effort: if the directory tables cannot be
 //                    read the key is left out, so the other badges keep working.
+//  • resenas       — photos of the reviews of professionals awaiting approval (940).
 export async function GET() {
   const admin = await getApiAdmin();
   if (!admin) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
@@ -53,10 +54,15 @@ export async function GET() {
   const proProfileIds = new Set((proProfiles.data ?? []).map((row) => row.profile_id).filter(Boolean));
   const clientOnlyPending = (pendingClientProfiles.data ?? []).filter((row) => !proProfileIds.has(row.id)).length;
 
-  const directorio = DIR_ENABLED ? await directoryPending(db) : null;
+  const [directorio, reviewPhotos] = await Promise.all([
+    DIR_ENABLED ? directoryPending(db) : null,
+    // Without the migration, or if it cannot be read, the key is left out.
+    db.from("review_photos").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  ]);
 
   return NextResponse.json({
     ...(directorio === null ? {} : { directorio }),
+    ...(reviewPhotos.error ? {} : { resenas: reviewPhotos.count ?? 0 }),
     verificacion: (verificacionPros.count ?? 0) + clientOnlyPending,
     reportes: reportes.count ?? 0,
     categorias: categorias.count ?? 0,

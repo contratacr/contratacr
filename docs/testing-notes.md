@@ -4,6 +4,20 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: fotos en las reseñas de profesionales (SQL 940)
+
+Sin el SQL 940 todo sigue como antes y la opción no aparece.
+
+- [ ] Con sesión, en el perfil de un profesional: escribir una reseña, agregar 2 fotos, marcar la casilla de permiso y enviar. Dice que las fotos quedaron pendientes de revisión. Sin marcar la casilla no se envía.
+- [ ] Volver al perfil: en la reseña propia salen con "En revisión". Desde otra cuenta o sin sesión no se ven, tampoco con su dirección directa.
+- [ ] Panel de administración > Reseñas > "Fotos por revisar": aprobar una y rechazar otra con un motivo. La reseña se queda. El número del menú baja.
+- [ ] En el perfil, sin sesión: la foto aprobada sale dentro de la reseña, abre en el visor y no en otra pestaña. Nada salta al cargar.
+- [ ] Quitar una foto propia: desaparece del perfil. Con 5 fotos, la caja pide quitar una para agregar otra.
+- [ ] Ocultar la reseña desde el panel: la dirección directa de sus fotos deja de abrir (hasta 5 minutos en un navegador que ya la tenía abierta).
+- [ ] Una reseña sin cuenta se envía igual que antes, sin fotos. El profesional no puede agregar ni quitar fotos en las reseñas que recibe; sí puede reportarlas con "Reportar reseña o fotos".
+- [ ] Reseñas de negocios: la caja de fotos se ve y funciona igual que antes (ahora es la misma pieza).
+- Pruebas: `tests/direct-chat/fotos-de-resenas.test.mjs` y `tests/e2e/pro-review-photos.spec.ts` (base local).
+
 ## 27 dic: toques, teclado, barra de abajo y menú del app
 
 - Servicio nuevo "Oftalmología" (SQL 928), en Salud y medicina junto a Neurología. Buscar "oftalmólogo", "médico de ojos" o "cirugía de cataratas" debe llegar ahí; "examen de la vista" sigue en Optometría.

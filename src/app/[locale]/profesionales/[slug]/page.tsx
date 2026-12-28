@@ -18,6 +18,7 @@ import { knownPerson } from "@/lib/supabase/get-user";
 import { redactContact } from "@/lib/contact/redact";
 import { loweredLast } from "@/lib/contact/no-response";
 import { nombreVisible } from "@/lib/display-name";
+import { fotosDeResenas } from "@/lib/reviews/fotos-servidor";
 
 // La ficha se arma en el SERVIDOR y el navegador la recibe pintada.
 //
@@ -51,13 +52,15 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const negocio = !!base && [base.categoryId, ...(base.professions ?? [])].some((id) => !!legacyBusinessCategory(id));
   // With the copy on (docs/infra/profesionales-d1.md) all of this came with the profile; otherwise, the reads of always.
   const copia = await copiedProfile(slug);
-  const [movedTo, leida, publicaciones, horarios, conCuenta] = await Promise.all([
+  const [movedTo, leida, publicaciones, horarios, conCuenta, fotos] = await Promise.all([
     negocio && copia?.moved !== false ? movedLegacyProfile(slug) : Promise.resolve(null),
     getProfessionalBySlug(slug).catch(() => undefined),
     copia ? publicacionesVigentes(copia.ofertas, copia.empleos) : base ? publicacionesDelProfesional(base.id) : Promise.resolve({ ofertas: [], empleos: [] }),
     // Horario de atención (630): the same cached list the search reads; no query of its own.
     copia ? copia.horario : base ? profileWorkHours(base.id) : Promise.resolve(null),
     createClient().then((supabase) => knownPerson(supabase)).then((user) => !!user).catch(() => false),
+    // The photos of its reviews (940), with everything else: they are painted once. null: there are none to offer.
+    fotosDeResenas(base.id, base.reviewCount),
   ]);
   // Same contact rules as /api/professionals/[slug]; a professional's public number is printed apart (`telefono`).
   const ficha = leida && redactContact(leida, conCuenta);
@@ -72,7 +75,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   return (
     <>
       {ficha && <DatosEstructurados datos={fichaComoNegocioLocal(ficha, locale)} />}
-      {ficha ? <ServerContactAvailability professionalId={ficha.id}><ProfileClient fichaInicial={ficha} ofertasIniciales={publicaciones.ofertas} empleosIniciales={publicaciones.empleos} {...(similares ? { similaresIniciales: similares } : {})} {...(horario ? { horario } : {})} {...(telefono ? { telefono } : {})} /></ServerContactAvailability> : <ProfileClient fichaInicial={ficha} />}
+      {ficha ? <ServerContactAvailability professionalId={ficha.id}><ProfileClient fichaInicial={ficha} ofertasIniciales={publicaciones.ofertas} empleosIniciales={publicaciones.empleos} {...(similares ? { similaresIniciales: similares } : {})} {...(horario ? { horario } : {})} {...(telefono ? { telefono } : {})} {...(fotos ? { fotosDeResenas: fotos } : {})} /></ServerContactAvailability> : <ProfileClient fichaInicial={ficha} />}
     </>
   );
 }

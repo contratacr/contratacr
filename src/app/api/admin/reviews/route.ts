@@ -123,12 +123,26 @@ export async function GET(req: Request) {
       )
     : enriched;
 
-  const total = filtered.length;
+  // Photos waiting for a decision (940), wherever their review is in the list. Without that migration there are none.
+  const waiting = await readAllAdminRows((from, to) => db.from("review_photos").select("id, review_id").eq("status", "pending").order("created_at").order("id").range(from, to));
+  if (waiting.error && !["PGRST205", "42P01"].includes(waiting.error.code)) return NextResponse.json({ error: "No se pudo cargar las fotos de las reseñas." }, { status: 500 });
+  const waitingIn = new Set(((waiting.data ?? []) as { review_id: string }[]).map((row) => row.review_id));
+  const listed = url.searchParams.get("fotos") === "pendientes" ? filtered.filter((row) => waitingIn.has(row.id)) : filtered;
+
+  const total = listed.length;
   const start = (page - 1) * pageSize;
+  const shown = listed.slice(start, start + pageSize);
+  const photos = new Map<string, { id: string; status: string; reason: string | null }[]>();
+  if (shown.length && !waiting.error) {
+    const { data, error: photosError } = await readAdminRowsByIds(shown.map((row) => row.id), (batch, from, to) => db.from("review_photos").select("id, review_id, status, moderation_reason").in("review_id", batch).neq("status", "removed").order("created_at").order("id").range(from, to));
+    if (photosError) return NextResponse.json({ error: "No se pudo cargar las fotos de las reseñas." }, { status: 500 });
+    for (const row of (data ?? []) as { id: string; review_id: string; status: string; moderation_reason: string | null }[]) photos.set(row.review_id, [...(photos.get(row.review_id) ?? []), { id: row.id, status: row.status, reason: row.moderation_reason }]);
+  }
   return NextResponse.json({
-    reviews: filtered.slice(start, start + pageSize),
+    reviews: shown.map((row) => ({ ...row, photos: photos.get(row.id) ?? [] })),
     counts: {
-      total,
+      total: filtered.length,
+      pendingPhotos: waiting.data?.length ?? 0,
       needsReview: filtered.filter((row) => row.needsReview).length,
       profile: filtered.filter((row) => row.source === "Perfil").length,
       // Cuántas llegaron sin cuenta: el número que dice si la prueba sirvió.

@@ -5,12 +5,15 @@ import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { EtiquetaObligatoria } from "@/components/ui/etiqueta-campo";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, Star, X } from "lucide-react";
 import { SuccessIcon } from "@/components/ui/success-icon";
 import { ReviewEmailCode, enviarCodigoDeResena } from "@/components/reviews/review-email-code";
 import { SocialSignupButtons } from "@/components/auth/social-signup-buttons";
 import { borrarResenaParaVolver, guardarResenaParaVolver, leerResenaParaVolver, rutaDeRegresoALaResena, type BorradorDeResena } from "@/components/reviews/review-social-draft";
+import { ReviewPhotoFields } from "@/components/reviews/review-photo-fields";
+import { uploadPhotosTo } from "@/components/directory/place-photo-upload";
+import { motivoDeFoto, type FotoPropia } from "@/lib/reviews/fotos";
 
 /**
  * Respuesta de `enviar` cuando la reseña sin sesión no tiene un contacto previo
@@ -57,6 +60,10 @@ interface LeaveReviewModalProps {
   pregunta?: string;
   /** Campos extra justo después de las estrellas (fotos de la reseña de un lugar). */
   extra?: React.ReactNode;
+  /** La reseña de un profesional puede llevar fotos (940), solo con sesión. Lo dice el servidor antes de abrir la caja: así nada se mueve en ella. */
+  conFotos?: boolean;
+  /** La persona quitó una de sus fotos: la lista de abajo también deja de mostrarla. */
+  onFotoQuitada?: (id: string) => void;
 }
 
 const campo = "w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-3 text-sm text-[#162543] placeholder:text-[#68778d] transition focus:border-[#009FD9] focus:outline-none focus:ring-2 focus:ring-[#009FD9]/20";
@@ -73,7 +80,7 @@ function currentLocalePrefix() {
 // cambiaba a tu reseña al llegar la consulta; y como la caja se vuelve a crear
 // al cambiar de pestaña, eso pasaba cada vez. Lo ya consultado se guarda en la
 // sesión: al volver sale al instante y la consulta solo lo mantiene al día.
-type ReseñaPropia = { rating: number; comment: string } | null;
+type ReseñaPropia = { rating: number; comment: string; fotos?: FotoPropia[] } | null;
 const reseñasPropias = new Map<string, ReseñaPropia>();
 const CLAVE_RESEÑA_PROPIA = "ccr:resena-propia:";
 function leerReseñaPropia(consulta: string): ReseñaPropia | undefined {
@@ -110,8 +117,11 @@ export function LeaveReviewModal({
   pregunta,
   extra,
   verificarCorreo = false,
+  conFotos = false,
+  onFotoQuitada,
 }: LeaveReviewModalProps) {
   const t = useTranslations("reviewModal");
+  const enIngles = useLocale() === "en";
   const query = projectId
       ? `projectId=${projectId}`
       : contactId
@@ -130,6 +140,11 @@ export function LeaveReviewModal({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isEditing, setIsEditing] = useState(Boolean(initialReview) || Boolean(recordada));
+  // Las fotos: las que ya tiene la reseña llegan con ella; las elegidas suben después de guardarla.
+  const [propias, setPropias] = useState<FotoPropia[]>(recordada?.fotos ?? []);
+  const [fotos, setFotos] = useState<File[]>([]);
+  const [permiso, setPermiso] = useState(false);
+  const [resultadoFotos, setResultadoFotos] = useState<{ pendientes: number; errores: string[] } | null>(null);
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
   const [correo, setCorreo] = useState("");
@@ -180,16 +195,18 @@ export function LeaveReviewModal({
           setRating(guardada.rating);
           setComment(guardada.comment);
         }
+        setPropias(guardada.fotos ?? []);
         setIsEditing(true);
       }
       try {
         const response = await fetch(`/api/reviews?${query}`);
         const data = await response.json();
         if (!response.ok) return;
-        const propia: ReseñaPropia = data.review ? { rating: data.review.rating ?? 0, comment: data.review.comment ?? "" } : null;
+        const propia: ReseñaPropia = data.review ? { rating: data.review.rating ?? 0, comment: data.review.comment ?? "", ...(Array.isArray(data.review.fotos) ? { fotos: data.review.fotos } : {}) } : null;
         guardarReseñaPropia(query, propia);
         if (active && propia) {
           setSavedReview(propia);
+          setPropias(propia.fotos ?? []);
           if (!touched.current) {
             setRating(propia.rating);
             setComment(propia.comment);
@@ -294,11 +311,13 @@ export function LeaveReviewModal({
     return () => window.removeEventListener("keydown", handleKey);
   }, [embedded, requestClose]);
 
-  const dirty = !success && (rating !== savedReview.rating || comment !== savedReview.comment || nombre !== "" || apellido !== "" || correo !== "");
+  const dirty = !success && (rating !== savedReview.rating || comment !== savedReview.comment || fotos.length > 0 || nombre !== "" || apellido !== "" || correo !== "");
   const discardDraft = () => {
     touched.current = false;
     setRating(savedReview.rating);
     setComment(savedReview.comment);
+    setFotos([]);
+    setPermiso(false);
     setNombre("");
     setApellido("");
     setCorreo("");
@@ -411,6 +430,17 @@ export function LeaveReviewModal({
     window.addEventListener("pageshow", alMostrar);
     return () => window.removeEventListener("pageshow", alMostrar);
   }, [verificarCorreo]);
+
+  const puedeFotos = conFotos && !enviar && !pedirNombre && (isAuthenticated || verificado);
+  /** Lo que se sabe de la reseña propia al guardarla, con sus fotos. */
+  const recordar = (lista: FotoPropia[]) => { setPropias(lista); guardarReseñaPropia(query, { rating, comment: comment.trim(), ...(conFotos ? { fotos: lista } : {}) }); };
+  async function subirFotos() {
+    const r = await uploadPhotosTo("/api/reviews/fotos", fotos, { professionalId }, enIngles, motivoDeFoto);
+    recordar([...propias, ...r.photos.map((foto): FotoPropia => ({ id: foto.id, status: foto.status === "approved" ? "approved" : "pending" }))]);
+    setFotos([]);
+    setPermiso(false);
+    setResultadoFotos({ pendientes: r.pending, errores: r.errors });
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -531,6 +561,11 @@ export function LeaveReviewModal({
       window.location.assign(`${currentLocalePrefix()}/login?redirect=${redirect}`);
       return;
     }
+    const llevaFotos = puedeFotos && fotos.length > 0;
+    if (llevaFotos && !permiso) {
+      setError(t("errPhotosRights"));
+      return;
+    }
     setError(null);
     setLoading(true);
     try {
@@ -546,12 +581,14 @@ export function LeaveReviewModal({
       }
       borrarResenaParaVolver();
       // Lo recién guardado es la reseña propia de ahora en adelante.
-      guardarReseñaPropia(query, { rating, comment: comment.trim() });
+      recordar(propias);
       setSavedReview({ rating, comment: comment.trim() });
+      if (llevaFotos) await subirFotos();
       setSuccess(true);
       window.setTimeout(() => {
         onSuccess?.();
-        if (!embedded) onClose();
+        // Con fotos hay algo que leer (quedaron en revisión, o alguna no subió): la ventana la cierra la persona.
+        if (!embedded && !llevaFotos) onClose();
       }, 1200);
     } catch {
       setError(t("errConnection"));
@@ -571,6 +608,13 @@ export function LeaveReviewModal({
         ))}
       </div>
       <p className="text-center text-sm text-[#6b7280]">{t("thanksSub")}</p>
+      {resultadoFotos && (
+        <div role="status" className="space-y-1 text-center text-sm" data-review-photos-result>
+          {resultadoFotos.pendientes > 0 && <p className="font-semibold text-[#162543]">{t("photosPending", { count: resultadoFotos.pendientes })}</p>}
+          {resultadoFotos.errores.map((texto) => <p key={texto} className="break-words text-red-800">{texto}</p>)}
+        </div>
+      )}
+      {resultadoFotos && !embedded && <button type="button" onClick={onClose} className="mt-1 min-h-11 w-full rounded-xl bg-[#009FD9] px-4 text-sm font-semibold text-white transition hover:bg-[#0089bb]">{t("photosDone")}</button>}
     </div>
   ) : pasoCodigo ? (
     <div className={embedded ? "rounded-2xl border border-[#dbe7ef] bg-white p-3.5 shadow-[0_10px_26px_-24px_rgba(15,23,42,0.55)] sm:p-4" : "px-6 py-5"}>
@@ -616,6 +660,15 @@ export function LeaveReviewModal({
         </div>
       </div>
       {extra && (!embedded || rating > 0 || isEditing) && extra}
+      {puedeFotos && (!embedded || rating > 0 || isEditing) && (
+        <ReviewPhotoFields title={t("photosTitle")} files={fotos} onFiles={(lista) => { touched.current = true; setFotos(lista); }} rights={permiso} onRights={setPermiso} en={enIngles} disabled={loading}
+          own={propias} onRemoved={(id) => {
+            const quedan = propias.filter((foto) => foto.id !== id);
+            setPropias(quedan);
+            guardarReseñaPropia(query, { ...savedReview, fotos: quedan });
+            onFotoQuitada?.(id);
+          }} />
+      )}
       {(!embedded || rating > 0 || isEditing) && <div>
         <div className={`flex items-center ${embedded ? "mb-1.5 justify-end" : "mb-1.5 justify-between"}`}>
           {!embedded && <p className="text-sm font-medium text-[#374151]"><EtiquetaObligatoria>{t("commentLabel")}</EtiquetaObligatoria></p>}

@@ -20,7 +20,7 @@ const J = uid(70), HANDLERS = [
   ["projects", "PATCH", "", { id: J, status: "cancelled" }], ["projects", "DELETE", `?id=${J}`], ["projects/proposals", "POST", "", { projectId: J }], ["projects/proposals", "PATCH", "", { action: "choose", proposalId: J }],
   ["push/register", "POST", "", { token: "token-de-un-telefono" }], ["quotes", "GET"], ["quotes", "POST"], ["quotes", "PATCH", "", { id: J, action: "accept" }],
   ["reclamos/[id]/codigo", "POST"], ["reclamos/[id]/verificar", "POST"], ["review-reactions", "POST", "", { kind: "place", reviewId: J, reaction: "gracias", on: true }],
-  ["saved", "POST"], ["saved", "DELETE"], ["upload", "POST"], ["upload/media", "DELETE"], ["upload/photo", "POST"], ["verify-identity", "POST"],
+  ["reviews/fotos", "POST"], ["reviews/fotos/[id]", "DELETE"], ["saved", "POST"], ["saved", "DELETE"], ["upload", "POST"], ["upload/media", "DELETE"], ["upload/photo", "POST"], ["verify-identity", "POST"],
 ];
 /** Whoever has no access may still do these: come back, leave, ask for help, appeal, choose what is done with their data, or what anybody does without an account. */
 const FREE = {

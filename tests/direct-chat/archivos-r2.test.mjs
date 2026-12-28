@@ -165,7 +165,7 @@ test("closing an account deletes both copies, and is retried whole if R2 fails",
   on("professional-cvs");
   tables.account_deletion_requests = [{ id: id(90), user_id: null, status: "processing" }];
   const finalized = [];
-  rpc = async (name) => name === "account_deletion_storage_objects" ? { data: [...storage.files.keys()].map((k) => ({ bucket_id: "professional-cvs", object_name: k.slice("professional-cvs/".length) })), error: null } : name === "account_deletion_place_photos" ? { data: [], error: null } : (finalized.push(name), { data: true, error: null });
+  rpc = async (name) => name === "account_deletion_storage_objects" ? { data: [...storage.files.keys()].map((k) => ({ bucket_id: "professional-cvs", object_name: k.slice("professional-cvs/".length) })), error: null } : ["account_deletion_place_photos", "account_deletion_review_photos"].includes(name) ? { data: [], error: null } : (finalized.push(name), { data: true, error: null });
   await files.fileBucket(database(), "professional-cvs").upload(`${CLIENT}/cv.pdf`, text("x"));
   r2.fail = true;
   await assert.rejects(files.processAccountDeletion(id(90)));
@@ -329,7 +329,7 @@ test("no code goes around the layer", async () => {
   const { execFileSync } = await import("node:child_process");
   const left = execFileSync("git", ["grep", "-lE", "\\.storage\\.from\\(", "--", "src"], { encoding: "utf8" }).trim().split("\n").filter((f) => !f.startsWith("src/lib/files/"));
   // Place photos have their own store in R2 (photo_store).
-  assert.deepEqual(left.sort(), ["src/app/api/fotos-lugar/[id]/route.ts", "src/app/api/lugar/[slug]/fotos/route.ts", "src/lib/directory/foto-de-tarjeta.ts", "src/lib/directory/place-photo-add.ts", "src/lib/directory/place-photo-store.ts"]);
+  assert.deepEqual(left.sort(), ["src/app/api/fotos-lugar/[id]/route.ts", "src/app/api/lugar/[slug]/fotos/route.ts", "src/lib/directory/foto-de-tarjeta.ts", "src/lib/directory/photo-keep.ts", "src/lib/directory/place-photo-store.ts", "src/lib/reviews/fotos-servidor.ts"]);
   // By another name, or by its address: only the local stand-in of R2, and what tells the addresses apart.
   const other = execFileSync("git", ["grep", "-lE", "\\.storage([^.[:alnum:]_]|$)|storage/v1/", "--", "src"], { encoding: "utf8" }).trim().split("\n").filter((f) => !f.startsWith("src/lib/files/"));
   assert.deepEqual(other.sort(), ["src/lib/media/local-upload-store.ts", "src/lib/supabase/bounded-fetch.ts"]);
