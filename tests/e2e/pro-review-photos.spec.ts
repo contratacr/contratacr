@@ -1,4 +1,4 @@
-import {test,expect,type Page} from 'playwright/test';
+import {test,expect,type Locator,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import sharp from 'sharp';
 import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
@@ -15,6 +15,8 @@ const dir=process.env.REVIEW_PHOTOS_SHOTS_DIR;
 test('review of a professional with photos: written, pending, approved in the panel, shown in the profile, removed',async({browser},info)=>{
  test.setTimeout(300000);local(info.project.use.baseURL);
  const shot=async(page:Page,name:string)=>{if(!dir)return;mkdirSync(dir,{recursive:true});await page.screenshot({path:`${dir}/${name}-${info.project.name}.png`});};
+ /** Every thumbnail inside `scope` arrived. */
+ const arrived=(scope:Locator)=>expect.poll(()=>scope.locator('img').evaluateAll(all=>all.length>0&&all.every(i=>(i as HTMLImageElement).naturalWidth>0)),{timeout:20000}).toBe(true);
  const db=regressionAdminClient(),options={...info.project.use,baseURL:origin};
  let pro:DisposableAccount|undefined,client:DisposableAccount|undefined,staff:DisposableAccount|undefined;
  const contexts=await Promise.all([0,1,2].map(()=>browser.newContext(options)));
@@ -28,8 +30,8 @@ test('review of a professional with photos: written, pending, approved in the pa
 
   // Without an account nothing about photos is offered.
   const guest=await g!.newPage();await gotoOK(guest,url);
-  await expect(guest.locator('#perfil-resenas textarea').first()).toBeVisible({timeout:45000});
-  await guest.locator('#perfil-resenas').getByRole('button',{name:/^5 estrellas/}).first().click();
+  await guest.locator('#perfil-resenas').getByRole('button',{name:/^5 estrellas/}).first().click({timeout:45000});
+  await expect(guest.locator('#perfil-resenas textarea').first()).toBeVisible();
   await expect(guest.locator('[data-review-photos]')).toHaveCount(0);
 
   await login(c!,client);const p=await c!.newPage(),errors=collectPageErrors(p);
@@ -48,7 +50,7 @@ test('review of a professional with photos: written, pending, approved in the pa
   await box.getByRole('button',{name:'Enviar reseña'}).click();
   await expect(p.locator('[data-review-photos-result]')).toContainText('Sus 2 fotos quedaron pendientes de revisión.',{timeout:60000});
   await p.locator('[data-review-photos-result]').scrollIntoViewIfNeeded();await shot(p,'2-enviada');
-  const rows=(await db.from('review_photos').select('id,status').eq('professional_id',pro.professionalId!).order('created_at').throwOnError()).data!;
+  const rows=(await db.from('review_photos').select('id,status,reviews!inner(professional_id)').eq('reviews.professional_id',pro.professionalId!).order('created_at').throwOnError()).data!;
   expect(rows.map(r=>r.status)).toEqual(['pending','pending']);
   // Waiting: whoever wrote it sees them, nobody else does.
   const file=(id:string)=>`/api/reviews/fotos/${id}?s=320`;
@@ -56,14 +58,14 @@ test('review of a professional with photos: written, pending, approved in the pa
   expect((await g!.request.get(file(rows[0]!.id))).status()).toBe(404);
   await gotoOK(p,url);await expect(p.locator('[data-review-own-photo="pending"]')).toHaveCount(2,{timeout:45000});
   await expect(p.locator('[data-review-photo-list]')).toHaveCount(0);
-  await p.locator('[data-review-own-photos]').scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(p);await shot(p,'3-en-revision');
+  await p.locator('[data-review-own-photos]').scrollIntoViewIfNeeded();await arrived(p.locator('[data-review-own-photos]'));await expectNoHorizontalOverflow(p);await shot(p,'3-en-revision');
 
   // The team decides in the panel.
   await login(s!,staff);const a=await s!.newPage();await gotoOK(a,'/admin/resenas');await completeAdminMfa(a,staff.email);
   await a.getByRole('button',{name:/^Fotos por revisar/}).click();
   const card=a.locator('article,li,div').filter({has:a.locator('[data-admin-review-photo]')}).filter({hasText:'Trabajo muy ordenado y a tiempo.'}).last();
   await expect(card.locator('[data-admin-review-photo="pending"]')).toHaveCount(2,{timeout:45000});
-  await card.locator('[data-admin-review-photo]').first().scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(a);await shot(a,'4-panel');
+  await card.locator('[data-admin-review-photo]').first().scrollIntoViewIfNeeded();await arrived(card);await expectNoHorizontalOverflow(a);await shot(a,'4-panel');
   a.on('dialog',d=>void d.accept('No muestra el trabajo'));
   await card.locator('[data-admin-photo-decision="approve"]').first().click();
   await expect(card.locator('[data-admin-review-photo="approved"]')).toHaveCount(1);
@@ -75,8 +77,7 @@ test('review of a professional with photos: written, pending, approved in the pa
   // Everybody sees them inside the review; they open in the viewer, in the same tab.
   await gotoOK(guest,url);const list=guest.locator('[data-review-photo-list="2"]');await expect(list).toBeVisible({timeout:45000});
   await expect(list.locator('img').first()).toHaveAttribute('alt',/^Foto 1 de la reseña de /);
-  await expect.poll(()=>list.locator('img').evaluateAll(all=>all.every(i=>(i as HTMLImageElement).naturalWidth>0))).toBe(true);
-  await list.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(guest);await shot(guest,'6-perfil');
+  await list.scrollIntoViewIfNeeded();await arrived(list);await expectNoHorizontalOverflow(guest);await shot(guest,'6-perfil');
   await list.getByRole('button').first().click();
   await expect(guest.getByRole('dialog').locator('img').first()).toBeVisible();expect(g!.pages()).toHaveLength(1);await shot(guest,'7-visor');
   await guest.keyboard.press('Escape');await expect(guest.getByRole('dialog')).toHaveCount(0);
@@ -87,13 +88,13 @@ test('review of a professional with photos: written, pending, approved in the pa
   await expect(p.locator('[data-review-own-photo]')).toHaveCount(1);await expect(p.locator('[data-review-photo-list="1"]')).toBeVisible();
   await gotoOK(guest,url);await expect(guest.locator('[data-review-photo-list="1"]')).toBeVisible({timeout:45000});
   // A hidden review takes its photos with it, also by their own address.
-  const left=(await db.from('review_photos').select('id').eq('professional_id',pro.professionalId!).eq('status','approved').throwOnError()).data!;
-  await db.from('reviews').update({is_public:false}).eq('professional_id',pro.professionalId!).throwOnError();
+  const left=(await db.from('review_photos').select('id,reviews!inner(professional_id)').eq('reviews.professional_id',pro.professionalId!).eq('status','approved').throwOnError()).data!;
+  await db.from('reviews').update({moderation_status:'hidden'}).eq('professional_id',pro.professionalId!).throwOnError();
   expect((await g!.request.get(file(left[0]!.id),{headers:{'cache-control':'no-cache'}})).status()).toBe(404);
   // English.
-  await db.from('reviews').update({is_public:true}).eq('professional_id',pro.professionalId!).throwOnError();
+  await db.from('reviews').update({moderation_status:'published'}).eq('professional_id',pro.professionalId!).throwOnError();
   await gotoOK(p,`/en${url}`);await expect(p.locator('[data-review-own-photo]')).toHaveCount(1,{timeout:45000});
-  await expect(p.locator('[data-review-photos]')).toContainText('Up to 5 photos.');await p.locator('[data-review-photos]').scrollIntoViewIfNeeded();await shot(p,'9-ingles');
+  await expect(p.locator('[data-review-photos]')).toContainText('Up to 5 photos.');await p.locator('[data-review-photos]').scrollIntoViewIfNeeded();await arrived(p.locator('[data-review-own-photos]'));await shot(p,'9-ingles');
   expect(errors()).toEqual([]);
  }finally{for(const x of contexts)await x.close();for(const account of [client,staff,pro])await cleanupDisposableAccount(account);}
 });

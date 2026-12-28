@@ -228,7 +228,7 @@ export function AdminReviews() {
                           <li key={photo.id} className="w-28" data-admin-review-photo={photo.status}>
                             <FotosEnGrande fotos={[{ url: fotoDeResena(photo.id, 1600), mini: fotoDeResena(photo.id, 320), alt: `Foto ${i + 1} de la reseña de ${review.client.name}` }]} tileClassName="block h-28 w-28 rounded-xl bg-[#eef2f6]" />
                             <p className="mt-1 text-xs font-semibold text-[#475569]">{PHOTO_STATUS[photo.status]}</p>
-                            {photo.reason && <p className="break-words text-xs text-[#64748b]">{photo.reason}</p>}
+                            {photo.reason && photo.status !== "approved" && <p className="break-words text-xs text-[#64748b]">{photo.reason}</p>}
                             <div className="mt-1 flex flex-col gap-1">
                               {PHOTO_ACTIONS[photo.status].map(([decision, label]) => (
                                 <button key={decision} type="button" disabled={actingId === photo.id} data-admin-photo-decision={decision} onClick={() => void decidePhoto(photo, decision)}

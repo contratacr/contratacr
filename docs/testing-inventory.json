@@ -93154,7 +93154,7 @@
         {
           "line": 34,
           "tag": "button",
-          "label": "{children ? undefined : total > 1 ? t(\"viewPhoto\", { n: n + 1 }) : t(\"viewPhotoLarge\")}",
+          "label": "{children ? undefined : `${total > 1 ? t(\"viewPhoto\", { n: n + 1 }) : t(\"viewPhotoLarge\")}${f.alt ? `. ${f.alt}` : \"\"}`}",
           "handler": "{() => ir(n)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { moderationAccess } from "@/lib/moderation/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { proSameOrigin } from "@/lib/pro/route-common";
 import { refrescarFicha } from "@/lib/reviews/contar-resena";
 
 // The decision of the team about a photo of a review (migration 940), with the session of whoever decides, like the reviews themselves. The review stays as it is.
@@ -12,7 +13,7 @@ const schema = z.object({
 export async function PATCH(req: Request) {
   const access = await moderationAccess();
   if (!access) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
-  if (req.headers.get("origin") !== new URL(req.url).origin) return NextResponse.json({ error: "Origen inválido" }, { status: 403 });
+  if (!proSameOrigin(req)) return NextResponse.json({ error: "Origen inválido" }, { status: 403 });
   const body = schema.safeParse(await req.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "Indique la foto, la acción y el motivo." }, { status: 400 });
   const { id, decision, expected, reason } = body.data;
