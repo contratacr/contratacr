@@ -11,6 +11,6 @@ export async function GET(req:Request){
  const workId=z.string().trim().min(1).max(160).safeParse(q.workId);if(!workId.success)return proFail(400,'Consulta inválida.');
  const r=await a.db.rpc('pro_work_invoices_read',{p_actor:a.user.id,p_work:workId.data});
  if(r.error){if(r.error.code==='P0002')return proFail(404,'El trabajo ya no está disponible.');return proDbError(r.error,'El trabajo cambió.');}
- const parsed=workInvoicesSchema.safeParse(r.data);if(!parsed.success)return proFail(503,'No se pudieron leer las facturas.');
+ const parsed=workInvoicesSchema.safeParse(r.data);if(!parsed.success)return proFail(503,'No se pudieron leer los cobros.');
  return Response.json(parsed.data,{headers});
 }

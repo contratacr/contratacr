@@ -27,7 +27,7 @@ export function transactionalEmailNotice(view:TransactionalEmailView|null,en:boo
    :`Envío por correo: Próximamente (todavía no está configurado). No se entregó ningún correo${view.to?' a '+view.to:''}. Use "Imprimir o PDF" y envíeselo usted a ${who}.`;
   if(view.status==='no_recipient')return en
    ?`The invoice has no recipient e-mail: no e-mail was sent. Use "Print or PDF" and send it yourself.`
-   :`La factura no tiene correo del receptor: no se envió ningún correo. Use "Imprimir o PDF" y envíesela usted.`;
+   :`El cobro no tiene correo del receptor: no se envió ningún correo. Use "Imprimir o PDF" y envíesela usted.`;
   return en?'The e-mail could not be prepared: use "Print or PDF" and send it yourself.':'No se pudo preparar el correo: use "Imprimir o PDF" y envíesela usted.';
  }
  if(view.status==='queued')return view.to?(en?`An e-mail was sent to ${view.to}.`:`Se envió un correo a ${view.to}.`):(en?`An e-mail was sent to ${who}.`:`Se envió un correo a ${who}.`);

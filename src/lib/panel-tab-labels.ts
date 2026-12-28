@@ -3,7 +3,7 @@
 export const PANEL_TAB_LABELS: Record<string, { es: string; en: string }> = {
   pro_agenda:{es:"Citas",en:"Appointments"},
   pro_expenses:{es:"Gastos",en:"Expenses"},
-  pro_billing:{es:"Facturación",en:"Billing"},
+  pro_billing:{es:"Cobros",en:"Invoices"},
   pro_payments:{es:"Pagos",en:"Payments"},
   pro_clients:{es:"Clientes",en:"Customers"},
   pro_quotes:{es:"Cotizaciones",en:"Quotes"},

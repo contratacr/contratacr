@@ -140,7 +140,7 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await lines.locator('[data-work-billing-qty]').first().fill('2');
   await expect(lines.locator('[data-work-billing-line]').first()).toContainText('= '+money(22600000,en));
   await expectNoHorizontalOverflow(page);await lines.scrollIntoViewIfNeeded();await shot(page,`r7a-billing-lines-${language}`,project);
-  await page.getByRole('button',{name:en?'Create invoice draft':'Crear borrador de factura',exact:true}).click();
+  await page.getByRole('button',{name:en?'Create invoice draft':'Crear cobro',exact:true}).click();
   await expect.poll(async()=>(await f.db.from('pro_invoice_billing_items').select('amount_cents').eq('user_id',f.owner.id).eq('work_id',f.workId)).data?.length??0,{timeout:90000}).toBe(1);
   const item2=(await f.db.from('pro_invoice_billing_items').select('draft_id,amount_cents,percent_bps').eq('user_id',f.owner.id).eq('work_id',f.workId).single().throwOnError()).data!;
   expect(item2.amount_cents).toBe(22600000);expect(item2.percent_bps).toBe(5000);

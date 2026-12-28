@@ -9,7 +9,7 @@ import {resolveReminderChannel} from '@/lib/pro/reminders/channel';
 // Rows 42/44: delivery and lifecycle of a billing document. The owner sends / recalls an invoice draft of a job; the linked customer reads
 // the sent ones (?requestId=) and the first opening is recorded (never for the owner's preview). Optional e-mail goes through the reminder
 // adapter (sandbox): nothing is sent to a real person. No fiscal issuance here.
-const conflict='La factura cambió. Actualice.';
+const conflict='El cobro cambió. Actualice.';
 export async function GET(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers:proRouteHeaders});
  try{
@@ -26,9 +26,9 @@ export async function GET(req:Request){
   if(Object.keys(q).join()!=='draftId'||!z.string().uuid().safeParse(q.draftId).success)return proFail(400,'Consulta inválida.');
   const result=await a.db.rpc('pro_invoice_delivery_read',{p_actor:a.user.id,p_draft:q.draftId});
   if(result.error)return proDbError(result.error,conflict);
-  if(!result.data)return proFail(404,'Factura no disponible.');
+  if(!result.data)return proFail(404,'Cobro no disponible.');
   return Response.json(invoiceDeliverySchema.parse(result.data),{headers:proRouteHeaders});
- }catch{return proFail(503,'No se pudo cargar el estado de la factura. Reintente.');}
+ }catch{return proFail(503,'No se pudo cargar el estado del cobro. Reintente.');}
 }
 export async function POST(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers:proRouteHeaders});
@@ -39,14 +39,14 @@ export async function POST(req:Request){
   let input;try{input=invoiceDeliveryMutationSchema.parse(await proBoundedJson(req,2048));}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise la solicitud.');}
   let emailRef:string|null=null;
   if(input.action==='send'&&input.email){
-   const soon=await proComingSoon(a.db,a.user,'El envío por correo estará disponible próximamente. Envíe la factura en PDF o por WhatsApp.');if(soon)return soon;
+   const soon=await proComingSoon(a.db,a.user,'El envío por correo estará disponible próximamente. Envíe el cobro en PDF o por WhatsApp.');if(soon)return soon;
    const current=await a.db.rpc('pro_invoice_delivery_read',{p_actor:a.user.id,p_draft:input.draftId});
    if(current.error)return proDbError(current.error,conflict);
    const parsed=invoiceDeliverySchema.safeParse(current.data);
-   if(!parsed.success)return proFail(404,'Factura no disponible.');
+   if(!parsed.success)return proFail(404,'Cobro no disponible.');
    if(!parsed.data.recipientEmail)return proFail(400,'El cliente no tiene correo guardado.');
-   const result=await resolveReminderChannel().send({channel:'email',to:parsed.data.recipientEmail,subject:'Factura '+parsed.data.title,
-    body:`Estimado(a) ${parsed.data.clientName??'cliente'}:\n\nSu profesional le compartió la factura "${parsed.data.title}" por un monto pendiente de ₡${(parsed.data.balanceCents/100).toLocaleString('es-CR')}, con vencimiento el ${parsed.data.dueDate}. Puede verla en su proyecto.`,idempotencyKey:'invoice-delivery:'+input.actionId});
+   const result=await resolveReminderChannel().send({channel:'email',to:parsed.data.recipientEmail,subject:'Cobro '+parsed.data.title,
+    body:`Estimado(a) ${parsed.data.clientName??'cliente'}:\n\nSu profesional le compartió el cobro "${parsed.data.title}" por un monto pendiente de ₡${(parsed.data.balanceCents/100).toLocaleString('es-CR')}, con vencimiento el ${parsed.data.dueDate}. Puede verlo en su proyecto.`,idempotencyKey:'invoice-delivery:'+input.actionId});
    emailRef=result.ok?result.providerRef:null;
   }
   const result=await a.db.rpc('pro_invoice_delivery_mutate',{p_actor:a.user.id,p_input:input.action==='send'?{...input,emailRef}:input});

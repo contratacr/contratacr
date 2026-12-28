@@ -75,7 +75,7 @@ export async function syncQuickbooks(db:Db,owner:string,correlation:string):Prom
   const customers=new Map(sources.customers.map(c=>[c.localId,c]));
   for(const c of sources.customers)await step('customer',c,()=>customerBody(c));
   for(const i of sources.invoices)await step('invoice',i,()=>{const customer=remoteOf('customer',i.clientId);return customer?invoiceBody(i,customer,mapping):customers.has(i.clientId)?'Cliente sin sincronizar':'Cliente archivado: no se puede sincronizar';});
-  for(const p of sources.payments)await step('payment',p,()=>{const customer=remoteOf('customer',p.clientId),invoice=remoteOf('invoice',p.invoiceId);return customer&&invoice?paymentBody(p,customer,invoice,mapping):'Factura sin sincronizar';});
+  for(const p of sources.payments)await step('payment',p,()=>{const customer=remoteOf('customer',p.clientId),invoice=remoteOf('invoice',p.invoiceId);return customer&&invoice?paymentBody(p,customer,invoice,mapping):'Cobro sin sincronizar';});
   await rpc(db,'pro_accounting_note',{p_actor:owner,p_action:'sync',p_detail:{mode,...out}});
   return out;
  }finally{await flush(db,owner,mode,adapter,correlation);}

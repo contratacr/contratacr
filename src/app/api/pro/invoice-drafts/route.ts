@@ -8,10 +8,10 @@ import {decodeCursor,encodeCursor} from '@/lib/pro/panel-queries';
 const headers={'Cache-Control':'no-store'};
 function failure(error:{code?:string;message?:string;hint?:string}|null){
  // Round 6A: an emitted electronic document locks the draft content.
- if(error?.code==='22023'&&error.hint==='pro_einvoice_emitted')return Response.json({error:'Este borrador ya se emitió como comprobante electrónico y quedó bloqueado. Para corregirlo emita una nota de crédito.',reason:'emitted'},{status:400,headers});
+ if(error?.code==='22023'&&error.hint==='pro_einvoice_emitted')return Response.json({error:'Este cobro ya se emitió como comprobante electrónico y quedó bloqueado. Para corregirlo emita una nota de crédito.',reason:'emitted'},{status:400,headers});
  if(error?.code==='22023'&&error.hint==='pro_credit_notes_balance')return Response.json({error:'El total no puede quedar por debajo de los pagos y las notas de crédito aplicados. Revierta primero la aplicación que desea corregir.',reason:'credit_notes'},{status:400,headers});
  if(error?.code==='22023'&&error.message==='Invoice total is below active applications')return Response.json({error:'El total no puede ser menor que los pagos aplicados. Quite primero la aplicación que desea corregir.',reason:'applied_payments'},{status:400,headers});
- if(error?.code==='22023'||error?.code==='23503'||error?.code==='23514')return Response.json({error:'Revise el origen, el cliente y los impuestos del borrador. No se guardó ningún cambio.'},{status:400,headers});
+ if(error?.code==='22023'||error?.code==='23503'||error?.code==='23514')return Response.json({error:'Revise el origen, el cliente y los impuestos del cobro. No se guardó ningún cambio.'},{status:400,headers});
  return proDbFailure(error);
 }
 export async function GET(req:Request){
@@ -23,7 +23,7 @@ export async function GET(req:Request){
    const cursor=decodeCursor(query.get('after'),z.object({entryId:z.string().uuid()}));
    const result=await access.db.rpc('pro_invoice_extras_read',{p_user:access.user.id,p_id:id,p_after:cursor});
    if(result.error)return failure(result.error);
-   if(!result.data)return Response.json({error:'Borrador no encontrado'},{status:404,headers});
+   if(!result.data)return Response.json({error:'Cobro no encontrado'},{status:404,headers});
    return Response.json({draft:{...result.data,nextCursor:encodeCursor(result.data.nextCursor)}},{headers});
   }
   if(!query.has('kind')){
@@ -37,7 +37,7 @@ export async function GET(req:Request){
   const kind=invoiceSourceKind.parse(query.get('kind')),sourceId=z.string().trim().min(1).max(160).parse(query.get('sourceId'));
   const result=await access.db.rpc('pro_invoice_fiscal_source',{p_user:access.user.id,p_kind:kind,p_id:sourceId});
   if(result.error)return failure(result.error);
-  if(!result.data)return Response.json({error:'Origen no disponible para preparar un borrador.'},{status:404,headers});
+  if(!result.data)return Response.json({error:'Origen no disponible para preparar un cobro.'},{status:404,headers});
   const defaults=await access.db.rpc('pro_invoice_issuer_read',{p_user:access.user.id});if(defaults.error)return failure(defaults.error);
   const documents=await access.db.rpc('pro_invoice_document_settings_read',{p_user:access.user.id});if(documents.error)return failure(documents.error);
   // Round 11: every empty issuer field starts from the company identity (business name, cédula and its
@@ -56,5 +56,5 @@ export async function POST(req:Request){
   const result=await access.db.rpc('pro_invoice_extras_save',{p_user:access.user.id,p_input:input});
   if(result.error)return failure(result.error);
   return Response.json({id:result.data},{headers});
- }catch{return Response.json({error:'Datos de borrador inválidos'},{status:400,headers});}
+ }catch{return Response.json({error:'Datos de cobro inválidos'},{status:400,headers});}
 }

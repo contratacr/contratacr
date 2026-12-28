@@ -1,3 +1,4 @@
+import { PRO_EINVOICE_VISIBLE } from "@/lib/pro/einvoice-switch";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -145,7 +146,7 @@ export default async function ContrataCRProPage({ params }: { params: Promise<{ 
               <h2 className="text-2xl font-extrabold text-[#162543]">{t("prepTitle")}</h2>
               <p className="mt-2 text-sm leading-6 text-[#6b7280]">{t("prepSub")}</p>
               <ul className="mt-4 space-y-2 text-sm leading-6 text-[#475569]">
-                {[0, 1, 2, 3, 4].map((i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#cbd5e1]" /><span>{t(`prep_${i}`)}</span></li>)}
+                {(PRO_EINVOICE_VISIBLE ? [0, 1, 2, 3, 4] : [1, 2, 3, 4]).map((i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#cbd5e1]" /><span>{t(`prep_${i}`)}</span></li>)}
               </ul>
             </div>
           </div>

@@ -15,6 +15,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensaje de WhatsApp de una cotización sin enlace: no dice "Puede verla aquí".
 - Pruebas: `scripts/pro/field-flow.test.mjs` y `tests/e2e/pro-recorrido-central.spec.ts` (nueva, sin correr todavía).
 
+## 27 dic: "Administrar mi negocio" sin factura electrónica (`PRO_EINVOICE_ENABLED`, apagado; solo administradores)
+
+- [ ] Menú, Ayuda, Integraciones, Configuración y el asistente de Mi negocio: nada dice "Factura electrónica" ni "Hacienda". "Próximamente" ya no la trae.
+- [ ] Lo que se prepara para cobrar se llama "Cobro", y la sección, "Cobros" ("Cobros y pagos" en modo sencillo). "Factura" queda solo para la que entrega un proveedor.
+- [ ] Editar el detalle de un cobro: "Descuento e impuestos" sin CABYS ni exoneración. Un cobro o un producto que ya los tenía los sigue mostrando y conservando.
+- [ ] Imprimir un cobro y un recibo: títulos "Cobro" y "Recibo de pago", sin marcas rojas, y al pie "No es una factura ni un comprobante fiscal".
+- [ ] Contabilidad, exportar CSV: salen todos los cobros, sin preguntar cuáles.
+- [ ] La dirección vieja `empresa=facturacion`: una línea que manda a Cobros. Con una cuenta interna `@contratacr.test` abre como antes.
+- Pruebas: `tests/ci/mi-negocio-sin-factura.test.mjs`; las `pro-*` con los nombres nuevos (sin correr todavía).
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

@@ -19,7 +19,7 @@ export function paymentPlanPrintHtml(data:PaymentPlanRead,context:{issuer:string
  :{lang:'es',doc:'Plan de pagos',job:'Proyecto',customer:'Cliente',issuer:'Preparado por',generated:'Fecha',none:'Sin indicar',total:'Total del plan',down:'Prima',applied:'Abonado al plan',remaining:'Por pagar',
   fee:'Cargo fijo',late:'Recargo por cuota vencida',terms:'Condiciones',number:'N.º',concept:'Concepto',due:'Vence',amount:'Monto',paid:'Abonado',status:'Estado',accepted:'Aceptado por el cliente el ',notAccepted:'Todavía no lo acepta el cliente.',
   revision:'Versión',print:'Imprimir o guardar como PDF',help:'Solo imprime esta copia. No se envía nada al cliente.',
-  footer:'Calendario de pagos acordado directamente entre el profesional y su cliente, preparado en ContrataCR Pro. Sin intereses ni terceros: ContrataCR no presta ni cobra. No es una factura ni un comprobante fiscal.',
+  footer:'Calendario de pagos acordado directamente entre el profesional y su cliente, preparado en ContrataCR Pro. Sin intereses ni terceros: ContrataCR no presta ni cobra. No es un comprobante fiscal.',
   downLabel:'Prima',installment:'Cuota',milestone:'En la fecha clave: ',task:'Al completar la etapa acordada',pendingDate:'Por definir',
   statuses:{pending:'Pendiente',partial:'Abonada en parte',paid:'Pagada',overdue:'Vencida'},freq:{weekly:'Semanal',biweekly:'Quincenal',monthly:'Mensual',custom:'Fechas a la medida'}};
  const money=(cents:number)=>escape(proMoney(cents/100,en));

@@ -18,7 +18,7 @@ const COPY={
   phones:'Otros teléfonos',emails:'Otros correos',addPhone:'Agregar teléfono',addEmail:'Agregar correo',label:'Etiqueta',value:'Valor',remove:'Quitar',save:'Guardar',saving:'Guardando…',cancel:'Cancelar',saved:'Datos guardados.',
   loadError:'No se pudieron cargar los datos adicionales.',retry:'Reintentar',conflict:'El cliente cambió en otra pestaña. Se recargaron los datos; revise y vuelva a guardar.',invalid:'Revise los valores marcados.',repeated:'Ese teléfono o correo ya está en este cliente.',
   channelInvalid:'Revise los teléfonos y correos adicionales.',failed:'No se pudo guardar. Intente de nuevo.',archived:'archivado',choose:'Elija…',none:'Sin dato',
-  presets:['Móvil','Trabajo','Casa','WhatsApp','Facturación','Otro'],phone:'Teléfono',email:'Correo',history:'Historial',
+  presets:['Móvil','Trabajo','Casa','WhatsApp','Cobros','Otro'],phone:'Teléfono',email:'Correo',history:'Historial',
   kinds:{text:'Texto',number:'Número',date:'Fecha',select:'Lista de opciones'} as Record<ContactFieldKind,string>,
   mTitle:'Campos personalizados de clientes',mIntro:'Defina los datos propios que su negocio guarda de cada cliente (por ejemplo, "Tipo de propiedad" o "Fecha de aniversario"). Se ven y se editan en la ficha del cliente y se pueden llenar al importar un archivo. Archivar no borra los datos guardados.',
   newField:'Nuevo campo',fieldName:'Nombre del campo',kind:'Tipo',options:'Opciones (una por línea, máximo 20)',create:'Crear campo',update:'Guardar cambios',archive:'Archivar',restore:'Restaurar',up:'Subir',down:'Bajar',editField:'Editar',

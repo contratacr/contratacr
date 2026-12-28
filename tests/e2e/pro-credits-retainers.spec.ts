@@ -146,7 +146,7 @@ for(const language of ['es','en'] as const)test(`Credits & retainers: ledger reu
   await expect(nav.locator(`[data-job-workspace-group="${en?'Finance':'Finanzas'}"]`).getByRole('button',{name:en?'Credits & retainers':'Créditos y anticipos',exact:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-credits-load-error]');await expect(loadError).toBeVisible({timeout:60000});await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const view=page.locator('[data-credits]');await expect(view.locator('[data-credits-empty]')).toContainText(en?'There are no retainers for this project yet.':'Todavía no hay anticipos en este proyecto.');
-  await expect(view.locator('[data-credits-nonfiscal]')).toContainText(en?'does not charge the customer, move money or issue an electronic invoice':'No cobra al cliente, no mueve dinero y no emite factura');
+  await expect(view.locator('[data-credits-nonfiscal]')).toContainText(en?'does not charge the customer or move money':'No cobra al cliente ni mueve dinero');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`credits-empty-${language}${mobile?'-mobile':''}.png`),fullPage:true});
   // Create a retainer.
   await view.getByRole('button',{name:en?'New retainer':'Nuevo anticipo'}).click();

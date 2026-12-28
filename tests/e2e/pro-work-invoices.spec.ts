@@ -22,7 +22,7 @@ for(const language of ['es','en'] as const)test(`Project invoices [${language}]`
   await expect(view.locator('[data-work-invoice]')).toHaveCount(2);
   await expect(view.locator('[data-finance-card="total"]')).toBeVisible();
   await view.locator('[data-finance-filter="paid"]').click();
-  await expect(view.locator('[data-finance-no-match]')).toContainText(tr('Ninguna factura coincide','No invoice matches'));
+  await expect(view.locator('[data-finance-no-match]')).toContainText(tr('Ningún cobro coincide','No invoice matches'));
   await view.locator('[data-finance-filter="draft"]').click();await expect(view.locator('[data-work-invoice]')).toHaveCount(2);
   await view.getByRole('textbox').fill('Anticipo');await expect(view.locator('[data-work-invoice]')).toHaveCount(1);
   await expectNoHorizontalOverflow(page);

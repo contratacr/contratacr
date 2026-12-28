@@ -111,7 +111,7 @@ export function mergeTimeline(sources:Record<string,TimelineRow[]|undefined>|nul
 /** The one visible flow. */
 export const FLOW_STEPS=['request','quote','job','invoice','paid'] as const;
 export type FlowStep=typeof FLOW_STEPS[number];
-export const FLOW_LABELS:Record<FlowStep,{es:string;en:string}>={request:{es:'Solicitud',en:'Request'},quote:{es:'Cotización',en:'Quote'},job:{es:'Trabajo',en:'Job'},invoice:{es:'Factura',en:'Invoice'},paid:{es:'Pagado',en:'Paid'}};
+export const FLOW_LABELS:Record<FlowStep,{es:string;en:string}>={request:{es:'Solicitud',en:'Request'},quote:{es:'Cotización',en:'Quote'},job:{es:'Trabajo',en:'Job'},invoice:{es:'Cobro',en:'Invoice'},paid:{es:'Pagado',en:'Paid'}};
 export type FlowAction='create_quote'|'create_job'|'finish_job'|'create_invoice'|'record_payment'|'remind_payment'|'ask_review'|null;
 export type FlowState=
  |{record:'request'}

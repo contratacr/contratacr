@@ -44,7 +44,7 @@ export function SimpleJobSummary({workId,clientId,dated,startLabel,cancelled,com
   {view:'updates',icon:NotebookPen,title:t('Bitácora','Daily log'),note:t('Lo que se hizo cada día','What was done each day')},
   {view:'files',icon:FolderOpen,title:t('Archivos','Files'),note:t('Fotos y documentos','Photos and documents')},
   {view:'costs',icon:Wallet,title:t('Costos y pagos','Costs and payments'),note:f&&!f.costsHidden?t('Costos: ','Costs: ')+money(f.costCents??0):undefined},
-  {view:'invoices',icon:Receipt,title:t('Facturas','Invoices'),note:f?(f.invoiceCount?proCount(f.invoiceCount,en,['factura','facturas'],['invoice','invoices']):t('Ninguna todavía','None yet')):undefined},
+  {view:'invoices',icon:Receipt,title:t('Cobros','Invoices'),note:f?(f.invoiceCount?proCount(f.invoiceCount,en,['cobro','cobros'],['invoice','invoices']):t('Ninguno todavía','None yet')):undefined},
   {view:'notes',icon:ScrollText,title:t('Notas y llamadas','Notes and calls'),note:t('Solo las ve usted','Only you see them')},
  ];
  return <div data-simple-job className="space-y-5">

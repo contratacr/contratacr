@@ -83,7 +83,7 @@ export function ReviewRequest({clientId,workId}:{clientId:string;workId?:string|
  return <span data-review-request><WhatsAppSend clientId={clientId} workId={workId} template="review" vars={{enlace:info.business.reviewUrl}} label={t('Pedir reseña','Ask for a review')} onSent={reload}/></span>;
 }
 
-const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appointment or job'],quote:['Cotización','Quote'],note:['Nota','Note'],call:['Llamada','Call'],invoice:['Factura','Invoice'],payment:['Pago','Payment'],whatsapp:['WhatsApp','WhatsApp'],review_request:['Reseña pedida por WhatsApp','Review requested by WhatsApp']};
+const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appointment or job'],quote:['Cotización','Quote'],note:['Nota','Note'],call:['Llamada','Call'],invoice:['Cobro','Invoice'],payment:['Pago','Payment'],whatsapp:['WhatsApp','WhatsApp'],review_request:['Reseña pedida por WhatsApp','Review requested by WhatsApp']};
 /** One chronological feed of everything the client has (read-only). */
 export function ClientTimeline({clientId}:{clientId:string}){
  const en=useLocale()==='en',t=tr(en),[open,setOpen]=useState(false);

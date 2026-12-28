@@ -167,7 +167,7 @@ for(const language of ['es','en'] as const)test(`Allowances: planned vs. chosen,
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`allowances-decided-${language}.png`),fullPage:true});
   // Optional extra for the positive difference, through the existing extras/changes API.
   await card.getByRole('button',{name:en?'Propose extra for the difference':'Proponer extra por la diferencia'}).click();
-  const confirmDialog=page.getByRole('dialog').last();await expect(confirmDialog).toContainText(en?'no charge or invoice is created':'no se crea ningún cobro ni factura');
+  const confirmDialog=page.getByRole('dialog').last();await expect(confirmDialog).toContainText(en?'no charge or invoice is created':'no se crea ningún cobro');
   await confirmDialog.getByRole('button',{name:en?'Propose extra for the difference':'Proponer extra por la diferencia'}).click();
   await expect(view.getByRole('status').filter({hasText:en?'Extra proposed':'Extra propuesto'})).toBeVisible();
   await expect(card.locator('[data-allowance-linked-change]')).toBeVisible();

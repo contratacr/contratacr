@@ -114,7 +114,7 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · P1-1 invoice payme
   const plain=await apply(1000001);expect(plain.status()).toBe(400);
   // UI: the summary shows the credit notes and the balance that is left.
   await gotoOK(page,`/${language}/dashboard/profesional?`+new URLSearchParams({tab:'pro_billing',factura:draftId,pagosFactura:draftId}));
-  const payments=page.getByRole('dialog',{name:en?'Draft payments':'Pagos del borrador',exact:true});await expect(payments).toBeVisible({timeout:60000});
+  const payments=page.getByRole('dialog',{name:en?'Draft payments':'Pagos del cobro',exact:true});await expect(payments).toBeVisible({timeout:60000});
   const summary=payments.locator('[data-invoice-payment-summary]');
   await expect(summary).toContainText(en?'Credit notes':'Notas de crédito');await expect(summary).toContainText(proMoney(6000,en));await expect(summary).toContainText(proMoney(4000,en));await expect(payments.locator('[data-invoice-payment-credit-notes]')).toBeVisible();
   const amount=payments.getByLabel(en?'Amount to apply ₡':'Importe a aplicar ₡',{exact:true});
@@ -167,14 +167,14 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · project default VA
   // A fresh tab: the purchase order form above is intentionally left dirty.
   const invoicePage=await page.context().newPage();
   await gotoOK(invoicePage,'/es/dashboard/profesional?tab=pro_billing&factura='+draftId);
-  await invoicePage.getByRole('dialog',{name:'Borrador de factura',exact:true}).getByRole('button',{name:'Editar detalle de factura',exact:true}).click();
-  const editor=invoicePage.getByRole('dialog',{name:'Detalle de factura',exact:true});await expect(editor).toBeVisible({timeout:60000});
+  await invoicePage.getByRole('dialog',{name:'Cobro',exact:true}).getByRole('button',{name:'Editar detalle de cobro',exact:true}).click();
+  const editor=invoicePage.getByRole('dialog',{name:'Detalle de cobro',exact:true});await expect(editor).toBeVisible({timeout:60000});
   await editor.getByRole('button',{name:'Agregar línea',exact:true}).click();
   const lines=editor.getByRole('group',{name:/^Línea \d+$/});await expect(lines.first()).toBeVisible();
   for(const line of await lines.all()){
    // The detail editor is an accordion (one line open at a time): open this line first.
    const toggle=line.locator('button[aria-expanded]').first();if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();await expect(toggle).toHaveAttribute('aria-expanded','true');
-   await line.getByText('Descuento, impuestos y CABYS',{exact:true}).click();
+   await line.getByText('Descuento e impuestos',{exact:true}).click();
    await esperarElegido(line.getByLabel('Tratamiento de IVA',{exact:true}),'vat');
    const rate=line.getByLabel('Tarifa de IVA',{exact:true});await esperarElegido(rate,'08');await esperarTextoElegido(rate,'Tarifa general 13 % · 08');
   }

@@ -102,7 +102,7 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
    {f&&<dl className="divide-y divide-[#eef2f6]">
     <Row label={t('Importe acordado','Agreed amount')} value={f.agreedCents===null?t('Sin definir','Not set'):money(f.agreedCents)+(f.agreedTaxCents?t(' (IVA incluido)',' (VAT included)'):'')}/>
     {f.agreedCents!==null&&!!f.agreedTaxCents&&f.agreedNetCents!==null&&<Row label={t('Acordado sin IVA','Agreed before VAT')} value={money(f.agreedNetCents)} attr={{'data-work-overview-agreed-net':''}}/>}
-    <Row label={t('Facturado','Invoiced')} value={money(f.invoicedCents)} attr={{'data-work-overview-invoiced':''}}/>
+    <Row label={t('En cobros','Invoiced')} value={money(f.invoicedCents)} attr={{'data-work-overview-invoiced':''}}/>
     <Row label={t('Abonos recibidos','Payments received')} value={money(f.paidCents)}/>
     {f.balanceCents!==null&&<Row label={t('Saldo del cliente','Customer balance')} value={money(f.balanceCents)} attr={{'data-work-summary-balance':''}}/>}
     {f.creditCents>0&&<Row label={t('A favor del cliente','Customer credit')} value={money(f.creditCents)}/>}

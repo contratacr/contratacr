@@ -73,7 +73,7 @@ function PlanSession({accountId,requestId}:{accountId:string;requestId:string}){
    </div>}
    {message&&<p role="status" className="text-sm text-green-800">{message}</p>}
    {problem&&<p role="alert" className="text-sm text-red-700">{problem}</p>}
-   <p className="text-xs text-[#68778d]">{t('Los abonos que registre su profesional se aplican primero a la cuota más antigua. Este plan no es un préstamo ni una factura.','Payments your professional records go to the oldest installment first. This plan is not a loan or an invoice.')}</p>
+   <p className="text-xs text-[#68778d]">{t('Los abonos que registre su profesional se aplican primero a la cuota más antigua. Este plan no es un préstamo.','Payments your professional records go to the oldest installment first. This plan is not a loan or an invoice.')}</p>
   </>}
  </section>;
 }

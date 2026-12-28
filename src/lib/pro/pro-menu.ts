@@ -1,3 +1,4 @@
+import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {BarChart3,Bell,Boxes,Briefcase,Building2,Clock3,MessageSquare,Settings,Calculator,CalendarCheck,CalendarClock,CalendarDays,ClipboardList,Clock,CreditCard,FileCheck,FileSignature,FileSpreadsheet,FolderOpen,Globe,GraduationCap,Headset,House,IdCard,Images,Inbox,Layers,LayoutTemplate,LifeBuoy,ListChecks,Mail,MapPinned,Megaphone,MessageSquareText,Palette,Plug,Receipt,ReceiptText,Repeat,Store,Tags,TrendingUp,Truck,UserRound,Users,UtensilsCrossed,Video,Wallet,Workflow,type LucideIcon} from 'lucide-react';
 import {proDirectoryItems,proHubItemActive,type ProHubItem,type ProPlaceHub} from './hub-sections';
 
@@ -8,8 +9,8 @@ import {proDirectoryItems,proHubItemActive,type ProHubItem,type ProPlaceHub} fro
  * the code (ComingSoonGate / EinvoiceGate) is only in the last group, never mixed with what works.
  *
  * «Modo sencillo» (audit 2026-12-25, section 5): with `sencillo` the menu is the daily flow of a small business, 15 entries
- * in 4 groups (solicitud → cotización → trabajo → factura → pagado). An entry or a group marked `avanzado` is left out, and
- * four entries take the name of what they now hold («Facturas y pagos», «Trabajos», «Avisos y mensajes», «Ayuda»).
+ * in 4 groups (solicitud → cotización → trabajo → cobro → pagado). An entry or a group marked `avanzado` is left out, and
+ * four entries take the name of what they now hold («Cobros y pagos», «Trabajos», «Avisos y mensajes», «Ayuda»).
  * Nothing is deleted: with the mode off the whole menu is back, and the address of a hidden section still opens it, with
  * its title and its «←» (`proMenuLocate` falls back to the whole menu).
  */
@@ -31,14 +32,14 @@ function proMenuCatalog(en:boolean,placeHub:ProPlaceHub|null|undefined,sencillo:
  const s=(es:string,english:string,sencilloEs:string,sencilloEn:string)=>sencillo?l(sencilloEs,sencilloEn):l(es,english);
  const directory=proDirectoryItems(en,placeHub).map(item=>({...item,icon:item.key==='table_reservations'?CalendarCheck:item.key==='menu'?UtensilsCrossed:Store}));
  return [
-  {key:'sales',label:l('Clientes y ventas','Customers and sales'),icon:Users,hint:l('Solicitudes, clientes, citas, cotizaciones, facturas y pagos','Leads, customers, appointments, quotes, invoices and payments'),items:[
+  {key:'sales',label:l('Clientes y ventas','Customers and sales'),icon:Users,hint:l('Solicitudes, clientes, citas, cotizaciones, cobros y pagos','Leads, customers, appointments, quotes, invoices and payments'),items:[
    {key:'leads',label:l('Solicitudes','Leads'),tab:'pro_leads',icon:Inbox},
    {key:'customers',label:l('Clientes','Customers'),tab:'pro_clients',icon:UserRound},
    {key:'agenda',label:l('Citas','Appointments'),tab:'pro_agenda',icon:CalendarDays},
    {key:'quotes',label:l('Cotizaciones','Quotes'),tab:'quotes',icon:FileSignature},
-   {key:'billing',label:s('Facturación','Invoice drafts','Facturas y pagos','Invoices and payments'),tab:'pro_billing',icon:ReceiptText},
-   // In «Modo sencillo» payments are the «Pagos» tab of «Facturas y pagos», so that screen keeps that name.
-   {key:'payments',label:s('Pagos','Payments','Facturas y pagos','Invoices and payments'),tab:'pro_payments',icon:Wallet,avanzado:true},
+   {key:'billing',label:s('Cobros','Invoices','Cobros y pagos','Invoices and payments'),tab:'pro_billing',icon:ReceiptText},
+   // In «Modo sencillo» payments are the «Pagos» tab of «Cobros y pagos», so that screen keeps that name.
+   {key:'payments',label:s('Pagos','Payments','Cobros y pagos','Invoices and payments'),tab:'pro_payments',icon:Wallet,avanzado:true},
    // Customer messages: the «Comentarios» tab of the notification center (the header flyout links there too).
    {key:'messages',label:l('Mensajes','Messages'),tab:'pro_notifications',extra:{pestana:'comments'},icon:MessageSquare,avanzado:true},
   ]},
@@ -83,8 +84,8 @@ function proMenuCatalog(en:boolean,placeHub:ProPlaceHub|null|undefined,sencillo:
    {key:'training',label:l('Formación','Training'),...company('formacion'),icon:GraduationCap},
    {key:'support',label:l('Soporte Pro','Pro support'),...company('soporte'),icon:Headset},
   ]},
-  {key:'soon',soon:true,avanzado:true,label:l('Próximamente','Coming soon'),icon:Clock3,hint:l('Factura electrónica, cobros en línea, correo masivo y más','Electronic invoicing, online payments, email campaigns and more'),items:[
-   {key:'einvoice',label:l('Factura electrónica','Electronic invoicing'),...company('facturacion'),icon:FileCheck},
+  {key:'soon',soon:true,avanzado:true,label:l('Próximamente','Coming soon'),icon:Clock3,hint:PRO_EINVOICE_VISIBLE?l('Factura electrónica, cobros en línea, correo masivo y más','Electronic invoicing, online payments, email campaigns and more'):l('Cobros en línea, correo masivo y más','Online payments, email campaigns and more'),items:[
+   ...(PRO_EINVOICE_VISIBLE?[{key:'einvoice',label:l('Factura electrónica','Electronic invoicing'),...company('facturacion'),icon:FileCheck}]:[]),
    {key:'online_payments',label:l('Cobros en línea','Online payments'),...company('cobros'),icon:CreditCard},
    {key:'campaigns',label:l('Correo masivo','Email campaigns'),...company('correo'),icon:Mail},
    {key:'ads',label:l('Anuncios en Meta y Google','Meta and Google ads'),...company('anuncios'),icon:Megaphone},
@@ -106,7 +107,7 @@ export function proCompanyViewTitle(en:boolean,view:string|null,sencillo=false):
  const item=(sencillo?proMenuGroups(en,null,true).flatMap(group=>group.items).find(entry=>entry.tab==='pro_company'&&entry.extra?.empresa===view):undefined)??proMenuCatalog(en,null,false).flatMap(group=>group.items).find(entry=>entry.tab==='pro_company'&&entry.extra?.empresa===view);
  if(item)return item.label;
  // Old addresses still open these views; they keep a clear title.
- return view==='contactos'?(en?'Customers':'Clientes'):view==='articulos'?(en?'Products and services':'Productos y servicios'):view==='archivos'?(en?'Files':'Archivos'):null;
+ return view==='contactos'?(en?'Customers':'Clientes'):view==='articulos'?(en?'Products and services':'Productos y servicios'):view==='archivos'?(en?'Files':'Archivos'):view==='facturacion'?(en?'Invoices':'Cobros'):null;
 }
 
 /** The group and entry of the current address (tab + parameters), for the title and «←» of a section. */

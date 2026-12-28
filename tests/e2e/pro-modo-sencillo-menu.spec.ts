@@ -9,7 +9,7 @@ import {proMenuGroups} from '../../src/lib/pro/pro-menu';
 // 15 entradas en 4 grupos, el interruptor «Mostrar módulos avanzados» a la vista en Configuración, nada se borra y las
 // direcciones de lo que se oculta siguen abriendo su pantalla, con su título y su «←».
 const SENCILLO:Record<string,string[]>={
- sales:['Solicitudes','Clientes','Citas','Cotizaciones','Facturas y pagos'],
+ sales:['Solicitudes','Clientes','Citas','Cotizaciones','Cobros y pagos'],
  work:['Trabajos','Tareas'],
  business:['Productos y servicios','Gastos','Equipo','Estadísticas'],
  settings:['Modo sencillo y módulos','Documentos con su marca','Avisos y mensajes','Ayuda'],
@@ -76,13 +76,13 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
    expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),grupo+': desborda').toBe(false);
   }
   // El título de la pantalla es el nombre de la entrada.
-  for(const [query,titulo] of [['tab=pro_billing','Facturas y pagos'],['tab=pro_projects','Trabajos'],['tab=pro_notifications','Avisos y mensajes'],['tab=pro_editions','Modo sencillo y módulos'],['tab=pro_company&empresa=ayuda','Ayuda']] as const){
+  for(const [query,titulo] of [['tab=pro_billing','Cobros y pagos'],['tab=pro_projects','Trabajos'],['tab=pro_notifications','Avisos y mensajes'],['tab=pro_editions','Modo sencillo y módulos'],['tab=pro_company&empresa=ayuda','Ayuda']] as const){
    await gotoOK(page,'/es/dashboard/pro?'+query);
    await expect(proSpaceTitle(page),query).toHaveText(titulo,{timeout:60000});
   }
 
   // Nada se borra: la dirección de una sección oculta abre su pantalla dentro de Mi panel, con su nombre, sin 404 ni rebote.
-  for(const [query,titulo] of [['tab=pro_hours','Horas'],['tab=pro_files','Archivos'],['tab=pro_payments','Facturas y pagos'],['tab=pro_company&empresa=proveedores','Proveedores'],['tab=pro_company&empresa=sitio','Sitio web'],['tab=pro_company&empresa=plantillas','Plantillas'],['tab=pro_tools&grupo=marketing','Marketing'],['tab=pro_tools&grupo=soon','Próximamente']] as const){
+  for(const [query,titulo] of [['tab=pro_hours','Horas'],['tab=pro_files','Archivos'],['tab=pro_payments','Cobros y pagos'],['tab=pro_company&empresa=proveedores','Proveedores'],['tab=pro_company&empresa=sitio','Sitio web'],['tab=pro_company&empresa=plantillas','Plantillas'],['tab=pro_tools&grupo=marketing','Marketing'],['tab=pro_tools&grupo=soon','Próximamente']] as const){
    await gotoOK(page,'/es/dashboard/pro?'+query);
    await expect(page.locator('[data-dashboard-current]'),query).toBeVisible({timeout:60000});
    await expect(proSpaceTitle(page),query).toHaveText(titulo,{timeout:60000});
@@ -107,7 +107,7 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   await page.evaluate(()=>localStorage.removeItem('pro-simple-mode'));
   // En un navegador que no conoce el modo, una sección abierta por su dirección igual toma su nombre sencillo.
   await gotoOK(page,'/es/dashboard/pro?tab=pro_billing');
-  await expect(proSpaceTitle(page)).toHaveText('Facturas y pagos',{timeout:60000});
+  await expect(proSpaceTitle(page)).toHaveText('Cobros y pagos',{timeout:60000});
   await page.evaluate(()=>localStorage.removeItem('pro-simple-mode'));
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
   await expect(grupos(page)).toHaveCount(4,{timeout:60000});

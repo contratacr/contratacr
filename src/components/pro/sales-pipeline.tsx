@@ -23,7 +23,7 @@ import {downloadFile} from './exports';
  */
 const COPY={
  es:{forecastTitle:'Previsión del embudo',open:'Abierto en el embudo',weighted:'Previsión ponderada',won:'Ganado',wonCount:'Ganadas',noValue:(n:number)=>n===1?'1 solicitud sin valor estimado':`${n} solicitudes sin valor estimado`,
-  weightedHelp:'Valor estimado de cada oportunidad abierta por la probabilidad de su etapa. No es un cobro ni una factura.',styleOpen:'Colores y probabilidad',funnelOpen:'Embudo por etapa',
+  weightedHelp:'Valor estimado de cada oportunidad abierta por la probabilidad de su etapa. No es dinero cobrado.',styleOpen:'Colores y probabilidad',funnelOpen:'Embudo por etapa',
   styleTitle:'Colores y probabilidad',styleIntro:'El color identifica la etapa en el tablero. La probabilidad (0 a 100 %) calcula la previsión ponderada.',manage:'Agregar, renombrar, ordenar o archivar etapas',
   color:'Color',probability:'Probabilidad de ganar',save:'Guardar',saved:(n:string)=>`Se guardó "${n}".`,reset:'Usar valores sugeridos',changed:'Las etapas cambiaron en otra pestaña. Se recargaron.',failed:'No se pudo guardar. Intente de nuevo.',
   loadFailed:'No se pudo cargar.',retry:'Reintentar',close:'Cerrar',hidden:'Oculta',custom:'Personalizado',suggested:'Sugerido',

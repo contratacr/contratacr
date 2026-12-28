@@ -101,7 +101,7 @@ for(const language of ['es','en'] as const)test(`Round 4A: overview widgets, rea
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'client'}));
   const editor=page.locator('[data-client-dashboard-editor]');await expect(editor).toBeVisible({timeout:90000});
   const financesSwitch=editor.locator('[data-client-dashboard-section="showFinances"]');await expect(financesSwitch).not.toBeChecked();
-  await expect(editor).toContainText(en?'Off by default. Shows the shared quotes, the invoices':'Apagada por defecto. Muestra las cotizaciones compartidas, las facturas');
+  await expect(editor).toContainText(en?'Off by default. Shows the shared quotes, the invoices':'Apagada por defecto. Muestra las cotizaciones compartidas, los cobros');
   const update=crypto.randomUUID();
   expect((await page.request.post(origin+'/api/pro/work-updates',{headers:headersFor(f.owner),data:{action:'create',workId:f.workId,entryId:update,actionId:crypto.randomUUID(),revision:0,title:'Demolición lista R4A',text:'R4A_SHARED_UPDATE'}})).status()).toBe(200);
   expect((await page.request.post(origin+'/api/pro/work-updates',{headers:headersFor(f.owner),data:{action:'publish',workId:f.workId,entryId:update,actionId:crypto.randomUUID(),revision:1,recipientId:client.account.id}})).status()).toBe(200);

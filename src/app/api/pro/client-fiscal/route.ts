@@ -15,7 +15,7 @@ export async function POST(req:Request){
  try{const input=clientFiscalSettingsSchema.parse(await req.json());
  const owned=await access.db.rpc('pro_client_fiscal_read',{p_user:access.user.id,p_client:input.clientId});if(owned.error)return proDbFailure(owned.error);if(!owned.data)return Response.json({error:'Cliente no disponible.'},{status:404,headers});
  const result=await access.db.rpc('pro_client_fiscal_save',{p_user:access.user.id,p_client:input.clientId,p_revision:input.revision,p_receiver:input.receiver});
- if(result.error){if(['22023','23514','23503'].includes(result.error.code))return Response.json({error:'Revise el cliente y sus datos para facturas.'},{status:400,headers});return proDbFailure(result.error);}
+ if(result.error){if(['22023','23514','23503'].includes(result.error.code))return Response.json({error:'Revise el cliente y sus datos para cobros.'},{status:400,headers});return proDbFailure(result.error);}
  return Response.json(result.data,{headers});
- }catch{return Response.json({error:'Revise los datos para facturas.'},{status:400,headers});}
+ }catch{return Response.json({error:'Revise los datos para cobros.'},{status:400,headers});}
 }

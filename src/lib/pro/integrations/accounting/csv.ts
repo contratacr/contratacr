@@ -25,12 +25,12 @@ export function accountingCsv(sources:Sources,kind:CsvKind,format:CsvFormat,rang
    ...rated.flatMap(([code,rate])=>[`${en?'Base':'Base'} ${String(rate).replace('.',format==='cr'?',':'.')}% (${code})`,`IVA ${String(rate).replace('.',format==='cr'?',':'.')}% (${code})`]),en?'Exempt / 0 %':'Exento / 0 %',en?'Total VAT':'Total IVA',en?'Total':'Total',en?'Description':'Descripción']);
   for(const invoice of sources.invoices.filter(i=>inRange(i.date))){
    const {byCode}=invoiceBreakdown(invoice),exempt=[...byCode.entries()].filter(([code])=>!rated.some(([c])=>c===code)).reduce((sum,[,v])=>sum+v.netCents,0);
-   rows.push([invoice.date,invoice.number,invoice.clave??'',invoice.emitted?(en?'Issued':'Emitida'):(en?'Internal draft':'Borrador interno'),invoice.customer,invoice.customerId,invoice.currency,
+   rows.push([invoice.date,invoice.number,invoice.clave??'',invoice.emitted?(en?'Issued':'Emitido'):(en?'Internal':'Interno'),invoice.customer,invoice.customerId,invoice.currency,
     ...rated.flatMap(([code])=>{const v=byCode.get(code);return [amount(v?.netCents??0,format),amount(v?.taxCents??0,format)];}),amount(exempt,format),amount(invoice.taxCents,format),amount(invoice.totalCents,format),invoice.title]);
   }
  }else if(kind==='payments'){
   const numbers=new Map(sources.invoices.map(i=>[i.localId,i]));
-  rows.push([en?'Date':'Fecha',en?'Invoice':'Factura',en?'Customer':'Cliente',en?'Method':'Medio',en?'Reference':'Referencia',en?'Amount':'Monto']);
+  rows.push([en?'Date':'Fecha',en?'Invoice':'Cobro',en?'Customer':'Cliente',en?'Method':'Medio',en?'Reference':'Referencia',en?'Amount':'Monto']);
   for(const p of sources.payments.filter(p=>inRange(p.date))){const invoice=numbers.get(p.invoiceId);rows.push([p.date,invoice?.number??'',invoice?.customer??'',p.method,p.reference,amount(p.amountCents,format)]);}
  }else{
   rows.push([en?'Name':'Nombre',en?'Trade name':'Nombre comercial',en?'ID':'Identificación',en?'Email':'Correo',en?'Phone':'Teléfono',en?'Address':'Dirección']);
