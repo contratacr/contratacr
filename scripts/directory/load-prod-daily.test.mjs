@@ -1,7 +1,7 @@
 // node --test scripts/directory/load-prod-daily.test.mjs — gate, selection and create input of the daily loader (2026-12-14).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {targetGate,pickNext,createInput,fingerprint,actionId,unfinished,mayHide} from './load-prod-daily.mjs';
+import {targetGate,pickNext,createInput,fingerprint,actionId,unfinished,mayHide,r2Ledger} from './load-prod-daily.mjs';
 import {auditEntry,estimateDbBytes} from './import-collected.mjs';
 import {splitJsonl,viaBase} from './dir-archive-r2.mjs';
 
@@ -73,4 +73,19 @@ test('a run that was cut: only what this loader left half-way is finished, and w
  const base=new Map([['a',row]]),pick=state=>pickNext({base,records:new Map(),reviews:new Map(),state,n:9,includeUnreviewed:true});
  assert.deepEqual(pick({a:mark}).map(p=>p.isNew),[true]);assert.equal(pick({a:{...mark,undone:true}}).length,0);assert.equal(pick({a:{fp:'other',undone:true}}).length,0);
  assert.equal(mayHide(live({status:'published'})),true);assert.equal(mayHide(live({verification_level:'verified'})),false);assert.equal(mayHide(live({claim_status:'claim_pending'})),false);assert.equal(mayHide(live({status:'removed'})),false);assert.equal(mayHide(live({}, {managers:1})),false);
+});
+
+test('lo subido a R2 se cuenta una vez, también después de un corte, y nunca pasa el tope',async()=>{
+ const {appendFileSync,mkdtempSync,readFileSync,rmSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path'),dir=mkdtempSync(join(tmpdir(),'r2-')),file=join(dir,'a','carga.r2.jsonl'),p=(id,bytes)=>({id,bytes});
+ try{
+  let l=r2Ledger(file,100);assert.equal(l.take([p('a',30),p('b',30)]),true);assert.equal(l.take([p('a',30),p('b',30)]),true,'the same ones, after a cut');assert.equal(l.used,60);assert.equal(l.take([]),true);
+  // Cut while writing: what is whole counts, and the next one does not stick to the half line.
+  appendFileSync(file,'{"id":"c","by');l=r2Ledger(file,100);assert.equal(l.used,60);assert.equal(l.take([p('d',40)]),true,'exactly the limit');assert.equal(r2Ledger(file,100).used,100);
+  // It does not fit: nothing of that business goes in, nor anything after it; what is already there does not ask for room.
+  assert.equal(l.take([p('a',30),p('e',1)]),false);assert.equal(l.full,true);assert.equal(l.take([p('a',30)]),true);assert.equal(l.used,100);assert.doesNotMatch(readFileSync(file,'utf8'),/"e"/);
+  // Another run writes in the same one.
+  const other=r2Ledger(file,200);l=r2Ledger(file,200);assert.equal(other.take([p('f',90)]),true);l.read();assert.equal(l.used,190);assert.equal(l.take([p('g',20)]),false);
+  // With more room it goes on.
+  assert.equal(r2Ledger(file,300).take([p('g',20)]),true);
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });
