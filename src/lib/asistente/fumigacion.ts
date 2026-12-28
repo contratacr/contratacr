@@ -6,6 +6,9 @@
 type L='es'|'en';type Par=Record<L,string>;
 const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const DE_FUMIGAR=/fumig|control de plagas|pest control|exterminat/i;
+/** Wild animals: they are not a pest to be sprayed. */
+const DE_MONTE=/\b(?:culebras?|serpientes?|viboras?|terciopelo|snakes?|vipers?|iguanas?|garrobos?|cocodrilos?|crocodiles?|murcielagos?|bats?|mapaches?|pizotes?|zorr[oa]s?|raccoons?|coatis?|opossums?|monos?|congos?|monkeys?)\b/;
+export const deMonte=(dichos:readonly string[]):boolean=>dichos.some(x=>DE_MONTE.test(fold(x)));
 const GENTE=/\b(?:beb[ea]s?|bebit\w*|recien nacid\w*|nin[oa]s?|hij[oa]s?|chiquit\w*|embarazad\w*|baby|babies|newborn|infant|toddlers?|kids?|child\w*|(?:my|our|a|the|her|his) son|daughter|pregnant)\b/,MASCOTA=/\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|pajar\w*|pericos?|loras?|peces|pecera|acuario|tortugas?|conejos?|dogs?|pupp\w*|cats?|kittens?|pets?|birds?|parrots?|fish|aquarium|rabbits?)\b/;
 const CUANTO=/\b(?:cuant[oa]s? (?:\w+ )?(?:tiempo|rato|horas?|dias?)|cuanto (?:hay|tengo|tenemos|debemos|debo|dura)|a que hora|cuando (?:podemos|puedo|se puede|podria\w*)|how (?:long|soon|many hours)|when can (?:we|i)|what time)\b.*\b(?:afuera|fuera|volv\w*|vuelv\w*|entrar|regres\w*|salir\w*|adentro|out|back|return|stay|leave|inside|enter|wait|esperar)\b/;
 const SALIR=/\b(?:hay que|tengo que|tenemos que|debemos|debo|ocupo|do (?:we|i) (?:have|need) to|should (?:we|i)|must (?:we|i)) (?:\w+ )?(?:sal\w*|irnos|ir\w*|desocup\w*|leave|get out|go out|stay out|sac\w*|take)\b|\b(?:puedo|podemos|can (?:i|we)) (?:quedar\w*|estar|stay|be)\b.*\b(?:adentro|casa|aqui|inside|home|house|here)\b/;
@@ -20,6 +23,7 @@ const T={
 /** What is said of it with pest control on screen. null = it is another thing. */
 export function trasFumigar(text:string,o:{que:string;antes:readonly string[];dichos:readonly string[];l:L}):string|null{
  if(!DE_FUMIGAR.test(o.que))return null;
+ /* A snake in the yard is not sprayed, whatever list is on screen. */if(deMonte(o.antes)&&!o.antes.some(x=>DE_FUMIGAR.test(x)))return null;
  const t=fold(text),n=t.split(' ').length;if(!t||n>18||/\b(?:cuanto (?:cobr\w*|cuesta|sale|vale)|how much|precio|price|busco|pediatr\w*|veterinari\w*|looking for|vomit\w*|convuls\w*|se tomo|swallow\w*)\b/.test(t))return null;
  if(CUANTO.test(t))return T.cuanto[o.l];
  if(COSAS.test(t)&&(/[?¿]/.test(text)||/\b(?:que|como|what|do|should|hay)\b/.test(t)))return T.cosas[o.l];

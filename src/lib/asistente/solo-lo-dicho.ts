@@ -6,7 +6,12 @@
  * have been said, also when the text is in the other language. Read against 262 real answers of the model of the rounds 69 to 78. Pure.
  */
 export type Papel='cv'|'carta'|'escrito'|'cotizacion';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/\s+/g,' ').trim();
+const enLlano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/\s+/g,' ').trim();
+/** What they said is the same for each sentence of the paper: it is read once, not once per sentence. */
+let LLANOS=new Map<string,string>();
+const llano=(x:string):string=>{let v=LLANOS.get(x);if(v===undefined){if(LLANOS.size>300)LLANOS=new Map();LLANOS.set(x,v=enLlano(x));}return v;};
+let DE_QUIEN='',VISTAS=new Map<RegExp,boolean>();
+const loDice=(r:RegExp,f:string):boolean=>{if(f!==DE_QUIEN){DE_QUIEN=f;VISTAS=new Map();}let v=VISTAS.get(r);if(v===undefined)VISTAS.set(r,v=r.test(f));return v;};
 const lista=(x:string)=>new Set(x.trim().split(/\s+/));
 /** Language that claims nothing about anybody. */
 const ENLACE=lista(`
@@ -174,7 +179,7 @@ const CAUSA=/\b(?:porque|debido a|ya que|a causa de|por motivos? de|because(?: o
 /** An hour as it is written: «10:30 de la mañana», «2:00 p. m.». The minutes were said as «y media» or not at all. */
 const sinHoras=(x:string)=>x.replace(/\bbest regards\b/g,'regards').replace(/\bbuenas tardes\b/g,'buenas').replace(/\b(\d{1,2}):00\b/g,'$1').replace(/\b(\d{1,2}):30\b/g,'$1').replace(/\b(\d{1,2}):(15|45)\b/g,'$1').replace(/(\d ?)(?:[ap]\.? ?m\b\.?|[ap]\.(?=\s|$))/g,'$1').replace(/(\d ?)de la (?:manana|tarde|noche|madrugada)\b/g,'$1');
 /** Whether it has at least one word of theirs with content: a greeting and a thank you are not a message yet. */
-export function diceAlgo(x:string,dichos:readonly string[]):boolean{const f=[...new Set(llano(dichos.join(' . ')).match(/[a-z0-9]+/g)??[])].filter(w=>w.length>2&&!ENLACE.has(w)),g=[...IGUALES.filter(y=>y.de.some(p=>f.some(w=>casa(p,w)))),...JUNTO.filter(y=>y.si.test(llano(dichos.join(' . '))))].map(y=>y.a);return (llano(x).match(/[a-z0-9]{2,}/g)??[]).some(w=>!ENLACE.has(w)&&(/\d/.test(w)||f.some(y=>misma(w,y))||g.some(y=>y.some(p=>casa(p,w)))));}
+export function diceAlgo(x:string,dichos:readonly string[]):boolean{const f=[...new Set(llano(dichos.join(' . ')).match(/[a-z0-9]+/g)??[])].filter(w=>w.length>2&&!ENLACE.has(w)),g=[...IGUALES.filter(y=>y.de.some(p=>f.some(w=>casa(p,w)))),...JUNTO.filter(y=>loDice(y.si,llano(dichos.join(' . '))))].map(y=>y.a);return (llano(x).match(/[a-z0-9]{2,}/g)??[]).some(w=>!ENLACE.has(w)&&(/\d/.test(w)||f.some(y=>misma(w,y))||g.some(y=>y.some(p=>casa(p,w)))));}
 /** The parts of a line of a quote that they said: «Cambiar la llave, incluye garantía de 6 meses» stays in «Cambiar la llave». null = not even the first. */
 export function parteDicha(x:string,detalle:string):string|null{
  const vale=(y:string)=>!deMas(y,[detalle],'cotizacion').length;if(vale(x))return x;
@@ -185,7 +190,7 @@ export function parteDicha(x:string,detalle:string):string|null{
 /** The words with content, the times and the claims of `x` that are not in what they said. Empty = it can stay. */
 export function deMas(x:string,dichos:readonly string[],papel:Papel,/** In the other language only the claims can be compared. */traducido=false):string[]{
  const t=sinHoras(llano(x.replace(/\[[^\]]*\]/g,' '))),f=llano(dichos.join(' . ')),mal:string[]=[];
- for(const d of DELICADO)if((!d.en||(d.en as readonly Papel[]).includes(papel))&&d.dice.test(t)&&!d.dicho.test(f)&&!(seGraduo(t,f)&&/gradu/.test(d.dice.exec(t)![0])))mal.push(d.dice.exec(t)![0]);
+ for(const d of DELICADO)if((!d.en||(d.en as readonly Papel[]).includes(papel))&&d.dice.test(t)&&!loDice(d.dicho,f)&&!(seGraduo(t,f)&&/gradu/.test(d.dice.exec(t)![0])))mal.push(d.dice.exec(t)![0]);
  // The day they said, with another month: the date is another one.
  const suyosDias=diasConMes(f);for(const [d,m] of diasConMes(t))if(suyosDias.some(y=>y[0]===d)&&!suyosDias.some(y=>y[0]===d&&y[1]===m))mal.push(`${d}/${m}`);
  if((papel==='cv'||papel==='carta')&&soloAyudo(t,dichos))mal.push('trabajo');
@@ -194,11 +199,11 @@ export function deMas(x:string,dichos:readonly string[],papel:Papel,/** In the o
  const elidido=(k:string)=>{const n=Number(k.slice(0,-1)),u=k.at(-1);return cada.some(m=>[...m.matchAll(/\b(?:\d+|[a-z]+)\b/g)].some(w=>(EN_LETRA[w[0]]??Number(w[0]))===n&&n>1)&&[...tiempos(m)].some(y=>y.at(-1)===u));};
  for(const k of tiempos(t))if(!suyos.has(k)&&!elidido(k)&&!/^1[dsh]$/.test(k)&&!(k==='1m'&&/\b(?:mes|month)\b/.test(f)))mal.push(k);
  if(traducido||mal.length)return mal;
- const suyas=[...new Set(f.match(/[a-z0-9ñ]+/g)??[])],grupo=[...IGUALES.filter(g=>(!g.en||g.en.includes(papel))&&g.de.some(p=>suyas.some(w=>casa(p,w)))),...JUNTO.filter(g=>g.si.test(f))].map(g=>g.a);
+ const suyas=[...new Set(f.match(/[a-z0-9ñ]+/g)??[])],grupo=[...IGUALES.filter(g=>(!g.en||g.en.includes(papel))&&g.de.some(p=>suyas.some(w=>casa(p,w)))),...JUNTO.filter(g=>loDice(g.si,f))].map(g=>g.a);
  const suya=(w:string)=>suyas.some(y=>misma(w,y))||grupo.some(g=>g.some(p=>casa(p,w)));
  /* A few lines for a salon are a letter for a job too. */const deEmpleo=papel==='escrito'&&/\b(?:brete|empleo|vacante|cajer[oa]|trabajo (?:haciendo|de|como|en)|(?:quiero|para|a) (?:entrar|trabajar)|job|hiring|apply\w*|puesto|anterior y|constructora)\b/.test(f);
  const neutra=(w:string)=>ENLACE.has(w)||NUMERO.has(w)||PROPIAS[papel].has(w)||deEmpleo&&PROPIAS.carta.has(w)||papel!=='cotizacion'&&papel!=='cv'&&TRAMITE.has(w);
- /* What matters most was already looked at, with its own words. */const vista=(w:string)=>DELICADO.some(d=>(!d.en||(d.en as readonly Papel[]).includes(papel))&&d.dice.test(w)&&d.dicho.test(f));
+ /* What matters most was already looked at, with its own words. */const vista=(w:string)=>DELICADO.some(d=>(!d.en||(d.en as readonly Papel[]).includes(papel))&&d.dice.test(w)&&loDice(d.dicho,f));
  for(const w of t.match(/[a-z][a-z0-9]{2,}/g)??[])if(!neutra(w)&&!suya(w)&&!vista(w)&&!(MES_N[w]&&suyosDias.some(y=>y[1]===MES_N[w]))&&!(/^gradu/.test(w)&&seGraduo(t,f)))mal.push(w);
  /* «I will make it up to her»: about themselves, and not one word of theirs in it. */
  if(!mal.length&&!/\[/.test(x)&&/\b(?:i will|i am going to|ill|i have (?!not)|i was|voy a|he (?:estado|tenido)|estare|estuve)\b/.test(t)&&!(t.match(/[a-z]{3,}/g)??[]).some(w=>!ENLACE.has(w)&&suya(w)))mal.push(t);

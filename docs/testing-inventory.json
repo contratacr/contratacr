@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1690,
-    "controls": 7120,
+    "files": 1691,
+    "controls": 7122,
     "pages": 163,
     "handlers": 503,
-    "components": 927,
+    "components": 928,
     "hooks": 40,
-    "specs": 792
+    "specs": 793
   },
   "dashboardTabs": [
     "pro_tools",
@@ -23412,6 +23412,41 @@
       "priority": "P0"
     },
     {
+      "file": "src/components/asistente/globito.tsx",
+      "kind": "Componente",
+      "group": "Otros: clasificación manual pendiente",
+      "route": null,
+      "exports": [
+        "GlobitoDelRobot"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 37,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => { setVisible(false); abrirVentanaDelAsistente({ texto: t(`${cual}.pregunta`), desde: null }); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 41,
+          "tag": "button",
+          "label": "{t(\"cerrar\")}",
+          "handler": "{() => { setVisible(false); try { window.localStorage.setItem(GLOBITO_CERRADO, String(Date.now())); } catch { /* ya no sale en esta visita */ } }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/asistente/lanzador.tsx",
       "kind": "Componente",
       "group": "Otros: clasificación manual pendiente",
@@ -23422,7 +23457,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 114,
+          "line": 119,
           "tag": "button",
           "label": "{t(\"assistant\")}",
           "handler": "{() => window.dispatchEvent(new Event(\"contratacr:open-ai\"))}",
@@ -99763,6 +99798,23 @@
         {
           "line": 13,
           "title": "\"@contract a portrait photo covers the whole circle and cannot be dragged off it\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/globito-del-robot.spec.ts",
+      "cases": [
+        {
+          "line": 7,
+          "title": "isMobileProject(testInfo)"
+        },
+        {
+          "line": 13,
+          "title": "\"waits, shows once per visit and opens the assistant with the question\""
+        },
+        {
+          "line": 33,
+          "title": "\"never while the person writes, and closing it leaves it out of the next visit\""
         }
       ]
     },

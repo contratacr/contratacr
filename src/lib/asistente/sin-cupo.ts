@@ -1,0 +1,58 @@
+import {soloPideElTexto,termino} from '@/lib/asistente/conserva-lo-dicho';
+import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {pideCifra} from '@/lib/asistente/otra-carta';
+import type {TurnoDeCharla} from '@/lib/asistente/modelo-primero';
+
+/**
+ * NO ROOM IN THE MIDDLE OF A CHAT (27-Dec-2026, round 94). Without the first model (no room this minute, it was late or it failed) the way of before answers,
+ * and it did not write what is on screen: after a letter it said «I did not get that», showed insurance brokers for «plus 60 insurance», or could give another
+ * total. The answer of before stays, unless it goes against what was already said. Then: the same paper or the same figure again when that is what they ask
+ * for, and if not, that it could not be done now and that what was said still holds. No figure is ever new here. Pure.
+ */
+type L='es'|'en';
+const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
+const SALUDA=/(?:^|\n|["“:] ?)(?:Estimad|Hola|Buen[oa]s|Dear|Hi\b|Hello|To whom|A quien)/,MONTO=/= ?[₡$]?\d|[₡$] ?\d/;
+/** What is on screen, of the last answer: a paper, a sum, or neither. */
+export function aLaVista(dicho:string):'papel'|'cuenta'|null{
+ const lineas=dicho.split('\n').filter(x=>x.trim()).length;
+ if(/\[[^\]]{3,}\]/.test(dicho)||SALUDA.test(dicho)&&dicho.length>80||lineas>=5&&!MONTO.test(dicho)&&!/^\s*1[.)]/m.test(dicho)&&!/:\s*$/.test(dicho))return 'papel';
+ return MONTO.test(dicho)||/\b(?:cada un[oa]|each|total|queda\w*|debe|owes?)\b[^.\n]{0,40}\d/i.test(dicho)?'cuenta':null;
+}
+const PIDE_EL_PAPEL=/^(?:(?:ok|bueno|listo|si|y|entonces|ya|asi esta bien|perfecto|and|so|now) )*(?:(?:de|pase|mande)me(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?(?: ya| asi)?|(?:termine|terminemos|cierre|cerremos)(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?|(?:ya )?l[oa] ocupo(?: ya)?|ya esta(?: bien)?|(?:finish|close|give me|send me) (?:it|the (?:letter|resume|text|message)))$/;
+/** They ask for the paper as it is. */
+export const pideElPapel=(x:string):boolean=>termino(x,false)||soloPideElTexto(x)||PIDE_EL_PAPEL.test(llano(x).replace(/[.!¡¿?]+/g,''));
+/** It changes the sum, or doubts it: the same figure is not the answer. */
+const CAMBIA=/\b(?:iva|vat|tax|sin|without|menos|less|mas|more|plus|con|with|si|if|pero|but|mitad|half|descuento|discount|dolares|colones|dollars|porque|why|seguro|sure|no|mal|wrong)\b/;
+const SIGUE=/\b(?:cada (?:un[oa]|quien)|each|rest of us|the rest|los demas|las demas|owes?|debe\w*|le toca|toca|pagan?|pay)\b/;
+export const AHORA_NO:Record<L,{texto:string;otra:string}>={
+ es:{texto:'Ahora mismo no pude agregar eso. Lo que le di arriba sigue valiendo; vuelva a mandármelo en un rato y sigo desde ahí.',otra:'Intentar de nuevo'},
+ en:{texto:'I could not add that right now. What I gave you above still holds; send it to me again in a while and I will go on from there.',otra:'Try again'}};
+/** «What does each one pay» brings no number. */
+export const traeNumeros=(x:string):boolean=>numerosDichos(x.replace(/\b(?:cada un[oa]|(?:each|every|which) one|una?\b|uno\b|one\b)/gi,' ')).length>0;
+/** The chat without those notices, and what they told that was left out with each one. */
+function sinAvisos(charla:readonly TurnoDeCharla[]):{charla:TurnoDeCharla[];pendiente:string[]}{
+ const out:TurnoDeCharla[]=[],pendiente:string[]=[];
+ for(const c of charla){if(c.role==='assistant'&&(c.content.startsWith(AHORA_NO.es.texto)||c.content.startsWith(AHORA_NO.en.texto))){const u=out.at(-1);if(u?.role==='user'){out.pop();pendiente.push(u.content);}continue;}
+  /* It was answered after that: it already counts. */if(c.role==='assistant')pendiente.length=0;out.push(c);}
+ return {charla:out,pendiente};
+}
+/** What they ask for is already on screen, whole: it is said again. null = it is another thing, or it came cut. */
+export function loYaDicho(todo:readonly TurnoDeCharla[],l:L):string|null{
+ const {charla,pendiente}=sinAvisos(todo),suyo=charla.at(-1),antes=charla.at(-2);if(suyo?.role!=='user'||antes?.role!=='assistant'||antes.content.length>=895)return null;
+ const x=llano(suyo.content).replace(/[.!¡¿?]+/g,''),que=aLaVista(antes.content);if(!que)return null;
+ if(que==='papel')return pideElPapel(suyo.content)?`${antes.content.replace(/\n+[^\n]*\?\s*$/,'').trim()}${pendiente.length?`\n\n${l==='es'?'Todavía falta agregarle':'Still to be added'}: ${[...new Set(pendiente)].map(p=>`"${p.replace(/"/g,'').slice(0,160)}"`).join(', ')}.`:''}`:null;
+ return !pendiente.length&&x.split(' ').length<=9&&!traeNumeros(suyo.content)&&!CAMBIA.test(x)&&(pideCifra(suyo.content)||SIGUE.test(x))?antes.content:null;
+}
+const DE_PAPEL=/curr[ií]culum|carta|letter|resume|\btexto?\b|mensaje|message|experien|puede copiar|you can copy|9-1-1/i;
+const figuras=(t:string):number[]=>[...t.matchAll(/(?:= ?[₡$]?|[₡$] ?|\btotal\b[^\d\n]{0,20})(\d[\d.,]*)/gi)].map(m=>{const x=m[1]!.replace(/[.,]$/,'');return Number(/[.,]\d{3}(?!\d)/.test(x)?x.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'):x.replace(',','.'));}).filter(Number.isFinite);
+/** The answer of before, next to what is on screen: it stays, it adds up differently, or it is of another thing. */
+export function frenteALoDicho(todo:readonly TurnoDeCharla[],respuesta:string,/** A list, or «I did not get that». */perdida:boolean):'sigue'|'otra_cifra'|'perdida'{
+ const {charla,pendiente}=sinAvisos(todo),antes=charla.at(-2),suyo=charla.at(-1);if(antes?.role!=='assistant'||suyo?.role!=='user'||/9-1-1/.test(respuesta))return 'sigue';
+ const que=aLaVista(antes.content);if(!que)return 'sigue';
+ if(que==='papel')return perdida||!DE_PAPEL.test(respuesta)?'perdida':'sigue';
+ const dan=figuras(respuesta);if(!dan.length)return perdida?'perdida':'sigue';
+ /* One step from what was said, with the numbers of this message: «me dio 20 mil», «más el IVA», «entre 4». Any other figure is another sum. */
+ const dichas=charla.slice(0,-1).flatMap(c=>[...numerosDichos(c.content).flatMap(n=>n.valores),...figuras(c.content)]),nuevas=[suyo.content,...pendiente].flatMap(x=>numerosDichos(x).flatMap(n=>n.valores)),total=figuras(antes.content),iva=/\b(?:iva|vat|tax)\b/.test(llano(suyo.content));
+ const vale=new Set([...dichas,...nuevas]);for(const p of total){if(iva)for(const v of [p*1.13,p*0.13])vale.add(v);for(const n of nuevas)for(const v of [p+n,p-n,p*n,p/n,p*n/100,p*(1-n/100),p*(1+n/100)])vale.add(v);}
+ return dan.every(d=>[...vale].some(v=>Math.abs(v-d)<=Math.max(0.011,Math.abs(d)*1e-6)))?'sigue':'otra_cifra';
+}

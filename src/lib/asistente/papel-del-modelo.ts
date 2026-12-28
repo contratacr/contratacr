@@ -1,0 +1,63 @@
+import {deMas,type Papel} from '@/lib/asistente/solo-lo-dicho';
+import {objetivoDe} from '@/lib/asistente/objetivo';
+
+/**
+ * A PAPER OF THE MODEL, WORD BY WORD (27-Dec-2026, round 94). The first check of modelo-primero.ts looked for the claims it knew: «baño» in the resume of who
+ * cuts dogs' hair, «seria y cuidadosa con las plantas» of a gardener and «licencia vigente» went through. Here each word with content has to be theirs
+ * (solo-lo-dicho.ts), of the same trade, or language that says nothing of anybody. In a resume and a letter for a job, any other word counts; in a letter or
+ * a message, a whole clause without one word of theirs. What can be taken out without touching the grammar is; the rest is told to the model, once. Pure.
+ */
+type L='es'|'en';
+const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
+const lista=(x:string)=>new Set(x.trim().split(/\s+/));
+/** What a model writes around the facts, and no document of before did. It does not say how anybody is, what they did, or how something was left. */
+const FORMULA=lista(`
+ gusto modelo cambie corchetes hueco huecos conmigo tiempo similar similares hacerla hacerlo hacerme salida perfil experiencia experiencias formacion capacitacion conocimientos habilidades estudios referencias licencia licencias disponibilidad disponible formar parte completo completa version final listo lista copiar convenga convengan convenir indicaciones oficio propia propio propios actualidad vivido dirijo dirigimos anterior anteriores encargue encargo encargaba encargarse encargarme encargo ocupo ocupe ocupaba dedico dedique dedicado dedicada corresponda corresponde confirmar confirme confirmacion disposicion recomiendo recomendar recomendarla recomendarlo recomendamos recomendado conozco conoci conocemos cualquiera quisiera interes total ultimos ultimas primeros reciban cordial cordiales salga salgan lecciones cuidado independiente cuenta casa casas hogar lugar lugares mantenimiento tareas tarea datos personales vecino vecina residente actual busco buscando hoy junto mujer hombre texto conto curriculum queda costa rica laboral objetivo motivo asunto comunicarse comunicarme llamarme escribirme ofrecerme postularme puesto atte hijas hijos familia sirva sirvase presente recibir recibirlos agradecere quedare estare estaremos avisare entrego entregare dejare dejo alquilo inmueble ubicado
+ whom concern concerns confirm confirmed recommend recommended recommending happy glad pleased meet talk answer include includes including services service training available availability experience experiences similar tasks skills studies education profile summary references trade based resident located currently independent independently freelance total roughly years known knew family home household whenever convenient further welcome share hire hiring hired future position note letter resume last week next looking duties role self
+`);
+/** Irregular verbs, and what is always true with the other. */
+const TAMBIEN:readonly [RegExp,RegExp][]=[
+ [/\b(?:ven(?:ia|ian|ir|go)|vien\w*|vino|came|comes?|coming)\b/,/^(?:ven(?:ia|ir|go|ido)|vien\w*|vino|vinieron|came|comes?|coming|asist\w*|lleg\w*|visit\w*)$/],[/\b(?:vo?y|va|iba|fui|fue|went|goes)\b/,/^(?:iba|iban|fui|fue|asist\w*|went)$/],
+ [/\b(?:empec\w*|empez\w*|empiez\w*|started|began)\b/,/^(?:comenc\w*|comenz\w*|inici\w*|started|began|begun)$/],[/\b(?:cook\w*|chef|cociner\w*|cocin\w*)\b/,/^(?:kitchens?|cocinas?|cook\w*|prepar\w*)$/],[/\b(?:bread|pan|panaderia|bakery|reposteria)\b/,/^(?:bak\w*|horne\w*)$/],[/\b(?:escuela|cole|colegio|school)\b/,/^(?:escolar(?:es)?)$/],
+ [/\b(?:cos\w{1,4}|costur\w*|coser|sew\w*)\b/,/^(?:cos\w{1,4}|costur\w*|confec\w*|sew\w*|seamstress)$/],[/\b(?:canin\w*|perr\w*|dogs?)\b/,/^(?:canin\w*|perr\w*|dogs?|canine)$/],[/\bgat[oa]s?\b|\bcats?\b/,/^(?:felin\w*|gat[oa]s?|cats?)$/],
+ [/\b(?:nan\w{1,2}|niner\w*|cuid\w*|nanny|babysit\w*|took care|looked after)\b/,/^(?:cuid\w*|cared|caring|care|looked)$/],[/\b(?:maneja|manejo|manejaba|chofer|trailer|drives?|drove|driver)\b/,/^(?:conduc\w*|conductor\w*|chofer\w*|driv\w*|drove)$/],
+ [/\b(?:no hay|sin|corta\w*|quit\w*|no water)\b/,/^(?:suspen\w*|servicio|interrup\w*|habra)$/],[/\b(?:clases?|kinder|escuela|class(?:es)?|school)\b/,/^(?:lecciones|clases|centro|educativo|padres|madres|estudiantes|alumnos|parents|students)$/],
+ [/\b(?:mi|my) \w+|\b(?:apartamento|casa|apartment|house)\b/,/^(?:vivienda|propiedad|property|residencia|residence)$/],[/\b(?:regres\w*|vuelv\w*|volv\w*|hasta|back|until)\b/,/^(?:reanud\w*|retom\w*|regres\w*|resume\w*)$/],[/\b(?:me voy|irme|mud\w*|leaving|moving)\b/,/^(?:dejar\w*|traslad\w*|mud\w*|desocup\w*|entreg\w*|move\w*|vacat\w*|leav\w*)$/]];
+const CONTENIDO=/[a-zñ][a-z0-9ñ]{2,}/g;
+/** Of the same trade as something they said, by the catalogue: «costurera», of who sews. */
+const OFICIOS=new Map<string,string|null>();
+const oficioDe=(w:string,l:L):string|null=>{const k=`${l}${w}`;let v=OFICIOS.get(k);if(v===undefined){v=objetivoDe(w,l)?.etiqueta.es??null;if(OFICIOS.size>4000)OFICIOS.clear();OFICIOS.set(k,v);}return v;};
+const esperaOficio=/(?:er[oa]s?|or[ae]?s?|istas?|er|ist|ia|eria|cion|ing|ura)$/;
+/** The words of `x` that they did not say, in any way. */
+export function palabrasDeMas(x:string,suyo:readonly string[],papel:Papel,l:L):string[]{
+ const f=llano(suyo.join(' . ')),suyas=[...new Set(f.match(CONTENIDO)??[])];
+ return [...new Set(deMas(x,suyo,papel))].filter(w=>/^[a-zñ][a-z0-9ñ]+$/.test(w)&&!FORMULA.has(w)&&!TAMBIEN.some(([si,y])=>y.test(w)&&si.test(f))&&!(esperaOficio.test(w)&&suyas.length<=80&&(o=>!!o&&suyas.some(s=>s.length>3&&oficioDe(s,l)===o))(oficioDe(w,l))));
+}
+/** Without the blanks, and without what only leads to one: «atendí [a quién]» says nothing yet. */
+const cuerpo=(x:string)=>x.replace(/(?:\p{L}+ ){0,2}\[[^\]]*\]/gu,' ');
+/** Thanks, a greeting, a request: they claim nothing. */
+const CORTESIA=/^\s*(?:(?:les?|se|de antemano|desde ya|y|and) )*(?:agrade\w*|gracias|quedo|quedamos|espero|esperamos|estimad\w*|atentamente|saludos|reciban?|cualquier|con (?:mucho )?gusto|favor|por favor|si (?:tiene|necesita|desea)\w*|puede\w* (?:llamar|escribir|confirmar|contactar|comunicar)\w*|please|thank\w*|dear|sincerely|regards|best|if you|feel free|i(?: a|')?m happy|i(?: woul|')d be|you can (?:call|reach|contact)|let me know)\b/;
+/** What the clause says: [with a word of theirs, words that nobody said]. */
+const clausulas=(x:string)=>cuerpo(x).split(/[,;:()]| (?:y|e|and|but|pero|ya que|porque|because|which|donde|where) /).map(y=>y.trim()).filter(Boolean);
+export function noDicho(x:string,suyo:readonly string[],papel:Papel,l:L):string[]{
+ const y=cuerpo(x);if(papel!=='escrito')return CORTESIA.test(llano(y))?[]:palabrasDeMas(y,suyo,papel,l);
+ const f=llano(suyo.join(' . '));return clausulas(x).flatMap(c=>{const t=llano(c);if(CORTESIA.test(t))return [];const mal=palabrasDeMas(c,suyo,papel,l);if(!mal.length)return [];
+  /* A clause with something of theirs is their fact told with other words; one with nothing of theirs is new. */const suya=(t.match(CONTENIDO)??[]).some(w=>w.length>3&&!mal.includes(w)&&!FORMULA.has(w)&&new RegExp(`\\b${w.slice(0,Math.max(4,w.length-2))}`).test(f));return suya?[]:mal;});
+}
+/** «Licencia vigente», «corte, baño y cejas»: the word goes out and the sentence stays well written. What cannot be cut so is left as it is. */
+export function sinPalabras(x:string,mal:readonly string[]):string{
+ const malas=new Set(mal),esMala=(w:string)=>malas.has(llano(w));let t=x;
+ t=t.replace(/(?<=(?:^|[\s,])(?:con|tengo|cuento con|mi|la|el|una?|de|y|with|my|a|have) (?:\p{L}+ (?:de |y |para )?){0,4}?\p{L}+) (\p{L}+)(?=\s*(?:[.,;]|$|\n| (?:y|and|para|for) ))/giu,(todo,w:string)=>esMala(w)&&/(?:nte|ntes|ada|ado|adas|ados|ida|ido|idas|idos|al|ales|ble|bles|iva|ivo|ivas|ivos|osa|oso|osas|osos)$/.test(llano(w))?'':todo);
+ /* A list: each thing in it stands alone. */t=t.split('\n').map(r=>{const fin=/[.\s]*$/.exec(r)![0],s=r.slice(0,r.length-fin.length),cab=/^[^:]{2,30}: /.exec(s)?.[0]??'',items=s.slice(cab.length).split(/, | (?:y|e|and) /);if(items.length<2||items.some(i=>i.split(' ').length>3||/\d|\[/.test(i)))return r;const queda=items.filter(i=>!i.split(' ').some(esMala));if(!queda.length||queda.length===items.length)return r;const y=/ and /.test(s)?' and ':' y ',texto=queda.length>1?`${queda.slice(0,-1).join(', ')}${y}${queda.at(-1)}`:queda[0]!;return `${cab}${cab?texto:texto.replace(/^\p{Ll}/u,z=>z.toUpperCase())}${fin}`;}).join('\n');
+ return t;
+}
+/** «[Lo que hace: baño, corte, razas]»: a blank says what goes in it. Its examples came out as facts in the next version. */
+const ELOGIO=/\b(?:puntual\w*|responsab\w*|cuidados\w*|honest\w*|honrad\w*|amable\w*|confiab\w*|trabajador\w*|ordenad\w*|punctual\w*|careful|reliab\w*|trustworth\w*|friendly|hard-?working|kind)\b/;
+export const sinEjemplos=(t:string):string=>t.replace(/\[([^\][:]{3,60}?)(?::[^\][]*|,? (?:por ejemplo|como|such as|like|e\.g\.)[^\][]*[,/][^\][]*)\]/gi,(todo,a:string)=>/\d\s*$/.test(a)?todo:`[${a.trim()}]`)
+ /* «She is [punctual and careful]»: the praise is theirs to give. */.replace(/\[([^\][]{3,90})\]/g,(todo,a:string)=>ELOGIO.test(llano(a))&&!/\b(?:que|what|how|como)\b/.test(llano(a))?/\b(?:and|only|if|careful|reliable|punctual)\b/.test(a)?'[in your words, how they work]':'[en sus palabras, cómo trabaja]':todo);
+/** What the correction did not take out: the clauses that hold it go, and the rest of the sentence stays. null = nothing worth reading is left. */
+export function sinClausulas(x:string,mal:readonly string[]):string|null{
+ const malas=new Set(mal),fin=/[.!\s]*$/.exec(x)![0],xs=x.slice(0,x.length-fin.length).split(/((?:, | y | e | and |; |: |, y |, and ))/),out:string[]=[];
+ for(let i=0;i<xs.length;i+=2){if(llano(xs[i]!).split(/[^a-z0-9ñ]+/).some(w=>malas.has(w)))continue;if(out.length)out.push(xs[i-1]!);out.push(xs[i]!);}
+ const t=out.join('').trim();return t.split(/\s+/).length>=3&&t!==x?`${t.replace(/^\p{Ll}/u,y=>y.toUpperCase())}${fin}`:null;
+}

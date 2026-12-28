@@ -373,6 +373,15 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 94: el modelo primero (2026-12-27; solo con `ASISTENTE_ORDEN=1`)
+
+- [ ] Currículum de estilista canina y carta de un jardinero: no salen servicios, elogios ni "vigente" que no se dijeron. "Listo" quita los huecos opcionales y conserva todo lo contado.
+- [ ] "4 roommates, rent is 900", "one has the big room and pays 300": 200 cada uno, sin signo de moneda.
+- [ ] "Se quedó pegado el portón eléctrico": dice cómo moverlo a mano. "Se me metió una culebra": 9-1-1 o Bomberos, no fumigación.
+- [ ] "Contraté a un pintor y me dejó gotas": no manda a la Defensoría ni al Colegio de Abogados.
+- [ ] Varios mensajes seguidos hasta pasar el cupo por minuto, con una carta o una cuenta en pantalla: no cambia de tema ni da otro total; "Intentar de nuevo" manda el mismo mensaje.
+- Pruebas: `scripts/asistente/ronda_94.test.mjs` y `modelo-primero.test.mjs`.
+
 ## Asistente, ronda 93: montos dichos en otro mensaje y papeles que terminan (2026-12-27; `como-lo-dijo.ts`, `cantidad-que-cambia.ts`, `cuenta-en-el-texto.ts`, `otra-carta.ts`, `documento-leido.ts`, `modelo-primero.ts`)
 
 - [ ] "vendí un juego de sala en 280 mil a pagos", "me dio 100 y el resto en 4 pagos", "de cuánto es cada pago": ₡45.000.
