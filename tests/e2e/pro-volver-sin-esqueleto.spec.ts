@@ -43,10 +43,10 @@ test('A section of Mi negocio shows no skeleton when you come back to it',async(
   }
   // A kept section is not stale: what changed meanwhile shows when it is opened again.
   const row=await f.db.from('pro_workspaces').select('document,revision').eq('user_id',f.owner.id).single().throwOnError();
-  const document=row.data!.document as {clients:unknown[]};document.clients.push({id:'volver-nuevo',name:'Cliente agregado después',email:'',phone:'',notes:'',archived:false});
+  const doc=row.data!.document as {clients:unknown[]};doc.clients.push({id:'volver-nuevo',name:'Cliente agregado después',email:'',phone:'',notes:'',archived:false});
   // The view does not take an update of `document`: replace the row.
   await f.db.from('pro_workspaces').delete().eq('user_id',f.owner.id).throwOnError();
-  await f.db.from('pro_workspaces').insert({user_id:f.owner.id,document,revision:1}).throwOnError();
+  await f.db.from('pro_workspaces').insert({user_id:f.owner.id,document:doc,revision:1}).throwOnError();
   await go(page,'/es/dashboard/pro?tab=pro_clients');
   await expect.soft(page.getByText('Cliente agregado después').filter({visible:true}),'customers: new client shows').toBeVisible({timeout:30000});
   // What was discarded does not come back.
