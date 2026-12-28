@@ -20,20 +20,6 @@ const axis = [
   `create table jobs(id text primary key, position integer not null, client_id text not null references clients(id), client_name text not null, service text not null, stage text not null check(stage in ('new', 'quoting', 'scheduled', 'completed')), starts text not null default '', ends text not null default '', quote_id text unique, cancelled integer not null default 0 check(cancelled in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
   `create index jobs_client on jobs(client_id, position)`,
 
-  // What is owed, what came in, and which payment covers which charge. A correction is a new row or `voided_at`, never another amount.
-  `create table charges(id text primary key, number integer unique, client_id text not null references clients(id), job_id text references jobs(id), label text not null, amount_cents integer not null check(amount_cents between 0 and 1000000000000), due text, voided_at integer, created_at integer not null) strict, without rowid`,
-  `create index charges_client on charges(client_id)`,
-  `create index charges_job on charges(job_id)`,
-  `create table payments(id text primary key, number integer unique, client_id text not null references clients(id), job_id text references jobs(id), label text not null, method text not null default '', amount_cents integer not null check(amount_cents between 1 and 1000000000000), received text not null, voided_at integer, created_at integer not null) strict, without rowid`,
-  `create index payments_client on payments(client_id)`,
-  `create table allocations(payment_id text not null references payments(id), charge_id text not null references charges(id), amount_cents integer not null check(amount_cents > 0), at integer not null, primary key(payment_id, charge_id)) strict, without rowid`,
-  `create index allocations_charge on allocations(charge_id)`,
-  ...["insert", "update"].map((when) => `create trigger allocations_fit_${when} after ${when} on allocations begin
-     select raise(abort, 'CHECK constraint failed: allocation over the payment') where (select sum(amount_cents) from allocations where payment_id = new.payment_id) > (select amount_cents from payments where id = new.payment_id and voided_at is null) or exists(select 1 from payments where id = new.payment_id and voided_at is not null);
-     select raise(abort, 'CHECK constraint failed: allocation over the charge') where (select sum(amount_cents) from allocations where charge_id = new.charge_id) > (select amount_cents from charges where id = new.charge_id) or exists(select 1 from charges where id = new.charge_id and voided_at is not null) or (select client_id from charges where id = new.charge_id) <> (select client_id from payments where id = new.payment_id);
-   end`),
-  // An amount that was written down is not changed.
-  ...["charges", "payments"].map((t) => `create trigger ${t}_amount before update of amount_cents, client_id on ${t} when new.amount_cents <> old.amount_cents or new.client_id <> old.client_id begin select raise(abort, 'CHECK constraint failed: a written amount is not changed'); end`),
   ...["events", "receipts", "activity"].map((t) => `create trigger ${t}_fixed before update on ${t} begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`),
 
   // The file is in R2; here is whose it is.
@@ -187,5 +173,47 @@ const quotes = [
   `create trigger jobs_with_quote before update of client_id, booking_person on jobs when (new.client_id <> old.client_id or new.booking_person is not old.booking_person) and exists(select 1 from quote_jobs where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: the job of an accepted quote keeps its client'); end`,
 ];
 
+const METHOD = "('cash', 'card', 'transfer', 'sinpe', 'other')";
+const money = [
+  // What was agreed for a job by hand, and what came in, in order. A line is never changed: another one takes a payment back (\`reversal_id\`), and what is agreed now is the last
+  // that was written. A payment without a job is of a charge that has none.
+  `create table entries(position integer primary key autoincrement, id text not null unique, client_id text not null references clients(id), job_id text references jobs(id), kind text not null check(kind in ('agreement', 'payment', 'payment_void')), amount_cents integer not null check(${CENTS("amount_cents")}), note text not null, reversal_id text unique references entries(id), person text not null, created_at integer not null, check((kind = 'payment_void') = (reversal_id is not null)), check(job_id is not null or kind = 'payment'), check(kind = 'agreement' or amount_cents > 0)) strict`,
+  `create index entries_job on entries(job_id, position)`,
+  `create index entries_client on entries(client_id, position)`,
+  `create trigger entries_fit before insert on entries when new.kind = 'payment_void' and not exists(select 1 from entries where id = new.reversal_id and kind = 'payment' and job_id is new.job_id and client_id = new.client_id and amount_cents = new.amount_cents) begin select raise(abort, 'CHECK constraint failed: it takes back another thing'); end`,
+  `create trigger jobs_with_money before update of client_id on jobs when new.client_id <> old.client_id and exists(select 1 from entries where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: a job with money keeps its client'); end`,
+  // When and how a payment came in, once it is said (revision 0), and each correction after it with its reason. The last one counts.
+  `create table payment_details(id text not null unique, payment_id text not null references entries(id), revision integer not null check(revision >= 0), received text not null check(received >= '1900-01-01'), method text not null check(method in ${METHOD}), reference text not null, reason text, person text not null, at integer not null, primary key(payment_id, revision), check((revision = 0) = (reason is null))) strict, without rowid`,
+  // The receipt of a payment, with the names as they were when it was made. The amount, the hour and the note are the ones of the payment.
+  `create table payment_receipts(payment_id text primary key references entries(id), client_name text not null, job_title text not null, receiver text not null, issuer text not null, created_at integer not null) strict, without rowid`,
+
+  // What the business asks to be paid. \`lines\`: as it came from the job; \`detail\`: the lines that the business wrote instead, and then \`source_cents\` is the amount of the first
+  // ones. \`mark\`: how the job was then. \`paid_revision\` and \`shelf_revision\`: what was applied to it, and whether it was put away.
+  `create table charges(id text primary key, client_id text not null references clients(id), kind text not null check(kind in ('work', 'direct')), source_id text not null, job_id text references jobs(id), title text not null, notes text not null, receiver text not null, preparation text, basis text not null check(basis in ('agreement', 'manual')), lines text not null, detail text, source_cents integer check(${CENTS("source_cents")}), source_tax_cents integer, total_cents integer not null check(${CENTS("total_cents")}), tax_cents integer, agreed_cents integer, paid_cents integer, balance_cents integer, mark text not null, revision integer not null check(revision > 0), paid_revision integer not null default 0, archived integer not null default 0 check(archived in (0, 1)), shelf_revision integer not null default 0, created_at integer not null, updated_at integer not null, unique(kind, source_id), check((kind = 'work') = (job_id is not null)), check((detail is null) = (source_cents is null))) strict, without rowid`,
+  `create index charges_page on charges(archived, created_at)`,
+  `create index charges_client on charges(client_id)`,
+  // Which payment covers which charge. A payment that was taken back covers nothing.
+  `create table allocations(id text primary key, charge_id text not null references charges(id), payment_id text not null references entries(id), amount_cents integer not null check(amount_cents between 1 and 10000000000), created_at integer not null, voided_at integer, void_reason text, check((voided_at is null) = (void_reason is null))) strict, without rowid`,
+  `create index allocations_charge on allocations(charge_id, created_at)`,
+  `create index allocations_payment on allocations(payment_id)`,
+  `create view covered as select a.* from allocations a where a.voided_at is null and not exists(select 1 from entries e where e.reversal_id = a.payment_id)`,
+  `create trigger allocations_fit after insert on allocations begin
+     select raise(abort, 'CHECK constraint failed: allocation over the payment') where (select sum(amount_cents) from allocations where payment_id = new.payment_id and voided_at is null) > (select amount_cents from entries where id = new.payment_id and kind = 'payment') or exists(select 1 from entries where reversal_id = new.payment_id) or not exists(select 1 from entries where id = new.payment_id and kind = 'payment');
+     select raise(abort, 'CHECK constraint failed: allocation over the charge') where (select sum(amount_cents) from covered where charge_id = new.charge_id) > (select total_cents from charges where id = new.charge_id) or not exists(select 1 from charges c join entries e on e.id = new.payment_id where c.id = new.charge_id and c.client_id = e.client_id and c.job_id is e.job_id);
+   end`,
+  `create trigger allocations_fixed before update on allocations when old.voided_at is not null or new.id <> old.id or new.charge_id <> old.charge_id or new.payment_id <> old.payment_id or new.amount_cents <> old.amount_cents or new.created_at <> old.created_at begin select raise(abort, 'CHECK constraint failed: a written amount is not changed'); end`,
+  `create trigger charges_covered before update of total_cents, client_id, job_id on charges when new.client_id <> old.client_id or new.job_id is not old.job_id or new.total_cents < (select coalesce(sum(amount_cents), 0) from covered where charge_id = old.id) begin select raise(abort, 'CHECK constraint failed: a charge under what was paid of it'); end`,
+  ...["entries", "payment_details", "payment_receipts"].map((t) => `create trigger ${t}_fixed before update on ${t} begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`),
+  // What a new charge starts with.
+  `create table charge_settings(one integer primary key check(one = 1), revision integer not null check(revision > 0), sale_condition text not null, credit_days integer not null, payment_method text not null, date_mode text not null, notes text not null, updated_at integer not null) strict`,
+];
+
+const notes = [
+  // What a business writes down about a job, for itself. The history of each one is in `events`.
+  `create table job_notes(id text primary key, job_id text not null references jobs(id), kind text not null check(kind in ('note', 'call')), body text, occurred_at integer not null, minutes integer check(minutes between 0 and 1440), direction text check(direction in ('inbound', 'outbound')), contact text, pinned integer not null default 0 check(pinned in (0, 1)), archived_at integer, revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null,
+    check(kind = 'call' or (body is not null and minutes is null and direction is null and contact is null)), check(kind = 'note' or (minutes is not null and direction is not null)), check(pinned = 0 or archived_at is null)) strict, without rowid`,
+  `create index job_notes_job on job_notes(job_id, occurred_at)`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes];

@@ -1,6 +1,6 @@
 # Administrar mi negocio en objetos de Cloudflare
 
-Fecha: 2026-12-28. **Apagado y sin conectar:** solo lo nombran las páginas `/seguimiento` y `/cotizacion` (con su respuesta), que con el interruptor apagado hacen lo de siempre; ningún flujo lo despliega y no hay nada creado en Cloudflare.
+Fecha: 2026-12-28. **Apagado y sin conectar:** solo lo nombran las páginas `/seguimiento` y `/cotizacion` (con su respuesta), `/api/pro/work-tracking` y el asistente del negocio, que con el interruptor apagado hacen lo de siempre; ningún flujo lo despliega y no hay nada creado en Cloudflare.
 
 ## 1. Qué es
 
@@ -17,6 +17,9 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `work.ts`, `time.ts`, `costs.ts`, `jobfiles.ts` | Trabajos: lista, tareas, etapas, fechas, días laborables, horas y reloj, costos, proveedores, gastos y archivos |
 | `tracking.ts`, `tracking-page.ts`, `tracking-today.ts` | El enlace de seguimiento y de dónde lee su página (sección 5) |
 | `quotes.ts`, `quote-versions.ts`, `quote-jobs.ts` | Cotizaciones: lo que se escribe, versiones compartidas, respuesta de quien la recibe, aceptación que anota el negocio y paso a trabajo |
+| `ledger.ts`, `charges.ts` | Lo que debe cada trabajo, sus pagos y recibos; cobros, sus líneas y qué pago cubre cuál. Sin factura electrónica |
+| `notes.ts` | Notas y llamadas de un trabajo |
+| `work-tracking-today.ts`, `assistant-today.ts` | `/api/pro/work-tracking` y el asistente, con el interruptor encendido (sección 5) |
 | `quote-code.ts`, `quote-link.ts`, `quote-link-today.ts` | El enlace de una cotización y de dónde leen su página y su respuesta (sección 5) |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
@@ -34,6 +37,8 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 - **El enlace de una cotización** abre y contesta sin cuenta, y solo esa cotización: ni el nombre de otro cliente, ni otra versión que no se compartió.
 - **Solo la persona dueña abre un negocio.** Preguntar por uno que no existe no deja nada.
 - **Dinero en céntimos enteros.** Las tablas rechazan decimales, aplicar más de lo pagado o de lo cobrado, y cambiar un monto escrito.
+- **Un pago no se borra ni se corrige encima:** se anula con otra línea, o se agrega una corrección de su fecha, medio o referencia. El recibo dice lo que decía el día que se hizo, y si después se anuló.
+- **El saldo de un trabajo** es lo acordado (una línea del negocio, o la cotización aceptada de ese trabajo) menos lo pagado. Un trabajo con dinero no cambia de cliente.
 - **Una versión de tablas publicada no se cambia;** la siguiente solo agrega, para poder volver a un Worker anterior.
 - **El registro** dice comando, resultado y filas leídas y escritas. Ni persona, ni negocio, ni texto.
 - **`outbox`:** lo que el índice de afuera tiene que saber (quién trabaja aquí, qué códigos esperan) se escribe con el cambio y se entrega después.
@@ -55,6 +60,8 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `comercial.test.mjs` | Etapas, notas, tareas, archivos, origen, historia del cliente, recibos | 19 + 37 |
 | `trabajos.test.mjs` | Trabajos, tareas, plan, horas, reloj, costos, gastos, archivos y seguimiento | 33 + 68 |
 | `cotizaciones.test.mjs` | Cotizaciones, versiones, respuestas con cuenta y con enlace, aceptación anotada, paso a trabajo, solicitud ganada | 25 + 45 |
+| `cobros.test.mjs` | Saldo, pagos, correcciones, recibos, cobros y sus líneas, qué pago cubre cuál; veinte personas aplicando lo que queda para una | 63 + 218 |
+| `asistente.test.mjs` | Un día de trabajo completo por el asistente y `/api/pro/work-tracking`, apagado y encendido: las mismas palabras, y cada uno solo en lo suyo; ajenos; sin respuesta | 5 + 12 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
 | `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
 
@@ -90,11 +97,18 @@ Queridas, y descritas en el comparador:
 | Tamaño de una cotización | el de la base | hasta 300 KB de líneas |
 | Anotar una aceptación por fuera con un enlace esperando respuesta | el enlace sigue abierto | queda reemplazado |
 | Enlace de una cotización | 20 letras al azar | 45: 25 dicen de qué negocio es y 20 son al azar. Los de antes siguen sirviendo |
+| Factura electrónica en un cobro: exoneración, código de IVA, impuestos especiales, cobros de terceros | los guarda | los rechaza (`22023`) |
+| Producto del catálogo en una línea de cobro | tiene que existir | se guarda sin revisarlo |
+| Decimales de una línea | "1.50000" | "1.5" |
+| Líneas de un cobro mal formadas | `23514` | `22023` |
+| Crear, editar, archivar o copiar un cobro | sin llave | con llave |
+| Quién anotó un pago | no se guarda | se guarda |
+| Avance que anota el asistente | hasta cuatro escrituras seguidas | una sola, todo o nada |
 | Llave del enlace de seguimiento | al azar | la mitad dice de qué negocio es (ya es público en su perfil) y la otra mitad, 128 bits, es al azar |
 
 **Quien sale del equipo:** se cancelan las invitaciones a su correo del equipo y al que tenía su cuenta la última vez que entró. Si después cambia a otro correo, una invitación de antes tampoco la deja entrar.
 
-**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas, invitaciones de clientes a un trabajo (`work-client-invitations`) y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
+**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), planes de pago, enlaces de pago en línea, cobros que se repiten, envío del cobro al cliente, cobrar desde horas o gastos, datos fiscales del cliente, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas, invitaciones de clientes a un trabajo (`work-client-invitations`) y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
 
 ## 5. Cómo convive con lo que usa gente de verdad
 
@@ -105,7 +119,7 @@ Hay tablas `pro_` que se usan fuera de "Administrar mi negocio". No se mueven y 
 | `pro_appointment_schedules`, con fechas especiales (740) | Horario de atención del perfil: `/api/horario-de-atencion`, `src/lib/work-hours.ts`, y su copia en `professionals.work_hours` | Sigue siendo la única fuente. `session-today.ts` la lee en el mismo pedido y el objeto la recibe como un dato, solo para citas. Se guarda por su ruta de hoy. Si no llega, lo que depende del horario se rechaza |
 | `pro_menu_*` | Menú del perfil: `/api/negocio/menu`, `/api/pro/menu`, `src/lib/directory/`, copia en D1 | Ninguna |
 | `pro_review_*` | Reseñas y votos, en D1 | Ninguna |
-| `pro_work_tracking*` | Página `/seguimiento/[token]` y `/api/pro/work-tracking` | La página ya está conectada (abajo). `/api/pro/work-tracking` y las herramientas del asistente (`src/lib/asistente/tools/negocio/`) escriben esa tabla: con el interruptor tienen que ir al objeto |
+| `pro_work_tracking*` | Página `/seguimiento/[token]` y `/api/pro/work-tracking` | Conectadas las dos, y el asistente (abajo) |
 | `quotes`, `pro_legacy_quotes`, `pro_quote_links` | La herramienta pública de cotizaciones | Ninguna. La lista de ventas (`quotes.sales`) trae solo las del objeto: la ruta une las otras |
 | `pro_estimate_links` (950) | Página `/cotizacion/<enlace>`, y `answerByLink` | Conectada (abajo). `quotes/own-answer` y `pro/private-estimate-links` todavía escriben la base |
 
@@ -122,6 +136,13 @@ Hay tablas `pro_` que se usan fuera de "Administrar mi negocio". No se mueven y 
 
 **La página `/cotizacion/<enlace>` y su respuesta** (`quote-link.ts`) siguen la misma tabla. Si no se sabe, la página dice que hay mucha gente y que intente de nuevo, y una respuesta no se guarda en ningún lado: nadie acepta lo de antes.
 
+**`/api/pro/work-tracking` y el asistente** (`src/lib/asistente/tools/negocio/` y `/api/pro/assistant`):
+
+- Apagado, las consultas de siempre. Encendido, todo al objeto y nada a la base: solo las cuentas (nombre del negocio, enlace de reseñas).
+- Clientes, trabajos, citas, tareas, notas y seguimiento funcionan. Pedir una cotización o un cobro dice que se haga en Administrar mi negocio, y no guarda nada: falta escribirlos con `quotes.save` y `charges.create`.
+- Sin respuesta del objeto se dice que no se pudo, nunca que el trabajo no existe.
+- No hay una mezcla de los dos: un negocio se pasa completo antes de encender.
+
 Al pasar un negocio hay que llevar cada enlace, de seguimiento y de cotización, tal como está, también los retirados (a `old_links`): ya se dieron a clientes.
 
 ## 6. Lo que falta para encenderlo
@@ -133,9 +154,11 @@ Nada de esto está hecho:
 3. **Índice en D1:** persona a negocios y código de invitación a negocio, llenado desde `outbox`. Sin él no se sabe a qué objeto llevar un código.
 4. **Eliminar cuenta:** llamar `accountDeleted` en su negocio, en cada uno donde trabaja y en cada uno al que le pidió algo.
 5. **Pruebas en el flujo:** sección 3.
-6. **Rutas:** (también las herramientas del asistente que escriben trabajos) cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
+6. **Rutas:** (hechas: `work-tracking` y `assistant`) cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
 7. **Lista de quien pide citas:** cruza negocios. Se arma en D1 con el tema `request` de `outbox` (cuenta y estado, sin texto), y ahí se cuenta el máximo de cien al día entre todos los negocios.
 8. **Avisos de citas:** tema `notice` de `outbox`. Los recordatorios siguen por hacer.
 9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
 10. **Archivos de solicitudes:** la ruta sube a R2 en `<dueña>/<solicitud>/<id>` antes de `leadfiles.add`, y borra lo que diga el tema `file`.
 11. **Cotizaciones:** `quotes/own-answer`, `pro/private-estimate-links` y las demás rutas de cotizaciones privadas llaman al objeto. La lista de quien recibe cotizaciones con cuenta cruza negocios: se arma en D1 con el tema `quote` de `outbox` (cliente y estado). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
+12. **Cobros y pagos:** conectar `client-operations`, `client-balance`, `client-statement`, `payment-overview`, `payment-metadata`, `payment-receipts`, `invoice-drafts`, `invoice-management`, `invoice-payments` e `invoice-document-settings`. El correo, teléfono y dirección del negocio para un cobro nuevo los completa la ruta desde el perfil.
+13. **Asistente:** cotizaciones y cobros con el objeto. `crear_factura` y `crear_cotizacion` son los dos lugares.

@@ -3,6 +3,7 @@ import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { clock, dayStart, DAY, instant, MINUTE, visitSettings } from "./hours";
 import { btrim, day, isObject, isPlain, isRevision, only } from "./input";
+import { hasEntries } from "./ledger";
 import { dayInCostaRica, iso } from "./store";
 import { jobChanged } from "./requests";
 
@@ -25,6 +26,7 @@ function spaced(ctx: Context, j: JobInput, before: Job | undefined) {
   if (j.booking_person !== null && notice_minutes > 15 && from <= now + notice_minutes * MINUTE) refuse("23514", "Respect the configured advance notice");
 }
 export function putJob(ctx: Context, j: JobInput, before = jobOf(ctx, j.id)): Job {
+  if (before && before.client_id !== j.client_id && hasEntries(ctx, j.id)) refuse("22023", "A job with money keeps its client");
   spaced(ctx, j, before);
   const row = { client_id: j.client_id, client_name: j.client_name, service: j.service, stage: j.stage, starts: j.starts, ends: j.ends, cancelled: j.cancelled, booking_person: j.booking_person, starts_at: instant(j.starts), ends_at: instant(j.ends), updated_at: ctx.now };
   if (before) ctx.store.run(`update jobs set ${Object.keys(row).map((k) => `${k} = ?`).join(", ")}, revision = revision + 1 where id = ?`, ...Object.values(row), j.id);

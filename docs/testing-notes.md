@@ -20,8 +20,9 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] `/seguimiento/<enlace>` de un trabajo: se ve igual que antes; un enlace desactivado o inventado dice que no existe. Con el interruptor apagado hace la misma consulta.
 - [ ] `/cotizacion/<enlace>` de una cotización privada: abre, se acepta y se rechaza sin cuenta igual que antes; un enlace inventado dice que no existe. Con el interruptor apagado hace la misma consulta.
-- Nada más que probar a mano: ninguna otra pantalla ni ruta lo usa. Documento: `docs/infra/negocio-en-objetos.md`.
-- Incluye equipo y permisos, clientes, solicitudes (propias y las que llegan de ContrataCR), citas, trabajos (tareas, plan, horas, costos, gastos, archivos y seguimiento) y cotizaciones. Pruebas: `node --test tests/pro-core/*.test.mjs`; por partes, sección 3 del documento.
+- [ ] Seguimiento de un trabajo (activar, cambiar estado, desactivar) y el asistente del negocio (cliente, trabajo, cita, tarea, nota, "ya está listo"): igual que antes, porque el interruptor está apagado.
+- Nada más que probar a mano: ninguna otra pantalla lo usa. Documento: `docs/infra/negocio-en-objetos.md`.
+- Incluye equipo y permisos, clientes, solicitudes (propias y las que llegan de ContrataCR), citas, trabajos (tareas, plan, horas, costos, gastos, archivos, notas y seguimiento), cotizaciones, cobros, pagos y recibos (sin factura electrónica). Pruebas: `node --test tests/pro-core/*.test.mjs`; por partes, sección 3 del documento.
 
 ## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
 

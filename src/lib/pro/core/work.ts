@@ -1,3 +1,4 @@
+import { MOST_NAMES } from "./clients";
 import { commands, event, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, day, isId, isObject, isPlain, isRevision, isText, only, size, uuid } from "./input";
@@ -80,7 +81,7 @@ function milestoneChange(ctx: Context, args: Args, archived: 0 | 1) {
   return planned(ctx, archived ? "milestone_archive" : "milestone_restore", job, id, milestoneOut(m), "milestone", milestoneOut(milestoneOf(ctx, job, id)!));
 }
 
-const statusOf = (j: Job) => (j.cancelled ? "cancelled" : j.stage === "completed" ? "completed" : j.stage === "scheduled" && j.starts ? "in_progress" : "open");
+export const statusOf = (j: Job) => (j.cancelled ? "cancelled" : j.stage === "completed" ? "completed" : j.stage === "scheduled" && j.starts ? "in_progress" : "open");
 const LIST = ["GET", "/api/pro/projects"] as const, TASKS = ["GET", "/api/pro/work-tasks"] as const, TASKED = ["POST", "/api/pro/work-tasks"] as const, SCHEDULE = ["GET", "/api/pro/work-schedule"] as const, SCHEDULED = ["POST", "/api/pro/work-schedule"] as const;
 
 export const work = commands({
@@ -98,6 +99,12 @@ export const work = commands({
       })),
       nextCursor: rows.length > PAGE ? rows[PAGE - 1].j.position : null, counts,
     };
+  } },
+
+  /** All of them by name, the last first: to know of which one the assistant is told. */
+  "jobs.names": { write: false, route: LIST, run(ctx, args) {
+    only(args, [], "Invalid project query");
+    return { items: ctx.store.all<Job>(`select ${COLUMNS} from jobs order by position desc limit ?`, MOST_NAMES).map((j) => ({ id: j.id, service: j.service, client: j.client_name, clientId: j.client_id, cancelled: j.cancelled === 1, stage: j.stage })) };
   } },
 
   "jobtasks.list": { write: false, route: TASKS, run(ctx, args) {

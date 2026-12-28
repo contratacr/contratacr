@@ -4,6 +4,7 @@ import { refuse } from "./errors";
 import { btrim, day, isObject, isPlain, isRevision, isText, only, size, uuid } from "./input";
 import { jobOf, putJob, type Job } from "./jobs";
 import { convertLead } from "./leads";
+import { hasEntries } from "./ledger";
 import { find, within } from "./opportunity";
 import { jobGiven, putVersion, savedOne, versionOf, type Content, type Version } from "./quote-versions";
 import { jobMark, quoteOf, type Quote } from "./quotes";
@@ -41,7 +42,8 @@ function reasonFor(ctx: Context, j: Job | undefined, client: string, person: str
   if (!j) return "source_unavailable";
   if (j.client_id !== client || (j.booking_person !== null && person !== null && j.booking_person !== person)) return "work_customer_changed";
   if (j.cancelled) return "work_cancelled";
-  const a = agreementOf(ctx, j.id); return a && a.version_id !== version ? "work_already_linked" : null;
+  const a = agreementOf(ctx, j.id); if (a && a.version_id !== version) return "work_already_linked";
+  return hasEntries(ctx, j.id) ? "legacy_finance" : null;
 }
 function agree(ctx: Context, j: Job, { v, content, accepted, at }: Accepted, recorded: Recorded | null = null): Agreement {
   ctx.store.insert("quote_jobs", {
