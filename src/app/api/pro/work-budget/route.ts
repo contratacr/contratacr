@@ -11,6 +11,7 @@ import {
   workBudgetCostsPageSchema,workBudgetCostDetailSchema,workBudgetHistoryPageSchema,workBudgetCostCursorSchema,
   type WorkBudgetMutation,type WorkBudgetResult,
 } from '@/lib/pro/work-budget';
+import {businessDb} from '@/lib/pro/core/door';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -44,7 +45,8 @@ async function actor(req:Request,writing=false){
   const db=createAdminClient(),profile=await proProfile(db,user.id);
   if(profile.error)return{error:fail(503,'unavailable','No se pudo comprobar el acceso.')};
   if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'forbidden','Sin acceso.')};
-  return{user,db};
+  const mine=await businessDb(db,user.id);
+  return{user,db:mine};
 }
 function validResult(input:WorkBudgetMutation,result:WorkBudgetResult){
   return workBudgetReceiptSchema.safeParse({receipt:{input,result}}).success;

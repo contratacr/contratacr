@@ -6,6 +6,7 @@ import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proInternalFinanceDenied} from '@/lib/pro/route-common';
 import {budgetSyncMutationSchema,budgetSyncResultSchema,budgetSyncSchema} from '@/lib/pro/cost-codes';
+import {businessDb} from '@/lib/pro/core/door';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 // Row 54 (budget synchronisation): lists the accepted quote and accepted change orders of a project and applies each one ONCE to the
@@ -31,7 +32,8 @@ async function actor(req:Request,writing=false){
  const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:fail(503,'unavailable','No se pudo comprobar el acceso.')};
  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'forbidden','Sin acceso.')};
- return{user,db};
+ const mine=await businessDb(db,user.id);
+ return{user,db:mine};
 }
 async function bounded(req:Request){
  if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))throw Error();

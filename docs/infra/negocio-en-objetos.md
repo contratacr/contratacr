@@ -210,9 +210,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 90 | Conectada: pregunta al objeto |
+| `object` | 93 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 138 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 135 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -245,6 +245,8 @@ Del plan de pagos (`plans.ts`): `payment-plan`, `payment-plan-print` y `payment-
 
 Las cotizaciones de un trabajo (`job-quotes.ts`): `project-planning`, solo para verlas.
 
+Del presupuesto de un trabajo (`budget.ts`, `budget-extras.ts`): `work-budget`, `work-budget-forecast` y `work-budget-sync`. Lo ven y lo cambian solo el dueño y quien administra o gerencia, y lo decide también el objeto; su cliente ve el resumen solo si el negocio lo compartió. Las cuentas son en centavos enteros, con medio centavo hacia arriba. La biblioteca de códigos es de la cuenta y sigue en Supabase (`cost-codes`): lo que se toma de ella llega con el pedido; traer a la biblioteca los códigos de un trabajo se rechaza con el interruptor encendido, y lo que la biblioteca dice de cuánto se usa un código no cuenta lo del objeto. Como en el objeto no hay materiales, órdenes de compra ni cambios de obra, lo comprometido es cero y solo se ofrece la cotización aceptada del trabajo.
+
 De esas, todavía se rechaza con 503:
 
 - `projects?v=2`, el cronograma por fechas (`view=timeline`) y lo compartido a un solo colaborador (`grantId`);
@@ -256,7 +258,7 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Cobrar por avance; lo gastado contra lo cotizado | `work-billing` `work-budget` `purchase-orders` |
+| Cobrar por avance; las órdenes de compra | `work-billing` `purchase-orders` |
 | Detalle, listas y plantillas de una tarea; a quién se le asigna | `task-center-detail` `work-punchlist` `task-templates` `task-templates-apply` `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` `team` |
 | Versiones, notas, borrado y copia de archivos | `file-versions` `file-annotations` `file-purge` `file-convert` `file-mentions` `work-file-bulk` `work-file-comparisons` |
 | Cobros que se repiten; copiar una cotización a otro lugar; un trabajo de una cotización anterior; grabaciones; tarifas de un trabajo | `invoice-recurrence` `private-estimate-destination-copy` `quotes` `ai-meetings` `project-extras` |
@@ -268,7 +270,7 @@ No cuentan las secciones que el modo sencillo esconde (`SIMPLE_HIDDEN_JOB_VIEWS`
 
 Lo del cliente en su propia cuenta: `client-finances`, `client-project-overview`, `work-journal`.
 
-Después, solo en el modo completo, en este orden: solicitudes de un negocio sin perfil público (`lead-private-*`, `lead-inboxes`, `contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quotes`, `quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-budget*`, `work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
+Después, solo en el modo completo, en este orden: solicitudes de un negocio sin perfil público (`lead-private-*`, `lead-inboxes`, `contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quotes`, `quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
 
 Las solicitudes piden un perfil público; las de un negocio sin él (`lead-private-*`) siguen en `waits`.
 

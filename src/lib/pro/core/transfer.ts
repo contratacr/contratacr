@@ -280,6 +280,20 @@ PIECES.push({
   back(all) { for (const j of all.rows("quote_jobs")) { const r = parse(j.recorded) as Raw | null; if (r) all.send(RECORDED, { publication_id: j.version_id, work_id: j.job_id, method: r.method, accepted_on: r.acceptedOn, accepted_by_name: r.acceptedByName, evidence_note: r.evidenceNote }, { action_id: j.accepted_id, kind: "external", input: {}, result: {} }); } },
 });
 
+// ---- The budget of a job
+const STATE = "pro_work_budget_state", ofBudget = { needs: [of(STATE, "work_id")] };
+same("budget_state", STATE, OWNER, "job_id*=work_id client_id revision", { needs: [ofJob] });
+same("budget_codes", "pro_work_budget_codes", OWNER, "job_id*=work_id id* kind code title parent_id planned_cents archived:b", ofBudget);
+same("budget_assignments", "pro_work_budget_assignments", OWNER, "job_id*=work_id kind* source_id* code_id", ofBudget);
+same("budget_actions", "pro_work_budget_actions", OWNER, "id*=action_id job_id=work_id revision input:j before=before_value:j result:j context=context_json:j at:m", ofBudget);
+same("budget_settings", "pro_work_budget_line_settings", OWNER, "job_id*=work_id code_id* library_id markup_bp vat_code", ofBudget);
+same("budget_extra", "pro_work_budget_extra_state", OWNER, "job_id*=work_id revision", ofBudget);
+same("budget_shares", "pro_work_budget_client_shares", OWNER, "job_id*=work_id id* snapshot:j shared_at:m revoked_at:z revoked_reason", { ...ofBudget, more: (r) => ({ revoked_at: r.revoked_at ? Date.parse(r.revoked_at as string) : null }), also: (r) => ({ revoked_at: r.revoked_at ?? 0 }) });
+// The changes of the library stay in the database with it.
+same("budget_extra_actions", "pro_cost_code_actions", OWNER, "id*=action_id job_id=work_id input:j result:j at:m", { ...ofBudget, only: (r) => r.scope === "work", extra: () => ({ scope: "work" }) });
+same("budget_syncs", "pro_work_budget_doc_syncs", OWNER, "job_id*=work_id source_kind* source_id* action_id applied_at:m created_codes planned_cents unallocated_cents codes:j", ofBudget);
+same("budget_sync_actions", "pro_work_budget_doc_actions", OWNER, "id*=action_id job_id=work_id input:j result:j at:m", ofBudget);
+
 // ---- Money. A payment of a job is a line of the client, and has a second row once it was said how it came in; one of no job is only that second row.
 const ENTRIES = "pro_client_entries", PAYMENTS = "pro_invoice_payments", CHANGES = "pro_payment_metadata_changes";
 same("entries", ENTRIES, USER, "id* client_id job_id=work_id kind amount_cents note=label reversal_id created_at:m", {

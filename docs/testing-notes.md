@@ -6768,3 +6768,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Publicación en test sin la variable `PRO_NEGOCIO_DO`: el paso "Business: deploy the Durable Object Worker" sale omitido. Prueba: `tests/ci/negocio-en-el-flujo.test.mjs`.
 - [ ] Ensayo del pase de la cuenta demo en test: los cinco pasos de la sección 8. Sin la variable, `/api/admin/negocio-en-objetos` responde 404.
 - Pruebas: `node --test tests/pro-core/pase.test.mjs`, `node --test tests/pro-core/rutas.test.mjs` y `node --test tests/ci/rutas-del-negocio.test.mjs`.
+
+## Mi negocio en objetos: el presupuesto de un trabajo (2026-12-28, apagado; `PRO_NEGOCIO_DO`)
+
+- [ ] Apagado: en un trabajo, el presupuesto por códigos, el margen y el IVA, compartir el resumen con su cliente y traer la cotización aceptada, igual que siempre.
+- Pruebas: `node --test tests/pro-core/presupuesto.test.mjs`.

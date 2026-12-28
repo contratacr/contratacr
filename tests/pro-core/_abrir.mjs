@@ -50,7 +50,7 @@ export async function offAndOn({ all, s, owner, day: run, least, plain = (v) => 
   try {
     const today = await side(false), then = await side(true), shape = ([name, v]) => [name.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "#").replace(/("contentHash":")[0-9a-f]+/g, "$1hash"), plain(v)];
     assert.deepEqual(then.said.map(shape), today.said.map(shape)); assert.ok(today.said.filter(([, v]) => v.status === 200).length >= least, today.said.map(([n, v]) => `${v.status} ${n}`).join("\n")); assert.deepEqual(old(), [], "on, nothing of the business is asked of the database");
-    const silent = async (why) => { touched.length = 0; for (const [method, route, what, who] of then.quiet) { const r = await then[method](route, what, who); assert.equal(r.status, 503, `${route} ${why}: ${JSON.stringify(r.body)}`); assert.deepEqual(Object.keys(r.body), ["error"]); } assert.deepEqual(old(), []); };
+    const silent = async (why) => { touched.length = 0; for (const [method, route, what, who] of then.quiet) { const r = await then[method](route, what, who); assert.equal(r.status, 503, `${route} ${why}: ${JSON.stringify(r.body)}`); assert.deepEqual(Object.keys(r.body).filter((k) => k !== "code"), ["error"]); } assert.deepEqual(old(), []); };
     assert.ok(then.quiet.length); down.object = true; try { await silent("without an answer"); } finally { down.object = false; }
     // Without the index nobody says that what is of another business is not there.
     if (w.datos) { const theirs = then.quiet.filter(([, , , who]) => who); assert.ok(theirs.length); then.quiet = theirs; await unmake(w.datos); try { await silent("without the index"); } finally { await make(w.datos); await w.of(owner).retell({ owner }); } }

@@ -14,7 +14,7 @@ const PLACES: Record<Place, string> = {
     invoice-print lead-center lead-commercial-progress lead-delete lead-files lead-followups lead-log lead-origin-create lead-origins lead-quick-quote lead-work manual-lead-work
     notification-channels notification-extras notifications payment-metadata payment-overview payment-plan payment-plan-print payment-plan-reminders payment-receipt-print payment-receipts private-estimate-links
     private-estimate-publications private-estimate-work private-estimates project-details project-invitation project-notes project-planning projects projects-hub quote-acceptance
-    quote-print reports request-followups request-pipeline task-center team-roles team-roles/custom team-roles/modules time-report time-tracking visit-preparation work-calendar work-costs
+    quote-print reports request-followups request-pipeline task-center team-roles team-roles/custom team-roles/modules time-report time-tracking visit-preparation work-budget work-budget-forecast work-budget-sync work-calendar work-costs
     work-client-invitations work-delivery work-file-organizer work-files work-header work-invoices work-message-files work-messages work-overview work-schedule work-tasks work-timers
     work-tracking`,
   stays: `ads-tracking ai appointment-schedule catalog-clipper catalog-details catalog-kind catalog-organizations catalog-pricing catalog-specs company-ad-builder
@@ -35,8 +35,7 @@ const PLACES: Record<Place, string> = {
     quote-line-convert quote-line-decisions quote-line-response quote-link quote-proposals quotes request-quotes reservations saved-reports schedule-links
     schedule-templates schedule-templates-apply selection-boards selection-tracker-views selections selections-global selections-print selections-tracking
     selections-visibility sub-portal sub-portal/files subcontractors subcontractors/files takeoffs task-center-detail task-templates task-templates-apply team
-    team-task-discussion team-task-mentions time-activity-defaults time-activity-members time-clock work-activity work-billing work-budget work-budget-forecast
-    work-budget-sync work-changes work-changes-print work-email-log work-file-bulk work-file-comparisons
+    team-task-discussion team-task-mentions time-activity-defaults time-activity-members time-clock work-activity work-billing work-changes work-changes-print work-email-log work-file-bulk work-file-comparisons
     work-journal work-profitability work-punchlist work-sidebar work-updates workspace`,
   none: `access app-manifest brand-info client-presentation/weather correos-prueba demo dir-listing-financing dir-listing-metrics dir-listing-photos dir-listing-requests dir-listings marketing-confirm
     marketing-unsubscribe marketing-unsubscribe/one-click menu oauth/callback oauth/mock-authorize place-events place-hub promotions review-replies site-public social social-content table-reservations`,
