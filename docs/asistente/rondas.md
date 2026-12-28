@@ -1622,6 +1622,17 @@ Medido con el modelo real: esas 17 (ya conocidas) y 24 variantes nuevas, 1.108 n
 - **Cantidad nueva en una cotización**: "client wants 20 shirts now" daba $180 y perdía los $25 del diseño. Ahora 20 × $9 + $25 = $205. La lectura "cuántas unidades" ya no contesta cuando nada cubre nada.
 - "We are planning a baby shower" ya no contesta cómo registrarse para ofrecer servicios.
 
+## Ronda 91, el modelo contesta primero, apagado (2026-12-27)
+
+**Cambio de método, detrás de `ASISTENTE_ORDEN=modelo`. Sin esa variable no cambia nada: 0 de 12 007 respuestas guardadas.** Falta la nota del lector aparte sobre una muestra nueva; hasta entonces no se enciende.
+
+- **Diagnóstico**: de 35 charlas que salieron mal, 26 las contestó una regla o plantilla y 9 un texto del modelo. El modelo solo, con toda la charla, saca bien 24 de esas 35 (nota propia, no del lector).
+- **Orden nuevo** (`modelo-primero.ts`): primero seguridad (reglas fijas), luego lo que la página sabe con certeza (búsqueda clara, precio publicado, preguntas del sitio, botones) y lo demás el modelo, con toda la charla.
+- **Cuentas**: el modelo deja la operación, `{{20*9+25}}`, y el código la calcula, solo con números que dijo la persona.
+- **Comprobación**: cifras sin dueño, operaciones que no cuadran, elogios, lugares y nombres no dichos, "normal" o "caro" sin dato, decir que ya hizo algo, tuteo y contar las instrucciones. Se pide corregir una vez diciendo qué falló. Si vuelve a fallar: pide los números, o contesta el camino de antes.
+- **Modelos**: DeepSeek V4.1 Flash primero y Gemma 4 26B de apoyo, con las mismas instrucciones. Cupo por minuto en `ASISTENTE_PRIMERO_POR_MINUTO` (5 si no se pone); Cloudflare da 20 por cuenta a los modelos que piden plan pago. `ASISTENTE_APOYO=off` deja el camino de antes cuando no hay cupo.
+- **Límites**: los elogios y los "ya lo hice" se reconocen por una lista de palabras; una tarea inventada sin cifra ni elogio ("incluye limpieza") puede pasar.
+
 ## Abierto
 - De la ronda 91: cambiada la cantidad con "make it 20 shirts", el total sale bien, pero el texto para copiar deja la línea anterior y avisa que falta confirmar.
 - De la ronda 90, cuarta parte: "Quote… 120 dollars total" y una pregunta del cliente repiten el monto. Rechazar un empleo solo pone la razón si es el pago, la distancia, el horario u otra oferta.
