@@ -32,7 +32,7 @@ const FREE = {
   "analytics/interaction": "a visit", "analytics/usage": "a visit", "analytics/professional-ready": "a visit", "marketplace/results": "a search", "buscar/results": "a search", "contact/follow-up/record": "written down as a visitor",
   "lugar/[slug]/checkin": "the database refuses it (921)",
 };
-const GATE = /refuseClosed\(|closedAccount\(|cuentaCerrada\(|cuentaNoPuedeEscribir\(|businessContext\(|noPuedeVotar\(|noPuedeCambiarListas\(|is_disabled|ownWriter\((?![^)]*closedToo)/;
+const GATE = /refuseClosed\(|openAccount[<(]|closedAccount\(|cuentaCerrada\(|cuentaNoPuedeEscribir\(|businessContext\(|noPuedeVotar\(|noPuedeCambiarListas\(|is_disabled|ownWriter\((?![^)]*closedToo)/;
 
 test("every route with an account that writes looks at the account, or says here why not", () => {
   const files = globSync("src/app/api/**/route.ts").filter((f) => !/\/api\/(admin|pro)\//.test(f)); assert.ok(files.length > 100);
@@ -61,7 +61,7 @@ globalThis.__base = () => {
     let cols = "*", kind = "select";
     const chain = new Proxy({}, { get: (_, op) => {
       if (op === "then") return (ok, no) => {
-        if (!LOOKS.has(`${table}:${cols}`) && !(table === "professionals" && kind === "select")) touched.push(`${kind}:${table}`);
+        if (!LOOKS.has(`${table}:${cols.replace(/^(is_disabled), .*/, "$1")}`) && !(table === "professionals" && kind === "select")) touched.push(`${kind}:${table}`);
         if (state.down) return Promise.resolve({ data: null, error: { message: "down" } }).then(ok, no);
         const profile = { is_disabled: state.closed, full_name: "Persona Prueba" };
         return Promise.resolve({ data: table === "profiles" ? profile : table === "professionals" && state.pro ? { id: uid(50), profile_id: globalThis.__person.id, is_banned: state.banned, business_name: "Taller", profiles: profile } : null, error: null }).then(ok, no);

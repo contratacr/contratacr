@@ -31,7 +31,7 @@ const base = await (async () => {
    create function auth.uid() returns uuid language sql stable as $$select null::uuid$$;create function gen_random_bytes(int) returns bytea language sql as $$select '\\x00'::bytea$$;
    create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
    create table profiles(id uuid primary key references auth.users(id) on delete cascade,role text default 'client',is_disabled boolean default false,full_name text,email text,avatar_url text);
-   create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text);create table professional_offers(id uuid primary key,professional_id uuid,title text,created_at timestamptz);
+   create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text,is_banned boolean default false);create table professional_offers(id uuid primary key,professional_id uuid,title text,created_at timestamptz);
    create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid,type text,title text,message text,data jsonb);create table bookings(id uuid primary key);`);
   for (const a of ["catalogo", "eventos", "correo", "auditoria", "resenas", "envios", "costos", "actividad", "solicitudes", "empleos"]) for (const t of tablasDe(app.AREAS, a)) await pg.exec(`create table ${t}(${Object.entries(enLaFuente(app.TABLES, app.WITHDRAWN_COLUMNS, t)).map(([c, k]) => `${c} ${kinds[k]}${c === "id" ? " primary key" : ""}`)})`);
   for (const n of ["191", "192", "193", "194", "195", "197", "039", "040", "041", "078", "227"]) await pg.exec(migration(n));

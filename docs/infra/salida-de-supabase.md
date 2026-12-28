@@ -194,6 +194,19 @@ Una cuenta cerrada sí puede: volver a abrirse, eliminarse, escribir a soporte, 
 
 **Lo que cuesta:** una pregunta corta a Supabase por escritura mientras las sesiones no estén en D1. Con ellas en D1, ninguna en las rutas que usan `knownPerson`; las que confirman la cuenta en vivo (solicitudes, cotizaciones, reclamos, identidad) la siguen haciendo.
 
+Donde la ruta también necesita algo de esa misma fila, las dos cosas van en una sola pregunta: `openAccount(persona, req, "columnas")` da el rechazo y, si se pide, el perfil. Si D1 ya dijo que está abierta, no pregunta nada hasta pedir el perfil. Lecturas de la fila propia (`profiles` o `professionals`), medidas con las rutas de verdad en `tests/direct-chat/cuenta-y-perfil.test.mjs` (`COUNT=1` da las cifras). Contestan lo mismo que antes:
+
+| Ruta | Antes | Ahora |
+|---|---|---|
+| Publicar una solicitud | 4 | 3 |
+| Pedir una cotización a un profesional | 2 | 1 |
+| Ver y enviar cotizaciones, un profesional | 2 | 1 |
+| Reseñar un lugar, con `REVIEW_VOTES_D1_WRITE` apagado | 2 | 1 |
+| Cambiar el estado de una postulación, si publicó un profesional | 2 | 1 |
+| Agregar la identificación | 3 | 2 |
+
+Siguen aparte, a propósito: la suspensión que `projects/proposals` vuelve a mirar justo antes de guardar, y la verificación que se relee después de consultar el padrón. Reseñar a un profesional lee el perfil con la sesión de la persona y no con la llave de servicio: juntarlas cambiaría lo que contesta.
+
 ## 9. Ensayo de la noche del cambio (2026-12-27, solo en local)
 
 ```

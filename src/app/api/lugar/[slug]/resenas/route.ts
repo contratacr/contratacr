@@ -1,3 +1,4 @@
+import {openAccount} from '@/lib/session/closed';
 import {z} from 'zod';
 import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -63,9 +64,10 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(target.data&&!reviewsOn(target.data.vertical_id as string,(target.data.attributes as Record<string,unknown>|null)?.kind))return dirFail(403,'reviews_off','Este lugar no recibe reseñas.');
  const client=await createClient(),user=await knownPerson(client);
  if(user){
-  const refused=await noPuedeVotar(client,user,req);if(refused)return refused;
+  const inD1=areaWrite('votos'),account=inD1?null:await openAccount<{full_name:string|null}>(user,req,'full_name');
+  const refused=account?account.refused:await noPuedeVotar(client,user,req);if(refused)return refused;
   // The database refuses it by itself (906): it is asked before only where D1 saves first.
-  const [stopped,profile]=await Promise.all([areaWrite('votos')?restriccion(db,user.id):null,db.from('profiles').select('full_name').eq('id',user.id).maybeSingle()]);
+  const [stopped,profile]=await Promise.all([inD1?restriccion(db,user.id):null,account?account.profile():db.from('profiles').select('full_name').eq('id',user.id).maybeSingle()]);
   if(stopped)return dirFail(stopped.status,stopped.status===403?'review_restricted':'unavailable',stopped[locale]);
   const parsed=reviewSubmitSchema(locale).safeParse({actionId:body.data.actionId,reviewId:crypto.randomUUID(),slug,revision:0,
    rating:body.data.rating,comment:body.data.comment,authorName:(profile.data?.full_name as string|null)?.trim()||(await getTranslations({locale,namespace:'directoryRoutes'}))('reviewAuthorFallback')});
