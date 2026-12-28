@@ -20,7 +20,7 @@ for(const language of ['es','en'] as const)test(`mobile panel keeps root notific
   // Section actions are portaled into the same header slot (data-pro-section-actions-slot);
   // the parity contract is about the bell itself, so match it by name.
   const bell=page.locator('header .ccr-cabecera-acciones-web').getByRole('button',{name:language==='en'?'Notifications':'Notificaciones',exact:true});
-  for(const tab of ['home','pro_agenda','quotes','pro_clients','pro_tools','pro_inventory','pro_expenses','pro_payments','statistics','appointments','profile','home']) {
+  for(const tab of ['home','pro_agenda','quotes','pro_clients','pro_tools','pro_inventory','pro_expenses','pro_payments','pro_reports','statistics','appointments','profile','home']) {
    await gotoOK(page,`/${language}/dashboard/profesional?tab=${tab}${tab==='home'?'&mode=offer':''}`);
    const title=page.locator('[data-ccr-section-title]').filter({visible:true});
    await expect(title).toHaveCount(1);

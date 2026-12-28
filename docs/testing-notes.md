@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: estadísticas de mi perfil y de mi negocio separadas
+- [ ] Mi panel, "Estadísticas de mi perfil": solo visitas y contactos, igual con o sin "Mi negocio".
+- [ ] Administrar mi negocio, "Estadísticas de mi negocio" (dentro de Negocio; en "Modo sencillo", dentro de "Más"): dinero y solicitudes por canal, sin las del perfil; la flecha vuelve al grupo.
+- [ ] El enlace viejo `?tab=statistics` abre las del perfil; el asistente lleva "ventas, cobros y trabajos" a las del negocio.
+- Pruebas: `tests/e2e/pro-round7b-suite.spec.ts`, `tests/e2e/pro-modo-sencillo-menu.spec.ts`.
+
 ## 28 dic: seguimiento de una solicitud y "Cotizar" con "Mi negocio" en objetos (apagado)
 - [ ] Encendido: en una solicitud, guardar, cumplir y reabrir el seguimiento; la lista de los que vienen.
 - [ ] Encendido: "Cotizar" desde una oportunidad y desde una solicitud; deja al cliente puesto y propone el producto parecido del catálogo.

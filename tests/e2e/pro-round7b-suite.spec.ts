@@ -43,8 +43,8 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   expect((await page.request.get(origin+'/api/pro/reports?from=2030-01-02&to=2030-01-01',{headers:headersFor(f.owner)})).status()).toBe(400);
   expect((await page.request.get(origin+'/api/pro/reports',{headers:{Origin:origin,'X-Pro-Expected-Actor':crypto.randomUUID()}})).status()).toBe(403);
 
-  // Reports UI in Statistics + CSV export (formula-safe, BOM, plain decimals).
-  await openPro(page,`/${language}/dashboard/pro?tab=statistics`,en);
+  // Reports UI in «Estadísticas de mi negocio» + CSV export (formula-safe, BOM, plain decimals).
+  await openPro(page,`/${language}/dashboard/pro?tab=pro_reports`,en);
   const reports=page.locator('[data-pro-reports]');await expect(reports).toBeVisible({timeout:90000});
   await expect(reports.locator('[data-pro-report-invoiced]')).toContainText(proMoney(0,en),{timeout:60000});
   await expect(reports.locator('[data-pro-report-profitability]')).toContainText('Remodelación de cocina '+id);
@@ -58,14 +58,16 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
 
   // (2) Hub → Statistics → Team: Team stays inside the Pro shell (header + side menu).
   await openPro(page,`/${language}/dashboard/pro`,en);await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});
-  await proOpenFromHome(page,tr('Estadísticas','Statistics'));
+  await proOpenFromHome(page,tr('Estadísticas de mi negocio','My business statistics'));
   await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});
   await gotoOK(page,`/${language}/dashboard/pro/equipo`);
   // 2026-12-12: Pro lives inside Mi panel, so the team page opens «Equipo» there (?tab=pro_team): same header and side menu.
   await expect(page).toHaveURL(proSpaceUrl('pro_team'),{timeout:90000});
   await expect(page.locator('[data-pro-team-shell]')).toBeVisible({timeout:90000});await expect(page.locator('[data-team-space]')).toBeVisible({timeout:60000});
   await shot(page,`r7b-team-shell-${language}`,project);
-  if(!isMobile(page)){await page.getByTestId('panel-tab-statistics').filter({visible:true}).click();await expect(page).toHaveURL(proSpaceUrl('statistics'),{timeout:90000});await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});}
+  if(!isMobile(page)){await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click();await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});await proOpenFromHome(page,tr('Estadísticas de mi negocio','My business statistics'));await expect(page).toHaveURL(proSpaceUrl('pro_reports'),{timeout:90000});await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});}
+  // The old address still opens: the profile statistics alone, without the business reports.
+  await openPro(page,`/${language}/dashboard/pro?tab=statistics`,en);await expect(page.getByTestId('statistics-panel')).toBeVisible({timeout:90000});await expect(page.locator('[data-pro-reports],[data-lead-origin-metrics]')).toHaveCount(0);
 
   // (3) One invoice draft editor per address, also after a reload (bug 6).
   const invoicePath=`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,factura:'nueva',facturaOrigen:'work:'+f.workId});
@@ -105,7 +107,7 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   const discard=page.getByRole('dialog').filter({hasText:tr('¿Descartar lo escrito?','Discard your changes?')});if(await discard.count())await discard.getByRole('button',{name:tr('Descartar','Discard'),exact:true}).click();
 
   // (5) An explicit /es in the address wins over the English cookie of the visit.
-  if(!en){await page.context().addCookies([{name:'NEXT_LOCALE',value:'en',url:origin}]);await page.goto(origin+'/es/dashboard/pro?tab=statistics',{timeout:90000});await expect(page).not.toHaveURL(/\/en\//);await expect(page.locator('[data-pro-reports]')).toContainText('Reportes',{timeout:90000});}
+  if(!en){await page.context().addCookies([{name:'NEXT_LOCALE',value:'en',url:origin}]);await page.goto(origin+'/es/dashboard/pro?tab=pro_reports',{timeout:90000});await expect(page).not.toHaveURL(/\/en\//);await expect(page.locator('[data-pro-reports]')).toContainText('Reporte',{timeout:90000});}
   expect(errors()).toEqual([]);
  }finally{await f.cleanup();}
 });

@@ -14,7 +14,7 @@ import {rowIcon,rowIconTono} from '@/lib/visuals/row-icon';
 import {useStoredSimpleMode} from '@/lib/pro/simple-mode-client';
 import {cn} from '@/lib/utils';
 
-const sections=new Set(['pro_tools','pro_company','pro_projects','pro_files','pro_tasks','pro_hours','pro_notifications','pro_leads','pro_agenda','pro_clients','pro_inventory','pro_expenses','quotes','statistics','pro_payments','pro_billing','team','pro_team','pro_editions']);
+const sections=new Set(['pro_tools','pro_company','pro_projects','pro_files','pro_tasks','pro_hours','pro_notifications','pro_leads','pro_agenda','pro_clients','pro_inventory','pro_expenses','quotes','pro_reports','pro_payments','pro_billing','team','pro_team','pro_editions']);
 
 /** A second navigation level for business tools; public marketplace stays intact. */
 export function ProManagementShell({enabled,activeTab,children,taskCenter=false}:{enabled:boolean;activeTab:string;children:ReactNode;taskCenter?:boolean}){

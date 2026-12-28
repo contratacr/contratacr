@@ -120,7 +120,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   // 13. the customer sees the invoice and the balance
   await customer.goto(myProjects);await customer.getByRole('button',{name:/Remodelación eléctrica/}).or(customer.getByRole('link',{name:/Remodelación eléctrica/})).first().click({timeout:30000});await expect(customer.getByRole('region',{name:'Finanzas del proyecto'})).toContainText('56.050',{timeout:30000});console.log('OK customer sees invoice and balance');
   // 14. statistics
-  await open(page,'tab=statistics');await expect(page.getByRole('main')).toContainText('101.135',{timeout:30000});console.log('OK statistics');
+  await open(page,'tab=pro_reports');await expect(page.getByRole('main')).toContainText('101.135',{timeout:30000});console.log('OK statistics');
   // 15. team invitation
   await open(page,'tab=pro_team');await page.getByRole('article').filter({hasText:'Remodelación eléctrica'}).getByRole('button',{name:'Administrar acceso'}).click();await page.getByRole('button',{name:'Crear invitación',disabled:false}).last().click();const member=await newClient();extra.push(member.id);await page.getByLabel('Correo',{exact:true}).fill(member.email);await page.getByRole('button',{name:'Crear código'}).click();await expect(page.getByLabel('Código de invitación',{exact:true})).toHaveValue(/^[a-f0-9]{64}$/,{timeout:20000});console.log('OK team invitation');
   // 16. «Próximamente»: the server refuses what is simulated for a real business

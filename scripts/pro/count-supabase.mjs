@@ -225,7 +225,7 @@ const SCREENS=[
  S('panel','Cotizaciones','PrivateEstimatesWorkspace'),S('panel','Facturación','InvoiceWorkspace'),S('panel','Pagos','PaymentOverview','PaymentReceiptsWorkspace'),
  S('panel','Proyectos (lista)','ProjectsWorkspace'),S('panel','Tareas','TaskCenter'),S('panel','Horas','TimeReportView'),S('panel','Gastos','ExpensesWorkspace'),
  S('panel','Avisos y mensajes de clientes','NotificationCenter'),S('panel','Archivos','CompanyFiles'),S('panel','Equipo','ProTeamSection'),S('panel','Edición de Pro','EditionSettings'),
- S('panel','Estadísticas','ProReports','LeadOriginMetrics'),
+ S('panel','Estadísticas de mi negocio','ProReports','LeadOriginMetrics'),
  S('negocio','Proveedores','CompanyVendors'),S('negocio','Plantillas','FieldFlowSettings','CompanyTemplates'),S('negocio','Categorías','CompanyCategories'),S('negocio','Importar listas','CompanyCatalogs'),
  S('negocio','Perfil público','CompanyProfile'),S('negocio','Formulario de contacto','CompanyContactForm'),S('negocio','Sitio web','CompanySite'),S('negocio','Resultados de marketing','CompanyInsights'),
  S('negocio','Contabilidad','CompanyAccounting'),S('negocio','Documentos con su marca','DocumentBrandingSettings'),S('negocio','Factura electrónica','CompanyEinvoice'),S('negocio','Trabajos realizados','CompanyPortfolio'),

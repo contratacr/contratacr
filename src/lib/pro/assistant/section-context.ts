@@ -46,14 +46,14 @@ const SPECS:Record<string,Spec>={
   actions:[[['Abrir Equipo','Open Team'],'pro_team']],prompts:[VISIT,CALL,['Anote una tarea: revisar los permisos del equipo el lunes','Add a task: review team permissions on Monday']]},
  notifications:{title:['Avisos y mensajes','Notifications and messages'],explain:['Aquí ve los avisos de su negocio y los comentarios de sus clientes.','Here you see your business notifications and customer comments.'],
   actions:[[['Abrir Avisos','Open Notifications'],'pro_notifications']],prompts:[CALL,VISIT,CLIENT]},
- statistics:{title:['Estadísticas','Statistics'],explain:['En Estadísticas ve cómo va su negocio: ventas, cobros y trabajos.','Statistics shows how your business is doing: sales, payments and jobs.'],
-  actions:[[['Abrir Estadísticas','Open Statistics'],'statistics']],prompts:[['Anote una tarea: revisar las estadísticas del mes el viernes','Add a task: review this month\'s statistics on Friday'],CHARGE]},
+ reports:{title:['Estadísticas de mi negocio','My business statistics'],explain:['En Estadísticas de mi negocio ve cómo va su negocio: ventas, cobros y trabajos.','My business statistics shows how your business is doing: sales, payments and jobs.'],
+  actions:[[['Abrir Estadísticas de mi negocio','Open My business statistics'],'pro_reports']],prompts:[['Anote una tarea: revisar las estadísticas del mes el viernes','Add a task: review this month\'s statistics on Friday'],CHARGE]},
  company:{title:['Ajustes del negocio','Business settings'],explain:['Aquí configura el perfil público, el formulario de contacto, el sitio web, los documentos con su marca y la ayuda.','Here you set up the public profile, contact form, website, branded documents and help.'],
   actions:[[['Abrir el Centro de ayuda','Open the Help center'],'pro_company',{empresa:'ayuda'}]],prompts:[['Anote una tarea: completar el perfil público el lunes','Add a task: complete the public profile on Monday'],CALL]},
  editions:{title:['Edición de Pro','Pro edition'],explain:['Aquí ve qué incluye su edición de Pro y qué herramientas están activas.','Here you see what your Pro edition includes and which tools are active.'],
   actions:[[['Abrir Edición de Pro','Open Pro edition'],'pro_editions']],prompts:[CALL,VISIT]},
 };
-const TAB_KEY:Record<string,string>={pro_tools:'home',pro_agenda:'agenda',pro_clients:'clients',quotes:'quotes',pro_estimates:'quotes',pro_billing:'billing',pro_payments:'payments',pro_expenses:'expenses',pro_inventory:'catalog',pro_projects:'projects',pro_tasks:'tasks',pro_hours:'hours',pro_leads:'leads',pro_files:'files',pro_team:'team',pro_notifications:'notifications',statistics:'statistics',pro_company:'company',pro_editions:'editions'};
+const TAB_KEY:Record<string,string>={pro_tools:'home',pro_agenda:'agenda',pro_clients:'clients',quotes:'quotes',pro_estimates:'quotes',pro_billing:'billing',pro_payments:'payments',pro_expenses:'expenses',pro_inventory:'catalog',pro_projects:'projects',pro_tasks:'tasks',pro_hours:'hours',pro_leads:'leads',pro_files:'files',pro_team:'team',pro_notifications:'notifications',pro_reports:'reports',pro_company:'company',pro_editions:'editions'};
 
 /** The assistant's context for a Mi panel tab; an unknown tab gets the general one («Mi negocio»). */
 export function proAssistantContext(tab:string,en:boolean):AssistantSectionContext{

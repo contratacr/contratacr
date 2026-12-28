@@ -133,7 +133,7 @@ type Tab =
   // Directory on only (owner, 2026-11-27): the old /mis-reservas page as a section of the panel.
   | "mis_reservas"
   // ContrataCR Pro inside Mi panel (owner 2026-12-12), Pro on only. «pro_estimates» = the Pro quotes («quotes» is the classic).
-  | "pro_company" | "pro_projects" | "pro_files" | "pro_tasks" | "pro_hours" | "pro_notifications" | "pro_leads" | "pro_team" | "pro_editions" | "pro_estimates";
+  | "pro_company" | "pro_projects" | "pro_files" | "pro_tasks" | "pro_hours" | "pro_notifications" | "pro_leads" | "pro_team" | "pro_editions" | "pro_estimates" | "pro_reports";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ProData = Record<string, any>;
@@ -146,10 +146,10 @@ const ALL_TABS = new Set<Tab>([
   "pro_tools", "pro_payments", "pro_expenses", "pro_billing", "pro_agenda", "pro_clients", "pro_inventory", "pro_social", "pro", "home", "profile", "services", "photos", "quotes", "verificacion",
   "jobs", "offers", "publicaciones", "completion", "received_requests", "sent_projects", "applications", "saved", "connections", "appointments",
   "chat", "notifications", "soporte", "cuenta", "guides", "statistics", "cv", "carta", "tools", "mis_reservas",
-  "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates",
+  "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports",
 ]);
 // Business sections that exist only with Pro on (production: an unknown ?tab=, as before).
-const PRO_PANEL_ONLY_TABS = new Set<Tab>(["pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates"]);
+const PRO_PANEL_ONLY_TABS = new Set<Tab>(["pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports"]);
 // Sections that exist only while the directory is on (production: an unknown ?tab=, which falls back to the panel home).
 const DIRECTORY_TABS = new Set<Tab>(["mis_reservas"]);
 
@@ -204,6 +204,7 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
   pro_team: <Users className="h-4 w-4" />,
   pro_editions: <Settings className="h-4 w-4" />,
   pro_estimates: <FileSignature className="h-4 w-4" />,
+  pro_reports: <ChartNoAxesColumn className="h-4 w-4" />,
 };
 
 // Toda sección abre con una línea que dice qué es. Va en el cuerpo, arriba de
@@ -336,10 +337,9 @@ const ProTools = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInP
 const SalesWorkspace = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/sales-workspace")).then((m) => m.SalesWorkspace), { loading: ProSectionLoading });
 // ContrataCR Pro inside Mi panel (owner 2026-12-12): the business sections the panel did not have yet. Same split-Worker
 // rule as above: in the main Worker they open the same address at /dashboard/pro, which the Pro Worker serves (Mi panel).
-const PANEL_PRO_SECTION_TABS = new Set<string>(["pro_company","pro_projects","pro_files","pro_tasks","pro_hours","pro_notifications","pro_leads","pro_team","pro_editions","pro_estimates"]);
+const PANEL_PRO_SECTION_TABS = new Set<string>(["pro_company","pro_projects","pro_files","pro_tasks","pro_hours","pro_notifications","pro_leads","pro_team","pro_editions","pro_estimates","pro_reports"]);
 const PanelProSections = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProSections), { loading: ProSectionLoading });
 const PanelProExtras = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => null) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProExtras));
-const PanelProStatistics = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => null) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProStatistics), { loading: ProSectionLoading });
 const PANEL_PRO_HEADER_SLOTS: Record<string, string> = { pro_files: "pro-company-file-actions", pro_leads: "pro-lead-actions", pro_estimates: "pro-estimate-actions" };
 const AppointmentRequestsWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/appointment-requests-workspace")).then((m) => m.AppointmentRequestsWorkspace), { loading: SectionLoading });
 // Cotizaciones: the panel already downloads this module while idle to fill the quotes cache (cargarCotizaciones below).
@@ -1928,14 +1928,6 @@ export default function DashboardPage() {
       if (group !== null) { proUp(group || null); return; }
     }
     if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","statistics","services","photos"].includes(activeTab))&&backPro())return;
-    // «Estadísticas» is also an entry of «Mi negocio» › Negocio: inside the business space (/dashboard/pro) its «←» goes
-    // up to that group, as every other business section, also when it was opened by its address (audit 2026-12-25).
-    // Not gated on the Pro access check: an early tap, before it answers, used to land on the panel list.
-    if (activeTab === "statistics" && /\/dashboard\/pro$/.test(window.location.pathname)) {
-      if (!proMayLeave(`${window.location.pathname}?tab=pro_tools&grupo=${modoSencillo ? "more" : "business"}`)) return;
-      proUp(modoSencillo ? "more" : "business");
-      return;
-    }
     const volverA = externalReturnTo ?? returnToRef.current;
     if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "applications" || activeTab === "received_requests" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
       router.push(withBar(volverA));
@@ -2591,7 +2583,6 @@ export default function DashboardPage() {
                           />
                         )}
                         {proPanelTab && <PanelProExtras />}
-                        {activeTab === "statistics" && proEnabled && <PanelProStatistics />}
                         {activeTab === "statistics" && <Suspense fallback={<EstadisticasCargando professional={!!pro} />}><StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} /></Suspense>}
                         {activeTab === "pro_tools" && (proEnabled ? <ProTools taskCenter/> : proAccessPlaceholder)}
                         {PANEL_PRO_SECTION_TABS.has(activeTab) && (proEnabled ? <PanelProSections tab={activeTab} accountId={user?.id ?? ""} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} professional={!!pro?.id} /> : proAccessPlaceholder)}
@@ -2721,7 +2712,7 @@ export default function DashboardPage() {
         </div>
       </main>
       {/* Floating assistant in every Pro section of Mi panel (owner 2026-12-14); its panel loads only when opened. */}
-      {esProfesional&&(proPanelTab||(proEnabled&&activeTab==="statistics"))&&<ProAssistantFab tab={activeTab}/>}
+      {esProfesional&&proPanelTab&&<ProAssistantFab tab={activeTab}/>}
 
       {avisoDelPanel.dialogNode}
     </div>

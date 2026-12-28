@@ -11,7 +11,7 @@ export type ToolsGroup = { id: ToolsGroupId; label: string; icon: LucideIcon; to
 
 export const PRO_TOOL_ICONS: Record<string, LucideIcon> = {
   leads: Inbox, customers: UserRound, agenda: CalendarDays, quotes: FileSignature, projects: ClipboardList, tasks: ListChecks,
-  hours: Clock, preparation: MapPinned, payments: Wallet, expenses: Receipt, billing: ReceiptText, statistics: BarChart3,
+  hours: Clock, preparation: MapPinned, payments: Wallet, expenses: Receipt, billing: ReceiptText, reports: BarChart3,
   company: Building2, team: Users, suppliers: Truck, files: FolderOpen, catalog: Boxes, services: Repeat, editions: Layers,
   cv: FileText, letter: FileText, assistant: MessageSquareText,
 };
