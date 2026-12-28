@@ -21,8 +21,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // The one switch of electronic invoicing in "Mi negocio" (src/lib/pro/einvoice-switch.ts), mirrored for the browser.
-  env: { NEXT_PUBLIC_PRO_EINVOICE_ENABLED: process.env.PRO_EINVOICE_ENABLED === "true" ? "true" : "false" },
+  env: {
+    // The browser asks the site for the accounts (src/lib/cuentas/puerta.ts), with the same switch as the server. Off by default.
+    NEXT_PUBLIC_ACCOUNTS_DOOR: (process.env.D1_SWITCHES ?? "").split(/\s+/).includes("ACCOUNTS_D1=1") ? "1" : "",
+    // The one switch of electronic invoicing in "Mi negocio" (src/lib/pro/einvoice-switch.ts), mirrored for the browser.
+    NEXT_PUBLIC_PRO_EINVOICE_ENABLED: process.env.PRO_EINVOICE_ENABLED === "true" ? "true" : "false",
+  },
   // Local Pro QA traverses more than the default five development entries.
   // Keep compiled modules between flows; never relax authentication timeouts
   // or change the production cache/data policy to accommodate compilation.

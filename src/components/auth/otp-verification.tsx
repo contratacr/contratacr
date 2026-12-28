@@ -6,6 +6,7 @@ import { useLocale } from "next-intl";
 import { AlertCircle, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "@/i18n/navigation";
+import { NewPasswordStep, needsPassword } from "@/components/auth/new-password-step";
 import { SpamNotice } from "@/components/ui/spam-notice";
 import { writeStoredMode } from "@/hooks/use-mode";
 import { irAlInicio } from "@/lib/ir-al-inicio";
@@ -13,7 +14,8 @@ import { irAlInicio } from "@/lib/ir-al-inicio";
 interface OtpVerificationProps {
   email: string;
   /** Called after successful verification. If omitted the component redirects by role automatically. */
-  onVerified?: () => void;
+  /** `again`: somebody else had started this account; its data was dropped and has to be asked again. */
+  onVerified?: (again: boolean) => void;
   /** Re-send once when the user lands here from a later login attempt. */
   autoResendOnMount?: boolean;
 }
@@ -34,6 +36,7 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
   const [countdown, setCountdown] = useState(60);
   const [resending, setResending] = useState(false);
   const [resentOnOpen, setResentOnOpen] = useState(false);
+  const [askPassword, setAskPassword] = useState<{ role?: string } | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -99,11 +102,16 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
       return;
     }
 
+    const role = data.user?.user_metadata?.role as string | undefined;
+    if (needsPassword(data.user)) setAskPassword({ role });
+    else finish(role);
+  }
+
+  function finish(role?: string, again = false) {
     if (onVerified) {
-      onVerified();
+      onVerified(again);
     } else {
       // Redirect based on role from the newly created session.
-      const role = data.user?.user_metadata?.role as string | undefined;
       const isProfessional = role === "professional";
       writeStoredMode(isProfessional ? "offer" : "use");
       // replace: the code screen is done; «atrás» from the panel must not show it again.
@@ -146,6 +154,8 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
     setDigits(["", "", "", "", "", ""]);
     setTimeout(() => inputRefs.current[0]?.focus({ preventScroll: true }), 50);
   }
+
+  if (askPassword) return <NewPasswordStep onDone={() => finish(askPassword.role, true)} />;
 
   return (
     <div ref={containerRef} className="scroll-mt-24 text-center">

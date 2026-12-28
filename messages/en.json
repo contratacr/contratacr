@@ -657,6 +657,14 @@
     "noContact": "This professional does not offer that contact method.",
     "notAvailable": "Not available for now"
   },
+  "newPasswordStep": {
+    "weak": "Use at least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol (!@#$%^&*).",
+    "failed": "We could not save it. Try again.",
+    "title": "Create your password",
+    "body": "Your email is confirmed. To protect your account, choose the password you will use to sign in.",
+    "label": "New password",
+    "save": "Save password"
+  },
   "clientRegModal": {
     "otpError": "Incorrect or expired code. Request a new one.",
     "codeSentTo": "Code sent to",

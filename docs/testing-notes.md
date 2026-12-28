@@ -6618,6 +6618,15 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Eliminar un empleo, una promoción y, en otra prueba, la cuenta: su contacto ya no está en la base.
 - [ ] Apagar una clase: todo igual, enseguida, y las demás siguen.
 
+## Cuentas en Cloudflare (2026-12-28, apagado y solo test; `ACCOUNTS_D1`; `docs/infra/cuentas-d1.md`, sección 12)
+
+- [ ] Antes de encender, con el código nuevo desplegado: entrar, registrarse y cerrar sesión, igual que siempre.
+- [ ] Encendido: la tabla de la sección 8 de ese documento, en computadora, iPhone y Android.
+- [ ] Al regresar a Supabase: quien estaba adentro sigue adentro, y la clave cambiada mientras tanto sirve.
+- [ ] Registrarse en un navegador y escribir el código en otro: pide crear una contraseña y otra vez los datos (cliente, profesional y la ventana de registro); no queda nada de lo anterior. En el mismo navegador, no los pide.
+- [ ] Registrar el mismo correo sin confirmar desde un segundo navegador: llega el código, y los datos del primer registro no cambian.
+- [ ] Agregar Google o Apple a la cuenta: aparece al volver, sin cerrar la sesión.
+
 ## Cotización por enlace, sin cuenta ni correo (2026-12-28; SQL 950, `src/lib/quote-answers.ts`)
 
 - [ ] Enviar una cotización por WhatsApp y abrir el enlace en un teléfono sin sesión: "Aceptar cotización" pide solo el nombre, muestra el total y dice que no es un pago ni una firma legal. Al confirmar queda "Cotización aceptada"; al volver a abrir el enlace, igual.

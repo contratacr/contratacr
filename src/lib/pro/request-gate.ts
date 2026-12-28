@@ -1,4 +1,5 @@
 import {createServerClient} from '@supabase/ssr';
+import {accountsFetch} from '@/lib/cuentas/puerta';
 import type {NextRequest} from 'next/server';
 import {hasAdminSessionMfa} from '@/lib/auth/admin-mfa-policy';
 import {isSessionCookie} from '@/lib/session/cookie';
@@ -22,7 +23,7 @@ export async function askProGate(request:NextRequest,adminsOnly:boolean):Promise
  if(!url||!anon||!service)return null;
  let sub='',owner:string|null=null;
  try{
-  const supabase=createServerClient(url,anon,{cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
+  const supabase=createServerClient(url,anon,{global:{fetch:accountsFetch()},cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
   const {data,error}=await supabase.auth.getClaims(),claims=error?null:data?.claims??null;
   if(!claims||typeof claims.sub!=='string'||!UUID.test(claims.sub))return null;
   sub=claims.sub;owner=workspaceOwner(path,request.cookies.get(PRO_WS_COOKIE)?.value,sub);

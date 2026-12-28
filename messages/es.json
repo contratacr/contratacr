@@ -657,6 +657,14 @@
     "noContact": "Este profesional no tiene ese medio de contacto disponible.",
     "notAvailable": "No disponible por ahora"
   },
+  "newPasswordStep": {
+    "weak": "Use al menos 8 caracteres, con una mayúscula, una minúscula, un número y un símbolo (!@#$%^&*).",
+    "failed": "No se pudo guardar. Inténtelo de nuevo.",
+    "title": "Cree su contraseña",
+    "body": "Su correo quedó confirmado. Para proteger su cuenta, elija la contraseña con la que va a entrar.",
+    "label": "Contraseña nueva",
+    "save": "Guardar contraseña"
+  },
   "clientRegModal": {
     "otpError": "Código incorrecto o expirado. Solicite uno nuevo.",
     "codeSentTo": "Código enviado a",

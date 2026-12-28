@@ -20,6 +20,7 @@ import { cleanId, isValidId } from "@/lib/cedula";
 import { cn } from "@/lib/utils";
 import { CAPA_HOJA } from "@/lib/capas";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
+import { NewPasswordStep, needsPassword } from "@/components/auth/new-password-step";
 import { SpamNotice } from "@/components/ui/spam-notice";
 import { NAME_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
@@ -80,13 +81,14 @@ function PasswordChecklist({ password }: { password: string }) {
 
 // ─── Inline OTP ───────────────────────────────────────────────────────────────
 
-function OtpStep({ email, onVerified }: { email: string; onVerified: () => void }) {
+function OtpStep({ email, onVerified }: { email: string; onVerified: (again: boolean) => void }) {
   const t = useTranslations("clientRegModal");
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(60);
   const [resending, setResending] = useState(false);
+  const [askPassword, setAskPassword] = useState(false);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => { refs.current[0]?.focus(); }, []);
@@ -100,14 +102,16 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: () => void 
     setVerifying(true);
     setError(null);
     const supabase = createClient();
-    const { error: e } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
+    const { data, error: e } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
     setVerifying(false);
     if (e) {
       setError(t("otpError"));
       setDigits(["", "", "", "", "", ""]);
       setTimeout(() => refs.current[0]?.focus(), 50);
+    } else if (needsPassword(data.user)) {
+      setAskPassword(true);
     } else {
-      onVerified();
+      onVerified(false);
     }
   }
 
@@ -142,6 +146,8 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: () => void 
     setDigits(["", "", "", "", "", ""]);
     setTimeout(() => refs.current[0]?.focus(), 50);
   }
+
+  if (askPassword) return <NewPasswordStep onDone={() => onVerified(true)} />;
 
   return (
     <div className="flex flex-col gap-5">
@@ -639,7 +645,17 @@ export function ClientRegistrationModal({
 
                 {/* STEP: otp */}
                 {step === "otp" && (
-                  <OtpStep email={email} onVerified={() => {
+                  <OtpStep email={email} onVerified={async (again) => {
+                    // Somebody else had started this account and its data was dropped: what she wrote here is saved now, with her session.
+                    if (again) {
+                      const saved = await fetch("/api/register/client", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ fullName: resolvedName, phone: telefono.trim(), attribution: readAttribution() }),
+                      }).catch(() => null);
+                      if (!saved?.ok) { window.location.assign(`${prefijoDeIdioma(locale)}/onboarding`); return; }
+                      await createClient().auth.refreshSession();
+                    }
                     // The account is only usable once the code is confirmed, so this is
                     // the client-side conversion Meta optimises campaigns against.
                     trackMetaEvent("CompleteRegistration", { content_name: "client_registration", status: "client" });

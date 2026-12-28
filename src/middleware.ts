@@ -11,6 +11,7 @@ import { proJobCanonicalPath, proJobRoutePath } from "@/lib/pro/job-route";
 import { MIDDLEWARE_PRINT_ROUTES, PRINT_NONCE_HEADER, newPrintNonce, printContentPolicy } from "@/lib/pro/print-csp";
 import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/registration-state";
 import { createServerClient } from "@supabase/ssr";
+import { accountsFetch } from "@/lib/cuentas/puerta";
 import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { servicioDeUnaPalabra } from "@/lib/data/service-from-word";
@@ -626,7 +627,7 @@ export async function middleware(request: NextRequest) {
     supabaseAnonKey,
     {
       // Same 5 s bound and breaker as the page clients (outage 2026-11-29); an abort is "could not check", never a sign-out.
-      global: { fetch: boundedSupabaseFetch() },
+      global: { fetch: accountsFetch(boundedSupabaseFetch()) },
       cookies: {
         getAll() {
           return request.cookies.getAll();

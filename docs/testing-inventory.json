@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1701,
-    "controls": 7157,
+    "files": 1703,
+    "controls": 7160,
     "pages": 164,
-    "handlers": 506,
-    "components": 934,
+    "handlers": 507,
+    "components": 935,
     "hooks": 40,
     "specs": 795
   },
@@ -9417,6 +9417,27 @@
         "tests/e2e/contact-gate.spec.ts",
         "tests/e2e/whatsapp-review-followup.spec.ts",
         "tests/e2e/seeded-regression.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/api/cuentas/v1/[...ruta]/route.ts",
+      "kind": "API / handler",
+      "group": "Cuenta y privacidad",
+      "route": "/api/cuentas/v1/[...ruta]",
+      "exports": [],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/account-lifecycle.spec.ts",
+        "tests/e2e/professional-profile.spec.ts",
+        "tests/e2e/account-settings-layout.spec.ts",
+        "tests/e2e/account-scroll-layout.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -23959,7 +23980,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 161,
+          "line": 167,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => handleChange(i, e.target.value)}",
@@ -23967,7 +23988,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 188,
+          "line": 194,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{resend}",
@@ -23975,7 +23996,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 458,
+          "line": 464,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -23983,7 +24004,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 506,
+          "line": 512,
           "tag": "Input",
           "label": "{cs(\"emailPlaceholder\")}",
           "handler": "{(e) => setEmail(e.target.value)}",
@@ -23991,7 +24012,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 513,
+          "line": 519,
           "tag": "Input",
           "label": "\"••••••••\"",
           "handler": "{(e) => setLoginPassword(e.target.value)}",
@@ -23999,7 +24020,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 523,
+          "line": 529,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -24007,7 +24028,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 572,
+          "line": 578,
           "tag": "Input",
           "label": "{t(\"namePlaceholder\")}",
           "handler": "{(e) => setManualName(limitText(e.target.value, NAME_MAX_LENGTH))}",
@@ -24015,7 +24036,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 582,
+          "line": 588,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setNoCedula((v) => !v); setError(null); }}",
@@ -24023,7 +24044,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 595,
+          "line": 601,
           "tag": "Input",
           "label": "{cs(\"emailPlaceholder\")}",
           "handler": "{(e) => setEmail(e.target.value)}",
@@ -24031,7 +24052,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 604,
+          "line": 610,
           "tag": "PhoneInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setTelefono}",
@@ -24039,7 +24060,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 618,
+          "line": 624,
           "tag": "Input",
           "label": "\"••••••••\"",
           "handler": "{(e) => setPassword(e.target.value)}",
@@ -24047,7 +24068,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 628,
+          "line": 634,
           "tag": "Input",
           "label": "\"••••••••\"",
           "handler": "{(e) => setConfirmPassword(e.target.value)}",
@@ -24055,7 +24076,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 669,
+          "line": 685,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n                        setError(null);\n                        if (step === \"email\") setStep(\"identity\");\n                        else if (step === \"password\") setStep(\"email\");\n                      }}",
@@ -24063,7 +24084,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 681,
+          "line": 697,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n                      setError(null);\n                      if (step === \"identity\") setStep(\"email\");\n                      else if (step === \"email\") emailStepContinue();\n                      else if (step === \"password\") handleSignUp();\n                    }}",
@@ -24071,7 +24092,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 706,
+          "line": 722,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setView(\"register\"); setError(null); }}",
@@ -24079,7 +24100,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 709,
+          "line": 725,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleLogin}",
@@ -24087,7 +24108,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 720,
+          "line": 736,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setView(\"login\"); setError(null); setDuplicateEmailDetected(false); }}",
@@ -24095,7 +24116,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 731,
+          "line": 747,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setView(\"register\"); setError(null); }}",
@@ -24182,6 +24203,57 @@
       "priority": "P0"
     },
     {
+      "file": "src/components/auth/new-password-step.tsx",
+      "kind": "Componente",
+      "group": "Autenticación y registro",
+      "route": null,
+      "exports": [
+        "needsPassword",
+        "NewPasswordStep"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 35,
+          "tag": "form",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{save}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 40,
+          "tag": "Input",
+          "label": "{t(\"label\")}",
+          "handler": "{(event) => setPassword(event.target.value)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 42,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/auth-screens.spec.ts",
+        "tests/e2e/auth-support.spec.ts",
+        "tests/e2e/native-social-access.spec.ts",
+        "tests/e2e/apple-existing-account.spec.ts",
+        "tests/e2e/multiple-sign-in-methods.spec.ts",
+        "tests/e2e/last-used-sign-in.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P0"
+    },
+    {
       "file": "src/components/auth/otp-verification.tsx",
       "kind": "Componente",
       "group": "Verificación",
@@ -24192,7 +24264,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 173,
+          "line": 183,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => handleChange(i, e.target.value)}",
@@ -24200,7 +24272,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 208,
+          "line": 218,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleResend}",

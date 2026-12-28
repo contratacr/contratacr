@@ -407,6 +407,8 @@ const handlerRules = [
   [/^\/api\/asistente(?:\/|$)/, "asistente-unico.spec.ts"],
   [/^\/api\/account(?:\/|$)/, "account-lifecycle.spec.ts"],
   [/^\/api\/auth(?:\/|$)/, "auth-support.spec.ts"],
+  // The accounts from D1 (docs/infra/cuentas-d1.md, section 12), off by default; covered by tests/direct-chat/cuentas-vivas.test.mjs.
+  [/^\/api\/cuentas\/v1\/\[\.\.\.ruta\]$/, "auth-support.spec.ts"],
   [/^\/api\/verification\/documents$/, "product-contract.spec.ts"],
   [/^\/api\/dashboard\/activity$/, "statistics-dashboard.spec.ts"],
   [/^\/api\/(?:projects|reviews|support|quotes)(?:\/|$)/, "seeded-regression.spec.ts"],
