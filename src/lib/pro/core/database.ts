@@ -1,4 +1,5 @@
 import { askCore } from "./client";
+import { LISTS } from "./database-lists";
 import { CLOSED, filesOf, HIDDEN, mayAsk, reach, requestsOf } from "./database-person";
 import { SALES, SALES_TABLES } from "./database-sales";
 import { TEAM } from "./database-team";
@@ -16,6 +17,7 @@ const DETAILS = { save: "jobdetails.save", type_create: "jobtypes.create", type_
 const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
+  ...LISTS,
   // Clients.
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),

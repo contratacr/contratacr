@@ -71,6 +71,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `asistente.test.mjs` | Un día de trabajo completo por el asistente y `/api/pro/work-tracking`, apagado y encendido: las mismas palabras, y cada uno solo en lo suyo; ajenos; sin respuesta | 5 + 12 |
 | `rutas.test.mjs` | Un día de trabajo por las rutas de clientes, agenda y trabajos, apagado y encendido: el mismo estado y el mismo texto; lo que no está en el objeto se rechaza; ajenos, equipo, sin respuesta | 4 + 25 |
 | `rutas-ventas.test.mjs` | Lo mismo por las rutas de solicitudes, cotizaciones y cobros, con sus archivos a medias | 5 + 28 |
+| `listas.test.mjs` | Tareas de todos los trabajos, lo pendiente de un cliente, cobros de un trabajo, reporte y primeros pasos, por comando y por ruta | 5 + 12 |
 | `pantallas.test.mjs` | Encabezado, resumen, detalles y lista de trabajos, por comando y por ruta; el costo no lo ve quien solo trabaja ahí | 9 + 60 |
 | `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
 | `indice.test.mjs` | El índice en D1: qué se cuenta, repetido y fuera de orden, negocio borrado, cuenta eliminada, pase, sin tablas | 2 + 4 |
@@ -187,9 +188,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 58 | Conectada: pregunta al objeto |
+| `object` | 65 | Conectada: pregunta al objeto |
 | `stays` | 39 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 167 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 160 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -198,6 +199,8 @@ Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se
 
 **Conectadas:** `catalog` (clientes; los productos siguen en Supabase, con su propia revisión), `agenda`, `appointment-list`, `appointment-preferences`, `appointment-requests`, `appointment-reschedule`, `visit-preparation`, `projects`, `work-tasks`, `work-schedule`, `work-calendar`, `project-notes`, `time-tracking`, `time-report`, `work-timers`, `work-costs`, `expenses`, `work-files`, `work-header`, `work-overview`, `project-details`, `projects-hub`, `field-flow`, `work-tracking` y `assistant`. De solicitudes: `lead-center`, `lead-log`, `lead-work`, `lead-files`, `lead-followups`, `lead-origins`, `lead-origin-create`, `lead-commercial-progress`, `lead-delete`, `manual-lead-work` y `request-pipeline`. De cotizaciones: `private-estimates`, `private-estimate-publications`, `private-estimate-links`, `private-estimate-work` y `quote-acceptance`. De dinero: `client-operations`, `client-balance`, `client-statement`, `client-statement-print`, `payment-overview`, `payment-metadata`, `payment-receipts`, `payment-receipt-print`, `invoice-drafts`, `invoice-management`, `invoice-payments`, `invoice-print`, `invoice-document-settings` e `invoice-issuer`. Del equipo: `team-roles`, `team-roles/custom` y `team-roles/modules`.
 
+De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center`, `client-pending`, `work-invoices`, `reports`, `getting-started`, `quote-print` y `appointment-reminders`. Los recordatorios salen "Próximamente" y no se pueden encender: quien los manda todavía lee la base. En `work-invoices` ningún cobro aparece como enviado, porque `invoice-delivery` falta.
+
 De esas, todavía se rechaza con 503:
 
 - `projects?v=2`, el cronograma por fechas (`view=timeline`) y lo compartido a un solo colaborador (`grantId`);
@@ -205,6 +208,15 @@ De esas, todavía se rechaza con 503:
 - el cronómetro anterior de `time-tracking` (el de `work-timers` funciona) y las carpetas de archivos, también las que se comparten con el cliente;
 - las cotizaciones de un proyecto juntas (`view=project`), compartir con un código (hoy es por enlace) y aceptar solo algunas líneas;
 - los materiales de un trabajo (`client-operations`) y la lista vieja de `request-pipeline` (`view=list`), que ninguna pantalla usa.
+
+**Lo que falta, por importancia.** Primero lo que abre la pantalla sencilla (ahí se ve "no se pudo cargar"). Todo necesita tablas nuevas en el objeto y su lugar en el pase:
+
+1. `notifications` ("Avisos y mensajes"), `expense-receipts` y `expense-meta` (foto y datos de un gasto), `invoice-delivery` (mostrarle un cobro al cliente).
+2. `client-contacts/fields` y `client-contacts` (más datos de un cliente), `work-client-invitations`, `project-planning` (cotizaciones dentro de un trabajo), `payment-plan`, `work-delivery`, `work-file-organizer`, `work-messages` con sus archivos, `work-punchlist`, `work-journal`.
+3. `task-center-detail`, `task-templates` y `task-templates-apply`, `finance-reports`, `saved-reports`, `ai-meetings`, `work-email-log`, `invoice-recurrence`, `client-fiscal`, `identity-lookup`.
+4. Lo que ve el cliente: `client-dashboard`, `client-finances`, `client-project-overview`, `client-presentation`, `project-invitation`.
+
+Después, solo en el modo completo, en este orden: solicitudes de un negocio sin perfil público (`lead-private-*`, `request-followups`, `lead-inboxes`, `contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quotes`, `quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-budget*`, `work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
 
 Las solicitudes piden un perfil público; las de un negocio sin él (`lead-private-*`) siguen en `waits`.
 
@@ -233,7 +245,7 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 
 Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
 
-**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, planes de pago, compras y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
+**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, planes de pago, compras, comprobantes de gastos, cobros mostrados al cliente y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
 
 **Lo que no viaja o llega distinto:**
 

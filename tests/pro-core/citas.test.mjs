@@ -185,7 +185,7 @@ part("scenes", () => {
     for (const command of ["bookings.cancel", "bookings.accept", "bookings.read", "bookings.preparation", "bookings.answer", "bookings.moves", "bookings.move_slots", "bookings.accept_move", "bookings.decline_move"]) for (const args of [mine, { requestId: one.id }, { ...mine, requestId: one.id }]) { const a = await of.ask(c.call(stranger, owner, command, args)); assert.ok(!a.ok && ["42501", "P0002", "22023"].includes(a.code), command); }
     const closed = c.call(person, owner, "bookings.cancel", mine); closed.session.person.disabled = true; assert.equal((await of.ask(closed)).code, "42501"); assert.deepEqual((await of.ask(c.call(stranger, owner, "bookings.list"))).value.items, []);
     // The index outside learns which business holds a request and how it is, never what it says.
-    const told = (await of.sqlOf("select value from outbox where topic = 'request'")).map((r) => JSON.parse(r.value)); assert.deepEqual(told, [{ client: person, status: "confirmed" }]);
+    const told = (await of.sqlOf("select value from outbox where topic = 'request'")).map((r) => JSON.parse(r.value)); assert.ok(Math.abs(told[0].made - Date.now()) < 60_000); assert.deepEqual(told, [{ client: person, status: "confirmed", made: told[0].made }]);
     // Their account was deleted: what they asked goes; the job that was agreed stays with the business.
     await of.accountDeleted({ owner, person }); for (const t of ["requests", "request_events", "preparations"]) assert.equal((await of.sqlOf(`select count(*) n from ${t}`))[0].n, 0, t); assert.equal((await of.sqlOf("select count(*) n from jobs"))[0].n, 1);
   });

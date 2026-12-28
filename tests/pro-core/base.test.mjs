@@ -26,7 +26,7 @@ test("a business that nobody opened leaves nothing, and only its owner opens it"
 });
 
 test("the tables go up by versions, and a version that fails leaves the previous one whole", async () => {
-  const before = await worker([["migrations.ts", "= [axis, team, leads, appointments, work, quotes, money, notes, details];", "= [axis];"], ["commands.ts", "...notes }", `...charges, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
+  const before = await worker([["migrations.ts", "= [axis, team, leads, appointments, work, quotes, money, notes, details];", "= [axis];"], ["commands.ts", "...notes, ...lists }", `...charges, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
   try { const of = before.of(uid()), owner = uid(); assert.equal((await before.of(owner).ask(call(owner, "x"))).ok, true); const { tables } = await before.of(owner).left(); assert.ok(tables.includes("jobs") && !tables.includes("members")); assert.deepEqual((await of.left()).tables, []); } finally { await before.stop(); }
   const owner = uid(), of = w.of(owner); await of.ask(call(owner, "team.read"));
   // As it was with the first version, with something of its own.

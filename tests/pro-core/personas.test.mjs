@@ -13,7 +13,7 @@ import { on, site } from "./_sitio.mjs";
 const c = await comparator({ functions, states, index: true }); await make(c.w.datos); await c.db.exec(ROUTES);
 after(async () => { on(false); await c.stop(); await c.db.close(); });
 const all = site(c), { touched, down, files, mails } = all, d1 = breakable(c.w.datos); globalThis[Symbol.for("__cloudflare-context__")].env.DATOS_D1 = d1.db;
-const NAMES = ["catalog", "appointment-preferences", "appointment-requests", "appointment-reschedule", "visit-preparation", "work-files", "private-estimates", "private-estimate-publications"];
+const NAMES = ["catalog", "appointment-preferences", "appointment-requests", "appointment-reschedule", "visit-preparation", "work-files", "private-estimates", "private-estimate-publications", "quote-print"];
 const load = (changes = []) => all.load(NAMES.map((n) => `export * as ${n.replaceAll("-", "_")} from "./src/app/api/pro/${n}/route";`).join(""), { changes });
 const DAY = 86_400_000, day = (n) => new Date(Date.now() - DAY / 4 + n * DAY).toISOString().slice(0, 10), at = (n, time) => `${day(n)}T${time}:00-06:00`;
 const HOURS = { durationMinutes: 60, weekly: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, start: "08:00", end: "16:00" })), closedDates: [], specialHours: [] };
@@ -55,7 +55,7 @@ async function whole(s) {
   assert.equal((await get(F, { fileId }, them)).status, 200); assert.equal((await get(F, { requestId: a }, them)).body.items.length, 1); await get(F, { fileId }, else_); await get(F, { requestId: a }, else_); await get(F, { requestId: b }, them); await get(F, { fileId: uid() }, them);
   // Quotes of the two.
   const q = await given(o, one, a), r = await given(o, two, b), t = await given(o, two, b), L = { view: "list", side: "client" }, of = (x) => ({ publicationId: x.publicationId }), reply = (action, x, who, more = {}) => act(P, { action, ...x, revision: 1, ...more }, who); assert.equal((await get(P, L, them)).body.items.length, 3); await get(P, L, else_); await get(P, L, you);
-  for (const who of [them, else_, me]) { await get(P, { view: "detail", ...of(q) }, who); await get(P, { view: "history", ...of(q) }, who); } await get(P, { view: "detail", publicationId: uid() }, them);
+  for (const who of [them, else_, me]) { await get(P, { view: "detail", ...of(q) }, who); await get(P, { view: "history", ...of(q) }, who); await get("quote-print", of(q), who); } await get(P, { view: "detail", publicationId: uid() }, them);
   await reply("accept", q, else_); await reply("accept", q, me); await reply("accept", { ...q, contentHash: "b".repeat(64) }, them); mails.length = 0; const yes = { action: "accept", actionId: uid(), ...q, revision: 1 }; assert.equal((await post(P, yes, them)).status, 200); await post(P, yes, them); assert.equal(mails[0].kind, "quote_accepted"); await reply("decline", r, them); await reply("request_changes", t, else_, { note: "Otro color" }); await reply("request_changes", t, them, { note: "Otro color" });
   const receipt = await get(P, { view: "action", actionId: yes.actionId }, them); assert.ok(receipt.body.receipt, "what they answered is found again"); await get(P, { view: "action", actionId: yes.actionId }, else_); await get(P, { view: "action", actionId: uid() }, them); await get(P, L, them); await get(P, { view: "detail", ...of(q) }, them); await get(P, { view: "history", ...of(t) }, them);
   return h.said;

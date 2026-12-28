@@ -11,7 +11,9 @@ import { part } from "./_partes.mjs";
 import { site } from "./_sitio.mjs";
 
 const c = await comparator({ functions, states, index: true }); await make(c.w.datos); const all = site(c), { files } = all, env = globalThis[Symbol.for("__cloudflare-context__")].env, d1 = breakable(c.w.datos), silent = new Set(), called = [];
-after(async () => { delete process.env.PRO_NEGOCIO_DO; await c.stop(); await c.db.close(); });
+/** Files without their job: those of a business that stayed do not travel (PASE=1). */
+const raw = new Set();
+after(async () => { for (const id of raw) await c.w.of(id).refused("sqlOf", "delete from files"); delete process.env.PRO_NEGOCIO_DO; await c.stop(); await c.db.close(); });
 env.DATOS_D1 = d1.db; env.NEGOCIO = { idFromName: (n) => n, get: (n) => Object.fromEntries(["filesOf", "accountDeleted"].map((m) => [m, async (a) => { called.push([m, n]); if (silent.has(n)) throw new Error("cut"); return c.w.of(n)[m](a); }])) };
 const load = async (changes = []) => (await all.load('export { olvidarNegocioPro } from "./src/lib/account-deletion/negocio";', { changes })).olvidarNegocioPro, mode = (v) => { if (v) process.env.PRO_NEGOCIO_DO = v; else delete process.env.PRO_NEGOCIO_DO; };
 const ok = async (owner, person, command, args) => { const r = await c.w.of(owner).ask(c.call(person, owner, command, args)); assert.equal(r.ok, true, `${command}: ${r.message}`); return r.value; }; let codes = 0;
@@ -22,7 +24,7 @@ async function scene() {
   const [person, works, left, asked, other] = [await c.business({ name: "Persona", email: `p${uid()}@example.test` }), await c.business(), await c.business(), await c.business(), await c.account({ name: "Otra", email: `o${uid()}@example.test` })];
   await joins(works, person); await joins(works, other); await joins(person, other); const m = await joins(left, person); await ok(left, left, "team.remove", { memberId: m.id, revision: m.revision });
   for (const [owner, who] of [[asked, person], [asked, other], [person, other]]) { const s = await c.w.of(owner).ask(c.call(owner, owner, "appointments.save_preferences", { enabled: true, revision: 0 })); void s; const call = c.call(who, owner, "bookings.create", { id: uid(), service: "Limpieza", durationMinutes: 60, locationKind: "agree", locationText: "", note: "", start: null, preferredDay: null, preference: "" }); call.session.hours = null; const r = await c.w.of(owner).ask(call); assert.equal(r.ok, true, r.message); }
-  files.clear(); for (const [entity, key] of [["job", `${person}/a.pdf`], ["lead", `${person}/x/b`], ["request", `${person}/y/c`]]) { files.set(key, new Uint8Array([1])); await c.w.of(person).sqlOf("insert into files(id, entity, entity_id, name, mime, size, sha256, object_key, created_at) values(?, ?, 'x', 'n', 'm', 1, ?, ?, 1)", uid(), entity, "a".repeat(64), key); }
+  files.clear(); for (const [entity, key] of [["job", `${person}/a.pdf`], ["lead", `${person}/x/b`], ["request", `${person}/y/c`]]) { files.set(key, new Uint8Array([1])); raw.add(person); await c.w.of(person).sqlOf("insert into files(id, entity, entity_id, name, mime, size, sha256, object_key, created_at) values(?, ?, 'x', 'n', 'm', 1, ?, ?, 1)", uid(), entity, "a".repeat(64), key); }
   files.set(`${works}/a.pdf`, new Uint8Array([1])); called.length = 0; return { person, works, left, asked, other };
 }
 async function goes(forget) {

@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import {proAdmin,proProfile} from '@/lib/pro/permission';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { PRO_ENABLED } from '@/lib/pro/enabled';
+import { businessDb } from '@/lib/pro/core/door';
 
 const headers = { 'Cache-Control': 'no-store, private' };
 const input = z.object({
@@ -77,7 +78,7 @@ async function run(req: Request, write: boolean) {
           ? fail(413, 'body_too_large') : fail(400, 'invalid_input');
       }
     }
-    const result = await db.rpc('pro_appointment_reminder_preferences_record', {
+    const result = await (await businessDb(db, user.id)).rpc('pro_appointment_reminder_preferences_record', {
       p_actor: user.id, p_input: value,
     });
     if (result.error) {

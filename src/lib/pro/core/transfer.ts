@@ -386,6 +386,7 @@ export const ELSEWHERE: Record<string, string> = {
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job", pro_work_client_invitations: "clients invited to a job",
   pro_expense_payments: "what was paid of an expense", pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_work_messages: "messages of a job", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "electronic invoices", pro_legacy_quotes: "old quotes", pro_work_delivery_versions: "deliveries", pro_time_activity_members: "rates of a person",
+  pro_expense_receipts: "receipts of expenses", pro_invoice_deliveries: "charges shown to a client", pro_client_dashboards: "what a client sees of a job",
 };
 
 // ---- Going

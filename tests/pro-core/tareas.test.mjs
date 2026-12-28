@@ -39,6 +39,7 @@ async function removes(s) {
   await c.w.of(owner).sqlOf("insert into files(id, entity, entity_id, name, mime, size, sha256, object_key, created_at) values(?, 'lead', 'x', 'n', 'm', 1, ?, ?, 1)", uid(), "a".repeat(64), back);
   seen.silent = true; try { assert.equal(await s.doTasks(all.db), 0); } finally { seen.silent = false; } assert.equal(files.size, 3, "without an answer nothing is deleted");
   assert.equal(await s.doTasks(all.db, Date.now() + HOUR), 2); assert.deepEqual([...files.keys()], [back, other], "one that was put there again stays, and nothing of another business goes");
+  await c.w.of(owner).sqlOf("delete from files");
 }
 async function minute(s) {
   await open(); const asked = [], run = (e = { DATOS_D1: d1.db, PUSH_WORKER_SECRET: "x" }) => s.runBusinessTasks(async (r) => { asked.push(await r.json()); await s.doTasks(all.db); return new Response("{}"); }, e, {});

@@ -112,7 +112,7 @@ export async function comparator({ functions, states, changes = [], db, index = 
   /** What the object calls by an id that it invented, with the id that the database invented for the same thing. */
   const theirIds = (args) => JSON.parse(JSON.stringify(args).replace(ID, (u) => { const name = seen[0].get(u); return (name && [...seen[1]].find(([, n]) => n === name)?.[0]) ?? u; }).replace(/"[A-Za-z0-9_.-]{32,110}"/g, (m) => `"${given.get(m.slice(1, -1)) ?? m.slice(1, -1)}"`));
   /** Where a list goes on is of each side: it says an hour, and the database counts it finer. */
-  const NEXT = { after: "nextCursor", entriesAfter: "nextEntryCursor", candidatesAfter: "nextCandidateCursor" }, MONEY = /^(quotes\.sales$|ledger\.|payments\.|payment_receipts\.|charges\.)/;
+  const NEXT = { after: "nextCursor", entriesAfter: "nextEntryCursor", candidatesAfter: "nextCandidateCursor" }, MONEY = /^(quotes\.sales$|clients\.pending$|ledger\.|payments\.|payment_receipts\.|charges\.)/;
   const routes = await commandRoutes(), cursors = new Map();
 
   /** One command to the two. Gives back the answer of the object, once it is the same as the other. */
