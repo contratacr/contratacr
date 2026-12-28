@@ -56,7 +56,7 @@ export function cabe(que:string,text:string,antes:readonly string[],l:'es'|'en',
  if(/^Fumigacion/.test(cat)&&SIN_MATAR.test(fold([...antes.slice(-2),text].join(' '))))return false;
  if(porNombre&&!hacer.size)return true;
  if(CLASES.test(cat)&&(hacer.size||!SON_CLASES.test(t)&&!porNombre&&queHacer(trabajo).has('reparar'))&&!SON_CLASES.test(t))return false;
- if(SE_VISITA.test(cat)&&!porNombre&&!t.includes(fold(cat).split(' ')[0].replace(/e?s$/,''))&&(hacer.has('reparar')||hacer.has('alquilar')))return false;
+ if(SE_VISITA.test(cat)&&(!porNombre||/* «Reparación de motoguadañas» was read as the name of a spa. */hacer.has('reparar'))&&!t.includes(fold(cat).split(' ')[0].replace(/e?s$/,''))&&(hacer.has('reparar')||hacer.has('alquilar')))return false;
  if(hacer.has('alquilar')&&!porNombre&&!hacer.has('comprar')&&!ALQUILA.test(cat))return false;
  if(/^(?:Fumigacion|Limpieza)/.test(cat)&&!porNombre&&NO_SE_FUMIGA.test(t))return false;
  // Taken off with a laser by a doctor, not at the hairdresser.
