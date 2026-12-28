@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
 import {pideDia} from '@/lib/asistente/dias';
 import {sinElNegocio} from '@/lib/asistente/para-un-negocio';
@@ -52,9 +53,11 @@ const REFERENCIA=/(?<!\p{L})(?:(?:por|cerca de|a la par de|a un lado de|frente a
 const PIDE_ALGO=/(?<!\p{L})(?:busc\p{L}*|ocup\p{L}*|necesit\p{L}*|quier\p{L}*|need|looking|find|want|plomer\p{L}*|electricist\p{L}*|\p{L}{4,}(?:ero|era|ista|dor|dora))(?!\p{L})/iu;
 const sinReferencia=(t:string):string=>{const x=t.replace(REFERENCIA,' ').replace(/\s+/g,' ').trim();return x!==t&&PIDE_ALGO.test(x)&&x.split(' ').length>=2&&/\p{L}{4,}/u.test(x.replace(/(?<!\p{L})(?:busc|ocup|necesit|quier|need|looking|find|want|algo|alguien|some)\p{L}*/giu,' '))?x:t;};
 /** The need without the condition, what is denied, nor the business it is for (para-un-negocio.ts); the same text when there is none. */
-export function sinCondiciones(dice:string):string{
- const text=sinReferencia(sinNegado(dice)),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinCita(sinElNegocio(sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t)));
-}
+/** Not together with sinElNegocio: that one can be cut short inside another message, and a half answer must not be kept. */
+const sinLoDeAlrededor=unaVezPorTexto((dice:string):string=>{
+ const text=sinReferencia(sinNegado(dice)),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t);
+});
+export function sinCondiciones(dice:string):string{return sinCita(sinElNegocio(sinLoDeAlrededor(dice)));}
 /** What people ask for and no list can be filtered by: said, with the rest of the need kept. [words, not when the category is about it, es, en] */
 const NO_SE_FILTRA:[RegExp,RegExp|null,string,string][]=[
  [/\b(?:sin gluten|libre de gluten|gluten[ -]?free|cel[ií]ac[oa]s?|celiacs?|coeliacs?|sin lactosa|lactose[ -]free|dairy[ -]free|kosher|halal|keto)\b/iu,null,'si tienen opciones de esa dieta','if they have options for that diet'],
