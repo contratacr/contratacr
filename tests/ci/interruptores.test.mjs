@@ -41,6 +41,9 @@ test("the switches that go together in D1_SWITCHES are the same as with their ow
   assert.deepEqual(ponerlos({ D1_SWITCHES: "COMPARE_D1_SYNC=1  COMPARE_D1_READ=1" }), ponerlos({ COMPARE_D1_SYNC: "1", COMPARE_D1_READ: "1" }));
   assert.equal("COMPARE_D1_READ" in conInterruptores(ponerlos({ D1_SWITCHES: "COMPARE_D1_READ=1", COMPARE_D1_READ: "0" })), false);
   assert.equal(conInterruptores(ponerlos({ D1_SWITCHES: "PLACE_D1_WRITE=0" })).PLACE_D1_WRITE, "0");
+  // The assistant travels there too: on with 1, and with 0 or without it, off (docs/asistente/rondas.md, round 92).
+  assert.equal(conInterruptores(ponerlos({ D1_SWITCHES: "COMPARE_D1_SYNC=1 ASISTENTE_ORDEN=1" })).ASISTENTE_ORDEN, "1");
+  for (const e of [{ D1_SWITCHES: "ASISTENTE_ORDEN=0" }, {}]) assert.equal("ASISTENTE_ORDEN" in conInterruptores(ponerlos(e)), false);
   for (const mal of ["COMPARA_D1_READ=1", "COMPARE_D1_READ=si", "COMPARE_D1_READ"]) assert.throws(() => ponerlos({ D1_SWITCHES: mal }));
 });
 
