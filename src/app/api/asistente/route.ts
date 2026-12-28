@@ -99,6 +99,7 @@ import {loQueNoSe,respuestaGeneral,type General} from '@/lib/asistente/respuesta
 import {pasa,quienEs,saca,termino} from '@/lib/asistente/conserva-lo-dicho';
 import {completarDocumento,conSuEncabezado,decirDocumento,deEsteTurno,esDocLeido,leerDocumento,pideElTexto,type DelDocumento} from '@/lib/asistente/documento-leido';
 import {deUnaParte} from '@/lib/asistente/cuenta-de-una-parte';
+import {CUPO_POR_MINUTO,delModelo,modeloPrimero} from '@/lib/asistente/modelo-primero';
 import {noTodavia} from '@/lib/asistente/antes-de-volver';
 import {repartoDesigual} from '@/lib/asistente/reparto-desigual';
 import {preguntaConHilo} from '@/lib/asistente/pregunta-con-hilo';
@@ -211,12 +212,13 @@ const PLAZOS=new WeakMap<Request,number>();
 const plazoDe=(req:Request)=>{const p=PLAZOS.get(req)??Date.now()+PLAZO_MS;PLAZOS.set(req,p);return p;};
 const conSuReloj=(de:Request,req:Request)=>{PLAZOS.set(req,plazoDe(de));return req;};
 /** The model for a flow: a real call counts in the daily limit; null = no model or limit reached. */
-const modeloDeFlujo=(req:Request)=>async():Promise<AiRunner|null>=>{
+const modeloDeFlujo=(req:Request,/** modelo-primero.ts has its own clock and never asks twice. */directo=false)=>async():Promise<AiRunner|null>=>{
  console.log('[asistente] model',JSON.stringify({path:'flujo'}));
  const binding=await workersAi();
  // Over the limit per minute the flow goes on without the model, question by question.
  if(!binding||await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000)||await topeDiarioAlcanzado())return null;
- return aTiempo((model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_FLUJO)}),plazoDe(req));
+ const run:AiRunner=(model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_FLUJO)});
+ return directo?run:aTiempo(run,plazoDe(req));
 };
 /** Quotes in the chat: off unless ASISTENTE_COTIZACIONES=on. Off, the assistant sends to the tool that makes them. */
 const cotizacionesEnChat=()=>flujosDelChat()&&process.env.ASISTENTE_COTIZACIONES?.trim()==='on';
@@ -694,6 +696,27 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo){
    const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),/* «In Quepos»: where they are, not something they look for. */certera:()=>!lugarSolo(dicho.texto,locale)&&dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',lugar:!!lugarSolo(dicho.texto,locale)||!!lugarSolo(dicho.texto.replace(/^(?:nosotros |ahorita |we |i )?(?:estamos|estoy|vivimos|vive|esta|está|are|am|we're|were|i'm|im|he's|she's|hes|shes)\s+(?=(?:en|in|at)\s)/i,''),locale),l:locale});
    if(h){console.log('[asistente] propose',JSON.stringify({path:'herida',abre:h.abre}));return Response.json({replies:[{kind:'answer',text:h.texto,...(h.leve?{followUps:[{label:locale==='es'?'Ver hospitales y clínicas':'See hospitals and clinics',text:`${locale==='es'?'hospitales':'hospitals'}${(z=>z?` ${locale==='es'?'en':'in'} ${z}`:'')([...anteriores.slice(-4),dicho.texto].map(x=>lugarEnFrase(x)?.lugar.etiqueta).findLast(Boolean))}`}]}:{})}],group:'general'},{headers});}
+  }
+  // The model answers, with the whole chat, and the code checks it (modelo-primero.ts). Off unless ASISTENTE_ORDEN=modelo. Danger went before; what the app
+  // knows for sure (a search that is clear, a published price, the site, a button, a place for the list on screen) is not of the model, and costs no call.
+  if(modeloPrimero()&&contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)){
+   const crudo=String(raw.text??''),t=fold(crudo),m=memoriaDe(raw.lista),pregunta=esPregunta(crudo),fijo=temaFijo(crudo),sigue=!!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),ap=contextoDeApertura(raw.context),d=decidir(crudo,{pagina:locale,user,slug:ap.slug,path:ap.path});
+   /* What they do with the list on screen: a name, the phone, others, nearer. A remark is not that. */const deLaLista=(a:ReturnType<typeof accionPorReglas>)=>!!a&&!['dato','no_claro','pregunta_a_todos','consejo'].includes(a.a)&&!(a.a==='detalle'&&!a.n&&t.split(' ').length>2);
+   const deLaApp=!!ap.slug||pideCerrarSolicitud(crudo)||BOTONES.some(k=>copia(k)===crudo)||!!sobreContratacr(crudo)||!!temaDeCuenta(crudo)||!!fijo&&fijo!=='limite-legal'||!sigue&&(d.via==='fija'||d.via==='guiada'&&(delSitio(crudo,anteriores.slice(-4)).temas.length>0||/\b(?:mi|la|my|the) (?:cuenta|perfil|foto|clave|contrasena|account|profile|photo|picture|password)\b/.test(t)))
+    ||!sigue&&(!!m&&(!!lugarSolo(crudo,locale)||!pregunta&&deLaLista(accionPorReglas(crudo,m)))||d.via==='herramienta'&&(d.tool==='ver_precios'?!!d.input.servicio:!pregunta&&d.confianza==='alta'&&certezaDe(crudo,locale)==='segura'&&(PIDE_A_ALGUIEN.test(t)||crudo.trim().split(/\s+/).length<=4&&(!anteriores.length||!!lugarEnFrase(crudo)))));
+   const run=deLaApp?null:await modeloDeFlujo(req,true)();
+   const x=run?await delModelo([...larga.map(h=>({role:h.role,content:h.content})),{role:'user',content:crudo}],locale,run,{hasta:plazoDe(req),apoyo:process.env.ASISTENTE_APOYO?.trim()==='on',primero:async()=>CUPO_POR_MINUTO()>0&&!await enforceRateLimitKey('asistente-primero',CUPO_POR_MINUTO(),60000)}):null;
+   if(x){
+    dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'modelo_primero',modelo:x.modelo.split('/').at(-1),correcciones:x.correcciones,falta:'falta' in x}));
+    if('falta' in x)return Response.json({replies:[{kind:'answer',text:x.falta,followUps:masOpciones(copia)}],group:'general'},{headers});
+    const a=x.accion,ID={curriculum:'hacer_cv',carta:'hacer_carta',cotizaciones:'hacer_cotizacion',solicitud:'crear_solicitud'} as const;
+    if(a?.tipo==='buscar'&&certezaDe(a.que,locale)==='segura'&&cabe(objetivoDe(a.que,locale)?.etiqueta[locale]??a.que,a.que,[...anteriores,crudo],locale)){
+     const input={que:objetivoDe(a.que,locale)?.etiqueta[locale]??a.que,lugar:lugarEnFrase(a.lugar)?.lugar.etiqueta??''},limite=await limiteDeTableros(req,['buscar_opciones']);
+     if(!limite){const r=conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input},ctx),busquedaDe('buscar_opciones',input)) as AsistenteReply;return Response.json({replies:['text' in r?{...r,text:`${x.texto}\n\n${r.text}`}:r],group:'buscar'},{headers});}
+    }
+    const h=a?.tipo!=='abrir'?null:a.que==='empleos'?{href:`${prefijoDeIdioma(locale)}/empleos`,ctaLabel:copia('irAEmpleos')}:a.que==='precios'?{href:`${prefijoDeIdioma(locale)}/guias-de-precios`,ctaLabel:copia('irAPrecios')}:laHerramienta(ID[a.que],ctx);
+    return Response.json({replies:[{kind:'answer',text:x.texto,...(h?{href:h.href,ctaLabel:h.ctaLabel}:a?.tipo==='buscar'?{followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}]}:{followUps:masOpciones(copia)})}],group:'general'},{headers});
+   }
   }
   // «Sí», after the offer to write it (caso.ts).
   const ofrecio=(['casoPedido','casoCobro','casoCita','casoEscuela','casoCochera','casoLlave','casoAlguien'] as const).some(k=>limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content.startsWith(copia(k).slice(0,40)));

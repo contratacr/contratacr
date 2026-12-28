@@ -1,3 +1,4 @@
+import {modeloPrimero} from '@/lib/asistente/modelo-primero';
 import {noQuiereVirtual} from '@/lib/asistente/a-distancia';
 import {decideAhora} from '@/lib/asistente/ahora';
 import {sinCondiciones,sinNegado} from '@/lib/asistente/condiciones';
@@ -302,7 +303,8 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(pide&&m.items.length&&(CUAL_OFICIO.test(fold(text))||/^(?:(?:y|and|entonces|so) )?(?:quien(?:es)? (?:me |nos )?(?:puede )?(?:ayud\w*|hace|ve|resuelve)|who (?:can )?(?:helps?|does|fix(?:es)?)(?: me| us)?)(?: (?:con|with))? (?:eso|esto|that|this|it)\W*$/.test(fold(text))))return [{kind:'answer',text:copia('esteOficio',{que:nombre}),followUps:[PUBLICAR]}];
    /* «Mejor 4 mesas»: how many, and not where. */if(!m.input.lugar&&m.tool==='buscar_opciones'&&!esOtraCuenta(text)&&!(pide&&m.items.length&&esPregunta(text))&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.some(x=>x.endsWith(copia('anotadoZona'))))
     // «Es de madera»: said back, so it is clear that it was read.
-    return [{kind:'question',text:`${PREGUNTA.test(text)||suyo(text).length>60?copia('entendido'):copia('anotadoCorto',{que:suyo(text)})} ${copia('anotadoZona')}`}];
+    // With the model first, what they add to a list on screen brings the list again, not a question about the place.
+    return modeloPrimero()&&m.items.length?[await buscar(m.tool,m.input)]:[{kind:'question',text:`${PREGUNTA.test(text)||suyo(text).length>60?copia('entendido'):copia('anotadoCorto',{que:suyo(text)})} ${copia('anotadoZona')}`}];
    // «¿Será la batería?»: nobody can tell from here.
    if(pide&&/\?\s*$/.test(text)&&/^(?:y )?(?:sera|seran|puede ser|es normal|que sera|could it be|is it|will it)\b/.test(fold(text)))return [{kind:'answer',text:copia('loConfirma'),followUps:[PUBLICAR]}];
    if(pide&&/\b(?:cuanto (?:dura\w*|tarda\w*|tiempo)|cuando (?:pueden?|vienen?|llegan?)|que tan rapido|how (?:soon|long|fast)|when can)\b/.test(fold(text)))return [{kind:'answer',text:copia('dependeDeEllos'),followUps:[PUBLICAR]}];
