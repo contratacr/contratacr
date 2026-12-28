@@ -8,7 +8,7 @@
     "handlers": 507,
     "components": 935,
     "hooks": 40,
-    "specs": 795
+    "specs": 796
   },
   "dashboardTabs": [
     "pro_tools",
@@ -99043,32 +99043,24 @@
       "file": "tests/e2e/cotizacion-por-enlace.spec.ts",
       "cases": [
         {
-          "line": 25,
+          "line": 21,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 27,
+          "line": 23,
           "title": "\"sin cuenta: se acepta con el nombre, se ve el total y no se repite; o no le interesa\""
         },
         {
-          "line": 31,
+          "line": 27,
           "title": "si.answer === undefined"
         },
         {
-          "line": 72,
+          "line": 68,
           "title": "\"el cliente aceptó por teléfono: queda como registrada por el negocio y se deshace\""
         },
         {
-          "line": 76,
+          "line": 72,
           "title": "q.answer === undefined"
-        },
-        {
-          "line": 94,
-          "title": "`Mi negocio: se comparte por enlace sin correo, el cliente acepta y sigue al trabajo [${language}]`"
-        },
-        {
-          "line": 98,
-          "title": "!!(await f.db.from(\"pro_estimate_links\").select(\"publication_id\").limit(1)).error"
         }
       ]
     },
@@ -100337,7 +100329,7 @@
           "title": "!process.env.E2E_TEST_PASSWORD"
         },
         {
-          "line": 88,
+          "line": 89,
           "title": "'volver a una pantalla que hay que pedir de nuevo la cubre su espera, no la que se dejó'"
         }
       ]
@@ -102159,19 +102151,19 @@
       "file": "tests/e2e/pasos-en-cabecera.spec.ts",
       "cases": [
         {
-          "line": 62,
+          "line": 66,
           "title": "!(await directoryEnabled(request))"
         },
         {
-          "line": 68,
+          "line": 72,
           "title": "`${nombre}: rayitas bajo el título${angosta ? \" en 320 px\" : \"\"}`"
         },
         {
-          "line": 90,
+          "line": 94,
           "title": "\"las cabeceras del servidor ya traen las rayitas\""
         },
         {
-          "line": 99,
+          "line": 103,
           "title": "\"al salir del formulario, las rayitas se van con él\""
         }
       ]
@@ -103371,6 +103363,19 @@
         {
           "line": 41,
           "title": "`Cost codes: company library, markup/VAT, forecast and client budget summary [${language}]`"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-cotizacion-por-enlace.spec.ts",
+      "cases": [
+        {
+          "line": 14,
+          "title": "`Mi negocio: se comparte por enlace sin correo, el cliente acepta y sigue al trabajo [${language}]`"
+        },
+        {
+          "line": 18,
+          "title": "!!(await f.db.from(\"pro_estimate_links\").select(\"publication_id\").limit(1)).error"
         }
       ]
     },

@@ -79,7 +79,8 @@ test('chat abierto por un enlace o recargado: atrás va a la lista, y de ahí a 
   await page.waitForTimeout(800);
   await page.goBack();
   await expect(filas.first()).toBeVisible();
-  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe('/mensajes');
+  // On a computer the list never leaves the screen, so seeing it does not say that the address is already back.
+  await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search).toBe('/mensajes');
   await page.waitForTimeout(800);
   await page.goBack();
   await expect.poll(() => new URL(page.url()).pathname).toBe('/empleos');
