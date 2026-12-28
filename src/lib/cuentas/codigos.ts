@@ -1,4 +1,4 @@
-import {LEADS,No,full,iso,limit,type Deps,type Letter} from './base';
+import {LEADS,No,iso,limit,partsOf,spend,spent,type Part,type Deps,type Letter} from './base';
 
 // The codes and links that travel by e-mail. D1 only has their HMAC; each one serves once, for an hour, and dies after a few wrong tries.
 
@@ -6,8 +6,6 @@ import {LEADS,No,full,iso,limit,type Deps,type Letter} from './base';
 export type Kind='signup'|'magiclink'|'recovery'|'email_new'|'email_old';
 export const LIFE_MS=3_600_000;
 const TRIES=10,MINUTE=60_000,HOUR=3_600_000,DAY=24*HOUR;
-/** Everything that leaves in a day, for everybody. */
-const LETTERS=2_000;
 /** Their letters only show a button: they have no code that could be guessed. */
 const ONLY_LINK:readonly Kind[]=['recovery','email_new','email_old'];
 
@@ -22,20 +20,23 @@ export async function makeCode(d:Deps,person:string,kind:Kind,email:string,expir
  return {code,link};
 }
 /** Asked with the e-mail and before looking for it: the answer is the same whether it has an account or not.
- * `own`: a browser that already signed in to that account, or whoever is inside. It has a count of its own, which nobody else can use up. */
-export async function mayWrite(d:Deps,email:string,ip:string|null,own:string|null=null):Promise<void>{
+ * `own`: a browser that already signed in to that account, or whoever is inside. It has a count of its own, which nobody else can use up.
+ * Returns from where the letter is spent, if there is one (send). */
+export async function mayWrite(d:Deps,email:string,ip:string|null,own:string|null=null,/** Whose browser it is. */account=email):Promise<Part[]>{
  const who=own?`${own}:${email}`:`${ip??'?'}:${email}`;
  try{await limit(d,'letter',who,1,MINUTE);}
  catch(e){if(e instanceof No&&e.wait)throw new No(429,'over_email_send_rate_limit',`For security purposes, you can only request this after ${e.wait} seconds.`,e.wait);throw e;}
  try{
   await limit(d,'letters',who,5,HOUR);await limit(d,'letters-day',who,10,DAY);
   if(!own){await limit(d,'letters-ip',ip,60,HOUR);await limit(d,'letters-mail',email,20,DAY);}
-  if(await full(d,'letters-all','',LETTERS)){console.error('[cuentas] no more letters today');throw new No(429,'over_email_send_rate_limit','Email rate limit exceeded');}
+  const parts=await partsOf(d,'letters',ip,email,own?account:null);
+  if(await spent(d,'letters',parts)){console.error('[cuentas] no more letters today');throw new No(429,'over_email_send_rate_limit','Email rate limit exceeded');}
+  return parts;
  }
  catch(e){if(e instanceof No)throw new No(429,'over_email_send_rate_limit','Email rate limit exceeded',e.wait);throw e;}
 }
-export async function send(d:Deps,person:string,kind:Kind,email:string,more:{from?:string;next?:string}={},expires?:number):Promise<void>{
- await limit(d,'letters-all','',LETTERS,DAY);
+export async function send(d:Deps,parts:readonly Part[],person:string,kind:Kind,email:string,more:{from?:string;next?:string}={},expires?:number):Promise<void>{
+ await spend(d,'letters',parts);
  const {code,link}=await makeCode(d,person,kind,email,expires),letter:Letter=kind==='email_new'||kind==='email_old'?'email_change':kind;
  if(!await d.letter({kind:letter,to:kind==='email_old'?more.from!:email,code,link,...more}))throw new No(500,'unexpected_failure',kind==='signup'?'Error sending confirmation email':'Error sending email');
 }

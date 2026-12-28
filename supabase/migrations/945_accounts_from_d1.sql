@@ -17,8 +17,8 @@ do $$ declare t text;begin
  end loop;
 end $$;
 
--- `until`: open until then. 'apply' stays open as long as D1 leads ('infinity'); 'export', an hour each time; 'guard', closed to everybody else until then.
-create table public.accounts_door(k text primary key check(k in('apply','export','guard')),until timestamptz not null default '-infinity');
+-- `turn`: one more each time that the guard moves. `until`: open until then. 'apply' stays open as long as D1 leads ('infinity'); 'export', an hour each time; 'guard', closed to everybody else until then.
+create table public.accounts_door(k text primary key check(k in('apply','export','guard')),until timestamptz not null default '-infinity',turn bigint not null default 0);
 insert into public.accounts_door(k) values('apply'),('export'),('guard');
 -- The last copy of each account that arrived: an older one never covers it.
 create table public.accounts_from_d1(user_id uuid primary key,v bigint not null,at timestamptz not null default now());
@@ -104,15 +104,18 @@ begin
  return j;
 end $$;
 
-create function public.accounts_guard(p_on boolean) returns boolean language plpgsql security definer set search_path='' set lock_timeout='5s' as $$
+create function public.accounts_guard(p_on boolean) returns bigint language plpgsql security definer set search_path='' set lock_timeout='5s' as $$
+declare n bigint;
 begin
  if p_on is null then raise exception 'accounts: incomplete' using errcode='22023';end if;
  if p_on and not exists(select 1 from public.accounts_door where k='apply' and until>now()) then raise exception 'accounts: closed' using errcode='42501';end if;
  -- It waits for the writes that are half way, and those that come after see it: nothing slips in between.
  lock table auth.users,auth.identities,auth.mfa_factors,auth.sessions,auth.mfa_amr_claims,auth.refresh_tokens in share row exclusive mode;
- update public.accounts_door set until=(case when p_on then 'infinity' else '-infinity' end)::timestamptz where k='guard';
- return p_on;
+ update public.accounts_door set until=(case when p_on then 'infinity' else '-infinity' end)::timestamptz,turn=turn+1 where k='guard' returning turn into n;
+ return n;
 end $$;
+-- Which closing is in force; null if it is open. The same number from one moment to another: nobody opened it in between.
+create function public.accounts_guarded() returns bigint language sql stable security definer set search_path='' as $$select turn from public.accounts_door where k='guard' and until>now()$$;
 
 create function public.accounts_only_from_d1() returns trigger language plpgsql security definer set search_path='' as $$
 declare o jsonb;n jsonb;
@@ -147,7 +150,7 @@ do $$ declare t text;begin
  end loop;
 end $$;
 
-revoke all on function public.accounts_apply(jsonb),public.accounts_export(),public.accounts_guard(boolean),public.accounts_only_from_d1() from public,anon,authenticated;
-grant execute on function public.accounts_apply(jsonb),public.accounts_export(),public.accounts_guard(boolean) to service_role;
+revoke all on function public.accounts_apply(jsonb),public.accounts_export(),public.accounts_guard(boolean),public.accounts_guarded(),public.accounts_only_from_d1() from public,anon,authenticated;
+grant execute on function public.accounts_apply(jsonb),public.accounts_export(),public.accounts_guard(boolean),public.accounts_guarded() to service_role;
 notify pgrst,'reload schema';
 commit;

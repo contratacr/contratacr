@@ -170,7 +170,7 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 - **Quien ya entró sigue adentro**, si Supabase ya firma con la llave ES256 que tendrá el Worker (abajo, paso 1).
 - **Mientras los datos sigan en Supabase**, cada cambio de cuenta se copia allá. Una cuenta nueva y un segundo factor nuevo no se dan por hechos hasta que Supabase los tiene; lo demás espera y se manda cada minuto. Una que falla espera cada vez más y no detiene a las otras; bloqueos y eliminaciones van primero, y desde el quinto intento sale en los registros con su número de cuenta.
 - **Con D1 al mando, Supabase no acepta cambios de cuentas de nadie más:** ni altas, ni claves, correos, segundos factores o sesiones nuevas, ni por su API ni por SQL. Sí deja renovar una sesión abierta y terminar una eliminación pedida.
-- **La clave de una cuenta sin confirmar** se conserva si confirma el mismo navegador que la escribió. Si es otro, se descarta y la pantalla pide una nueva.
+- **La clave de una cuenta sin confirmar** se conserva si confirma el mismo navegador que la escribió. Si es otro, se descarta y la pantalla pide una nueva. Registrarse otra vez con ese correo solo cambia los datos desde el navegador que lo empezó; desde otro llega el código y nada más.
 - **Un navegador que ya entró** a una cuenta tiene sus propios topes, y lo que otros intenten no lo deja afuera. Con segundo factor, cuenta desde que pasó el código. Se reconoce con una cookie propia que no da acceso a nada (`ccr_navegador`).
 - **Agregar Google o Apple** se completa cuando vuelve el navegador que lo pidió, con esa misma sesión.
 - **Eliminar una cuenta:** primero se bloquea, después sale de D1 y al final de Supabase. Si algo falla, la solicitud queda pendiente y se reintenta.
@@ -179,11 +179,14 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 
 | Qué | Tope |
 |---|---|
-| Clave | 10 cada 15 min por red y cuenta; 200 cada 15 min por red; 100 por hora por cuenta; 6 000 por hora en total |
-| Correos | 1 por minuto, 5 por hora y 10 por día por red y correo; 60 por hora por red; 20 por día por correo; 2 000 por día en total |
+| Clave | 10 cada 15 min por red y cuenta; 200 cada 15 min por red; 100 por hora por cuenta |
+| Correos | 1 por minuto, 5 por hora y 10 por día por red y correo; 60 por hora por red; 20 por día por correo |
+| Entre todos, claves por hora | 3 000 para las primeras 10 de cada red, 3 000 para el resto y 3 000 aparte para las primeras 10 de cada cuenta en un navegador conocido o con la sesión abierta |
+| Entre todos, correos por día | 800 para los primeros 5 de cada red, 700 para el resto y 500 aparte para los primeros 5 de cada cuenta en un navegador conocido |
 | Código por correo | 10 intentos y una hora. Recuperar y cambiar de correo, solo por enlace |
 | Segundo factor | 8 cada 5 min y 30 por hora |
 
+- **Los topes entre todos van por partes:** quien no cabe en la suya pasa a la siguiente, así que quien pide mucho solo gasta la parte de los que piden mucho. Aquí una red IPv6 es un /48. Crear cuenta y cambiar la clave gastan del mismo total: 9 000 por hora es lo más que se revisa. El sitio no tiene verificación humana (tipo captcha); si se agrega una, va antes de estos topes.
 - **Más estricto que hoy:** cambiar de correo se confirma desde los dos; un código de segundo factor sirve una vez; hay topes por cuenta además de por IP; Google y Apple exigen PKCE; quien toma una cuenta que nadie confirmó deja sin efecto la clave anterior.
 
 ### Encender en test
@@ -199,7 +202,9 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 | 7 | En D1, `insert or replace into account_state values('ask','bring')`: trae y compara, sin cambiar nada. Después `'ask','lead'` | quien despliega |
 | 8 | Las pruebas de la sección 8 | dueño y equipo |
 
-`lead` hace todo el cambio en el siguiente minuto: trae, cierra las cuentas de Supabase, trae y compara otra vez, pone a D1 al mando y vuelve a comparar. Con una diferencia antes de mandar, abre Supabase y no cambia nada. El resultado queda en `last`, solo con cantidades. Si dice `leads:true` y `ok:false`, algo cambió en el medio: revisar esas tablas o regresar. Dura segundos, y mientras tanto no se puede entrar ni registrarse; mejor a una hora sin gente.
+`lead` hace todo el cambio en el siguiente minuto: trae, cierra las cuentas de Supabase, trae y compara otra vez, comprueba que siguen cerradas, pone a D1 al mando y vuelve a comparar. Hasta que esa última comparación da igual, D1 no atiende a nadie; si no da igual o no se puede hacer, Supabase vuelve a mandar solo y sin pérdida. El resultado queda en `last`, solo con cantidades: con `ok:false`, corregir y pedir `lead` otra vez.
+
+Trabaja un solo minuto a la vez: `busy` en `account_state` dice quién y hasta cuándo (2 minutos, y se renueva en cada paso). Otro que llegue contesta `busy` y no toca nada; si uno se corta, el siguiente sigue cuando vence. No se escribe a mano. Dura segundos, y mientras tanto no se puede entrar ni registrarse; mejor a una hora sin gente.
 
 **Regresar:** `insert or replace into account_state values('ask','back')`. En el siguiente minuto, cuando Supabase tiene todo, abre sus cuentas y le devuelve el mando; un navegador abierto tarda hasta 30 segundos.
 
@@ -220,7 +225,7 @@ Solo lo piden entrar con clave, registrarse y cambiar la clave. Renovar o leer l
 
 | Prueba | Qué cubre |
 |---|---|
-| `tests/direct-chat/cuentas-vivas.test.mjs` (37) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
+| `tests/direct-chat/cuentas-vivas.test.mjs` (43) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
 | `scripts/cuentas/ensayo-vivo.mjs` | copia de la base local con sus reglas reales, el servidor de cuentas de Supabase y D1: ida, lo que Supabase rechaza mientras tanto, eliminar una cuenta, regreso e ida otra vez |
 
 ### Lo que sigue en Supabase o tiene límite

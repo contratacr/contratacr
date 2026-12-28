@@ -60,14 +60,40 @@ export function patient(db:D1Database,ms:number):D1Database{
 }
 
 /** One more of `what` for `who`; past the limit, no. The count is made before the work, so many at once do not slip through. */
-export async function limit(d:Deps,what:string,who:string|null,most:number,windowMs:number):Promise<void>{
- if(who===null)return;
+export async function limit(d:Deps,what:string,who:string|null,most:number,windowMs:number):Promise<number>{
+ if(who===null)return 0;
  const now=d.now(),k=await d.keys.seal(`limit:${what}:${who}`);
  const {results:[r]}=await d.db.prepare('insert into attempts(k,until,n) values(?1,?2,1) on conflict(k) do update set n=case when until<=?3 then 1 else n+1 end,until=case when until<=?3 then ?2 else until end returning n,until').bind(k,now+windowMs,now).all<{n:number;until:number}>();
  if(!r||r.n>most)throw new No(429,'over_request_rate_limit','Request rate limit reached',Math.max(1,Math.ceil(((r?.until??now)-now)/1000)));
+ return r.n;
 }
 /** The limit is already reached: asked without counting, so that the answer is the same for everybody. */
 export async function full(d:Deps,what:string,who:string,most:number):Promise<boolean>{
  const {results}=await d.db.prepare('select 1 from attempts where k=?1 and until>?2 and n>=?3').bind(await d.keys.seal(`limit:${what}:${who}`),d.now(),most).all();return results.length>0;
 }
 export const forgive=async(d:Deps,what:string,who:string)=>{await d.db.prepare('delete from attempts where k=?1').bind(await d.keys.seal(`limit:${what}:${who}`)).run();};
+
+const HOUR=3_600_000;
+/** What everybody together may spend: passwords that are looked at in an hour, and letters that leave in a day. In parts, so that nobody can use up what the others need:
+ *  known  browsers that already entered, and whoever is inside: the first `few` of each account
+ *  first  the first `few` of each network
+ *  rest   the ones after, from anybody
+ * Whoever does not fit in one goes to the next. The sum is the most that it can cost. */
+const TOGETHER={enter:{few:10,window:HOUR,known:3_000,first:3_000,rest:3_000},letters:{few:5,window:24*HOUR,known:500,first:800,rest:700}} as const;
+export type Shared=keyof typeof TOGETHER;
+export type Part='known'|'first'|'rest';
+/** The parts for whoever asks, in order. `ip`: as netOf leaves it; here an IPv6 counts by /48, which is what one customer may receive. `account`: whose it is, if the browser is known. */
+export async function partsOf(d:Deps,what:Shared,ip:string|null,email:string,account:string|null):Promise<Part[]>{
+ const {few,window}=TOGETHER[what],starts=async(who:string)=>await limit(d,`${what}-few`,who,Infinity,window)<=few;
+ const net=ip===null?`?:${email}`:ip.endsWith('::/64')?`${ip.split(':').slice(0,3).join(':')}::/48`:ip;
+ return [...account!==null&&await starts(`known:${account}`)?['known' as const]:[],...await starts(net)?['first' as const]:[],'rest'];
+}
+export async function spend(d:Deps,what:Shared,parts:readonly Part[]):Promise<void>{
+ const of=TOGETHER[what];
+ for(const [i,p] of parts.entries())try{await limit(d,`${what}-all`,p,of[p],of.window);return;}catch(e){if(!(e instanceof No)||i===parts.length-1)throw e;}
+}
+/** Nothing is left for whoever asks: looked at without spending. */
+export async function spent(d:Deps,what:Shared,parts:readonly Part[]):Promise<boolean>{
+ for(const p of parts)if(!await full(d,`${what}-all`,p,TOGETHER[what][p]))return false;
+ return true;
+}

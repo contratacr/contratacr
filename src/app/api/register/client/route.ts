@@ -46,6 +46,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: mensajeDeError(req, { es: "Usuario inválido.", en: "Invalid user." }) }, { status: 401 });
       }
       const { data: adminLookup, error: adminError } = await supabase.auth.admin.getUserById(bodyUserId);
+      // The e-mail already had a signup of another browser: the accounts answered with a number that is nobody's. Nothing is written, and the page goes on to the code.
+      if (process.env.ACCOUNTS_D1 === "1" && adminError?.status === 404) return NextResponse.json({ ok: true });
       if (adminError || !adminLookup.user || adminLookup.user.email_confirmed_at) {
         return NextResponse.json({ error: mensajeDeError(req, { es: "No se encontró el usuario.", en: "User not found." }) }, { status: 401 });
       }

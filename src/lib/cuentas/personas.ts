@@ -77,9 +77,10 @@ export async function change(d:Deps,person:string,c:Change,keep:string|null=null
  }
  throw new No(409,'conflict','The account is changing');
 }
-/** An account that nobody confirmed, and somebody signs up again with its e-mail: what the last one wrote takes the place of what was there. */
+/** An account that nobody confirmed, and somebody signs up again with its e-mail: what the last one wrote takes the place of what was there, only in the browser that wrote it.
+ * From any other one nothing changes; the code goes all the same, and whoever has the e-mail puts a password of her own (codigos.ts, confirm). */
 export async function rewrite(d:Deps,person:string,password:string,made_by:string|null,user_meta:Record<string,unknown>):Promise<boolean>{
- const {results}=await d.db.prepare(`update people set password=?2,made_by=?3,user_meta=?4,updated_at=?5 where id=?1 and confirmed_at is null and ${LEADS} returning id`).bind(person,password,made_by,merged('{}',{...user_meta,sub:person}),iso(d.now())).all();
+ const {results}=await d.db.prepare(`update people set password=?2,made_by=?3,user_meta=?4,updated_at=?5 where id=?1 and confirmed_at is null and made_by is not null and made_by=?3 and ${LEADS} returning id`).bind(person,password,made_by,merged('{}',{...user_meta,sub:person}),iso(d.now())).all();
  return results.length>0;
 }
 export async function remove(d:Deps,person:string):Promise<void>{

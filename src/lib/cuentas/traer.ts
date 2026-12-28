@@ -55,35 +55,31 @@ const AFRESH:Partial<Record<Table,string>>={people:',in_supabase=1',sessions:',s
 const GROUP=200,MAY="(select v from account_state where k='leads')='0'";
 const key=(t:Table)=>t==='old_keys'?'k':'id';
 /** False: D1 already leads, and nothing was written. `complete` is '1' only after a run that reached the end. */
-export async function bring(db:D1Database,all:Accounts):Promise<boolean>{
+export async function bring(db:D1Database,all:Accounts,/** Before each step: throws if this run may not go on. */still:()=>Promise<void>=async()=>{}):Promise<boolean>{
  const [first]=await db.batch<{leads:string}>([db.prepare("select v leads from account_state where k='leads'"),db.prepare(`update account_state set v='0' where k='complete' and ${MAY}`)]);
  if(first!.results[0]?.leads!=='0')return false;
  // Gone from Supabase, first what depends on others. It also frees an e-mail that changed hands.
- for(const t of [...TABLES].reverse())await db.prepare(`delete from ${t} where ${MAY} and ${key(t)} not in(select value from json_each(?1))`).bind(JSON.stringify(all[t].map(r=>r[key(t)]))).run();
+ for(const t of [...TABLES].reverse()){await still();await db.prepare(`delete from ${t} where ${MAY} and ${key(t)} not in(select value from json_each(?1))`).bind(JSON.stringify(all[t].map(r=>r[key(t)]))).run();}
  // An e-mail that moved from one account to another would meet the old one.
- await db.prepare(`update people set email=null where ${MAY} and exists(select 1 from json_each(?1) j where json_extract(j.value,'$[0]')=people.id and json_extract(j.value,'$[1]') is not people.email)`).bind(JSON.stringify(all.people.map(p=>[p.id,p.email]))).run();
+ await still();await db.prepare(`update people set email=null where ${MAY} and exists(select 1 from json_each(?1) j where json_extract(j.value,'$[0]')=people.id and json_extract(j.value,'$[1]') is not people.email)`).bind(JSON.stringify(all.people.map(p=>[p.id,p.email]))).run();
  for(const t of TABLES){
   const cols=COLUMNS[t],k=key(t);
-  for(let i=0;i<all[t].length;i+=GROUP)await db.prepare(`insert into ${t}(${cols.join(',')}) select ${cols.map(c=>`json_extract(j.value,'$.${c}')`).join(',')} from json_each(?1) j where ${MAY} on conflict(${k}) do update set ${cols.filter(c=>c!==k).map(c=>`${c}=excluded.${c}`).join(',')}${AFRESH[t]??''}`).bind(JSON.stringify(all[t].slice(i,i+GROUP))).run();
+  for(let i=0;i<all[t].length;i+=GROUP){await still();await db.prepare(`insert into ${t}(${cols.join(',')}) select ${cols.map(c=>`json_extract(j.value,'$.${c}')`).join(',')} from json_each(?1) j where ${MAY} on conflict(${k}) do update set ${cols.filter(c=>c!==k).map(c=>`${c}=excluded.${c}`).join(',')}${AFRESH[t]??''}`).bind(JSON.stringify(all[t].slice(i,i+GROUP))).run();}
  }
- const [done]=await db.batch<{v:string}>([db.prepare(`update account_state set v='1' where k='complete' and ${MAY} returning v`)]);
+ await still();const [done]=await db.batch<{v:string}>([db.prepare(`update account_state set v='1' where k='complete' and ${MAY} returning v`)]);
  return done!.results.length>0;
 }
 
 export type Difference={table:Table;missing:number;extra:number;/** Columns that are not equal, and in how many rows. Never a value. */different:Record<string,number>};
 /** Compares every row, both ways. The secret is opened to compare it, because each time it is encrypted differently. */
-export async function compare(db:D1Database,all:Accounts,safe:Safe,/** Once D1 leads: accounts that already changed here, which are different because they have to be. Asked after reading. */changed?:()=>Promise<Set<string>>):Promise<Difference[]>{
- const out:Difference[]=[],owners=new Map<unknown,unknown>();
+export async function compare(db:D1Database,all:Accounts,safe:Safe,/** Once D1 leads: who renewed in Supabase during the change wrote two columns there, that do not count. */led=false):Promise<Difference[]>{
+ const out:Difference[]=[];
  for(const t of TABLES){
-  const {results}=await db.prepare(`select ${COLUMNS[t].join(',')} from ${t}`).all<Row>(),k=key(t),here=new Map(results.map(r=>[r[k],r])),d:Difference={table:t,missing:0,extra:0,different:{}},not=changed?await changed():null;
-  const skip=(r:Row)=>{const who=t==='people'?r.id:t==='old_keys'?owners.get(r.session_id):r.user_id;if(t==='sessions')owners.set(r.id,r.user_id);return !!not&&(!who||not.has(who as string));};
-  for(const [k,r] of here)if(skip(r))here.delete(k);
+  const {results}=await db.prepare(`select ${COLUMNS[t].join(',')} from ${t}`).all<Row>(),k=key(t),here=new Map(results.map(r=>[r[k],r])),d:Difference={table:t,missing:0,extra:0,different:{}};
   for(const r of all[t]){
-   if(skip(r))continue;
    const mine=here.get(r[k]);if(!mine){d.missing++;continue;}here.delete(r[k]);
    for(const c of COLUMNS[t]){
-    // Renewing in Supabase during the change writes these two there.
-    if(changed&&(c==='last_sign_in_at'||c==='updated_at'))continue;
+    if(led&&(c==='last_sign_in_at'||c==='updated_at'))continue;
     const same=c==='secret'?await safe.show(r.id as string,mine[c] as string)===await safe.show(r.id as string,r[c] as string):mine[c]===r[c];
     if(!same)d.different[c]=(d.different[c]??0)+1;
    }

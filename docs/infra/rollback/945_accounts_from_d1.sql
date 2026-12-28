@@ -4,6 +4,7 @@ set local lock_timeout='5s';
 -- With its six triggers: the tables of auth are not of this role, and it cannot take them away one by one.
 drop function if exists public.accounts_only_from_d1() cascade;
 drop function if exists public.accounts_guard(boolean);
+drop function if exists public.accounts_guarded();
 drop function if exists public.accounts_export();
 drop function if exists public.accounts_apply(jsonb);
 drop table if exists public.accounts_from_d1;

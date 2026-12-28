@@ -98,11 +98,7 @@ export async function renew(d:Deps,key:unknown):Promise<Record<string,unknown>>{
  const k=await d.keys.seal(key),now=d.now();
  for(let turn=0;turn<3;turn++){
   const {results:[s]}=await d.db.prepare(`select s.*,o.n used from old_keys o join sessions s on s.id=o.session_id where o.k=?1 and ${LEADS}`).bind(k).all<Session&{used:number}>();
-  if(!s){
-   // Just after the change Supabase may still have given a key that is on its way here (minuto.ts, settle): the page asks again.
-   const {results}=await d.db.prepare("select 1 from account_state where k='settling'").all();if(results.length)throw new No(503,'unexpected_failure','The accounts are being moved');
-   throw missing;
-  }
+  if(!s)throw missing;
   if(s.ended_at)throw missing;
   if(s.not_after&&s.not_after<=iso(now))throw new No(400,'session_expired','Invalid Refresh Token: Session Expired');
   const w=await whole(d,s.user_id);if(!w)throw missing;
