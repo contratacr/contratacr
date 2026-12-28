@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1704,
-    "controls": 7160,
+    "controls": 7159,
     "pages": 164,
     "handlers": 508,
     "components": 935,
@@ -3184,7 +3184,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 131,
+          "line": 130,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3192,7 +3192,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 159,
+          "line": 158,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3200,7 +3200,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 165,
+          "line": 164,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -43807,16 +43807,7 @@
         "PriceJobCard"
       ],
       "methods": [],
-      "controls": [
-        {
-          "line": 27,
-          "tag": "a",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{s.url}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
-      ],
+      "controls": [],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/services.spec.ts",
@@ -102433,23 +102424,23 @@
       "file": "tests/e2e/price-guides.spec.ts",
       "cases": [
         {
-          "line": 14,
+          "line": 15,
           "title": "`price guides: index and one guide [${language}]`"
         },
         {
-          "line": 50,
+          "line": 58,
           "title": "\"price guides: a typical price needs 5 sources; no guide for other services; the old comparator has no menu link\""
         },
         {
-          "line": 57,
+          "line": 65,
           "title": "\"price guides: a guide that was withdrawn leads to who does that work\""
         },
         {
-          "line": 65,
+          "line": 73,
           "title": "\"price guides: painted at once\""
         },
         {
-          "line": 69,
+          "line": 77,
           "title": "\"price guides: the request form shows a typical price only for a job with 5 or more sources\""
         }
       ]
