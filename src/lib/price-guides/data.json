@@ -865,6 +865,7 @@
    ],
    "official": [
     {
+     "kind": "minimo",
      "es": "Nuevo salario mínimo de trabajo doméstico, tiempo completo",
      "en": "New minimum wage for domestic work, full time",
      "low": 284532,
@@ -1557,7 +1558,47 @@
      "high": 30000
     }
    ],
-   "official": []
+   "official": [
+    {
+     "kind": "minimo",
+     "es": "Sesión en el Gran Área Metropolitana, una o dos por semana",
+     "en": "Session in the Greater Metropolitan Area, one or two per week",
+     "low": 15400,
+     "unitEs": "por sesión",
+     "unitEn": "per session",
+     "sourceEs": "Arancel de terapeutas, Decreto 41691-S",
+     "sourceEn": "Therapists fee schedule, Decree 41691-S",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88843&param2=148478&param3=1",
+     "validFrom": "2019-05-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Sesión fuera del Gran Área Metropolitana, una o dos por semana",
+     "en": "Session outside the Greater Metropolitan Area, one or two per week",
+     "low": 12320,
+     "unitEs": "por sesión",
+     "unitEn": "per session",
+     "sourceEs": "Arancel de terapeutas, Decreto 41691-S",
+     "sourceEn": "Therapists fee schedule, Decree 41691-S",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88843&param2=148478&param3=1",
+     "validFrom": "2019-05-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Sesión a domicilio, hasta 10 km",
+     "en": "Home session, up to 10 km",
+     "low": 18500,
+     "unitEs": "por sesión",
+     "unitEn": "per session",
+     "sourceEs": "Arancel de terapeutas, Decreto 41691-S",
+     "sourceEn": "Therapists fee schedule, Decree 41691-S",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88843&param2=148478&param3=1",
+     "validFrom": "2019-05-29",
+     "readOn": "2026-12-28"
+    }
+   ]
   },
   {
    "service": "belleza",
@@ -1950,7 +1991,23 @@
      "level": "reference"
     }
    ],
-   "official": []
+   "official": [
+    {
+     "kind": "minimo",
+     "es": "Hora profesional de un contador público autorizado",
+     "en": "Professional hour of a certified public accountant",
+     "low": 22695.71,
+     "unitEs": "por hora",
+     "unitEn": "per hour",
+     "noteEs": "Rige para contadores públicos autorizados. Una certificación de ingresos se cobra con un mínimo de tres horas.",
+     "noteEn": "It applies to certified public accountants. An income certificate is charged at three hours or more.",
+     "sourceEs": "Colegio de Contadores Públicos, Decreto 42223-H",
+     "sourceEn": "Public accountants association, Decree 42223-H",
+     "url": "https://ccpa.or.cr/wp-content/themes/maximus/pdf/fiscalia/Tarifas%20de%20Honorarios%20Profesionales%20M%C3%ADnimos%20de%20los%20CPA.pdf",
+     "validFrom": "2021-09-30",
+     "readOn": "2026-12-28"
+    }
+   ]
   },
   {
    "service": "notaria",
@@ -1991,15 +2048,155 @@
    ],
    "official": [
     {
-     "es": "Honorario mínimo del notario por constituir una sociedad",
-     "en": "Minimum notary fee for setting up a company",
+     "kind": "minimo",
+     "es": "Constituir una sociedad",
+     "en": "Setting up a company",
      "low": 181500,
-     "unitEs": "por trámite, más IVA",
-     "unitEn": "per procedure, plus VAT",
-     "sourceEs": "Arancel de abogados y notarios, publicado por Bufete de Costa Rica",
-     "sourceEn": "Lawyers and notaries fee schedule, published by Bufete de Costa Rica",
-     "url": "https://bufetedecostarica.com/honorarios-de-abogados-y-notarios-en-costa-rica/",
-     "validFrom": "2019-02-01"
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "No incluye timbres, derechos ni impuestos.",
+     "noteEn": "Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Cambiar estatutos o nombramientos de una sociedad",
+     "en": "Changing the bylaws or appointments of a company",
+     "low": 90750,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "No incluye timbres, derechos ni impuestos.",
+     "noteEn": "Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Poder",
+     "en": "Power of attorney",
+     "low": 90750,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "Cuando no es parte de otro acto. No incluye timbres, derechos ni impuestos.",
+     "noteEn": "When it is not part of another act. Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Testamento",
+     "en": "Will",
+     "low": 121000,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "No incluye timbres, derechos ni impuestos.",
+     "noteEn": "Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Matrimonio civil",
+     "en": "Civil wedding",
+     "low": 121000,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "No incluye timbres, derechos ni impuestos.",
+     "noteEn": "Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Convenio de divorcio o separación sin bienes gananciales",
+     "en": "Divorce or separation agreement without marital property",
+     "low": 121000,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "No incluye el proceso judicial, timbres, derechos ni impuestos.",
+     "noteEn": "The court process, stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Traspaso de vehículo",
+     "en": "Vehicle transfer",
+     "low": 60500,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "Se calcula según el valor del vehículo, por ejemplo 2 % hasta once millones de colones, y nunca es menor que este monto. No incluye timbres, derechos ni impuestos.",
+     "noteEn": "It depends on the value of the vehicle, for example 2% up to eleven million colones, and it is never less than this amount. Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Autenticación de firma",
+     "en": "Signature authentication",
+     "low": 18150,
+     "unitEs": "por firma",
+     "unitEn": "per signature",
+     "noteEs": "No incluye timbres, derechos ni impuestos.",
+     "noteEn": "Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Certificación literal del Registro Nacional",
+     "en": "National Registry literal certificate",
+     "low": 2930,
+     "unitEs": "por certificación",
+     "unitEn": "per certificate",
+     "noteEs": "Es lo que cobra el Registro. No incluye los honorarios del profesional ni otros timbres que apliquen.",
+     "noteEn": "It is what the Registry charges. The professional's fee and any other stamps that apply are not included.",
+     "sourceEs": "Registro Nacional, tarifas de 2026",
+     "sourceEn": "National Registry, 2026 fees",
+     "url": "https://www.rnpdigital.com/tramites_servicios/tramitesregistros/servicios/Tarifas%20RN%20La%20Gaceta.pdf",
+     "validFrom": "2026-01-01",
+     "validTo": "2026-12-31",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Certificación literal del Registro Nacional",
+     "en": "National Registry literal certificate",
+     "low": 2820,
+     "unitEs": "por certificación",
+     "unitEn": "per certificate",
+     "noteEs": "Es lo que cobra el Registro. No incluye los honorarios del profesional ni otros timbres que apliquen.",
+     "noteEn": "It is what the Registry charges. The professional's fee and any other stamps that apply are not included.",
+     "sourceEs": "Registro Nacional, tarifas de 2027",
+     "sourceEn": "National Registry, 2027 fees",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108455&param2=153339&param3=1",
+     "validFrom": "2027-01-01",
+     "readOn": "2026-12-28"
     }
    ]
   },
@@ -2090,15 +2287,64 @@
    ],
    "official": [
     {
-     "es": "Honorario mínimo por hora profesional",
-     "en": "Minimum fee per professional hour",
+     "kind": "minimo",
+     "es": "Hora profesional",
+     "en": "Professional hour",
      "low": 90750,
-     "unitEs": "por hora, más IVA",
-     "unitEn": "per hour, plus VAT",
-     "sourceEs": "Arancel de abogados y notarios, publicado por Bufete de Costa Rica",
-     "sourceEn": "Lawyers and notaries fee schedule, published by Bufete de Costa Rica",
-     "url": "https://bufetedecostarica.com/honorarios-de-abogados-y-notarios-en-costa-rica/",
-     "validFrom": "2019-02-01"
+     "unitEs": "por hora",
+     "unitEn": "per hour",
+     "noteEs": "No incluye timbres, derechos ni impuestos.",
+     "noteEn": "Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Divorcio o separación por mutuo acuerdo: proceso judicial e inscripción",
+     "en": "Divorce or separation by mutual agreement: court process and registration",
+     "low": 181500,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "No incluye el convenio ante notario, timbres, derechos ni impuestos.",
+     "noteEn": "The agreement before a notary, stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Trámite de cédula de residencia",
+     "en": "Residence card application",
+     "low": 302500,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "Un recurso por oposición o denegatoria se cobra aparte. No incluye timbres, derechos ni impuestos.",
+     "noteEn": "An appeal after an objection or denial is charged separately. Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Renovación o prórroga migratoria, o permiso laboral temporal",
+     "en": "Immigration renewal or extension, or temporary work permit",
+     "low": 121000,
+     "unitEs": "por trámite",
+     "unitEn": "per procedure",
+     "noteEs": "No incluye timbres, derechos ni impuestos.",
+     "noteEn": "Stamps, registry fees and taxes are not included.",
+     "sourceEs": "Arancel de abogados y notarios, Decreto 41457-JP",
+     "sourceEn": "Lawyers and notaries fee schedule, Decree 41457-JP",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88156&param2=145178&param3=1",
+     "validFrom": "2019-02-01",
+     "readOn": "2026-12-28"
     }
    ]
   },
@@ -2111,18 +2357,8 @@
      "en": "Individual psychology session",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 19,
+     "count": 18,
      "sources": [
-      {
-       "name": "Psicolegal, sesión virtual",
-       "url": "https://psicolegalcr.com/tele-psicologia/",
-       "type": "negocio",
-       "low": 30000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": "2024-04-13",
-       "readOn": "2026-12-26"
-      },
       {
        "name": "Psicoplenitud",
        "url": "https://www.psicoplenitud.net/psicologos-en-san-jose-costa-rica-psicoplenitud/",
@@ -2305,9 +2541,9 @@
       }
      ],
      "level": "range",
-     "low": 31500,
+     "low": 33500,
      "typical": 35000,
-     "high": 37500
+     "high": 38000
     },
     {
      "id": "terapia-pareja",
@@ -2444,7 +2680,72 @@
      "high": 45000
     }
    ],
-   "official": []
+   "official": [
+    {
+     "kind": "minimo",
+     "es": "Psicoterapia individual de 60 minutos",
+     "en": "Individual psychotherapy, 60 minutes",
+     "low": 28620,
+     "unitEs": "por sesión",
+     "unitEn": "per session",
+     "noteEs": "El cuadro señala un IVA del 4 %.",
+     "noteEn": "The table states a 4% VAT.",
+     "sourceEs": "Colegio de Profesionales en Psicología, tarifas del periodo 2026",
+     "sourceEn": "Psychologists association, 2026 fees",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=106073&param2=149141&param3=1",
+     "validFrom": "2026-01-01",
+     "validTo": "2026-12-31",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Psicoterapia de pareja de 90 minutos",
+     "en": "Couples psychotherapy, 90 minutes",
+     "low": 39220,
+     "unitEs": "por sesión",
+     "unitEn": "per session",
+     "noteEs": "El cuadro señala un IVA del 4 %.",
+     "noteEn": "The table states a 4% VAT.",
+     "sourceEs": "Colegio de Profesionales en Psicología, tarifas del periodo 2026",
+     "sourceEn": "Psychologists association, 2026 fees",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=106073&param2=149141&param3=1",
+     "validFrom": "2026-01-01",
+     "validTo": "2026-12-31",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Psicoterapia familiar de 90 minutos",
+     "en": "Family psychotherapy, 90 minutes",
+     "low": 39220,
+     "unitEs": "por sesión",
+     "unitEn": "per session",
+     "noteEs": "El cuadro señala un IVA del 4 %.",
+     "noteEn": "The table states a 4% VAT.",
+     "sourceEs": "Colegio de Profesionales en Psicología, tarifas del periodo 2026",
+     "sourceEn": "Psychologists association, 2026 fees",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=106073&param2=149141&param3=1",
+     "validFrom": "2026-01-01",
+     "validTo": "2026-12-31",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Idoneidad mental para portar armas o trabajar en seguridad privada",
+     "en": "Mental fitness evaluation to carry firearms or work in private security",
+     "low": 63600,
+     "unitEs": "por evaluación",
+     "unitEn": "per evaluation",
+     "noteEs": "El cuadro señala un IVA del 4 %.",
+     "noteEn": "The table states a 4% VAT.",
+     "sourceEs": "Colegio de Profesionales en Psicología, tarifas del periodo 2026",
+     "sourceEn": "Psychologists association, 2026 fees",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=106073&param2=149141&param3=1",
+     "validFrom": "2026-01-01",
+     "validTo": "2026-12-31",
+     "readOn": "2026-12-28"
+    }
+   ]
   },
   {
    "service": "nutricion",
@@ -2544,7 +2845,51 @@
      "high": 38500
     }
    ],
-   "official": []
+   "official": [
+    {
+     "kind": "minimo",
+     "es": "Consulta individual en consultorio",
+     "en": "Individual visit at the office",
+     "low": 24450,
+     "unitEs": "por consulta, más IVA",
+     "unitEn": "per visit, plus VAT",
+     "noteEs": "Dura al menos 30 minutos.",
+     "noteEn": "It lasts at least 30 minutes.",
+     "sourceEs": "Colegio de Profesionales en Nutrición, arancel de honorarios",
+     "sourceEn": "Nutrition professionals association, fee schedule",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=98651&param2=134259&param3=1",
+     "validFrom": "2023-01-18",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Consulta en pareja en consultorio",
+     "en": "Visit for two at the office",
+     "low": 20000,
+     "unitEs": "por persona, más IVA",
+     "unitEn": "per person, plus VAT",
+     "sourceEs": "Colegio de Profesionales en Nutrición, arancel de honorarios",
+     "sourceEn": "Nutrition professionals association, fee schedule",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=98651&param2=134259&param3=1",
+     "validFrom": "2023-01-18",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Consulta individual a domicilio",
+     "en": "Individual home visit",
+     "low": 27785,
+     "unitEs": "por consulta, más IVA",
+     "unitEn": "per visit, plus VAT",
+     "noteEs": "Hasta unos 10 km. Más lejos se suma el traslado.",
+     "noteEn": "Up to about 10 km. Farther away, travel is added.",
+     "sourceEs": "Colegio de Profesionales en Nutrición, arancel de honorarios",
+     "sourceEn": "Nutrition professionals association, fee schedule",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=98651&param2=134259&param3=1",
+     "validFrom": "2023-01-18",
+     "readOn": "2026-12-28"
+    }
+   ]
   },
   {
    "service": "desarrollo_web",
@@ -4945,7 +5290,39 @@
      "level": "reference"
     }
    ],
-   "official": []
+   "official": [
+    {
+     "kind": "tarifa",
+     "es": "Certificado catastral",
+     "en": "Cadastral certificate",
+     "low": 8500,
+     "unitEs": "por certificado",
+     "unitEn": "per certificate",
+     "noteEs": "Es lo que cobra el Registro. No incluye los honorarios del profesional ni otros timbres que apliquen.",
+     "noteEn": "It is what the Registry charges. The professional's fee and any other stamps that apply are not included.",
+     "sourceEs": "Registro Nacional, tarifas de 2026",
+     "sourceEn": "National Registry, 2026 fees",
+     "url": "https://www.rnpdigital.com/tramites_servicios/tramitesregistros/servicios/Tarifas%20RN%20La%20Gaceta.pdf",
+     "validFrom": "2026-01-01",
+     "validTo": "2026-12-31",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Certificado catastral",
+     "en": "Cadastral certificate",
+     "low": 8500,
+     "unitEs": "por certificado",
+     "unitEn": "per certificate",
+     "noteEs": "Es lo que cobra el Registro. No incluye los honorarios del profesional ni otros timbres que apliquen.",
+     "noteEn": "It is what the Registry charges. The professional's fee and any other stamps that apply are not included.",
+     "sourceEs": "Registro Nacional, tarifas de 2027",
+     "sourceEn": "National Registry, 2027 fees",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108455&param2=153339&param3=1",
+     "validFrom": "2027-01-01",
+     "readOn": "2026-12-28"
+    }
+   ]
   },
   {
    "service": "medico_especialista",
@@ -6652,7 +7029,34 @@
      "level": "reference"
     }
    ],
-   "official": []
+   "official": [
+    {
+     "kind": "minimo",
+     "es": "Sesión individual en consultorio, Gran Área Metropolitana",
+     "en": "Individual session at the office, Greater Metropolitan Area",
+     "low": 13600,
+     "unitEs": "por sesión",
+     "unitEn": "per session",
+     "sourceEs": "Arancel de terapeutas, Decreto 41691-S",
+     "sourceEn": "Therapists fee schedule, Decree 41691-S",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88843&param2=148478&param3=1",
+     "validFrom": "2019-05-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "minimo",
+     "es": "Sesión individual en consultorio, fuera del Gran Área Metropolitana",
+     "en": "Individual session at the office, outside the Greater Metropolitan Area",
+     "low": 12000,
+     "unitEs": "por sesión",
+     "unitEn": "per session",
+     "sourceEs": "Arancel de terapeutas, Decreto 41691-S",
+     "sourceEn": "Therapists fee schedule, Decree 41691-S",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=88843&param2=148478&param3=1",
+     "validFrom": "2019-05-29",
+     "readOn": "2026-12-28"
+    }
+   ]
   },
   {
    "service": "unhas",
