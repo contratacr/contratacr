@@ -4737,5 +4737,15 @@
     "fallo": "No se pudo activar. Vuelva a intentarlo.",
     "listoTitulo": "Su contacto ya está activo",
     "listoCuerpo": "Los clientes ya pueden volver a contactarle."
+  },
+  "proTeamInvite": {
+    "subject": "Invitación para unirse a {business} en ContrataCR Pro",
+    "body": "Hola:\n\n{business} le invita a su equipo en ContrataCR Pro como {role}.\nInicie sesión con este correo, abra Pro > Equipo > \"Unirse a un negocio\" e ingrese el código que recibirá por separado. El código vence en 72 horas.",
+    "roles": {
+      "admin": "Administrador",
+      "manager": "Gerente",
+      "member": "Miembro",
+      "read_only": "Solo lectura"
+    }
   }
 }

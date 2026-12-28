@@ -1,3 +1,5 @@
+import { proTeamInvite as en } from "../../../../messages/en.json";
+import { proTeamInvite as es } from "../../../../messages/es.json";
 import { announce, commands, event, history, nameOf, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, isObject, isRevision, isText, only, revision, size, uuid } from "./input";
@@ -11,7 +13,8 @@ type Invite = { id: string; email: string; role: Role; code_hash: string; status
 type CustomRole = { id: string; name: string; base_role: Role; capabilities: string; archived: number; revision: number };
 
 const INVITE_MS = 72 * 3_600_000, HASH = /^[a-f0-9]{64}$/, EMAIL = /^[^\s@]+@[^\s@]+[.][^\s@]+$/;
-const ROLE_NAME = { es: { admin: "Administrador", manager: "Gerente", member: "Miembro", read_only: "Solo lectura" }, en: { admin: "Administrator", manager: "Manager", member: "Member", read_only: "Read-only" } };
+/** The words of the invitation. By name, so that the Worker carries only these and not the whole file. */
+const WORDS = { es, en };
 /** By name, as a person would look for it: an accent does not send a name to the end. */
 const byName = (a: string, b: string) => a.localeCompare(b, "es", { sensitivity: "base" });
 
@@ -78,13 +81,10 @@ export const team = commands({
     const { email, role, codeHash, locale } = args;
     if (typeof email !== "string" || email !== btrim(email).toLowerCase() || size(email) < 3 || size(email) > 254 || !EMAIL.test(email) || !isRole(role) || typeof codeHash !== "string" || !HASH.test(codeHash) || (locale !== "es" && locale !== "en")) return refuse("22023", "Invalid invitation");
     if (ctx.store.one<{ n: number }>("select count(*) n from invites where status = 'pending' and expires_at > ?", ctx.now)!.n >= 50) refuse("54000", "Too many invitations");
-    const { owner } = ctx.session, business = btrim(owner!.businessName) || btrim(owner!.name).slice(0, 160) || "ContrataCR Pro", name = ROLE_NAME[locale][role];
+    const { owner } = ctx.session, business = btrim(owner!.businessName) || btrim(owner!.name).slice(0, 160) || "ContrataCR Pro", words = WORDS[locale], fill = (text: string) => text.replace(/\{(business|role)\}/g, (_, k) => (k === "role" ? words.roles[role] : business));
     ctx.store.insert("invites", {
       id: ctx.id, email, role, code_hash: codeHash, expires_at: ctx.now + INVITE_MS, created_at: ctx.now,
-      subject: locale === "en" ? `Invitation to join ${business} on ContrataCR Pro` : `Invitación para unirse a ${business} en ContrataCR Pro`,
-      body: locale === "en"
-        ? `Hello,\n\n${business} invites you to its team on ContrataCR Pro as ${name}.\nSign in with this email, open Pro > Team > "Join a company" and enter the code you will receive separately. The code expires in 72 hours.`
-        : `Hola:\n\n${business} le invita a su equipo en ContrataCR Pro como ${name}.\nInicie sesión con este correo, abra Pro > Equipo > "Unirse a un negocio" e ingrese el código que recibirá por separado. El código vence en 72 horas.`,
+      subject: fill(words.subject), body: fill(words.body),
     });
     const made = invite(ctx, ctx.id)!, after = inviteOut(made, ctx.now);
     tellInvite(ctx, made);
