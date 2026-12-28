@@ -6300,3 +6300,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Cuenta y perfil en una sola pregunta (2026-12-27; `docs/infra/salida-de-supabase.md`, sección 8)
 
 - [ ] Publicar una solicitud, pedir una cotización a un profesional, enviar y contestar una, reseñar un lugar y cambiar el estado de una postulación: igual que antes.
+
+## 27 dic: adjuntar no quita el teclado (`src/lib/ui/abrir-archivos.ts`)
+
+- [ ] Mensajes y Ayuda, en iPhone y Android, con el teclado abierto: tocar el clip, elegir una foto o cancelar; el teclado vuelve y lo escrito sigue ahí.
+- [ ] Dejar pulsado el clip: el teclado no se cierra ni sale el menú del sistema.
