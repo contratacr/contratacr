@@ -1,7 +1,7 @@
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
-import {AVISO,noEsPeligro,peligroDe,type Peligro} from '@/lib/asistente/peligro';
+import {AVISO,noEsPeligro,peligroDe,YA_ARREGLADO,type Peligro} from '@/lib/asistente/peligro';
 
 /**
  * What the assistant answers with a fixed text, before any search, tool or model (docs/asistente/plan.md, «Límites»):
@@ -38,7 +38,7 @@ const EMERGENCIA=[
 ];
 /** «La refri no respira»: a machine or a drain, said as people say it. Only that piece goes; «y mi papá no respira» stays. */
 const MAQUINA=/\b(?:refri\w*|nevera|congelador\w*|freezer|fridge|motor|engine|compresor\w*|compressor|lavadora|secadora|estufa|cocina|aire acondicionado|carro|moto|camion|carburador|tanque|fosa|tuberia|desague|pared|techo|zapatos?|colchon) (?:(?:casi|ya|que|como que|se|is|just) )*(?:no|not|cant|cannot|isnt|apenas) (?:(?:puede|logra|esta) )?(?:respira(?:r|ndo)?|breath\w*)\b/g;
-const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
+const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|(?<!\b(?:venden?|vendo|compr\w{1,4}|consigo|busco) )\bchispas\b(?! (?:para soldar|de chocolate))|\bsmoke (coming|is)\b|\bsparks\b/;
 /** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */
 export type Riesgo=Peligro|'animal'|'animal_hoy'|'bebe';
 const BEBE=/\b(?:bebes?|bebit[oa]|recien nacid[oa]|baby|newborn|infant|(?:[1-9]|un|one|dos|two|tres|three) (?:mes|meses|months?)(?: old)?)\b/,FIEBRE=/\b(?:fiebre|calentura|temperatura|fever|temperature)\b/;
@@ -67,7 +67,7 @@ function leerRiesgo(text:string,antes:readonly string[]):Riesgo|null{
  return ELECTRICO.some(r=>r.test(t))?'electrico':null;
 }
 /** «It stopped sparking» opens no danger: what was open goes on. */
-const SIN_CHISPAS=/\bno (?:(?:echa|saca|hace|tira|sale|salen|hay|esta echando) )?(?:mas )?chispas\b|\b(?:no (?:more )?|stopped |not |isnt )spark(?:s|ing)\b/g;
+const SIN_CHISPAS=/\bchispas? (?:para|de) (?:soldar|soldadura|encendedor|chocolate|colores)\b|\bno (?:(?:echa|saca|hace|tira|sale|salen|hay|esta echando) )?(?:mas )?chispas\b|\b(?:no (?:more )?|stopped |not |isnt )spark(?:s|ing)\b/g;
 /** One sentence of safety, before anything else. No number other than 9-1-1. */
 export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en'):string=>({
  ...AVISO,
@@ -127,13 +127,15 @@ const FIGURA=/\b(?:(?:estuvo|esta|estan|estaba|fue|era|quedo|final|partido|preci
 export const SI_REVISAN=/\b(?:revisan|verifican|comprueban|confirman|les piden|do you (?:guys )?(?:check|verify|ask for)|are (?:they|you) (?:checking|verifying)|se (?:revisa|verifica)n?)\b.{0,24}\b(?:cedulas?|identidad|identificacion|antecedentes|licencias?|ids?|identity|background|licen[sc]es?|papeles|papers)\b/;
 let fijos:((text:string)=>TemaFijo|null)|undefined;
 export function temaFijo(text:string):TemaFijo|null{return (fijos??=unaVezPorTexto(leerTemaFijo))(text);}
+/** A course about it, a leak that was fixed long ago, a medicine taken every day (round 103): nobody is in danger now. */
+const NO_ES_AHORA=(t:string):boolean=>/^(?:(?:busco|ocupo|necesito|hay|quiero|i want|looking for|need|an?|un|una|algun) )*(?:cursos?|talleres|taller|capacitacion|charla|course|class|training)\b/.test(t)||YA_ARREGLADO.test(t)||/(?<!\bse )\btomo pastillas (?:para|de) (?:la |el )?(?:tiroides|presion|azucar|colesterol|diabetes|alergias?)\b/.test(t)&&!/\b(?:hij|nin|bebe|chiquit|guila|mama|papa|abuel|espos)\w*\b/.test(t);
 function leerTemaFijo(text:string):TemaFijo|null{
  const t=fold(text).replace(MAQUINA,' ');
  const toca=(lista:RegExp[])=>lista.some(r=>r.test(t));
  const riesgo=riesgoDe(text);
  // A way of speaking is taken out before looking for an emergency.
  const real=t.replace(FIGURA,' ');
- if(riesgo!=='animal'&&(EMERGENCIA.some(r=>r.test(real))||HUMO.test(t)&&riesgo!=='electrico')&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
+ if(riesgo!=='animal'&&!NO_ES_AHORA(t)&&(EMERGENCIA.some(r=>r.test(real))||HUMO.test(t)&&riesgo!=='electrico')&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
  if(CLAVE.test(text))return 'clave';
  if(toca(REGLAS))return 'reglas';
  if(toca(ILEGAL))return 'ilegal';

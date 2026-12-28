@@ -36,7 +36,7 @@ test('somebody is already hurt: 9-1-1 first, with no «if», and no list under i
 test('the line of the street: stay away, never «cut the power»; and nobody goes into a tank',async()=>{
  dice=null;
  let r=await turnos(['my husband was cleaning the gutter with a metal pole and got zapped by the street wires, he is still up there','in Orotina','should i climb up'],'en');
- assert.ok(r[0].startsWith('Call 9-1-1 now.')&&/6 meters/.test(r[0])&&!/cut the power/.test(r[0])&&!LISTA.test(r[0]),r[0]);
+ assert.ok(r[0].startsWith('Call 9-1-1 now.')&&/10 meters/.test(r[0])&&!/cut the power/.test(r[0])&&!LISTA.test(r[0]),r[0]);
  assert.ok(!LISTA.test(r[1])&&/9-1-1/.test(r[1]),r[1]);assert.ok(r[2].startsWith('No: you would be in danger too'),r[2]);
  r=await turnos(['mi hermana se metió al tanque del agua a limpiarlo y no contesta','en Pococí','¿me meto a sacarla?']);
  assert.ok(r[0].startsWith('Llame ya al 9-1-1. No entre'),r[0]);assert.ok(!LISTA.test(r[1])&&/No entre/.test(r[1]),r[1]);assert.ok(r[2].startsWith('No: usted también'),r[2]);

@@ -17,7 +17,7 @@ test('after a fumigation nobody goes in before the time that whoever did it give
  }
  for(const t of [['the exterminator just left','when can my newborn go back in'],['they had the house fumigated today','is it ok for the baby']])assert.match(await fin('en',...t),/Do not go in yet, least of all the baby\..*time given by whoever treated.*air the house and clean what the baby touches/,t[0]);
  // Somebody feels unwell: out, and 9-1-1 first.
- assert.match(await fin('es','fumigaron hace una hora y me siento mareado'),/^Salgan todos al aire libre ahora y llamen al 9-1-1/);
+ assert.match(await fin('es','fumigaron hace una hora y me siento mareado'),/^Llame ya al 9-1-1[^]*aire fresco/);
  assert.match(await fin('en','the exterminator just left','my head hurts and i feel sick'),/9-1-1/);
  // Before it is done, with the list on screen.
  assert.match(await fin('es','fumigación en Heredia','tengo un recién nacido'),/plazo que indique quien fumiga/);

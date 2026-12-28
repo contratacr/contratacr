@@ -12,7 +12,7 @@ const {solasDePeligro}=await import(src+'peligro.ts'),{solasDeHerida}=await impo
 const {libroDe,libroDelChat,cuentasDelLibro,deLaCuentaDicha}=await import(src+'cuentas-claras.ts');
 const ultimo=async(t,l='es')=>(await charla(ruta,t,l)).at(-1).texto;
 const van=async casos=>{for(const [l,t,re,no] of casos){const x=await ultimo(t,l);assert.match(x,re,t.join(' | '));if(no)assert.doesNotMatch(x,no,t.join(' | '));}};
-const LEJOS=/6 metros|20 feet|6 meters/;
+const LEJOS=/10 metros|33 feet|10 meters/;
 
 test('with the current cut and nobody moving: 9-1-1 and the breathing, not six meters again',()=>van([
  ['es',['mi hermano se quedo pegado a la extension y esta temblando','ya baje el breaker','no se mueve'],/9-1-1[^]*respira/,LEJOS],

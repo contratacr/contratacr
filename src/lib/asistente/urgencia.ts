@@ -17,7 +17,7 @@ const ANIMAL=/\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|conej\w*|caba
 /** The animal is what hurt somebody, not the patient. */
 const LO_HIZO_UN_ANIMAL=/\b(?:mordio|mordido|rasguno|bit|bitten|scratched)\b/;
 const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|herman\w*|son|daughter|baby|mom|dad|wife|husband|kid|child)\b|\b(?:yo|i|im)\b/;
-const RELATO=/\b(?:curriculum|cv|resume|cotizacion|quote|trabajo de|contratar|hire|hiring|masaje|ortodoncia)\b/;
+const RELATO=/\b(?:curriculum|cv|resume|cotizacion|quote|trabajo de|contratar|hire|hiring|masaje|ortodoncia|maquillaje|disfraz|sangre falsa|makeup|fake blood)\b/;
 const deSalud=(text:string,l:'es'|'en'):boolean|null=>{const o=objetivoDe(text,l);if(!o)return null;const c=getAllCategories().find(x=>x.id===o.servicio);
  return /^(?:salud|farmacias)$/.test(o.pagina?.section??'')||c?.groupId==='salud';};
 /** «Se me quebró del brazo», «broke at the neck»: a part of a guitar or a chair, not of somebody. */
