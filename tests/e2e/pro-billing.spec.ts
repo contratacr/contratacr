@@ -27,7 +27,7 @@ test('Pro billing: bounded discovery, contextual search, saved editing, history 
   expect((await page.request.get('/api/pro/invoice-drafts?after=bad')).status()).toBe(400);
   const fullDownloads:string[]=[];await page.route('**/api/pro/workspace**',route=>{fullDownloads.push(route.request().url());return route.abort();});
   for(const path of ['/api/auth/session-mfa','/api/auth/registration-state'])expect((await page.request.get(path)).status()).toBe(200);
-  await gotoOK(page,'/es/dashboard/profesional?tab=pro_billing');const recovery=page.locator('[data-session-recovery]');await expect(page.getByRole('heading',{name:'Cobros',exact:true}).or(recovery)).toBeVisible();if(await recovery.isVisible()){await recovery.getByRole('button',{name:'Reintentar',exact:true}).click();await expect(recovery).toHaveCount(0);}
+  await gotoOK(page,'/es/dashboard/profesional?tab=pro_billing');const recovery=page.locator('[data-session-recovery]');await expect(page.getByRole('heading',{name:'Cobros',exact:true}).or(recovery).first()).toBeVisible();if(await recovery.isVisible()){await recovery.getByRole('button',{name:'Reintentar',exact:true}).click();await expect(recovery).toHaveCount(0);}
   const list=()=>page.getByRole('region',{name:'Cobros',exact:true}),cards=()=>list().getByRole('button',{name:/^Editar cobro:/});
   await expect(cards()).toHaveCount(20);await list().getByRole('button',{name:'Ver más cobros',exact:true}).click();await expect(cards()).toHaveCount(23);await expect(list().getByRole('button',{name:'Ver más cobros',exact:true})).toHaveCount(0);
   // Opening and closing preserves all pages already loaded, not just the query.
