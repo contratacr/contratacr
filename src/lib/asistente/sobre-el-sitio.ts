@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {respuestaFija} from '@/lib/asistente/limites';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
@@ -112,7 +113,7 @@ const DESPUES:[RegExp,TemaDelSitio,readonly TemaDelSitio[]|null][]=[
  [/\b(?:otra vez|de nuevo|again|back up|volver a (?:abrir|poner|publicar|ponerl[oa]|publicarl[oa]|subirl[oa]|abrirl[oa])|reabrir\w*|reopen|repost)\b/,'republicar',['cerrar','duracion','editar_solicitud']],
 ];
 const partir=(text:string)=>text.split(/[,;.?!\n]+\s*|\s+(?:y|e|and|also|pero|but)\s+(?=(?:(?:tambi[eé]n|also|adem[aá]s|de paso|then)\s+)?(?:cu[aá]nto|c[oó]mo|d[oó]nde|qu[eé]|me\s+cobran|es\s+|sale\s+mi|si\s+|borrar|eliminar|cerrar|what|how|where|is\s+(?:it|my|that)|do\s+|does\s+|can\s+|will\s+|delete|close))/iu).map(x=>x.trim()).filter(x=>/\p{L}{2}/u.test(x));
-const enUna=(t:string):TemaDelSitio|null=>t.split(' ').length>40?null:TEMAS.find(([x])=>x.test(t))?.[1]??null;
+const enUna=unaVezPorTexto((t:string):TemaDelSitio|null=>t.split(' ').length>40?null:TEMAS.find(([x])=>x.test(t))?.[1]??null);
 
 export type Lectura={temas:(TemaDelSitio)[];/** What the message says apart from that, as it was written. */resto:string};
 /** `antes`: what the person wrote just before. At most two topics, in the order they were asked. */

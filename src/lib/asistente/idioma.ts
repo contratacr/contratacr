@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 /** Language of a message (pure, no model). A short text that says nothing («Heredia», «pizza») keeps the page's language. */
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const EN=new Set(('the a an i im my me we you your is are was do does did how where what who when why which can could would should want need looking find search show give get help please thanks thank hello hi hey '
@@ -11,14 +12,15 @@ const AMBAS=new Set(['a','me','no','is','son','y']);
 const NOMBRE_CON_DE=/(?<!\p{L})\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)*\s+(?:de|del|de la|de los)\s+\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)*/gu;
 /** «Restaurant in La Fortuna»: the article of a name. */
 const NOMBRE_CON_ARTICULO=/(?<=\p{Ll}\s)(?:La|El|Los|Las)\s+\p{Lu}\p{L}+/gu;
+const puntos=unaVezPorTexto(t=>{
+ let n=/[¿¡ñ]|[áéíóú]/i.test(t.replace(/\p{Lu}[\p{L}]*/gu,''))?-1.5:0;
+ for(const w of fold(t).split(/[^a-z]+/)){if(AMBAS.has(w))continue;if(EN.has(w))n++;if(ES.has(w))n--;}
+ return n;
+});
+const sinNombres=unaVezPorTexto(t=>t.trim().replace(NOMBRE_CON_ARTICULO,' ').replace(NOMBRE_CON_DE,' ').trim());
 export function idiomaDelMensaje(text:string,pagina:'es'|'en'='es',anterior?:string|readonly string[]|null):'es'|'en'{
- const puntos=(t:string)=>{
-  let n=/[¿¡ñ]|[áéíóú]/i.test(t.replace(/\p{Lu}[\p{L}]*/gu,''))?-1.5:0;
-  for(const w of fold(t).split(/[^a-z]+/)){if(AMBAS.has(w))continue;if(EN.has(w))n++;if(ES.has(w))n--;}
-  return n;
- };
  // «Actually it's Playas del Coco»: only the words around the name count.
- const limpio=text.trim().replace(NOMBRE_CON_ARTICULO,' ').replace(NOMBRE_CON_DE,' ').trim(),ahora=puntos(limpio);
+ const limpio=sinNombres(text),ahora=puntos(limpio);
  if(Math.abs(ahora)>=1)return ahora>0?'en':'es';
  const antes=(typeof anterior==='string'?[anterior]:anterior??[]).reduce((n,m)=>n+puntos(m),0);
  if(Math.abs(antes)>=2)return antes>0?'en':'es';
